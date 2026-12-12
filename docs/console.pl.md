@@ -1,5 +1,5 @@
 ---
-source_sha: "2f3deee3b361"
+source_sha: "5a0e23fc4d46"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1191,7 +1191,7 @@ Każda wiadomość jest dymkiem: wiadomość agenta w jasnym odcieniu koloru jeg
 
 Najedź na wiadomość, żeby zareagować jednym z sześciu emoji (**+** pokazuje więcej), wybrać **Odpowiedz** albo otworzyć **⋯**: kopiowanie, ponowne wygenerowanie, utworzenie skilla, rozgałęzienie, uruchamianie prośby według harmonogramu albo zrobienie z niej agenta, ocenę odpowiedzi, dodanie jej do datasetu i zgłoszenie. Dół menu **⋯** pokazuje, kiedy wiadomość powstała i ile kosztowała odpowiedź. Na telefonie przytrzymaj palec na wiadomości, żeby dostać te same reakcje i akcje, a przeciągnij ją w bok, żeby odpowiedzieć.
 
-Reakcje są społeczne. Siedzą na wiadomości z twarzami osób, które zareagowały, a dodać je może każdy, kto może czytać czat. Reakcja nigdy nie liczy się jako ocena. Agent, który napisał odpowiedź, czyta reakcje na nią na początku swojej następnej tury, jako emoji i imiona osób, które zareagowały. Oceny zostają tam, gdzie czytają je dashboardy, ewaluacje i datasety: czat pyta **Czy to pomogło?** pod najnowszą odpowiedzią, a **Oceń tę odpowiedź** w **⋯** pyta pod każdą inną.
+Reakcje są społeczne. Siedzą na wiadomości z twarzami osób, które zareagowały, a dodać je może każdy, kto może czytać czat. Reakcja nigdy nie liczy się jako ocena. Agent, który napisał odpowiedź, czyta reakcje na nią na początku swojej następnej tury, jako emoji i imiona osób, które zareagowały. Oceny zostają tam, gdzie czytają je dashboardy, ewaluacje i datasety: czat pyta **Czy to pomogło?** pod najnowszą odpowiedzią, gdy wskaźnik na niej spoczywa, a **Oceń tę odpowiedź** w **⋯** pyta pod każdą inną.
 
 ### Rozgałęzianie rozmowy { #forking }
 

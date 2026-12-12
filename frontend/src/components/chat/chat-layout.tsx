@@ -45,11 +45,9 @@ import { useConversationStore } from "@/stores";
 import type { WorkStatus } from "@/types";
 
 import { MainChatContext, useMainChat } from "./main-chat-context";
-import { useBubbleVariant } from "./chat-bubble";
 
 /** The main chat composition; embedded agent and Architect chats stay independent. */
 export function ChatLayout({ children }: { children: ReactNode }) {
-  useBubbleVariant();
   return (
     <MainChatContext.Provider value={true}>
       <div className="chat-layout relative flex h-full min-h-0 flex-1 flex-col" data-chat-layout>

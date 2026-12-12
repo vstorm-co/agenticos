@@ -8,7 +8,7 @@ import { getProject } from "@/lib/projects-api";
 import { useAgentSelectionStore, useConversationStore } from "@/stores";
 import { act } from "@testing-library/react";
 import { useWorkOnStore, type LocalTarget } from "@/stores/work-on-store";
-import { ProjectChip } from "./project-chip";
+import { ChatProjectPicker, useChatProject } from "./chat-project";
 
 const desktop = vi.hoisted(() => ({ enabled: false, folder: null as LocalTarget | null }));
 vi.mock("@/hooks/use-shell", () => ({
@@ -47,15 +47,29 @@ vi.mock("@/components/projects/project-picker-dialog", () => ({
     ) : null,
 }));
 
-function chip(conversationId: string | null, pickerOpen = false) {
+function Harness({
+  conversationId,
+  pickerOpen,
+  enabled,
+}: {
+  conversationId: string | null;
+  pickerOpen: boolean;
+  enabled?: boolean;
+}) {
+  const project = useChatProject(conversationId, enabled);
+  return (
+    <>
+      {project && <a href={`/projects/${project.id}`}>{project.name}</a>}
+      <ChatProjectPicker open={pickerOpen} onOpenChange={vi.fn()} />
+    </>
+  );
+}
+
+function chip(conversationId: string | null, pickerOpen = false, enabled?: boolean) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <ProjectChip
-        conversationId={conversationId}
-        pickerOpen={pickerOpen}
-        onPickerOpenChange={vi.fn()}
-      />
+      <Harness conversationId={conversationId} pickerOpen={pickerOpen} enabled={enabled} />
     </QueryClientProvider>,
   );
 }
@@ -78,7 +92,7 @@ beforeEach(() => {
   );
 });
 
-describe("ProjectChip", () => {
+describe("useChatProject", () => {
   it("drops a selected project that cannot be read", async () => {
     vi.mocked(getProject).mockRejectedValue(new Error("Project not found"));
     useConversationStore.getState().setPendingProjectId("p-gone");
@@ -88,18 +102,23 @@ describe("ProjectChip", () => {
     expect(screen.queryByRole("link")).toBeNull();
   });
 
-  it("lets a new chat leave the project before it starts", async () => {
+  it("names the project a new chat will start in", async () => {
     useConversationStore.getState().setPendingProjectId("p-1");
     chip(null);
-    await userEvent.click(await screen.findByRole("button", { name: "Start outside Launch" }));
-    expect(useConversationStore.getState().pendingProjectId).toBeNull();
+    expect(await screen.findByRole("link", { name: "Launch" })).toBeInTheDocument();
   });
 
-  it("shows the project an existing chat is in, without a way out", async () => {
+  it("names nothing where a chat cannot be in a project", async () => {
+    useConversationStore.getState().setPendingProjectId("p-1");
+    chip(null, false, false);
+    await waitFor(() => expect(getProject).not.toHaveBeenCalled());
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+
+  it("names the project an existing chat is in", async () => {
     vi.mocked(apiClient.get).mockResolvedValue({ id: "c-1", project_id: "p-2" });
     chip("c-1");
     expect(await screen.findByRole("link", { name: "Treasury" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Start outside/ })).not.toBeInTheDocument();
     expect(apiClient.get).toHaveBeenCalledWith("/conversations/c-1/metadata");
     expect(apiClient.get).not.toHaveBeenCalledWith("/conversations/c-1");
   });
@@ -137,7 +156,7 @@ it("inherits the approved folder for a new desktop project chat and keeps a manu
   act(() => useWorkOnStore.getState().set(null, null));
   view.rerender(
     <QueryClientProvider client={new QueryClient()}>
-      <ProjectChip conversationId={null} pickerOpen={false} onPickerOpenChange={vi.fn()} />
+      <Harness conversationId={null} pickerOpen={false} />
     </QueryClientProvider>,
   );
   await screen.findByRole("link");

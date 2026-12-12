@@ -2,7 +2,7 @@
 title: Projekte
 seo_title: Projekte - gemeinsame Dateien und Anweisungen
 description: Ein Projekt gibt laufender Arbeit einen Container mit Dateien und eine Reihe von Anweisungen, die jeder Chat darin teilt, egal welcher Agent antwortet.
-source_sha: "2a400ad943a7"
+source_sha: "749d831db7a6"
 ---
 
 # Projekte { #projects }
@@ -71,11 +71,12 @@ Zwei Wege hinein:
   seinem Standard-Agent bereits gewählt.
 - Das **+**-Menü des Eingabefelds bietet vor der ersten Nachricht **In einem
   Projekt arbeiten** an, und `@` ebenso: Ein dort gewähltes Projekt beginnt den
-  Chat darin, statt seinen Namen in die Nachricht zu schreiben. Der Chip neben der Agent-Auswahl zeigt das Projekt; sein
-  **×** beginnt den Chat stattdessen außerhalb.
+  Chat darin, statt seinen Namen in die Nachricht zu schreiben. Ist es gewählt,
+  trägt das **+** einen Punkt und sein Menü nennt das Projekt; ein erneuter
+  Klick wechselt das Projekt oder beginnt den Chat außerhalb.
 
-Ein Chat bleibt in dem Projekt, in dem er begonnen wurde. Der Chip in einem
-bestehenden Chat führt zurück zum Projekt.
+Ein Chat bleibt in dem Projekt, in dem er begonnen wurde. In einem bestehenden
+Chat nennt das **+**-Menü das Projekt und öffnet es.
 
 Die Capability **Projects** sucht zugängliche Projekte, wählt eine zurückgegebene
 ID und liest oder schreibt deren Dateien. AgenticOS und Architect enthalten sie.

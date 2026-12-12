@@ -48,7 +48,7 @@ import {
 } from "./chat-input";
 import { ComposerStatus } from "./composer-status";
 import { OutcomeCards } from "./outcome-cards";
-import { ProjectChip } from "./project-chip";
+import { ChatProjectPicker, useChatProject } from "./chat-project";
 import { contextWindowDenominator } from "./context-window";
 import {
   UsageMeter,
@@ -1378,6 +1378,7 @@ function ChatUIContent({
   const [drafting, setDrafting] = useState(false);
   const nextSteps = drafting ? [] : nextStepsOf(messages, isProcessing);
   const [projectPickerOpen, setProjectPickerOpen] = useState(false);
+  const chatProject = useChatProject(conversationId, !agentFixed);
   // Offered by `@` only while the chat can still choose its project, as the `+` is.
   const projectMentions = useProjectMentions(!agentFixed && conversationId === null);
   // Teammates, whom a message can be for (#3746); a Builder test is nobody's to read.
@@ -2093,13 +2094,10 @@ function ChatUIContent({
                           )}
                           <div ref={setAttachmentSlot} />
                           {!agentFixed && (
-                            <div className="border-border bg-muted/40 hidden items-center rounded-t-2xl border-b px-3 py-1.5 has-[a]:flex">
-                              <ProjectChip
-                                conversationId={conversationId}
-                                pickerOpen={projectPickerOpen}
-                                onPickerOpenChange={setProjectPickerOpen}
-                              />
-                            </div>
+                            <ChatProjectPicker
+                              open={projectPickerOpen}
+                              onOpenChange={setProjectPickerOpen}
+                            />
                           )}
                           <div
                             className={cn(
@@ -2202,6 +2200,12 @@ function ChatUIContent({
                                   agentFixed || conversationId
                                     ? undefined
                                     : () => setProjectPickerOpen(true)
+                                }
+                                project={
+                                  chatProject && {
+                                    name: chatProject.name,
+                                    open: () => router.push(ROUTES.PROJECT_DETAIL(chatProject.id)),
+                                  }
                                 }
                                 // A phone's row keeps +, the agent, the microphone and
                                 // send; these move into its `+` sheet as rows.

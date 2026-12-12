@@ -28,7 +28,12 @@ import { browserSpeechFailure } from "./browser-speech-failure";
 import { useChatStore } from "@/stores";
 import { useMainChat, useMinimalComposer } from "./main-chat-context";
 import "./composer-action.css";
-import { ComposerSheet, type AttachSource, type ComposerCall } from "./composer-sheet";
+import {
+  ComposerSheet,
+  type AttachSource,
+  type ComposerCall,
+  type ComposerProject,
+} from "./composer-sheet";
 
 /** Keep upload state here while the owning surface places its attachment tray. */
 function into(slot: HTMLElement | null | undefined, row: React.ReactNode): React.ReactNode {
@@ -196,6 +201,8 @@ interface ChatInputProps {
   controlsSlot?: ReactNode;
   /** Opens the project picker from the `+`; absent where a chat cannot change project. */
   onProject?: () => void;
+  /** The project the chat is in, or will start in, which the `+` names. */
+  project?: ComposerProject | null;
   /**
    * Icons drawn before the microphone: what the conversation is using, and the
    * model it runs on. Icons, because a line of readings and a model's name took
@@ -305,6 +312,7 @@ export function ChatInput({
   mic,
   controlsSlot,
   onProject,
+  project,
   actionsSlot,
   phoneRows,
   call,
@@ -1216,6 +1224,7 @@ export function ChatInput({
           // Offer dictation in the menu only while its button is absent.
           onVoice={primary === "mic" || showDictate ? undefined : toggleDictation}
           onProject={onProject}
+          project={project}
           call={call}
           phoneRows={phoneRows}
           disabled={disabled || isUploading || confirmingMentions}

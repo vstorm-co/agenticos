@@ -1,5 +1,5 @@
 ---
-source_sha: "2f3deee3b361"
+source_sha: "5a0e23fc4d46"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1237,7 +1237,7 @@ Cada mensaje es una burbuja: la de un agent en un tono claro del color de su ava
 
 Señale un mensaje para reaccionar con uno de seis emoji (**+** ofrece más), elegir **Responder** o abrir **⋯**: copiar, regenerar, crear un skill, bifurcar, ejecutar la petición con una programación o crear un agent a partir de ella, valorar la respuesta, añadirla a un dataset o denunciarla. El pie de **⋯** muestra cuándo se escribió el mensaje y cuánto costó la respuesta. En el teléfono, mantenga un dedo sobre un mensaje para las mismas reacciones y acciones, y deslícelo hacia un lado para responder.
 
-Las reacciones son sociales. Se muestran en el mensaje con las caras de quienes reaccionaron, y cualquiera que pueda leer el chat puede añadir una. Una reacción nunca cuenta como valoración. El agent que escribió una respuesta lee sus reacciones al inicio de su siguiente turno, como emoji y nombres de quienes reaccionaron. Las valoraciones siguen donde las leen los dashboards, las evaluaciones y los datasets: el chat pregunta **¿Te ha ayudado?** bajo la respuesta más reciente, y **Valorar esta respuesta** en **⋯** pregunta bajo cualquier otra.
+Las reacciones son sociales. Se muestran en el mensaje con las caras de quienes reaccionaron, y cualquiera que pueda leer el chat puede añadir una. Una reacción nunca cuenta como valoración. El agent que escribió una respuesta lee sus reacciones al inicio de su siguiente turno, como emoji y nombres de quienes reaccionaron. Las valoraciones siguen donde las leen los dashboards, las evaluaciones y los datasets: el chat pregunta **¿Te ha ayudado?** bajo la respuesta más reciente mientras el puntero está sobre ella, y **Valorar esta respuesta** en **⋯** pregunta bajo cualquier otra.
 
 ### Bifurcar una conversación { #forking }
 

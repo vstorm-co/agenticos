@@ -11655,6 +11655,9 @@
       "commands": "Komutlar",
       "project": "Bir project'te çalış",
       "projectHint": "Bu chat'i dosyaları ve talimatları olan bir project'te başlat",
+      "projectNamed": "Proje: {name}",
+      "projectChangeHint": "Değiştirin ya da proje dışında başlayın",
+      "projectOpenHint": "Dosyalarını ve talimatlarını açın",
       "closeSheet": "Kapat",
       "source": {
         "camera": "Kamera",
@@ -12292,6 +12295,8 @@
     "browserStarting": "Sayfa açılıyor…",
     "browserShowSteps": "{count, plural, =0 {Adımlar} one {# adım} other {# adım}}",
     "browserOpenNewTab": "Yeni sekmede aç",
+    "showWholeApp": "Uygulamanın tamamını göster",
+    "openApp": "App'i aç",
     "browserNoSteps": "Henüz adım yok.",
     "browserLineBrowsed": "{host} gezildi",
     "browserLineBrowsedWeb": "Web'de gezindi",
@@ -12305,7 +12310,6 @@
     "openPageNamed": "{name} öğesini aç",
     "showMore": "Daha fazlasını göster",
     "showLess": "Daha az göster",
-    "openApp": "App'i aç",
     "mentions": {
       "menu": "Agent'ı şuna yönlendir:",
       "loading": "Agent'ın kullanabilecekleri yükleniyor…",
@@ -12635,8 +12639,7 @@
       },
       "makeSkill": "Bundan skill oluştur",
       "makeSkillAsk": "Bundan bir skill oluştur; böylece herhangi bir agent sonraki sefer bunu aynı şekilde yapabilir.\n\nİsteğim:\n{request}\n\nVerilen yanıt:\n{answer}",
-      "makeSkillFromConversation": "Bundan bir skill oluştur; böylece sonraki sefer her Agent aynı şekilde yapabilir. Önce read_conversation ile konuşmanın tamamını oku; id'si {conversation}.\n\nİstediğim:\n{request}",
-      "projectsUsed": "Kullanılan projeler"
+      "makeSkillFromConversation": "Bundan bir skill oluştur; böylece sonraki sefer her Agent aynı şekilde yapabilir. Önce read_conversation ile konuşmanın tamamını oku; id'si {conversation}.\n\nİstediğim:\n{request}"
     },
     "suggestions": {
       "label": "Size öneriler",
@@ -15287,7 +15290,6 @@
     "noProject": "Proje yok",
     "noProjectHint": "Normal bir sohbet",
     "manageProjects": "Yeni proje veya tüm projeler",
-    "leaveProject": "{name} dışında başlat",
     "apps": "Uygulamalar",
     "noAppsYet": "Bu projede henüz uygulama oluşturulmadı",
     "noAppsHint": "Agent’ın proje sohbetlerinden birinde yayımladığı rapor veya dashboard gibi uygulamalar burada görünür.",

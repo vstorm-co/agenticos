@@ -1862,6 +1862,9 @@
       "commands": "Commands",
       "project": "Work in a project",
       "projectHint": "Start this chat in a project: its files and instructions",
+      "projectNamed": "Project: {name}",
+      "projectChangeHint": "Change it, or start outside it",
+      "projectOpenHint": "Open its files and instructions",
       "closeSheet": "Close",
       "source": {
         "camera": "Camera",
@@ -2529,6 +2532,8 @@
     "browserStarting": "Opening the page…",
     "browserShowSteps": "{count, plural, =0 {Steps} one {# step} other {# steps}}",
     "browserOpenNewTab": "Open in a new tab",
+    "showWholeApp": "Show the whole app",
+    "openApp": "Open the app",
     "browserNoSteps": "No steps yet.",
     "browserLineBrowsed": "Browsed {host}",
     "browserLineBrowsedWeb": "Browsed the web",
@@ -2542,7 +2547,6 @@
     "openPageNamed": "Open {name}",
     "showMore": "Show more",
     "showLess": "Show less",
-    "openApp": "Open the app",
     "mentions": {
       "menu": "Point the agent at",
       "loading": "Loading what this agent can use…",
@@ -2873,8 +2877,7 @@
       },
       "makeSkill": "Make a skill of this",
       "makeSkillAsk": "Make a skill of this, so any agent can do it the same way next time.\n\nWhat I asked:\n{request}\n\nHow it was answered:\n{answer}",
-      "makeSkillFromConversation": "Make a skill of this, so any agent can do it the same way next time. Read the whole conversation first with read_conversation - its id is {conversation}.\n\nWhat I asked:\n{request}",
-      "projectsUsed": "Projects used"
+      "makeSkillFromConversation": "Make a skill of this, so any agent can do it the same way next time. Read the whole conversation first with read_conversation - its id is {conversation}.\n\nWhat I asked:\n{request}"
     },
     "suggestions": {
       "label": "Suggestions for you",
@@ -17929,7 +17932,6 @@
     "noProject": "No project",
     "noProjectHint": "An ordinary chat",
     "manageProjects": "New or all projects",
-    "leaveProject": "Start outside {name}",
     "apps": "Apps",
     "noAppsYet": "No apps made in this project yet",
     "noAppsHint": "An app an agent publishes in one of the project's chats - a report, a dashboard - appears here.",

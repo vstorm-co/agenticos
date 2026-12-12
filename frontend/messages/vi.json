@@ -1835,6 +1835,9 @@
       "commands": "Lệnh",
       "project": "Làm việc trong dự án",
       "projectHint": "Bắt đầu cuộc trò chuyện này trong một dự án: tệp và hướng dẫn của dự án",
+      "projectNamed": "Dự án: {name}",
+      "projectChangeHint": "Đổi dự án, hoặc bắt đầu ngoài dự án",
+      "projectOpenHint": "Mở tệp và hướng dẫn của dự án",
       "closeSheet": "Đóng",
       "source": {
         "camera": "Máy ảnh",
@@ -2502,6 +2505,8 @@
     "browserStarting": "Đang mở trang…",
     "browserShowSteps": "{count, plural, =0 {Các bước} other {# bước}}",
     "browserOpenNewTab": "Mở trong tab mới",
+    "showWholeApp": "Hiện toàn bộ ứng dụng",
+    "openApp": "Mở ứng dụng",
     "browserNoSteps": "Chưa có bước nào.",
     "browserLineBrowsed": "Đã duyệt {host}",
     "browserLineBrowsedWeb": "Đã duyệt web",
@@ -2514,7 +2519,6 @@
     "openPageNamed": "Mở {name}",
     "showMore": "Xem thêm",
     "showLess": "Thu gọn",
-    "openApp": "Mở ứng dụng",
     "mentions": {
       "menu": "Chỉ cho agent",
       "loading": "Đang tải những gì agent này có thể dùng…",
@@ -2834,8 +2838,7 @@
       },
       "makeSkill": "Tạo skill từ việc này",
       "makeSkillAsk": "Hãy tạo một skill từ việc này, để bất kỳ agent nào cũng làm theo cùng cách vào lần sau.\n\nTôi đã hỏi:\n{request}\n\nCâu trả lời:\n{answer}",
-      "makeSkillFromConversation": "Hãy tạo một skill từ việc này, để bất kỳ agent nào cũng làm theo cùng cách vào lần sau. Trước tiên hãy đọc toàn bộ hội thoại bằng read_conversation - id của nó là {conversation}.\n\nTôi đã hỏi:\n{request}",
-      "projectsUsed": "Dự án đã dùng"
+      "makeSkillFromConversation": "Hãy tạo một skill từ việc này, để bất kỳ agent nào cũng làm theo cùng cách vào lần sau. Trước tiên hãy đọc toàn bộ hội thoại bằng read_conversation - id của nó là {conversation}.\n\nTôi đã hỏi:\n{request}"
     },
     "suggestions": {
       "label": "Gợi ý cho bạn",
@@ -17890,7 +17893,6 @@
     "noProject": "Không có dự án",
     "noProjectHint": "Một cuộc trò chuyện thông thường",
     "manageProjects": "Dự án mới hoặc tất cả dự án",
-    "leaveProject": "Bắt đầu bên ngoài {name}",
     "apps": "Ứng dụng",
     "noAppsYet": "Chưa có ứng dụng nào được tạo trong dự án này",
     "noAppsHint": "Ứng dụng mà một agent xuất bản trong một cuộc trò chuyện của dự án - một báo cáo, một bảng điều khiển - sẽ hiện ở đây.",

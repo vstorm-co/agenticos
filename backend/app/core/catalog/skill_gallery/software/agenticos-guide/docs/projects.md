@@ -66,11 +66,12 @@ Two ways in:
   default agent already chosen.
 - The composer's **+** menu offers **Work in a project** before the first
   message, and so does `@`: picking a project there starts the chat in it
-  instead of writing its name into the message. The chip beside the agent picker shows the project; its **×** starts
-  the chat outside it instead.
+  instead of writing its name into the message. Once chosen, the **+** carries a
+  dot and its menu names the project; picking it again changes the project or
+  starts the chat outside it.
 
-A chat stays in the project it was started in. The chip on an existing chat
-links back to the project.
+A chat stays in the project it was started in. In an existing chat the **+**
+menu names the project and opens it.
 
 The **Projects** capability lets an agent search accessible projects, select a
 returned ID and read or write their files. AgenticOS and Architect include it.

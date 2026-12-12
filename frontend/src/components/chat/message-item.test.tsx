@@ -690,9 +690,10 @@ describe("the ordered timeline", () => {
     const [answer, more] = getAllByTestId("markdown")
       .slice(-2)
       .map((node) => node.parentElement!);
-    // Each is a bubble; the one after the thinking stands a little off it.
-    expect(answer!.className).toContain("mt-1");
-    expect(more!.className).not.toContain("mt-1");
+    // Set on the page, no bubble; the one after the thinking stands a little off it.
+    expect(answer!.className).toContain("pt-1");
+    expect(answer!.className).not.toContain("chat-bubble");
+    expect(more!.className).not.toContain("pt-1");
   });
 
   it("skips a part with nothing in it yet", () => {
@@ -1122,26 +1123,28 @@ describe("what can be done with a message", () => {
 
     const row = document.querySelector("[data-message-toolbar]") as HTMLElement;
     // `display: none` would take its buttons out of the tab order; it is only unseen.
+    // Keyboard focus shows it; a clicked reaction's focus does not keep it up.
     expect(row).not.toHaveClass("hidden");
-    expect(row).toHaveClass("opacity-0", "focus-within:opacity-100");
+    expect(row).toHaveClass("opacity-0", "has-[:focus-visible]:opacity-100");
+    expect(row).not.toHaveClass("focus-within:opacity-100");
     await userEvent.tab();
     expect(row).toContainElement(document.activeElement as HTMLElement);
   });
 
-  it("puts the row beside the author's name, or on the corner of a later part of the turn", () => {
-    const { unmount } = item({ conversationId: "c-1" });
-    const row = document.querySelector("[data-message-toolbar]") as HTMLElement;
-    expect(row.parentElement).toHaveTextContent(/^Agent/);
-    expect(row).not.toHaveClass("absolute");
-    unmount();
-
+  it("puts the row on the message's corner, held in view down a long message", () => {
     item({ conversationId: "c-1" }, { continuesTurn: true });
-    expect(document.querySelector("[data-message-toolbar]")).toHaveClass("absolute", "left-0");
+    const row = document.querySelector("[data-message-toolbar]") as HTMLElement;
+    expect(row).toHaveClass("absolute", "right-2");
+    expect(row.parentElement).toHaveClass("sticky");
   });
 
   it("asks whether the latest answer helped until it is rated, and no other", () => {
     const { unmount } = item({}, { latest: true });
-    expect(screen.getByText("Was this helpful?")).toBeInTheDocument();
+    // Asked under the pointer, not standing under every latest answer.
+    expect(screen.getByText("Was this helpful?")).toHaveClass(
+      "opacity-0",
+      "group-hover:opacity-100",
+    );
     unmount();
 
     const rated = item({ user_rating: 1 }, { latest: true });

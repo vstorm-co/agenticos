@@ -2,7 +2,7 @@
 
 import type { Delegation } from "@/types";
 
-import { memo, useState, type CSSProperties } from "react";
+import { memo, useState } from "react";
 
 import { ModelSetupReply } from "./model-setup-reply";
 import { MentionChip } from "./mention-chip";
@@ -49,11 +49,10 @@ import { PlatformObjects } from "./tool-results/platform-objects";
 
 import { TurnFiles } from "./turn-files";
 import { TurnExtras } from "./turn-extras";
-import { AGENT_BUBBLE, BubbleVoiceProvider, personBubble, type BubbleVoice } from "./chat-bubble";
+import { BubbleVoiceProvider, personBubble, type BubbleVoice } from "./chat-bubble";
 import { StartingLine, useTurnElapsed } from "./work-fold";
 import { MessageMeta, MessageSheet, MessageToolbar, useMessageActions } from "./message-actions";
 import { ReactionChips } from "./reaction-chips";
-import { blobLook } from "@/lib/avatar-blob";
 import { useToggleReaction } from "@/hooks/use-message-reactions";
 import { useMessageTouch } from "@/hooks/use-message-touch";
 import { prefersReducedMotion } from "@/lib/motion";
@@ -212,18 +211,7 @@ export const MessageItem = memo(function MessageItem({
 
   // Whose words these are, which the bubbles of the turn's text are drawn in.
   const voice: BubbleVoice =
-    teammate || former
-      ? { kind: "person" }
-      : isUser
-        ? { kind: "self" }
-        : {
-            kind: "agent",
-            tint: agent ? blobLook(agent.slug, agent.avatar_color).body : undefined,
-          };
-  const bubbleTint =
-    voice.kind === "agent"
-      ? ({ "--bubble-tint": voice.tint ?? "var(--color-muted-foreground)" } as CSSProperties)
-      : undefined;
+    teammate || former ? { kind: "person" } : isUser ? { kind: "self" } : { kind: "agent" };
   const react = useToggleReaction(message);
   const { actions, dialogs, reply } = useMessageActions({
     message,
@@ -330,15 +318,14 @@ export const MessageItem = memo(function MessageItem({
       )}
       {...touch.handlers}
     >
-      {reachable && continuesTurn && (
+      {reachable && (
         <MessageToolbar
           actions={actions}
           reply={reply}
           react={react}
           mine={mine}
           meta={meta}
-          placement="corner"
-          end={own}
+          compact={compact}
         />
       )}
       {touch.progress > 0 && (
@@ -380,9 +367,6 @@ export const MessageItem = memo(function MessageItem({
               <span className="text-muted-foreground font-normal"> · v{message.agentVersion}</span>
             )}
           </span>
-          {reachable && (
-            <MessageToolbar actions={actions} reply={reply} react={react} mine={mine} meta={meta} />
-          )}
         </div>
       )}
       <BubbleVoiceProvider value={voice}>
@@ -486,13 +470,12 @@ export const MessageItem = memo(function MessageItem({
           </AnswerContext>
 
           {(message.reactions?.length ?? 0) > 0 && (
-            // On the bubble's lower corner, as a messenger has them; where the turn
-            // ends in something other than text, under it instead.
+            // Under the message, with air above them, as Slack has them.
             <ReactionChips
               groups={message.reactions ?? []}
               onToggle={react}
               end={isUser}
-              className={cn("relative z-[1]", message.content && "-mt-3.5 px-2.5")}
+              className="pt-1 pb-0.5"
             />
           )}
 
@@ -610,7 +593,16 @@ export const MessageItem = memo(function MessageItem({
           )}
 
           {asking && (
-            <div className="text-muted-foreground flex items-center gap-1.5 text-xs">
+            <div
+              className={cn(
+                "text-muted-foreground flex items-center gap-1.5 text-xs",
+                // Asked by the pointer, unless the person asked to rate it from ⋯.
+                // Unseen rather than gone, so Tab still reaches the thumbs; a
+                // phone rates from the message's menu instead.
+                !rating &&
+                  "touch:hidden opacity-0 transition-opacity group-hover:opacity-100 has-[:focus-visible]:opacity-100 motion-reduce:transition-none",
+              )}
+            >
               {t("actions.wasHelpful")}
               <RatingButtons
                 messageId={message.id}
@@ -641,9 +633,8 @@ export const MessageItem = memo(function MessageItem({
             <div
               className={cn(
                 "line-clamp-[10] rounded-2xl px-3.5 py-2 text-sm whitespace-pre-wrap shadow-lg",
-                isUser ? personBubble(voice) : AGENT_BUBBLE,
+                isUser ? personBubble(voice) : "bg-card text-foreground",
               )}
-              style={bubbleTint}
             >
               {isUser ? message.content : markdownAsText(message.content)}
             </div>

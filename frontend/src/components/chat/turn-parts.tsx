@@ -4,9 +4,9 @@ import { NativeDisclosure } from "@/components/ui/native-disclosure";
 
 import { toolLookupName } from "@/lib/tool-identity";
 
-import { memo, useMemo, type CSSProperties } from "react";
+import { memo, useMemo } from "react";
 import { ChartNoAxesColumn, Lightbulb } from "lucide-react";
-import { AGENT_BUBBLE, personBubble, useBubbleVoice } from "./chat-bubble";
+import { personBubble, useBubbleVoice } from "./chat-bubble";
 import { useTranslations } from "next-intl";
 
 import { useLinger, useSmoothText } from "@/hooks/use-smooth-text";
@@ -493,14 +493,7 @@ export function TextBubble({
         // answer starts here, and set as tight as a step it read as one more.
         afterWork && !compact && "pt-1",
         showCursor && "stream-in",
-        voice?.kind === "agent" && AGENT_BUBBLE,
-        voice?.kind === "agent" && afterWork && "mt-1",
       )}
-      style={
-        voice?.kind === "agent"
-          ? ({ "--bubble-tint": voice.tint ?? "var(--color-muted-foreground)" } as CSSProperties)
-          : undefined
-      }
     >
       <MarkdownContent content={visible} onCiteClick={onCiteClick} streaming={flowing} />
       {showCursor && (

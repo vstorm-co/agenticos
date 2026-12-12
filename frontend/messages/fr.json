@@ -1824,6 +1824,9 @@
       "commands": "Commandes",
       "project": "Travailler dans un projet",
       "projectHint": "Démarrer ce chat dans un projet : ses fichiers et ses instructions",
+      "projectNamed": "Projet : {name}",
+      "projectChangeHint": "Le changer, ou commencer hors projet",
+      "projectOpenHint": "Ouvrir ses fichiers et instructions",
       "closeSheet": "Fermer",
       "source": {
         "camera": "Appareil photo",
@@ -2477,6 +2480,8 @@
     "browserStarting": "Ouverture de la page…",
     "browserShowSteps": "{count, plural, =0 {Étapes} one {# étape} other {# étapes}}",
     "browserOpenNewTab": "Ouvrir dans un nouvel onglet",
+    "showWholeApp": "Afficher toute l’app",
+    "openApp": "Ouvrir l’application",
     "browserNoSteps": "Aucune étape pour l’instant.",
     "browserLineBrowsed": "A navigué sur {host}",
     "browserLineBrowsedWeb": "A navigué sur le web",
@@ -2490,7 +2495,6 @@
     "openPageNamed": "Ouvrir {name}",
     "showMore": "Afficher plus",
     "showLess": "Afficher moins",
-    "openApp": "Ouvrir l’application",
     "mentions": {
       "menu": "Désigner à l’agent",
       "loading": "Chargement de ce que cet agent peut utiliser…",
@@ -2810,8 +2814,7 @@
       },
       "makeSkill": "En faire un skill",
       "makeSkillAsk": "Fais-en un skill, pour que n’importe quel agent puisse le faire de la même manière la prochaine fois.\n\nCe que j’ai demandé :\n{request}\n\nComment on y a répondu :\n{answer}",
-      "makeSkillFromConversation": "Fais-en un skill, pour que n’importe quel agent puisse le faire de la même manière la prochaine fois. Lis d’abord toute la conversation avec read_conversation - son id est {conversation}.\n\nCe que j’ai demandé :\n{request}",
-      "projectsUsed": "Projets utilisés"
+      "makeSkillFromConversation": "Fais-en un skill, pour que n’importe quel agent puisse le faire de la même manière la prochaine fois. Lis d’abord toute la conversation avec read_conversation - son id est {conversation}.\n\nCe que j’ai demandé :\n{request}"
     },
     "suggestions": {
       "label": "Suggestions pour vous",
@@ -16475,7 +16478,6 @@
     "noProject": "Aucun projet",
     "noProjectHint": "Un chat ordinaire",
     "manageProjects": "Nouveau projet ou tous les projets",
-    "leaveProject": "Démarrer en dehors de {name}",
     "apps": "Apps",
     "noAppsYet": "Aucune app créée dans ce projet pour le moment",
     "noAppsHint": "Une app qu’un agent publie dans l’un des chats du projet - un rapport, un tableau de bord - apparaît ici.",

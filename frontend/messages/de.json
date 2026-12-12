@@ -1858,6 +1858,9 @@
       "commands": "Befehle",
       "project": "In einem Projekt arbeiten",
       "projectHint": "Diesen Chat in einem Projekt beginnen: mit seinen Dateien und Anweisungen",
+      "projectNamed": "Projekt: {name}",
+      "projectChangeHint": "Ändern oder ohne Projekt beginnen",
+      "projectOpenHint": "Seine Dateien und Anweisungen öffnen",
       "closeSheet": "Schließen",
       "source": {
         "camera": "Kamera",
@@ -2525,6 +2528,8 @@
     "browserStarting": "Seite wird geöffnet…",
     "browserShowSteps": "{count, plural, =0 {Schritte} one {# Schritt} other {# Schritte}}",
     "browserOpenNewTab": "In neuem Tab öffnen",
+    "showWholeApp": "Ganze App zeigen",
+    "openApp": "App öffnen",
     "browserNoSteps": "Noch keine Schritte.",
     "browserLineBrowsed": "War auf {host}",
     "browserLineBrowsedWeb": "War im Web",
@@ -2538,7 +2543,6 @@
     "openPageNamed": "{name} öffnen",
     "showMore": "Mehr anzeigen",
     "showLess": "Weniger anzeigen",
-    "openApp": "App öffnen",
     "mentions": {
       "menu": "Dem Agent zeigen",
       "loading": "Lädt, was dieser Agent nutzen kann…",
@@ -2869,8 +2873,7 @@
       },
       "makeSkill": "Einen Skill daraus machen",
       "makeSkillAsk": "Mach daraus einen Skill, damit jeder Agent es beim nächsten Mal genauso macht.\n\nWorum ich gebeten habe:\n{request}\n\nWie es beantwortet wurde:\n{answer}",
-      "makeSkillFromConversation": "Mach daraus einen Skill, damit jeder Agent es beim nächsten Mal genauso macht. Lies zuerst die ganze Unterhaltung mit read_conversation - ihre ID ist {conversation}.\n\nWorum ich gebeten habe:\n{request}",
-      "projectsUsed": "Verwendete Projekte"
+      "makeSkillFromConversation": "Mach daraus einen Skill, damit jeder Agent es beim nächsten Mal genauso macht. Lies zuerst die ganze Unterhaltung mit read_conversation - ihre ID ist {conversation}.\n\nWorum ich gebeten habe:\n{request}"
     },
     "suggestions": {
       "label": "Vorschläge für Sie",
@@ -17523,7 +17526,6 @@
     "noProject": "Kein Projekt",
     "noProjectHint": "Ein normaler Chat",
     "manageProjects": "Neues oder alle Projekte",
-    "leaveProject": "Außerhalb von {name} beginnen",
     "apps": "Apps",
     "noAppsYet": "In diesem Projekt ist noch keine App entstanden",
     "noAppsHint": "Eine App, die ein Agent in einem Chat des Projekts veröffentlicht - ein Bericht, ein Dashboard - erscheint hier.",

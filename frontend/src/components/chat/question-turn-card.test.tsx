@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { ToolCall } from "@/types";
 import { QuestionTurnCard } from "./question-turn-card";
 import type { QuestionInteraction } from "./question-interaction";
@@ -59,4 +59,32 @@ it("keeps offline choices disabled and old question payloads inspectable", () =>
   render(<QuestionTurnCard calls={[call]} interaction={{ ...active(), disabled: true }} />);
   expect(screen.getByRole("button", { name: /1\s*List/ })).toBeDisabled();
   expect(screen.getByText("Tool details")).toBeVisible();
+});
+
+describe("the answered looks compared by ?qa=", () => {
+  const answered = [{ header: "Format", question: "Which format?", answer: ["List"] }];
+  const show = (variant: string) => {
+    window.sessionStorage.clear();
+    window.history.replaceState(null, "", `/chat?qa=${variant}`);
+    const view = render(<QuestionTurnCard calls={[call]} answered={answered as never} />);
+    window.history.replaceState(null, "", "/chat");
+    return view;
+  };
+
+  it.each(["line", "bubble", "chips"])(
+    "%s names the answer and opens to the questions",
+    async (variant) => {
+      const view = show(variant);
+      expect(view.container.querySelector(`[data-qa-variant="${variant}"]`)).not.toBeNull();
+      expect(screen.getAllByText("List").length).toBeGreaterThan(0);
+      await userEvent.click(view.container.querySelector("summary")!);
+      expect(screen.getByText("Tool details")).toBeVisible();
+    },
+  );
+
+  it("keeps the look for the tab once the address has asked for it", () => {
+    show("chips");
+    const again = render(<QuestionTurnCard calls={[call]} answered={answered as never} />);
+    expect(again.container.querySelector('[data-qa-variant="chips"]')).not.toBeNull();
+  });
 });

@@ -1862,6 +1862,9 @@
       "commands": "Commando's",
       "project": "Werken in een project",
       "projectHint": "Start deze chat in een project: de bestanden en instructies ervan",
+      "projectNamed": "Project: {name}",
+      "projectChangeHint": "Wijzig het, of begin erbuiten",
+      "projectOpenHint": "Open de bestanden en instructies",
       "closeSheet": "Sluiten",
       "source": {
         "camera": "Camera",
@@ -2529,6 +2532,8 @@
     "browserStarting": "De pagina openen…",
     "browserShowSteps": "{count, plural, =0 {Stappen} one {# stap} other {# stappen}}",
     "browserOpenNewTab": "Openen in een nieuw tabblad",
+    "showWholeApp": "Hele app tonen",
+    "openApp": "De app openen",
     "browserNoSteps": "Nog geen stappen.",
     "browserLineBrowsed": "{host} bezocht",
     "browserLineBrowsedWeb": "Op het web gesurft",
@@ -2542,7 +2547,6 @@
     "openPageNamed": "{name} openen",
     "showMore": "Meer tonen",
     "showLess": "Minder tonen",
-    "openApp": "De app openen",
     "mentions": {
       "menu": "Wijs de agent op",
       "loading": "Laden wat deze agent kan gebruiken…",
@@ -2862,8 +2866,7 @@
       },
       "makeSkill": "Hier een skill van maken",
       "makeSkillAsk": "Maak hier een skill van, zodat elke agent het de volgende keer op dezelfde manier kan doen.\n\nWat ik vroeg:\n{request}\n\nHoe het werd beantwoord:\n{answer}",
-      "makeSkillFromConversation": "Maak hier een skill van, zodat elke agent het de volgende keer op dezelfde manier kan doen. Lees eerst het hele gesprek met read_conversation - de id is {conversation}.\n\nWat ik vroeg:\n{request}",
-      "projectsUsed": "Gebruikte projecten"
+      "makeSkillFromConversation": "Maak hier een skill van, zodat elke agent het de volgende keer op dezelfde manier kan doen. Lees eerst het hele gesprek met read_conversation - de id is {conversation}.\n\nWat ik vroeg:\n{request}"
     },
     "suggestions": {
       "label": "Suggesties voor jou",
@@ -17813,7 +17816,6 @@
     "noProject": "Geen project",
     "noProjectHint": "Een gewone chat",
     "manageProjects": "Nieuwe of alle projecten",
-    "leaveProject": "Buiten {name} beginnen",
     "apps": "Apps",
     "noAppsYet": "Nog geen apps gemaakt in dit project",
     "noAppsHint": "Een app die een agent publiceert in een van de chats van het project - een rapport, een dashboard - verschijnt hier.",

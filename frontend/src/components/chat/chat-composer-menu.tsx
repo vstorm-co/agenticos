@@ -34,10 +34,13 @@ interface ComposerAction {
 export function ChatComposerMenu({
   actions,
   disabled,
+  marked,
   children,
 }: {
   actions: readonly ComposerAction[];
   disabled?: boolean;
+  /** Something is chosen behind the `+` - the chat's project - named as the trigger's title. */
+  marked?: string;
   children?: ReactNode;
 }) {
   const input = useTranslations("chat.input");
@@ -50,10 +53,18 @@ export function ChatComposerMenu({
       disabled={disabled}
       data-chat-attach-trigger
       aria-label={input("addToMessage")}
+      title={marked}
       onClick={phone ? () => setOpen(true) : undefined}
-      className="chat-attach-trigger focus-visible:ring-ring hover:bg-muted grid size-9 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2"
+      className="chat-attach-trigger focus-visible:ring-ring hover:bg-muted relative grid size-9 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2"
     >
       <Plus className="size-5 transition-transform duration-150" aria-hidden />
+      {marked && (
+        <span
+          data-testid="composer-project-mark"
+          aria-hidden
+          className="bg-foreground absolute top-1.5 right-1.5 size-1.5 rounded-full"
+        />
+      )}
     </button>
   );
 
