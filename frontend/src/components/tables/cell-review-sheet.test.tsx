@@ -177,8 +177,8 @@ describe("CellReviewSheet", () => {
     vi.mocked(apiClient.post).mockRejectedValue(new Error("The cell changed"));
     sheet(true, { column: answered, columns: [answered] });
 
-    const item = (await screen.findAllByText("Untitled"))[0].closest("li") as HTMLElement;
-    expect(within(item).getByText("True")).toBeInTheDocument();
+    const item = (await screen.findByText("True")).closest("li") as HTMLElement;
+    expect(within(item).getByText("Untitled")).toBeInTheDocument();
     expect(screen.getByText("False")).toBeInTheDocument();
     expect(within(item).getByRole("link", { name: /gamma\.example/ })).toHaveAttribute(
       "href",
