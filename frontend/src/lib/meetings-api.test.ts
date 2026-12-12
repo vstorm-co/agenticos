@@ -25,6 +25,7 @@ import {
   followSeries,
   getCalendarSettings,
   getChat,
+  getFileRemoval,
   getMeeting,
   getMeetingAssistant,
   getReadiness,
@@ -33,6 +34,7 @@ import {
   isLive,
   leaveMeeting,
   listAttachments,
+  listFileRemovals,
   listHistory,
   listMeetings,
   listParticipants,
@@ -46,6 +48,7 @@ import {
   redeliverSummary,
   removeAttachment,
   requestSummary,
+  retryFileRemoval,
   sendBot,
   sendToCalendarCall,
   setCalendarSettings,
@@ -68,6 +71,19 @@ describe("the meetings API", () => {
     expect(client.get).toHaveBeenLastCalledWith("/meetings", {
       params: { skip: "50", limit: "50" },
     });
+  });
+
+  it("lists, reads and tries again the removals of deleted recordings' files", async () => {
+    client.get.mockResolvedValue([]);
+    client.post.mockResolvedValue({});
+
+    await listFileRemovals();
+    await getFileRemoval("r1");
+    await retryFileRemoval("r1");
+
+    expect(client.get).toHaveBeenCalledWith("/meetings/file-removals");
+    expect(client.get).toHaveBeenCalledWith("/meetings/file-removals/r1");
+    expect(client.post).toHaveBeenCalledWith("/meetings/file-removals/r1/retry");
   });
 
   it("asks whether a bot would join, for the agent and platform known", async () => {

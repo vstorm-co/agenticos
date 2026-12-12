@@ -6,6 +6,7 @@ import logging
 
 from app.worker.jobs import (
     AnswerMeetingQuestion,
+    RemoveMeetingFiles,
     RunMeetingBot,
     SummarizeMeeting,
     TranscribeMeeting,
@@ -70,10 +71,25 @@ async def settle_lost_summary(payload: SummarizeMeeting, reason: str) -> None:
     await settle_lost_summary(payload, reason)
 
 
-async def purge_meeting_audio() -> int:
-    """Delete recorded meeting audio past its retention. Returns for how many meetings."""
-    from app.services.meetings import purge_expired_audio
+async def remove_meeting_files(payload: RemoveMeetingFiles) -> None:
+    from app.services.meetings import remove_files
 
+    await remove_files(payload)
+
+
+async def settle_lost_file_removal(payload: RemoveMeetingFiles, reason: str) -> None:
+    """A removal whose job ended for good: the member sees it failed and can try again."""
+    from app.services.meetings import settle_lost_removal
+
+    await settle_lost_removal(payload, reason)
+
+
+async def purge_meeting_audio() -> int:
+    """Delete recorded meeting audio past its retention, and forget file removals finished a
+    day ago. Returns for how many meetings audio was deleted."""
+    from app.services.meetings import forget_finished_removals, purge_expired_audio
+
+    await forget_finished_removals()
     return await purge_expired_audio()
 
 

@@ -17,6 +17,7 @@ from app.api.deps import (
     Auth,
     MeetingAssistantSvc,
     MeetingCalendarSvc,
+    MeetingFileRemovalSvc,
     MeetingReadinessSvc,
     MeetingRecordSvc,
     MeetingSvc,
@@ -38,6 +39,7 @@ from app.schemas.meeting import (
     MeetingAssistantRead,
     MeetingDetail,
     MeetingErase,
+    MeetingFileRemovalRead,
     MeetingList,
     MeetingReadiness,
     MeetingSend,
@@ -96,6 +98,24 @@ async def send_bot(
         ctx, url=data.url, agent_id=data.agent_id, request_key=data.request_key
     )
     return await records.detail(ctx, meeting)
+
+
+@router.get("/file-removals", response_model=list[MeetingFileRemovalRead])
+async def list_file_removals(service: MeetingFileRemovalSvc, ctx: Auth) -> Any:
+    """The caller's removals of deleted recordings' files that have not finished, newest first."""
+    return await service.unfinished(ctx)
+
+
+@router.get("/file-removals/{removal_id}", response_model=MeetingFileRemovalRead)
+async def get_file_removal(removal_id: UUID, service: MeetingFileRemovalSvc, ctx: Auth) -> Any:
+    """One of the caller's removals: whether a deleted recording's files are gone yet."""
+    return await service.get(ctx, removal_id)
+
+
+@router.post("/file-removals/{removal_id}/retry", response_model=MeetingFileRemovalRead)
+async def retry_file_removal(removal_id: UUID, service: MeetingFileRemovalSvc, ctx: Auth) -> Any:
+    """Try a failed removal again. 409 unless it failed."""
+    return await service.retry(ctx, removal_id)
 
 
 @router.get("/readiness", response_model=MeetingReadiness)
@@ -196,15 +216,18 @@ async def leave_meeting(
     return await service.detail(ctx, await meetings.leave(meeting))
 
 
-@router.delete("/{meeting_id}", status_code=status.HTTP_204_NO_CONTENT, response_model=None)
+@router.delete(
+    "/{meeting_id}", status_code=status.HTTP_202_ACCEPTED, response_model=MeetingFileRemovalRead
+)
 async def delete_meeting(
     meeting_id: UUID, service: MeetingRecordSvc, meetings: MeetingSvc, ctx: Auth
-) -> None:
+) -> Any:
     """Delete the meeting and everything kept about it for good. Owner only, bot gone.
 
-    Tasks already added to a task board stay there.
+    The rows go now; the recorded audio's files go after, and the removal returned
+    says when they have. Tasks already added to a task board stay there.
     """
-    await meetings.delete(await service.owned(ctx, meeting_id))
+    return await meetings.delete(await service.owned(ctx, meeting_id))
 
 
 @router.post("/{meeting_id}/erase", response_model=MeetingDetail)

@@ -15,6 +15,7 @@ from app.db.models.meeting import (
     MeetingCalendarSettings,
     MeetingChatMessage,
     MeetingCorrection,
+    MeetingFileRemoval,
     MeetingParticipant,
     MeetingSeries,
     MeetingShare,
@@ -26,6 +27,7 @@ from app.db.models.meeting import (
 from app.services import meetings
 from app.worker.jobs import (
     AnswerMeetingQuestion,
+    RemoveMeetingFiles,
     RunMeetingBot,
     SummarizeMeeting,
     TranscribeMeeting,
@@ -117,6 +119,11 @@ async def test_the_question_job_hands_its_question_on(monkeypatch) -> None:
                 organization_id=uuid.uuid4(), meeting_id=uuid.uuid4(), message_id=uuid.uuid4()
             ),
         ),
+        (
+            "settle_lost_file_removal",
+            "settle_lost_removal",
+            RemoveMeetingFiles(organization_id=uuid.uuid4(), removal_id=uuid.uuid4()),
+        ),
     ],
 )
 async def test_a_lost_job_is_settled_with_its_reason(monkeypatch, task, settler, payload) -> None:
@@ -128,10 +135,23 @@ async def test_a_lost_job_is_settled_with_its_reason(monkeypatch, task, settler,
     settle.assert_awaited_once_with(payload, "worker died")
 
 
+async def test_the_file_removal_job_hands_its_removal_on(monkeypatch) -> None:
+    run = AsyncMock()
+    monkeypatch.setattr(meetings, "remove_files", run)
+    job = RemoveMeetingFiles(organization_id=uuid.uuid4(), removal_id=uuid.uuid4())
+
+    await meeting_tasks.remove_meeting_files(job)
+
+    run.assert_awaited_once_with(job)
+
+
 async def test_the_audio_sweep_says_for_how_many_meetings_it_deleted_audio(monkeypatch) -> None:
+    forget = AsyncMock()
     monkeypatch.setattr(meetings, "purge_expired_audio", AsyncMock(return_value=3))
+    monkeypatch.setattr(meetings, "forget_finished_removals", forget)
 
     assert await meeting_tasks.purge_meeting_audio() == 3
+    forget.assert_awaited_once_with()
 
 
 async def test_the_calendar_sweeps_say_how_many_they_read_and_sent(monkeypatch) -> None:
@@ -213,6 +233,9 @@ def test_summaries_tasks_and_calendar_rows_name_themselves_without_their_content
         f"<MeetingCalendarSettings(user_id={user_id}, auto_join=all)>"
     )
     assert repr(join) == f"<MeetingCalendarJoin(id={join_id}, status=scheduled)>"
+    assert repr(MeetingFileRemoval(id=join_id, status="failed")) == (
+        f"<MeetingFileRemoval(id={join_id}, status=failed)>"
+    )
 
 
 def test_the_worker_knows_every_meeting_job_kind() -> None:
@@ -227,6 +250,7 @@ def test_the_worker_knows_every_meeting_job_kind() -> None:
             jobs.TRANSCRIBE_MEETING,
             jobs.SUMMARIZE_MEETING,
             jobs.ANSWER_MEETING_QUESTION,
+            jobs.REMOVE_MEETING_FILES,
             jobs.REAP_MEETINGS,
             jobs.PURGE_MEETING_AUDIO,
             jobs.SYNC_MEETING_CALENDARS,

@@ -17202,13 +17202,24 @@
       },
       "alreadyDeleted": "Już usunięte",
       "nothingKept": "Nic nie zachowano",
-      "stays": "Zadania dodane już do tablicy zadań zostają na niej, tak samo jak podsumowanie wysłane już do rozmowy.",
       "deletedParts": "Usunięto",
       "cancel": "Anuluj",
       "submit": "Usuń zaznaczone",
       "submitAll": "Usuń spotkanie",
       "deleted": "Usunięto ze spotkania",
-      "deletedAll": "Spotkanie usunięte"
+      "deletedAll": "Spotkanie usunięte",
+      "staysTitle": "Usunięcie nie obejmuje tego, co skopiowano lub podlinkowano gdzie indziej:",
+      "stays": {
+        "tasks": "Zadania dodane już do tablicy zadań zostają na niej.",
+        "posted": "Podsumowanie opublikowane już w rozmowie zostaje w niej.",
+        "asked": "Czat otwarty przyciskiem Zapytaj agenta zachowuje to, co dostał o tym spotkaniu.",
+        "notifications": "Wysłane już powiadomienia o spotkaniu zostają.",
+        "calendar": "Wpis w kalendarzu, z którego wysłano bota, i obserwowana seria zachowują tytuł rozmowy.",
+        "backups": "Kopie zapasowe tego wdrożenia przechowują dane, dopóki nie wygasną."
+      },
+      "deletedTitle": "Spotkanie usunięte",
+      "deletedBody": "Jego transkrypcja, podsumowania i rekordy zostały usunięte. Nagrane audio jest usuwane z magazynu plików zaraz potem, co może chwilę potrwać.",
+      "close": "Zamknij"
     },
     "history": {
       "title": "Zmiany",
@@ -17223,6 +17234,21 @@
         "summary_version": "Wybrano podsumowanie",
         "series": "Wyłączone z serii"
       }
+    },
+    "fileRemoval": {
+      "removing": {
+        "meeting": "Spotkanie z {date} jest usunięte. Jego nagrane audio jest jeszcze usuwane z magazynu plików.",
+        "recording": "Nagranie spotkania z {date} jest usunięte. Jego pliki są jeszcze usuwane z magazynu plików."
+      },
+      "done": {
+        "meeting": "Spotkanie z {date} jest usunięte, a jego nagranego audio nie ma już w magazynie plików.",
+        "recording": "Nagranie spotkania z {date} jest usunięte, a jego plików nie ma już w magazynie plików."
+      },
+      "failed": {
+        "meeting": "Spotkanie z {date} jest usunięte, ale jego nagrane audio wciąż jest w magazynie plików: usuwanie się nie powiodło. Spróbuj ponownie, żeby dokończyć usuwanie.",
+        "recording": "Nagranie spotkania z {date} jest usunięte, ale jego pliki wciąż są w magazynie plików: usuwanie się nie powiodło. Spróbuj ponownie, żeby dokończyć usuwanie."
+      },
+      "retry": "Spróbuj ponownie"
     }
   },
   "agentLimit": {

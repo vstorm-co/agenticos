@@ -24,6 +24,9 @@ const api = vi.hoisted(() => ({
   getMeeting: vi.fn(),
   getSummary: vi.fn(),
   getReadiness: vi.fn(),
+  getFileRemoval: vi.fn(),
+  listFileRemovals: vi.fn(),
+  retryFileRemoval: vi.fn(),
   getTranscript: vi.fn(),
   leaveMeeting: vi.fn(),
   transcribeAgain: vi.fn(),
@@ -58,12 +61,15 @@ import {
   followTranscript,
   LIVE_REFRESH_MS,
   useCalendarSettings,
+  useFileRemoval,
+  useFileRemovals,
   useMeeting,
   useMeetingActions,
   useMeetingHistory,
   useMeetingOwner,
   useMeetingReadiness,
   useMeetings,
+  useRetryFileRemoval,
   useSendBot,
   useSummaryVersions,
   useTranscriptVersions,
@@ -257,6 +263,24 @@ describe("useMeeting", () => {
     expect(api.getSummary).not.toHaveBeenCalled();
   });
 
+  it("follows a deleted recording's files while they are removed", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    api.getMeeting
+      .mockResolvedValueOnce(meeting({ file_removal: { status: "removing" } as never }))
+      .mockResolvedValue(meeting({ file_removal: null }));
+    api.getTranscript.mockResolvedValue({ version: 1, revision: 0, lines: [] });
+    api.getChat.mockResolvedValue([]);
+    api.listParticipants.mockResolvedValue([]);
+    renderHook(() => useMeeting("m1"), { wrapper });
+
+    await waitFor(() => expect(api.getMeeting).toHaveBeenCalledTimes(1));
+    await act(() => vi.advanceTimersByTimeAsync(LIVE_REFRESH_MS));
+    await waitFor(() => expect(api.getMeeting).toHaveBeenCalledTimes(2));
+    await act(() => vi.advanceTimersByTimeAsync(LIVE_REFRESH_MS * 2));
+
+    expect(api.getMeeting).toHaveBeenCalledTimes(2);
+  });
+
   it("reads the people while the bot hears speakers, and again when it leaves", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     api.getMeeting.mockResolvedValue(meeting({ status: "in_call" }));
@@ -363,7 +387,7 @@ describe("useMeetingActions", () => {
     api.leaveMeeting.mockResolvedValue(meeting());
     api.addTasks.mockResolvedValue([]);
     api.dismissTask.mockResolvedValue({});
-    api.deleteMeeting.mockResolvedValue(undefined);
+    api.deleteMeeting.mockResolvedValue({ id: "r1", status: "removing" });
     api.eraseMeeting.mockResolvedValue(meeting());
     api.askAboutMeeting.mockResolvedValue({ conversation_id: "c9", agent_id: null });
     api.chooseVersion.mockResolvedValue(meeting());
@@ -539,6 +563,48 @@ describe("useSendBot", () => {
     await result.current.mutateAsync(body);
 
     expect(api.sendBot).toHaveBeenCalledWith(body);
+  });
+});
+
+describe("file removals", () => {
+  const removal = { id: "r1", status: "removing" };
+
+  it("follows the person's unfinished removals while one is still removing", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    api.listFileRemovals.mockResolvedValueOnce([removal]).mockResolvedValue([]);
+    const { result } = renderHook(() => useFileRemovals(), { wrapper });
+
+    await waitFor(() => expect(result.current.data).toEqual([removal]));
+    await act(() => vi.advanceTimersByTimeAsync(LIVE_REFRESH_MS));
+    await waitFor(() => expect(result.current.data).toEqual([]));
+    await act(() => vi.advanceTimersByTimeAsync(LIVE_REFRESH_MS * 2));
+
+    expect(api.listFileRemovals).toHaveBeenCalledTimes(2);
+  });
+
+  it("follows one removal until storage says how it went", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    api.getFileRemoval
+      .mockResolvedValueOnce(removal)
+      .mockResolvedValue({ ...removal, status: "done" });
+    const { result } = renderHook(() => useFileRemoval("r1"), { wrapper });
+
+    await waitFor(() => expect(result.current.data?.status).toBe("removing"));
+    await act(() => vi.advanceTimersByTimeAsync(LIVE_REFRESH_MS));
+    await waitFor(() => expect(result.current.data?.status).toBe("done"));
+    await act(() => vi.advanceTimersByTimeAsync(LIVE_REFRESH_MS * 2));
+
+    expect(api.getFileRemoval).toHaveBeenCalledTimes(2);
+    expect(api.getFileRemoval).toHaveBeenCalledWith("r1");
+  });
+
+  it("tries a failed removal again", async () => {
+    api.retryFileRemoval.mockResolvedValue(removal);
+    const { result } = renderHook(() => useRetryFileRemoval(), { wrapper });
+
+    await result.current.mutateAsync("r1");
+
+    expect(api.retryFileRemoval).toHaveBeenCalledWith("r1");
   });
 });
 

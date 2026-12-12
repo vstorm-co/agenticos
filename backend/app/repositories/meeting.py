@@ -41,6 +41,7 @@ from app.db.models.meeting import (
     CandidateState,
     ChatAnswerStatus,
     CorrectionKind,
+    FileRemovalStatus,
     FinalPassStatus,
     LineSource,
     Meeting,
@@ -51,6 +52,7 @@ from app.db.models.meeting import (
     MeetingCalendarSettings,
     MeetingChatMessage,
     MeetingCorrection,
+    MeetingFileRemoval,
     MeetingParticipant,
     MeetingSeries,
     MeetingShare,
@@ -1871,3 +1873,79 @@ async def get_calendar_join(
         .execution_options(populate_existing=True)
     )
     return result.scalar_one_or_none()
+
+
+async def add_file_removal(
+    db: AsyncSession, meeting: Meeting, *, whole: bool
+) -> MeetingFileRemoval:
+    """Record that the meeting's audio files are to be removed, for its owner to follow."""
+    removal = MeetingFileRemoval(
+        organization_id=meeting.organization_id,
+        user_id=meeting.user_id,
+        meeting_id=meeting.id,
+        whole=whole,
+        meeting_created_at=meeting.created_at,
+        status=FileRemovalStatus.REMOVING,
+    )
+    db.add(removal)
+    await db.flush()
+    return removal
+
+
+async def get_file_removal(
+    db: AsyncSession, removal_id: UUID, *, organization_id: UUID, lock: bool = False
+) -> MeetingFileRemoval | None:
+    """One removal in the organization, locked for a change when asked."""
+    query = select(MeetingFileRemoval).where(
+        MeetingFileRemoval.id == removal_id,
+        MeetingFileRemoval.organization_id == organization_id,
+    )
+    if lock:
+        query = query.with_for_update().execution_options(populate_existing=True)
+    return (await db.execute(query)).scalar_one_or_none()
+
+
+async def latest_file_removal(
+    db: AsyncSession, meeting_id: UUID, *, user_id: UUID, finished_after: datetime
+) -> MeetingFileRemoval | None:
+    """The member's newest removal of this meeting's files, unless it finished before then."""
+    result = await db.execute(
+        select(MeetingFileRemoval)
+        .where(
+            MeetingFileRemoval.meeting_id == meeting_id,
+            MeetingFileRemoval.user_id == user_id,
+            or_(
+                MeetingFileRemoval.finished_at.is_(None),
+                MeetingFileRemoval.finished_at >= finished_after,
+            ),
+        )
+        .order_by(MeetingFileRemoval.created_at.desc(), MeetingFileRemoval.id)
+        .limit(1)
+    )
+    return result.scalar_one_or_none()
+
+
+async def unfinished_file_removals(
+    db: AsyncSession, *, organization_id: UUID, user_id: UUID
+) -> Sequence[MeetingFileRemoval]:
+    """The member's removals that have not finished, newest first."""
+    result = await db.execute(
+        select(MeetingFileRemoval)
+        .where(
+            MeetingFileRemoval.organization_id == organization_id,
+            MeetingFileRemoval.user_id == user_id,
+            MeetingFileRemoval.status != FileRemovalStatus.DONE,
+        )
+        .order_by(MeetingFileRemoval.created_at.desc(), MeetingFileRemoval.id)
+    )
+    return result.scalars().all()
+
+
+async def delete_finished_file_removals(db: AsyncSession, *, before: datetime) -> None:
+    """Forget the removals that finished before `before`."""
+    await db.execute(
+        sql_delete(MeetingFileRemoval).where(
+            MeetingFileRemoval.status == FileRemovalStatus.DONE,
+            MeetingFileRemoval.finished_at < before,
+        )
+    )

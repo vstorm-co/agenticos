@@ -1,5 +1,5 @@
 ---
-source_sha: "8d9ce9287826"
+source_sha: "9634ac6a43dd"
 ---
 
 # Meetings { #meetings }
@@ -239,6 +239,19 @@ einem Aufgabenboard hinzugefügt wurden, bleiben dort, ebenso eine schon in eine
 Unterhaltung gepostete Zusammenfassung. Der Bot muss den Anruf vorher verlassen
 haben. Ein Teil, der nach dem Löschen neu entstand, etwa eine angeforderte
 Zusammenfassung oder eine hinzugefügte Person, lässt sich wieder löschen.
+
+Vor dem Löschen zeigt der Dialog, was anderswo bleibt: Aufgaben auf einem
+Aufgabenboard, eine in einer Unterhaltung gepostete Zusammenfassung, ein mit
+**Agent fragen** geöffneter Chat und was er bekam, schon gesendete
+Benachrichtigungen, der Kalendereintrag und eine gefolgte Serie mit dem Titel
+des Anrufs sowie die Backups des Deployments, bis sie ablaufen.
+
+Die Zeilen gehen sofort; die Dateien der Aufnahme gehen danach aus dem
+Dateispeicher. Der Dialog, danach die Seite des Meetings oder die
+Meetings-Liste, sagt, ob sie noch entfernt werden, weg sind oder nicht entfernt
+werden konnten, mit **Erneut versuchen**: bis dahin sind die Dateien noch
+gespeichert. `GET /meetings/file-removals` listet die Entfernungen, die nicht
+abgeschlossen sind.
 
 Die Aufnahme wird nach `MEETING_AUDIO_RETENTION_DAYS` von selbst gelöscht. Eine
 Administratorin oder ein Administrator kann eine

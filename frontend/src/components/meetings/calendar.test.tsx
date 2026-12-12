@@ -3,7 +3,12 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError } from "@/lib/api-error";
-import type { CalendarSettings, UpcomingMeeting, UpcomingMeetings } from "@/lib/meetings-api";
+import type {
+  CalendarSettings,
+  FileRemoval,
+  UpcomingMeeting,
+  UpcomingMeetings,
+} from "@/lib/meetings-api";
 import { CalendarRule } from "./calendar-rule";
 import { MeetingsPage } from "./meetings-page";
 import { UpcomingCalls } from "./upcoming-calls";
@@ -14,6 +19,7 @@ const mutation = () => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: fals
 const state = vi.hoisted(() => ({
   tab: null as string | null,
   setTab: vi.fn(),
+  removals: undefined as FileRemoval[] | undefined,
   upcoming: undefined as UpcomingMeetings | undefined,
   isLoading: false,
   error: null as Error | null,
@@ -49,6 +55,9 @@ vi.mock("@/hooks/use-meetings", () => ({
     refetch: vi.fn(),
   }),
   useSendBot: () => mutation(),
+  useMeetingReadiness: () => ({ data: undefined }),
+  useFileRemovals: () => ({ data: state.removals }),
+  useRetryFileRemoval: () => mutation(),
   useUpcomingMeetings: () => ({
     upcoming: state.upcoming,
     isLoading: state.isLoading,
@@ -95,6 +104,7 @@ const calendar = (changes: Partial<UpcomingMeetings> = {}): UpcomingMeetings => 
 
 beforeEach(() => {
   vi.clearAllMocks();
+  state.removals = undefined;
   state.tab = null;
   state.upcoming = calendar();
   state.isLoading = false;
@@ -239,6 +249,25 @@ describe("the Meetings page", () => {
     expect(screen.getByText("Launch review")).toBeVisible();
     await userEvent.click(screen.getByRole("tab", { name: "Meetings" }));
     expect(state.setTab).toHaveBeenCalledWith(null);
+  });
+
+  it("says above the meetings which deleted ones still have files in storage", () => {
+    state.removals = [
+      {
+        id: "r1",
+        meeting_id: "m1",
+        whole: true,
+        meeting_created_at: "2026-12-12T09:00:00Z",
+        status: "failed",
+        error: "The removal stopped before it finished",
+        created_at: "2026-12-12T10:00:00Z",
+        finished_at: null,
+      },
+    ];
+    render(<MeetingsPage />);
+
+    expect(screen.getByText(/its recorded audio is still in file storage/)).toBeVisible();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeVisible();
   });
 
   it("opens the dialog that sends a bot, and closes it", async () => {

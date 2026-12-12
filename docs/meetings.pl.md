@@ -1,5 +1,5 @@
 ---
-source_sha: "8d9ce9287826"
+source_sha: "9634ac6a43dd"
 ---
 
 # Spotkania { #meetings }
@@ -212,6 +212,18 @@ trwa, gdy znika, niczego nie zapisuje z powrotem. Zadania dodane już do tablicy
 zadań zostają na niej, tak samo jak podsumowanie wysłane już do rozmowy. Bot musi
 najpierw wyjść ze spotkania. Część utworzoną ponownie po usunięciu, na przykład
 podsumowanie, o które poproszono, albo dodaną osobę, można znów usunąć.
+
+Przed usunięciem okno pokazuje, co zostaje gdzie indziej: zadania na tablicy
+zadań, podsumowanie wysłane do rozmowy, czat otwarty przyciskiem **Zapytaj
+agenta** i to, co dostał, wysłane już powiadomienia, wpis w kalendarzu i
+obserwowaną serię z tytułem rozmowy oraz kopie zapasowe wdrożenia, dopóki nie
+wygasną.
+
+Wiersze znikają od razu, a pliki nagrania znikają z magazynu plików zaraz potem.
+Okno, a później strona spotkania albo lista Spotkania, mówi, czy pliki są
+jeszcze usuwane, czy już ich nie ma, czy usuwanie się nie powiodło, z
+przyciskiem **Spróbuj ponownie**: do tego czasu pliki wciąż są przechowywane.
+`GET /meetings/file-removals` zwraca usuwanie, które się nie zakończyło.
 
 Nagranie jest usuwane samo po `MEETING_AUDIO_RETENTION_DAYS`. Administrator może
 ustawić [okres retencji](governance.md#retention) dla spotkań: spotkanie, które

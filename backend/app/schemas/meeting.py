@@ -135,6 +135,26 @@ class MeetingKept(BaseModel):
     records: bool = Field(description="Participants or attachments are kept.")
 
 
+class MeetingFileRemovalRead(BaseModel):
+    """Removing a meeting's recorded audio from file storage, after its rows were deleted."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    meeting_id: UUID = Field(description="The meeting's id; a deleted one no longer opens.")
+    whole: bool = Field(description="The whole meeting was deleted, not only its recording.")
+    meeting_created_at: datetime = Field(description="When the bot was sent to the call.")
+    status: Literal["removing", "done", "failed"] = Field(
+        description=(
+            "`removing` until storage confirms the files are gone, `done` then; `failed` "
+            "when every attempt failed: the files stay stored until it is tried again."
+        )
+    )
+    error: str | None = Field(description="Why the last attempt failed.")
+    created_at: datetime = Field(description="When the deletion was asked for.")
+    finished_at: datetime | None = Field(description="When the files were removed.")
+
+
 class MeetingDetail(MeetingRead):
     """One meeting with what its page shows beside the bot's state."""
 
@@ -181,6 +201,13 @@ class MeetingDetail(MeetingRead):
             "only when it was last deleted."
         )
     )
+    file_removal: MeetingFileRemovalRead | None = Field(
+        default=None,
+        description=(
+            "For its owner, removing the deleted recording's files: the latest removal, "
+            "while it runs or failed, and for a day after it finished."
+        ),
+    )
 
     @classmethod
     def of(
@@ -191,9 +218,10 @@ class MeetingDetail(MeetingRead):
         processing: bool,
         kept: MeetingKept,
         lines: int,
+        file_removal: MeetingFileRemovalRead | None = None,
     ) -> Self:
         """`lines` is how many lines the version read holds, not the live count."""
-        given = {"owned", "processing", "kept", "transcript_lines"}
+        given = {"owned", "processing", "kept", "transcript_lines", "file_removal"}
         return cls.model_validate(
             {name: getattr(meeting, name) for name in cls.model_fields.keys() - given}
             | {
@@ -201,6 +229,7 @@ class MeetingDetail(MeetingRead):
                 "processing": processing,
                 "kept": kept,
                 "transcript_lines": lines,
+                "file_removal": file_removal,
             }
         )
 

@@ -374,6 +374,11 @@ class AnswerMeetingQuestion(Payload):
     message_id: UUID
 
 
+class RemoveMeetingFiles(Payload):
+    organization_id: UUID
+    removal_id: UUID
+
+
 class DispatchSourceEvent(Payload):
     organization_id: UUID
     dispatch_id: UUID
@@ -980,6 +985,19 @@ ANSWER_MEETING_QUESTION = Task(
     retry_refusal="Ask the bot again in the call; a lost answer was apologized for, not replayed",
 )
 
+# A deleted meeting's audio files, removed once the delete commits. Three attempts:
+# removing a prefix is idempotent. One that dies is settled `failed` on the
+# member's removal row, which they try again from Meetings.
+REMOVE_MEETING_FILES = Task(
+    kind="remove-meeting-files",
+    payload_type=RemoveMeetingFiles,
+    pool=Pool.SYSTEM,
+    max_attempts=3,
+    timeout=timedelta(minutes=30),
+    priority=Priority.SCHEDULED,
+    retry_refusal="Use Try again on Meetings; a removal given up on says it failed there",
+)
+
 # Two attempts where `RUN_AGENT` allows one, because a second attempt cannot run
 # the agent twice: the continuation claims the parked run and goes ahead only
 # while it still waits on this decision. A worker that died before the run moved
@@ -1561,6 +1579,7 @@ TASKS: dict[str, TaskKind] = {
         TRANSCRIBE_MEETING,
         SUMMARIZE_MEETING,
         ANSWER_MEETING_QUESTION,
+        REMOVE_MEETING_FILES,
         END_PHONE,
         DELIVER_ROUTINE_ANSWER,
         CONTINUE_WEB_CHAT,

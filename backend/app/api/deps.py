@@ -2694,6 +2694,16 @@ def get_meeting_assistant_service(db: DBSession) -> MeetingAssistantService:
 MeetingAssistantSvc = Annotated[MeetingAssistantService, Depends(get_meeting_assistant_service)]
 
 from app.services.meetings.readiness import MeetingReadinessService
+from app.services.meetings.removals import MeetingFileRemovalService
+
+
+def get_meeting_file_removal_service(db: DBSession) -> MeetingFileRemovalService:
+    return MeetingFileRemovalService(db)
+
+
+MeetingFileRemovalSvc = Annotated[
+    MeetingFileRemovalService, Depends(get_meeting_file_removal_service)
+]
 
 
 def get_meeting_readiness_service(db: DBSession) -> MeetingReadinessService:

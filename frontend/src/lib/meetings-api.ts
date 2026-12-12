@@ -52,6 +52,25 @@ export interface MeetingDetail extends MeetingItem {
   processing: boolean;
   /** What the meeting holds now; a part deleted once can be made again and deleted again. */
   kept: MeetingErase;
+  /** For its owner: removing a deleted recording's files, until a day after it finished. */
+  file_removal: FileRemoval | null;
+}
+
+/**
+ * Removing a deleted recording's files from storage, which happens after the delete:
+ * `removing` until storage confirms they are gone, and `failed` once every attempt
+ * failed, when the files stay stored until it is tried again.
+ */
+export interface FileRemoval {
+  id: string;
+  meeting_id: string;
+  /** The whole meeting was deleted, not only its recording. */
+  whole: boolean;
+  meeting_created_at: string;
+  status: "removing" | "done" | "failed";
+  error: string | null;
+  created_at: string;
+  finished_at: string | null;
 }
 
 /** The parts of a meeting deleted for good while the meeting itself stays. */
@@ -359,7 +378,7 @@ export function platformOf(url: string): MeetingPlatform | null {
   return host.endsWith("teams.microsoft.com") || host.endsWith("teams.live.com") ? "teams" : null;
 }
 
-/** Whether a bot sent now as `agentId`, or the AgenticOS agent, would join, and what it would do. */
+/** Whether a bot sent as `agentId`, or the AgenticOS agent, would join and what it would do. */
 export const getReadiness = (agentId: string | null, platform: MeetingPlatform | null) =>
   apiClient.get<MeetingReadiness>("/meetings/readiness", {
     params: {
@@ -393,7 +412,18 @@ export const leaveMeeting = (id: string) => apiClient.post<MeetingDetail>(`${bas
 export const transcribeAgain = (id: string) =>
   apiClient.post<MeetingDetail>(`${base(id)}/transcribe`);
 
-export const deleteMeeting = (id: string) => apiClient.delete<void>(base(id));
+/** Delete the meeting; the removal returned says when its recording's files are gone. */
+export const deleteMeeting = (id: string) => apiClient.delete<FileRemoval>(base(id));
+
+/** The person's removals that have not finished, newest first. */
+export const listFileRemovals = () => apiClient.get<FileRemoval[]>("/meetings/file-removals");
+
+export const getFileRemoval = (id: string) =>
+  apiClient.get<FileRemoval>(`/meetings/file-removals/${id}`);
+
+/** Try a failed removal again. */
+export const retryFileRemoval = (id: string) =>
+  apiClient.post<FileRemoval>(`/meetings/file-removals/${id}/retry`);
 
 export const eraseMeeting = (id: string, parts: MeetingErase) =>
   apiClient.post<MeetingDetail>(`${base(id)}/erase`, parts);

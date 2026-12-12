@@ -16,10 +16,12 @@ to `meeting_assistant_settings`; `agents.kind` gains `summarizer`, the assistant
 kind. What was written in a call's chat goes to `meeting_chat_messages`, with
 the agent's replies to the questions asked of the bot. A member's auto-join rule
 for the calls on their calendars goes to `meeting_calendar_settings`, and each
-calendar occurrence a bot is due for to `meeting_calendar_joins`. All tables are new, so nothing is backfilled; downgrade drops them with
-every transcript in them and turns meeting assistants into ordinary agents. It
-does not delete audio files from storage, which their expiry sweep no longer
-finds.
+calendar occurrence a bot is due for to `meeting_calendar_joins`.
+`meeting_file_removals` tracks removing a deleted meeting's audio files, which
+happens after the delete commits. All tables are new, so nothing is backfilled;
+downgrade drops them with every transcript in them and turns meeting assistants
+into ordinary agents. It does not delete audio files from storage, which their
+expiry sweep no longer finds.
 
 Meeting bots get a `meeting` pool of background jobs, so a bot holding its slot
 for a whole call never takes one an agent run needs. Downgrade deletes the jobs in
@@ -742,10 +744,32 @@ def _calendar() -> None:
         ["starts_at"],
         postgresql_where=sa.text("status = 'scheduled'"),
     )
+    op.create_table(
+        "meeting_file_removals",
+        sa.Column("id", _UUID, nullable=False),
+        sa.Column("organization_id", _UUID, nullable=False),
+        sa.Column("user_id", _UUID, nullable=False),
+        sa.Column("meeting_id", _UUID, nullable=False),
+        sa.Column("whole", sa.Boolean(), nullable=False),
+        sa.Column("meeting_created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("status", sa.String(length=16), nullable=False),
+        sa.Column("error", sa.String(length=500), nullable=True),
+        sa.Column("finished_at", sa.DateTime(timezone=True), nullable=True),
+        *_timestamps(),
+        sa.CheckConstraint(
+            "status IN ('removing', 'done', 'failed')",
+            name=op.f("meeting_file_removals_ck_meeting_file_removals_status_check"),
+        ),
+        _fk("meeting_file_removals", "organization_id", "organizations.id", "CASCADE"),
+        _fk("meeting_file_removals", "user_id", "users.id", "CASCADE"),
+        sa.PrimaryKeyConstraint("id", name=op.f("meeting_file_removals_pkey")),
+    )
+    op.create_index("ix_meeting_file_removals_user", "meeting_file_removals", ["user_id", "status"])
 
 
 def downgrade() -> None:
     for table in (
+        "meeting_file_removals",
         "meeting_calendar_joins",
         "meeting_calendar_settings",
         "meeting_chat_messages",

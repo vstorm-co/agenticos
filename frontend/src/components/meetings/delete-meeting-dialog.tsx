@@ -16,15 +16,19 @@ import {
   Label,
 } from "@/components/ui";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
-import { useMeetingActions } from "@/hooks/use-meetings";
+import { useFileRemoval, useMeetingActions } from "@/hooks/use-meetings";
 import { getErrorMessage } from "@/lib/api-error";
 import { ROUTES } from "@/lib/constants";
 import { DIALOG_CONFIRM } from "@/lib/dialog-sizes";
-import type { MeetingDetail, MeetingErase } from "@/lib/meetings-api";
+import type { FileRemoval, MeetingDetail, MeetingErase } from "@/lib/meetings-api";
+import { FileRemovalNotice } from "./file-removal";
 
 type Part = keyof MeetingErase;
 
 const PARTS: Part[] = ["audio", "transcript", "summary", "records"];
+
+/** What deleting a meeting leaves where it was copied or linked to. */
+const STAYS = ["tasks", "posted", "asked", "notifications", "calendar", "backups"] as const;
 
 /** When each part was last deleted, if it was. */
 function deletedAt(meeting: MeetingDetail, part: Part): string | null {
@@ -52,6 +56,7 @@ export function DeleteMeetingDialog({
   const { erase, remove } = useMeetingActions(meeting);
   const [chosen, setChosen] = useState<Set<Part>>(new Set());
   const [everything, setEverything] = useState(false);
+  const [removal, setRemoval] = useState<FileRemoval | null>(null);
   const pending = erase.isPending || remove.isPending;
 
   const toggle = (part: Part, on: boolean) =>
@@ -65,10 +70,9 @@ export function DeleteMeetingDialog({
   const submit = async () => {
     try {
       if (everything) {
-        await remove.mutateAsync();
+        // The rows are gone; the dialog stays to say when the recording's files are.
+        setRemoval(await remove.mutateAsync());
         toast.success(t("deletedAll"));
-        onClose();
-        router.push(ROUTES.MEETINGS);
         return;
       }
       await erase.mutateAsync({
@@ -83,6 +87,14 @@ export function DeleteMeetingDialog({
       toast.error(getErrorMessage(error, tErrors));
     }
   };
+
+  if (removal) {
+    const leave = () => {
+      onClose();
+      router.push(ROUTES.MEETINGS);
+    };
+    return <Deleted removal={removal} onClose={leave} />;
+  }
 
   return (
     // While it deletes, the content is not dismissible: Escape and outside clicks never reach here.
@@ -131,7 +143,14 @@ export function DeleteMeetingDialog({
             </Label>
           </div>
         </div>
-        <p className="text-muted-foreground text-xs">{t("stays")}</p>
+        <div className="text-muted-foreground space-y-1 text-xs">
+          <p>{t("staysTitle")}</p>
+          <ul className="list-disc space-y-0.5 pl-4">
+            {STAYS.map((item) => (
+              <li key={item}>{t(`stays.${item}`)}</li>
+            ))}
+          </ul>
+        </div>
         <DialogFooter>
           <Button type="button" variant="outline" disabled={pending} onClick={onClose}>
             {t("cancel")}
@@ -144,6 +163,28 @@ export function DeleteMeetingDialog({
             onClick={() => void submit()}
           >
             {everything ? t("submitAll") : t("submit")}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** A deleted meeting, followed until its recording's files are gone from storage or fail to go. */
+function Deleted({ removal, onClose }: { removal: FileRemoval; onClose: () => void }) {
+  const t = useTranslations("meetings.erase");
+  const followed = useFileRemoval(removal.id).data ?? removal;
+  return (
+    <Dialog open onOpenChange={onClose}>
+      <DialogContent className={DIALOG_CONFIRM}>
+        <DialogHeader>
+          <DialogTitle>{t("deletedTitle")}</DialogTitle>
+          <DialogDescription>{t("deletedBody")}</DialogDescription>
+        </DialogHeader>
+        <FileRemovalNotice removal={followed} />
+        <DialogFooter>
+          <Button type="button" onClick={onClose}>
+            {t("close")}
           </Button>
         </DialogFooter>
       </DialogContent>

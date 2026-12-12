@@ -209,6 +209,7 @@ def production() -> Handlers:
             Handler(jobs.TRANSCRIBE_MEETING, meeting_tasks.transcribe_meeting),
             Handler(jobs.SUMMARIZE_MEETING, meeting_tasks.summarize_meeting),
             Handler(jobs.ANSWER_MEETING_QUESTION, meeting_tasks.answer_meeting_question),
+            Handler(jobs.REMOVE_MEETING_FILES, meeting_tasks.remove_meeting_files),
             Handler(jobs.PURGE_MEETING_AUDIO, _each_tick(meeting_tasks.purge_meeting_audio)),
             Handler(jobs.SYNC_MEETING_CALENDARS, _each_tick(meeting_tasks.sync_meeting_calendars)),
             Handler(jobs.SEND_CALENDAR_BOTS, _each_tick(meeting_tasks.send_calendar_bots)),
@@ -334,6 +335,9 @@ def _settlers() -> dict[str, Settler]:
         ),
         jobs.ANSWER_MEETING_QUESTION.kind: _settler(
             jobs.ANSWER_MEETING_QUESTION, meeting_tasks.settle_lost_question
+        ),
+        jobs.REMOVE_MEETING_FILES.kind: _settler(
+            jobs.REMOVE_MEETING_FILES, meeting_tasks.settle_lost_file_removal
         ),
     }
 

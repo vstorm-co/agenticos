@@ -18039,13 +18039,24 @@
       },
       "alreadyDeleted": "Đã xóa",
       "nothingKept": "Không có gì được lưu",
-      "stays": "Các việc đã thêm vào bảng công việc vẫn ở đó, bản tóm tắt đã đăng vào cuộc trò chuyện cũng vậy.",
       "deletedParts": "Đã xóa",
       "cancel": "Hủy",
       "submit": "Xóa mục đã chọn",
       "submitAll": "Xóa cuộc họp",
       "deleted": "Đã xóa khỏi cuộc họp",
-      "deletedAll": "Đã xóa cuộc họp"
+      "deletedAll": "Đã xóa cuộc họp",
+      "staysTitle": "Việc xóa không chạm tới những gì đã được sao chép hoặc liên kết ở nơi khác:",
+      "stays": {
+        "tasks": "Các việc đã thêm vào bảng công việc vẫn ở đó.",
+        "posted": "Bản tóm tắt đã đăng vào một cuộc trò chuyện vẫn ở trong đó.",
+        "asked": "Cuộc trò chuyện mở bằng Hỏi tác tử giữ lại những gì nó đã nhận về cuộc họp này.",
+        "notifications": "Các thông báo đã gửi về cuộc họp vẫn còn.",
+        "calendar": "Sự kiện lịch mà bot được gửi từ đó, và chuỗi cuộc họp bạn theo dõi, giữ tiêu đề cuộc gọi.",
+        "backups": "Các bản sao lưu của bản triển khai này giữ bản sao cho đến khi hết hạn."
+      },
+      "deletedTitle": "Đã xóa cuộc họp",
+      "deletedBody": "Bản ghi lời, các bản tóm tắt và hồ sơ của nó đã bị xóa. Âm thanh đã ghi được xóa khỏi kho tệp ngay sau đó, việc này có thể mất một lúc.",
+      "close": "Đóng"
     },
     "history": {
       "title": "Thay đổi",
@@ -18060,6 +18071,21 @@
         "summary_version": "Đã chọn tóm tắt",
         "series": "Đã tách khỏi chuỗi"
       }
+    },
+    "fileRemoval": {
+      "removing": {
+        "meeting": "Cuộc họp lúc {date} đã bị xóa. Âm thanh đã ghi của nó vẫn đang được xóa khỏi kho tệp.",
+        "recording": "Bản ghi âm của cuộc họp lúc {date} đã bị xóa. Các tệp của nó vẫn đang được xóa khỏi kho tệp."
+      },
+      "done": {
+        "meeting": "Cuộc họp lúc {date} đã bị xóa, và âm thanh đã ghi của nó không còn trong kho tệp.",
+        "recording": "Bản ghi âm của cuộc họp lúc {date} đã bị xóa, và các tệp của nó không còn trong kho tệp."
+      },
+      "failed": {
+        "meeting": "Cuộc họp lúc {date} đã bị xóa, nhưng âm thanh đã ghi của nó vẫn còn trong kho tệp: việc xóa không thành công. Hãy thử lại để xóa hẳn.",
+        "recording": "Bản ghi âm của cuộc họp lúc {date} đã bị xóa, nhưng các tệp của nó vẫn còn trong kho tệp: việc xóa không thành công. Hãy thử lại để xóa hẳn."
+      },
+      "retry": "Thử lại"
     }
   },
   "datasets": {

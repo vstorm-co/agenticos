@@ -18078,13 +18078,24 @@
       },
       "alreadyDeleted": "Already deleted",
       "nothingKept": "Nothing kept",
-      "stays": "Tasks already added to a task board stay there, and so does a summary already posted to a conversation.",
       "deletedParts": "Deleted",
       "cancel": "Cancel",
       "submit": "Delete selected",
       "submitAll": "Delete meeting",
       "deleted": "Deleted from the meeting",
-      "deletedAll": "Meeting deleted"
+      "deletedAll": "Meeting deleted",
+      "staysTitle": "Deleting does not reach what was copied or linked elsewhere:",
+      "stays": {
+        "tasks": "Tasks already added to a task board stay there.",
+        "posted": "A summary already posted to a conversation stays in it.",
+        "asked": "A chat opened with Ask an agent keeps what it was given about this meeting.",
+        "notifications": "Notifications already sent about the meeting stay.",
+        "calendar": "The calendar entry the bot was sent from, and a series you follow, keep the call's title.",
+        "backups": "Backups of this deployment keep copies until they expire."
+      },
+      "deletedTitle": "Meeting deleted",
+      "deletedBody": "Its transcript, summaries and records are gone. Its recorded audio is removed from file storage after that, which can take a moment.",
+      "close": "Close"
     },
     "history": {
       "title": "Changes",
@@ -18099,6 +18110,21 @@
         "summary_version": "Summary chosen",
         "series": "Taken out of its series"
       }
+    },
+    "fileRemoval": {
+      "removing": {
+        "meeting": "The meeting from {date} is deleted. Its recorded audio is still being removed from file storage.",
+        "recording": "The recording of the meeting from {date} is deleted. Its files are still being removed from file storage."
+      },
+      "done": {
+        "meeting": "The meeting from {date} is deleted, and its recorded audio is gone from file storage.",
+        "recording": "The recording of the meeting from {date} is deleted, and its files are gone from file storage."
+      },
+      "failed": {
+        "meeting": "The meeting from {date} is deleted, but its recorded audio is still in file storage: removing it failed. Try again to finish deleting it.",
+        "recording": "The recording of the meeting from {date} is deleted, but its files are still in file storage: removing them failed. Try again to finish deleting it."
+      },
+      "retry": "Try again"
     }
   },
   "datasets": {

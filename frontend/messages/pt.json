@@ -17962,13 +17962,24 @@
       },
       "alreadyDeleted": "Já eliminado",
       "nothingKept": "Nada guardado",
-      "stays": "As tarefas já adicionadas a um quadro de tarefas ficam lá, tal como um resumo já publicado numa conversa.",
       "deletedParts": "Eliminado",
       "cancel": "Cancelar",
       "submit": "Eliminar seleção",
       "submitAll": "Eliminar reunião",
       "deleted": "Eliminado da reunião",
-      "deletedAll": "Reunião eliminada"
+      "deletedAll": "Reunião eliminada",
+      "staysTitle": "A exclusão não alcança o que foi copiado ou vinculado em outro lugar:",
+      "stays": {
+        "tasks": "Tarefas já adicionadas a um quadro de tarefas continuam lá.",
+        "posted": "Um resumo já publicado em uma conversa continua nela.",
+        "asked": "Um chat aberto com Perguntar a um agente mantém o que recebeu sobre esta reunião.",
+        "notifications": "As notificações já enviadas sobre a reunião continuam.",
+        "calendar": "O evento da agenda de onde o bot foi enviado, e uma série que você segue, mantêm o título da chamada.",
+        "backups": "Os backups desta implantação mantêm cópias até expirarem."
+      },
+      "deletedTitle": "Reunião excluída",
+      "deletedBody": "A transcrição, os resumos e os registros foram excluídos. O áudio gravado é removido do armazenamento de arquivos em seguida, o que pode levar um momento.",
+      "close": "Fechar"
     },
     "history": {
       "title": "Alterações",
@@ -17983,6 +17994,21 @@
         "summary_version": "Resumo escolhido",
         "series": "Retirada da série"
       }
+    },
+    "fileRemoval": {
+      "removing": {
+        "meeting": "A reunião de {date} foi excluída. O áudio gravado ainda está sendo removido do armazenamento de arquivos.",
+        "recording": "A gravação da reunião de {date} foi excluída. Os arquivos ainda estão sendo removidos do armazenamento de arquivos."
+      },
+      "done": {
+        "meeting": "A reunião de {date} foi excluída, e o áudio gravado não está mais no armazenamento de arquivos.",
+        "recording": "A gravação da reunião de {date} foi excluída, e os arquivos não estão mais no armazenamento de arquivos."
+      },
+      "failed": {
+        "meeting": "A reunião de {date} foi excluída, mas o áudio gravado ainda está no armazenamento de arquivos: a remoção falhou. Tente de novo para concluir a exclusão.",
+        "recording": "A gravação da reunião de {date} foi excluída, mas os arquivos ainda estão no armazenamento de arquivos: a remoção falhou. Tente de novo para concluir a exclusão."
+      },
+      "retry": "Tentar de novo"
     }
   },
   "datasets": {

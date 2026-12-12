@@ -202,6 +202,17 @@ does a summary already posted to a conversation. The bot has to have left the ca
 first. A part made again after it was deleted, such as a summary asked for or a
 person added, can be deleted again.
 
+Before it deletes, the dialog lists what stays elsewhere: tasks on a task board,
+a summary posted to a conversation, a chat opened with **Ask an agent** and what
+it was given, notifications already sent, the calendar entry and a followed
+series with the call's title, and the deployment's backups until they expire.
+
+The rows go at once; the recording's files go from file storage after that. The
+dialog, then the meeting's page or the Meetings list, says whether they are
+still being removed, gone, or failed to go, with **Try again**: until then the
+files are still stored. `GET /meetings/file-removals` lists the removals that
+have not finished.
+
 The recording is deleted on its own after `MEETING_AUDIO_RETENTION_DAYS`. An
 administrator can set a [retention period](governance.md#retention) for meetings:
 a meeting that ended longer ago is then deleted whole. A

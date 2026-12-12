@@ -115,18 +115,21 @@ def services() -> Iterator[SimpleNamespace]:
     assistant = MagicMock()
     calendar = MagicMock()
     readiness = MagicMock()
+    removals = MagicMock()
     app.dependency_overrides[deps.get_auth_context] = lambda: CTX
     app.dependency_overrides[deps.get_meeting_record_service] = lambda: records
     app.dependency_overrides[deps.get_meeting_service] = lambda: meetings
     app.dependency_overrides[deps.get_meeting_assistant_service] = lambda: assistant
     app.dependency_overrides[deps.get_meeting_calendar_service] = lambda: calendar
     app.dependency_overrides[deps.get_meeting_readiness_service] = lambda: readiness
+    app.dependency_overrides[deps.get_meeting_file_removal_service] = lambda: removals
     yield SimpleNamespace(
         records=records,
         meetings=meetings,
         assistant=assistant,
         calendar=calendar,
         readiness=readiness,
+        removals=removals,
     )
     app.dependency_overrides.clear()
 
@@ -155,6 +158,52 @@ async def test_readiness_is_read_for_the_agent_and_platform_asked_about(services
     }
     services.readiness.check.assert_awaited_once_with(CTX, agent_id=agent_id, platform="teams")
     assert refused.status_code == 422
+
+
+def removal(**changes: object) -> SimpleNamespace:
+    fields: dict[str, object] = {
+        "id": uuid.uuid4(),
+        "meeting_id": uuid.uuid4(),
+        "whole": True,
+        "meeting_created_at": NOW,
+        "status": "removing",
+        "error": None,
+        "created_at": NOW,
+        "finished_at": None,
+    }
+    return SimpleNamespace(**(fields | changes))
+
+
+async def test_a_deleted_meeting_answers_with_the_removal_of_its_files(services):
+    meeting_row = meeting()
+    services.records.owned = AsyncMock(return_value=meeting_row)
+    queued = removal(meeting_id=meeting_row.id)
+    services.meetings.delete = AsyncMock(return_value=queued)
+
+    response = await call("DELETE", f"/{meeting_row.id}")
+
+    assert response.status_code == 202
+    assert response.json()["status"] == "removing"
+    assert response.json()["meeting_id"] == str(meeting_row.id)
+    services.meetings.delete.assert_awaited_once_with(meeting_row)
+
+
+async def test_file_removals_are_listed_read_and_tried_again(services):
+    failed = removal(status="failed", error="The removal stopped before it finished")
+    services.removals.unfinished = AsyncMock(return_value=[failed])
+    services.removals.get = AsyncMock(return_value=failed)
+    services.removals.retry = AsyncMock(return_value=removal(id=failed.id))
+
+    listed = await call("GET", "/file-removals")
+    read = await call("GET", f"/file-removals/{failed.id}")
+    retried = await call("POST", f"/file-removals/{failed.id}/retry")
+
+    assert [item["status"] for item in listed.json()] == ["failed"]
+    assert read.json()["error"] == "The removal stopped before it finished"
+    assert retried.json()["status"] == "removing"
+    services.removals.unfinished.assert_awaited_once_with(CTX)
+    services.removals.get.assert_awaited_once_with(CTX, failed.id)
+    services.removals.retry.assert_awaited_once_with(CTX, failed.id)
 
 
 async def test_the_list_says_which_meetings_are_the_readers_own(services):
@@ -205,20 +254,17 @@ async def test_a_correction_goes_to_the_service_as_sent(services):
     assert sent.model_fields_set == {"expected_revision", "title"}
 
 
-async def test_leave_and_delete_act_on_the_owners_meeting(services):
+async def test_leave_acts_on_the_owners_meeting(services):
     row = meeting(status="in_call")
     services.records.owned = AsyncMock(return_value=row)
     services.meetings.leave = AsyncMock(
         return_value=meeting(status="in_call", stop_requested_at=NOW)
     )
-    services.meetings.delete = AsyncMock()
 
     left = await call("POST", f"/{row.id}/leave")
-    deleted = await call("DELETE", f"/{row.id}")
 
     assert left.json()["stop_requested_at"] is not None
-    assert deleted.status_code == 204
-    services.meetings.delete.assert_awaited_once_with(row)
+    services.meetings.leave.assert_awaited_once_with(row)
 
 
 async def test_the_recording_is_transcribed_again_and_reads_as_processing(services):

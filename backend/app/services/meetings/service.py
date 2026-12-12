@@ -15,6 +15,7 @@ from app.db.models.meeting import (
     ACTIVE_MEETING_STATUSES,
     LIVE_VERSION,
     Meeting,
+    MeetingFileRemoval,
     MeetingSeries,
     MeetingTranscriptLine,
 )
@@ -24,9 +25,10 @@ from app.schemas.meeting import GoogleMeetConfig, MeetingErase
 from app.services.access import PROJECT, resolve_access
 from app.services.background_jobs import enqueue
 from app.services.meetings.google_meet import meet_url
+from app.services.meetings.removals import queue_file_removal
 from app.services.meetings.summaries import queue_summary
 from app.services.meetings.teams import teams_url
-from app.services.meetings.transcripts import audio_prefix, stop_final_pass
+from app.services.meetings.transcripts import stop_final_pass
 from app.services.sandbox_connection import ResolvedConnection, SandboxConnectionService
 from app.worker.jobs import RUN_MEETING_BOT, RunMeetingBot
 
@@ -61,20 +63,6 @@ def _still_in_call(meeting: Meeting) -> ConflictError:
     return ConflictError(
         message="The bot has not left the call yet; call it back, then delete once it has left",
         details={"meeting_id": meeting.id, "status": meeting.status},
-    )
-
-
-async def _queue_audio_removal(db: AsyncSession, meeting: Meeting) -> None:
-    """Remove the meeting's audio files once this transaction commits, retried until they go."""
-    # The worker's tasks import the services, this package among them.
-    from app.worker.tasks.teardown_tasks import queue_external_state_cleanup
-
-    await queue_external_state_cleanup(
-        db,
-        [],
-        [],
-        prefixes=[audio_prefix(meeting.organization_id, meeting.id)],
-        organization_id=meeting.organization_id,
     )
 
 
@@ -451,25 +439,26 @@ class MeetingService:
             raise NotFoundError(message="No such meeting", details={"meeting_id": meeting.id})
         return stopped
 
-    async def delete(self, meeting: Meeting) -> None:
+    async def delete(self, meeting: Meeting) -> MeetingFileRemoval:
         """Delete a meeting and everything kept about it for good (#2093 Q17, Delete everything).
 
         Its rows go with it, and so do the decisions its summaries kept in memory.
-        The audio's files are removed by a cleanup job queued in this transaction,
-        so a rollback never leaves a meeting whose minutes are gone and a failure
-        to remove them is retried. Tasks already added to a task board stay.
+        The audio's files are removed by a job queued in this transaction, so a
+        rollback never leaves a meeting whose minutes are gone; the removal it
+        returns says whether the files went. Tasks already added to a task board stay.
 
         Raises:
             ConflictError: The bot is still joining, waiting or in the call. It has
                 to be called back, and to have left, first.
         """
         runs = await meeting_repo.summary_runs(self.db, meeting.id)
-        if await meeting_repo.delete_closed(self.db, meeting.id) is None:
+        deleted = await meeting_repo.delete_closed(self.db, meeting.id)
+        if deleted is None:
             raise _still_in_call(meeting)
         await memory_claim_repo.delete_from_runs(
             self.db, organization_id=meeting.organization_id, run_ids=runs
         )
-        await _queue_audio_removal(self.db, meeting)
+        return await queue_file_removal(self.db, deleted, whole=True)
 
     async def erase(self, meeting: Meeting, parts: MeetingErase) -> Meeting:
         """Delete the chosen parts of a meeting for good, and keep the rest (#2093 Q17).
@@ -486,7 +475,7 @@ class MeetingService:
         now = datetime.now(UTC)
         if parts.audio and meeting.audio_deleted_at is None:
             await meeting_repo.delete_segments(self.db, meeting.id)
-            await _queue_audio_removal(self.db, meeting)
+            await queue_file_removal(self.db, meeting, whole=False)
             meeting.audio_deleted_at = now
         if parts.transcript:
             await meeting_repo.erase_transcript(self.db, meeting.id)

@@ -1,9 +1,11 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError } from "@/lib/api-error";
 import type {
   Correction,
+  FileRemoval,
   MeetingDetail,
   MeetingItem,
   MeetingReadiness,
@@ -50,6 +52,8 @@ const state = vi.hoisted(() => ({
   noTranscript: false,
   readiness: undefined as MeetingReadiness | undefined,
   readinessAsked: null as [string | null, string | null] | null,
+  followed: undefined as FileRemoval | undefined,
+  retryRemoval: undefined as unknown as ReturnType<typeof mutation>,
 }));
 
 vi.mock("next/navigation", () => ({
@@ -172,6 +176,8 @@ vi.mock("@/hooks/use-meetings", () => ({
   }),
   useMeetingOwner: () => state.owner,
   useSendBot: () => state.sendBot,
+  useFileRemoval: () => ({ data: state.followed }),
+  useRetryFileRemoval: () => state.retryRemoval,
   useMeetingReadiness: (agentId: string | null, platform: string | null) => {
     state.readinessAsked = [agentId, platform];
     return { data: state.readiness };
@@ -233,6 +239,18 @@ const detail: MeetingDetail = {
   records_erased_at: null,
   processing: false,
   kept: { audio: true, transcript: true, summary: true, records: true },
+  file_removal: null,
+};
+
+const removal: FileRemoval = {
+  id: "r1",
+  meeting_id: "m1",
+  whole: true,
+  meeting_created_at: "2026-12-12T09:00:00Z",
+  status: "removing",
+  error: null,
+  created_at: "2026-12-12T10:00:00Z",
+  finished_at: null,
 };
 
 const summary: Summary = {
@@ -373,6 +391,8 @@ beforeEach(() => {
   state.sendBot = mutation();
   state.readiness = undefined;
   state.readinessAsked = null;
+  state.followed = undefined;
+  state.retryRemoval = mutation();
   state.upcoming = { send: mutation(), skip: mutation() };
   state.settings = { auto_join: "off", agent_id: null, series_keys: [] };
   state.save = mutation();
@@ -905,15 +925,63 @@ describe("the meeting page", () => {
     expect(push).not.toHaveBeenCalled();
   });
 
-  it("deletes the whole meeting when everything is chosen, then returns to the list", async () => {
-    state.actions.remove!.mutateAsync.mockResolvedValue(undefined);
+  it("says before deleting what stays where the meeting was copied or linked", async () => {
+    render(<MeetingPage id="m1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+
+    expect(await screen.findByText(/Tasks already added to a task board/)).toBeVisible();
+    expect(screen.getByText(/A chat opened with Ask an agent/)).toBeVisible();
+    expect(screen.getByText(/Backups of this deployment keep copies/)).toBeVisible();
+  });
+
+  it("deletes the whole meeting, follows its files until they are gone, then returns", async () => {
+    state.actions.remove!.mutateAsync.mockResolvedValue(removal);
     render(<MeetingPage id="m1" />);
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     fireEvent.click(await screen.findByRole("checkbox", { name: /Everything/ }));
     expect(screen.getByRole("checkbox", { name: /Recording/ })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Delete meeting" }));
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/meetings"));
+
+    expect(await screen.findByText(/still being removed from file storage/)).toBeVisible();
+    expect(push).not.toHaveBeenCalled();
     expect(state.actions.erase!.mutateAsync).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(push).toHaveBeenCalledWith("/meetings");
+  });
+
+  it("shows the files' removal as storage reports it", async () => {
+    state.actions.remove!.mutateAsync.mockResolvedValue(removal);
+    state.followed = { ...removal, status: "done", finished_at: "2026-12-12T10:01:00Z" };
+    render(<MeetingPage id="m1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    fireEvent.click(await screen.findByRole("checkbox", { name: /Everything/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete meeting" }));
+
+    expect(await screen.findByText(/its recorded audio is gone from file storage/)).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
+  });
+
+  it("tells the owner an erased recording's files failed to go and tries again", async () => {
+    state.detail = {
+      ...detail,
+      file_removal: { ...removal, whole: false, status: "failed", error: "lost" },
+    };
+    render(<MeetingPage id="m1" />);
+
+    expect(screen.getByText(/its files are still in file storage/)).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(state.retryRemoval.mutateAsync).toHaveBeenCalledWith("r1"));
+  });
+
+  it("says why trying a removal again was refused", async () => {
+    const error = vi.spyOn(toast, "error");
+    state.retryRemoval.mutateAsync.mockRejectedValue(new Error("busy"));
+    state.detail = { ...detail, file_removal: { ...removal, status: "failed" } };
+    render(<MeetingPage id="m1" />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(error).toHaveBeenCalled());
+    error.mockRestore();
   });
 
   it("shows what was deleted, and offers it no more", async () => {

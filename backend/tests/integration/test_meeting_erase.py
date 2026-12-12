@@ -28,6 +28,7 @@ from app.db.models.meeting import (
     MeetingCalendarSettings,
     MeetingChatMessage,
     MeetingCorrection,
+    MeetingFileRemoval,
     MeetingParticipant,
     MeetingSummary,
     MeetingTaskCandidate,
@@ -46,7 +47,7 @@ from app.services.meetings.records import MeetingRecordService
 from app.services.meetings.service import TRANSCRIPT_ERASED_ERROR
 from app.services.meetings.transcripts import audio_prefix
 from app.services.retention import RetentionService
-from app.worker.jobs import CLEANUP_EXTERNAL_STATE
+from app.worker.jobs import CLEANUP_EXTERNAL_STATE, REMOVE_MEETING_FILES
 from tests.integration.test_meetings import World, join, make_world
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
@@ -189,6 +190,17 @@ async def _kinds(db: AsyncSession, meeting: Meeting) -> list[str]:
     return sorted(rows.all())
 
 
+async def _removals(db: AsyncSession) -> list[tuple[uuid.UUID, bool, str]]:
+    """Each file removal queued, with whether the whole meeting went and its status."""
+    jobs = await db.scalars(
+        select(BackgroundJob.payload).where(BackgroundJob.kind == REMOVE_MEETING_FILES.kind)
+    )
+    queued = {payload["removal_id"] for payload in jobs.all()}
+    rows = (await db.scalars(select(MeetingFileRemoval))).all()
+    assert {str(row.id) for row in rows} == queued
+    return [(row.meeting_id, row.whole, row.status) for row in rows]
+
+
 async def _cleanups(db: AsyncSession) -> list[list[str]]:
     rows = await db.scalars(
         select(BackgroundJob.payload).where(BackgroundJob.kind == CLEANUP_EXTERNAL_STATE.kind)
@@ -205,7 +217,7 @@ class TestErasingParts:
         assert erased.audio_deleted_at is not None
         assert await _count(db, MeetingAudioSegment, meeting) == 0
         assert await _count(db, MeetingTranscriptLine, meeting) == 2
-        assert await _cleanups(db) == [[audio_prefix(meeting.organization_id, meeting.id)]]
+        assert await _removals(db) == [(meeting.id, False, "removing")]
 
     async def test_the_transcript_goes_with_the_chat_and_its_edits(self, db, world):
         meeting, _ = await ended_meeting(db, world)
@@ -401,11 +413,12 @@ class TestDeletingEverything:
         meeting, run = await ended_meeting(db, world)
         kept = await _claim(db, world, run_id=run.id)
 
-        await MeetingService(db).delete(meeting)
+        removal = await MeetingService(db).delete(meeting)
 
+        assert removal.meeting_id == meeting.id
         assert await db.get(Meeting, meeting.id) is None
         assert await db.get(MemoryClaim, kept.id) is None
-        assert await _cleanups(db) == [[audio_prefix(meeting.organization_id, meeting.id)]]
+        assert await _removals(db) == [(meeting.id, True, "removing")]
 
     async def test_a_meeting_never_summarized_is_deleted_without_touching_memory(self, db, world):
         meeting = await join(db, world.ctx)

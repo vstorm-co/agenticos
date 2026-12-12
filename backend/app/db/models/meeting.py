@@ -266,6 +266,14 @@ class CalendarJoinStatus(enum.StrEnum):
     FAILED = "failed"
 
 
+class FileRemovalStatus(enum.StrEnum):
+    REMOVING = "removing"
+    """Queued, or failed and being tried again."""
+    DONE = "done"
+    FAILED = "failed"
+    """Every attempt failed: the files stay until the member tries again."""
+
+
 def _values(kind: type[enum.StrEnum]) -> str:
     return ", ".join(f"'{member.value}'" for member in kind)
 
@@ -991,3 +999,41 @@ class MeetingCalendarJoin(Base, TimestampMixin):
 
     def __repr__(self) -> str:
         return f"<MeetingCalendarJoin(id={self.id}, status={self.status})>"
+
+
+class MeetingFileRemoval(Base, TimestampMixin):
+    """Removing a meeting's audio files from storage, which outlives the request to delete them.
+
+    The rows go in the request; the files go after it commits, in a job that can
+    fail. This row tells the member which: until it is `done`, the files are still
+    stored. It names no title or person, since the meeting it was may be gone.
+    """
+
+    __tablename__ = "meeting_file_removals"
+    __table_args__ = (
+        CheckConstraint(
+            f"status IN ({_values(FileRemovalStatus)})", name="ck_meeting_file_removals_status"
+        ),
+        Index("ix_meeting_file_removals_user", "user_id", "status"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    # No foreign key: a deleted meeting's row is gone before its files are.
+    meeting_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    # The whole meeting was deleted, rather than only its audio.
+    whole: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    meeting_created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(16), nullable=False, default=FileRemovalStatus.REMOVING
+    )
+    error: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    def __repr__(self) -> str:
+        return f"<MeetingFileRemoval(id={self.id}, status={self.status})>"

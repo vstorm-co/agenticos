@@ -62,6 +62,7 @@ const DETAIL = {
   records_erased_at: null,
   processing: false,
   kept: { audio: false, transcript: true, summary: true, records: true },
+  file_removal: null,
 };
 
 const FAILED_SUMMARY = {
@@ -184,6 +185,7 @@ async function stubMeetings(page: Page): Promise<{ unexpected: string[]; sent: u
       settings: RULE,
     },
     "GET /api/meetings/calendar/settings": RULE,
+    "GET /api/meetings/file-removals": [],
     "GET /api/meetings/readiness": {
       ready: true,
       checks: [

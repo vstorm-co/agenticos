@@ -10,6 +10,7 @@ unseen; each is kept in `meeting_corrections` with what it changed.
 """
 
 from collections.abc import Sequence
+from datetime import UTC, datetime
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -41,6 +42,7 @@ from app.schemas.meeting import (
     AttachmentCreate,
     LineCorrection,
     MeetingDetail,
+    MeetingFileRemovalRead,
     MeetingItem,
     MeetingKept,
     MeetingUpdate,
@@ -49,6 +51,7 @@ from app.schemas.meeting import (
 )
 from app.services.access import PROJECT, resolve_access, visible_resource_ids
 from app.services.meetings import transcripts
+from app.services.meetings.removals import FINISHED_KEPT
 from app.services.meetings.service import member_of
 
 HISTORY_LIMIT = 200
@@ -194,12 +197,23 @@ class MeetingRecordService:
             records=records,
         )
         lines = await meeting_repo.lines_read(self.db, [meeting])
+        removal = (
+            await meeting_repo.latest_file_removal(
+                self.db,
+                meeting.id,
+                user_id=meeting.user_id,
+                finished_after=datetime.now(UTC) - FINISHED_KEPT,
+            )
+            if ctx.user_id == meeting.user_id
+            else None
+        )
         return MeetingDetail.of(
             meeting,
             reader=ctx.user_id,
             processing=await self.processing(meeting),
             kept=kept,
             lines=lines.get(meeting.id, 0),
+            file_removal=None if removal is None else MeetingFileRemovalRead.model_validate(removal),
         )
 
     async def listed(self, ctx: AuthContext, meetings: Sequence[Meeting]) -> list[MeetingItem]:

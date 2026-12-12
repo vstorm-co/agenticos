@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { Button, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui";
 import { useUrlState } from "@/hooks/use-url-state";
+import { FileRemovals } from "./file-removal";
 import { MeetingList } from "./meeting-list";
 import { SendBotDialog } from "./send-bot-dialog";
 import { UpcomingCalls } from "./upcoming-calls";
@@ -45,7 +46,8 @@ export function MeetingsPage() {
             {t("tabs.calendar")}
           </TabsTrigger>
         </TabsList>
-        <TabsContent value="meetings" className="flex flex-1 flex-col">
+        <TabsContent value="meetings" className="flex flex-1 flex-col space-y-4">
+          <FileRemovals />
           <MeetingList />
         </TabsContent>
         <TabsContent value={CALENDAR} className="flex flex-1 flex-col">

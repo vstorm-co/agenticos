@@ -17672,13 +17672,24 @@
       },
       "alreadyDeleted": "Bereits gelöscht",
       "nothingKept": "Nichts gespeichert",
-      "stays": "Aufgaben, die schon einem Aufgabenboard hinzugefügt wurden, bleiben dort, ebenso eine schon in einer Unterhaltung gepostete Zusammenfassung.",
       "deletedParts": "Gelöscht",
       "cancel": "Abbrechen",
       "submit": "Auswahl löschen",
       "submitAll": "Meeting löschen",
       "deleted": "Aus dem Meeting gelöscht",
-      "deletedAll": "Meeting gelöscht"
+      "deletedAll": "Meeting gelöscht",
+      "staysTitle": "Das Löschen erreicht nicht, was anderswo kopiert oder verlinkt wurde:",
+      "stays": {
+        "tasks": "Aufgaben, die schon einem Aufgabenboard hinzugefügt wurden, bleiben dort.",
+        "posted": "Eine Zusammenfassung, die schon in einer Unterhaltung gepostet wurde, bleibt dort.",
+        "asked": "Ein Chat, der mit Agent fragen geöffnet wurde, behält, was er zu diesem Meeting bekommen hat.",
+        "notifications": "Schon gesendete Benachrichtigungen zum Meeting bleiben.",
+        "calendar": "Der Kalendereintrag, von dem der Bot geschickt wurde, und eine Serie, der du folgst, behalten den Titel des Anrufs.",
+        "backups": "Backups dieses Deployments behalten Kopien, bis sie ablaufen."
+      },
+      "deletedTitle": "Meeting gelöscht",
+      "deletedBody": "Sein Transkript, seine Zusammenfassungen und Datensätze sind gelöscht. Die Audioaufnahme wird danach aus dem Dateispeicher entfernt, was einen Moment dauern kann.",
+      "close": "Schließen"
     },
     "history": {
       "title": "Änderungen",
@@ -17693,6 +17704,21 @@
         "summary_version": "Zusammenfassung gewählt",
         "series": "Aus der Serie genommen"
       }
+    },
+    "fileRemoval": {
+      "removing": {
+        "meeting": "Das Meeting vom {date} ist gelöscht. Seine Audioaufnahme wird noch aus dem Dateispeicher entfernt.",
+        "recording": "Die Aufnahme des Meetings vom {date} ist gelöscht. Ihre Dateien werden noch aus dem Dateispeicher entfernt."
+      },
+      "done": {
+        "meeting": "Das Meeting vom {date} ist gelöscht, und seine Audioaufnahme ist nicht mehr im Dateispeicher.",
+        "recording": "Die Aufnahme des Meetings vom {date} ist gelöscht, und ihre Dateien sind nicht mehr im Dateispeicher."
+      },
+      "failed": {
+        "meeting": "Das Meeting vom {date} ist gelöscht, aber seine Audioaufnahme liegt noch im Dateispeicher: Das Entfernen ist fehlgeschlagen. Versuche es erneut, um das Löschen abzuschließen.",
+        "recording": "Die Aufnahme des Meetings vom {date} ist gelöscht, aber ihre Dateien liegen noch im Dateispeicher: Das Entfernen ist fehlgeschlagen. Versuche es erneut, um das Löschen abzuschließen."
+      },
+      "retry": "Erneut versuchen"
     }
   },
   "datasets": {

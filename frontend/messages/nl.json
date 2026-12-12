@@ -17962,13 +17962,24 @@
       },
       "alreadyDeleted": "Al verwijderd",
       "nothingKept": "Niets bewaard",
-      "stays": "Taken die al aan een takenbord zijn toegevoegd blijven daar, net als een samenvatting die al in een gesprek is geplaatst.",
       "deletedParts": "Verwijderd",
       "cancel": "Annuleren",
       "submit": "Selectie verwijderen",
       "submitAll": "Vergadering verwijderen",
       "deleted": "Verwijderd uit de vergadering",
-      "deletedAll": "Vergadering verwijderd"
+      "deletedAll": "Vergadering verwijderd",
+      "staysTitle": "Verwijderen raakt niet wat elders is gekopieerd of gekoppeld:",
+      "stays": {
+        "tasks": "Taken die al aan een takenbord zijn toegevoegd, blijven daar.",
+        "posted": "Een samenvatting die al in een gesprek is geplaatst, blijft daar.",
+        "asked": "Een chat die met Vraag een agent is geopend, houdt wat hij over deze vergadering kreeg.",
+        "notifications": "Al verstuurde meldingen over de vergadering blijven.",
+        "calendar": "De agenda-afspraak waarvandaan de bot is gestuurd, en een reeks die je volgt, houden de titel van het gesprek.",
+        "backups": "Back-ups van deze installatie houden kopieën tot ze verlopen."
+      },
+      "deletedTitle": "Vergadering verwijderd",
+      "deletedBody": "De transcriptie, samenvattingen en gegevens zijn verwijderd. De opgenomen audio wordt daarna uit de bestandsopslag verwijderd, wat even kan duren.",
+      "close": "Sluiten"
     },
     "history": {
       "title": "Wijzigingen",
@@ -17983,6 +17994,21 @@
         "summary_version": "Samenvatting gekozen",
         "series": "Uit de reeks gehaald"
       }
+    },
+    "fileRemoval": {
+      "removing": {
+        "meeting": "De vergadering van {date} is verwijderd. De opgenomen audio wordt nog uit de bestandsopslag verwijderd.",
+        "recording": "De opname van de vergadering van {date} is verwijderd. De bestanden worden nog uit de bestandsopslag verwijderd."
+      },
+      "done": {
+        "meeting": "De vergadering van {date} is verwijderd, en de opgenomen audio staat niet meer in de bestandsopslag.",
+        "recording": "De opname van de vergadering van {date} is verwijderd, en de bestanden staan niet meer in de bestandsopslag."
+      },
+      "failed": {
+        "meeting": "De vergadering van {date} is verwijderd, maar de opgenomen audio staat nog in de bestandsopslag: verwijderen is mislukt. Probeer het opnieuw om het verwijderen af te maken.",
+        "recording": "De opname van de vergadering van {date} is verwijderd, maar de bestanden staan nog in de bestandsopslag: verwijderen is mislukt. Probeer het opnieuw om het verwijderen af te maken."
+      },
+      "retry": "Opnieuw proberen"
     }
   },
   "datasets": {

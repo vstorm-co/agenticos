@@ -18,6 +18,7 @@ import {
   followSeries,
   getCalendarSettings,
   getChat,
+  getFileRemoval,
   getMeeting,
   getMeetingAssistant,
   getReadiness,
@@ -26,6 +27,7 @@ import {
   isLive,
   leaveMeeting,
   listAttachments,
+  listFileRemovals,
   listHistory,
   listMeetings,
   listParticipants,
@@ -38,6 +40,7 @@ import {
   redeliverSummary,
   removeAttachment,
   requestSummary,
+  retryFileRemoval,
   sendBot,
   sendToCalendarCall,
   setCalendarSettings,
@@ -51,6 +54,7 @@ import {
   type CalendarSettingsWrite,
   type ChatMessage,
   type DeliveryEffect,
+  type FileRemoval,
   type LineCorrection,
   type MeetingChange,
   type MeetingDetail,
@@ -172,7 +176,10 @@ export function useMeeting(id: string) {
     queryKey: qk.meetings.detail(id),
     queryFn: () => getMeeting(id),
     refetchInterval: (current) =>
-      current.state.data && (isLive(current.state.data.status) || current.state.data.processing)
+      current.state.data &&
+      (isLive(current.state.data.status) ||
+        current.state.data.processing ||
+        current.state.data.file_removal?.status === "removing")
         ? LIVE_REFRESH_MS
         : false,
   });
@@ -425,6 +432,35 @@ export function useSendBot() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (body: SendBot) => sendBot(body),
+    onSuccess: () => client.invalidateQueries({ queryKey: qk.meetings.all() }),
+  });
+}
+
+const removing = (removal: FileRemoval | undefined) => removal?.status === "removing";
+
+/** The person's unfinished file removals, followed while any is still removing. */
+export function useFileRemovals() {
+  return useQuery({
+    queryKey: qk.meetings.fileRemovals(),
+    queryFn: listFileRemovals,
+    refetchInterval: (current) => (current.state.data?.some(removing) ? LIVE_REFRESH_MS : false),
+  });
+}
+
+/** One removal, followed until storage says how it went. */
+export function useFileRemoval(id: string) {
+  return useQuery({
+    queryKey: qk.meetings.fileRemoval(id),
+    queryFn: () => getFileRemoval(id),
+    refetchInterval: (current) => (removing(current.state.data) ? LIVE_REFRESH_MS : false),
+  });
+}
+
+/** Try a failed removal again; the lists and the meeting it belongs to follow it. */
+export function useRetryFileRemoval() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => retryFileRemoval(id),
     onSuccess: () => client.invalidateQueries({ queryKey: qk.meetings.all() }),
   });
 }

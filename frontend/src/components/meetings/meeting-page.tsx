@@ -15,6 +15,7 @@ import { getErrorMessage } from "@/lib/api-error";
 import { ROUTES } from "@/lib/constants";
 import type { MeetingDetail } from "@/lib/meetings-api";
 import { DeleteMeetingDialog } from "./delete-meeting-dialog";
+import { FileRemovalNotice } from "./file-removal";
 import { MeetingChat } from "./meeting-chat";
 import { MeetingSide } from "./meeting-side";
 import { MeetingStatusBadge, useMeetingName } from "./meeting-status";
@@ -36,6 +37,7 @@ export function MeetingPage({ id }: { id: string }) {
   return (
     <div className="flex flex-1 flex-col space-y-4">
       <MeetingHeader meeting={meeting.data} live={live} />
+      {meeting.data.file_removal && <FileRemovalNotice removal={meeting.data.file_removal} />}
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0 space-y-4">
           <MeetingSummary meeting={meeting.data} summary={summary.data} live={live} />

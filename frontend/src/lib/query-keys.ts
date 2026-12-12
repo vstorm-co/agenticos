@@ -952,6 +952,8 @@ export const qk = {
     assistant: (id: string) => ["meetings", "detail", id, "assistant"] as const,
     upcoming: () => ["meetings", "calendar"] as const,
     calendarSettings: () => ["meetings", "calendar", "settings"] as const,
+    fileRemovals: () => ["meetings", "file-removals"] as const,
+    fileRemoval: (id: string) => ["meetings", "file-removals", id] as const,
     readiness: (agentId: string | null, platform: string | null) =>
       ["meetings", "readiness", agentId, platform] as const,
   },

@@ -1,5 +1,5 @@
 ---
-source_sha: "8d9ce9287826"
+source_sha: "9634ac6a43dd"
 ---
 
 # Reuniones { #meetings }
@@ -223,6 +223,19 @@ un tablero de tareas se quedan ahí, y también un resumen ya publicado en una
 conversación. El bot tiene que haber salido antes de la llamada. Una parte creada
 de nuevo después de borrarla, como un resumen pedido o una persona añadida, se
 puede volver a borrar.
+
+Antes de borrar, el diálogo enumera lo que se queda en otros sitios: tareas en
+un tablero de tareas, un resumen publicado en una conversación, un chat abierto
+con **Preguntar a un agente** y lo que recibió, las notificaciones ya enviadas,
+la entrada del calendario y una serie seguida con el título de la llamada, y las
+copias de seguridad del despliegue hasta que caduquen.
+
+Las filas se van al momento; los archivos de la grabación salen del
+almacenamiento de archivos después. El diálogo, y luego la página de la reunión
+o la lista de Reuniones, dice si aún se están quitando, si ya no están o si no
+se pudieron quitar, con **Intentar de nuevo**: hasta entonces los archivos
+siguen guardados. `GET /meetings/file-removals` enumera las retiradas que no han
+terminado.
 
 La grabación se borra sola tras `MEETING_AUDIO_RETENTION_DAYS`. Un administrador
 puede fijar un [periodo de retención](governance.md#retention) para las reuniones:
