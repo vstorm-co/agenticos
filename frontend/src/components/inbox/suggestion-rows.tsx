@@ -32,6 +32,11 @@ import { cn, timeAgo } from "@/lib/utils";
  * inbox the detail is one line too, and pressing it unfolds the rest: a row
  * reads at a glance, the way a mail client shows a message's first line.
  */
+/** A chat with AgenticOS about one suggestion. */
+function discussUrl(id: string): string {
+  return `/chat?new=inbox-${id}&discuss=${id}&answerer=agenticos`;
+}
+
 export function SuggestionRows({
   items,
   dense = false,
@@ -160,7 +165,8 @@ export function SuggestionRows({
                       className={cn(
                         styles.detail,
                         "hover:text-foreground focus-visible:ring-ring block rounded-sm text-left focus-visible:ring-2 focus-visible:outline-none",
-                        !unfolded.has(suggestion.id) && "line-clamp-1",
+                        // A phone has the width for less, so it keeps two lines (#3959 round 3).
+                        !unfolded.has(suggestion.id) && "line-clamp-1 max-sm:line-clamp-2",
                       )}
                     >
                       {suggestion.detail}
@@ -208,18 +214,16 @@ export function SuggestionRows({
                   </>
                 ) : (
                   <>
+                    {/* A phone keeps one control on the row, the menu; Discuss leads it there. */}
                     <Button
                       asChild
                       size="sm"
                       variant="ghost"
-                      className="touch-hit h-9 max-sm:w-9 max-sm:px-0"
+                      className="touch-hit h-9 max-sm:hidden"
                     >
-                      <Link
-                        href={`/chat?new=inbox-${suggestion.id}&discuss=${suggestion.id}&answerer=agenticos`}
-                      >
+                      <Link href={discussUrl(suggestion.id)}>
                         <MessageSquare className="size-3.5" aria-hidden />
-                        {/* A phone keeps the row to one line of actions: the icon, named. */}
-                        <span className="max-sm:sr-only">{tInbox("discuss")}</span>
+                        {tInbox("discuss")}
                       </Link>
                     </Button>
                     <DropdownMenu>
@@ -235,6 +239,12 @@ export function SuggestionRows({
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
+                        <DropdownMenuItem asChild className="sm:hidden">
+                          <Link href={discussUrl(suggestion.id)}>
+                            <MessageSquare className="size-3.5" aria-hidden />
+                            {tInbox("discuss")}
+                          </Link>
+                        </DropdownMenuItem>
                         {workingChatUrl && (
                           <DropdownMenuItem asChild>
                             <Link href={workingChatUrl}>{tInbox("openWorkingChat")}</Link>

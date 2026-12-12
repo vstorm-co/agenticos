@@ -76,6 +76,20 @@ describe("SuggestionRows", () => {
     expect(state.dismiss).not.toHaveBeenCalled();
   });
 
+  it("keeps Discuss in the row's menu too, where a phone shows it instead of on the row", async () => {
+    // #3959 round 3: a phone keeps one control on the row, the menu.
+    const id = "f3333ec4-01dd-42d5-a543-af449cc44eda";
+    render(<SuggestionRows items={[item(id)]} />);
+    expect(screen.getByRole("link", { name: "Discuss with agent" })).toHaveClass("max-sm:hidden");
+    await userEvent.click(screen.getByRole("button", { name: /More actions/ }));
+    const inMenu = await screen.findByRole("menuitem", { name: "Discuss with agent" });
+    expect(inMenu).toHaveAttribute(
+      "href",
+      `/chat?new=inbox-${id}&discuss=${id}&answerer=agenticos`,
+    );
+    expect(inMenu).toHaveClass("sm:hidden");
+  });
+
   it("shows one line of a suggestion, unfolds it when pressed and keeps its actions", async () => {
     render(
       <SuggestionRows
