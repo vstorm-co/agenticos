@@ -4583,6 +4583,7 @@
           "notAnswered": "{agent} yanıt veremedi.",
           "dismiss": "Kapat",
           "answerDraft": "Bu yanıtı yayımlayana kadar yalnızca siz görürsünüz.",
+          "answerShortened": "Yanıt bir yorumdan uzun, bu yüzden yalnızca bu kadarı paylaşılır.",
           "postAnswer": "Yanıtı yayımla",
           "discardAnswer": "Reddet",
           "anAgent": "Bir ajan"

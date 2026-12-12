@@ -10338,6 +10338,7 @@
           "notAnswered": "{agent} không thể trả lời.",
           "dismiss": "Đóng",
           "answerDraft": "Chỉ bạn thấy câu trả lời này cho đến khi bạn đăng nó.",
+          "answerShortened": "Câu trả lời dài hơn một bình luận, nên chỉ phần này được đăng.",
           "postAnswer": "Đăng câu trả lời",
           "discardAnswer": "Bỏ qua",
           "anAgent": "Một agent"

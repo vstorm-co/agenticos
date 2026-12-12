@@ -10261,6 +10261,7 @@
           "notAnswered": "{agent} kon niet antwoorden.",
           "dismiss": "Sluiten",
           "answerDraft": "Alleen jij ziet dit antwoord tot je het plaatst.",
+          "answerShortened": "Het antwoord is langer dan een opmerking, dus alleen dit deel wordt geplaatst.",
           "postAnswer": "Antwoord plaatsen",
           "discardAnswer": "Verwerpen",
           "anAgent": "Een agent"

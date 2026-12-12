@@ -132,6 +132,23 @@ def answer_prompt(
     return "\n\n".join(parts)
 
 
+def _postable(request: RunRequestRead) -> tuple[str | None, bool]:
+    """What posting a completed run's answer writes, and whether it was cut to fit.
+
+    The preview and the post both read this, so the person accepts the very text
+    that lands in the thread (#3959 review). None while there is no answer.
+    """
+    result = request.result
+    output = (
+        result.output.strip() if result is not None and result.status == RunStatus.COMPLETED else ""
+    )
+    if not output:
+        return None, False
+    if len(output) <= MAX_COMMENT_LENGTH:
+        return output, False
+    return output[: MAX_COMMENT_LENGTH - 1] + "…", True
+
+
 class DraftOperations(RecordOperations, CommentOperations):
     """Ask an agent for a draft of a record's document, or for an answer in its comments."""
 
@@ -244,17 +261,22 @@ class DraftOperations(RecordOperations, CommentOperations):
             list({payload.agent_id for _, payload, _ in asks}),
             organization_id=ctx.organization_id,
         )
-        return RecordCommentAnswerList(
-            items=[
+        items: list[RecordCommentAnswer] = []
+        for job, payload, reply in asks:
+            request = ApiRunService.read_request(job)
+            comment, shortened = _postable(request)
+            agent = agents.get(payload.agent_id)
+            items.append(
                 RecordCommentAnswer(
-                    request=ApiRunService.read_request(job),
+                    request=request,
                     agent_id=payload.agent_id,
-                    agent_name=agent.name if (agent := agents.get(payload.agent_id)) else "",
+                    agent_name=agent.name if agent else "",
                     thread_id=reply.thread_id,
+                    comment=comment,
+                    shortened=shortened,
                 )
-                for job, payload, reply in asks
-            ]
-        )
+            )
+        return RecordCommentAnswerList(items=items)
 
     async def post_answer(
         self, ctx: AuthContext, table_id: UUID, record_id: UUID, request_id: UUID
@@ -272,16 +294,9 @@ class DraftOperations(RecordOperations, CommentOperations):
         from app.services.api_runs import ApiRunService
 
         payload, reply, job = await self._undecided_ask(ctx, table_id, record_id, request_id)
-        result = ApiRunService.read_request(job).result
-        output = (
-            result.output.strip()
-            if result is not None and result.status == RunStatus.COMPLETED
-            else ""
-        )
-        if not output:
+        output, _shortened = _postable(ApiRunService.read_request(job))
+        if output is None:
             raise BadRequestError(message="The agent has no answer to post")
-        if len(output) > MAX_COMMENT_LENGTH:
-            output = output[: MAX_COMMENT_LENGTH - 1] + "…"
         with from_agent(payload.agent_id):
             written = await self.create_comment(
                 ctx,

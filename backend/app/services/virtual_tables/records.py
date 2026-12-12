@@ -700,6 +700,11 @@ class RecordOperations(Operations):
                         "links": {
                             key: value for key, value in item.links.items() if key in selected
                         },
+                        # An agent's sources and notes for an omitted cell are as unasked
+                        # for as its value, and cost a model's context the most.
+                        "cell_meta": {
+                            key: meta for key, meta in item.cell_meta.items() if key in selected
+                        },
                     }
                 )
                 for item in items

@@ -10261,6 +10261,7 @@
           "notAnswered": "{agent} não conseguiu responder.",
           "dismiss": "Fechar",
           "answerDraft": "Só você vê esta resposta até publicá-la.",
+          "answerShortened": "A resposta é mais longa que um comentário, então só esta parte é publicada.",
           "postAnswer": "Publicar resposta",
           "discardAnswer": "Descartar",
           "anAgent": "Um agente"

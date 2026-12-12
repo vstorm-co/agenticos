@@ -4928,6 +4928,7 @@
           "notAnswered": "{agent} nie zdołał odpowiedzieć.",
           "dismiss": "Zamknij",
           "answerDraft": "Tę odpowiedź widzisz tylko ty, dopóki jej nie opublikujesz.",
+          "answerShortened": "Odpowiedź jest dłuższa niż komentarz, więc zostanie opublikowany tylko ten fragment.",
           "postAnswer": "Opublikuj odpowiedź",
           "discardAnswer": "Odrzuć",
           "anAgent": "Agent"

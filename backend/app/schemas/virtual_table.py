@@ -1180,6 +1180,14 @@ class RecordCommentAnswer(_Schema):
     agent_id: UUID = Field(description="The agent asked")
     agent_name: str = Field(description="Its name now, or empty once it is deleted")
     thread_id: UUID = Field(description="The thread its answer would be posted in")
+    comment: str | None = Field(
+        default=None,
+        description="Exactly what posting it writes in the thread, once the run has an "
+        "answer: the answer, cut to a comment's length when longer.",
+    )
+    shortened: bool = Field(
+        default=False, description="The answer is longer than a comment, so `comment` is cut."
+    )
 
 
 class RecordCommentAnswerList(_Schema):

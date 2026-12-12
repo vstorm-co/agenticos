@@ -10377,6 +10377,7 @@
           "notAnswered": "{agent} could not answer.",
           "dismiss": "Dismiss",
           "answerDraft": "Only you see this answer until you post it.",
+          "answerShortened": "The answer is longer than a comment, so only this much is posted.",
           "postAnswer": "Post answer",
           "discardAnswer": "Discard",
           "anAgent": "An agent"

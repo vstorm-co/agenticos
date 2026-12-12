@@ -135,11 +135,16 @@ let comments: RecordComment[] = [];
 let answers: Record<string, unknown>[] = [];
 
 function answer(request: Record<string, unknown>, threadId = "k1") {
+  // The server sends the comment posting would write once the run answered.
+  const result = request.result as { output?: string; status?: string } | undefined;
+  const output = result?.status === "completed" ? result.output?.trim() : undefined;
   return {
     request: { id: "q1", ...request },
     agent_id: "a1",
     agent_name: "Scout",
     thread_id: threadId,
+    comment: output || null,
+    shortened: false,
   };
 }
 
@@ -573,6 +578,27 @@ describe("RecordComments", () => {
     await userEvent.click(screen.getByRole("button", { name: "Post answer" }));
     expect(apiClient.post).toHaveBeenCalledWith("/tables/t1/records/r1/comments/answers/q1");
     await waitFor(() => expect(reads()).toBeGreaterThan(before));
+  });
+
+  it("shows a cut answer as it will be posted, and says it is cut", async () => {
+    // #3959 review: the whole answer was shown, and a cut one posted.
+    comments = [comment()];
+    answers = [
+      {
+        ...answer({
+          status: "completed",
+          result: { run_id: "run1", output: "Long answer with the caveat", status: "completed" },
+        }),
+        comment: "Long answer…",
+        shortened: true,
+      },
+    ];
+    render(<RecordComments tableId="t1" recordId="r1" />, { wrapper });
+    expect(await screen.findByText("Long answer…")).toBeTruthy();
+    expect(screen.queryByText(/with the caveat/)).toBeNull();
+    expect(
+      screen.getByText("The answer is longer than a comment, so only this much is posted."),
+    ).toBeTruthy();
   });
 
   it("says the answers could not be read, rather than that there are none, and retries", async () => {

@@ -466,12 +466,33 @@ class TestTheAnswerWaitsForItsAsker:
             "comment_id": ask.written.comment.id,
         }
 
-    async def test_a_long_answer_is_cut_to_a_comment(self) -> None:
-        ask = _Ask(_ctx(), result=_result("x" * 20_000))
-        with ask.patches():
+    @pytest.mark.parametrize(
+        ("length", "shortened"),
+        [
+            (MAX_COMMENT_LENGTH - 1, False),
+            (MAX_COMMENT_LENGTH, False),
+            (MAX_COMMENT_LENGTH + 1, True),
+        ],
+    )
+    async def test_the_listed_comment_is_exactly_what_posting_writes(
+        self, length: int, shortened: bool
+    ) -> None:
+        """#3959 review: the person accepted the whole answer, and a cut one was posted."""
+        ask = _Ask(_ctx(), result=_result("x" * length))
+        with ask.patches(waiting=[ask.job]):
+            listed = await ask.service.comment_answers(ask.ctx, ask.table.id, ask.record.id)
             await ask.service.post_answer(ask.ctx, ask.table.id, ask.record.id, ask.job.id)
+        item = listed.items[0]
         body = ask.posted_as[0][1].body
-        assert len(body) == MAX_COMMENT_LENGTH and body.endswith("…")
+        assert item.comment == body and item.shortened is shortened
+        assert len(body) == min(length, MAX_COMMENT_LENGTH)
+        assert body.endswith("…") is shortened
+
+    async def test_an_answer_still_running_has_no_comment_yet(self) -> None:
+        ask = _Ask(_ctx())
+        with ask.patches(waiting=[ask.job]):
+            listed = await ask.service.comment_answers(ask.ctx, ask.table.id, ask.record.id)
+        assert (listed.items[0].comment, listed.items[0].shortened) == (None, False)
 
     @pytest.mark.parametrize(
         "result",

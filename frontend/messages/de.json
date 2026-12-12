@@ -9548,6 +9548,7 @@
           "notAnswered": "{agent} konnte nicht antworten.",
           "dismiss": "Schließen",
           "answerDraft": "Nur du siehst diese Antwort, bis du sie veröffentlichst.",
+          "answerShortened": "Die Antwort ist länger als ein Kommentar, daher wird nur dieser Teil veröffentlicht.",
           "postAnswer": "Antwort veröffentlichen",
           "discardAnswer": "Verwerfen",
           "anAgent": "Ein Agent"

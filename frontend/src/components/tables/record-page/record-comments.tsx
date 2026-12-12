@@ -323,10 +323,9 @@ function AgentAnswer({
   const t = useTranslations("pages.tables.record.comments");
   const agent = answer.agent_name || t("anAgent");
   const { request } = answer;
-  const output =
-    request.status === "completed" && request.result?.status === "completed"
-      ? request.result.output.trim()
-      : "";
+  // What posting writes, as the server will write it: an answer longer than a
+  // comment is shown cut, as it lands (#3959 review).
+  const output = answer.comment ?? "";
   if (request.status === "queued" || request.status === "running")
     return (
       <p role="status" className="text-muted-foreground flex items-center gap-2 text-sm">
@@ -361,6 +360,7 @@ function AgentAnswer({
       <div className="text-sm">
         <MarkdownContent content={output} inertImages />
       </div>
+      {answer.shortened && <p className="text-muted-foreground text-xs">{t("answerShortened")}</p>}
       <div className="flex gap-3">
         <Button size="sm" disabled={pending} onClick={onPost}>
           {t("postAnswer")}

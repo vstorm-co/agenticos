@@ -149,6 +149,11 @@ async def test_a_fill_runs_as_its_member_writes_as_the_agent_and_a_person_takes_
     assert (meta.state, meta.sources[0].url) == ("filled", "https://acme.example")
     listed = await service.list_records(ctx, table.id, RecordQuery(columns=[uuid.UUID(quantity)]))
     assert next(item for item in listed.items if item.id == record.id).cell_meta[quantity]
+    # #3959 review: a projection left out the cell's value but sent its sources.
+    named = await service.list_records(
+        ctx, table.id, RecordQuery(columns=[uuid.UUID(cid(table, "Customer"))])
+    )
+    assert next(item for item in named.items if item.id == record.id).cell_meta == {}
 
     assert await filler.next_cell(payload) is _Turn.ENDED
     status = (await service.fill_status(ctx, table.id, uuid.UUID(quantity))).fill

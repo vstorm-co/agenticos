@@ -1051,6 +1051,10 @@ export interface RecordCommentAnswer {
   /** Empty once the agent is deleted. */
   agent_name: string;
   thread_id: string;
+  /** Exactly what posting writes in the thread, once there is an answer. */
+  comment?: string | null;
+  /** The answer is longer than a comment, so `comment` is cut. */
+  shortened?: boolean;
 }
 
 export interface RecordCommentAnswerList {
