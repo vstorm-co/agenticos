@@ -15,7 +15,8 @@ vi.mock("@/hooks/use-schema-preview", () => ({
     preview.asked.push(change);
     return {
       data: change === null ? undefined : { columns: preview.columns },
-      isLoading: false,
+      isFetching: false,
+      isError: false,
     };
   },
 }));
@@ -184,6 +185,7 @@ describe("SchemaEditorDialog", () => {
         rewritten: 2,
         unconvertible: 1,
         can_clear: true,
+        losses: "lots",
         examples: [
           { before: "3", after: "3" },
           { before: "lots", after: null },
@@ -225,7 +227,10 @@ describe("SchemaEditorDialog", () => {
     await user.click(screen.getByRole("checkbox", { name: /Empty this cell/ }));
     await user.click(screen.getByRole("button", { name: "Save" }));
 
-    expect(onSave.mock.calls[0]?.[1]).toMatchObject({ clear_unconvertible: ["c1"] });
+    expect(onSave.mock.calls[0]?.[1]).toMatchObject({
+      clear_unconvertible: ["c1"],
+      expected_losses: { c1: "lots" },
+    });
   });
 
   it("holds the save while a required column holds values that do not convert", async () => {
@@ -240,6 +245,7 @@ describe("SchemaEditorDialog", () => {
         rewritten: 0,
         unconvertible: 2,
         can_clear: false,
+        losses: "two",
         examples: [],
       },
     ];

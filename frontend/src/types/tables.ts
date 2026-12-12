@@ -377,6 +377,11 @@ export interface SchemaUpdate {
   clear_unconvertible?: string[];
   /** The IANA zone a date and time is read in when its column becomes a date. */
   time_zone?: string;
+  /**
+   * The preview's `losses` of each column in `clear_unconvertible`: the change is
+   * refused if the values it would empty are no longer exactly those.
+   */
+  expected_losses?: Record<string, string>;
 }
 
 export interface ConversionExample {
@@ -396,6 +401,8 @@ export interface TypeChangePreview {
   unconvertible: number;
   /** False for a required column, which cannot be emptied. */
   can_clear: boolean;
+  /** A digest of exactly which values would be emptied; sent back to empty them. */
+  losses: string;
   examples: ConversionExample[];
 }
 
@@ -811,14 +818,7 @@ export interface TableImport {
   part_bytes: number;
   state: "uploading" | "running" | "done" | "stopped";
   stop_reason:
-    | "asked"
-    | "limit"
-    | "access"
-    | "unreadable"
-    | "expired"
-    | "failed"
-    | "changed"
-    | null;
+    "asked" | "limit" | "access" | "unreadable" | "expired" | "failed" | "changed" | null;
   /** How many of the file's bytes have been imported. */
   offset: number;
   /** Rows read so far, the header not counted. */
@@ -972,12 +972,15 @@ export interface TableTriggerAdmissionList {
 /** One change to a record, newest first; an update names only the cells it changed. */
 export interface RecordRevision {
   revision: number;
-  operation: "create" | "update";
+  /** `retype`: a change of its column's type rewrote or emptied the cell. */
+  operation: "create" | "update" | "retype";
   at: string;
   actor: RecordSource | null;
   /** An update's changed cells as they were; a cell absent here was empty. */
   before: Record<string, CellValue>;
   after: Record<string, CellValue>;
+  /** A `retype`'s old values as their old column read them, by column id. */
+  before_text?: Record<string, string>;
 }
 
 export interface RecordRevisionList {

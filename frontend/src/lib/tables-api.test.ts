@@ -153,7 +153,7 @@ it("reads and restores a record's history", async () => {
   vi.mocked(apiClient.post).mockResolvedValue({ id: "r1" });
   await listRecordRevisions("t1", "r1");
   await restoreRecordRevision("t1", "r1", 3, 5);
-  expect(apiClient.get).toHaveBeenCalledWith("/tables/t1/records/r1/revisions?limit=50");
+  expect(apiClient.get).toHaveBeenCalledWith("/tables/t1/records/r1/revisions?skip=0&limit=50");
   expect(apiClient.post).toHaveBeenCalledWith("/tables/t1/records/r1/revisions/3/restore", {
     expected_revision: 5,
   });

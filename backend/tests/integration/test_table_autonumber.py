@@ -109,3 +109,43 @@ async def test_each_table_counts_on_its_own(db) -> None:
     made = await service.create_record(ctx, right.id, RecordCreate(values={}))
 
     assert made.record.values[cid(right, "Key")] == 1
+
+
+async def test_numbering_that_grows_a_record_past_the_limit_writes_nothing(db, monkeypatch) -> None:
+    """#3959 review: a schema change rewrote records without the per-record size limit."""
+    from contextlib import asynccontextmanager
+
+    from app.core.config import settings
+    from app.services.virtual_tables import quotas
+    from app.services.virtual_tables.exceptions import QuotaExceededError
+
+    @asynccontextmanager
+    async def same_session():
+        yield db
+
+    # The refusal's audit opens its own connection, which would wait on this test's
+    # uncommitted organization.
+    monkeypatch.setattr(quotas, "get_worker_db_context", same_session)
+
+    owner = await make_user(db)
+    org = await make_org(db, owner=owner)
+    ctx = ctx_for(owner, org)
+    service = VirtualTableService(db)
+    table = await orders_table(service, ctx)
+    customer = cid(table, "Customer")
+    full = await service.create_record(ctx, table.id, RecordCreate(values={customer: "x" * 40}))
+    measured = len(f'{{"{customer}":"{"x" * 40}"}}'.encode())
+    monkeypatch.setattr(settings, "TABLES_MAX_RECORD_BYTES", measured + 5)
+
+    with pytest.raises(QuotaExceededError, match=f"such as record {full.record.id}"):
+        await service.update_schema(
+            ctx,
+            table.id,
+            SchemaUpdate(
+                expected_version=table.schema_version,
+                columns=[*_inputs(table), column("Key", "autonumber")],
+            ),
+        )
+
+    kept = await service.get_record(ctx, table.id, full.record.id)
+    assert kept.revision == 1 and len(kept.values) == 1

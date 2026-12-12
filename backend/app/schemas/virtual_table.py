@@ -463,6 +463,14 @@ class SchemaUpdate(_Request):
             "becomes a date: the day it falls on there.",
         )
     )
+    expected_losses: dict[UUID, Annotated[str, StringConstraints(max_length=64)]] = Field(
+        default_factory=dict,
+        max_length=MAX_COLUMNS,
+        description="For each column in `clear_unconvertible` that holds values the new type "
+        "cannot read, the `losses` its preview returned. The change is refused with "
+        "`TYPE_CHANGE_LOSSES_CHANGED` when the values it would empty are no longer those, "
+        "so a value written since the preview is never emptied unseen.",
+    )
 
 
 class ConversionExample(_Schema):
@@ -488,6 +496,11 @@ class TypeChangePreview(_Schema):
     )
     can_clear: bool = Field(
         description="Whether those values may be emptied: not when the column is required."
+    )
+    losses: str = Field(
+        description="A digest of exactly which values would be emptied - each record and "
+        "its value - with the new type and time zone. Send it back in `expected_losses` "
+        "to empty them."
     )
     examples: list[ConversionExample] = Field(
         description="Up to three rewritten values, then up to three that do not convert."
@@ -1056,7 +1069,9 @@ class RecordRevisionRead(_Schema):
     """One change to a record, as its history keeps it."""
 
     revision: int = Field(description="The record's revision after this change")
-    operation: Literal["create", "update"]
+    operation: Literal["create", "update", "retype"] = Field(
+        description="`retype`: a change of its column's type rewrote or emptied the cell."
+    )
     at: datetime
     actor: RecordSource | None = Field(
         default=None,
@@ -1068,6 +1083,11 @@ class RecordRevisionRead(_Schema):
     )
     after: dict[str, Any] = Field(
         description="An update's changed cells as they became, or a creation's whole record"
+    )
+    before_text: dict[str, str] = Field(
+        default_factory=dict,
+        description="A `retype`'s old values as their old column read them, by column id: "
+        "`before` holds them in the type they no longer have.",
     )
 
 

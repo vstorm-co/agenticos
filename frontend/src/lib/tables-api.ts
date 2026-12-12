@@ -250,10 +250,11 @@ export function updateRecord(
 export function listRecordRevisions(
   tableId: string,
   recordId: string,
+  skip = 0,
   limit = 50,
 ): Promise<RecordRevisionList> {
   return apiClient.get<RecordRevisionList>(
-    `/tables/${tableId}/records/${recordId}/revisions?limit=${limit}`,
+    `/tables/${tableId}/records/${recordId}/revisions?skip=${skip}&limit=${limit}`,
   );
 }
 

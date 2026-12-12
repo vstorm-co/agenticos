@@ -1,5 +1,7 @@
 """Tables and their schemas: create, list, describe, rename, archive, restore, change columns."""
 
+import hashlib
+import json
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, tzinfo
@@ -10,6 +12,7 @@ from pydantic import TypeAdapter
 from pydantic import ValidationError as PydanticValidationError
 
 from app.core.audit import record_audit
+from app.core.config import settings
 from app.core.exceptions import (
     AlreadyExistsError,
     AuthorizationError,
@@ -58,13 +61,20 @@ from app.services.virtual_tables.deadline import ReadDeadline
 from app.services.virtual_tables.dependencies import find_dependents
 from app.services.virtual_tables.exceptions import (
     InvalidSchemaError,
+    LossesChangedError,
     SchemaDependencyError,
     SchemaVersionConflictError,
 )
 from app.services.virtual_tables.fills import stop_changed
 from app.services.virtual_tables.home import home_facts
 from app.services.virtual_tables.principals import principal_problems
-from app.services.virtual_tables.quotas import enforce_storage, enforce_table_count, lock_storage
+from app.services.virtual_tables.quotas import (
+    enforce_storage,
+    enforce_table_count,
+    lock_storage,
+    record_size,
+    refuse,
+)
 from app.services.virtual_tables.receipts import run_once
 from app.services.virtual_tables.record_sources import source_for
 from app.services.virtual_tables.schema import build_columns, diff
@@ -531,18 +541,21 @@ class TableOperations(Operations):
             # taken in the order a record write takes it; over the limit, nothing is written.
             await lock_storage(self.db, ctx)
             async with self.db.begin_nested():
+                rewritten: list[UUID] = []
                 if change.retyped:
-                    columns = await self._retype(
+                    columns, rewritten = await self._retype(
                         ctx,
                         table,
                         previous,
                         columns,
                         change.retyped,
                         clear=frozenset(data.clear_unconvertible),
+                        expected=data.expected_losses,
                         zone=ZoneInfo(data.time_zone),
                     )
                 for column_id in numbered:
-                    await self._number_records(ctx, table, column_id)
+                    rewritten += await self._number_records(ctx, table, column_id)
+                await self._enforce_record_sizes(ctx, table, rewritten)
                 await enforce_storage(self.db, ctx, table)
         await self._refuse_empty_required(table, columns, change.required)
         await stop_changed(
@@ -620,19 +633,25 @@ class TableOperations(Operations):
         retyped: frozenset[UUID],
         *,
         clear: frozenset[UUID],
+        expected: Mapping[UUID, str],
         zone: tzinfo,
-    ) -> list[ColumnDef]:
-        """Rewrite every record's value of each column whose type changed, or refuse.
+    ) -> tuple[list[ColumnDef], list[UUID]]:
+        """Rewrite every record's value of each column whose type changed, or refuse;
+        the columns as changed, and the records rewritten.
 
         All of a change's values are converted before any is written, so a change
-        some value does not survive writes nothing - unless its column is in `clear`,
-        when those cells are emptied, their old values kept in history. A value the
-        conversion leaves as it was is not written, so its record keeps its revision.
+        some value does not survive writes nothing - unless its column is in `clear`
+        and `expected` holds the digest of exactly those values from the preview the
+        person confirmed, when those cells are emptied, their old values kept in
+        history. A value the conversion leaves as it was is not written, so its
+        record keeps its revision.
 
         Raises:
             InvalidSchemaError: A value does not read as its column's new type and the
                 column is not to be cleared, or is required; or text holds more distinct
                 values than a choice column can have.
+            LossesChangedError: The values a cleared column would empty are not the
+                ones its preview showed: written since, or no preview named.
         """
         plans = await self._plan_retypes(table, previous, columns, retyped, zone)
         result = list(columns)
@@ -654,7 +673,20 @@ class TableOperations(Operations):
                     f"{plan.column.type}, and a required column cannot be emptied. Make it "
                     "optional first.",
                 )
+        # The consent to empty is to empty what the preview showed: a value written
+        # since, or one swapped for another at the same count, is refused unseen
+        # otherwise (#3959 review). Checked under the table's lock, in this transaction.
+        stale = [
+            str(plan.column.id)
+            for plan in plans
+            if plan.refused
+            and plan.column.id in clear
+            and expected.get(plan.column.id) != _losses(plan, zone)
+        ]
+        if stale:
+            raise LossesChangedError(stale)
         source = (await source_for(self.db, ctx)).stored()
+        rewritten: list[UUID] = []
         for plan in plans:
             written = [
                 *plan.changed,
@@ -689,7 +721,40 @@ class TableOperations(Operations):
                     for record_id, old, new in written
                 ],
             )
-        return result
+            rewritten.extend(record_id for record_id, _old, _new in written)
+        return result, rewritten
+
+    async def _enforce_record_sizes(
+        self, ctx: AuthContext, table: VirtualTable, record_ids: list[UUID]
+    ) -> None:
+        """Refuse a schema change that leaves a record it rewrote over the record limit.
+
+        A number added, or a value converted to a longer form, grows each record it
+        touches; one past the limit would refuse its next edit, of any field. The
+        organization's storage check does not see one record (#3959 review).
+
+        Raises:
+            QuotaExceededError: A rewritten record is over the limit, named by id.
+        """
+        limit = settings.TABLES_MAX_RECORD_BYTES
+        over = [
+            record_id
+            for record_id, values in await virtual_table_repo.oversized(
+                self.db, table_id=table.id, record_ids=record_ids, limit=limit
+            )
+            if record_size(values) > limit
+        ]
+        if over:
+            await refuse(
+                ctx,
+                quota="record_bytes",
+                limit=limit,
+                message=(
+                    f"The change would leave {len(over)} records larger than {limit} bytes, "
+                    f"such as record {over[0]}. Shorten their values first."
+                ),
+                target_id=table.id,
+            )
 
     async def preview_schema(
         self, ctx: AuthContext, table_id: UUID, data: SchemaUpdate
@@ -717,13 +782,15 @@ class TableOperations(Operations):
         await self._check_references(ctx, columns, previous)
         change = diff(previous, columns)
         await self._refuse_dependents(ctx, table, column_ids=change.archived | change.retyped)
-        plans = await self._plan_retypes(
-            table, previous, columns, change.retyped, ZoneInfo(data.time_zone)
-        )
-        return SchemaPreview(columns=[_preview(plan) for plan in plans])
+        zone = ZoneInfo(data.time_zone)
+        plans = await self._plan_retypes(table, previous, columns, change.retyped, zone)
+        return SchemaPreview(columns=[_preview(plan, zone) for plan in plans])
 
-    async def _number_records(self, ctx: AuthContext, table: VirtualTable, column_id: UUID) -> None:
-        """Give each record without a number in this column the next one, oldest first.
+    async def _number_records(
+        self, ctx: AuthContext, table: VirtualTable, column_id: UUID
+    ) -> list[UUID]:
+        """Give each record without a number in this column the next one, oldest first;
+        the records numbered.
 
         Each numbered record takes a new revision and a history entry, as a type
         change's rewrite does, and no trigger hears of it.
@@ -732,7 +799,7 @@ class TableOperations(Operations):
             self.db, table_id=table.id, column_id=column_id
         )
         if not waiting:
-            return
+            return []
         first = await virtual_table_repo.take_numbers(
             self.db, table_id=table.id, column_id=column_id, count=len(waiting)
         )
@@ -759,6 +826,7 @@ class TableOperations(Operations):
                 for record_id, number in numbers
             ],
         )
+        return waiting
 
     async def _stamp_fills(self, ctx: AuthContext, columns: list[ColumnDef]) -> list[ColumnDef]:
         """Name the caller as the member each new or changed fill runs as.
@@ -987,7 +1055,17 @@ def _shown(value: CellValue, column: ColumnDef) -> str:
     return text[:_EXAMPLE_LENGTH]
 
 
-def _preview(plan: _Retype) -> TypeChangePreview:
+def _losses(plan: _Retype, zone: tzinfo) -> str:
+    """The digest of what a type change would empty: the new type, the zone it reads
+    dates in, and each record with the value it would lose."""
+    held = sorted((str(record_id), value) for record_id, value in plan.refused)
+    encoded = json.dumps(
+        [plan.column.type, str(zone), held], sort_keys=True, default=str, separators=(",", ":")
+    )
+    return hashlib.sha256(encoded.encode()).hexdigest()[:32]
+
+
+def _preview(plan: _Retype, zone: tzinfo) -> TypeChangePreview:
     rewritten = [
         ConversionExample(before=_shown(old, plan.old), after=_shown(new, plan.column))
         for _record, old, new in plan.changed[:_EXAMPLES]
@@ -1005,6 +1083,7 @@ def _preview(plan: _Retype) -> TypeChangePreview:
         rewritten=len(plan.changed),
         unconvertible=len(plan.refused),
         can_clear=plan.column.nullable,
+        losses=_losses(plan, zone),
         examples=[*rewritten, *unconvertible],
     )
 

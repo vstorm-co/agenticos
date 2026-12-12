@@ -47,7 +47,7 @@ async def test_a_plan_sorts_each_value_and_the_preview_shows_a_few_of_each(monke
     table = SimpleNamespace(id=uuid.uuid4(), organization_id=uuid.uuid4())
 
     (plan,) = await service._plan_retypes(table, [old], [new], frozenset({new.id}), UTC)
-    preview = module._preview(plan)
+    preview = module._preview(plan, UTC)
 
     assert (preview.unchanged, preview.rewritten, preview.unconvertible) == (0, 2, 1)
     assert [(item.before, item.after) for item in preview.examples] == [
@@ -67,14 +67,24 @@ async def test_a_lossy_change_is_refused_unless_confirmed_and_then_empties_and_k
 
     with pytest.raises(InvalidSchemaError, match="confirm emptying them"):
         await service._retype(
-            ctx, table, [old], [new], frozenset({new.id}), clear=frozenset(), zone=UTC
+            ctx, table, [old], [new], frozenset({new.id}), clear=frozenset(), expected={}, zone=UTC
         )
     repo["rewrite_column"].assert_not_awaited()
+    (plan,) = await service._plan_retypes(table, [old], [new], frozenset({new.id}), UTC)
+    losses = module._preview(plan, UTC).losses
 
-    await service._retype(
-        ctx, table, [old], [new], frozenset({new.id}), clear=frozenset({new.id}), zone=UTC
+    _columns_after, rewritten = await service._retype(
+        ctx,
+        table,
+        [old],
+        [new],
+        frozenset({new.id}),
+        clear=frozenset({new.id}),
+        expected={new.id: losses},
+        zone=UTC,
     )
 
+    assert rewritten == [A, B]
     assert repo["rewrite_column"].await_args.kwargs["values"] == [(A, 3), (B, None)]
     key = str(new.id)
     assert repo["add_history_rows"].await_args.kwargs["rows"] == [
@@ -96,10 +106,72 @@ async def test_a_required_column_is_not_emptied_even_when_confirmed(monkeypatch)
             [new],
             frozenset({new.id}),
             clear=frozenset({new.id}),
+            expected={},
             zone=UTC,
         )
     repo["rewrite_column"].assert_not_awaited()
     assert module._shown("x" * 200, old) == "x" * 80
+
+
+@pytest.mark.parametrize(
+    "since",
+    [
+        # Someone wrote a second value the new type cannot read after the preview.
+        [(A, "lots"), (B, "more")],
+        # The same count of losses, but another value: still not what was confirmed.
+        [(A, "plenty")],
+        # The preview was confirmed in another zone than the change is made in.
+        None,
+    ],
+)
+async def test_emptying_takes_only_the_values_the_confirmed_preview_showed(monkeypatch, since):
+    """#3959 review: the consent named the column, and the server emptied whatever
+    refused at save time, including values written after the preview."""
+    from zoneinfo import ZoneInfo
+
+    from app.services.virtual_tables.exceptions import LossesChangedError
+
+    old, new = _columns("integer")
+    service, repo = _service(monkeypatch, [(A, "lots")])
+    table = SimpleNamespace(id=uuid.uuid4(), organization_id=uuid.uuid4())
+    (plan,) = await service._plan_retypes(table, [old], [new], frozenset({new.id}), UTC)
+    confirmed = module._preview(plan, UTC).losses
+    if since is not None:
+        repo["column_values"].return_value = since
+    zone = UTC if since is not None else ZoneInfo("Europe/Warsaw")
+
+    with pytest.raises(LossesChangedError) as refused:
+        await service._retype(
+            MagicMock(subject_id=uuid.uuid4()),
+            table,
+            [old],
+            [new],
+            frozenset({new.id}),
+            clear=frozenset({new.id}),
+            expected={new.id: confirmed},
+            zone=zone,
+        )
+    assert refused.value.details == {"columns": [str(new.id)]}
+    repo["rewrite_column"].assert_not_awaited()
+
+
+async def test_a_record_a_schema_change_grows_past_the_limit_refuses_the_change(monkeypatch):
+    """#3959 review: numbering or converting rewrote values without the record limit."""
+    from app.services.virtual_tables.exceptions import QuotaExceededError
+
+    service, _ = _service(monkeypatch, [])
+    table = SimpleNamespace(id=uuid.uuid4(), organization_id=uuid.uuid4())
+    monkeypatch.setattr(module.settings, "TABLES_MAX_RECORD_BYTES", 20)
+    oversized = AsyncMock(return_value=[(A, {"k": "x" * 40}), (B, {"k": "yy"})])
+    monkeypatch.setattr(module.virtual_table_repo, "oversized", oversized)
+    monkeypatch.setattr("app.services.virtual_tables.quotas.record_audit", AsyncMock())
+
+    with pytest.raises(
+        QuotaExceededError, match=f"1 records larger than 20 bytes, such as record {A}"
+    ):
+        await service._enforce_record_sizes(MagicMock(), table, [A, B])
+    oversized.return_value = [(B, {"k": "yy"})]
+    await service._enforce_record_sizes(MagicMock(), table, [A, B])
 
 
 def test_an_example_naming_no_option_shows_what_is_stored():

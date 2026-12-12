@@ -40,10 +40,8 @@ export function RecordActivity({
   const tTime = useTranslations("time");
   const tCells = useTranslations("tables.cells");
   const locale = useLocale();
-  const { revisions, hasMore, isLoading, error, refetch, restore } = useRecordRevisions(
-    tableId,
-    record.id,
-  );
+  const { revisions, hasMore, loadOlder, isLoadingOlder, isLoading, error, refetch, restore } =
+    useRecordRevisions(tableId, record.id);
   const [restoring, setRestoring] = useState<RecordRevision | null>(null);
   const byId = new Map(columns.map((column) => [column.id, column]));
   const boolLabel = (value: boolean) => (value ? tCells("true") : tCells("false"));
@@ -92,14 +90,18 @@ export function RecordActivity({
                     </span>
                   )}
                   <span className="text-muted-foreground text-xs">
-                    {revision.operation === "create" ? t("created") : t("changed")} ·{" "}
-                    {timeAgo(revision.at, tTime, locale)}
+                    {revision.operation === "create"
+                      ? t("created")
+                      : revision.operation === "retype"
+                        ? t("retyped")
+                        : t("changed")}{" "}
+                    · {timeAgo(revision.at, tTime, locale)}
                   </span>
                   <span className="text-muted-foreground ml-auto text-xs tabular-nums">
                     {t("revision", { revision: revision.revision })}
                   </span>
                 </div>
-                {revision.operation === "update" && changed.length > 0 && (
+                {revision.operation !== "create" && changed.length > 0 && (
                   <ul className="text-muted-foreground space-y-0.5 text-xs">
                     {changed.map((column) => (
                       <li key={column.id} className="flex min-w-0 flex-wrap items-center gap-1.5">
@@ -107,7 +109,15 @@ export function RecordActivity({
                         {!UNQUOTED.has(column.type) && (
                           <>
                             <span className="min-w-0 line-through opacity-60">
-                              {quote(column, revision.before[column.id])}
+                              {/* A type change's old value is of the old type: the
+                                  column as it is now would show it as empty or an id. */}
+                              {revision.before_text?.[column.id] !== undefined ? (
+                                <span className="text-foreground">
+                                  {revision.before_text[column.id]}
+                                </span>
+                              ) : (
+                                quote(column, revision.before[column.id])
+                              )}
                             </span>
                             <ArrowRight aria-label={t("to")} className="size-3 shrink-0" />
                             <span className="min-w-0">
@@ -133,7 +143,17 @@ export function RecordActivity({
             );
           })}
           {hasMore && (
-            <li className="text-muted-foreground px-4 py-3 text-xs sm:px-6">{t("older")}</li>
+            <li className="px-4 py-3 sm:px-6">
+              <Button
+                variant="link"
+                size="sm"
+                className="h-auto p-0 text-xs"
+                disabled={isLoadingOlder}
+                onClick={loadOlder}
+              >
+                {t("older")}
+              </Button>
+            </li>
           )}
         </ol>
       )}

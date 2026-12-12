@@ -12,11 +12,12 @@ from app.schemas.virtual_table import (
     ColumnInput,
     RecordCreate,
     RecordRestore,
+    RecordUpdate,
     SchemaUpdate,
     TableRead,
 )
 from app.services.virtual_tables import VirtualTableService
-from app.services.virtual_tables.exceptions import InvalidSchemaError
+from app.services.virtual_tables.exceptions import InvalidSchemaError, LossesChangedError
 from tests.integration.virtual_table_support import cid, ctx_for, make_org, make_user, orders_table
 
 pytestmark = pytest.mark.anyio
@@ -75,23 +76,57 @@ async def test_the_preview_counts_what_the_change_then_writes_and_writes_nothing
     with pytest.raises(InvalidSchemaError, match="1 records hold a value"):
         await service.update_schema(ctx, table.id, change)
 
+    # Consent names what the preview showed: a value written since is never emptied unseen.
+    await service.update_record(
+        ctx,
+        table.id,
+        written["3"].id,
+        RecordUpdate(values={customer: "plenty"}, expected_revision=1),
+    )
+    with pytest.raises(LossesChangedError):
+        await service.update_schema(
+            ctx,
+            table.id,
+            change.model_copy(
+                update={
+                    "clear_unconvertible": [column.column_id],
+                    "expected_losses": {column.column_id: column.losses},
+                }
+            ),
+        )
+    await service.update_record(
+        ctx,
+        table.id,
+        written["3"].id,
+        RecordUpdate(values={customer: "3"}, expected_revision=2),
+    )
+    again = (await service.preview_schema(ctx, table.id, change)).columns[0]
+    assert again.losses == column.losses
+
     changed = await service.update_schema(
         ctx,
         table.id,
-        change.model_copy(update={"clear_unconvertible": [column.column_id]}),
+        change.model_copy(
+            update={
+                "clear_unconvertible": [column.column_id],
+                "expected_losses": {column.column_id: again.losses},
+            }
+        ),
     )
 
     assert changed.schema_version == table.schema_version + 1
     three = await service.get_record(ctx, table.id, written["3"].id)
-    assert three.values[customer] == 3 and three.revision == 2
+    assert three.values[customer] == 3 and three.revision == 4
     emptied = await service.get_record(ctx, table.id, written["lots"].id)
     assert customer not in emptied.values and emptied.revision == 2
     history = await service.list_revisions(ctx, table.id, emptied.id)
     assert history.items[0].before == {customer: "lots"} and history.items[0].after == {}
     blank = await service.get_record(ctx, table.id, written["  "].id)
     assert customer not in blank.values
-    # The rewrite is a type change in the history, and no restore reaches back across it.
-    assert history.items[0].operation == "update"
+    # The rewrite is a type change in the history, its old value read as the old column
+    # read it, and no restore reaches back across it.
+    assert history.items[0].operation == "retype"
+    assert history.items[0].before_text == {customer: "lots"}
     with pytest.raises(BadRequestError, match="changed type"):
         await service.restore_revision(
             ctx, table.id, three.id, 1, RecordRestore(expected_revision=three.revision)
@@ -152,3 +187,34 @@ async def test_another_organization_cannot_preview_a_table(db) -> None:
                 columns=_retyped(table, "Customer", "integer"),
             ),
         )
+
+
+async def test_a_conversion_takes_the_cell_s_fill_meta_with_its_old_value(db) -> None:
+    """#3959 review: an emptied cell kept the agent's answer and sources from before."""
+    from app.repositories import virtual_table as virtual_table_repo
+
+    ctx, service, table, customer, written = await _orders(db)
+    record = await virtual_table_repo.get_record(
+        db, written["lots"].id, table_id=table.id, organization_id=ctx.organization_id
+    )
+    assert record is not None
+    record.cell_meta = {customer: {"state": "filled", "sources": [{"url": "https://a.example"}]}}
+    await db.flush()
+    change = SchemaUpdate(
+        expected_version=table.schema_version, columns=_retyped(table, "Customer", "integer")
+    )
+    (column,) = (await service.preview_schema(ctx, table.id, change)).columns
+
+    await service.update_schema(
+        ctx,
+        table.id,
+        change.model_copy(
+            update={
+                "clear_unconvertible": [column.column_id],
+                "expected_losses": {column.column_id: column.losses},
+            }
+        ),
+    )
+
+    await db.refresh(record)
+    assert record.cell_meta is None

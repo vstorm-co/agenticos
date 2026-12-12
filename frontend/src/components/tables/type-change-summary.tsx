@@ -5,18 +5,44 @@ import { ArrowRight } from "lucide-react";
 
 import { Checkbox } from "@/components/ui";
 import { Label } from "@/components/ui/label";
-import type { TypeChangePreview } from "@/types/tables";
+import type { SchemaUpdate, TypeChangePreview } from "@/types/tables";
+
+/**
+ * What the person agreed to empty: by column, the `losses` of the preview they
+ * confirmed. A later preview with other losses - another type, another value
+ * written meanwhile - no longer matches, so the agreement lapses with it.
+ */
+export type ClearConsent = ReadonlyMap<string, string>;
+
+function agreed(preview: TypeChangePreview, cleared: ClearConsent): boolean {
+  return cleared.get(preview.column_id) === preview.losses;
+}
 
 /**
  * Whether a type change still waits on the person: a column holds values that do
- * not convert, and they have not agreed to empty them - or cannot, the column
- * being required.
+ * not convert, and they have not agreed to empty exactly these - or cannot, the
+ * column being required.
  */
-export function blockedBy(previews: TypeChangePreview[], cleared: ReadonlySet<string>): boolean {
+export function blockedBy(previews: TypeChangePreview[], cleared: ClearConsent): boolean {
   return previews.some(
-    (preview) =>
-      preview.unconvertible > 0 && (!preview.can_clear || !cleared.has(preview.column_id)),
+    (preview) => preview.unconvertible > 0 && (!preview.can_clear || !agreed(preview, cleared)),
   );
+}
+
+/**
+ * The agreement a save sends: only for the previews on screen now, each with the
+ * losses it showed, so a stale or missing preview sends none and the server
+ * refuses rather than emptying what the person did not see (#3959 review).
+ */
+export function clearing(
+  previews: TypeChangePreview[],
+  cleared: ClearConsent,
+): Pick<SchemaUpdate, "clear_unconvertible" | "expected_losses"> {
+  const kept = previews.filter((preview) => preview.unconvertible > 0 && agreed(preview, cleared));
+  return {
+    clear_unconvertible: kept.map((preview) => preview.column_id),
+    expected_losses: Object.fromEntries(kept.map((preview) => [preview.column_id, preview.losses])),
+  };
 }
 
 /**

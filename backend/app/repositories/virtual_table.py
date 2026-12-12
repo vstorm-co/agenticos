@@ -605,6 +605,27 @@ async def database_time(db: AsyncSession) -> datetime:
     return (await db.execute(select(func.clock_timestamp()))).scalar_one()
 
 
+async def oversized(
+    db: AsyncSession, *, table_id: UUID, record_ids: Sequence[UUID], limit: int
+) -> list[tuple[UUID, dict[str, Any]]]:
+    """The records named whose values may be over `limit` bytes, with their values.
+
+    Postgres prints JSONB with spaces, never shorter than the compact JSON the limit
+    measures, so this keeps every record over it and the caller measures exactly.
+    """
+    found: list[tuple[UUID, dict[str, Any]]] = []
+    for start in range(0, len(record_ids), _REWRITE_BATCH):
+        rows = await db.execute(
+            select(VirtualTableRecord.id, VirtualTableRecord.values).where(
+                VirtualTableRecord.table_id == table_id,
+                VirtualTableRecord.id.in_(record_ids[start : start + _REWRITE_BATCH]),
+                func.octet_length(cast(VirtualTableRecord.values, Text)) > limit,
+            )
+        )
+        found.extend(rows.tuples().all())
+    return found
+
+
 async def rewrite_column(
     db: AsyncSession,
     *,
@@ -618,7 +639,9 @@ async def rewrite_column(
 
     A value of None takes the key out, as an empty cell is stored. The bumped
     revision makes an edit made against the old value a conflict, not a write of a
-    value its column no longer accepts. Returns each rewritten record's new revision.
+    value its column no longer accepts. The cell's fill meta goes with the old value,
+    as a person's edit takes it: an agent's answer and sources describe a value that
+    is no longer there (#3959 review). Returns each rewritten record's new revision.
     """
     key = str(column_id)
     kept = [(record_id, value) for record_id, value in values if value is not None]
@@ -627,6 +650,9 @@ async def rewrite_column(
         "revision": VirtualTableRecord.revision + 1,
         "updated_by": updated_by,
         "updated_source": source,
+        "cell_meta": func.nullif(
+            VirtualTableRecord.cell_meta.op("-")(key), func.jsonb_build_object()
+        ),
     }
     revisions: dict[UUID, int] = {}
     for start in range(0, len(kept), _REWRITE_BATCH):

@@ -15,16 +15,22 @@ from pydantic import ValidationError
 
 from app.core.exceptions import BadRequestError, NotFoundError
 from app.core.permissions import AuthContext, Perm
-from app.db.models.virtual_table import VirtualTable, VirtualTableRecord
+from app.db.models.virtual_table import (
+    VirtualTable,
+    VirtualTableRecord,
+    VirtualTableSchemaVersion,
+)
 from app.repositories import table_home as table_home_repo
 from app.repositories import virtual_table as virtual_table_repo
 from app.schemas.virtual_table import (
+    ColumnDef,
     RecordRestore,
     RecordRevisionList,
     RecordRevisionRead,
     RecordSource,
     RecordUpdate,
 )
+from app.services.virtual_tables.conversions import as_text
 from app.services.virtual_tables.records import RecordOperations, RecordWrite
 from app.services.virtual_tables.types import READ_ONLY_TYPES
 
@@ -38,6 +44,44 @@ def _stored_source(stored: dict[str, Any] | None) -> RecordSource | None:
         return RecordSource.model_validate(stored)
     except ValidationError:
         return None
+
+
+def _as_it_read(
+    before: dict[str, Any], versions: list[VirtualTableSchemaVersion], at: datetime
+) -> dict[str, str]:
+    """A type change's old values written out as their old column read them.
+
+    Shown through the column as it is now, a value of the old type reads as empty or
+    as an id - "true" in a text column that became a yes/no showed as nothing, when
+    it is the value a person needs to recover (#3959 review). The change's own
+    version is the last one stamped by then; the column as it was is the latest
+    version before it in which the column had another type.
+    """
+    known = [version for version in versions if version.created_at <= at]
+    if not known:
+        return {}
+    shown: dict[str, str] = {}
+    for key, value in before.items():
+        defs = [
+            next((column for column in version.columns if str(column["id"]) == key), None)
+            for version in known
+        ]
+        now = defs[-1]
+        old = next(
+            (
+                column
+                for column in reversed(defs)
+                if column is not None and now is not None and column["type"] != now["type"]
+            ),
+            None,
+        )
+        if value is None or old is None:
+            continue
+        try:
+            shown[key] = as_text(value, ColumnDef.model_validate(old))
+        except ValidationError:
+            shown[key] = str(value)
+    return shown
 
 
 class RevisionOperations(RecordOperations):
@@ -74,20 +118,32 @@ class RevisionOperations(RecordOperations):
             if _stored_source(row.source) is None and row.actor_user_id is not None
         }
         names = await table_home_repo.owner_names(self.db, user_ids=list(unnamed))
+        versions = (
+            await virtual_table_repo.list_schema_versions(self.db, table_id=table.id)
+            if any(row.operation == "retype" for row in page)
+            else []
+        )
         items = []
         for row in page:
             actor = _stored_source(row.source)
             member = row.actor_user_id
             if actor is None and member is not None and member in names:
                 actor = RecordSource(kind="user", id=member, name=names[member])
+            before = row.before or {}
+            retyped = row.operation == "retype"
             items.append(
                 RecordRevisionRead(
                     revision=row.revision,
-                    operation="create" if row.operation == "create" else "update",
+                    operation="create"
+                    if row.operation == "create"
+                    else "retype"
+                    if retyped
+                    else "update",
                     at=row.created_at,
                     actor=actor,
-                    before=row.before or {},
+                    before=before,
                     after=row.after or {},
+                    before_text=_as_it_read(before, versions, row.created_at) if retyped else {},
                 )
             )
         return RecordRevisionList(items=items, has_more=len(rows) > len(page))

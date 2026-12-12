@@ -43,7 +43,7 @@ import type { ColumnInput, ColumnTypeName, SchemaUpdate, TableRead } from "@/typ
 import { useSchemaPreview } from "@/hooks/use-schema-preview";
 import { readerTimeZone } from "@/lib/calendar-dates";
 import { fillInput, retypedColumns } from "./column-inputs";
-import { TypeChangeSummary, blockedBy } from "./type-change-summary";
+import { type ClearConsent, TypeChangeSummary, blockedBy, clearing } from "./type-change-summary";
 import { Label } from "@/components/ui/label";
 
 /** An option row, `archived` narrowed to required - see `Row` below. */
@@ -143,7 +143,7 @@ export function SchemaEditorDialog({
   table: TableRead;
   onSave: (
     columns: ColumnInput[],
-    retyping: Pick<SchemaUpdate, "clear_unconvertible" | "time_zone">,
+    retyping: Pick<SchemaUpdate, "clear_unconvertible" | "expected_losses" | "time_zone">,
   ) => void;
   isSaving: boolean;
   error: unknown;
@@ -159,11 +159,11 @@ export function SchemaEditorDialog({
   // before the effect ran.
   const [seededAt, setSeededAt] = useState<string | null>(null);
   const openKey = open ? `${table.id}:${table.schema_version}` : null;
-  const [cleared, setCleared] = useState<ReadonlySet<string>>(new Set());
+  const [cleared, setCleared] = useState<ClearConsent>(new Map());
   if (openKey !== null && openKey !== seededAt) {
     setSeededAt(openKey);
     setRows(toRows(table));
-    setCleared(new Set());
+    setCleared(new Map());
   }
 
   // Previewed against the saved columns with only the type changes, so a label
@@ -188,10 +188,13 @@ export function SchemaEditorDialog({
           columns: retypedColumns(table.columns, retypes),
           time_zone: readerTimeZone(),
         };
-  const preview = useSchemaPreview(table.id, change);
-  const previews = change === null ? [] : (preview.data?.columns ?? []);
+  const preview = useSchemaPreview(table.id, change, error);
+  // Only a preview of this very change counts: while another is read, or after one
+  // failed, there is none, and a save sends no agreement to empty anything.
+  const previews =
+    change === null || preview.isFetching || preview.isError ? [] : (preview.data?.columns ?? []);
   // A preview that failed does not hold the save back: the save's own refusal says why.
-  const retypeWaiting = change !== null && (preview.isLoading || blockedBy(previews, cleared));
+  const retypeWaiting = change !== null && (preview.isFetching || blockedBy(previews, cleared));
 
   const problems = fieldProblems(error);
   const formulaProblem = useFormulaProblem()(error);
@@ -276,10 +279,10 @@ export function SchemaEditorDialog({
     );
   }
 
-  function setClearedFor(columnId: string, clear: boolean) {
+  function setClearedFor(columnId: string, losses: string | null) {
     setCleared((current) => {
-      const next = new Set(current);
-      if (clear) next.add(columnId);
+      const next = new Map(current);
+      if (losses !== null) next.set(columnId, losses);
       else next.delete(columnId);
       return next;
     });
@@ -304,7 +307,10 @@ export function SchemaEditorDialog({
         };
       }),
       {
-        clear_unconvertible: [...cleared].filter((columnId) => retypes.has(columnId)),
+        ...clearing(
+          previews.filter((item) => retypes.has(item.column_id)),
+          cleared,
+        ),
         time_zone: readerTimeZone(),
       },
     );
@@ -413,8 +419,10 @@ export function SchemaEditorDialog({
                     <TypeChangeSummary
                       key={item.column_id}
                       preview={item}
-                      cleared={cleared.has(item.column_id)}
-                      onClearedChange={(clear) => setClearedFor(item.column_id, clear)}
+                      cleared={cleared.get(item.column_id) === item.losses}
+                      onClearedChange={(clear) =>
+                        setClearedFor(item.column_id, clear ? item.losses : null)
+                      }
                     />
                   ))}
                 {problemFor(index, "type") && (

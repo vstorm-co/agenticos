@@ -27,7 +27,7 @@ import type { ColumnDef, ColumnTypeName, SchemaUpdate, TableRead } from "@/types
 
 import { ColumnTypeIcon } from "./column-type-icon";
 import { retypedColumns } from "./column-inputs";
-import { TypeChangeSummary, blockedBy } from "./type-change-summary";
+import { TypeChangeSummary, blockedBy, clearing } from "./type-change-summary";
 
 /**
  * A new type for one column, offered only where its values can read as one, with
@@ -55,12 +55,14 @@ export function ChangeTypeDialog({
   const tTypes = useTranslations("tables.schema.types");
   const tErrors = useTranslations("errors");
   const [type, setType] = useState<ColumnTypeName | null>(null);
-  const [cleared, setCleared] = useState(false);
+  // The `losses` of the preview the person agreed to empty; another preview's
+  // losses - another type, values written since - leave it unagreed.
+  const [cleared, setCleared] = useState<string | null>(null);
   const [seen, setSeen] = useState(column);
   if (column !== seen) {
     setSeen(column);
     setType(null);
-    setCleared(false);
+    setCleared(null);
   }
 
   const reachable = column
@@ -77,10 +79,13 @@ export function ChangeTypeDialog({
         : null,
     [column, type, table.columns, table.schema_version],
   );
-  const preview = useSchemaPreview(table.id, change);
-  const summary = preview.data?.columns.find((item) => item.column_id === column?.id) ?? null;
-  const blocked =
-    summary === null || blockedBy([summary], cleared ? new Set([summary.column_id]) : new Set());
+  const preview = useSchemaPreview(table.id, change, error);
+  const summary =
+    preview.isFetching || preview.isError
+      ? null
+      : (preview.data?.columns.find((item) => item.column_id === column?.id) ?? null);
+  const consent = new Map(summary && cleared !== null ? [[summary.column_id, cleared]] : []);
+  const blocked = summary === null || blockedBy([summary], consent);
 
   return (
     <Dialog open={column !== null} onOpenChange={onOpenChange}>
@@ -93,8 +98,8 @@ export function ChangeTypeDialog({
           className="space-y-4"
           onSubmit={(event) => {
             event.preventDefault();
-            if (change === null || blocked || column === null) return;
-            onChange({ ...change, clear_unconvertible: cleared ? [column.id] : [] });
+            if (change === null || blocked || column === null || summary === null) return;
+            onChange({ ...change, ...clearing([summary], consent) });
           }}
         >
           <div className="space-y-1.5">
@@ -103,7 +108,7 @@ export function ChangeTypeDialog({
               value={type ?? ""}
               onValueChange={(next) => {
                 setType(next as ColumnTypeName);
-                setCleared(false);
+                setCleared(null);
               }}
             >
               <SelectTrigger id="change-column-type">
@@ -121,12 +126,16 @@ export function ChangeTypeDialog({
               </SelectContent>
             </Select>
           </div>
-          {preview.isLoading && <p className="text-muted-foreground text-xs">{t("reading")}</p>}
+          {preview.isFetching && <p className="text-muted-foreground text-xs">{t("reading")}</p>}
           {preview.error != null && (
             <p className="text-destructive text-xs">{getErrorMessage(preview.error, tErrors)}</p>
           )}
           {summary && (
-            <TypeChangeSummary preview={summary} cleared={cleared} onClearedChange={setCleared} />
+            <TypeChangeSummary
+              preview={summary}
+              cleared={cleared === summary.losses}
+              onClearedChange={(clear) => setCleared(clear ? summary.losses : null)}
+            />
           )}
           {error != null && (
             <p className="text-destructive text-xs">{getErrorMessage(error, tErrors)}</p>

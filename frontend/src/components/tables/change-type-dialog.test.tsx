@@ -15,7 +15,8 @@ vi.mock("@/hooks/use-schema-preview", () => ({
     state.asked.push(change);
     return {
       data: change === null || state.preview === null ? undefined : { columns: [state.preview] },
-      isLoading: change !== null && state.loading,
+      isFetching: change !== null && state.loading,
+      isError: false,
       error: null,
     };
   },
@@ -58,6 +59,7 @@ function previewOf(overrides: Partial<TypeChangePreview>): TypeChangePreview {
     rewritten: 1,
     unconvertible: 0,
     can_clear: true,
+    losses: "none",
     examples: [{ before: "2026-12-09T23:30:00+00:00", after: "2026-12-10" }],
     ...overrides,
   };
@@ -107,7 +109,11 @@ describe("ChangeTypeDialog", () => {
     expect(screen.getByText("2026-12-10")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Change type" }));
-    expect(onChange).toHaveBeenCalledWith({ ...asked, clear_unconvertible: [] });
+    expect(onChange).toHaveBeenCalledWith({
+      ...asked,
+      clear_unconvertible: [],
+      expected_losses: {},
+    });
   });
 
   it("waits for the person to agree before emptying values that do not convert", async () => {
@@ -119,6 +125,7 @@ describe("ChangeTypeDialog", () => {
       to_type: "integer",
       rewritten: 0,
       unconvertible: 3,
+      losses: "lots-x3",
       examples: [{ before: "lots", after: null }],
     });
     const onChange = open(vi.fn(), note);
@@ -131,7 +138,50 @@ describe("ChangeTypeDialog", () => {
     await user.click(screen.getByRole("checkbox", { name: /Empty these 3 cells/ }));
     await user.click(screen.getByRole("button", { name: "Change type" }));
 
-    expect(onChange.mock.calls[0]?.[0]).toMatchObject({ clear_unconvertible: ["c2"] });
+    expect(onChange.mock.calls[0]?.[0]).toMatchObject({
+      clear_unconvertible: ["c2"],
+      expected_losses: { c2: "lots-x3" },
+    });
+  });
+
+  it("lets an agreement lapse when the preview shows other values to empty", async () => {
+    // #3959 review: the tick survived a new preview, and the save emptied values
+    // written after the person agreed.
+    const user = userEvent.setup();
+    state.preview = previewOf({
+      column_id: "c2",
+      from_type: "text",
+      to_type: "integer",
+      unconvertible: 1,
+      losses: "first",
+      examples: [{ before: "lots", after: null }],
+    });
+    const onChange = vi.fn();
+    const dialog = () => (
+      <ChangeTypeDialog
+        table={table}
+        column={note}
+        onOpenChange={vi.fn()}
+        onChange={onChange}
+        isSaving={false}
+        error={null}
+      />
+    );
+    const { rerender } = render(dialog());
+    await user.click(screen.getByRole("combobox", { name: "New type" }));
+    await user.click(screen.getByRole("option", { name: "Integer" }));
+    await user.click(screen.getByRole("checkbox", { name: /Empty this cell/ }));
+    expect(screen.getByRole("button", { name: "Change type" })).toBeEnabled();
+
+    state.preview = { ...state.preview, losses: "second" };
+    rerender(dialog());
+
+    expect(screen.getByRole("checkbox", { name: /Empty this cell/ })).not.toBeChecked();
+    expect(screen.getByRole("button", { name: "Change type" })).toBeDisabled();
+    state.loading = true;
+    rerender(dialog());
+    expect(screen.getByRole("button", { name: "Change type" })).toBeDisabled();
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it("says when the values are still being read, and shows a refused change", async () => {

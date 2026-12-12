@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/lib/api-error";
@@ -38,15 +38,22 @@ function useRefreshRecord(tableId: string, recordId: string) {
   }, [queryClient, tableId, recordId]);
 }
 
-/** A record's changes, newest first, and putting an earlier revision back. */
+/**
+ * A record's changes, newest first, a page at a time - the older ones read on
+ * request - and putting an earlier revision back.
+ */
 export function useRecordRevisions(tableId: string, recordId: string) {
   const t = useTranslations("pages.tables.record");
   const tErrors = useTranslations("errors");
   const refresh = useRefreshRecord(tableId, recordId);
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading, error, refetch, fetchNextPage, isFetchingNextPage } = useInfiniteQuery({
     queryKey: qk.tables.revisions(tableId, recordId),
-    queryFn: () => listRecordRevisions(tableId, recordId),
+    queryFn: ({ pageParam }) => listRecordRevisions(tableId, recordId, pageParam),
+    initialPageParam: 0,
+    getNextPageParam: (last, pages) =>
+      last.has_more ? pages.reduce((read, page) => read + page.items.length, 0) : undefined,
   });
+  const pages = data?.pages ?? [];
   const restore = useMutation({
     mutationFn: ({ revision, expected }: { revision: number; expected: number }) =>
       restoreRecordRevision(tableId, recordId, revision, expected),
@@ -57,8 +64,10 @@ export function useRecordRevisions(tableId: string, recordId: string) {
     onError: (failure) => toast.error(getErrorMessage(failure, tErrors)),
   });
   return {
-    revisions: data?.items ?? [],
-    hasMore: data?.has_more ?? false,
+    revisions: pages.flatMap((page) => page.items),
+    hasMore: pages.at(-1)?.has_more ?? false,
+    loadOlder: () => void fetchNextPage(),
+    isLoadingOlder: isFetchingNextPage,
     isLoading,
     error,
     refetch,

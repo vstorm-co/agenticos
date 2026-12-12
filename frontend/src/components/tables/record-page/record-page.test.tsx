@@ -449,6 +449,49 @@ describe("RecordActivity", () => {
     expect(await screen.findByText("Scout")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Restore" })).toBeNull();
   });
+
+  it("names a type change and shows the old value as its old column read it", async () => {
+    // #3959 review: "true" in a text column that became a yes/no showed as nothing.
+    const done: ColumnDef = { ...columns[0]!, id: "b1", label: "Done", type: "boolean" };
+    vi.mocked(apiClient.get).mockImplementation(((url: string) =>
+      url.startsWith("/tables/t1/records/r1/revisions")
+        ? Promise.resolve({
+            items: [
+              {
+                ...revisions[0]!,
+                operation: "retype",
+                before: { b1: "maybe" },
+                after: {},
+                before_text: { b1: "maybe" },
+              },
+            ],
+            has_more: false,
+          })
+        : serve(url)) as never);
+    render(<RecordActivity tableId="t1" record={record} columns={[...columns, done]} canEdit />, {
+      wrapper,
+    });
+    expect(await screen.findByText(/changed its type/)).toBeTruthy();
+    expect(screen.getByText("maybe")).toBeTruthy();
+  });
+
+  it("reads older changes on request", async () => {
+    vi.mocked(apiClient.get).mockImplementation(((url: string) => {
+      if (url.includes("/revisions?skip=0"))
+        return Promise.resolve({ items: [revisions[0]], has_more: true });
+      if (url.includes("/revisions?skip=1"))
+        return Promise.resolve({ items: [revisions[1]], has_more: false });
+      return serve(url);
+    }) as never);
+    render(<RecordActivity tableId="t1" record={record} columns={columns} canEdit={false} />, {
+      wrapper,
+    });
+    await userEvent.click(await screen.findByRole("button", { name: "Show older changes" }));
+
+    expect(await screen.findByText("Ada")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Show older changes" })).toBeNull();
+    expect(apiClient.get).toHaveBeenCalledWith("/tables/t1/records/r1/revisions?skip=1&limit=50");
+  });
 });
 
 describe("RecordComments", () => {
