@@ -15460,7 +15460,7 @@
     "google_meet": {
       "guest_name": {
         "title": "Nom de l'invité",
-        "description": "Le nom sous lequel le bot demande à rejoindre. Tous les participants le voient ; indiquez qu'il s'agit d'un preneur de notes."
+        "description": "Le nom avec lequel le bot demande à rejoindre l'appel, visible par tous. Vide, il rejoint sous le nom de l'agent."
       },
       "max_duration_minutes": {
         "title": "Durée maximale (minutes)",
@@ -15477,6 +15477,14 @@
       "record_audio": {
         "title": "Enregistrer l'audio pour la transcription",
         "description": "Conserve l'audio de l'appel quelques jours pour le transcrire avec la reconnaissance vocale de l'organisation : en direct quand l'appel n'affiche pas de sous-titres, et une fois de plus après la fin. Désactivé, la transcription se limite aux sous-titres en direct."
+      },
+      "answer_in_chat": {
+        "title": "Répondre aux questions dans le chat de l'appel",
+        "description": "Toute personne dans l'appel peut mentionner le bot dans le chat pour poser une question à l'agent, et le bot y écrit la réponse. La réponse est une exécution complète de l'agent au nom du membre qui a envoyé le bot, à sa charge, avec les outils et règles d'approbation de l'agent : une étape qui demande une approbation attend ce membre. Tout le monde dans l'appel peut demander : désactivez cette option pour un agent dont les outils atteignent ce que l'appel ne doit pas entendre."
+      },
+      "show_avatar": {
+        "title": "Afficher l'avatar de l'agent",
+        "description": "La caméra du bot montre l'avatar animé de l'agent et ce que fait le bot : attendre d'être admis, écouter, réfléchir ou répondre dans le chat. Désactivée, la caméra reste éteinte."
       }
     },
     "mirage": {

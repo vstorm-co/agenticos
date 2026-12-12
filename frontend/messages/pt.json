@@ -16280,7 +16280,7 @@
     "google_meet": {
       "guest_name": {
         "title": "Nome do convidado",
-        "description": "O nome com que o bot pede para entrar. Todos na chamada o veem; indique que é um anotador."
+        "description": "O nome com que o bot pede para entrar e que todos na chamada veem. Vazio, entra com o nome do agente."
       },
       "max_duration_minutes": {
         "title": "Permanência máxima (minutos)",
@@ -16297,6 +16297,14 @@
       "record_audio": {
         "title": "Gravar áudio para transcrição",
         "description": "Guarda o áudio da chamada durante alguns dias para o transcrever com a conversão de voz em texto da organização: em direto quando a chamada não mostra legendas e mais uma vez depois de terminar. Desativado, a transcrição são apenas as legendas em direto."
+      },
+      "answer_in_chat": {
+        "title": "Responder a perguntas no chat da chamada",
+        "description": "Qualquer pessoa na chamada pode mencionar o bot no chat para perguntar algo ao agente, e o bot escreve lá a resposta. A resposta é uma execução completa do agente como o membro que enviou o bot, cobrada a esse membro, com as ferramentas e regras de aprovação do agente: um passo que precisa de aprovação espera por esse membro. Qualquer pessoa na chamada pode perguntar, por isso desligue isto num agente cujas ferramentas chegam ao que a chamada não deve ouvir."
+      },
+      "show_avatar": {
+        "title": "Mostrar o avatar do agente",
+        "description": "A câmara do bot mostra o avatar animado do agente e o que o bot está a fazer: à espera de entrar, a ouvir, a pensar ou a responder no chat. Desligado, a câmara fica desligada."
       }
     },
     "mirage": {

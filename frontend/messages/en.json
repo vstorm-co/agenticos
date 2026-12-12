@@ -16402,7 +16402,7 @@
     "google_meet": {
       "guest_name": {
         "title": "Guest name",
-        "description": "The name the bot asks to join with. Everyone in the call sees it; say it is a notetaker."
+        "description": "The name the bot asks to join with, which everyone in the call sees. Empty, it joins under the agent's own name."
       },
       "max_duration_minutes": {
         "title": "Longest stay (minutes)",
@@ -16419,6 +16419,14 @@
       "record_audio": {
         "title": "Record audio for transcription",
         "description": "Keep the call's audio for a few days to transcribe it with the organization's speech to text: live when the call shows no captions, and once more after it ends. Off, the transcript is the live captions only."
+      },
+      "answer_in_chat": {
+        "title": "Answer questions in the call's chat",
+        "description": "Anyone in the call can mention the bot in the chat to ask the agent something, and the bot writes its answer there. The answer is a full run of the agent as the member who sent the bot, charged to them, with the agent's tools and approval rules: a step that needs approval waits for that member. Anyone in the call can ask, so turn this off for an agent whose tools reach what the call should not hear."
+      },
+      "show_avatar": {
+        "title": "Show the agent's avatar",
+        "description": "The bot's camera shows the agent's animated avatar and what the bot is doing: waiting to be let in, listening, thinking or answering in the chat. Off, its camera stays off."
       }
     },
     "mirage": {

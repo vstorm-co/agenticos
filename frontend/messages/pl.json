@@ -12533,7 +12533,7 @@
     "google_meet": {
       "guest_name": {
         "title": "Nazwa gościa",
-        "description": "Nazwa, pod którą bot prosi o dołączenie. Widzą ją wszyscy uczestnicy; zaznacz, że to notatnik."
+        "description": "Nazwa, pod którą bot prosi o dołączenie i którą widzą wszyscy uczestnicy. Puste pole: bot dołącza pod nazwą agenta."
       },
       "max_duration_minutes": {
         "title": "Najdłuższy pobyt (minuty)",
@@ -12550,6 +12550,14 @@
       "record_audio": {
         "title": "Nagrywaj dźwięk do transkrypcji",
         "description": "Przechowuje dźwięk rozmowy przez kilka dni, żeby przepisać go zamianą mowy na tekst organizacji: na bieżąco, gdy rozmowa nie pokazuje napisów, i jeszcze raz po jej zakończeniu. Wyłączone: transkrypcja to tylko napisy na żywo."
+      },
+      "answer_in_chat": {
+        "title": "Odpowiadaj na pytania na czacie rozmowy",
+        "description": "Każdy uczestnik może wspomnieć bota na czacie, żeby o coś zapytać agenta, a bot odpisuje tam z odpowiedzią. Odpowiedź to pełne uruchomienie agenta jako członek, który wysłał bota, na jego koszt, z narzędziami i regułami zatwierdzania agenta: krok wymagający zatwierdzenia czeka na tego członka. Pytać może każdy w rozmowie, więc wyłącz to dla agenta, którego narzędzia sięgają do tego, czego rozmowa nie powinna usłyszeć."
+      },
+      "show_avatar": {
+        "title": "Pokazuj awatar agenta",
+        "description": "Kamera bota pokazuje animowany awatar agenta i to, co bot robi: czeka na wpuszczenie, słucha, myśli albo odpowiada na czacie. Wyłączone: kamera zostaje wyłączona."
       }
     },
     "mirage": {

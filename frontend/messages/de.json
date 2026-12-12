@@ -15996,7 +15996,7 @@
     "google_meet": {
       "guest_name": {
         "title": "Gastname",
-        "description": "Der Name, mit dem der Bot um Teilnahme bittet. Alle im Anruf sehen ihn; kennzeichnen Sie ihn als Notizbot."
+        "description": "Der Name, mit dem der Bot um Beitritt bittet und den alle im Anruf sehen. Leer tritt er unter dem Namen des Agenten bei."
       },
       "max_duration_minutes": {
         "title": "Längste Teilnahme (Minuten)",
@@ -16013,6 +16013,14 @@
       "record_audio": {
         "title": "Audio für die Transkription aufnehmen",
         "description": "Bewahrt den Ton des Anrufs einige Tage auf, um ihn mit der Spracherkennung der Organisation zu transkribieren: live, wenn der Anruf keine Untertitel zeigt, und nach dem Ende noch einmal. Ausgeschaltet besteht das Transkript nur aus den Live-Untertiteln."
+      },
+      "answer_in_chat": {
+        "title": "Fragen im Chat des Anrufs beantworten",
+        "description": "Jeder im Anruf kann den Bot im Chat erwähnen, um den Agenten etwas zu fragen, und der Bot schreibt die Antwort dorthin. Die Antwort ist ein vollständiger Lauf des Agenten als das Mitglied, das den Bot gesendet hat, auf dessen Kosten, mit den Tools und Freigaberegeln des Agenten: Ein Schritt, der eine Freigabe braucht, wartet auf dieses Mitglied. Jeder im Anruf kann fragen, deshalb schalten Sie dies für einen Agenten ab, dessen Tools erreichen, was der Anruf nicht hören soll."
+      },
+      "show_avatar": {
+        "title": "Avatar des Agenten zeigen",
+        "description": "Die Kamera des Bots zeigt den animierten Avatar des Agenten und was der Bot gerade tut: auf Einlass warten, zuhören, nachdenken oder im Chat antworten. Aus bleibt die Kamera aus."
       }
     },
     "mirage": {

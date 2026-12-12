@@ -16280,7 +16280,7 @@
     "google_meet": {
       "guest_name": {
         "title": "Gastnaam",
-        "description": "De naam waarmee de bot vraagt om deel te nemen. Iedereen in het gesprek ziet hem; zeg dat het een notulist is."
+        "description": "De naam waarmee de bot vraagt om deel te nemen en die iedereen in het gesprek ziet. Leeg neemt hij deel onder de naam van de agent."
       },
       "max_duration_minutes": {
         "title": "Langste verblijf (minuten)",
@@ -16297,6 +16297,14 @@
       "record_audio": {
         "title": "Audio opnemen voor transcriptie",
         "description": "Bewaart de audio van het gesprek een paar dagen om die met de spraak-naar-tekst van de organisatie te transcriberen: live wanneer het gesprek geen ondertitels toont, en nog een keer nadat het is afgelopen. Uit: het transcript bestaat alleen uit de live-ondertitels."
+      },
+      "answer_in_chat": {
+        "title": "Vragen beantwoorden in de chat van het gesprek",
+        "description": "Iedereen in het gesprek kan de bot in de chat noemen om de agent iets te vragen, en de bot schrijft daar het antwoord. Het antwoord is een volledige run van de agent als het lid dat de bot stuurde, op diens kosten, met de tools en goedkeuringsregels van de agent: een stap die goedkeuring nodig heeft, wacht op dat lid. Iedereen in het gesprek kan vragen, dus zet dit uit voor een agent wiens tools bereiken wat het gesprek niet mag horen."
+      },
+      "show_avatar": {
+        "title": "De avatar van de agent tonen",
+        "description": "De camera van de bot toont de geanimeerde avatar van de agent en wat de bot doet: wachten om binnengelaten te worden, luisteren, nadenken of antwoorden in de chat. Uit blijft de camera uit."
       }
     },
     "mirage": {

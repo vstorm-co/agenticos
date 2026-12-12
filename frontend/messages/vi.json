@@ -16357,7 +16357,7 @@
     "google_meet": {
       "guest_name": {
         "title": "Tên khách",
-        "description": "Tên mà bot dùng để xin tham gia. Mọi người trong cuộc gọi đều thấy; hãy ghi rõ đó là bot ghi chú."
+        "description": "Tên bot dùng khi xin tham gia, mọi người trong cuộc gọi đều thấy. Để trống, bot tham gia dưới tên của tác tử."
       },
       "max_duration_minutes": {
         "title": "Thời gian ở lâu nhất (phút)",
@@ -16374,6 +16374,14 @@
       "record_audio": {
         "title": "Ghi âm để chép lời",
         "description": "Giữ âm thanh cuộc gọi vài ngày để chép lời bằng công cụ chuyển giọng nói thành văn bản của tổ chức: trực tiếp khi cuộc gọi không hiển thị phụ đề, và thêm một lần sau khi kết thúc. Khi tắt, bản chép lời chỉ gồm phụ đề trực tiếp."
+      },
+      "answer_in_chat": {
+        "title": "Trả lời câu hỏi trong trò chuyện của cuộc gọi",
+        "description": "Bất kỳ ai trong cuộc gọi đều có thể nhắc tới bot trong trò chuyện để hỏi tác tử, và bot viết câu trả lời ở đó. Câu trả lời là một lần chạy đầy đủ của tác tử với tư cách thành viên đã gửi bot, tính phí cho người đó, với công cụ và quy tắc phê duyệt của tác tử: bước cần phê duyệt sẽ chờ thành viên đó. Ai trong cuộc gọi cũng có thể hỏi, nên hãy tắt tính năng này với tác tử có công cụ chạm tới những gì cuộc gọi không nên nghe."
+      },
+      "show_avatar": {
+        "title": "Hiện ảnh đại diện của tác tử",
+        "description": "Camera của bot hiện ảnh đại diện động của tác tử và việc bot đang làm: chờ được cho vào, đang nghe, đang nghĩ hoặc đang trả lời trong trò chuyện. Tắt thì camera luôn tắt."
       }
     },
     "mirage": {
