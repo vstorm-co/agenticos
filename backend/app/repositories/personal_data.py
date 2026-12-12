@@ -2201,12 +2201,13 @@ async def meeting_calendar_joins_of(db: AsyncSession, user_id: UUID) -> list[Mee
 
 
 async def meeting_export_size(db: AsyncSession, user_id: UUID) -> int:
-    """Their meetings' exported text in characters, with an allowance per row.
+    """Their meetings' and calendar calls' exported text in characters, with an allowance per row.
 
     The transcripts, summaries, chat, corrections, attachment notes and action items
     are counted as long as they are and shares one by one, since none is bounded
     per meeting; the fixed allowance per meeting covers what is short beside them,
-    such as participants.
+    such as participants. A calendar call and a calendar rule count on their own,
+    since neither needs a meeting.
     """
     lines = await db.scalar(
         select(
@@ -2280,9 +2281,36 @@ async def meeting_export_size(db: AsyncSession, user_id: UUID) -> int:
     meetings = await db.scalar(
         select(func.count(Meeting.id) * 16384).where(Meeting.user_id == user_id)
     )
+    # A calendar's calls are exported with or without a meeting - one skipped, declined
+    # or cancelled has none - each with its invitees as long as the calendar listed them.
+    calls = await db.scalar(
+        select(
+            func.coalesce(
+                func.sum(func.length(cast(MeetingCalendarJoin.attendees, Text)) + 4096), 0
+            )
+        ).where(MeetingCalendarJoin.user_id == user_id)
+    )
+    rules = await db.scalar(
+        select(
+            func.coalesce(
+                func.sum(func.length(cast(MeetingCalendarSettings.series_keys, Text)) + 1024), 0
+            )
+        ).where(MeetingCalendarSettings.user_id == user_id)
+    )
     return sum(
         int(part or 0)
-        for part in (lines, summaries, chat, corrections, attachments, items, shares, meetings)
+        for part in (
+            lines,
+            summaries,
+            chat,
+            corrections,
+            attachments,
+            items,
+            shares,
+            meetings,
+            calls,
+            rules,
+        )
     )
 
 

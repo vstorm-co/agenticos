@@ -19,10 +19,13 @@ from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.db.models.background_job import BackgroundJob
 from app.db.models.meeting import (
     LIVE_VERSION,
+    CalendarJoinStatus,
     FinalPassStatus,
     Meeting,
     MeetingAttachment,
     MeetingAudioSegment,
+    MeetingCalendarJoin,
+    MeetingCalendarSettings,
     MeetingChatMessage,
     MeetingCorrection,
     MeetingParticipant,
@@ -462,3 +465,35 @@ class TestExportSize:
         attachment = len("1.") + 512
         item = 512
         assert size == line + summary + chat + corrections + attachment + item + 16384
+
+    async def test_calendar_calls_and_rules_count_without_a_meeting(self, db, world):
+        assert world.ctx.user_id is not None
+        attendees = [{"email": "ann@example.com", "name": "Ann"}]
+        db.add_all(
+            [
+                MeetingCalendarSettings(
+                    organization_id=world.ctx.organization_id,
+                    user_id=world.ctx.user_id,
+                    series_keys=["a:weekly"],
+                ),
+                MeetingCalendarJoin(
+                    organization_id=world.ctx.organization_id,
+                    user_id=world.ctx.user_id,
+                    event_key="a:evt",
+                    platform="google_meet",
+                    url="https://meet.google.com/abc-defg-hij",
+                    starts_at=datetime.now(UTC),
+                    ends_at=datetime.now(UTC) + timedelta(hours=1),
+                    attendees=attendees,
+                    source="manual",
+                    status=CalendarJoinStatus.SKIPPED.value,
+                ),
+            ]
+        )
+        await db.flush()
+
+        size = await personal_data_repo.meeting_export_size(db, world.ctx.user_id)
+
+        call = len('[{"name": "Ann", "email": "ann@example.com"}]') + 4096
+        rule = len('["a:weekly"]') + 1024
+        assert size == call + rule
