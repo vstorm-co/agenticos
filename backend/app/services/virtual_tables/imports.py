@@ -25,8 +25,9 @@ import math
 import re
 from collections.abc import Iterator
 from dataclasses import dataclass, field
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, timedelta, tzinfo
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from pydantic import ValidationError as PydanticValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -72,6 +73,11 @@ WINDOW_BYTES = 512 * 1024
 MAX_WINDOW_BYTES = 4 * 1024 * 1024
 """The widest window: a row longer than this is longer than any record may be."""
 
+# `csv` refuses a cell over 131,072 characters unless told otherwise, and one may be
+# as long as the widest window - in a column the import skips, too. The limit is the
+# process's, so it is only ever raised.
+csv.field_size_limit(max(csv.field_size_limit(), MAX_WINDOW_BYTES))
+
 TRANSACTIONS_PER_JOB = 20
 """How many windows one job imports before queuing the next, so a Stop is seen between them."""
 
@@ -94,6 +100,7 @@ _TRUE = frozenset({"true", "yes", "y", "1"})
 _FALSE = frozenset({"false", "no", "n", "0"})
 _UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.IGNORECASE)
 _LISTS = frozenset({"multi_select", "multi_user", "multi_agent", "link"})
+_DATE_ONLY = re.compile(r"\d{4}-?\d{2}-?\d{2}")
 
 
 def parts_prefix(organization_id: UUID, import_id: UUID) -> str:
@@ -124,11 +131,12 @@ def _option(column: ColumnDef, name: str) -> str:
     raise CellProblem("That is not one of the column's options")
 
 
-def csv_cell(column: ColumnDef, raw: str) -> CellValue:
+def csv_cell(column: ColumnDef, raw: str, *, zone: tzinfo = UTC) -> CellValue:
     """One CSV cell as the value `column` stores, or :class:`CellProblem` saying why not.
 
     The shape the console's import gives a cell; the column's validator still decides
-    whether the value fits.
+    whether the value fits. A timestamp without an offset is read in `zone`, the
+    importer's own, as the browser's `Date.parse` reads it; a date alone is midnight UTC.
     """
     text = raw[1:] if raw.startswith("'") else raw
     trimmed = text.strip()
@@ -158,7 +166,9 @@ def csv_cell(column: ColumnDef, raw: str) -> CellValue:
             when = datetime.fromisoformat(trimmed)
         except ValueError:
             raise CellProblem("Expected an ISO 8601 timestamp") from None
-        return (when if when.tzinfo else when.replace(tzinfo=UTC)).isoformat()
+        if when.tzinfo is None:
+            when = when.replace(tzinfo=UTC if _DATE_ONLY.fullmatch(trimmed) else zone)
+        return when.astimezone(UTC).isoformat()
     if kind == "single_select":
         return _option(column, trimmed)
     if kind in _LISTS:
@@ -177,6 +187,7 @@ def csv_cell(column: ColumnDef, raw: str) -> CellValue:
 class _Plan:
     """Where each of the file's columns goes, read against the table's current columns."""
 
+    zone: tzinfo
     columns: list[tuple[int, ColumnDef]] = field(default_factory=list)
     external_id: int | None = None
 
@@ -185,7 +196,7 @@ class _Plan:
         values: dict[str, CellValue] = {}
         for at, column in self.columns:
             try:
-                value = csv_cell(column, row[at] if at < len(row) else "")
+                value = csv_cell(column, row[at] if at < len(row) else "", zone=self.zone)
             except CellProblem as problem:
                 raise CellProblem(f"{column.label}: {problem}") from None
             if value is not None:
@@ -202,10 +213,10 @@ class _Plan:
             ) from None
 
 
-def _plan(mapping: list[str | None], columns: list[ColumnDef]) -> _Plan:
+def _plan(mapping: list[str | None], columns: list[ColumnDef], zone: tzinfo) -> _Plan:
     """The file's columns against the table's; one archived or removed since is skipped."""
     live = {str(column.id): column for column in columns if not column.archived}
-    plan = _Plan()
+    plan = _Plan(zone)
     for at, target in enumerate(mapping):
         if target == IMPORT_EXTERNAL_ID:
             plan.external_id = at
@@ -224,9 +235,9 @@ class _Incomplete(Exception):
 
 def _rows(
     window: bytes, *, delimiter: str, at_end: bool
-) -> tuple[list[tuple[list[str], int]], bool]:
-    """Each complete row in `window` with the byte, within it, the row ends at; and whether
-    the rows stop at a line that is not UTF-8.
+) -> tuple[list[tuple[list[str], int]], str | None]:
+    """Each complete row in `window` with the byte, within it, the row ends at; and, when
+    the rows stop at one that cannot be read, why.
 
     `csv` asks for a line only when the row it is reading needs one, so the bytes
     handed out when it yields a row are exactly that row's. A window that does not
@@ -241,15 +252,15 @@ def _rows(
         # A `\r` on the window's edge may be the first half of a `\r\n`.
         lines.pop()
     consumed = 0
-    undecodable = False
+    problem: str | None = None
 
     def feed() -> Iterator[str]:
-        nonlocal consumed, undecodable
+        nonlocal consumed, problem
         for line in lines:
             try:
                 text = line.decode("utf-8")
             except UnicodeDecodeError:
-                undecodable = True
+                problem = "is not UTF-8 text"
                 raise _Incomplete from None
             consumed += len(line)
             yield text
@@ -262,7 +273,9 @@ def _rows(
             rows.append((row, consumed))
     except _Incomplete:
         pass
-    return rows, undecodable
+    except csv.Error as error:
+        problem = f"is not CSV: {error}"
+    return rows, problem
 
 
 async def _read(storage: BaseFileStorage, row: TableImport, start: int, length: int) -> bytes:
@@ -384,6 +397,7 @@ class ImportOperations(Operations):
                 delimiter=data.delimiter,
                 mapping=data.mapping,
                 update_existing=data.update_existing,
+                time_zone=data.time_zone,
                 state=ImportState.UPLOADING.value,
                 offset=0,
                 rows_read=0,
@@ -519,8 +533,8 @@ class _Window:
     start: int
     # The file ends with the last of `rows`.
     at_end: bool
-    # The line after the last of `rows` is not UTF-8.
-    undecodable: bool = False
+    # Why the row after the last of `rows` cannot be read, when it cannot.
+    problem: str | None = None
 
 
 class TableImporter(RecordOperations):
@@ -551,9 +565,9 @@ class TableImporter(RecordOperations):
         window = await self._window(row)
         if window is None:
             return self._unreadable(row, now, "is longer than a row may be")
-        if window.undecodable and not window.rows:
-            return self._unreadable(row, now, "is not UTF-8 text")
-        plan = _plan(row.mapping, await self._columns(table))
+        if window.problem is not None and not window.rows:
+            return self._unreadable(row, now, window.problem)
+        plan = _plan(row.mapping, await self._columns(table), ZoneInfo(row.time_zone))
         pending: list[tuple[int, RecordCreate]] = []
         for cells, _ in window.rows:
             row.rows_read += 1
@@ -620,9 +634,9 @@ class TableImporter(RecordOperations):
         while True:
             data = await _read(storage, row, start, width)
             at_end = start + len(data) >= row.size_bytes
-            rows, undecodable = _rows(data, delimiter=row.delimiter, at_end=at_end)
-            if rows or at_end or undecodable:
-                return _Window(rows, start, at_end and not undecodable, undecodable)
+            rows, problem = _rows(data, delimiter=row.delimiter, at_end=at_end)
+            if rows or at_end or problem is not None:
+                return _Window(rows, start, at_end and problem is None, problem)
             if width >= MAX_WINDOW_BYTES:
                 return None
             width *= 2

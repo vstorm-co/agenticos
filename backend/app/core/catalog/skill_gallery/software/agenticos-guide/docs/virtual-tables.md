@@ -696,6 +696,10 @@ the member and the key that started the import (or no key, as it was started);
 `GET /tables/{id}/imports` and `GET /tables/{id}/imports/{import_id}` read the progress,
 and `POST /tables/{id}/imports/{import_id}/stop` stops it.
 
+`time_zone` on the start names the IANA zone a timestamp without an offset is read in,
+UTC when omitted. The console sends the browser's, so a file imported in the background
+reads its times as one imported in the browser does; a date alone is midnight UTC in both.
+
 **New table** starts with a **Name** column. Name the table, choose who can see it and add its columns; the description is under **More options**. A table starts as **Only me**; **Everyone** opens it to the organization, and **Some people** shares it with the groups and members you pick, each at `read`, in the same request (`group_ids` and `user_ids` on `POST /tables`). It can start from a file instead: **Start
 from a CSV file** turns
 the header into columns and gives each the narrowest type all its values read as -

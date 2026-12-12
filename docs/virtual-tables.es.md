@@ -1,5 +1,5 @@
 ---
-source_sha: "24108a1791bb"
+source_sha: "0c1ede613d27"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -733,6 +733,11 @@ columna, `external_id` o `null`); se rechaza para la clave de un agente y por en
 que iniciaron la importación (o sin clave, si se inició así);
 `GET /tables/{id}/imports` y `GET /tables/{id}/imports/{import_id}` leen el progreso, y
 `POST /tables/{id}/imports/{import_id}/stop` la detiene.
+
+`time_zone` al iniciarla nombra la zona IANA en la que se lee una marca de tiempo sin
+desfase; si se omite, es UTC. La consola envía la del navegador, así que un archivo
+importado en segundo plano lee sus horas como una importación en el navegador; una fecha
+sola es medianoche UTC en ambos.
 
 **New table** empieza con una columna **Name**. Indica el nombre, elige quién puede verla y añade las columnas; la descripción está en **More options**. Una tabla empieza como **Only me**; **Everyone** la abre a la organización y **Some people** la comparte con los grupos y miembros que elijas, cada uno con `read`, en la misma solicitud (`group_ids` y `user_ids` en `POST /tables`). En su lugar puede empezar desde un
 archivo: **Start from a CSV file** convierte la cabecera en columnas y da a cada una el tipo más estrecho

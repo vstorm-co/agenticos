@@ -87,6 +87,8 @@ class TableImport(Base):
     mapping: Mapped[list[Any]] = mapped_column(JSONB, nullable=False)
     update_existing: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     as_of: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # The IANA zone the file's timestamps without an offset are read in: the importer's.
+    time_zone: Mapped[str] = mapped_column(String(64), nullable=False, default="UTC")
     state: Mapped[str] = mapped_column(String(16), nullable=False)
     stop_reason: Mapped[str | None] = mapped_column(String(16), nullable=True)
     offset: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)

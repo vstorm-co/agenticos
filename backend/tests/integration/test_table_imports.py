@@ -155,6 +155,26 @@ async def test_a_file_is_uploaded_in_parts_and_read_row_by_row_across_them(db, s
     assert records["A-5"][cid(table, "Status")] == shipped_id
 
 
+async def test_a_timestamp_without_an_offset_is_read_in_the_zone_the_import_names(db, storage):
+    ctx, service, table = await _orders(db)
+    data = b"Ref,Placed\nA-1,2026-12-12T09:30\nA-2,2026-12-12\n"
+    read = await _upload(
+        service,
+        ctx,
+        table,
+        data,
+        mapping=["external_id", cid(table, "Placed")],
+        time_zone="Europe/Warsaw",
+    )
+
+    await _run(db, ctx, read)
+
+    records = await _records(service, ctx, table)
+    placed = cid(table, "Placed")
+    assert records["A-1"][placed] == "2026-12-12T08:30:00+00:00"
+    assert records["A-2"][placed] == "2026-12-12T00:00:00+00:00"
+
+
 async def test_parts_go_in_order_at_their_length_from_the_member_who_started(db, storage, small):
     ctx, service, table = await _orders(db)
     started = await service.start_import(

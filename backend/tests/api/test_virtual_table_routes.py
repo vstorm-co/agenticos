@@ -1257,10 +1257,28 @@ async def test_a_background_import_is_started_sent_in_parts_watched_and_stopped(
     assert listed.json()["records"] == 3
     assert started.status_code == 201
     assert service.start_import.await_args.args[2].mapping == [None, "external_id"]
+    assert service.start_import.await_args.args[2].time_zone == "UTC"
     assert got.json()["file_name"] == "leads.csv"
     assert part.json()["state"] == "running"
     assert service.upload_import_part.await_args.args[2:] == (read.id, 1, b"ab")
     assert stopped.json()["state"] == "stopped"
+
+
+async def test_an_import_in_a_zone_that_does_not_exist_is_refused(client, service):
+    service.start_import = AsyncMock()
+    async with client() as http:
+        response = await http.post(
+            _url(f"/{_TABLE}/imports"),
+            json={
+                "file_name": "leads.csv",
+                "size_bytes": 10,
+                "mapping": ["name"],
+                "time_zone": "Europe/Atlantis",
+            },
+        )
+
+    assert response.status_code == 422
+    service.start_import.assert_not_awaited()
 
 
 async def test_a_part_longer_than_a_part_may_be_is_refused_before_the_service(

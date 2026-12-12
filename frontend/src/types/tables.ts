@@ -840,6 +840,8 @@ export interface ImportCreate {
   /** Per file column: a column id, `external_id`, or null for one not imported. */
   mapping: (string | null)[];
   update_existing: boolean;
+  /** The IANA zone a timestamp without an offset is read in, as `Date.parse` reads it here. */
+  time_zone: string;
 }
 
 export interface CalendarRead {

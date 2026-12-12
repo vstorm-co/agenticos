@@ -241,6 +241,7 @@ export function ImportCsvDialog({
           target === SKIP ? null : target === EXTERNAL_ID ? "external_id" : target,
         ),
         update_existing: updateExisting && byExternalId,
+        time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       });
     } catch (error) {
       setStep({ name: "pick", error: getErrorMessage(error, tErrors) });

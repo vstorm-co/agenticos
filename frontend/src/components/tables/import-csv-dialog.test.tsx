@@ -371,6 +371,7 @@ describe("ImportCsvDialog", () => {
         delimiter: ",",
         mapping: ["name", "seats", null],
         update_existing: false,
+        time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       });
       expect(vi.mocked(apiClient.put).mock.calls.map(([url]) => url)).toEqual([
         "/tables/t1/imports/i1/parts/0",

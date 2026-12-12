@@ -1,5 +1,5 @@
 ---
-source_sha: "24108a1791bb"
+source_sha: "0c1ede613d27"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -778,6 +778,11 @@ wird er abgelehnt. Jeder Teil sind die rohen Bytes von
 mit dem Schlüssel, die den Import gestartet haben (oder ohne Schlüssel, wenn so gestartet);
 `GET /tables/{id}/imports` und `GET /tables/{id}/imports/{import_id}` lesen den
 Fortschritt, und `POST /tables/{id}/imports/{import_id}/stop` hält ihn an.
+
+`time_zone` beim Start nennt die IANA-Zone, in der ein Zeitstempel ohne Offset gelesen
+wird; ohne sie ist es UTC. Die Konsole sendet die des Browsers, sodass eine Datei im
+Hintergrund ihre Zeiten liest wie ein Import im Browser; ein reines Datum ist in beiden
+Mitternacht UTC.
 
 **New table** beginnt mit einer Spalte **Name**. Geben Sie den Tabellennamen an, wählen Sie, wer sie sehen kann, und fügen Sie die Spalten hinzu; die Beschreibung steht unter **More options**. Eine Tabelle beginnt als **Only me**; **Everyone** öffnet sie für die Organisation, und **Some people** teilt sie mit den gewählten Gruppen und Mitgliedern, jeweils auf `read`, in derselben Anfrage (`group_ids` und `user_ids` bei `POST /tables`). Stattdessen kann sie mit einer Datei
 beginnen: **Start from a CSV file** macht aus der Kopfzeile Spalten und gibt jeder den engsten Typ, als den

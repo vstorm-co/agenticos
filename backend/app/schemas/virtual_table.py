@@ -743,6 +743,18 @@ class ImportCreate(_Request):
         description="Update a record whose external id the table already holds, as a batch "
         "with `update_existing` does",
     )
+    time_zone: str = Field(
+        default="UTC",
+        max_length=64,
+        description="The IANA zone a timestamp without an offset is read in, e.g. "
+        "Europe/Warsaw, as the console reads one in the browser; a date alone is midnight UTC",
+    )
+
+    @field_validator("time_zone")
+    @classmethod
+    def _a_zone_that_exists(cls, value: str) -> str:
+        valid_time_zone(value)
+        return value
 
 
 class ImportFailure(_Schema):

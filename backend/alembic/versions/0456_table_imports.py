@@ -41,6 +41,7 @@ def upgrade() -> None:
         sa.Column("mapping", postgresql.JSONB(astext_type=sa.Text()), nullable=False),
         sa.Column("update_existing", sa.Boolean(), nullable=False),
         sa.Column("as_of", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("time_zone", sa.String(length=64), nullable=False),
         sa.Column("state", sa.String(length=16), nullable=False),
         sa.Column("stop_reason", sa.String(length=16), nullable=True),
         sa.Column("offset", sa.BigInteger(), nullable=False),

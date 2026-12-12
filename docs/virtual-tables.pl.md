@@ -1,5 +1,5 @@
 ---
-source_sha: "24108a1791bb"
+source_sha: "0c1ede613d27"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -721,6 +721,10 @@ tabeli, tabela zostanie zarchiwizowana albo wiersza nie da się odczytać jako C
 Każda część to surowe bajty `PUT /tables/{id}/imports/{import_id}/parts/{index}`, po
 kolei, od członka i klucza, które zaczęły import (albo bez klucza, jeśli tak go zaczęto); `GET /tables/{id}/imports` i `GET /tables/{id}/imports/{import_id}` czytają postęp,
 a `POST /tables/{id}/imports/{import_id}/stop` go zatrzymuje.
+
+`time_zone` przy starcie wskazuje strefę IANA, w której czytany jest znacznik czasu bez
+przesunięcia; bez niej to UTC. Konsola wysyła strefę przeglądarki, więc plik importowany
+w tle czyta czas tak samo jak import w przeglądarce; sama data to w obu północ UTC.
 
 **New table** zaczyna się od kolumny **Name**. Podaj nazwę tabeli, wybierz, kto ją widzi, i dodaj kolumny; opis jest pod **More options**. Tabela zaczyna jako **Only me**; **Everyone** otwiera ją dla organizacji, a **Some people** udostępnia ją wybranym grupom i osobom, każdej na poziomie `read`, w tym samym żądaniu (`group_ids` i `user_ids` w `POST /tables`). Zamiast tego może zacząć się od pliku:
 **Start from a CSV file** zamienia nagłówek na kolumny i daje każdej najwęższy typ, w którym dają się odczytać
