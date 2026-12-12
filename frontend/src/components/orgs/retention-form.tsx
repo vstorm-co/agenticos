@@ -27,7 +27,7 @@ interface RetentionFormProps {
 /**
  * One row per class: what was asked for, and what the deployment makes of it.
  *
- * The line under each class is the reason this is not seven bare inputs. A
+ * The line under each class is the reason this is not eight bare inputs. A
  * ceiling cuts a longer period and the audit floor raises a shorter one, so the
  * number that sweeps is frequently not the number in the box beside it - and a page that
  * showed only one of the two would be a page somebody argues with (#1420).

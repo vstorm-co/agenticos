@@ -69,7 +69,7 @@ describe("the retention form", () => {
   it("shows a row per class", () => {
     renderForm();
 
-    expect(screen.getAllByRole("spinbutton")).toHaveLength(7);
+    expect(screen.getAllByRole("spinbutton")).toHaveLength(8);
   });
 
   it("says what actually sweeps beside what was asked for", () => {
@@ -212,13 +212,13 @@ it("disables Save again when the stored period is restored", async () => {
   expect(save).toBeDisabled();
 });
 
-it("keeps all seven retention classes while loading without editable values", () => {
+it("keeps all eight retention classes while loading without editable values", () => {
   render(<RetentionFormLoading />);
   expect(screen.getByRole("status")).toHaveAttribute("aria-busy", "true");
   for (const name of ["runs", "conversations", "workspaces", "audit"]) {
     expect(screen.getByText(`classes.${name}`)).toBeInTheDocument();
   }
-  expect(screen.getAllByText(/^classes\./)).toHaveLength(7);
+  expect(screen.getAllByText(/^classes\./)).toHaveLength(8);
   expect(screen.queryByRole("spinbutton")).not.toBeInTheDocument();
 });
 
