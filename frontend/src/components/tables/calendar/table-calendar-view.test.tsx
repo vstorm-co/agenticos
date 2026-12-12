@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
+  act,
   cleanup,
   createEvent,
   fireEvent,
@@ -394,6 +395,47 @@ describe("TableCalendarView", () => {
     renderCalendar({ config: { ...CONFIG, date_field: "ends", end_field: null } });
     await screen.findAllByRole("button", { name: "Record a" });
     dragTo("Record a", "2026-12-08");
+    await waitFor(() =>
+      expect(apiClient.patch).toHaveBeenCalledWith("/tables/t1/records/a", {
+        expected_revision: 3,
+        values: { due: "2026-12-08", ends: "2026-12-09" },
+      }),
+    );
+  });
+
+  it("keeps a drag on the fields its card was drawn from when Start changes mid-drag", async () => {
+    // #3959 review: a refetch naming another Start must not get this card's dates.
+    mockRead({ records: [entry("a", "2026-12-03", { end: "2026-12-04", revision: 3 })] });
+    vi.mocked(apiClient.patch).mockResolvedValue(full("a", 4, "2026-12-08"));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <TableCalendarView
+          tableId="t1"
+          viewId="v1"
+          columns={[...COLUMNS, column("at", "datetime")]}
+          config={CONFIG}
+          canEdit
+          onModeChange={vi.fn()}
+          onOpenRecord={vi.fn()}
+        />
+      </QueryClientProvider>,
+    );
+    const card = (await screen.findAllByRole("button", { name: "Record a" }))[0]!.closest(
+      "[data-calendar-entry]",
+    )!;
+    fireEvent.dragStart(card, { dataTransfer: { setData: vi.fn(), effectAllowed: "none" } });
+
+    mockRead({
+      date_field: "at",
+      end_field: null,
+      records: [entry("a", new Date(2026, 11, 3, 15).toISOString(), { revision: 3 })],
+    });
+    await act(() => client.invalidateQueries());
+    // The refreshed read is drawn before the drop: the card is now timed.
+    await waitFor(() => expect(entriesOn("2026-12-04")).toHaveLength(0));
+    fireEvent.drop(day("2026-12-08"));
+
     await waitFor(() =>
       expect(apiClient.patch).toHaveBeenCalledWith("/tables/t1/records/a", {
         expected_revision: 3,

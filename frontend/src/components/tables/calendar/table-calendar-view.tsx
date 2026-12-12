@@ -60,6 +60,11 @@ interface Placed extends CalendarEntryModel {
 interface Grab {
   record: CalendarRecord;
   day: string;
+  /** The fields and type the card was drawn from: a refetch mid-drag that moved the
+   * view to other fields must not write this record's times into them. */
+  startField: string;
+  endField: string | null;
+  kind: DateKind;
 }
 
 /** A layer item's start written as a day rather than an instant. */
@@ -134,13 +139,15 @@ export function TableCalendarView({
   }, [data, onLayerNames]);
 
   // Every lane is a day, so a drop always names one; dropped on its own day it moves nothing.
-  const move = ({ record, day: from }: Grab, day: string | null) => {
+  const move = (grab: Grab, day: string | null) => {
+    const { record, day: from } = grab;
     const delta = day === null ? 0 : daysBetween(from, day);
     if (delta === 0) return;
     const values: Record<string, CellValue> = {
-      [dateField]: shiftCell(record.start, delta, kind),
+      [grab.startField]: shiftCell(record.start, delta, grab.kind),
     };
-    if (endField && record.end) values[endField] = shiftCell(record.end, delta, kind);
+    if (grab.endField && record.end)
+      values[grab.endField] = shiftCell(record.end, delta, grab.kind);
     write(record, values);
   };
   const { cardProps, laneProps, draggingItem, position, preview, previewRef } =
@@ -154,7 +161,9 @@ export function TableCalendarView({
         const list = byDay.get(day) ?? [];
         list.push({
           ...entry,
-          grab: entry.record ? { record: entry.record, day } : undefined,
+          grab: entry.record
+            ? { record: entry.record, day, startField: dateField, endField, kind }
+            : undefined,
           at: entryKind === "date" ? Number.NEGATIVE_INFINITY : Date.parse(start),
           key: `${entry.key}:${day}`,
           continued: index > 0 || cellDay(start, entryKind) < day,
@@ -216,7 +225,7 @@ export function TableCalendarView({
     for (const list of byDay.values())
       list.sort((a, b) => (a.at as number) - (b.at as number) || a.title.localeCompare(b.title));
     return byDay;
-  }, [data, days, layers, shown, kind, locale, tableId]);
+  }, [data, days, layers, shown, kind, locale, tableId, dateField, endField]);
 
   if (calendar.error && !data)
     return <ErrorState cta={{ label: t("retry"), onClick: () => void calendar.refetch() }} />;
