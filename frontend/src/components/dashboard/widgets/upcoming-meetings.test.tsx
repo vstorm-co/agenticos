@@ -50,7 +50,7 @@ function upcoming(
   calendars = 1,
   errors: string[] = [],
 ): UpcomingMeetings {
-  return { items, calendars, errors, settings: null };
+  return { items, calendars, errors, incomplete: 0, settings: null };
 }
 
 beforeEach(() => {

@@ -23,6 +23,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from math import ceil
+from urllib.parse import parse_qsl, urlsplit
 from uuid import UUID, uuid5
 
 import anyio
@@ -80,6 +81,10 @@ LEAD = timedelta(minutes=1)
 OVERRUN = timedelta(minutes=15)
 # Events read from one calendar in one pass; a busier calendar is read only that far.
 MAX_EVENTS = 250
+# A calendar is read a page at a time up to this many pages, and for at most this long;
+# one with more left is read only in part, which the sync and the console say.
+MAX_PAGES = 8
+READ_SECONDS = 30
 MANUAL = "manual"
 RULE = "rule"
 _NAMESPACE = UUID("7f0f8a52-3c55-4f8e-9a51-5b0b8f5e2d61")
@@ -98,7 +103,7 @@ _GOOGLE_EVENTS = Operation(
     "https://www.googleapis.com/calendar/v3/calendars/primary/events",
     _scopes("google_calendar"),
     (),
-    ("timeMin", "timeMax", "singleEvents", "maxResults"),
+    ("timeMin", "timeMax", "singleEvents", "maxResults", "pageToken"),
 )
 _OUTLOOK_VIEW = Operation(
     "meeting_calendar_view",
@@ -107,7 +112,7 @@ _OUTLOOK_VIEW = Operation(
     "https://graph.microsoft.com/v1.0/me/calendarView",
     _scopes("outlook_calendar"),
     (),
-    ("startDateTime", "endDateTime", "$top", "$select"),
+    ("startDateTime", "endDateTime", "$top", "$select", "$skiptoken"),
 )
 _OUTLOOK_FIELDS = (
     "id,seriesMasterId,subject,start,end,isCancelled,responseStatus,"
@@ -148,6 +153,8 @@ class CalendarRead:
     calendars: int = 0
     # The accounts read in full, whose missing events are really gone.
     complete: set[str] = field(default_factory=set)
+    # The accounts read only in part: more calls than `MAX_PAGES` or `READ_SECONDS` allow.
+    partial: set[str] = field(default_factory=set)
     errors: list[str] = field(default_factory=list)
 
 
@@ -305,45 +312,60 @@ def outlook_event(account_id: UUID, item: JsonValue) -> CalendarEvent | None:
 async def _read_account(
     account: McpConnection, token: SecretStr, *, start: datetime, end: datetime
 ) -> tuple[list[CalendarEvent], bool]:
-    """The account's events, and whether they are all of them: past `MAX_EVENTS`
-    the calendar says there is another page, which is not read."""
-    if account.catalog_key == "google":
-        result = await client.execute(
-            _GOOGLE_EVENTS,
-            token,
-            parameters={},
-            query={
-                "timeMin": start.isoformat(),
-                "timeMax": end.isoformat(),
-                "singleEvents": "true",
-                "maxResults": str(MAX_EVENTS),
-            },
-            body=None,
-        )
-        events = [
-            event
-            for item in _items(result.get("items"))
-            if (event := google_event(account.id, item)) is not None
-        ]
-        return events, _text(result.get("nextPageToken")) is None
-    result = await client.execute(
-        _OUTLOOK_VIEW,
-        token,
-        parameters={},
-        query={
+    """The account's events, and whether they are all of them.
+
+    Pages are followed up to `MAX_PAGES`, within `READ_SECONDS`; a calendar with more
+    left, or a next page it names in a form this does not follow, is read in part.
+    """
+    google = account.catalog_key == "google"
+    operation = _GOOGLE_EVENTS if google else _OUTLOOK_VIEW
+    query = (
+        {
+            "timeMin": start.isoformat(),
+            "timeMax": end.isoformat(),
+            "singleEvents": "true",
+            "maxResults": str(MAX_EVENTS),
+        }
+        if google
+        else {
             "startDateTime": start.isoformat(),
             "endDateTime": end.isoformat(),
             "$top": str(MAX_EVENTS),
             "$select": _OUTLOOK_FIELDS,
-        },
-        body=None,
+        }
     )
-    events = [
-        event
-        for item in _items(result.get("value"))
-        if (event := outlook_event(account.id, item)) is not None
-    ]
-    return events, _text(result.get("@odata.nextLink")) is None
+    events: list[CalendarEvent] = []
+    with anyio.move_on_after(READ_SECONDS):
+        for _ in range(MAX_PAGES):
+            result = await client.execute(operation, token, parameters={}, query=query, body=None)
+            if google:
+                events += [
+                    event
+                    for item in _items(result.get("items"))
+                    if (event := google_event(account.id, item)) is not None
+                ]
+                following = _text(result.get("nextPageToken"))
+                more = {"pageToken": following} if following else {}
+            else:
+                events += [
+                    event
+                    for item in _items(result.get("value"))
+                    if (event := outlook_event(account.id, item)) is not None
+                ]
+                following = _text(result.get("@odata.nextLink"))
+                more = _outlook_next(following) if following else {}
+            if not following:
+                return events, True
+            if not more:
+                return events, False
+            query = {**query, **more}
+    return events, False
+
+
+def _outlook_next(link: str) -> dict[str, str]:
+    """The query that reads the page Graph's `@odata.nextLink` names: its skip token, if any."""
+    token = dict(parse_qsl(urlsplit(link).query)).get("$skiptoken")
+    return {"$skiptoken": token} if token else {}
 
 
 async def read_calendars(
@@ -384,8 +406,7 @@ async def read_calendars(
                 read.errors.append(f"{account.name}: {error.message}"[:500])
                 continue
             # A calendar read only in part cannot say a call missing from it is gone.
-            if whole:
-                read.complete.add(str(account.id))
+            (read.complete if whole else read.partial).add(str(account.id))
             for event in events:
                 read.occurrences[event.event_key] = event
                 call = _call_of(event.url, event.starts_at)
@@ -524,6 +545,7 @@ class MeetingCalendarService:
             ],
             calendars=read.calendars,
             errors=read.errors,
+            incomplete=len(read.partial),
             settings=None if settings is None else CalendarSettingsRead.model_validate(settings),
         )
 

@@ -346,7 +346,7 @@ describe("useSendBot", () => {
 
 describe("useUpcomingMeetings", () => {
   it("reads the calendar and sends or skips a call's bot", async () => {
-    const upcoming = { items: [], calendars: 1, errors: [], settings: null };
+    const upcoming = { items: [], calendars: 1, errors: [], incomplete: 0, settings: null };
     api.listUpcoming.mockResolvedValue(upcoming);
     api.sendToCalendarCall.mockResolvedValue({});
     api.skipCalendarCall.mockResolvedValue({});
@@ -368,7 +368,13 @@ describe("useCalendarSettings", () => {
     api.getCalendarSettings.mockResolvedValue(read);
     api.setCalendarSettings.mockResolvedValue(read);
     api.followSeries.mockResolvedValue({ ...read, series_keys: ["a:s1"] });
-    api.listUpcoming.mockResolvedValue({ items: [], calendars: 0, errors: [], settings: null });
+    api.listUpcoming.mockResolvedValue({
+      items: [],
+      calendars: 0,
+      errors: [],
+      incomplete: 0,
+      settings: null,
+    });
     const { result } = renderHook(() => useCalendarSettings(), { wrapper });
 
     await waitFor(() => expect(result.current.settings?.auto_join).toBe("all"));

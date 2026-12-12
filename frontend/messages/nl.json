@@ -17668,6 +17668,7 @@
       "noCalendarBody": "Koppel je Google- of Microsoft-account om je gesprekken te zien en er een bot naartoe te sturen.",
       "connect": "Account koppelen",
       "failedRead": "Sommige agenda's konden niet worden gelezen",
+      "readPartly": "{count, plural, one {Een agenda bevat} other {# agenda's bevatten}} meer gesprekken dan één keer lezen bevat, dus latere gesprekken kunnen hier ontbreken en krijgen van je regel geen bot.",
       "emptyTitle": "Geen gesprekken deze week",
       "emptyBody": "Gesprekken met een Google Meet- of Teams-link verschijnen hier.",
       "rule": "Vanzelf een bot sturen naar",

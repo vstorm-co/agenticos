@@ -654,4 +654,7 @@ class UpcomingMeetingList(BaseModel):
     items: list[UpcomingMeetingRead]
     calendars: int = Field(description="How many connected calendars were read")
     errors: list[str] = Field(description="Why a connected calendar could not be read")
+    incomplete: int = Field(
+        description="How many calendars held more calls than one read takes: the list may miss some"
+    )
     settings: CalendarSettingsRead | None

@@ -17784,6 +17784,7 @@
       "noCalendarBody": "Connect your Google or Microsoft account to see your calls and send a bot to them.",
       "connect": "Connect an account",
       "failedRead": "Some calendars could not be read",
+      "readPartly": "{count, plural, one {A calendar holds} other {# calendars hold}} more calls than one read takes, so some later calls may be missing here and get no bot from your rule.",
       "emptyTitle": "No calls this week",
       "emptyBody": "Calls with a Google Meet or Teams link appear here.",
       "rule": "Send a bot on its own to",

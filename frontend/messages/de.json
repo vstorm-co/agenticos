@@ -17378,6 +17378,7 @@
       "noCalendarBody": "Verbinden Sie Ihr Google- oder Microsoft-Konto, um Ihre Anrufe zu sehen und einen Bot zu ihnen zu senden.",
       "connect": "Konto verbinden",
       "failedRead": "Einige Kalender konnten nicht gelesen werden",
+      "readPartly": "{count, plural, one {Ein Kalender enthält} other {# Kalender enthalten}} mehr Anrufe, als ein Lesen fasst; spätere Anrufe können hier fehlen und bekommen von deiner Regel keinen Bot.",
       "emptyTitle": "Diese Woche keine Anrufe",
       "emptyBody": "Anrufe mit einem Google-Meet- oder Teams-Link erscheinen hier.",
       "rule": "Bot automatisch senden zu",

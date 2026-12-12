@@ -67,6 +67,7 @@ class Calendars:
         # The same calls read on another calendar too, and folded into `events`.
         self.elsewhere: list[CalendarEvent] = []
         self.complete: set[str] = {str(ACCOUNT)}
+        self.partial: set[str] = set()
         self.errors: list[str] = []
         self.failure: AppException | None = None
         self.windows: list[tuple[datetime, datetime]] = []
@@ -81,6 +82,7 @@ class Calendars:
             occurrences={event.event_key: event for event in [*self.elsewhere, *shown]},
             calendars=1,
             complete=set(self.complete),
+            partial=set(self.partial),
             errors=list(self.errors),
         )
 
@@ -186,6 +188,9 @@ class TestUpcoming:
         assert by_key["sent"].join is not None and by_key["sent"].join.status == "scheduled"
         assert by_key["team"].attendees == ["p0@example.com", "p1@example.com", "p2@example.com"]
         assert (listed.calendars, listed.errors) == (1, ["work: Google said 500"])
+        assert listed.incomplete == 0
+        calendars.complete, calendars.partial = set(), {str(ACCOUNT)}
+        assert (await service.upcoming(world.ctx, days=3)).incomplete == 1
         assert listed.settings is not None and listed.settings.auto_join == AutoJoin.NOT_ONE_ON_ONE
         start, end = calendars.windows[-1]
         assert end - start == timedelta(days=3)

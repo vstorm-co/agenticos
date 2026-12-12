@@ -7,6 +7,7 @@ from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
+import anyio
 import pytest
 from pydantic import SecretStr
 
@@ -303,6 +304,9 @@ def connected(monkeypatch):
 
     async def execute(operation, secret, *, parameters, query, body):
         answer = answers[operation.id]
+        # A list answers one page per call, in order.
+        if isinstance(answer, list):
+            answer = answer.pop(0)
         if isinstance(answer, Exception):
             raise answer
         execute.calls.append((operation.id, query))
@@ -360,25 +364,93 @@ class TestReadingCalendars:
         assert "onlineMeeting" in outlook_query["$select"]
 
     @pytest.mark.parametrize(
-        ("provider", "operation", "answer"),
+        ("provider", "operation", "pages", "follow"),
         [
-            ("google", "meeting_calendar_events", {"items": [google()], "nextPageToken": "p2"}),
+            (
+                "google",
+                "meeting_calendar_events",
+                [
+                    {"items": [google()], "nextPageToken": "p2"},
+                    {"items": [google(id="evt2", start={"dateTime": "2026-12-14T12:00:00Z"})]},
+                ],
+                {"pageToken": "p2"},
+            ),
             (
                 "microsoft",
                 "meeting_calendar_view",
-                {"value": [outlook()], "@odata.nextLink": "https://graph/next"},
+                [
+                    {
+                        "value": [outlook()],
+                        "@odata.nextLink": "https://graph/me/calendarView?$skiptoken=s2&$top=250",
+                    },
+                    {"value": [outlook(id="AAMk2", start={"dateTime": "2026-12-14T12:00:00"})]},
+                ],
+                {"$skiptoken": "s2"},
             ),
         ],
     )
-    async def test_a_calendar_with_another_page_is_read_but_not_complete(
-        self, connected, provider, operation, answer
+    async def test_every_page_of_a_calendar_is_read(
+        self, connected, provider, operation, pages, follow
     ):
         connected.held[provider].append(account(provider, "busy"))
-        connected.answers[operation] = answer
+        connected.answers[operation] = pages
 
         found = await read()
 
-        assert len(found.events) == 1
+        assert len(found.events) == 2
+        assert len(found.complete) == 1 and found.errors == []
+        first, second = (query for _, query in connected.calls)
+        assert second == {**first, **follow}
+
+    @pytest.mark.parametrize(
+        ("provider", "operation", "page"),
+        [
+            ("google", "meeting_calendar_events", {"items": [google()], "nextPageToken": "p"}),
+            (
+                "microsoft",
+                "meeting_calendar_view",
+                {"value": [outlook()], "@odata.nextLink": "https://graph/me/calendarView?$skiptoken=s"},
+            ),
+        ],
+    )
+    async def test_a_calendar_with_more_pages_than_are_read_is_not_complete(
+        self, connected, monkeypatch, provider, operation, page
+    ):
+        monkeypatch.setattr(calendar, "MAX_PAGES", 2)
+        connected.held[provider].append(account(provider, "busy"))
+        connected.answers[operation] = page
+
+        found = await read()
+
+        assert len(connected.calls) == 2
+        assert found.complete == set() and found.errors == []
+        assert found.partial == {str(connected.held[provider][0].id)}
+
+    async def test_a_next_page_named_without_a_skip_token_is_not_followed(self, connected):
+        connected.held["microsoft"].append(account("microsoft", "busy"))
+        connected.answers["meeting_calendar_view"] = {
+            "value": [outlook()],
+            "@odata.nextLink": "https://graph/next",
+        }
+
+        found = await read()
+
+        assert len(connected.calls) == 1 and len(found.events) == 1
+        assert found.complete == set()
+
+    async def test_a_calendar_slower_than_the_read_allows_is_not_complete(
+        self, connected, monkeypatch
+    ):
+        monkeypatch.setattr(calendar, "READ_SECONDS", 0.01)
+        connected.held["google"].append(account("google", "slow"))
+
+        async def slow(*args, **kwargs):
+            await anyio.sleep(5)
+
+        monkeypatch.setattr(calendar.client, "execute", slow)
+
+        found = await read()
+
         assert found.complete == set() and found.errors == []
 
     async def test_accounts_without_calendar_access_and_application_ones_are_not_read(

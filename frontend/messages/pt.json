@@ -17668,6 +17668,7 @@
       "noCalendarBody": "Ligue a sua conta Google ou Microsoft para ver as suas chamadas e enviar-lhes um bot.",
       "connect": "Ligar uma conta",
       "failedRead": "Não foi possível ler algumas agendas",
+      "readPartly": "{count, plural, one {Um calendário tem} other {# calendários têm}} mais chamadas do que uma leitura abrange, por isso algumas chamadas posteriores podem faltar aqui e não receber bot da sua regra.",
       "emptyTitle": "Sem chamadas esta semana",
       "emptyBody": "As chamadas com um link do Google Meet ou do Teams aparecem aqui.",
       "rule": "Enviar um bot sozinho para",

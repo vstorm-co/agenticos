@@ -653,12 +653,20 @@ def calendar_join(**overrides: object) -> SimpleNamespace:
 
 async def test_the_calendar_lists_the_readers_coming_calls(services):
     services.calendar.upcoming = AsyncMock(
-        return_value=UpcomingMeetingList(items=[], calendars=1, errors=[], settings=None)
+        return_value=UpcomingMeetingList(
+            items=[], calendars=1, errors=[], incomplete=0, settings=None
+        )
     )
 
     response = await call("GET", "/calendar", params={"days": 3})
 
-    assert response.json() == {"items": [], "calendars": 1, "errors": [], "settings": None}
+    assert response.json() == {
+        "items": [],
+        "calendars": 1,
+        "errors": [],
+        "incomplete": 0,
+        "settings": None,
+    }
     services.calendar.upcoming.assert_awaited_once_with(CTX, days=3)
 
 

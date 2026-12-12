@@ -16908,6 +16908,7 @@
       "noCalendarBody": "Połącz konto Google lub Microsoft, żeby widzieć swoje rozmowy i wysyłać na nie bota.",
       "connect": "Połącz konto",
       "failedRead": "Nie udało się odczytać niektórych kalendarzy",
+      "readPartly": "{count, plural, one {Kalendarz ma} few {# kalendarze mają} many {# kalendarzy ma} other {# kalendarza ma}} więcej spotkań, niż mieści jeden odczyt, więc części późniejszych może tu brakować i reguła nie wyśle na nie bota.",
       "emptyTitle": "Brak rozmów w tym tygodniu",
       "emptyBody": "Tu pojawiają się rozmowy z linkiem Google Meet lub Teams.",
       "rule": "Wysyłaj bota sam na",

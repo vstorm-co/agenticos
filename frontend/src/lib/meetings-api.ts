@@ -229,6 +229,8 @@ export interface UpcomingMeetings {
   /** How many connected calendars were read. */
   calendars: number;
   errors: string[];
+  /** Calendars with more calls than one read takes: the list may miss some. */
+  incomplete: number;
   settings: CalendarSettings | null;
 }
 

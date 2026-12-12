@@ -69,6 +69,11 @@ export function UpcomingCalls() {
               </AlertDescription>
             </Alert>
           )}
+          {upcoming.incomplete > 0 && (
+            <Alert variant="info" className="mx-4 mb-4 w-auto sm:mx-5">
+              <AlertDescription>{t("readPartly", { count: upcoming.incomplete })}</AlertDescription>
+            </Alert>
+          )}
           {unread ? null : upcoming.items.length === 0 ? (
             <ListCardEmpty
               icon={CalendarDays}

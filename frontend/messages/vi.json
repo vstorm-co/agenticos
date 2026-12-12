@@ -17745,6 +17745,7 @@
       "noCalendarBody": "Kết nối tài khoản Google hoặc Microsoft để xem các cuộc gọi và gửi bot tới đó.",
       "connect": "Kết nối tài khoản",
       "failedRead": "Không đọc được một số lịch",
+      "readPartly": "{count, plural, other {# lịch}} có nhiều cuộc gọi hơn một lần đọc, nên một số cuộc gọi sau có thể thiếu ở đây và không được quy tắc của bạn gửi bot.",
       "emptyTitle": "Không có cuộc gọi nào tuần này",
       "emptyBody": "Các cuộc gọi có liên kết Google Meet hoặc Teams sẽ hiện ở đây.",
       "rule": "Tự động gửi bot tới",
