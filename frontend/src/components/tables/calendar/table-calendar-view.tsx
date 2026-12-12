@@ -112,6 +112,12 @@ export function TableCalendarView({
   const endField = data ? data.end_field : config.end_field;
   const startColumn = columns.find((column) => column.id === dateField);
   const kind: DateKind = startColumn?.type === "date" ? "date" : "datetime";
+  // A new record takes the field the config names now, which a refetch may not have
+  // caught up with: its value follows that field's own type.
+  const newKind: DateKind =
+    columns.find((column) => column.id === config.date_field)?.type === "date"
+      ? "date"
+      : "datetime";
   const layers = useMemo(() => data?.layers ?? [], [data]);
   const shown = useMemo(
     () =>
@@ -275,7 +281,7 @@ export function TableCalendarView({
           },
           laneProps: (day) => laneProps(day, canEdit),
           onCreate: onAddRecord
-            ? (day) => onAddRecord({ [config.date_field]: cellForDay(day, kind) })
+            ? (day) => onAddRecord({ [config.date_field]: cellForDay(day, newKind) })
             : undefined,
         }}
       />

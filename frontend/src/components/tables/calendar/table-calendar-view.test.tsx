@@ -520,6 +520,21 @@ describe("TableCalendarView", () => {
     expect(onAddRecord).toHaveBeenCalledWith({ due: "2026-12-15" });
   });
 
+  it("starts a new record in the format of the start field the settings name now", async () => {
+    // #3959 review: the read still named a date field while the settings had moved to a
+    // date and time one, and the new record was seeded with a bare day.
+    mockRead({ records: [] });
+    const { onAddRecord } = renderCalendar({
+      columns: [...COLUMNS, column("at", "datetime")],
+      config: { ...CONFIG, date_field: "at" },
+    });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await user.click(await screen.findByRole("button", { name: "Add a record on 2026-12-15" }));
+    const seeded = vi.mocked(onAddRecord).mock.calls[0]?.[0] as Record<string, string>;
+    expect(Object.keys(seeded)).toEqual(["at"]);
+    expect(seeded.at).toMatch(/^2026-12-1[45]T\d\d:\d\d:00\.000Z$/);
+  });
+
   it.each(["week", "day"] as const)("opens a record clicked in a %s", async (mode) => {
     mockRead({ records: [entry("a", "2026-12-09")] }, { a: full("a", 1, "2026-12-09") });
     const { onOpenRecord } = renderCalendar({ config: { ...CONFIG, mode } });
