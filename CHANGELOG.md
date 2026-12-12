@@ -152,6 +152,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- **The legacy time zone names a browser can still report are accepted**, such as `Asia/Saigon` and `Asia/Calcutta`. The container image's system time zone data no longer includes these aliases, so saving one in onboarding or the profile was refused with "Not an IANA time zone". The backend now ships the full IANA database as a fallback.
 - **Personal integration accounts stay out of chats others read.** A project chat, a chat shared at all (to edit, to view or by a public link), an agent answering a record comment, filling a table column or drafting into a record no longer reach the person's own Gmail, Outlook or other personal accounts, nor browse signed in as them; only a private conversation does. Organization accounts are unchanged.
 - **Personal and group memory stay out of a chat shared to view or by link**, as they already did for a project chat and a chat shared for editing: answers there no longer recall what the agent knows about the person or their groups.
 - A table block naming a saved view the reader cannot see shows that a view is there, instead of every record of its table.

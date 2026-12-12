@@ -48,6 +48,11 @@ dependencies = [
     # declared only in the `dev` group - so `uv sync --no-dev`, which is what the
     # image builds with, was relying on Starlette to pull it in.
     "anyio>=4.16.0",
+    # `zoneinfo` reads the system's zones first and falls back to this. The slim
+    # Debian trixie image ships `tzdata` without the legacy aliases (they moved
+    # to `tzdata-legacy`), so a browser's `Asia/Saigon` or `Asia/Calcutta` was
+    # refused as "not an IANA time zone". This package carries every alias.
+    "tzdata>=2025.2",
     "redis>=8.1.0",
     "aiosmtplib>=5.1.3",
     # Starlette's requirement for `SessionMiddleware`, which `main.py` adds for
@@ -414,6 +419,7 @@ DEP002 = [
     "greenlet",         # SQLAlchemy's async bridge
     "itsdangerous",     # Starlette signs `SessionMiddleware` cookies with it
     "aiohttp",          # `slack_sdk.socket_mode.aiohttp` imports it; nothing here does
+    "tzdata",           # `zoneinfo`'s fallback for zones the image's own tzdata lacks
 ]
 
 [tool.ruff]
