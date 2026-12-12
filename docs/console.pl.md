@@ -1,5 +1,5 @@
 ---
-source_sha: "d32ba6fc6bfb"
+source_sha: "7f44635a907f"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1202,7 +1202,7 @@ Czat może udostępnić tylko jego właściciel. Czat projektu udostępnia się 
 
 Twarz osoby ma kropkę, która mówi, czy można się z nią teraz skontaktować. Zielona oznacza **Dostępność**: osoba ma otwartą konsolę. Ciemna kropka oznacza **Skupienie**, a pusty szary pierścień **Nieobecność**; oba ustawia sama osoba, z godziną końca, i trwają do tej godziny, także gdy osoba jest offline. Brak kropki oznacza **Offline**: nikt nie widział jej konsoli od pięciu minut. Czytnik ekranu odczytuje stan, godzinę jego końca i linijkę tekstu osoby.
 
-Kropka pojawia się przy twarzach na górze wspólnego czatu, w menu `@`, przy czatach projektu, przy rekordzie tabeli zapisanym przez osobę, na twarzy w karcie osoby i na Twojej własnej twarzy u dołu paska bocznego. W menu `@` osoby dostępne są na początku. Przyjście albo zmiana statusu widać od razu; przejście w offline w ciągu minuty. Agenci zachowują kropkę opisaną w [Twoi agenci w pasku bocznym](#agents-sidebar).
+Kropka pojawia się przy twarzach na górze wspólnego czatu, na twarzy autora wiadomości, w menu `@`, przy czatach projektu, przy rekordzie tabeli zapisanym przez osobę, na twarzy w karcie osoby i na Twojej własnej twarzy u dołu paska bocznego. W menu `@` osoby dostępne są na początku. Przyjście albo zmiana statusu widać od razu; przejście w offline w ciągu minuty. Agenci zachowują kropkę opisaną w [Twoi agenci w pasku bocznym](#agents-sidebar).
 
 Własny status ustawisz w **Status** w menu konta u dołu paska bocznego. **Skupienie na godzinę** i **Nieobecność do jutra** do dziewiątej rano ustawia jedno kliknięcie, według Twojego zegara. **Własny…** otwiera okno, w którym wybierasz Skupienie albo Nieobecność, godzinę końca w swojej strefie czasowej i linijkę tekstu, np. „Wracam o 15”.
 
