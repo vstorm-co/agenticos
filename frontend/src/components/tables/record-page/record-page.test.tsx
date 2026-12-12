@@ -500,6 +500,15 @@ describe("RecordActivity", () => {
   });
 });
 
+describe("namedIn", () => {
+  it("keeps the members whose whole @Name is still in the text", () => {
+    const ann = { id: "u1", name: "Ann" };
+    const anna = { id: "u2", name: "Anna" };
+    expect(namedIn("@Anna can you check?", [ann, anna])).toEqual(["u2"]);
+    expect(namedIn("@Ann and @Anna", [ann, anna, ann])).toEqual(["u1", "u2"]);
+  });
+});
+
 describe("RecordComments", () => {
   it("shows replies under their thread and posts a reply to the thread's first comment", async () => {
     comments = [comment(), comment({ id: "k2", parent_id: "k1", body: "Done", can_edit: false })];

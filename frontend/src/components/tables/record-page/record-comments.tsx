@@ -10,7 +10,13 @@ import { useMembers } from "@/hooks";
 import { useAgents } from "@/hooks/use-agents";
 import { useRecordCommentAnswers, useRecordComments } from "@/hooks/use-record-page";
 import { useUrlState } from "@/hooks/use-url-state";
-import { insertMention, matching, mentionAt, type MentionQuery } from "@/lib/mentions";
+import {
+  hasMentionToken,
+  insertMention,
+  matching,
+  mentionAt,
+  type MentionQuery,
+} from "@/lib/mentions";
 import { cn, timeAgo } from "@/lib/utils";
 import { useOrgStore } from "@/stores";
 import type {
@@ -27,7 +33,9 @@ const MAX_COMMENT = 10_000;
 
 /** The members a body still names: a chip whose `@Name` was deleted from the text is dropped. */
 export function namedIn(body: string, picked: readonly CommentMention[]): string[] {
-  return [...new Set(picked.filter((person) => body.includes(`@${person.name}`)).map((p) => p.id))];
+  return [
+    ...new Set(picked.filter((person) => hasMentionToken(body, person.name)).map((p) => p.id)),
+  ];
 }
 
 /**
@@ -130,7 +138,7 @@ function CommentBox({
   const submit = () => {
     if (!trimmed || pending) return;
     // An agent whose `@Name` was deleted from the text is not asked.
-    const agent = asked && trimmed.includes(`@${asked.name}`) ? asked : undefined;
+    const agent = asked && hasMentionToken(trimmed, asked.name) ? asked : undefined;
     const sent = body;
     void onSubmit(trimmed, namedIn(trimmed, picked), agent).then(() => {
       // Only what was sent is cleared: words typed while it was on its way stay.
