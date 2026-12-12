@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Add Atlara as an OpenAI-compatible model provider with a vault key and its live model catalog.
+
 ## [1.120.0] - 2026-12-10
 
 ### Added

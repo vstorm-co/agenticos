@@ -268,7 +268,7 @@ def _price_lookups(model_name: str, provider: str | None) -> list[tuple[str, str
     priced as OpenAI's own; without a vendor the snapshot cannot place an
     embedding model at all, and every knowledge search was booked at $0.
     """
-    if provider in {"martllm", "requesty"}:
+    if provider in {"martllm", "requesty", "atlara"}:
         # A gateway can charge a markup or choose a route at a different rate.
         # The model maker's price does not establish the rate the gateway bills.
         return []
@@ -1254,7 +1254,7 @@ class BudgetGuard(AbstractCapability[Any]):
         if usage is not None:
             provider = self.provider
             if (
-                (provider in UNMETERED_PROVIDERS or provider in {"martllm", "requesty"})
+                (provider in UNMETERED_PROVIDERS or provider in {"martllm", "requesty", "atlara"})
                 and response.provider_name is not None
                 and response.provider_name not in UNMETERED_PROVIDERS
             ):
