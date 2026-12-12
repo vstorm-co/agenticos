@@ -89,7 +89,15 @@ vi.mock("@/hooks/use-meetings", () => ({
     },
     participants: {
       data: [
-        { id: "p1", name: "Ana", email: "ana@example.com", user_id: "u1", source: "calendar" },
+        {
+          id: "p1",
+          name: "Ana",
+          speaker: "Ana",
+          email: "ana@example.com",
+          user_id: "u1",
+          source: "calendar",
+        },
+        { id: "p2", name: "Cy", speaker: null, email: null, user_id: null, source: "calendar" },
       ],
     },
     summary: { data: state.summary },
@@ -429,6 +437,9 @@ describe("the meeting page", () => {
     expect(screen.getByText("The reply could not be posted in the call.")).toBeVisible();
     expect(screen.getByText("Ship on Friday")).toBeVisible();
     expect(screen.getByText("ana@example.com")).toBeVisible();
+    // Heard, Ana is no longer only invited; Cy never was heard.
+    expect(screen.getAllByText("Invited")).toHaveLength(1);
+    expect(screen.getByText("Invited").closest("li")).toHaveTextContent("Cy");
     expect(screen.getByRole("link", { name: "Open on the board" })).toHaveAttribute(
       "href",
       "/tables/tb1",

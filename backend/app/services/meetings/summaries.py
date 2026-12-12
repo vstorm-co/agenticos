@@ -51,9 +51,11 @@ from app.db.models.meeting import (
     Meeting,
     MeetingAssistantSettings,
     MeetingChatMessage,
+    MeetingParticipant,
     MeetingSummary,
     MeetingTaskCandidate,
     MeetingTranscriptLine,
+    ParticipantSource,
     SummaryHold,
     SummaryOrigin,
     SummaryStatus,
@@ -292,6 +294,22 @@ async def owner_context(db: AsyncSession, meeting: Meeting) -> AuthContext | Non
     )
 
 
+def _people(participants: Sequence[MeetingParticipant]) -> str:
+    """Who was in the call, apart from who was only invited: an invitation proves no one came."""
+    present = dict.fromkeys(p.name for p in participants if not _only_invited(p))
+    absent = dict.fromkeys(
+        p.name for p in participants if _only_invited(p) and p.name not in present
+    )
+    people = "People in the call: " + (", ".join(present) or "not known")
+    if absent:
+        people += "\nInvited, not known to have come: " + ", ".join(absent)
+    return people
+
+
+def _only_invited(participant: MeetingParticipant) -> bool:
+    return participant.speaker is None and participant.source == ParticipantSource.CALENDAR.value
+
+
 async def _usable_projects(
     db: AsyncSession, ctx: AuthContext, user_id: UUID
 ) -> list[tuple[UUID, str, str]]:
@@ -359,9 +377,7 @@ async def _material(
         f"## How to summarize\n\n{PRESET_GUIDANCE[preset]}",
         *(f"## Instructions from the meeting's owner\n\n{text}" for text in settings.instructions),
         f"## The meeting\n\nTitle: {meeting.title or '(none yet)'}\n"
-        f"Held: {meeting.created_at:%Y-%m-%d}\n"
-        "People in the call: "
-        + (", ".join(dict.fromkeys(p.name for p in participants)) or "not known"),
+        f"Held: {meeting.created_at:%Y-%m-%d}\n{_people(participants)}",
     ]
     context = [*await _previous(db, ctx, meeting), *await _attachments(db, ctx, meeting)]
     projects: list[tuple[UUID, str, str]] = []

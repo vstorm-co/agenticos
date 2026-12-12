@@ -38,6 +38,7 @@ from app.db.models.meeting import (
     MeetingParticipant,
     MeetingSummary,
     MeetingTaskCandidate,
+    ParticipantSource,
 )
 from app.db.models.memory_claim import MemoryClaim
 from app.db.models.notification import Notification
@@ -354,6 +355,26 @@ class TestQueueing:
 
 
 class TestWhatTheAssistantReads:
+    async def test_an_invitee_nobody_heard_is_named_apart_from_who_was_in_the_call(
+        self, db, world, monkeypatch
+    ):
+        meeting = await held(db, world, lines=(("Ann", "Hello"),))
+        for name in ("Ann", "Cy"):
+            await meeting_repo.add_participant(
+                db,
+                meeting.id,
+                name=name,
+                speaker=None,
+                email=f"{name.lower()}@example.com",
+                user_id=None,
+                source=ParticipantSource.CALENDAR,
+            )
+
+        _, assistant = await summarized(db, world, monkeypatch, meeting)
+
+        people = "People in the call: Ann\nInvited, not known to have come: Cy"
+        assert people in assistant.prompts[0]
+
     async def test_it_reads_the_settings_people_attachments_series_and_numbered_transcript(
         self, db, world, monkeypatch
     ):
@@ -433,6 +454,7 @@ class TestWhatTheAssistantReads:
         assert summaries.PRESET_GUIDANCE[summaries.AssistantPreset.PROJECT] in prompt
         assert "Mention the budget" in prompt
         assert "People in the call: Ann, Bob, Nobody" in prompt
+        assert "Invited, not known to have come" not in prompt
         assert "## Attachment: Goal\n\nPick a date" in prompt
         assert "## Attachment: Agenda\n\n1. Launch date" in prompt
         assert "## Attachment: Kick-off\n\nWe agreed the launch date." in prompt

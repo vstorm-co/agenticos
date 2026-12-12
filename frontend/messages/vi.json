@@ -17892,6 +17892,8 @@
     "participants": {
       "title": "Người tham gia",
       "empty": "Chưa biết ai.",
+      "invited": "Được mời",
+      "invitedHint": "Có trong lời mời; không rõ đã tham gia chưa",
       "member": "Thành viên"
     },
     "page": {

@@ -1,5 +1,5 @@
 ---
-source_sha: "f6a472ac2207"
+source_sha: "271baee5559a"
 ---
 
 # Reuniones { #meetings }
@@ -96,7 +96,8 @@ ofrece de nuevo, **Transcribir de nuevo** u otro resumen, para que nada se
 escriba dos veces.
 
 Cuando ya no se escribe nada más en ella, el propietario puede corregir una línea,
-decir quién es un hablante (con un correo, que lo vincula a ese miembro) y elegir
+decir quién es un hablante (con un correo, que lo vincula a ese miembro; quien ya
+figura con ese correo, como un invitado, pasa a ser ese hablante) y elegir
 qué versión se lee. Una corrección hecha después de un cambio más reciente de otra
 persona se rechaza, y lo escrito queda para volver a guardarlo. **Cambios** en la
 página de la reunión muestra cada corrección con lo que cambió. Una transcripción
@@ -154,7 +155,9 @@ añadir una segunda.
 que se compartieron con él. La página de una reunión muestra su estado, el resumen
 y las tareas, el chat de la llamada con las respuestas del agente, la
 transcripción, los ajustes del bot y las personas que se sabe que estuvieron en la
-llamada. **Salir de la llamada** retira al bot mientras está dentro.
+llamada. Una persona invitada en el calendario a la que nadie oyó aparece como
+**Invitado**, y al asistente de reuniones se le dice que no se sabe si vino.
+**Salir de la llamada** retira al bot mientras está dentro.
 
 Una reunión es de su propietario. Solo él la corrige, la comparte o la completa.
 Los demás la leen cuando el propietario la comparte con ellos o cuando está en un

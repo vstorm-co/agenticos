@@ -29,6 +29,7 @@ from app.db.models.meeting import (
     MeetingSeries,
     MeetingStatus,
     MeetingSummary,
+    ParticipantSource,
     TranscriptOrigin,
 )
 from app.db.models.organization import OrganizationMember
@@ -627,6 +628,35 @@ class TestPeople:
         correction = (await records(db).history(meeting))[0]
         assert (correction.kind, correction.target) == ("speaker", "Bob")
         assert correction.before == {"name": "Bob", "email": None}
+
+    @pytest.mark.parametrize("captioned", [True, False])
+    async def test_a_speaker_named_with_an_invitees_email_becomes_that_invitee(
+        self, db, world, captioned
+    ):
+        meeting = await held(db, world, lines=(("Bob" if captioned else "Ann", "Hello"),))
+        invitee = await meeting_repo.add_participant(
+            db,
+            meeting.id,
+            name="Bob Stone",
+            speaker=None,
+            email="bob@example.com",
+            user_id=None,
+            source=ParticipantSource.CALENDAR,
+        )
+
+        mapped = await records(db).map_speaker(
+            world.ctx,
+            meeting.id,
+            SpeakerMapping(
+                expected_revision=0, speaker="Bob", name="Bob Stone", email="bob@example.com"
+            ),
+        )
+
+        assert mapped.id == invitee.id
+        people = await records(db).participants(meeting)
+        assert [(p.name, p.speaker, p.source) for p in people if p.name != "Ann"] == [
+            ("Bob Stone", "Bob", "calendar")
+        ]
 
     async def test_a_name_alone_never_links_a_member(self, db, world):
         meeting = await held(db, world)

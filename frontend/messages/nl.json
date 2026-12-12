@@ -17815,6 +17815,8 @@
     "participants": {
       "title": "Personen",
       "empty": "Nog niemand bekend.",
+      "invited": "Uitgenodigd",
+      "invitedHint": "Op de uitnodiging; niet bekend of deze persoon deelnam",
       "member": "Lid"
     },
     "page": {

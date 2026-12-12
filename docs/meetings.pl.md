@@ -1,5 +1,5 @@
 ---
-source_sha: "f6a472ac2207"
+source_sha: "271baee5559a"
 ---
 
 # Spotkania { #meetings }
@@ -93,7 +93,8 @@ uruchamiane ponownie z listy zadań w tle: strona spotkania oferuje je ponownie,
 razy.
 
 Gdy nic więcej się do niej nie dopisuje, właściciel może poprawić wiersz, powiedzieć,
-kim jest mówca (z adresem e-mail, który łączy go z tym członkiem), i wybrać, która
+kim jest mówca (z adresem e-mail, który łączy go z tym członkiem; osoba już
+widniejąca pod tym adresem, na przykład zaproszona, staje się tym mówcą), i wybrać, która
 wersja jest czytana. Poprawka zrobiona po nowszej zmianie kogoś innego jest
 odrzucana, a wpisany tekst zostaje do ponownego zapisania. **Zmiany** na stronie
 spotkania pokazują każdą poprawkę razem z tym, co zmieniła. Transkrypcja to
@@ -149,7 +150,9 @@ zamiast dodawać drugie.
 **Spotkania** pokazuje spotkania, na których byli boty członka, oraz te mu
 udostępnione. Strona spotkania pokazuje jego stan, podsumowanie i zadania, czat
 spotkania z odpowiedziami agenta, transkrypcję, ustawienia bota i osoby, o których
-wiadomo, że były obecne. **Opuść rozmowę** odwołuje bota, gdy jest na spotkaniu.
+wiadomo, że były obecne. Osoba z zaproszenia w kalendarzu, której nikt nie
+usłyszał, ma oznaczenie **Zaproszony**, a asystent spotkań dowiaduje się, że nie
+wiadomo, czy przyszła. **Opuść rozmowę** odwołuje bota, gdy jest na spotkaniu.
 
 Spotkanie należy do właściciela. Tylko on je poprawia, udostępnia i uzupełnia. Inni
 czytają je, gdy właściciel im je udostępni albo gdy jest w projekcie, który widzą.

@@ -320,7 +320,10 @@ class ParticipantRead(BaseSchema):
     user_id: UUID | None = Field(
         description="The member whose e-mail this is; never matched by name."
     )
-    source: str
+    source: str = Field(
+        description="captions, manual or calendar; a calendar invitee with no speaker is only "
+        "known to have been invited"
+    )
 
 
 class SpeakerMapping(BaseModel):

@@ -17815,6 +17815,8 @@
     "participants": {
       "title": "Pessoas",
       "empty": "Ainda não se conhece ninguém.",
+      "invited": "Convidado",
+      "invitedHint": "No convite; não se sabe se entrou",
       "member": "Membro"
     },
     "page": {

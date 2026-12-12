@@ -522,7 +522,8 @@ class MeetingTranscriptLine(Base):
 
 
 class MeetingParticipant(Base, TimestampMixin):
-    """Someone in the call: a speaker the captions named, or a person added by e-mail.
+    """Someone known for the call: a speaker the captions named, a person added by e-mail,
+    or an invitee from the calendar, who is not known to have come until they speak.
 
     `user_id` is the member whose e-mail `email` is, and is never set without it.
     """

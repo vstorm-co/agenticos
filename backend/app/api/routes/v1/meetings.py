@@ -253,7 +253,8 @@ async def correct_line(
 
 @router.get("/{meeting_id}/participants", response_model=list[ParticipantRead])
 async def list_participants(meeting_id: UUID, service: MeetingRecordSvc, ctx: Auth) -> Any:
-    """The people in the call: speakers the captions named and anyone added by e-mail."""
+    """The people known for the call: speakers the captions named, people added by e-mail,
+    and the calendar's invitees, who are only invited until they are heard (`source`)."""
     return await service.participants(await service.readable(ctx, meeting_id))
 
 

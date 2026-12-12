@@ -17055,6 +17055,8 @@
     "participants": {
       "title": "Osoby",
       "empty": "Nikt nie jest jeszcze znany.",
+      "invited": "Zaproszony",
+      "invitedHint": "Na zaproszeniu; nie wiadomo, czy dołączył",
       "member": "Członek"
     },
     "page": {

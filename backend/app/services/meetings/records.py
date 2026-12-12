@@ -443,6 +443,9 @@ class MeetingRecordService:
     ) -> MeetingParticipant:
         """Say who a speaker is: a name, and the e-mail that makes them a member if one has it.
 
+        Someone already listed by that e-mail without a speaker, such as an invitee,
+        becomes that speaker rather than a second entry.
+
         Raises:
             NotFoundError: They may not read it.
             AuthorizationError: It is not theirs.
@@ -461,6 +464,15 @@ class MeetingRecordService:
         before = (
             None if participant is None else {"name": participant.name, "email": participant.email}
         )
+        known = await meeting_repo.list_participants(self.db, meeting.id) if email else []
+        invited = next((p for p in known if p.email == email and p.speaker is None), None)
+        if invited is not None:
+            # Someone already known by that e-mail - invited, or added - is who spoke:
+            # one person, now heard, never two rows.
+            if participant is not None:
+                await meeting_repo.delete_participant(self.db, participant)
+            invited.speaker = data.speaker
+            participant = invited
         if participant is None:
             participant = await meeting_repo.add_participant(
                 self.db,

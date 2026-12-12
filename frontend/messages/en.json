@@ -17931,6 +17931,8 @@
     "participants": {
       "title": "People",
       "empty": "Nobody is known yet.",
+      "invited": "Invited",
+      "invitedHint": "On the invitation; not known to have joined",
       "member": "Member"
     },
     "page": {

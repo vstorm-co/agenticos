@@ -1,5 +1,5 @@
 ---
-source_sha: "f6a472ac2207"
+source_sha: "271baee5559a"
 ---
 
 # Meetings { #meetings }
@@ -103,7 +103,8 @@ Zusammenfassung, damit nichts doppelt geschrieben wird.
 
 Sobald nichts mehr hineingeschrieben wird, kann der Eigentümer eine Zeile
 korrigieren, sagen, wer ein Sprechender ist (mit einer E-Mail, die ihn mit diesem
-Mitglied verknüpft), und wählen, welche Version gelesen wird. Eine Korrektur nach
+Mitglied verknüpft; wer unter dieser E-Mail schon aufgeführt ist, etwa als
+Eingeladener, wird zu diesem Sprechenden), und wählen, welche Version gelesen wird. Eine Korrektur nach
 der neueren Änderung eines anderen wird abgelehnt, und das Eingetippte bleibt zum
 erneuten Speichern. **Änderungen** auf der Seite des Meetings listet jede Korrektur
 mit dem, was sie geändert hat. Ein Transkript ist Spracherkennung, also können
@@ -166,7 +167,9 @@ eine zweite hinzuzufügen.
 und die, die mit ihm geteilt wurden. Die Seite eines Meetings zeigt seinen Status,
 Zusammenfassung und Aufgaben, den Chat des Anrufs mit den Antworten des Agenten,
 das Transkript, die Einstellungen des Bots und die Personen, die bekanntermaßen im
-Anruf waren. **Anruf verlassen** ruft den Bot ab, solange er im Anruf ist.
+Anruf waren. Eine eingeladene Person aus dem Kalender, die niemand gehört hat, ist
+als **Eingeladen** markiert, und der Meeting-Assistent erfährt, dass nicht bekannt
+ist, ob sie kam. **Anruf verlassen** ruft den Bot ab, solange er im Anruf ist.
 
 Ein Meeting gehört seinem Eigentümer. Nur er korrigiert, teilt oder ergänzt es.
 Andere lesen es, wenn der Eigentümer es mit ihnen teilt oder wenn es in einem

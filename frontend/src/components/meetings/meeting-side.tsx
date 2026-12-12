@@ -61,7 +61,10 @@ export function MeetingSide({
             <p className="text-muted-foreground text-sm">{tp("empty")}</p>
           ) : (
             <ul className="space-y-2 text-sm">
-              {participants.map((person) => (
+              {[
+                ...participants.filter((person) => !onlyInvited(person)),
+                ...participants.filter(onlyInvited),
+              ].map((person) => (
                 <li key={person.id} className="flex items-center gap-2">
                   <span className="min-w-0 flex-1 truncate">
                     {person.name}
@@ -71,6 +74,11 @@ export function MeetingSide({
                       </span>
                     )}
                   </span>
+                  {onlyInvited(person) && (
+                    <Badge variant="outline" title={tp("invitedHint")}>
+                      {tp("invited")}
+                    </Badge>
+                  )}
                   {person.user_id && <Badge variant="secondary">{tp("member")}</Badge>}
                 </li>
               ))}
@@ -80,4 +88,9 @@ export function MeetingSide({
       </Card>
     </div>
   );
+}
+
+/** On the calendar's invitation and never heard: not known to have come. */
+function onlyInvited(person: Participant): boolean {
+  return person.source === "calendar" && person.speaker === null;
 }

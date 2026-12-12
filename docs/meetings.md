@@ -86,7 +86,8 @@ background jobs list: the meeting's page offers it again, **Transcribe again** o
 another summary, so nothing is written twice.
 
 Once nothing more is written into it, the owner can correct a line, say who a
-speaker is (with an e-mail, which links them to that member), and choose which
+speaker is (with an e-mail, which links them to that member; someone already listed
+by that e-mail, such as an invitee, becomes that speaker), and choose which
 version is read. A correction made after someone else's newer change is refused,
 and what was typed stays to save again. **Changes** on the meeting's page lists
 every correction with what it changed. A transcript is the platform's speech
@@ -140,7 +141,9 @@ that task instead of adding a second one.
 **Meetings** lists the calls the member's bots attended, and the ones shared with
 them. A meeting's page shows its status, summary and action items, the call's chat
 with the agent's replies, the transcript, the bot's settings and the people known
-to have been in the call. **Leave call** calls the bot out while it is in.
+to have been in the call. A calendar invitee nobody heard is marked **Invited**, and
+the Meeting assistant is told they are not known to have come. **Leave call** calls
+the bot out while it is in.
 
 A meeting is its owner's. Only they correct, share or annotate it. Others read it
 when the owner shares it with them, or when it is in a project they can see. The
