@@ -165,6 +165,10 @@ class LockScope(IntEnum):
     #: The file-storage bytes one organization's table imports hold: a start reads
     #: the total and then reserves its file, so two starts must not read it together.
     TABLE_IMPORT_STAGING_PER_ORG = 45
+    #: An agent's app names being handed out: a save that finds a free name holds
+    #: it until it commits, so a second save with the same title cannot find the
+    #: same one and republish the first save's app instead of making its own.
+    ARTIFACT_NAMES_PER_AGENT = 46
 
 
 def _key(subject: UUID) -> int:

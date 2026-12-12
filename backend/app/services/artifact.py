@@ -64,7 +64,7 @@ from app.core.security import (
     verify_password,
     verify_special_token,
 )
-from app.db.locks import LOCK_NOT_AVAILABLE
+from app.db.locks import LOCK_NOT_AVAILABLE, LockScope, hold_subject
 from app.db.models.artifact import (
     SERVED_STATES,
     Artifact,
@@ -721,8 +721,11 @@ async def free_name(
 
     `-2`, `-3` and on are added until the name is free in the environment the run
     answered from, so saving a second drawing with the same title makes a second
-    app rather than a new version of somebody's first.
+    app rather than a new version of somebody's first. The agent's names stay
+    locked until the caller's transaction ends, so two saves running together
+    cannot both find the same name free (#3959 review).
     """
+    await hold_subject(db, LockScope.ARTIFACT_NAMES_PER_AGENT, agent_id)
     base = name_from_title(title)
     environment_id = await _environment_of_run(
         db, run_id=run_id, organization_id=organization_id, agent_id=agent_id

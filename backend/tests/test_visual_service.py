@@ -17,6 +17,7 @@ import pytest
 
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
 from app.core.permissions import AuthContext
+from app.db.locks import LockScope
 from app.repositories.conversation import ToolCallArgs, VisualCallSummary
 from app.schemas.visual import VisualPublish
 from app.services import visual as visuals
@@ -471,9 +472,14 @@ class TestPublish:
         agent = uuid.uuid4()
         calls = {"d": ToolCallArgs("d", "draw", {"kind": "svg", "content": SVG}, agent)}
         taken = {"flight-lab-how-a-plane-turns", "flight-lab-how-a-plane-turns-2"}
+        order: list[str] = []
 
         async def existing(_db: Any, *, name: str, **_: Any) -> object | None:
+            order.append(name)
             return object() if name in taken else None
+
+        async def lock(_db: Any, scope: LockScope, subject: uuid.UUID) -> None:
+            order.append(f"lock {scope.name} {subject}")
 
         conversation_read, repo = self._patches(calls)
         with (
@@ -483,6 +489,7 @@ class TestPublish:
                 "app.services.artifact.artifact_repo.get_by_identity",
                 new=AsyncMock(side_effect=existing),
             ),
+            patch("app.services.artifact.hold_subject", new=AsyncMock(side_effect=lock)),
             patch(
                 "app.services.visual.artifacts.publish_with",
                 new=AsyncMock(return_value=self._published()),
@@ -492,6 +499,9 @@ class TestPublish:
                 _ctx(), uuid.uuid4(), "d", VisualPublish(title="Flight lab · How a płane turns")
             )
         assert publish.await_args.kwargs["name"] == "flight-lab-how-a-plane-turns-3"
+        # #3959 review: two saves of one title found the same free name together;
+        # the agent's names are locked before the first lookup.
+        assert order[0] == f"lock ARTIFACT_NAMES_PER_AGENT {agent}"
         assert publish.await_args.kwargs["title"] == "Flight lab · How a płane turns"
 
     def test_a_name_from_a_title_is_a_valid_app_name(self) -> None:
