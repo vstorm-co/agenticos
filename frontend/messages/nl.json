@@ -7813,7 +7813,8 @@
         "memory": "Agentgeheugen",
         "knowledge_documents": "Geüploade documenten",
         "audit": "Audittrail",
-        "artifacts": "Gepubliceerde apps en hun versies"
+        "artifacts": "Gepubliceerde apps en hun versies",
+        "meetings": "Vergaderingen, hun transcripties, samenvattingen en opnames"
       }
     },
     "memory": {
@@ -17737,10 +17738,41 @@
       "openCall": "Gesprek openen",
       "leave": "Gesprek verlaten",
       "left": "De bot verlaat het gesprek",
-      "delete": "Verwijderen",
-      "deleteTitle": "Deze vergadering verwijderen?",
-      "deleteBody": "Het transcript, de samenvatting, de chat en de opname worden verwijderd voor iedereen met wie ze zijn gedeeld.",
-      "deleted": "Vergadering verwijderd"
+      "delete": "Verwijderen"
+    },
+    "erase": {
+      "title": "Verwijderen uit deze vergadering",
+      "description": "Kies wat je definitief verwijdert. Elk onderdeel gaat apart, en de vergadering blijft tenzij je alles verwijdert.",
+      "parts": {
+        "audio": {
+          "label": "Opname",
+          "hint": "De audio van het gesprek. De transcriptie die ervan is gemaakt blijft."
+        },
+        "transcript": {
+          "label": "Transcriptie en chat",
+          "hint": "Elke versie van de transcriptie, de chat van het gesprek en de correcties daarop."
+        },
+        "summary": {
+          "label": "Samenvattingen en actiepunten",
+          "hint": "Elke samenvatting, de actiepunten en de besluiten die in het geheugen zijn bewaard."
+        },
+        "records": {
+          "label": "Deelnemers en bijlagen",
+          "hint": "Wie er was en de namen van de sprekers, bijgevoegde notities en bestanden, en wijzigingen van titel of project."
+        }
+      },
+      "everything": {
+        "label": "Alles",
+        "hint": "De hele vergadering, voor iedereen met wie ze is gedeeld."
+      },
+      "alreadyDeleted": "Al verwijderd",
+      "stays": "Taken die al aan een takenbord zijn toegevoegd blijven daar, net als een samenvatting die al in een gesprek is geplaatst.",
+      "deletedParts": "Verwijderd",
+      "cancel": "Annuleren",
+      "submit": "Selectie verwijderen",
+      "submitAll": "Vergadering verwijderen",
+      "deleted": "Verwijderd uit de vergadering",
+      "deletedAll": "Vergadering verwijderd"
     }
   },
   "datasets": {

@@ -396,6 +396,21 @@ class Meeting(Base, TimestampMixin):
     revision: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     # The summary read; none until the assistant's first one is ready.
     current_summary: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # The highest summary number given out. Kept on the row rather than read off the
+    # summaries, so a number - and the job keyed on it - is never reused once they
+    # are deleted.
+    last_summary_number: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    # When the owner deleted that part of the meeting (#2093 Q17). Content-free, and
+    # what keeps a job that was already running from writing it back.
+    transcript_erased_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    summary_erased_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    records_erased_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
 
     def __repr__(self) -> str:
         return f"<Meeting(id={self.id}, platform={self.platform}, status={self.status})>"

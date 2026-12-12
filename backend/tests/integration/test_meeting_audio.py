@@ -30,7 +30,7 @@ from app.db.models.meeting import (
 from app.db.models.ml_service_call import MLServiceCall
 from app.db.models.organization import Organization
 from app.repositories import meeting_repo, personal_data_repo
-from app.schemas.meeting import GoogleMeetConfig
+from app.schemas.meeting import GoogleMeetConfig, MeetingErase
 from app.services.meetings import (
     MeetingService,
     final_pass,
@@ -38,7 +38,6 @@ from app.services.meetings import (
     reap,
     run_meeting,
     runner,
-    service,
     transcribe_live,
     transcripts,
 )
@@ -564,7 +563,8 @@ class TestFinalPass:
         size = await personal_data_repo.meeting_export_size(db, user_id)
 
         assert [line.text for line in exported] == ["Hello"]
-        assert size == len("Ann") + len("Hello") + 128 + 4096
+        # The pass queued a summary of what it settled; it counts before it is written.
+        assert size == len("Ann") + len("Hello") + 128 + 16384 + 1024
         assert await transcripts.audio_prefixes_of_user(db, user_id) == [
             transcripts.audio_prefix(world.ctx.organization_id, meeting.id)
         ]
@@ -661,6 +661,29 @@ class TestFinalPass:
         assert len(stt.sent) == 1
         assert await db.scalar(select(MeetingTranscriptVersion.id).limit(1)) is None
 
+    async def test_a_transcript_erased_during_its_pass_is_not_written_back(
+        self, db, world, storage, stt
+    ):
+        await speech_to_text(db, world)
+        meeting = await self._recorded(db, world, storage, minutes=[b"one", b"two"], captions=[])
+        stt.heard.update({b"one": "First.", b"two": "Second."})
+
+        async def erase_it() -> None:
+            async with sessions(db)() as session:
+                locked = await meeting_repo.lock(session, meeting.id)
+                assert locked is not None
+                locked.status = "ended"
+                await MeetingService(session).erase(locked, MeetingErase(transcript=True))
+
+        stt.on_call = erase_it
+
+        await final_pass(self._payload(world, meeting), sessions=sessions(db), storage=storage)
+
+        meeting = await reread(db, meeting)
+        assert (meeting.final_status, meeting.final_error) == ("unavailable", None)
+        assert meeting.current_version == 1
+        assert await db.scalar(select(MeetingTranscriptVersion.id).limit(1)) is None
+
     async def test_a_meeting_deleted_between_two_minutes_stops_the_pass(
         self, db, world, storage, stt, monkeypatch
     ):
@@ -755,23 +778,3 @@ class TestExpiry:
         monkeypatch.setattr(transcripts.meeting_repo, "lock", deleted_first)
 
         assert await purge_expired_audio(sessions=sessions(db), storage=storage) == 0
-
-
-class TestDeleting:
-    async def test_a_deleted_meetings_audio_goes_once_the_deletion_commits(
-        self, db, world, monkeypatch
-    ):
-        meeting = await committed(db, world)
-        await db.execute(update(Meeting).where(Meeting.id == meeting.id).values(status="ended"))
-        await db.commit()
-        handed: list[str] = []
-
-        def spawn_after_commit(session, coro, *, name):
-            handed.append(name)
-            coro.close()
-
-        monkeypatch.setattr(service, "spawn_after_commit", spawn_after_commit)
-
-        await MeetingService(db).delete(await reread(db, meeting))
-
-        assert handed == ["meeting-audio-delete"]

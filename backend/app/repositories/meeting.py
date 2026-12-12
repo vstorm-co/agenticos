@@ -518,6 +518,90 @@ async def delete_segments(db: AsyncSession, meeting_id: UUID) -> None:
     await db.flush()
 
 
+_TRANSCRIPT_CORRECTIONS = (CorrectionKind.LINE, CorrectionKind.SPEAKER, CorrectionKind.VERSION)
+_SUMMARY_CORRECTIONS = (CorrectionKind.SUMMARY, CorrectionKind.SUMMARY_VERSION)
+_RECORD_CORRECTIONS = (CorrectionKind.TITLE, CorrectionKind.PROJECT)
+
+
+async def _delete_corrections(
+    db: AsyncSession, meeting_id: UUID, kinds: Sequence[CorrectionKind]
+) -> None:
+    await db.execute(
+        sql_delete(MeetingCorrection).where(
+            MeetingCorrection.meeting_id == meeting_id,
+            MeetingCorrection.kind.in_([kind.value for kind in kinds]),
+        )
+    )
+
+
+async def erase_transcript(db: AsyncSession, meeting_id: UUID) -> None:
+    """Every version of what was said, the call's chat and the edits made to either."""
+    await db.execute(
+        sql_delete(MeetingTranscriptLine).where(MeetingTranscriptLine.meeting_id == meeting_id)
+    )
+    await db.execute(
+        sql_delete(MeetingTranscriptVersion).where(
+            MeetingTranscriptVersion.meeting_id == meeting_id
+        )
+    )
+    await db.execute(
+        sql_delete(MeetingChatMessage).where(MeetingChatMessage.meeting_id == meeting_id)
+    )
+    await _delete_corrections(db, meeting_id, _TRANSCRIPT_CORRECTIONS)
+    await db.flush()
+
+
+async def fail_pending_summaries(db: AsyncSession, meeting_id: UUID, *, error: str) -> None:
+    """Fail the summaries still queued or being written; their job then leaves them alone."""
+    await db.execute(
+        sql_update(MeetingSummary)
+        .where(
+            MeetingSummary.meeting_id == meeting_id,
+            MeetingSummary.status.in_([SummaryStatus.QUEUED.value, SummaryStatus.RUNNING.value]),
+        )
+        .values(status=SummaryStatus.FAILED.value, error=error)
+    )
+    await db.flush()
+
+
+async def erase_summaries(db: AsyncSession, meeting_id: UUID) -> list[UUID]:
+    """Every summary, its action items and the edits made to them; the runs that wrote them.
+
+    The runs are returned for what they left elsewhere, such as decisions kept in memory.
+    A task already written to a task board is its own record and stays there.
+    """
+    run_ids = await summary_runs(db, meeting_id)
+    await db.execute(
+        sql_delete(MeetingTaskCandidate).where(MeetingTaskCandidate.meeting_id == meeting_id)
+    )
+    await db.execute(sql_delete(MeetingSummary).where(MeetingSummary.meeting_id == meeting_id))
+    await _delete_corrections(db, meeting_id, _SUMMARY_CORRECTIONS)
+    await db.flush()
+    return run_ids
+
+
+async def erase_records(db: AsyncSession, meeting_id: UUID) -> None:
+    """Who was there and which speaker each was, what was attached, and title or project edits."""
+    await db.execute(
+        sql_delete(MeetingParticipant).where(MeetingParticipant.meeting_id == meeting_id)
+    )
+    await db.execute(
+        sql_delete(MeetingAttachment).where(MeetingAttachment.meeting_id == meeting_id)
+    )
+    await _delete_corrections(db, meeting_id, _RECORD_CORRECTIONS)
+    await db.flush()
+
+
+async def summary_runs(db: AsyncSession, meeting_id: UUID) -> list[UUID]:
+    """The runs that wrote the meeting's summaries, read before the meeting is deleted."""
+    runs = await db.scalars(
+        select(MeetingSummary.run_id).where(
+            MeetingSummary.meeting_id == meeting_id, MeetingSummary.run_id.is_not(None)
+        )
+    )
+    return [run_id for run_id in runs.all() if run_id is not None]
+
+
 async def ids_of_user(db: AsyncSession, user_id: UUID) -> list[tuple[UUID, UUID]]:
     """`(organization_id, meeting_id)` of every meeting the person sent a bot to."""
     result = await db.execute(
@@ -1041,11 +1125,8 @@ async def add_summary(
     based_on: MeetingSummary | None = None,
 ) -> MeetingSummary:
     """The meeting's next summary; the caller holds the meeting's row, so numbers never collide."""
-    number = await db.scalar(
-        select(func.coalesce(func.max(MeetingSummary.number), 0) + 1).where(
-            MeetingSummary.meeting_id == meeting.id
-        )
-    )
+    meeting.last_summary_number += 1
+    number = meeting.last_summary_number
     summary = MeetingSummary(
         meeting_id=meeting.id,
         number=number,

@@ -131,6 +131,18 @@ class MeetingDetail(MeetingRead):
     series_id: UUID | None
     revision: int = Field(description="Send it back as `expected_revision` with a correction.")
     current_summary: int | None = Field(description="The summary read; none until one is ready.")
+    audio_deleted_at: datetime | None = Field(
+        description="When the recorded audio was deleted, by its owner or because it expired."
+    )
+    transcript_erased_at: datetime | None = Field(
+        description="When the owner deleted the transcript and the call's chat."
+    )
+    summary_erased_at: datetime | None = Field(
+        description="When the owner deleted the summaries and their action items."
+    )
+    records_erased_at: datetime | None = Field(
+        description="When the owner deleted the participants, attachments and title edits."
+    )
     owned: bool = Field(
         default=False, description="The reader sent the bot, so they may correct and share it."
     )
@@ -150,6 +162,37 @@ class MeetingSend(BaseModel):
         default=None, description="The agent whose bot joins; none is the AgenticOS agent"
     )
     request_key: UUID = Field(description="The same key returns the meeting it made")
+
+
+class MeetingErase(BaseModel):
+    """Which parts of a meeting to delete for good; the meeting itself stays (#2093 Q17).
+
+    Each part goes alone: deleting the audio keeps the text made from it, and the
+    summary can outlive the transcript it was written from. Tasks already added to a
+    task board stay there. `DELETE /meetings/{id}` deletes everything.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    audio: bool = Field(default=False, description="The recorded audio.")
+    transcript: bool = Field(
+        default=False,
+        description="Every transcript version, the call's chat and the edits made to them.",
+    )
+    summary: bool = Field(
+        default=False,
+        description="Every summary, its action items and decisions it kept in memory.",
+    )
+    records: bool = Field(
+        default=False,
+        description="Participants and speaker names, attachments, and title or project edits.",
+    )
+
+    @model_validator(mode="after")
+    def _something(self) -> Self:
+        if not (self.audio or self.transcript or self.summary or self.records):
+            raise ValueError("Choose at least one part of the meeting to delete")
+        return self
 
 
 class MeetingUpdate(BaseModel):

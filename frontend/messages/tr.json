@@ -2831,7 +2831,8 @@
         "memory": "Agent belleği",
         "knowledge_documents": "Yüklenen belgeler",
         "audit": "Denetim kaydı",
-        "artifacts": "Yayımlanmış uygulamalar ve sürümleri"
+        "artifacts": "Yayımlanmış uygulamalar ve sürümleri",
+        "meetings": "Toplantılar, dökümleri, özetleri ve kayıtları"
       }
     },
     "memory": {

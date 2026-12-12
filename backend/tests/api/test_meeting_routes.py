@@ -70,6 +70,10 @@ def meeting(**overrides: object) -> SimpleNamespace:
         "project_id": None,
         "series_id": None,
         "current_summary": 1,
+        "audio_deleted_at": None,
+        "transcript_erased_at": None,
+        "summary_erased_at": None,
+        "records_erased_at": None,
         "revision": 3,
     }
     values.update(overrides)
@@ -160,6 +164,26 @@ async def test_leave_and_delete_act_on_the_owners_meeting(services):
     assert left.json()["stop_requested_at"] is not None
     assert deleted.status_code == 204
     services.meetings.delete.assert_awaited_once_with(row)
+
+
+async def test_parts_of_a_meeting_are_erased_as_chosen(services):
+    row = meeting()
+    services.records.owned = AsyncMock(return_value=row)
+    services.meetings.erase = AsyncMock(return_value=meeting(transcript_erased_at=NOW))
+
+    erased = await call("POST", f"/{row.id}/erase", json={"transcript": True})
+    nothing = await call("POST", f"/{row.id}/erase", json={})
+
+    assert erased.status_code == 200
+    assert erased.json()["transcript_erased_at"] is not None
+    [(_, parts)] = [awaited.args for awaited in services.meetings.erase.await_args_list]
+    assert (parts.audio, parts.transcript, parts.summary, parts.records) == (
+        False,
+        True,
+        False,
+        False,
+    )
+    assert nothing.status_code == 422
 
 
 async def test_the_transcript_names_speakers_as_corrected(services):

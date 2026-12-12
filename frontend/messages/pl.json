@@ -2816,7 +2816,8 @@
         "memory": "Pamięć agentów",
         "knowledge_documents": "Wgrane dokumenty",
         "audit": "Ślad audytowy",
-        "artifacts": "Opublikowane aplikacje i ich wersje"
+        "artifacts": "Opublikowane aplikacje i ich wersje",
+        "meetings": "Spotkania, ich transkrypcje, podsumowania i nagrania"
       }
     },
     "memory": {
@@ -16977,10 +16978,41 @@
       "openCall": "Otwórz rozmowę",
       "leave": "Opuść rozmowę",
       "left": "Bot opuszcza rozmowę",
-      "delete": "Usuń",
-      "deleteTitle": "Usunąć to spotkanie?",
-      "deleteBody": "Transkrypcja, podsumowanie, czat i nagranie znikną dla wszystkich, którym je udostępniono.",
-      "deleted": "Usunięto spotkanie"
+      "delete": "Usuń"
+    },
+    "erase": {
+      "title": "Usuń ze spotkania",
+      "description": "Wybierz, co usunąć na stałe. Każda część znika osobno, a spotkanie zostaje, chyba że usuniesz wszystko.",
+      "parts": {
+        "audio": {
+          "label": "Nagranie",
+          "hint": "Dźwięk z rozmowy. Transkrypcja zrobiona z niego zostaje."
+        },
+        "transcript": {
+          "label": "Transkrypcja i czat",
+          "hint": "Wszystkie wersje transkrypcji, czat rozmowy i wprowadzone w nich poprawki."
+        },
+        "summary": {
+          "label": "Podsumowania i zadania",
+          "hint": "Wszystkie podsumowania, ich zadania i decyzje zapisane w pamięci."
+        },
+        "records": {
+          "label": "Uczestnicy i załączniki",
+          "hint": "Kto był na spotkaniu i jak nazwano mówców, dołączone notatki i pliki oraz zmiany tytułu lub projektu."
+        }
+      },
+      "everything": {
+        "label": "Wszystko",
+        "hint": "Całe spotkanie, dla wszystkich, którym je udostępniono."
+      },
+      "alreadyDeleted": "Już usunięte",
+      "stays": "Zadania dodane już do tablicy zadań zostają na niej, tak samo jak podsumowanie wysłane już do rozmowy.",
+      "deletedParts": "Usunięto",
+      "cancel": "Anuluj",
+      "submit": "Usuń zaznaczone",
+      "submitAll": "Usuń spotkanie",
+      "deleted": "Usunięto ze spotkania",
+      "deletedAll": "Spotkanie usunięte"
     }
   },
   "agentLimit": {

@@ -6,6 +6,7 @@ import {
   addTasks,
   deleteMeeting,
   dismissTask,
+  eraseMeeting,
   getCalendarSettings,
   getChat,
   getMeeting,
@@ -22,6 +23,7 @@ import {
   skipCalendarCall,
   type CalendarSettingsWrite,
   type MeetingDetail,
+  type MeetingErase,
   type MeetingItem,
   type SendBot,
 } from "@/lib/meetings-api";
@@ -107,7 +109,13 @@ export function useMeetingActions(meeting: MeetingDetail) {
     mutationFn: () => deleteMeeting(meeting.id),
     onSuccess: () => client.invalidateQueries({ queryKey: qk.meetings.list() }),
   });
-  return { leave, add, dismiss, remove };
+  // The detail key prefixes the transcript, summary, chat and people, all of which
+  // a deleted part may have taken with it.
+  const erase = useMutation({
+    mutationFn: (parts: MeetingErase) => eraseMeeting(meeting.id, parts),
+    ...settle,
+  });
+  return { leave, add, dismiss, remove, erase };
 }
 
 /** Send a bot to a link; the list of meetings is read again with it in. */

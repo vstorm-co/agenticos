@@ -451,6 +451,41 @@ async def delete_for_agent(db: AsyncSession, *, organization_id: UUID, agent_id:
     return (result.rowcount or 0) + copies  # ty: ignore[missing-attribute]
 
 
+async def delete_from_runs(
+    db: AsyncSession, *, organization_id: UUID, run_ids: Sequence[UUID]
+) -> int:
+    """Erase what the given runs wrote down, and every copy shared out of it.
+
+    For a source being deleted whose runs remembered things - a meeting's summaries. A
+    shared copy that another claim also backs keeps that source and stays.
+    """
+    if not run_ids:
+        return 0
+    own = (
+        (
+            await db.execute(
+                select(MemoryClaim.id).where(
+                    MemoryClaim.organization_id == organization_id,
+                    MemoryClaim.source_run_id.in_(run_ids),
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    copies = await _delete_descendants(
+        db, [str(identifier) for identifier in own], organization_id=organization_id
+    )
+    result = await db.execute(
+        sa_delete(MemoryClaim).where(
+            MemoryClaim.organization_id == organization_id,
+            MemoryClaim.source_run_id.in_(run_ids),
+        )
+    )
+    await db.flush()
+    return (result.rowcount or 0) + copies  # ty: ignore[missing-attribute]
+
+
 async def ancestry_scope_keys(
     db: AsyncSession, *, organization_id: UUID, claim_id: UUID
 ) -> set[str]:

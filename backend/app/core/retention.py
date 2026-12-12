@@ -50,6 +50,7 @@ RetentionClass = Literal[
     "artifacts",
     "memory",
     "knowledge_documents",
+    "meetings",
     "audit",
 ]
 """What a period can be set on. The order is the order the settings page shows."""

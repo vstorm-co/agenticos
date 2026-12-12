@@ -135,6 +135,10 @@ def upgrade() -> None:
         sa.Column("series_id", _UUID, nullable=True),
         sa.Column("revision", sa.Integer(), nullable=False),
         sa.Column("current_summary", sa.Integer(), nullable=True),
+        sa.Column("last_summary_number", sa.Integer(), nullable=False),
+        sa.Column("transcript_erased_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("summary_erased_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("records_erased_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column(
             "created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
         ),

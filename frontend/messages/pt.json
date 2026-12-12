@@ -7813,7 +7813,8 @@
         "memory": "Memória do agente",
         "knowledge_documents": "Documentos enviados",
         "audit": "Trilha de auditoria",
-        "artifacts": "Aplicativos publicados e suas versões"
+        "artifacts": "Aplicativos publicados e suas versões",
+        "meetings": "Reuniões, as suas transcrições, resumos e gravações"
       }
     },
     "memory": {
@@ -17737,10 +17738,41 @@
       "openCall": "Abrir chamada",
       "leave": "Sair da chamada",
       "left": "O bot está a sair da chamada",
-      "delete": "Eliminar",
-      "deleteTitle": "Eliminar esta reunião?",
-      "deleteBody": "A transcrição, o resumo, o chat e a gravação são eliminados para todos com quem foi partilhada.",
-      "deleted": "Reunião eliminada"
+      "delete": "Eliminar"
+    },
+    "erase": {
+      "title": "Eliminar desta reunião",
+      "description": "Escolha o que eliminar definitivamente. Cada parte é eliminada à parte, e a reunião fica, a menos que elimine tudo.",
+      "parts": {
+        "audio": {
+          "label": "Gravação",
+          "hint": "O áudio da chamada. A transcrição feita a partir dele fica."
+        },
+        "transcript": {
+          "label": "Transcrição e chat",
+          "hint": "Todas as versões da transcrição, o chat da chamada e as correções feitas."
+        },
+        "summary": {
+          "label": "Resumos e tarefas",
+          "hint": "Todos os resumos, as suas tarefas e as decisões guardadas na memória."
+        },
+        "records": {
+          "label": "Participantes e anexos",
+          "hint": "Quem esteve presente e os nomes dos oradores, notas e ficheiros anexados, e alterações de título ou projeto."
+        }
+      },
+      "everything": {
+        "label": "Tudo",
+        "hint": "A reunião inteira, para todos com quem foi partilhada."
+      },
+      "alreadyDeleted": "Já eliminado",
+      "stays": "As tarefas já adicionadas a um quadro de tarefas ficam lá, tal como um resumo já publicado numa conversa.",
+      "deletedParts": "Eliminado",
+      "cancel": "Cancelar",
+      "submit": "Eliminar seleção",
+      "submitAll": "Eliminar reunião",
+      "deleted": "Eliminado da reunião",
+      "deletedAll": "Reunião eliminada"
     }
   },
   "datasets": {

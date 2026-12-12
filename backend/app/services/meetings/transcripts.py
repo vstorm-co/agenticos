@@ -319,13 +319,23 @@ async def _end(
     error: str | None,
     current: bool = False,
 ) -> None:
-    """End a final pass, and summarize the transcript it settled; nothing once the meeting is gone."""
+    """End a final pass, and summarize the transcript it settled.
+
+    Nothing once the meeting is gone, or once its owner deleted the audio or the
+    transcript while the pass ran: the deletion settled it, and a pass ending after
+    it must not put back the version, the status or a summary of what was deleted.
+    """
+    meeting = await meeting_repo.lock(db, meeting_id)
+    if meeting is None or meeting.final_status not in (
+        FinalPassStatus.QUEUED.value,
+        FinalPassStatus.RUNNING.value,
+    ):
+        return
     await meeting_repo.end_final_pass(
         db, meeting_id, number=number, status=status, error=error, current=current
     )
-    meeting = await meeting_repo.lock(db, meeting_id)
-    if meeting is not None:
-        await queue_summary(db, meeting, created_by=None)
+    await db.refresh(meeting)
+    await queue_summary(db, meeting, created_by=None)
 
 
 async def settle_lost_final_pass(
@@ -423,8 +433,12 @@ async def _transcribe_minutes(
             except AppException as exc:
                 await _fail(db, meeting.id, number, exc.message)
                 return
-            # Deleted while the minute was heard: its lines would have nowhere to go.
-            if await meeting_repo.lock(db, meeting.id) is None:
+            # Deleted while the minute was heard - the meeting, or its transcript with
+            # this version: its lines would have nowhere to go.
+            if (
+                await meeting_repo.lock(db, meeting.id) is None
+                or await meeting_repo.get_version(db, meeting.id, number) is None
+            ):
                 return
             if text:
                 await meeting_repo.add_version_lines(

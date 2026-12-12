@@ -7102,7 +7102,8 @@
         "memory": "Agent-Gedächtnis",
         "knowledge_documents": "Hochgeladene Dokumente",
         "audit": "Audit-Trail",
-        "artifacts": "Veröffentlichte Apps und ihre Versionen"
+        "artifacts": "Veröffentlichte Apps und ihre Versionen",
+        "meetings": "Meetings, ihre Transkripte, Zusammenfassungen und Aufnahmen"
       }
     },
     "memory": {
@@ -17447,10 +17448,41 @@
       "openCall": "Anruf öffnen",
       "leave": "Anruf verlassen",
       "left": "Der Bot verlässt den Anruf",
-      "delete": "Löschen",
-      "deleteTitle": "Dieses Meeting löschen?",
-      "deleteBody": "Transkript, Zusammenfassung, Chat und Aufnahme werden für alle gelöscht, mit denen es geteilt wurde.",
-      "deleted": "Meeting gelöscht"
+      "delete": "Löschen"
+    },
+    "erase": {
+      "title": "Aus diesem Meeting löschen",
+      "description": "Wähle, was endgültig gelöscht wird. Jeder Teil wird einzeln gelöscht, und das Meeting bleibt, außer du löschst alles.",
+      "parts": {
+        "audio": {
+          "label": "Aufnahme",
+          "hint": "Der Ton des Anrufs. Das daraus erstellte Transkript bleibt."
+        },
+        "transcript": {
+          "label": "Transkript und Chat",
+          "hint": "Alle Transkriptversionen, der Chat des Anrufs und die Korrekturen daran."
+        },
+        "summary": {
+          "label": "Zusammenfassungen und Aufgaben",
+          "hint": "Alle Zusammenfassungen, ihre Aufgaben und die im Gedächtnis gespeicherten Entscheidungen."
+        },
+        "records": {
+          "label": "Teilnehmende und Anhänge",
+          "hint": "Wer dabei war und die Namen der Sprechenden, angehängte Notizen und Dateien sowie Titel- oder Projektänderungen."
+        }
+      },
+      "everything": {
+        "label": "Alles",
+        "hint": "Das ganze Meeting, für alle, mit denen es geteilt wurde."
+      },
+      "alreadyDeleted": "Bereits gelöscht",
+      "stays": "Aufgaben, die schon einem Aufgabenboard hinzugefügt wurden, bleiben dort, ebenso eine schon in einer Unterhaltung gepostete Zusammenfassung.",
+      "deletedParts": "Gelöscht",
+      "cancel": "Abbrechen",
+      "submit": "Auswahl löschen",
+      "submitAll": "Meeting löschen",
+      "deleted": "Aus dem Meeting gelöscht",
+      "deletedAll": "Meeting gelöscht"
     }
   },
   "datasets": {

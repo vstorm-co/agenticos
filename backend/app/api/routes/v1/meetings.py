@@ -35,6 +35,7 @@ from app.schemas.meeting import (
     LineCorrection,
     MeetingAssistantRead,
     MeetingDetail,
+    MeetingErase,
     MeetingItem,
     MeetingList,
     MeetingSend,
@@ -161,8 +162,24 @@ async def leave_meeting(
 async def delete_meeting(
     meeting_id: UUID, service: MeetingRecordSvc, meetings: MeetingSvc, ctx: Auth
 ) -> None:
-    """Delete the meeting, its transcripts and its recorded audio for good. Owner only, once the bot has left."""
+    """Delete the meeting and everything kept about it for good. Owner only, bot gone.
+
+    Tasks already added to a task board stay there.
+    """
     await meetings.delete(await service.owned(ctx, meeting_id))
+
+
+@router.post("/{meeting_id}/erase", response_model=MeetingDetail)
+async def erase_meeting(
+    meeting_id: UUID, data: MeetingErase, service: MeetingRecordSvc, meetings: MeetingSvc, ctx: Auth
+) -> Any:
+    """Delete some parts of the meeting for good and keep the rest. Owner only, bot gone.
+
+    The audio, the transcript with the call's chat, the summaries with their action
+    items, and the derived records (participants, attachments) go separately.
+    """
+    meeting = await meetings.erase(await service.owned(ctx, meeting_id), data)
+    return MeetingDetail.of(meeting, reader=ctx.user_id)
 
 
 @router.get("/{meeting_id}/versions", response_model=list[TranscriptVersionRead])

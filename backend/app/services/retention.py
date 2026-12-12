@@ -473,6 +473,8 @@ class RetentionService:
             )
         if name == "memory":
             return await retention_repo.delete_memory(self.db, **scope)
+        if name == "meetings":
+            return await self._purge_meetings(organization_id=organization_id, cutoff=cutoff)
         # `audit` resolves to a period and is reported, and an organization is
         # held to the floor when it sets one - but nothing deletes an audit entry
         # here. The hash chain and its append-only checkpoint are built on entries
@@ -481,6 +483,31 @@ class RetentionService:
         # retention that broke the integrity check would be worse than one that
         # says it is not there yet.
         return await self._purge_documents(organization_id=organization_id, cutoff=cutoff)
+
+    async def _purge_meetings(self, *, organization_id: UUID, cutoff: datetime) -> int:
+        """Delete meetings that ended before `cutoff`, and queue their audio's removal with them.
+
+        What a meeting's summaries kept in memory is the memory class's to expire, and
+        tasks added to a task board are records of their own; both stay.
+        """
+        from app.services.meetings.transcripts import audio_prefix
+        from app.worker.tasks.teardown_tasks import queue_external_state_cleanup
+
+        expiring = await retention_repo.lock_expiring_meetings(
+            self.db, organization_id=organization_id, cutoff=cutoff, limit=BATCH
+        )
+        if not expiring:
+            return 0
+        await queue_external_state_cleanup(
+            self.db,
+            [],
+            [],
+            prefixes=[audio_prefix(organization_id, meeting_id) for meeting_id in expiring],
+            organization_id=organization_id,
+        )
+        return await retention_repo.delete_meetings(
+            self.db, organization_id=organization_id, meeting_ids=expiring
+        )
 
     async def _purge_documents(self, *, organization_id: UUID, cutoff: datetime) -> int:
         """Remove vectors, queue file cleanup and delete the locked document rows.

@@ -7890,7 +7890,8 @@
         "memory": "Bộ nhớ của agent",
         "knowledge_documents": "Tài liệu đã tải lên",
         "audit": "Nhật ký kiểm toán",
-        "artifacts": "Ứng dụng đã xuất bản và các phiên bản của chúng"
+        "artifacts": "Ứng dụng đã xuất bản và các phiên bản của chúng",
+        "meetings": "Cuộc họp, bản ghi lời, bản tóm tắt và bản ghi âm của chúng"
       }
     },
     "memory": {
@@ -17814,10 +17815,41 @@
       "openCall": "Mở cuộc gọi",
       "leave": "Rời cuộc gọi",
       "left": "Bot đang rời cuộc gọi",
-      "delete": "Xóa",
-      "deleteTitle": "Xóa cuộc họp này?",
-      "deleteBody": "Bản ghi lời, bản tóm tắt, trò chuyện và bản ghi âm sẽ bị xóa với mọi người đã được chia sẻ.",
-      "deleted": "Đã xóa cuộc họp"
+      "delete": "Xóa"
+    },
+    "erase": {
+      "title": "Xóa khỏi cuộc họp này",
+      "description": "Chọn những gì cần xóa vĩnh viễn. Mỗi phần bị xóa riêng, và cuộc họp vẫn còn trừ khi bạn xóa tất cả.",
+      "parts": {
+        "audio": {
+          "label": "Bản ghi âm",
+          "hint": "Âm thanh của cuộc gọi. Bản ghi lời tạo từ nó vẫn được giữ."
+        },
+        "transcript": {
+          "label": "Bản ghi lời và trò chuyện",
+          "hint": "Mọi phiên bản bản ghi lời, phần trò chuyện của cuộc gọi và các chỉnh sửa trên chúng."
+        },
+        "summary": {
+          "label": "Bản tóm tắt và việc cần làm",
+          "hint": "Mọi bản tóm tắt, việc cần làm của chúng và các quyết định đã lưu trong bộ nhớ."
+        },
+        "records": {
+          "label": "Người tham gia và tệp đính kèm",
+          "hint": "Ai đã có mặt và tên người nói, ghi chú và tệp đính kèm, cùng các thay đổi tiêu đề hoặc dự án."
+        }
+      },
+      "everything": {
+        "label": "Tất cả",
+        "hint": "Toàn bộ cuộc họp, với mọi người đã được chia sẻ."
+      },
+      "alreadyDeleted": "Đã xóa",
+      "stays": "Các việc đã thêm vào bảng công việc vẫn ở đó, bản tóm tắt đã đăng vào cuộc trò chuyện cũng vậy.",
+      "deletedParts": "Đã xóa",
+      "cancel": "Hủy",
+      "submit": "Xóa mục đã chọn",
+      "submitAll": "Xóa cuộc họp",
+      "deleted": "Đã xóa khỏi cuộc họp",
+      "deletedAll": "Đã xóa cuộc họp"
     }
   },
   "datasets": {

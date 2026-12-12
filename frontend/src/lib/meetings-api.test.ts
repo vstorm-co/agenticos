@@ -13,6 +13,7 @@ import {
   addTasks,
   deleteMeeting,
   dismissTask,
+  eraseMeeting,
   getCalendarSettings,
   getChat,
   getMeeting,
@@ -66,12 +67,19 @@ describe("the meetings API", () => {
     await sendBot(body);
     await leaveMeeting("m1");
     await deleteMeeting("m1");
+    await eraseMeeting("m1", { audio: false, transcript: true, summary: false, records: false });
     await addTasks("m1", ["c1", "c2"]);
     await dismissTask("m1", "c1");
 
     expect(client.post).toHaveBeenCalledWith("/meetings", body);
     expect(client.post).toHaveBeenCalledWith("/meetings/m1/leave");
     expect(client.delete).toHaveBeenCalledWith("/meetings/m1");
+    expect(client.post).toHaveBeenCalledWith("/meetings/m1/erase", {
+      audio: false,
+      transcript: true,
+      summary: false,
+      records: false,
+    });
     expect(client.post).toHaveBeenCalledWith("/meetings/m1/tasks", { candidate_ids: ["c1", "c2"] });
     expect(client.patch).toHaveBeenCalledWith("/meetings/m1/tasks/c1", { state: "dismissed" });
   });

@@ -39,6 +39,18 @@ export interface MeetingDetail extends MeetingItem {
   stop_requested_at: string | null;
   revision: number;
   current_summary: number | null;
+  audio_deleted_at: string | null;
+  transcript_erased_at: string | null;
+  summary_erased_at: string | null;
+  records_erased_at: string | null;
+}
+
+/** The parts of a meeting deleted for good while the meeting itself stays. */
+export interface MeetingErase {
+  audio: boolean;
+  transcript: boolean;
+  summary: boolean;
+  records: boolean;
 }
 
 export interface TranscriptLine {
@@ -171,6 +183,9 @@ export const sendBot = (body: SendBot) => apiClient.post<MeetingDetail>("/meetin
 export const leaveMeeting = (id: string) => apiClient.post<MeetingDetail>(`${base(id)}/leave`);
 
 export const deleteMeeting = (id: string) => apiClient.delete<void>(base(id));
+
+export const eraseMeeting = (id: string, parts: MeetingErase) =>
+  apiClient.post<MeetingDetail>(`${base(id)}/erase`, parts);
 
 export const getTranscript = (id: string) => apiClient.get<Transcript>(`${base(id)}/transcript`);
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import { Badge, Card, CardContent, CardHeader, CardTitle } from "@/components/ui";
 import type { MeetingDetail, Participant } from "@/lib/meetings-api";
@@ -15,12 +15,23 @@ export function MeetingSide({
 }) {
   const t = useTranslations("meetings.bot");
   const tp = useTranslations("meetings.participants");
+  const tErase = useTranslations("meetings.erase");
+  const locale = useLocale();
   const facts: [string, string][] = [
     [t("name"), meeting.guest_name],
     [t("captions"), meeting.captions_on ? t("on") : t("off")],
     [t("recording"), meeting.records_audio ? t("on") : t("off")],
     [t("answers"), meeting.answers_chat ? t("on") : t("off")],
   ];
+  const deleted = [
+    meeting.audio_deleted_at && tErase("parts.audio.label"),
+    meeting.transcript_erased_at && tErase("parts.transcript.label"),
+    meeting.summary_erased_at && tErase("parts.summary.label"),
+    meeting.records_erased_at && tErase("parts.records.label"),
+  ].filter((label): label is string => Boolean(label));
+  if (deleted.length > 0) {
+    facts.push([tErase("deletedParts"), new Intl.ListFormat(locale).format(deleted)]);
+  }
 
   return (
     <div className="space-y-4">

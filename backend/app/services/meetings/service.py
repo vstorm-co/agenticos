@@ -6,22 +6,23 @@ from uuid import UUID
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.background import spawn_after_commit
 from app.core.config import settings
 from app.core.exceptions import AuthorizationError, BadRequestError, ConflictError, NotFoundError
 from app.core.permissions import AuthContext, Perm
 from app.db.models.agent import Agent
 from app.db.models.meeting import (
     ACTIVE_MEETING_STATUSES,
+    LIVE_VERSION,
+    FinalPassStatus,
     Meeting,
     MeetingSeries,
     MeetingTranscriptLine,
 )
 from app.repositories import agent_repo, meeting_repo, project_repo
-from app.schemas.meeting import GoogleMeetConfig
+from app.repositories import memory_claim as memory_claim_repo
+from app.schemas.meeting import GoogleMeetConfig, MeetingErase
 from app.services.access import PROJECT, resolve_access
 from app.services.background_jobs import enqueue
-from app.services.file_storage import delete_prefix_best_effort
 from app.services.meetings.google_meet import meet_url
 from app.services.meetings.teams import teams_url
 from app.services.meetings.transcripts import audio_prefix
@@ -33,6 +34,7 @@ DEFAULT_GUEST_NAME = "AgenticOS"
 
 GOOGLE_MEET = "google_meet"
 TEAMS = "teams"
+TRANSCRIPT_ERASED_ERROR = "The transcript was deleted before this summary was written"
 
 
 def meeting_link(url: str) -> tuple[str, str] | None:
@@ -47,6 +49,27 @@ def meeting_link(url: str) -> tuple[str, str] | None:
 def bot_job_key(meeting_id: UUID) -> str:
     """The dedupe key of the job that attends `meeting_id`."""
     return f"meeting:{meeting_id}"
+
+
+def _still_in_call(meeting: Meeting) -> ConflictError:
+    return ConflictError(
+        message="The bot has not left the call yet; call it back, then delete once it has left",
+        details={"meeting_id": meeting.id, "status": meeting.status},
+    )
+
+
+async def _queue_audio_removal(db: AsyncSession, meeting: Meeting) -> None:
+    """Remove the meeting's audio files once this transaction commits, retried until they go."""
+    # The worker's tasks import the services, this package among them.
+    from app.worker.tasks.teardown_tasks import queue_external_state_cleanup
+
+    await queue_external_state_cleanup(
+        db,
+        [],
+        [],
+        prefixes=[audio_prefix(meeting.organization_id, meeting.id)],
+        organization_id=meeting.organization_id,
+    )
 
 
 def member_of(ctx: AuthContext) -> UUID:
@@ -329,25 +352,69 @@ class MeetingService:
         return stopped
 
     async def delete(self, meeting: Meeting) -> None:
-        """Delete a meeting, its whole transcript and its recorded audio for good.
+        """Delete a meeting and everything kept about it for good (#2093 Q17, Delete everything).
 
-        The audio's files go once the deletion commits, so a rollback never
-        leaves a meeting whose minutes are gone.
+        Its rows go with it, and so do the decisions its summaries kept in memory.
+        The audio's files are removed by a cleanup job queued in this transaction,
+        so a rollback never leaves a meeting whose minutes are gone and a failure
+        to remove them is retried. Tasks already added to a task board stay.
 
         Raises:
             ConflictError: The bot is still joining, waiting or in the call. It has
                 to be called back, and to have left, first.
         """
+        runs = await meeting_repo.summary_runs(self.db, meeting.id)
         if await meeting_repo.delete_closed(self.db, meeting.id) is None:
-            raise ConflictError(
-                message="The bot has not left the call yet; call it back, then delete the meeting once it has left",
-                details={"meeting_id": meeting.id, "status": meeting.status},
-            )
-        spawn_after_commit(
-            self.db,
-            delete_prefix_best_effort(audio_prefix(meeting.organization_id, meeting.id)),
-            name="meeting-audio-delete",
+            raise _still_in_call(meeting)
+        await memory_claim_repo.delete_from_runs(
+            self.db, organization_id=meeting.organization_id, run_ids=runs
         )
+        await _queue_audio_removal(self.db, meeting)
+
+    async def erase(self, meeting: Meeting, parts: MeetingErase) -> Meeting:
+        """Delete the chosen parts of a meeting for good, and keep the rest (#2093 Q17).
+
+        The caller holds the meeting's row. Each part is marked as deleted, so the
+        final pass or a summary already running cannot write it back, and a new
+        summary keeps counting from the last number given out.
+
+        Raises:
+            ConflictError: The bot is still joining, waiting or in the call.
+        """
+        if meeting.status in ACTIVE_MEETING_STATUSES:
+            raise _still_in_call(meeting)
+        now = datetime.now(UTC)
+        if parts.audio and meeting.audio_deleted_at is None:
+            await meeting_repo.delete_segments(self.db, meeting.id)
+            await _queue_audio_removal(self.db, meeting)
+            meeting.audio_deleted_at = now
+        if parts.transcript:
+            await meeting_repo.erase_transcript(self.db, meeting.id)
+            await meeting_repo.fail_pending_summaries(
+                self.db, meeting.id, error=TRANSCRIPT_ERASED_ERROR
+            )
+            meeting.transcript_lines = 0
+            meeting.current_version = LIVE_VERSION
+            meeting.transcript_erased_at = now
+        if (parts.audio or parts.transcript) and meeting.final_status in (
+            FinalPassStatus.QUEUED.value,
+            FinalPassStatus.RUNNING.value,
+        ):
+            meeting.final_status = FinalPassStatus.UNAVAILABLE.value
+            meeting.final_error = None
+        if parts.summary:
+            runs = await meeting_repo.erase_summaries(self.db, meeting.id)
+            await memory_claim_repo.delete_from_runs(
+                self.db, organization_id=meeting.organization_id, run_ids=runs
+            )
+            meeting.current_summary = None
+            meeting.summary_erased_at = now
+        if parts.records:
+            await meeting_repo.erase_records(self.db, meeting.id)
+            meeting.records_erased_at = now
+        meeting.revision += 1
+        await self.db.flush()
+        return meeting
 
     async def transcript(
         self, meeting: Meeting, *, last: int | None

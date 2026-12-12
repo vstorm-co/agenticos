@@ -7557,7 +7557,8 @@
         "memory": "Mémoire des agents",
         "knowledge_documents": "Documents téléversés",
         "audit": "Piste d’audit",
-        "artifacts": "Applications publiées et leurs versions"
+        "artifacts": "Applications publiées et leurs versions",
+        "meetings": "Réunions, leurs transcriptions, résumés et enregistrements"
       }
     },
     "memory": {

@@ -7929,7 +7929,8 @@
         "memory": "Agent memory",
         "knowledge_documents": "Uploaded documents",
         "audit": "Audit trail",
-        "artifacts": "Published apps and their versions"
+        "artifacts": "Published apps and their versions",
+        "meetings": "Meetings, their transcripts, summaries and recordings"
       }
     },
     "memory": {
@@ -17853,10 +17854,41 @@
       "openCall": "Open call",
       "leave": "Leave call",
       "left": "The bot is leaving the call",
-      "delete": "Delete",
-      "deleteTitle": "Delete this meeting?",
-      "deleteBody": "The transcript, summary, chat and recording are deleted for everyone it was shared with.",
-      "deleted": "Meeting deleted"
+      "delete": "Delete"
+    },
+    "erase": {
+      "title": "Delete from this meeting",
+      "description": "Choose what to delete for good. Each part goes alone, and the meeting stays unless you delete everything.",
+      "parts": {
+        "audio": {
+          "label": "Recording",
+          "hint": "The call's audio. The transcript made from it stays."
+        },
+        "transcript": {
+          "label": "Transcript and chat",
+          "hint": "Every transcript version, the call's chat and the corrections made to them."
+        },
+        "summary": {
+          "label": "Summaries and action items",
+          "hint": "Every summary, its action items, and the decisions it kept in memory."
+        },
+        "records": {
+          "label": "Participants and attachments",
+          "hint": "Who was there and their speaker names, attached notes and files, and title or project changes."
+        }
+      },
+      "everything": {
+        "label": "Everything",
+        "hint": "The whole meeting, for everyone it was shared with."
+      },
+      "alreadyDeleted": "Already deleted",
+      "stays": "Tasks already added to a task board stay there, and so does a summary already posted to a conversation.",
+      "deletedParts": "Deleted",
+      "cancel": "Cancel",
+      "submit": "Delete selected",
+      "submitAll": "Delete meeting",
+      "deleted": "Deleted from the meeting",
+      "deletedAll": "Meeting deleted"
     }
   },
   "datasets": {

@@ -107,6 +107,10 @@ const detail: MeetingDetail = {
   stop_requested_at: null,
   revision: 0,
   current_summary: 1,
+  audio_deleted_at: null,
+  transcript_erased_at: null,
+  summary_erased_at: null,
+  records_erased_at: null,
 };
 
 const summary: Summary = {
@@ -164,7 +168,13 @@ beforeEach(() => {
   state.detail = detail;
   state.summary = summary;
   state.live = false;
-  state.actions = { leave: mutation(), add: mutation(), dismiss: mutation(), remove: mutation() };
+  state.actions = {
+    leave: mutation(),
+    add: mutation(),
+    dismiss: mutation(),
+    remove: mutation(),
+    erase: mutation(),
+  };
   state.sendBot = mutation();
   state.upcoming = { send: mutation(), skip: mutation() };
   state.settings = { auto_join: "off", agent_id: null, series_keys: [] };
@@ -289,12 +299,63 @@ describe("the meeting page", () => {
     expect(state.actions.leave!.mutateAsync).toHaveBeenCalled();
   });
 
-  it("deletes an ended meeting after confirming, then returns to the list", async () => {
+  it("deletes only the parts chosen, and keeps the meeting", async () => {
+    state.actions.erase!.mutateAsync.mockResolvedValue(detail);
+    render(<MeetingPage id="m1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    const submit = await screen.findByRole("button", { name: "Delete selected" });
+    expect(submit).toBeDisabled();
+    fireEvent.click(screen.getByRole("checkbox", { name: /Transcript and chat/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /Summaries and action items/ }));
+    fireEvent.click(submit);
+    await waitFor(() =>
+      expect(state.actions.erase!.mutateAsync).toHaveBeenCalledWith({
+        audio: false,
+        transcript: true,
+        summary: true,
+        records: false,
+      }),
+    );
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("deletes the whole meeting when everything is chosen, then returns to the list", async () => {
     state.actions.remove!.mutateAsync.mockResolvedValue(undefined);
     render(<MeetingPage id="m1" />);
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
-    const confirm = await screen.findAllByRole("button", { name: "Delete" });
-    fireEvent.click(confirm[confirm.length - 1]!);
+    fireEvent.click(await screen.findByRole("checkbox", { name: /Everything/ }));
+    expect(screen.getByRole("checkbox", { name: /Recording/ })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Delete meeting" }));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/meetings"));
+    expect(state.actions.erase!.mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it("shows what was deleted, and offers it no more", async () => {
+    state.detail = { ...detail, audio_deleted_at: "2026-12-12T11:00:00Z" };
+    render(<MeetingPage id="m1" />);
+    expect(screen.getByText("Deleted")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    const recording = await screen.findByRole("checkbox", { name: /Recording/ });
+    expect(recording).toBeDisabled();
+    expect(screen.getByText("Already deleted")).toBeVisible();
+  });
+
+  it("says why nothing was deleted when the server refuses", async () => {
+    state.actions.erase!.mutateAsync.mockRejectedValue(new Error("nope"));
+    render(<MeetingPage id="m1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    fireEvent.click(await screen.findByRole("checkbox", { name: /Recording/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /Recording/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /Participants and attachments/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete selected" }));
+    await waitFor(() =>
+      expect(state.actions.erase!.mutateAsync).toHaveBeenCalledWith({
+        audio: false,
+        transcript: false,
+        summary: false,
+        records: true,
+      }),
+    );
+    expect(screen.getByRole("dialog")).toBeVisible();
   });
 });

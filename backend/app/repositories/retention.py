@@ -41,6 +41,7 @@ from app.db.models.conversation import Conversation, Message
 from app.db.models.generated_media import GeneratedMedia
 from app.db.models.improvement import ImprovementRun
 from app.db.models.knowledge_base import KnowledgeBase
+from app.db.models.meeting import ACTIVE_MEETING_STATUSES, Meeting
 from app.db.models.memory import AgentMemoryFile
 from app.db.models.organization import Organization
 from app.db.models.purged_run_spend import PurgedRunSpend
@@ -436,6 +437,45 @@ async def delete_artifacts(
         await db.execute(
             delete(Artifact).where(
                 Artifact.organization_id == organization_id, Artifact.id.in_(artifact_ids)
+            )
+        ),
+    )
+    return result.rowcount or 0
+
+
+async def lock_expiring_meetings(
+    db: AsyncSession, *, organization_id: UUID, cutoff: datetime, limit: int
+) -> list[UUID]:
+    """The oldest meetings that ended before `cutoff`, locked.
+
+    A bot still in the call is never old, whenever it joined: the meeting ages from
+    the moment it ended. Locked because the sweep queues the audio's removal before
+    it deletes the rows; `SKIP LOCKED` leaves one a correction holds to the next pass.
+    """
+    ended = func.coalesce(Meeting.ended_at, Meeting.created_at)
+    rows = await db.execute(
+        select(Meeting.id)
+        .where(
+            Meeting.organization_id == organization_id,
+            Meeting.status.not_in([status.value for status in ACTIVE_MEETING_STATUSES]),
+            ended < cutoff,
+        )
+        .order_by(ended)
+        .limit(limit)
+        .with_for_update(skip_locked=True)
+    )
+    return list(rows.scalars().all())
+
+
+async def delete_meetings(
+    db: AsyncSession, *, organization_id: UUID, meeting_ids: list[UUID]
+) -> int:
+    """Drop exactly these meetings; their transcripts, summaries and the rest cascade."""
+    result = cast(
+        CursorResult[Any],
+        await db.execute(
+            delete(Meeting).where(
+                Meeting.organization_id == organization_id, Meeting.id.in_(meeting_ids)
             )
         ),
     )

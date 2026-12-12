@@ -7,12 +7,12 @@ import { toast } from "sonner";
 
 import { PageHeader } from "@/components/dashboard/page-header";
 import { ErrorState, LoadingState } from "@/components/states";
-import { Button, ConfirmDialog } from "@/components/ui";
-import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
+import { Button } from "@/components/ui";
 import { useMeeting, useMeetingActions } from "@/hooks/use-meetings";
 import { getErrorMessage } from "@/lib/api-error";
 import { ROUTES } from "@/lib/constants";
 import type { MeetingDetail } from "@/lib/meetings-api";
+import { DeleteMeetingDialog } from "./delete-meeting-dialog";
 import { MeetingChat } from "./meeting-chat";
 import { MeetingSide } from "./meeting-side";
 import { MeetingStatusBadge, useMeetingName } from "./meeting-status";
@@ -47,18 +47,15 @@ function MeetingHeader({ meeting, live }: { meeting: MeetingDetail; live: boolea
   const t = useTranslations("meetings.page");
   const tm = useTranslations("meetings");
   const tErrors = useTranslations("errors");
-  const router = useRouter();
   const name = useMeetingName();
-  const { leave, remove } = useMeetingActions(meeting);
+  const { leave } = useMeetingActions(meeting);
   const [deleting, setDeleting] = useState(false);
-  const act = async (work: () => Promise<unknown>, done: string) => {
+  const leaveCall = async () => {
     try {
-      await work();
-      toast.success(done);
-      return true;
+      await leave.mutateAsync();
+      toast.success(t("left"));
     } catch (error) {
       toast.error(getErrorMessage(error, tErrors));
-      return false;
     }
   };
 
@@ -83,7 +80,7 @@ function MeetingHeader({ meeting, live }: { meeting: MeetingDetail; live: boolea
               variant="outline"
               loading={leave.isPending}
               disabled={meeting.stop_requested_at !== null}
-              onClick={() => void act(() => leave.mutateAsync(), t("left"))}
+              onClick={() => void leaveCall()}
             >
               <LogOut className="h-4 w-4" />
               {t("leave")}
@@ -96,20 +93,7 @@ function MeetingHeader({ meeting, live }: { meeting: MeetingDetail; live: boolea
           ))
         }
       />
-      {deleting && (
-        <ConfirmDialog
-          open
-          onOpenChange={() => setDeleting(false)}
-          title={t("deleteTitle")}
-          description={t("deleteBody")}
-          confirmLabel={t("delete")}
-          destructive
-          loading={remove.isPending}
-          onConfirm={async () => {
-            if (await act(() => remove.mutateAsync(), t("deleted"))) router.push(ROUTES.MEETINGS);
-          }}
-        />
-      )}
+      {deleting && <DeleteMeetingDialog meeting={meeting} onClose={() => setDeleting(false)} />}
     </>
   );
 }

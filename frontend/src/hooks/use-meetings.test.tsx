@@ -7,6 +7,7 @@ const api = vi.hoisted(() => ({
   addTasks: vi.fn(),
   deleteMeeting: vi.fn(),
   dismissTask: vi.fn(),
+  eraseMeeting: vi.fn(),
   getCalendarSettings: vi.fn(),
   getChat: vi.fn(),
   getMeeting: vi.fn(),
@@ -112,17 +113,21 @@ describe("useMeetingActions", () => {
     api.addTasks.mockResolvedValue([]);
     api.dismissTask.mockResolvedValue({});
     api.deleteMeeting.mockResolvedValue(undefined);
+    api.eraseMeeting.mockResolvedValue(meeting());
     const { result } = renderHook(() => useMeetingActions(meeting()), { wrapper });
+    const parts = { audio: true, transcript: false, summary: false, records: false };
 
     await result.current.leave.mutateAsync();
     await result.current.add.mutateAsync(["c1"]);
     await result.current.dismiss.mutateAsync("c2");
     await result.current.remove.mutateAsync();
+    await result.current.erase.mutateAsync(parts);
 
     expect(api.leaveMeeting).toHaveBeenCalledWith("m1");
     expect(api.addTasks).toHaveBeenCalledWith("m1", ["c1"]);
     expect(api.dismissTask).toHaveBeenCalledWith("m1", "c2");
     expect(api.deleteMeeting).toHaveBeenCalledWith("m1");
+    expect(api.eraseMeeting).toHaveBeenCalledWith("m1", parts);
   });
 });
 
