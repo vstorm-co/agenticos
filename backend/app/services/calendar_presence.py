@@ -208,8 +208,10 @@ class _GoogleBlock(BaseModel):
 
 
 class _GoogleCalendar(BaseModel):
-    # A calendar Google could not read carries `errors` and no `busy`, and fails here.
+    # A calendar Google could not read carries `errors`, with or without an empty
+    # `busy`, and fails here either way: an empty list beside an error is not free.
     busy: list[_GoogleBlock]
+    errors: list[JsonValue] = Field(default_factory=list, max_length=0)
 
 
 class _GoogleAnswer(BaseModel):
@@ -232,6 +234,8 @@ class _GraphItem(BaseModel):
 
 class _GraphSchedule(BaseModel):
     schedule_items: list[_GraphItem] = Field(alias="scheduleItems")
+    # Graph names a schedule it could not read in `error`, beside empty items.
+    error: None = None
 
 
 class _GraphAnswer(BaseModel):

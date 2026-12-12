@@ -34,8 +34,10 @@ from app.db.models.workflow import Workflow
 from app.main import app
 from app.schemas.api_key import ApiKeyCreate
 from app.schemas.change_event import ChangeEvent
+from app.schemas.task import BoardEnsure
 from app.services import change_feed, org_presence, table_viewers
 from app.services.api_key import ApiKeyService
+from app.services.tasks import TaskService
 
 pytestmark = pytest.mark.anyio
 
@@ -1188,3 +1190,22 @@ class TestTableViewing:
             db, _ctx(organization, member, OrgRoleName.MEMBER), event
         )
         assert not await change_feed.visible(db, key, event)
+
+    @pytest.mark.security
+    async def test_who_is_viewing_a_task_board_is_heard_only_by_whoever_may_read_the_board(
+        self, db: AsyncSession
+    ) -> None:
+        """Codex on #3945: a board is read through its private, project or group
+        scope, which a role reaching every table does not settle - an owner does
+        not see another member's private board, so is not told who has it open."""
+        owner = await _person(db)
+        organization = await _organization(db, owner)
+        other_owner = await _join(db, organization, OrgRoleName.OWNER)
+        mine = _ctx(organization, owner, OrgRoleName.OWNER)
+        board = await TaskService(db).ensure_board(mine, BoardEnsure())
+        event = change_feed.table_viewers_event(organization.id, board.table_id, owner.id)
+
+        assert await change_feed.visible(db, mine, event)
+        assert not await change_feed.visible(
+            db, _ctx(organization, other_owner, OrgRoleName.OWNER), event
+        )

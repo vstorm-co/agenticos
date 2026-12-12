@@ -740,10 +740,18 @@ async def visible(db: AsyncSession, ctx: AuthContext, event: ChangeEvent) -> boo
     if event.resource == "knowledge_gap":
         # Gaps are people's questions, read with the whole run history or not at all.
         return ctx.scope_for(Perm.RUNS_VIEW) is PermScope.ALL
-    if event.resource == "table_viewers" and ctx.api_key_id is not None:
-        # Who is on a table is told like the table itself, and to a console alone,
-        # as `presence` is: a key would let a script log when each person works.
-        return False
+    if event.resource == "table_viewers":
+        # Who is on a table is told to a console alone, as `presence` is: a key
+        # would let a script log when each person works. And per row even for a
+        # role reaching every table, as `GET /tables/{id}/viewers` reads it: a task
+        # board is read through its private, project or group scope, which only
+        # `resolve_access` asks.
+        if ctx.api_key_id is not None or event.id is None:
+            return False
+        table = await _row(db, event, event.id)
+        return table is not None and await resolve_access(
+            db, ctx, table, Perm.TABLES_VIEW, resource_type=TABLE
+        )
     resource_type = _OWNED.get(event.resource)
     if resource_type is None:
         return True

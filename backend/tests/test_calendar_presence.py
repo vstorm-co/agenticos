@@ -242,6 +242,7 @@ async def test_an_account_without_a_usable_token_beside_a_busy_one_still_shows_t
     assert kept == {(ORG, ANNA): _at(30)}
 
 
+@pytest.mark.security
 async def test_a_refusal_such_as_a_missing_calendar_permission_shows_no_meeting(
     monkeypatch: pytest.MonkeyPatch, kept: dict, published: AsyncMock
 ) -> None:
@@ -315,6 +316,43 @@ async def test_an_answer_that_is_not_a_calendar_is_unreadable(
     assert await _read(GOOGLE) == "unreadable"
 
     assert kept == {}
+
+
+@pytest.mark.parametrize(
+    "calendar,answer",
+    [
+        (
+            GOOGLE,
+            {"calendars": {"primary": {"busy": [], "errors": [{"reason": "internalError"}]}}},
+        ),
+        (
+            OUTLOOK,
+            {
+                "value": [
+                    {
+                        "scheduleItems": [],
+                        "error": {"message": "Mailbox unavailable", "responseCode": "Error"},
+                    }
+                ]
+            },
+        ),
+    ],
+)
+async def test_an_error_beside_an_empty_busy_list_keeps_the_meeting(
+    monkeypatch: pytest.MonkeyPatch,
+    kept: dict,
+    published: AsyncMock,
+    calendar: CalendarAccount,
+    answer: dict[str, object],
+) -> None:
+    """Codex on #3945: a calendar the provider failed to read can still come with
+    an empty busy list, which is not a free calendar."""
+    kept[(ORG, ANNA)] = _at(25)
+    _answers(monkeypatch, answer)
+
+    assert await _read(calendar) == "unreadable"
+
+    assert kept == {(ORG, ANNA): _at(25)}
 
 
 @pytest.mark.parametrize(
