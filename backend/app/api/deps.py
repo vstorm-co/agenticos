@@ -1993,6 +1993,22 @@ async def limit_coding_revert(ctx: Auth) -> None:
         _refuse_if_over(decision, "Too many task reverts. Wait and try again.")
 
 
+async def limit_draft_correction(ctx: Auth) -> None:
+    """Bound saved draft corrections per person and organization, even without Redis.
+
+    Each may queue a lesson the organization's memory maintenance reads with a model,
+    so a script must not save them faster than a person edits drafts.
+    """
+    for caller, attempts in (
+        (f"org:{ctx.organization_id}:user:{ctx.subject_id}", 10),
+        (f"org:{ctx.organization_id}", 60),
+    ):
+        decision = await rate_limit.consume_with_local_floor(
+            surface="draft_correction", caller=caller, limit=rate_limit.Limit(attempts=attempts)
+        )
+        _refuse_if_over(decision, "Too many draft edits in the last minute. Wait and try again.")
+
+
 async def limit_fork(ctx: Auth) -> None:
     """Refuse a member forking conversations faster than the deployment allows.
 

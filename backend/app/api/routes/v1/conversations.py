@@ -24,6 +24,7 @@ from app.api.deps import (
     WorkspaceSvc,
     key_needs,
     limit_coding_revert,
+    limit_draft_correction,
     limit_fork,
     limit_mcp_app_relay,
     require,
@@ -823,6 +824,7 @@ async def rate_message(
     "/{conversation_id}/drafts/{tool_call_id}/corrections",
     response_model=DraftCorrectionRead,
     openapi_extra=INTERNAL,
+    dependencies=[Depends(limit_draft_correction)],
 )
 async def correct_draft(
     conversation_id: UUID,

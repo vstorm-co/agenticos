@@ -196,9 +196,8 @@ class TestAcceptingAnEdit:
             "call-1",
             "Hi Anna, thanks!",
         )
-        assert enqueue.await_args.kwargs["dedupe_key"].startswith(
-            f"learn-correction:{CONVERSATION}:call-1:0:0:"
-        )
+        # #3959 review: one queued lesson per member, not one per text variant.
+        assert enqueue.await_args.kwargs["dedupe_key"] == f"learn-correction:{ORG}:{PERSON}"
 
     async def test_nothing_is_queued_where_memory_may_not_learn(self) -> None:
         queued, enqueue = await self._accept(_ctx(), "Hi Anna, thanks!", may=False)

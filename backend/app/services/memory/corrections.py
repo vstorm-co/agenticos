@@ -15,7 +15,6 @@ the person. Nothing of the edited text is kept beyond the job, which blanks it
 however it ends; only the preference is.
 """
 
-import hashlib
 import json
 from datetime import UTC, datetime
 from typing import Literal, NamedTuple
@@ -182,7 +181,9 @@ class DraftCorrectionService:
             raise BadRequestError(message="This is the draft's own text", details={"field": "text"})
         if current_impersonator() is not None or not await _may_learn(self.db, found.run):
             return False
-        digest = hashlib.sha256(data.text.encode()).hexdigest()[:16]
+        # One queued lesson per member and organization: a loop of one-character
+        # variants would otherwise queue a model job each, holding the
+        # organization's maintenance lane and spending its budget (#3959 review).
         job = await enqueue(
             self.db,
             LEARN_FROM_CORRECTION,
@@ -196,10 +197,7 @@ class DraftCorrectionService:
                 text=data.text,
             ),
             organization_id=ctx.organization_id,
-            dedupe_key=(
-                f"learn-correction:{conversation_id}:{tool_call_id}:{data.version}:"
-                f"{data.field}:{digest}"
-            ),
+            dedupe_key=f"learn-correction:{ctx.organization_id}:{ctx.subject_id}",
             concurrency_key=f"memory-maintenance:{ctx.organization_id}",
         )
         return job is not None
