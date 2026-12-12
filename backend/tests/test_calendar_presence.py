@@ -19,7 +19,11 @@ from app.services.calendar_presence import (
     CalendarPresenceService,
     current_block,
 )
-from app.services.integrations.service import IntegrationAccountRequired, IntegrationService
+from app.services.integrations.service import (
+    IntegrationAccountRequired,
+    IntegrationService,
+    IntegrationTokenUnavailable,
+)
 
 pytestmark = pytest.mark.anyio
 
@@ -206,14 +210,43 @@ async def test_a_free_person_who_was_free_tells_nobody(
     published.assert_not_awaited()
 
 
-async def test_a_revoked_account_shows_no_meeting(
+async def test_an_account_without_a_usable_token_leaves_the_last_reading_to_run_out(
     monkeypatch: pytest.MonkeyPatch, kept: dict, published: AsyncMock
 ) -> None:
+    """Codex on #3945: a token endpoint timing out reads the same as a revoked
+    grant, so neither can say the person is free. The reading lives
+    at most `KEPT_FOR`, which is as long as a revoked calendar can keep it."""
     kept[(ORG, ANNA)] = _at(25)
     _answers(
         monkeypatch,
-        AuthorizationError(message="This integration account needs to be connected again"),
+        IntegrationTokenUnavailable(message="This integration account needs to be connected again"),
     )
+
+    assert await _read(GOOGLE) == "unreadable"
+
+    assert kept == {(ORG, ANNA): _at(25)}
+    published.assert_not_awaited()
+
+
+async def test_an_account_without_a_usable_token_beside_a_busy_one_still_shows_the_meeting(
+    monkeypatch: pytest.MonkeyPatch, kept: dict, published: AsyncMock
+) -> None:
+    _answers(
+        monkeypatch,
+        IntegrationTokenUnavailable(message="This integration account needs to be connected again"),
+        _outlook((-5, 30, "busy")),
+    )
+
+    assert await _read(GOOGLE, OUTLOOK) == "meeting"
+
+    assert kept == {(ORG, ANNA): _at(30)}
+
+
+async def test_a_refusal_such_as_a_missing_calendar_permission_shows_no_meeting(
+    monkeypatch: pytest.MonkeyPatch, kept: dict, published: AsyncMock
+) -> None:
+    kept[(ORG, ANNA)] = _at(25)
+    _answers(monkeypatch, AuthorizationError(message="Grant calendar permissions"))
 
     assert await _read(GOOGLE) == "free"
 

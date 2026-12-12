@@ -34,6 +34,15 @@ class IntegrationAccountRequired(BadRequestError):
     code = "INTEGRATION_ACCOUNT_REQUIRED"
 
 
+class IntegrationTokenUnavailable(AuthorizationError):
+    """The account has no usable token: its grant was revoked, or renewing it failed.
+
+    The two cannot be told apart here - a renewal that failed is logged where it
+    failed - so a caller that must not read an outage as an answer catches this
+    rather than every refusal. Answered as any other refusal is.
+    """
+
+
 class AccountToken(ApiKeySecret):
     """An ephemeral bearer token minted from an authorized connected account.
 
@@ -441,7 +450,9 @@ class IntegrationService:
             account, organization_id=organization_id
         )
         if token is None:
-            raise AuthorizationError(message="This integration account needs to be connected again")
+            raise IntegrationTokenUnavailable(
+                message="This integration account needs to be connected again"
+            )
         if (
             account.auth_type == "application"
             and product.provider == "microsoft"

@@ -32,6 +32,7 @@ from app.services.integrations.service import (
     AccountSelection,
     IntegrationAccountRequired,
     IntegrationService,
+    IntegrationTokenUnavailable,
 )
 
 logger = logging.getLogger(__name__)
@@ -125,17 +126,20 @@ class CalendarPresenceService:
         for account in holder.accounts:
             try:
                 busy.extend(await self._busy(holder, account, now=now))
-            except AuthorizationError, IntegrationAccountRequired:
-                # Revoked, switched off, without calendar permission, or removed
-                # since the sweep listed it: this calendar cannot say the person
-                # is busy, which is an answer.
-                answered = True
-            except (ExternalServiceError, _Unreadable) as error:
+            except (ExternalServiceError, IntegrationTokenUnavailable, _Unreadable) as error:
+                # No usable token is not an answer: a token endpoint that timed out
+                # reads the same as a revoked grant. Either way the last reading
+                # runs out within `meeting_presence.KEPT_FOR`.
                 complete = False
                 logger.warning(
                     "calendar_presence_unreadable",
                     extra={"provider": account.provider, "reason": type(error).__name__},
                 )
+            except AuthorizationError, IntegrationAccountRequired:
+                # The person left, the account was switched off, lacks calendar
+                # permission, or was removed since the sweep listed it: this
+                # calendar can no longer say the person is busy, which is an answer.
+                answered = True
             else:
                 answered = True
         until = current_block(busy, now)
