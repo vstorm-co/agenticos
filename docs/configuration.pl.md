@@ -1,5 +1,5 @@
 ---
-source_sha: "01b42b4d1676"
+source_sha: "46553edbffc4"
 ---
 
 # Konfiguracja { #configuration }
@@ -1562,7 +1562,7 @@ kodem `QUOTA_EXCEEDED` (402) i wpisem audytu, który nazywa limit, nigdy treść
 | `TABLES_MAX_IMPORT_BYTES` | `5368709120` | Rozmiar jednego pliku CSV importowanego do tabeli w tle, w bajtach |
 | `TABLES_MAX_STAGED_IMPORT_BYTES_PER_ORGANIZATION` | `10737418240` | Ile miejsca w magazynie plików mogą naraz zajmować importy w tle jednej organizacji, w bajtach: niedokończony import rezerwuje cały plik, zakończony to, co otrzymał, dopóki jego części nie zostaną usunięte |
 | `TABLES_MAX_RECORD_BYTES` | `1000000` | Rozmiar zserializowanych wartości jednego rekordu w bajtach. Minimum `1`. Ogranicza też to, co trzymają wiersz history przy create i delete oraz receipt; rekord już ponad limitem nadal się usuwa, zachowując znacznik z liczbą bajtów zamiast wartości |
-| `TABLES_MAX_STORAGE_BYTES_PER_ORGANIZATION` | `1073741824` | Bajty danych JSONB PostgreSQL na organizację łącznie dla rekordów (ich wartości i tego, co wypełnienie agenta zapisało o każdej komórce), historii, potwierdzeń i outboxa; narzut tabel i indeksów jest osobny |
+| `TABLES_MAX_STORAGE_BYTES_PER_ORGANIZATION` | `1073741824` | Bajty danych JSONB PostgreSQL na organizację łącznie dla rekordów (ich wartości i tego, co wypełnienie agenta zapisało o każdej komórce), historii, potwierdzeń, outboxa i komentarzy do rekordów; narzut tabel i indeksów jest osobny |
 | `TABLES_RECEIPT_TTL_HOURS` | `24` | Jak długo idempotentny receipt odpowiada na ponowienie. Potem ten sam klucz to nowy zapis |
 | `TABLES_OUTBOX_RETENTION_DAYS` | `3` | Jak długo trzymany jest wysłany wiersz outbox |
 | `TABLES_OUTBOX_UNDISPATCHED_RETENTION_DAYS` | `30` | Jak długo trzymany jest niewysłany wiersz outbox. Heartbeat [wyzwalaczy tabel](virtual-tables.md#triggers) oznacza każdy oceniony wiersz, więc wiersz tak stary znaczy, że worker tyle nie działał. To dead-letter cutoff, a nie deklaracja, że zdarzenie zostało dostarczone - po tym czasie wiersz znika i dla tego rekordu żaden wyzwalacz nie wystartuje |

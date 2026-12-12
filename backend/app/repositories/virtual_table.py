@@ -57,6 +57,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.resource_icons import ResourceIconName
+from app.db.models.record_comment import RecordComment
 from app.db.models.resource_grant import Visibility
 from app.db.models.virtual_table import (
     VirtualTable,
@@ -73,7 +74,7 @@ from app.schemas.virtual_table import CellValue, FilterOp, FilterValue, SortDire
 
 
 async def storage_bytes(db: AsyncSession, *, organization_id: UUID) -> int:
-    """Stored JSONB payload bytes, including retained copies, scoped to one tenant.
+    """Stored payload bytes, including retained copies and record comments, for one tenant.
 
     pg_column_size reads TOAST sizes without decompressing the complete values.
     Callers serialize checks and writes with the organization's storage lock.
@@ -110,6 +111,16 @@ async def storage_bytes(db: AsyncSession, *, organization_id: UUID) -> int:
                 "bytes"
             )
         ).where(VirtualTableOutbox.organization_id == organization_id),
+        select(
+            func.coalesce(
+                func.sum(
+                    func.octet_length(RecordComment.body)
+                    + func.pg_column_size(RecordComment.mentions)
+                    + func.pg_column_size(RecordComment.source)
+                ),
+                0,
+            ).label("bytes")
+        ).where(RecordComment.organization_id == organization_id),
     ).subquery()
     held = await db.scalar(select(func.sum(totals.c.bytes)))
     return int(held or 0)

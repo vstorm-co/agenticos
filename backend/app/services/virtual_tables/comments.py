@@ -36,6 +36,7 @@ from app.schemas.virtual_table import (
 )
 from app.services.access import TABLE, member_context, resolve_access
 from app.services.notifications import NotificationService
+from app.services.virtual_tables import quotas
 from app.services.virtual_tables._base import Operations
 from app.services.virtual_tables.record_sources import SYSTEM_SOURCE, source_for
 
@@ -202,17 +203,22 @@ class CommentOperations(Operations):
             parent_id = parent.parent_id or parent.id
         named = await self._named(ctx, data.mentions)
         source = await source_for(self.db, ctx)
-        comment = await comment_repo.add(
-            self.db,
-            organization_id=ctx.organization_id,
-            table_id=table.id,
-            record_id=record.id,
-            parent_id=parent_id,
-            author_user_id=ctx.user_id,
-            source=source.stored(),
-            body=data.body,
-            mentions=[item.model_dump(mode="json") for item in named],
-        )
+        # Comments count toward the organization's table storage, under its lock, so
+        # a scripted thread cannot grow the database past the ceiling (#3959 review).
+        await quotas.lock_storage(self.db, ctx)
+        async with self.db.begin_nested():
+            comment = await comment_repo.add(
+                self.db,
+                organization_id=ctx.organization_id,
+                table_id=table.id,
+                record_id=record.id,
+                parent_id=parent_id,
+                author_user_id=ctx.user_id,
+                source=source.stored(),
+                body=data.body,
+                mentions=[item.model_dump(mode="json") for item in named],
+            )
+            await quotas.enforce_storage(self.db, ctx, table)
         unreached = await self._tell(ctx, table, record, comment, named, source.name)
         return RecordCommentWrite(
             comment=self._comment_read(
@@ -240,12 +246,15 @@ class CommentOperations(Operations):
             raise AuthorizationError(message="Only the person who wrote a comment can change it")
         named = await self._named(ctx, data.mentions)
         before = {item["id"] for item in comment.mentions}
-        comment = await comment_repo.edit(
-            self.db,
-            comment,
-            body=data.body,
-            mentions=[item.model_dump(mode="json") for item in named],
-        )
+        await quotas.lock_storage(self.db, ctx)
+        async with self.db.begin_nested():
+            comment = await comment_repo.edit(
+                self.db,
+                comment,
+                body=data.body,
+                mentions=[item.model_dump(mode="json") for item in named],
+            )
+            await quotas.enforce_storage(self.db, ctx, table)
         unreached = await self._tell(
             ctx,
             table,

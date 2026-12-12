@@ -72,6 +72,7 @@ class _Patched:
         self.repo.list_for_record = AsyncMock(return_value=[])
         self.notices = MagicMock()
         self.notices.mentioned_in_comment = AsyncMock()
+        self.quotas = MagicMock(lock_storage=AsyncMock(), enforce_storage=AsyncMock())
 
     async def access(self, _db, ctx, _table, perm, *, resource_type) -> bool:
         if perm.value == "tables:edit":
@@ -85,6 +86,7 @@ class _Patched:
         names = {ME: "Ada", READER: "Rita", OUTSIDER: "Otto"}
         self._patches = [
             patch(f"{MODULE}.comment_repo", self.repo),
+            patch(f"{MODULE}.quotas", self.quotas),
             patch(f"{MODULE}.virtual_table_repo.get_record", AsyncMock(return_value=self.record)),
             patch(
                 f"{MODULE}.member_repo.get_names_for_users",
@@ -152,6 +154,16 @@ async def test_a_comment_tells_who_can_open_the_table_and_names_who_cannot():
     assert [call.kwargs["recipient"] for call in told] == [READER]
     assert told[0].kwargs["record_title"] == "Acme deal"
     assert told[0].kwargs["author"] == "Ada"
+
+
+async def test_a_comment_is_written_under_the_storage_ceiling():
+    patched = _Patched()
+    with patched as service:
+        await service.create_comment(
+            _ctx(), uuid.uuid4(), uuid.uuid4(), RecordCommentCreate(body="+1")
+        )
+    patched.quotas.lock_storage.assert_awaited_once()
+    patched.quotas.enforce_storage.assert_awaited_once()
 
 
 async def test_a_reply_to_a_reply_joins_the_thread_of_its_first_comment():
