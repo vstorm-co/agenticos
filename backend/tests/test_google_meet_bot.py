@@ -1569,12 +1569,54 @@ class TestChatAnswers:
             {"sender": "x" * 300, "text": "y" * 3000},
         ]
 
-        messages = chat_messages(raw, mine={"mine"})
+        messages = chat_messages(raw, mine={"mine"}, heard=set())
 
         assert messages[0] == ChatMessage(None, "hi")
         assert (len(messages[1].sender or ""), len(messages[1].text)) == (200, core.CHAT_TEXT_CHARS)
         assert len(messages) == 2
-        assert chat_messages(None, mine=set()) == []
+        assert chat_messages(None, mine=set(), heard=set()) == []
+
+    def test_a_message_the_platform_names_is_handed_on_once(self):
+        heard: set[str] = set()
+        asked = {"id": "m1", "sender": "Ann", "text": "@Notes budget?"}
+
+        assert chat_messages([asked], mine=set(), heard=heard) == [
+            ChatMessage("Ann", "@Notes budget?")
+        ]
+        # The same question asked again is a new message with an id of its own.
+        again = {**asked, "id": "m2"}
+        assert chat_messages([asked, again], mine=set(), heard=heard) == [
+            ChatMessage("Ann", "@Notes budget?")
+        ]
+        assert heard == {"m1", "m2"}
+        # Without an id nothing tells it apart from a question asked again.
+        unnamed = {"id": None, "sender": "Ann", "text": "@Notes budget?"}
+        assert len(chat_messages([unnamed], mine=set(), heard=heard)) == 1
+
+    async def test_history_drawn_late_after_a_reload_is_not_asked_again(self):
+        page = answering_page()
+        sink = FakeSink()
+        asked = {"id": "m1", "sender": "Ann", "text": "@Notes budget?"}
+        clock = Clock()
+
+        def ask() -> None:
+            page.chat = [asked]
+
+        def reload() -> None:
+            # A new document: the first read marks an empty panel.
+            page.chat_reads, page.chat = 0, []
+
+        def history() -> None:
+            page.chat = [asked, {**asked, "id": "m2"}]
+
+        clock.at(6, ask)
+        clock.at(12, reload)
+        clock.at(18, history)
+
+        await bot(page, sink, clock, max_seconds=30, answers=True).run()
+
+        heard = [message for chats in sink.chats for message in chats]
+        assert heard == [ChatMessage("Ann", "@Notes budget?")] * 2
 
     def test_a_reply_is_one_line_cut_to_what_the_chat_takes(self):
         assert chat_text("a\n b", 10) == "a b"

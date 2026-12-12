@@ -204,7 +204,8 @@ _CHAT_JS = r"""
 ((spec) => {
   // A message drawn again is a new element: its id says it was read. Without one, who
   // wrote what and how many times it is shown so far does, so the same question asked
-  // again later is a message of its own.
+  // again later is a message of its own. The id goes to the bot too, which remembers it
+  // past a reload of the page, when what this script remembered is gone.
   const shownNow = () => {
     const times = new Map();
     const messages = [];
@@ -222,7 +223,7 @@ _CHAT_JS = r"""
         times.set(said, n);
         key = said + '\u0000' + n;
       }
-      messages.push({key, sender, text});
+      messages.push({key, id, sender, text});
     }
     return messages;
   };
@@ -234,7 +235,7 @@ _CHAT_JS = r"""
       for (const message of shownNow()) {
         if (seen.has(message.key)) continue;
         seen.add(message.key);
-        queue.push({sender: message.sender, text: message.text});
+        queue.push({id: message.id, sender: message.sender, text: message.text});
       }
       return queue.splice(0);
     };
@@ -546,18 +547,27 @@ class Chat:
         return _CHAT_JS % json.dumps(spec)
 
 
-def chat_messages(raw: object, *, mine: set[str]) -> list[ChatMessage]:
-    """The messages a chat reader returned, without those the bot wrote itself."""
+def chat_messages(raw: object, *, mine: set[str], heard: set[str]) -> list[ChatMessage]:
+    """The messages a chat reader returned, without those the bot wrote itself.
+
+    A message the platform names by an id is handed on once: `heard` holds the ids
+    already handed on, and gains the new ones. After a reload the page's own memory is
+    gone, so history drawn late would otherwise come back as new questions.
+    """
     if not isinstance(raw, list):
         return []
     messages: list[ChatMessage] = []
     for item in raw:
         if not isinstance(item, dict):
             continue
-        text, sender = item.get("text"), item.get("sender")
+        text, sender, key = item.get("text"), item.get("sender"), item.get("id")
         said = " ".join(text.split())[:CHAT_TEXT_CHARS] if isinstance(text, str) else ""
         if not said or said in mine:
             continue
+        if isinstance(key, str) and key:
+            if key in heard:
+                continue
+            heard.add(key)
         name = " ".join(sender.split())[:200] if isinstance(sender, str) else ""
         messages.append(ChatMessage(name or None, said))
     return messages
@@ -628,6 +638,8 @@ class MeetingBot:
     _conversing: bool = False
     """The notice is up and the bot answers in the chat, so it reads the chat each beat."""
     _said: set[str] = field(default_factory=set)
+    # The ids of the chat messages handed to the sink, kept across reloads of the page.
+    _heard: set[str] = field(default_factory=set)
     """What the bot wrote in the chat, which it never reads back as a question."""
     _status: BotStatus = BotStatus.WAITING
     """What the avatar last showed; it starts out waiting to be let in."""
@@ -983,7 +995,9 @@ class MeetingBot:
 
     async def _converse(self) -> None:
         """Hand the sink what was written in the chat since the last beat, and write the replies due."""
-        written = chat_messages(await self.page.evaluate(self.chat.reader()), mine=self._said)
+        written = chat_messages(
+            await self.page.evaluate(self.chat.reader()), mine=self._said, heard=self._heard
+        )
         turn = await self.sink.chat(written)
         for reply in turn.replies:
             await self._show(BotStatus.ANSWERING)
