@@ -453,7 +453,7 @@ class TestLiveTranscription:
             payload = TranscribeMeetingAudio(
                 organization_id=uuid.uuid4(), meeting_id=meeting.id, seq=0
             )
-        else:
+        elif why != "no_segment":
             column = "transcript_erased_at" if why == "transcript_erased" else "audio_deleted_at"
             await db.execute(
                 update(Meeting).where(Meeting.id == meeting.id).values({column: datetime.now(UTC)})

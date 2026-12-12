@@ -889,6 +889,21 @@ class TestLeaving:
         assert outcome.reason is MeetingLeaveReason.REQUESTED
         assert sink.notices == [] and sink.lines == []
 
+    async def test_captions_read_in_the_lobby_are_dropped_and_later_ones_kept(self):
+        clock = Clock()
+        page = FakePage(shown={p(gm._JOIN_NOW)}, toolbar=True)
+        page.queue = [{"row": "r1", "speaker": "Ann", "text": "Before anyone was told"}]
+        clock.at(10, lambda: setattr(page, "admitted", True))
+        clock.at(
+            30,
+            lambda: setattr(page, "queue", [{"row": "r2", "speaker": "Ann", "text": "After"}]),
+        )
+        sink = FakeSink()
+
+        await bot(page, sink, clock, max_seconds=60).run()
+
+        assert sink.notices and [line.text for line in sink.lines] == ["After"]
+
     async def test_a_stop_requested_while_joining_leaves_before_telling_the_call_anything(self):
         page = FakePage(shown={p(gm._JOIN_NOW), p(gm._MICROPHONE_ON)}, admitted=True)
         sink = FakeSink(stop_after=2)

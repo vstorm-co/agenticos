@@ -8,13 +8,18 @@ import pytest
 
 from app.db.models.meeting import (
     Meeting,
+    MeetingAssistantSettings,
     MeetingAttachment,
     MeetingAudioSegment,
+    MeetingCalendarJoin,
+    MeetingCalendarSettings,
     MeetingChatMessage,
     MeetingCorrection,
     MeetingParticipant,
     MeetingSeries,
     MeetingShare,
+    MeetingSummary,
+    MeetingTaskCandidate,
     MeetingTranscriptLine,
     MeetingTranscriptVersion,
 )
@@ -189,6 +194,23 @@ def test_people_shares_attachments_and_corrections_name_no_personal_content() ->
     assert repr(MeetingSeries(id=series_id, platform="teams", call="https://x")) == (
         f"<MeetingSeries(id={series_id}, platform=teams)>"
     )
+
+
+def test_summaries_tasks_and_calendar_rows_name_themselves_without_their_content() -> None:
+    meeting_id, user_id, join_id = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    summary = MeetingSummary(meeting_id=meeting_id, number=2, status="ready", body="Salary 90k")
+    task = MeetingTaskCandidate(meeting_id=meeting_id, state="open", title="Pay Ann")
+    join = MeetingCalendarJoin(id=join_id, status="scheduled", title="Salary review")
+
+    assert repr(summary) == f"<MeetingSummary(meeting_id={meeting_id}, number=2, status=ready)>"
+    assert repr(task) == f"<MeetingTaskCandidate(meeting_id={meeting_id}, state=open)>"
+    assert repr(MeetingAssistantSettings(series_id=meeting_id)) == (
+        f"<MeetingAssistantSettings(scope={meeting_id})>"
+    )
+    assert repr(MeetingCalendarSettings(user_id=user_id, auto_join="all")) == (
+        f"<MeetingCalendarSettings(user_id={user_id}, auto_join=all)>"
+    )
+    assert repr(join) == f"<MeetingCalendarJoin(id={join_id}, status=scheduled)>"
 
 
 def test_the_worker_knows_every_meeting_job_kind() -> None:
