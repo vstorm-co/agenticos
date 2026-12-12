@@ -88,7 +88,14 @@ function LastChange({ table }: { table: TableListItem }) {
  * table belongs to, the kinds of its views, its size and who last wrote to it -
  * in the console's own list table, a row opening its table.
  */
-export function RecentTables({ tables }: { tables: TableListItem[] }) {
+export function RecentTables({
+  tables,
+  loading = false,
+}: {
+  tables: TableListItem[];
+  /** The first page is on its way: the list's own rows stand in, not cards. */
+  loading?: boolean;
+}) {
   const t = useTranslations("pages.tables.home");
   const tt = useTranslations("pages.tables");
   const tc = useTranslations("common");
@@ -158,6 +165,7 @@ export function RecentTables({ tables }: { tables: TableListItem[] }) {
       fillHeight
       columns={columns}
       rows={tables}
+      loading={loading}
       getRowKey={(table) => table.id}
       onRowClick={(table) => router.push(ROUTES.TABLE_DETAIL(table.id))}
     />

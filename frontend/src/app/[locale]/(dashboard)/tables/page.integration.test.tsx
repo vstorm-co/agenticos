@@ -136,6 +136,15 @@ describe("the tables home", () => {
     expect(await screen.findByText("Orders")).toBeVisible();
   });
 
+  it("holds the list's own table rows while the first page loads, not cards", async () => {
+    serve();
+    vi.mocked(apiClient.get).mockImplementation(() => new Promise(() => {}));
+    const view = render(<TablesPage />, { wrapper });
+    const busy = view.container.querySelector("[aria-busy='true']");
+    expect(busy?.tagName).toBe("TABLE");
+    expect(screen.getByRole("columnheader", { name: "Name" })).toBeInTheDocument();
+  });
+
   it("lists every table newest change first, with no tabs to pick from", async () => {
     serve();
     render(<TablesPage />, { wrapper });

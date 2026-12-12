@@ -1,7 +1,5 @@
 "use client";
 
-import { CatalogLoading } from "@/components/states/catalog-loading";
-
 import { useEffect, useRef, useState } from "react";
 import { ListFilters } from "@/components/ui/list-filters";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
@@ -212,7 +210,7 @@ export default function TablesPage() {
           data-tour="tables-catalog"
         >
           {isLoading && tables.length === 0 ? (
-            <CatalogLoading kind="resource" />
+            <RecentTables tables={[]} loading />
           ) : error && tables.length === 0 ? (
             <ErrorState cta={{ label: tc("retry"), onClick: () => void refetch() }} />
           ) : tables.length === 0 ? (
