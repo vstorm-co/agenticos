@@ -19,6 +19,7 @@ from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.agents.browser_sign_ins import SignIn
+from app.agents.spec import AgentSpec, CapabilityBindingSpec
 from app.core.config import settings
 from app.core.exceptions import (
     AuthorizationError,
@@ -27,7 +28,7 @@ from app.core.exceptions import (
     NotFoundError,
 )
 from app.core.permissions import AuthContext
-from app.db.models.agent import Agent
+from app.db.models.agent import Agent, AgentVersion
 from app.db.models.background_job import BackgroundJob
 from app.db.models.meeting import Meeting, MeetingLeaveReason, MeetingStatus
 from app.db.models.organization import OrganizationMember
@@ -139,6 +140,66 @@ async def an_agent(db: AsyncSession, ctx: AuthContext, name: str = "Sales assist
     db.add(agent)
     await db.flush()
     return agent
+
+
+async def published_agent(
+    db: AsyncSession, ctx: AuthContext, *, config: dict | None = None
+) -> Agent:
+    """An agent everyone in the organization may run, published with this meeting configuration."""
+    bindings = [] if config is None else [CapabilityBindingSpec(id="google_meet", config=config)]
+    spec = AgentSpec(name="Sales notes", capabilities=bindings)
+    agent = Agent(
+        organization_id=ctx.organization_id,
+        slug=f"sales-{uuid.uuid4().hex[:8]}",
+        name="Sales notes",
+        draft_spec=spec.model_dump(mode="json"),
+        visibility="org",
+    )
+    db.add(agent)
+    await db.flush()
+    version = AgentVersion(
+        agent_id=agent.id,
+        organization_id=agent.organization_id,
+        version=1,
+        spec=spec.model_dump(mode="json"),
+    )
+    db.add(version)
+    await db.flush()
+    agent.current_version_id = version.id
+    await db.flush()
+    return agent
+
+
+class TestSendingFromTheConsole:
+    async def test_the_picked_agent_sends_the_bot_as_its_published_version_says(self, db, world):
+        agent = await published_agent(db, world.ctx, config={"guest_name": "Deal notes"})
+        key = uuid.uuid4()
+
+        service = MeetingService(db)
+
+        meeting = await service.send(world.ctx, url=LINK, agent_id=agent.id, request_key=key)
+        again = await service.send(world.ctx, url=LINK, agent_id=agent.id, request_key=key)
+
+        assert (meeting.agent_id, meeting.guest_name, meeting.signed_in) == (
+            agent.id,
+            "Deal notes",
+            False,
+        )
+        assert (meeting.conversation_id, meeting.run_id) == (None, None)
+        assert again.id == meeting.id
+
+    async def test_without_a_pick_the_organizations_agenticos_agent_sends_it(self, db, world):
+        meeting = await MeetingService(db).send(
+            world.ctx, url=LINK, agent_id=None, request_key=uuid.uuid4()
+        )
+
+        assert (meeting.agent_id, meeting.guest_name) == (None, "AgenticOS")
+
+    async def test_an_agent_the_member_may_not_run_is_not_found(self, db, world):
+        with pytest.raises(NotFoundError):
+            await MeetingService(db).send(
+                world.ctx, url=LINK, agent_id=uuid.uuid4(), request_key=uuid.uuid4()
+            )
 
 
 class TestNamingAndAvatar:

@@ -12,10 +12,8 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.agents.spec import AgentSpec, CapabilityBindingSpec
 from app.core.config import settings
 from app.core.exceptions import AppException, ConflictError, NotFoundError
-from app.db.models.agent import Agent, AgentVersion
 from app.db.models.meeting import (
     AutoJoin,
     CalendarJoinStatus,
@@ -37,7 +35,13 @@ from app.services.meetings.calendar import (
     sync_calendars,
 )
 from tests.integration import test_meetings
-from tests.integration.test_meetings import World, make_world, second_member, sessions
+from tests.integration.test_meetings import (
+    World,
+    make_world,
+    published_agent,
+    second_member,
+    sessions,
+)
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -132,31 +136,6 @@ async def sweep(db: AsyncSession) -> int:
     return await sync_calendars(sessions=sessions(db))
 
 
-async def an_agent(db: AsyncSession, world: World, *, config: dict | None = None) -> Agent:
-    bindings = [] if config is None else [CapabilityBindingSpec(id="google_meet", config=config)]
-    spec = AgentSpec(name="Sales notes", capabilities=bindings)
-    agent = Agent(
-        organization_id=world.ctx.organization_id,
-        slug=f"sales-{uuid.uuid4().hex[:8]}",
-        name="Sales notes",
-        draft_spec=spec.model_dump(mode="json"),
-        visibility="org",
-    )
-    db.add(agent)
-    await db.flush()
-    version = AgentVersion(
-        agent_id=agent.id,
-        organization_id=agent.organization_id,
-        version=1,
-        spec=spec.model_dump(mode="json"),
-    )
-    db.add(version)
-    await db.flush()
-    agent.current_version_id = version.id
-    await db.flush()
-    return agent
-
-
 class TestUpcoming:
     async def test_the_list_says_which_calls_get_a_bot_and_why(self, db, world, calendars):
         calendars.events = [
@@ -198,7 +177,7 @@ class TestSettings:
         assert first.id == again.id and first.auto_join == AutoJoin.OFF
 
     async def test_a_rule_names_its_agent_and_series_once_and_is_reread(self, db, world):
-        agent = await an_agent(db, world)
+        agent = await published_agent(db, world.ctx)
         service = MeetingCalendarService(db)
         row = await service.settings(world.ctx)
         row.synced_at = datetime.now(UTC)
@@ -470,8 +449,8 @@ class TestTheSweep:
     async def test_the_bot_comes_from_the_rules_agent_with_its_configuration(
         self, db, world, calendars
     ):
-        agent = await an_agent(
-            db, world, config={"guest_name": "Deal notes", "record_audio": False}
+        agent = await published_agent(
+            db, world.ctx, config={"guest_name": "Deal notes", "record_audio": False}
         )
         calendars.events = [event(starts_in=timedelta(seconds=30), minutes=60)]
         await rule(db, world, AutoJoin.ALL, agent_id=agent.id)
@@ -491,7 +470,7 @@ class TestTheSweep:
     async def test_an_agent_without_the_meeting_capability_sends_a_default_bot(
         self, db, world, calendars
     ):
-        agent = await an_agent(db, world)
+        agent = await published_agent(db, world.ctx)
         calendars.events = [event(starts_in=timedelta(seconds=30))]
         await rule(db, world, AutoJoin.ALL, agent_id=agent.id)
 
@@ -503,7 +482,7 @@ class TestTheSweep:
     async def test_an_invalid_stored_configuration_falls_back_to_the_defaults(
         self, db, world, calendars
     ):
-        agent = await an_agent(db, world, config={"max_duration_minutes": -1})
+        agent = await published_agent(db, world.ctx, config={"max_duration_minutes": -1})
         calendars.events = [event(starts_in=timedelta(seconds=30))]
         await rule(db, world, AutoJoin.ALL, agent_id=agent.id)
 

@@ -3,12 +3,14 @@
 from datetime import UTC, datetime
 from uuid import UUID
 
+from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.background import spawn_after_commit
 from app.core.config import settings
 from app.core.exceptions import AuthorizationError, BadRequestError, ConflictError, NotFoundError
 from app.core.permissions import AuthContext, Perm
+from app.db.models.agent import Agent
 from app.db.models.meeting import (
     ACTIVE_MEETING_STATUSES,
     Meeting,
@@ -58,11 +60,59 @@ def member_of(ctx: AuthContext) -> UUID:
     return ctx.user_id
 
 
+async def agent_meeting_config(db: AsyncSession, agent: Agent | None) -> GoogleMeetConfig:
+    """How the agent's published version sends a bot, or the defaults without one."""
+    from app.agents.spec import AgentSpec
+
+    if agent is None or agent.current_version_id is None:
+        return GoogleMeetConfig()
+    version = await agent_repo.get_version(
+        db, agent.current_version_id, organization_id=agent.organization_id
+    )
+    capabilities = [] if version is None else AgentSpec.model_validate(version.spec).capabilities
+    binding = next((binding for binding in capabilities if binding.id == "google_meet"), None)
+    try:
+        return GoogleMeetConfig.model_validate(binding.config if binding else {})
+    except ValidationError:
+        return GoogleMeetConfig()
+
+
 class MeetingService:
     """Every meeting belongs to the member who sent the bot; nobody else reads or stops it."""
 
     def __init__(self, db: AsyncSession):
         self.db = db
+
+    async def send(
+        self, ctx: AuthContext, *, url: str, agent_id: UUID | None, request_key: UUID
+    ) -> Meeting:
+        """Send a bot from the console, as the agent the member picked or the organization's AgenticOS agent.
+
+        The bot is configured as the agent's published version would send it, and
+        joins as a guest. The same request key returns the meeting it made.
+
+        Raises:
+            NotFoundError: The agent is not one the member may run.
+            BadRequestError, ConflictError: As `join` refuses.
+        """
+        if agent_id is not None:
+            from app.services.agent_registry import AgentRegistryService
+
+            agent = await AgentRegistryService(self.db).get(ctx, agent_id, perm=Perm.AGENTS_RUN)
+        else:
+            agent = await agent_repo.get_shipped_starter(
+                self.db, organization_id=ctx.organization_id
+            )
+        return await self.join(
+            ctx,
+            url=url,
+            config=await agent_meeting_config(self.db, agent),
+            request_key=request_key,
+            agent_id=agent.id if agent is not None else None,
+            conversation_id=None,
+            run_id=None,
+            signed_in=False,
+        )
 
     async def join(
         self,

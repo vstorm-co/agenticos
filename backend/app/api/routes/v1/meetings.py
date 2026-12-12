@@ -37,6 +37,7 @@ from app.schemas.meeting import (
     MeetingDetail,
     MeetingItem,
     MeetingList,
+    MeetingSend,
     MeetingShareRead,
     MeetingUpdate,
     ParticipantCreate,
@@ -79,6 +80,15 @@ async def list_meetings(
         limit=limit,
     )
     return MeetingList(items=[MeetingItem.of(m, reader=ctx.user_id) for m in items], total=total)
+
+
+@router.post("", response_model=MeetingDetail, status_code=status.HTTP_201_CREATED)
+async def send_bot(data: MeetingSend, service: MeetingSvc, ctx: Auth) -> Any:
+    """Send a bot to the meeting at a link, as the agent picked or the AgenticOS agent."""
+    meeting = await service.send(
+        ctx, url=data.url, agent_id=data.agent_id, request_key=data.request_key
+    )
+    return MeetingDetail.of(meeting, reader=ctx.user_id)
 
 
 @router.get("/calendar", response_model=UpcomingMeetingList)

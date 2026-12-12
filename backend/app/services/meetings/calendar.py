@@ -23,7 +23,7 @@ from datetime import UTC, datetime, timedelta
 from math import ceil
 from uuid import UUID, uuid5
 
-from pydantic import JsonValue, SecretStr, ValidationError
+from pydantic import JsonValue, SecretStr
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AppException, ConflictError, NotFoundError
@@ -43,7 +43,6 @@ from app.schemas.meeting import (
     CalendarJoinRead,
     CalendarSettingsRead,
     CalendarSettingsWrite,
-    GoogleMeetConfig,
     UpcomingMeetingList,
     UpcomingMeetingRead,
 )
@@ -51,7 +50,12 @@ from app.services.access import member_context
 from app.services.integrations import client
 from app.services.integrations.catalog import PRODUCTS, Operation
 from app.services.integrations.service import AccountSelection, IntegrationService
-from app.services.meetings.service import MeetingService, meeting_link, member_of
+from app.services.meetings.service import (
+    MeetingService,
+    agent_meeting_config,
+    meeting_link,
+    member_of,
+)
 from app.services.meetings.transcripts import SessionFactory
 
 logger = logging.getLogger(__name__)
@@ -546,23 +550,6 @@ async def _bot_agent(db: AsyncSession, join: MeetingCalendarJoin) -> Agent | Non
     return await agent_repo.get_shipped_starter(db, organization_id=join.organization_id)
 
 
-async def _meeting_config(db: AsyncSession, agent: Agent | None) -> GoogleMeetConfig:
-    """How the agent's published version sends a bot, or the defaults without one."""
-    from app.agents.spec import AgentSpec
-
-    if agent is None or agent.current_version_id is None:
-        return GoogleMeetConfig()
-    version = await agent_repo.get_version(
-        db, agent.current_version_id, organization_id=agent.organization_id
-    )
-    capabilities = [] if version is None else AgentSpec.model_validate(version.spec).capabilities
-    binding = next((binding for binding in capabilities if binding.id == "google_meet"), None)
-    try:
-        return GoogleMeetConfig.model_validate(binding.config if binding else {})
-    except ValidationError:
-        return GoogleMeetConfig()
-
-
 async def start_join(db: AsyncSession, join: MeetingCalendarJoin, *, now: datetime) -> None:
     """Send the bot for a scheduled occurrence, in the caller's transaction.
 
@@ -584,7 +571,7 @@ async def start_join(db: AsyncSession, join: MeetingCalendarJoin, *, now: dateti
         meeting = await MeetingService(db).join(
             ctx,
             url=join.url,
-            config=await _meeting_config(db, agent),
+            config=await agent_meeting_config(db, agent),
             request_key=uuid5(_NAMESPACE, str(join.id)),
             agent_id=agent.id if agent is not None else None,
             conversation_id=None,

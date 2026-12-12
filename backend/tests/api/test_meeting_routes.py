@@ -634,3 +634,27 @@ async def test_a_calendar_call_is_sent_or_skipped_by_its_key(services, action):
 def test_a_calendar_rule_takes_only_known_values():
     with pytest.raises(ValidationError):
         CalendarSettingsWrite.model_validate({"auto_join": "sometimes"})
+
+
+async def test_a_bot_is_sent_from_a_link_with_the_picked_agent(services):
+    row = meeting(status="joining")
+    services.meetings.send = AsyncMock(return_value=row)
+    agent_id, key = uuid.uuid4(), uuid.uuid4()
+
+    response = await call(
+        "POST",
+        "",
+        json={"url": row.url, "agent_id": str(agent_id), "request_key": str(key)},
+    )
+
+    assert response.status_code == 201
+    assert response.json()["id"] == str(row.id)
+    services.meetings.send.assert_awaited_once_with(
+        CTX, url=row.url, agent_id=agent_id, request_key=key
+    )
+
+
+async def test_sending_a_bot_needs_a_request_key(services):
+    response = await call("POST", "", json={"url": "https://meet.google.com/abc-defg-hij"})
+
+    assert response.status_code == 422

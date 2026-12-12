@@ -140,6 +140,18 @@ class MeetingDetail(MeetingRead):
         return cls.model_validate(meeting).model_copy(update={"owned": meeting.user_id == reader})
 
 
+class MeetingSend(BaseModel):
+    """A bot sent from the console to the meeting at `url`."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    url: str = Field(min_length=1, max_length=2048, description="A Google Meet or Teams link")
+    agent_id: UUID | None = Field(
+        default=None, description="The agent whose bot joins; none is the AgenticOS agent"
+    )
+    request_key: UUID = Field(description="The same key returns the meeting it made")
+
+
 class MeetingUpdate(BaseModel):
     """A correction to the meeting itself; only the fields sent change."""
 
