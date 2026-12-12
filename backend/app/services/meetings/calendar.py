@@ -773,9 +773,7 @@ async def _sync_member(
     # One call on two calendars, or sent by hand at its link, gets one bot; one the
     # member skipped on either calendar gets none from the rule.
     calls = {
-        _call_of(join.url, join.starts_at)
-        for join in joins.values()
-        if join.status in _HOLDS_CALL
+        _call_of(join.url, join.starts_at) for join in joins.values() if join.status in _HOLDS_CALL
     }
     for event in read.events:
         call = _call_of(event.url, event.starts_at)

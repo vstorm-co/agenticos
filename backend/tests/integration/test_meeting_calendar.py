@@ -193,9 +193,7 @@ class TestUpcoming:
 
         await sweep(db)
 
-        assert {key: join.status for key, join in (await joins(db)).items()} == {
-            "mine": "skipped"
-        }
+        assert {key: join.status for key, join in (await joins(db)).items()} == {"mine": "skipped"}
 
     async def test_a_member_without_settings_lists_none(self, db, world, calendars):
         listed = await MeetingCalendarService(db).upcoming(world.ctx)
