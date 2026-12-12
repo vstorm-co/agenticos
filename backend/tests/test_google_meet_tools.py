@@ -58,6 +58,7 @@ def meeting(**changes: object) -> SimpleNamespace:
         "caption_language_applied": False,
         "transcript_lines": 0,
         "records_audio": True,
+        "answers_chat": True,
         "final_status": None,
         "current_version": 1,
         "leave_reason": None,
@@ -376,6 +377,14 @@ class TestCapability:
 
         assert ("speech to text on its recorded audio" in instructions) is record_audio
         assert "names and words can be wrong" in instructions
+
+    @pytest.mark.parametrize("answer_in_chat", [True, False])
+    def test_the_instructions_say_who_can_ask_in_the_chat_only_when_it_answers(
+        self, answer_in_chat
+    ):
+        instructions = GoogleMeet(GoogleMeetConfig(answer_in_chat=answer_in_chat)).get_instructions()
+
+        assert ("organization accounts only" in instructions) is answer_in_chat
 
     @pytest.mark.parametrize(
         "config", [None, GoogleMeetConfig(guest_name="Ann's notes", max_duration_minutes=30)]

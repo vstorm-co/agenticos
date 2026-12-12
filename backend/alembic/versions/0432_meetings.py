@@ -13,7 +13,8 @@ sent a bot to at the same link. The meeting assistant's summaries go to
 `meeting_summaries`, the action items it heard to `meeting_task_candidates`, and
 how it works for a meeting, a series or a project to
 `meeting_assistant_settings`; `agents.kind` gains `summarizer`, the assistant's
-kind. All tables are new, so nothing is backfilled; downgrade drops them with
+kind. What was written in a call's chat goes to `meeting_chat_messages`, with
+the agent's replies to the questions asked of the bot. All tables are new, so nothing is backfilled; downgrade drops them with
 every transcript in them and turns meeting assistants into ordinary agents. It
 does not delete audio files from storage, which their expiry sweep no longer
 finds.
@@ -118,6 +119,7 @@ def upgrade() -> None:
         sa.Column("stop_requested_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("ended_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("records_audio", sa.Boolean(), nullable=False),
+        sa.Column("answers_chat", sa.Boolean(), server_default=sa.text("false"), nullable=False),
         sa.Column("final_status", sa.String(length=16), nullable=True),
         sa.Column("final_error", sa.String(length=500), nullable=True),
         sa.Column("audio_segments", sa.Integer(), nullable=False),
@@ -627,10 +629,39 @@ def _assistant() -> None:
             unique=True,
             postgresql_where=sa.text(f"{column} IS NOT NULL"),
         )
+    _chat()
+
+
+def _chat() -> None:
+    op.create_table(
+        "meeting_chat_messages",
+        sa.Column("id", _UUID, nullable=False),
+        sa.Column("meeting_id", _UUID, nullable=False),
+        sa.Column("seq", sa.Integer(), nullable=False),
+        sa.Column("sender", sa.String(length=200), nullable=True),
+        sa.Column("text", sa.Text(), nullable=False),
+        sa.Column("said_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("answer_status", sa.String(length=16), nullable=True),
+        sa.Column("reply", sa.Text(), nullable=True),
+        sa.Column("run_id", _UUID, nullable=True),
+        sa.Column("error", sa.String(length=500), nullable=True),
+        sa.Column("replied_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("reply_sent", sa.Boolean(), nullable=True),
+        sa.CheckConstraint(
+            "answer_status IS NULL OR answer_status IN "
+            "('queued', 'running', 'answered', 'failed', 'skipped')",
+            name=op.f("meeting_chat_messages_ck_meeting_chat_messages_answer_status_check"),
+        ),
+        _fk("meeting_chat_messages", "meeting_id", "meetings.id", "CASCADE"),
+        _fk("meeting_chat_messages", "run_id", "agent_runs.id", "SET NULL"),
+        sa.PrimaryKeyConstraint("id", name=op.f("meeting_chat_messages_pkey")),
+        sa.UniqueConstraint("meeting_id", "seq", name="uq_meeting_chat_messages_seq"),
+    )
 
 
 def downgrade() -> None:
     for table in (
+        "meeting_chat_messages",
         "meeting_assistant_settings",
         "meeting_task_candidates",
         "meeting_summaries",

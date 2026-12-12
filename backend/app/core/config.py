@@ -1393,6 +1393,9 @@ class Settings(BaseSettings):
     # A bot that records audio keeps it this long after the call, in file storage,
     # only to transcribe it; the expiry sweep then deletes it.
     MEETING_AUDIO_RETENTION_DAYS: int = Field(default=7, ge=1, le=90)
+    # How many questions asked of a bot in a call's chat its agent answers; each is
+    # a run charged to the member who sent the bot, and anyone in the call can ask.
+    MEETING_CHAT_QUESTIONS_MAX: int = Field(default=20, ge=0, le=200)
     CONVERSATION_ENVIRONMENT_MAX_IDLE_SECONDS: int = Field(default=900, ge=60, le=86400)
     CONVERSATION_ENVIRONMENTS_PER_USER: int = Field(default=4, ge=1, le=100)
 

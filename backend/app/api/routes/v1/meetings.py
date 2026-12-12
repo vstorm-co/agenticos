@@ -19,6 +19,7 @@ from app.schemas.meeting import (
     AttachmentCreate,
     AttachmentRead,
     CandidateDecision,
+    ChatMessageRead,
     CorrectionRead,
     LineCorrection,
     MeetingAssistantRead,
@@ -234,6 +235,12 @@ async def share_proposal(meeting_id: UUID, service: MeetingRecordSvc, ctx: Auth)
 async def list_attachments(meeting_id: UUID, service: MeetingRecordSvc, ctx: Auth) -> Any:
     """The meeting's context: notes, uploaded files and earlier meetings."""
     return await service.attachments(await service.readable(ctx, meeting_id))
+
+
+@router.get("/{meeting_id}/chat", response_model=list[ChatMessageRead])
+async def list_chat(meeting_id: UUID, service: MeetingRecordSvc, ctx: Auth) -> Any:
+    """What was written in the call's chat while the bot was in it, and the bot's replies."""
+    return await service.chat(await service.readable(ctx, meeting_id))
 
 
 @router.post(

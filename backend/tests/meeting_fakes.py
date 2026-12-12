@@ -11,7 +11,14 @@ from dataclasses import dataclass, field
 
 from app.services.meetings import _audio
 from app.services.meetings._audio import AudioClip
-from app.services.meetings._bot import DRAIN_JS, CaptionLine, PageGone, Target
+from app.services.meetings._bot import (
+    DRAIN_JS,
+    CaptionLine,
+    ChatMessage,
+    PageGone,
+    Reply,
+    Target,
+)
 
 START = 1_000.0
 
@@ -79,6 +86,8 @@ class FakePage:
     """Segments the recorder finished, handed over by the next drain."""
     audio_left: object = field(default_factory=list)
     """What stopping the recorder hands over: the minute it was in the middle of."""
+    chat: object = field(default_factory=list)
+    """Messages written in the call's chat since the chat reader last read it."""
     _aimed: str = ""
 
     async def navigate(self, url: str) -> None:
@@ -122,6 +131,9 @@ class FakePage:
                     return None
                 queued, self.queue = self.queue, []
                 return queued
+            if script == "chat":
+                written, self.chat = self.chat, []
+                return written
             return None
         spec = json.loads(expression[expression.rindex("})(") + 3 : expression.rindex(")")])
         pattern = key(spec["css"], spec["pattern"])
@@ -173,6 +185,10 @@ class FakeSink:
     as_account: list[bool] = field(default_factory=list)
     recordings: list[tuple[list[AudioClip], bool]] = field(default_factory=list)
     beats: int = 0
+    chats: list[list[ChatMessage]] = field(default_factory=list)
+    pending: list[Reply] = field(default_factory=list)
+    """Replies handed to the bot on its next chat read."""
+    replied_with: list[tuple[Reply, bool]] = field(default_factory=list)
 
     async def waiting(self) -> None:
         self.events.append("waiting")
@@ -195,6 +211,14 @@ class FakeSink:
         self.beats += 1
         self.lines.extend(lines)
         return self.stop_after is not None and self.beats >= self.stop_after
+
+    async def chat(self, messages: list[ChatMessage]) -> list[Reply]:
+        self.chats.append(messages)
+        due, self.pending = self.pending, []
+        return due
+
+    async def replied(self, reply: Reply, *, sent: bool) -> None:
+        self.replied_with.append((reply, sent))
 
 
 def key(css: str, pattern: str) -> str:

@@ -1,6 +1,6 @@
 """Meetings: their rows, transcript versions and lines, recorded audio, the people in
 them, their shares, attachments, series, corrections, summaries, the action items
-heard in them and the assistant's settings (#2093).
+heard in them, the assistant's settings and their chat (#2093).
 
 Writes flush, never commit. Readers are tenant-scoped, except :func:`list_stale`,
 which belongs to the reaper, and the writers the bot's own job calls with the id
@@ -25,6 +25,7 @@ from app.db.models.meeting import (
     LIVE_VERSION,
     AttachmentKind,
     CandidateState,
+    ChatAnswerStatus,
     CorrectionKind,
     FinalPassStatus,
     LineSource,
@@ -32,6 +33,7 @@ from app.db.models.meeting import (
     MeetingAssistantSettings,
     MeetingAttachment,
     MeetingAudioSegment,
+    MeetingChatMessage,
     MeetingCorrection,
     MeetingParticipant,
     MeetingSeries,
@@ -68,6 +70,7 @@ async def create(
     signed_in: bool,
     caption_language: str | None,
     records_audio: bool,
+    answers_chat: bool,
     max_seconds: int,
     lobby_timeout_seconds: int,
     now: datetime,
@@ -89,6 +92,7 @@ async def create(
         caption_language=caption_language,
         caption_language_applied=False,
         records_audio=records_audio,
+        answers_chat=answers_chat,
         audio_segments=0,
         audio_bytes=0,
         current_version=LIVE_VERSION,
@@ -1191,3 +1195,97 @@ async def put_settings(
         .execution_options(populate_existing=True)
     )
     return result.scalar_one()
+
+
+async def add_chat(
+    db: AsyncSession, meeting_id: UUID, messages: Sequence[tuple[str | None, str]], *, at: datetime
+) -> list[MeetingChatMessage]:
+    """Append (sender, text) messages to the meeting's chat, numbered after the last one."""
+    if not messages:
+        return []
+    last: int = (
+        await db.execute(
+            select(func.coalesce(func.max(MeetingChatMessage.seq), -1)).where(
+                MeetingChatMessage.meeting_id == meeting_id
+            )
+        )
+    ).scalar_one()
+    rows = [
+        MeetingChatMessage(
+            meeting_id=meeting_id, seq=last + 1 + index, sender=sender, text=said, said_at=at
+        )
+        for index, (sender, said) in enumerate(messages)
+    ]
+    db.add_all(rows)
+    await db.flush()
+    return rows
+
+
+async def count_questions(db: AsyncSession, meeting_id: UUID) -> int:
+    """Questions asked of the bot in this meeting that its agent took on."""
+    return (
+        await db.scalar(
+            select(func.count()).where(
+                MeetingChatMessage.meeting_id == meeting_id,
+                MeetingChatMessage.answer_status.is_not(None),
+                MeetingChatMessage.answer_status != ChatAnswerStatus.SKIPPED.value,
+            )
+        )
+        or 0
+    )
+
+
+async def due_replies(db: AsyncSession, meeting_id: UUID) -> list[MeetingChatMessage]:
+    """Replies ready for the bot to write in the chat, oldest question first."""
+    result = await db.execute(
+        select(MeetingChatMessage)
+        .where(
+            MeetingChatMessage.meeting_id == meeting_id,
+            MeetingChatMessage.answer_status.in_(
+                [ChatAnswerStatus.ANSWERED.value, ChatAnswerStatus.FAILED.value]
+            ),
+            MeetingChatMessage.reply.is_not(None),
+            MeetingChatMessage.replied_at.is_(None),
+        )
+        .order_by(MeetingChatMessage.seq)
+    )
+    return list(result.scalars().all())
+
+
+async def mark_replied(
+    db: AsyncSession, meeting_id: UUID, message_id: UUID, *, sent: bool, at: datetime
+) -> None:
+    await db.execute(
+        sql_update(MeetingChatMessage)
+        .where(
+            MeetingChatMessage.id == message_id,
+            MeetingChatMessage.meeting_id == meeting_id,
+            MeetingChatMessage.replied_at.is_(None),
+        )
+        .values(replied_at=at, reply_sent=sent)
+    )
+
+
+async def get_chat_message(
+    db: AsyncSession, meeting_id: UUID, message_id: UUID
+) -> MeetingChatMessage | None:
+    """One message of the meeting's chat, locked for its answer."""
+    result = await db.execute(
+        select(MeetingChatMessage)
+        .where(MeetingChatMessage.id == message_id, MeetingChatMessage.meeting_id == meeting_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    return result.scalar_one_or_none()
+
+
+async def list_chat(
+    db: AsyncSession, meeting_id: UUID, *, last: int | None = None
+) -> list[MeetingChatMessage]:
+    """The meeting's chat in order; only the final `last` messages when given."""
+    query = select(MeetingChatMessage).where(MeetingChatMessage.meeting_id == meeting_id)
+    if last is None:
+        result = await db.execute(query.order_by(MeetingChatMessage.seq))
+        return list(result.scalars().all())
+    result = await db.execute(query.order_by(MeetingChatMessage.seq.desc()).limit(last))
+    return list(reversed(result.scalars().all()))

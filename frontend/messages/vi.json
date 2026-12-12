@@ -3661,6 +3661,7 @@
           "web": "Trò chuyện web",
           "workflow": "Quy trình",
           "proactive": "Chủ động",
+          "meeting": "Cuộc họp",
           "whatsapp": "Áp dụng những gì"
         },
         "title": "Các run đến từ đâu",
@@ -9147,6 +9148,7 @@
       "stepApprovalNotYours": "Chỉ những người được bước này nêu tên mới có thể quyết định.",
       "stepApprovalEdited": "Đã chỉnh sửa",
       "surfaceProactive": "Chủ động",
+      "surfaceMeeting": "Cuộc họp",
       "standaloneRequest": "Yêu cầu tới mô hình",
       "standaloneResponse": "Phản hồi của mô hình",
       "surfaceEval": "Đánh giá",

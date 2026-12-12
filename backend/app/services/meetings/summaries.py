@@ -45,6 +45,7 @@ from app.db.models.meeting import (
     CandidateState,
     Meeting,
     MeetingAssistantSettings,
+    MeetingChatMessage,
     MeetingSummary,
     MeetingTaskCandidate,
     SummaryOrigin,
@@ -233,7 +234,7 @@ async def queue_summary(
     return summary
 
 
-async def _owner(db: AsyncSession, meeting: Meeting) -> AuthContext | None:
+async def owner_context(db: AsyncSession, meeting: Meeting) -> AuthContext | None:
     membership = await member_repo.get_active(
         db, organization_id=meeting.organization_id, user_id=meeting.user_id
     )
@@ -309,6 +310,12 @@ async def _material(
                     f"- {pid}: {name}. {description}" for pid, name, description in projects
                 )
             )
+    chat = await meeting_repo.list_chat(db, meeting.id)
+    if chat:
+        parts.append(
+            "## The call's chat\n\nWhat people wrote while the bot was in the call, and its replies.\n\n"
+            + _cut(_chat_text(chat, meeting.guest_name), ATTACHMENT_CHARS)
+        )
     parts.append(
         "## Transcript\n\nEach line is `[number] speaker: what they said`.\n\n"
         + _cut(transcript, TRANSCRIPT_CHARS)
@@ -320,6 +327,15 @@ async def _material(
         projects=frozenset(pid for pid, _, _ in projects),
         settings=settings,
     )
+
+
+def _chat_text(chat: Sequence[MeetingChatMessage], bot: str) -> str:
+    lines: list[str] = []
+    for message in chat:
+        lines.append(f"{message.sender or 'Someone'}: {message.text}")
+        if message.reply_sent:
+            lines.append(f"{bot}: {message.reply}")
+    return "\n".join(lines)
 
 
 async def _attachments(db: AsyncSession, ctx: AuthContext, meeting: Meeting) -> list[str]:
@@ -390,7 +406,7 @@ async def summarize(
         summary = await meeting_repo.get_summary(db, meeting.id, payload.number)
         if summary is None or summary.status != SummaryStatus.QUEUED.value:
             return
-        ctx = await _owner(db, meeting)
+        ctx = await owner_context(db, meeting)
         if ctx is None:
             summary.status = SummaryStatus.FAILED.value
             summary.error = OWNER_GONE_ERROR

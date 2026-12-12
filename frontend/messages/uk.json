@@ -3673,6 +3673,7 @@
           "web": "Вебчат",
           "workflow": "Робочий процес",
           "proactive": "Проактивний",
+          "meeting": "Зустріч",
           "whatsapp": "WhatsApp"
         },
         "title": "Звідки надходять запуски",
@@ -8936,6 +8937,7 @@
       "stepApprovalNotYours": "Лише люди, які мають такі імена, можуть вирішити це питання.",
       "stepApprovalEdited": "Змінено",
       "surfaceProactive": "Проактивний",
+      "surfaceMeeting": "Зустріч",
       "standaloneRequest": "Запит моделі",
       "standaloneResponse": "Моделювання відповіді",
       "surfaceEval": "Оцінювання",

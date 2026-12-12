@@ -5310,6 +5310,7 @@
       "stepApprovalNotYours": "Yalnızca bu adımda adı belirtilen kişiler karar verebilir.",
       "stepApprovalEdited": "Düzenlendi",
       "surfaceProactive": "Proaktif",
+      "surfaceMeeting": "Toplantı",
       "standaloneRequest": "Model isteği",
       "standaloneResponse": "Model yanıtı",
       "unverifiedSender": "Doğrulanmamış",
@@ -9134,7 +9135,8 @@
           "web": "Web sohbeti",
           "workflow": "Workflow",
           "follow_ups": "Takip mesajları",
-          "proactive": "Proaktif"
+          "proactive": "Proaktif",
+          "meeting": "Toplantı"
         },
         "title": "Runların başlangıç noktaları",
         "description": "Runların nereden geldiği: web sohbeti, API ve kanallar.",

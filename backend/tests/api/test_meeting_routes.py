@@ -54,6 +54,7 @@ def meeting(**overrides: object) -> SimpleNamespace:
         "caption_language_applied": False,
         "transcript_lines": 2,
         "records_audio": True,
+        "answers_chat": True,
         "final_status": "ready",
         "current_version": 1,
         "leave_reason": "call_ended",
@@ -530,3 +531,28 @@ class TestAssistantSettings:
         assert read.status_code == 200 and read.json() is None
         assert written.json()["preset"] == "project"
         put.assert_awaited_once_with(CTX, scope_id, AssistantSettingsWrite(preset="project"))
+
+
+async def test_the_chat_reads_with_the_bots_replies(services):
+    row = meeting(user_id=uuid.uuid4())
+    services.records.readable = AsyncMock(return_value=row)
+    services.records.chat = AsyncMock(
+        return_value=[
+            SimpleNamespace(
+                seq=0,
+                sender="Ann",
+                text="@Notes what is the budget?",
+                said_at=NOW,
+                answer_status="answered",
+                reply="5k.",
+                reply_sent=True,
+                run_id=uuid.uuid4(),
+            )
+        ]
+    )
+
+    response = await call("GET", f"/{row.id}/chat")
+
+    [message] = response.json()
+    assert (message["sender"], message["reply"], message["reply_sent"]) == ("Ann", "5k.", True)
+    services.records.chat.assert_awaited_once_with(row)

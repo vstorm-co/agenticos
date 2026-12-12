@@ -3615,7 +3615,8 @@
           "telegram": "Telegram",
           "web": "Chat web",
           "workflow": "Workflow",
-          "proactive": "Proactif"
+          "proactive": "Proactif",
+          "meeting": "Réunion"
         },
         "title": "D’où viennent les runs",
         "description": "D’où viennent les runs : chat web, API, canaux.",
@@ -8738,6 +8739,7 @@
       "stepApprovalNotYours": "Seules les personnes que cette étape désigne peuvent en décider.",
       "stepApprovalEdited": "Modifié",
       "surfaceProactive": "Proactif",
+      "surfaceMeeting": "Réunion",
       "standaloneRequest": "Requête au modèle",
       "standaloneResponse": "Réponse du modèle",
       "surfaceEval": "Éval",

@@ -3680,6 +3680,7 @@
           "web": "Web-Chat",
           "workflow": "Workflow",
           "proactive": "Proaktiv",
+          "meeting": "Meeting",
           "whatsapp": "WhatsApp"
         },
         "title": "Woher die Runs kommen",
@@ -8365,6 +8366,7 @@
       "stepApprovalNotYours": "Nur die in diesem Schritt genannten Personen können darüber entscheiden.",
       "stepApprovalEdited": "Bearbeitet",
       "surfaceProactive": "Proaktiv",
+      "surfaceMeeting": "Meeting",
       "standaloneRequest": "Modellanfrage",
       "standaloneResponse": "Modellantwort",
       "surfaceEval": "Eval",

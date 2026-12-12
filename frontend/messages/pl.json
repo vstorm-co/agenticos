@@ -4106,6 +4106,7 @@
       "stepApprovalNotYours": "Decydować mogą tylko osoby wskazane w tym kroku.",
       "stepApprovalEdited": "Zmieniono",
       "surfaceProactive": "Proaktywność",
+      "surfaceMeeting": "Spotkanie",
       "standaloneRequest": "Żądanie do modelu",
       "standaloneResponse": "Odpowiedź modelu",
       "evalCase": "Przypadek ewaluacji: {dataset} · {input}",
@@ -6184,6 +6185,7 @@
           "workflow": "Workflow",
           "follow_ups": "Następne kroki",
           "proactive": "Proaktywność",
+          "meeting": "Spotkanie",
           "whatsapp": "WhatsApp"
         },
         "empty": {

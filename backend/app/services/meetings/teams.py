@@ -255,6 +255,10 @@ _CHAT = Chat(
         css='[data-tid="ckeditor"][contenteditable="true"], [role="textbox"][contenteditable="true"]'
     ),
     send=enabled_button("^Send\\b"),
+    message='[data-tid="chat-pane-message"]',
+    group='[data-tid="chat-pane-item"]',
+    sender='[data-tid="message-author-name"]',
+    limit=2000,
 )
 
 

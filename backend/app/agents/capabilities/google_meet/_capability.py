@@ -35,7 +35,14 @@ class GoogleMeet(AbstractCapability[AgentDeps]):
                 else ""
             )
             + ", so names and words can be wrong; say so when it matters. "
-            "Read it with meet_transcript "
+            + (
+                "While it is in the call, anyone there can mention it in the chat to ask you "
+                "something, and it writes your answer there; you answer those in runs of their "
+                "own, with your organization accounts only. "
+                if self.config.answer_in_chat
+                else ""
+            )
+            + "Read it with meet_transcript "
             "and call the bot back with meet_leave. Delete a meeting with meet_delete only when the "
             "member asks; it cannot be undone."
         )

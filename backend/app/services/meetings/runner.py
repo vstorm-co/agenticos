@@ -32,9 +32,16 @@ from app.repositories import background_job as background_job_repo
 from app.repositories import meeting_repo
 from app.services import browser_sign_in
 from app.services.access import member_context
-from app.services.meetings import _browser, transcripts
+from app.services.meetings import _browser, chat, transcripts
 from app.services.meetings._audio import AudioClip
-from app.services.meetings._bot import BotOutcome, BotSettings, CaptionLine, MeetingBot
+from app.services.meetings._bot import (
+    BotOutcome,
+    BotSettings,
+    CaptionLine,
+    ChatMessage,
+    MeetingBot,
+    Reply,
+)
 from app.services.meetings.google_meet import GoogleMeetBot
 from app.services.meetings.service import TEAMS, bot_job_key
 from app.services.meetings.teams import TeamsBot
@@ -168,6 +175,30 @@ class _Reports:
                     return True
             return meeting.stop_requested_at is not None
 
+    async def chat(self, messages: list[ChatMessage]) -> list[Reply]:
+        async with self.sessions() as db:
+            meeting = await meeting_repo.get(
+                db, self.meeting_id, organization_id=self.organization_id
+            )
+            if meeting is None or meeting.status != MeetingStatus.IN_CALL.value:
+                return []
+            await chat.take_chat(
+                db,
+                meeting,
+                [(message.sender, message.text) for message in messages],
+                at=datetime.now(UTC),
+            )
+            return [
+                Reply(row.id, row.reply or chat.FAILED_REPLY)
+                for row in await meeting_repo.due_replies(db, meeting.id)
+            ]
+
+    async def replied(self, reply: Reply, *, sent: bool) -> None:
+        async with self.sessions() as db:
+            await meeting_repo.mark_replied(
+                db, self.meeting_id, reply.id, sent=sent, at=datetime.now(UTC)
+            )
+
 
 def _bot_for(platform: str) -> type[MeetingBot]:
     return TeamsBot if platform == TEAMS else GoogleMeetBot
@@ -226,6 +257,7 @@ async def _admit(db: AsyncSession, meeting: Meeting) -> _Admitted | BotOutcome:
             lobby_timeout_seconds=meeting.lobby_timeout_seconds,
             caption_language=meeting.caption_language,
             audio_days=settings.MEETING_AUDIO_RETENTION_DAYS if meeting.records_audio else None,
+            answers_chat=meeting.answers_chat,
         ),
         meeting.user_id if meeting.signed_in and _holds_sign_ins(connection.row.base_url) else None,
     )

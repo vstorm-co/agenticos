@@ -4,11 +4,12 @@ import {
   Code2,
   FlaskConical,
   Globe,
+  Mail,
   Mic,
   Network,
-  Mail,
   Smartphone,
   Sparkles,
+  Video,
   Zap,
 } from "lucide-react";
 import {
@@ -65,6 +66,8 @@ const MARKS = {
   // graph asked for is recognisable as one.
   workflow: Workflow,
   proactive: BellRing,
+  // A question somebody asked the meeting bot in a call's chat.
+  meeting: Video,
 } as const;
 
 /** The display name beside the mark - "Mattermost", not the enum's lowercase. */
@@ -90,6 +93,7 @@ const LABEL_KEYS = {
   eval: "surfaceEval",
   workflow: "surfaceWorkflow",
   proactive: "surfaceProactive",
+  meeting: "surfaceMeeting",
 } as const;
 
 /**

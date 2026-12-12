@@ -142,6 +142,9 @@ class RunSurface(enum.StrEnum):
     FOLLOW_UPS = "follow_ups"
     """Optional next-step generation after a saved answer; never an active chat turn."""
     PROACTIVE = "proactive"
+    # A question somebody in a call asked the meeting bot in the call's chat
+    # (#2093): run as the member who sent the bot, for an asker nobody verified.
+    MEETING = "meeting"
 
 
 # The chat platforms a person reaches an agent through. A run parked on one of

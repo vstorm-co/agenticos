@@ -36,6 +36,11 @@ as another version, never over the one before. How the assistant works for a
 meeting - its preset, extra instructions, whether clear tasks go straight to a
 task board, and where the summary is delivered - is set for the meeting, its
 series or its project (`meeting_assistant_settings`), the narrower one winning.
+
+While it is in the call, the bot also reads the call's chat into
+`meeting_chat_messages`. With `answers_chat` on, a message that mentions the
+bot is a question: the meeting's agent answers it in a run of its own, limited
+to what an unverified asker may reach, and the bot writes the reply in the chat.
 """
 
 import enum
@@ -183,6 +188,16 @@ class CandidateState(enum.StrEnum):
     DISMISSED = "dismissed"
 
 
+class ChatAnswerStatus(enum.StrEnum):
+    QUEUED = "queued"
+    RUNNING = "running"
+    ANSWERED = "answered"
+    FAILED = "failed"
+    """The run failed; `reply` holds the apology the bot writes instead."""
+    SKIPPED = "skipped"
+    """Past the questions one call may ask, or asked after the bot left."""
+
+
 def _values(kind: type[enum.StrEnum]) -> str:
     return ", ".join(f"'{member.value}'" for member in kind)
 
@@ -316,6 +331,10 @@ class Meeting(Base, TimestampMixin):
     ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     # Whether the bot records the call's audio, as the agent's configuration said when it was sent.
     records_audio: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    # Whether the sending agent answers questions asked of the bot in the call's chat.
+    answers_chat: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
     final_status: Mapped[str | None] = mapped_column(String(16), nullable=True)
     final_error: Mapped[str | None] = mapped_column(String(500), nullable=True)
     audio_segments: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
@@ -737,3 +756,41 @@ class MeetingAssistantSettings(Base, TimestampMixin):
     def __repr__(self) -> str:
         scope = self.meeting_id or self.series_id or self.project_id
         return f"<MeetingAssistantSettings(scope={scope})>"
+
+
+class MeetingChatMessage(Base):
+    """A message somebody wrote in the call's chat while the bot was in it.
+
+    One that mentions the bot is a question (`answer_status` set): the agent's
+    reply is kept with it, and `replied_at` says when the bot wrote it in the chat.
+    """
+
+    __tablename__ = "meeting_chat_messages"
+    __table_args__ = (
+        UniqueConstraint("meeting_id", "seq", name="uq_meeting_chat_messages_seq"),
+        CheckConstraint(
+            f"answer_status IS NULL OR answer_status IN ({_values(ChatAnswerStatus)})",
+            name="ck_meeting_chat_messages_answer_status",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    meeting_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("meetings.id", ondelete="CASCADE"), nullable=False
+    )
+    seq: Mapped[int] = mapped_column(Integer, nullable=False)
+    sender: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+    said_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    answer_status: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    reply: Mapped[str | None] = mapped_column(Text, nullable=True)
+    run_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("agent_runs.id", ondelete="SET NULL"), nullable=True
+    )
+    error: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    replied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # False when the bot could not write the reply: the chat was off or gone.
+    reply_sent: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+
+    def __repr__(self) -> str:
+        return f"<MeetingChatMessage(meeting_id={self.meeting_id}, seq={self.seq})>"

@@ -1,9 +1,10 @@
 """Meeting bots (#2093): the job that attends a call, the sweeps behind it, its
-transcriptions and its summary."""
+transcriptions, its summary and the questions asked of it in the call's chat."""
 
 import logging
 
 from app.worker.jobs import (
+    AnswerMeetingQuestion,
     RunMeetingBot,
     SummarizeMeeting,
     TranscribeMeeting,
@@ -66,3 +67,16 @@ async def purge_meeting_audio() -> int:
     from app.services.meetings import purge_expired_audio
 
     return await purge_expired_audio()
+
+
+async def answer_meeting_question(payload: AnswerMeetingQuestion) -> None:
+    from app.services.meetings import answer_question
+
+    await answer_question(payload)
+
+
+async def settle_lost_question(payload: AnswerMeetingQuestion, reason: str) -> None:
+    """A question whose job ended for good without the agent answering it."""
+    from app.services.meetings import settle_lost_question
+
+    await settle_lost_question(payload, reason)

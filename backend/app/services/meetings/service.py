@@ -166,6 +166,8 @@ class MeetingService:
             signed_in=signed_in and platform == GOOGLE_MEET,
             caption_language=config.caption_language,
             records_audio=config.record_audio,
+            # Only an agent answers; a bot sent without one has nobody to ask.
+            answers_chat=config.answer_in_chat and agent_id is not None,
             max_seconds=minutes * 60,
             lobby_timeout_seconds=config.lobby_timeout_seconds,
             now=datetime.now(UTC),

@@ -368,6 +368,12 @@ class SummarizeMeeting(Payload):
     number: int
 
 
+class AnswerMeetingQuestion(Payload):
+    organization_id: UUID
+    meeting_id: UUID
+    message_id: UUID
+
+
 class DispatchSourceEvent(Payload):
     organization_id: UUID
     dispatch_id: UUID
@@ -956,6 +962,18 @@ SUMMARIZE_MEETING = Task(
     priority=Priority.SCHEDULED,
 )
 
+# A question asked of a meeting bot in the call's chat, answered by the agent that
+# sent it while the call goes on. One attempt: a second would answer twice, and a
+# reply minutes late is worth less than the apology the lost one gets.
+ANSWER_MEETING_QUESTION = Task(
+    kind="answer-meeting-question",
+    payload_type=AnswerMeetingQuestion,
+    pool=Pool.AGENT,
+    max_attempts=1,
+    timeout=timedelta(minutes=5),
+    priority=Priority.INTERACTIVE,
+)
+
 # Two attempts where `RUN_AGENT` allows one, because a second attempt cannot run
 # the agent twice: the continuation claims the parked run and goes ahead only
 # while it still waits on this decision. A worker that died before the run moved
@@ -1534,6 +1552,7 @@ TASKS: dict[str, TaskKind] = {
         TRANSCRIBE_MEETING_AUDIO,
         TRANSCRIBE_MEETING,
         SUMMARIZE_MEETING,
+        ANSWER_MEETING_QUESTION,
         END_PHONE,
         DELIVER_ROUTINE_ANSWER,
         CONTINUE_WEB_CHAT,

@@ -15,7 +15,15 @@ import pytest
 from app.db.models.meeting import MeetingLeaveReason
 from app.services.meetings import _bot as core
 from app.services.meetings import google_meet as gm
-from app.services.meetings._bot import BotSettings, CaptionBuffer, CaptionLine
+from app.services.meetings._bot import (
+    BotSettings,
+    CaptionBuffer,
+    CaptionLine,
+    ChatMessage,
+    Reply,
+    chat_messages,
+    chat_text,
+)
 from app.services.meetings.google_meet import GoogleMeetBot, force_english_ui, meet_url
 from tests import meeting_fakes
 from tests.meeting_fakes import START, Clock, FakeSink, hide, p, reveal
@@ -33,6 +41,7 @@ _SCRIPTS = {
     gm._IN_CALL_JS: "in_call",
     gm._PEOPLE_JS: "people",
     gm._LEAVE_JS: "leave",
+    GoogleMeetBot.chat.reader(): "chat",
 }
 
 
@@ -58,6 +67,7 @@ def bot(
     language: str | None = None,
     signed_in: bool = False,
     audio_days: int | None = None,
+    answers: bool = False,
 ) -> GoogleMeetBot:
     settings = BotSettings(
         url="https://meet.google.com/abc-defg-hij?authuser=1&hl=pl",
@@ -67,6 +77,7 @@ def bot(
         caption_language=language,
         signed_in=signed_in,
         audio_days=audio_days,
+        answers_chat=answers,
     )
     made = GoogleMeetBot(page, settings, sink, clock=clock, sleep=clock.sleep)
     if page.notice is not None:
@@ -1378,6 +1389,110 @@ class TestChatNotice:
 
         assert sink.notices == [False]
         assert page.typed == []
+
+
+ASKING = core.notice_text("Notes", "Meet", answers=True)
+REPLY_ID = __import__("uuid").uuid4()
+
+
+def said(text: str) -> core.Target:
+    return gm._text(f"^\\s*{re.escape(text)}\\s*$")
+
+
+def answering_page(*, reply_shows: bool = True) -> FakePage:
+    """A call whose chat stays open after the notice, and shows each message the bot sends."""
+    page = chat_page()
+    posted = [said(ASKING)] + ([said("The budget is 5k.")] if reply_shows else [])
+
+    def send() -> None:
+        if posted:
+            reveal(page, posted.pop(0))()
+
+    page.on_click[p(gm._SEND)] = send
+    return page
+
+
+class TestChatAnswers:
+    async def test_a_bot_that_answers_keeps_the_chat_open_and_writes_each_reply(self):
+        page = answering_page()
+        page.chat = [
+            {"sender": " Ann ", "text": "@Notes what is   the budget?"},
+            {"sender": "You", "text": ASKING},
+        ]
+        sink = FakeSink(pending=[Reply(REPLY_ID, "The budget\nis 5k.")])
+
+        await bot(page, sink, Clock(), max_seconds=30, answers=True).run()
+
+        assert sink.notices == [True]
+        assert page.typed == [ASKING, "The budget is 5k."]
+        assert p(gm._CHAT_OPEN) not in page.clicks
+        assert sink.chats[0] == [ChatMessage("Ann", "@Notes what is the budget?")]
+        assert sink.replied_with == [(Reply(REPLY_ID, "The budget\nis 5k."), True)]
+        assert all(chats == [] for chats in sink.chats[1:])
+
+    async def test_its_notice_says_how_to_ask_it(self):
+        assert ASKING.endswith(
+            "To ask me something, write @Notes in this chat; everyone here reads my answer."
+        )
+
+    async def test_a_reply_the_chat_never_shows_is_reported_unsent(self):
+        page = answering_page(reply_shows=False)
+        sink = FakeSink(pending=[Reply(REPLY_ID, "The budget is 5k.")])
+
+        await bot(page, sink, Clock(), max_seconds=30, answers=True).run()
+
+        assert sink.replied_with == [(Reply(REPLY_ID, "The budget is 5k."), False)]
+
+    async def test_a_reply_opens_the_chat_again_when_somebody_closed_it(self):
+        page = answering_page()
+        sink = FakeSink()
+
+        def close_and_answer() -> None:
+            hide(page, gm._CHAT_BOX, gm._SEND, gm._CHAT_OPEN)()
+            sink.pending = [Reply(REPLY_ID, "The budget is 5k.")]
+
+        clock = Clock()
+        clock.at(12, close_and_answer)
+
+        await bot(page, sink, clock, max_seconds=30, answers=True).run()
+
+        assert page.clicks.count(p(gm._CHAT_PANEL)) == 2
+        assert sink.replied_with[0][1] is True
+
+    async def test_a_bot_that_does_not_answer_never_reads_the_chat(self):
+        page = chat_page()
+        page.chat = [{"sender": "Ann", "text": "@Notes hello?"}]
+        sink = FakeSink()
+
+        await bot(page, sink, Clock(), max_seconds=30).run()
+
+        assert "chat" not in page.ran and sink.chats == []
+
+    def test_what_a_chat_reader_returns_is_kept_only_where_it_is_a_message(self):
+        raw = [
+            "not a message",
+            {"sender": None, "text": "  hi  "},
+            {"sender": "Bo", "text": 3},
+            {"sender": "Bo", "text": "   "},
+            {"sender": "Bo", "text": "mine"},
+            {"sender": "x" * 300, "text": "y" * 3000},
+        ]
+
+        messages = chat_messages(raw, mine={"mine"})
+
+        assert messages[0] == ChatMessage(None, "hi")
+        assert (len(messages[1].sender or ""), len(messages[1].text)) == (200, core.CHAT_TEXT_CHARS)
+        assert len(messages) == 2
+        assert chat_messages(None, mine=set()) == []
+
+    def test_a_reply_is_one_line_cut_to_what_the_chat_takes(self):
+        assert chat_text("a\n b", 10) == "a b"
+        assert chat_text("word " * 10, 12) == "word word w…"
+
+    def test_the_reader_carries_the_platforms_selectors(self):
+        script = GoogleMeetBot.chat.reader()
+
+        assert '"key": "data-message-id"' in script and '"box": "textarea"' in script
 
 
 def clip(started: int = 1_765_000_000_000) -> dict[str, object]:

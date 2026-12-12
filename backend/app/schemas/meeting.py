@@ -54,6 +54,11 @@ class GoogleMeetConfig(BaseModel):
         title="Record audio for transcription",
         description="Keep the call's audio for a few days to transcribe it with the organization's speech to text: live when the call shows no captions, and once more after it ends. Off, the transcript is the live captions only.",
     )
+    answer_in_chat: bool = Field(
+        default=True,
+        title="Answer questions in the call's chat",
+        description="Anyone in the call can mention the bot in the chat to ask the agent something, and the bot writes its answer there. The answer is a run charged to the member who sent the bot, which uses only the agent's instructions, context files and organization accounts: never that member's personal accounts or other tools.",
+    )
 
 
 class MeetingRead(BaseSchema):
@@ -71,6 +76,7 @@ class MeetingRead(BaseSchema):
     caption_language_applied: bool
     transcript_lines: int
     records_audio: bool
+    answers_chat: bool
     final_status: str | None
     current_version: int
     leave_reason: str | None
@@ -272,6 +278,21 @@ class AttachmentCreate(BaseModel):
                 "Give exactly the field the kind needs: `note`, `chat_file_id` or `linked_meeting_id`"
             )
         return self
+
+
+class ChatMessageRead(BaseSchema):
+    """A message written in the call's chat while the bot was in it, with its reply when it asked the bot."""
+
+    seq: int
+    sender: str | None = Field(description="Who wrote it, as the call's page named them")
+    text: str
+    said_at: datetime
+    answer_status: str | None = Field(
+        description="`queued`, `running`, `answered`, `failed` or `skipped` for a question to the bot"
+    )
+    reply: str | None
+    reply_sent: bool | None = Field(description="Whether the bot could write the reply in the chat")
+    run_id: UUID | None = Field(description="The agent's run that answered it, in Activity")
 
 
 class AttachmentRead(BaseSchema):

@@ -22,6 +22,7 @@ from app.db.models.meeting import (
     FinalPassStatus,
     Meeting,
     MeetingAttachment,
+    MeetingChatMessage,
     MeetingCorrection,
     MeetingParticipant,
     MeetingShare,
@@ -512,6 +513,9 @@ class MeetingRecordService:
 
     async def attachments(self, meeting: Meeting) -> list[MeetingAttachment]:
         return await meeting_repo.list_attachments(self.db, meeting.id)
+
+    async def chat(self, meeting: Meeting) -> list[MeetingChatMessage]:
+        return await meeting_repo.list_chat(self.db, meeting.id)
 
     async def attach(
         self, ctx: AuthContext, meeting_id: UUID, data: AttachmentCreate

@@ -10,6 +10,7 @@ from app.db.models.meeting import (
     Meeting,
     MeetingAttachment,
     MeetingAudioSegment,
+    MeetingChatMessage,
     MeetingCorrection,
     MeetingParticipant,
     MeetingSeries,
@@ -20,6 +21,7 @@ from app.db.models.meeting import (
 from app.services import meetings
 from app.worker.jobs import (
     RunMeetingBot,
+    AnswerMeetingQuestion,
     SummarizeMeeting,
     TranscribeMeeting,
     TranscribeMeetingAudio,
@@ -73,6 +75,18 @@ async def test_the_summary_job_hands_its_summary_on(monkeypatch) -> None:
     run.assert_awaited_once_with(job)
 
 
+async def test_the_question_job_hands_its_question_on(monkeypatch) -> None:
+    run = AsyncMock()
+    monkeypatch.setattr(meetings, "answer_question", run)
+    job = AnswerMeetingQuestion(
+        organization_id=uuid.uuid4(), meeting_id=uuid.uuid4(), message_id=uuid.uuid4()
+    )
+
+    await meeting_tasks.answer_meeting_question(job)
+
+    run.assert_awaited_once_with(job)
+
+
 @pytest.mark.parametrize(
     ("task", "settler", "payload"),
     [
@@ -85,6 +99,13 @@ async def test_the_summary_job_hands_its_summary_on(monkeypatch) -> None:
             "settle_lost_summary",
             "settle_lost_summary",
             SummarizeMeeting(organization_id=uuid.uuid4(), meeting_id=uuid.uuid4(), number=1),
+        ),
+        (
+            "settle_lost_question",
+            "settle_lost_question",
+            AnswerMeetingQuestion(
+                organization_id=uuid.uuid4(), meeting_id=uuid.uuid4(), message_id=uuid.uuid4()
+            ),
         ),
     ],
 )
@@ -135,6 +156,12 @@ def test_a_version_and_a_recorded_minute_name_themselves_without_their_content()
     assert repr(segment) == f"<MeetingAudioSegment(meeting_id={meeting_id}, seq=7)>"
 
 
+def test_a_chat_message_names_itself_without_what_was_written() -> None:
+    message = MeetingChatMessage(meeting_id=uuid.uuid4(), seq=3, sender="Ann", text="Salary?")
+
+    assert "Salary" not in repr(message) and "Ann" not in repr(message) and "seq=3" in repr(message)
+
+
 def test_people_shares_attachments_and_corrections_name_no_personal_content() -> None:
     meeting_id, user_id, series_id = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
     person = MeetingParticipant(meeting_id=meeting_id, name="Ann", email="ann@example.com")
@@ -164,6 +191,7 @@ def test_the_worker_knows_every_meeting_job_kind() -> None:
             jobs.TRANSCRIBE_MEETING_AUDIO,
             jobs.TRANSCRIBE_MEETING,
             jobs.SUMMARIZE_MEETING,
+            jobs.ANSWER_MEETING_QUESTION,
             jobs.REAP_MEETINGS,
             jobs.PURGE_MEETING_AUDIO,
         )
@@ -172,4 +200,8 @@ def test_the_worker_knows_every_meeting_job_kind() -> None:
     assert meeting_kinds <= set(jobs.TASKS)
     assert meeting_kinds <= set(handlers.production())
     # A pass or a summary whose job is lost would otherwise stay "running" for good.
-    assert {jobs.TRANSCRIBE_MEETING.kind, jobs.SUMMARIZE_MEETING.kind} <= set(handlers._settlers())
+    assert {
+        jobs.TRANSCRIBE_MEETING.kind,
+        jobs.SUMMARIZE_MEETING.kind,
+        jobs.ANSWER_MEETING_QUESTION.kind,
+    } <= set(handlers._settlers())

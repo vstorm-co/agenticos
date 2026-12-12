@@ -3700,6 +3700,7 @@
           "web": "Webchat",
           "workflow": "Workflow",
           "proactive": "Proactief",
+          "meeting": "Vergadering",
           "whatsapp": "WhatsApp"
         },
         "title": "Waar runs vandaan komen",
@@ -9078,6 +9079,7 @@
       "stepApprovalNotYours": "Alleen de personen die deze stap noemt, kunnen erover beslissen.",
       "stepApprovalEdited": "Bewerkt",
       "surfaceProactive": "Proactief",
+      "surfaceMeeting": "Vergadering",
       "standaloneRequest": "Modelverzoek",
       "standaloneResponse": "Modelantwoord",
       "surfaceEval": "Eval",

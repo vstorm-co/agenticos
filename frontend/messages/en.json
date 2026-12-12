@@ -3700,6 +3700,7 @@
           "web": "Web chat",
           "workflow": "Workflow",
           "proactive": "Proactive",
+          "meeting": "Meeting",
           "whatsapp": "WhatsApp"
         },
         "title": "Where runs come from",
@@ -9194,6 +9195,7 @@
       "stepApprovalNotYours": "Only the people this step names can decide it.",
       "stepApprovalEdited": "Edited",
       "surfaceProactive": "Proactive",
+      "surfaceMeeting": "Meeting",
       "standaloneRequest": "Model request",
       "standaloneResponse": "Model response",
       "surfaceEval": "Eval",

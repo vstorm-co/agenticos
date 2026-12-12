@@ -196,6 +196,7 @@ from app.db.models.voice_call import VoiceCall, VoiceEndReason
 from app.db.models.meeting import (
     Meeting,
     MeetingAssistantSettings,
+    MeetingChatMessage,
     MeetingAudioSegment,
     MeetingAttachment,
     MeetingCorrection,
@@ -535,6 +536,7 @@ __all__ = [
     "MeetingSummary",
     "MeetingTaskCandidate",
     "MeetingAssistantSettings",
+    "MeetingChatMessage",
     "MeetingTranscriptLine",
     "MeetingTranscriptVersion",
     "GeneratedMedia",

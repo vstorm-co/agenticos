@@ -3700,6 +3700,7 @@
           "web": "Chat web",
           "workflow": "Workflow",
           "proactive": "Proativo",
+          "meeting": "Reunião",
           "whatsapp": "WhatsApp"
         },
         "title": "De onde vêm as execuções",
@@ -9078,6 +9079,7 @@
       "stepApprovalNotYours": "Somente as pessoas nomeadas nesta etapa podem decidir.",
       "stepApprovalEdited": "Editado",
       "surfaceProactive": "Proativo",
+      "surfaceMeeting": "Reunião",
       "standaloneRequest": "Requisição ao modelo",
       "standaloneResponse": "Resposta do modelo",
       "surfaceEval": "Avaliação",

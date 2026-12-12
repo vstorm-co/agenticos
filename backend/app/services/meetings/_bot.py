@@ -22,6 +22,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from difflib import SequenceMatcher
 from typing import ClassVar, Protocol
+from uuid import UUID
 
 import anyio
 
@@ -63,6 +64,22 @@ class CaptionLine:
     spoken_at: datetime
 
 
+@dataclass(frozen=True)
+class ChatMessage:
+    """Something written in the call's chat; `sender` when the page names who wrote it."""
+
+    sender: str | None
+    text: str
+
+
+@dataclass(frozen=True)
+class Reply:
+    """What the bot writes in the chat in answer to the question `id`."""
+
+    id: UUID
+    text: str
+
+
 class MeetingSink(Protocol):
     """Where a run reports. Each call is its own short transaction."""
 
@@ -88,6 +105,14 @@ class MeetingSink(Protocol):
         """Keep recorded segments; `captioned` when the call showed captions while they were recorded."""
         ...
 
+    async def chat(self, messages: list[ChatMessage]) -> list[Reply]:
+        """Keep what was written in the chat, and hand back the replies due in it."""
+        ...
+
+    async def replied(self, reply: Reply, *, sent: bool) -> None:
+        """The bot wrote `reply` in the chat, or could not."""
+        ...
+
 
 @dataclass(frozen=True)
 class BotSettings:
@@ -100,6 +125,8 @@ class BotSettings:
     """The browser holds the member's sign-in, so the call shows their account, not a guest."""
     audio_days: int | None = None
     """How many days the call's audio is kept, when the bot records it; `None` when it does not."""
+    answers_chat: bool = False
+    """Questions asked of the bot in the chat are answered there, so the chat stays open."""
 
 
 NO_CHAT_NOTICE_ERROR = (
@@ -160,6 +187,39 @@ _FIND_JS = r"""
 """
 
 BUTTON = 'button, [role="button"]'
+
+_CHAT_JS = r"""
+((spec) => {
+  const read = (el) => {
+    const group = spec.group ? el.closest(spec.group) : null;
+    const named = group && spec.sender ? group.querySelector(spec.sender) : null;
+    const sender = named ? named.innerText || named.textContent || '' : '';
+    const text = el.innerText || el.textContent || '';
+    // A message drawn again is a new element: an id, or who wrote what, says it was read.
+    return {key: (spec.key && el.getAttribute(spec.key)) || sender + '\u0000' + text, sender, text};
+  };
+  if (!window.__agenticosChat) {
+    const seen = new Set();
+    const queue = [];
+    // What the chat held before the bot first read it was not asked of the bot.
+    for (const el of document.querySelectorAll(spec.message)) seen.add(read(el).key);
+    window.__agenticosChat = () => {
+      for (const el of document.querySelectorAll(spec.message)) {
+        if (spec.box && el.closest(spec.box)) continue;
+        const message = read(el);
+        if (seen.has(message.key)) continue;
+        seen.add(message.key);
+        queue.push({sender: message.sender, text: message.text});
+      }
+      return queue.splice(0);
+    };
+  }
+  return window.__agenticosChat();
+})(%s)
+"""
+
+CHAT_TEXT_CHARS = 2000
+"""The most of one chat message that is kept."""
 
 
 @dataclass(frozen=True)
@@ -438,9 +498,55 @@ class Chat:
     box: Target
     """The message field: missing or disabled when the host turned chat off."""
     send: Target
+    message: str = ""
+    """The text of one message in the chat's list, which the bot reads only when it answers there."""
+    group: str = ""
+    """What holds a message with the name of whoever wrote it."""
+    sender: str = ""
+    """That name, inside :attr:`group`."""
+    key: str = ""
+    """An attribute naming a message for good, so one drawn again is not read twice."""
+    limit: int = 500
+    """The most characters one message may carry."""
+
+    def reader(self) -> str:
+        """Reads the messages written since the last read; the first read only marks what is there."""
+        spec = {
+            "message": self.message,
+            "group": self.group,
+            "sender": self.sender,
+            "key": self.key,
+            "box": self.box.css,
+        }
+        return _CHAT_JS % json.dumps(spec)
 
 
-def notice_text(guest_name: str, platform: str, audio_days: int | None = None) -> str:
+def chat_messages(raw: object, *, mine: set[str]) -> list[ChatMessage]:
+    """The messages a chat reader returned, without those the bot wrote itself."""
+    if not isinstance(raw, list):
+        return []
+    messages: list[ChatMessage] = []
+    for item in raw:
+        if not isinstance(item, dict):
+            continue
+        text, sender = item.get("text"), item.get("sender")
+        said = " ".join(text.split())[:CHAT_TEXT_CHARS] if isinstance(text, str) else ""
+        if not said or said in mine:
+            continue
+        name = " ".join(sender.split())[:200] if isinstance(sender, str) else ""
+        messages.append(ChatMessage(name or None, said))
+    return messages
+
+
+def chat_text(text: str, limit: int) -> str:
+    """`text` as one chat message: on one line, and cut to what the chat takes."""
+    said = " ".join(text.split())
+    return said if len(said) <= limit else said[: limit - 1].rstrip() + "…"
+
+
+def notice_text(
+    guest_name: str, platform: str, audio_days: int | None = None, *, answers: bool = False
+) -> str:
     """What the bot writes in the call's chat once it is let in."""
     if audio_days is None:
         source = f"from {platform}'s live captions for the person who sent me. I don't record audio"
@@ -449,9 +555,14 @@ def notice_text(guest_name: str, platform: str, audio_days: int | None = None) -
             f"for the person who sent me, from {platform}'s live captions and a recording of its "
             f"audio that is kept for {audio_days} days only to transcribe it. I don't play or share it"
         )
+    asking = (
+        f" To ask me something, write @{guest_name} in this chat; everyone here reads my answer."
+        if answers
+        else ""
+    )
     return (
         f"{guest_name}: this call is being transcribed {source} and I won't speak. "
-        "If you object, ask them or the host to remove me."
+        f"If you object, ask them or the host to remove me.{asking}"
     )
 
 
@@ -485,6 +596,10 @@ class MeetingBot:
     """The page started recording the call's audio."""
     _captioned: bool = False
     """Captions were showing at the last check, so recorded audio needs no live transcription."""
+    _conversing: bool = False
+    """The notice is up and the bot answers in the chat, so it reads the chat each beat."""
+    _said: set[str] = field(default_factory=set)
+    """What the bot wrote in the chat, which it never reads back as a question."""
 
     platform_name: ClassVar[str]
     """How participants know the platform, in the chat notice."""
@@ -750,6 +865,7 @@ class MeetingBot:
                     # member's name nor a guest name the agent chose need say so.
                     if not sent:
                         return BotOutcome(MeetingLeaveReason.NO_CHAT_NOTICE, NO_CHAT_NOTICE_ERROR)
+                    self._conversing = settings.answers_chat
                     if settings.audio_days is not None:
                         # Only once everybody can read that it does.
                         self._recording = await self.page.evaluate(_audio.START_JS) is True
@@ -793,6 +909,8 @@ class MeetingBot:
                         await self.sink.recorded(recorded, captioned=self._captioned)
                 if await self.sink.beat(self._take_unsent()):
                     return BotOutcome(MeetingLeaveReason.REQUESTED)
+                if self._conversing:
+                    await self._converse()
             await self.sleep(TICK_SECONDS)
 
     async def _post_notice(self) -> bool:
@@ -802,12 +920,31 @@ class MeetingBot:
         bot shows the member's name rather than its own. A host who turned chat
         off leaves the field disabled or missing, and the notice is then reported
         unsent rather than assumed. The chat is closed again, so the captions
-        have the side of the page.
+        have the side of the page - unless the bot answers there, when it has to
+        stay open for the bot to read it.
         """
-        notice = notice_text(self.settings.guest_name, self.platform_name, self.settings.audio_days)
+        notice = notice_text(
+            self.settings.guest_name,
+            self.platform_name,
+            self.settings.audio_days,
+            answers=self.settings.answers_chat,
+        )
+        self._said.add(notice)
+        return await self._say(notice, keep_open=self.settings.answers_chat)
+
+    async def _converse(self) -> None:
+        """Hand the sink what was written in the chat since the last beat, and write the replies due."""
+        written = chat_messages(await self.page.evaluate(self.chat.reader()), mine=self._said)
+        for reply in await self.sink.chat(written):
+            said = chat_text(reply.text, self.chat.limit)
+            self._said.add(said)
+            await self.sink.replied(reply, sent=await self._say(said))
+
+    async def _say(self, text: str, *, keep_open: bool = True) -> bool:
+        """Write `text` in the call's chat, opening it when it is closed; true once the chat shows it."""
         # Not the words still in the message field, which a rich-text box holds as text.
         exclude = ", ".join(css for css in (self.said, self.chat.box.css) if css)
-        posted = Target(pattern=f"^\\s*{re.escape(notice)}\\s*$", text=True, exclude=exclude)
+        posted = Target(pattern=f"^\\s*{re.escape(text)}\\s*$", text=True, exclude=exclude)
         chat = self.chat
         if not await self._shown(chat.box):
             await self._dismiss()
@@ -819,9 +956,10 @@ class MeetingBot:
         # The same words may already be in the chat - this bot sent into the call
         # before, or another one with the same name - so only one more counts.
         earlier = await self._count(posted)
-        await self.page.replace_text(*box, notice)
+        await self.page.replace_text(*box, text)
         sent = await self._send(posted, earlier)
-        await self._press(chat.opened)
+        if not keep_open:
+            await self._press(chat.opened)
         return sent
 
     async def _send(self, posted: Target, earlier: int) -> bool:

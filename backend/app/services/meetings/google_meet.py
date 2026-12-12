@@ -299,7 +299,18 @@ class GoogleMeetBot(MeetingBot):
     removed = _REMOVED
     ended = (_CALL_ENDED, _RETURN_HOME)
     captions_showing = _CAPTIONS_SHOWING
-    chat = Chat(panel=_CHAT_PANEL, opened=_CHAT_OPEN, box=_CHAT_BOX, send=_SEND)
+    chat = Chat(
+        panel=_CHAT_PANEL,
+        opened=_CHAT_OPEN,
+        box=_CHAT_BOX,
+        send=_SEND,
+        # Meet names each message for good; its sender heads the group of messages it ends.
+        message="div[data-message-id]",
+        group='div[jsname="Ypafjf"], div.Ss4fHf',
+        sender="div.poVWob",
+        key="data-message-id",
+        limit=500,
+    )
 
     def start_url(self) -> str:
         return force_english_ui(self.settings.url)
