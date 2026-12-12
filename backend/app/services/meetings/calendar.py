@@ -39,7 +39,6 @@ from app.db.models.meeting import (
     CalendarJoinStatus,
     MeetingCalendarJoin,
     MeetingCalendarSettings,
-    ParticipantSource,
 )
 from app.db.session import get_worker_db_context
 from app.repositories import agent_repo, meeting_repo
@@ -797,21 +796,19 @@ async def start_join(db: AsyncSession, join: MeetingCalendarJoin, *, now: dateti
         for participant in await meeting_repo.list_participants(db, meeting.id)
         if participant.email
     }
+    # Read and written in one go each: the send still holds the deployment's admission lock.
+    invitees: dict[str, str] = {}
     for person in join.attendees:
-        if person["email"] in known:
-            continue
-        known.add(person["email"])
-        await meeting_repo.add_participant(
-            db,
-            meeting.id,
-            name=person["name"],
-            speaker=None,
-            email=person["email"],
-            user_id=await meeting_repo.member_by_email(
-                db, organization_id=join.organization_id, email=person["email"]
-            ),
-            source=ParticipantSource.CALENDAR,
-        )
+        if person["email"] not in known:
+            invitees.setdefault(person["email"], person["name"])
+    members = await meeting_repo.members_by_email(
+        db, organization_id=join.organization_id, emails=list(invitees)
+    )
+    await meeting_repo.add_invitees(
+        db,
+        meeting.id,
+        [(name, email, members.get(email)) for email, name in invitees.items()],
+    )
 
 
 def _one_bot_a_call(joins: Iterable[MeetingCalendarJoin]) -> None:

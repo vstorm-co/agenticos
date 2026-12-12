@@ -998,6 +998,24 @@ async def participant_for_speaker(
     return result.scalar_one_or_none()
 
 
+async def add_invitees(
+    db: AsyncSession, meeting_id: UUID, people: Sequence[tuple[str, str, UUID | None]]
+) -> None:
+    """Add the calendar's invitees, as (name, e-mail, member), with one flush."""
+    db.add_all(
+        MeetingParticipant(
+            meeting_id=meeting_id,
+            name=name,
+            speaker=None,
+            email=email,
+            user_id=user_id,
+            source=ParticipantSource.CALENDAR.value,
+        )
+        for name, email, user_id in people
+    )
+    await db.flush()
+
+
 async def add_participant(
     db: AsyncSession,
     meeting_id: UUID,
@@ -1049,6 +1067,22 @@ async def member_by_email(db: AsyncSession, *, organization_id: UUID, email: str
             User.is_active.is_(True),
         )
     )
+
+
+async def members_by_email(
+    db: AsyncSession, *, organization_id: UUID, emails: Sequence[str]
+) -> dict[str, UUID]:
+    """Lower-cased e-mail -> the active member of the organization whose account has it."""
+    result = await db.execute(
+        select(func.lower(User.email), User.id)
+        .join(OrganizationMember, OrganizationMember.user_id == User.id)
+        .where(
+            OrganizationMember.organization_id == organization_id,
+            func.lower(User.email).in_([email.lower() for email in emails]),
+            User.is_active.is_(True),
+        )
+    )
+    return {email: user_id for email, user_id in result.tuples()}
 
 
 async def is_member(db: AsyncSession, *, organization_id: UUID, user_id: UUID) -> bool:
