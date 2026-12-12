@@ -68,7 +68,7 @@ describe("useMeetings", () => {
     const newest = Array.from({ length: 50 }, (_, i) => meeting({ id: `m${i}` }));
     // A meeting sent meanwhile pushes the last of the first page onto the second.
     api.listMeetings.mockImplementation(async (skip = 0) =>
-      skip === 0 ? page(newest, 52) : page([newest[49], meeting({ id: "old" })], 52),
+      skip === 0 ? page(newest, 52) : page([meeting({ id: "m49" }), meeting({ id: "old" })], 52),
     );
     const { result } = renderHook(() => useMeetings(), { wrapper });
     await waitFor(() => expect(result.current.hasMore).toBe(true));
