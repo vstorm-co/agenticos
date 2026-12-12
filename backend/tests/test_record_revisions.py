@@ -153,6 +153,8 @@ async def test_restoring_undoes_every_later_change_of_the_cells_that_hold_data(s
     assert update.expected_revision == 4
     # A cell empty at revision 1 is cleared; computed and archived columns are left alone.
     assert update.values == {TITLE: "first", NOTES: None}
+    # The schema is held from the first read to the write.
+    assert service._load_table.await_args.kwargs == {"share": True}
 
 
 async def test_restore_refuses_a_stale_read_a_current_revision_and_a_gap_in_history(service):

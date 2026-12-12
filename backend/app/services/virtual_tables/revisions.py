@@ -126,7 +126,10 @@ class RevisionOperations(RecordOperations):
                 holds it and every change since it, or a column it would restore
                 changed type since.
         """
-        table = await self._load_table(ctx, table_id, Perm.TABLES_EDIT)
+        # Shared from the first read: a type change committing between the check of
+        # the column types below and the write would let an old option id into a
+        # column that now takes it as text, its empty cell leaving the revision alone.
+        table = await self._load_table(ctx, table_id, Perm.TABLES_EDIT, share=True)
         record = await self._record(ctx, table, record_id)
         self._check_revision(record, data.expected_revision)
         if revision >= record.revision:
