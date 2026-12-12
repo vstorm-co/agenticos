@@ -1390,8 +1390,14 @@ def test_a_fill_or_a_file_import_asks_every_time_and_a_paid_fill_is_never_a_plan
 @pytest.mark.security
 def test_what_only_the_person_may_read_is_never_read_into_a_room() -> None:
     """A record's history names who changed it to what, a calendar view's layers hold the
-    person's own tasks and runs, and an import's refused rows quote a project's file."""
+    person's own tasks and runs, an import's refused rows quote a project's file, and a
+    fill's status names who started it, what it cost and why it stopped."""
     from app.core.platform_tool_policy import PERSONAL_READERS
 
-    assert {"list_record_revisions", "read_calendar_view", "get_table_import"} <= PERSONAL_READERS
+    assert {
+        "list_record_revisions",
+        "read_calendar_view",
+        "get_table_import",
+        "get_column_fill",
+    } <= PERSONAL_READERS
     assert not {"read_timeline_view", "get_sprint", "list_cells_to_review"} & PERSONAL_READERS

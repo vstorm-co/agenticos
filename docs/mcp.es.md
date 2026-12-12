@@ -1,5 +1,5 @@
 ---
-source_sha: "96d5feeaffa4"
+source_sha: "a03a850de784"
 ---
 
 # MCP — las herramientas que aquí nadie tiene que escribir { #mcp-the-tools-nobody-here-has-to-write }
@@ -1572,7 +1572,7 @@ Las comprobaciones de conexión actualizan las herramientas descubiertas y el es
 | `decide_approval` | `approvals:decide`, en una conexión iniciada como una persona; nunca en la ejecución propia de un agent |
 | `create_virtual_table_view`, `update_virtual_table_view`, `delete_virtual_table_view` | `tables:edit` sobre la tabla; la vista de otro miembro, además `tables:edit` para todas las tablas |
 | `set_default_virtual_table_view`, `archive_virtual_table`, `restore_virtual_table`, `import_virtual_table_records` | `tables:edit` sobre la tabla |
-| `estimate_column_fill`, `get_column_fill`, `list_cells_to_review` | `tables:view` sobre la tabla; una estimación necesita permiso de edición sobre la tabla de la columna |
+| `estimate_column_fill`, `get_column_fill`, `list_cells_to_review` | `tables:view` sobre la tabla; una estimación necesita permiso de edición sobre la tabla de la columna. `get_column_fill` indica quién inició el relleno, cuánto costó y por qué se detuvo, así que no se ofrece en un chat de grupo, un chat de proyecto, un chat compartido ni un hilo de registro. |
 | `start_column_fill` | permiso de edición sobre la tabla y `agents:run` sobre el agente de la columna; siempre pregunta, y ningún plan aprobado lo cubre, porque cada celda es una ejecución de pago del agente |
 | `stop_column_fill`, `keep_filled_cell` | permiso de edición sobre la tabla |
 | `list_record_revisions` | `tables:view` sobre la tabla. Indica quién cambió un registro y a qué, así que no se ofrece en un chat de grupo, un chat de proyecto, un chat compartido ni un hilo de registro. |

@@ -1,5 +1,5 @@
 ---
-source_sha: "96d5feeaffa4"
+source_sha: "a03a850de784"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -1593,7 +1593,7 @@ Verbindungsprüfungen aktualisieren erkannte Tools und den Status. Deshalb warte
 | `decide_approval` | `approvals:decide`, über eine Verbindung, die als Person angemeldet ist; nie im eigenen Lauf eines Agenten |
 | `create_virtual_table_view`, `update_virtual_table_view`, `delete_virtual_table_view` | `tables:edit` auf der Tabelle; für die Ansicht eines anderen Mitglieds zusätzlich `tables:edit` für alle Tabellen |
 | `set_default_virtual_table_view`, `archive_virtual_table`, `restore_virtual_table`, `import_virtual_table_records` | `tables:edit` auf der Tabelle |
-| `estimate_column_fill`, `get_column_fill`, `list_cells_to_review` | `tables:view` auf der Tabelle; eine Schätzung braucht Bearbeitungsrechte an der Tabelle der Spalte |
+| `estimate_column_fill`, `get_column_fill`, `list_cells_to_review` | `tables:view` auf der Tabelle; eine Schätzung braucht Bearbeitungsrechte an der Tabelle der Spalte. `get_column_fill` nennt, wer das Füllen gestartet hat, was es gekostet hat und warum es angehalten wurde, und wird daher nicht angeboten in einem Gruppenchat, einem Projektchat, einem geteilten Chat oder einem Datensatz-Thread. |
 | `start_column_fill` | Bearbeitungsrechte an der Tabelle und `agents:run` auf dem Agenten der Spalte; fragt immer, und kein freigegebener Plan deckt es ab, da jede Zelle ein bezahlter Agentenlauf ist |
 | `stop_column_fill`, `keep_filled_cell` | Bearbeitungsrechte an der Tabelle |
 | `list_record_revisions` | `tables:view` auf der Tabelle. Nennt, wer einen Datensatz worauf geändert hat, und wird daher nicht angeboten in einem Gruppenchat, einem Projektchat, einem geteilten Chat oder einem Datensatz-Thread. |

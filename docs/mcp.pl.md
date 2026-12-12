@@ -1,5 +1,5 @@
 ---
-source_sha: "96d5feeaffa4"
+source_sha: "a03a850de784"
 ---
 
 # MCP — narzędzia, których nikt tutaj nie musi pisać { #mcp-the-tools-nobody-here-has-to-write }
@@ -1524,7 +1524,7 @@ Sprawdzenie połączenia aktualizuje wykryte narzędzia i status. Dlatego `test_
 | `decide_approval` | `approvals:decide`, w połączeniu zalogowanym jako osoba; nigdy we własnym przebiegu agenta |
 | `create_virtual_table_view`, `update_virtual_table_view`, `delete_virtual_table_view` | `tables:edit` na tabeli; widok innego członka także `tables:edit` dla wszystkich tabel |
 | `set_default_virtual_table_view`, `archive_virtual_table`, `restore_virtual_table`, `import_virtual_table_records` | `tables:edit` na tabeli |
-| `estimate_column_fill`, `get_column_fill`, `list_cells_to_review` | `tables:view` na tabeli; wycena wymaga prawa edycji tabeli kolumny |
+| `estimate_column_fill`, `get_column_fill`, `list_cells_to_review` | `tables:view` na tabeli; wycena wymaga prawa edycji tabeli kolumny. `get_column_fill` pokazuje, kto uruchomił wypełnianie, ile kosztowało i dlaczego się zatrzymało, więc jest niedostępne w czacie grupowym, czacie projektu, czacie udostępnionym i wątku rekordu. |
 | `start_column_fill` | prawo edycji tabeli i `agents:run` na agencie kolumny; zawsze pyta, a żaden zatwierdzony plan go nie obejmuje, bo każda komórka to płatny przebieg agenta |
 | `stop_column_fill`, `keep_filled_cell` | prawo edycji tabeli |
 | `list_record_revisions` | `tables:view` na tabeli. Pokazuje, kto i na co zmienił rekord, więc jest niedostępne w czacie grupowym, czacie projektu, czacie udostępnionym i wątku rekordu. |

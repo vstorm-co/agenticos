@@ -18,6 +18,7 @@ UNGATED: frozenset[str] = frozenset(
 PERSONAL_READERS: frozenset[str] = frozenset(
     {
         "get_app",
+        "get_column_fill",
         "get_my_agenda",
         "get_sharing",
         "get_table_import",
@@ -38,7 +39,7 @@ PERSONAL_READERS: frozenset[str] = frozenset(
 """Reads of what the acting person may see and the room may not: their own day,
 accounts and waiting calls, the files and linked resources of projects they belong
 to, the comments on records in tables they may open and who changed those records
-to what, a calendar view with their own tasks and agent runs in its layers, the rows
+to what, who started a column's fill, what it cost and why it stopped, a calendar view with their own tasks and agent runs in its layers, the rows
 an import of a project file refused, the apps they may open, whose
 public links are bearer keys to them, with their versions and runs, the chat apps
 they manage, the organization's groups with their budgets and terms, and who a

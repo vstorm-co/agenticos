@@ -1469,7 +1469,7 @@ Connection checks update discovered tools and status. `test_my_connection` there
 | `decide_approval` | `approvals:decide`, on a connection signed in as a person; never in an agent's own run |
 | `create_virtual_table_view`, `update_virtual_table_view`, `delete_virtual_table_view` | `tables:edit` on the table; another member's view, also `tables:edit` for every table |
 | `set_default_virtual_table_view`, `archive_virtual_table`, `restore_virtual_table`, `import_virtual_table_records` | `tables:edit` on the table |
-| `estimate_column_fill`, `get_column_fill`, `list_cells_to_review` | `tables:view` on the table; an estimate needs edit access to the column's table |
+| `estimate_column_fill`, `get_column_fill`, `list_cells_to_review` | `tables:view` on the table; an estimate needs edit access to the column's table. `get_column_fill` names who started the fill, what it cost and why it stopped, so it is not offered in a group chat, a project chat, a shared chat or a record thread. |
 | `start_column_fill` | edit access to the table and `agents:run` on the column's agent; always asks, and no approved plan covers it, since each cell is a paid agent run |
 | `stop_column_fill`, `keep_filled_cell` | edit access to the table |
 | `list_record_revisions` | `tables:view` on the table. Names who changed a record to what, so it is not offered in a group chat, a project chat, a shared chat or a record thread. |
