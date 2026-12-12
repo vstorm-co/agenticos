@@ -136,7 +136,76 @@ export interface SummaryVersion {
 export interface Summary extends SummaryVersion {
   body: string;
   decisions: string[];
+  /** The project the assistant thinks the meeting belongs to, for its owner to accept. */
+  proposed_project_id: string | null;
   tasks: TaskCandidate[];
+}
+
+/** A correction of an action item before it is added; only the fields given change. */
+export interface TaskCandidateEdit {
+  title?: string;
+  /** Empty clears the owner. */
+  assignee_name?: string;
+  due_on?: string | null;
+}
+
+/** A change to the meeting itself; only the fields given change. */
+export interface MeetingChange {
+  project_id?: string | null;
+  remember_project_for_series?: boolean;
+  leave_series?: boolean;
+}
+
+export interface MeetingShare {
+  user_id: string;
+  email: string;
+  full_name: string | null;
+  created_at: string;
+}
+
+/** A member recognized among the participants by e-mail who cannot read the meeting yet. */
+export interface ShareProposal {
+  user_id: string;
+  email: string;
+  full_name: string | null;
+  names: string[];
+}
+
+export interface MeetingAttachment {
+  id: string;
+  kind: "note" | "file" | "meeting";
+  title: string;
+  note: string | null;
+  chat_file_id: string | null;
+  linked_meeting_id: string | null;
+  created_at: string;
+}
+
+/** One scope's assistant settings; a field left `null` takes the wider scope's. */
+export interface AssistantSettings {
+  preset: SummaryPreset | null;
+  instructions: string | null;
+  auto_add_tasks: boolean | null;
+  post_to_conversation: boolean | null;
+  notify: boolean | null;
+  remember_decisions: boolean | null;
+}
+
+export type AssistantToggle =
+  | "auto_add_tasks"
+  | "post_to_conversation"
+  | "notify"
+  | "remember_decisions";
+
+export type SettingsSource = "meeting" | "series" | "project" | "default";
+
+export interface MeetingAssistant {
+  own: AssistantSettings;
+  effective: {
+    preset: SummaryPreset;
+    instructions: string[];
+    sources: Partial<Record<AssistantToggle | "preset", SettingsSource>>;
+  } & Record<AssistantToggle, boolean>;
 }
 
 /** A correction to the meeting, as its history keeps it. */
@@ -350,6 +419,39 @@ export const addTasks = (id: string, candidateIds: string[]) =>
 
 export const dismissTask = (id: string, candidateId: string) =>
   apiClient.patch<TaskCandidate>(`${base(id)}/tasks/${candidateId}`, { state: "dismissed" });
+
+export const editTask = (id: string, candidateId: string, change: TaskCandidateEdit) =>
+  apiClient.patch<TaskCandidate>(`${base(id)}/tasks/${candidateId}`, change);
+
+/** Change the meeting's project or series; refused once the meeting moved past `revision`. */
+export const changeMeeting = (id: string, revision: number, change: MeetingChange) =>
+  apiClient.patch<MeetingDetail>(base(id), { expected_revision: revision, ...change });
+
+export const listShares = (id: string) => apiClient.get<MeetingShare[]>(`${base(id)}/shares`);
+
+export const listShareProposal = (id: string) =>
+  apiClient.get<ShareProposal[]>(`${base(id)}/share-proposal`);
+
+export const shareMeeting = (id: string, userId: string) =>
+  apiClient.post<void>(`${base(id)}/shares`, { user_id: userId });
+
+export const unshareMeeting = (id: string, userId: string) =>
+  apiClient.delete<void>(`${base(id)}/shares/${userId}`);
+
+export const listAttachments = (id: string) =>
+  apiClient.get<MeetingAttachment[]>(`${base(id)}/attachments`);
+
+export const addNote = (id: string, title: string, note: string) =>
+  apiClient.post<MeetingAttachment>(`${base(id)}/attachments`, { kind: "note", title, note });
+
+export const removeAttachment = (id: string, attachmentId: string) =>
+  apiClient.delete<void>(`${base(id)}/attachments/${attachmentId}`);
+
+export const getMeetingAssistant = (id: string) =>
+  apiClient.get<MeetingAssistant>(`${base(id)}/assistant`);
+
+export const setMeetingAssistant = (id: string, settings: AssistantSettings) =>
+  apiClient.put<MeetingAssistant>(`${base(id)}/assistant`, settings);
 
 export const listUpcoming = () => apiClient.get<UpcomingMeetings>("/meetings/calendar");
 

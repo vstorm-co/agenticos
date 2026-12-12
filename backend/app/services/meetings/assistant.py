@@ -50,7 +50,13 @@ from app.services.meetings.summaries import (
 )
 
 # The settings one scope's value decides, unlike instructions, which add up.
-_SINGLE_FIELDS = ("preset", "auto_add_tasks", "post_to_conversation", "notify", "remember_decisions")
+_SINGLE_FIELDS = (
+    "preset",
+    "auto_add_tasks",
+    "post_to_conversation",
+    "notify",
+    "remember_decisions",
+)
 
 
 def _no_summary(number: int | None) -> NotFoundError:

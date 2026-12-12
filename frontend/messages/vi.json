@@ -17787,6 +17787,10 @@
       "tasksAdded": "{count, plural, other {Đã thêm # việc}}",
       "due": "hạn {date}",
       "dismiss": "Bỏ qua",
+      "editTask": "Sửa việc",
+      "taskTitle": "Việc cần làm",
+      "taskOwner": "Ai đảm nhận",
+      "taskDue": "Hạn",
       "addTask": "Thêm việc",
       "openTask": "Mở trên bảng",
       "taskGone": "Đã xóa khỏi bảng",
@@ -17895,6 +17899,59 @@
       "invited": "Được mời",
       "invitedHint": "Có trong lời mời; không rõ đã tham gia chưa",
       "member": "Thành viên"
+    },
+    "owner": {
+      "project": "Dự án",
+      "noProject": "Không có dự án",
+      "currentProject": "Dự án hiện tại",
+      "suggested": "Trợ lý đề xuất {name}",
+      "accept": "Chấp nhận",
+      "rememberForSeries": "Áp dụng cho các cuộc họp sau của chuỗi này",
+      "inSeries": "Thuộc một chuỗi: các cuộc họp sau đọc cuộc họp này như cuộc trước.",
+      "leaveSeries": "Tách khỏi chuỗi",
+      "sharing": "Đã chia sẻ với",
+      "notShared": "Chỉ bạn đọc được.",
+      "unshare": "Ngừng chia sẻ với {name}",
+      "recognized": "Nhận ra trong cuộc gọi",
+      "share": "Chia sẻ",
+      "notes": "Ghi chú cho trợ lý",
+      "noNotes": "Chưa có ghi chú.",
+      "noteTitle": "Tiêu đề",
+      "noteText": "Ghi chú",
+      "noteHint": "Chương trình hoặc bối cảnh mà bản tóm tắt tiếp theo sẽ đọc.",
+      "addNote": "Thêm ghi chú",
+      "removeNote": "Xóa {title}",
+      "kinds": {
+        "note": "Ghi chú",
+        "file": "Tệp",
+        "meeting": "Cuộc họp trước"
+      },
+      "assistant": "Trợ lý",
+      "preset": "Kiểu",
+      "inherit": "Theo chuỗi hoặc dự án",
+      "presets": {
+        "general": "Chung",
+        "project": "Dự án",
+        "sales": "Bán hàng"
+      },
+      "toggles": {
+        "auto_add_tasks": "Thêm việc rõ ràng vào bảng công việc",
+        "post_to_conversation": "Đăng bản tóm tắt trong chat",
+        "notify": "Thông báo cho tôi",
+        "remember_decisions": "Ghi nhớ quyết định"
+      },
+      "on": "Bật",
+      "off": "Tắt",
+      "now": "Hiện tại: {value}, từ {source}",
+      "sources": {
+        "meeting": "cuộc họp này",
+        "series": "chuỗi",
+        "project": "dự án",
+        "default": "mặc định"
+      },
+      "instructions": "Hướng dẫn cho cuộc họp này",
+      "save": "Lưu cài đặt",
+      "saved": "Đã lưu; bản tóm tắt tiếp theo sẽ dùng."
     },
     "page": {
       "openCall": "Mở cuộc gọi",

@@ -17826,6 +17826,10 @@
       "tasksAdded": "{count, plural, one {# task added} other {# tasks added}}",
       "due": "due {date}",
       "dismiss": "Dismiss",
+      "editTask": "Edit item",
+      "taskTitle": "Action item",
+      "taskOwner": "Who takes it on",
+      "taskDue": "Due day",
       "addTask": "Add task",
       "openTask": "Open on the board",
       "taskGone": "Removed from the board",
@@ -17934,6 +17938,59 @@
       "invited": "Invited",
       "invitedHint": "On the invitation; not known to have joined",
       "member": "Member"
+    },
+    "owner": {
+      "project": "Project",
+      "noProject": "No project",
+      "currentProject": "Its current project",
+      "suggested": "The assistant suggests {name}",
+      "accept": "Accept",
+      "rememberForSeries": "Also for this series' later meetings",
+      "inSeries": "Part of a series: later meetings read this one as the previous.",
+      "leaveSeries": "Take out of series",
+      "sharing": "Shared with",
+      "notShared": "Only you read it.",
+      "unshare": "Stop sharing with {name}",
+      "recognized": "Recognized in the call",
+      "share": "Share",
+      "notes": "Notes for the assistant",
+      "noNotes": "No notes yet.",
+      "noteTitle": "Title",
+      "noteText": "Note",
+      "noteHint": "An agenda or context the next summary reads.",
+      "addNote": "Add note",
+      "removeNote": "Remove {title}",
+      "kinds": {
+        "note": "Note",
+        "file": "File",
+        "meeting": "Earlier meeting"
+      },
+      "assistant": "Assistant",
+      "preset": "Preset",
+      "inherit": "As the series or project says",
+      "presets": {
+        "general": "General",
+        "project": "Project",
+        "sales": "Sales"
+      },
+      "toggles": {
+        "auto_add_tasks": "Add clear action items to the task board",
+        "post_to_conversation": "Post the summary in the chat",
+        "notify": "Notify me",
+        "remember_decisions": "Keep decisions in memory"
+      },
+      "on": "On",
+      "off": "Off",
+      "now": "Now: {value}, from {source}",
+      "sources": {
+        "meeting": "this meeting",
+        "series": "the series",
+        "project": "the project",
+        "default": "the default"
+      },
+      "instructions": "Instructions for this meeting",
+      "save": "Save settings",
+      "saved": "Saved; the next summary uses it."
     },
     "page": {
       "openCall": "Open call",

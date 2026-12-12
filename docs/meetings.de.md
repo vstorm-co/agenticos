@@ -1,5 +1,5 @@
 ---
-source_sha: "9caf2a0470e3"
+source_sha: "c86a9a3997d1"
 ---
 
 # Meetings { #meetings }
@@ -126,8 +126,15 @@ wiederkehrenden Kalenderereignisses gehört ab seinem ersten Meeting zur Serie
 dieses Ereignisses, welchen Link jedes Vorkommen auch hat; ein Raum, den andere
 Ereignisse mitbenutzen, verbindet sie also nie. Jeder andere Link wird zur Serie,
 wenn das Mitglied zum zweiten Mal einen Bot dorthin schickt. Der Eigentümer kann ein
-Meeting aus seiner Serie nehmen (`leave_series` in `PATCH /meetings/{id}`): spätere
+Meeting aus seiner Serie nehmen (**Aus der Serie nehmen** auf seiner Seite oder
+`leave_series` in `PATCH /meetings/{id}`): spätere
 Meetings lesen es nicht mehr als das vorige, und es kommt nie wieder in eine Serie.
+
+Auf der Seite eines Meetings setzt **Assistent** die Einstellungen des Meetings
+selbst und zeigt bei jeder den geltenden Wert und ob er vom Meeting, seiner Serie,
+seinem Projekt oder der Voreinstellung kommt. Die einer Serie und eines Projekts
+werden über `PUT /meetings/series/{id}/assistant` und
+`PUT /meetings/projects/{id}/assistant` gesetzt.
 
 Wohin die erste Zusammenfassung geht, wird pro Meeting, pro Serie oder pro Projekt
 eingestellt:
@@ -155,7 +162,8 @@ und der Eigentümer fügt ihre Aufgaben von Hand hinzu.
 
 Auf der Seite des Meetings bearbeitet der Eigentümer die gelesene Zusammenfassung
 (ihren Text und ihre Entscheidungen), fordert eine weitere in einem beliebigen
-Preset an und fügt Aufgaben einem Aufgabenboard hinzu oder verwirft sie. Nur die
+Preset an, korrigiert Titel, verantwortliche Person oder Fälligkeitstag einer
+Aufgabe und fügt Aufgaben einem Aufgabenboard hinzu oder verwirft sie. Nur die
 erste Zusammenfassung wird von selbst die gelesene: Eine spätere wartet daneben,
 und der Eigentümer kann beide vergleichen, bevor er sie wählt. Eine
 Zusammenfassung, die fehlschlug, wird mit ihrem Grund gezeigt, auch wenn es die
@@ -181,8 +189,11 @@ ist, ob sie kam. **Anruf verlassen** ruft den Bot ab, solange er im Anruf ist.
 
 Ein Meeting gehört seinem Eigentümer. Nur er korrigiert, teilt oder ergänzt es.
 Andere lesen es, wenn der Eigentümer es mit ihnen teilt oder wenn es in einem
-Projekt liegt, das sie sehen. Der Eigentümer kann Agenda-Notizen, Dateien und
-frühere Meetings anhängen, die der Assistent liest. Das Dashboard-Widget
+Projekt liegt, das sie sehen. Auf der Seite des Meetings legt der Eigentümer es in
+ein Projekt oder übernimmt das vom Assistenten vorgeschlagene, auch für spätere
+Meetings der Serie. Er teilt es mit Mitgliedern, zuerst den im Anruf erkannten, und
+fügt Notizen hinzu, die der Assistent liest; Dateien und frühere Meetings werden
+über die API angehängt. Das Dashboard-Widget
 **Anstehende Meetings** zeigt die nächsten Anrufe und welche davon einen Bot
 bekommen.
 

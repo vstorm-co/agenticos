@@ -36,11 +36,15 @@ const state = vi.hoisted(() => ({
   other: undefined as Summary | undefined,
   history: [] as Correction[],
   params: new URLSearchParams(),
+  owner: {} as Record<string, unknown>,
 }));
 
 vi.mock("next/navigation", () => ({ useSearchParams: () => state.params }));
 
 vi.mock("@/hooks/use-console-router", () => ({ useConsoleRouter: () => ({ push }) }));
+vi.mock("@/hooks/use-projects", () => ({
+  useProjects: () => ({ projects: [{ id: "pr1", name: "Launch" }] }),
+}));
 vi.mock("@/hooks", () => ({
   useAgents: () => ({ agents: [{ id: "a1", name: "Sales", current_version_id: "v1" }] }),
 }));
@@ -131,6 +135,7 @@ vi.mock("@/hooks/use-meetings", () => ({
     summary: { data: shown === null ? undefined : state.other },
   }),
   useMeetingHistory: () => ({ data: state.history, error: null, refetch: vi.fn() }),
+  useMeetingOwner: () => state.owner,
   useSendBot: () => state.sendBot,
   useUpcomingMeetings: () => state.upcoming,
   useCalendarSettings: () => ({
@@ -201,6 +206,7 @@ const summary: Summary = {
   held: null,
   body: "The team agreed the release date.",
   decisions: ["Release on Friday"],
+  proposed_project_id: "pr1",
   tasks: [
     {
       id: "c1",
@@ -272,6 +278,41 @@ beforeEach(() => {
     editSummary: mutation(),
     correct: mutation(),
     nameSpeaker: mutation(),
+    editTask: mutation(),
+  };
+  state.owner = {
+    shares: { data: [] },
+    proposal: {
+      data: [{ user_id: "u2", email: "bo@example.com", full_name: "Bo", names: ["Bo"] }],
+    },
+    attachments: { data: [] },
+    assistant: {
+      data: {
+        own: {
+          preset: null,
+          instructions: null,
+          auto_add_tasks: null,
+          post_to_conversation: null,
+          notify: null,
+          remember_decisions: null,
+        },
+        effective: {
+          preset: "general",
+          instructions: [],
+          auto_add_tasks: true,
+          post_to_conversation: true,
+          notify: true,
+          remember_decisions: false,
+          sources: { auto_add_tasks: "series" },
+        },
+      },
+    },
+    change: mutation(),
+    share: mutation(),
+    unshare: mutation(),
+    note: mutation(),
+    detach: mutation(),
+    configure: mutation(),
   };
   state.summaries = [summary];
   state.other = undefined;
@@ -779,5 +820,88 @@ describe("the meeting page", () => {
       }),
     );
     expect(screen.getByRole("dialog")).toBeVisible();
+  });
+});
+
+describe("what only the owner decides", () => {
+  const owner = () => state.owner as Record<string, ReturnType<typeof mutation>>;
+
+  it("accepts the project the assistant suggests", async () => {
+    render(<MeetingPage id="m1" />);
+    expect(screen.getByText("The assistant suggests Launch")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Accept" }));
+    await waitFor(() =>
+      expect(owner().change!.mutateAsync).toHaveBeenCalledWith({
+        project_id: "pr1",
+        remember_project_for_series: false,
+      }),
+    );
+  });
+
+  it("takes a meeting out of its series and remembers a project for the series", async () => {
+    state.detail = { ...detail, series_id: "s1" };
+    render(<MeetingPage id="m1" />);
+    fireEvent.click(screen.getByRole("switch", { name: "Also for this series' later meetings" }));
+    fireEvent.change(screen.getByRole("combobox", { name: "Project" }), {
+      target: { value: "pr1" },
+    });
+    await waitFor(() =>
+      expect(owner().change!.mutateAsync).toHaveBeenCalledWith({
+        project_id: "pr1",
+        remember_project_for_series: true,
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Take out of series" }));
+    await waitFor(() =>
+      expect(owner().change!.mutateAsync).toHaveBeenCalledWith({ leave_series: true }),
+    );
+  });
+
+  it("shares with someone recognized in the call and adds a note", async () => {
+    render(<MeetingPage id="m1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Share" }));
+    await waitFor(() => expect(owner().share!.mutateAsync).toHaveBeenCalledWith("u2"));
+
+    fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Agenda" } });
+    fireEvent.change(screen.getByLabelText("Note"), { target: { value: "1. Budget" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add note" }));
+    await waitFor(() =>
+      expect(owner().note!.mutateAsync).toHaveBeenCalledWith({
+        title: "Agenda",
+        text: "1. Budget",
+      }),
+    );
+  });
+
+  it("says where each assistant setting comes from and saves the meeting's own", async () => {
+    render(<MeetingPage id="m1" />);
+    expect(screen.getByText("Now: On, from the series")).toBeVisible();
+    fireEvent.change(screen.getByLabelText("Notify me"), { target: { value: "off" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save settings" }));
+    await waitFor(() =>
+      expect(owner().configure!.mutateAsync).toHaveBeenCalledWith(
+        expect.objectContaining({ notify: false, auto_add_tasks: null }),
+      ),
+    );
+  });
+
+  it("corrects an action item before it is added", async () => {
+    render(<MeetingPage id="m1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Edit item" }));
+    fireEvent.change(screen.getByLabelText("Action item"), { target: { value: "Write notes" } });
+    fireEvent.change(screen.getByLabelText("Who takes it on"), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(state.actions.editTask!.mutateAsync).toHaveBeenCalledWith({
+        candidateId: "c1",
+        change: { title: "Write notes", assignee_name: "", due_on: "2026-12-20" },
+      }),
+    );
+  });
+
+  it("is not shown to someone who only reads the meeting", () => {
+    state.detail = { ...detail, owned: false };
+    render(<MeetingPage id="m1" />);
+    expect(screen.queryByText("Notes for the assistant")).not.toBeInTheDocument();
   });
 });

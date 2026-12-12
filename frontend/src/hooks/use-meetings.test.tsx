@@ -33,6 +33,17 @@ const api = vi.hoisted(() => ({
   sendToCalendarCall: vi.fn(),
   setCalendarSettings: vi.fn(),
   skipCalendarCall: vi.fn(),
+  editTask: vi.fn(),
+  changeMeeting: vi.fn(),
+  listShares: vi.fn(),
+  listShareProposal: vi.fn(),
+  shareMeeting: vi.fn(),
+  unshareMeeting: vi.fn(),
+  listAttachments: vi.fn(),
+  addNote: vi.fn(),
+  removeAttachment: vi.fn(),
+  getMeetingAssistant: vi.fn(),
+  setMeetingAssistant: vi.fn(),
 }));
 vi.mock("@/lib/meetings-api", async (original) => ({
   ...(await original<typeof import("@/lib/meetings-api")>()),
@@ -46,6 +57,7 @@ import {
   useMeeting,
   useMeetingActions,
   useMeetingHistory,
+  useMeetingOwner,
   useMeetings,
   useSendBot,
   useSummaryVersions,
@@ -278,6 +290,59 @@ describe("useMeetingActions", () => {
     expect(api.editSummary).toHaveBeenCalledWith("m1", 4, "Agreed.", []);
     expect(api.correctLine).toHaveBeenCalledWith("m1", 1, 4, { text: "Fixed" });
     expect(api.mapSpeaker).toHaveBeenCalledWith("m1", 4, mapping);
+  });
+
+  it("corrects an action item before it is added", async () => {
+    api.editTask.mockResolvedValue({});
+    const { result } = renderHook(() => useMeetingActions(meeting()), { wrapper });
+    const change = { title: "Book the big room", assignee_name: "", due_on: null };
+
+    await result.current.editTask.mutateAsync({ candidateId: "c2", change });
+
+    expect(api.editTask).toHaveBeenCalledWith("m1", "c2", change);
+  });
+});
+
+describe("useMeetingOwner", () => {
+  it("reads what the owner decides and changes it against the revision they saw", async () => {
+    api.listShares.mockResolvedValue([{ user_id: "u2" }]);
+    api.listShareProposal.mockResolvedValue([]);
+    api.listAttachments.mockResolvedValue([]);
+    api.getMeetingAssistant.mockResolvedValue({ own: {}, effective: {} });
+    for (const call of [
+      api.changeMeeting,
+      api.shareMeeting,
+      api.unshareMeeting,
+      api.addNote,
+      api.removeAttachment,
+      api.setMeetingAssistant,
+    ]) {
+      call.mockResolvedValue({});
+    }
+    const { result } = renderHook(() => useMeetingOwner(meeting({ revision: 3 })), { wrapper });
+    const settings = {
+      preset: "sales" as const,
+      instructions: null,
+      auto_add_tasks: true,
+      post_to_conversation: null,
+      notify: null,
+      remember_decisions: null,
+    };
+
+    await waitFor(() => expect(result.current.shares.data).toEqual([{ user_id: "u2" }]));
+    await result.current.change.mutateAsync({ leave_series: true });
+    await result.current.share.mutateAsync("u3");
+    await result.current.unshare.mutateAsync("u2");
+    await result.current.note.mutateAsync({ title: "Agenda", text: "1. Budget" });
+    await result.current.detach.mutateAsync("a1");
+    await result.current.configure.mutateAsync(settings);
+
+    expect(api.changeMeeting).toHaveBeenCalledWith("m1", 3, { leave_series: true });
+    expect(api.shareMeeting).toHaveBeenCalledWith("m1", "u3");
+    expect(api.unshareMeeting).toHaveBeenCalledWith("m1", "u2");
+    expect(api.addNote).toHaveBeenCalledWith("m1", "Agenda", "1. Budget");
+    expect(api.removeAttachment).toHaveBeenCalledWith("m1", "a1");
+    expect(api.setMeetingAssistant).toHaveBeenCalledWith("m1", settings);
   });
 });
 

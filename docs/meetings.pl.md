@@ -1,5 +1,5 @@
 ---
-source_sha: "9caf2a0470e3"
+source_sha: "c86a9a3997d1"
 ---
 
 # Spotkania { #meetings }
@@ -114,11 +114,15 @@ Seria to cykliczne spotkanie jednego członka. Wystąpienie cyklicznego wydarzen
 z kalendarza należy do serii tego wydarzenia od pierwszego spotkania, niezależnie
 od linku poszczególnych wystąpień, więc pokój używany też przez inne wydarzenia
 nigdy ich nie łączy. Każdy inny link staje się serią, gdy członek wysyła na niego
-bota drugi raz. Właściciel może wyłączyć spotkanie z serii (`leave_series` w
-`PATCH /meetings/{id}`): kolejne spotkania nie czytają go już jako poprzedniego, a
+bota drugi raz. Właściciel może wyłączyć spotkanie z serii (**Wyłącz z serii** na
+jego stronie albo `leave_series` w `PATCH /meetings/{id}`): kolejne spotkania nie czytają go już jako poprzedniego, a
 ono nigdy więcej nie trafia do serii.
 
-Gdzie trafia pierwsze podsumowanie, ustawia się dla spotkania, serii albo projektu:
+Gdzie trafia pierwsze podsumowanie, ustawia się dla spotkania, serii albo projektu.
+Na stronie spotkania **Asystent** ustawia ustawienia samego spotkania i pokazuje
+przy każdym wartość, która obowiązuje, oraz to, czy pochodzi ze spotkania, serii,
+projektu czy z ustawień domyślnych. Ustawienia serii i projektu zmienia się przez
+`PUT /meetings/series/{id}/assistant` i `PUT /meetings/projects/{id}/assistant`.
 
 | Ustawienie | Domyślnie | Działanie |
 |---|---|---|
@@ -140,8 +144,8 @@ ustawienia, załączniki lub transkrypcja spotkania zmieniły się w trakcie pis
 Nadal można je przeczytać, a właściciel dodaje jego zadania ręcznie.
 
 Na stronie spotkania właściciel edytuje czytane podsumowanie (jego tekst i decyzje),
-prosi o kolejne w dowolnym presecie oraz dodaje zadania do tablicy zadań albo je
-odrzuca. Samo staje się czytanym tylko pierwsze podsumowanie: kolejne czeka obok, a
+prosi o kolejne w dowolnym presecie, poprawia tytuł, osobę albo termin zadania oraz
+dodaje zadania do tablicy zadań albo je odrzuca. Samo staje się czytanym tylko pierwsze podsumowanie: kolejne czeka obok, a
 właściciel może je porównać przed wyborem. Podsumowanie, którego nie udało się
 napisać, jest pokazywane z przyczyną, także gdy było pierwsze.
 
@@ -164,8 +168,10 @@ wiadomo, czy przyszła. **Opuść rozmowę** odwołuje bota, gdy jest na spotkan
 
 Spotkanie należy do właściciela. Tylko on je poprawia, udostępnia i uzupełnia. Inni
 czytają je, gdy właściciel im je udostępni albo gdy jest w projekcie, który widzą.
-Właściciel może dołączyć notatki z agendy, pliki i wcześniejsze spotkania, które
-przeczyta asystent. Widżet pulpitu **Nadchodzące spotkania** pokazuje najbliższe
+Na stronie spotkania właściciel przypisuje je do projektu albo przyjmuje projekt
+zaproponowany przez asystenta, także dla kolejnych spotkań serii. Udostępnia je
+członkom, w pierwszej kolejności rozpoznanym na spotkaniu, i dodaje notatki, które
+przeczyta asystent; pliki i wcześniejsze spotkania dołącza się przez API. Widżet pulpitu **Nadchodzące spotkania** pokazuje najbliższe
 spotkania i to, na które z nich pójdzie bot.
 
 **Zapytaj agenta** otwiera prywatny czat dla każdego, kto czyta spotkanie, w

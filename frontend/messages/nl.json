@@ -17710,6 +17710,10 @@
       "tasksAdded": "{count, plural, one {# taak toegevoegd} other {# taken toegevoegd}}",
       "due": "uiterlijk {date}",
       "dismiss": "Afwijzen",
+      "editTask": "Actiepunt bewerken",
+      "taskTitle": "Actiepunt",
+      "taskOwner": "Wie het oppakt",
+      "taskDue": "Vervaldag",
       "addTask": "Taak toevoegen",
       "openTask": "Openen op het bord",
       "taskGone": "Van het bord verwijderd",
@@ -17818,6 +17822,59 @@
       "invited": "Uitgenodigd",
       "invitedHint": "Op de uitnodiging; niet bekend of deze persoon deelnam",
       "member": "Lid"
+    },
+    "owner": {
+      "project": "Project",
+      "noProject": "Geen project",
+      "currentProject": "Het huidige project",
+      "suggested": "De assistent stelt {name} voor",
+      "accept": "Overnemen",
+      "rememberForSeries": "Ook voor latere vergaderingen van deze reeks",
+      "inSeries": "Deel van een reeks: latere vergaderingen lezen deze als de vorige.",
+      "leaveSeries": "Uit de reeks halen",
+      "sharing": "Gedeeld met",
+      "notShared": "Alleen jij leest het.",
+      "unshare": "Stoppen met delen met {name}",
+      "recognized": "Herkend in het gesprek",
+      "share": "Delen",
+      "notes": "Notities voor de assistent",
+      "noNotes": "Nog geen notities.",
+      "noteTitle": "Titel",
+      "noteText": "Notitie",
+      "noteHint": "Een agenda of context die de volgende samenvatting leest.",
+      "addNote": "Notitie toevoegen",
+      "removeNote": "{title} verwijderen",
+      "kinds": {
+        "note": "Notitie",
+        "file": "Bestand",
+        "meeting": "Eerdere vergadering"
+      },
+      "assistant": "Assistent",
+      "preset": "Voorinstelling",
+      "inherit": "Zoals de reeks of het project zegt",
+      "presets": {
+        "general": "Algemeen",
+        "project": "Project",
+        "sales": "Verkoop"
+      },
+      "toggles": {
+        "auto_add_tasks": "Duidelijke actiepunten aan het takenbord toevoegen",
+        "post_to_conversation": "De samenvatting in de chat plaatsen",
+        "notify": "Mij melden",
+        "remember_decisions": "Besluiten onthouden"
+      },
+      "on": "Aan",
+      "off": "Uit",
+      "now": "Nu: {value}, uit {source}",
+      "sources": {
+        "meeting": "deze vergadering",
+        "series": "de reeks",
+        "project": "het project",
+        "default": "de standaard"
+      },
+      "instructions": "Instructies voor deze vergadering",
+      "save": "Instellingen opslaan",
+      "saved": "Opgeslagen; de volgende samenvatting gebruikt het."
     },
     "page": {
       "openCall": "Gesprek openen",

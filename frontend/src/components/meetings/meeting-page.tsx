@@ -20,6 +20,7 @@ import { MeetingSide } from "./meeting-side";
 import { MeetingStatusBadge, useMeetingName } from "./meeting-status";
 import { MeetingSummary } from "./meeting-summary";
 import { MeetingHistory } from "./meeting-history";
+import { MeetingOwner } from "./meeting-owner";
 import { MeetingTranscript, type TranscriptFocus } from "./meeting-transcript";
 
 /** One meeting (#2093): its summary and action items, transcript, chat, bot and people. */
@@ -48,7 +49,15 @@ export function MeetingPage({ id }: { id: string }) {
           />
           <MeetingHistory meeting={meeting.data} />
         </div>
-        <MeetingSide meeting={meeting.data} participants={participants.data ?? []} />
+        <div className="min-w-0 space-y-4">
+          <MeetingSide meeting={meeting.data} participants={participants.data ?? []} />
+          {meeting.data.owned && (
+            <MeetingOwner
+              meeting={meeting.data}
+              proposedProjectId={summary.data?.proposed_project_id ?? null}
+            />
+          )}
+        </div>
       </div>
     </div>
   );

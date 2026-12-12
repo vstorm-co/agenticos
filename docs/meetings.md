@@ -106,10 +106,15 @@ A series is one member's recurring meeting. An occurrence of a recurring calenda
 event is in that event's series from its first meeting, whatever link each
 occurrence has, so a room shared by other events never joins them. Any other call
 link becomes a series the second time the member sends a bot to it. The owner can
-take a meeting out of its series (`leave_series` on `PATCH /meetings/{id}`): later
+take a meeting out of its series (**Take out of series** on its page, or
+`leave_series` on `PATCH /meetings/{id}`): later
 meetings no longer read it as the previous one, and it never joins a series again.
 
-Where the first summary goes is set per meeting, per series or per project:
+Where the first summary goes is set per meeting, per series or per project. On a
+meeting's page, **Assistant** sets the meeting's own and shows, for each setting,
+the value that applies and whether it comes from the meeting, its series, its
+project or the default. A series' and a project's own are set through
+`PUT /meetings/series/{id}/assistant` and `PUT /meetings/projects/{id}/assistant`.
 
 | Setting | Default | Does |
 |---|---|---|
@@ -131,8 +136,8 @@ meeting's project, settings, attachments or transcript changed while it was writ
 It is still ready to read, and its owner adds its items by hand.
 
 On the meeting's page the owner edits the summary read (its text and its decisions),
-asks for another one in any preset, and adds action items to a task board or
-dismisses them. Only the first summary becomes the one read by itself: a later one
+asks for another one in any preset, corrects an action item's title, owner or due
+day, and adds action items to a task board or dismisses them. Only the first summary becomes the one read by itself: a later one
 waits beside it, and the owner can compare the two before choosing it. A summary
 that failed is shown with its reason, even when it was the first.
 
@@ -153,9 +158,11 @@ the Meeting assistant is told they are not known to have come. **Leave call** ca
 the bot out while it is in.
 
 A meeting is its owner's. Only they correct, share or annotate it. Others read it
-when the owner shares it with them, or when it is in a project they can see. The
-owner can attach agenda notes, files and earlier meetings for the assistant to
-read. The **Upcoming meetings** dashboard widget shows the next calls and which of
+when the owner shares it with them, or when it is in a project they can see. On
+the meeting's page the owner puts it in a project, or accepts the one the assistant
+proposes, and can keep that project for the series' later meetings. They share it
+with members, the ones recognized in the call offered first, and add notes for the
+assistant to read; files and earlier meetings are attached through the API. The **Upcoming meetings** dashboard widget shows the next calls and which of
 them get a bot.
 
 **Ask an agent** opens a private chat for whoever reads the meeting, answered by

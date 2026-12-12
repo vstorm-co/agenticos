@@ -1,5 +1,5 @@
 ---
-source_sha: "9caf2a0470e3"
+source_sha: "c86a9a3997d1"
 ---
 
 # Reuniones { #meetings }
@@ -119,8 +119,15 @@ recurrente del calendario pertenece a la serie de ese evento desde su primera
 reunión, tenga el enlace que tenga cada ocurrencia, así que una sala que comparten
 otros eventos nunca los une. Cualquier otro enlace se vuelve una serie la segunda
 vez que el miembro envía un bot a él. El propietario puede sacar una reunión de su
-serie (`leave_series` en `PATCH /meetings/{id}`): las reuniones siguientes ya no la
+serie (**Sacar de la serie** en su página, o `leave_series` en
+`PATCH /meetings/{id}`): las reuniones siguientes ya no la
 leen como la anterior, y nunca vuelve a entrar en una serie.
+
+En la página de una reunión, **Asistente** fija los ajustes propios de la reunión y
+muestra, para cada uno, el valor que se aplica y si viene de la reunión, de su
+serie, de su proyecto o del valor predeterminado. Los de una serie y un proyecto se
+fijan con `PUT /meetings/series/{id}/assistant` y
+`PUT /meetings/projects/{id}/assistant`.
 
 A dónde va el primer resumen se ajusta por reunión, por serie o por proyecto:
 
@@ -145,8 +152,8 @@ cambiaron mientras se escribía. Sigue listo para leer, y su propietario añade 
 tareas a mano.
 
 En la página de la reunión, el propietario edita el resumen que se lee (su texto y
-sus decisiones), pide otro en cualquier preset y añade tareas a un tablero de
-tareas o las descarta. Solo el primer resumen pasa a ser el que se lee por sí solo:
+sus decisiones), pide otro en cualquier preset, corrige el título, el responsable
+o el día de una tarea y añade tareas a un tablero de tareas o las descarta. Solo el primer resumen pasa a ser el que se lee por sí solo:
 uno posterior espera a su lado, y el propietario puede compararlos antes de
 elegirlo. Un resumen que falló se muestra con su motivo, aunque fuera el primero.
 
@@ -169,8 +176,11 @@ llamada. Una persona invitada en el calendario a la que nadie oyó aparece como
 
 Una reunión es de su propietario. Solo él la corrige, la comparte o la completa.
 Los demás la leen cuando el propietario la comparte con ellos o cuando está en un
-proyecto que pueden ver. El propietario puede adjuntar notas de agenda, archivos y
-reuniones anteriores para que las lea el asistente. El widget del panel **Próximas
+proyecto que pueden ver. En la página de la reunión, el propietario la pone en un
+proyecto o acepta el que propone el asistente, también para las siguientes
+reuniones de la serie. La comparte con miembros, primero con los reconocidos en la
+llamada, y añade notas para que las lea el asistente; los archivos y las reuniones
+anteriores se adjuntan por la API. El widget del panel **Próximas
 reuniones** muestra las siguientes llamadas y a cuáles irá un bot.
 
 **Preguntar a un agente** abre un chat privado para quien lea la reunión, en el

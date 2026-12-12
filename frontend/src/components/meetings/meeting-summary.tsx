@@ -12,6 +12,7 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
+  Input,
   Label,
   NativeSelect,
   Textarea,
@@ -25,6 +26,7 @@ import type {
   SummaryPreset,
   SummaryVersion,
   TaskCandidate,
+  TaskCandidateEdit,
 } from "@/lib/meetings-api";
 import { formatDate } from "@/lib/utils";
 
@@ -46,7 +48,7 @@ export function MeetingSummary({
   const looking = shown !== null && shown !== meeting.current_summary ? shown : null;
   const { summaries, summary: other } = useSummaryVersions(meeting, looking);
   const actions = useMeetingActions(meeting);
-  const { add, dismiss, transcribe, chooseSummary, resummarize } = actions;
+  const { add, dismiss, editTask, transcribe, chooseSummary, resummarize } = actions;
   // The newest attempt, when it is not the one read: a failure or one still being written
   // stays visible instead of leaving the card looking as if nothing was tried.
   const latest = summaries.at(-1);
@@ -182,9 +184,10 @@ export function MeetingSummary({
                       transcriptVersion={displayed.transcript_version}
                       // Only the summary read adds tasks; another one is looked at.
                       owned={meeting.owned && looking === null}
-                      busy={add.isPending || dismiss.isPending}
+                      busy={add.isPending || dismiss.isPending || editTask.isPending}
                       onAdd={() => void addTasks([task.id])}
                       onDismiss={() => dismiss.mutate(task.id)}
+                      onEdit={(change) => editTask.mutateAsync({ candidateId: task.id, change })}
                     />
                   ))}
                 </ul>
@@ -438,6 +441,7 @@ function TaskRow({
   busy,
   onAdd,
   onDismiss,
+  onEdit,
 }: {
   task: TaskCandidate;
   meetingId: string;
@@ -446,9 +450,14 @@ function TaskRow({
   busy: boolean;
   onAdd: () => void;
   onDismiss: () => void;
+  onEdit: (change: TaskCandidateEdit) => Promise<unknown>;
 }) {
   const t = useTranslations("meetings.summary");
   const locale = useLocale();
+  const [editing, setEditing] = useState(false);
+  if (editing) {
+    return <TaskEditor task={task} onSave={onEdit} onClose={() => setEditing(false)} />;
+  }
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2">
       <div className="min-w-0 flex-1">
@@ -468,6 +477,9 @@ function TaskRow({
       )}
       {task.state === "proposed" && owned ? (
         <>
+          <Button size="sm" variant="ghost" onClick={() => setEditing(true)} disabled={busy}>
+            {t("editTask")}
+          </Button>
           <Button size="sm" variant="ghost" onClick={onDismiss} disabled={busy}>
             {t("dismiss")}
           </Button>
@@ -486,6 +498,70 @@ function TaskRow({
           </Badge>
         )
       )}
+    </li>
+  );
+}
+
+/** Correct an action item before it is added: what it is, who took it on, and by when. */
+function TaskEditor({
+  task,
+  onSave,
+  onClose,
+}: {
+  task: TaskCandidate;
+  onSave: (change: TaskCandidateEdit) => Promise<unknown>;
+  onClose: () => void;
+}) {
+  const t = useTranslations("meetings.summary");
+  const tErrors = useTranslations("errors");
+  const [title, setTitle] = useState(task.title);
+  const [owner, setOwner] = useState(task.assignee_name ?? "");
+  const [due, setDue] = useState(task.due_on ?? "");
+  const [saving, setSaving] = useState(false);
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      await onSave({ title: title.trim(), assignee_name: owner.trim(), due_on: due || null });
+      onClose();
+    } catch (error) {
+      toast.error(getErrorMessage(error, tErrors));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <li className="space-y-2 px-3 py-2">
+      <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_10rem_10rem]">
+        <Input
+          aria-label={t("taskTitle")}
+          value={title}
+          maxLength={160}
+          onChange={(event) => setTitle(event.target.value)}
+        />
+        <Input
+          aria-label={t("taskOwner")}
+          placeholder={t("taskOwner")}
+          value={owner}
+          maxLength={200}
+          onChange={(event) => setOwner(event.target.value)}
+        />
+        <Input
+          aria-label={t("taskDue")}
+          type="date"
+          value={due}
+          onChange={(event) => setDue(event.target.value)}
+        />
+      </div>
+      <div className="flex justify-end gap-2">
+        <Button size="sm" variant="ghost" onClick={onClose} disabled={saving}>
+          {t("cancel")}
+        </Button>
+        <Button size="sm" loading={saving} disabled={!title.trim()} onClick={() => void save()}>
+          {t("save")}
+        </Button>
+      </div>
     </li>
   );
 }

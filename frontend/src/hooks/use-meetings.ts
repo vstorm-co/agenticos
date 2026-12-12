@@ -3,40 +3,53 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
+  addNote,
   addTasks,
   askAboutMeeting,
+  changeMeeting,
   chooseSummary,
   chooseVersion,
   correctLine,
   deleteMeeting,
   dismissTask,
   editSummary,
+  editTask,
   eraseMeeting,
   followSeries,
   getCalendarSettings,
   getChat,
   getMeeting,
+  getMeetingAssistant,
   getSummary,
   getTranscript,
   isLive,
   leaveMeeting,
+  listAttachments,
   listHistory,
   listMeetings,
   listParticipants,
+  listShareProposal,
+  listShares,
   listSummaries,
   listUpcoming,
   listVersions,
   mapSpeaker,
+  removeAttachment,
   requestSummary,
   sendBot,
   sendToCalendarCall,
   setCalendarSettings,
+  setMeetingAssistant,
+  shareMeeting,
   skipCalendarCall,
   transcribeAgain,
+  unshareMeeting,
+  type AssistantSettings,
   type CalendarSettings,
   type CalendarSettingsWrite,
   type ChatMessage,
   type LineCorrection,
+  type MeetingChange,
   type MeetingDetail,
   type MeetingErase,
   type MeetingItem,
@@ -44,6 +57,7 @@ import {
   type SendBot,
   type SpeakerMapping,
   type SummaryPreset,
+  type TaskCandidateEdit,
 } from "@/lib/meetings-api";
 import { qk } from "@/lib/query-keys";
 
@@ -209,6 +223,11 @@ export function useMeetingActions(meeting: MeetingDetail) {
     mutationFn: (candidateId: string) => dismissTask(meeting.id, candidateId),
     ...settle,
   });
+  const editItem = useMutation({
+    mutationFn: ({ candidateId, change }: { candidateId: string; change: TaskCandidateEdit }) =>
+      editTask(meeting.id, candidateId, change),
+    ...settle,
+  });
   const remove = useMutation({
     mutationFn: () => deleteMeeting(meeting.id),
     onSuccess: () => client.invalidateQueries({ queryKey: qk.meetings.list() }),
@@ -258,6 +277,7 @@ export function useMeetingActions(meeting: MeetingDetail) {
     leave,
     add,
     dismiss,
+    editTask: editItem,
     remove,
     erase,
     ask,
@@ -268,6 +288,67 @@ export function useMeetingActions(meeting: MeetingDetail) {
     editSummary: editSummaryText,
     correct,
     nameSpeaker,
+  };
+}
+
+/**
+ * What only the meeting's owner decides: its project and series, who it is shared
+ * with, the notes the assistant reads, and the assistant's settings for it.
+ */
+export function useMeetingOwner(meeting: MeetingDetail) {
+  const client = useQueryClient();
+  const id = meeting.id;
+  const settle = {
+    onSettled: () => client.invalidateQueries({ queryKey: qk.meetings.detail(id) }),
+  };
+  const shares = useQuery({ queryKey: qk.meetings.shares(id), queryFn: () => listShares(id) });
+  const proposal = useQuery({
+    queryKey: [...qk.meetings.shares(id), "proposal"],
+    queryFn: () => listShareProposal(id),
+  });
+  const attachments = useQuery({
+    queryKey: qk.meetings.attachments(id),
+    queryFn: () => listAttachments(id),
+  });
+  const assistant = useQuery({
+    queryKey: qk.meetings.assistant(id),
+    queryFn: () => getMeetingAssistant(id),
+  });
+  const change = useMutation({
+    mutationFn: (patch: MeetingChange) => changeMeeting(id, meeting.revision, patch),
+    ...settle,
+  });
+  const share = useMutation({
+    mutationFn: (userId: string) => shareMeeting(id, userId),
+    ...settle,
+  });
+  const unshare = useMutation({
+    mutationFn: (userId: string) => unshareMeeting(id, userId),
+    ...settle,
+  });
+  const note = useMutation({
+    mutationFn: ({ title, text }: { title: string; text: string }) => addNote(id, title, text),
+    ...settle,
+  });
+  const detach = useMutation({
+    mutationFn: (attachmentId: string) => removeAttachment(id, attachmentId),
+    ...settle,
+  });
+  const configure = useMutation({
+    mutationFn: (settings: AssistantSettings) => setMeetingAssistant(id, settings),
+    ...settle,
+  });
+  return {
+    shares,
+    proposal,
+    attachments,
+    assistant,
+    change,
+    share,
+    unshare,
+    note,
+    detach,
+    configure,
   };
 }
 

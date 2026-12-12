@@ -17710,6 +17710,10 @@
       "tasksAdded": "{count, plural, one {# tarefa adicionada} other {# tarefas adicionadas}}",
       "due": "prazo {date}",
       "dismiss": "Descartar",
+      "editTask": "Editar tarefa",
+      "taskTitle": "Tarefa",
+      "taskOwner": "Quem assume",
+      "taskDue": "Prazo",
       "addTask": "Adicionar tarefa",
       "openTask": "Abrir no quadro",
       "taskGone": "Removida do quadro",
@@ -17818,6 +17822,59 @@
       "invited": "Convidado",
       "invitedHint": "No convite; não se sabe se entrou",
       "member": "Membro"
+    },
+    "owner": {
+      "project": "Projeto",
+      "noProject": "Sem projeto",
+      "currentProject": "O projeto atual",
+      "suggested": "O assistente sugere {name}",
+      "accept": "Aceitar",
+      "rememberForSeries": "Também para as próximas reuniões desta série",
+      "inSeries": "Parte de uma série: as próximas reuniões leem esta como a anterior.",
+      "leaveSeries": "Tirar da série",
+      "sharing": "Compartilhada com",
+      "notShared": "Só você a lê.",
+      "unshare": "Parar de compartilhar com {name}",
+      "recognized": "Reconhecidos na chamada",
+      "share": "Compartilhar",
+      "notes": "Notas para o assistente",
+      "noNotes": "Ainda sem notas.",
+      "noteTitle": "Título",
+      "noteText": "Nota",
+      "noteHint": "Uma pauta ou contexto que o próximo resumo lê.",
+      "addNote": "Adicionar nota",
+      "removeNote": "Remover {title}",
+      "kinds": {
+        "note": "Nota",
+        "file": "Arquivo",
+        "meeting": "Reunião anterior"
+      },
+      "assistant": "Assistente",
+      "preset": "Predefinição",
+      "inherit": "Como a série ou o projeto diz",
+      "presets": {
+        "general": "Geral",
+        "project": "Projeto",
+        "sales": "Vendas"
+      },
+      "toggles": {
+        "auto_add_tasks": "Adicionar tarefas claras ao quadro",
+        "post_to_conversation": "Publicar o resumo no chat",
+        "notify": "Notificar-me",
+        "remember_decisions": "Guardar decisões na memória"
+      },
+      "on": "Ligado",
+      "off": "Desligado",
+      "now": "Agora: {value}, de {source}",
+      "sources": {
+        "meeting": "esta reunião",
+        "series": "a série",
+        "project": "o projeto",
+        "default": "o padrão"
+      },
+      "instructions": "Instruções para esta reunião",
+      "save": "Salvar configurações",
+      "saved": "Salvo; o próximo resumo usa isso."
     },
     "page": {
       "openCall": "Abrir chamada",

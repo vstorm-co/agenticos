@@ -16950,6 +16950,10 @@
       "tasksAdded": "{count, plural, one {Dodano # zadanie} few {Dodano # zadania} many {Dodano # zadań} other {Dodano # zadania}}",
       "due": "termin {date}",
       "dismiss": "Odrzuć",
+      "editTask": "Edytuj zadanie",
+      "taskTitle": "Zadanie",
+      "taskOwner": "Kto je bierze",
+      "taskDue": "Termin",
       "addTask": "Dodaj zadanie",
       "openTask": "Otwórz na tablicy",
       "taskGone": "Usunięte z tablicy",
@@ -17058,6 +17062,59 @@
       "invited": "Zaproszony",
       "invitedHint": "Na zaproszeniu; nie wiadomo, czy dołączył",
       "member": "Członek"
+    },
+    "owner": {
+      "project": "Projekt",
+      "noProject": "Bez projektu",
+      "currentProject": "Obecny projekt",
+      "suggested": "Asystent proponuje: {name}",
+      "accept": "Przyjmij",
+      "rememberForSeries": "Także dla kolejnych spotkań tej serii",
+      "inSeries": "Część serii: kolejne spotkania czytają to jako poprzednie.",
+      "leaveSeries": "Wyłącz z serii",
+      "sharing": "Udostępnione",
+      "notShared": "Czytasz je tylko Ty.",
+      "unshare": "Przestań udostępniać: {name}",
+      "recognized": "Rozpoznani na spotkaniu",
+      "share": "Udostępnij",
+      "notes": "Notatki dla asystenta",
+      "noNotes": "Brak notatek.",
+      "noteTitle": "Tytuł",
+      "noteText": "Notatka",
+      "noteHint": "Agenda lub kontekst, który przeczyta następne podsumowanie.",
+      "addNote": "Dodaj notatkę",
+      "removeNote": "Usuń: {title}",
+      "kinds": {
+        "note": "Notatka",
+        "file": "Plik",
+        "meeting": "Wcześniejsze spotkanie"
+      },
+      "assistant": "Asystent",
+      "preset": "Tryb",
+      "inherit": "Jak w serii lub projekcie",
+      "presets": {
+        "general": "Ogólny",
+        "project": "Projektowy",
+        "sales": "Sprzedażowy"
+      },
+      "toggles": {
+        "auto_add_tasks": "Dodawaj pewne zadania do tablicy",
+        "post_to_conversation": "Publikuj podsumowanie na czacie",
+        "notify": "Powiadamiaj mnie",
+        "remember_decisions": "Zapamiętuj decyzje"
+      },
+      "on": "Włączone",
+      "off": "Wyłączone",
+      "now": "Teraz: {value}, z ustawień: {source}",
+      "sources": {
+        "meeting": "to spotkanie",
+        "series": "seria",
+        "project": "projekt",
+        "default": "domyślne"
+      },
+      "instructions": "Instrukcje dla tego spotkania",
+      "save": "Zapisz ustawienia",
+      "saved": "Zapisano; następne podsumowanie z tego skorzysta."
     },
     "page": {
       "openCall": "Otwórz rozmowę",

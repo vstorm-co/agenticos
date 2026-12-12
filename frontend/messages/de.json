@@ -17420,6 +17420,10 @@
       "tasksAdded": "{count, plural, one {# Aufgabe hinzugefügt} other {# Aufgaben hinzugefügt}}",
       "due": "fällig {date}",
       "dismiss": "Verwerfen",
+      "editTask": "Aufgabe bearbeiten",
+      "taskTitle": "Aufgabe",
+      "taskOwner": "Wer sie übernimmt",
+      "taskDue": "Fällig am",
       "addTask": "Aufgabe hinzufügen",
       "openTask": "Auf dem Board öffnen",
       "taskGone": "Vom Board entfernt",
@@ -17528,6 +17532,59 @@
       "invited": "Eingeladen",
       "invitedHint": "In der Einladung; nicht bekannt, ob beigetreten",
       "member": "Mitglied"
+    },
+    "owner": {
+      "project": "Projekt",
+      "noProject": "Kein Projekt",
+      "currentProject": "Sein aktuelles Projekt",
+      "suggested": "Der Assistent schlägt {name} vor",
+      "accept": "Übernehmen",
+      "rememberForSeries": "Auch für spätere Meetings dieser Serie",
+      "inSeries": "Teil einer Serie: spätere Meetings lesen dieses als das vorige.",
+      "leaveSeries": "Aus der Serie nehmen",
+      "sharing": "Geteilt mit",
+      "notShared": "Nur du liest es.",
+      "unshare": "Nicht mehr mit {name} teilen",
+      "recognized": "Im Anruf erkannt",
+      "share": "Teilen",
+      "notes": "Notizen für den Assistenten",
+      "noNotes": "Noch keine Notizen.",
+      "noteTitle": "Titel",
+      "noteText": "Notiz",
+      "noteHint": "Eine Agenda oder Kontext, den die nächste Zusammenfassung liest.",
+      "addNote": "Notiz hinzufügen",
+      "removeNote": "{title} entfernen",
+      "kinds": {
+        "note": "Notiz",
+        "file": "Datei",
+        "meeting": "Früheres Meeting"
+      },
+      "assistant": "Assistent",
+      "preset": "Vorlage",
+      "inherit": "Wie die Serie oder das Projekt sagt",
+      "presets": {
+        "general": "Allgemein",
+        "project": "Projekt",
+        "sales": "Vertrieb"
+      },
+      "toggles": {
+        "auto_add_tasks": "Klare Aufgaben zum Aufgabenboard hinzufügen",
+        "post_to_conversation": "Zusammenfassung im Chat posten",
+        "notify": "Mich benachrichtigen",
+        "remember_decisions": "Entscheidungen merken"
+      },
+      "on": "An",
+      "off": "Aus",
+      "now": "Jetzt: {value}, aus {source}",
+      "sources": {
+        "meeting": "diesem Meeting",
+        "series": "der Serie",
+        "project": "dem Projekt",
+        "default": "der Voreinstellung"
+      },
+      "instructions": "Anweisungen für dieses Meeting",
+      "save": "Einstellungen speichern",
+      "saved": "Gespeichert; die nächste Zusammenfassung nutzt es."
     },
     "page": {
       "openCall": "Anruf öffnen",
