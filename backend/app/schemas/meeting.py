@@ -519,9 +519,17 @@ class TasksAdd(BaseModel):
 
 
 class CandidateDecision(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    """Dismiss an action item, propose it again, or correct it before it is added.
 
-    state: Literal["proposed", "dismissed"]
+    Only the fields sent change; `assignee_name` sent empty clears the owner.
+    """
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    state: Literal["proposed", "dismissed"] | None = None
+    title: str | None = Field(default=None, min_length=1, max_length=160)
+    assignee_name: str | None = Field(default=None, max_length=200)
+    due_on: date | None = None
 
 
 class _AssistantFields(BaseModel):
@@ -558,6 +566,10 @@ class EffectiveAssistantSettings(BaseSchema):
     post_to_conversation: bool
     notify: bool
     remember_decisions: bool
+    sources: dict[str, Literal["meeting", "series", "project", "default"]] = Field(
+        description="Where each single-valued field's value comes from: the meeting's own "
+        "settings, its series', its project's, or the default"
+    )
 
 
 class MeetingAssistantRead(BaseSchema):

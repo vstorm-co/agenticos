@@ -1487,6 +1487,44 @@ class TestActionItems:
                 world.ctx, meeting.id, uuid.uuid4(), CandidateDecision(state="dismissed")
             )
 
+    async def test_an_item_is_corrected_before_it_is_added(self, db, world, monkeypatch):
+        meeting = await ready(db, world, monkeypatch)
+        _, room = await candidates(db, meeting)
+        colleague = await stranger(db, world.ctx)
+        await MeetingRecordService(db).add_participant(
+            world.ctx,
+            meeting.id,
+            ParticipantCreate(name="Cara", email=await email_of(db, colleague.user_id)),
+        )
+
+        cleared = await service(db).decide(
+            world.ctx, meeting.id, room.id, CandidateDecision(assignee_name="")
+        )
+        assert (cleared.state, cleared.assignee_name, cleared.assignee_user_id) == (
+            "proposed",
+            None,
+            None,
+        )
+        corrected = await service(db).decide(
+            world.ctx,
+            meeting.id,
+            room.id,
+            CandidateDecision(
+                title="  Book the big room ", assignee_name="cara", due_on=date(2026, 12, 24)
+            ),
+        )
+        [added] = await service(db).add_tasks(
+            world.ctx, meeting.id, TasksAdd(candidate_ids=[room.id])
+        )
+
+        assert (corrected.title, corrected.assignee_name, corrected.due_on) == (
+            "Book the big room",
+            "cara",
+            date(2026, 12, 24),
+        )
+        assert corrected.assignee_user_id == colleague.user_id
+        assert (added.state, added.title) == ("added", "Book the big room")
+
 
 class TestSettingsInTheConsole:
     async def test_the_owner_sets_a_meetings_own_and_sees_what_applies(self, db, world):
@@ -1499,6 +1537,29 @@ class TestSettingsInTheConsole:
         assert own is not None and (own.preset, own.instructions) == ("sales", "Focus")
         assert effective.preset == "sales" and effective.notify is True
         assert effective.instructions == ["Focus"]
+        assert effective.sources == {
+            "preset": "meeting",
+            "auto_add_tasks": "default",
+            "post_to_conversation": "default",
+            "notify": "default",
+            "remember_decisions": "default",
+        }
+
+    async def test_each_setting_says_which_scope_it_comes_from(self, db, world):
+        await held(db, world)
+        meeting = await held(db, world)
+        assert meeting.series_id is not None
+        await service(db).put_series_settings(
+            world.ctx, meeting.series_id, AssistantSettingsWrite(preset="project", notify=False)
+        )
+        await service(db).put_meeting_settings(
+            world.ctx, meeting.id, AssistantSettingsWrite(preset="sales")
+        )
+
+        _, effective = await service(db).meeting_settings(world.ctx, meeting.id)
+
+        assert (effective.preset, effective.notify) == ("sales", False)
+        assert (effective.sources["preset"], effective.sources["notify"]) == ("meeting", "series")
 
     async def test_a_reader_sees_but_does_not_set_a_meetings_settings(self, db, world):
         meeting = await held(db, world)

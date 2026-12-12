@@ -463,6 +463,7 @@ EFFECTIVE = EffectiveAssistantSettings(
     post_to_conversation=True,
     notify=False,
     remember_decisions=False,
+    sources={"preset": "series"},
 )
 
 

@@ -29,7 +29,7 @@ from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, time, tzinfo
 from itertools import accumulate
-from typing import Annotated
+from typing import Annotated, Literal
 from urllib.parse import urlencode
 from uuid import UUID
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -64,6 +64,7 @@ from app.db.models.meeting import (
 from app.db.models.user import User
 from app.db.session import get_worker_db_context
 from app.repositories import conversation_repo, meeting_repo, member_repo, project_repo
+from app.repositories.meeting import SettingsScope
 from app.repositories.memory_claim import ClaimScope
 from app.schemas.task import TaskCreate
 from app.services.access import PROJECT, resolve_access, visible_resource_ids
@@ -205,19 +206,35 @@ async def _sources(db: AsyncSession, meeting: Meeting) -> _Sources:
     )
 
 
-async def resolve_settings(db: AsyncSession, meeting: Meeting) -> AssistantSettings:
-    """The meeting's settings: its own, then its series', then its project's, then the defaults."""
-    rows: list[MeetingAssistantSettings] = []
-    for scope, scope_id in (
-        ("meeting_id", meeting.id),
-        ("series_id", meeting.series_id),
-        ("project_id", meeting.project_id),
-    ):
+type SettingsSource = Literal["meeting", "series", "project", "default"]
+
+
+async def settings_rows(
+    db: AsyncSession, meeting: Meeting
+) -> list[tuple[SettingsSource, MeetingAssistantSettings]]:
+    """The settings set for the meeting, its series and its project, narrowest first."""
+    rows: list[tuple[SettingsSource, MeetingAssistantSettings]] = []
+    scopes: tuple[tuple[SettingsSource, SettingsScope, UUID | None], ...] = (
+        ("meeting", "meeting_id", meeting.id),
+        ("series", "series_id", meeting.series_id),
+        ("project", "project_id", meeting.project_id),
+    )
+    for source, scope, scope_id in scopes:
         if scope_id is None:
             continue
         row = await meeting_repo.get_settings(db, scope, scope_id)
         if row is not None:
-            rows.append(row)
+            rows.append((source, row))
+    return rows
+
+
+async def resolve_settings(db: AsyncSession, meeting: Meeting) -> AssistantSettings:
+    """The meeting's settings: its own, then its series', then its project's, then the defaults."""
+    return merge_settings([row for _, row in await settings_rows(db, meeting)])
+
+
+def merge_settings(rows: Sequence[MeetingAssistantSettings]) -> AssistantSettings:
+    """`rows` merged field by field, the narrowest first, over the defaults."""
 
     def first[T](values: Sequence[T | None], default: T) -> T:
         return next((value for value in values if value is not None), default)
@@ -294,6 +311,16 @@ async def owner_context(db: AsyncSession, meeting: Meeting) -> AuthContext | Non
     )
 
 
+def participant_accounts(participants: Sequence[MeetingParticipant]) -> dict[str, UUID]:
+    """Case-folded participant name -> the one account matched by e-mail under it."""
+    matched: dict[str, set[UUID]] = {}
+    for participant in participants:
+        if participant.user_id is not None:
+            matched.setdefault(participant.name.casefold(), set()).add(participant.user_id)
+    # A name two accounts share names neither of them.
+    return {name: next(iter(ids)) for name, ids in matched.items() if len(ids) == 1}
+
+
 def _people(participants: Sequence[MeetingParticipant]) -> str:
     """Who was in the call, apart from who was only invited: an invitation proves no one came."""
     present = dict.fromkeys(p.name for p in participants if not _only_invited(p))
@@ -367,12 +394,7 @@ async def _material(
         TRANSCRIPT_CHARS,
     )
     participants = await meeting_repo.list_participants(db, meeting.id)
-    matched: dict[str, set[UUID]] = {}
-    for participant in participants:
-        if participant.user_id is not None:
-            matched.setdefault(participant.name.casefold(), set()).add(participant.user_id)
-    # A name two accounts share names neither of them.
-    accounts = {name: next(iter(ids)) for name, ids in matched.items() if len(ids) == 1}
+    accounts = participant_accounts(participants)
     parts = [
         f"## How to summarize\n\n{PRESET_GUIDANCE[preset]}",
         *(f"## Instructions from the meeting's owner\n\n{text}" for text in settings.instructions),

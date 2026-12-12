@@ -40,7 +40,17 @@ from app.schemas.meeting import (
 from app.services.access import PROJECT, resolve_access
 from app.services.meetings.records import MeetingRecordService, transcript_settled
 from app.services.meetings.service import member_of
-from app.services.meetings.summaries import add_tasks, queue_summary, resolve_settings
+from app.services.meetings.summaries import (
+    SettingsSource,
+    add_tasks,
+    merge_settings,
+    participant_accounts,
+    queue_summary,
+    settings_rows,
+)
+
+# The settings one scope's value decides, unlike instructions, which add up.
+_SINGLE_FIELDS = ("preset", "auto_add_tasks", "post_to_conversation", "notify", "remember_decisions")
 
 
 def _no_summary(number: int | None) -> NotFoundError:
@@ -174,7 +184,11 @@ class MeetingAssistantService:
     async def decide(
         self, ctx: AuthContext, meeting_id: UUID, candidate_id: UUID, data: CandidateDecision
     ) -> MeetingTaskCandidate:
-        """Dismiss an action item, or propose a dismissed one again.
+        """Dismiss an action item, propose a dismissed one again, or correct its title,
+        owner or due day before it is added.
+
+        A corrected owner is linked to an account only as the assistant's are: a
+        participant matched by e-mail under that name.
 
         Raises:
             NotFoundError: They may not read the meeting, or it has no such item.
@@ -194,7 +208,20 @@ class MeetingAssistantService:
                 message="This action item is already a task; change it on its task board",
                 details={"task_id": candidate.task_id},
             )
-        candidate.state = data.state
+        sent = data.model_fields_set
+        if data.state is not None:
+            candidate.state = data.state
+        if data.title is not None:
+            candidate.title = data.title
+        if "assignee_name" in sent:
+            name = data.assignee_name or None
+            accounts = participant_accounts(
+                await meeting_repo.list_participants(self.db, meeting.id)
+            )
+            candidate.assignee_name = name
+            candidate.assignee_user_id = accounts.get(name.casefold()) if name else None
+        if "due_on" in sent:
+            candidate.due_on = data.due_on
         candidate.decided_by_user_id = member_of(ctx)
         await self.db.flush()
         return candidate
@@ -208,9 +235,24 @@ class MeetingAssistantService:
             NotFoundError: They may not read the meeting.
         """
         meeting = await self.records.readable(ctx, meeting_id)
-        own = await meeting_repo.get_settings(self.db, "meeting_id", meeting.id)
-        resolved = await resolve_settings(self.db, meeting)
-        return own, EffectiveAssistantSettings.model_validate(resolved, from_attributes=True)
+        rows = await settings_rows(self.db, meeting)
+        own = next((row for source, row in rows if source == "meeting"), None)
+        resolved = merge_settings([row for _, row in rows])
+        sources: dict[str, SettingsSource] = {
+            field: next(
+                (source for source, row in rows if getattr(row, field) is not None), "default"
+            )
+            for field in _SINGLE_FIELDS
+        }
+        return own, EffectiveAssistantSettings(
+            preset=resolved.preset.value,
+            instructions=list(resolved.instructions),
+            auto_add_tasks=resolved.auto_add_tasks,
+            post_to_conversation=resolved.post_to_conversation,
+            notify=resolved.notify,
+            remember_decisions=resolved.remember_decisions,
+            sources=sources,
+        )
 
     async def put_meeting_settings(
         self, ctx: AuthContext, meeting_id: UUID, data: AssistantSettingsWrite
