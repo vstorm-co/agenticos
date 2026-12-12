@@ -158,7 +158,7 @@ class IdempotencyResultPurgedError(AppException):
         )
 
 
-Quota = Literal["tables", "records", "record_bytes", "storage_bytes"]
+Quota = Literal["tables", "records", "record_bytes", "storage_bytes", "import_bytes"]
 """Which ceiling a write ran into. Stable: a client branches on it."""
 
 

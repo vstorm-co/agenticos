@@ -1,5 +1,5 @@
 ---
-source_sha: "0c1ede613d27"
+source_sha: "52571b57aa7e"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -728,7 +728,8 @@ no puede editar la tabla, la tabla se archiva o una fila no se puede leer como C
 `POST /tables/{id}/imports` inicia una con el nombre del archivo, su tamaño, el
 delimitador (`,`, `;` o un tabulador) y el destino de cada columna del archivo (un id de
 columna, `external_id` o `null`); se rechaza para la clave de un agente y por encima de
-`TABLES_MAX_IMPORT_BYTES` (5 GiB). Cada parte son los bytes en bruto de
+`TABLES_MAX_IMPORT_BYTES` (5 GiB), y con `QUOTA_EXCEEDED` cuando las importaciones de la
+organización guardarían a la vez más archivos que `TABLES_MAX_STAGED_IMPORT_BYTES_PER_ORGANIZATION` (10 GiB). Cada parte son los bytes en bruto de
 `PUT /tables/{id}/imports/{import_id}/parts/{index}`, en orden, del miembro y la clave
 que iniciaron la importación (o sin clave, si se inició así);
 `GET /tables/{id}/imports` y `GET /tables/{id}/imports/{import_id}` leen el progreso, y
@@ -1167,6 +1168,7 @@ escritura lo superaría.
 | `TABLES_MAX_PER_ORGANIZATION` | 200 | Tablas de una organización. Las archivadas cuentan, porque una tabla nunca se borra |
 | `TABLES_MAX_RECORDS_PER_TABLE` | 100.000 | Registros en una tabla. Actualizar un registro en una tabla llena está permitido |
 | `TABLES_MAX_IMPORT_BYTES` | 5 GiB | Un archivo CSV importado en segundo plano |
+| `TABLES_MAX_STAGED_IMPORT_BYTES_PER_ORGANIZATION` | 10 GiB | Archivos que las importaciones en segundo plano de una organización guardan a la vez |
 | `TABLES_MAX_RECORD_BYTES` | 1.000.000 | Los valores serializados de un registro, en bytes |
 | `TABLES_MAX_STORAGE_BYTES_PER_ORGANIZATION` | 1,073,741,824 | Bytes JSONB almacenados en PostgreSQL por organización entre registros, historial, recibos y outbox; el espacio de tablas e índices se cuenta aparte |
 

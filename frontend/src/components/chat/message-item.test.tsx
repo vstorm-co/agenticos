@@ -1380,6 +1380,27 @@ describe("reactions", () => {
     await vi.waitFor(() => expect(useChatStore.getState().messages[0]?.reactions).toEqual([]));
   });
 
+  it("ends on the server's last answer when the click after it is refused", async () => {
+    // Codex on #3959: add (refused), remove (saved), add (refused) ended on a heart
+    // the server never had.
+    let refuse: (error: Error) => void = () => {};
+    reactionsApi.addReaction
+      .mockReturnValueOnce(new Promise((_, reject) => (refuse = reject)))
+      .mockRejectedValueOnce(new Error("offline"));
+    reactionsApi.removeReaction.mockResolvedValue([]);
+    useChatStore.getState().addMessage(message({ conversationId: "c-1" }));
+    const view = item({ conversationId: "c-1" });
+
+    await react("❤️");
+    view.rerender(<MessageItem message={useChatStore.getState().messages[0]!} />);
+    await userEvent.click(screen.getByRole("button", { name: "❤️ 1: Kacper" }));
+    await react("❤️");
+
+    await act(async () => refuse(new Error("offline")));
+    await vi.waitFor(() => expect(reactionsApi.addReaction).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => expect(useChatStore.getState().messages[0]?.reactions).toEqual([]));
+  });
+
   it("takes the reader's own off with a click on its chip", async () => {
     reactionsApi.removeReaction.mockResolvedValue([groups[0]]);
     useChatStore.getState().addMessage(message({ conversationId: "c-1", reactions: groups }));

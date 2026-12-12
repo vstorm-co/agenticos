@@ -162,6 +162,22 @@ describe("TableKanbanView with rows", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("counts each lane only as a floor when the board stopped short of the table", async () => {
+    const page = vi.fn(async (skip: number) =>
+      skip === 0
+        ? { items: ITEMS, skip: 0, limit: 100, has_more: true }
+        : { items: [], skip, limit: 100, has_more: true },
+    );
+    board({ swimlane_by: "epic", column_limits: { doing: 4 } }, ITEMS, COLUMNS, page);
+
+    // Under its limit as loaded, the lane is not called within it.
+    const doing = await screen.findByTitle("At least 3 cards, against a limit of 4", undefined, {
+      timeout: 3000,
+    });
+    expect(doing).toHaveTextContent("3+");
+    expect(screen.queryByTitle("3 cards of a limit of 4")).not.toBeInTheDocument();
+  });
+
   it("moves a card to another lane and row in one write", async () => {
     vi.mocked(apiClient.patch).mockResolvedValue({ ...ITEMS[0], revision: 2 });
     const user = userEvent.setup();

@@ -162,6 +162,9 @@ class LockScope(IntEnum):
     #: A member's Dropbox hold: a Save and the delayed revoke of an unsaved grant take
     #: it, so a grant being saved is never revoked under it.
     DROPBOX_HOLD_PER_MEMBER = 44
+    #: The file-storage bytes one organization's table imports hold: a start reads
+    #: the total and then reserves its file, so two starts must not read it together.
+    TABLE_IMPORT_STAGING_PER_ORG = 45
 
 
 def _key(subject: UUID) -> int:

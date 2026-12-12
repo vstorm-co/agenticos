@@ -1030,6 +1030,9 @@ class Settings(BaseSettings):
     # The largest CSV file a table imports in the background. Its parts are kept in
     # file storage only until the import ends, or a day for an upload left unfinished.
     TABLES_MAX_IMPORT_BYTES: int = Field(default=5_368_709_120, ge=1)
+    # What one organization's imports may hold in file storage at once: each unfinished
+    # import reserves its whole file, an ended one what it received until it is removed.
+    TABLES_MAX_STAGED_IMPORT_BYTES_PER_ORGANIZATION: int = Field(default=10_737_418_240, ge=1)
     # How long an idempotency receipt answers a retry. After it, the same key is
     # a new write. Also the bound on how long a receipt's full copy of a record
     # is kept.

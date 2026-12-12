@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.table_import import ImportState, TableImport
@@ -42,6 +42,24 @@ async def unfinished(
         )
     )
     return result.scalar_one_or_none()
+
+
+async def staged_bytes(db: AsyncSession, *, organization_id: UUID) -> int:
+    """The file-storage bytes an organization's imports hold or have reserved.
+
+    An unfinished import counts its whole declared size, since its parts are only ever
+    that file's; an ended one counts what it received, until its parts are removed.
+    """
+    held = case(
+        (TableImport.state.in_(_UNFINISHED), TableImport.size_bytes),
+        else_=TableImport.received_bytes,
+    )
+    result = await db.execute(
+        select(func.coalesce(func.sum(held), 0)).where(
+            TableImport.organization_id == organization_id, TableImport.stored.is_(True)
+        )
+    )
+    return int(result.scalar_one())
 
 
 async def recent(

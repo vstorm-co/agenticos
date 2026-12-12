@@ -1,5 +1,5 @@
 ---
-source_sha: "0c1ede613d27"
+source_sha: "52571b57aa7e"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -717,7 +717,9 @@ tabeli, tabela zostanie zarchiwizowana albo wiersza nie da się odczytać jako C
 
 `POST /tables/{id}/imports` zaczyna import z nazwą pliku, rozmiarem, separatorem (`,`,
 `;` lub tabulator) i celem każdej kolumny pliku (id kolumny, `external_id` albo
-`null`); jest odrzucany dla klucza agenta i powyżej `TABLES_MAX_IMPORT_BYTES` (5 GiB).
+`null`); jest odrzucany dla klucza agenta i powyżej `TABLES_MAX_IMPORT_BYTES` (5 GiB), a z
+`QUOTA_EXCEEDED`, gdy importy organizacji trzymałyby naraz więcej plików niż
+`TABLES_MAX_STAGED_IMPORT_BYTES_PER_ORGANIZATION` (10 GiB).
 Każda część to surowe bajty `PUT /tables/{id}/imports/{import_id}/parts/{index}`, po
 kolei, od członka i klucza, które zaczęły import (albo bez klucza, jeśli tak go zaczęto); `GET /tables/{id}/imports` i `GET /tables/{id}/imports/{import_id}` czytają postęp,
 a `POST /tables/{id}/imports/{import_id}/stop` go zatrzymuje.
@@ -1148,6 +1150,7 @@ przekroczył.
 | `TABLES_MAX_PER_ORGANIZATION` | 200 | Tabele organizacji. Zarchiwizowane się liczą, bo tabela nigdy nie jest usuwana |
 | `TABLES_MAX_RECORDS_PER_TABLE` | 100 000 | Rekordy w jednej tabeli. Aktualizacja rekordu w pełnej tabeli jest dozwolona |
 | `TABLES_MAX_IMPORT_BYTES` | 5 GiB | Jeden plik CSV importowany w tle |
+| `TABLES_MAX_STAGED_IMPORT_BYTES_PER_ORGANIZATION` | 10 GiB | Pliki, które importy w tle jednej organizacji trzymają naraz |
 | `TABLES_MAX_RECORD_BYTES` | 1 000 000 | Zserializowane wartości jednego rekordu, w bajtach |
 | `TABLES_MAX_STORAGE_BYTES_PER_ORGANIZATION` | 1,073,741,824 | Bajty danych JSONB PostgreSQL na organizację łącznie dla rekordów, historii, potwierdzeń i outboxa; narzut tabel i indeksów jest osobny |
 

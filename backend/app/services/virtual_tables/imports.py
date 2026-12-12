@@ -377,7 +377,8 @@ class ImportOperations(Operations):
                 twice or one that cannot be written, or the caller is not a member.
             ConflictError: The table already has an import uploading or running, or the
                 parts of its last one could not be removed yet.
-            QuotaExceededError: The table is already full.
+            QuotaExceededError: The table is already full, or the organization's
+                imports already hold as much file storage as they may.
         """
         table = await self._load_table(ctx, table_id, Perm.TABLES_EDIT, lock=True)
         self._ensure_live(table)
@@ -395,6 +396,7 @@ class ImportOperations(Operations):
         ):
             raise ConflictError(message="The table is already importing a file")
         await self._clear_ended(table)
+        await quotas.enforce_staged_import_bytes(self.db, ctx, table, data.size_bytes)
         # A full table still takes updates; each row that would add a record meets
         # the record quota when it is written.
         if not data.update_existing:

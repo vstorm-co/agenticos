@@ -1,5 +1,5 @@
 ---
-source_sha: "0c1ede613d27"
+source_sha: "52571b57aa7e"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -773,7 +773,8 @@ kann, die Tabelle archiviert wird oder eine Zeile nicht als CSV lesbar ist.
 `POST /tables/{id}/imports` startet einen mit Dateiname, Größe, Trennzeichen (`,`, `;`
 oder Tabulator) und dem Ziel jeder Dateispalte (eine Spalten-ID, `external_id` oder
 `null`); für den Schlüssel eines Agenten und über `TABLES_MAX_IMPORT_BYTES` (5 GiB)
-wird er abgelehnt. Jeder Teil sind die rohen Bytes von
+wird er abgelehnt, mit `QUOTA_EXCEEDED` auch dann, wenn die Importe der Organisation
+gleichzeitig mehr Dateien als `TABLES_MAX_STAGED_IMPORT_BYTES_PER_ORGANIZATION` (10 GiB) halten würden. Jeder Teil sind die rohen Bytes von
 `PUT /tables/{id}/imports/{import_id}/parts/{index}`, der Reihe nach, vom Mitglied und
 mit dem Schlüssel, die den Import gestartet haben (oder ohne Schlüssel, wenn so gestartet);
 `GET /tables/{id}/imports` und `GET /tables/{id}/imports/{import_id}` lesen den
@@ -1243,6 +1244,7 @@ die Nutzung eines Tenants nie auf einen anderen angerechnet wird, und wird mit
 | `TABLES_MAX_PER_ORGANIZATION` | 200 | Tabellen einer Organisation. Archivierte zählen mit, weil eine Tabelle nie gelöscht wird |
 | `TABLES_MAX_RECORDS_PER_TABLE` | 100.000 | Datensätze in einer Tabelle. Ein Update eines Datensatzes in einer vollen Tabelle ist erlaubt |
 | `TABLES_MAX_IMPORT_BYTES` | 5 GiB | Eine im Hintergrund importierte CSV-Datei |
+| `TABLES_MAX_STAGED_IMPORT_BYTES_PER_ORGANIZATION` | 10 GiB | Dateien, die die Hintergrundimporte einer Organisation gleichzeitig halten |
 | `TABLES_MAX_RECORD_BYTES` | 1.000.000 | Die serialisierten Werte eines Datensatzes in Bytes |
 | `TABLES_MAX_STORAGE_BYTES_PER_ORGANIZATION` | 1,073,741,824 | Gespeicherte PostgreSQL-JSONB-Nutzdaten je Organisation über Datensätze, Historie, Quittungen und Outbox; Tabellen- und Index-Overhead zählt separat |
 

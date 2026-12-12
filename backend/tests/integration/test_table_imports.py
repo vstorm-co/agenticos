@@ -240,6 +240,29 @@ async def test_a_file_larger_than_an_import_takes_is_refused(db, monkeypatch):
     assert refused.value.details == {"max_bytes": 10}
 
 
+async def test_an_organizations_imports_share_one_staging_limit_across_tables(
+    db, storage, monkeypatch
+):
+    # Codex on #3959: one unfinished import on each of many tables held a file each.
+    ctx, service, table = await _orders(db)
+    other = await orders_table(service, ctx, name="Returns")
+    monkeypatch.setattr(settings, "TABLES_MAX_STAGED_IMPORT_BYTES_PER_ORGANIZATION", 10)
+    monkeypatch.setattr(quotas, "get_worker_db_context", lambda: _same(db))
+    first = await service.start_import(
+        ctx, table.id, ImportCreate(file_name="o.csv", size_bytes=6, mapping=_mapping(table))
+    )
+
+    refused_create = ImportCreate(file_name="r.csv", size_bytes=5, mapping=_mapping(other))
+    with pytest.raises(QuotaExceededError) as refused:
+        await service.start_import(ctx, other.id, refused_create)
+    assert refused.value.details == {"quota": "import_bytes", "limit": 10}
+
+    # Stopped before any part arrived, the first import holds nothing.
+    await service.stop_import(ctx, table.id, first.id)
+    started = await service.start_import(ctx, other.id, refused_create)
+    assert started.state == "uploading"
+
+
 async def test_an_import_runs_as_a_member_never_as_an_agent(db):
     ctx, service, table = await _orders(db)
 

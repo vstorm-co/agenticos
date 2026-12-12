@@ -10,8 +10,14 @@ import { toggledGroups } from "@/lib/reactions";
 import { useAuthStore, useChatStore } from "@/stores";
 import type { ChatMessage, ReactionGroup } from "@/types";
 
-/** Each saved message's changes still on the way, so they reach the server in order. */
-const inFlight = new Map<string, { tail: Promise<void>; pending: number }>();
+/**
+ * Each saved message's changes still on the way, so they reach the server in order,
+ * and the last reactions the server answered with while they did.
+ */
+const inFlight = new Map<
+  string,
+  { tail: Promise<void>; pending: number; known?: ReactionGroup[] }
+>();
 
 /**
  * Toggle the reader's emoji on one saved message, or `null` where there is
@@ -20,7 +26,9 @@ const inFlight = new Map<string, { tail: Promise<void>; pending: number }>();
  * The store changes at once; the request goes after any earlier one for the
  * same message, so a quick add then remove reaches the server as add, remove.
  * Only the last answer replaces the reactions: an earlier one describes a
- * state the clicks since have moved past. A refusal undoes its own click.
+ * state the clicks since have moved past. A refusal undoes its own click, and
+ * a refusal that ends the queue shows the last answer the queue had instead,
+ * because undoing clicks across writes that did land guesses at the server.
  */
 export function useToggleReaction(message: ChatMessage): ((emoji: string) => void) | null {
   const updateMessage = useChatStore((state) => state.updateMessage);
@@ -57,10 +65,15 @@ export function useToggleReaction(message: ChatMessage): ((emoji: string) => voi
           ? removeReaction(conversationId, savedId, emoji)
           : addReaction(conversationId, savedId, emoji)
         ).then(
-          (after) => settle((msg, last) => (last ? after : msg.reactions)),
+          (after) => {
+            queue.known = after;
+            settle((msg, last) => (last ? after : msg.reactions));
+          },
           (error: unknown) => {
             // Toggling the same emoji again undoes this click and keeps any later one.
-            settle((msg) => toggledGroups(msg.reactions ?? [], emoji, name));
+            settle((msg, last) =>
+              last && queue.known ? queue.known : toggledGroups(msg.reactions ?? [], emoji, name),
+            );
             toast.error(getErrorMessage(error, tErrors));
           },
         ),

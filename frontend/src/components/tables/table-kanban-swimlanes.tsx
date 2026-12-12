@@ -158,7 +158,9 @@ export function KanbanSwimlanes({
       const moved = pending.get(record.id);
       return moved ? { ...record, values: { ...record.values, ...moved } } : record;
     });
-  const truncated = data?.pages.at(-1)?.has_more === true && !hasNextPage;
+  // Until the walk ends, and for good once it stops short, every count is only a floor.
+  const incomplete = data?.pages.at(-1)?.has_more === true;
+  const truncated = incomplete && !hasNextPage;
   const archivedIds = new Set(
     groupColumn.options.filter((option) => option.archived).map((option) => option.id),
   );
@@ -235,6 +237,7 @@ export function KanbanSwimlanes({
                 {sumColumn && <LaneSum records={inLane} column={sumColumn} />}
                 <LaneCount
                   count={inLane.length}
+                  more={incomplete}
                   limit={
                     lane.optionId === null || lane.archived ? undefined : limits[lane.optionId]
                   }
@@ -260,7 +263,7 @@ export function KanbanSwimlanes({
                     (selectChips(swimColumn, row) ?? row)
                   )}
                 </span>
-                <LaneCount count={inRow.length} />
+                <LaneCount count={inRow.length} more={incomplete} />
                 {sumColumn && <LaneSum records={inRow} column={sumColumn} />}
               </div>
               {lanes.map((lane) => {
