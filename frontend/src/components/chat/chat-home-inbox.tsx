@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRef, useState, type ReactNode } from "react";
-import { ChevronLeft, ChevronRight, RefreshCw, ShieldCheck } from "lucide-react";
+import { ChevronLeft, ChevronRight, RefreshCw, ShieldCheck, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { Button, Skeleton } from "@/components/ui";
@@ -103,7 +103,7 @@ export function ChatHomeInbox({
 
   const shield = <ShieldCheck className="text-warning size-4" aria-hidden />;
   const reviewLink = (href: string) => (
-    <Button asChild size="sm" className="rounded-full">
+    <Button asChild size="sm" variant="ghost" className="rounded-full font-semibold">
       <Link href={href}>{review("review")}</Link>
     </Button>
   );
@@ -155,18 +155,26 @@ export function ChatHomeInbox({
       ),
       actions: (
         <>
-          <Button type="button" size="sm" className="rounded-full" onClick={() => void take(item)}>
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            className="rounded-full font-semibold"
+            onClick={() => void take(item)}
+          >
             {ts(`take.${item.kind}`)}
           </Button>
           {/* A phone's line keeps the title readable: Not now is in the Inbox. */}
           <Button
             type="button"
-            size="sm"
-            variant="outline"
-            className="rounded-full max-sm:hidden"
+            size="icon"
+            variant="ghost"
+            aria-label={ts("notNow")}
+            title={ts("notNow")}
+            className="text-muted-foreground size-7 rounded-full !px-0 max-sm:hidden"
             onClick={() => void notNow(item)}
           >
-            {ts("notNow")}
+            <X className="size-4" aria-hidden />
           </Button>
         </>
       ),
