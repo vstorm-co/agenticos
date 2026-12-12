@@ -563,10 +563,8 @@ describe("the ordered timeline", () => {
       ],
     });
 
-    expect(getByText("Asked you")).toBeInTheDocument();
-    expect(getByText("Which region?")).toBeInTheDocument();
-    expect(getByText("Asked you").closest("summary")).toHaveTextContent("eu-west-1");
-    expect(getByText("Asked you").closest("summary")).toHaveTextContent("eu-west-1");
+    const line = getByText("Asked you").closest("summary");
+    expect(line).toHaveTextContent("Which region? eu-west-1");
   });
 
   it("shows what the person added mid-run where it landed in the turn (#2087)", () => {
@@ -1101,9 +1099,11 @@ describe("what a person attached", () => {
 });
 
 describe("what can be done with a message", () => {
-  it("offers the six reactions, Reply and the rest behind one menu, the time at its foot", async () => {
+  it("offers the six reactions behind a face, Reply and the rest behind one menu, the time at its foot", async () => {
     item({ conversationId: "c-1" }, { onRegenerate: vi.fn() });
 
+    expect(screen.queryByRole("button", { name: "React with 👍" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Add a reaction" }));
     for (const emoji of ["👍", "❤️", "😂", "🎉", "😮", "👎"]) {
       expect(screen.getByRole("button", { name: `React with ${emoji}` })).toBeInTheDocument();
     }
@@ -1286,6 +1286,11 @@ describe("reactions", () => {
     expect(party).toHaveAttribute("aria-pressed", "true");
   });
 
+  const react = async (emoji: string) => {
+    await userEvent.click(screen.getByRole("button", { name: "Add a reaction" }));
+    await userEvent.click(screen.getByRole("button", { name: `React with ${emoji}` }));
+  };
+
   it("puts the reader's emoji on at once and takes the server's answer after", async () => {
     const after = [{ emoji: "❤️", count: 1, mine: true, people: ["Kacper"] }];
     let answer: (value: typeof after) => void = () => {};
@@ -1293,7 +1298,7 @@ describe("reactions", () => {
     useChatStore.getState().addMessage(message({ conversationId: "c-1" }));
     const view = item({ conversationId: "c-1" });
 
-    await userEvent.click(screen.getByRole("button", { name: "React with ❤️" }));
+    await react("❤️");
     expect(reactionsApi.addReaction).toHaveBeenCalledWith("c-1", "m-1", "❤️");
     expect(useChatStore.getState().messages[0]?.reactions).toEqual([
       { emoji: "❤️", count: 1, mine: true, people: ["Kacper"] },
@@ -1313,7 +1318,7 @@ describe("reactions", () => {
     useChatStore.getState().addMessage(message({ conversationId: "c-1" }));
     const view = item({ conversationId: "c-1" });
 
-    await userEvent.click(screen.getByRole("button", { name: "React with ❤️" }));
+    await react("❤️");
     view.rerender(<MessageItem message={useChatStore.getState().messages[0]!} />);
     await userEvent.click(screen.getByRole("button", { name: "❤️ 1: Kacper" }));
     expect(useChatStore.getState().messages[0]?.reactions).toEqual([]);
@@ -1343,7 +1348,7 @@ describe("reactions", () => {
     useChatStore.getState().addMessage(message({ conversationId: "c-1", reactions: groups }));
     item({ conversationId: "c-1", reactions: groups });
 
-    await userEvent.click(screen.getByRole("button", { name: "React with 😮" }));
+    await react("😮");
 
     await vi.waitFor(() => expect(useChatStore.getState().messages[0]?.reactions).toEqual(groups));
   });
@@ -1736,7 +1741,9 @@ describe("the work before an answer", () => {
     });
     expect(screen.queryByText(/Working/)).toBeNull();
     expect(screen.getByText("Questions and answers")).toBeVisible();
-    expect(screen.getByText("Which format?:")).toBeVisible();
+    expect(screen.getByText("Questions and answers").closest("summary")).toHaveTextContent(
+      "Which format?",
+    );
   });
 
   it("does not settle a turn while a delegate still needs approval", () => {

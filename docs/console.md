@@ -1161,7 +1161,7 @@ period's call minutes and calls and the top three agents.
 
 Every message is a bubble: an agent's in a light tint of its avatar colour with a hairline of it around, a teammate's on white and your own in soft grey, on a plain background. The time appears above the first message, at each new day and after an hour without messages, instead of under every message.
 
-Point at a message to react with one of six emoji (**+** offers more), to **Reply**, or to open **⋯**: copy, regenerate, make a skill, fork, run the request on a schedule or make an agent of it, rate the answer, add it to a dataset, or report it. The foot of **⋯** shows when the message was written and what the answer cost. On a phone, rest a finger on a message for the same reactions and actions, and pull it sideways to reply.
+Point at a message to react: the face opens six emoji (**+** offers more). From the same row you can **Reply** or open **⋯**: copy, regenerate, make a skill, fork, run the request on a schedule or make an agent of it, rate the answer, add it to a dataset, or report it. The foot of **⋯** shows when the message was written and what the answer cost. On a phone, rest a finger on a message for the same reactions and actions, and pull it sideways to reply.
 
 Reactions are social. They sit on the message with the faces of the people who reacted, and anyone who can read the chat can add one. A reaction never counts as a rating. The agent that wrote an answer reads the reactions on it at the start of its next turn, as emoji and the names of the people who reacted. Ratings stay where dashboards, evals and datasets read them: the chat asks **Was this helpful?** under the latest answer while the pointer rests on it, and **Rate this answer** in **⋯** asks under any other.
 

@@ -12991,7 +12991,8 @@
       "label": "Tepkiler",
       "chip": "{emoji} {count}: {names}",
       "react": "{emoji} ile tepki ver",
-      "more": "Daha fazla tepki"
+      "more": "Daha fazla tepki",
+      "add": "Tepki ekle"
     },
     "actions": {
       "more": "Diğer işlemler",

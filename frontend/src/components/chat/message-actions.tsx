@@ -38,7 +38,8 @@ import type { Agent } from "@/types/agents";
 import type { PinnedPrompts } from "./chat-container";
 import type { MessageAction } from "./message-action";
 import { RoundedCost } from "./message-cost";
-import { ReactionStrip } from "./reaction-strip";
+import { ReactionPicker, ReactionStrip } from "./reaction-strip";
+import { useCompareVariant } from "@/lib/compare-variant";
 import { useReportAction } from "./report-message";
 import { replyExcerpt } from "./reply-quote";
 import { useSkillShortcut } from "./skill-shortcut";
@@ -261,7 +262,12 @@ interface MessageToolbarProps {
   meta: ReactNode;
   /** The gap the message's row puts between its parts, which the row's anchor takes back. */
   compact?: boolean;
+  /** The reader's own message, which hangs from the other side. */
+  own?: boolean;
 }
+
+/** Where the row sits, picked by `?toolbar=` while it is compared. */
+export const TOOLBAR_VARIANTS = ["corner", "side", "middle", "name"] as const;
 
 /**
  * A desktop's row over a message while the pointer rests on it: the six
@@ -281,31 +287,56 @@ export function MessageToolbar({
   mine,
   meta,
   compact = false,
+  own = false,
 }: MessageToolbarProps) {
   const t = useTranslations("chat");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const variant = useCompareVariant("toolbar", TOOLBAR_VARIANTS, "corner");
   if (!react && !reply && actions.length === 0) return null;
+  const quiet = variant !== "corner";
   return (
     <div
+      data-toolbar-variant={variant}
       className={cn(
-        "touch:hidden pointer-events-none sticky top-14 z-20 h-0 self-stretch",
-        compact ? "-mb-1.5" : "-mb-2",
+        "touch:hidden pointer-events-none z-20",
+        variant === "middle"
+          ? // Beside the message's middle however long it is, so no sticking.
+            "absolute inset-y-0 left-full flex items-center"
+          : cn(
+              "h-0 self-stretch",
+              variant === "name" ? "relative" : "sticky top-14",
+              compact ? "-mb-1.5" : "-mb-2",
+            ),
       )}
     >
       <div
         data-message-toolbar
         className={cn(
-          "bg-popover absolute right-2 flex -translate-y-1/2 items-center gap-0.5 rounded-full border p-0.5 shadow-md",
+          "absolute flex items-center gap-0.5",
+          // Corner: a pill half over the message's top edge, as Slack has it.
+          variant === "corner" &&
+            "bg-popover right-2 -translate-y-1/2 rounded-full border p-0.5 shadow-md",
+          // Side and middle: quiet icons stacked in the gutter beside the message, as Grok has them.
+          variant === "side" && "left-full ms-1.5 flex-col",
+          variant === "middle" && "ms-1.5 flex-col",
+          // Name: quiet icons on the author's line, at the far end from the name.
+          variant === "name" && cn("top-0", own ? "left-0" : "right-0"),
+          quiet && "text-muted-foreground",
           // Unseen rather than `hidden` until the pointer rests on the message, so Tab
           // still reaches its buttons and focusing one shows the row.
-          menuOpen
+          menuOpen || picking
             ? "pointer-events-auto"
             : "opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 has-[:focus-visible]:pointer-events-auto has-[:focus-visible]:opacity-100",
         )}
       >
-        {react && <ReactionStrip onPick={react} mine={mine} />}
-        {react && (reply || actions.length > 0) && (
-          <span aria-hidden className="bg-border mx-0.5 h-4 w-px" />
+        {react && (
+          <ReactionPicker
+            onPick={react}
+            mine={mine}
+            onOpenChange={setPicking}
+            className={cn(TURN_ACTION, "rounded-full")}
+          />
         )}
         {reply && (
           <button

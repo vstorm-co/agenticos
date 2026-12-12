@@ -3248,7 +3248,8 @@
       "label": "Reações",
       "chip": "{emoji} {count}: {names}",
       "react": "Reagir com {emoji}",
-      "more": "Mais reações"
+      "more": "Mais reações",
+      "add": "Adicionar uma reação"
     },
     "actions": {
       "more": "Mais ações",

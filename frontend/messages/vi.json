@@ -3221,7 +3221,8 @@
       "label": "Cảm xúc",
       "chip": "{emoji} {count}: {names}",
       "react": "Bày tỏ {emoji}",
-      "more": "Thêm cảm xúc"
+      "more": "Thêm cảm xúc",
+      "add": "Thêm cảm xúc"
     },
     "actions": {
       "more": "Thêm thao tác",

@@ -326,6 +326,7 @@ export const MessageItem = memo(function MessageItem({
           mine={mine}
           meta={meta}
           compact={compact}
+          own={own}
         />
       )}
       {touch.progress > 0 && (

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Plus } from "lucide-react";
+import { Plus, SmilePlus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -80,5 +80,52 @@ export function ReactionStrip({ onPick, mine, large = false }: ReactionStripProp
         </PopoverContent>
       </Popover>
     </div>
+  );
+}
+
+/**
+ * A face that opens the six reactions, as Grok and Slack keep them: the row over
+ * a message stays three quiet icons, and the emoji show only when asked for.
+ */
+export function ReactionPicker({
+  onPick,
+  mine,
+  onOpenChange,
+  className,
+}: {
+  onPick: (emoji: string) => void;
+  mine: ReadonlySet<string>;
+  /** Told when the picker opens or closes, so the row holding it stays up while it is open. */
+  onOpenChange?: (open: boolean) => void;
+  className?: string;
+}) {
+  const t = useTranslations("chat.reactions");
+  const [open, setOpen] = useState(false);
+  const change = (next: boolean) => {
+    setOpen(next);
+    onOpenChange?.(next);
+  };
+  return (
+    <Popover open={open} onOpenChange={change}>
+      <PopoverTrigger asChild>
+        <button type="button" aria-label={t("add")} title={t("add")} className={className}>
+          <SmilePlus aria-hidden />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent
+        side="bottom"
+        align="end"
+        className="w-auto rounded-full p-1 shadow-lg"
+        onOpenAutoFocus={(event) => event.preventDefault()}
+      >
+        <ReactionStrip
+          onPick={(emoji) => {
+            change(false);
+            onPick(emoji);
+          }}
+          mine={mine}
+        />
+      </PopoverContent>
+    </Popover>
   );
 }

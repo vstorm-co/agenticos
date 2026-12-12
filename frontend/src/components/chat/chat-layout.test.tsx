@@ -191,7 +191,7 @@ it("uses a readable subscription description while account details are unavailab
   );
 });
 
-it("separates optional coding accounts from the open tools and files section", async () => {
+it("separates optional coding accounts from the tools and files section, both folded", async () => {
   render(
     <ChatComposerControls
       desktop={false}
@@ -202,7 +202,8 @@ it("separates optional coding accounts from the open tools and files section", a
   await userEvent.click(screen.getByRole("button", { name: "Chat controls" }));
   const files = screen.getByText("Project workspace summary").closest("details");
   const accounts = screen.getByText("claude_code").closest("details");
-  expect(files).toHaveAttribute("open");
+  // Folded until asked for: an open section came back open every time the panel did.
+  expect(files).not.toHaveAttribute("open");
   expect(accounts).not.toHaveAttribute("open");
   expect(accounts).not.toBe(files);
   const summary = accounts?.querySelector("summary");
@@ -286,6 +287,7 @@ it("opens a phone sheet with settings and usage collapsed", async () => {
   expect(usage.closest("summary")).toHaveAccessibleName("Usage - near a limit");
   await userEvent.click(settings);
   expect(settings.closest("details")).toHaveAttribute("open");
+  await userEvent.click(within(sheet).getByText("Tools & files"));
   expect(within(sheet).getByText("Project workspace summary")).toBeVisible();
   await userEvent.click(usage);
   expect(usage.closest("details")).toHaveAttribute("open");
@@ -376,6 +378,7 @@ it("restores the menu's entry point after closing without changing saved prefere
   const panel = screen.getByRole("dialog", { name: "Chat controls" });
   await userEvent.click(within(panel).getByText("Usage"));
   expect(within(panel).getByText("Context used: fixture")).toBeVisible();
+  await userEvent.click(within(panel).getByText("Tools & files"));
   expect(within(panel).getByText("Project workspace summary")).toBeVisible();
   await userEvent.click(within(panel).getByRole("button", { name: "Close" }));
   expect(screen.queryByRole("dialog", { name: "Chat controls" })).not.toBeInTheDocument();

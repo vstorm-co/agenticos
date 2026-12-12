@@ -2166,7 +2166,8 @@
       "label": "Reakcje",
       "chip": "{emoji} {count}: {names}",
       "react": "Zareaguj {emoji}",
-      "more": "Więcej reakcji"
+      "more": "Więcej reakcji",
+      "add": "Dodaj reakcję"
     },
     "actions": {
       "more": "Więcej akcji",

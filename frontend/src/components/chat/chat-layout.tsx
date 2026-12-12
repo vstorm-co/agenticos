@@ -310,7 +310,7 @@ export function ChatComposerControls({
           agentCapabilities?.some(
             (capability) => capability === "sandbox" || capability === "projects",
           ))) && (
-        <NativeDisclosure className="chat-settings-section" open>
+        <NativeDisclosure className="chat-settings-section">
           <summary data-plain>
             <SquareTerminal className="size-4" aria-hidden />
             <span>{t("toolsTab")}</span>
