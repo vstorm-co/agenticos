@@ -120,6 +120,9 @@ SCHEDULES: tuple[Schedule, ...] = (
     # Renew OAuth tokens near expiry and dial every organization server: often
     # enough that a dead grant is noticed within a coffee break.
     Schedule("sweep-mcp-connections", jobs.SWEEP_MCP_CONNECTIONS, timedelta(minutes=15)),
+    # A meeting shows within five minutes of starting; its end is read with it, so
+    # it ends on time. A reading outlives three ticks at most (`meeting_presence`).
+    Schedule("read-calendar-presence", jobs.READ_CALENDAR_PRESENCE, timedelta(minutes=5)),
     # A gap is read by a person deciding what to write, so a quarter-hour's delay
     # costs nothing. A knowledge base with no new misses embeds nothing.
     Schedule("group-knowledge-gaps", jobs.GROUP_KNOWLEDGE_GAPS, timedelta(minutes=15)),

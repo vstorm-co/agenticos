@@ -23,7 +23,9 @@ export type ChangeResource =
   | "dataset"
   | "knowledge_gap"
   | "improvement"
-  | "conversation";
+  | "conversation"
+  | "presence"
+  | "table_viewers";
 
 export type ChangeAction = "created" | "updated" | "deleted";
 
@@ -78,4 +80,26 @@ export interface RoutineChange extends ChangeEventBase {
   actor_name: null;
 }
 
-export type ChangeEvent = MadeChange | RunChange | RoutineChange | SystemChange;
+/** A member just opened the console (#3902): read their presence again. Going
+ *  offline sends nothing; it is a lifetime running out on the server. */
+export interface PresenceChange extends ChangeEventBase {
+  resource: "presence";
+  surface: "console";
+  /** The member who arrived, the same as `id`. */
+  actor_user_id: string;
+  actor_name: null;
+}
+
+/** Somebody opened a table, moved to another record or cell in it, or left it
+ *  (#3902): read who is on it again. A tab that closes without saying so drops
+ *  out on the server, and the console reads the list again now and then. */
+export interface TableViewersChange extends ChangeEventBase {
+  resource: "table_viewers";
+  surface: "console";
+  /** The member who arrived, moved or left; `id` is the table. */
+  actor_user_id: string;
+  actor_name: null;
+}
+
+export type ChangeEvent =
+  MadeChange | RunChange | RoutineChange | SystemChange | PresenceChange | TableViewersChange;

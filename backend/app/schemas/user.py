@@ -122,10 +122,15 @@ class UserUpdate(BaseSchema):
     time_zone: str | None = Field(
         default=None,
         max_length=64,
-        description="My IANA time zone, e.g. Europe/Warsaw - what agents read my times in.",
+        description=(
+            "My IANA time zone, e.g. Europe/Warsaw - what agents read my times in, and"
+            " my local time on the card members of my organizations open."
+        ),
     )
     job_title: str | None = Field(
-        default=None, max_length=120, description="My role, as every agent is told it."
+        default=None,
+        max_length=120,
+        description="My role, as every agent is told it and my card shows it to my organizations.",
     )
     about: str | None = Field(
         default=None, max_length=500, description="What I work on, as every agent is told it."
@@ -138,6 +143,13 @@ class UserUpdate(BaseSchema):
         description=(
             "Leave me out of the organization's nightly look at my week, whatever the "
             "organization has turned on."
+        ),
+    )
+    calendar_presence: bool | None = Field(
+        default=None,
+        description=(
+            "Show me as in a meeting, and until when, while my connected calendar says I"
+            " am busy. Never the meeting's title or who is invited."
         ),
     )
 
@@ -187,6 +199,7 @@ class UserRead(UserBase, TimestampSchema):
     about: str | None = None
     working_hours: WorkingHours | None = None
     proactive_opt_out: bool = False
+    calendar_presence: bool = True
 
 
 class UserAgentContext(BaseSchema):

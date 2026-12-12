@@ -581,6 +581,15 @@ def get_project_service(db: DBSession) -> ProjectService:
 
 ProjectSvc = Annotated[ProjectService, Depends(get_project_service)]
 
+from app.services.person_card import PersonCardService
+
+
+def get_person_card_service(db: DBSession) -> PersonCardService:
+    return PersonCardService(db)
+
+
+PersonCardSvc = Annotated[PersonCardService, Depends(get_person_card_service)]
+
 from app.services.app_task import AppTaskService
 
 
@@ -2615,6 +2624,14 @@ def get_dashboard_layout_service(db: DBSession) -> DashboardLayoutService:
 
 
 DashboardLayoutSvc = Annotated[DashboardLayoutService, Depends(get_dashboard_layout_service)]
+from app.services.presence import PresenceService
+
+
+def get_presence_service(db: DBSession) -> PresenceService:
+    return PresenceService(db)
+
+
+PresenceSvc = Annotated[PresenceService, Depends(get_presence_service)]
 from app.services.dashboard_preset import DashboardPresetService
 
 

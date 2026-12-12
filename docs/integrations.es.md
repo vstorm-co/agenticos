@@ -1,5 +1,5 @@
 ---
-source_sha: "20e153fd4dba"
+source_sha: "2b8e11611e13"
 ---
 
 # Integraciones incorporadas { #built-in-integrations }
@@ -70,6 +70,8 @@ Antes de guardar un trigger, watch o fuente de conocimiento Slack, AgenticOS com
 Google: Gmail (búsqueda, lectura, etiquetas, borradores/envío), Calendar (eventos y disponibilidad), Drive (búsqueda, metadatos, lectura, subida y copia), Docs, Sheets y Slides (lectura/creación/edición). Sheets incluye rangos, añadir filas y actualizar celdas.
 
 Microsoft: correo Outlook, Calendar, archivos OneDrive/SharePoint, Excel, documentos Word y chats/canales Teams. Slack ofrece búsqueda, mis menciones, historial/hilos, canales/usuarios, consultas, publicaciones/respuestas, DM y reacciones. IMAP busca y lee sin marcar mensajes como leídos.
+
+Un calendario de Google o de Outlook conectado como cuenta propia también te muestra a los demás como **En una reunión** ([Quién está disponible](console.md#presence)). Cada cinco minutos aproximadamente, AgenticOS pregunta a esa cuenta tus horas ocupadas de las próximas ocho horas y solo guarda cuándo termina la reunión en curso; Outlook necesita para ello una cuenta profesional o educativa. **Mostrar reuniones de mi calendario** en **Estado**, en el menú de la cuenta, lo desactiva.
 
 Los lectores conectados de Drive, SharePoint y Slack vuelven a obtener el token de la cuenta autorizada antes de cada petición al proveedor. Una sincronización larga puede renovar OAuth sin guardar secretos de renovación en la configuración del conector. Revocar el permiso de la cuenta de entrada también detiene el sondeo de triggers nativos antes de abrir el token. Los triggers de archivos Microsoft reconocen cambios propios de cuentas de aplicación por el usuario configurado y el ID de aplicación; el filtro predeterminado los omite.
 

@@ -69,6 +69,7 @@ from app.db.models.system_agent_profile import SystemAgentProfile
 from app.db.models.table_view import TableView
 from app.db.models.user import User
 from app.db.models.user_slash_command import UserSlashCommand
+from app.db.models.user_status import UserStatus
 from app.db.models.virtual_table import VirtualTable
 from app.db.models.virtual_table_trigger import VirtualTableTrigger
 from app.db.models.watch import Watch
@@ -115,6 +116,7 @@ from app.schemas.notification import NotificationPreferenceUpdate
 from app.schemas.notification_route import NotificationRouteUpdate
 from app.schemas.onboarding import OnboardingScopeUpdate, OnboardingUpdate
 from app.schemas.organization import OrganizationMemberUpdate, OrganizationUpdate
+from app.schemas.presence import StatusUpdate
 from app.schemas.project import ProjectUpdate
 from app.schemas.project_resource import ProjectEntrypointUpdate
 from app.schemas.push import ApnsKeyUpdate, PushFocusUpdate, PushPreferencesUpdate
@@ -233,6 +235,8 @@ UPDATE_TARGETS: dict[type[BaseModel], type[DeclarativeBase] | None] = {
     SkillForkUpdate: SkillFork,
     SkillResourceUpdate: SkillResource,
     SkillUpdate: Skill,
+    # Replaces the caller's whole Focus or Away row in the active organization (#3902).
+    StatusUpdate: UserStatus,
     SyncSourceUpdate: SyncSource,
     TableUpdate: VirtualTable,
     TableTriggerUpdate: VirtualTableTrigger,

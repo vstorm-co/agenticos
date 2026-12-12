@@ -17,12 +17,28 @@ vi.mock("@/components/layout/account-preferences", () => ({
   AppearanceMenu: () => null,
   LanguageMenu: () => null,
 }));
+vi.mock("@/components/layout/status-menu", () => ({
+  StatusMenu: ({ onCustom }: { onCustom: () => void }) => (
+    <button type="button" role="menuitem" onClick={onCustom}>
+      status
+    </button>
+  ),
+}));
+vi.mock("@/components/layout/custom-status-dialog", () => ({
+  CustomStatusDialog: ({ open }: { open: boolean }) =>
+    open ? <div role="dialog">custom status</div> : null,
+}));
+const presence = vi.hoisted(() => ({
+  mine: null as { user_id: string; state: string; until?: string; text?: string | null } | null,
+}));
+vi.mock("@/hooks/use-presence", () => ({ usePresence: () => presence.mine }));
 vi.mock("@/components/teams", () => ({
   OrganizationMenuItems: () => <div role="menuitem">organization selection</div>,
 }));
 beforeEach(() => {
   desktop.shell = null;
   desktop.change.mockClear();
+  presence.mine = null;
 });
 
 const currentUser = vi.fn<() => User | null>();
@@ -51,6 +67,28 @@ describe("SidebarUser", () => {
     const item = screen.queryByRole("menuitem", { name: "adminOverview" });
     if (admin) expect(item).toHaveAttribute("href", "/admin");
     else expect(item).not.toBeInTheDocument();
+  });
+
+  it("shows my own status on my face, without adding it to the button's name", () => {
+    // Focus set from the Status item is otherwise visible only to colleagues.
+    currentUser.mockReturnValue({ ...OWNER, full_name: "Ada Owner" });
+    presence.mine = { user_id: "u-1", state: "focus", until: "2026-12-09T17:00:00Z", text: null };
+
+    render(<SidebarUser />);
+
+    const trigger = screen.getByRole("button");
+    const dot = trigger.querySelector("[data-presence-dot]");
+    expect(dot).toHaveClass("bg-foreground", "ring-sidebar");
+    expect(dot).toHaveAttribute("aria-hidden");
+    expect(trigger).not.toHaveTextContent(/focus/i);
+  });
+
+  it("draws no dot before my presence is known", () => {
+    currentUser.mockReturnValue(OWNER);
+
+    render(<SidebarUser />);
+
+    expect(screen.getByRole("button").querySelector("[data-presence-dot]")).toBeNull();
   });
 
   it("says which account is signed in without being opened", () => {
@@ -135,4 +173,16 @@ it("opens the setup checklist from the account menu without navigating", async (
   } finally {
     window.removeEventListener("agenticos:open-desktop-setup", open);
   }
+});
+
+it("opens the custom status from the account menu, outside the menu that closes", async () => {
+  currentUser.mockReturnValue(OWNER);
+  render(<SidebarUser />);
+  await userEvent.click(screen.getByRole("button"));
+
+  await userEvent.click(screen.getByRole("menuitem", { name: "status" }));
+
+  // The stand-in item does not close the menu, which hides the page behind it from
+  // the accessibility tree; the dialog being mounted is what this asserts.
+  expect(await screen.findByText("custom status")).toBeInTheDocument();
 });

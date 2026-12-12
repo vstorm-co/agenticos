@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { ChevronDown, Monitor, Pin, PinOff, SquarePen } from "lucide-react";
 
 import { AgentAvatar } from "@/components/agents/agent-avatar";
-import { PresenceBadge } from "@/components/agents/presence-badge";
+import { Presence } from "@/components/presence/presence";
 import { Button, IconButton, Popover, PopoverAnchor, PopoverContent } from "@/components/ui";
 import { IconTooltip } from "@/components/ui/tooltip";
 import type { AvatarMood } from "@/components/ui/avatar-face";
@@ -194,7 +194,7 @@ export function AgentPresenceRail({
                   }}
                   className="hover:bg-foreground/5 flex size-11 items-center justify-center rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
                 >
-                  <PresenceBadge state={agent.state} label={t(`state.${agent.state}`)}>
+                  <Presence kind="agent" state={agent.state} label={t(`state.${agent.state}`)}>
                     <AgentAvatar
                       agentId={agent.agent_id}
                       slug={agent.slug}
@@ -204,7 +204,7 @@ export function AgentPresenceRail({
                       className="size-7"
                       mood={MOOD[agent.state]}
                     />
-                  </PresenceBadge>
+                  </Presence>
                 </button>
               </IconTooltip>
             </li>
@@ -381,7 +381,7 @@ function AgentRow({
               screen ? "pr-28" : "pr-24",
             )}
           >
-            <PresenceBadge state={agent.state} label={t(`state.${agent.state}`)}>
+            <Presence kind="agent" state={agent.state} label={t(`state.${agent.state}`)}>
               <AgentAvatar
                 agentId={agent.agent_id}
                 slug={agent.slug}
@@ -391,7 +391,7 @@ function AgentRow({
                 className="size-7"
                 mood={MOOD[agent.state]}
               />
-            </PresenceBadge>
+            </Presence>
             <span className="min-w-0 flex-1">
               <span className="flex items-center gap-1 text-sm">
                 <span className="truncate">{agent.name}</span>

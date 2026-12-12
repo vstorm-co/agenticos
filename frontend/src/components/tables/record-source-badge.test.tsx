@@ -13,7 +13,40 @@ vi.mock("@/components/agents/agent-avatar", () => ({
     <span data-testid="agent-avatar" data-id={agentId} data-slug={slug} />
   ),
 }));
+vi.mock("@/components/presence/presence", () => ({
+  Presence: ({
+    userId,
+    card,
+    children,
+  }: {
+    userId: string;
+    card?: { name: string };
+    children: React.ReactNode;
+  }) => (
+    <span data-testid="presence" data-user={userId} data-card={card?.name}>
+      {children}
+    </span>
+  ),
+}));
 describe("record sources", () => {
+  it("shows whether the person who wrote it is around", () => {
+    render(<RecordSourceBadge source={{ kind: "user", id: "u1", name: "Jordan" }} />);
+    expect(screen.getByTestId("presence")).toHaveAttribute("data-user", "u1");
+    expect(screen.getByTestId("presence")).toContainElement(screen.getByTestId("person-avatar"));
+  });
+
+  it("opens the person's card only where the caller asks for it", () => {
+    // A badge also sits inside controls - a picker's trigger, its options, an
+    // editable cell - where a second button would take the click from the first.
+    const { rerender } = render(
+      <RecordSourceBadge source={{ kind: "user", id: "u1", name: "Jordan" }} />,
+    );
+    expect(screen.getByTestId("presence")).not.toHaveAttribute("data-card");
+
+    rerender(<RecordSourceBadge card source={{ kind: "user", id: "u1", name: "Jordan" }} />);
+    expect(screen.getByTestId("presence")).toHaveAttribute("data-card", "Jordan");
+  });
+
   it("uses a person's authenticated avatar and name", () => {
     render(<RecordSourceBadge source={{ kind: "user", id: "u1", name: "Jordan" }} />);
     expect(screen.getByText("Jordan")).toBeVisible();

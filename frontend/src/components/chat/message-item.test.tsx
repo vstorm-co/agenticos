@@ -20,6 +20,11 @@ import type { ChatMessage, ChatMessageFile, MessagePart, ToolCall, TurnUsage } f
 // a session - the fetch would need one, and a query client to run it in.
 vi.mock("@/hooks/use-permissions", () => ({ usePermissions: () => ({ can: () => true }) }));
 vi.mock("@/hooks", () => ({ useMcpToolServers: () => [] }));
+// Anna (u-2) has the console open; nobody else is known.
+vi.mock("@/hooks/use-presence", () => ({
+  usePresence: (userId: string) =>
+    userId === "u-2" ? { user_id: userId, state: "available" } : null,
+}));
 vi.mock("@/components/artifacts/artifact-thumbnail", () => ({
   ArtifactThumbnail: ({ title }: { title: string }) => <span>thumbnail of {title}</span>,
 }));
@@ -977,6 +982,32 @@ describe("what a person attached", () => {
     // The reader's own turn, signed with their own id, is still theirs.
     item({ role: "user", content: "x", sender: { ...anna, user_id: "u-1", name: "Kacper" } });
     expect(screen.getByText("You")).toBeInTheDocument();
+  });
+
+  it("opens a teammate's card from their face, and not the reader's own", () => {
+    useAuthStore.setState({ user: { id: "u-1", email: "k@example.com" } as never });
+    const anna = { user_id: "u-2", name: "Anna", has_avatar: false, avatar_color: null };
+
+    const { unmount } = item({ role: "user", content: "picking this up", sender: anna });
+    expect(screen.getByRole("button", { name: "Show Anna's card" })).toBeInTheDocument();
+    unmount();
+
+    item({ role: "user", content: "x" });
+    expect(screen.queryByRole("button", { name: /card/ })).toBeNull();
+  });
+
+  it("says at a teammate's face whether they can be reached, and nothing at the reader's own", () => {
+    useAuthStore.setState({ user: { id: "u-1", email: "k@example.com" } as never });
+    const anna = { user_id: "u-2", name: "Anna", has_avatar: false, avatar_color: null };
+
+    const { unmount } = item({ role: "user", content: "picking this up", sender: anna });
+    const face = screen.getByRole("button", { name: "Show Anna's card" });
+    expect(face.querySelector("[data-presence-dot]")).not.toBeNull();
+    expect(face).toHaveAccessibleDescription("Available");
+    unmount();
+
+    item({ role: "user", content: "x" });
+    expect(document.querySelector("[data-presence]")).toBeNull();
   });
 
   it("offers Reply on a stored message, and quotes what a reply answers", async () => {

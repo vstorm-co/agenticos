@@ -141,7 +141,12 @@ export function useWebSocket({
   /* v8 ignore next -- a reconnect can only be scheduled by a socket `connect` opened, so the effect has run */
   const connectRef = useRef<() => void>(() => {});
 
-  const connect = useCallback(() => {
+  /**
+   * Open the socket, or keep the one already open on the same address for the
+   * same person. True when that kept socket is already open: it will not say it
+   * opened again, so the caller knows it is connected now.
+   */
+  const connect = useCallback((): boolean => {
     // Explicit recovery supersedes a retry scheduled by the previous socket.
     if (reconnectTimeoutRef.current) {
       clearTimeout(reconnectTimeoutRef.current);
@@ -165,7 +170,7 @@ export function useWebSocket({
       (live.readyState === WebSocket.OPEN || live.readyState === WebSocket.CONNECTING)
     ) {
       shouldReconnectRef.current = true;
-      return;
+      return live.readyState === WebSocket.OPEN;
     }
 
     // The address changed (an organization switch), or a stale socket lingers →
@@ -250,6 +255,7 @@ export function useWebSocket({
       inbox.flush();
       onErrorRef.current?.(error);
     };
+    return false;
   }, [url, identity, reconnect, reconnectInterval, maxReconnectAttempts]);
 
   useEffect(() => {

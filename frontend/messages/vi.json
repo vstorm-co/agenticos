@@ -2429,7 +2429,6 @@
     },
     "room": {
       "here": "{count, plural, =1 {{name} cũng đang ở đây} other {# người đang ở đây cùng bạn}}",
-      "more": "+{count}",
       "typing": "{count, plural, =1 {{name} đang nhập} other {{name} đang nhập}}"
     },
     "rail": {
@@ -9377,7 +9376,7 @@
       "prefArtifactShareRequestedTrigger": "Có người yêu cầu mở hoặc chia sẻ một trang bạn sở hữu, hoặc thay đổi dữ liệu mà nó hiển thị.",
       "agentContext": {
         "title": "Những gì agent của bạn biết về bạn",
-        "description": "Mọi agent đọc thông tin này ở đầu mỗi hội thoại, nên bạn không cần lặp lại trong chat.",
+        "description": "Mọi agent đọc thông tin này ở đầu mỗi hội thoại, nên bạn không cần lặp lại trong chat. Thành viên trong tổ chức của bạn cũng thấy vai trò và giờ địa phương của bạn trên thẻ của bạn.",
         "role": "Vai trò của bạn",
         "rolePlaceholder": "Trưởng phòng kinh doanh",
         "about": "Bạn làm việc về gì",
@@ -14673,6 +14672,11 @@
       "empty": "Không có kết quả",
       "clear": "Xoá lựa chọn",
       "unavailable": "Không khả dụng"
+    },
+    "viewers": {
+      "viewingTable": "{count, plural, =1 {{name} đang xem bảng này} other {# người đang xem bảng này}}",
+      "viewingRecord": "{count, plural, =1 {{name} đang xem bản ghi này} other {# người đang xem bản ghi này}}",
+      "editing": "{name} đang chỉnh sửa ô {column}"
     }
   },
   "groups": {
@@ -30997,5 +31001,51 @@
     "unexpectedEnd": "Dòng {line}, cột {column}: JSON kết thúc sớm. Có dấu ngoặc hoặc dấu nháy chưa được đóng.",
     "unexpectedCharacter": "Dòng {line}, cột {column}: ký tự không mong đợi.",
     "format": "Định dạng JSON"
+  },
+  "presence": {
+    "available": "Sẵn sàng",
+    "focus": "Tập trung đến {until}",
+    "meeting": "Đang họp đến {until}",
+    "away": "Vắng mặt đến {until}",
+    "offline": "Ngoại tuyến",
+    "withText": "{status} · {text}"
+  },
+  "personCard": {
+    "show": "Xem thẻ của {name}",
+    "failed": "Không tải được thẻ này.",
+    "localTime": "{time} giờ địa phương",
+    "sharedProjects": "Dự án chung",
+    "noSharedProjects": "Không có dự án nào cả hai cùng làm.",
+    "moreProjects": "{count, plural, other {và # dự án khác}}"
+  },
+  "people": {
+    "more": "+{count}"
+  },
+  "myStatus": {
+    "title": "Trạng thái",
+    "focusHour": "Tập trung trong một giờ",
+    "awayTomorrow": "Vắng mặt đến {time} ngày mai",
+    "custom": "Tùy chỉnh…",
+    "clear": "Xóa trạng thái",
+    "failed": "Không đổi được trạng thái của bạn.",
+    "dialogTitle": "Đặt trạng thái",
+    "dialogDescription": "Đồng nghiệp thấy trạng thái này trên ảnh đại diện của bạn cho đến khi hết hạn, dù bạn có mở console hay không.",
+    "state": "Trạng thái",
+    "focus": "Tập trung",
+    "away": "Vắng mặt",
+    "focusMeans": "Thông báo nhắc đến bạn đến thiết bị của bạn mà không có âm thanh.",
+    "awayMeans": "Đồng nghiệp thấy bạn đang vắng mặt và khi nào bạn quay lại.",
+    "until": "Đến",
+    "untilHint": "Theo múi giờ của bạn, {zone}. Tập trung kéo dài tối đa 24 giờ, vắng mặt tối đa 30 ngày.",
+    "text": "Bạn đang làm gì (không bắt buộc)",
+    "textPlaceholder": "Quay lại lúc 15 giờ",
+    "submit": "Đặt trạng thái",
+    "problems": {
+      "invalid": "Hãy chọn ngày và giờ.",
+      "past": "Hãy chọn thời điểm chưa qua.",
+      "focusTooLong": "Tập trung kéo dài tối đa 24 giờ.",
+      "awayTooLong": "Vắng mặt kéo dài tối đa 30 ngày."
+    },
+    "calendarMeetings": "Hiển thị cuộc họp từ lịch của tôi"
   }
 }

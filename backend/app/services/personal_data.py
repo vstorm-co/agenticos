@@ -104,6 +104,7 @@ _CLAIM_FIELDS = (
 _IDENTITY_FIELDS = ("id", "platform", "platform_user_id", "platform_username", "server_url")
 _COMMAND_FIELDS = ("id", "name", "prompt", "created_at")
 _LAYOUT_FIELDS = ("id", "organization_id", "entries", "updated_at")
+_STATUS_FIELDS = ("organization_id", "state", "until", "text", "updated_at")
 # Which site, where and when - never `sealed_state`, which is their live session
 # on that site and would make the export a key to it.
 _SIGN_IN_FIELDS = ("id", "organization_id", "site", "created_at", "last_used_at")
@@ -211,6 +212,7 @@ _PROFILE_FIELDS = (
     "about",
     "working_hours",
     "proactive_opt_out",
+    "calendar_presence",
 )
 
 
@@ -524,6 +526,9 @@ class PersonalDataService:
             ),
             dashboard_layouts=personal_data_repo.as_rows(
                 await personal_data_repo.dashboard_layouts_of(self.db, user_id), _LAYOUT_FIELDS
+            ),
+            statuses=personal_data_repo.as_rows(
+                await personal_data_repo.statuses_of(self.db, user_id), _STATUS_FIELDS
             ),
             notifications=personal_data_repo.as_rows(
                 await content_mfa.notifications(

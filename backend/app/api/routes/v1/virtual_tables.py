@@ -55,10 +55,11 @@ from app.api.deps import (
     limit_table_write,
     require,
 )
-from app.api.public_api import PUBLIC
+from app.api.public_api import INTERNAL, PUBLIC
 from app.api.routes.v1._path_convertors import ANYTEXT
 from app.api.routes.v1._table_responses import answer
 from app.core.permissions import Perm
+from app.schemas.presence import TableViewerList
 from app.schemas.virtual_table import (
     ErrorEnvelope,
     OperationKey,
@@ -204,6 +205,21 @@ async def create_table(data: TableCreate, service: VirtualTableSvc, ctx: Auth) -
 async def describe_table(table_id: UUID, service: VirtualTableSvc, ctx: Auth) -> Any:
     """A table and the columns of its current schema."""
     return await service.describe_table(ctx, table_id)
+
+
+@router.get(
+    "/{table_id}/viewers",
+    response_model=TableViewerList,
+    responses=_REFUSALS,
+    openapi_extra=INTERNAL,
+)
+async def read_table_viewers(table_id: UUID, service: VirtualTableSvc, ctx: Auth) -> Any:
+    """Who has the table open in the console, and which record and cell they are on (#3902).
+
+    Read like the table itself, by anybody who may read it, the caller included in
+    the answer. Console only: a key would let a script log when each person works.
+    """
+    return await service.table_viewers(ctx, table_id)
 
 
 @router.patch(

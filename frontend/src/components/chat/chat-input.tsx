@@ -287,6 +287,10 @@ function touchKeyboard(): boolean {
   return typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches === true;
 }
 
+function mentionKeyOf(item: Mentionable): string {
+  return `${item.kind}:${item.id}`;
+}
+
 export function ChatInput({
   autoFocus = false,
   focusRequest = 0,
@@ -532,7 +536,9 @@ export function ChatInput({
   const [picked, setPicked] = useState<Mentionable[]>([]);
   const mentions = useMemo(() => stillMentioned(message, picked), [message, picked]);
   const [mentionQuery, setMentionQuery] = useState<MentionQuery | null>(null);
-  const [mentionIndex, setMentionIndex] = useState(0);
+  // The highlight is held as what it is, not where it is: people are ordered by
+  // who is reachable, so a presence update can reorder the list under the menu.
+  const [mentionKey, setMentionKey] = useState<string | null>(null);
   const mentionOpen = mentionQuery !== null && agentId !== null && !showPalette;
   const offered = useMentionables(agentId, mentionsFromDraft);
   const mentionOffer = useMemo(() => {
@@ -549,7 +555,15 @@ export function ChatInput({
     );
   }, [mentionOpen, mentionQuery, offered.items, participants, people, projects]);
   const mentionMatches = mentionOffer.items;
-  if (useChanged(`${mentionMatches.length}|${mentionQuery?.query ?? ""}`)) setMentionIndex(0);
+  const mentionIndex = Math.max(
+    mentionMatches.findIndex((item) => mentionKeyOf(item) === mentionKey),
+    0,
+  );
+  const setMentionIndex = (index: number) => {
+    const item = mentionMatches[index];
+    setMentionKey(item ? mentionKeyOf(item) : null);
+  };
+  if (useChanged(`${mentionMatches.length}|${mentionQuery?.query ?? ""}`)) setMentionKey(null);
   // Another agent's servers and knowledge are not this one's, so a switch drops
   // what was picked for the previous one rather than sending what it cannot reach.
   if (useChanged(agentId ?? "") && picked.length > 0) setPicked([]);
@@ -716,12 +730,12 @@ export function ChatInput({
       if (mentionMatches.length > 0) {
         if (e.key === "ArrowDown") {
           e.preventDefault();
-          setMentionIndex((i) => (i + 1) % mentionMatches.length);
+          setMentionIndex((mentionIndex + 1) % mentionMatches.length);
           return;
         }
         if (e.key === "ArrowUp") {
           e.preventDefault();
-          setMentionIndex((i) => (i - 1 + mentionMatches.length) % mentionMatches.length);
+          setMentionIndex((mentionIndex - 1 + mentionMatches.length) % mentionMatches.length);
           return;
         }
         if (e.key === "Enter" || e.key === "Tab") {

@@ -93,6 +93,23 @@ async def get_active(
     return result.scalar_one_or_none()
 
 
+async def get_active_with_user(
+    db: AsyncSession, *, organization_id: UUID, user_id: UUID
+) -> tuple[OrganizationMember, User] | None:
+    """`get_active`'s membership with the account behind it, in one query."""
+    result = await db.execute(
+        select(OrganizationMember, User)
+        .join(User, User.id == OrganizationMember.user_id)
+        .where(
+            OrganizationMember.organization_id == organization_id,
+            OrganizationMember.user_id == user_id,
+            User.is_active.is_(True),
+        )
+    )
+    row = result.one_or_none()
+    return None if row is None else (row[0], row[1])
+
+
 class SweepCandidate(NamedTuple):
     """A person the nightly look may reach, with what decides when it does (#2301)."""
 

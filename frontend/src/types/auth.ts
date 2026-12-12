@@ -51,6 +51,8 @@ export interface User {
   working_hours?: WorkingHours | null;
   /** This person left themselves out of the organization's nightly look (#2301). */
   proactive_opt_out?: boolean;
+  /** Colleagues may see them as in a meeting from their connected calendar; on by default. */
+  calendar_presence?: boolean;
   /**
    * Set while an administrator is acting as this account, and what the banner
    * is drawn from. Absent - not merely null - on a persisted store that predates

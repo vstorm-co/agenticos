@@ -34,6 +34,7 @@ import { ROUTES } from "@/lib/constants";
 import { SharingPanel } from "@/components/sharing/sharing-panel";
 import { HasMorePager } from "@/components/tables/has-more-pager";
 import { NewRecordDialog } from "@/components/tables/new-record-dialog";
+import { TableViewersBar } from "@/components/tables/table-viewers-bar";
 import { ImportCsvDialog } from "@/components/tables/import-csv-dialog";
 import { exportRecords } from "@/lib/tables-api";
 import {
@@ -106,6 +107,7 @@ import { CreateTaskDialog } from "@/components/tasks/create-task-dialog";
 import { useDurableTasks } from "@/hooks/use-durable-tasks";
 import { useNarrowScreen } from "@/hooks/use-narrow-screen";
 import { useUrlState } from "@/hooks/use-url-state";
+import { useViewing } from "@/hooks/use-table-viewers";
 import { COMPUTED_TYPES, MAX_TABLE_LABEL, emptyViewConfig } from "@/types/tables";
 import type {
   CellValue,
@@ -202,6 +204,16 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
   const [renaming, setRenaming] = useState<ColumnDef | null>(null);
   const [archiving, setArchiving] = useState<ColumnDef | null>(null);
   const [openRecord, setOpenRecord] = useState<RecordRead | null>(null);
+  const [editingCell, setEditingCell] = useState<{ recordId: string; columnId: string } | null>(
+    null,
+  );
+  // Where on this table the reader is, for the others on it: a cell being edited
+  // in the grid, else the record open in the sheet, else the table.
+  useViewing({
+    tableId: id,
+    recordId: editingCell?.recordId ?? openRecord?.id ?? null,
+    columnId: editingCell?.columnId ?? null,
+  });
   const [page, setPage] = useState(0);
   const DEFAULT_SORT: RecordSort = { by: "created_at", direction: "asc" };
   const defaultView = useTableDefaultView(id);
@@ -642,6 +654,7 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
         />
       )}
 
+      <TableViewersBar tableId={id} columns={liveColumns} className="mb-3" />
       {creatingTask && taskBoard && canEdit && (
         <CreateTaskDialog open onOpenChange={setCreatingTask} board={taskBoard} />
       )}
@@ -936,6 +949,7 @@ export function TableDetail({ id, embedded = false }: { id: string; embedded?: b
                     sort={sort}
                     onSort={setSort}
                     onOpenRecord={setOpenRecord}
+                    onEditingChange={setEditingCell}
                   />
                   {(grid.isFetchingNextPage || grid.truncated) && (
                     <p className="text-muted-foreground mt-2 text-center text-xs">

@@ -21,6 +21,15 @@ const offered = vi.fn(() => ({
   isLoading: false,
   isError: false,
 }));
+// Presence reads the server through the query layer, which this test does not mount;
+// what each dot shows is covered in `components/presence/presence.test.tsx`.
+vi.mock("@/components/presence/presence", () => ({
+  Presence: ({ children }: { children: React.ReactNode }) => children,
+}));
+vi.mock("@/hooks/use-presence", async (original) => ({
+  ...(await original<typeof import("@/hooks/use-presence")>()),
+  usePeoplePresence: () => new Map(),
+}));
 vi.mock("@/hooks/use-mentionables", () => ({
   useMentionables: (agentId: string | null) =>
     agentId === null ? { items: [], isLoading: false, isError: false } : offered(),
@@ -296,6 +305,22 @@ describe("a person from @", () => {
     expect(messageOf(box)).toBe("");
     expect(onSend).toHaveBeenCalledTimes(1);
     expect(box).toHaveAttribute("contenteditable", "true");
+  });
+
+  // People are ordered by who is reachable, and a presence update can reorder them
+  // while the menu is open: the highlight goes with the person (Codex on #3945).
+  it("keeps the highlighted person when the list reorders under the menu", async () => {
+    const KOWALSKA: Mentionable = { kind: "member", id: "u-k", name: "Ola Kowalska", detail: null };
+    const NOWAK: Mentionable = { kind: "member", id: "u-n", name: "Ola Nowak", detail: null };
+    const { box, view, marked } = composer({ people: [KOWALSKA, NOWAK] });
+    await userEvent.type(box, "for @ola");
+    await userEvent.keyboard("{ArrowDown}");
+
+    view.rerender(<ChatInput onSend={vi.fn()} agentId="a-chat" people={[NOWAK, KOWALSKA]} />);
+    expect(screen.getByRole("option", { selected: true })).toHaveTextContent("Ola Nowak");
+    await userEvent.keyboard("{Enter}");
+
+    expect(marked()).toEqual(["@Ola Nowak"]);
   });
 
   it("keeps the message in the box when the author goes back to it", async () => {

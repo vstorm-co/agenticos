@@ -117,6 +117,9 @@ import * as triggers from "./triggers/[[...path]]/route";
 import * as users from "./users/[userId]/route";
 import * as workflowApprovals from "./workflow-approvals/[[...path]]/route";
 import * as workflowLogs from "./workflow-logs/[[...path]]/route";
+import * as presence from "./presence/route";
+import * as person from "./people/[userId]/route";
+import * as myStatus from "./me/status/route";
 import * as workflowRuns from "./workflow-runs/[[...path]]/route";
 import * as workflows from "./workflows/[[...path]]/route";
 import * as userLocale from "./users/me/locale/route";
@@ -331,6 +334,39 @@ describe("the proxied route mounts", () => {
     );
 
     expect(response.status).toBe(401);
+  });
+
+  it("mounts presence as a read-only forwarder that refuses an unauthenticated request", async () => {
+    const { NextRequest } = await import("next/server");
+
+    expect(Object.keys(presence)).toEqual(["GET"]);
+    const response = await presence.GET(
+      new NextRequest("http://localhost:3000/api/presence?user_ids=u1"),
+    );
+
+    expect(response.status).toBe(401);
+  });
+
+  it("mounts a person's card as a read-only forwarder that refuses an unauthenticated request", async () => {
+    const { NextRequest } = await import("next/server");
+
+    expect(Object.keys(person)).toEqual(["GET"]);
+    const response = await person.GET(new NextRequest("http://localhost:3000/api/people/u1"));
+
+    expect(response.status).toBe(401);
+  });
+
+  it("mounts the caller's status as set and clear only, refusing an unauthenticated request", async () => {
+    const { NextRequest } = await import("next/server");
+
+    expect(Object.keys(myStatus).sort()).toEqual(["DELETE", "PUT"]);
+    for (const handler of [myStatus.PUT, myStatus.DELETE]) {
+      const response = await handler(
+        new NextRequest("http://localhost:3000/api/me/status", { method: "PUT", body: "{}" }),
+      );
+
+      expect(response.status).toBe(401);
+    }
   });
 
   it("mounts one forwarder per file rather than sharing an instance", () => {

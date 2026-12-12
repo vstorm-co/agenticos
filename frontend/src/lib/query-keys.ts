@@ -10,6 +10,18 @@ import type { LogQuery, RunHistoryQuery } from "@/lib/workflows/types";
 import type { SharingResourceType } from "@/types/sharing";
 
 export const qk = {
+  presence: {
+    /** One person's presence in one organization, whoever reads it: what their arrival marks stale. */
+    of: (organizationId: string | null, userId: string | null) =>
+      ["presence", organizationId, userId] as const,
+    person: (organizationId: string | null, userId: string, subjectId: string | null) =>
+      ["presence", organizationId, userId, subjectId] as const,
+  },
+  people: {
+    /** A member's card, as one reader in one organization sees it. */
+    card: (organizationId: string | null, userId: string, subjectId: string | null) =>
+      ["people", organizationId, userId, subjectId] as const,
+  },
   currencies: {
     all: () => ["currencies"] as const,
     current: (org: string | null) => ["currencies", org, "current"] as const,
@@ -1229,6 +1241,8 @@ export const qk = {
     lists: () => ["tables", "list"] as const,
     catalog: () => ["tables", "list", "catalog"] as const,
     detail: (id: string) => ["tables", id] as const,
+    /** Who has the table open (#3902): under the table, so it goes with it. */
+    viewers: (id: string) => ["tables", id, "viewers"] as const,
     schemaVersions: (id: string) => ["tables", id, "schema-versions"] as const,
     // The workflows a table runs when a record is added, and what each record led to.
     triggers: (id: string) => ["tables", id, "triggers"] as const,

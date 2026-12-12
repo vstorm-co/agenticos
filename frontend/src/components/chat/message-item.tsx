@@ -21,6 +21,7 @@ import { MessageSources } from "./message-sources";
 import { TurnDelegations } from "./turn-delegations";
 import { PartialBadge } from "@/components/runs/partial-badge";
 import { RoundedCost } from "./message-cost";
+import { Presence } from "@/components/presence/presence";
 import { PersonFace } from "./person-face";
 import { ReplyQuote, replyExcerpt } from "./reply-quote";
 import { YouFace } from "./you-face";
@@ -221,11 +222,15 @@ export const MessageItem = memo(function MessageItem({
     ? (index: number) => openSources(sources, index, message.id)
     : undefined;
 
+  const faceSize = compact ? "h-6 w-6" : isUser ? "h-7 w-7" : "h-9 w-9";
   const avatar = (
     <div
       className={cn(
-        "z-10 flex flex-shrink-0 items-center justify-center overflow-hidden rounded-full",
-        compact ? "h-6 w-6" : isUser ? "h-7 w-7" : "h-9 w-9",
+        "z-10 flex flex-shrink-0 items-center justify-center rounded-full",
+        // A teammate's face clips itself, and their presence dot sits on its
+        // edge, where clipping this box would cut it off.
+        !teammate && "overflow-hidden",
+        faceSize,
         // A fill only behind the fallback icon. A face or a picture brings its
         // own disc, and a dark one behind it showed as a thin ring wherever the
         // two edges did not quite meet.
@@ -234,7 +239,9 @@ export const MessageItem = memo(function MessageItem({
       )}
     >
       {teammate ? (
-        <PersonFace person={teammate} className="h-full w-full text-[10px]" />
+        <Presence kind="person" userId={teammate.user_id} card={{ name: teammate.name }}>
+          <PersonFace person={teammate} className={cn(faceSize, "text-[10px]")} />
+        </Presence>
       ) : former ? (
         <span className="bg-muted text-muted-foreground grid h-full w-full place-items-center">
           <UserRound className="h-3.5 w-3.5" aria-hidden />

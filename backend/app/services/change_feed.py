@@ -27,14 +27,16 @@ import contextlib
 import json
 import logging
 import re
+import uuid
 import zlib
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Awaitable, Callable
 from dataclasses import dataclass
 from typing import Any
 from uuid import UUID
 
 import anyio
 from fastapi import WebSocket
+from pydantic import ValidationError
 from redis.asyncio.client import PubSub
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.datastructures import Headers
@@ -60,6 +62,8 @@ from app.repositories import skill as skill_repo
 from app.repositories import virtual_table as virtual_table_repo
 from app.repositories import workflow as workflow_repo
 from app.schemas.change_event import ChangeAction, ChangeEvent, ChangeResource, ChangeSurface
+from app.schemas.presence import ViewingFrame
+from app.services import org_presence, redis_view, table_viewers
 from app.services.access import (
     AGENT,
     ARTIFACT,
@@ -225,6 +229,7 @@ _OWNED: dict[ChangeResource, ResourceType] = {
     "knowledge_base": COLLECTION,
     "artifact": ARTIFACT,
     "table": TABLE,
+    "table_viewers": TABLE,
     "workflow": WORKFLOW,
     "secret": SECRET,
     "mcp_connection": MCP_CONNECTION,
@@ -264,6 +269,18 @@ def configure(redis: RedisClient | None) -> None:
 
 def _channel(organization_id: UUID) -> str:
     return f"changes:{organization_id}"
+
+
+def _presence_channel(organization_id: UUID) -> str:
+    """Presence travels apart from `changes:`. A replica older than the
+    `presence` resource listens on `changes:` alone, and an event it cannot
+    parse would end every socket it holds - during a rolling upgrade, on each
+    arrival (#3902)."""
+    return f"presence-events:{organization_id}"
+
+
+_OWN_CHANNEL: frozenset[ChangeResource] = frozenset({"presence", "table_viewers"})
+"""The resources that travel on the presence channel, for the reason it gives."""
 
 
 def _template(path: str, path_params: dict[str, Any]) -> str:
@@ -417,6 +434,118 @@ async def publish_run(run: AgentRun, action: ChangeAction) -> None:
         )
 
 
+def presence_event(organization_id: UUID, user_id: UUID) -> ChangeEvent:
+    """The event a member's arrival in the console publishes: read their state again."""
+    return ChangeEvent(
+        organization_id=organization_id,
+        resource="presence",
+        id=user_id,
+        action="updated",
+        surface="console",
+        actor_user_id=user_id,
+        actor_name=None,
+    )
+
+
+def announce_presence(db: AsyncSession, *, organization_id: UUID, user_id: UUID) -> None:
+    """Announce a status set or cleared by hand, once its transaction commits."""
+    if _redis is None:
+        return
+    spawn_after_commit(
+        db, publish(presence_event(organization_id, user_id)), name="presence-change"
+    )
+
+
+def table_viewers_event(organization_id: UUID, table_id: UUID, user_id: UUID) -> ChangeEvent:
+    """The event a tab opening, moving within or leaving a table publishes: read who is there."""
+    return ChangeEvent(
+        organization_id=organization_id,
+        resource="table_viewers",
+        id=table_id,
+        action="updated",
+        surface="console",
+        actor_user_id=user_id,
+        actor_name=None,
+    )
+
+
+_FRAME_LIMIT = 1024
+"""The most a frame saying where a tab is can take; anything longer is not one."""
+
+
+class _TableWatch:
+    """Which table this socket's tab is on, kept while the socket is open (#3902).
+
+    The console says where it is with a `ViewingFrame` whenever that changes and
+    every `table_viewers.HEARTBEAT_SECONDS` while it stays. Each is checked as the
+    person reading the table would be - the holder's access read again, then the
+    table, record and column - and a frame that fails is dropped as if never sent.
+    Only news is announced: an arrival, a move, a departure.
+    """
+
+    def __init__(self, organization_id: UUID, auth_token: str, user_id: UUID) -> None:
+        self.organization_id = organization_id
+        self.auth_token = auth_token
+        self.user_id = user_id
+        self.socket = uuid.uuid4().hex
+        self.table_id: UUID | None = None
+
+    async def frame(self, text: str) -> None:
+        if len(text) > _FRAME_LIMIT:
+            return
+        try:
+            frame = ViewingFrame.model_validate_json(text)
+        except ValidationError:
+            return
+        if self.table_id is not None and self.table_id != frame.table_id:
+            await self.leave()
+        if frame.table_id is None:
+            return
+        from app.services.virtual_tables import VirtualTableService
+
+        # Shielded for the reason `stream_changes` gives: a disconnect mid-query
+        # must not hand a cancelled connection back to the pool.
+        with anyio.CancelScope(shield=True):
+            async with get_db_context() as db:
+                ctx = await _subscriber(db, self.auth_token, self.organization_id)
+                if ctx is None:
+                    return
+                try:
+                    news = await VirtualTableService(db).view_table(
+                        ctx,
+                        frame.table_id,
+                        self.socket,
+                        record_id=frame.record_id,
+                        column_id=frame.column_id,
+                    )
+                except NotFoundError, AuthorizationError:
+                    return
+        self.table_id = frame.table_id
+        if news:
+            await _publish_live(
+                table_viewers_event(self.organization_id, frame.table_id, self.user_id)
+            )
+
+    async def leave(self) -> None:
+        """Stop counting this tab on its table, and say so when it was counted."""
+        table_id, self.table_id = self.table_id, None
+        if table_id is not None and await table_viewers.leave(table_id, self.user_id, self.socket):
+            await _publish_live(table_viewers_event(self.organization_id, table_id, self.user_id))
+
+
+async def keep_present(organization_id: UUID, user_id: UUID) -> None:
+    """Keep a console session's person online while its socket is open (#3902).
+
+    Runs until cancelled - the socket closing cancels it. Only an arrival is
+    announced: going offline is the lifetime running out with nobody to say so,
+    and the console reads presence again on its own for that.
+    """
+    while True:
+        if await org_presence.seen(organization_id, user_id):
+            await _publish_live(presence_event(organization_id, user_id))
+        await anyio.sleep(org_presence.HEARTBEAT_SECONDS)
+
+
 async def publish_dataset(
     *, organization_id: UUID, dataset_id: UUID, actor_user_id: UUID | None
 ) -> None:
@@ -457,9 +586,23 @@ async def publish(event: ChangeEvent) -> None:
     if _redis is None:
         return
     try:
-        await _redis.raw.publish(_channel(event.organization_id), event.model_dump_json())
+        channel = _presence_channel if event.resource in _OWN_CHANNEL else _channel
+        await _redis.raw.publish(channel(event.organization_id), event.model_dump_json())
     except Exception:
         logger.exception("change_feed_publish_failed", extra={"resource": event.resource})
+
+
+async def _publish_live(event: ChangeEvent) -> None:
+    """`publish`, given up after `redis_view.TIMEOUT_SECONDS`, for a socket's own news.
+
+    Presence and table viewers are published from the socket's task - a departure
+    from its shielded teardown - and a Redis that stopped answering would hold a
+    closed socket there for good. Its news is a view, missed as harmlessly as any.
+    """
+    with anyio.move_on_after(redis_view.TIMEOUT_SECONDS) as waited:
+        await publish(event)
+    if waited.cancelled_caught:
+        redis_view.failed(logger, "change_feed_live_publish_timed_out", TimeoutError())
 
 
 class ChangeFeedMiddleware:
@@ -528,7 +671,7 @@ async def _row(db: AsyncSession, event: ChangeEvent, row_id: UUID) -> OwnedResou
         return await artifact_repo.get(db, row_id, organization_id=organization_id)
     if event.resource == "dataset":
         return await dataset_repo.get(db, row_id, organization_id=organization_id)
-    if event.resource == "table":
+    if event.resource in ("table", "table_viewers"):
         return await virtual_table_repo.get_table(db, row_id, organization_id=organization_id)
     if event.resource == "workflow":
         return await workflow_repo.get(db, row_id, organization_id=organization_id)
@@ -601,12 +744,29 @@ async def visible(db: AsyncSession, ctx: AuthContext, event: ChangeEvent) -> boo
         return ctx.has(Perm.CHANNELS_MANAGE)
     if event.resource == "notification":
         return event.actor_user_id == ctx.user_id
+    if event.resource == "presence":
+        # Shown so colleagues see each other, read as `GET /presence` is: by a
+        # console session with the member directory. A key - with members:view
+        # or without - would let a script log when each person opens the console.
+        return ctx.api_key_id is None and ctx.has(Perm.MEMBERS_VIEW)
     if event.resource == "run":
         # The approvals inbox lists parked runs to whoever decides them.
         return ctx.has(Perm.RUNS_VIEW) or ctx.has(Perm.APPROVALS_DECIDE)
     if event.resource == "knowledge_gap":
         # Gaps are people's questions, read with the whole run history or not at all.
         return ctx.scope_for(Perm.RUNS_VIEW) is PermScope.ALL
+    if event.resource == "table_viewers":
+        # Who is on a table is told to a console alone, as `presence` is: a key
+        # would let a script log when each person works. And per row even for a
+        # role reaching every table, as `GET /tables/{id}/viewers` reads it: a task
+        # board is read through its private, project or group scope, which only
+        # `resolve_access` asks.
+        if ctx.api_key_id is not None or event.id is None:
+            return False
+        table = await _row(db, event, event.id)
+        return table is not None and await resolve_access(
+            db, ctx, table, Perm.TABLES_VIEW, resource_type=TABLE
+        )
     resource_type = _OWNED.get(event.resource)
     if resource_type is None:
         return True
@@ -648,10 +808,22 @@ async def _subscriber(
     )
 
 
+async def _console_user(auth_token: str, organization_id: UUID) -> UUID | None:
+    """The member whose console opened this socket, kept online while it is open.
+
+    `None` for a script holding an API key - it is not its owner at their desk -
+    and for a credential or membership already gone, which the first event then
+    closes the socket for.
+    """
+    async with get_db_context() as db:
+        ctx = await _subscriber(db, auth_token, organization_id)
+    return ctx.user_id if ctx is not None and ctx.api_key_id is None else None
+
+
 @contextlib.asynccontextmanager
 async def _subscription(redis: RedisClient, organization_id: UUID) -> AsyncGenerator[PubSub]:
     pubsub = redis.raw.pubsub(ignore_subscribe_messages=True)
-    await pubsub.subscribe(_channel(organization_id))
+    await pubsub.subscribe(_channel(organization_id), _presence_channel(organization_id))
     try:
         yield pubsub
     finally:
@@ -664,10 +836,20 @@ async def _events(pubsub: PubSub) -> AsyncGenerator[ChangeEvent]:
             yield ChangeEvent.model_validate_json(message["data"])
 
 
-async def _until_disconnect(websocket: WebSocket, cancel: anyio.CancelScope) -> None:
-    # The client never sends anything; a frame it does send is read and dropped.
-    while (await websocket.receive())["type"] != "websocket.disconnect":
-        pass
+async def _until_disconnect(
+    websocket: WebSocket,
+    cancel: anyio.CancelScope,
+    on_text: Callable[[str], Awaitable[None]] | None = None,
+) -> None:
+    # A console says which table its tab is on (`_TableWatch`); any other frame,
+    # and every frame from a key's socket, is read and dropped.
+    while True:
+        message = await websocket.receive()
+        if message["type"] == "websocket.disconnect":
+            break
+        text = message.get("text")
+        if on_text is not None and isinstance(text, str):
+            await on_text(text)
     cancel.cancel()
 
 
@@ -687,12 +869,46 @@ async def stream_changes(
     if _redis is None:
         await websocket.close(code=1011, reason="Live updates are unavailable")
         return
+    console_user = await _console_user(auth_token, organization_id)
+    watch = (
+        _TableWatch(organization_id, auth_token, console_user) if console_user is not None else None
+    )
+    try:
+        await _stream(
+            websocket,
+            _redis,
+            organization_id=organization_id,
+            auth_token=auth_token,
+            conversation_events=conversation_events,
+            console_user=console_user,
+            watch=watch,
+        )
+    finally:
+        if watch is not None:
+            with anyio.CancelScope(shield=True):
+                await watch.leave()
+
+
+async def _stream(
+    websocket: WebSocket,
+    redis: RedisClient,
+    *,
+    organization_id: UUID,
+    auth_token: str,
+    conversation_events: bool,
+    console_user: UUID | None,
+    watch: _TableWatch | None,
+) -> None:
     async with (
-        _subscription(_redis, organization_id) as pubsub,
+        _subscription(redis, organization_id) as pubsub,
         contextlib.aclosing(_events(pubsub)) as events,
         anyio.create_task_group() as tasks,
     ):
-        tasks.start_soon(_until_disconnect, websocket, tasks.cancel_scope)
+        tasks.start_soon(
+            _until_disconnect, websocket, tasks.cancel_scope, watch.frame if watch else None
+        )
+        if console_user is not None:
+            tasks.start_soon(keep_present, organization_id, console_user)
         async for event in events:
             if event.resource == "conversation" and not conversation_events:
                 continue
