@@ -4146,6 +4146,21 @@
         "empty": "Ainda não há fontes de eventos",
         "active": "Ativas",
         "paused": "Pausadas"
+      },
+      "upcoming-meetings": {
+        "title": "Próximas reuniões",
+        "description": "As próximas chamadas nas suas agendas e se um bot entra nelas.",
+        "untitled": "{platform, select, google_meet {Chamada do Google Meet} teams {Chamada do Teams} other {Chamada}}",
+        "botGoes": "Bot entra",
+        "noBot": "Sem bot",
+        "noCalendar": {
+          "title": "Nenhuma agenda ligada",
+          "description": "Ligue a sua conta Google ou Microsoft em Integrações."
+        },
+        "empty": {
+          "title": "Sem chamadas esta semana",
+          "description": "As chamadas com um link do Google Meet ou do Teams aparecem aqui."
+        }
       }
     },
     "edit": {
@@ -5570,6 +5585,7 @@
     "loadingPage": "Abrindo a página",
     "tables": "Tabelas",
     "inbox": "Caixa de entrada",
+    "meetings": "Reuniões",
     "inboxCount": "{count, plural, =1 {1 aguardando} other {# aguardando}}",
     "blobby": "Blobby",
     "desktopApp": "App para desktop",
@@ -7085,6 +7101,18 @@
       "org-reports": {
         "title": "Mensagens denunciadas",
         "body": "Mensagens que os membros denunciaram nos chats. Rejeite uma denúncia ou remova a mensagem para todos."
+      },
+      "meetings-list": {
+        "title": "As suas reuniões",
+        "body": "Todas as chamadas em que um bot esteve por si, com resumo, decisões, tarefas e transcrição."
+      },
+      "meetings-send": {
+        "title": "Enviar um bot",
+        "body": "Cole um link do Google Meet ou do Teams e escolha o agente cujo bot entra."
+      },
+      "meetings-calendar-tab": {
+        "title": "Chamadas na sua agenda",
+        "body": "As chamadas da semana nas agendas ligadas. Envie um bot para uma, ou defina uma regra que o envia sozinha."
       }
     },
     "chooseLanguage": "Idioma",
@@ -17588,6 +17616,123 @@
     "approvals": {
       "title": "Solicitações de aprovação",
       "open": "Abrir aprovações"
+    }
+  },
+  "meetings": {
+    "title": "Reuniões",
+    "description": "Chamadas em que os bots dos seus agentes estiveram: o resumo, as decisões, as tarefas e a transcrição.",
+    "sendBot": "Enviar bot",
+    "untitled": "{platform, select, google_meet {Chamada do Google Meet} teams {Chamada do Teams} other {Chamada}}",
+    "count": "{count, plural, one {# reunião} other {# reuniões}}",
+    "lines": "{count, plural, one {# linha} other {# linhas}}",
+    "emptyTitle": "Ainda não há reuniões",
+    "emptyBody": "Envie um bot para um link do Google Meet ou do Teams, ou deixe-o entrar nas chamadas da sua agenda.",
+    "defaultAgent": "Agente AgenticOS",
+    "tabs": {
+      "meetings": "Reuniões",
+      "calendar": "Agenda"
+    },
+    "status": {
+      "joining": "A entrar",
+      "waiting": "Na sala de espera",
+      "in_call": "Na chamada",
+      "ended": "Terminada",
+      "failed": "Falhou"
+    },
+    "send": {
+      "title": "Enviar um bot para uma chamada",
+      "description": "O bot entra com o nome do agente, transcreve a chamada e escreve o resumo quando ela termina.",
+      "url": "Link da chamada",
+      "agent": "Agente",
+      "cancel": "Cancelar",
+      "submit": "Enviar bot",
+      "sent": "O bot está a caminho"
+    },
+    "calendar": {
+      "title": "A seguir",
+      "count": "{count, plural, one {# chamada esta semana} other {# chamadas esta semana}}",
+      "noCalendarTitle": "Nenhuma agenda ligada",
+      "noCalendarBody": "Ligue a sua conta Google ou Microsoft para ver as suas chamadas e enviar-lhes um bot.",
+      "connect": "Ligar uma conta",
+      "failedRead": "Não foi possível ler algumas agendas",
+      "emptyTitle": "Sem chamadas esta semana",
+      "emptyBody": "As chamadas com um link do Google Meet ou do Teams aparecem aqui.",
+      "rule": "Enviar um bot sozinho para",
+      "agent": "Do agente",
+      "saved": "Regra da agenda guardada",
+      "rules": {
+        "off": "Nenhuma chamada",
+        "all": "Todas as chamadas",
+        "not_one_on_one": "Todas as chamadas exceto as individuais",
+        "selected": "As séries que eu escolher"
+      },
+      "when": "{start} · {count, plural, =0 {sem convidados} one {# convidado} other {# convidados}}",
+      "standing": {
+        "scheduled": "Bot agendado",
+        "sent": "Bot enviado",
+        "skipped": "Ignorada",
+        "cancelled": "Cancelada",
+        "failed": "Falhou",
+        "ruleSends": "Bot agendado",
+        "declined": "Recusada"
+      },
+      "followSeries": "Seguir série",
+      "unfollowSeries": "Deixar de seguir",
+      "openMeeting": "Abrir reunião",
+      "skip": "Ignorar",
+      "send": "Enviar bot"
+    },
+    "summary": {
+      "title": "Resumo",
+      "addClear": "Adicionar tarefas claras",
+      "pendingLive": "O resumo é escrito quando a chamada termina.",
+      "none": "Esta reunião não tem resumo.",
+      "failed": "Não foi possível escrever o resumo.",
+      "writing": "A escrever o resumo…",
+      "decisions": "Decisões",
+      "tasks": "Tarefas",
+      "tasksAdded": "{count, plural, one {# tarefa adicionada} other {# tarefas adicionadas}}",
+      "due": "prazo {date}",
+      "dismiss": "Descartar",
+      "addTask": "Adicionar tarefa",
+      "state": {
+        "added": "Adicionada",
+        "dismissed": "Descartada"
+      }
+    },
+    "transcript": {
+      "title": "Transcrição",
+      "empty": "Ainda nada foi transcrito.",
+      "unknown": "Orador desconhecido"
+    },
+    "chat": {
+      "title": "Chat da chamada",
+      "someone": "Alguém",
+      "answering": "O agente está a responder…",
+      "notSent": "Não foi possível publicar a resposta na chamada."
+    },
+    "bot": {
+      "title": "Bot",
+      "name": "Nome",
+      "captions": "Legendas",
+      "recording": "Gravação de áudio",
+      "answers": "Respostas no chat",
+      "on": "Ligado",
+      "off": "Desligado"
+    },
+    "participants": {
+      "title": "Pessoas",
+      "empty": "Ainda não se conhece ninguém.",
+      "member": "Membro"
+    },
+    "page": {
+      "openCall": "Abrir chamada",
+      "leave": "Sair da chamada",
+      "left": "O bot está a sair da chamada",
+      "delete": "Eliminar",
+      "deleteTitle": "Eliminar esta reunião?",
+      "deleteBody": "A transcrição, o resumo, o chat e a gravação são eliminados para todos com quem foi partilhada.",
+      "deleted": "Reunião eliminada"
     }
   },
   "datasets": {

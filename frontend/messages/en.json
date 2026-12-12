@@ -4146,6 +4146,21 @@
       "background-tasks": {
         "title": "Background topics",
         "description": "Your delegated work and its results"
+      },
+      "upcoming-meetings": {
+        "title": "Upcoming meetings",
+        "description": "The next calls on your calendars and whether a bot joins them.",
+        "untitled": "{platform, select, google_meet {Google Meet call} teams {Teams call} other {Call}}",
+        "botGoes": "Bot joins",
+        "noBot": "No bot",
+        "noCalendar": {
+          "title": "No calendar connected",
+          "description": "Connect your Google or Microsoft account in Integrations."
+        },
+        "empty": {
+          "title": "No calls this week",
+          "description": "Calls with a Google Meet or Teams link appear here."
+        }
       }
     },
     "edit": {
@@ -5686,6 +5701,7 @@
     "loadingPage": "Opening the page",
     "tables": "Tables",
     "inbox": "Inbox",
+    "meetings": "Meetings",
     "inboxCount": "{count, plural, =1 {1 waiting} other {# waiting}}",
     "blobby": "Blobby",
     "desktopApp": "Desktop app",
@@ -7201,6 +7217,18 @@
       "org-reports": {
         "title": "Reported messages",
         "body": "Messages members reported in chats. Dismiss a report or remove the message for everyone."
+      },
+      "meetings-list": {
+        "title": "Your meetings",
+        "body": "Every call a bot attended for you, with its summary, decisions, action items and transcript."
+      },
+      "meetings-send": {
+        "title": "Send a bot",
+        "body": "Paste a Google Meet or Teams link and pick the agent whose bot joins."
+      },
+      "meetings-calendar-tab": {
+        "title": "Calls on your calendar",
+        "body": "The week's calls from your connected calendars. Send a bot to one, or set a rule that sends one on its own."
       }
     },
     "chooseLanguage": "Language",
@@ -17704,6 +17732,123 @@
     "approvals": {
       "title": "Approval requests",
       "open": "Open approvals"
+    }
+  },
+  "meetings": {
+    "title": "Meetings",
+    "description": "Calls your agents' bots attended: the summary, the decisions, the action items and the transcript.",
+    "sendBot": "Send bot",
+    "untitled": "{platform, select, google_meet {Google Meet call} teams {Teams call} other {Call}}",
+    "count": "{count, plural, one {# meeting} other {# meetings}}",
+    "lines": "{count, plural, one {# line} other {# lines}}",
+    "emptyTitle": "No meetings yet",
+    "emptyBody": "Send a bot to a Google Meet or Teams link, or let it join the calls on your calendar.",
+    "defaultAgent": "AgenticOS agent",
+    "tabs": {
+      "meetings": "Meetings",
+      "calendar": "Calendar"
+    },
+    "status": {
+      "joining": "Joining",
+      "waiting": "In the lobby",
+      "in_call": "In the call",
+      "ended": "Ended",
+      "failed": "Failed"
+    },
+    "send": {
+      "title": "Send a bot to a call",
+      "description": "The bot joins under the agent's name, transcribes the call and writes the summary when it ends.",
+      "url": "Call link",
+      "agent": "Agent",
+      "cancel": "Cancel",
+      "submit": "Send bot",
+      "sent": "The bot is on its way"
+    },
+    "calendar": {
+      "title": "Coming up",
+      "count": "{count, plural, one {# call this week} other {# calls this week}}",
+      "noCalendarTitle": "No calendar connected",
+      "noCalendarBody": "Connect your Google or Microsoft account to see your calls and send a bot to them.",
+      "connect": "Connect an account",
+      "failedRead": "Some calendars could not be read",
+      "emptyTitle": "No calls this week",
+      "emptyBody": "Calls with a Google Meet or Teams link appear here.",
+      "rule": "Send a bot on its own to",
+      "agent": "From the agent",
+      "saved": "Calendar rule saved",
+      "rules": {
+        "off": "No calls",
+        "all": "Every call",
+        "not_one_on_one": "Every call but one-to-ones",
+        "selected": "The series I pick"
+      },
+      "when": "{start} · {count, plural, =0 {no guests} one {# guest} other {# guests}}",
+      "standing": {
+        "scheduled": "Bot scheduled",
+        "sent": "Bot sent",
+        "skipped": "Skipped",
+        "cancelled": "Cancelled",
+        "failed": "Failed",
+        "ruleSends": "Bot scheduled",
+        "declined": "Declined"
+      },
+      "followSeries": "Follow series",
+      "unfollowSeries": "Stop following",
+      "openMeeting": "Open meeting",
+      "skip": "Skip",
+      "send": "Send bot"
+    },
+    "summary": {
+      "title": "Summary",
+      "addClear": "Add clear tasks",
+      "pendingLive": "The summary is written when the call ends.",
+      "none": "No summary for this meeting.",
+      "failed": "The summary could not be written.",
+      "writing": "Writing the summary…",
+      "decisions": "Decisions",
+      "tasks": "Action items",
+      "tasksAdded": "{count, plural, one {# task added} other {# tasks added}}",
+      "due": "due {date}",
+      "dismiss": "Dismiss",
+      "addTask": "Add task",
+      "state": {
+        "added": "Added",
+        "dismissed": "Dismissed"
+      }
+    },
+    "transcript": {
+      "title": "Transcript",
+      "empty": "Nothing has been transcribed yet.",
+      "unknown": "Unknown speaker"
+    },
+    "chat": {
+      "title": "Call chat",
+      "someone": "Someone",
+      "answering": "The agent is answering…",
+      "notSent": "The reply could not be posted in the call."
+    },
+    "bot": {
+      "title": "Bot",
+      "name": "Name",
+      "captions": "Captions",
+      "recording": "Audio recording",
+      "answers": "Answers in chat",
+      "on": "On",
+      "off": "Off"
+    },
+    "participants": {
+      "title": "People",
+      "empty": "Nobody is known yet.",
+      "member": "Member"
+    },
+    "page": {
+      "openCall": "Open call",
+      "leave": "Leave call",
+      "left": "The bot is leaving the call",
+      "delete": "Delete",
+      "deleteTitle": "Delete this meeting?",
+      "deleteBody": "The transcript, summary, chat and recording are deleted for everyone it was shared with.",
+      "deleted": "Meeting deleted"
     }
   },
   "datasets": {

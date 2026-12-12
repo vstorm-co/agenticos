@@ -1,0 +1,171 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, renderHook, waitFor } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+const api = vi.hoisted(() => ({
+  addTasks: vi.fn(),
+  deleteMeeting: vi.fn(),
+  dismissTask: vi.fn(),
+  getCalendarSettings: vi.fn(),
+  getChat: vi.fn(),
+  getMeeting: vi.fn(),
+  getSummary: vi.fn(),
+  getTranscript: vi.fn(),
+  leaveMeeting: vi.fn(),
+  listMeetings: vi.fn(),
+  listParticipants: vi.fn(),
+  listUpcoming: vi.fn(),
+  sendBot: vi.fn(),
+  sendToCalendarCall: vi.fn(),
+  setCalendarSettings: vi.fn(),
+  skipCalendarCall: vi.fn(),
+}));
+vi.mock("@/lib/meetings-api", async (original) => ({
+  ...(await original<typeof import("@/lib/meetings-api")>()),
+  ...api,
+}));
+
+import type { MeetingDetail } from "@/lib/meetings-api";
+import {
+  LIVE_REFRESH_MS,
+  useCalendarSettings,
+  useMeeting,
+  useMeetingActions,
+  useMeetings,
+  useSendBot,
+  useUpcomingMeetings,
+} from "./use-meetings";
+
+function wrapper({ children }: { children: ReactNode }) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+}
+
+const meeting = (overrides: Partial<MeetingDetail> = {}) =>
+  ({ id: "m1", status: "ended", current_summary: null, ...overrides }) as MeetingDetail;
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.clearAllMocks();
+});
+
+describe("useMeetings", () => {
+  it("is empty until the list arrives", async () => {
+    api.listMeetings.mockResolvedValue([meeting()]);
+    const { result } = renderHook(() => useMeetings(), { wrapper });
+
+    expect(result.current.meetings).toEqual([]);
+    await waitFor(() => expect(result.current.meetings).toEqual([meeting()]));
+  });
+
+  it("reads the list again while a bot is in a call, and not once none is", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    api.listMeetings.mockResolvedValue([meeting({ status: "in_call" })]);
+    renderHook(() => useMeetings(), { wrapper });
+    await waitFor(() => expect(api.listMeetings).toHaveBeenCalledTimes(1));
+
+    api.listMeetings.mockResolvedValue([meeting()]);
+    await act(() => vi.advanceTimersByTimeAsync(LIVE_REFRESH_MS));
+    await waitFor(() => expect(api.listMeetings).toHaveBeenCalledTimes(2));
+    await act(() => vi.advanceTimersByTimeAsync(LIVE_REFRESH_MS * 2));
+
+    expect(api.listMeetings).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("useMeeting", () => {
+  it("reads what the meeting captured once it is there, and its summary once one is ready", async () => {
+    api.getMeeting.mockResolvedValue(meeting({ current_summary: 2 }));
+    api.getTranscript.mockResolvedValue({ version: 1, revision: 0, lines: [] });
+    api.getChat.mockResolvedValue([]);
+    api.listParticipants.mockResolvedValue([]);
+    api.getSummary.mockResolvedValue({ number: 2 });
+    const { result } = renderHook(() => useMeeting("m1"), { wrapper });
+
+    await waitFor(() => expect(result.current.summary.data).toEqual({ number: 2 }));
+    expect(result.current.live).toBe(false);
+    expect(api.getTranscript).toHaveBeenCalledWith("m1");
+    expect(api.getChat).toHaveBeenCalledWith("m1");
+    expect(api.listParticipants).toHaveBeenCalledWith("m1");
+  });
+
+  it("asks for no summary before one is ready, and follows a live bot", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    api.getMeeting.mockResolvedValue(meeting({ status: "in_call" }));
+    api.getTranscript.mockResolvedValue({ version: 1, revision: 0, lines: [] });
+    api.getChat.mockResolvedValue([]);
+    api.listParticipants.mockResolvedValue([]);
+    const { result } = renderHook(() => useMeeting("m1"), { wrapper });
+
+    await waitFor(() => expect(result.current.live).toBe(true));
+    await act(() => vi.advanceTimersByTimeAsync(LIVE_REFRESH_MS));
+
+    await waitFor(() => expect(api.getMeeting.mock.calls.length).toBeGreaterThan(1));
+    expect(api.getSummary).not.toHaveBeenCalled();
+  });
+});
+
+describe("useMeetingActions", () => {
+  it("leaves, adds and dismisses action items, and deletes the meeting", async () => {
+    api.leaveMeeting.mockResolvedValue(meeting());
+    api.addTasks.mockResolvedValue([]);
+    api.dismissTask.mockResolvedValue({});
+    api.deleteMeeting.mockResolvedValue(undefined);
+    const { result } = renderHook(() => useMeetingActions(meeting()), { wrapper });
+
+    await result.current.leave.mutateAsync();
+    await result.current.add.mutateAsync(["c1"]);
+    await result.current.dismiss.mutateAsync("c2");
+    await result.current.remove.mutateAsync();
+
+    expect(api.leaveMeeting).toHaveBeenCalledWith("m1");
+    expect(api.addTasks).toHaveBeenCalledWith("m1", ["c1"]);
+    expect(api.dismissTask).toHaveBeenCalledWith("m1", "c2");
+    expect(api.deleteMeeting).toHaveBeenCalledWith("m1");
+  });
+});
+
+describe("useSendBot", () => {
+  it("sends a bot to a link", async () => {
+    api.sendBot.mockResolvedValue(meeting());
+    const { result } = renderHook(() => useSendBot(), { wrapper });
+    const body = { url: "https://meet.google.com/abc-defg-hij", agent_id: null, request_key: "k" };
+
+    await result.current.mutateAsync(body);
+
+    expect(api.sendBot).toHaveBeenCalledWith(body);
+  });
+});
+
+describe("useUpcomingMeetings", () => {
+  it("reads the calendar and sends or skips a call's bot", async () => {
+    const upcoming = { items: [], calendars: 1, errors: [], settings: null };
+    api.listUpcoming.mockResolvedValue(upcoming);
+    api.sendToCalendarCall.mockResolvedValue({});
+    api.skipCalendarCall.mockResolvedValue({});
+    const { result } = renderHook(() => useUpcomingMeetings(), { wrapper });
+
+    await waitFor(() => expect(result.current.upcoming).toEqual(upcoming));
+    await result.current.send.mutateAsync("a:e1");
+    await result.current.skip.mutateAsync("a:e2");
+
+    expect(api.sendToCalendarCall).toHaveBeenCalledWith("a:e1");
+    expect(api.skipCalendarCall).toHaveBeenCalledWith("a:e2");
+  });
+});
+
+describe("useCalendarSettings", () => {
+  it("reads and saves the auto-join rule", async () => {
+    const rule = { auto_join: "all" as const, agent_id: null, series_keys: [] };
+    api.getCalendarSettings.mockResolvedValue({ ...rule, synced_at: null, sync_error: null });
+    api.setCalendarSettings.mockResolvedValue({});
+    api.listUpcoming.mockResolvedValue({ items: [], calendars: 0, errors: [], settings: null });
+    const { result } = renderHook(() => useCalendarSettings(), { wrapper });
+
+    await waitFor(() => expect(result.current.settings?.auto_join).toBe("all"));
+    await result.current.save.mutateAsync(rule);
+
+    expect(api.setCalendarSettings).toHaveBeenCalledWith(rule);
+  });
+});

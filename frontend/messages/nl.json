@@ -4146,6 +4146,21 @@
         "empty": "Nog geen gebeurtenisbronnen",
         "active": "Actief",
         "paused": "Gepauzeerd"
+      },
+      "upcoming-meetings": {
+        "title": "Komende vergaderingen",
+        "description": "De volgende gesprekken in je agenda's en of er een bot aan deelneemt.",
+        "untitled": "{platform, select, google_meet {Google Meet-gesprek} teams {Teams-gesprek} other {Gesprek}}",
+        "botGoes": "Bot neemt deel",
+        "noBot": "Geen bot",
+        "noCalendar": {
+          "title": "Geen agenda gekoppeld",
+          "description": "Koppel je Google- of Microsoft-account bij Integraties."
+        },
+        "empty": {
+          "title": "Geen gesprekken deze week",
+          "description": "Gesprekken met een Google Meet- of Teams-link verschijnen hier."
+        }
       }
     },
     "edit": {
@@ -5570,6 +5585,7 @@
     "loadingPage": "De pagina openen",
     "tables": "Tabellen",
     "inbox": "Inbox",
+    "meetings": "Vergaderingen",
     "inboxCount": "{count, plural, =1 {1 wachtend} other {# wachtend}}",
     "blobby": "Blobby",
     "desktopApp": "Desktop-app",
@@ -7085,6 +7101,18 @@
       "org-reports": {
         "title": "Gemelde berichten",
         "body": "Berichten die leden in chats hebben gemeld. Wijs een melding af of verwijder het bericht voor iedereen."
+      },
+      "meetings-list": {
+        "title": "Je vergaderingen",
+        "body": "Elk gesprek waar een bot voor je bij was, met samenvatting, besluiten, actiepunten en transcript."
+      },
+      "meetings-send": {
+        "title": "Een bot sturen",
+        "body": "Plak een Google Meet- of Teams-link en kies de agent wiens bot deelneemt."
+      },
+      "meetings-calendar-tab": {
+        "title": "Gesprekken in je agenda",
+        "body": "De gesprekken van deze week uit je gekoppelde agenda's. Stuur een bot naar een gesprek, of stel een regel in die er vanzelf een stuurt."
       }
     },
     "chooseLanguage": "Taal",
@@ -17588,6 +17616,123 @@
     "approvals": {
       "title": "Goedkeuringsverzoeken",
       "open": "Goedkeuringen openen"
+    }
+  },
+  "meetings": {
+    "title": "Vergaderingen",
+    "description": "Gesprekken waar de bots van je agents bij waren: de samenvatting, de besluiten, de actiepunten en het transcript.",
+    "sendBot": "Bot sturen",
+    "untitled": "{platform, select, google_meet {Google Meet-gesprek} teams {Teams-gesprek} other {Gesprek}}",
+    "count": "{count, plural, one {# vergadering} other {# vergaderingen}}",
+    "lines": "{count, plural, one {# regel} other {# regels}}",
+    "emptyTitle": "Nog geen vergaderingen",
+    "emptyBody": "Stuur een bot naar een Google Meet- of Teams-link, of laat hem deelnemen aan de gesprekken in je agenda.",
+    "defaultAgent": "AgenticOS-agent",
+    "tabs": {
+      "meetings": "Vergaderingen",
+      "calendar": "Agenda"
+    },
+    "status": {
+      "joining": "Neemt deel",
+      "waiting": "In de wachtruimte",
+      "in_call": "In het gesprek",
+      "ended": "Afgelopen",
+      "failed": "Mislukt"
+    },
+    "send": {
+      "title": "Een bot naar een gesprek sturen",
+      "description": "De bot neemt deel onder de naam van de agent, transcribeert het gesprek en schrijft na afloop de samenvatting.",
+      "url": "Gesprekslink",
+      "agent": "Agent",
+      "cancel": "Annuleren",
+      "submit": "Bot sturen",
+      "sent": "De bot is onderweg"
+    },
+    "calendar": {
+      "title": "Binnenkort",
+      "count": "{count, plural, one {# gesprek deze week} other {# gesprekken deze week}}",
+      "noCalendarTitle": "Geen agenda gekoppeld",
+      "noCalendarBody": "Koppel je Google- of Microsoft-account om je gesprekken te zien en er een bot naartoe te sturen.",
+      "connect": "Account koppelen",
+      "failedRead": "Sommige agenda's konden niet worden gelezen",
+      "emptyTitle": "Geen gesprekken deze week",
+      "emptyBody": "Gesprekken met een Google Meet- of Teams-link verschijnen hier.",
+      "rule": "Vanzelf een bot sturen naar",
+      "agent": "Van de agent",
+      "saved": "Agendaregel opgeslagen",
+      "rules": {
+        "off": "Geen gesprekken",
+        "all": "Elk gesprek",
+        "not_one_on_one": "Elk gesprek behalve één-op-één",
+        "selected": "De reeksen die ik kies"
+      },
+      "when": "{start} · {count, plural, =0 {geen gasten} one {# gast} other {# gasten}}",
+      "standing": {
+        "scheduled": "Bot gepland",
+        "sent": "Bot gestuurd",
+        "skipped": "Overgeslagen",
+        "cancelled": "Geannuleerd",
+        "failed": "Mislukt",
+        "ruleSends": "Bot gepland",
+        "declined": "Afgewezen"
+      },
+      "followSeries": "Reeks volgen",
+      "unfollowSeries": "Niet meer volgen",
+      "openMeeting": "Vergadering openen",
+      "skip": "Overslaan",
+      "send": "Bot sturen"
+    },
+    "summary": {
+      "title": "Samenvatting",
+      "addClear": "Duidelijke taken toevoegen",
+      "pendingLive": "De samenvatting wordt geschreven als het gesprek afloopt.",
+      "none": "Geen samenvatting voor deze vergadering.",
+      "failed": "De samenvatting kon niet worden geschreven.",
+      "writing": "Samenvatting wordt geschreven…",
+      "decisions": "Besluiten",
+      "tasks": "Actiepunten",
+      "tasksAdded": "{count, plural, one {# taak toegevoegd} other {# taken toegevoegd}}",
+      "due": "uiterlijk {date}",
+      "dismiss": "Afwijzen",
+      "addTask": "Taak toevoegen",
+      "state": {
+        "added": "Toegevoegd",
+        "dismissed": "Afgewezen"
+      }
+    },
+    "transcript": {
+      "title": "Transcript",
+      "empty": "Er is nog niets getranscribeerd.",
+      "unknown": "Onbekende spreker"
+    },
+    "chat": {
+      "title": "Gesprekschat",
+      "someone": "Iemand",
+      "answering": "De agent antwoordt…",
+      "notSent": "Het antwoord kon niet in het gesprek worden geplaatst."
+    },
+    "bot": {
+      "title": "Bot",
+      "name": "Naam",
+      "captions": "Ondertiteling",
+      "recording": "Geluidsopname",
+      "answers": "Antwoorden in de chat",
+      "on": "Aan",
+      "off": "Uit"
+    },
+    "participants": {
+      "title": "Personen",
+      "empty": "Nog niemand bekend.",
+      "member": "Lid"
+    },
+    "page": {
+      "openCall": "Gesprek openen",
+      "leave": "Gesprek verlaten",
+      "left": "De bot verlaat het gesprek",
+      "delete": "Verwijderen",
+      "deleteTitle": "Deze vergadering verwijderen?",
+      "deleteBody": "Het transcript, de samenvatting, de chat en de opname worden verwijderd voor iedereen met wie ze zijn gedeeld.",
+      "deleted": "Vergadering verwijderd"
     }
   },
   "datasets": {

@@ -157,6 +157,7 @@
     "loadingPage": "Otwieranie strony",
     "tables": "Tabele",
     "inbox": "Inbox",
+    "meetings": "Spotkania",
     "inboxCount": "{count, plural, =1 {1 czeka} few {# czekają} many {# czeka} other {# czeka}}",
     "blobby": "Blobby",
     "desktopApp": "Aplikacja desktopowa",
@@ -6634,6 +6635,21 @@
       "background-tasks": {
         "title": "Tematy w tle",
         "description": "Twoje delegowane zadania i ich wyniki"
+      },
+      "upcoming-meetings": {
+        "title": "Nadchodzące spotkania",
+        "description": "Najbliższe rozmowy z twoich kalendarzy i to, czy dołączy do nich bot.",
+        "untitled": "{platform, select, google_meet {Rozmowa Google Meet} teams {Rozmowa w Teams} other {Rozmowa}}",
+        "botGoes": "Bot dołączy",
+        "noBot": "Bez bota",
+        "noCalendar": {
+          "title": "Brak połączonego kalendarza",
+          "description": "Połącz konto Google lub Microsoft w Integracjach."
+        },
+        "empty": {
+          "title": "Brak rozmów w tym tygodniu",
+          "description": "Tu pojawiają się rozmowy z linkiem Google Meet lub Teams."
+        }
       }
     },
     "edit": {
@@ -9075,6 +9091,18 @@
       "org-reports": {
         "title": "Zgłoszone wiadomości",
         "body": "Wiadomości zgłoszone przez członków w czatach. Odrzuć zgłoszenie albo usuń wiadomość u wszystkich."
+      },
+      "meetings-list": {
+        "title": "Twoje spotkania",
+        "body": "Każda rozmowa, w której był za ciebie bot, z podsumowaniem, decyzjami, zadaniami i transkrypcją."
+      },
+      "meetings-send": {
+        "title": "Wyślij bota",
+        "body": "Wklej link Google Meet lub Teams i wybierz agenta, którego bot dołączy."
+      },
+      "meetings-calendar-tab": {
+        "title": "Rozmowy z twojego kalendarza",
+        "body": "Rozmowy z połączonych kalendarzy na ten tydzień. Wyślij bota na jedną z nich albo ustaw regułę, która wyśle go sama."
       }
     },
     "chooseLanguage": "Język",
@@ -16828,6 +16856,123 @@
     "approvals": {
       "title": "Do zatwierdzenia",
       "open": "Otwórz zatwierdzenia"
+    }
+  },
+  "meetings": {
+    "title": "Spotkania",
+    "description": "Rozmowy, w których byli boty twoich agentów: podsumowanie, decyzje, zadania i transkrypcja.",
+    "sendBot": "Wyślij bota",
+    "untitled": "{platform, select, google_meet {Rozmowa Google Meet} teams {Rozmowa w Teams} other {Rozmowa}}",
+    "count": "{count, plural, one {# spotkanie} few {# spotkania} many {# spotkań} other {# spotkania}}",
+    "lines": "{count, plural, one {# linia} few {# linie} many {# linii} other {# linii}}",
+    "emptyTitle": "Nie ma jeszcze spotkań",
+    "emptyBody": "Wyślij bota na link Google Meet lub Teams albo pozwól mu dołączać do rozmów z twojego kalendarza.",
+    "defaultAgent": "Agent AgenticOS",
+    "tabs": {
+      "meetings": "Spotkania",
+      "calendar": "Kalendarz"
+    },
+    "status": {
+      "joining": "Dołącza",
+      "waiting": "W poczekalni",
+      "in_call": "W rozmowie",
+      "ended": "Zakończone",
+      "failed": "Nieudane"
+    },
+    "send": {
+      "title": "Wyślij bota na rozmowę",
+      "description": "Bot dołącza pod nazwą agenta, transkrybuje rozmowę i po jej zakończeniu pisze podsumowanie.",
+      "url": "Link do rozmowy",
+      "agent": "Agent",
+      "cancel": "Anuluj",
+      "submit": "Wyślij bota",
+      "sent": "Bot jest w drodze"
+    },
+    "calendar": {
+      "title": "Nadchodzące",
+      "count": "{count, plural, one {# rozmowa w tym tygodniu} few {# rozmowy w tym tygodniu} many {# rozmów w tym tygodniu} other {# rozmowy w tym tygodniu}}",
+      "noCalendarTitle": "Brak połączonego kalendarza",
+      "noCalendarBody": "Połącz konto Google lub Microsoft, żeby widzieć swoje rozmowy i wysyłać na nie bota.",
+      "connect": "Połącz konto",
+      "failedRead": "Nie udało się odczytać niektórych kalendarzy",
+      "emptyTitle": "Brak rozmów w tym tygodniu",
+      "emptyBody": "Tu pojawiają się rozmowy z linkiem Google Meet lub Teams.",
+      "rule": "Wysyłaj bota sam na",
+      "agent": "Od agenta",
+      "saved": "Zapisano regułę kalendarza",
+      "rules": {
+        "off": "Żadne rozmowy",
+        "all": "Każdą rozmowę",
+        "not_one_on_one": "Każdą rozmowę oprócz 1:1",
+        "selected": "Wybrane serie"
+      },
+      "when": "{start} · {count, plural, =0 {bez gości} one {# gość} few {# gości} many {# gości} other {# gościa}}",
+      "standing": {
+        "scheduled": "Bot zaplanowany",
+        "sent": "Bot wysłany",
+        "skipped": "Pominięte",
+        "cancelled": "Anulowane",
+        "failed": "Nieudane",
+        "ruleSends": "Bot zaplanowany",
+        "declined": "Odrzucone"
+      },
+      "followSeries": "Obserwuj serię",
+      "unfollowSeries": "Przestań obserwować",
+      "openMeeting": "Otwórz spotkanie",
+      "skip": "Pomiń",
+      "send": "Wyślij bota"
+    },
+    "summary": {
+      "title": "Podsumowanie",
+      "addClear": "Dodaj jasne zadania",
+      "pendingLive": "Podsumowanie powstaje po zakończeniu rozmowy.",
+      "none": "To spotkanie nie ma podsumowania.",
+      "failed": "Nie udało się napisać podsumowania.",
+      "writing": "Piszę podsumowanie…",
+      "decisions": "Decyzje",
+      "tasks": "Zadania",
+      "tasksAdded": "{count, plural, one {Dodano # zadanie} few {Dodano # zadania} many {Dodano # zadań} other {Dodano # zadania}}",
+      "due": "termin {date}",
+      "dismiss": "Odrzuć",
+      "addTask": "Dodaj zadanie",
+      "state": {
+        "added": "Dodane",
+        "dismissed": "Odrzucone"
+      }
+    },
+    "transcript": {
+      "title": "Transkrypcja",
+      "empty": "Nic jeszcze nie zostało przepisane.",
+      "unknown": "Nieznany mówca"
+    },
+    "chat": {
+      "title": "Czat rozmowy",
+      "someone": "Ktoś",
+      "answering": "Agent odpowiada…",
+      "notSent": "Nie udało się wysłać odpowiedzi na czacie rozmowy."
+    },
+    "bot": {
+      "title": "Bot",
+      "name": "Nazwa",
+      "captions": "Napisy",
+      "recording": "Nagrywanie dźwięku",
+      "answers": "Odpowiedzi na czacie",
+      "on": "Włączone",
+      "off": "Wyłączone"
+    },
+    "participants": {
+      "title": "Osoby",
+      "empty": "Nikt nie jest jeszcze znany.",
+      "member": "Członek"
+    },
+    "page": {
+      "openCall": "Otwórz rozmowę",
+      "leave": "Opuść rozmowę",
+      "left": "Bot opuszcza rozmowę",
+      "delete": "Usuń",
+      "deleteTitle": "Usunąć to spotkanie?",
+      "deleteBody": "Transkrypcja, podsumowanie, czat i nagranie znikną dla wszystkich, którym je udostępniono.",
+      "deleted": "Usunięto spotkanie"
     }
   },
   "agentLimit": {

@@ -1,0 +1,77 @@
+"use client";
+
+import { CalendarDays } from "lucide-react";
+import { useTranslations } from "next-intl";
+
+import { ErrorState, LoadingState } from "@/components/states";
+import { Alert, AlertDescription, AlertTitle, ListCard, ListCardEmpty } from "@/components/ui";
+import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
+import { useUpcomingMeetings } from "@/hooks/use-meetings";
+import { ROUTES } from "@/lib/constants";
+import { CalendarRule } from "./calendar-rule";
+import { UpcomingCall } from "./upcoming-call";
+
+/**
+ * The calls on the person's connected calendars in the coming week (#2093): the
+ * rule that sends bots on its own, and each call with the bot due for it.
+ */
+export function UpcomingCalls() {
+  const t = useTranslations("meetings.calendar");
+  const tc = useTranslations("common");
+  const router = useRouter();
+  const { upcoming, isLoading, error, refetch } = useUpcomingMeetings();
+  const connected = (upcoming?.calendars ?? 0) > 0;
+
+  return (
+    <ListCard
+      fill
+      namedByPage
+      title={t("title")}
+      counted={upcoming ? t("count", { count: upcoming.items.length }) : null}
+      empty={!!upcoming && !connected}
+      contentClassName="p-0"
+    >
+      {error ? (
+        <ErrorState cta={{ label: tc("retry"), onClick: () => void refetch() }} />
+      ) : isLoading || !upcoming ? (
+        <LoadingState variant="skeleton-list" rows={3} className="p-5" />
+      ) : !connected ? (
+        <ListCardEmpty
+          icon={CalendarDays}
+          title={t("noCalendarTitle")}
+          description={t("noCalendarBody")}
+          cta={{ label: t("connect"), onClick: () => router.push(ROUTES.MCP_SERVERS) }}
+        />
+      ) : (
+        <>
+          <CalendarRule />
+          {upcoming.errors.length > 0 && (
+            <Alert variant="warning" className="mx-4 mb-4 w-auto sm:mx-5">
+              <AlertTitle>{t("failedRead")}</AlertTitle>
+              <AlertDescription>
+                <ul>
+                  {upcoming.errors.map((problem) => (
+                    <li key={problem}>{problem}</li>
+                  ))}
+                </ul>
+              </AlertDescription>
+            </Alert>
+          )}
+          {upcoming.items.length === 0 ? (
+            <ListCardEmpty
+              icon={CalendarDays}
+              title={t("emptyTitle")}
+              description={t("emptyBody")}
+            />
+          ) : (
+            <ul className="divide-border border-border divide-y border-t">
+              {upcoming.items.map((call) => (
+                <UpcomingCall key={call.event_key} call={call} />
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+    </ListCard>
+  );
+}
