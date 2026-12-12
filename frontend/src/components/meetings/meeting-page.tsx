@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { ExternalLink, LogOut, MessageSquare, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -18,12 +19,14 @@ import { MeetingChat } from "./meeting-chat";
 import { MeetingSide } from "./meeting-side";
 import { MeetingStatusBadge, useMeetingName } from "./meeting-status";
 import { MeetingSummary } from "./meeting-summary";
-import { MeetingTranscript } from "./meeting-transcript";
+import { MeetingHistory } from "./meeting-history";
+import { MeetingTranscript, type TranscriptFocus } from "./meeting-transcript";
 
 /** One meeting (#2093): its summary and action items, transcript, chat, bot and people. */
 export function MeetingPage({ id }: { id: string }) {
   const tc = useTranslations("common");
   const { meeting, transcript, chat, participants, summary, live } = useMeeting(id);
+  const focus = useFocus();
 
   if (meeting.error) {
     return <ErrorState cta={{ label: tc("retry"), onClick: () => void meeting.refetch() }} />;
@@ -36,12 +39,28 @@ export function MeetingPage({ id }: { id: string }) {
         <div className="min-w-0 space-y-4">
           <MeetingSummary meeting={meeting.data} summary={summary.data} live={live} />
           <MeetingChat messages={chat.data ?? []} />
-          <MeetingTranscript meeting={meeting.data} transcript={transcript.data} />
+          <MeetingTranscript
+            // A link to another line opens the transcript on it afresh.
+            key={focus ? `${focus.version}:${focus.line}` : "read"}
+            meeting={meeting.data}
+            transcript={transcript.data}
+            focus={focus}
+          />
+          <MeetingHistory meeting={meeting.data} />
         </div>
         <MeetingSide meeting={meeting.data} participants={participants.data ?? []} />
       </div>
     </div>
   );
+}
+
+/** The transcript line a link points at, as `?version=&line=` name it. */
+function useFocus(): TranscriptFocus | null {
+  const params = useSearchParams();
+  const line = Number.parseInt(params.get("line") ?? "", 10);
+  if (!Number.isInteger(line) || line < 0) return null;
+  const version = Number.parseInt(params.get("version") ?? "", 10);
+  return { line, version: Number.isInteger(version) && version > 0 ? version : null };
 }
 
 function MeetingHeader({ meeting, live }: { meeting: MeetingDetail; live: boolean }) {

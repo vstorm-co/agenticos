@@ -26,10 +26,9 @@ export function CalendarRule() {
   const current: CalendarSettingsWrite = {
     auto_join: settings?.auto_join ?? "off",
     agent_id: settings?.agent_id ?? null,
-    series_keys: settings?.series_keys ?? [],
   };
+  // The series a `selected` rule follows are not sent, so they stay whatever else changes.
   const change = async (next: Partial<CalendarSettingsWrite>) => {
-    // The series a `selected` rule follows are kept whatever else changes.
     try {
       await save.mutateAsync({ ...current, ...next });
       toast.success(t("saved"));

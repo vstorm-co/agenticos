@@ -4140,7 +4140,8 @@
         "empty": {
           "title": "Diese Woche keine Anrufe",
           "description": "Anrufe mit einem Google-Meet- oder Teams-Link erscheinen hier."
-        }
+        },
+        "partial": "Einige deiner Kalender konnten nicht gelesen werden, daher können Anrufe fehlen."
       }
     },
     "edit": {
@@ -17395,13 +17396,15 @@
         "cancelled": "Abgesagt",
         "failed": "Fehlgeschlagen",
         "ruleSends": "Bot geplant",
-        "declined": "Abgelehnt"
+        "declined": "Abgelehnt",
+        "callCancelled": "Vom Organisator abgesagt"
       },
       "followSeries": "Serie folgen",
       "unfollowSeries": "Nicht mehr folgen",
       "openMeeting": "Meeting öffnen",
       "skip": "Überspringen",
-      "send": "Bot senden"
+      "send": "Bot senden",
+      "noneRead": "Keiner deiner Kalender konnte gelesen werden"
     },
     "summary": {
       "title": "Zusammenfassung",
@@ -17419,7 +17422,58 @@
       "state": {
         "added": "Hinzugefügt",
         "dismissed": "Verworfen"
-      }
+      },
+      "held": {
+        "transcript_incomplete": "Aus den Live-Untertiteln geschrieben, weil die Aufnahme nicht transkribiert werden konnte. Nichts wurde von selbst hinzugefügt, gepostet oder gemerkt: Prüfe sie, bevor du ihre Aufgaben hinzufügst.",
+        "changed": "Das Meeting hat sich geändert, während diese Zusammenfassung geschrieben wurde. Daher wurde nichts von selbst hinzugefügt, gepostet oder gemerkt. Prüfe sie oder fordere eine neue an."
+      },
+      "transcription": {
+        "failed": "Die Aufnahme konnte nicht transkribiert werden: {error}",
+        "unknown": "Es wurde kein Grund angegeben.",
+        "unavailable": "Die Aufnahme wurde nach dem Anruf nicht transkribiert, daher sind die Live-Untertitel das Transkript.",
+        "again": "Erneut transkribieren",
+        "queued": "Die Aufnahme wird erneut transkribiert."
+      },
+      "version": "Version der Zusammenfassung",
+      "read": "gelesen",
+      "choose": "Diese Zusammenfassung lesen",
+      "chosen": "Alle lesen jetzt diese Zusammenfassung.",
+      "compare": "Vergleichen",
+      "compareOff": "Vergleich beenden",
+      "compareRead": "Die gelesene Zusammenfassung",
+      "edit": "Bearbeiten",
+      "again": "Erneut zusammenfassen",
+      "requested": "Eine weitere Zusammenfassung wird geschrieben.",
+      "preset": "Art der Zusammenfassung",
+      "presetDefault": "Wie in den Einstellungen",
+      "presets": {
+        "general": "Allgemein",
+        "project": "Projekt",
+        "sales": "Vertrieb"
+      },
+      "origins": {
+        "assistant": "#{number} vom Assistenten",
+        "edit": "#{number} bearbeitet"
+      },
+      "statuses": {
+        "queued": "wartet",
+        "running": "wird geschrieben",
+        "failed": "fehlgeschlagen"
+      },
+      "attempt": {
+        "ready": "Zusammenfassung #{number} ist fertig. Sie wird erst gelesen, wenn du sie wählst.",
+        "open": "Ansehen",
+        "writing": "Eine weitere Zusammenfassung wird geschrieben.",
+        "failed": "Die neueste Zusammenfassung konnte nicht geschrieben werden: {error}",
+        "retry": "Erneut versuchen"
+      },
+      "body": "Zusammenfassung",
+      "decisionsEdit": "Entscheidungen, eine pro Zeile",
+      "cancel": "Abbrechen",
+      "save": "Speichern",
+      "saved": "Zusammenfassung gespeichert.",
+      "conflict": "Das Meeting hat sich inzwischen geändert. Dein Text bleibt erhalten: speichere ihn erneut.",
+      "source": "Im Transkript zeigen"
     },
     "transcript": {
       "title": "Transkript",
@@ -17433,7 +17487,20 @@
         "live": "Live-Untertitel ({lines, plural, one {# Zeile} other {# Zeilen}})",
         "final": "Aus der Aufnahme ({lines, plural, one {# Zeile} other {# Zeilen}})",
         "edit": "Korrigierte Kopie ({lines, plural, one {# Zeile} other {# Zeilen}})"
-      }
+      },
+      "sourceGone": "Die Zeile, auf die dieser Link zeigt, ist nicht mehr im Transkript.",
+      "conflict": "Das Meeting hat sich inzwischen geändert. Deine Änderung bleibt erhalten: speichere sie erneut.",
+      "whoIs": "Wer ist das?",
+      "correct": "Diese Zeile korrigieren",
+      "corrected": "Zeile korrigiert.",
+      "speaker": "Sprecher",
+      "text": "Text",
+      "cancel": "Abbrechen",
+      "save": "Speichern",
+      "whoIsHint": "Jede Zeile von „{speaker}“ erhält diesen Namen.",
+      "name": "Name",
+      "email": "E-Mail (verknüpft mit dem Konto der Person)",
+      "named": "Sprecher benannt."
     },
     "chat": {
       "title": "Anruf-Chat",
@@ -17495,6 +17562,19 @@
       "submitAll": "Meeting löschen",
       "deleted": "Aus dem Meeting gelöscht",
       "deletedAll": "Meeting gelöscht"
+    },
+    "history": {
+      "title": "Änderungen",
+      "change": "{before} → {after}",
+      "kinds": {
+        "line": "Zeile korrigiert",
+        "speaker": "Sprecher benannt",
+        "title": "Titel geändert",
+        "project": "Projekt geändert",
+        "version": "Transkriptversion gewählt",
+        "summary": "Zusammenfassung bearbeitet",
+        "summary_version": "Zusammenfassung gewählt"
+      }
     }
   },
   "datasets": {

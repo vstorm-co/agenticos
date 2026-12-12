@@ -4160,7 +4160,8 @@
         "empty": {
           "title": "Geen gesprekken deze week",
           "description": "Gesprekken met een Google Meet- of Teams-link verschijnen hier."
-        }
+        },
+        "partial": "Sommige agenda's konden niet worden gelezen, dus er kunnen gesprekken ontbreken."
       }
     },
     "edit": {
@@ -17685,13 +17686,15 @@
         "cancelled": "Geannuleerd",
         "failed": "Mislukt",
         "ruleSends": "Bot gepland",
-        "declined": "Afgewezen"
+        "declined": "Afgewezen",
+        "callCancelled": "Geannuleerd door de organisator"
       },
       "followSeries": "Reeks volgen",
       "unfollowSeries": "Niet meer volgen",
       "openMeeting": "Vergadering openen",
       "skip": "Overslaan",
-      "send": "Bot sturen"
+      "send": "Bot sturen",
+      "noneRead": "Geen van je agenda's kon worden gelezen"
     },
     "summary": {
       "title": "Samenvatting",
@@ -17709,7 +17712,58 @@
       "state": {
         "added": "Toegevoegd",
         "dismissed": "Afgewezen"
-      }
+      },
+      "held": {
+        "transcript_incomplete": "Geschreven op basis van de live ondertiteling, omdat de opname niet kon worden getranscribeerd. Er is niets vanzelf toegevoegd, geplaatst of onthouden: controleer de samenvatting voordat je de taken toevoegt.",
+        "changed": "De vergadering is gewijzigd terwijl deze samenvatting werd geschreven, dus er is niets vanzelf toegevoegd, geplaatst of onthouden. Controleer de samenvatting of vraag een nieuwe aan."
+      },
+      "transcription": {
+        "failed": "De opname kon niet worden getranscribeerd: {error}",
+        "unknown": "er is geen reden opgegeven.",
+        "unavailable": "De opname is na het gesprek niet getranscribeerd, dus de live ondertiteling is het transcript.",
+        "again": "Opnieuw transcriberen",
+        "queued": "De opname wordt opnieuw getranscribeerd."
+      },
+      "version": "Versie van de samenvatting",
+      "read": "gelezen",
+      "choose": "Deze samenvatting lezen",
+      "chosen": "Iedereen leest nu deze samenvatting.",
+      "compare": "Vergelijken",
+      "compareOff": "Stoppen met vergelijken",
+      "compareRead": "De gelezen samenvatting",
+      "edit": "Bewerken",
+      "again": "Opnieuw samenvatten",
+      "requested": "Er wordt nog een samenvatting geschreven.",
+      "preset": "Manier van samenvatten",
+      "presetDefault": "Volgens de instellingen",
+      "presets": {
+        "general": "Algemeen",
+        "project": "Project",
+        "sales": "Verkoop"
+      },
+      "origins": {
+        "assistant": "#{number} door de assistent",
+        "edit": "#{number} bewerkt"
+      },
+      "statuses": {
+        "queued": "in de wachtrij",
+        "running": "wordt geschreven",
+        "failed": "mislukt"
+      },
+      "attempt": {
+        "ready": "Samenvatting #{number} is klaar. Ze wordt pas gelezen als je haar kiest.",
+        "open": "Bekijken",
+        "writing": "Er wordt nog een samenvatting geschreven.",
+        "failed": "De nieuwste samenvatting kon niet worden geschreven: {error}",
+        "retry": "Opnieuw proberen"
+      },
+      "body": "Samenvatting",
+      "decisionsEdit": "Besluiten, één per regel",
+      "cancel": "Annuleren",
+      "save": "Opslaan",
+      "saved": "Samenvatting opgeslagen.",
+      "conflict": "De vergadering is intussen gewijzigd. Je tekst blijft bewaard: sla hem opnieuw op.",
+      "source": "Tonen in transcript"
     },
     "transcript": {
       "title": "Transcript",
@@ -17723,7 +17777,20 @@
         "live": "Live-ondertiteling ({lines, plural, one {# regel} other {# regels}})",
         "final": "Uit de opname ({lines, plural, one {# regel} other {# regels}})",
         "edit": "Gecorrigeerde kopie ({lines, plural, one {# regel} other {# regels}})"
-      }
+      },
+      "sourceGone": "De regel waar deze link naar wijst staat niet meer in het transcript.",
+      "conflict": "De vergadering is intussen gewijzigd. Je wijziging blijft bewaard: sla haar opnieuw op.",
+      "whoIs": "Wie is dit?",
+      "correct": "Deze regel corrigeren",
+      "corrected": "Regel gecorrigeerd.",
+      "speaker": "Spreker",
+      "text": "Tekst",
+      "cancel": "Annuleren",
+      "save": "Opslaan",
+      "whoIsHint": "Elke regel van “{speaker}” krijgt deze naam.",
+      "name": "Naam",
+      "email": "E-mail (koppelt aan het account van de persoon)",
+      "named": "Spreker benoemd."
     },
     "chat": {
       "title": "Gesprekschat",
@@ -17785,6 +17852,19 @@
       "submitAll": "Vergadering verwijderen",
       "deleted": "Verwijderd uit de vergadering",
       "deletedAll": "Vergadering verwijderd"
+    },
+    "history": {
+      "title": "Wijzigingen",
+      "change": "{before} → {after}",
+      "kinds": {
+        "line": "Regel gecorrigeerd",
+        "speaker": "Spreker benoemd",
+        "title": "Titel gewijzigd",
+        "project": "Project gewijzigd",
+        "version": "Transcriptversie gekozen",
+        "summary": "Samenvatting bewerkt",
+        "summary_version": "Samenvatting gekozen"
+      }
     }
   },
   "datasets": {

@@ -12,10 +12,14 @@ vi.mock("./api-client", () => ({ apiClient: client }));
 import {
   addTasks,
   askAboutMeeting,
+  chooseSummary,
   chooseVersion,
+  correctLine,
   deleteMeeting,
   dismissTask,
+  editSummary,
   eraseMeeting,
+  followSeries,
   getCalendarSettings,
   getChat,
   getMeeting,
@@ -23,14 +27,19 @@ import {
   getTranscript,
   isLive,
   leaveMeeting,
+  listHistory,
   listMeetings,
   listParticipants,
+  listSummaries,
   listUpcoming,
   listVersions,
+  mapSpeaker,
+  requestSummary,
   sendBot,
   sendToCalendarCall,
   setCalendarSettings,
   skipCalendarCall,
+  transcribeAgain,
 } from "./meetings-api";
 
 describe("the meetings API", () => {
@@ -85,6 +94,53 @@ describe("the meetings API", () => {
     });
   });
 
+  it("lists the summaries, reads one, and asks for, edits and picks the one read", async () => {
+    client.get.mockResolvedValue({});
+    client.post.mockResolvedValue({});
+    client.patch.mockResolvedValue({});
+
+    await listSummaries("m1");
+    await getSummary("m1", 2);
+    await requestSummary("m1", "sales");
+    await editSummary("m1", 3, "Agreed.", ["Ship"]);
+    await chooseSummary("m1", 2, 4);
+
+    expect(client.get).toHaveBeenCalledWith("/meetings/m1/summaries");
+    expect(client.get).toHaveBeenCalledWith("/meetings/m1/summary", { params: { number: "2" } });
+    expect(client.post).toHaveBeenCalledWith("/meetings/m1/summaries", { preset: "sales" });
+    expect(client.patch).toHaveBeenCalledWith("/meetings/m1/summary", {
+      expected_revision: 3,
+      body: "Agreed.",
+      decisions: ["Ship"],
+    });
+    expect(client.patch).toHaveBeenCalledWith("/meetings/m1", {
+      expected_revision: 4,
+      current_summary: 2,
+    });
+  });
+
+  it("corrects a line, names a speaker and reads the corrections", async () => {
+    client.get.mockResolvedValue([]);
+    client.patch.mockResolvedValue({});
+    client.put.mockResolvedValue({});
+
+    await correctLine("m1", 3, 5, { text: "Fixed" });
+    await mapSpeaker("m1", 5, { speaker: "Ana", name: "Ana Ruiz", email: null });
+    await listHistory("m1");
+
+    expect(client.patch).toHaveBeenCalledWith("/meetings/m1/transcript/3", {
+      expected_revision: 5,
+      text: "Fixed",
+    });
+    expect(client.put).toHaveBeenCalledWith("/meetings/m1/speakers", {
+      expected_revision: 5,
+      speaker: "Ana",
+      name: "Ana Ruiz",
+      email: null,
+    });
+    expect(client.get).toHaveBeenCalledWith("/meetings/m1/history");
+  });
+
   it("sends a bot, makes it leave, deletes the meeting and works its action items", async () => {
     client.post.mockResolvedValue({});
     client.patch.mockResolvedValue({});
@@ -98,8 +154,10 @@ describe("the meetings API", () => {
     await addTasks("m1", ["c1", "c2"]);
     await dismissTask("m1", "c1");
     await askAboutMeeting("m1");
+    await transcribeAgain("m1");
 
     expect(client.post).toHaveBeenCalledWith("/meetings", body);
+    expect(client.post).toHaveBeenCalledWith("/meetings/m1/transcribe");
     expect(client.post).toHaveBeenCalledWith("/meetings/m1/ask");
     expect(client.post).toHaveBeenCalledWith("/meetings/m1/leave");
     expect(client.delete).toHaveBeenCalledWith("/meetings/m1");
@@ -117,17 +175,22 @@ describe("the meetings API", () => {
     client.get.mockResolvedValue({});
     client.post.mockResolvedValue({});
     client.put.mockResolvedValue({});
-    const rule = { auto_join: "all" as const, agent_id: null, series_keys: [] };
+    const rule = { auto_join: "all" as const, agent_id: null };
 
     await listUpcoming();
     await getCalendarSettings();
     await setCalendarSettings(rule);
+    await followSeries("a:s1", true);
     await sendToCalendarCall("a:e1");
     await skipCalendarCall("a:e2");
 
     expect(client.get).toHaveBeenCalledWith("/meetings/calendar");
     expect(client.get).toHaveBeenCalledWith("/meetings/calendar/settings");
     expect(client.put).toHaveBeenCalledWith("/meetings/calendar/settings", rule);
+    expect(client.post).toHaveBeenCalledWith("/meetings/calendar/series", {
+      series_key: "a:s1",
+      follow: true,
+    });
     expect(client.post).toHaveBeenCalledWith("/meetings/calendar/send", { event_key: "a:e1" });
     expect(client.post).toHaveBeenCalledWith("/meetings/calendar/skip", { event_key: "a:e2" });
   });

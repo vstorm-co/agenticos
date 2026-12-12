@@ -22,6 +22,9 @@ export function UpcomingMeetingsWidget({ title, hint, seeAll, options }: Dashboa
   const locale = useLocale();
   const { upcoming, isLoading, error, refetch } = useUpcomingMeetings();
   const calls = upcoming?.items.slice(0, 4) ?? [];
+  // Each calendar that could not be read names itself once in `errors`.
+  const failed = upcoming?.errors.length ?? 0;
+  const unread = !!upcoming?.calendars && failed >= upcoming.calendars;
 
   return (
     <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options}>
@@ -35,14 +38,17 @@ export function UpcomingMeetingsWidget({ title, hint, seeAll, options }: Dashboa
           title={t("noCalendar.title")}
           description={t("noCalendar.description")}
         />
+      ) : unread ? (
+        <WidgetErrorBody onRetry={refetch} />
       ) : calls.length === 0 ? (
         <WidgetEmptyBody
           icon={CalendarDays}
           title={t("empty.title")}
-          description={t("empty.description")}
+          description={failed > 0 ? t("partial") : t("empty.description")}
         />
       ) : (
         <ul className="space-y-2">
+          {failed > 0 && <li className="text-warning-ink text-xs">{t("partial")}</li>}
           {calls.map((call) => (
             <li key={call.event_key} className="flex items-center gap-3 text-sm">
               <span className="min-w-0 flex-1">

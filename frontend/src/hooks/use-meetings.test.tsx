@@ -6,16 +6,25 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const api = vi.hoisted(() => ({
   addTasks: vi.fn(),
   askAboutMeeting: vi.fn(),
+  chooseSummary: vi.fn(),
   chooseVersion: vi.fn(),
+  correctLine: vi.fn(),
+  editSummary: vi.fn(),
+  listHistory: vi.fn(),
+  listSummaries: vi.fn(),
+  mapSpeaker: vi.fn(),
+  requestSummary: vi.fn(),
   deleteMeeting: vi.fn(),
   dismissTask: vi.fn(),
   eraseMeeting: vi.fn(),
+  followSeries: vi.fn(),
   getCalendarSettings: vi.fn(),
   getChat: vi.fn(),
   getMeeting: vi.fn(),
   getSummary: vi.fn(),
   getTranscript: vi.fn(),
   leaveMeeting: vi.fn(),
+  transcribeAgain: vi.fn(),
   listMeetings: vi.fn(),
   listParticipants: vi.fn(),
   listUpcoming: vi.fn(),
@@ -36,8 +45,10 @@ import {
   useCalendarSettings,
   useMeeting,
   useMeetingActions,
+  useMeetingHistory,
   useMeetings,
   useSendBot,
+  useSummaryVersions,
   useTranscriptVersions,
   useUpcomingMeetings,
 } from "./use-meetings";
@@ -220,6 +231,7 @@ describe("useMeetingActions", () => {
     api.eraseMeeting.mockResolvedValue(meeting());
     api.askAboutMeeting.mockResolvedValue({ conversation_id: "c9", agent_id: null });
     api.chooseVersion.mockResolvedValue(meeting());
+    api.transcribeAgain.mockResolvedValue(meeting());
     const { result } = renderHook(() => useMeetingActions(meeting({ revision: 4 })), { wrapper });
     const parts = { audio: true, transcript: false, summary: false, records: false };
 
@@ -230,6 +242,7 @@ describe("useMeetingActions", () => {
     await result.current.erase.mutateAsync(parts);
     await result.current.ask.mutateAsync();
     await result.current.choose.mutateAsync(2);
+    await result.current.transcribe.mutateAsync();
 
     expect(api.chooseVersion).toHaveBeenCalledWith("m1", 2, 4);
     expect(api.leaveMeeting).toHaveBeenCalledWith("m1");
@@ -238,6 +251,66 @@ describe("useMeetingActions", () => {
     expect(api.deleteMeeting).toHaveBeenCalledWith("m1");
     expect(api.eraseMeeting).toHaveBeenCalledWith("m1", parts);
     expect(api.askAboutMeeting).toHaveBeenCalledWith("m1");
+    expect(api.transcribeAgain).toHaveBeenCalledWith("m1");
+  });
+
+  it("makes each correction against the revision the owner saw", async () => {
+    for (const call of [
+      api.chooseSummary,
+      api.requestSummary,
+      api.editSummary,
+      api.correctLine,
+      api.mapSpeaker,
+    ]) {
+      call.mockResolvedValue({});
+    }
+    const { result } = renderHook(() => useMeetingActions(meeting({ revision: 4 })), { wrapper });
+    const mapping = { speaker: "Ana", name: "Ana Ruiz", email: null };
+
+    await result.current.chooseSummary.mutateAsync(2);
+    await result.current.resummarize.mutateAsync("project");
+    await result.current.editSummary.mutateAsync({ body: "Agreed.", decisions: [] });
+    await result.current.correct.mutateAsync({ seq: 1, change: { text: "Fixed" } });
+    await result.current.nameSpeaker.mutateAsync(mapping);
+
+    expect(api.chooseSummary).toHaveBeenCalledWith("m1", 2, 4);
+    expect(api.requestSummary).toHaveBeenCalledWith("m1", "project");
+    expect(api.editSummary).toHaveBeenCalledWith("m1", 4, "Agreed.", []);
+    expect(api.correctLine).toHaveBeenCalledWith("m1", 1, 4, { text: "Fixed" });
+    expect(api.mapSpeaker).toHaveBeenCalledWith("m1", 4, mapping);
+  });
+});
+
+describe("useSummaryVersions", () => {
+  it("lists every summary, follows one being written, and reads another once shown", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    api.listSummaries
+      .mockResolvedValueOnce([{ number: 1, status: "running" }])
+      .mockResolvedValue([{ number: 1, status: "ready" }]);
+    api.getSummary.mockResolvedValue({ number: 1, body: "Agreed." });
+    const { result, rerender } = renderHook(
+      ({ shown }: { shown: number | null }) => useSummaryVersions(meeting(), shown),
+      { wrapper, initialProps: { shown: null as number | null } },
+    );
+
+    await waitFor(() => expect(result.current.summaries[0]?.status).toBe("running"));
+    await act(() => vi.advanceTimersByTimeAsync(LIVE_REFRESH_MS));
+    await waitFor(() => expect(result.current.summaries[0]?.status).toBe("ready"));
+    expect(api.getSummary).not.toHaveBeenCalled();
+
+    rerender({ shown: 1 });
+    await waitFor(() => expect(result.current.summary.data?.body).toBe("Agreed."));
+    expect(api.getSummary).toHaveBeenCalledWith("m1", 1);
+  });
+});
+
+describe("useMeetingHistory", () => {
+  it("reads the corrections", async () => {
+    api.listHistory.mockResolvedValue([{ revision: 1, kind: "line" }]);
+    const { result } = renderHook(() => useMeetingHistory(meeting()), { wrapper });
+
+    await waitFor(() => expect(result.current.data).toHaveLength(1));
+    expect(api.listHistory).toHaveBeenCalledWith("m1");
   });
 });
 
@@ -289,10 +362,12 @@ describe("useUpcomingMeetings", () => {
 });
 
 describe("useCalendarSettings", () => {
-  it("reads and saves the auto-join rule", async () => {
-    const rule = { auto_join: "all" as const, agent_id: null, series_keys: [] };
-    api.getCalendarSettings.mockResolvedValue({ ...rule, synced_at: null, sync_error: null });
-    api.setCalendarSettings.mockResolvedValue({});
+  it("reads and saves the auto-join rule, and follows one series at a time", async () => {
+    const rule = { auto_join: "all" as const, agent_id: null };
+    const read = { ...rule, series_keys: [], synced_at: null, sync_error: null };
+    api.getCalendarSettings.mockResolvedValue(read);
+    api.setCalendarSettings.mockResolvedValue(read);
+    api.followSeries.mockResolvedValue({ ...read, series_keys: ["a:s1"] });
     api.listUpcoming.mockResolvedValue({ items: [], calendars: 0, errors: [], settings: null });
     const { result } = renderHook(() => useCalendarSettings(), { wrapper });
 
@@ -300,5 +375,8 @@ describe("useCalendarSettings", () => {
     await result.current.save.mutateAsync(rule);
 
     expect(api.setCalendarSettings).toHaveBeenCalledWith(rule);
+    await result.current.follow.mutateAsync({ seriesKey: "a:s1", follow: true });
+    expect(api.followSeries).toHaveBeenCalledWith("a:s1", true);
+    await waitFor(() => expect(result.current.settings?.series_keys).toEqual(["a:s1"]));
   });
 });

@@ -4121,7 +4121,8 @@
         "empty": {
           "title": "Không có cuộc gọi nào tuần này",
           "description": "Các cuộc gọi có liên kết Google Meet hoặc Teams sẽ hiện ở đây."
-        }
+        },
+        "partial": "Không thể đọc một số lịch của bạn, nên có thể thiếu cuộc gọi."
       }
     },
     "edit": {
@@ -17762,13 +17763,15 @@
         "cancelled": "Đã hủy",
         "failed": "Thất bại",
         "ruleSends": "Đã lên lịch bot",
-        "declined": "Đã từ chối"
+        "declined": "Đã từ chối",
+        "callCancelled": "Đã bị người tổ chức hủy"
       },
       "followSeries": "Theo dõi chuỗi",
       "unfollowSeries": "Bỏ theo dõi",
       "openMeeting": "Mở cuộc họp",
       "skip": "Bỏ qua",
-      "send": "Gửi bot"
+      "send": "Gửi bot",
+      "noneRead": "Không thể đọc lịch nào của bạn"
     },
     "summary": {
       "title": "Tóm tắt",
@@ -17786,7 +17789,58 @@
       "state": {
         "added": "Đã thêm",
         "dismissed": "Đã bỏ qua"
-      }
+      },
+      "held": {
+        "transcript_incomplete": "Được viết từ phụ đề trực tiếp vì không thể chép lại bản ghi âm. Không có gì được tự động thêm, đăng hoặc ghi nhớ: hãy kiểm tra trước khi thêm các việc cần làm.",
+        "changed": "Cuộc họp đã thay đổi trong khi bản tóm tắt này được viết, nên không có gì được tự động thêm, đăng hoặc ghi nhớ. Hãy kiểm tra hoặc yêu cầu bản mới."
+      },
+      "transcription": {
+        "failed": "Không thể chép lại bản ghi âm: {error}",
+        "unknown": "không có lý do nào được đưa ra.",
+        "unavailable": "Bản ghi âm không được chép lại sau cuộc gọi, nên phụ đề trực tiếp là bản chép lời.",
+        "again": "Chép lại lần nữa",
+        "queued": "Bản ghi âm đang được chép lại."
+      },
+      "version": "Phiên bản tóm tắt",
+      "read": "đang đọc",
+      "choose": "Đọc bản tóm tắt này",
+      "chosen": "Mọi người giờ đọc bản tóm tắt này.",
+      "compare": "So sánh",
+      "compareOff": "Dừng so sánh",
+      "compareRead": "Bản tóm tắt đang đọc",
+      "edit": "Sửa",
+      "again": "Tóm tắt lại",
+      "requested": "Đang viết một bản tóm tắt khác.",
+      "preset": "Cách tóm tắt",
+      "presetDefault": "Theo cài đặt",
+      "presets": {
+        "general": "Chung",
+        "project": "Dự án",
+        "sales": "Bán hàng"
+      },
+      "origins": {
+        "assistant": "#{number} do trợ lý viết",
+        "edit": "#{number} đã sửa"
+      },
+      "statuses": {
+        "queued": "đang chờ",
+        "running": "đang viết",
+        "failed": "thất bại"
+      },
+      "attempt": {
+        "ready": "Bản tóm tắt #{number} đã sẵn sàng. Nó chỉ được đọc khi bạn chọn.",
+        "open": "Xem",
+        "writing": "Đang viết một bản tóm tắt khác.",
+        "failed": "Không thể viết bản tóm tắt mới nhất: {error}",
+        "retry": "Thử lại"
+      },
+      "body": "Tóm tắt",
+      "decisionsEdit": "Quyết định, mỗi dòng một quyết định",
+      "cancel": "Hủy",
+      "save": "Lưu",
+      "saved": "Đã lưu bản tóm tắt.",
+      "conflict": "Cuộc họp đã thay đổi trong lúc đó. Văn bản của bạn được giữ lại: hãy lưu lại.",
+      "source": "Hiện trong bản ghi"
     },
     "transcript": {
       "title": "Bản ghi lời",
@@ -17800,7 +17854,20 @@
         "live": "Phụ đề trực tiếp ({lines, plural, other {# dòng}})",
         "final": "Từ bản ghi âm ({lines, plural, other {# dòng}})",
         "edit": "Bản đã sửa ({lines, plural, other {# dòng}})"
-      }
+      },
+      "sourceGone": "Dòng mà liên kết này trỏ tới không còn trong bản ghi.",
+      "conflict": "Cuộc họp đã thay đổi trong lúc đó. Thay đổi của bạn được giữ lại: hãy lưu lại.",
+      "whoIs": "Đây là ai?",
+      "correct": "Sửa dòng này",
+      "corrected": "Đã sửa dòng.",
+      "speaker": "Người nói",
+      "text": "Nội dung",
+      "cancel": "Hủy",
+      "save": "Lưu",
+      "whoIsHint": "Mọi dòng của “{speaker}” sẽ mang tên này.",
+      "name": "Tên",
+      "email": "E-mail (liên kết với tài khoản của họ)",
+      "named": "Đã đặt tên người nói."
     },
     "chat": {
       "title": "Trò chuyện trong cuộc gọi",
@@ -17862,6 +17929,19 @@
       "submitAll": "Xóa cuộc họp",
       "deleted": "Đã xóa khỏi cuộc họp",
       "deletedAll": "Đã xóa cuộc họp"
+    },
+    "history": {
+      "title": "Thay đổi",
+      "change": "{before} → {after}",
+      "kinds": {
+        "line": "Đã sửa dòng",
+        "speaker": "Đã đặt tên người nói",
+        "title": "Đã đổi tiêu đề",
+        "project": "Đã đổi dự án",
+        "version": "Đã chọn phiên bản bản ghi",
+        "summary": "Đã sửa tóm tắt",
+        "summary_version": "Đã chọn tóm tắt"
+      }
     }
   },
   "datasets": {

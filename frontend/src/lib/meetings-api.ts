@@ -39,6 +39,10 @@ export interface MeetingDetail extends MeetingItem {
   stop_requested_at: string | null;
   revision: number;
   current_summary: number | null;
+  /** Why transcribing the recording failed, when `final_status` is `failed`. */
+  final_error: string | null;
+  /** How many recorded minutes are kept. */
+  audio_segments: number;
   audio_deleted_at: string | null;
   transcript_erased_at: string | null;
   summary_erased_at: string | null;
@@ -96,19 +100,61 @@ export interface TaskCandidate {
   details: string;
   assignee_name: string | null;
   due_at: string | null;
+  /** The line of its summary's transcript version it was said in. */
+  line_seq: number | null;
   clear: boolean;
   state: CandidateState;
   task_id: string | null;
 }
 
-export interface Summary {
+/** Why a summary added, posted and remembered nothing on its own. */
+export type SummaryHold = "transcript_incomplete" | "changed";
+
+export type SummaryPreset = "general" | "project" | "sales";
+
+/** One summary: the assistant's, or a person's edit of one. */
+export interface SummaryVersion {
   number: number;
+  origin: "assistant" | "edit";
   status: "queued" | "running" | "ready" | "failed";
+  preset: SummaryPreset | null;
+  /** The transcript version it was written from. */
+  transcript_version: number | null;
+  /** The summary an edit was copied from. */
+  based_on: number | null;
+  held: SummaryHold | null;
+  error: string | null;
+  created_at: string;
+}
+
+export interface Summary extends SummaryVersion {
   body: string;
   decisions: string[];
   tasks: TaskCandidate[];
-  error: string | null;
+}
+
+/** A correction to the meeting, as its history keeps it. */
+export interface Correction {
+  revision: number;
+  kind: "line" | "speaker" | "title" | "project" | "version" | "summary" | "summary_version";
+  target: string | null;
+  before: Record<string, unknown> | null;
+  after: Record<string, unknown> | null;
+  user_id: string | null;
   created_at: string;
+}
+
+/** A corrected line: its text, who said it, or both. */
+export interface LineCorrection {
+  text?: string;
+  speaker?: string;
+}
+
+/** Who a speaker in the transcript is; an e-mail links them to the member who has it. */
+export interface SpeakerMapping {
+  speaker: string;
+  name: string;
+  email?: string | null;
 }
 
 export interface ChatMessage {
@@ -140,10 +186,8 @@ export interface CalendarSettings {
   sync_error: string | null;
 }
 
-export type CalendarSettingsWrite = Pick<
-  CalendarSettings,
-  "auto_join" | "agent_id" | "series_keys"
->;
+/** The rule and its agent; the followed series change one at a time, with `followSeries`. */
+export type CalendarSettingsWrite = Pick<CalendarSettings, "auto_join" | "agent_id">;
 
 export type CalendarJoinStatus = "scheduled" | "sent" | "skipped" | "cancelled" | "failed";
 
@@ -166,7 +210,10 @@ export interface UpcomingMeeting {
   ends_at: string;
   attendees: string[];
   one_on_one: boolean;
+  /** The person declined it: no rule sends a bot, one they send still goes. */
   declined: boolean;
+  /** Its organizer cancelled it: no bot goes. */
+  cancelled: boolean;
   rule_sends_bot: boolean;
   join: CalendarJoin | null;
 }
@@ -207,6 +254,10 @@ export const sendBot = (body: SendBot) => apiClient.post<MeetingDetail>("/meetin
 
 export const leaveMeeting = (id: string) => apiClient.post<MeetingDetail>(`${base(id)}/leave`);
 
+/** Transcribe the recording again after the pass over it failed or could not run. */
+export const transcribeAgain = (id: string) =>
+  apiClient.post<MeetingDetail>(`${base(id)}/transcribe`);
+
 export const deleteMeeting = (id: string) => apiClient.delete<void>(base(id));
 
 export const eraseMeeting = (id: string, parts: MeetingErase) =>
@@ -230,7 +281,48 @@ export const chooseVersion = (id: string, version: number, revision: number) =>
     current_version: version,
   });
 
-export const getSummary = (id: string) => apiClient.get<Summary>(`${base(id)}/summary`);
+/** The summary read, or summary `number` when another one is looked at. */
+export function getSummary(id: string, number?: number) {
+  const params = number === undefined ? undefined : { number: String(number) };
+  return apiClient.get<Summary>(`${base(id)}/summary`, { params });
+}
+
+export const listSummaries = (id: string) =>
+  apiClient.get<SummaryVersion[]>(`${base(id)}/summaries`);
+
+/** Make summary `number` the one everybody reads; refused once the meeting moved on. */
+export const chooseSummary = (id: string, number: number, revision: number) =>
+  apiClient.patch<MeetingDetail>(base(id), {
+    expected_revision: revision,
+    current_summary: number,
+  });
+
+/** Ask for another summary, to review beside the one read. */
+export const requestSummary = (id: string, preset: SummaryPreset | null) =>
+  apiClient.post<SummaryVersion>(`${base(id)}/summaries`, { preset });
+
+/** Edit the summary read; the first edit copies it into a version of the owner's own. */
+export const editSummary = (id: string, revision: number, body: string, decisions: string[]) =>
+  apiClient.patch<Summary>(`${base(id)}/summary`, {
+    expected_revision: revision,
+    body,
+    decisions,
+  });
+
+export const correctLine = (id: string, seq: number, revision: number, change: LineCorrection) =>
+  apiClient.patch<TranscriptLine>(`${base(id)}/transcript/${seq}`, {
+    expected_revision: revision,
+    ...change,
+  });
+
+export const mapSpeaker = (id: string, revision: number, mapping: SpeakerMapping) =>
+  apiClient.put<Participant>(`${base(id)}/speakers`, {
+    expected_revision: revision,
+    ...mapping,
+  });
+
+/** The meeting's corrections, newest first. */
+export const listHistory = (id: string) => apiClient.get<Correction[]>(`${base(id)}/history`);
 
 export const getChat = (id: string) => apiClient.get<ChatMessage[]>(`${base(id)}/chat`);
 
@@ -250,6 +342,13 @@ export const getCalendarSettings = () =>
 
 export const setCalendarSettings = (body: CalendarSettingsWrite) =>
   apiClient.put<CalendarSettings>("/meetings/calendar/settings", body);
+
+/** Follow one series with a `selected` rule, or stop; the others stay as they are. */
+export const followSeries = (seriesKey: string, follow: boolean) =>
+  apiClient.post<CalendarSettings>("/meetings/calendar/series", {
+    series_key: seriesKey,
+    follow,
+  });
 
 export const sendToCalendarCall = (eventKey: string) =>
   apiClient.post<CalendarJoin>("/meetings/calendar/send", { event_key: eventKey });

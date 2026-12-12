@@ -4,7 +4,14 @@ import { CalendarDays } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { ErrorState, LoadingState } from "@/components/states";
-import { Alert, AlertDescription, AlertTitle, ListCard, ListCardEmpty } from "@/components/ui";
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+  Button,
+  ListCard,
+  ListCardEmpty,
+} from "@/components/ui";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 import { useUpcomingMeetings } from "@/hooks/use-meetings";
 import { ROUTES } from "@/lib/constants";
@@ -21,6 +28,8 @@ export function UpcomingCalls() {
   const router = useRouter();
   const { upcoming, isLoading, error, refetch } = useUpcomingMeetings();
   const connected = (upcoming?.calendars ?? 0) > 0;
+  // Each calendar that could not be read names itself once in `errors`.
+  const unread = connected && (upcoming?.errors.length ?? 0) >= (upcoming?.calendars ?? 0);
 
   return (
     <ListCard
@@ -47,17 +56,20 @@ export function UpcomingCalls() {
           <CalendarRule />
           {upcoming.errors.length > 0 && (
             <Alert variant="warning" className="mx-4 mb-4 w-auto sm:mx-5">
-              <AlertTitle>{t("failedRead")}</AlertTitle>
+              <AlertTitle>{unread ? t("noneRead") : t("failedRead")}</AlertTitle>
               <AlertDescription>
                 <ul>
                   {upcoming.errors.map((problem) => (
                     <li key={problem}>{problem}</li>
                   ))}
                 </ul>
+                <Button size="sm" variant="outline" className="mt-2" onClick={() => void refetch()}>
+                  {tc("retry")}
+                </Button>
               </AlertDescription>
             </Alert>
           )}
-          {upcoming.items.length === 0 ? (
+          {unread ? null : upcoming.items.length === 0 ? (
             <ListCardEmpty
               icon={CalendarDays}
               title={t("emptyTitle")}

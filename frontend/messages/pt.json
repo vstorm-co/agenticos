@@ -4160,7 +4160,8 @@
         "empty": {
           "title": "Sem chamadas esta semana",
           "description": "As chamadas com um link do Google Meet ou do Teams aparecem aqui."
-        }
+        },
+        "partial": "Alguns dos seus calendários não puderam ser lidos, então podem faltar chamadas."
       }
     },
     "edit": {
@@ -17685,13 +17686,15 @@
         "cancelled": "Cancelada",
         "failed": "Falhou",
         "ruleSends": "Bot agendado",
-        "declined": "Recusada"
+        "declined": "Recusada",
+        "callCancelled": "Cancelada pelo organizador"
       },
       "followSeries": "Seguir série",
       "unfollowSeries": "Deixar de seguir",
       "openMeeting": "Abrir reunião",
       "skip": "Ignorar",
-      "send": "Enviar bot"
+      "send": "Enviar bot",
+      "noneRead": "Nenhum dos seus calendários pôde ser lido"
     },
     "summary": {
       "title": "Resumo",
@@ -17709,7 +17712,58 @@
       "state": {
         "added": "Adicionada",
         "dismissed": "Descartada"
-      }
+      },
+      "held": {
+        "transcript_incomplete": "Escrito a partir das legendas ao vivo, porque não foi possível transcrever a gravação. Nada foi adicionado, publicado ou memorizado automaticamente: revise antes de adicionar as tarefas.",
+        "changed": "A reunião mudou enquanto este resumo era escrito, por isso nada foi adicionado, publicado ou memorizado automaticamente. Revise-o ou peça um novo."
+      },
+      "transcription": {
+        "failed": "Não foi possível transcrever a gravação: {error}",
+        "unknown": "nenhum motivo foi informado.",
+        "unavailable": "A gravação não foi transcrita após a chamada, então as legendas ao vivo são a transcrição.",
+        "again": "Transcrever novamente",
+        "queued": "A gravação está sendo transcrita novamente."
+      },
+      "version": "Versão do resumo",
+      "read": "lido",
+      "choose": "Ler este resumo",
+      "chosen": "Todos leem agora este resumo.",
+      "compare": "Comparar",
+      "compareOff": "Parar de comparar",
+      "compareRead": "O resumo lido",
+      "edit": "Editar",
+      "again": "Resumir de novo",
+      "requested": "Outro resumo está sendo escrito.",
+      "preset": "Forma de resumir",
+      "presetDefault": "Conforme as configurações",
+      "presets": {
+        "general": "Geral",
+        "project": "Projeto",
+        "sales": "Vendas"
+      },
+      "origins": {
+        "assistant": "#{number} pelo assistente",
+        "edit": "#{number} editado"
+      },
+      "statuses": {
+        "queued": "na fila",
+        "running": "sendo escrito",
+        "failed": "falhou"
+      },
+      "attempt": {
+        "ready": "O resumo #{number} está pronto. Ele só é lido quando você o escolher.",
+        "open": "Ver",
+        "writing": "Outro resumo está sendo escrito.",
+        "failed": "Não foi possível escrever o resumo mais recente: {error}",
+        "retry": "Tentar de novo"
+      },
+      "body": "Resumo",
+      "decisionsEdit": "Decisões, uma por linha",
+      "cancel": "Cancelar",
+      "save": "Salvar",
+      "saved": "Resumo salvo.",
+      "conflict": "A reunião mudou enquanto isso. Seu texto foi mantido: salve-o de novo.",
+      "source": "Mostrar na transcrição"
     },
     "transcript": {
       "title": "Transcrição",
@@ -17723,7 +17777,20 @@
         "live": "Legendas ao vivo ({lines, plural, one {# linha} other {# linhas}})",
         "final": "Da gravação ({lines, plural, one {# linha} other {# linhas}})",
         "edit": "Cópia corrigida ({lines, plural, one {# linha} other {# linhas}})"
-      }
+      },
+      "sourceGone": "A linha para a qual este link aponta não está mais na transcrição.",
+      "conflict": "A reunião mudou enquanto isso. Sua alteração foi mantida: salve-a de novo.",
+      "whoIs": "Quem é?",
+      "correct": "Corrigir esta linha",
+      "corrected": "Linha corrigida.",
+      "speaker": "Orador",
+      "text": "Texto",
+      "cancel": "Cancelar",
+      "save": "Salvar",
+      "whoIsHint": "Cada linha de “{speaker}” recebe este nome.",
+      "name": "Nome",
+      "email": "E-mail (vincula à conta da pessoa)",
+      "named": "Orador nomeado."
     },
     "chat": {
       "title": "Chat da chamada",
@@ -17785,6 +17852,19 @@
       "submitAll": "Eliminar reunião",
       "deleted": "Eliminado da reunião",
       "deletedAll": "Reunião eliminada"
+    },
+    "history": {
+      "title": "Alterações",
+      "change": "{before} → {after}",
+      "kinds": {
+        "line": "Linha corrigida",
+        "speaker": "Orador nomeado",
+        "title": "Título alterado",
+        "project": "Projeto alterado",
+        "version": "Versão da transcrição escolhida",
+        "summary": "Resumo editado",
+        "summary_version": "Resumo escolhido"
+      }
     }
   },
   "datasets": {

@@ -14,7 +14,14 @@ import { formatDateTime } from "@/lib/utils";
 import { useMeetingName } from "./meeting-status";
 
 type Standing =
-  "scheduled" | "sent" | "skipped" | "cancelled" | "failed" | "ruleSends" | "declined";
+  | "scheduled"
+  | "sent"
+  | "skipped"
+  | "cancelled"
+  | "failed"
+  | "ruleSends"
+  | "declined"
+  | "callCancelled";
 
 const VARIANT: Record<Standing, BadgeProps["variant"]> = {
   scheduled: "success",
@@ -23,11 +30,13 @@ const VARIANT: Record<Standing, BadgeProps["variant"]> = {
   skipped: "secondary",
   cancelled: "secondary",
   declined: "secondary",
+  callCancelled: "secondary",
   failed: "destructive",
 };
 
 /** Whether a bot goes to the call, from its join or else from the rule. */
 function standing(call: UpcomingMeeting): Standing | null {
+  if (call.cancelled && call.join?.status !== "sent") return "callCancelled";
   if (call.join) return call.join.status;
   if (call.declined) return "declined";
   return call.rule_sends_bot ? "ruleSends" : null;
@@ -40,7 +49,7 @@ export function UpcomingCall({ call }: { call: UpcomingMeeting }) {
   const locale = useLocale();
   const name = useMeetingName();
   const { send, skip } = useUpcomingMeetings();
-  const { settings, save } = useCalendarSettings();
+  const { settings, follow: followOne } = useCalendarSettings();
   const shown = standing(call);
   const goes = shown === "scheduled" || shown === "ruleSends";
   const followed = !!call.series_key && !!settings?.series_keys.includes(call.series_key);
@@ -52,14 +61,9 @@ export function UpcomingCall({ call }: { call: UpcomingMeeting }) {
     }
   };
   const follow = () => {
-    if (!settings || !call.series_key) return;
-    const key = call.series_key;
-    const series_keys = followed
-      ? settings.series_keys.filter((each) => each !== key)
-      : [...settings.series_keys, key];
-    return act(() =>
-      save.mutateAsync({ auto_join: settings.auto_join, agent_id: settings.agent_id, series_keys }),
-    );
+    const seriesKey = call.series_key;
+    if (!seriesKey) return;
+    return act(() => followOne.mutateAsync({ seriesKey, follow: !followed }));
   };
 
   return (
@@ -76,7 +80,7 @@ export function UpcomingCall({ call }: { call: UpcomingMeeting }) {
       </div>
       {shown && <Badge variant={VARIANT[shown]}>{t(`standing.${shown}`)}</Badge>}
       {settings?.auto_join === "selected" && call.series_key && (
-        <Button size="sm" variant="ghost" onClick={() => void follow()} disabled={save.isPending}>
+        <Button size="sm" variant="ghost" onClick={() => void follow()}>
           {followed ? t("unfollowSeries") : t("followSeries")}
         </Button>
       )}
@@ -84,7 +88,7 @@ export function UpcomingCall({ call }: { call: UpcomingMeeting }) {
         <Button asChild size="sm" variant="outline">
           <Link href={`${ROUTES.MEETINGS}/${call.join.meeting_id}`}>{t("openMeeting")}</Link>
         </Button>
-      ) : goes ? (
+      ) : shown === "callCancelled" ? null : goes ? (
         <Button
           size="sm"
           variant="outline"

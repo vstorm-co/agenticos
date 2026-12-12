@@ -38,14 +38,19 @@ function call(key: string, changes: Partial<UpcomingMeeting> = {}): UpcomingMeet
     attendees: [],
     one_on_one: false,
     declined: false,
+    cancelled: false,
     rule_sends_bot: false,
     join: null,
     ...changes,
   };
 }
 
-function upcoming(items: UpcomingMeeting[], calendars = 1): UpcomingMeetings {
-  return { items, calendars, errors: [], settings: null };
+function upcoming(
+  items: UpcomingMeeting[],
+  calendars = 1,
+  errors: string[] = [],
+): UpcomingMeetings {
+  return { items, calendars, errors, settings: null };
 }
 
 beforeEach(() => {
@@ -78,6 +83,27 @@ it("says so when the week holds no calls", () => {
   state.upcoming = upcoming([]);
   render(<UpcomingMeetingsWidget {...props} />);
   expect(screen.getByText("No calls this week")).toBeVisible();
+});
+
+it("says the calendars could not be read rather than that they are empty", () => {
+  state.upcoming = upcoming([], 1, ["Work: reconnect it to read its calendar"]);
+  render(<UpcomingMeetingsWidget {...props} />);
+  expect(screen.queryByText("No calls this week")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+  expect(state.retry).toHaveBeenCalled();
+});
+
+it("warns that calls may be missing when only some calendars were read", () => {
+  state.upcoming = upcoming([call("a")], 2, ["Work: reconnect it to read its calendar"]);
+  render(<UpcomingMeetingsWidget {...props} />);
+  expect(screen.getByText("Call a")).toBeVisible();
+  expect(screen.getByText(/Some of your calendars could not be read/)).toBeVisible();
+});
+
+it("names a partial read in the empty state too", () => {
+  state.upcoming = upcoming([], 2, ["Work: reconnect it to read its calendar"]);
+  render(<UpcomingMeetingsWidget {...props} />);
+  expect(screen.getByText(/Some of your calendars could not be read/)).toBeVisible();
 });
 
 it("lists the next four calls and which of them get a bot", () => {

@@ -6651,7 +6651,8 @@
         "empty": {
           "title": "Brak rozmów w tym tygodniu",
           "description": "Tu pojawiają się rozmowy z linkiem Google Meet lub Teams."
-        }
+        },
+        "partial": "Części kalendarzy nie udało się odczytać, więc może brakować spotkań."
       }
     },
     "edit": {
@@ -16925,13 +16926,15 @@
         "cancelled": "Anulowane",
         "failed": "Nieudane",
         "ruleSends": "Bot zaplanowany",
-        "declined": "Odrzucone"
+        "declined": "Odrzucone",
+        "callCancelled": "Odwołane przez organizatora"
       },
       "followSeries": "Obserwuj serię",
       "unfollowSeries": "Przestań obserwować",
       "openMeeting": "Otwórz spotkanie",
       "skip": "Pomiń",
-      "send": "Wyślij bota"
+      "send": "Wyślij bota",
+      "noneRead": "Nie udało się odczytać żadnego kalendarza"
     },
     "summary": {
       "title": "Podsumowanie",
@@ -16949,7 +16952,58 @@
       "state": {
         "added": "Dodane",
         "dismissed": "Odrzucone"
-      }
+      },
+      "held": {
+        "transcript_incomplete": "Napisane z napisów na żywo, bo nagrania nie udało się przepisać. Nic nie zostało samo dodane, opublikowane ani zapamiętane: sprawdź je, zanim dodasz zadania.",
+        "changed": "Spotkanie zmieniło się w trakcie pisania podsumowania, więc nic nie zostało samo dodane, opublikowane ani zapamiętane. Sprawdź je albo poproś o nowe."
+      },
+      "transcription": {
+        "failed": "Nie udało się przepisać nagrania: {error}",
+        "unknown": "nie podano przyczyny.",
+        "unavailable": "Nagranie nie zostało przepisane po rozmowie, więc transkrypcją są napisy na żywo.",
+        "again": "Przepisz ponownie",
+        "queued": "Nagranie jest przepisywane ponownie."
+      },
+      "version": "Wersja podsumowania",
+      "read": "czytane",
+      "choose": "Czytaj to podsumowanie",
+      "chosen": "Wszyscy czytają teraz to podsumowanie.",
+      "compare": "Porównaj",
+      "compareOff": "Zakończ porównanie",
+      "compareRead": "Czytane podsumowanie",
+      "edit": "Edytuj",
+      "again": "Podsumuj ponownie",
+      "requested": "Powstaje kolejne podsumowanie.",
+      "preset": "Sposób podsumowania",
+      "presetDefault": "Według ustawień",
+      "presets": {
+        "general": "Ogólne",
+        "project": "Projektowe",
+        "sales": "Sprzedażowe"
+      },
+      "origins": {
+        "assistant": "#{number} od asystenta",
+        "edit": "#{number} edytowane"
+      },
+      "statuses": {
+        "queued": "w kolejce",
+        "running": "w trakcie pisania",
+        "failed": "nieudane"
+      },
+      "attempt": {
+        "ready": "Podsumowanie #{number} jest gotowe. Nie jest czytane, dopóki go nie wybierzesz.",
+        "open": "Zobacz",
+        "writing": "Powstaje kolejne podsumowanie.",
+        "failed": "Nie udało się napisać najnowszego podsumowania: {error}",
+        "retry": "Spróbuj ponownie"
+      },
+      "body": "Podsumowanie",
+      "decisionsEdit": "Decyzje, jedna w wierszu",
+      "cancel": "Anuluj",
+      "save": "Zapisz",
+      "saved": "Zapisano podsumowanie.",
+      "conflict": "W międzyczasie spotkanie się zmieniło. Twój tekst został zachowany: zapisz go ponownie.",
+      "source": "Pokaż w transkrypcji"
     },
     "transcript": {
       "title": "Transkrypcja",
@@ -16963,7 +17017,20 @@
         "live": "Napisy na żywo ({lines, plural, one {# linia} few {# linie} many {# linii} other {# linii}})",
         "final": "Z nagrania ({lines, plural, one {# linia} few {# linie} many {# linii} other {# linii}})",
         "edit": "Poprawiona kopia ({lines, plural, one {# linia} few {# linie} many {# linii} other {# linii}})"
-      }
+      },
+      "sourceGone": "Wiersza, na który wskazuje ten link, nie ma już w transkrypcji.",
+      "conflict": "W międzyczasie spotkanie się zmieniło. Twoja zmiana została zachowana: zapisz ją ponownie.",
+      "whoIs": "Kto to?",
+      "correct": "Popraw ten wiersz",
+      "corrected": "Poprawiono wiersz.",
+      "speaker": "Mówca",
+      "text": "Tekst",
+      "cancel": "Anuluj",
+      "save": "Zapisz",
+      "whoIsHint": "Każdy wiersz mówcy „{speaker}” dostanie to imię.",
+      "name": "Imię i nazwisko",
+      "email": "E-mail (łączy z kontem tej osoby)",
+      "named": "Nazwano mówcę."
     },
     "chat": {
       "title": "Czat rozmowy",
@@ -17025,6 +17092,19 @@
       "submitAll": "Usuń spotkanie",
       "deleted": "Usunięto ze spotkania",
       "deletedAll": "Spotkanie usunięte"
+    },
+    "history": {
+      "title": "Zmiany",
+      "change": "{before} → {after}",
+      "kinds": {
+        "line": "Poprawiono wiersz",
+        "speaker": "Nazwano mówcę",
+        "title": "Zmieniono tytuł",
+        "project": "Zmieniono projekt",
+        "version": "Wybrano wersję transkrypcji",
+        "summary": "Edytowano podsumowanie",
+        "summary_version": "Wybrano podsumowanie"
+      }
     }
   },
   "agentLimit": {

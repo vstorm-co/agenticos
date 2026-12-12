@@ -1,10 +1,13 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { ApiError } from "@/lib/api-error";
 import type {
+  Correction,
   MeetingDetail,
   MeetingItem,
   Summary,
+  SummaryVersion,
   TranscriptVersion,
   UpcomingMeeting,
 } from "@/lib/meetings-api";
@@ -28,7 +31,14 @@ const state = vi.hoisted(() => ({
   upcoming: {} as Record<string, ReturnType<typeof mutation>>,
   settings: null as null | { auto_join: string; agent_id: string | null; series_keys: string[] },
   save: undefined as unknown as ReturnType<typeof mutation>,
+  follow: undefined as unknown as ReturnType<typeof mutation>,
+  summaries: [] as SummaryVersion[],
+  other: undefined as Summary | undefined,
+  history: [] as Correction[],
+  params: new URLSearchParams(),
 }));
+
+vi.mock("next/navigation", () => ({ useSearchParams: () => state.params }));
 
 vi.mock("@/hooks/use-console-router", () => ({ useConsoleRouter: () => ({ push }) }));
 vi.mock("@/hooks", () => ({ useAgents: () => ({ agents: [{ id: "a1", name: "Sales" }] }) }));
@@ -106,9 +116,18 @@ vi.mock("@/hooks/use-meetings", () => ({
             },
     },
   }),
+  useSummaryVersions: (_meeting: MeetingDetail, shown: number | null) => ({
+    summaries: state.summaries,
+    summary: { data: shown === null ? undefined : state.other },
+  }),
+  useMeetingHistory: () => ({ data: state.history, error: null, refetch: vi.fn() }),
   useSendBot: () => state.sendBot,
   useUpcomingMeetings: () => state.upcoming,
-  useCalendarSettings: () => ({ settings: state.settings, save: state.save }),
+  useCalendarSettings: () => ({
+    settings: state.settings,
+    save: state.save,
+    follow: state.follow,
+  }),
 }));
 
 const item: MeetingItem = {
@@ -151,6 +170,8 @@ const detail: MeetingDetail = {
   stop_requested_at: null,
   revision: 0,
   current_summary: 1,
+  final_error: null,
+  audio_segments: 0,
   audio_deleted_at: null,
   transcript_erased_at: null,
   summary_erased_at: null,
@@ -160,7 +181,12 @@ const detail: MeetingDetail = {
 
 const summary: Summary = {
   number: 1,
+  origin: "assistant",
   status: "ready",
+  preset: null,
+  transcript_version: 1,
+  based_on: null,
+  held: null,
   body: "The team agreed the release date.",
   decisions: ["Release on Friday"],
   tasks: [
@@ -170,6 +196,7 @@ const summary: Summary = {
       details: "",
       assignee_name: "Ana",
       due_at: null,
+      line_seq: 1,
       clear: true,
       state: "proposed",
       task_id: null,
@@ -180,6 +207,7 @@ const summary: Summary = {
       details: "",
       assignee_name: null,
       due_at: null,
+      line_seq: null,
       clear: false,
       state: "added",
       task_id: "t1",
@@ -201,6 +229,7 @@ function call(changes: Partial<UpcomingMeeting> = {}): UpcomingMeeting {
     attendees: ["ana@example.com", "bo@example.com"],
     one_on_one: true,
     declined: false,
+    cancelled: false,
     rule_sends_bot: false,
     join: null,
     ...changes,
@@ -223,12 +252,23 @@ beforeEach(() => {
     erase: mutation(),
     ask: mutation(),
     choose: mutation(),
+    transcribe: mutation(),
+    chooseSummary: mutation(),
+    resummarize: mutation(),
+    editSummary: mutation(),
+    correct: mutation(),
+    nameSpeaker: mutation(),
   };
+  state.summaries = [summary];
+  state.other = undefined;
+  state.history = [];
+  state.params = new URLSearchParams();
   state.versions = [];
   state.sendBot = mutation();
   state.upcoming = { send: mutation(), skip: mutation() };
   state.settings = { auto_join: "off", agent_id: null, series_keys: [] };
   state.save = mutation();
+  state.follow = mutation();
 });
 
 describe("the meeting list", () => {
@@ -318,11 +358,14 @@ describe("a call on the calendar", () => {
     state.settings = { auto_join: "selected", agent_id: null, series_keys: [] };
     render(<UpcomingCall call={call()} />);
     fireEvent.click(screen.getByRole("button", { name: "Follow series" }));
-    expect(state.save.mutateAsync).toHaveBeenCalledWith({
-      auto_join: "selected",
-      agent_id: null,
-      series_keys: ["s1"],
-    });
+    expect(state.follow.mutateAsync).toHaveBeenCalledWith({ seriesKey: "s1", follow: true });
+  });
+
+  it("offers no bot for a call its organizer cancelled", () => {
+    render(<UpcomingCall call={call({ cancelled: true, rule_sends_bot: true })} />);
+    expect(screen.getByText("Cancelled by the organizer")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Send bot" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Skip" })).not.toBeInTheDocument();
   });
 });
 
@@ -370,6 +413,194 @@ describe("the meeting page", () => {
     state.detail = { ...detail, current_summary: null };
     render(<MeetingPage id="m1" />);
     expect(screen.getByText("No summary for this meeting.")).toBeVisible();
+  });
+
+  it("says why a summary did nothing on its own", () => {
+    state.summary = { ...summary, held: "changed" };
+    render(<MeetingPage id="m1" />);
+    expect(screen.getByText(/The meeting changed while this summary was written/)).toBeVisible();
+  });
+
+  it("lets the owner transcribe a recording again after the pass failed", async () => {
+    state.detail = {
+      ...detail,
+      records_audio: true,
+      final_status: "failed",
+      final_error: "The provider did not answer.",
+      audio_segments: 3,
+    };
+    state.actions.transcribe!.mutateAsync.mockResolvedValue(detail);
+    render(<MeetingPage id="m1" />);
+    expect(
+      screen.getByText("The recording could not be transcribed: The provider did not answer."),
+    ).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Transcribe again" }));
+    await waitFor(() => expect(state.actions.transcribe!.mutateAsync).toHaveBeenCalled());
+  });
+
+  it("offers no new transcription once the recording is gone", () => {
+    state.detail = {
+      ...detail,
+      records_audio: true,
+      final_status: "unavailable",
+      audio_segments: 3,
+      audio_deleted_at: "2026-12-12T12:00:00Z",
+    };
+    render(<MeetingPage id="m1" />);
+    expect(screen.getByText(/The recording was not transcribed after the call/)).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Transcribe again" })).not.toBeInTheDocument();
+  });
+
+  it("shows the newest summary that failed, and asks for it again the same way", async () => {
+    const failed: SummaryVersion = {
+      ...summary,
+      number: 2,
+      status: "failed",
+      preset: "sales",
+      error: "The model did not answer.",
+    };
+    state.summaries = [summary, failed];
+    state.actions.resummarize!.mutateAsync.mockResolvedValue(failed);
+    render(<MeetingPage id="m1" />);
+
+    expect(
+      screen.getByText("The latest summary could not be written: The model did not answer."),
+    ).toBeVisible();
+    expect(screen.getByText("The team agreed the release date.")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() =>
+      expect(state.actions.resummarize!.mutateAsync).toHaveBeenCalledWith("sales"),
+    );
+  });
+
+  it("shows why the first summary failed instead of saying there is none", () => {
+    state.summary = undefined;
+    state.detail = { ...detail, current_summary: null };
+    state.summaries = [{ ...summary, status: "failed", error: "No model is configured." }];
+    render(<MeetingPage id="m1" />);
+    expect(
+      screen.getByText("The latest summary could not be written: No model is configured."),
+    ).toBeVisible();
+    expect(screen.queryByText("No summary for this meeting.")).not.toBeInTheDocument();
+  });
+
+  it("compares another summary with the one read and lets the owner choose it", async () => {
+    const second = { ...summary, number: 2, body: "A shorter account.", tasks: [] };
+    state.summaries = [summary, second];
+    state.other = second;
+    state.actions.chooseSummary!.mutateAsync.mockResolvedValue(detail);
+    render(<MeetingPage id="m1" />);
+
+    expect(
+      screen.getByText("Summary #2 is ready. It is not read until you choose it."),
+    ).toBeVisible();
+    fireEvent.change(screen.getByLabelText("Summary version"), { target: { value: "2" } });
+    fireEvent.click(screen.getByRole("button", { name: "Compare" }));
+    expect(screen.getByText("The team agreed the release date.")).toBeVisible();
+    expect(screen.getByText("A shorter account.")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Read this summary" }));
+    await waitFor(() => expect(state.actions.chooseSummary!.mutateAsync).toHaveBeenCalledWith(2));
+  });
+
+  it("asks for another summary in the way picked", async () => {
+    state.actions.resummarize!.mutateAsync.mockResolvedValue(summary);
+    render(<MeetingPage id="m1" />);
+    fireEvent.change(screen.getByLabelText("How to summarize"), { target: { value: "project" } });
+    fireEvent.click(screen.getByRole("button", { name: "Summarize again" }));
+    await waitFor(() =>
+      expect(state.actions.resummarize!.mutateAsync).toHaveBeenCalledWith("project"),
+    );
+  });
+
+  it("keeps the owner's edit of the summary when the meeting changed meanwhile", async () => {
+    state.actions.editSummary!.mutateAsync.mockRejectedValue(new ApiError(409, "Moved on"));
+    render(<MeetingPage id="m1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    fireEvent.change(screen.getByLabelText("Summary"), { target: { value: "Agreed Friday." } });
+    fireEvent.change(screen.getByLabelText("Decisions, one a line"), {
+      target: { value: "Release on Friday
+
+ Freeze on Thursday " },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() =>
+      expect(state.actions.editSummary!.mutateAsync).toHaveBeenCalledWith({
+        body: "Agreed Friday.",
+        decisions: ["Release on Friday", "Freeze on Thursday"],
+      }),
+    );
+    expect(screen.getByLabelText("Summary")).toHaveValue("Agreed Friday.");
+  });
+
+  it("lets the owner correct a line and say who a speaker is", async () => {
+    state.actions.correct!.mutateAsync.mockResolvedValue({});
+    state.actions.nameSpeaker!.mutateAsync.mockResolvedValue({});
+    render(<MeetingPage id="m1" />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Correct this line" }));
+    fireEvent.change(screen.getByLabelText("Text"), { target: { value: "Ship on Monday" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(state.actions.correct!.mutateAsync).toHaveBeenCalledWith({
+        seq: 1,
+        change: { text: "Ship on Monday" },
+      }),
+    );
+
+    fireEvent.click(await screen.findByRole("button", { name: "Who is this?" }));
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Ana Ruiz" } });
+    fireEvent.change(screen.getByLabelText(/E-mail/), { target: { value: "ana@example.com" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(state.actions.nameSpeaker!.mutateAsync).toHaveBeenCalledWith({
+        speaker: "Ana",
+        name: "Ana Ruiz",
+        email: "ana@example.com",
+      }),
+    );
+  });
+
+  it("offers no correction while the transcript is still being written", () => {
+    state.detail = { ...detail, processing: true };
+    render(<MeetingPage id="m1" />);
+    expect(screen.queryByRole("button", { name: "Correct this line" })).not.toBeInTheDocument();
+  });
+
+  it("opens on the line an action item was said in, and links back to it", () => {
+    state.params = new URLSearchParams({ version: "1", line: "1" });
+    render(<MeetingPage id="m1" />);
+    const line = screen.getByText("Ship on Friday").closest("li");
+    expect(line).toHaveAttribute("aria-current", "true");
+    expect(screen.getByRole("link", { name: "Show in transcript" })).toHaveAttribute(
+      "href",
+      "/meetings/m1?line=1&version=1",
+    );
+  });
+
+  it("says when the line a link points at is gone", () => {
+    state.params = new URLSearchParams({ line: "7" });
+    render(<MeetingPage id="m1" />);
+    expect(
+      screen.getByText("The line this link points at is no longer in the transcript."),
+    ).toBeVisible();
+  });
+
+  it("lists the corrections made to the meeting", () => {
+    state.history = [
+      {
+        revision: 2,
+        kind: "line",
+        target: "1",
+        before: { text: "Ship on Friday" },
+        after: { text: "Ship on Monday" },
+        user_id: "u1",
+        created_at: "2026-12-12T12:00:00Z",
+      },
+    ];
+    render(<MeetingPage id="m1" />);
+    expect(screen.getByText("Line corrected")).toBeVisible();
+    expect(screen.getByText("Ship on Friday → Ship on Monday")).toBeVisible();
   });
 
   it("adds the clear action items to the task board", async () => {

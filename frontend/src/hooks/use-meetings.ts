@@ -5,10 +5,14 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 import {
   addTasks,
   askAboutMeeting,
+  chooseSummary,
   chooseVersion,
+  correctLine,
   deleteMeeting,
   dismissTask,
+  editSummary,
   eraseMeeting,
+  followSeries,
   getCalendarSettings,
   getChat,
   getMeeting,
@@ -16,21 +20,30 @@ import {
   getTranscript,
   isLive,
   leaveMeeting,
+  listHistory,
   listMeetings,
   listParticipants,
+  listSummaries,
   listUpcoming,
   listVersions,
+  mapSpeaker,
+  requestSummary,
   sendBot,
   sendToCalendarCall,
   setCalendarSettings,
   skipCalendarCall,
+  transcribeAgain,
+  type CalendarSettings,
   type CalendarSettingsWrite,
   type ChatMessage,
+  type LineCorrection,
   type MeetingDetail,
   type MeetingErase,
   type MeetingItem,
   type MeetingListPage,
   type SendBot,
+  type SpeakerMapping,
+  type SummaryPreset,
 } from "@/lib/meetings-api";
 import { qk } from "@/lib/query-keys";
 
@@ -151,6 +164,36 @@ export function useTranscriptVersions(meeting: MeetingDetail, shown: number | nu
   return { versions: versions.data ?? [], transcript };
 }
 
+/**
+ * Every summary, the newest attempt included even when it failed or is still being
+ * written, and the one `shown` when it is not the one read. Read again while one is
+ * being written, and whenever the meeting moves on.
+ */
+export function useSummaryVersions(meeting: MeetingDetail, shown: number | null) {
+  const summaries = useQuery({
+    queryKey: [...qk.meetings.summaries(meeting.id), meeting.revision, meeting.processing],
+    queryFn: () => listSummaries(meeting.id),
+    refetchInterval: (current) =>
+      current.state.data?.some((each) => each.status === "queued" || each.status === "running")
+        ? LIVE_REFRESH_MS
+        : false,
+  });
+  const summary = useQuery({
+    queryKey: [...qk.meetings.summary(meeting.id), "number", shown],
+    queryFn: () => getSummary(meeting.id, shown ?? undefined),
+    enabled: shown !== null,
+  });
+  return { summaries: summaries.data ?? [], summary };
+}
+
+/** The meeting's corrections, newest first, read again whenever the meeting moves on. */
+export function useMeetingHistory(meeting: MeetingDetail) {
+  return useQuery({
+    queryKey: [...qk.meetings.history(meeting.id), meeting.revision],
+    queryFn: () => listHistory(meeting.id),
+  });
+}
+
 /** What the meeting's owner does with it; every change reads the meeting again. */
 export function useMeetingActions(meeting: MeetingDetail) {
   const client = useQueryClient();
@@ -186,7 +229,46 @@ export function useMeetingActions(meeting: MeetingDetail) {
     mutationFn: (version: number) => chooseVersion(meeting.id, version, meeting.revision),
     ...settle,
   });
-  return { leave, add, dismiss, remove, erase, ask, choose };
+  const transcribe = useMutation({ mutationFn: () => transcribeAgain(meeting.id), ...settle });
+  // Each correction names the revision it was made against, so one made over another
+  // person's newer change is refused rather than written over it.
+  const chooseSummaryNumber = useMutation({
+    mutationFn: (number: number) => chooseSummary(meeting.id, number, meeting.revision),
+    ...settle,
+  });
+  const resummarize = useMutation({
+    mutationFn: (preset: SummaryPreset | null) => requestSummary(meeting.id, preset),
+    ...settle,
+  });
+  const editSummaryText = useMutation({
+    mutationFn: ({ body, decisions }: { body: string; decisions: string[] }) =>
+      editSummary(meeting.id, meeting.revision, body, decisions),
+    ...settle,
+  });
+  const correct = useMutation({
+    mutationFn: ({ seq, change }: { seq: number; change: LineCorrection }) =>
+      correctLine(meeting.id, seq, meeting.revision, change),
+    ...settle,
+  });
+  const nameSpeaker = useMutation({
+    mutationFn: (mapping: SpeakerMapping) => mapSpeaker(meeting.id, meeting.revision, mapping),
+    ...settle,
+  });
+  return {
+    leave,
+    add,
+    dismiss,
+    remove,
+    erase,
+    ask,
+    choose,
+    transcribe,
+    chooseSummary: chooseSummaryNumber,
+    resummarize,
+    editSummary: editSummaryText,
+    correct,
+    nameSpeaker,
+  };
 }
 
 /** Send a bot to a link; the list of meetings is read again with it in. */
@@ -228,9 +310,19 @@ export function useCalendarSettings() {
     queryKey: qk.meetings.calendarSettings(),
     queryFn: getCalendarSettings,
   });
+  const saved = (settings: CalendarSettings) => {
+    client.setQueryData(qk.meetings.calendarSettings(), settings);
+    return client.invalidateQueries({ queryKey: qk.meetings.upcoming() });
+  };
   const save = useMutation({
     mutationFn: (body: CalendarSettingsWrite) => setCalendarSettings(body),
-    onSuccess: () => client.invalidateQueries({ queryKey: qk.meetings.upcoming() }),
+    onSuccess: saved,
   });
-  return { settings: query.data, isLoading: query.isLoading, save };
+  // One series at a time, so following two in quick succession keeps both.
+  const follow = useMutation({
+    mutationFn: ({ seriesKey, follow }: { seriesKey: string; follow: boolean }) =>
+      followSeries(seriesKey, follow),
+    onSuccess: saved,
+  });
+  return { settings: query.data, isLoading: query.isLoading, save, follow };
 }
