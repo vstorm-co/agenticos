@@ -1,5 +1,5 @@
 ---
-source_sha: "52571b57aa7e"
+source_sha: "09094025b32c"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -72,7 +72,8 @@ wyzwalacza tabeli nie opóźnia odpowiedzi CRUD.
 najnowszej zmiany; **Należy do** mówi, czyja jest każda z nich. **Filtry** zawężają
 listę do **Moje** (tabele, których jesteś właścicielem, i Twoja tablica zadań),
 **Organizacja** (tabele, które może otworzyć każdy w organizacji), **Agenci**
-(tablice zadań agentów i tabele, do których pisał agent), **Projekty** (tablice
+(tablice zadań agentów oraz tabele z rekordem, który agent utworzył lub zmienił jako
+ostatni; rekord zmieniony później przez człowieka już się nie liczy), **Projekty** (tablice
 zadań projektów i tabele połączone z projektem) albo **Udostępnione mi**, każda z
 licznikiem. Tabela może się liczyć w kilku z nich. Filtr jest zapisany w adresie
 (`?scope=`), więc link go otwiera.
@@ -628,7 +629,12 @@ pewny, a kolumna prosi o sprawdzenie, albo nieudana. Po otwarciu widać notatkę
 jego źródła i link do przebiegu. Edycja człowieka zawsze wygrywa: usuwa znacznik, a
 nadpisuje ją tylko ponowne wypełnienie. Gdy komórki czekają na sprawdzenie, członek,
 którego zmiana lub **Start** rozpoczęły wypełnianie, dostaje jedno powiadomienie
-**Cells to review** dziennie na kolumnę.
+**Cells to review** dziennie na kolumnę. Otwiera ono przegląd kolumny, który otwiera też
+**Przejrzyj** na pasku: każdą niepewną odpowiedź z notatką i źródłami, potem każdą
+komórkę, której agent nie wypełnił. **Zostaw** przyjmuje odpowiedź bez zmian, zmieniając
+tylko jej znacznik; **Otwórz, by poprawić** otwiera rekord; **Wypełnij ponownie puste
+komórki** uruchamia wypełnianie tych nieudanych. Wypełnianie zakończone nieudanymi
+komórkami zostawia swój pasek, z kosztem, na dobę.
 
 Odpowiedź nie jest zapisywana, gdy w czasie odpowiadania agenta zmieniło się to, co odczytał: komórka, z której ją wyliczono, wartość, którą `lookup` lub `rollup` wziął z połączonego rekordu, definicja formuły albo nazwa odczytywanej kolumny lub opcji wyboru. Rekord jest pytany ponownie o to, co zawiera teraz. Zmiana wypełniania kolumny zatrzymuje trwające wypełnianie, więc nic nie zostaje zapisane według starej instrukcji.
 
@@ -648,7 +654,9 @@ czeka na nią, więc komórka jest nieudana.
 
 Przez API `POST /api/v1/tables/{table_id}/columns/{column_id}/fill` z `dry_run: true`
 zwraca szacunek; bez tego także uruchamia wypełnianie. `POST .../fill/stop` je zatrzymuje,
-a `GET .../fill` odczytuje ostatnie. Pole `fill` kolumny w schemacie trzyma jej
+a `GET .../fill` odczytuje ostatnie. `GET .../fill/review` stronicuje rekordy, których
+komórka czeka na człowieka, a `POST .../fill/review/{record_id}/accept` zostawia niepewną
+odpowiedź. Pole `fill` kolumny w schemacie trzyma jej
 ustawienia, a `cell_meta` rekordu mówi, które jego komórki wypełnił agent.
 
 ### Import i eksport { #import-and-export }

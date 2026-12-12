@@ -1,5 +1,5 @@
 ---
-source_sha: "52571b57aa7e"
+source_sha: "09094025b32c"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -74,7 +74,8 @@ consola; el trigger de la tabla se ejecuta de forma asíncrona sin retrasar el C
 más reciente primero; **Pertenece a** indica de quién es cada una. **Filtros** la
 reduce a **Mías** (las tablas que posees y tu propio tablero de tareas),
 **Organización** (las que puede abrir cualquiera en ella), **Agentes** (tableros de
-tareas de agentes y tablas en las que ha escrito un agente), **Proyectos** (tableros
+tareas de agentes y tablas con un registro que un agente creó o cambió por última vez;
+un registro que una persona cambió después ya no cuenta), **Proyectos** (tableros
 de tareas de proyectos y tablas vinculadas a un proyecto) o **Compartidas conmigo**,
 cada una con su recuento. Una tabla puede contar en más de una. El filtro se guarda
 en la dirección (`?scope=`), así que un enlace lo abre.
@@ -636,7 +637,12 @@ estaba seguro y la columna pide revisión, o fallida. Al abrirla se ven la nota 
 sus fuentes y un enlace a la ejecución. La edición de una persona siempre gana: borra la
 marca, y solo un nuevo relleno la sobrescribe. Cuando hay celdas por revisar, el miembro
 cuyo cambio o **Start** inició el relleno recibe una notificación **Cells to review** al día
-por columna.
+por columna. Abre la revisión de la columna, que también abre **Review** en la franja:
+cada respuesta insegura con su nota y sus fuentes, y luego cada celda que el agente no
+pudo rellenar. **Keep** acepta una respuesta tal cual y solo cambia su marca;
+**Open to correct** abre el registro; **Fill the empty cells again** inicia
+un relleno de las fallidas. Un relleno que termina con celdas fallidas conserva su
+franja, con lo que costó, durante un día.
 
 Una respuesta no se escribe cuando lo que el agente leyó cambió mientras respondía: una celda de la que se dedujo, un valor que un `lookup` o un `rollup` tomó de un registro enlazado, la definición de una fórmula o el nombre de una columna u opción de selección leída. Se vuelve a preguntar por el registro con lo que contiene ahora. Cambiar el relleno de la columna detiene el relleno en curso, de modo que nada se escribe con la instrucción anterior.
 
@@ -656,7 +662,9 @@ una escritura en la plataforma la espera a ella, así que la celda falla.
 
 Por la API, `POST /api/v1/tables/{table_id}/columns/{column_id}/fill` con
 `dry_run: true` devuelve la estimación; sin él, además inicia el relleno.
-`POST .../fill/stop` lo detiene y `GET .../fill` lee el último. El campo `fill` de una
+`POST .../fill/stop` lo detiene y `GET .../fill` lee el último. `GET .../fill/review`
+pagina los registros cuya celda espera a una persona, y `POST
+.../fill/review/{record_id}/accept` mantiene una respuesta insegura. El campo `fill` de una
 columna en el esquema guarda sus ajustes, y `cell_meta` en un registro indica qué celdas
 rellenó un agente.
 

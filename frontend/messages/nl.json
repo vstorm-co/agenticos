@@ -10211,6 +10211,7 @@
           "mine": "Je hebt nog geen eigen tabellen",
           "organization": "Nog geen tabellen van de organisatie",
           "agents": "Nog geen tabellen van agents",
+          "agentsDescription": "Taakborden van agents, en tabellen met een record dat een agent heeft gemaakt of als laatste heeft gewijzigd.",
           "projects": "Nog geen projecttabellen",
           "shared": "Er is nog niets met je gedeeld"
         },

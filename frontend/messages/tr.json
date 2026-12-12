@@ -4545,6 +4545,7 @@
           "mine": "Henüz kendi tablonuz yok",
           "organization": "Henüz kuruluş tablosu yok",
           "agents": "Henüz agent tablosu yok",
+          "agentsDescription": "Ajan görev panoları ve bir ajanın oluşturduğu ya da en son değiştirdiği bir kaydı olan tablolar.",
           "projects": "Henüz proje tablosu yok",
           "shared": "Henüz sizinle hiçbir şey paylaşılmadı"
         },

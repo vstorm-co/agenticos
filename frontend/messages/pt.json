@@ -10211,6 +10211,7 @@
           "mine": "Você ainda não tem tabelas suas",
           "organization": "Ainda não há tabelas da organização",
           "agents": "Ainda não há tabelas de agentes",
+          "agentsDescription": "Quadros de tarefas de agentes e tabelas com um registro que um agente criou ou alterou por último.",
           "projects": "Ainda não há tabelas de projetos",
           "shared": "Nada foi compartilhado com você ainda"
         },

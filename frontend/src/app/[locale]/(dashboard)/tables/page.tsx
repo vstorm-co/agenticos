@@ -227,7 +227,13 @@ export default function TablesPage() {
               title={
                 search ? t("empty.filteredTitle") : scope ? th(`empty.${scope}`) : t("empty.title")
               }
-              description={search ? undefined : t("empty.description")}
+              description={
+                search
+                  ? undefined
+                  : scope === "agents"
+                    ? th("empty.agentsDescription")
+                    : t("empty.description")
+              }
             />
           ) : (
             <RecentTables tables={tables} />

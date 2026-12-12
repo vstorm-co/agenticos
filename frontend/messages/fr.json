@@ -9760,6 +9760,7 @@
           "mine": "Vous n’avez pas encore de tables à vous",
           "organization": "Aucune table de l’organisation",
           "agents": "Aucune table d’agent",
+          "agentsDescription": "Les tableaux de tâches des agents, et les tables dont un enregistrement a été créé ou modifié en dernier par un agent.",
           "projects": "Aucune table de projet",
           "shared": "Rien n’est encore partagé avec vous"
         },

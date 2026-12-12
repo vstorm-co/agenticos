@@ -52,7 +52,9 @@ def scope_clause(
     - *Mine*: they own it, or it is their own task board.
     - *Organization*: everyone in it may open it, or it is a group's or the
       organization's task board.
-    - *Agents*: an agent's task board, or a table an agent has written records to.
+    - *Agents*: an agent's task board, or a table with a record an agent made or
+      changed last. It reads the records as they are now, not their history: a
+      record a person changed after the agent, or a deleted one, no longer counts.
     - *Projects*: a project's task board, or a table linked to a project.
     - *Shared with me*: somebody else's table shared with them by a grant.
     """

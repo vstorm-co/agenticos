@@ -9498,6 +9498,7 @@
           "mine": "Sie haben noch keine eigenen Tabellen",
           "organization": "Noch keine Tabellen der Organisation",
           "agents": "Noch keine Tabellen von Agents",
+          "agentsDescription": "Aufgabenboards von Agenten und Tabellen mit einem Datensatz, den ein Agent angelegt oder zuletzt geändert hat.",
           "projects": "Noch keine Projekttabellen",
           "shared": "Noch nichts mit Ihnen geteilt"
         },

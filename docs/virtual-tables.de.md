@@ -1,5 +1,5 @@
 ---
-source_sha: "52571b57aa7e"
+source_sha: "09094025b32c"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -74,7 +74,8 @@ asynchrone Ausführung des Tabellen-Triggers verzögert die CRUD-Antwort nicht.
 Änderung zuerst; **Gehört zu** sagt, wem jede gehört. **Filter** grenzt sie auf
 **Meine** (Tabellen, die Ihnen gehören, und Ihr eigenes Aufgabenboard),
 **Organisation** (Tabellen, die jeder darin öffnen kann), **Agents** (Aufgabenboards
-von Agents und Tabellen, in die ein Agent geschrieben hat), **Projekte**
+von Agents und Tabellen mit einem Datensatz, den ein Agent angelegt oder zuletzt
+geändert hat; ein danach von einer Person geänderter Datensatz zählt nicht mehr), **Projekte**
 (Aufgabenboards von Projekten und mit einem Projekt verknüpfte Tabellen) oder **Mit
 mir geteilt** ein, jeweils mit Anzahl. Eine Tabelle kann in mehreren zählen. Der
 Filter steht in der Adresse (`?scope=`), sodass ein Link ihn öffnet.
@@ -675,7 +676,13 @@ unsicher war und die Spalte eine Prüfung verlangt, oder fehlgeschlagen. Geöffn
 die Notiz des Agenten, seine Quellen und einen Link zum Lauf. Die Bearbeitung einer Person
 gewinnt immer: Sie entfernt die Markierung, und nur ein erneutes Füllen überschreibt sie.
 Warten Zellen auf Prüfung, erhält das Mitglied, dessen Änderung oder **Start** das Füllen
-begonnen hat, pro Spalte und Tag eine Benachrichtigung **Cells to review**.
+begonnen hat, pro Spalte und Tag eine Benachrichtigung **Cells to review**. Sie öffnet die
+Prüfung der Spalte, die auch **Prüfen** in der Leiste öffnet: jede unsichere Antwort mit
+Notiz und Quellen, danach jede Zelle, die der Agent nicht füllen konnte. **Behalten**
+übernimmt eine Antwort unverändert und ändert nur ihre Markierung; **Zum Korrigieren
+öffnen** öffnet den Datensatz; **Leere Zellen erneut füllen** startet ein Füllen der
+fehlgeschlagenen. Ein Füllen, das mit fehlgeschlagenen Zellen endet, behält seine Leiste
+samt Kosten einen Tag lang.
 
 Eine Antwort wird nicht geschrieben, wenn sich das Gelesene geändert hat, während der Agent antwortete: eine Zelle, aus der sie ermittelt wurde, ein Wert, den ein `lookup` oder `rollup` aus einem verknüpften Datensatz übernommen hat, die Definition einer Formel oder der Name einer gelesenen Spalte oder Auswahloption. Der Datensatz wird mit seinem jetzigen Inhalt erneut gefragt. Eine Änderung am Füllen der Spalte stoppt das laufende Füllen, sodass nichts nach der alten Anweisung geschrieben wird.
 
@@ -697,7 +704,9 @@ sie, sodass die Zelle fehlschlägt.
 
 Über die API liefert `POST /api/v1/tables/{table_id}/columns/{column_id}/fill` mit
 `dry_run: true` die Schätzung; ohne startet es auch das Füllen. `POST .../fill/stop`
-stoppt es, und `GET .../fill` liest das letzte. Das Feld `fill` einer Spalte im Schema
+stoppt es, und `GET .../fill` liest das letzte. `GET .../fill/review` blättert durch die
+Datensätze, deren Zelle auf eine Person wartet, und `POST
+.../fill/review/{record_id}/accept` behält eine unsichere Antwort. Das Feld `fill` einer Spalte im Schema
 enthält ihre Einstellungen, und `cell_meta` an einem Datensatz sagt, welche seiner Zellen
 ein Agent gefüllt hat.
 

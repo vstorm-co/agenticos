@@ -10327,6 +10327,7 @@
           "mine": "You have no tables of your own yet",
           "organization": "No organization tables yet",
           "agents": "No agent tables yet",
+          "agentsDescription": "Agent task boards, and tables with a record an agent made or changed last.",
           "projects": "No project tables yet",
           "shared": "Nothing is shared with you yet"
         },

@@ -4878,6 +4878,7 @@
           "mine": "Nie masz jeszcze własnych tabel",
           "organization": "Brak tabel organizacji",
           "agents": "Brak tabel agentów",
+          "agentsDescription": "Tablice zadań agentów oraz tabele z rekordem, który agent utworzył lub zmienił jako ostatni.",
           "projects": "Brak tabel projektów",
           "shared": "Nikt jeszcze nic ci nie udostępnił"
         },

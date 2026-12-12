@@ -294,6 +294,20 @@ describe("the tables home", () => {
     expect(apiClient.post).not.toHaveBeenCalled();
   });
 
+  it("says which tables the Agents filter counts", async () => {
+    // #3959 review: "tables an agent has written to" read as their whole history.
+    params = new URLSearchParams("scope=agents");
+    serve({ list: listed([]) });
+    render(<TablesPage />, { wrapper });
+
+    expect(await screen.findByText("No agent tables yet")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Agent task boards, and tables with a record an agent made or changed last.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("shows the filtered-empty copy, not the empty list's, once a search matches nothing", async () => {
     serve({ list: listed([]) });
     render(<TablesPage />, { wrapper });

@@ -10288,6 +10288,7 @@
           "mine": "Bạn chưa có bảng nào của riêng mình",
           "organization": "Chưa có bảng nào của tổ chức",
           "agents": "Chưa có bảng nào của agent",
+          "agentsDescription": "Bảng công việc của tác tử và các bảng có bản ghi do tác tử tạo hoặc sửa gần nhất.",
           "projects": "Chưa có bảng nào của dự án",
           "shared": "Chưa có gì được chia sẻ với bạn"
         },
