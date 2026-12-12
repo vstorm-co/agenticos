@@ -14,9 +14,9 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.untrusted_text import as_data
-
 from app.core.exceptions import AuthorizationError, BadRequestError, ConflictError, NotFoundError
 from app.core.permissions import AuthContext, Perm
+from app.db.models.conversation import Conversation
 from app.db.models.meeting import (
     ACTIVE_MEETING_STATUSES,
     AttachmentKind,
@@ -34,7 +34,6 @@ from app.db.models.meeting import (
     SummaryStatus,
     TranscriptOrigin,
 )
-from app.db.models.conversation import Conversation
 from app.db.models.user import User
 from app.repositories import conversation_repo, meeting_repo, project_repo
 from app.schemas.meeting import (
