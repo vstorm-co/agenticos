@@ -37,12 +37,17 @@ TEAMS = "teams"
 TRANSCRIPT_ERASED_ERROR = "The transcript was deleted before this summary was written"
 
 
+# The most a meeting's stored link holds; a canonical link can be longer than the one sent.
+LINK_MAX = 2048
+
+
 def meeting_link(url: str) -> tuple[str, str] | None:
-    """The platform and canonical link of the meeting `url` is, or `None` when a bot joins no such call."""
+    """The platform and canonical link of the meeting `url` is, or `None` when a bot joins no
+    such call or its canonical link is longer than a meeting keeps."""
     for platform, canonical in ((GOOGLE_MEET, meet_url), (TEAMS, teams_url)):
         link = canonical(url)
         if link is not None:
-            return platform, link
+            return (platform, link) if len(link) <= LINK_MAX else None
     return None
 
 

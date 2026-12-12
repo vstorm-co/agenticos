@@ -61,7 +61,10 @@ def teams_url(url: str) -> str | None:
     raw = url.strip()
     if "\\" in raw:
         return None
-    parts = urlsplit(raw)
+    try:
+        parts = urlsplit(raw)
+    except ValueError:
+        return None
     host = parts.netloc.lower()
     if parts.scheme != "https" or host not in _TEAMS_HOSTS:
         return None

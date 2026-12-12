@@ -12,9 +12,10 @@ import pytest
 
 from app.db.models.meeting import MeetingLeaveReason
 from app.services.meetings import _bot as core
-from app.services.meetings import teams
+from app.services.meetings import service, teams
 from app.services.meetings._bot import BotSettings
 from app.services.meetings._camera import BotStatus, status_js
+from app.services.meetings.service import meeting_link
 from app.services.meetings.teams import TEAMS_REFUSED, TeamsBot, teams_url
 from tests import meeting_fakes
 from tests.meeting_fakes import Clock, FakeSink, hide, p, reveal
@@ -138,10 +139,23 @@ class TestLinks:
             "https://teams.microsoft.com/meet/123456789\\..\\v2",
             "https://teams.microsoft.com/v2/",
             "https://meet.google.com/abc-defg-hij",
+            # Not even a URL: the host's bracket is never closed.
+            "https://[teams.microsoft.com/meet/123456789",
         ],
     )
     def test_anything_but_a_meeting_is_refused(self, url):
         assert teams_url(url) is None
+        assert "google" in url or meeting_link(url) is None
+
+    def test_a_link_whose_canonical_form_is_longer_than_a_meeting_keeps_is_refused(
+        self, monkeypatch
+    ):
+        url = "https://teams.microsoft.com/meet/123456789"
+        assert meeting_link(url) == ("teams", url)
+
+        monkeypatch.setattr(service, "LINK_MAX", len(url) - 1)
+
+        assert meeting_link(url) is None
 
 
 class TestJoin:
