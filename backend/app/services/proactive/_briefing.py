@@ -118,7 +118,7 @@ LABELS = {
         "Waiting for you",
         "approvals",
         "questions",
-        "left for you to finish",
+        "skipped a step that needed you",
         "New in your memory: {count}. Review or undo: {url}",
     ),
     "pl": _Labels(
@@ -129,7 +129,7 @@ LABELS = {
         "Czeka na ciebie",
         "zgody",
         "pytania",
-        "do dokończenia przez ciebie",
+        "pominęły krok wymagający ciebie",
         "Nowe w twojej pamięci: {count}. Przejrzyj lub cofnij: {url}",  # codespell:ignore nowe
     ),
     "de": _Labels(
@@ -140,7 +140,7 @@ LABELS = {
         "Wartet auf Sie",
         "Freigaben",
         "Fragen",
-        "von Ihnen fertigzustellen",
+        "einen Schritt ausgelassen, der Sie brauchte",
         "Neu in Ihrem Gedächtnis: {count}. Prüfen oder rückgängig machen: {url}",  # codespell:ignore oder
     ),
     "tr": _Labels(
@@ -151,7 +151,7 @@ LABELS = {
         "Sizi bekleyenler",
         "onaylar",
         "sorular",
-        "sizin tamamlamanız gereken",  # codespell:ignore sizin
+        "size gereken bir adımı atladı",
         "Hafızanızda yeni: {count}. İnceleyin veya geri alın: {url}",
     ),
     "fr": _Labels(
@@ -162,7 +162,7 @@ LABELS = {
         "En attente de vous",
         "approbations",
         "questions",
-        "à terminer par vous",
+        "ont sauté une étape qui vous attendait",
         "Nouveau dans votre mémoire : {count}. Vérifier ou annuler : {url}",
     ),
     "nl": _Labels(
@@ -173,7 +173,7 @@ LABELS = {
         "Wacht op jou",
         "goedkeuringen",
         "vragen",
-        "door jou af te maken",  # codespell:ignore te
+        "sloegen een stap over die jou nodig had",
         "Nieuw in je geheugen: {count}. Bekijk of maak ongedaan: {url}",
     ),
     "pt": _Labels(
@@ -184,7 +184,7 @@ LABELS = {
         "À sua espera",
         "aprovações",
         "perguntas",
-        "para você concluir",
+        "pularam uma etapa que precisava de você",
         "Novo na sua memória: {count}. Revise ou desfaça: {url}",
     ),
     "uk": _Labels(
@@ -195,7 +195,7 @@ LABELS = {
         "Чекає на вас",
         "погодження",
         "запитання",
-        "вам треба завершити",
+        "пропустили крок, що потребував вас",
         "Нове у вашій пам'яті: {count}. Переглянути або скасувати: {url}",  # noqa: RUF001
     ),
     "vi": _Labels(
@@ -206,7 +206,7 @@ LABELS = {
         "Đang chờ bạn",
         "phê duyệt",
         "câu hỏi",
-        "bạn cần hoàn tất",
+        "đã bỏ qua một bước cần bạn",
         "Mới trong bộ nhớ của bạn: {count}. Xem lại hoặc hoàn tác: {url}",
     ),
 }
@@ -226,11 +226,11 @@ class Day:
 
     @property
     def waiting(self) -> int:
-        return self.approvals + self.questions + self.night.held_back
+        return self.approvals + self.questions
 
     @property
     def problems(self) -> int:
-        return self.night.failed + self.night.budget_stopped
+        return self.night.failed + self.night.budget_stopped + self.night.held_back
 
     @property
     def counted(self) -> bool:
@@ -271,6 +271,8 @@ def _message(
                 (label.finished, night.finished),
                 (label.failed, night.failed),
                 (label.budget, night.budget_stopped),
+                # Nothing waits to be approved: the run went on without the step (#3959 review).
+                (label.held_back, night.held_back),
             ],
         )
         lines += _counts(
@@ -278,7 +280,6 @@ def _message(
             [
                 (label.approvals, day.approvals),
                 (label.questions, day.questions),
-                (label.held_back, night.held_back),
             ],
         )
         if day.learned:

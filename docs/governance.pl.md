@@ -1,5 +1,5 @@
 ---
-source_sha: "ae5745260915"
+source_sha: "8317d706834f"
 ---
 
 # Governance { #governance }
@@ -2965,7 +2965,9 @@ Dzienna część briefingu, gdy Daily briefing & suggestions jest włączony, te
 jest liczona w bazie bez wywołania modelu: przebiegi według tego, jak się
 skończyły, oczekujące zgody i pytania, przebiegi, które zapisały wywołania
 zostawione osobie (`agent_runs.held_back_calls`), oraz aktualne wpisy, które
-agent zapisał w pamięci tej osoby. Sprawdza najwyżej raz na 20 godzin, od czasu
+agent zapisał w pamięci tej osoby. Taki przebieg poszedł dalej bez tego kroku,
+więc briefing podaje go przy nocy jako pominięty krok, a nie w tym, co czeka na
+osobę: nie ma tu czego zatwierdzać. Sprawdza najwyżej raz na 20 godzin, od czasu
 w `organization_members.briefed_at`.
 
 

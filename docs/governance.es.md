@@ -1,5 +1,5 @@
 ---
-source_sha: "ae5745260915"
+source_sha: "8317d706834f"
 ---
 
 # Governance { #governance }
@@ -2988,7 +2988,9 @@ La parte diaria del briefing, con Daily briefing & suggestions activo, también
 se cuenta en la base de datos sin llamar al modelo: ejecuciones según cómo
 terminaron, aprobaciones y preguntas pendientes, ejecuciones que registraron
 llamadas dejadas a una persona (`agent_runs.held_back_calls`) y afirmaciones
-vigentes que un agente guardó en la memoria propia de la persona. Mira como
+vigentes que un agente guardó en la memoria propia de la persona. Esa ejecución
+siguió sin el paso, así que el briefing la cuenta con la noche como un paso
+omitido, no en lo que espera a la persona: no queda nada que aprobar. Mira como
 máximo una vez cada 20 horas, desde la hora en
 `organization_members.briefed_at`.
 

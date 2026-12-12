@@ -3208,6 +3208,7 @@
     },
     "operatorPlan": {
       "weeklyCost": "Etwa {cost} pro Woche im Betrieb",
+      "weeklyCostUnknown": "Wöchentliche Kosten nicht geschätzt",
       "operation": {
         "new": "Neu",
         "change": "Änderung",

@@ -2817,7 +2817,9 @@ The day's part of the briefing, when Daily briefing & suggestions is on, is
 counted in the database without a model call either: runs by how they ended,
 pending approvals and questions, runs that recorded calls they left for a
 person (`agent_runs.held_back_calls`), and current claims an agent recorded in
-the person's own memory. It looks at most once in 20 hours, from the time in
+the person's own memory. Such a run went on without the step, so it is told with
+the night as a step skipped, not under what waits for the person: nothing is
+left to approve. It looks at most once in 20 hours, from the time in
 `organization_members.briefed_at`.
 
 

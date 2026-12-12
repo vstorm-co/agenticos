@@ -3228,6 +3228,7 @@
     },
     "operatorPlan": {
       "weeklyCost": "Ongeveer {cost} per week om te draaien",
+      "weeklyCostUnknown": "Wekelijkse kosten niet geschat",
       "operation": {
         "new": "Nieuw",
         "change": "Wijziging",

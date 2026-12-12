@@ -12986,6 +12986,7 @@
     },
     "operatorPlan": {
       "weeklyCost": "Çalıştırması haftada yaklaşık {cost}",
+      "weeklyCostUnknown": "Haftalık maliyet tahmin edilmedi",
       "operation": {
         "new": "Yeni",
         "change": "Değişiklik",

@@ -218,9 +218,9 @@ class CalendarOperations(TableViewOperations):
             too_long="An agenda reads at most 7 days at a time",
             local_days=True,
         )
-        return AgendaRead(
-            tasks=await self._tasks_layer(ctx, window), runs=await self._runs_layer(ctx, window)
-        )
+        tasks = await self._tasks_layer(ctx, window)
+        runs = await self._runs_layer(ctx, window)
+        return AgendaRead(tasks=tasks, runs=runs, not_covered=agenda_gaps(tasks, runs))
 
     async def read_calendar(
         self,
@@ -699,3 +699,22 @@ def _fires(trigger: AgentTrigger, window: _Range) -> tuple[list[datetime], bool]
         and (trigger.ends_at is None or fire < trigger.ends_at)
     )
     return fires, more
+
+
+def agenda_gaps(tasks: CalendarLayerRead, runs: CalendarLayerRead) -> list[str]:
+    """What an agenda leaves out, in words an answer can repeat (#3959 review).
+
+    A day read from it alone looked complete: meetings are in a calendar
+    connection, a task due yesterday is not due in the range, and a part the
+    person may not read or that holds more than it lists says so only in a flag.
+    """
+    gaps = [
+        "Meetings: read them from the person's calendar connection.",
+        "Open tasks that were due before the range.",
+    ]
+    for layer, what in ((tasks, "tasks"), (runs, "scheduled agent runs")):
+        if not layer.available:
+            gaps.append(f"The person's {what}: they may not be read here.")
+        elif layer.capped:
+            gaps.append(f"Some of the {what}: more fall in the range than one read lists.")
+    return gaps

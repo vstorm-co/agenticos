@@ -2146,6 +2146,7 @@
     },
     "operatorPlan": {
       "weeklyCost": "Około {cost} tygodniowo za działanie",
+      "weeklyCostUnknown": "Koszt tygodniowy nieoszacowany",
       "operation": {
         "new": "Nowe",
         "change": "Zmiana",

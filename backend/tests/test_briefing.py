@@ -157,8 +157,8 @@ class TestTheDaysPart:
             "en", [], "https://os.example/inbox", day, "https://os.example/settings/memory"
         )
         assert text.splitlines() == [
-            "Overnight - finished: 3, stopped by a budget: 1",
-            "Waiting for you - approvals: 2, left for you to finish: 1",
+            "Overnight - finished: 3, stopped by a budget: 1, skipped a step that needed you: 1",
+            "Waiting for you - approvals: 2",
             "New in your memory: 4. Review or undo: https://os.example/settings/memory",
             "All of it in your inbox: https://os.example/inbox",
         ]
@@ -188,7 +188,7 @@ class TestTheDaysPart:
             questions=1,
             learned=0,
         )
-        assert (day.problems, day.waiting, day.empty) == (3, 3, False)
+        assert (day.problems, day.waiting, day.empty) == (4, 2, False)
 
 
 class TestWhoIsDueADay:

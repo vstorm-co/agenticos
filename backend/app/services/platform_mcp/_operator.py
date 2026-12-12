@@ -349,12 +349,12 @@ def operator_tools(api: PlatformApi) -> tuple[OperatorTool, ...]:
         """Make a task repeat: a routine creates a fresh copy of it at each occurrence. Needs `agents:run`.
 
         Give one cadence, as for create_routine: a five-field `cron_expression` in
-        IANA `time_zone`, or `every_minutes`. Each copy has the task's title,
-        description, board and assignees, starts `planned`, and is due `due_in_days`
-        after it is made when given. The task itself is left as it is. Omit
-        `agent_id` to repeat it with yourself; keys and outside clients must pass an
-        agent that can call create_task. Each occurrence is a run, with its budget;
-        pause or delete the routine to stop it.
+        IANA `time_zone`, or `every_minutes`. Each occurrence copies the task as it is
+        then, with copy_task on the server: title, description, board and assignees,
+        `planned`, due `due_in_days` later when given. The task itself is left as it
+        is. Omit `agent_id` to repeat it with yourself; keys and outside clients must
+        pass an agent that can call copy_task. Each occurrence is a run, with its
+        budget; pause or delete the routine to stop it.
         """
         if agent_id is None:
             own = (await call("GET", "/me/permissions")).get("run_agent_id")
@@ -720,9 +720,9 @@ def operator_tools(api: PlatformApi) -> tuple[OperatorTool, ...]:
         Send both ends with the person's own offset, as of that day: a week that
         crosses a clock change is still a week.
 
-        Returns their open tasks due then and the agent runs scheduled then, each
-        `available: false` when they may not read it. Meetings live in their calendar
-        connection; read them with its own tools.
+        Returns their open tasks due then and the agent runs scheduled then, and
+        `not_covered`: what it leaves out (meetings, overdue tasks, a part they may not
+        read or that holds more than it lists). Say those when you answer.
         """
         return await call(
             "GET", "/me/agenda", params={"from": start.isoformat(), "to": end.isoformat()}

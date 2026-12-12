@@ -65,7 +65,10 @@ class OperatorPlan(BaseModel):
     title: str = Field(min_length=1, max_length=120)
     steps: list[PlanStep] = Field(min_length=1, max_length=MAX_PLAN_STEPS)
     weekly_cost_usd: float | None = Field(
-        default=None, ge=0, description="About what it costs to run each week once set up."
+        default=None,
+        ge=0,
+        description="About what it costs to run each week once set up; 0 when nothing it "
+        "sets up runs by itself. Leave it out when it cannot be priced, never 0.",
     )
 
 

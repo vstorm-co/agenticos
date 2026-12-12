@@ -64,6 +64,21 @@ describe("OperatorPlanProposal", () => {
     expect(screen.queryByText("agenticos_publish_agent")).not.toBeInTheDocument();
   });
 
+  it("says a plan nobody priced is not estimated, never free", () => {
+    // #3959 review: a missing price read as nothing, or as $0 when the model filled one in.
+    const { rerender } = render(
+      <OperatorPlanProposal plan={readOperatorPlan({ plan: PLAN }, "2")!} />,
+    );
+    expect(screen.getByText("Weekly cost not estimated")).toBeInTheDocument();
+    rerender(
+      <OperatorPlanProposal
+        plan={readOperatorPlan({ plan: { ...PLAN, weekly_cost_usd: 1.5 } }, "2")!}
+      />,
+    );
+    expect(screen.getByText(/a week to run/)).toBeInTheDocument();
+    expect(screen.queryByText("Weekly cost not estimated")).not.toBeInTheDocument();
+  });
+
   it("claims nothing about coverage the server did not state", () => {
     render(<OperatorPlanProposal plan={readOperatorPlan({ plan: PLAN })!} />);
     expect(screen.queryByText("Asks again when it runs")).not.toBeInTheDocument();

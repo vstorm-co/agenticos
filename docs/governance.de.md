@@ -1,5 +1,5 @@
 ---
-source_sha: "ae5745260915"
+source_sha: "8317d706834f"
 ---
 
 # Governance { #governance }
@@ -3152,7 +3152,9 @@ Der Tagesteil des Briefings, wenn Daily briefing & suggestions an ist, wird
 ebenfalls ohne Modellaufruf in der Datenbank gezählt: Runs nach ihrem Ende,
 offene Freigaben und Fragen, Runs, die Aufrufe für eine Person hinterlassen
 haben (`agent_runs.held_back_calls`), und aktuelle Einträge, die ein Agent im
-eigenen Gedächtnis der Person gespeichert hat. Er sieht höchstens einmal in 20
+eigenen Gedächtnis der Person gespeichert hat. Ein solcher Run lief ohne den
+Schritt weiter, daher nennt ihn das Briefing bei der Nacht als ausgelassenen
+Schritt, nicht unter dem, was auf die Person wartet: Es gibt nichts freizugeben. Er sieht höchstens einmal in 20
 Stunden nach, ab der Zeit in `organization_members.briefed_at`.
 
 

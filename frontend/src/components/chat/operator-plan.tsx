@@ -28,10 +28,10 @@ function WeeklyCost({ usd }: { usd: number | null }) {
   const t = useTranslations("chat.operatorPlan");
   const locale = useLocale();
   const money = useMoney();
-  if (usd === null) return null;
+  // #3959 review: an unpriced plan says so rather than reading as free or saying nothing.
   return (
     <p className="text-muted-foreground text-xs">
-      {t("weeklyCost", { cost: money.cost(usd, locale) })}
+      {usd === null ? t("weeklyCostUnknown") : t("weeklyCost", { cost: money.cost(usd, locale) })}
     </p>
   );
 }

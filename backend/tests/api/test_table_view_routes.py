@@ -79,6 +79,7 @@ def service() -> MagicMock:
             return_value=AgendaRead(
                 tasks=CalendarLayerRead(key="tasks", kind="my_tasks", label="", available=True),
                 runs=CalendarLayerRead(key="runs", kind="agent_runs", label="", available=False),
+                not_covered=["Meetings"],
             )
         ),
         read_sprint=AsyncMock(

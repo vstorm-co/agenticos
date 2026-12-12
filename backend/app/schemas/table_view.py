@@ -366,6 +366,10 @@ class AgendaRead(_Schema):
 
     tasks: CalendarLayerRead
     runs: CalendarLayerRead
+    not_covered: list[str] = Field(
+        description="What this agenda does not hold, so an answer built on it can say so: "
+        "meetings, tasks overdue from before the range, and any part left out or capped."
+    )
 
 
 class CalendarRead(_Schema):

@@ -3201,6 +3201,7 @@
     },
     "operatorPlan": {
       "weeklyCost": "Близько {cost} на тиждень роботи",
+      "weeklyCostUnknown": "Тижневу вартість не оцінено",
       "operation": {
         "new": "Нове",
         "change": "Зміна",

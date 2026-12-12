@@ -3201,6 +3201,7 @@
     },
     "operatorPlan": {
       "weeklyCost": "Khoảng {cost} mỗi tuần để chạy",
+      "weeklyCostUnknown": "Chưa ước tính chi phí hằng tuần",
       "operation": {
         "new": "Mới",
         "change": "Thay đổi",
