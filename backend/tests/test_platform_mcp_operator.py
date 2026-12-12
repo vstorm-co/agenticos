@@ -338,6 +338,167 @@ CALLS: list[tuple[str, dict[str, Any], tuple[Any, ...]]] = [
             },
         ),
     ),
+    (
+        "estimate_column_fill",
+        {"table_id": str(TABLE), "column_id": str(COLUMN), "refill": True},
+        (
+            "POST",
+            f"/tables/{TABLE}/columns/{COLUMN}/fill",
+            {"json": {"dry_run": True, "refill": True, "rest": False}, "params": None},
+        ),
+    ),
+    (
+        "start_column_fill",
+        {"table_id": str(TABLE), "column_id": str(COLUMN)},
+        (
+            "POST",
+            f"/tables/{TABLE}/columns/{COLUMN}/fill",
+            {"json": {"dry_run": False, "refill": False, "rest": False}, "params": None},
+        ),
+    ),
+    (
+        "get_column_fill",
+        {"table_id": str(TABLE), "column_id": str(COLUMN)},
+        ("GET", f"/tables/{TABLE}/columns/{COLUMN}/fill", {"json": None, "params": None}),
+    ),
+    (
+        "stop_column_fill",
+        {"table_id": str(TABLE), "column_id": str(COLUMN)},
+        ("POST", f"/tables/{TABLE}/columns/{COLUMN}/fill/stop", {"json": None, "params": None}),
+    ),
+    (
+        "list_cells_to_review",
+        {"table_id": str(TABLE), "column_id": str(COLUMN)},
+        (
+            "GET",
+            f"/tables/{TABLE}/columns/{COLUMN}/fill/review",
+            {"json": None, "params": {"limit": 20, "skip": 0}},
+        ),
+    ),
+    (
+        "keep_filled_cell",
+        {"table_id": str(TABLE), "column_id": str(COLUMN), "record_id": str(TASK)},
+        (
+            "POST",
+            f"/tables/{TABLE}/columns/{COLUMN}/fill/review/{TASK}/accept",
+            {"json": None, "params": None},
+        ),
+    ),
+    (
+        "list_record_revisions",
+        {"table_id": str(TABLE), "record_id": str(TASK)},
+        (
+            "GET",
+            f"/tables/{TABLE}/records/{TASK}/revisions",
+            {"json": None, "params": {"limit": 20, "skip": 0}},
+        ),
+    ),
+    (
+        "restore_record_revision",
+        {"table_id": str(TABLE), "record_id": str(TASK), "revision": 2, "expected_revision": 5},
+        (
+            "POST",
+            f"/tables/{TABLE}/records/{TASK}/revisions/2/restore",
+            {"json": {"expected_revision": 5}, "params": None},
+        ),
+    ),
+    (
+        "get_table_import",
+        {"table_id": str(TABLE), "import_id": str(DOC)},
+        ("GET", f"/tables/{TABLE}/imports/{DOC}", {"json": None, "params": None}),
+    ),
+    (
+        "stop_table_import",
+        {"table_id": str(TABLE), "import_id": str(DOC)},
+        ("POST", f"/tables/{TABLE}/imports/{DOC}/stop", {"json": None, "params": None}),
+    ),
+    (
+        "get_sprint",
+        {"table_id": str(TABLE), "view_id": str(VIEW), "on": "2026-12-12"},
+        (
+            "GET",
+            f"/tables/{TABLE}/views/{VIEW}/sprint",
+            {"json": None, "params": {"on": "2026-12-12", "time_zone": "UTC"}},
+        ),
+    ),
+    (
+        "complete_sprint",
+        {
+            "table_id": str(TABLE),
+            "view_id": str(VIEW),
+            "sprint_id": str(TASK),
+            "move_to": None,
+            "records": [{"record_id": str(DOC), "expected_revision": 3}],
+        },
+        (
+            "POST",
+            f"/tables/{TABLE}/views/{VIEW}/sprint/complete",
+            {
+                "json": {
+                    "sprint_id": str(TASK),
+                    "move_to": None,
+                    "records": [{"record_id": str(DOC), "expected_revision": 3}],
+                },
+                "params": None,
+            },
+        ),
+    ),
+    (
+        "complete_sprint",
+        {
+            "table_id": str(TABLE),
+            "view_id": str(VIEW),
+            "sprint_id": str(TASK),
+            "move_to": str(KB),
+            "records": [{"record_id": str(DOC), "expected_revision": 3}],
+        },
+        (
+            "POST",
+            f"/tables/{TABLE}/views/{VIEW}/sprint/complete",
+            {
+                "json": {
+                    "sprint_id": str(TASK),
+                    "move_to": str(KB),
+                    "records": [{"record_id": str(DOC), "expected_revision": 3}],
+                },
+                "params": None,
+            },
+        ),
+    ),
+    (
+        "read_calendar_view",
+        {
+            "table_id": str(TABLE),
+            "view_id": str(VIEW),
+            "start": "2026-12-01T00:00:00+01:00",
+            "end": "2027-01-01T00:00:00+01:00",
+        },
+        (
+            "GET",
+            f"/tables/{TABLE}/views/{VIEW}/calendar",
+            {
+                "json": None,
+                "params": {"from": "2026-12-01T00:00:00+01:00", "to": "2027-01-01T00:00:00+01:00"},
+            },
+        ),
+    ),
+    (
+        "read_timeline_view",
+        {
+            "table_id": str(TABLE),
+            "view_id": str(VIEW),
+            "start": "2026-12-01T00:00:00+00:00",
+            "end": "2027-06-01T00:00:00+00:00",
+        },
+        (
+            "GET",
+            f"/tables/{TABLE}/views/{VIEW}/timeline",
+            {
+                "json": None,
+                "params": {"from": "2026-12-01T00:00:00+00:00", "to": "2027-06-01T00:00:00+00:00"},
+            },
+        ),
+    ),
 ]
 
 
@@ -953,6 +1114,10 @@ def _reachable(method: str, path: str) -> bool:
             ("GET", "/agents/mcp-servers"),
             ("GET", "/channels/bots"),
             ("GET", "/me/permissions"),
+            ("GET", f"/projects/{PROJECT}/files/raw"),
+            ("POST", f"/tables/{TABLE}/imports"),
+            ("PUT", f"/tables/{TABLE}/imports/{DOC}/parts/0"),
+            ("POST", f"/tables/{TABLE}/schema/preview"),
         }
     ),
 )
@@ -1037,3 +1202,186 @@ async def test_form_fields_travel_with_an_upload() -> None:
     assert answer == {"path": "notes/plan.md"}
     assert b'name="path"' in seen[0] and b"notes/plan.md" in seen[0]
     assert b'filename="plan.md"' in seen[0]
+
+
+_LEADS = {
+    "id": str(TABLE),
+    "name": "Leads",
+    "visibility": "private",
+    "schema_version": 4,
+    "created_at": "2026-12-01T00:00:00Z",
+    "columns": [
+        {"id": str(COLUMN), "label": "Closed", "type": "datetime"},
+        {"id": str(VIEW), "label": "Company", "type": "text"},
+    ],
+}
+
+
+class TestPreviewingATypeChange:
+    async def test_the_whole_schema_goes_with_only_that_column_retyped(
+        self, server: FastMCP, api: MagicMock
+    ) -> None:
+        api.request.side_effect = [_LEADS, {"columns": []}]
+
+        await server.call_tool(
+            "preview_column_type_change",
+            {
+                "table_id": str(TABLE),
+                "column_id": str(COLUMN),
+                "to_type": "date",
+                "time_zone": "Europe/Warsaw",
+            },
+        )
+
+        sent = api.request.await_args_list[1]
+        assert sent.args == ("POST", f"/tables/{TABLE}/schema/preview")
+        body = sent.kwargs["json"]
+        assert body["expected_version"] == 4
+        assert body["clear_unconvertible"] == [str(COLUMN)]
+        assert body["time_zone"] == "Europe/Warsaw"
+        assert [(column["id"], column["type"]) for column in body["columns"]] == [
+            (str(COLUMN), "date"),
+            (str(VIEW), "text"),
+        ]
+
+    async def test_a_column_the_table_does_not_hold_is_refused_before_any_preview(
+        self, server: FastMCP, api: MagicMock
+    ) -> None:
+        api.request.return_value = _LEADS
+        api.refuse.side_effect = ToolError("No such column")
+
+        with pytest.raises(ToolError, match="No such column"):
+            await server.call_tool(
+                "preview_column_type_change",
+                {"table_id": str(TABLE), "column_id": str(PERSON), "to_type": "number"},
+            )
+        api.request.assert_awaited_once()
+
+
+_IMPORT = {
+    "id": str(DOC),
+    "table_id": str(TABLE),
+    "created_by": None,
+    "file_name": "leads.csv",
+    "size_bytes": 10,
+    "received_bytes": 0,
+    "part_bytes": 4,
+    "state": "uploading",
+    "offset": 0,
+    "rows": 0,
+    "created": 0,
+    "updated": 0,
+    "refused": 0,
+    "failures": [],
+    "created_at": "2026-12-12T10:00:00Z",
+}
+
+
+class TestImportingAProjectFile:
+    async def test_the_file_is_sent_in_the_parts_the_import_asks_for(
+        self, server: FastMCP, api: MagicMock
+    ) -> None:
+        done = {**_IMPORT, "received_bytes": 10, "state": "importing"}
+        api.request.side_effect = [b"a,b\n1,2\n3,", _IMPORT, _IMPORT, _IMPORT, done]
+
+        result = await server.call_tool(
+            "import_project_file_into_table",
+            {
+                "table_id": str(TABLE),
+                "project_id": str(PROJECT),
+                "path": "data/leads.csv",
+                "mapping": [str(COLUMN), None],
+            },
+        )
+
+        read, start, *parts = api.request.await_args_list
+        assert read.args == ("GET", f"/projects/{PROJECT}/files/raw")
+        assert read.kwargs == {"params": {"path": "data/leads.csv"}, "raw": True}
+        assert start.kwargs["json"] == {
+            "file_name": "leads.csv",
+            "size_bytes": 10,
+            "delimiter": ",",
+            "mapping": [str(COLUMN), None],
+            "update_existing": False,
+            "time_zone": "UTC",
+        }
+        assert [(part.args[1], part.kwargs["content"]) for part in parts] == [
+            (f"/tables/{TABLE}/imports/{DOC}/parts/0", b"a,b\n"),
+            (f"/tables/{TABLE}/imports/{DOC}/parts/1", b"1,2\n"),
+            (f"/tables/{TABLE}/imports/{DOC}/parts/2", b"3,"),
+        ]
+        assert result.structured_content is not None
+        assert result.structured_content["state"] == "importing"
+
+    async def test_an_empty_file_starts_no_import(self, server: FastMCP, api: MagicMock) -> None:
+        api.request.return_value = b""
+        api.refuse.side_effect = ToolError("The file is empty")
+
+        with pytest.raises(ToolError, match="The file is empty"):
+            await server.call_tool(
+                "import_project_file_into_table",
+                {
+                    "table_id": str(TABLE),
+                    "project_id": str(PROJECT),
+                    "path": "empty.csv",
+                    "mapping": [None],
+                },
+            )
+        api.request.assert_awaited_once()
+
+    async def test_a_file_the_caller_may_not_read_answers_with_that_refusal(
+        self, server: FastMCP, api: MagicMock
+    ) -> None:
+        api.request.return_value = {"error": {"code": "NOT_FOUND"}}
+
+        result = await server.call_tool(
+            "import_project_file_into_table",
+            {
+                "table_id": str(TABLE),
+                "project_id": str(PROJECT),
+                "path": "x.csv",
+                "mapping": [None],
+            },
+        )
+
+        assert result.structured_content == {"error": {"code": "NOT_FOUND"}}
+        api.request.assert_awaited_once()
+
+
+async def test_a_part_goes_as_bytes_and_a_file_comes_back_as_bytes() -> None:
+    import httpx
+
+    from app.services.platform_mcp._api import PlatformApi
+
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, content=b"a,b\n")
+
+    client = PlatformApi(MagicMock(), token=lambda: "aos_0123abcdsecret", on_refusal=MagicMock())
+    client._transport = httpx.MockTransport(handler)
+
+    read = await client.request("GET", f"/projects/{PROJECT}/files/raw", raw=True)
+    seen.clear()
+    client._transport = httpx.MockTransport(
+        lambda request: seen.append(request) or httpx.Response(200, json={"state": "importing"})
+    )
+    sent = await client.request("PUT", f"/tables/{TABLE}/imports/{DOC}/parts/0", content=b"1,2\n")
+
+    assert read == b"a,b\n"
+    assert sent == {"state": "importing"}
+    assert seen[0].read() == b"1,2\n"
+    assert seen[0].headers["content-type"] == "application/octet-stream"
+
+
+@pytest.mark.security
+def test_a_fill_or_a_file_import_asks_every_time_and_a_paid_fill_is_never_a_plan_s() -> None:
+    from app.core.platform_tool_policy import WAIVABLE, plan_may_cover
+
+    assert {"start_column_fill", "import_project_file_into_table"} <= ALWAYS_ASKS
+    assert "start_column_fill" not in WAIVABLE
+    assert not plan_may_cover("start_column_fill")
+    assert {"stop_column_fill", "keep_filled_cell", "stop_table_import"} <= DEFAULT_APPROVAL_FREE
+    # Both write over what people hold now, a record's cells or a sprint's every record.
+    assert {"restore_record_revision", "complete_sprint"} <= ALWAYS_ASKS

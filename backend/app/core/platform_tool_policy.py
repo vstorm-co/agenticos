@@ -52,6 +52,12 @@ ALWAYS_ASKS: frozenset[str] = frozenset(
         "archive_agent",
         "archive_app",
         "archive_virtual_table",
+        "import_project_file_into_table",
+        "start_column_fill",
+        # A record's older cells, or a sprint's every unfinished record, written over
+        # what people hold now: shown to the person before each one.
+        "restore_record_revision",
+        "complete_sprint",
         "archive_workflow",
         "change_deployment",
         "change_member_role",
@@ -152,6 +158,7 @@ WAIVABLE: frozenset[str] = frozenset(
         "update_project",
         "write_project_file",
         "import_virtual_table_records",
+        "import_project_file_into_table",
         "add_document",
         "sync_knowledge_source",
         # Changes the instructions should still confirm in chat unless clearly asked.
@@ -207,6 +214,9 @@ DEFAULT_APPROVAL_FREE: frozenset[str] = frozenset(
         "update_virtual_table_view",
         "restore_virtual_table",
         "set_default_virtual_table_view",
+        "stop_column_fill",
+        "keep_filled_cell",
+        "stop_table_import",
         "link_project_resources",
         "unlink_project_resource",
         "set_agent_budget",
@@ -265,6 +275,8 @@ PLAN_ASKS_AGAIN: frozenset[str] = frozenset(
         "restore_workflow",
         "run_agent",
         "set_resource_visibility",
+        # One paid agent run per cell, priced by an estimate the plan card does not show.
+        "start_column_fill",
     }
 )
 """Writes one approved plan never covers: authority, exposure, credentials and spend."""

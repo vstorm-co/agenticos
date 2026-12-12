@@ -1,5 +1,5 @@
 ---
-source_sha: "0ff6396b2b9b"
+source_sha: "3fb7e9642b07"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -1593,6 +1593,15 @@ Verbindungsprüfungen aktualisieren erkannte Tools und den Status. Deshalb warte
 | `decide_approval` | `approvals:decide`, über eine Verbindung, die als Person angemeldet ist; nie im eigenen Lauf eines Agenten |
 | `create_virtual_table_view`, `update_virtual_table_view`, `delete_virtual_table_view` | `tables:edit` auf der Tabelle; für die Ansicht eines anderen Mitglieds zusätzlich `tables:edit` für alle Tabellen |
 | `set_default_virtual_table_view`, `archive_virtual_table`, `restore_virtual_table`, `import_virtual_table_records` | `tables:edit` auf der Tabelle |
+| `estimate_column_fill`, `get_column_fill`, `list_cells_to_review` | `tables:view` auf der Tabelle; eine Schätzung braucht Bearbeitungsrechte an der Tabelle der Spalte |
+| `start_column_fill` | Bearbeitungsrechte an der Tabelle und `agents:run` auf dem Agenten der Spalte; fragt immer, und kein freigegebener Plan deckt es ab, da jede Zelle ein bezahlter Agentenlauf ist |
+| `stop_column_fill`, `keep_filled_cell` | Bearbeitungsrechte an der Tabelle |
+| `list_record_revisions` | `tables:view` auf der Tabelle |
+| `restore_record_revision` | Bearbeitungsrechte an der Tabelle und die gelesene Revision; fragt immer |
+| `preview_column_type_change` | Bearbeitungsrechte an den Spalten der Tabelle; ändert nichts, und sein `losses` geht mit `update_virtual_table_schema` zurück, um zu leeren, was sich nicht umwandeln lässt |
+| `import_project_file_into_table`, `get_table_import`, `stop_table_import` | Zugriff auf die Projektdatei und `tables:edit` auf der Tabelle; der Import fragt immer und läuft im Hintergrund |
+| `get_sprint`, `read_calendar_view`, `read_timeline_view` | `tables:view` auf der Tabelle; jede Ebene und jede Verknüpfung mit den eigenen Rechten des Aufrufers gelesen |
+| `complete_sprint` | Bearbeitungsrechte an der Tabelle; fragt immer, und jeder Datensatz wird gegen die gelesene Revision verschoben |
 | `list_record_comments`, `comment_on_record` | `tables:view` auf der Tabelle; Erwähnungen in einem Kommentar benachrichtigen nur Personen, die sie öffnen können. `list_record_comments` wird nicht angeboten in einem Gruppenchat, einem Projektchat, einem geteilten Chat oder einem Datensatz-Thread. |
 | `delete_task` | Bearbeitungsrecht am Board der Aufgabe |
 | `repeat_task` | Zugriff auf die Aufgabe und `agents:run` auf dem Agenten, dessen Routine jede Kopie anlegt; fragt immer. Die Routine nennt die Aufgabe nur über ihre ID und ruft `copy_task` auf, sodass der Text der Aufgabe nie ihr Prompt wird. Jedes Vorkommen legt eine Kopie an, auch ein stündliches, und ein wiederholtes Vorkommen findet die Kopie, die es angelegt hat |

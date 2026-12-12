@@ -1,5 +1,5 @@
 ---
-source_sha: "0ff6396b2b9b"
+source_sha: "3fb7e9642b07"
 ---
 
 # MCP — las herramientas que aquí nadie tiene que escribir { #mcp-the-tools-nobody-here-has-to-write }
@@ -1572,6 +1572,15 @@ Las comprobaciones de conexión actualizan las herramientas descubiertas y el es
 | `decide_approval` | `approvals:decide`, en una conexión iniciada como una persona; nunca en la ejecución propia de un agent |
 | `create_virtual_table_view`, `update_virtual_table_view`, `delete_virtual_table_view` | `tables:edit` sobre la tabla; la vista de otro miembro, además `tables:edit` para todas las tablas |
 | `set_default_virtual_table_view`, `archive_virtual_table`, `restore_virtual_table`, `import_virtual_table_records` | `tables:edit` sobre la tabla |
+| `estimate_column_fill`, `get_column_fill`, `list_cells_to_review` | `tables:view` sobre la tabla; una estimación necesita permiso de edición sobre la tabla de la columna |
+| `start_column_fill` | permiso de edición sobre la tabla y `agents:run` sobre el agente de la columna; siempre pregunta, y ningún plan aprobado lo cubre, porque cada celda es una ejecución de pago del agente |
+| `stop_column_fill`, `keep_filled_cell` | permiso de edición sobre la tabla |
+| `list_record_revisions` | `tables:view` sobre la tabla |
+| `restore_record_revision` | permiso de edición sobre la tabla y la revisión leída; siempre pregunta |
+| `preview_column_type_change` | permiso de edición sobre las columnas de la tabla; no cambia nada, y su `losses` vuelve con `update_virtual_table_schema` para vaciar lo que no se convierte |
+| `import_project_file_into_table`, `get_table_import`, `stop_table_import` | acceso al archivo del proyecto y `tables:edit` sobre la tabla; la importación siempre pregunta y se ejecuta en segundo plano |
+| `get_sprint`, `read_calendar_view`, `read_timeline_view` | `tables:view` sobre la tabla; cada capa y enlace se lee con el acceso propio de quien llama |
+| `complete_sprint` | permiso de edición sobre la tabla; siempre pregunta, y cada registro se mueve contra la revisión leída |
 | `list_record_comments`, `comment_on_record` | `tables:view` sobre la tabla; las menciones de un comentario solo notifican a quien puede abrirla. `list_record_comments` no se ofrece en un chat de grupo, un chat de proyecto, un chat compartido ni un hilo de registro. |
 | `delete_task` | acceso de edición al tablero de la tarea |
 | `repeat_task` | acceso a la tarea y `agents:run` sobre el agente cuya rutina crea cada copia; siempre pregunta. La rutina nombra la tarea solo por su id y llama a `copy_task`, así que el texto de la tarea nunca se convierte en su prompt. Cada ocurrencia crea una copia, también cada hora, y una ocurrencia reintentada encuentra la copia que hizo |

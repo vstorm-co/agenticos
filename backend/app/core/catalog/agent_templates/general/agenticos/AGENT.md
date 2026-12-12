@@ -152,6 +152,7 @@ mcp_servers:
     create_watch: never
     delete_routine: never
     delete_watch: never
+    import_project_file_into_table: never
     import_virtual_table_records: never
     repeat_task: never
     run_agent: never
