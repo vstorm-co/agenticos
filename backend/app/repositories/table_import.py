@@ -74,6 +74,21 @@ async def stale(
     return result.scalars().all()
 
 
+async def ended_with_parts_of(
+    db: AsyncSession, *, organization_id: UUID, table_id: UUID
+) -> Sequence[TableImport]:
+    """A table's ended imports whose parts are still stored."""
+    result = await db.execute(
+        select(TableImport).where(
+            TableImport.organization_id == organization_id,
+            TableImport.table_id == table_id,
+            TableImport.state.not_in(_UNFINISHED),
+            TableImport.stored.is_(True),
+        )
+    )
+    return result.scalars().all()
+
+
 async def ended_with_parts(db: AsyncSession, *, limit: int) -> Sequence[TableImport]:
     """Ended imports whose parts are still stored, locked, for the sweep to remove."""
     result = await db.execute(

@@ -741,6 +741,8 @@ class TestApprovalMarks:
         assert quoting.writes_ask is True
         assert "run_agent" in quoting.always_asks
         assert "list_pending_approvals" in quoting.withheld
+        # A group's budget and terms are not the room's to read (#3959).
+        assert "list_groups" in quoting.withheld
         plain = platform_spec("aos_key", allowed_tools=None, approval="writes")
         assert plain.writes_ask is False
 

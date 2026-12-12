@@ -284,6 +284,40 @@ async def test_a_stopped_import_reads_no_further_and_its_parts_are_removed(db, s
     assert not list(storage.base_dir.rglob("*/table-imports/*/*"))
 
 
+async def test_a_new_import_first_removes_the_parts_a_stopped_one_left(db, storage, small):
+    # Start, send a part, stop, again: without this the parts piled up until the sweep.
+    ctx, service, table = await _orders(db)
+    create = ImportCreate(file_name="o.csv", size_bytes=len(FILE), mapping=_mapping(table))
+    first = await service.start_import(ctx, table.id, create)
+    await service.upload_import_part(ctx, table.id, first.id, 0, FILE[: first.part_bytes])
+    await service.stop_import(ctx, table.id, first.id)
+    assert list(storage.base_dir.rglob(f"*/table-imports/{first.id}/*"))
+
+    second = await service.start_import(ctx, table.id, create)
+
+    assert second.state == "uploading"
+    assert not list(storage.base_dir.rglob(f"*/table-imports/{first.id}/*"))
+    row = await table_import_repo.get(db, first.id, organization_id=ctx.organization_id)
+    assert row is not None and row.stored is False
+
+
+async def test_parts_that_cannot_be_removed_hold_the_next_import(db, storage, small, monkeypatch):
+    ctx, service, table = await _orders(db)
+    create = ImportCreate(file_name="o.csv", size_bytes=len(FILE), mapping=_mapping(table))
+    first = await service.start_import(ctx, table.id, create)
+    await service.upload_import_part(ctx, table.id, first.id, 0, FILE[: first.part_bytes])
+    await service.stop_import(ctx, table.id, first.id)
+
+    async def refuse(prefix: str) -> None:
+        raise OSError("disk busy")
+
+    monkeypatch.setattr(storage, "delete_prefix", refuse)
+    with pytest.raises(ConflictError) as refused:
+        await service.start_import(ctx, table.id, create)
+    assert refused.value.details == {"import_id": str(first.id)}
+    assert [item.id for item in (await service.list_imports(ctx, table.id)).imports] == [first.id]
+
+
 async def test_a_member_who_lost_the_table_stops_the_import(db, storage):
     ctx, service, table = await _orders(db)
     read = await _upload(service, ctx, table)

@@ -341,7 +341,8 @@ class ImportOperations(Operations):
         Raises:
             BadRequestError: The file is too large, the mapping names no column, a column
                 twice or one that cannot be written, or the caller is not a member.
-            ConflictError: The table already has an import uploading or running.
+            ConflictError: The table already has an import uploading or running, or the
+                parts of its last one could not be removed yet.
             QuotaExceededError: The table is already full.
         """
         table = await self._load_table(ctx, table_id, Perm.TABLES_EDIT, lock=True)
@@ -359,6 +360,7 @@ class ImportOperations(Operations):
             self.db, organization_id=ctx.organization_id, table_id=table.id
         ):
             raise ConflictError(message="The table is already importing a file")
+        await self._clear_ended(table)
         await quotas.enforce_record_count(self.db, ctx, table)
         row = await table_import_repo.add(
             self.db,
@@ -385,6 +387,29 @@ class ImportOperations(Operations):
             ),
         )
         return _as_read(row)
+
+    async def _clear_ended(self, table: VirtualTable) -> None:
+        """Remove the parts the table's ended imports still hold before taking another file.
+
+        A stopped upload keeps its parts until the sweep, which takes a bounded number an
+        hour; without this, starting and stopping in a loop stored parts faster than they
+        were removed. Cleared here, a table never holds more than one file's parts.
+        """
+        storage = get_file_storage()
+        for ended in await table_import_repo.ended_with_parts_of(
+            self.db, organization_id=table.organization_id, table_id=table.id
+        ):
+            try:
+                await storage.delete_prefix(parts_prefix(ended.organization_id, ended.id))
+            except Exception as exc:
+                logger.warning(
+                    "Could not remove the parts of table import %s", ended.id, exc_info=True
+                )
+                raise ConflictError(
+                    message="The table's last file is still being removed: try again shortly",
+                    details={"import_id": str(ended.id)},
+                ) from exc
+            ended.stored = False
 
     @staticmethod
     def _check_mapping(mapping: list[str | None], columns: list[ColumnDef]) -> None:
@@ -467,7 +492,7 @@ class ImportOperations(Operations):
     async def stop_import(self, ctx: AuthContext, table_id: UUID, import_id: UUID) -> ImportRead:
         """Stop an import: the rows it wrote stay, the rest of the file is not read.
 
-        Its parts are removed by the next sweep.
+        Its parts are removed by the next sweep, or before the table's next import.
         """
         _, row = await self._own(ctx, table_id, import_id, Perm.TABLES_EDIT)
         if row.state in (ImportState.UPLOADING.value, ImportState.RUNNING.value):
