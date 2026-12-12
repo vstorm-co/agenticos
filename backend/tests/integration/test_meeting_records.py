@@ -134,7 +134,6 @@ class TestSeries:
 
         assert again.series_id == series_id
 
-
     async def test_a_link_used_in_another_organization_is_another_series(self, db, world):
         first = await close(db, await join(db, world.ctx))
         mine = await close(db, await join(db, world.ctx))
@@ -162,6 +161,7 @@ class TestSeries:
         assert theirs.series_id is not None and theirs.series_id != mine.series_id
         series = await db.get(MeetingSeries, theirs.series_id)
         assert series is not None and series.organization_id == other_org.id
+
 
 class TestProjectOfANewMeeting:
     async def test_a_meeting_sent_from_a_project_chat_goes_to_that_project(self, db, world):
@@ -852,11 +852,10 @@ class TestProcessing:
         assert await records(db).processing(meeting) is True
 
         meeting.final_status = FinalPassStatus.READY.value
-        db.add(
-            MeetingSummary(meeting_id=meeting.id, number=1, origin="assistant", status="queued")
-        )
+        db.add(MeetingSummary(meeting_id=meeting.id, number=1, origin="assistant", status="queued"))
         await db.flush()
         assert await records(db).processing(meeting) is True
+
 
 class TestAskingAnAgent:
     async def _turns(self, db: AsyncSession, conversation: Conversation) -> list[Message]:
