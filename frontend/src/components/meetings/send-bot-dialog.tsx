@@ -56,12 +56,8 @@ export function SendBotDialog({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <Dialog
-      open
-      onOpenChange={() => {
-        if (!send.isPending) onClose();
-      }}
-    >
+    // While it sends, the content is not dismissible: Escape and outside clicks never reach here.
+    <Dialog open onOpenChange={onClose}>
       <DialogContent className={DIALOG_CONFIRM} dismissible={!send.isPending}>
         <DialogHeader>
           <DialogTitle>{t("title")}</DialogTitle>

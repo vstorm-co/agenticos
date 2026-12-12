@@ -1,0 +1,253 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { ApiError } from "@/lib/api-error";
+import type { CalendarSettings, UpcomingMeeting, UpcomingMeetings } from "@/lib/meetings-api";
+import { CalendarRule } from "./calendar-rule";
+import { MeetingsPage } from "./meetings-page";
+import { UpcomingCalls } from "./upcoming-calls";
+
+const push = vi.fn();
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+const mutation = () => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false });
+const state = vi.hoisted(() => ({
+  tab: null as string | null,
+  setTab: vi.fn(),
+  upcoming: undefined as UpcomingMeetings | undefined,
+  isLoading: false,
+  error: null as Error | null,
+  refetch: vi.fn(),
+  settings: null as CalendarSettings | null,
+  save: undefined as unknown as { mutateAsync: ReturnType<typeof vi.fn>; isPending: boolean },
+}));
+
+vi.mock("sonner", () => ({ toast }));
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(),
+  usePathname: () => "/meetings",
+}));
+vi.mock("@/hooks/use-console-router", () => ({ useConsoleRouter: () => ({ push }) }));
+vi.mock("@/hooks/use-url-state", () => ({ useUrlState: () => [state.tab, state.setTab] }));
+vi.mock("@/hooks", () => ({
+  useAgents: () => ({
+    agents: [
+      { id: "a1", name: "Sales", current_version_id: "v1" },
+      { id: "a2", name: "Draft", current_version_id: null },
+    ],
+  }),
+}));
+vi.mock("@/hooks/use-meetings", () => ({
+  useMeetings: () => ({
+    meetings: [],
+    total: 0,
+    hasMore: false,
+    loadMore: vi.fn(),
+    isLoadingMore: false,
+    isLoading: false,
+    error: null,
+    refetch: vi.fn(),
+  }),
+  useSendBot: () => mutation(),
+  useUpcomingMeetings: () => ({
+    upcoming: state.upcoming,
+    isLoading: state.isLoading,
+    error: state.error,
+    refetch: state.refetch,
+    send: mutation(),
+    skip: mutation(),
+  }),
+  useCalendarSettings: () => ({ settings: state.settings, save: state.save, follow: mutation() }),
+}));
+
+const rule: CalendarSettings = {
+  auto_join: "all",
+  agent_id: null,
+  series_keys: [],
+  synced_at: null,
+  sync_error: null,
+};
+
+const call: UpcomingMeeting = {
+  event_key: "a:e1",
+  series_key: null,
+  title: "Launch review",
+  platform: "google_meet",
+  url: "https://meet.google.com/abc-defg-hij",
+  starts_at: "2026-12-14T10:00:00Z",
+  ends_at: "2026-12-14T11:00:00Z",
+  attendees: ["ana@example.com"],
+  one_on_one: false,
+  declined: false,
+  cancelled: false,
+  rule_sends_bot: true,
+  join: null,
+};
+
+const calendar = (changes: Partial<UpcomingMeetings> = {}): UpcomingMeetings => ({
+  items: [call],
+  calendars: 2,
+  errors: [],
+  incomplete: 0,
+  settings: rule,
+  ...changes,
+});
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  state.tab = null;
+  state.upcoming = calendar();
+  state.isLoading = false;
+  state.error = null;
+  state.settings = rule;
+  state.save = { mutateAsync: vi.fn().mockResolvedValue(rule), isPending: false };
+});
+
+describe("the calendar rule", () => {
+  it("saves another rule, keeping the agent", async () => {
+    state.settings = { ...rule, agent_id: "a1" };
+    render(<CalendarRule />);
+
+    await userEvent.click(screen.getByRole("combobox", { name: "Send a bot on its own to" }));
+    await userEvent.click(screen.getByRole("option", { name: "The series I pick" }));
+
+    expect(state.save.mutateAsync).toHaveBeenCalledWith({ auto_join: "selected", agent_id: "a1" });
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Calendar rule saved"));
+  });
+
+  it("saves the agent, offering only published ones and the default", async () => {
+    render(<CalendarRule />);
+
+    await userEvent.click(screen.getByRole("combobox", { name: "From the agent" }));
+    expect(screen.queryByRole("option", { name: "Draft" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("option", { name: "Sales" }));
+    expect(state.save.mutateAsync).toHaveBeenCalledWith({ auto_join: "all", agent_id: "a1" });
+  });
+
+  it("keeps an unpublished agent the rule already names, and goes back to the default", async () => {
+    state.settings = { ...rule, agent_id: "a2" };
+    render(<CalendarRule />);
+
+    await userEvent.click(screen.getByRole("combobox", { name: "From the agent" }));
+    expect(screen.getByRole("option", { name: "Draft" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("option", { name: "AgenticOS agent" }));
+    expect(state.save.mutateAsync).toHaveBeenCalledWith({ auto_join: "all", agent_id: null });
+  });
+
+  it("says why the rule was not saved", async () => {
+    state.save.mutateAsync.mockRejectedValue(new ApiError(400, "No such agent"));
+    render(<CalendarRule />);
+
+    await userEvent.click(screen.getByRole("combobox", { name: "Send a bot on its own to" }));
+    await userEvent.click(screen.getByRole("option", { name: "No calls" }));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+
+  it("waits for the rule before it can be changed", () => {
+    state.settings = null;
+    render(<CalendarRule />);
+
+    expect(screen.getByRole("combobox", { name: "Send a bot on its own to" })).toBeDisabled();
+    expect(screen.getByRole("combobox", { name: "From the agent" })).toBeDisabled();
+  });
+});
+
+describe("the calendar tab", () => {
+  it("lists the week's calls under the rule", () => {
+    render(<UpcomingCalls />);
+
+    expect(screen.getByText("1 call this week")).toBeVisible();
+    expect(screen.getByText("Launch review")).toBeVisible();
+    expect(screen.getByRole("combobox", { name: "Send a bot on its own to" })).toBeVisible();
+  });
+
+  it("says when there is no call this week", () => {
+    state.upcoming = calendar({ items: [] });
+    render(<UpcomingCalls />);
+
+    expect(screen.getByText("No calls this week")).toBeVisible();
+  });
+
+  it("names the calendars it could not read and reads again", () => {
+    state.upcoming = calendar({ errors: ["Outlook: token expired"] });
+    render(<UpcomingCalls />);
+
+    expect(screen.getByText("Some calendars could not be read")).toBeVisible();
+    expect(screen.getByText("Outlook: token expired")).toBeVisible();
+    expect(screen.getByText("Launch review")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(state.refetch).toHaveBeenCalled();
+  });
+
+  it("lists no call when no calendar could be read", () => {
+    state.upcoming = calendar({ calendars: 1, errors: ["Google: refused"] });
+    render(<UpcomingCalls />);
+
+    expect(screen.getByText("None of your calendars could be read")).toBeVisible();
+    expect(screen.queryByText("Launch review")).not.toBeInTheDocument();
+    expect(screen.queryByText("No calls this week")).not.toBeInTheDocument();
+  });
+
+  it("says when a calendar holds more calls than one read takes", () => {
+    state.upcoming = calendar({ incomplete: 2 });
+    render(<UpcomingCalls />);
+
+    expect(screen.getByText(/2 calendars hold more calls than one read takes/)).toBeVisible();
+  });
+
+  it("sends the person to connect an account when no calendar is connected", () => {
+    state.upcoming = calendar({ calendars: 0, items: [] });
+    render(<UpcomingCalls />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Connect an account" }));
+    expect(push).toHaveBeenCalledWith("/mcp-servers");
+  });
+
+  it("waits while the calendar is read", () => {
+    state.upcoming = undefined;
+    state.isLoading = true;
+    render(<UpcomingCalls />);
+
+    expect(screen.queryByText("Coming up")).toBeInTheDocument();
+    expect(screen.queryByText("Launch review")).not.toBeInTheDocument();
+  });
+
+  it("offers to read the calendar again when it failed", () => {
+    state.error = new Error("down");
+    render(<UpcomingCalls />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(state.refetch).toHaveBeenCalled();
+  });
+});
+
+describe("the Meetings page", () => {
+  it("opens on the meetings and switches to the calendar", async () => {
+    render(<MeetingsPage />);
+
+    expect(screen.getByRole("tab", { name: "Meetings" })).toHaveAttribute("data-state", "active");
+    await userEvent.click(screen.getByRole("tab", { name: "Calendar" }));
+    expect(state.setTab).toHaveBeenCalledWith("calendar");
+  });
+
+  it("opens on the calendar from the link and goes back to the meetings", async () => {
+    state.tab = "calendar";
+    render(<MeetingsPage />);
+
+    expect(screen.getByText("Launch review")).toBeVisible();
+    await userEvent.click(screen.getByRole("tab", { name: "Meetings" }));
+    expect(state.setTab).toHaveBeenCalledWith(null);
+  });
+
+  it("opens the dialog that sends a bot, and closes it", async () => {
+    render(<MeetingsPage />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Send bot" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+});

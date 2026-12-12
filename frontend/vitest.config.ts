@@ -107,6 +107,8 @@ export default defineConfig({
         "src/components/dashboard/widgets/notifications.tsx",
         // The calendar calls card (#2093).
         "src/components/dashboard/widgets/upcoming-meetings.tsx",
+        // The Meetings pages (#2093): the list, a meeting's page and the calendar tab.
+        "src/components/meetings/**/*.tsx",
         // The tables card (#1783).
         "src/components/dashboard/widgets/tables-widget.tsx",
         // The approval outcomes card.

@@ -52,18 +52,14 @@ export function UpcomingCall({ call }: { call: UpcomingMeeting }) {
   const { settings, follow: followOne } = useCalendarSettings();
   const shown = standing(call);
   const goes = shown === "scheduled" || shown === "ruleSends";
-  const followed = !!call.series_key && !!settings?.series_keys.includes(call.series_key);
+  const seriesKey = call.series_key;
+  const followed = !!seriesKey && !!settings?.series_keys.includes(seriesKey);
   const act = async (work: () => Promise<unknown>) => {
     try {
       await work();
     } catch (error) {
       toast.error(getErrorMessage(error, tErrors));
     }
-  };
-  const follow = () => {
-    const seriesKey = call.series_key;
-    if (!seriesKey) return;
-    return act(() => followOne.mutateAsync({ seriesKey, follow: !followed }));
   };
 
   return (
@@ -79,8 +75,12 @@ export function UpcomingCall({ call }: { call: UpcomingMeeting }) {
         {call.join?.error && <p className="text-destructive-ink text-xs">{call.join.error}</p>}
       </div>
       {shown && <Badge variant={VARIANT[shown]}>{t(`standing.${shown}`)}</Badge>}
-      {settings?.auto_join === "selected" && call.series_key && (
-        <Button size="sm" variant="ghost" onClick={() => void follow()}>
+      {settings?.auto_join === "selected" && seriesKey && (
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => void act(() => followOne.mutateAsync({ seriesKey, follow: !followed }))}
+        >
           {followed ? t("unfollowSeries") : t("followSeries")}
         </Button>
       )}

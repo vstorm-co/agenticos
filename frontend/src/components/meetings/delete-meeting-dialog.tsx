@@ -85,12 +85,8 @@ export function DeleteMeetingDialog({
   };
 
   return (
-    <Dialog
-      open
-      onOpenChange={() => {
-        if (!pending) onClose();
-      }}
-    >
+    // While it deletes, the content is not dismissible: Escape and outside clicks never reach here.
+    <Dialog open onOpenChange={onClose}>
       <DialogContent className={DIALOG_CONFIRM} dismissible={!pending}>
         <DialogHeader>
           <DialogTitle>{t("title")}</DialogTitle>

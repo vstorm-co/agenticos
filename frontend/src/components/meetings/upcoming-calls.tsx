@@ -27,9 +27,9 @@ export function UpcomingCalls() {
   const tc = useTranslations("common");
   const router = useRouter();
   const { upcoming, isLoading, error, refetch } = useUpcomingMeetings();
-  const connected = (upcoming?.calendars ?? 0) > 0;
+  const connected = !!upcoming && upcoming.calendars > 0;
   // Each calendar that could not be read names itself once in `errors`.
-  const unread = connected && (upcoming?.errors.length ?? 0) >= (upcoming?.calendars ?? 0);
+  const unread = connected && upcoming.errors.length >= upcoming.calendars;
 
   return (
     <ListCard

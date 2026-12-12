@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError } from "@/lib/api-error";
@@ -37,6 +37,16 @@ const state = vi.hoisted(() => ({
   history: [] as Correction[],
   params: new URLSearchParams(),
   owner: {} as Record<string, unknown>,
+  refetch: vi.fn(),
+  listError: null as Error | null,
+  listLoading: false,
+  meetingError: null as Error | null,
+  historyError: null as Error | null,
+  historyData: true,
+  chat: undefined as unknown[] | null | undefined,
+  participants: undefined as unknown[] | null | undefined,
+  lines: undefined as unknown[] | undefined,
+  noTranscript: false,
 }));
 
 vi.mock("next/navigation", () => ({
@@ -58,54 +68,69 @@ vi.mock("@/hooks/use-meetings", () => ({
     hasMore: state.meetings.length < state.total,
     loadMore: state.loadMore,
     isLoadingMore: false,
-    isLoading: false,
-    error: null,
-    refetch: vi.fn(),
+    isLoading: state.listLoading,
+    error: state.listError,
+    refetch: state.refetch,
   }),
   useMeeting: () => ({
-    meeting: { data: state.detail, error: null, refetch: vi.fn() },
+    meeting: { data: state.detail, error: state.meetingError, refetch: state.refetch },
     transcript: {
-      data: {
-        version: 1,
-        revision: 0,
-        lines: [
-          {
-            seq: 1,
-            source: "captions",
-            speaker: "Ana",
-            name: "Ana",
-            text: "Ship on Friday",
-            spoken_at: "2026-12-12T10:00:00Z",
+      data: state.noTranscript
+        ? undefined
+        : {
+            version: 1,
+            revision: 0,
+            lines: state.lines ?? [
+              {
+                seq: 1,
+                source: "captions",
+                speaker: "Ana",
+                name: "Ana",
+                text: "Ship on Friday",
+                spoken_at: "2026-12-12T10:00:00Z",
+              },
+            ],
           },
-        ],
-      },
     },
     chat: {
-      data: [
-        {
-          seq: 1,
-          sender: "Bo",
-          text: "@Sales what is the deadline?",
-          said_at: "2026-12-12T10:01:00Z",
-          answer_status: "answered",
-          reply: "Friday.",
-          reply_sent: false,
-          run_id: null,
-        },
-      ],
+      data:
+        state.chat === null
+          ? undefined
+          : (state.chat ?? [
+              {
+                seq: 1,
+                sender: "Bo",
+                text: "@Sales what is the deadline?",
+                said_at: "2026-12-12T10:01:00Z",
+                answer_status: "answered",
+                reply: "Friday.",
+                reply_sent: false,
+                run_id: null,
+              },
+            ]),
     },
     participants: {
-      data: [
-        {
-          id: "p1",
-          name: "Ana",
-          speaker: "Ana",
-          email: "ana@example.com",
-          user_id: "u1",
-          source: "calendar",
-        },
-        { id: "p2", name: "Cy", speaker: null, email: null, user_id: null, source: "calendar" },
-      ],
+      data:
+        state.participants === null
+          ? undefined
+          : (state.participants ?? [
+              {
+                id: "p1",
+                name: "Ana",
+                speaker: "Ana",
+                email: "ana@example.com",
+                user_id: "u1",
+                source: "calendar",
+              },
+              {
+                id: "p2",
+                name: "Cy",
+                speaker: null,
+                email: null,
+                user_id: null,
+                source: "calendar",
+              },
+            ]),
     },
     summary: { data: state.summary },
     live: state.live,
@@ -137,7 +162,11 @@ vi.mock("@/hooks/use-meetings", () => ({
     summaries: state.summaries,
     summary: { data: shown === null ? undefined : state.other },
   }),
-  useMeetingHistory: () => ({ data: state.history, error: null, refetch: vi.fn() }),
+  useMeetingHistory: () => ({
+    data: state.historyData ? state.history : undefined,
+    error: state.historyError,
+    refetch: state.refetch,
+  }),
   useMeetingOwner: () => state.owner,
   useSendBot: () => state.sendBot,
   useUpcomingMeetings: () => state.upcoming,
@@ -261,6 +290,16 @@ function call(changes: Partial<UpcomingMeeting> = {}): UpcomingMeeting {
 
 beforeEach(() => {
   push.mockReset();
+  state.refetch = vi.fn();
+  state.listError = null;
+  state.listLoading = false;
+  state.meetingError = null;
+  state.historyError = null;
+  state.historyData = true;
+  state.chat = undefined;
+  state.participants = undefined;
+  state.lines = undefined;
+  state.noTranscript = false;
   state.meetings = [];
   state.total = 0;
   state.loadMore = vi.fn();
@@ -826,6 +865,401 @@ describe("the meeting page", () => {
   });
 });
 
+describe("the edges of the meetings pages", () => {
+  const history = (before: Correction["before"], after: Correction["after"]): Correction => ({
+    revision: 3,
+    kind: "title",
+    target: null,
+    before,
+    after,
+    user_id: "u1",
+    created_at: "2026-12-12T12:00:00Z",
+  });
+
+  it("offers to read the list again when it failed, and counts nothing meanwhile", () => {
+    state.listError = new Error("down");
+    render(<MeetingList />);
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(state.refetch).toHaveBeenCalled();
+    expect(screen.queryByText(/meetings?$/)).not.toBeInTheDocument();
+  });
+
+  it("waits while the list is read", () => {
+    state.listLoading = true;
+    render(<MeetingList />);
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
+
+  it("names an untitled meeting by its platform and dates one the bot never joined", () => {
+    state.meetings = [{ ...item, title: null, joined_at: null }];
+    state.total = 1;
+    render(<MeetingList />);
+    expect(screen.getByRole("link", { name: /Google Meet call/ })).toBeVisible();
+  });
+
+  it("offers to read a meeting again when it failed, and waits while it is read", () => {
+    state.meetingError = new Error("down");
+    const { unmount } = render(<MeetingPage id="m1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(state.refetch).toHaveBeenCalled();
+    unmount();
+
+    state.meetingError = null;
+    state.detail = undefined;
+    render(<MeetingPage id="m1" />);
+    expect(screen.queryByText("Weekly sync")).not.toBeInTheDocument();
+  });
+
+  it("shows no chat and nobody while neither is read", () => {
+    state.chat = null;
+    state.participants = null;
+    render(<MeetingPage id="m1" />);
+    expect(screen.queryByText("Call chat")).not.toBeInTheDocument();
+    expect(screen.getByText("Nobody is known yet.")).toBeVisible();
+  });
+
+  it("names an unknown writer and says when the agent is still answering", () => {
+    const message = {
+      said_at: "2026-12-12T10:01:00Z",
+      reply: null,
+      reply_sent: null,
+      run_id: null,
+    };
+    state.chat = [
+      { ...message, seq: 1, sender: null, text: "First?", answer_status: "queued" },
+      { ...message, seq: 2, sender: "Bo", text: "Second?", answer_status: "running" },
+      { ...message, seq: 3, sender: "Cy", text: "Third?", answer_status: "failed" },
+    ];
+    render(<MeetingPage id="m1" />);
+    expect(screen.getByText("Someone")).toBeVisible();
+    expect(screen.getAllByText("The agent is answering…")).toHaveLength(2);
+  });
+
+  it("says why leaving or asking an agent did not happen", async () => {
+    state.detail = { ...detail, status: "in_call" };
+    state.live = true;
+    state.actions.leave!.mutateAsync.mockRejectedValue(new ApiError(409, "Gone"));
+    state.actions.ask!.mutateAsync.mockRejectedValue(new ApiError(404, "No agent"));
+    render(<MeetingPage id="m1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Leave call" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ask an agent" }));
+    await waitFor(() => expect(state.actions.ask!.mutateAsync).toHaveBeenCalled());
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("states the bot's settings that are off, its error and what was deleted", () => {
+    state.detail = {
+      ...detail,
+      captions_on: false,
+      answers_chat: false,
+      error: "The host never let the bot in.",
+      transcript_erased_at: "2026-12-12T12:00:00Z",
+      summary_erased_at: "2026-12-12T12:00:00Z",
+      records_erased_at: "2026-12-12T12:00:00Z",
+      kept: { audio: true, transcript: false, summary: true, records: false },
+    };
+    render(<MeetingPage id="m1" />);
+    const facts = screen.getByText("Captions").closest("dl") as HTMLElement;
+    expect(within(facts).getAllByText("Off")).toHaveLength(3);
+    expect(screen.getByText("The host never let the bot in.")).toBeVisible();
+    expect(screen.getByText("Transcript and chat and Participants and attachments")).toBeVisible();
+  });
+
+  it("offers to read the changes again when they failed, and waits while they are read", () => {
+    state.historyError = new Error("down");
+    state.historyData = false;
+    const { unmount } = render(<MeetingPage id="m1" />);
+    expect(screen.getByText("Changes")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(state.refetch).toHaveBeenCalled();
+    unmount();
+
+    state.historyError = null;
+    state.historyData = false;
+    render(<MeetingPage id="m1" />);
+    expect(screen.getByText("Changes")).toBeVisible();
+  });
+
+  it("shows a change by what it set, by what it cleared, and long values cut", () => {
+    state.history = [
+      history(null, { title: "Launch" }),
+      { ...history({ title: "Old" }, null), revision: 4 },
+      { ...history(null, null), revision: 5, kind: "series" },
+      { ...history({ decisions: ["A", "B"] }, { body: "x".repeat(200) }), revision: 6 },
+    ];
+    render(<MeetingPage id="m1" />);
+    expect(screen.getByText("Launch", { selector: "p" })).toBeVisible();
+    expect(screen.getByText("Old → —")).toBeVisible();
+    expect(screen.getByText("Taken out of its series")).toBeVisible();
+    expect(screen.getByText(`A · B → ${"x".repeat(160)}…`)).toBeVisible();
+  });
+
+  it("says which parts are gone for good and which were never kept, and closes", async () => {
+    state.detail = {
+      ...detail,
+      transcript_erased_at: "2026-12-12T12:00:00Z",
+      summary_erased_at: "2026-12-12T12:00:00Z",
+      kept: { audio: true, transcript: false, summary: false, records: false },
+    };
+    render(<MeetingPage id="m1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await screen.findByRole("button", { name: "Delete selected" });
+    expect(screen.getAllByText("Already deleted")).toHaveLength(2);
+    expect(screen.getByText("Nothing kept")).toBeVisible();
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
+  it("closes the dialog that sends a bot", async () => {
+    const onClose = vi.fn();
+    render(<SendBotDialog onClose={onClose} />);
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+  });
+
+  it("marks a declined call, its bot's error, a followed series, and a refused send", async () => {
+    state.settings = { auto_join: "selected", agent_id: null, series_keys: ["s1"] };
+    state.upcoming.send!.mutateAsync.mockRejectedValue(new ApiError(409, "Too many"));
+    render(
+      <UpcomingCall
+        call={call({
+          declined: true,
+          join: {
+            id: "j1",
+            event_key: "e1",
+            status: "failed",
+            source: "manual",
+            meeting_id: null,
+            error: "The sandbox is down.",
+          },
+        })}
+      />,
+    );
+    expect(screen.getByText("The sandbox is down.")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Stop following" }));
+    expect(state.follow.mutateAsync).toHaveBeenCalledWith({ seriesKey: "s1", follow: false });
+    fireEvent.click(screen.getByRole("button", { name: "Send bot" }));
+    await waitFor(() => expect(state.upcoming.send!.mutateAsync).toHaveBeenCalledWith("e1"));
+  });
+
+  it("says a call the person declined gets no bot from the rule", () => {
+    render(<UpcomingCall call={call({ declined: true, rule_sends_bot: true })} />);
+    expect(screen.getByText("Declined")).toBeVisible();
+  });
+
+  it("keeps the summary shown when choosing another failed", async () => {
+    const second = { ...summary, number: 2, origin: "edit" as const };
+    state.summaries = [summary, second];
+    state.other = { ...summary, number: 2 };
+    state.actions.chooseSummary!.mutateAsync.mockRejectedValue(new ApiError(409, "Moved on"));
+    render(<MeetingPage id="m1" />);
+    fireEvent.change(screen.getByRole("combobox", { name: "Summary version" }), {
+      target: { value: "2" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Read this summary" }));
+    await waitFor(() => expect(state.actions.chooseSummary!.mutateAsync).toHaveBeenCalledWith(2));
+    expect(screen.getByRole("button", { name: "Read this summary" })).toBeVisible();
+  });
+
+  it("picks the newest summary when none is read yet, and opens a ready one", () => {
+    const second = { ...summary, number: 2 };
+    state.detail = { ...detail, current_summary: null };
+    state.summary = undefined;
+    state.summaries = [summary, second];
+    state.other = second;
+    render(<MeetingPage id="m1" />);
+    expect(screen.getByRole("combobox", { name: "Summary version" })).toHaveValue("2");
+    fireEvent.click(screen.getByRole("button", { name: "Look at it" }));
+    expect(screen.getByRole("button", { name: "Read this summary" })).toBeVisible();
+  });
+
+  it("says another summary is being written, or failed without a reason", () => {
+    state.summaries = [summary, { ...summary, number: 2, status: "running" }];
+    const { unmount } = render(<MeetingPage id="m1" />);
+    expect(screen.getByText("Another summary is being written.")).toBeVisible();
+    unmount();
+
+    state.summaries = [summary, { ...summary, number: 2, status: "failed", error: null }];
+    render(<MeetingPage id="m1" />);
+    expect(
+      screen.getByText(
+        "The latest summary could not be written: The summary could not be written.",
+      ),
+    ).toBeVisible();
+  });
+
+  it("shows another summary that failed or is still being written", () => {
+    state.summaries = [summary, { ...summary, number: 2 }];
+    state.other = { ...summary, number: 2, status: "failed", error: null };
+    const { unmount } = render(<MeetingPage id="m1" />);
+    fireEvent.change(screen.getByRole("combobox", { name: "Summary version" }), {
+      target: { value: "2" },
+    });
+    expect(screen.getByText("The summary could not be written.")).toBeVisible();
+    unmount();
+
+    state.other = { ...summary, number: 2, status: "queued" };
+    render(<MeetingPage id="m1" />);
+    fireEvent.change(screen.getByRole("combobox", { name: "Summary version" }), {
+      target: { value: "2" },
+    });
+    expect(screen.getByText("Writing the summary…")).toBeVisible();
+  });
+
+  it("says a summary waits for the end of the call", () => {
+    state.summary = undefined;
+    state.summaries = [];
+    state.live = true;
+    state.detail = { ...detail, status: "in_call", current_summary: null };
+    render(<MeetingPage id="m1" />);
+    expect(screen.getByText("The summary is written when the call ends.")).toBeVisible();
+  });
+
+  it("saves the owner's edit of the summary and closes the editor", async () => {
+    state.actions.editSummary!.mutateAsync.mockResolvedValue({});
+    render(<MeetingPage id="m1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(screen.queryByLabelText("Decisions, one a line")).not.toBeInTheDocument(),
+    );
+  });
+
+  it("keeps the editor open when saving the summary failed for another reason", async () => {
+    state.actions.editSummary!.mutateAsync.mockRejectedValue(new ApiError(500, "Broken"));
+    render(<MeetingPage id="m1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(state.actions.editSummary!.mutateAsync).toHaveBeenCalled());
+    expect(screen.getByLabelText("Decisions, one a line")).toBeVisible();
+  });
+
+  it("adds one action item, and asks for a summary in the way picked", () => {
+    render(<MeetingPage id="m1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Add task" }));
+    expect(state.actions.add!.mutateAsync).toHaveBeenCalledWith(["c1"]);
+    fireEvent.click(screen.getByRole("button", { name: "Summarize again" }));
+    expect(state.actions.resummarize!.mutateAsync).toHaveBeenCalledWith(null);
+    fireEvent.change(screen.getByRole("combobox", { name: "How to summarize" }), {
+      target: { value: "sales" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Summarize again" }));
+    expect(state.actions.resummarize!.mutateAsync).toHaveBeenCalledWith("sales");
+  });
+
+  it("links an item to its line in the version read when the summary names none", () => {
+    state.summary = { ...summary, transcript_version: null };
+    render(<MeetingPage id="m1" />);
+    expect(screen.getByRole("link", { name: "Show in transcript" })).toHaveAttribute(
+      "href",
+      "/meetings/m1?line=1",
+    );
+  });
+
+  it("says nothing of a transcription not tried, and why one failed without a reason", () => {
+    state.detail = { ...detail, records_audio: true, final_status: null };
+    const { unmount } = render(<MeetingPage id="m1" />);
+    expect(screen.queryByText(/could not be transcribed/)).not.toBeInTheDocument();
+    unmount();
+
+    state.detail = { ...detail, records_audio: true, final_status: "failed", final_error: null };
+    render(<MeetingPage id="m1" />);
+    expect(
+      screen.getByText("The recording could not be transcribed: no reason was given."),
+    ).toBeVisible();
+  });
+
+  it("marks a dismissed action item", () => {
+    state.summary = {
+      ...summary,
+      tasks: [{ ...summary.tasks[0]!, state: "dismissed" }],
+    };
+    render(<MeetingPage id="m1" />);
+    expect(screen.getByText("Dismissed")).toBeVisible();
+  });
+
+  it("gives an item with no owner or day one, and keeps the editor open when refused", async () => {
+    state.summary = {
+      ...summary,
+      tasks: [{ ...summary.tasks[0]!, assignee_name: null, due_on: null }],
+    };
+    state.actions.editTask!.mutateAsync.mockRejectedValue(new ApiError(409, "Added"));
+    render(<MeetingPage id="m1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Edit item" }));
+    expect(screen.getByLabelText("Who takes it on")).toHaveValue("");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(state.actions.editTask!.mutateAsync).toHaveBeenCalledWith({
+        candidateId: "c1",
+        change: { title: "Write the release notes", assignee_name: "", due_on: null },
+      }),
+    );
+    fireEvent.change(screen.getByLabelText("Due day"), { target: { value: "2026-12-24" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(state.actions.editTask!.mutateAsync).toHaveBeenCalledWith({
+        candidateId: "c1",
+        change: { title: "Write the release notes", assignee_name: "", due_on: "2026-12-24" },
+      }),
+    );
+    expect(screen.getByLabelText("Due day")).toBeVisible();
+  });
+
+  it("says nothing was transcribed while no transcript is read", () => {
+    state.noTranscript = true;
+    render(<MeetingPage id="m1" />);
+    expect(screen.getByText("Nothing has been transcribed yet.")).toBeVisible();
+  });
+
+  it("keeps another version shown when choosing it failed", async () => {
+    state.versions = [version(1, "live"), version(2, "final")];
+    state.actions.choose!.mutateAsync.mockRejectedValue(new Error("down"));
+    render(<MeetingPage id="m1" />);
+    fireEvent.change(screen.getByRole("combobox", { name: "Transcript version" }), {
+      target: { value: "2" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Read this version" }));
+    await waitFor(() => expect(state.actions.choose!.mutateAsync).toHaveBeenCalledWith(2));
+    expect(screen.getByRole("button", { name: "Read this version" })).toBeVisible();
+  });
+
+  it("corrects only the speaker, closes an unchanged line, and keeps a refused one", async () => {
+    state.actions.correct!.mutateAsync.mockRejectedValueOnce(new ApiError(409, "Moved on"));
+    render(<MeetingPage id="m1" />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Correct this line" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(state.actions.correct!.mutateAsync).not.toHaveBeenCalled();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Correct this line" }));
+    fireEvent.change(screen.getByLabelText("Speaker"), { target: { value: "Ana R." } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(state.actions.correct!.mutateAsync).toHaveBeenCalledWith({
+        seq: 1,
+        change: { speaker: "Ana R." },
+      }),
+    );
+    expect(screen.getByLabelText("Speaker")).toBeVisible();
+  });
+
+  it("names a speaker without an e-mail, and keeps the form when refused", async () => {
+    state.actions.nameSpeaker!.mutateAsync.mockRejectedValue(new Error("down"));
+    render(<MeetingPage id="m1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Who is this?" }));
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Ana Ruiz" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(state.actions.nameSpeaker!.mutateAsync).toHaveBeenCalledWith({
+        speaker: "Ana",
+        name: "Ana Ruiz",
+        email: null,
+      }),
+    );
+    expect(screen.getByLabelText("Name")).toBeVisible();
+  });
+});
+
 describe("what only the owner decides", () => {
   const owner = () => state.owner as Record<string, ReturnType<typeof mutation>>;
 
@@ -906,5 +1340,95 @@ describe("what only the owner decides", () => {
     state.detail = { ...detail, owned: false };
     render(<MeetingPage id="m1" />);
     expect(screen.queryByText("Notes for the assistant")).not.toBeInTheDocument();
+  });
+  it("says why the meeting was not moved, and takes it out of every project", async () => {
+    owner().change!.mutateAsync.mockRejectedValue(new ApiError(403, "No access"));
+    state.detail = { ...detail, project_id: "pr1" };
+    render(<MeetingPage id="m1" />);
+    fireEvent.change(screen.getByRole("combobox", { name: "Project" }), {
+      target: { value: "" },
+    });
+    await waitFor(() =>
+      expect(owner().change!.mutateAsync).toHaveBeenCalledWith({
+        project_id: null,
+        remember_project_for_series: false,
+      }),
+    );
+  });
+
+  it("keeps a project the owner cannot list as the current one", () => {
+    state.detail = { ...detail, project_id: "gone" };
+    render(<MeetingPage id="m1" />);
+    expect(screen.getByRole("option", { name: "Its current project" })).toBeInTheDocument();
+  });
+
+  it("lists who it is shared with, and stops sharing with one", () => {
+    state.owner = {
+      ...state.owner,
+      shares: {
+        data: [
+          { user_id: "u3", email: "cy@example.com", full_name: null },
+          { user_id: "u4", email: "di@example.com", full_name: "Di" },
+        ],
+      },
+      proposal: { data: [{ user_id: "u5", email: "ed@example.com", full_name: null, names: [] }] },
+    };
+    render(<MeetingPage id="m1" />);
+    expect(screen.getByText("Di")).toBeVisible();
+    expect(screen.getByText("ed@example.com")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Stop sharing with cy@example.com" }));
+    expect(owner().unshare!.mutateAsync).toHaveBeenCalledWith("u3");
+  });
+
+  it("waits for its shares, proposal and notes, and removes a note", () => {
+    state.owner = {
+      ...state.owner,
+      shares: { data: undefined },
+      proposal: { data: undefined },
+      attachments: { data: undefined },
+    };
+    const { unmount } = render(<MeetingPage id="m1" />);
+    expect(screen.getByText("Only you read it.")).toBeVisible();
+    expect(screen.getByText("No notes yet.")).toBeVisible();
+    unmount();
+
+    state.owner = {
+      ...state.owner,
+      attachments: { data: [{ id: "at1", kind: "note", title: "Agenda", created_at: "x" }] },
+    };
+    render(<MeetingPage id="m1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Remove Agenda" }));
+    expect(owner().detach!.mutateAsync).toHaveBeenCalledWith("at1");
+  });
+
+  it("sets the meeting's own preset, toggles and instructions, and inherits them again", () => {
+    const assistant = state.owner.assistant as { data: { own: Record<string, unknown> } };
+    state.owner = {
+      ...state.owner,
+      assistant: {
+        data: {
+          ...assistant.data,
+          own: { ...assistant.data.own, notify: true, auto_add_tasks: false },
+        },
+      },
+    };
+    render(<MeetingPage id="m1" />);
+    const preset = screen.getByLabelText("Preset");
+    fireEvent.change(preset, { target: { value: "sales" } });
+    fireEvent.change(preset, { target: { value: "" } });
+    expect(screen.getByLabelText("Notify me")).toHaveValue("on");
+    fireEvent.change(screen.getByLabelText("Notify me"), { target: { value: "" } });
+    const instructions = screen.getByLabelText("Instructions for this meeting");
+    fireEvent.change(instructions, { target: { value: "Short." } });
+    fireEvent.change(instructions, { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save settings" }));
+    expect(owner().configure!.mutateAsync).toHaveBeenCalledWith(
+      expect.objectContaining({
+        preset: null,
+        notify: null,
+        auto_add_tasks: false,
+        instructions: null,
+      }),
+    );
   });
 });
