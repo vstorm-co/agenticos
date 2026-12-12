@@ -1,5 +1,5 @@
 ---
-source_sha: "bd5797f443d3"
+source_sha: "aaa413b1e970"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1206,7 +1206,9 @@ Kropka pojawia się przy twarzach na górze wspólnego czatu, w menu `@`, przy c
 
 Własny status ustawisz w **Status** w menu konta u dołu paska bocznego. **Skupienie na godzinę** i **Nieobecność do jutra** do dziewiątej rano ustawia jedno kliknięcie, według Twojego zegara. **Własny…** otwiera okno, w którym wybierasz Skupienie albo Nieobecność, godzinę końca w swojej strefie czasowej i linijkę tekstu, np. „Wracam o 15”. Skupienie trwa najwyżej 24 godziny, a Nieobecność najwyżej 30 dni. **Wyczyść status** usuwa status przed jego końcem. Status należy do organizacji, którą masz otwartą, a pozycja w menu pokazuje ten, który teraz widzą inni.
 
-Kliknij twarz osoby, żeby otworzyć jej kartę: imię i nazwisko, czy można się z nią skontaktować, rolę w organizacji, stanowisko, godzinę tam, gdzie jest, i do pięciu projektów, w których oboje pracujecie, z liczbą pozostałych. Projekt jest na liście tylko wtedy, gdy sam możesz go otworzyć. Kartę otwierają twarze na górze wspólnego czatu, twarz autora wiadomości, twarz osoby, która zaczęła czat projektu, i rekord tabeli zapisany przez osobę, dla członków, którzy mogą widzieć członków organizacji. Stanowisko i strefa czasowa to te, które każdy ma w *What your agents know about you* w **Ustawienia → Profil**.
+Kliknij twarz osoby, żeby otworzyć jej kartę: imię i nazwisko, czy można się z nią skontaktować, rolę w organizacji, stanowisko, godzinę tam, gdzie jest, i do pięciu projektów, w których oboje pracujecie, z liczbą pozostałych. Projekt jest na liście tylko wtedy, gdy sam możesz go otworzyć.
+
+Kartę otwierają twarze na górze wspólnego czatu, twarz autora wiadomości, twarz osoby, która zaczęła czat projektu, i rekord tabeli zapisany przez osobę, dla członków, którzy mogą widzieć członków organizacji. Stanowisko i strefa czasowa to te, które każdy ma w *What your agents know about you* w **Ustawienia → Profil**.
 
 ### Status i tablica czatów { #chat-board }
 

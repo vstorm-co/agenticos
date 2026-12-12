@@ -1,5 +1,5 @@
 ---
-source_sha: "bd5797f443d3"
+source_sha: "aaa413b1e970"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1283,7 +1283,9 @@ Der Punkt erscheint an den Gesichtern oben in einem geteilten Chat, im `@`-Menü
 
 Ihren eigenen Status setzen Sie unter **Status** im Kontomenü unten in der Seitenleiste. **Fokus für eine Stunde** und **Abwesend bis morgen** neun Uhr früh brauchen einen Klick, nach Ihrer eigenen Uhr. **Eigener…** öffnet einen Dialog für Fokus oder Abwesend, eine Endzeit in Ihrer Zeitzone und eine Textzeile wie „Ab 15 Uhr zurück“. Fokus dauert höchstens 24 Stunden, Abwesend höchstens 30 Tage. **Status entfernen** beendet einen Status vorzeitig. Ein Status gilt für die Organisation, die Sie geöffnet haben, und der Menüeintrag zeigt den, den andere gerade sehen.
 
-Ein Klick auf das Gesicht einer Person öffnet ihre Karte: Name, ob sie erreichbar ist, ihre Rolle in der Organisation, ihre Position, die Uhrzeit dort, wo sie ist, und bis zu fünf Projekte, an denen Sie beide arbeiten, mit der Zahl der übrigen. Ein Projekt steht nur dort, wenn Sie es selbst öffnen können. Die Karte öffnet sich an den Gesichtern oben in einem geteilten Chat, am Gesicht des Autors einer Nachricht, am Gesicht der Person, die einen Projektchat begonnen hat, und an einem Tabellendatensatz, den eine Person geschrieben hat, für Mitglieder, die die Mitglieder der Organisation sehen dürfen. Position und Zeitzone sind die, die jede Person unter *What your agents know about you* in **Einstellungen → Profil** pflegt.
+Ein Klick auf das Gesicht einer Person öffnet ihre Karte: Name, ob sie erreichbar ist, ihre Rolle in der Organisation, ihre Position, die Uhrzeit dort, wo sie ist, und bis zu fünf Projekte, an denen Sie beide arbeiten, mit der Zahl der übrigen. Ein Projekt steht nur dort, wenn Sie es selbst öffnen können.
+
+Die Karte öffnet sich an den Gesichtern oben in einem geteilten Chat, am Gesicht des Autors einer Nachricht, am Gesicht der Person, die einen Projektchat begonnen hat, und an einem Tabellendatensatz, den eine Person geschrieben hat, für Mitglieder, die die Mitglieder der Organisation sehen dürfen. Position und Zeitzone sind die, die jede Person unter *What your agents know about you* in **Einstellungen → Profil** pflegt.
 
 ### Status und das Chat-Board { #chat-board }
 
