@@ -17,6 +17,7 @@ from httpx import ASGITransport, AsyncClient
 
 from app.api.deps import (
     get_active_organization,
+    get_auth_context,
     get_current_user,
     get_db_session,
     get_reaction_service,
@@ -37,6 +38,10 @@ class _User:
         self.created_at = datetime.now(UTC)
 
 
+_CTX = object()
+"""The reader's context, carried to the service so a routine's run log admits them."""
+
+
 class _Org:
     def __init__(self) -> None:
         self.id = uuid4()
@@ -51,6 +56,7 @@ async def wired() -> AsyncGenerator[tuple[AsyncClient, AsyncMock, Any, Any]]:
     app.dependency_overrides[get_active_organization] = lambda: org
     app.dependency_overrides[get_db_session] = lambda: AsyncMock()
     app.dependency_overrides[get_reaction_service] = lambda: service
+    app.dependency_overrides[get_auth_context] = lambda: _CTX
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         yield client, service, user, org
     app.dependency_overrides.clear()
@@ -79,4 +85,5 @@ async def test_an_emoji_in_the_path_reaches_the_service_as_itself(wired) -> None
             "user_id": user.id,
             "organization_id": org.id,
             "emoji": "🎉",
+            "ctx": _CTX,
         }

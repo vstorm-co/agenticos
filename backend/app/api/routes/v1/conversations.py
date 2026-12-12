@@ -876,6 +876,7 @@ async def react_to_message(
     service: MessageReactionSvc,
     current_user: CurrentUser,
     active_org: ActiveOrg,
+    ctx: Auth,
 ) -> Any:
     """Put an emoji on a message you can read: an agent's answer or a person's turn.
 
@@ -890,6 +891,7 @@ async def react_to_message(
             user_id=current_user.id,
             organization_id=active_org.id,
             emoji=emoji,
+            ctx=ctx,
         )
     )
 
@@ -905,6 +907,7 @@ async def remove_reaction(
     service: MessageReactionSvc,
     current_user: CurrentUser,
     active_org: ActiveOrg,
+    ctx: Auth,
 ) -> Any:
     """Take your emoji off a message; one that was not there changes nothing."""
     return ReactionGroupList(
@@ -914,6 +917,7 @@ async def remove_reaction(
             user_id=current_user.id,
             organization_id=active_org.id,
             emoji=emoji,
+            ctx=ctx,
         )
     )
 

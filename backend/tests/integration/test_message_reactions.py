@@ -12,6 +12,7 @@ import pytest
 from sqlalchemy import delete, func, select
 
 from app.core.exceptions import NotFoundError, ValidationError
+from app.core.permissions import AuthContext, OrgRoleName
 from app.db.models.conversation import Conversation, Message
 from app.db.models.message_reaction import MessageReaction
 from app.db.models.organization import Organization
@@ -58,6 +59,10 @@ async def _thread(db) -> tuple[Organization, User, Conversation, Message, Messag
     return organization, owner, conversation, question, answer
 
 
+def _ctx(organization, reader) -> AuthContext:
+    return AuthContext(user_id=reader.id, organization_id=organization.id, role=OrgRoleName.MEMBER)
+
+
 async def _react(db, organization, reader, conversation, message, emoji: str):
     return await MessageReactionService(db).react(
         conversation_id=conversation.id,
@@ -65,6 +70,7 @@ async def _react(db, organization, reader, conversation, message, emoji: str):
         user_id=reader.id,
         organization_id=organization.id,
         emoji=emoji,
+        ctx=_ctx(organization, reader),
     )
 
 
@@ -103,6 +109,7 @@ class TestReacting:
             user_id=owner.id,
             organization_id=organization.id,
             emoji="👍",
+            ctx=_ctx(organization, owner),
         )
         again = await MessageReactionService(db).unreact(
             conversation_id=conversation.id,
@@ -110,6 +117,7 @@ class TestReacting:
             user_id=owner.id,
             organization_id=organization.id,
             emoji="👍",
+            ctx=_ctx(organization, owner),
         )
 
         assert [g.emoji for g in left] == ["🎉"] == [g.emoji for g in again]

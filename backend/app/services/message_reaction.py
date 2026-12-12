@@ -5,6 +5,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import NotFoundError, ValidationError
+from app.core.permissions import AuthContext
 from app.repositories import conversation as conversation_repo
 from app.repositories import message_reaction as reaction_repo
 from app.schemas.message_reaction import REACTION_EMOJI, ReactionGroup
@@ -21,18 +22,25 @@ class MessageReactionService:
         self.db = db
 
     async def _reactable(
-        self, conversation_id: UUID, message_id: UUID, user_id: UUID, organization_id: UUID
+        self,
+        conversation_id: UUID,
+        message_id: UUID,
+        user_id: UUID,
+        organization_id: UUID,
+        ctx: AuthContext,
     ) -> None:
         """Refuse a message the reader cannot see, or one that is nobody's words.
 
         The same read the transcript makes, so whoever can read a message can
-        react to it - a teammate in a project chat, somebody it was shared with.
+        react to it - a teammate in a project chat, somebody it was shared with, a
+        reader of a routine's run log, which only the reader's context admits.
         """
         await ConversationService(self.db).get_conversation(
             conversation_id,
             organization_id=organization_id,
             user_id=user_id,
             include_favourite=False,
+            ctx=ctx,
         )
         message = await conversation_repo.get_message_by_id(self.db, message_id)
         if message is None or message.conversation_id != conversation_id:
@@ -63,10 +71,11 @@ class MessageReactionService:
         user_id: UUID,
         organization_id: UUID,
         emoji: str,
+        ctx: AuthContext,
     ) -> list[ReactionGroup]:
         """Add the reader's emoji (again is a no-op) and return the message's reactions."""
         self._known(emoji)
-        await self._reactable(conversation_id, message_id, user_id, organization_id)
+        await self._reactable(conversation_id, message_id, user_id, organization_id, ctx)
         await reaction_repo.add(self.db, message_id=message_id, user_id=user_id, emoji=emoji)
         return await self._groups(message_id, user_id)
 
@@ -78,10 +87,11 @@ class MessageReactionService:
         user_id: UUID,
         organization_id: UUID,
         emoji: str,
+        ctx: AuthContext,
     ) -> list[ReactionGroup]:
         """Take the reader's emoji off (absent is a no-op) and return what is left."""
         self._known(emoji)
-        await self._reactable(conversation_id, message_id, user_id, organization_id)
+        await self._reactable(conversation_id, message_id, user_id, organization_id, ctx)
         await reaction_repo.remove(self.db, message_id=message_id, user_id=user_id, emoji=emoji)
         return await self._groups(message_id, user_id)
 
