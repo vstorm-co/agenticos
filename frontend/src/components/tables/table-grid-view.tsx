@@ -5,7 +5,14 @@ import { useTableDisplay } from "./table-display-context";
 import { RecordSourceBadge } from "./record-source-badge";
 import { markdownDocument } from "@/lib/markdown-document";
 
-import { type KeyboardEvent, useCallback, useEffect, useMemo, useState } from "react";
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Check, PanelRightOpen, Plus, Trash2, FileText } from "lucide-react";
 
@@ -65,6 +72,28 @@ interface EditingCell {
   columnId: string;
   /** A value the server refused, kept in the reopened cell with its reason. */
   refused?: { value: CellValue; problem: string };
+}
+
+type CellAt = { recordId: string; columnId: string };
+
+/**
+ * Says while a cell's editor is on screen. The compact grid draws only the rows
+ * near the viewport, so an edit scrolled away loses its editor while the edit
+ * itself stays open, and comes back with it: colleagues are told of the editor,
+ * not of the state. A move to another cell withdraws the old one first: React
+ * runs every effect cleanup of a commit before its new effects.
+ */
+function OnScreen({
+  recordId,
+  columnId,
+  onShown,
+  children,
+}: CellAt & { onShown: (cell: CellAt | null) => void; children: ReactNode }) {
+  useEffect(() => {
+    onShown({ recordId, columnId });
+    return () => onShown(null);
+  }, [recordId, columnId, onShown]);
+  return children;
 }
 
 /** A yes/no as a checkbox reads in a sheet: ticked or empty, its word for a screen reader. */
@@ -205,8 +234,9 @@ export function TableGridView({
   const aggregates = useAggregateChoices(tableId, viewId);
 
   const [editing, setEditing] = useState<EditingCell | null>(null);
-  const editingRecord = editing?.recordId;
-  const editingColumn = editing?.columnId;
+  const [shown, setShown] = useState<CellAt | null>(null);
+  const editingRecord = shown?.recordId;
+  const editingColumn = shown?.columnId;
   useEffect(() => {
     if (!onEditingChange) return;
     onEditingChange(
@@ -353,14 +383,16 @@ export function TableGridView({
     const value = record.values[column.id] ?? null;
     if (editing?.recordId === record.id && editing.columnId === column.id) {
       return (
-        <InlineCell
-          column={column}
-          value={editing.refused ? editing.refused.value : value}
-          error={editing.refused?.problem}
-          links={record.links?.[column.id]}
-          onCommit={(next) => writeCell(record, column.id, next)}
-          onDone={() => setEditing(null)}
-        />
+        <OnScreen recordId={record.id} columnId={column.id} onShown={setShown}>
+          <InlineCell
+            column={column}
+            value={editing.refused ? editing.refused.value : value}
+            error={editing.refused?.problem}
+            links={record.links?.[column.id]}
+            onCommit={(next) => writeCell(record, column.id, next)}
+            onDone={() => setEditing(null)}
+          />
+        </OnScreen>
       );
     }
     return (

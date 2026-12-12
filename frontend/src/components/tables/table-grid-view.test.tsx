@@ -427,6 +427,17 @@ describe("TableGridView", () => {
       expect(onEditingChange).toHaveBeenLastCalledWith(null);
     });
 
+    it("tells the page of the new cell when the edit moves to another", () => {
+      const onEditingChange = vi.fn();
+      const two = [records[0] as RecordRead, { ...(records[0] as RecordRead), id: "r2" }];
+      renderEditable({ records: two, onEditingChange });
+      fireEvent.click(screen.getAllByRole("button", { name: "Edit Name" })[0] as HTMLElement);
+
+      fireEvent.click(screen.getAllByRole("button", { name: "Edit Name" })[0] as HTMLElement);
+
+      expect(onEditingChange).toHaveBeenLastCalledWith({ recordId: "r2", columnId: "c1" });
+    });
+
     it("says no cell is being edited once the grid goes, mid-edit", () => {
       const onEditingChange = vi.fn();
       const props = gridProps({ onEditingChange });
@@ -437,6 +448,34 @@ describe("TableGridView", () => {
       unmount();
 
       expect(onEditingChange).toHaveBeenLastCalledWith(null);
+    });
+
+    // The compact grid draws only the rows near the viewport, so scrolling an edit
+    // away unmounts its editor while the grid stays (Codex on #3945).
+    it("says no cell is being edited while the edit is scrolled out of the grid", () => {
+      const onEditingChange = vi.fn();
+      const many = Array.from({ length: 40 }, (_, index) => ({
+        ...(records[0] as RecordRead),
+        id: `r${index + 1}`,
+      }));
+      const { container } = render(
+        <TableGridView {...gridProps({ records: many, onEditingChange })} />,
+        { wrapper },
+      );
+      fireEvent.click(screen.getAllByRole("button", { name: "Edit Name" })[0] as HTMLElement);
+      expect(onEditingChange).toHaveBeenLastCalledWith({ recordId: "r1", columnId: "c1" });
+      const scroller = container.querySelector<HTMLElement>(".overflow-x-auto");
+      if (!scroller) throw new Error("no scrolling grid");
+
+      scroller.scrollTop = 2000;
+      fireEvent.scroll(scroller);
+      expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+      expect(onEditingChange).toHaveBeenLastCalledWith(null);
+
+      scroller.scrollTop = 0;
+      fireEvent.scroll(scroller);
+      expect(screen.getByRole("textbox")).toBeInTheDocument();
+      expect(onEditingChange).toHaveBeenLastCalledWith({ recordId: "r1", columnId: "c1" });
     });
 
     it("Escape leaves a cell without writing what was typed", () => {
