@@ -540,7 +540,9 @@ class TestFinalPass:
         ]
         assert version.lines == 2
         assert len(await usage(db)) == 3
-        assert [line.text for line in await MeetingService(db).transcript(meeting, last=None)] == [
+        assert [
+            line.text for line, _ in await MeetingService(db).transcript(meeting, last=None)
+        ] == [
             "Hello",
             "Agenda",
             "So",
@@ -578,7 +580,7 @@ class TestFinalPass:
 
         meeting = await reread(db, meeting)
         assert meeting.current_version == 2
-        [line] = await MeetingService(db).transcript(meeting, last=None)
+        [(line, _)] = await MeetingService(db).transcript(meeting, last=None)
         assert line.text == "Only audio."
 
     async def test_a_minute_the_provider_fails_stops_the_pass_and_keeps_the_live_transcript(

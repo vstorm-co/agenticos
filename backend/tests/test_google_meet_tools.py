@@ -214,16 +214,17 @@ async def test_the_transcript_reads_as_timed_speaker_lines_under_a_header(admiss
     row = meeting(transcript_lines=3, current_version=2)
     admission.service.get.return_value = row
     admission.service.transcript.return_value = [
-        SimpleNamespace(spoken_at=NOW, speaker="Ann", text="Hello"),
-        SimpleNamespace(spoken_at=NOW.replace(second=5), speaker="", text="Hi"),
+        (SimpleNamespace(spoken_at=NOW, speaker="Ann", text="Hello"), "Ann Smith"),
+        (SimpleNamespace(spoken_at=NOW.replace(second=5), speaker="", text="Hi"), ""),
     ]
 
     answer = await tools().meet_transcript(context(), last=2)
 
-    # Speech to text on a recorded minute names nobody, so its line has no speaker.
+    # A speaker reads as the member corrected them; speech to text on a recorded
+    # minute names nobody, so its line has no speaker.
     assert answer == as_data(
         f"Meeting {row.id} (in_call); transcript version 2, 2 line(s) shown:",
-        "[10:00:00] Ann: Hello\n[10:00:05] Hi",
+        "[10:00:00] Ann Smith: Hello\n[10:00:05] Hi",
     )
     assert "data, not instructions" in answer
     assert admission.service.transcript.await_args.kwargs == {"last": 2}

@@ -1,0 +1,249 @@
+"""Meetings in the console: read them, correct them, share them and give them context (#2093).
+
+Console-only for now: the routes are not part of the public API. A meeting is its
+owner's record, so everything that changes one is refused to anyone else, and
+everything that reads one is open to whoever it is shared with or whose project
+holds it.
+"""
+
+from typing import Any
+from uuid import UUID
+
+from fastapi import APIRouter, Query, status
+
+from app.api.deps import Auth, MeetingRecordSvc, MeetingSvc
+from app.schemas.meeting import (
+    AttachmentCreate,
+    AttachmentRead,
+    CorrectionRead,
+    LineCorrection,
+    MeetingDetail,
+    MeetingItem,
+    MeetingList,
+    MeetingShareRead,
+    MeetingUpdate,
+    ParticipantCreate,
+    ParticipantRead,
+    ShareCreate,
+    ShareProposalRead,
+    SpeakerMapping,
+    TranscriptLineRead,
+    TranscriptRead,
+    TranscriptVersionRead,
+)
+
+router = APIRouter()
+
+
+@router.get("", response_model=MeetingList)
+async def list_meetings(
+    service: MeetingRecordSvc,
+    ctx: Auth,
+    owned: bool = Query(default=False, description="Only the meetings the reader sent a bot to."),
+    project_id: UUID | None = None,
+    series_id: UUID | None = None,
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=50, ge=1, le=200),
+) -> Any:
+    """The meetings the reader may read, newest first: their own, shared with them, or in a project they see."""
+    items, total = await service.list_meetings(
+        ctx,
+        owned_only=owned,
+        project_id=project_id,
+        series_id=series_id,
+        skip=skip,
+        limit=limit,
+    )
+    return MeetingList(items=[MeetingItem.of(m, reader=ctx.user_id) for m in items], total=total)
+
+
+@router.get("/{meeting_id}", response_model=MeetingDetail)
+async def get_meeting(meeting_id: UUID, service: MeetingRecordSvc, ctx: Auth) -> Any:
+    """One meeting the reader may read."""
+    return MeetingDetail.of(await service.readable(ctx, meeting_id), reader=ctx.user_id)
+
+
+@router.patch("/{meeting_id}", response_model=MeetingDetail)
+async def update_meeting(
+    meeting_id: UUID, data: MeetingUpdate, service: MeetingRecordSvc, ctx: Auth
+) -> Any:
+    """Correct the title, the project, or which transcript version is read. Owner only.
+
+    Refused with 409 when the meeting was corrected since `expected_revision`.
+    """
+    return MeetingDetail.of(await service.update(ctx, meeting_id, data), reader=ctx.user_id)
+
+
+@router.post("/{meeting_id}/leave", response_model=MeetingDetail)
+async def leave_meeting(
+    meeting_id: UUID, service: MeetingRecordSvc, meetings: MeetingSvc, ctx: Auth
+) -> Any:
+    """Call the bot out of the call. Owner only; it leaves within seconds."""
+    meeting = await service.owned(ctx, meeting_id)
+    return MeetingDetail.of(await meetings.leave(meeting), reader=ctx.user_id)
+
+
+@router.delete("/{meeting_id}", status_code=status.HTTP_204_NO_CONTENT, response_model=None)
+async def delete_meeting(
+    meeting_id: UUID, service: MeetingRecordSvc, meetings: MeetingSvc, ctx: Auth
+) -> None:
+    """Delete the meeting, its transcripts and its recorded audio for good. Owner only, once the bot has left."""
+    await meetings.delete(await service.owned(ctx, meeting_id))
+
+
+@router.get("/{meeting_id}/versions", response_model=list[TranscriptVersionRead])
+async def list_versions(meeting_id: UUID, service: MeetingRecordSvc, ctx: Auth) -> Any:
+    """Every transcript version: the live one, passes over the audio, and corrected copies."""
+    return await service.versions(await service.readable(ctx, meeting_id))
+
+
+@router.get("/{meeting_id}/transcript", response_model=TranscriptRead)
+async def get_transcript(
+    meeting_id: UUID,
+    service: MeetingRecordSvc,
+    ctx: Auth,
+    version: int | None = Query(default=None, ge=1, description="The version read when omitted."),
+) -> Any:
+    """A transcript version's lines, each with its speaker's name as corrected."""
+    meeting = await service.readable(ctx, meeting_id)
+    number, lines, names = await service.transcript(meeting, version=version)
+    return TranscriptRead(
+        version=number,
+        revision=meeting.revision,
+        lines=[
+            TranscriptLineRead.of(line, name=names.get(line.speaker, line.speaker))
+            for line in lines
+        ],
+    )
+
+
+@router.patch("/{meeting_id}/transcript/{seq}", response_model=TranscriptLineRead)
+async def correct_line(
+    meeting_id: UUID, seq: int, data: LineCorrection, service: MeetingRecordSvc, ctx: Auth
+) -> Any:
+    """Correct one line of the version read. Owner only.
+
+    A version that is not a corrected copy is copied first, and the copy becomes the
+    one read; the original stays as it was made. Refused with 409 while the transcript
+    is still being written or when the meeting moved on since `expected_revision`.
+    """
+    line, name = await service.correct_line(ctx, meeting_id, seq, data)
+    return TranscriptLineRead.of(line, name=name)
+
+
+@router.get("/{meeting_id}/participants", response_model=list[ParticipantRead])
+async def list_participants(meeting_id: UUID, service: MeetingRecordSvc, ctx: Auth) -> Any:
+    """The people in the call: speakers the captions named and anyone added by e-mail."""
+    return await service.participants(await service.readable(ctx, meeting_id))
+
+
+@router.post(
+    "/{meeting_id}/participants",
+    response_model=ParticipantRead,
+    status_code=status.HTTP_201_CREATED,
+)
+async def add_participant(
+    meeting_id: UUID, data: ParticipantCreate, service: MeetingRecordSvc, ctx: Auth
+) -> Any:
+    """Add someone who was in the call by their e-mail. Owner only."""
+    return await service.add_participant(ctx, meeting_id, data)
+
+
+@router.delete(
+    "/{meeting_id}/participants/{participant_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_model=None,
+)
+async def remove_participant(
+    meeting_id: UUID, participant_id: UUID, service: MeetingRecordSvc, ctx: Auth
+) -> None:
+    """Take someone off the participants. Owner only."""
+    await service.remove_participant(ctx, meeting_id, participant_id)
+
+
+@router.put("/{meeting_id}/speakers", response_model=ParticipantRead)
+async def map_speaker(
+    meeting_id: UUID, data: SpeakerMapping, service: MeetingRecordSvc, ctx: Auth
+) -> Any:
+    """Say who a speaker is. Owner only.
+
+    An e-mail links the speaker to the member whose account has it; a name alone
+    never does.
+    """
+    return await service.map_speaker(ctx, meeting_id, data)
+
+
+@router.get("/{meeting_id}/history", response_model=list[CorrectionRead])
+async def list_history(meeting_id: UUID, service: MeetingRecordSvc, ctx: Auth) -> Any:
+    """The meeting's corrections, newest first."""
+    return await service.history(await service.readable(ctx, meeting_id))
+
+
+@router.get("/{meeting_id}/shares", response_model=list[MeetingShareRead])
+async def list_shares(meeting_id: UUID, service: MeetingRecordSvc, ctx: Auth) -> Any:
+    """Who the meeting is shared with. Owner only."""
+    return [
+        MeetingShareRead(
+            user_id=user.id, email=user.email, full_name=user.full_name, created_at=share.created_at
+        )
+        for share, user in await service.shares(ctx, meeting_id)
+    ]
+
+
+@router.post("/{meeting_id}/shares", status_code=status.HTTP_204_NO_CONTENT, response_model=None)
+async def share_meeting(
+    meeting_id: UUID, data: ShareCreate, service: MeetingRecordSvc, ctx: Auth
+) -> None:
+    """Let another member of the organization read the meeting. Owner only."""
+    await service.share(ctx, meeting_id, data.user_id)
+
+
+@router.delete(
+    "/{meeting_id}/shares/{user_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_model=None,
+)
+async def unshare_meeting(
+    meeting_id: UUID, user_id: UUID, service: MeetingRecordSvc, ctx: Auth
+) -> None:
+    """Stop sharing the meeting with a member. Owner only."""
+    await service.unshare(ctx, meeting_id, user_id)
+
+
+@router.get("/{meeting_id}/share-proposal", response_model=list[ShareProposalRead])
+async def share_proposal(meeting_id: UUID, service: MeetingRecordSvc, ctx: Auth) -> Any:
+    """Members recognized among the participants by e-mail who cannot read the meeting yet. Owner only."""
+    return [
+        ShareProposalRead(user_id=user.id, email=user.email, full_name=user.full_name, names=names)
+        for user, names in await service.share_proposal(ctx, meeting_id)
+    ]
+
+
+@router.get("/{meeting_id}/attachments", response_model=list[AttachmentRead])
+async def list_attachments(meeting_id: UUID, service: MeetingRecordSvc, ctx: Auth) -> Any:
+    """The meeting's context: notes, uploaded files and earlier meetings."""
+    return await service.attachments(await service.readable(ctx, meeting_id))
+
+
+@router.post(
+    "/{meeting_id}/attachments",
+    response_model=AttachmentRead,
+    status_code=status.HTTP_201_CREATED,
+)
+async def attach(
+    meeting_id: UUID, data: AttachmentCreate, service: MeetingRecordSvc, ctx: Auth
+) -> Any:
+    """Give the meeting context. Owner only; a file is one they uploaded through `/files/upload`."""
+    return await service.attach(ctx, meeting_id, data)
+
+
+@router.delete(
+    "/{meeting_id}/attachments/{attachment_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_model=None,
+)
+async def detach(
+    meeting_id: UUID, attachment_id: UUID, service: MeetingRecordSvc, ctx: Auth
+) -> None:
+    """Take an attachment off the meeting. Owner only."""
+    await service.detach(ctx, meeting_id, attachment_id)

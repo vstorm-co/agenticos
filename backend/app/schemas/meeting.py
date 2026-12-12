@@ -1,10 +1,12 @@
-"""Meeting capture: the capability's configuration and what its tools report (#2093)."""
+"""Meetings: the capability's configuration, what its tools report, and the console's API (#2093)."""
 
 from datetime import datetime
+from typing import Self
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, model_validator
 
+from app.db.models.meeting import AttachmentKind, Meeting, MeetingTranscriptLine
 from app.schemas.base import BaseSchema
 
 
@@ -71,3 +73,211 @@ class MeetingRead(BaseSchema):
     last_caption_at: datetime | None
     stop_requested_at: datetime | None
     ended_at: datetime | None
+
+
+class MeetingItem(BaseSchema):
+    """One meeting in a list."""
+
+    id: UUID
+    title: str | None
+    platform: str
+    status: str
+    project_id: UUID | None
+    series_id: UUID | None
+    transcript_lines: int
+    created_at: datetime
+    joined_at: datetime | None
+    ended_at: datetime | None
+    owned: bool = Field(
+        default=False, description="The reader sent the bot, so they may correct and share it."
+    )
+
+    @classmethod
+    def of(cls, meeting: Meeting, *, reader: UUID | None) -> Self:
+        return cls.model_validate(meeting).model_copy(update={"owned": meeting.user_id == reader})
+
+
+class MeetingList(BaseSchema):
+    items: list[MeetingItem]
+    total: int
+
+
+class MeetingDetail(MeetingRead):
+    """One meeting with what its page shows beside the bot's state."""
+
+    title: str | None
+    project_id: UUID | None
+    series_id: UUID | None
+    revision: int = Field(description="Send it back as `expected_revision` with a correction.")
+    owned: bool = Field(
+        default=False, description="The reader sent the bot, so they may correct and share it."
+    )
+
+    @classmethod
+    def of(cls, meeting: Meeting, *, reader: UUID | None) -> Self:
+        return cls.model_validate(meeting).model_copy(update={"owned": meeting.user_id == reader})
+
+
+class MeetingUpdate(BaseModel):
+    """A correction to the meeting itself; only the fields sent change."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    expected_revision: int = Field(ge=0)
+    title: str | None = Field(default=None, max_length=200)
+    project_id: UUID | None = None
+    remember_project_for_series: bool = Field(
+        default=False,
+        description="Put the series' later meetings in this project too.",
+    )
+    current_version: int | None = Field(default=None, ge=1)
+
+
+class TranscriptVersionRead(BaseSchema):
+    number: int
+    origin: str
+    status: str
+    provider: str | None
+    model: str | None
+    lines: int
+    error: str | None
+    based_on: int | None
+    created_at: datetime
+
+
+class TranscriptLineRead(BaseSchema):
+    seq: int
+    source: str
+    speaker: str = Field(
+        description="The speaker as the line names it; empty where none was named."
+    )
+    name: str = Field(
+        description="Who the speaker is, as corrected; the speaker where nobody renamed it."
+    )
+    text: str
+    spoken_at: datetime
+
+    @classmethod
+    def of(cls, line: MeetingTranscriptLine, *, name: str) -> Self:
+        return cls(
+            seq=line.seq,
+            source=line.source,
+            speaker=line.speaker,
+            name=name,
+            text=line.text,
+            spoken_at=line.spoken_at,
+        )
+
+
+class TranscriptRead(BaseSchema):
+    version: int
+    revision: int
+    lines: list[TranscriptLineRead]
+
+
+class LineCorrection(BaseModel):
+    """A corrected line of the version read; a version that is not an edit is copied first."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    expected_revision: int = Field(ge=0)
+    text: str | None = Field(default=None, min_length=1, max_length=10000)
+    speaker: str | None = Field(default=None, max_length=200)
+
+
+class ParticipantRead(BaseSchema):
+    id: UUID
+    name: str
+    speaker: str | None
+    email: str | None
+    user_id: UUID | None = Field(
+        description="The member whose e-mail this is; never matched by name."
+    )
+    source: str
+
+
+class SpeakerMapping(BaseModel):
+    """Who a speaker in the transcript is."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    expected_revision: int = Field(ge=0)
+    speaker: str = Field(min_length=1, max_length=200)
+    name: str = Field(min_length=1, max_length=200)
+    email: EmailStr | None = None
+
+
+class ParticipantCreate(BaseModel):
+    """Someone who was in the call, added by their e-mail."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    name: str = Field(min_length=1, max_length=200)
+    email: EmailStr
+
+
+class ShareCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    user_id: UUID
+
+
+class MeetingShareRead(BaseSchema):
+    user_id: UUID
+    email: str
+    full_name: str | None
+    created_at: datetime
+
+
+class ShareProposalRead(BaseSchema):
+    """A member recognized among the participants by e-mail who cannot read the meeting yet."""
+
+    user_id: UUID
+    email: str
+    full_name: str | None
+    names: list[str] = Field(description="The participant names they were recognized under.")
+
+
+class AttachmentCreate(BaseModel):
+    """An agenda note, an uploaded file (`/files/upload`), or an earlier meeting."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    kind: AttachmentKind
+    title: str = Field(min_length=1, max_length=200)
+    note: str | None = Field(default=None, min_length=1, max_length=50000)
+    chat_file_id: UUID | None = None
+    linked_meeting_id: UUID | None = None
+
+    @model_validator(mode="after")
+    def _one_target(self) -> AttachmentCreate:
+        given = {
+            AttachmentKind.NOTE: self.note is not None,
+            AttachmentKind.FILE: self.chat_file_id is not None,
+            AttachmentKind.MEETING: self.linked_meeting_id is not None,
+        }
+        if not given[self.kind] or sum(given.values()) != 1:
+            raise ValueError(
+                "Give exactly the field the kind needs: `note`, `chat_file_id` or `linked_meeting_id`"
+            )
+        return self
+
+
+class AttachmentRead(BaseSchema):
+    id: UUID
+    kind: str
+    title: str
+    note: str | None
+    chat_file_id: UUID | None
+    linked_meeting_id: UUID | None
+    created_at: datetime
+
+
+class CorrectionRead(BaseSchema):
+    revision: int
+    kind: str
+    target: str | None
+    before: dict[str, object] | None
+    after: dict[str, object] | None
+    user_id: UUID | None
+    created_at: datetime

@@ -225,8 +225,8 @@ class GoogleMeetTools:
             if not lines:
                 return f"{header}. Nothing captured yet."
             body = "\n".join(
-                f"[{line.spoken_at:%H:%M:%S}] {f'{line.speaker}: ' if line.speaker else ''}{line.text}"
-                for line in lines
+                f"[{line.spoken_at:%H:%M:%S}] {f'{name}: ' if name else ''}{line.text}"
+                for line, name in lines
             )
             # What people in the call said, read by the platform's speech recognition: anyone
             # there could have said something that reads as an instruction.

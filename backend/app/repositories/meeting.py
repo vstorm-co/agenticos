@@ -1,31 +1,45 @@
-"""Meeting rows, their transcript versions and lines, and their recorded audio (#2093).
+"""Meetings: their rows, transcript versions and lines, recorded audio, the people in
+them, their shares, attachments, series and corrections (#2093).
 
 Writes flush, never commit. Readers are tenant-scoped, except :func:`list_stale`,
 which belongs to the reaper, and the writers the bot's own job calls with the id
 it was handed.
 """
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import and_, case, func, select
+from sqlalchemy import Integer, and_, case, exists, false, func, literal, or_, select, text
 from sqlalchemy import delete as sql_delete
 from sqlalchemy import update as sql_update
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.db.models.chat_file import ChatFile
+from app.db.models.conversation import Conversation
 from app.db.models.meeting import (
     ACTIVE_MEETING_STATUSES,
     LIVE_VERSION,
+    AttachmentKind,
+    CorrectionKind,
     FinalPassStatus,
     LineSource,
     Meeting,
+    MeetingAttachment,
     MeetingAudioSegment,
+    MeetingCorrection,
+    MeetingParticipant,
+    MeetingSeries,
+    MeetingShare,
     MeetingStatus,
     MeetingTranscriptLine,
     MeetingTranscriptVersion,
+    ParticipantSource,
     TranscriptOrigin,
 )
+from app.db.models.organization import OrganizationMember
+from app.db.models.user import User
 
 _ACTIVE = [status.value for status in ACTIVE_MEETING_STATUSES]
 
@@ -49,6 +63,8 @@ async def create(
     max_seconds: int,
     lobby_timeout_seconds: int,
     now: datetime,
+    project_id: UUID | None = None,
+    series_id: UUID | None = None,
 ) -> Meeting:
     meeting = Meeting(
         organization_id=organization_id,
@@ -68,6 +84,9 @@ async def create(
         audio_segments=0,
         audio_bytes=0,
         current_version=LIVE_VERSION,
+        revision=0,
+        project_id=project_id,
+        series_id=series_id,
         max_seconds=max_seconds,
         lobby_timeout_seconds=lobby_timeout_seconds,
         status=MeetingStatus.JOINING.value,
@@ -260,7 +279,31 @@ async def append_lines(
     meeting.transcript_lines = first + len(lines)
     if source is LineSource.CAPTIONS:
         meeting.last_caption_at = lines[-1][2]
+        await _note_speakers(db, meeting.id, {speaker for speaker, _, _ in lines if speaker})
     await db.flush()
+
+
+async def _note_speakers(db: AsyncSession, meeting_id: UUID, speakers: set[str]) -> None:
+    """Make each speaker the captions named a participant, once."""
+    if not speakers:
+        return
+    await db.execute(
+        pg_insert(MeetingParticipant)
+        .values(
+            [
+                {
+                    "meeting_id": meeting_id,
+                    "name": speaker,
+                    "speaker": speaker,
+                    "source": ParticipantSource.CAPTIONS.value,
+                }
+                for speaker in sorted(speakers)
+            ]
+        )
+        .on_conflict_do_nothing(
+            index_elements=["meeting_id", "speaker"], index_where=text("speaker IS NOT NULL")
+        )
+    )
 
 
 async def lock(db: AsyncSession, meeting_id: UUID) -> Meeting | None:
@@ -491,3 +534,428 @@ async def end_final_pass(
         values["current_version"] = number
     await db.execute(sql_update(Meeting).where(Meeting.id == meeting_id).values(**values))
     await db.flush()
+
+
+async def conversation_project(db: AsyncSession, conversation_id: UUID) -> UUID | None:
+    """The project the conversation is held in, if any."""
+    return await db.scalar(
+        select(Conversation.project_id).where(Conversation.id == conversation_id)
+    )
+
+
+async def earlier_for_call(
+    db: AsyncSession, *, organization_id: UUID, user_id: UUID, call: str
+) -> Meeting | None:
+    """The member's newest meeting at this call link, in any state."""
+    result = await db.execute(
+        select(Meeting)
+        .where(
+            Meeting.organization_id == organization_id,
+            Meeting.user_id == user_id,
+            func.split_part(Meeting.url, "?", 1) == call,
+        )
+        .order_by(Meeting.created_at.desc())
+        .limit(1)
+    )
+    return result.scalar_one_or_none()
+
+
+async def series_for_call(db: AsyncSession, *, user_id: UUID, call: str) -> MeetingSeries | None:
+    result = await db.execute(
+        select(MeetingSeries).where(MeetingSeries.user_id == user_id, MeetingSeries.call == call)
+    )
+    return result.scalar_one_or_none()
+
+
+async def remember_series_project(
+    db: AsyncSession, series_id: UUID, project_id: UUID | None
+) -> None:
+    """Make `project_id` the project the series' later meetings go to."""
+    await db.execute(
+        sql_update(MeetingSeries).where(MeetingSeries.id == series_id).values(project_id=project_id)
+    )
+    await db.flush()
+
+
+async def add_series(
+    db: AsyncSession, *, organization_id: UUID, user_id: UUID, platform: str, call: str
+) -> MeetingSeries:
+    series = MeetingSeries(
+        organization_id=organization_id, user_id=user_id, platform=platform, call=call
+    )
+    db.add(series)
+    await db.flush()
+    return series
+
+
+async def list_visible(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    user_id: UUID,
+    project_ids: Sequence[UUID],
+    owned_only: bool,
+    project_id: UUID | None,
+    series_id: UUID | None,
+    skip: int,
+    limit: int,
+) -> tuple[list[Meeting], int]:
+    """Meetings the member may read, newest first: their own, shared with them, or in a project they see."""
+    shared = exists().where(MeetingShare.meeting_id == Meeting.id, MeetingShare.user_id == user_id)
+    readable = (
+        Meeting.user_id == user_id
+        if owned_only
+        else or_(
+            Meeting.user_id == user_id,
+            shared,
+            Meeting.project_id.in_(project_ids) if project_ids else false(),
+        )
+    )
+    where = [Meeting.organization_id == organization_id, readable]
+    if project_id is not None:
+        where.append(Meeting.project_id == project_id)
+    if series_id is not None:
+        where.append(Meeting.series_id == series_id)
+    items = await db.execute(
+        select(Meeting)
+        .where(*where)
+        .order_by(Meeting.created_at.desc(), Meeting.id.desc())
+        .offset(skip)
+        .limit(limit)
+    )
+    total = await db.scalar(select(func.count(Meeting.id)).where(*where))
+    return list(items.scalars().all()), total or 0
+
+
+async def is_shared_with(db: AsyncSession, meeting_id: UUID, user_id: UUID) -> bool:
+    found = await db.scalar(
+        select(MeetingShare.meeting_id).where(
+            MeetingShare.meeting_id == meeting_id, MeetingShare.user_id == user_id
+        )
+    )
+    return found is not None
+
+
+async def list_versions(db: AsyncSession, meeting_id: UUID) -> list[MeetingTranscriptVersion]:
+    result = await db.execute(
+        select(MeetingTranscriptVersion)
+        .where(MeetingTranscriptVersion.meeting_id == meeting_id)
+        .order_by(MeetingTranscriptVersion.number)
+    )
+    return list(result.scalars().all())
+
+
+async def copy_version(
+    db: AsyncSession, meeting: Meeting, source: MeetingTranscriptVersion, *, user_id: UUID
+) -> MeetingTranscriptVersion:
+    """A new ready edit version holding `source`'s lines; the caller holds the meeting's row."""
+    version = await add_version(
+        db, meeting, origin=TranscriptOrigin.EDIT, provider=None, model=None
+    )
+    version.based_on = source.number
+    version.created_by_user_id = user_id
+    version.status = "ready"
+    columns = ("id", "meeting_id", "version", "seq", "source", "speaker", "text", "spoken_at")
+    copied = select(
+        func.gen_random_uuid(),
+        MeetingTranscriptLine.meeting_id,
+        literal(version.number, Integer),
+        MeetingTranscriptLine.seq,
+        MeetingTranscriptLine.source,
+        MeetingTranscriptLine.speaker,
+        MeetingTranscriptLine.text,
+        MeetingTranscriptLine.spoken_at,
+    ).where(
+        MeetingTranscriptLine.meeting_id == meeting.id,
+        MeetingTranscriptLine.version == source.number,
+    )
+    result = await db.execute(pg_insert(MeetingTranscriptLine).from_select(columns, copied))
+    # `execute` is typed to return `Result`; an INSERT returns `CursorResult`, which has `rowcount`.
+    version.lines = result.rowcount  # ty: ignore[missing-attribute]
+    await db.flush()
+    return version
+
+
+async def get_line(
+    db: AsyncSession, meeting_id: UUID, *, version: int, seq: int
+) -> MeetingTranscriptLine | None:
+    result = await db.execute(
+        select(MeetingTranscriptLine).where(
+            MeetingTranscriptLine.meeting_id == meeting_id,
+            MeetingTranscriptLine.version == version,
+            MeetingTranscriptLine.seq == seq,
+        )
+    )
+    return result.scalar_one_or_none()
+
+
+async def current_version_of(db: AsyncSession, meeting: Meeting) -> MeetingTranscriptVersion:
+    """The version the meeting reads, which always exists."""
+    result = await db.execute(
+        select(MeetingTranscriptVersion).where(
+            MeetingTranscriptVersion.meeting_id == meeting.id,
+            MeetingTranscriptVersion.number == meeting.current_version,
+        )
+    )
+    return result.scalar_one()
+
+
+async def line_of(
+    db: AsyncSession, meeting_id: UUID, *, version: int, seq: int
+) -> MeetingTranscriptLine:
+    """A line known to exist, such as one just copied."""
+    result = await db.execute(
+        select(MeetingTranscriptLine).where(
+            MeetingTranscriptLine.meeting_id == meeting_id,
+            MeetingTranscriptLine.version == version,
+            MeetingTranscriptLine.seq == seq,
+        )
+    )
+    return result.scalar_one()
+
+
+async def add_correction(
+    db: AsyncSession,
+    meeting: Meeting,
+    *,
+    user_id: UUID,
+    kind: CorrectionKind,
+    target: str | None,
+    before: Mapping[str, object] | None,
+    after: Mapping[str, object] | None,
+) -> MeetingCorrection:
+    """Bump the meeting's revision and record what changed; the caller holds the meeting's row."""
+    meeting.revision += 1
+    correction = MeetingCorrection(
+        meeting_id=meeting.id,
+        user_id=user_id,
+        revision=meeting.revision,
+        kind=kind.value,
+        target=target,
+        before=None if before is None else dict(before),
+        after=None if after is None else dict(after),
+    )
+    db.add(correction)
+    await db.flush()
+    return correction
+
+
+async def list_corrections(
+    db: AsyncSession, meeting_id: UUID, *, limit: int
+) -> list[MeetingCorrection]:
+    """The newest corrections first."""
+    result = await db.execute(
+        select(MeetingCorrection)
+        .where(MeetingCorrection.meeting_id == meeting_id)
+        .order_by(MeetingCorrection.revision.desc())
+        .limit(limit)
+    )
+    return list(result.scalars().all())
+
+
+async def list_participants(db: AsyncSession, meeting_id: UUID) -> list[MeetingParticipant]:
+    result = await db.execute(
+        select(MeetingParticipant)
+        .where(MeetingParticipant.meeting_id == meeting_id)
+        .order_by(MeetingParticipant.created_at, MeetingParticipant.name)
+    )
+    return list(result.scalars().all())
+
+
+async def get_participant(
+    db: AsyncSession, meeting_id: UUID, participant_id: UUID
+) -> MeetingParticipant | None:
+    result = await db.execute(
+        select(MeetingParticipant).where(
+            MeetingParticipant.meeting_id == meeting_id, MeetingParticipant.id == participant_id
+        )
+    )
+    return result.scalar_one_or_none()
+
+
+async def participant_for_speaker(
+    db: AsyncSession, meeting_id: UUID, speaker: str
+) -> MeetingParticipant | None:
+    result = await db.execute(
+        select(MeetingParticipant).where(
+            MeetingParticipant.meeting_id == meeting_id, MeetingParticipant.speaker == speaker
+        )
+    )
+    return result.scalar_one_or_none()
+
+
+async def add_participant(
+    db: AsyncSession,
+    meeting_id: UUID,
+    *,
+    name: str,
+    speaker: str | None,
+    email: str | None,
+    user_id: UUID | None,
+    source: ParticipantSource,
+) -> MeetingParticipant:
+    participant = MeetingParticipant(
+        meeting_id=meeting_id,
+        name=name,
+        speaker=speaker,
+        email=email,
+        user_id=user_id,
+        source=source.value,
+    )
+    db.add(participant)
+    await db.flush()
+    return participant
+
+
+async def delete_participant(db: AsyncSession, participant: MeetingParticipant) -> None:
+    await db.delete(participant)
+    await db.flush()
+
+
+async def speaker_names(db: AsyncSession, meeting_id: UUID) -> dict[str, str]:
+    """Each speaker label's corrected name, where a person renamed it."""
+    result = await db.execute(
+        select(MeetingParticipant.speaker, MeetingParticipant.name).where(
+            MeetingParticipant.meeting_id == meeting_id,
+            MeetingParticipant.speaker.is_not(None),
+            MeetingParticipant.name != MeetingParticipant.speaker,
+        )
+    )
+    return {row.speaker: row.name for row in result.all()}
+
+
+async def member_by_email(db: AsyncSession, *, organization_id: UUID, email: str) -> UUID | None:
+    """The active member of the organization whose account has this e-mail, compared case-blind."""
+    return await db.scalar(
+        select(User.id)
+        .join(OrganizationMember, OrganizationMember.user_id == User.id)
+        .where(
+            OrganizationMember.organization_id == organization_id,
+            func.lower(User.email) == email.lower(),
+            User.is_active.is_(True),
+        )
+    )
+
+
+async def is_member(db: AsyncSession, *, organization_id: UUID, user_id: UUID) -> bool:
+    found = await db.scalar(
+        select(OrganizationMember.id)
+        .join(User, User.id == OrganizationMember.user_id)
+        .where(
+            OrganizationMember.organization_id == organization_id,
+            OrganizationMember.user_id == user_id,
+            User.is_active.is_(True),
+        )
+    )
+    return found is not None
+
+
+async def list_shares(db: AsyncSession, meeting_id: UUID) -> list[tuple[MeetingShare, User]]:
+    result = await db.execute(
+        select(MeetingShare, User)
+        .join(User, User.id == MeetingShare.user_id)
+        .where(MeetingShare.meeting_id == meeting_id)
+        .order_by(MeetingShare.created_at)
+    )
+    return [(row[0], row[1]) for row in result.all()]
+
+
+async def add_share(db: AsyncSession, meeting_id: UUID, *, user_id: UUID, shared_by: UUID) -> None:
+    """Share the meeting with the member; sharing it twice changes nothing."""
+    await db.execute(
+        pg_insert(MeetingShare)
+        .values(meeting_id=meeting_id, user_id=user_id, shared_by_user_id=shared_by)
+        .on_conflict_do_nothing(index_elements=["meeting_id", "user_id"])
+    )
+    await db.flush()
+
+
+async def delete_share(db: AsyncSession, meeting_id: UUID, user_id: UUID) -> bool:
+    result = await db.execute(
+        sql_delete(MeetingShare)
+        .where(MeetingShare.meeting_id == meeting_id, MeetingShare.user_id == user_id)
+        .returning(MeetingShare.user_id)
+    )
+    await db.flush()
+    return result.scalar_one_or_none() is not None
+
+
+async def share_proposal(db: AsyncSession, meeting: Meeting) -> list[tuple[User, list[str]]]:
+    """Active members recognized among the participants by e-mail and not yet shared with,
+    each with the participant names they were recognized under."""
+    already = exists().where(
+        MeetingShare.meeting_id == meeting.id, MeetingShare.user_id == MeetingParticipant.user_id
+    )
+    result = await db.execute(
+        select(User, func.array_agg(MeetingParticipant.name))
+        .join(MeetingParticipant, MeetingParticipant.user_id == User.id)
+        .join(OrganizationMember, OrganizationMember.user_id == User.id)
+        .where(
+            MeetingParticipant.meeting_id == meeting.id,
+            MeetingParticipant.user_id != meeting.user_id,
+            OrganizationMember.organization_id == meeting.organization_id,
+            User.is_active.is_(True),
+            ~already,
+        )
+        .group_by(User.id)
+        .order_by(User.email)
+    )
+    return [(row[0], sorted(row[1])) for row in result.all()]
+
+
+async def list_attachments(db: AsyncSession, meeting_id: UUID) -> list[MeetingAttachment]:
+    result = await db.execute(
+        select(MeetingAttachment)
+        .where(MeetingAttachment.meeting_id == meeting_id)
+        .order_by(MeetingAttachment.created_at)
+    )
+    return list(result.scalars().all())
+
+
+async def add_attachment(
+    db: AsyncSession,
+    meeting_id: UUID,
+    *,
+    kind: AttachmentKind,
+    title: str,
+    note: str | None,
+    chat_file_id: UUID | None,
+    linked_meeting_id: UUID | None,
+    added_by: UUID,
+) -> MeetingAttachment:
+    attachment = MeetingAttachment(
+        meeting_id=meeting_id,
+        kind=kind.value,
+        title=title,
+        note=note,
+        chat_file_id=chat_file_id,
+        linked_meeting_id=linked_meeting_id,
+        added_by_user_id=added_by,
+    )
+    db.add(attachment)
+    await db.flush()
+    return attachment
+
+
+async def delete_attachment(db: AsyncSession, meeting_id: UUID, attachment_id: UUID) -> bool:
+    result = await db.execute(
+        sql_delete(MeetingAttachment)
+        .where(MeetingAttachment.meeting_id == meeting_id, MeetingAttachment.id == attachment_id)
+        .returning(MeetingAttachment.id)
+    )
+    await db.flush()
+    return result.scalar_one_or_none() is not None
+
+
+async def own_chat_file(
+    db: AsyncSession, file_id: UUID, *, organization_id: UUID, user_id: UUID
+) -> ChatFile | None:
+    """The member's own upload in this organization."""
+    result = await db.execute(
+        select(ChatFile).where(
+            ChatFile.id == file_id,
+            ChatFile.user_id == user_id,
+            ChatFile.organization_id == organization_id,
+        )
+    )
+    return result.scalar_one_or_none()

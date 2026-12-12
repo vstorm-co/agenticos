@@ -20,6 +20,13 @@ another worker. A row whose heartbeat went stale is closed by the
 
 The row belongs to the member who started it and is deleted with them: a
 transcript is that person's record of what was said, not the organization's.
+They may correct it - a line, who a speaker is, the version read - and every
+correction bumps `revision` and is kept in `meeting_corrections`. Others read
+it only through a share they were given, or through the project it was put in.
+
+The people in a call are `meeting_participants`: every speaker the captions
+named, and anyone added by e-mail. A participant is linked to a member only by
+that e-mail, never by a name, since a name in a call proves nothing.
 """
 
 import enum
@@ -38,7 +45,7 @@ from sqlalchemy import (
     UniqueConstraint,
     text,
 )
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, TimestampMixin
@@ -109,7 +116,65 @@ class MeetingLeaveReason(enum.StrEnum):
     """The call's chat did not show the transcription notice, so the bot left before any caption."""
 
 
-_FINAL_STATUSES = ", ".join(f"'{status.value}'" for status in FinalPassStatus)
+class ParticipantSource(enum.StrEnum):
+    """How a participant came to be known."""
+
+    CAPTIONS = "captions"
+    CALENDAR = "calendar"
+    ATTENDANCE = "attendance"
+    MANUAL = "manual"
+
+
+class AttachmentKind(enum.StrEnum):
+    NOTE = "note"
+    FILE = "file"
+    """A file the member uploaded through `/files`."""
+    MEETING = "meeting"
+    """An earlier meeting the member may read."""
+
+
+class CorrectionKind(enum.StrEnum):
+    LINE = "line"
+    SPEAKER = "speaker"
+    TITLE = "title"
+    PROJECT = "project"
+    VERSION = "version"
+
+
+def _values(kind: type[enum.StrEnum]) -> str:
+    return ", ".join(f"'{member.value}'" for member in kind)
+
+
+_FINAL_STATUSES = _values(FinalPassStatus)
+
+
+class MeetingSeries(Base, TimestampMixin):
+    """Meetings one member sent a bot to at the same call link: a recurring meeting.
+
+    Created the second time the link is used, and remembers the project its
+    meetings go to.
+    """
+
+    __tablename__ = "meeting_series"
+    __table_args__ = (UniqueConstraint("user_id", "call", name="uq_meeting_series_call"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    platform: Mapped[str] = mapped_column(String(16), nullable=False)
+    # The canonical meeting link without its query.
+    call: Mapped[str] = mapped_column(String(2048), nullable=False)
+    title: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    project_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("projects.id", ondelete="SET NULL"), nullable=True
+    )
+
+    def __repr__(self) -> str:
+        return f"<MeetingSeries(id={self.id}, platform={self.platform})>"
 
 
 class Meeting(Base, TimestampMixin):
@@ -139,6 +204,7 @@ class Meeting(Base, TimestampMixin):
             name="ck_meetings_final_status",
         ),
         CheckConstraint("current_version >= 1", name="ck_meetings_current_version"),
+        CheckConstraint("revision >= 0", name="ck_meetings_revision"),
         Index(
             "ix_meetings_audio_expiry",
             "audio_expires_at",
@@ -217,6 +283,21 @@ class Meeting(Base, TimestampMixin):
         DateTime(timezone=True), nullable=True
     )
     current_version: Mapped[int] = mapped_column(Integer, nullable=False, default=LIVE_VERSION)
+    title: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    project_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("projects.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    series_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("meeting_series.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    # Bumped by every correction; a correction names the revision it was made on.
+    revision: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
 
     def __repr__(self) -> str:
         return f"<Meeting(id={self.id}, platform={self.platform}, status={self.status})>"
@@ -248,6 +329,11 @@ class MeetingTranscriptVersion(Base, TimestampMixin):
     model: Mapped[str | None] = mapped_column(String(255), nullable=True)
     lines: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     error: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    # The version an edit was copied from; null for a pass over the call.
+    based_on: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    created_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
 
     def __repr__(self) -> str:
         return f"<MeetingTranscriptVersion(meeting_id={self.meeting_id}, number={self.number})>"
@@ -304,3 +390,140 @@ class MeetingTranscriptLine(Base):
 
     def __repr__(self) -> str:
         return f"<MeetingTranscriptLine(meeting_id={self.meeting_id}, seq={self.seq})>"
+
+
+class MeetingParticipant(Base, TimestampMixin):
+    """Someone in the call: a speaker the captions named, or a person added by e-mail.
+
+    `user_id` is the member whose e-mail `email` is, and is never set without it.
+    """
+
+    __tablename__ = "meeting_participants"
+    __table_args__ = (
+        Index(
+            "uq_meeting_participants_speaker",
+            "meeting_id",
+            "speaker",
+            unique=True,
+            postgresql_where=text("speaker IS NOT NULL"),
+        ),
+        CheckConstraint(
+            f"source IN ({_values(ParticipantSource)})", name="ck_meeting_participants_source"
+        ),
+        CheckConstraint(
+            "user_id IS NULL OR email IS NOT NULL", name="ck_meeting_participants_member_by_email"
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    meeting_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("meetings.id", ondelete="CASCADE"), nullable=False
+    )
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    # The speaker as transcript lines name it; null for someone who has not spoken.
+    speaker: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    email: Mapped[str | None] = mapped_column(String(320), nullable=True)
+    user_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    source: Mapped[str] = mapped_column(String(16), nullable=False)
+
+    def __repr__(self) -> str:
+        return f"<MeetingParticipant(meeting_id={self.meeting_id}, id={self.id})>"
+
+
+class MeetingShare(Base):
+    """A member the meeting's owner let read it."""
+
+    __tablename__ = "meeting_shares"
+
+    meeting_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("meetings.id", ondelete="CASCADE"), primary_key=True
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+    shared_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("now()")
+    )
+
+    def __repr__(self) -> str:
+        return f"<MeetingShare(meeting_id={self.meeting_id}, user_id={self.user_id})>"
+
+
+class MeetingAttachment(Base, TimestampMixin):
+    """Context for the meeting: an agenda note, an uploaded file, or an earlier meeting."""
+
+    __tablename__ = "meeting_attachments"
+    __table_args__ = (
+        CheckConstraint(
+            "(kind = 'note' AND note IS NOT NULL AND chat_file_id IS NULL "
+            "AND linked_meeting_id IS NULL) OR "
+            "(kind = 'file' AND note IS NULL AND chat_file_id IS NOT NULL "
+            "AND linked_meeting_id IS NULL) OR "
+            "(kind = 'meeting' AND note IS NULL AND chat_file_id IS NULL "
+            "AND linked_meeting_id IS NOT NULL)",
+            name="ck_meeting_attachments_kind",
+        ),
+        CheckConstraint(
+            "linked_meeting_id IS NULL OR linked_meeting_id <> meeting_id",
+            name="ck_meeting_attachments_not_itself",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    meeting_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("meetings.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    kind: Mapped[str] = mapped_column(String(16), nullable=False)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    chat_file_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("chat_files.id", ondelete="CASCADE"), nullable=True
+    )
+    linked_meeting_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("meetings.id", ondelete="CASCADE"), nullable=True
+    )
+    added_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+
+    def __repr__(self) -> str:
+        return f"<MeetingAttachment(meeting_id={self.meeting_id}, kind={self.kind})>"
+
+
+class MeetingCorrection(Base):
+    """One correction to a meeting, with what it changed: its history (#2093 Q22)."""
+
+    __tablename__ = "meeting_corrections"
+    __table_args__ = (
+        Index("ix_meeting_corrections_meeting_revision", "meeting_id", "revision"),
+        CheckConstraint(f"kind IN ({_values(CorrectionKind)})", name="ck_meeting_corrections_kind"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    meeting_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("meetings.id", ondelete="CASCADE"), nullable=False
+    )
+    user_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    # The meeting's revision the correction produced.
+    revision: Mapped[int] = mapped_column(Integer, nullable=False)
+    kind: Mapped[str] = mapped_column(String(16), nullable=False)
+    # What was corrected: `<version>:<seq>` for a line, the speaker's label for a speaker.
+    target: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    before: Mapped[dict[str, object] | None] = mapped_column(JSONB, nullable=True)
+    after: Mapped[dict[str, object] | None] = mapped_column(JSONB, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("now()")
+    )
+
+    def __repr__(self) -> str:
+        return f"<MeetingCorrection(meeting_id={self.meeting_id}, revision={self.revision})>"

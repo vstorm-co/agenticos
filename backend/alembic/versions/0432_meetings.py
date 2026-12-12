@@ -5,7 +5,11 @@ agent run that asked, where the bot is and why it left. `meeting_transcript_line
 holds each transcript version's lines in order: version 1 is what the call's live
 captions showed, later ones are passes over the recorded audio
 (`meeting_transcript_versions`). `meeting_audio_segments` names the recorded
-minutes kept in file storage until the audio expires. All are new, so nothing is
+minutes kept in file storage until the audio expires. A member's corrections go
+to `meeting_corrections`; `meeting_participants` are the people in a call (a
+member only by e-mail), `meeting_shares` the members a meeting is shared with,
+`meeting_attachments` its context, and `meeting_series` the meetings one member
+sent a bot to at the same link. All are new, so nothing is
 backfilled; downgrade drops them with every transcript in them. It does not
 delete audio files from storage, which their expiry sweep no longer finds.
 
@@ -37,6 +41,37 @@ def _pools(values: str) -> None:
 
 def upgrade() -> None:
     _pools("'agent', 'eval', 'ingest', 'meeting', 'system', 'workflow'")
+    op.create_table(
+        "meeting_series",
+        sa.Column("id", _UUID, nullable=False),
+        sa.Column("organization_id", _UUID, nullable=False),
+        sa.Column("user_id", _UUID, nullable=False),
+        sa.Column("platform", sa.String(length=16), nullable=False),
+        sa.Column("call", sa.String(length=2048), nullable=False),
+        sa.Column("title", sa.String(length=200), nullable=True),
+        sa.Column("project_id", _UUID, nullable=True),
+        sa.Column(
+            "created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
+        ),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=True),
+        sa.ForeignKeyConstraint(
+            ["organization_id"],
+            ["organizations.id"],
+            name=op.f("meeting_series_organization_id_fkey"),
+            ondelete="CASCADE",
+        ),
+        sa.ForeignKeyConstraint(
+            ["user_id"], ["users.id"], name=op.f("meeting_series_user_id_fkey"), ondelete="CASCADE"
+        ),
+        sa.ForeignKeyConstraint(
+            ["project_id"],
+            ["projects.id"],
+            name=op.f("meeting_series_project_id_fkey"),
+            ondelete="SET NULL",
+        ),
+        sa.PrimaryKeyConstraint("id", name=op.f("meeting_series_pkey")),
+        sa.UniqueConstraint("user_id", "call", name="uq_meeting_series_call"),
+    )
     op.create_table(
         "meetings",
         sa.Column("id", _UUID, nullable=False),
@@ -75,6 +110,10 @@ def upgrade() -> None:
         sa.Column("audio_expires_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("audio_deleted_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("current_version", sa.Integer(), nullable=False),
+        sa.Column("title", sa.String(length=200), nullable=True),
+        sa.Column("project_id", _UUID, nullable=True),
+        sa.Column("series_id", _UUID, nullable=True),
+        sa.Column("revision", sa.Integer(), nullable=False),
         sa.Column(
             "created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
         ),
@@ -90,6 +129,7 @@ def upgrade() -> None:
         sa.CheckConstraint(
             "current_version >= 1", name=op.f("meetings_ck_meetings_current_version_check")
         ),
+        sa.CheckConstraint("revision >= 0", name=op.f("meetings_ck_meetings_revision_check")),
         sa.CheckConstraint(
             "status IN ('joining', 'waiting', 'in_call', 'ended', 'failed')",
             name=op.f("meetings_ck_meetings_status_check"),
@@ -131,10 +171,30 @@ def upgrade() -> None:
             name=op.f("meetings_sandbox_connection_id_fkey"),
             ondelete="SET NULL",
         ),
+        sa.ForeignKeyConstraint(
+            ["project_id"],
+            ["projects.id"],
+            name=op.f("meetings_project_id_fkey"),
+            ondelete="SET NULL",
+        ),
+        sa.ForeignKeyConstraint(
+            ["series_id"],
+            ["meeting_series.id"],
+            name=op.f("meetings_series_id_fkey"),
+            ondelete="SET NULL",
+        ),
         sa.PrimaryKeyConstraint("id", name=op.f("meetings_pkey")),
         sa.UniqueConstraint("request_key", name=op.f("meetings_request_key_key")),
     )
-    for column in ("user_id", "agent_id", "conversation_id", "run_id", "sandbox_connection_id"):
+    for column in (
+        "user_id",
+        "agent_id",
+        "conversation_id",
+        "run_id",
+        "sandbox_connection_id",
+        "project_id",
+        "series_id",
+    ):
         op.create_index(op.f(f"meetings_{column}_idx"), "meetings", [column])
     op.create_index("ix_meetings_org_created", "meetings", ["organization_id", "created_at"])
     op.create_index(
@@ -185,10 +245,18 @@ def upgrade() -> None:
         sa.Column("model", sa.String(length=255), nullable=True),
         sa.Column("lines", sa.Integer(), nullable=False),
         sa.Column("error", sa.String(length=500), nullable=True),
+        sa.Column("based_on", sa.Integer(), nullable=True),
+        sa.Column("created_by_user_id", _UUID, nullable=True),
         sa.Column(
             "created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
         ),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=True),
+        sa.ForeignKeyConstraint(
+            ["created_by_user_id"],
+            ["users.id"],
+            name=op.f("meeting_transcript_versions_created_by_user_id_fkey"),
+            ondelete="SET NULL",
+        ),
         sa.CheckConstraint(
             "origin IN ('live', 'final', 'edit')",
             name=op.f("meeting_transcript_versions_ck_transcript_versions_origin_check"),
@@ -227,12 +295,192 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("id", name=op.f("meeting_audio_segments_pkey")),
         sa.UniqueConstraint("meeting_id", "seq", name="uq_meeting_audio_segments_seq"),
     )
+    _people_and_context()
+
+
+def _people_and_context() -> None:
+    op.create_table(
+        "meeting_participants",
+        sa.Column("id", _UUID, nullable=False),
+        sa.Column("meeting_id", _UUID, nullable=False),
+        sa.Column("name", sa.String(length=200), nullable=False),
+        sa.Column("speaker", sa.String(length=200), nullable=True),
+        sa.Column("email", sa.String(length=320), nullable=True),
+        sa.Column("user_id", _UUID, nullable=True),
+        sa.Column("source", sa.String(length=16), nullable=False),
+        sa.Column(
+            "created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
+        ),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=True),
+        sa.CheckConstraint(
+            "source IN ('captions', 'calendar', 'attendance', 'manual')",
+            name=op.f("meeting_participants_ck_meeting_participants_source_check"),
+        ),
+        sa.CheckConstraint(
+            "user_id IS NULL OR email IS NOT NULL",
+            name=op.f("meeting_participants_ck_meeting_participants_member_by_email_check"),
+        ),
+        sa.ForeignKeyConstraint(
+            ["meeting_id"],
+            ["meetings.id"],
+            name=op.f("meeting_participants_meeting_id_fkey"),
+            ondelete="CASCADE",
+        ),
+        sa.ForeignKeyConstraint(
+            ["user_id"],
+            ["users.id"],
+            name=op.f("meeting_participants_user_id_fkey"),
+            ondelete="SET NULL",
+        ),
+        sa.PrimaryKeyConstraint("id", name=op.f("meeting_participants_pkey")),
+    )
+    op.create_index(op.f("meeting_participants_user_id_idx"), "meeting_participants", ["user_id"])
+    op.create_index(
+        "uq_meeting_participants_speaker",
+        "meeting_participants",
+        ["meeting_id", "speaker"],
+        unique=True,
+        postgresql_where=sa.text("speaker IS NOT NULL"),
+    )
+
+    op.create_table(
+        "meeting_shares",
+        sa.Column("meeting_id", _UUID, nullable=False),
+        sa.Column("user_id", _UUID, nullable=False),
+        sa.Column("shared_by_user_id", _UUID, nullable=True),
+        sa.Column(
+            "created_at",
+            sa.DateTime(timezone=True),
+            server_default=sa.text("now()"),
+            nullable=False,
+        ),
+        sa.ForeignKeyConstraint(
+            ["meeting_id"],
+            ["meetings.id"],
+            name=op.f("meeting_shares_meeting_id_fkey"),
+            ondelete="CASCADE",
+        ),
+        sa.ForeignKeyConstraint(
+            ["user_id"], ["users.id"], name=op.f("meeting_shares_user_id_fkey"), ondelete="CASCADE"
+        ),
+        sa.ForeignKeyConstraint(
+            ["shared_by_user_id"],
+            ["users.id"],
+            name=op.f("meeting_shares_shared_by_user_id_fkey"),
+            ondelete="SET NULL",
+        ),
+        sa.PrimaryKeyConstraint("meeting_id", "user_id", name=op.f("meeting_shares_pkey")),
+    )
+    op.create_index(op.f("meeting_shares_user_id_idx"), "meeting_shares", ["user_id"])
+
+    op.create_table(
+        "meeting_attachments",
+        sa.Column("id", _UUID, nullable=False),
+        sa.Column("meeting_id", _UUID, nullable=False),
+        sa.Column("kind", sa.String(length=16), nullable=False),
+        sa.Column("title", sa.String(length=200), nullable=False),
+        sa.Column("note", sa.Text(), nullable=True),
+        sa.Column("chat_file_id", _UUID, nullable=True),
+        sa.Column("linked_meeting_id", _UUID, nullable=True),
+        sa.Column("added_by_user_id", _UUID, nullable=True),
+        sa.Column(
+            "created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
+        ),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=True),
+        sa.CheckConstraint(
+            "(kind = 'note' AND note IS NOT NULL AND chat_file_id IS NULL "
+            "AND linked_meeting_id IS NULL) OR "
+            "(kind = 'file' AND note IS NULL AND chat_file_id IS NOT NULL "
+            "AND linked_meeting_id IS NULL) OR "
+            "(kind = 'meeting' AND note IS NULL AND chat_file_id IS NULL "
+            "AND linked_meeting_id IS NOT NULL)",
+            name=op.f("meeting_attachments_ck_meeting_attachments_kind_check"),
+        ),
+        sa.CheckConstraint(
+            "linked_meeting_id IS NULL OR linked_meeting_id <> meeting_id",
+            name=op.f("meeting_attachments_ck_meeting_attachments_not_itself_check"),
+        ),
+        sa.ForeignKeyConstraint(
+            ["meeting_id"],
+            ["meetings.id"],
+            name=op.f("meeting_attachments_meeting_id_fkey"),
+            ondelete="CASCADE",
+        ),
+        sa.ForeignKeyConstraint(
+            ["chat_file_id"],
+            ["chat_files.id"],
+            name=op.f("meeting_attachments_chat_file_id_fkey"),
+            ondelete="CASCADE",
+        ),
+        sa.ForeignKeyConstraint(
+            ["linked_meeting_id"],
+            ["meetings.id"],
+            name=op.f("meeting_attachments_linked_meeting_id_fkey"),
+            ondelete="CASCADE",
+        ),
+        sa.ForeignKeyConstraint(
+            ["added_by_user_id"],
+            ["users.id"],
+            name=op.f("meeting_attachments_added_by_user_id_fkey"),
+            ondelete="SET NULL",
+        ),
+        sa.PrimaryKeyConstraint("id", name=op.f("meeting_attachments_pkey")),
+    )
+    op.create_index(
+        op.f("meeting_attachments_meeting_id_idx"), "meeting_attachments", ["meeting_id"]
+    )
+
+    op.create_table(
+        "meeting_corrections",
+        sa.Column("id", _UUID, nullable=False),
+        sa.Column("meeting_id", _UUID, nullable=False),
+        sa.Column("user_id", _UUID, nullable=True),
+        sa.Column("revision", sa.Integer(), nullable=False),
+        sa.Column("kind", sa.String(length=16), nullable=False),
+        sa.Column("target", sa.String(length=200), nullable=True),
+        sa.Column("before", postgresql.JSONB(astext_type=sa.Text()), nullable=True),
+        sa.Column("after", postgresql.JSONB(astext_type=sa.Text()), nullable=True),
+        sa.Column(
+            "created_at",
+            sa.DateTime(timezone=True),
+            server_default=sa.text("now()"),
+            nullable=False,
+        ),
+        sa.CheckConstraint(
+            "kind IN ('line', 'speaker', 'title', 'project', 'version')",
+            name=op.f("meeting_corrections_ck_meeting_corrections_kind_check"),
+        ),
+        sa.ForeignKeyConstraint(
+            ["meeting_id"],
+            ["meetings.id"],
+            name=op.f("meeting_corrections_meeting_id_fkey"),
+            ondelete="CASCADE",
+        ),
+        sa.ForeignKeyConstraint(
+            ["user_id"],
+            ["users.id"],
+            name=op.f("meeting_corrections_user_id_fkey"),
+            ondelete="SET NULL",
+        ),
+        sa.PrimaryKeyConstraint("id", name=op.f("meeting_corrections_pkey")),
+    )
+    op.create_index(
+        "ix_meeting_corrections_meeting_revision", "meeting_corrections", ["meeting_id", "revision"]
+    )
 
 
 def downgrade() -> None:
+    for table in (
+        "meeting_corrections",
+        "meeting_attachments",
+        "meeting_shares",
+        "meeting_participants",
+    ):
+        op.drop_table(table)
     op.drop_table("meeting_audio_segments")
     op.drop_table("meeting_transcript_versions")
     op.drop_table("meeting_transcript_lines")
     op.drop_table("meetings")
+    op.drop_table("meeting_series")
     op.execute("DELETE FROM background_jobs WHERE pool = 'meeting'")
     _pools("'agent', 'eval', 'ingest', 'system', 'workflow'")

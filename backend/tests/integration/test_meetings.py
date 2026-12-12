@@ -110,7 +110,7 @@ async def join(
         config=kwargs.pop("config", GoogleMeetConfig(max_duration_minutes=60)),
         request_key=key or uuid.uuid4(),
         agent_id=None,
-        conversation_id=None,
+        conversation_id=kwargs.pop("conversation_id", None),
         run_id=None,
         signed_in=kwargs.pop("signed_in", False),
         **kwargs,
@@ -339,12 +339,12 @@ class TestReading:
         everything = await service.transcript(meeting, last=None)
         tail = await service.transcript(meeting, last=2)
 
-        assert [(line.seq, line.text) for line in everything] == [
-            (0, "One"),
-            (1, "Two"),
-            (2, "Three"),
+        assert [(line.seq, line.text, name) for line, name in everything] == [
+            (0, "One", "Ann"),
+            (1, "Two", "Bob"),
+            (2, "Three", "Ann"),
         ]
-        assert [line.text for line in tail] == ["Two", "Three"]
+        assert [line.text for line, _ in tail] == ["Two", "Three"]
         assert meeting.transcript_lines == 3 and meeting.last_caption_at == at
 
     async def test_leaving_stamps_the_first_request_only_and_a_closed_meeting_is_left_alone(
@@ -401,7 +401,7 @@ class TestReading:
             is None
         )
         assert await service.transcript(meeting, last=None) == []
-        assert [line.text for line in await service.transcript(other, last=None)] == ["Kept"]
+        assert [line.text for line, _ in await service.transcript(other, last=None)] == ["Kept"]
 
 
 @dataclass

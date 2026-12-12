@@ -8,14 +8,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.background import spawn_after_commit
 from app.core.config import settings
 from app.core.exceptions import AuthorizationError, BadRequestError, ConflictError, NotFoundError
-from app.core.permissions import AuthContext
+from app.core.permissions import AuthContext, Perm
 from app.db.models.meeting import (
     ACTIVE_MEETING_STATUSES,
     Meeting,
+    MeetingSeries,
     MeetingTranscriptLine,
 )
-from app.repositories import meeting_repo
+from app.repositories import meeting_repo, project_repo
 from app.schemas.meeting import GoogleMeetConfig
+from app.services.access import PROJECT, resolve_access
 from app.services.background_jobs import enqueue
 from app.services.file_storage import delete_prefix_best_effort
 from app.services.meetings.google_meet import meet_url
@@ -42,7 +44,12 @@ def bot_job_key(meeting_id: UUID) -> str:
     return f"meeting:{meeting_id}"
 
 
-def _member(ctx: AuthContext) -> UUID:
+def member_of(ctx: AuthContext) -> UUID:
+    """The member a meeting is sent for and read by.
+
+    Raises:
+        AuthorizationError: The caller is not a person.
+    """
     if ctx.user_id is None:
         raise AuthorizationError(message="A meeting bot acts for a member, and this run has none")
     return ctx.user_id
@@ -84,7 +91,7 @@ class MeetingService:
             ConflictError: The organization or the deployment already has its limit
                 of bots in calls, or the request key belongs to another member's meeting.
         """
-        user_id = _member(ctx)
+        user_id = member_of(ctx)
         await meeting_repo.lock_admission(self.db)
         existing = await meeting_repo.get_by_request_key(self.db, request_key)
         if existing is not None:
@@ -104,11 +111,9 @@ class MeetingService:
                 )
             )
         platform, link = found
+        call = link.split("?", 1)[0]
         same_call = await meeting_repo.active_for_call(
-            self.db,
-            organization_id=ctx.organization_id,
-            user_id=user_id,
-            call=link.split("?", 1)[0],
+            self.db, organization_id=ctx.organization_id, user_id=user_id, call=call
         )
         if same_call is not None:
             return same_call
@@ -140,6 +145,12 @@ class MeetingService:
             config.max_duration_minutes,
             settings.MEETING_BOT_MAX_MINUTES,
         )
+        series = await self._series(ctx, user_id=user_id, platform=platform, call=call)
+        project_id = await self._project(
+            ctx,
+            conversation_id=conversation_id,
+            remembered=series.project_id if series is not None else None,
+        )
         meeting = await meeting_repo.create(
             self.db,
             organization_id=ctx.organization_id,
@@ -158,6 +169,8 @@ class MeetingService:
             max_seconds=minutes * 60,
             lobby_timeout_seconds=config.lobby_timeout_seconds,
             now=datetime.now(UTC),
+            project_id=project_id,
+            series_id=series.id if series is not None else None,
         )
         await enqueue(
             self.db,
@@ -168,6 +181,52 @@ class MeetingService:
         )
         return meeting
 
+    async def _series(
+        self, ctx: AuthContext, *, user_id: UUID, platform: str, call: str
+    ) -> MeetingSeries | None:
+        """The member's series at this call link; one is made the second time they use it."""
+        series = await meeting_repo.series_for_call(self.db, user_id=user_id, call=call)
+        if series is not None:
+            return series
+        earlier = await meeting_repo.earlier_for_call(
+            self.db, organization_id=ctx.organization_id, user_id=user_id, call=call
+        )
+        if earlier is None:
+            return None
+        series = await meeting_repo.add_series(
+            self.db,
+            organization_id=ctx.organization_id,
+            user_id=user_id,
+            platform=platform,
+            call=call,
+        )
+        earlier.series_id = series.id
+        return series
+
+    async def _project(
+        self, ctx: AuthContext, *, conversation_id: UUID | None, remembered: UUID | None
+    ) -> UUID | None:
+        """The project a meeting goes to: its conversation's, else the one its series remembers.
+
+        Only one the member may still work in, so a meeting is never put where they cannot.
+        """
+        for candidate in (
+            await meeting_repo.conversation_project(self.db, conversation_id)
+            if conversation_id is not None
+            else None,
+            remembered,
+        ):
+            if candidate is None:
+                continue
+            project = await project_repo.get(
+                self.db, candidate, organization_id=ctx.organization_id
+            )
+            if project is not None and await resolve_access(
+                self.db, ctx, project, Perm.PROJECTS_USE, resource_type=PROJECT
+            ):
+                return candidate
+        return None
+
     async def get(
         self, ctx: AuthContext, meeting_id: UUID | None, *, conversation_id: UUID | None
     ) -> Meeting:
@@ -176,7 +235,7 @@ class MeetingService:
         Raises:
             NotFoundError: There is no such meeting of theirs.
         """
-        user_id = _member(ctx)
+        user_id = member_of(ctx)
         if meeting_id is None:
             meeting = await meeting_repo.latest(
                 self.db,
@@ -228,8 +287,10 @@ class MeetingService:
 
     async def transcript(
         self, meeting: Meeting, *, last: int | None
-    ) -> list[MeetingTranscriptLine]:
-        """The lines of the version read: the live one, or a final pass that replaced it."""
-        return await meeting_repo.list_lines(
+    ) -> list[tuple[MeetingTranscriptLine, str]]:
+        """The lines of the version read, each with its speaker's name as the member corrected it."""
+        lines = await meeting_repo.list_lines(
             self.db, meeting.id, version=meeting.current_version, last=last
         )
+        names = await meeting_repo.speaker_names(self.db, meeting.id)
+        return [(line, names.get(line.speaker, line.speaker)) for line in lines]

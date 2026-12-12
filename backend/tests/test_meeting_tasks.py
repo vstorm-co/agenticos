@@ -8,7 +8,12 @@ import pytest
 
 from app.db.models.meeting import (
     Meeting,
+    MeetingAttachment,
     MeetingAudioSegment,
+    MeetingCorrection,
+    MeetingParticipant,
+    MeetingSeries,
+    MeetingShare,
     MeetingTranscriptLine,
     MeetingTranscriptVersion,
 )
@@ -89,3 +94,21 @@ def test_a_version_and_a_recorded_minute_name_themselves_without_their_content()
     )
     segment = MeetingAudioSegment(meeting_id=meeting_id, seq=7, storage_path="meetings/x/7.webm")
     assert repr(segment) == f"<MeetingAudioSegment(meeting_id={meeting_id}, seq=7)>"
+
+
+def test_people_shares_attachments_and_corrections_name_no_personal_content() -> None:
+    meeting_id, user_id, series_id = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    person = MeetingParticipant(meeting_id=meeting_id, name="Ann", email="ann@example.com")
+    correction = MeetingCorrection(meeting_id=meeting_id, revision=3, after={"text": "secret"})
+
+    assert "ann@" not in repr(person) and "Ann" not in repr(person)
+    assert repr(MeetingShare(meeting_id=meeting_id, user_id=user_id)) == (
+        f"<MeetingShare(meeting_id={meeting_id}, user_id={user_id})>"
+    )
+    assert repr(MeetingAttachment(meeting_id=meeting_id, kind="note", note="agenda")) == (
+        f"<MeetingAttachment(meeting_id={meeting_id}, kind=note)>"
+    )
+    assert repr(correction) == f"<MeetingCorrection(meeting_id={meeting_id}, revision=3)>"
+    assert repr(MeetingSeries(id=series_id, platform="teams", call="https://x")) == (
+        f"<MeetingSeries(id={series_id}, platform=teams)>"
+    )
