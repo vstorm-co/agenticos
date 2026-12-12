@@ -301,7 +301,7 @@ class TestReadingCalendars:
             "evt2",
         ]
         # Shown once, but still there on both calendars.
-        assert sorted(key.split(":")[1] for key in found.present) == [
+        assert sorted(key.split(":")[1] for key in found.occurrences) == [
             "AAMk1",
             "evt1_20261214T090000Z",
             "evt2",

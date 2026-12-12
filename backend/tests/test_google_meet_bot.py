@@ -1620,6 +1620,18 @@ class TestRecording:
         # The next stretch starts captioned, and stays so while no check finds them gone.
         assert meeting_bot._drained_captioned() is True
 
+    async def test_a_page_reloaded_under_a_recording_bot_starts_recording_again(self):
+        clock = Clock()
+        page = recording_page()
+        clock.at(20, lambda: setattr(page, "observing", False))
+
+        await bot(page, FakeSink(), clock, max_seconds=60, audio_days=7).run()
+
+        restarted = [i for i, step in enumerate(page.ran) if step == "audio_start"]
+        assert len(restarted) == 2
+        # Drained again from the new document's recorder.
+        assert "audio_drain" in page.ran[restarted[1] :]
+
     async def test_a_bot_that_does_not_record_never_starts_the_recorder(self):
         page = recording_page(audio=[clip()])
         sink = FakeSink()

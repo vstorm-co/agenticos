@@ -6,6 +6,7 @@ The calendars are never called: `read_calendars` answers from the test.
 """
 
 import uuid
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -61,7 +62,7 @@ class Calendars:
     def __init__(self) -> None:
         self.events: list[CalendarEvent] = []
         # The same calls read on another calendar too, and folded into `events`.
-        self.elsewhere: set[str] = set()
+        self.elsewhere: list[CalendarEvent] = []
         self.complete: set[str] = {str(ACCOUNT)}
         self.errors: list[str] = []
         self.failure: AppException | None = None
@@ -74,7 +75,7 @@ class Calendars:
         shown = [event for event in self.events if event.ends_at > start and event.starts_at < end]
         return CalendarRead(
             events=shown,
-            present={event.event_key for event in shown} | self.elsewhere,
+            occurrences={event.event_key: event for event in [*self.elsewhere, *shown]},
             calendars=1,
             complete=set(self.complete),
             errors=list(self.errors),
@@ -366,12 +367,43 @@ class TestTheSweep:
         )
         await db.commit()
         calendars.events = [shown]
-        calendars.elsewhere = {f"{OTHER_ACCOUNT}:mine"}
+        calendars.elsewhere = [replace(shown, event_key=f"{OTHER_ACCOUNT}:mine")]
         calendars.complete = {str(ACCOUNT), str(OTHER_ACCOUNT)}
 
         await sweep(db)
 
         assert (await joins(db))["mine"].status == "scheduled"
+
+    async def test_a_bot_sent_from_the_calendar_not_shown_follows_its_call_when_moved(
+        self, db, world, calendars
+    ):
+        await rule(db, world, AutoJoin.OFF)
+        was = event()
+        await meeting_repo.add_calendar_join(
+            db,
+            organization_id=world.ctx.organization_id,
+            user_id=world.ctx.user_id,
+            event_key=f"{OTHER_ACCOUNT}:mine",
+            series_key=None,
+            title=was.title,
+            platform=was.platform,
+            url=was.url,
+            starts_at=was.starts_at,
+            ends_at=was.ends_at,
+            attendees=was.attendees,
+            source="manual",
+            status=CalendarJoinStatus.SCHEDULED,
+        )
+        await db.commit()
+        moved = event(starts_in=timedelta(hours=6))
+        calendars.events = [moved]
+        calendars.elsewhere = [replace(moved, event_key=f"{OTHER_ACCOUNT}:mine")]
+
+        await sweep(db)
+
+        join = (await joins(db))["mine"]
+        assert (join.status, join.starts_at) == ("scheduled", moved.starts_at)
+        assert "evt1" not in await joins(db)
 
     async def test_a_declined_call_is_cancelled_and_comes_back_when_accepted(
         self, db, world, calendars

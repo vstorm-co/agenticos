@@ -90,11 +90,14 @@ export function useMeeting(id: string) {
   });
   const live = meeting.data ? isLive(meeting.data.status) : false;
   const every = live ? LIVE_REFRESH_MS : false;
+  // Minutes the captions missed are still written into it after the call: it follows them
+  // while anything is being written, and is read once more when nothing is.
+  const writing = live || !!meeting.data?.processing;
   const transcript = useQuery({
-    queryKey: [...qk.meetings.transcript(id), meeting.data?.current_version ?? null],
+    queryKey: [...qk.meetings.transcript(id), meeting.data?.current_version ?? null, writing],
     queryFn: () => getTranscript(id),
     enabled: !!meeting.data,
-    refetchInterval: every,
+    refetchInterval: writing ? LIVE_REFRESH_MS : false,
   });
   const chat = useQuery({
     queryKey: qk.meetings.chat(id),

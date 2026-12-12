@@ -1064,8 +1064,11 @@ class MeetingBot:
         heard = False
         queued = await self.page.evaluate(DRAIN_JS)
         if queued is None and self._observing:
-            # The page was reloaded: its new document has no observer until it is put back.
+            # The page was reloaded: its new document has no observer until it is put back,
+            # and no recorder either, so a bot recording the call starts one again.
             await self._observe()
+            if self._recording:
+                self._recording = await self.page.evaluate(_audio.START_JS) is True
         for entry in queued if isinstance(queued, list) else ():
             if isinstance(entry, dict):
                 row, speaker, text = entry.get("row"), entry.get("speaker"), entry.get("text")

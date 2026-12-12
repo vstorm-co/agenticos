@@ -130,8 +130,9 @@ class CalendarEvent:
 class CalendarRead:
     # One per call: a call on two calendars is shown, and joined, once.
     events: list[CalendarEvent] = field(default_factory=list)
-    # Every occurrence read, on each calendar it is on: what is still there.
-    present: set[str] = field(default_factory=set)
+    # Every occurrence read, on each calendar it is on: what is still there, and the
+    # time each calendar now gives it, which the join made from that calendar follows.
+    occurrences: dict[str, CalendarEvent] = field(default_factory=dict)
     calendars: int = 0
     # The accounts read in full, whose missing events are really gone.
     complete: set[str] = field(default_factory=set)
@@ -358,7 +359,7 @@ async def read_calendars(
             if whole:
                 read.complete.add(str(account.id))
             for event in events:
-                read.present.add(event.event_key)
+                read.occurrences[event.event_key] = event
                 call = (event.url.split("?", 1)[0], event.starts_at)
                 if call not in seen:
                     seen.add(call)
@@ -528,7 +529,7 @@ class MeetingCalendarService:
             start=now,
             end=now + timedelta(days=UPCOMING_DAYS),
         )
-        event = next((event for event in read.events if event.event_key == event_key), None)
+        event = read.occurrences.get(event_key)
         if event is None:
             raise NotFoundError(
                 message="That call is not on your calendars in the coming week",
@@ -717,40 +718,19 @@ async def _sync_member(
         db,
         organization_id=organization_id,
         user_id=user_id,
-        event_keys=sorted(read.present - joins.keys()),
+        event_keys=sorted(read.occurrences.keys() - joins.keys()),
     ):
         joins[join.event_key] = join
-    # One call on two calendars, or sent by hand at its link, gets one bot.
-    calls = {
-        (join.url.split("?", 1)[0], join.starts_at)
-        for join in joins.values()
-        if join.status in {CalendarJoinStatus.SCHEDULED, CalendarJoinStatus.SENT}
-    }
-    for event in read.events:
+    # Each join follows its own calendar's copy of the call, before one call on two
+    # calendars is reduced to one: the copy kept may come from another account.
+    for join in joins.values():
+        event = read.occurrences.get(join.event_key)
+        if event is None or join.status not in {
+            CalendarJoinStatus.SCHEDULED,
+            CalendarJoinStatus.CANCELLED,
+        }:
+            continue
         wants = rule_wants(settings, event)
-        join = joins.get(event.event_key)
-        if join is None:
-            call = (event.url.split("?", 1)[0], event.starts_at)
-            if wants and call not in calls:
-                calls.add(call)
-                await meeting_repo.add_calendar_join(
-                    db,
-                    organization_id=organization_id,
-                    user_id=user_id,
-                    event_key=event.event_key,
-                    series_key=event.series_key,
-                    title=event.title,
-                    platform=event.platform,
-                    url=event.url,
-                    starts_at=event.starts_at,
-                    ends_at=event.ends_at,
-                    attendees=event.attendees,
-                    source=RULE,
-                    status=CalendarJoinStatus.SCHEDULED,
-                )
-            continue
-        if join.status not in {CalendarJoinStatus.SCHEDULED, CalendarJoinStatus.CANCELLED}:
-            continue
         _keep_in_step(join, event)
         if wants or (join.source == MANUAL and not event.declined):
             join.status, join.error = CalendarJoinStatus.SCHEDULED.value, None
@@ -761,10 +741,36 @@ async def _sync_member(
                 if event.declined
                 else "The calendar rule no longer sends a bot to it"
             )
+    # One call on two calendars, or sent by hand at its link, gets one bot.
+    calls = {
+        (join.url.split("?", 1)[0], join.starts_at)
+        for join in joins.values()
+        if join.status in {CalendarJoinStatus.SCHEDULED, CalendarJoinStatus.SENT}
+    }
+    for event in read.events:
+        call = (event.url.split("?", 1)[0], event.starts_at)
+        if event.event_key in joins or call in calls or not rule_wants(settings, event):
+            continue
+        calls.add(call)
+        await meeting_repo.add_calendar_join(
+            db,
+            organization_id=organization_id,
+            user_id=user_id,
+            event_key=event.event_key,
+            series_key=event.series_key,
+            title=event.title,
+            platform=event.platform,
+            url=event.url,
+            starts_at=event.starts_at,
+            ends_at=event.ends_at,
+            attendees=event.attendees,
+            source=RULE,
+            status=CalendarJoinStatus.SCHEDULED,
+        )
     for join in joins.values():
         if (
             join.status == CalendarJoinStatus.SCHEDULED
-            and join.event_key not in read.present
+            and join.event_key not in read.occurrences
             and join.starts_at <= now + SYNC_AHEAD
             and join.event_key.split(":", 1)[0] in read.complete
         ):
