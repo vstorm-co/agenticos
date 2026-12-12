@@ -1,5 +1,5 @@
 ---
-source_sha: "e8911820e70a"
+source_sha: "6759a54d63ac"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -431,7 +431,9 @@ borra sus respuestas, y borrar el registro borra sus comentarios.
 `mentions` nombra a miembros. Cada uno que puede abrir la tabla recibe una notificación
 con un enlace al comentario. La respuesta lista a los demás en `unreached`. Un
 comentario nunca concede acceso. Una notificación desaparece de la bandeja en cuanto su
-destinatario pierde el acceso a la tabla.
+destinatario pierde el acceso a la tabla. Un miembro puede escribir o cambiar como
+mucho 20 comentarios por minuto, además del límite de escrituras en tablas, porque cada
+uno puede notificar a todos los que nombra.
 
 ### Qué enlaza a un registro { #linked-from }
 

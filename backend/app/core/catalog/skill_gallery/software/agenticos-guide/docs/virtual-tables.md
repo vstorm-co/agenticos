@@ -410,6 +410,8 @@ its comments.
 `mentions` names members. Each one who can open the table is notified, with a link to
 the comment. The response lists the others in `unreached`. A comment never grants
 access. A notice disappears from the inbox once its reader loses access to the table.
+A member may write or change at most 20 comments a minute, beside the table write
+limit, since each one can notify everyone it names.
 
 ### What links to a record { #linked-from }
 

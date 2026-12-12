@@ -1,5 +1,5 @@
 ---
-source_sha: "e8911820e70a"
+source_sha: "6759a54d63ac"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -453,7 +453,9 @@ seine Antworten, und wer den Datensatz löscht, löscht seine Kommentare.
 `mentions` nennt Mitglieder. Jedes, das die Tabelle öffnen kann, wird mit einem Link
 zum Kommentar benachrichtigt. Die übrigen listet die Antwort in `unreached`. Ein
 Kommentar gewährt nie Zugriff. Eine Benachrichtigung verschwindet aus dem Posteingang,
-sobald ihr Empfänger den Zugriff auf die Tabelle verliert.
+sobald ihr Empfänger den Zugriff auf die Tabelle verliert. Ein Mitglied darf neben dem
+Schreiblimit für Tabellen höchstens 20 Kommentare pro Minute schreiben oder ändern, da
+jeder alle benachrichtigen kann, die er nennt.
 
 ### Was auf einen Datensatz verweist { #linked-from }
 

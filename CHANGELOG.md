@@ -288,6 +288,8 @@ Two things are versioned separately from this file and worth knowing about:
 ### Security
 
 - The backend audit excepts four orjson advisories (PYSEC-2026-4403 to 4406) that have no fixed release: orjson arrives only through Mirage, which serializes what its mounts read with it. Track #4029 for the upstream fix and the removal of the named exception; any other advisory still fails the audit.
+- **A member may write at most 20 record comments a minute**, beside the table write limit, since each comment can notify every reader it names.
+- **A memory note keeps its 50 newest earlier versions.** Each edit kept the whole earlier body without a bound, so one member could fill the database by saving a note over and over.
 
 ### Upgrading
 

@@ -55,6 +55,7 @@ from app.api.deps import (
     TableTemplateSvc,
     VirtualTableSvc,
     key_needs,
+    limit_record_comment,
     limit_table_write,
     require,
 )
@@ -876,7 +877,7 @@ _ASKING_REFUSALS: dict[int | str, dict[str, Any]] = {
     response_model=RecordCommentWrite,
     status_code=status.HTTP_201_CREATED,
     responses=_ASKING_REFUSALS,
-    dependencies=[Depends(limit_table_write)],
+    dependencies=[Depends(limit_table_write), Depends(limit_record_comment)],
 )
 async def create_record_comment(
     table_id: UUID,
@@ -957,7 +958,7 @@ async def dismiss_record_comment_answer(
     "/{table_id}/records/{record_id}/comments/{comment_id}",
     response_model=RecordCommentWrite,
     responses=_COMMENT_REFUSALS,
-    dependencies=[Depends(limit_table_write)],
+    dependencies=[Depends(limit_table_write), Depends(limit_record_comment)],
 )
 async def update_record_comment(
     table_id: UUID,

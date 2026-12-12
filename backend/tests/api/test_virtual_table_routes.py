@@ -1089,6 +1089,40 @@ async def test_reads_are_not_counted_and_a_refused_permission_does_not_spend_the
 
 
 @pytest.mark.security
+async def test_comments_have_their_own_limit_below_the_table_writes(
+    client, limiter, service, monkeypatch
+):
+    """Each comment can name up to 20 readers who are all told, so a script within the
+    table write limit could still send thousands of notifications a minute."""
+    from app.services import rate_limit
+
+    monkeypatch.setattr(settings, "RATE_LIMIT_TABLE_WRITES_PER_MINUTE", 100)
+    monkeypatch.setattr(rate_limit, "RECORD_COMMENTS_PER_MINUTE", 2)
+    comment = RecordCommentRead(
+        id=uuid.uuid4(),
+        record_id=_RECORD,
+        parent_id=None,
+        body="Ping",
+        author=RecordSource(kind="user", name="Ada"),
+        mentions=[],
+        created_at=datetime(2026, 12, 12, tzinfo=UTC),
+        can_edit=True,
+        can_delete=True,
+    )
+    service.create_comment = AsyncMock(return_value=RecordCommentWrite(comment=comment))
+    base = _url(f"/{_TABLE}/records/{_RECORD}/comments")
+
+    async with client() as http:
+        answers = [await http.post(base, json={"body": "Ping"}) for _ in range(3)]
+
+    assert answers[-1].status_code == 429
+    assert answers[-1].json()["error"]["message"] == (
+        "Too many comments in the last minute. Wait and try again."
+    )
+    assert service.create_comment.await_count == 2
+
+
+@pytest.mark.security
 async def test_a_quota_refused_write_still_spends_the_allowance(client, limiter, service):
     """Unlike a permission refusal, `limit_table_write` is a route dependency that
     runs before the handler ever reaches the service - so a write the service goes

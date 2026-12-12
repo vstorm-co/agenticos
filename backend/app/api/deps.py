@@ -1938,6 +1938,21 @@ async def limit_table_write(ctx: Auth) -> None:
     _refuse_if_over(decision, "Too many table writes in the last minute. Wait and try again.")
 
 
+async def limit_record_comment(ctx: Auth) -> None:
+    """Refuse a member writing record comments faster than people do.
+
+    A comment names readers who are each notified, so the table write limit alone let
+    one script send thousands of notifications a minute. Counted beside that limit, with
+    the same per-process floor when the shared limiter cannot count.
+    """
+    decision = await rate_limit.consume_with_local_floor(
+        surface="record_comment",
+        caller=f"org:{ctx.organization_id}:user:{ctx.subject_id}",
+        limit=rate_limit.record_comment_limit(),
+    )
+    _refuse_if_over(decision, "Too many comments in the last minute. Wait and try again.")
+
+
 async def limit_eval_comparison(ctx: Auth) -> AsyncGenerator[None]:
     """Bound interactive comparisons per person and organization, including the console.
 

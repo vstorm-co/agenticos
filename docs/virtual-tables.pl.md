@@ -1,5 +1,5 @@
 ---
-source_sha: "e8911820e70a"
+source_sha: "6759a54d63ac"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -425,7 +425,8 @@ usuwa jego komentarze.
 `mentions` wskazuje członków. Każdy z nich, kto może otworzyć tabelę, dostaje
 powiadomienie z linkiem do komentarza. Pozostałych odpowiedź wymienia w `unreached`.
 Komentarz nigdy nie daje dostępu. Powiadomienie znika ze skrzynki, gdy odbiorca traci
-dostęp do tabeli.
+dostęp do tabeli. Członek może napisać lub zmienić najwyżej 20 komentarzy na minutę,
+obok limitu zapisów do tabel, bo każdy może powiadomić wszystkich, których wskazuje.
 
 ### Co linkuje do rekordu { #linked-from }
 
