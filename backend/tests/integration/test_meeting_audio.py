@@ -387,6 +387,25 @@ class TestLiveTranscription:
         assert row.status == "succeeded" and row.requested_by_user_id == world.ctx.user_id
         assert row.units == 60 and row.provider == "openai"
 
+    async def test_a_minute_heard_after_the_captions_that_followed_it_reads_before_them(
+        self, db, world, storage, stt
+    ):
+        await speech_to_text(db, world)
+        meeting = await self._minute(db, world, storage)
+        await meeting_repo.append_lines(
+            db, meeting, lines=[("Ann", "Make it Monday instead.", AT + timedelta(minutes=1))]
+        )
+        await db.commit()
+        stt.heard[b"one"] = "We ship on Friday."
+
+        await transcribe_live(self._payload(world, meeting), sessions=sessions(db), storage=storage)
+
+        said = await lines(db, meeting, 1)
+        assert [line.text for line in said] == ["We ship on Friday.", "Make it Monday instead."]
+        assert said[0].seq > said[1].seq
+        last = await meeting_repo.list_lines(db, meeting.id, version=1, last=1)
+        assert [line.text for line in last] == ["Make it Monday instead."]
+
     async def test_a_silent_minute_adds_no_line(self, db, world, storage, stt):
         await speech_to_text(db, world)
         meeting = await self._minute(db, world, storage)

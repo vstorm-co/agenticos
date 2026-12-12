@@ -338,15 +338,20 @@ async def lock(db: AsyncSession, meeting_id: UUID) -> Meeting | None:
 async def list_lines(
     db: AsyncSession, meeting_id: UUID, *, version: int = LIVE_VERSION, last: int | None = None
 ) -> list[MeetingTranscriptLine]:
-    """One version's lines in order; only the final `last` of them when given."""
+    """One version's lines in the order they were said; only the final `last` when given.
+
+    A minute the captions missed is heard after the captions that followed it, so its
+    lines carry later sequence numbers than the speech they came before.
+    """
     query = select(MeetingTranscriptLine).where(
         MeetingTranscriptLine.meeting_id == meeting_id,
         MeetingTranscriptLine.version == version,
     )
+    said = (MeetingTranscriptLine.spoken_at, MeetingTranscriptLine.seq)
     if last is None:
-        result = await db.execute(query.order_by(MeetingTranscriptLine.seq))
+        result = await db.execute(query.order_by(*said))
         return list(result.scalars().all())
-    result = await db.execute(query.order_by(MeetingTranscriptLine.seq.desc()).limit(last))
+    result = await db.execute(query.order_by(*(column.desc() for column in said)).limit(last))
     return list(reversed(result.scalars().all()))
 
 

@@ -878,6 +878,17 @@ class TestLeaving:
         assert page.clicks == [] and "leave" not in page.ran
         assert sink.beats == 2
 
+    async def test_captions_read_before_the_notice_are_never_kept_on_a_recall(self):
+        page = FakePage(shown={p(gm._JOIN_NOW), p(gm._MICROPHONE_ON)}, admitted=True)
+        page.observing = True
+        page.queue = [{"row": "r1", "speaker": "Ann", "text": "Before anyone was told"}]
+        sink = FakeSink(stop_after=2)
+
+        outcome = await bot(page, sink, Clock()).run()
+
+        assert outcome.reason is MeetingLeaveReason.REQUESTED
+        assert sink.notices == [] and sink.lines == []
+
     async def test_a_stop_requested_while_joining_leaves_before_telling_the_call_anything(self):
         page = FakePage(shown={p(gm._JOIN_NOW), p(gm._MICROPHONE_ON)}, admitted=True)
         sink = FakeSink(stop_after=2)

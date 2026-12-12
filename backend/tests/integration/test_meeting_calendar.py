@@ -161,6 +161,25 @@ class TestUpcoming:
         start, end = calendars.windows[-1]
         assert end - start == timedelta(days=3)
 
+    async def test_a_call_on_two_calendars_is_shown_through_the_copy_a_bot_is_due_for(
+        self, db, world, calendars
+    ):
+        await rule(db, world, AutoJoin.OFF)
+        shown = event()
+        mine = replace(shown, event_key=f"{OTHER_ACCOUNT}:mine")
+        calendars.events = [shown]
+        calendars.elsewhere = [mine]
+        service = MeetingCalendarService(db)
+        await service.send(world.ctx, mine.event_key)
+
+        [item] = (await service.upcoming(world.ctx)).items
+
+        assert item.event_key == mine.event_key
+        assert item.join is not None and item.join.status == "scheduled"
+        skipped = await service.skip(world.ctx, item.event_key)
+        assert skipped.event_key == mine.event_key and skipped.status == "skipped"
+        assert list(await joins(db)) == ["mine"]
+
     async def test_a_member_without_settings_lists_none(self, db, world, calendars):
         listed = await MeetingCalendarService(db).upcoming(world.ctx)
 

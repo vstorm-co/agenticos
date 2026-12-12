@@ -156,6 +156,39 @@ class TestOutlookEvents:
         assert (event.starts_at, event.ends_at) == (START, START + timedelta(minutes=45))
         assert not event.one_on_one
 
+    def test_an_organizer_listed_beside_two_attendees_makes_three(self):
+        event = outlook_event(
+            ACCOUNT,
+            outlook(
+                attendees=[
+                    {"emailAddress": {"address": "dana@example.com", "name": "Dana"}},
+                    {"emailAddress": {"address": "alex@example.com", "name": "Alex"}},
+                ],
+                organizer={"emailAddress": {"address": "Adele@example.com", "name": "Adele"}},
+            ),
+        )
+
+        assert event is not None and not event.one_on_one
+        assert [person["email"] for person in event.attendees] == [
+            "dana@example.com",
+            "alex@example.com",
+            "adele@example.com",
+        ]
+
+    def test_an_organizer_also_listed_as_an_attendee_counts_once(self):
+        event = outlook_event(
+            ACCOUNT,
+            outlook(
+                attendees=[
+                    {"emailAddress": {"address": "ann@example.com", "name": "Ann"}},
+                    {"emailAddress": {"address": "bob@example.com", "name": "Bob"}},
+                ],
+                organizer={"emailAddress": {"address": "ANN@example.com", "name": "Ann"}},
+            ),
+        )
+
+        assert event is not None and event.one_on_one
+
     def test_a_booked_room_is_no_one_in_the_call(self):
         event = outlook_event(
             ACCOUNT,

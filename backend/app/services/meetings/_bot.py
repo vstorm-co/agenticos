@@ -618,6 +618,8 @@ class MeetingBot:
     """The caption observer was installed, so a document without it was reloaded under the bot."""
     _recording: bool = False
     """The page started recording the call's audio."""
+    _announced: bool = False
+    """The call was told in its chat that it is transcribed; nothing heard before is kept."""
     _captioned: bool = False
     """Captions were showing at the last check."""
     _caption_gap: bool = False
@@ -758,7 +760,7 @@ class MeetingBot:
         except PageGone:
             outcome = BotOutcome(MeetingLeaveReason.PAGE_CLOSED)
         # Nobody in the call was told it is transcribed, so nothing heard is kept.
-        unannounced = outcome.reason is MeetingLeaveReason.NO_CHAT_NOTICE
+        unannounced = not self._announced
         audio: list[AudioClip] = []
         if outcome.reason is not MeetingLeaveReason.PAGE_CLOSED:
             with contextlib.suppress(PageGone):
@@ -901,6 +903,7 @@ class MeetingBot:
                     # member's name nor a guest name the agent chose need say so.
                     if not sent:
                         return BotOutcome(MeetingLeaveReason.NO_CHAT_NOTICE, NO_CHAT_NOTICE_ERROR)
+                    self._announced = True
                     self._conversing = settings.answers_chat
                     await self._show(BotStatus.LISTENING)
                     if settings.audio_days is not None:
@@ -1074,7 +1077,9 @@ class MeetingBot:
                 row, speaker, text = entry.get("row"), entry.get("speaker"), entry.get("text")
                 if isinstance(row, str) and isinstance(speaker, str) and isinstance(text, str):
                     heard = True
-                    self._unsent.extend(self.buffer.add(row, speaker, text, now))
+                    # Said before the call was told it is transcribed: read off, never kept.
+                    if self._announced:
+                        self._unsent.extend(self.buffer.add(row, speaker, text, now))
         self._unsent.extend(self.buffer.due(now))
         return heard
 

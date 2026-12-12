@@ -102,7 +102,7 @@ _OUTLOOK_VIEW = Operation(
 )
 _OUTLOOK_FIELDS = (
     "id,seriesMasterId,subject,start,end,isCancelled,responseStatus,"
-    "onlineMeeting,location,bodyPreview,attendees"
+    "onlineMeeting,location,bodyPreview,attendees,organizer"
 )
 _PRODUCT_OF = {"google": "google_calendar", "microsoft": "outlook_calendar"}
 
@@ -183,6 +183,15 @@ def _attendee(email: str | None, name: str | None) -> dict[str, str] | None:
     return {"email": email.lower()[:320], "name": (name or email)[:200]}
 
 
+def _people(attendees: list[dict[str, str] | None]) -> list[dict[str, str]]:
+    """One entry per address, in the calendar's order, however often it lists someone."""
+    people: dict[str, dict[str, str]] = {}
+    for person in attendees:
+        if person is not None:
+            people.setdefault(person["email"], person)
+    return list(people.values())
+
+
 def _event(
     account_id: UUID,
     event_id: str | None,
@@ -209,7 +218,7 @@ def _event(
         url=url,
         starts_at=starts_at,
         ends_at=ends_at,
-        attendees=[person for person in attendees if person is not None],
+        attendees=_people(attendees),
         declined=declined,
     )
 
@@ -251,12 +260,13 @@ def google_event(account_id: UUID, item: JsonValue) -> CalendarEvent | None:
 def outlook_event(account_id: UUID, item: JsonValue) -> CalendarEvent | None:
     """An Outlook calendar event as a call, or `None` when it has no call link or time."""
     event = _object(item)
-    # A booked room or piece of equipment is an attendee, but no one in the call.
+    # A booked room or piece of equipment is an attendee, but no one in the call. The
+    # organizer may be listed among the attendees, or only beside them.
     people = [
         _object(attendee.get("emailAddress"))
         for person in _items(event.get("attendees"))
         if (attendee := _object(person)).get("type") != "resource"
-    ]
+    ] + [_object(_object(event.get("organizer")).get("emailAddress"))]
     return _event(
         account_id,
         _text(event.get("id")),
@@ -360,12 +370,17 @@ async def read_calendars(
                 read.complete.add(str(account.id))
             for event in events:
                 read.occurrences[event.event_key] = event
-                call = (event.url.split("?", 1)[0], event.starts_at)
+                call = _call_of(event.url, event.starts_at)
                 if call not in seen:
                     seen.add(call)
                     read.events.append(event)
     read.events.sort(key=lambda event: (event.starts_at, event.event_key))
     return read
+
+
+def _call_of(url: str, starts_at: datetime) -> tuple[str, datetime]:
+    """What makes two calendars' entries one call: its link, less any query, and its start."""
+    return url.split("?", 1)[0], starts_at
 
 
 def rule_wants(settings: MeetingCalendarSettings | None, event: CalendarEvent) -> bool:
@@ -419,9 +434,17 @@ class MeetingCalendarService:
                 self.db,
                 organization_id=ctx.organization_id,
                 user_id=user_id,
-                event_keys=[event.event_key for event in read.events],
+                event_keys=sorted(read.occurrences),
             )
         }
+        # A call on two calendars is shown once: through the copy a bot is due for, if
+        # any, so its status shows and a skip or a send acts on that bot.
+        due = {
+            _call_of(event.url, event.starts_at): event
+            for key in joins
+            if (event := read.occurrences.get(key)) is not None
+        }
+        shown = [due.get(_call_of(event.url, event.starts_at), event) for event in read.events]
         return UpcomingMeetingList(
             items=[
                 UpcomingMeetingRead(
@@ -440,7 +463,7 @@ class MeetingCalendarService:
                     if event.event_key in joins
                     else None,
                 )
-                for event in read.events
+                for event in shown
             ],
             calendars=read.calendars,
             errors=read.errors,
@@ -743,12 +766,12 @@ async def _sync_member(
             )
     # One call on two calendars, or sent by hand at its link, gets one bot.
     calls = {
-        (join.url.split("?", 1)[0], join.starts_at)
+        _call_of(join.url, join.starts_at)
         for join in joins.values()
         if join.status in {CalendarJoinStatus.SCHEDULED, CalendarJoinStatus.SENT}
     }
     for event in read.events:
-        call = (event.url.split("?", 1)[0], event.starts_at)
+        call = _call_of(event.url, event.starts_at)
         if event.event_key in joins or call in calls or not rule_wants(settings, event):
             continue
         calls.add(call)

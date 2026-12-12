@@ -2091,7 +2091,11 @@ async def meeting_lines_of(
                 MeetingTranscriptLine.meeting_id.in_(meeting_ids),
                 MeetingTranscriptLine.version == Meeting.current_version,
             )
-            .order_by(MeetingTranscriptLine.meeting_id, MeetingTranscriptLine.seq)
+            .order_by(
+                MeetingTranscriptLine.meeting_id,
+                MeetingTranscriptLine.spoken_at,
+                MeetingTranscriptLine.seq,
+            )
         )
     )
 
