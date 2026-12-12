@@ -614,3 +614,34 @@ async def test_memory_policy_routes_expose_owner_configuration_and_model_counts(
                 await client.put(f"{ROOT}/source-authorities", json=authority)
             ).json() == authority
             assert (await client.get(f"{ROOT}/inbox-rule/shadow-model?version=1")).json() == [count]
+
+
+@pytest.mark.security
+async def test_memory_writes_share_one_rate_per_member(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Each write keeps a revision and an audit entry, and a shared note takes 100,000
+    characters, so one script must not grow the database without end (#3959 review)."""
+    from app.services import rate_limit
+
+    monkeypatch.setattr(rate_limit, "MEMORY_WRITES_PER_MINUTE", 2)
+    create_note = AsyncMock(return_value=_NOTE)
+    create_shared = AsyncMock(
+        return_value=SharedMemoryNoteRead(id=NOTE, name="Handoff", content="Note")
+    )
+    prefix = "app.services.memory.MemoryService."
+    note = {"name": "Note", "content": "Text", "agent_id": str(_NOTE.agent_id)}
+    with (
+        patch(prefix + "create_note", create_note),
+        patch(prefix + "create_shared_note", create_shared),
+    ):
+        async with _client(role=OrgRoleName.OWNER) as owner:
+            first = await owner.post(f"{ROOT}/mine", json=note)
+            second = await owner.post(
+                f"{ROOT}/notes/shared", json={"name": "Handoff", "content": "Note"}
+            )
+            third = await owner.post(f"{ROOT}/mine", json=note)
+
+    assert (first.status_code, second.status_code, third.status_code) == (201, 201, 429)
+    assert third.json()["error"]["message"] == (
+        "Too many memory changes in the last minute. Wait and try again."
+    )
+    assert create_note.await_count == 1

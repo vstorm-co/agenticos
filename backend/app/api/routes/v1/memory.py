@@ -25,7 +25,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, status
 from pydantic import AwareDatetime
 
-from app.api.deps import Auth, MemorySvc, require
+from app.api.deps import Auth, MemorySvc, limit_memory_write, require
 from app.core.permissions import Perm
 from app.schemas.dataset import DatasetCaseRead
 from app.schemas.decision_episode import ImproveCaseReview
@@ -232,7 +232,11 @@ async def memory_object_timeline(
     )
 
 
-@router.post("/claims/mine/{claim_id}/share", response_model=MemoryClaimRead)
+@router.post(
+    "/claims/mine/{claim_id}/share",
+    response_model=MemoryClaimRead,
+    dependencies=[Depends(limit_memory_write)],
+)
 async def publish_memory_claim(
     claim_id: UUID, data: MemoryClaimShare, service: MemorySvc, ctx: Auth
 ) -> Any:
@@ -257,14 +261,18 @@ async def shared_memory_claims(
     "/claims/shared",
     response_model=MemoryClaimRead,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(require(Perm.CONTEXT_EDIT))],
+    dependencies=[Depends(require(Perm.CONTEXT_EDIT)), Depends(limit_memory_write)],
 )
 async def create_shared_memory_claim(data: MemoryClaimCreate, service: MemorySvc, ctx: Auth) -> Any:
     """Record a member-authored claim for the organization."""
     return await service.create_claim(ctx, data, library="organization")
 
 
-@router.post("/claims/shared/{claim_id}/correct", response_model=MemoryClaimRead)
+@router.post(
+    "/claims/shared/{claim_id}/correct",
+    response_model=MemoryClaimRead,
+    dependencies=[Depends(limit_memory_write)],
+)
 async def correct_shared_memory_claim(
     claim_id: UUID, data: MemoryClaimCorrect, service: MemorySvc, ctx: Auth
 ) -> Any:
@@ -308,7 +316,7 @@ async def shared_memory_notes(
     "/notes/shared",
     response_model=SharedMemoryNoteRead,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(require(Perm.CONTEXT_EDIT))],
+    dependencies=[Depends(require(Perm.CONTEXT_EDIT)), Depends(limit_memory_write)],
 )
 async def create_shared_memory_note(
     data: SharedMemoryNoteCreate, service: MemorySvc, ctx: Auth
@@ -317,7 +325,11 @@ async def create_shared_memory_note(
     return await service.create_shared_note(ctx, data)
 
 
-@router.patch("/notes/shared/{note_id}", response_model=SharedMemoryNoteRead)
+@router.patch(
+    "/notes/shared/{note_id}",
+    response_model=SharedMemoryNoteRead,
+    dependencies=[Depends(limit_memory_write)],
+)
 async def edit_shared_memory_note(
     note_id: UUID, data: MemoryNoteEdit, service: MemorySvc, ctx: Auth
 ) -> Any:
@@ -325,7 +337,11 @@ async def edit_shared_memory_note(
     return await service.edit_shared_note(ctx, note_id, data)
 
 
-@router.post("/mine/{note_id}/share", response_model=SharedMemoryNoteRead)
+@router.post(
+    "/mine/{note_id}/share",
+    response_model=SharedMemoryNoteRead,
+    dependencies=[Depends(limit_memory_write)],
+)
 async def publish_memory_note(
     note_id: UUID, data: MemoryNoteShare, service: MemorySvc, ctx: Auth
 ) -> Any:
@@ -351,7 +367,12 @@ async def my_memory(
     return await service.mine(ctx, skip=skip, limit=limit, q=q)
 
 
-@router.post("/mine", response_model=MemoryNoteRead, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/mine",
+    response_model=MemoryNoteRead,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(limit_memory_write)],
+)
 async def create_my_memory_note(data: MemoryNoteCreate, service: MemorySvc, ctx: Auth) -> Any:
     """Create a note for the signed-in person and a visible agent."""
     return await service.create_note(ctx, data)
@@ -393,7 +414,11 @@ async def list_my_note_revisions(
     return await service.note_revisions(ctx, file_id, skip=skip, limit=limit)
 
 
-@router.post("/mine/{file_id}/revisions/{revision_id}/restore", response_model=MemoryNoteRead)
+@router.post(
+    "/mine/{file_id}/revisions/{revision_id}/restore",
+    response_model=MemoryNoteRead,
+    dependencies=[Depends(limit_memory_write)],
+)
 async def restore_my_note_revision(
     file_id: UUID, revision_id: UUID, data: MemoryNoteRestore, service: MemorySvc, ctx: Auth
 ) -> Any:
@@ -401,7 +426,11 @@ async def restore_my_note_revision(
     return await service.restore_note_revision(ctx, file_id, revision_id, data)
 
 
-@router.patch("/mine/{file_id}/content", response_model=MemoryNoteRead)
+@router.patch(
+    "/mine/{file_id}/content",
+    response_model=MemoryNoteRead,
+    dependencies=[Depends(limit_memory_write)],
+)
 async def edit_my_note(file_id: UUID, data: MemoryNoteEdit, service: MemorySvc, ctx: Auth) -> Any:
     """Correct a personal note without changing suppression or agent provenance."""
     return await service.edit_note(ctx, file_id, data)
@@ -444,7 +473,12 @@ async def my_claims(
     )
 
 
-@router.post("/claims/mine", response_model=MemoryClaimRead, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/claims/mine",
+    response_model=MemoryClaimRead,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(limit_memory_write)],
+)
 async def create_my_memory_claim(data: MemoryClaimCreate, service: MemorySvc, ctx: Auth) -> Any:
     """Record a claim in the signed-in person's profile."""
     return await service.create_claim(ctx, data, library="personal")
@@ -468,7 +502,11 @@ async def reviewed_improve_case(
     return await service.improve_case(ctx, claim_id, data)
 
 
-@router.post("/claims/mine/{claim_id}/correct", response_model=MemoryClaimRead)
+@router.post(
+    "/claims/mine/{claim_id}/correct",
+    response_model=MemoryClaimRead,
+    dependencies=[Depends(limit_memory_write)],
+)
 async def correct_my_claim(
     claim_id: UUID, data: MemoryClaimCorrect, service: MemorySvc, ctx: Auth
 ) -> Any:

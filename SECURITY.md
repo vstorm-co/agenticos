@@ -39,7 +39,8 @@ the images ship and their licences are [Licences](docs/licenses.md).
 - [ ] Review the rate limits on every public surface — the embed widget's
       messages-per-visitor limit and each channel bot's per-sender
       `rate_limit_rpm`. The console's own routes are not metered, except writes to
-      Virtual Tables, which count against `RATE_LIMIT_TABLE_WRITES_PER_MINUTE`.
+      Virtual Tables, which count against `RATE_LIMIT_TABLE_WRITES_PER_MINUTE`, and
+      record comments and memory claims and notes, held to 20 and 30 a minute per member.
 - [ ] Review the Virtual Tables limits (`TABLES_MAX_PER_ORGANIZATION`,
       `TABLES_MAX_RECORDS_PER_TABLE`, `TABLES_MAX_RECORD_BYTES`) and the retention of
       their receipts, outbox and history (`TABLES_RECEIPT_TTL_HOURS`,

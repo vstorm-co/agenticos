@@ -1953,6 +1953,21 @@ async def limit_record_comment(ctx: Auth) -> None:
     _refuse_if_over(decision, "Too many comments in the last minute. Wait and try again.")
 
 
+async def limit_memory_write(ctx: Auth) -> None:
+    """Refuse a member writing claims or notes into memory faster than people do.
+
+    Every write keeps a revision and an audit entry, so without a rate one script could
+    grow the shared database without end. With the same per-process floor as the table
+    write limit when the shared limiter cannot count.
+    """
+    decision = await rate_limit.consume_with_local_floor(
+        surface="memory_write",
+        caller=f"org:{ctx.organization_id}:user:{ctx.subject_id}",
+        limit=rate_limit.memory_write_limit(),
+    )
+    _refuse_if_over(decision, "Too many memory changes in the last minute. Wait and try again.")
+
+
 async def limit_eval_comparison(ctx: Auth) -> AsyncGenerator[None]:
     """Bound interactive comparisons per person and organization, including the console.
 
