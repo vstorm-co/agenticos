@@ -1,5 +1,5 @@
 ---
-source_sha: "13f94c4a1b03"
+source_sha: "f6a472ac2207"
 ---
 
 # Spotkania { #meetings }
@@ -105,7 +105,8 @@ Gdy transkrypcja przestaje się zmieniać, asystent spotkań pisze podsumowanie,
 podjęte decyzje i zadania, które usłyszał, każde z wierszem, w którym padło.
 Działa jako właściciel spotkania, na modelu i budżecie organizacji, a jego
 uruchomienie jest w Aktywności. Przy spotkaniu z serii czyta też podsumowanie
-poprzedniego spotkania. Transkrypcja zbyt długa na jedno podsumowanie zachowuje
+poprzedniego spotkania wraz z jego zadaniami wciąż otwartymi na tablicy zadań;
+te, których nikt nie dodał, są wymienione osobno, jako sugestie. Transkrypcja zbyt długa na jedno podsumowanie zachowuje
 początek i koniec.
 
 Gdzie trafia pierwsze podsumowanie, ustawia się dla spotkania, serii albo projektu:
@@ -139,7 +140,9 @@ Każde zadanie
 prowadzi do wiersza, w którym padło, w wersji transkrypcji przeczytanej przez jego
 podsumowanie, i tak samo zadanie, które z niego powstaje. Dzień, na który zadanie
 ma być zrobione, jest tym samym dniem na tablicy zadań, gdziekolwiek jest jego
-właściciel.
+właściciel. Gdy kolejne podsumowanie spotkania usłyszy zadanie, które już jest na
+tablicy, a asystent wskaże, że to ta sama czynność, prowadzi ono do tego zadania
+zamiast dodawać drugie.
 
 ## Strona Spotkania { #the-meetings-page }
 

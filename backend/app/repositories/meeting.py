@@ -1319,6 +1319,27 @@ async def open_candidates(
     return list(result.scalars().all())
 
 
+async def items_on_board(db: AsyncSession, meeting_id: UUID) -> list[MeetingTaskCandidate]:
+    """The meeting's action items written to a task board whose task still exists, once per task.
+
+    The first item that added a task stands for it: a later summary's item that is the
+    same action was linked to that task, not added again.
+    """
+    result = await db.execute(
+        select(MeetingTaskCandidate)
+        .where(
+            MeetingTaskCandidate.meeting_id == meeting_id,
+            MeetingTaskCandidate.state == CandidateState.ADDED.value,
+            MeetingTaskCandidate.task_id.is_not(None),
+        )
+        .order_by(MeetingTaskCandidate.created_at, MeetingTaskCandidate.id)
+    )
+    first: dict[UUID | None, MeetingTaskCandidate] = {}
+    for item in result.scalars().all():
+        first.setdefault(item.task_id, item)
+    return list(first.values())
+
+
 async def previous_in_series(db: AsyncSession, meeting: Meeting) -> Meeting | None:
     """The series' latest earlier meeting that has a summary."""
     if meeting.series_id is None:

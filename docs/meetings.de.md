@@ -1,5 +1,5 @@
 ---
-source_sha: "13f94c4a1b03"
+source_sha: "f6a472ac2207"
 ---
 
 # Meetings { #meetings }
@@ -116,7 +116,8 @@ Zusammenfassung, die getroffenen Entscheidungen und die Aufgaben, die er gehört
 hat, jede mit der Zeile, in der sie fiel. Er läuft als Eigentümer des Meetings auf
 dem Modell und dem Budget der Organisation, und sein Lauf steht in der Aktivität.
 Bei einem Meeting einer Serie liest er auch die Zusammenfassung des vorigen
-Meetings. Ein Transkript, das für eine Zusammenfassung zu lang ist, behält Anfang
+Meetings, mit dessen Aufgaben, die auf dem Aufgabenboard noch offen sind; die,
+die niemand hinzugefügt hat, stehen getrennt als Vorschläge. Ein Transkript, das für eine Zusammenfassung zu lang ist, behält Anfang
 und Ende.
 
 Wohin die erste Zusammenfassung geht, wird pro Meeting, pro Serie oder pro Projekt
@@ -154,7 +155,10 @@ erste war.
 Jede Aufgabe verlinkt die Zeile, in der sie fiel, in der
 Transkriptversion, die ihre Zusammenfassung gelesen hat, und ebenso die Aufgabe,
 die daraus wird. Der Tag, an dem eine Aufgabe fällig ist, ist auf dem
-Aufgabenboard derselbe Tag, wo auch immer ihr Eigentümer ist.
+Aufgabenboard derselbe Tag, wo auch immer ihr Eigentümer ist. Hört eine weitere
+Zusammenfassung des Meetings eine Aufgabe, die schon auf dem Board steht, und sagt
+der Assistent, dass es dieselbe Handlung ist, verlinkt sie diese Aufgabe, statt
+eine zweite hinzuzufügen.
 
 ## Die Seite Meetings { #the-meetings-page }
 

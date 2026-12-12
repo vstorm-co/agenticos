@@ -149,6 +149,14 @@ class HeardTask(BaseModel):
         default=None, ge=0, description="The number of the line it was said in"
     )
     clear: bool = Field(default=False, description="Whether it was plainly agreed and has an owner")
+    on_board: int | None = Field(
+        default=None,
+        ge=1,
+        description=(
+            "The number of the item already on the task board this is, only when it is "
+            "plainly the same action; a similar title alone does not make it one"
+        ),
+    )
 
 
 class MeetingRecord(BaseModel):
@@ -181,6 +189,8 @@ class _Material:
     projects: frozenset[UUID]
     settings: AssistantSettings
     sources: _Sources
+    # The meeting's items already on a task board, numbered from 1 in the prompt.
+    on_board: tuple[MeetingTaskCandidate, ...]
 
 
 async def _sources(db: AsyncSession, meeting: Meeting) -> _Sources:
@@ -380,6 +390,17 @@ async def _material(
             break
         parts.append(part)
         left -= len(part)
+    on_board = tuple(await meeting_repo.items_on_board(db, meeting.id))
+    if on_board:
+        parts.append(
+            "## Already on the task board\n\nAn earlier summary of this meeting added these. "
+            "When an action item you hear is one of them, give its number as `on_board`, "
+            "so it is not added twice; leave it out when unsure.\n\n"
+            + "\n".join(
+                f"{number}. {_named(item.title, item.assignee_name)}"
+                for number, item in enumerate(on_board, start=1)
+            )
+        )
     heard = await meeting_repo.get_version(db, meeting.id, version)
     from_recording = heard is not None and heard.origin == TranscriptOrigin.FINAL.value
     if from_recording and meeting.audio_gap_ms:
@@ -398,6 +419,7 @@ async def _material(
         projects=frozenset(pid for pid, _, _ in projects),
         settings=settings,
         sources=await _sources(db, meeting),
+        on_board=on_board,
     )
 
 
@@ -677,26 +699,34 @@ async def _record(
     if current is None:
         meeting.current_summary = summary.number
         meeting.revision += 1
-    return await meeting_repo.add_candidates(
-        db,
-        [
-            MeetingTaskCandidate(
-                meeting_id=meeting.id,
-                summary_number=summary.number,
-                title=task.title,
-                details=task.details,
-                assignee_name=task.owner,
-                assignee_user_id=(
-                    None if task.owner is None else material.accounts.get(task.owner.casefold())
-                ),
-                due_on=task.due,
-                line_seq=task.line if task.line in material.lines else None,
-                clear=task.clear,
-                state=CandidateState.PROPOSED.value,
-            )
-            for task in record.tasks
-        ],
-    )
+    candidates: list[MeetingTaskCandidate] = []
+    linked: set[int] = set()
+    for task in record.tasks:
+        candidate = MeetingTaskCandidate(
+            meeting_id=meeting.id,
+            summary_number=summary.number,
+            title=task.title,
+            details=task.details,
+            assignee_name=task.owner,
+            assignee_user_id=(
+                None if task.owner is None else material.accounts.get(task.owner.casefold())
+            ),
+            due_on=task.due,
+            line_seq=task.line if task.line in material.lines else None,
+            clear=task.clear,
+            state=CandidateState.PROPOSED.value,
+        )
+        # The same action as a task already on the board is that task, once.
+        if task.on_board is not None and task.on_board <= len(material.on_board):
+            if task.on_board not in linked:
+                linked.add(task.on_board)
+                earlier = material.on_board[task.on_board - 1]
+                candidate.state = CandidateState.ADDED.value
+                candidate.task_id = earlier.task_id
+                candidate.task_table_id = earlier.task_table_id
+                candidate.decided_by_user_id = earlier.decided_by_user_id
+        candidates.append(candidate)
+    return await meeting_repo.add_candidates(db, candidates)
 
 
 def _zone(name: str | None) -> tzinfo:

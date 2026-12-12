@@ -1350,6 +1350,40 @@ class TestActionItems:
         task = await TaskService(db).get(world.ctx, brief.task_id)
         assert task.due_at == due
 
+    async def test_an_item_heard_again_in_another_summary_is_the_task_already_on_the_board(
+        self, db, world, monkeypatch
+    ):
+        meeting = await held(db, world)
+        await summarized(db, world, monkeypatch, meeting)
+        brief, _ = await candidates(db, meeting)
+        await service(db).add_tasks(world.ctx, meeting.id, TasksAdd(candidate_ids=[brief.id]))
+        await db.commit()
+        again = MeetingRecord(
+            summary="Again.",
+            tasks=[
+                HeardTask(title="Send the brief by Friday", owner="Ann", on_board=1),
+                HeardTask(title="Send the brief, twice", owner="Ann", on_board=1),
+                HeardTask(title="Something it made up", on_board=5),
+            ],
+        )
+
+        second, assistant = await summarized(
+            db, world, monkeypatch, await reread(db, meeting), again
+        )
+
+        assert "## Already on the task board" in assistant.prompts[0]
+        assert "1. Send the brief (Ann)" in assistant.prompts[0]
+        rows = [c for c in await candidates(db, meeting) if c.summary_number == second.number]
+        by_title = {row.title: row for row in rows}
+        linked = by_title["Send the brief by Friday"]
+        assert (linked.state, linked.task_id, linked.task_table_id) == (
+            "added",
+            brief.task_id,
+            brief.task_table_id,
+        )
+        assert by_title["Send the brief, twice"].state == "proposed"
+        assert by_title["Something it made up"].state == "proposed"
+
     async def test_adding_items_writes_them_to_the_owners_board_once(self, db, world, monkeypatch):
         meeting = await held(db, world)
         await MeetingRecordService(db).add_participant(

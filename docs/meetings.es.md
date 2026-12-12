@@ -1,5 +1,5 @@
 ---
-source_sha: "13f94c4a1b03"
+source_sha: "f6a472ac2207"
 ---
 
 # Reuniones { #meetings }
@@ -108,7 +108,9 @@ Cuando la transcripción deja de cambiar, el asistente de reuniones escribe un
 resumen, las decisiones tomadas y las tareas que oyó, cada una con la línea en que
 se dijo. Se ejecuta como el propietario de la reunión con el modelo y el
 presupuesto de la organización, y su ejecución está en Actividad. En una reunión
-de una serie también lee el resumen de la reunión anterior. Una transcripción
+de una serie también lee el resumen de la reunión anterior, con sus tareas aún
+abiertas en el tablero de tareas; las que nadie añadió se listan aparte, como
+sugerencias. Una transcripción
 demasiado larga para un resumen conserva su principio y su final.
 
 A dónde va el primer resumen se ajusta por reunión, por serie o por proyecto:
@@ -142,7 +144,9 @@ elegirlo. Un resumen que falló se muestra con su motivo, aunque fuera el primer
 Cada tarea enlaza a la línea en la que se dijo, en la versión de la transcripción
 que leyó su resumen, y lo mismo la tarea en la que se convierte. El día en que
 vence una tarea es ese mismo día en el tablero de tareas, esté donde esté su
-propietario.
+propietario. Cuando otro resumen de la reunión oye una tarea que ya está en el
+tablero, y el asistente dice que es la misma acción, enlaza esa tarea en lugar de
+añadir una segunda.
 
 ## La página Reuniones { #the-meetings-page }
 

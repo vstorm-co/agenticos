@@ -98,7 +98,8 @@ When the transcript stops changing, the meeting assistant writes a summary, the
 decisions taken and the action items it heard, each with the line it was said in.
 It runs as the meeting's owner on the organization's model and budget, and its run
 is in Activity. For a meeting in a series it also reads the previous meeting's
-summary. A transcript too long for one summary keeps its start and its end.
+summary, with its items still open on the task board; those nobody added are
+listed apart, as suggestions. A transcript too long for one summary keeps its start and its end.
 
 Where the first summary goes is set per meeting, per series or per project:
 
@@ -130,7 +131,9 @@ that failed is shown with its reason, even when it was the first.
 Each action item
 links to the line it was said in, in the transcript version its summary read, and
 so does the task it becomes. A day an item is due is that day on the task board,
-wherever its owner is.
+wherever its owner is. When another summary of the meeting hears an item that is
+already on the board, and the assistant says it is the same action, it links to
+that task instead of adding a second one.
 
 ## The Meetings page { #the-meetings-page }
 
