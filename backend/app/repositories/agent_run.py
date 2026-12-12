@@ -63,6 +63,7 @@ from app.db.models.knowledge_gap import (
     KnowledgeGapEvalClassification,
     KnowledgeGapTopic,
 )
+from app.db.models.meeting import Meeting, MeetingSummary
 from app.db.models.message_rating import MessageRating
 from app.db.models.organization_secret import OrganizationSecret
 from app.db.models.system_agent_profile import DAILY_BRIEFING
@@ -929,7 +930,8 @@ class RunOrigin:
     Each id is the one place its work is read: the Improve session (or, for an
     assistant request outside one, the agent it was about), the knowledge-gap
     topic it drafted or the knowledge base whose answers it read, the dataset it
-    wrote cases for. The judge's eval run is not here - `case_links` has it.
+    wrote cases for, the meeting it summarized. The judge's eval run is not here -
+    `case_links` has it.
     """
 
     kind: str
@@ -939,6 +941,7 @@ class RunOrigin:
     topic_id: UUID | None = None
     knowledge_base_id: UUID | None = None
     dataset_id: UUID | None = None
+    meeting_id: UUID | None = None
 
 
 async def run_origins(
@@ -1044,6 +1047,13 @@ async def run_origins(
     )
     for run_id, dataset_id in reports.all():
         found[run_id] = replace(found[run_id], dataset_id=dataset_id)
+    summaries = await db.execute(
+        select(type_coerce(MeetingSummary.run_id, run_id_of), MeetingSummary.meeting_id)
+        .join(Meeting, Meeting.id == MeetingSummary.meeting_id)
+        .where(Meeting.organization_id == organization_id, MeetingSummary.run_id.in_(ids))
+    )
+    for run_id, meeting_id in summaries.all():
+        found[run_id] = replace(found[run_id], meeting_id=meeting_id)
     return found
 
 

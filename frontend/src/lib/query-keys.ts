@@ -935,6 +935,18 @@ export const qk = {
   slashCommands: {
     list: () => ["slash-commands", "list"] as const,
   },
+  // Meeting bots, their meetings and the calls on the reader's calendars (#2093).
+  meetings: {
+    all: () => ["meetings"] as const,
+    list: () => ["meetings", "list"] as const,
+    detail: (id: string) => ["meetings", "detail", id] as const,
+    transcript: (id: string) => ["meetings", "detail", id, "transcript"] as const,
+    summary: (id: string) => ["meetings", "detail", id, "summary"] as const,
+    chat: (id: string) => ["meetings", "detail", id, "chat"] as const,
+    participants: (id: string) => ["meetings", "detail", id, "participants"] as const,
+    upcoming: () => ["meetings", "calendar"] as const,
+    calendarSettings: () => ["meetings", "calendar", "settings"] as const,
+  },
   // What the platform proposed to the signed-in person overnight (#2301).
   watches: {
     connections: () => ["watches", "connections"] as const,

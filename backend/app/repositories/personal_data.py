@@ -88,6 +88,18 @@ from app.db.models.knowledge_gap import (
     KnowledgeSearch,
 )
 from app.db.models.mcp_connection import McpConnection
+from app.db.models.meeting import (
+    Meeting,
+    MeetingAttachment,
+    MeetingCalendarJoin,
+    MeetingCalendarSettings,
+    MeetingChatMessage,
+    MeetingCorrection,
+    MeetingParticipant,
+    MeetingSummary,
+    MeetingTaskCandidate,
+    MeetingTranscriptLine,
+)
 from app.db.models.memory import AgentMemoryFile
 from app.db.models.memory_claim import MemoryClaim
 from app.db.models.message_rating import MessageRating
@@ -2052,6 +2064,173 @@ async def phone_calls_of(db: AsyncSession, user_id: UUID) -> list[PhoneCall]:
             .order_by(PhoneCall.created_at, PhoneCall.id)
         )
     )
+
+
+async def meetings_of(db: AsyncSession, user_id: UUID) -> list[Meeting]:
+    return list(
+        await db.scalars(
+            select(Meeting)
+            .where(Meeting.user_id == user_id)
+            .order_by(Meeting.created_at, Meeting.id)
+        )
+    )
+
+
+async def meeting_lines_of(
+    db: AsyncSession, meeting_ids: list[UUID]
+) -> list[MeetingTranscriptLine]:
+    if not meeting_ids:
+        return []
+    return list(
+        await db.scalars(
+            # The version each meeting reads, never every pass over it.
+            select(MeetingTranscriptLine)
+            .join(Meeting, Meeting.id == MeetingTranscriptLine.meeting_id)
+            .where(
+                MeetingTranscriptLine.meeting_id.in_(meeting_ids),
+                MeetingTranscriptLine.version == Meeting.current_version,
+            )
+            .order_by(MeetingTranscriptLine.meeting_id, MeetingTranscriptLine.seq)
+        )
+    )
+
+
+async def meeting_participants_of(
+    db: AsyncSession, meeting_ids: list[UUID]
+) -> list[MeetingParticipant]:
+    return list(
+        await db.scalars(
+            select(MeetingParticipant)
+            .where(MeetingParticipant.meeting_id.in_(meeting_ids))
+            .order_by(MeetingParticipant.meeting_id, MeetingParticipant.created_at)
+        )
+    )
+
+
+async def meeting_attachments_of(
+    db: AsyncSession, meeting_ids: list[UUID]
+) -> list[MeetingAttachment]:
+    return list(
+        await db.scalars(
+            select(MeetingAttachment)
+            .where(MeetingAttachment.meeting_id.in_(meeting_ids))
+            .order_by(MeetingAttachment.meeting_id, MeetingAttachment.created_at)
+        )
+    )
+
+
+async def meeting_corrections_of(
+    db: AsyncSession, meeting_ids: list[UUID]
+) -> list[MeetingCorrection]:
+    return list(
+        await db.scalars(
+            select(MeetingCorrection)
+            .where(MeetingCorrection.meeting_id.in_(meeting_ids))
+            .order_by(MeetingCorrection.meeting_id, MeetingCorrection.revision)
+        )
+    )
+
+
+async def meeting_summaries_of(db: AsyncSession, meeting_ids: list[UUID]) -> list[MeetingSummary]:
+    return list(
+        await db.scalars(
+            select(MeetingSummary)
+            .where(MeetingSummary.meeting_id.in_(meeting_ids))
+            .order_by(MeetingSummary.meeting_id, MeetingSummary.number)
+        )
+    )
+
+
+async def meeting_task_candidates_of(
+    db: AsyncSession, meeting_ids: list[UUID]
+) -> list[MeetingTaskCandidate]:
+    return list(
+        await db.scalars(
+            select(MeetingTaskCandidate)
+            .where(MeetingTaskCandidate.meeting_id.in_(meeting_ids))
+            .order_by(MeetingTaskCandidate.meeting_id, MeetingTaskCandidate.created_at)
+        )
+    )
+
+
+async def meeting_chat_of(db: AsyncSession, meeting_ids: list[UUID]) -> list[MeetingChatMessage]:
+    return list(
+        await db.scalars(
+            select(MeetingChatMessage)
+            .where(MeetingChatMessage.meeting_id.in_(meeting_ids))
+            .order_by(MeetingChatMessage.meeting_id, MeetingChatMessage.seq)
+        )
+    )
+
+
+async def meeting_calendar_settings_of(
+    db: AsyncSession, user_id: UUID
+) -> list[MeetingCalendarSettings]:
+    return list(
+        await db.scalars(
+            select(MeetingCalendarSettings)
+            .where(MeetingCalendarSettings.user_id == user_id)
+            .order_by(MeetingCalendarSettings.created_at)
+        )
+    )
+
+
+async def meeting_calendar_joins_of(db: AsyncSession, user_id: UUID) -> list[MeetingCalendarJoin]:
+    return list(
+        await db.scalars(
+            select(MeetingCalendarJoin)
+            .where(MeetingCalendarJoin.user_id == user_id)
+            .order_by(MeetingCalendarJoin.starts_at, MeetingCalendarJoin.id)
+        )
+    )
+
+
+async def meeting_export_size(db: AsyncSession, user_id: UUID) -> int:
+    """Their meetings' transcripts, summaries and chat in characters, with an allowance per row.
+
+    The fixed allowance per meeting covers what is short and bounded beside them:
+    participants, attachments' titles, corrections and task candidates.
+    """
+    lines = await db.scalar(
+        select(
+            func.coalesce(
+                func.sum(
+                    func.length(MeetingTranscriptLine.speaker)
+                    + func.length(MeetingTranscriptLine.text)
+                    + 128
+                ),
+                0,
+            )
+        )
+        .join(Meeting, Meeting.id == MeetingTranscriptLine.meeting_id)
+        .where(
+            Meeting.user_id == user_id,
+            MeetingTranscriptLine.version == Meeting.current_version,
+        )
+    )
+    summaries = await db.scalar(
+        select(func.coalesce(func.sum(func.length(MeetingSummary.body) + 1024), 0))
+        .join(Meeting, Meeting.id == MeetingSummary.meeting_id)
+        .where(Meeting.user_id == user_id)
+    )
+    chat = await db.scalar(
+        select(
+            func.coalesce(
+                func.sum(
+                    func.length(MeetingChatMessage.text)
+                    + func.coalesce(func.length(MeetingChatMessage.reply), 0)
+                    + 128
+                ),
+                0,
+            )
+        )
+        .join(Meeting, Meeting.id == MeetingChatMessage.meeting_id)
+        .where(Meeting.user_id == user_id)
+    )
+    meetings = await db.scalar(
+        select(func.count(Meeting.id) * 16384).where(Meeting.user_id == user_id)
+    )
+    return int(lines or 0) + int(summaries or 0) + int(chat or 0) + int(meetings or 0)
 
 
 async def phone_export_size(db: AsyncSession, user_id: UUID) -> int:

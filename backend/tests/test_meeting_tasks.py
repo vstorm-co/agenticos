@@ -1,0 +1,214 @@
+"""The worker's half of a meeting bot: the job attends, the sweep closes the silent ones (#2093)."""
+
+import logging
+import uuid
+from unittest.mock import AsyncMock
+
+import pytest
+
+from app.db.models.meeting import (
+    Meeting,
+    MeetingAttachment,
+    MeetingAudioSegment,
+    MeetingChatMessage,
+    MeetingCorrection,
+    MeetingParticipant,
+    MeetingSeries,
+    MeetingShare,
+    MeetingTranscriptLine,
+    MeetingTranscriptVersion,
+)
+from app.services import meetings
+from app.worker.jobs import (
+    AnswerMeetingQuestion,
+    RunMeetingBot,
+    SummarizeMeeting,
+    TranscribeMeeting,
+    TranscribeMeetingAudio,
+)
+from app.worker.tasks import meeting_tasks
+
+pytestmark = pytest.mark.anyio
+
+
+async def test_the_job_hands_its_meeting_to_the_runner(monkeypatch) -> None:
+    run = AsyncMock()
+    monkeypatch.setattr(meetings, "run_meeting", run)
+    job = RunMeetingBot(organization_id=uuid.uuid4(), meeting_id=uuid.uuid4())
+
+    await meeting_tasks.run_meeting_bot(job)
+
+    run.assert_awaited_once_with(job)
+
+
+@pytest.mark.parametrize(
+    ("task", "runner", "payload_type"),
+    [
+        ("transcribe_meeting_audio", "transcribe_live", TranscribeMeetingAudio),
+        ("transcribe_meeting", "final_pass", TranscribeMeeting),
+    ],
+)
+async def test_the_transcription_jobs_hand_their_meeting_on(
+    monkeypatch, task, runner, payload_type
+) -> None:
+    run = AsyncMock()
+    monkeypatch.setattr(meetings, runner, run)
+    fields = {"organization_id": uuid.uuid4(), "meeting_id": uuid.uuid4()}
+    job = (
+        payload_type(**fields, seq=3)
+        if payload_type is TranscribeMeetingAudio
+        else payload_type(**fields)
+    )
+
+    await getattr(meeting_tasks, task)(job)
+
+    run.assert_awaited_once_with(job)
+
+
+async def test_the_summary_job_hands_its_summary_on(monkeypatch) -> None:
+    run = AsyncMock()
+    monkeypatch.setattr(meetings, "summarize", run)
+    job = SummarizeMeeting(organization_id=uuid.uuid4(), meeting_id=uuid.uuid4(), number=2)
+
+    await meeting_tasks.summarize_meeting(job)
+
+    run.assert_awaited_once_with(job)
+
+
+async def test_the_question_job_hands_its_question_on(monkeypatch) -> None:
+    run = AsyncMock()
+    monkeypatch.setattr(meetings, "answer_question", run)
+    job = AnswerMeetingQuestion(
+        organization_id=uuid.uuid4(), meeting_id=uuid.uuid4(), message_id=uuid.uuid4()
+    )
+
+    await meeting_tasks.answer_meeting_question(job)
+
+    run.assert_awaited_once_with(job)
+
+
+@pytest.mark.parametrize(
+    ("task", "settler", "payload"),
+    [
+        (
+            "settle_lost_final_pass",
+            "settle_lost_final_pass",
+            TranscribeMeeting(organization_id=uuid.uuid4(), meeting_id=uuid.uuid4()),
+        ),
+        (
+            "settle_lost_summary",
+            "settle_lost_summary",
+            SummarizeMeeting(organization_id=uuid.uuid4(), meeting_id=uuid.uuid4(), number=1),
+        ),
+        (
+            "settle_lost_question",
+            "settle_lost_question",
+            AnswerMeetingQuestion(
+                organization_id=uuid.uuid4(), meeting_id=uuid.uuid4(), message_id=uuid.uuid4()
+            ),
+        ),
+    ],
+)
+async def test_a_lost_job_is_settled_with_its_reason(monkeypatch, task, settler, payload) -> None:
+    settle = AsyncMock()
+    monkeypatch.setattr(meetings, settler, settle)
+
+    await getattr(meeting_tasks, task)(payload, "worker died")
+
+    settle.assert_awaited_once_with(payload, "worker died")
+
+
+async def test_the_audio_sweep_says_for_how_many_meetings_it_deleted_audio(monkeypatch) -> None:
+    monkeypatch.setattr(meetings, "purge_expired_audio", AsyncMock(return_value=3))
+
+    assert await meeting_tasks.purge_meeting_audio() == 3
+
+
+async def test_the_calendar_sweep_says_how_many_bots_it_sent(monkeypatch) -> None:
+    monkeypatch.setattr(meetings, "sync_calendars", AsyncMock(return_value=2))
+
+    assert await meeting_tasks.sync_meeting_calendars() == 2
+
+
+@pytest.mark.parametrize(("reaped", "logged"), [(2, True), (0, False)])
+async def test_the_sweep_reports_only_when_it_closed_something(
+    monkeypatch, caplog, reaped, logged
+) -> None:
+    monkeypatch.setattr(meetings, "reap", AsyncMock(return_value=reaped))
+
+    with caplog.at_level(logging.WARNING, logger=meeting_tasks.logger.name):
+        assert await meeting_tasks.reap_meetings() == reaped
+
+    assert ("2 meeting(s) closed" in caplog.text) is logged
+
+
+def test_a_meeting_and_its_lines_name_themselves_without_what_was_said() -> None:
+    meeting_id = uuid.uuid4()
+
+    assert repr(Meeting(id=meeting_id, platform="google_meet", status="in_call")) == (
+        f"<Meeting(id={meeting_id}, platform=google_meet, status=in_call)>"
+    )
+    line = MeetingTranscriptLine(meeting_id=meeting_id, seq=4, speaker="Ann", text="Salary is 90k")
+    assert "Salary" not in repr(line) and "seq=4" in repr(line)
+
+
+def test_a_version_and_a_recorded_minute_name_themselves_without_their_content() -> None:
+    meeting_id = uuid.uuid4()
+
+    assert repr(MeetingTranscriptVersion(meeting_id=meeting_id, number=2)) == (
+        f"<MeetingTranscriptVersion(meeting_id={meeting_id}, number=2)>"
+    )
+    segment = MeetingAudioSegment(meeting_id=meeting_id, seq=7, storage_path="meetings/x/7.webm")
+    assert repr(segment) == f"<MeetingAudioSegment(meeting_id={meeting_id}, seq=7)>"
+
+
+def test_a_chat_message_names_itself_without_what_was_written() -> None:
+    message = MeetingChatMessage(meeting_id=uuid.uuid4(), seq=3, sender="Ann", text="Salary?")
+
+    assert "Salary" not in repr(message) and "Ann" not in repr(message) and "seq=3" in repr(message)
+
+
+def test_people_shares_attachments_and_corrections_name_no_personal_content() -> None:
+    meeting_id, user_id, series_id = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    person = MeetingParticipant(meeting_id=meeting_id, name="Ann", email="ann@example.com")
+    correction = MeetingCorrection(meeting_id=meeting_id, revision=3, after={"text": "secret"})
+
+    assert "ann@" not in repr(person) and "Ann" not in repr(person)
+    assert repr(MeetingShare(meeting_id=meeting_id, user_id=user_id)) == (
+        f"<MeetingShare(meeting_id={meeting_id}, user_id={user_id})>"
+    )
+    assert repr(MeetingAttachment(meeting_id=meeting_id, kind="note", note="agenda")) == (
+        f"<MeetingAttachment(meeting_id={meeting_id}, kind=note)>"
+    )
+    assert repr(correction) == f"<MeetingCorrection(meeting_id={meeting_id}, revision=3)>"
+    assert repr(MeetingSeries(id=series_id, platform="teams", call="https://x")) == (
+        f"<MeetingSeries(id={series_id}, platform=teams)>"
+    )
+
+
+def test_the_worker_knows_every_meeting_job_kind() -> None:
+    """A kind missing from `jobs.TASKS` fails permanently the moment it is claimed."""
+    from app.worker import handlers, jobs
+
+    meeting_kinds = {
+        task.kind
+        for task in (
+            jobs.RUN_MEETING_BOT,
+            jobs.TRANSCRIBE_MEETING_AUDIO,
+            jobs.TRANSCRIBE_MEETING,
+            jobs.SUMMARIZE_MEETING,
+            jobs.ANSWER_MEETING_QUESTION,
+            jobs.REAP_MEETINGS,
+            jobs.PURGE_MEETING_AUDIO,
+            jobs.SYNC_MEETING_CALENDARS,
+        )
+    }
+
+    assert meeting_kinds <= set(jobs.TASKS)
+    assert meeting_kinds <= set(handlers.production())
+    # A pass or a summary whose job is lost would otherwise stay "running" for good.
+    assert {
+        jobs.TRANSCRIBE_MEETING.kind,
+        jobs.SUMMARIZE_MEETING.kind,
+        jobs.ANSWER_MEETING_QUESTION.kind,
+    } <= set(handlers._settlers())

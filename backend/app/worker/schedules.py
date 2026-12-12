@@ -88,6 +88,13 @@ SCHEDULES: tuple[Schedule, ...] = (
     # A call a dead worker left is billed by the minute, and its heartbeat goes
     # stale 45 s after the worker died (#54).
     Schedule("reap-voice-calls", jobs.REAP_VOICE_CALLS, _MINUTE),
+    # A meeting bot whose job died leaves its row "in the call" and its sandbox
+    # browser open until its idle limit (#2093).
+    Schedule("reap-meetings", jobs.REAP_MEETINGS, _MINUTE),
+    # A meeting bot's recorded audio is kept only for its retention days.
+    Schedule("purge-meeting-audio", jobs.PURGE_MEETING_AUDIO, _HOUR),
+    # Keep meeting bots in step with members' calendars and send the ones due.
+    Schedule("meeting-calendars", jobs.SYNC_MEETING_CALENDARS, _MINUTE),
     # Schedule, start and settle the eval suites.
     Schedule("check-eval-suites", jobs.CHECK_EVAL_SUITES, _MINUTE),
     Schedule("sweep-improvements", jobs.SWEEP_IMPROVEMENTS, _MINUTE),

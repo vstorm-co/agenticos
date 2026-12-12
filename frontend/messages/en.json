@@ -1096,7 +1096,8 @@
       "classifier": "Gap classifier",
       "improver": "Authoring assistant",
       "extractor": "Key extractor",
-      "coverage": "Source coverage"
+      "coverage": "Source coverage",
+      "summarizer": "Meeting assistant"
     },
     "productionOn": "production on v{version}",
     "productionWaiting": "production on v{version} (waiting for evals)",
@@ -1128,7 +1129,9 @@
       "extractor": "Default key extractor",
       "extractorHint": "Lists the facts of every dataset's reference answers for their keys checks.",
       "coverage": "Default source coverage",
-      "coverageHint": "Says which of a dataset's keys none of an agent's sources holds."
+      "coverageHint": "Says which of a dataset's keys none of an agent's sources holds.",
+      "summarizer": "Default meeting assistant",
+      "summarizerHint": "Summarizes every member's meetings and lists their action items."
     },
     "guardsSaved": "Guards saved",
     "failedGuards": "Failed to save the guards",
@@ -2324,6 +2327,11 @@
       "phoneTransferring": "Transferring the call",
       "phoneEnding": "Ending the call",
       "phoneContactPolicy": "Read phone contact policy",
+      "meetJoining": "Sending the notetaker into the meeting",
+      "meetStatus": "Checking on the notetaker",
+      "meetTranscript": "Reading the meeting transcript",
+      "meetLeaving": "Calling the notetaker out of the meeting",
+      "meetDeleting": "Deleting the meeting and its transcript",
       "startMonitor": "Watch a command",
       "startingMonitor": "Starting to watch a command",
       "listMonitors": "The watches",
@@ -3692,6 +3700,7 @@
           "web": "Web chat",
           "workflow": "Workflow",
           "proactive": "Proactive",
+          "meeting": "Meeting",
           "whatsapp": "WhatsApp"
         },
         "title": "Where runs come from",
@@ -4137,6 +4146,21 @@
       "background-tasks": {
         "title": "Background topics",
         "description": "Your delegated work and its results"
+      },
+      "upcoming-meetings": {
+        "title": "Upcoming meetings",
+        "description": "The next calls on your calendars and whether a bot joins them.",
+        "untitled": "{platform, select, google_meet {Google Meet call} teams {Teams call} other {Call}}",
+        "botGoes": "Bot joins",
+        "noBot": "No bot",
+        "noCalendar": {
+          "title": "No calendar connected",
+          "description": "Connect your Google or Microsoft account in Integrations."
+        },
+        "empty": {
+          "title": "No calls this week",
+          "description": "Calls with a Google Meet or Teams link appear here."
+        }
       }
     },
     "edit": {
@@ -5677,6 +5701,7 @@
     "loadingPage": "Opening the page",
     "tables": "Tables",
     "inbox": "Inbox",
+    "meetings": "Meetings",
     "inboxCount": "{count, plural, =1 {1 waiting} other {# waiting}}",
     "blobby": "Blobby",
     "desktopApp": "Desktop app",
@@ -7192,6 +7217,18 @@
       "org-reports": {
         "title": "Reported messages",
         "body": "Messages members reported in chats. Dismiss a report or remove the message for everyone."
+      },
+      "meetings-list": {
+        "title": "Your meetings",
+        "body": "Every call a bot attended for you, with its summary, decisions, action items and transcript."
+      },
+      "meetings-send": {
+        "title": "Send a bot",
+        "body": "Paste a Google Meet or Teams link and pick the agent whose bot joins."
+      },
+      "meetings-calendar-tab": {
+        "title": "Calls on your calendar",
+        "body": "The week's calls from your connected calendars. Send a bot to one, or set a rule that sends one on its own."
       }
     },
     "chooseLanguage": "Language",
@@ -7892,7 +7929,8 @@
         "memory": "Agent memory",
         "knowledge_documents": "Uploaded documents",
         "audit": "Audit trail",
-        "artifacts": "Published apps and their versions"
+        "artifacts": "Published apps and their versions",
+        "meetings": "Meetings, their transcripts, summaries and recordings"
       }
     },
     "memory": {
@@ -9186,6 +9224,7 @@
       "stepApprovalNotYours": "Only the people this step names can decide it.",
       "stepApprovalEdited": "Edited",
       "surfaceProactive": "Proactive",
+      "surfaceMeeting": "Meeting",
       "standaloneRequest": "Model request",
       "standaloneResponse": "Model response",
       "surfaceEval": "Eval",
@@ -9211,7 +9250,8 @@
           "knowledge_gaps": "Knowledge gaps",
           "test_questions": "Test questions",
           "key_drafts": "Key drafts",
-          "key_coverage": "Key coverage"
+          "key_coverage": "Key coverage",
+          "meeting_summary": "Meeting summary"
         },
         "open": {
           "openEvalRun": "Open the eval run",
@@ -9219,7 +9259,8 @@
           "openAgent": "Open the agent",
           "openTopic": "Open the topic",
           "openGaps": "Open the knowledge gaps",
-          "openDataset": "Open the dataset"
+          "openDataset": "Open the dataset",
+          "openMeeting": "Open the meeting"
         }
       },
       "surfaceSms": "SMS",
@@ -15444,6 +15485,14 @@
       "needs": "A configured Twilio telephone endpoint; separate contact consent, available budget and time outside quiet hours.",
       "never": "Never authenticates an inbound caller from caller ID, dials an arbitrary number, redials an uncertain submission or extends the original call cap."
     },
+    "google_meet": {
+      "name": "Meeting notetaker",
+      "does": "Sends a visible, listen-only guest into a Google Meet or Microsoft Teams call and keeps the call's live captions as a transcript.",
+      "example1": "Join my 10:00 standup and summarize it afterwards",
+      "example2": "Take notes in a customer call and list the action items",
+      "needs": "The sandbox browser, set up by an administrator. The host usually has to let the guest in.",
+      "never": "Never speaks or shares its screen, and joins only a link it was given. Its one chat message tells the call it is being transcribed."
+    },
     "monitor": {
       "name": "Watch a command",
       "does": "Starts a long-running command - a test watcher, a log tail, a CI poll - and tells the agent about its new output as it appears, so it does not have to poll.",
@@ -16349,6 +16398,36 @@
       "endpoint_id": {
         "title": "Telephone endpoint",
         "description": "The configured Twilio telephone endpoint from Channels. Only explicit member consent and current limits authorize a call."
+      }
+    },
+    "google_meet": {
+      "guest_name": {
+        "title": "Guest name",
+        "description": "The name the bot asks to join with, which everyone in the call sees. Empty, it joins under the agent's own name."
+      },
+      "max_duration_minutes": {
+        "title": "Longest stay (minutes)",
+        "description": "The bot leaves after this long even if the call goes on. The deployment's own limit applies when it is lower."
+      },
+      "lobby_timeout_seconds": {
+        "title": "Waiting-room timeout (seconds)",
+        "description": "How long the bot waits for the host to let it in before it gives up."
+      },
+      "caption_language": {
+        "title": "Caption language",
+        "description": "Google Meet only: the spoken language as Meet's caption settings name it, such as Polish or German. Empty keeps Meet's default, English. Teams captions keep the meeting's own spoken language."
+      },
+      "record_audio": {
+        "title": "Record audio for transcription",
+        "description": "Keep the call's audio for a few days to transcribe it with the organization's speech to text: live when the call shows no captions, and once more after it ends. Off, the transcript is the live captions only."
+      },
+      "answer_in_chat": {
+        "title": "Answer questions in the call's chat",
+        "description": "Anyone in the call can mention the bot in the chat to ask the agent something, and the bot writes its answer there. The answer is a full run of the agent as the member who sent the bot, charged to them, with the agent's tools and approval rules: a step that needs approval waits for that member. Anyone in the call can ask, so turn this off for an agent whose tools reach what the call should not hear."
+      },
+      "show_avatar": {
+        "title": "Show the agent's avatar",
+        "description": "The bot's camera shows the agent's animated avatar and what the bot is doing: waiting to be let in, listening, thinking or answering in the chat. Off, its camera stays off."
       }
     },
     "mirage": {
@@ -17662,6 +17741,155 @@
     "approvals": {
       "title": "Approval requests",
       "open": "Open approvals"
+    }
+  },
+  "meetings": {
+    "title": "Meetings",
+    "description": "Calls your agents' bots attended: the summary, the decisions, the action items and the transcript.",
+    "sendBot": "Send bot",
+    "untitled": "{platform, select, google_meet {Google Meet call} teams {Teams call} other {Call}}",
+    "count": "{count, plural, one {# meeting} other {# meetings}}",
+    "lines": "{count, plural, one {# line} other {# lines}}",
+    "emptyTitle": "No meetings yet",
+    "emptyBody": "Send a bot to a Google Meet or Teams link, or let it join the calls on your calendar.",
+    "defaultAgent": "AgenticOS agent",
+    "tabs": {
+      "meetings": "Meetings",
+      "calendar": "Calendar"
+    },
+    "status": {
+      "joining": "Joining",
+      "waiting": "In the lobby",
+      "in_call": "In the call",
+      "ended": "Ended",
+      "failed": "Failed"
+    },
+    "send": {
+      "title": "Send a bot to a call",
+      "description": "The bot joins under the agent's name, transcribes the call and writes the summary when it ends.",
+      "url": "Call link",
+      "agent": "Agent",
+      "cancel": "Cancel",
+      "submit": "Send bot",
+      "sent": "The bot is on its way"
+    },
+    "calendar": {
+      "title": "Coming up",
+      "count": "{count, plural, one {# call this week} other {# calls this week}}",
+      "noCalendarTitle": "No calendar connected",
+      "noCalendarBody": "Connect your Google or Microsoft account to see your calls and send a bot to them.",
+      "connect": "Connect an account",
+      "failedRead": "Some calendars could not be read",
+      "emptyTitle": "No calls this week",
+      "emptyBody": "Calls with a Google Meet or Teams link appear here.",
+      "rule": "Send a bot on its own to",
+      "agent": "From the agent",
+      "saved": "Calendar rule saved",
+      "rules": {
+        "off": "No calls",
+        "all": "Every call",
+        "not_one_on_one": "Every call but one-to-ones",
+        "selected": "The series I pick"
+      },
+      "when": "{start} · {count, plural, =0 {no guests} one {# guest} other {# guests}}",
+      "standing": {
+        "scheduled": "Bot scheduled",
+        "sent": "Bot sent",
+        "skipped": "Skipped",
+        "cancelled": "Cancelled",
+        "failed": "Failed",
+        "ruleSends": "Bot scheduled",
+        "declined": "Declined"
+      },
+      "followSeries": "Follow series",
+      "unfollowSeries": "Stop following",
+      "openMeeting": "Open meeting",
+      "skip": "Skip",
+      "send": "Send bot"
+    },
+    "summary": {
+      "title": "Summary",
+      "addClear": "Add clear tasks",
+      "pendingLive": "The summary is written when the call ends.",
+      "none": "No summary for this meeting.",
+      "failed": "The summary could not be written.",
+      "writing": "Writing the summary…",
+      "decisions": "Decisions",
+      "tasks": "Action items",
+      "tasksAdded": "{count, plural, one {# task added} other {# tasks added}}",
+      "due": "due {date}",
+      "dismiss": "Dismiss",
+      "addTask": "Add task",
+      "state": {
+        "added": "Added",
+        "dismissed": "Dismissed"
+      }
+    },
+    "transcript": {
+      "title": "Transcript",
+      "empty": "Nothing has been transcribed yet.",
+      "unknown": "Unknown speaker"
+    },
+    "chat": {
+      "title": "Call chat",
+      "someone": "Someone",
+      "answering": "The agent is answering…",
+      "notSent": "The reply could not be posted in the call."
+    },
+    "bot": {
+      "title": "Bot",
+      "name": "Name",
+      "captions": "Captions",
+      "recording": "Audio recording",
+      "answers": "Answers in chat",
+      "on": "On",
+      "off": "Off"
+    },
+    "participants": {
+      "title": "People",
+      "empty": "Nobody is known yet.",
+      "member": "Member"
+    },
+    "page": {
+      "openCall": "Open call",
+      "ask": "Ask an agent",
+      "leave": "Leave call",
+      "left": "The bot is leaving the call",
+      "delete": "Delete"
+    },
+    "erase": {
+      "title": "Delete from this meeting",
+      "description": "Choose what to delete for good. Each part goes alone, and the meeting stays unless you delete everything.",
+      "parts": {
+        "audio": {
+          "label": "Recording",
+          "hint": "The call's audio. The transcript made from it stays."
+        },
+        "transcript": {
+          "label": "Transcript and chat",
+          "hint": "Every transcript version, the call's chat and the corrections made to them."
+        },
+        "summary": {
+          "label": "Summaries and action items",
+          "hint": "Every summary, its action items, and the decisions it kept in memory."
+        },
+        "records": {
+          "label": "Participants and attachments",
+          "hint": "Who was there and their speaker names, attached notes and files, and title or project changes."
+        }
+      },
+      "everything": {
+        "label": "Everything",
+        "hint": "The whole meeting, for everyone it was shared with."
+      },
+      "alreadyDeleted": "Already deleted",
+      "stays": "Tasks already added to a task board stay there, and so does a summary already posted to a conversation.",
+      "deletedParts": "Deleted",
+      "cancel": "Cancel",
+      "submit": "Delete selected",
+      "submitAll": "Delete meeting",
+      "deleted": "Deleted from the meeting",
+      "deletedAll": "Meeting deleted"
     }
   },
   "datasets": {

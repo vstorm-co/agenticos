@@ -1092,7 +1092,8 @@
       "classifier": "Lacuneclassificator",
       "improver": "Schrijfassistent",
       "extractor": "Kernpuntextractor",
-      "coverage": "Brondekking"
+      "coverage": "Brondekking",
+      "summarizer": "Vergaderassistent"
     },
     "productionOn": "productie op v{version}",
     "productionWaiting": "productie op v{version} (wacht op evals)",
@@ -1124,7 +1125,9 @@
       "extractor": "Standaard-kernpuntextractor",
       "extractorHint": "Somt de feiten op uit de referentieantwoorden van elke dataset voor de kernpuntcontroles ervan.",
       "coverage": "Standaard-brondekking",
-      "coverageHint": "Zegt welke kernpunten van een dataset in geen enkele bron van een agent staan."
+      "coverageHint": "Zegt welke kernpunten van een dataset in geen enkele bron van een agent staan.",
+      "summarizer": "Standaard vergaderassistent",
+      "summarizerHint": "Vat de vergaderingen van elk lid samen en somt de actiepunten op."
     },
     "guardsSaved": "Bewakers opgeslagen",
     "failedGuards": "De bewakers opslaan mislukt",
@@ -2322,6 +2325,11 @@
       "phoneTransferring": "Het gesprek doorverbinden",
       "phoneEnding": "Het gesprek beëindigen",
       "phoneContactPolicy": "Beleid voor telefooncontacten gelezen",
+      "meetJoining": "De notulist naar de vergadering sturen",
+      "meetStatus": "De notulist controleren",
+      "meetTranscript": "Het transcript van de vergadering lezen",
+      "meetLeaving": "De notulist uit de vergadering halen",
+      "meetDeleting": "De vergadering en het transcript verwijderen",
       "startMonitor": "Een commando volgen",
       "startingMonitor": "Begint een commando te volgen",
       "listMonitors": "De bewakingen",
@@ -3692,6 +3700,7 @@
           "web": "Webchat",
           "workflow": "Workflow",
           "proactive": "Proactief",
+          "meeting": "Vergadering",
           "whatsapp": "WhatsApp"
         },
         "title": "Waar runs vandaan komen",
@@ -4137,6 +4146,21 @@
         "empty": "Nog geen gebeurtenisbronnen",
         "active": "Actief",
         "paused": "Gepauzeerd"
+      },
+      "upcoming-meetings": {
+        "title": "Komende vergaderingen",
+        "description": "De volgende gesprekken in je agenda's en of er een bot aan deelneemt.",
+        "untitled": "{platform, select, google_meet {Google Meet-gesprek} teams {Teams-gesprek} other {Gesprek}}",
+        "botGoes": "Bot neemt deel",
+        "noBot": "Geen bot",
+        "noCalendar": {
+          "title": "Geen agenda gekoppeld",
+          "description": "Koppel je Google- of Microsoft-account bij Integraties."
+        },
+        "empty": {
+          "title": "Geen gesprekken deze week",
+          "description": "Gesprekken met een Google Meet- of Teams-link verschijnen hier."
+        }
       }
     },
     "edit": {
@@ -5561,6 +5585,7 @@
     "loadingPage": "De pagina openen",
     "tables": "Tabellen",
     "inbox": "Inbox",
+    "meetings": "Vergaderingen",
     "inboxCount": "{count, plural, =1 {1 wachtend} other {# wachtend}}",
     "blobby": "Blobby",
     "desktopApp": "Desktop-app",
@@ -7076,6 +7101,18 @@
       "org-reports": {
         "title": "Gemelde berichten",
         "body": "Berichten die leden in chats hebben gemeld. Wijs een melding af of verwijder het bericht voor iedereen."
+      },
+      "meetings-list": {
+        "title": "Je vergaderingen",
+        "body": "Elk gesprek waar een bot voor je bij was, met samenvatting, besluiten, actiepunten en transcript."
+      },
+      "meetings-send": {
+        "title": "Een bot sturen",
+        "body": "Plak een Google Meet- of Teams-link en kies de agent wiens bot deelneemt."
+      },
+      "meetings-calendar-tab": {
+        "title": "Gesprekken in je agenda",
+        "body": "De gesprekken van deze week uit je gekoppelde agenda's. Stuur een bot naar een gesprek, of stel een regel in die er vanzelf een stuurt."
       }
     },
     "chooseLanguage": "Taal",
@@ -7776,7 +7813,8 @@
         "memory": "Agentgeheugen",
         "knowledge_documents": "Geüploade documenten",
         "audit": "Audittrail",
-        "artifacts": "Gepubliceerde apps en hun versies"
+        "artifacts": "Gepubliceerde apps en hun versies",
+        "meetings": "Vergaderingen, hun transcripties, samenvattingen en opnames"
       }
     },
     "memory": {
@@ -9070,6 +9108,7 @@
       "stepApprovalNotYours": "Alleen de personen die deze stap noemt, kunnen erover beslissen.",
       "stepApprovalEdited": "Bewerkt",
       "surfaceProactive": "Proactief",
+      "surfaceMeeting": "Vergadering",
       "standaloneRequest": "Modelverzoek",
       "standaloneResponse": "Modelantwoord",
       "surfaceEval": "Eval",
@@ -9095,7 +9134,8 @@
           "knowledge_gaps": "Kennislacunes",
           "test_questions": "Testvragen",
           "key_drafts": "Kernpuntconcepten",
-          "key_coverage": "Dekking van kernpunten"
+          "key_coverage": "Dekking van kernpunten",
+          "meeting_summary": "Vergadersamenvatting"
         },
         "open": {
           "openEvalRun": "De eval-run openen",
@@ -9103,7 +9143,8 @@
           "openAgent": "De agent openen",
           "openTopic": "Het onderwerp openen",
           "openGaps": "De kennislacunes openen",
-          "openDataset": "De dataset openen"
+          "openDataset": "De dataset openen",
+          "openMeeting": "Vergadering openen"
         }
       },
       "surfaceSms": "Sms",
@@ -15328,6 +15369,14 @@
       "needs": "Een ingesteld Twilio-telefoonendpoint; aparte toestemming van het contact, beschikbaar budget en een tijdstip buiten de stille uren.",
       "never": "Authenticeert nooit een inkomende beller op basis van nummerweergave, belt nooit een willekeurig nummer, belt nooit opnieuw na een onzekere verzending en verlengt nooit de limiet van het oorspronkelijke gesprek."
     },
+    "google_meet": {
+      "name": "Vergadernotulist",
+      "does": "Stuurt een zichtbare gast die alleen luistert naar een Google Meet- of Microsoft Teams-gesprek en bewaart de live ondertiteling als transcript.",
+      "example1": "Neem deel aan mijn standup van 10:00 en vat hem daarna samen",
+      "example2": "Notuleer een klantgesprek en zet de actiepunten op een rij",
+      "needs": "De sandboxbrowser, ingericht door een beheerder. Meestal moet de host de gast toelaten.",
+      "never": "Spreekt nooit, deelt nooit zijn scherm en neemt alleen deel via een gegeven link. Zijn enige chatbericht meldt dat het gesprek wordt getranscribeerd."
+    },
     "monitor": {
       "name": "Een commando volgen",
       "does": "Start een langlopend commando - een testwatcher, het volgen van een log, een CI-poll - en vertelt de agent over nieuwe uitvoer zodra die verschijnt, zodat hij niet hoeft te pollen.",
@@ -16227,6 +16276,36 @@
       "endpoint_id": {
         "title": "Telefoonendpoint",
         "description": "Het ingestelde Twilio-telefoonendpoint uit Kanalen. Alleen uitdrukkelijke toestemming van het lid en de huidige limieten machtigen een gesprek."
+      }
+    },
+    "google_meet": {
+      "guest_name": {
+        "title": "Gastnaam",
+        "description": "De naam waarmee de bot vraagt om deel te nemen en die iedereen in het gesprek ziet. Leeg neemt hij deel onder de naam van de agent."
+      },
+      "max_duration_minutes": {
+        "title": "Langste verblijf (minuten)",
+        "description": "De bot vertrekt na deze tijd, ook als het gesprek doorgaat. De eigen limiet van de installatie geldt als die lager is."
+      },
+      "lobby_timeout_seconds": {
+        "title": "Wachtkamerlimiet (seconden)",
+        "description": "Hoe lang de bot wacht tot de host hem toelaat voordat hij opgeeft."
+      },
+      "caption_language": {
+        "title": "Ondertitelingstaal",
+        "description": "Alleen Google Meet: de gesproken taal zoals de ondertitelinstellingen van Meet die noemen, zoals Polish of German. Leeg houdt de standaard van Meet, Engels. Teams-ondertiteling houdt de gesproken taal die voor de vergadering is ingesteld."
+      },
+      "record_audio": {
+        "title": "Audio opnemen voor transcriptie",
+        "description": "Bewaart de audio van het gesprek een paar dagen om die met de spraak-naar-tekst van de organisatie te transcriberen: live wanneer het gesprek geen ondertitels toont, en nog een keer nadat het is afgelopen. Uit: het transcript bestaat alleen uit de live-ondertitels."
+      },
+      "answer_in_chat": {
+        "title": "Vragen beantwoorden in de chat van het gesprek",
+        "description": "Iedereen in het gesprek kan de bot in de chat noemen om de agent iets te vragen, en de bot schrijft daar het antwoord. Het antwoord is een volledige run van de agent als het lid dat de bot stuurde, op diens kosten, met de tools en goedkeuringsregels van de agent: een stap die goedkeuring nodig heeft, wacht op dat lid. Iedereen in het gesprek kan vragen, dus zet dit uit voor een agent wiens tools bereiken wat het gesprek niet mag horen."
+      },
+      "show_avatar": {
+        "title": "De avatar van de agent tonen",
+        "description": "De camera van de bot toont de geanimeerde avatar van de agent en wat de bot doet: wachten om binnengelaten te worden, luisteren, nadenken of antwoorden in de chat. Uit blijft de camera uit."
       }
     },
     "mirage": {
@@ -17546,6 +17625,155 @@
     "approvals": {
       "title": "Goedkeuringsverzoeken",
       "open": "Goedkeuringen openen"
+    }
+  },
+  "meetings": {
+    "title": "Vergaderingen",
+    "description": "Gesprekken waar de bots van je agents bij waren: de samenvatting, de besluiten, de actiepunten en het transcript.",
+    "sendBot": "Bot sturen",
+    "untitled": "{platform, select, google_meet {Google Meet-gesprek} teams {Teams-gesprek} other {Gesprek}}",
+    "count": "{count, plural, one {# vergadering} other {# vergaderingen}}",
+    "lines": "{count, plural, one {# regel} other {# regels}}",
+    "emptyTitle": "Nog geen vergaderingen",
+    "emptyBody": "Stuur een bot naar een Google Meet- of Teams-link, of laat hem deelnemen aan de gesprekken in je agenda.",
+    "defaultAgent": "AgenticOS-agent",
+    "tabs": {
+      "meetings": "Vergaderingen",
+      "calendar": "Agenda"
+    },
+    "status": {
+      "joining": "Neemt deel",
+      "waiting": "In de wachtruimte",
+      "in_call": "In het gesprek",
+      "ended": "Afgelopen",
+      "failed": "Mislukt"
+    },
+    "send": {
+      "title": "Een bot naar een gesprek sturen",
+      "description": "De bot neemt deel onder de naam van de agent, transcribeert het gesprek en schrijft na afloop de samenvatting.",
+      "url": "Gesprekslink",
+      "agent": "Agent",
+      "cancel": "Annuleren",
+      "submit": "Bot sturen",
+      "sent": "De bot is onderweg"
+    },
+    "calendar": {
+      "title": "Binnenkort",
+      "count": "{count, plural, one {# gesprek deze week} other {# gesprekken deze week}}",
+      "noCalendarTitle": "Geen agenda gekoppeld",
+      "noCalendarBody": "Koppel je Google- of Microsoft-account om je gesprekken te zien en er een bot naartoe te sturen.",
+      "connect": "Account koppelen",
+      "failedRead": "Sommige agenda's konden niet worden gelezen",
+      "emptyTitle": "Geen gesprekken deze week",
+      "emptyBody": "Gesprekken met een Google Meet- of Teams-link verschijnen hier.",
+      "rule": "Vanzelf een bot sturen naar",
+      "agent": "Van de agent",
+      "saved": "Agendaregel opgeslagen",
+      "rules": {
+        "off": "Geen gesprekken",
+        "all": "Elk gesprek",
+        "not_one_on_one": "Elk gesprek behalve één-op-één",
+        "selected": "De reeksen die ik kies"
+      },
+      "when": "{start} · {count, plural, =0 {geen gasten} one {# gast} other {# gasten}}",
+      "standing": {
+        "scheduled": "Bot gepland",
+        "sent": "Bot gestuurd",
+        "skipped": "Overgeslagen",
+        "cancelled": "Geannuleerd",
+        "failed": "Mislukt",
+        "ruleSends": "Bot gepland",
+        "declined": "Afgewezen"
+      },
+      "followSeries": "Reeks volgen",
+      "unfollowSeries": "Niet meer volgen",
+      "openMeeting": "Vergadering openen",
+      "skip": "Overslaan",
+      "send": "Bot sturen"
+    },
+    "summary": {
+      "title": "Samenvatting",
+      "addClear": "Duidelijke taken toevoegen",
+      "pendingLive": "De samenvatting wordt geschreven als het gesprek afloopt.",
+      "none": "Geen samenvatting voor deze vergadering.",
+      "failed": "De samenvatting kon niet worden geschreven.",
+      "writing": "Samenvatting wordt geschreven…",
+      "decisions": "Besluiten",
+      "tasks": "Actiepunten",
+      "tasksAdded": "{count, plural, one {# taak toegevoegd} other {# taken toegevoegd}}",
+      "due": "uiterlijk {date}",
+      "dismiss": "Afwijzen",
+      "addTask": "Taak toevoegen",
+      "state": {
+        "added": "Toegevoegd",
+        "dismissed": "Afgewezen"
+      }
+    },
+    "transcript": {
+      "title": "Transcript",
+      "empty": "Er is nog niets getranscribeerd.",
+      "unknown": "Onbekende spreker"
+    },
+    "chat": {
+      "title": "Gesprekschat",
+      "someone": "Iemand",
+      "answering": "De agent antwoordt…",
+      "notSent": "Het antwoord kon niet in het gesprek worden geplaatst."
+    },
+    "bot": {
+      "title": "Bot",
+      "name": "Naam",
+      "captions": "Ondertiteling",
+      "recording": "Geluidsopname",
+      "answers": "Antwoorden in de chat",
+      "on": "Aan",
+      "off": "Uit"
+    },
+    "participants": {
+      "title": "Personen",
+      "empty": "Nog niemand bekend.",
+      "member": "Lid"
+    },
+    "page": {
+      "openCall": "Gesprek openen",
+      "ask": "Vraag een agent",
+      "leave": "Gesprek verlaten",
+      "left": "De bot verlaat het gesprek",
+      "delete": "Verwijderen"
+    },
+    "erase": {
+      "title": "Verwijderen uit deze vergadering",
+      "description": "Kies wat je definitief verwijdert. Elk onderdeel gaat apart, en de vergadering blijft tenzij je alles verwijdert.",
+      "parts": {
+        "audio": {
+          "label": "Opname",
+          "hint": "De audio van het gesprek. De transcriptie die ervan is gemaakt blijft."
+        },
+        "transcript": {
+          "label": "Transcriptie en chat",
+          "hint": "Elke versie van de transcriptie, de chat van het gesprek en de correcties daarop."
+        },
+        "summary": {
+          "label": "Samenvattingen en actiepunten",
+          "hint": "Elke samenvatting, de actiepunten en de besluiten die in het geheugen zijn bewaard."
+        },
+        "records": {
+          "label": "Deelnemers en bijlagen",
+          "hint": "Wie er was en de namen van de sprekers, bijgevoegde notities en bestanden, en wijzigingen van titel of project."
+        }
+      },
+      "everything": {
+        "label": "Alles",
+        "hint": "De hele vergadering, voor iedereen met wie ze is gedeeld."
+      },
+      "alreadyDeleted": "Al verwijderd",
+      "stays": "Taken die al aan een takenbord zijn toegevoegd blijven daar, net als een samenvatting die al in een gesprek is geplaatst.",
+      "deletedParts": "Verwijderd",
+      "cancel": "Annuleren",
+      "submit": "Selectie verwijderen",
+      "submitAll": "Vergadering verwijderen",
+      "deleted": "Verwijderd uit de vergadering",
+      "deletedAll": "Vergadering verwijderd"
     }
   },
   "datasets": {

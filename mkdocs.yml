@@ -360,6 +360,7 @@ nav:
           - environments.md
           - channels.md
           - voice.md
+          - meetings.md
           - artifacts.md
           - desktop.md
           - howto/macos-warning.md

@@ -1,0 +1,176 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+import {
+  addTasks,
+  askAboutMeeting,
+  deleteMeeting,
+  dismissTask,
+  eraseMeeting,
+  getCalendarSettings,
+  getChat,
+  getMeeting,
+  getSummary,
+  getTranscript,
+  isLive,
+  leaveMeeting,
+  listMeetings,
+  listParticipants,
+  listUpcoming,
+  sendBot,
+  sendToCalendarCall,
+  setCalendarSettings,
+  skipCalendarCall,
+  type CalendarSettingsWrite,
+  type MeetingDetail,
+  type MeetingErase,
+  type MeetingItem,
+  type SendBot,
+} from "@/lib/meetings-api";
+import { qk } from "@/lib/query-keys";
+
+/** How often a meeting whose bot is in the call is read again. */
+export const LIVE_REFRESH_MS = 5_000;
+
+/**
+ * The meetings the person may read, newest first (#2093). Read again every few
+ * seconds while a bot of theirs is on its way in or in a call, so its status moves.
+ */
+export function useMeetings() {
+  const query = useQuery({
+    queryKey: qk.meetings.list(),
+    queryFn: listMeetings,
+    refetchInterval: (current) =>
+      (current.state.data ?? []).some((meeting: MeetingItem) => isLive(meeting.status))
+        ? LIVE_REFRESH_MS
+        : false,
+  });
+  return {
+    meetings: query.data ?? [],
+    isLoading: query.isLoading,
+    error: query.error,
+    refetch: query.refetch,
+  };
+}
+
+/**
+ * One meeting, read again while its bot is live or what the call leaves is still being
+ * written; the transcript and chat follow it, and a new transcript version is read afresh.
+ */
+export function useMeeting(id: string) {
+  const meeting = useQuery({
+    queryKey: qk.meetings.detail(id),
+    queryFn: () => getMeeting(id),
+    refetchInterval: (current) =>
+      current.state.data && (isLive(current.state.data.status) || current.state.data.processing)
+        ? LIVE_REFRESH_MS
+        : false,
+  });
+  const live = meeting.data ? isLive(meeting.data.status) : false;
+  const every = live ? LIVE_REFRESH_MS : false;
+  const transcript = useQuery({
+    queryKey: [...qk.meetings.transcript(id), meeting.data?.current_version ?? null],
+    queryFn: () => getTranscript(id),
+    enabled: !!meeting.data,
+    refetchInterval: every,
+  });
+  const chat = useQuery({
+    queryKey: qk.meetings.chat(id),
+    queryFn: () => getChat(id),
+    enabled: !!meeting.data,
+    refetchInterval: every,
+  });
+  const participants = useQuery({
+    queryKey: qk.meetings.participants(id),
+    queryFn: () => listParticipants(id),
+    enabled: !!meeting.data,
+  });
+  // There is no summary to read until one is ready; a newer one is read afresh.
+  const summaryNumber = meeting.data?.current_summary ?? null;
+  const summary = useQuery({
+    queryKey: [...qk.meetings.summary(id), summaryNumber],
+    queryFn: () => getSummary(id),
+    enabled: summaryNumber !== null,
+  });
+  return { meeting, transcript, chat, participants, summary, live };
+}
+
+/** What the meeting's owner does with it; every change reads the meeting again. */
+export function useMeetingActions(meeting: MeetingDetail) {
+  const client = useQueryClient();
+  const settle = {
+    onSettled: () => client.invalidateQueries({ queryKey: qk.meetings.detail(meeting.id) }),
+  };
+  const leave = useMutation({ mutationFn: () => leaveMeeting(meeting.id), ...settle });
+  const add = useMutation({
+    mutationFn: (candidateIds: string[]) => addTasks(meeting.id, candidateIds),
+    ...settle,
+  });
+  const dismiss = useMutation({
+    mutationFn: (candidateId: string) => dismissTask(meeting.id, candidateId),
+    ...settle,
+  });
+  const remove = useMutation({
+    mutationFn: () => deleteMeeting(meeting.id),
+    onSuccess: () => client.invalidateQueries({ queryKey: qk.meetings.list() }),
+  });
+  // The detail key prefixes the transcript, summary, chat and people, all of which
+  // a deleted part may have taken with it.
+  const erase = useMutation({
+    mutationFn: (parts: MeetingErase) => eraseMeeting(meeting.id, parts),
+    ...settle,
+  });
+  // Anyone who reads the meeting may ask about it; the new chat joins their list.
+  const ask = useMutation({
+    mutationFn: () => askAboutMeeting(meeting.id),
+    onSuccess: () => client.invalidateQueries({ queryKey: qk.conversations.all() }),
+  });
+  return { leave, add, dismiss, remove, erase, ask };
+}
+
+/** Send a bot to a link; the list of meetings is read again with it in. */
+export function useSendBot() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: SendBot) => sendBot(body),
+    onSuccess: () => client.invalidateQueries({ queryKey: qk.meetings.all() }),
+  });
+}
+
+/** The calls on the person's connected calendars, and sending or keeping a bot from one. */
+export function useUpcomingMeetings() {
+  const client = useQueryClient();
+  const query = useQuery({ queryKey: qk.meetings.upcoming(), queryFn: listUpcoming });
+  const settle = { onSettled: () => client.invalidateQueries({ queryKey: qk.meetings.all() }) };
+  const send = useMutation({
+    mutationFn: (eventKey: string) => sendToCalendarCall(eventKey),
+    ...settle,
+  });
+  const skip = useMutation({
+    mutationFn: (eventKey: string) => skipCalendarCall(eventKey),
+    ...settle,
+  });
+  return {
+    upcoming: query.data,
+    isLoading: query.isLoading,
+    error: query.error,
+    refetch: query.refetch,
+    send,
+    skip,
+  };
+}
+
+/** The person's auto-join rule. */
+export function useCalendarSettings() {
+  const client = useQueryClient();
+  const query = useQuery({
+    queryKey: qk.meetings.calendarSettings(),
+    queryFn: getCalendarSettings,
+  });
+  const save = useMutation({
+    mutationFn: (body: CalendarSettingsWrite) => setCalendarSettings(body),
+    onSuccess: () => client.invalidateQueries({ queryKey: qk.meetings.upcoming() }),
+  });
+  return { settings: query.data, isLoading: query.isLoading, save };
+}

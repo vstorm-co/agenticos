@@ -1,5 +1,5 @@
 ---
-source_sha: "059122c3dc56"
+source_sha: "6391ec3bcc66"
 ---
 
 # Governance { #governance }
@@ -2824,6 +2824,7 @@ Ort für die Fristen je Tenant.
 | Apps | Eine [veröffentlichte Seite](artifacts.md), alle Versionen, Grants und der öffentliche Link; die Dateilöschung wird in derselben Transaktion eingereiht | Der letzten Veröffentlichung, damit ein Bericht, den ein Zeitplan neu veröffentlicht, nicht alt ist |
 | Gedächtnis | Die Gedächtnisdateien eines Agenten | Dem letzten Schreiben, denn eine Notiz wird einmal geschrieben und monatelang gelesen |
 | Hochgeladene Dokumente | Die Zeile, ihre Vektoren und die hochgeladene Datei | Dem Zeitpunkt des Hochladens |
+| Meetings | Das Meeting mit Transkripten, Zusammenfassungen, Aufgaben, Chat, Teilnehmenden und Anhängen; die Dateien der Aufnahme entfernt ein dauerhafter Job, der mit der Löschung eingereiht wird | Dem Ende des Meetings, sodass ein Bot, der noch im Anruf ist, nie gelöscht wird |
 | Audit | Einträge auf der Spur dieser Organisation | Dem Zeitpunkt des Eintrags |
 
 **Ein Dokument, das noch eingelesen wird, ebenfalls nicht.** Ein Worker hält es,

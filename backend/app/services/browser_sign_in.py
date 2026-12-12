@@ -24,7 +24,7 @@ from uuid import UUID
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.agents.browser_sign_ins import SignIn
+from app.agents.browser_sign_ins import SignIn, cookies_for
 from app.core.exceptions import NotFoundError
 from app.core.permissions import AuthContext
 from app.core.vault import VaultScope, is_key_version_available, seal, unseal
@@ -68,8 +68,14 @@ class BrowserSignInService:
         await sign_in_repo.delete(self.db, db_sign_in=row)
 
 
-async def load_for(organization_id: UUID, user_id: UUID) -> list[SignIn]:
+async def load_for(
+    organization_id: UUID, user_id: UUID, *, site: str | None = None
+) -> list[SignIn]:
     """Every sign-in a browse acting as this person starts with, marked as used.
+
+    With `site`, only what a browser on that one site needs: each sign-in keeps
+    only its cookies for the site, without its `localStorage`, and one with no
+    such cookies is neither returned nor marked as used.
 
     A row sealed under a master key this deployment no longer has, or one that no
     longer reads as a sign-in, is skipped and logged rather than failing the
@@ -87,10 +93,16 @@ async def load_for(organization_id: UUID, user_id: UUID) -> list[SignIn]:
                 row.sealed_state, scope=VaultScope.user(user_id), key_version=row.secret_key_version
             )
             try:
-                loaded.append(SignIn.model_validate_json(plaintext))
+                sign_in = SignIn.model_validate_json(plaintext)
             except ValidationError:
                 logger.warning("browser_sign_in_unreadable", extra={"sign_in_id": str(row.id)})
                 continue
+            if site is not None:
+                cookies = cookies_for(sign_in.cookies, site)
+                if not cookies:
+                    continue
+                sign_in = sign_in.model_copy(update={"cookies": cookies, "local_storage": {}})
+            loaded.append(sign_in)
             used.append(row.id)
         if used:
             await sign_in_repo.mark_used(db, used)

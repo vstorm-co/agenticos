@@ -1,5 +1,5 @@
 ---
-source_sha: "53ffcf631f77"
+source_sha: "81beba5c2564"
 ---
 
 # Słownik { #glossary }
@@ -154,6 +154,7 @@ w [Capabilities](capabilities.md).
 | Informacje o kanale czatu | `channel_tools` |
 | Podłączone komunikatory | `channel_actions` |
 | Połączenia telefoniczne | `phone_calls` |
+| Notatnik spotkań | `google_meet` |
 | Wykresy | `charts` |
 | Data i godzina | `clock` |
 | Obliczenia | `code_execution` |

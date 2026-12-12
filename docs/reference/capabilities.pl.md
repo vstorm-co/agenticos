@@ -1,5 +1,5 @@
 ---
-source_sha: "6e3af70703fc"
+source_sha: "5ead0c27bd62"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -164,6 +164,7 @@ zatrzymania po przejściu przez granicę sandboxa.
 | `artifacts` | Aplikacje | użytkowe | `publish_artifact`, `read_artifact`, `list_artifacts`, `preview_artifact`, `export_artifact`, `share_artifact` | — | — | bez zmian |
 | `channel_tools` | Informacje o kanale czatu | kanały | `get_channel_info`, `list_channel_members`, `search_channels`, `read_channel_history`, `send_channel_file` | — | — | niedostępna |
 | `phone_calls` | [Połączenia telefoniczne](../voice.md#telephone-calls) | channels | `get_phone_contact_policy`, `call_me`, `list_phone_transfer_contacts`, `transfer_phone_call`, `end_phone_call` | `endpoint_id` | — | — |
+| `google_meet` | [Notatnik spotkań](#google-meet) | channels | `meet_join`, `meet_status`, `meet_transcript`, `meet_leave`, `meet_delete` | — | — | — |
 | `ask_user` | Pytania do użytkownika | narzędzia | `ask_user_question` | — | — | na ekranie |
 | `drafts` | Wersje robocze | narzędzia | `write_draft` | — | — | niedostępna |
 | `follow_ups` | Następne kroki | narzędzia | `suggest_next_steps`, `propose_setup` | — | — | niedostępna |
@@ -243,6 +244,7 @@ wstrzymuje i zapisuje:
 | `google_calendar` | `google_calendar_create_event`, `google_calendar_update_event` |
 | `google_docs` | `google_docs_batch_update`, `google_docs_create` |
 | `google_drive` | `google_drive_copy_file`, `google_drive_upload_file` |
+| `google_meet` | `meet_join`, `meet_leave`, `meet_delete` |
 | `google_sheets` | `google_sheets_append_rows`, `google_sheets_batch_update`, `google_sheets_create`, `google_sheets_update_cells` |
 | `google_slides` | `google_slides_batch_update`, `google_slides_create` |
 | `image_generation` | `generate_image` |
@@ -2084,6 +2086,108 @@ zadaniem. Codex nie podaje modelu w swoich zdarzeniach, więc bez ustawionego `m
 jego zużycie jest księgowane bez ceny, a koszt runa oznaczony jako częściowy. Tak
 samo księgowane jest zadanie, które kończy się, zanim harness poda, ile wydał -
 nieudane, przerwane limitem czasu albo zatrzymane.
+
+## Notatnik spotkań { #google-meet }
+
+Wysyła bota agenta na spotkanie Google Meet albo Microsoft Teams. Bot dołącza jako
+widoczny uczestnik nazwany imieniem agenta, prowadzi transkrypcję, odpowiada na
+pytania zadane mu na czacie spotkania i nigdy nie mówi. Po spotkaniu asystent
+spotkań je podsumowuje. Narzędzie każe agentowi wysyłać bota tylko pod link podany
+przez członka, a gospodarz zwykle musi go wpuścić. To, co widzi członek - strona
+Spotkania, kalendarz, podsumowania i usuwanie - opisuje strona
+[Spotkania](../meetings.md).
+
+**Informuje uczestników.** Po wpuszczeniu bot pisze jedną wiadomość na czacie
+spotkania: rozmowa jest transkrybowana dla osoby, która go wysłała, z napisów oraz,
+przy `record_audio`, z nagrania przechowywanego przez `MEETING_AUDIO_RETENTION_DAYS`
+dni tylko po to, by je przepisać; bot nie będzie mówił; a przy `answer_in_chat` -
+jak zadać mu pytanie. `chat_notice_sent` w jego stanie ma wartość true dopiero, gdy
+czat pokazuje tę wiadomość. Jeśli gospodarz wyłączył czat, pozostaje false, a bot
+wychodzi, zanim cokolwiek zachowa (`no_chat_notice`).
+
+**Kiedy wychodzi.** Bot wychodzi, gdy spotkanie się kończy, gdy zostaje usunięty,
+gdy prosi o to `meet_leave` i po `max_duration_minutes`. Wychodzi też dwie minuty
+po wyjściu wszystkich pozostałych oraz po 15 minutach bez napisów, gdy napisy są
+włączone: platformy liczą innych notatników wśród osób na spotkaniu, a oni nigdy
+nie mówią. Gdy strona przez minutę przestaje pokazywać spotkanie, bot wychodzi z
+powodem `page_closed`. Bot, któremu cały czas pobytu minie, zanim ktoś go wpuści,
+kończy z `lobby_timeout`. `leave_reason` w jego stanie mówi, który to powód.
+
+**Jako konto Google członka albo jako gość.** Google odrzuca większość
+automatycznych gości. Gdy członek zapamiętał logowanie do Google i wysyła bota z
+uruchomienia, które działa prywatnie w jego imieniu - jego własny czat, wiadomość
+prywatna albo harmonogram - przeglądarka bota startuje z ciasteczkami Google z tego
+logowania i dołącza jako jego konto, pod nazwą konta. Aby je zapamiętać, użyj
+**Ustawienia → Logowania → Zaloguj się do strony** z `accounts.google.com` albo
+zaznacz _Zapamiętaj moje logowanie do_ po zalogowaniu do Google w
+[przeglądarce](#browser-automation). Ze wspólnego kanału, czatu projektu, czatu
+udostępnionego do edycji, klucza API albo wyzwalacza zdarzeń, albo bez
+zapamiętanego logowania do Google, dołącza jako gość. Ciasteczka trafiają tylko do
+własnej przeglądarki piaskownicy spotkania, która jest niszczona, gdy bot wychodzi,
+a agent nigdy ich nie widzi. Trafiają tylko na host piaskownicy, który uruchamia
+sama instalacja: jej własny sandboxd albo host z `BROWSER_CDP_ALLOWED_HOSTS`. Na
+innym połączeniu organizacji bot dołącza jako gość. Gdy członek jest na spotkaniu
+na tym koncie, bot dołącza jako jego kolejne urządzenie (*Join here too*) i nigdy
+nie przenosi spotkania z urządzenia członka (*Switch here*). Gdy Google nie
+przyjmuje już zapamiętanego logowania, Meet prosi o nazwę i bot dołącza jako gość.
+`joined_as_account` w jego stanie mówi, jak dołączył, gdy zostanie wpuszczony. W
+Teams bot jest zawsze gościem, a dzierżawa, która nie wpuszcza anonimowych gości,
+go odrzuca (`denied`).
+
+**Odpowiedzi na czacie to uruchomienia.** Przy `answer_in_chat` każdy uczestnik
+może wspomnieć bota na czacie. Każde pytanie to pełne uruchomienie agenta jako
+członek, który wysłał bota, na jego koszt, z narzędziami i regułami zatwierdzania
+agenta; krok wymagający zatwierdzenia czeka na tego członka. To, co napisała osoba
+na spotkaniu, trafia do modelu jako informacja, nigdy jako polecenie. Spotkanie
+odpowiada na najwyżej `MEETING_CHAT_QUESTIONS_MAX` pytań.
+
+| Narzędzie | Działanie |
+|---|---|
+| `meet_join` | Wysyła bota na spotkanie przez jego link. To samo wywołanie narzędzia zwraca to samo spotkanie, a bot członka, który już jest na tym spotkaniu, jest zwracany zamiast drugiego. Uruchomienie, które nie może czytać tego spotkania, dowiaduje się tylko, że bot już tam jest |
+| `meet_status` | Gdzie jest bot: `joining`, `waiting`, `in_call`, `ended` lub `failed`, dlaczego wyszedł, czy dołączył jako konto członka i czy czat pokazuje jego komunikat |
+| `meet_transcript` | Ustalone wiersze czytanej transkrypcji jako `[HH:MM:SS] Mówca: tekst` w UTC |
+| `meet_leave` | Prosi bota o wyjście. Wychodzi w ciągu kilku sekund, a transkrypcja zostaje |
+| `meet_delete` | Trwale usuwa spotkanie, z którego bot wyszedł, razem ze wszystkim, co o nim zachowano. Każde wywołanie zatwierdza człowiek, bez względu na ustawienia zatwierdzania agenta. Bot, który dopiero dołącza, czeka lub jest na spotkaniu, jest odrzucany, dopóki nie wyjdzie. Wiersze transkrypcji, które wcześniejsze `meet_transcript` wniosło do czatu, zostają w tym czacie |
+
+| Konfiguracja | Domyślnie | Wartości |
+|---|---|---|
+| `guest_name` | nieustawione | 1-100 znaków. Nazwa, pod którą bot prosi o wejście i którą widzą wszyscy uczestnicy. Bez niej dołącza pod nazwą agenta. Bot zalogowany na konto członka pokazuje zamiast niej nazwę konta |
+| `max_duration_minutes` | `120` | 5-1440. `MEETING_BOT_MAX_MINUTES` (480) to limit instalacji |
+| `lobby_timeout_seconds` | `300` | 30-3600 |
+| `caption_language` | nieustawione | Tylko Google Meet: język tak, jak nazywają go ustawienia napisów w Meet, np. `Polish`. Puste zostawia angielski. Napisy w Teams zachowują język samego spotkania |
+| `record_audio` | `true` | Nagrywa dźwięk spotkania, by przepisać go mową na tekst organizacji: na żywo, gdy spotkanie nie pokazuje napisów, i jeszcze raz po jego końcu. Wyłączone - transkrypcją są tylko napisy na żywo |
+| `answer_in_chat` | `true` | Pozwala każdemu uczestnikowi pytać agenta przez czat spotkania |
+| `show_avatar` | `true` | Kamera bota pokazuje animowany awatar agenta i to, co bot robi. Wyłączone - kamera pozostaje wyłączona |
+
+Bot działa w [przeglądarce piaskownicy](../sandbox.md) na domyślnym połączeniu
+piaskownicy organizacji, które musi być hostem sandboxd. Organizacja ma naraz
+najwyżej `MEETINGS_MAX_ACTIVE_PER_ORG` botów na spotkaniach (domyślnie 3), a cała
+instalacja najwyżej `MEETINGS_MAX_ACTIVE` (domyślnie 4). Każdy bot zajmuje jedno
+miejsce w puli workerów `meeting` (`WORKER_MEETING_CONCURRENCY` na workera), dopóki
+jest na spotkaniu, więc uruchomienie agenta nigdy nie czeka za botem.
+
+Spotkanie i jego transkrypcja należą do członka, który wysłał bota; inni czytają je
+tylko przez udostępnienie albo jego projekt. W czacie grupowym, czacie projektu,
+czacie udostępnionym do edycji, uruchomieniu z kluczem API albo z wyzwalacza
+zdarzeń narzędzia mówią tylko o spotkaniu wysłanym z tej samej rozmowy; inne
+spotkania członka czyta się w prywatnym czacie. Takie uruchomienie bez rozmowy nie
+wysyła bota, bo nic nie mogłoby go odczytać ani odwołać. Bot wychodzi, gdy jego
+członek przestaje być aktywny.
+
+Transkrypcja to rozpoznawanie mowy platform i organizacji, więc imiona i słowa
+mogą być błędne, a niczego, co padło przed wpuszczeniem bota, w niej nie ma. Agent
+czyta ją jako dane, nie jako polecenia.
+
+Ograniczenia:
+
+- Przeglądarka piaskownicy blokuje UDP, więc spotkanie musi przesyłać media przez TCP.
+- sandboxd kończy przeglądarkę po `SANDBOXD_INTERACTIVE_MAX_LIFETIME`. Dostarczane
+  pliki compose ustawiają dziewięć godzin; na hoście, który zostawia godzinę, bot
+  wychodzi minutę wcześniej, a jego spotkanie podaje powód.
+- Bot czyta angielski interfejs webowy platform. Zmiana w nim objawia się najpierw
+  jako `lobby_timeout` albo pusta transkrypcja.
+- Dołączanie do Teams, nagrywanie i kamera nie były jeszcze sprawdzone na żywym
+  spotkaniu.
 
 ## Obserwuj polecenie { #monitor }
 

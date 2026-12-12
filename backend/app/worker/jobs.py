@@ -35,6 +35,8 @@ class Pool(enum.StrEnum):
     """Sweeps, cleanups and reports: short, and nearly always idle."""
     WORKFLOW = "workflow"
     """Workflow nodes: HTTP, file and sandbox steps, mostly waiting, some holding a large file."""
+    MEETING = "meeting"
+    """Meeting bots: each holds its slot for the whole call, hours of mostly waiting on a browser."""
 
 
 class Priority(enum.IntEnum):
@@ -342,6 +344,34 @@ def sync_source_key(source_id: UUID) -> str:
 
 class DialPhone(Payload):
     call_id: UUID
+
+
+class RunMeetingBot(Payload):
+    organization_id: UUID
+    meeting_id: UUID
+
+
+class TranscribeMeetingAudio(Payload):
+    organization_id: UUID
+    meeting_id: UUID
+    seq: int
+
+
+class TranscribeMeeting(Payload):
+    organization_id: UUID
+    meeting_id: UUID
+
+
+class SummarizeMeeting(Payload):
+    organization_id: UUID
+    meeting_id: UUID
+    number: int
+
+
+class AnswerMeetingQuestion(Payload):
+    organization_id: UUID
+    meeting_id: UUID
+    message_id: UUID
 
 
 class DispatchSourceEvent(Payload):
@@ -882,9 +912,68 @@ RETURN_CONVERSATION_TASK = Task(
     priority=Priority.INTERACTIVE,
 )
 
-# One attempt: a run a worker died under has already spent, and a second would
-# run the agent again - its model calls and its tools' side effects with it. The
-# caller reads `failed` and decides; that is what idempotency keys are for.
+# One attempt: a bot that died mid-call is a gap the member is told about, not a
+# second guest asking the host to be let in again.
+RUN_MEETING_BOT = Task(
+    kind="run-meeting-bot",
+    payload_type=RunMeetingBot,
+    pool=Pool.MEETING,
+    max_attempts=1,
+    # The longest stay a deployment may allow, the longest waiting room, and the
+    # time to open and end a sandbox browser around them.
+    timeout=timedelta(minutes=1440, seconds=3600 + 900),
+    priority=Priority.INTERACTIVE,
+)
+
+# One recorded minute of a call that shows no captions, transcribed while the bot
+# is still in it - not on the meeting pool, whose slots the bots in calls hold.
+# One attempt: a minute that failed is left to the final pass.
+TRANSCRIBE_MEETING_AUDIO = Task(
+    kind="transcribe-meeting-audio",
+    payload_type=TranscribeMeetingAudio,
+    pool=Pool.SYSTEM,
+    max_attempts=1,
+    timeout=timedelta(minutes=5),
+    priority=Priority.INTERACTIVE,
+)
+
+# The whole recording once more after the call, a minute at a time. One attempt:
+# a pass that stops says why on the meeting, and the live transcript stays. On the
+# meeting pool, in the slot its bot just left, so an hours-long pass never holds
+# one of the sweeps' slots; a bot waiting to join still goes first.
+TRANSCRIBE_MEETING = Task(
+    kind="transcribe-meeting",
+    payload_type=TranscribeMeeting,
+    pool=Pool.MEETING,
+    max_attempts=1,
+    timeout=timedelta(hours=4),
+    priority=Priority.SCHEDULED,
+)
+
+# The meeting assistant's summary of a settled transcript. One attempt, as for
+# the other system agents: a run that failed is recorded, and its owner asks for
+# another summary rather than paying for a silent second one.
+SUMMARIZE_MEETING = Task(
+    kind="summarize-meeting",
+    payload_type=SummarizeMeeting,
+    pool=Pool.AGENT,
+    max_attempts=1,
+    timeout=timedelta(minutes=30),
+    priority=Priority.SCHEDULED,
+)
+
+# A question asked of a meeting bot in the call's chat, answered by the agent that
+# sent it while the call goes on. One attempt: a second would answer twice, and a
+# reply minutes late is worth less than the apology the lost one gets.
+ANSWER_MEETING_QUESTION = Task(
+    kind="answer-meeting-question",
+    payload_type=AnswerMeetingQuestion,
+    pool=Pool.AGENT,
+    max_attempts=1,
+    timeout=timedelta(minutes=5),
+    priority=Priority.INTERACTIVE,
+)
+
 # Two attempts where `RUN_AGENT` allows one, because a second attempt cannot run
 # the agent twice: the continuation claims the parked run and goes ahead only
 # while it still waits on this decision. A worker that died before the run moved
@@ -909,7 +998,9 @@ NOTIFY_WEB_CHAT_COMPLETION = Task(
     priority=Priority.INTERACTIVE,
 )
 
-
+# One attempt: a run a worker died under has already spent, and a second would
+# run the agent again - its model calls and its tools' side effects with it. The
+# caller reads `failed` and decides; that is what idempotency keys are for.
 RUN_AGENT = Task(
     kind="run-agent",
     payload_type=RunAgent,
@@ -1199,6 +1290,9 @@ SWEEP_NOTIFICATIONS = _sweep("sweep-notifications")
 SWEEP_BACKGROUND_JOBS = _sweep("sweep-background-jobs")
 CONSOLIDATE_MEMORY = _sweep("consolidate-memory", timeout=timedelta(minutes=10))
 REAP_VOICE_CALLS = _sweep("reap-voice-calls")
+REAP_MEETINGS = _sweep("reap-meetings")
+PURGE_MEETING_AUDIO = _sweep("purge-meeting-audio")
+SYNC_MEETING_CALENDARS = _sweep("meeting-calendars", timeout=timedelta(minutes=5))
 CHECK_EVAL_SUITES = _sweep("check-eval-suites")
 REAP_ABANDONED_EVALS = _sweep("reap-abandoned-evals")
 GROUP_KNOWLEDGE_GAPS = _sweep("group-knowledge-gaps")
@@ -1455,6 +1549,11 @@ TASKS: dict[str, TaskKind] = {
         DISPATCH_SOURCE_EVENT,
         WAKE_TASK,
         DIAL_PHONE,
+        RUN_MEETING_BOT,
+        TRANSCRIBE_MEETING_AUDIO,
+        TRANSCRIBE_MEETING,
+        SUMMARIZE_MEETING,
+        ANSWER_MEETING_QUESTION,
         END_PHONE,
         DELIVER_ROUTINE_ANSWER,
         CONTINUE_WEB_CHAT,
@@ -1509,6 +1608,9 @@ TASKS: dict[str, TaskKind] = {
         SWEEP_BACKGROUND_JOBS,
         CONSOLIDATE_MEMORY,
         REAP_VOICE_CALLS,
+        REAP_MEETINGS,
+        PURGE_MEETING_AUDIO,
+        SYNC_MEETING_CALENDARS,
         CHECK_EVAL_SUITES,
         REAP_ABANDONED_EVALS,
         GROUP_KNOWLEDGE_GAPS,

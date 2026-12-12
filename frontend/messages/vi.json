@@ -1053,7 +1053,8 @@
       "classifier": "Trình phân loại khoảng trống",
       "improver": "Trợ lý soạn thảo",
       "extractor": "Trích xuất ý chính",
-      "coverage": "Độ bao phủ của nguồn"
+      "coverage": "Độ bao phủ của nguồn",
+      "summarizer": "Trợ lý cuộc họp"
     },
     "productionOn": "production trên v{version}",
     "productionWaiting": "production trên v{version} (đang chờ đánh giá)",
@@ -1085,7 +1086,9 @@
       "extractor": "Trích xuất ý chính mặc định",
       "extractorHint": "Liệt kê các dữ kiện trong câu trả lời tham chiếu của từng dataset để kiểm tra các ý chính.",
       "coverage": "Độ bao phủ nguồn mặc định",
-      "coverageHint": "Chỉ ra các ý chính trong dataset không có trong bất kỳ nguồn nào của agent."
+      "coverageHint": "Chỉ ra các ý chính trong dataset không có trong bất kỳ nguồn nào của agent.",
+      "summarizer": "Trợ lý cuộc họp mặc định",
+      "summarizerHint": "Tóm tắt các cuộc họp của mọi thành viên và liệt kê việc cần làm."
     },
     "guardsSaved": "Đã lưu các guard",
     "failedGuards": "Không thể lưu các guard",
@@ -2295,6 +2298,11 @@
       "phoneTransferring": "Đang chuyển cuộc gọi",
       "phoneEnding": "Đang kết thúc cuộc gọi",
       "phoneContactPolicy": "Đọc chính sách liên hệ điện thoại",
+      "meetJoining": "Đang gửi bot ghi chú vào cuộc họp",
+      "meetStatus": "Đang kiểm tra bot ghi chú",
+      "meetTranscript": "Đang đọc bản ghi cuộc họp",
+      "meetLeaving": "Đang gọi bot ghi chú rời cuộc họp",
+      "meetDeleting": "Đang xóa cuộc họp và bản chép lời",
       "startMonitor": "Theo dõi một lệnh",
       "startingMonitor": "Đang bắt đầu theo dõi một lệnh",
       "listMonitors": "Các tác vụ theo dõi",
@@ -3653,6 +3661,7 @@
           "web": "Trò chuyện web",
           "workflow": "Quy trình",
           "proactive": "Chủ động",
+          "meeting": "Cuộc họp",
           "whatsapp": "Áp dụng những gì"
         },
         "title": "Các run đến từ đâu",
@@ -4098,6 +4107,21 @@
         "empty": "Chưa có nguồn sự kiện",
         "active": "Đang hoạt động",
         "paused": "Đã tạm dừng"
+      },
+      "upcoming-meetings": {
+        "title": "Cuộc họp sắp tới",
+        "description": "Các cuộc gọi tiếp theo trong lịch của bạn và việc bot có tham gia hay không.",
+        "untitled": "{platform, select, google_meet {Cuộc gọi Google Meet} teams {Cuộc gọi Teams} other {Cuộc gọi}}",
+        "botGoes": "Bot tham gia",
+        "noBot": "Không có bot",
+        "noCalendar": {
+          "title": "Chưa kết nối lịch",
+          "description": "Kết nối tài khoản Google hoặc Microsoft trong Tích hợp."
+        },
+        "empty": {
+          "title": "Không có cuộc gọi nào tuần này",
+          "description": "Các cuộc gọi có liên kết Google Meet hoặc Teams sẽ hiện ở đây."
+        }
       }
     },
     "edit": {
@@ -5638,6 +5662,7 @@
     "loadingPage": "Đang mở trang",
     "tables": "Bảng",
     "inbox": "Hộp thư",
+    "meetings": "Cuộc họp",
     "inboxCount": "{count, plural, =1 {1 đang chờ} other {# đang chờ}}",
     "blobby": "Blobby",
     "desktopApp": "Ứng dụng máy tính",
@@ -7153,6 +7178,18 @@
       "org-reports": {
         "title": "Tin nhắn bị báo cáo",
         "body": "Tin nhắn mà thành viên đã báo cáo trong các cuộc trò chuyện. Bỏ qua báo cáo hoặc xóa tin nhắn cho mọi người."
+      },
+      "meetings-list": {
+        "title": "Cuộc họp của bạn",
+        "body": "Mọi cuộc gọi mà bot đã tham dự thay bạn, kèm bản tóm tắt, quyết định, việc cần làm và bản ghi lời."
+      },
+      "meetings-send": {
+        "title": "Gửi bot",
+        "body": "Dán liên kết Google Meet hoặc Teams và chọn tác tử có bot sẽ tham gia."
+      },
+      "meetings-calendar-tab": {
+        "title": "Cuộc gọi trong lịch của bạn",
+        "body": "Các cuộc gọi trong tuần từ lịch đã kết nối. Gửi bot tới một cuộc gọi, hoặc đặt quy tắc để bot tự được gửi."
       }
     },
     "chooseLanguage": "Ngôn ngữ",
@@ -7853,7 +7890,8 @@
         "memory": "Bộ nhớ của agent",
         "knowledge_documents": "Tài liệu đã tải lên",
         "audit": "Nhật ký kiểm toán",
-        "artifacts": "Ứng dụng đã xuất bản và các phiên bản của chúng"
+        "artifacts": "Ứng dụng đã xuất bản và các phiên bản của chúng",
+        "meetings": "Cuộc họp, bản ghi lời, bản tóm tắt và bản ghi âm của chúng"
       }
     },
     "memory": {
@@ -9139,6 +9177,7 @@
       "stepApprovalNotYours": "Chỉ những người được bước này nêu tên mới có thể quyết định.",
       "stepApprovalEdited": "Đã chỉnh sửa",
       "surfaceProactive": "Chủ động",
+      "surfaceMeeting": "Cuộc họp",
       "standaloneRequest": "Yêu cầu tới mô hình",
       "standaloneResponse": "Phản hồi của mô hình",
       "surfaceEval": "Đánh giá",
@@ -9164,7 +9203,8 @@
           "knowledge_gaps": "Khoảng trống tri thức",
           "test_questions": "Câu hỏi kiểm thử",
           "key_drafts": "Bản nháp ý chính",
-          "key_coverage": "Độ bao phủ ý chính"
+          "key_coverage": "Độ bao phủ ý chính",
+          "meeting_summary": "Tóm tắt cuộc họp"
         },
         "open": {
           "openEvalRun": "Mở run đánh giá",
@@ -9172,7 +9212,8 @@
           "openAgent": "Mở agent",
           "openTopic": "Mở chủ đề",
           "openGaps": "Mở các khoảng trống tri thức",
-          "openDataset": "Mở dataset"
+          "openDataset": "Mở dataset",
+          "openMeeting": "Mở cuộc họp"
         }
       },
       "surfaceSms": "SMS",
@@ -15405,6 +15446,14 @@
       "needs": "Một endpoint điện thoại Twilio đã cấu hình; sự đồng ý liên hệ riêng, budget khả dụng và thời gian ngoài giờ yên tĩnh.",
       "never": "Không bao giờ xác thực người gọi đến từ caller ID, quay một số tuỳ ý, gọi lại một yêu cầu chưa chắc chắn hoặc kéo dài giới hạn của cuộc gọi gốc."
     },
+    "google_meet": {
+      "name": "Bot ghi chú cuộc họp",
+      "does": "Gửi một khách hiển thị, chỉ nghe, vào cuộc gọi Google Meet hoặc Microsoft Teams và lưu phụ đề trực tiếp thành bản ghi.",
+      "example1": "Tham gia buổi họp nhanh lúc 10:00 của tôi và tóm tắt sau đó",
+      "example2": "Ghi chú cuộc gọi với khách hàng và liệt kê các việc cần làm",
+      "needs": "Trình duyệt sandbox do quản trị viên thiết lập. Người chủ trì thường phải cho khách vào.",
+      "never": "Không bao giờ nói hay chia sẻ màn hình, và chỉ tham gia qua liên kết được đưa. Tin nhắn duy nhất trong khung chat báo rằng cuộc gọi đang được chép lời."
+    },
     "monitor": {
       "name": "Theo dõi một lệnh",
       "does": "Khởi chạy một lệnh chạy lâu - trình theo dõi test, theo dõi log, thăm dò CI - và báo cho agent kết quả mới ngay khi xuất hiện, nên nó không phải thăm dò.",
@@ -16304,6 +16353,36 @@
       "endpoint_id": {
         "title": "Endpoint điện thoại",
         "description": "Endpoint điện thoại Twilio đã cấu hình từ Kênh. Chỉ sự đồng ý rõ ràng của thành viên và các giới hạn hiện tại mới cho phép một cuộc gọi."
+      }
+    },
+    "google_meet": {
+      "guest_name": {
+        "title": "Tên khách",
+        "description": "Tên bot dùng khi xin tham gia, mọi người trong cuộc gọi đều thấy. Để trống, bot tham gia dưới tên của tác tử."
+      },
+      "max_duration_minutes": {
+        "title": "Thời gian ở lâu nhất (phút)",
+        "description": "Bot rời đi sau thời gian này dù cuộc gọi vẫn tiếp tục. Giới hạn của hệ thống được áp dụng nếu thấp hơn."
+      },
+      "lobby_timeout_seconds": {
+        "title": "Thời gian chờ ở phòng chờ (giây)",
+        "description": "Bot chờ người chủ trì cho vào trong bao lâu trước khi bỏ cuộc."
+      },
+      "caption_language": {
+        "title": "Ngôn ngữ phụ đề",
+        "description": "Chỉ Google Meet: ngôn ngữ nói theo tên trong cài đặt phụ đề của Meet, ví dụ Polish hoặc German. Để trống sẽ giữ mặc định của Meet là tiếng Anh. Phụ đề Teams giữ ngôn ngữ nói đã đặt cho cuộc họp."
+      },
+      "record_audio": {
+        "title": "Ghi âm để chép lời",
+        "description": "Giữ âm thanh cuộc gọi vài ngày để chép lời bằng công cụ chuyển giọng nói thành văn bản của tổ chức: trực tiếp khi cuộc gọi không hiển thị phụ đề, và thêm một lần sau khi kết thúc. Khi tắt, bản chép lời chỉ gồm phụ đề trực tiếp."
+      },
+      "answer_in_chat": {
+        "title": "Trả lời câu hỏi trong trò chuyện của cuộc gọi",
+        "description": "Bất kỳ ai trong cuộc gọi đều có thể nhắc tới bot trong trò chuyện để hỏi tác tử, và bot viết câu trả lời ở đó. Câu trả lời là một lần chạy đầy đủ của tác tử với tư cách thành viên đã gửi bot, tính phí cho người đó, với công cụ và quy tắc phê duyệt của tác tử: bước cần phê duyệt sẽ chờ thành viên đó. Ai trong cuộc gọi cũng có thể hỏi, nên hãy tắt tính năng này với tác tử có công cụ chạm tới những gì cuộc gọi không nên nghe."
+      },
+      "show_avatar": {
+        "title": "Hiện ảnh đại diện của tác tử",
+        "description": "Camera của bot hiện ảnh đại diện động của tác tử và việc bot đang làm: chờ được cho vào, đang nghe, đang nghĩ hoặc đang trả lời trong trò chuyện. Tắt thì camera luôn tắt."
       }
     },
     "mirage": {
@@ -17623,6 +17702,155 @@
     "approvals": {
       "title": "Yêu cầu phê duyệt",
       "open": "Mở các phê duyệt"
+    }
+  },
+  "meetings": {
+    "title": "Cuộc họp",
+    "description": "Các cuộc gọi mà bot của tác tử đã tham dự: bản tóm tắt, quyết định, việc cần làm và bản ghi lời.",
+    "sendBot": "Gửi bot",
+    "untitled": "{platform, select, google_meet {Cuộc gọi Google Meet} teams {Cuộc gọi Teams} other {Cuộc gọi}}",
+    "count": "{count, plural, other {# cuộc họp}}",
+    "lines": "{count, plural, other {# dòng}}",
+    "emptyTitle": "Chưa có cuộc họp nào",
+    "emptyBody": "Gửi bot tới một liên kết Google Meet hoặc Teams, hoặc để bot tham gia các cuộc gọi trong lịch của bạn.",
+    "defaultAgent": "Tác tử AgenticOS",
+    "tabs": {
+      "meetings": "Cuộc họp",
+      "calendar": "Lịch"
+    },
+    "status": {
+      "joining": "Đang tham gia",
+      "waiting": "Trong phòng chờ",
+      "in_call": "Trong cuộc gọi",
+      "ended": "Đã kết thúc",
+      "failed": "Thất bại"
+    },
+    "send": {
+      "title": "Gửi bot tới cuộc gọi",
+      "description": "Bot tham gia dưới tên của tác tử, ghi lời cuộc gọi và viết bản tóm tắt khi cuộc gọi kết thúc.",
+      "url": "Liên kết cuộc gọi",
+      "agent": "Tác tử",
+      "cancel": "Hủy",
+      "submit": "Gửi bot",
+      "sent": "Bot đang trên đường tới"
+    },
+    "calendar": {
+      "title": "Sắp tới",
+      "count": "{count, plural, other {# cuộc gọi tuần này}}",
+      "noCalendarTitle": "Chưa kết nối lịch",
+      "noCalendarBody": "Kết nối tài khoản Google hoặc Microsoft để xem các cuộc gọi và gửi bot tới đó.",
+      "connect": "Kết nối tài khoản",
+      "failedRead": "Không đọc được một số lịch",
+      "emptyTitle": "Không có cuộc gọi nào tuần này",
+      "emptyBody": "Các cuộc gọi có liên kết Google Meet hoặc Teams sẽ hiện ở đây.",
+      "rule": "Tự động gửi bot tới",
+      "agent": "Từ tác tử",
+      "saved": "Đã lưu quy tắc lịch",
+      "rules": {
+        "off": "Không cuộc gọi nào",
+        "all": "Mọi cuộc gọi",
+        "not_one_on_one": "Mọi cuộc gọi trừ cuộc gọi một-một",
+        "selected": "Các chuỗi tôi chọn"
+      },
+      "when": "{start} · {count, plural, =0 {không có khách} other {# khách}}",
+      "standing": {
+        "scheduled": "Đã lên lịch bot",
+        "sent": "Đã gửi bot",
+        "skipped": "Đã bỏ qua",
+        "cancelled": "Đã hủy",
+        "failed": "Thất bại",
+        "ruleSends": "Đã lên lịch bot",
+        "declined": "Đã từ chối"
+      },
+      "followSeries": "Theo dõi chuỗi",
+      "unfollowSeries": "Bỏ theo dõi",
+      "openMeeting": "Mở cuộc họp",
+      "skip": "Bỏ qua",
+      "send": "Gửi bot"
+    },
+    "summary": {
+      "title": "Tóm tắt",
+      "addClear": "Thêm các việc rõ ràng",
+      "pendingLive": "Bản tóm tắt được viết khi cuộc gọi kết thúc.",
+      "none": "Cuộc họp này không có bản tóm tắt.",
+      "failed": "Không viết được bản tóm tắt.",
+      "writing": "Đang viết bản tóm tắt…",
+      "decisions": "Quyết định",
+      "tasks": "Việc cần làm",
+      "tasksAdded": "{count, plural, other {Đã thêm # việc}}",
+      "due": "hạn {date}",
+      "dismiss": "Bỏ qua",
+      "addTask": "Thêm việc",
+      "state": {
+        "added": "Đã thêm",
+        "dismissed": "Đã bỏ qua"
+      }
+    },
+    "transcript": {
+      "title": "Bản ghi lời",
+      "empty": "Chưa ghi lời được gì.",
+      "unknown": "Người nói không xác định"
+    },
+    "chat": {
+      "title": "Trò chuyện trong cuộc gọi",
+      "someone": "Ai đó",
+      "answering": "Tác tử đang trả lời…",
+      "notSent": "Không đăng được câu trả lời trong cuộc gọi."
+    },
+    "bot": {
+      "title": "Bot",
+      "name": "Tên",
+      "captions": "Phụ đề",
+      "recording": "Ghi âm",
+      "answers": "Trả lời trong trò chuyện",
+      "on": "Bật",
+      "off": "Tắt"
+    },
+    "participants": {
+      "title": "Người tham gia",
+      "empty": "Chưa biết ai.",
+      "member": "Thành viên"
+    },
+    "page": {
+      "openCall": "Mở cuộc gọi",
+      "ask": "Hỏi tác tử",
+      "leave": "Rời cuộc gọi",
+      "left": "Bot đang rời cuộc gọi",
+      "delete": "Xóa"
+    },
+    "erase": {
+      "title": "Xóa khỏi cuộc họp này",
+      "description": "Chọn những gì cần xóa vĩnh viễn. Mỗi phần bị xóa riêng, và cuộc họp vẫn còn trừ khi bạn xóa tất cả.",
+      "parts": {
+        "audio": {
+          "label": "Bản ghi âm",
+          "hint": "Âm thanh của cuộc gọi. Bản ghi lời tạo từ nó vẫn được giữ."
+        },
+        "transcript": {
+          "label": "Bản ghi lời và trò chuyện",
+          "hint": "Mọi phiên bản bản ghi lời, phần trò chuyện của cuộc gọi và các chỉnh sửa trên chúng."
+        },
+        "summary": {
+          "label": "Bản tóm tắt và việc cần làm",
+          "hint": "Mọi bản tóm tắt, việc cần làm của chúng và các quyết định đã lưu trong bộ nhớ."
+        },
+        "records": {
+          "label": "Người tham gia và tệp đính kèm",
+          "hint": "Ai đã có mặt và tên người nói, ghi chú và tệp đính kèm, cùng các thay đổi tiêu đề hoặc dự án."
+        }
+      },
+      "everything": {
+        "label": "Tất cả",
+        "hint": "Toàn bộ cuộc họp, với mọi người đã được chia sẻ."
+      },
+      "alreadyDeleted": "Đã xóa",
+      "stays": "Các việc đã thêm vào bảng công việc vẫn ở đó, bản tóm tắt đã đăng vào cuộc trò chuyện cũng vậy.",
+      "deletedParts": "Đã xóa",
+      "cancel": "Hủy",
+      "submit": "Xóa mục đã chọn",
+      "submitAll": "Xóa cuộc họp",
+      "deleted": "Đã xóa khỏi cuộc họp",
+      "deletedAll": "Đã xóa cuộc họp"
     }
   },
   "datasets": {

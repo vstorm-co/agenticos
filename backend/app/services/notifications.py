@@ -1098,6 +1098,47 @@ class NotificationService:
             use_savepoint=True,
         )
 
+    async def meeting_summary_ready(
+        self,
+        *,
+        organization_id: UUID,
+        user_id: UUID,
+        meeting_id: UUID,
+        number: int,
+        title: str,
+        body: str,
+    ) -> None:
+        """The meeting assistant summarized a member's meeting, told with the start of it (#2093).
+
+        Only its owner hears: the summary repeats what was said, and a share or a
+        project makes the meeting readable without telling anyone it changed.
+        """
+        recipients = await member_repo.list_member_ids_for(
+            self.db, organization_id=organization_id, user_ids=[user_id]
+        )
+        if not recipients:
+            return
+        excerpt = " ".join(body.split())
+        if len(excerpt) > ROUTINE_EXCERPT_CHARS:
+            excerpt = excerpt[: ROUTINE_EXCERPT_CHARS - 1].rstrip() + "…"
+        path = self._link(f"/meetings/{meeting_id}", organization_id)
+        await self._center.write(
+            recipients=list(recipients),
+            event_type=NotificationEventType.RUN_COMPLETED,
+            occurrence_id=f"meeting-summary:{meeting_id}:{number}",
+            summary=f"{title}: {excerpt}" if excerpt else f"{title} was summarized.",
+            context_url=path,
+            render_context={
+                "wording": "meeting_summary_ready",
+                "meeting_title": title,
+                "excerpt": excerpt,
+                "app_name": settings.PROJECT_NAME,
+                "run_url": absolute_context_url(path),
+            },
+            organization_id=organization_id,
+            use_savepoint=True,
+        )
+
     async def routine_budget_paused(
         self,
         *,

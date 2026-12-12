@@ -85,6 +85,20 @@ def test_workflow_nodes_get_a_pool_of_their_own_with_its_own_concurrency() -> No
     assert workflow._free._value == 3  # the semaphore the concurrency sets
 
 
+def test_meeting_bots_hold_a_pool_of_their_own_never_an_agent_slot() -> None:
+    """A bot holds its slot for the whole call; in the agent pool four of them left runs waiting."""
+    from app.worker import jobs
+
+    assert jobs.RUN_MEETING_BOT.pool is Pool.MEETING
+    assert Pool.MEETING in worker_main.pools_from(worker_main.settings.WORKER_POOLS)
+    with patch.object(worker_main.settings, "WORKER_MEETING_CONCURRENCY", 2):
+        executors = worker_main.executors_for([Pool.AGENT, Pool.MEETING])
+    meeting = executors[Pool.MEETING]
+    assert isinstance(meeting, InProcessExecutor)
+    assert meeting is not executors[Pool.AGENT]
+    assert meeting._free._value == 2  # the semaphore the concurrency sets
+
+
 def test_a_worker_serving_only_ingestion_loads_no_handler_itself() -> None:
     with patch.object(worker_main, "production") as production:
         executors = worker_main.executors_for([Pool.INGEST])

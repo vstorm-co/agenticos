@@ -44,7 +44,14 @@ export type RunSource = "conversation" | "evaluation" | "system";
 
 /** Which platform agent a run was, and where its work is read. */
 export interface RunOrigin {
-  kind: "grader" | "improve" | "knowledge_gaps" | "test_questions" | "key_drafts" | "key_coverage";
+  kind:
+    | "grader"
+    | "improve"
+    | "knowledge_gaps"
+    | "test_questions"
+    | "key_drafts"
+    | "key_coverage"
+    | "meeting_summary";
   agent_name: string;
   /** The agent an assistant request was about. */
   agent_id?: string | null;
@@ -52,6 +59,8 @@ export interface RunOrigin {
   topic_id?: string | null;
   knowledge_base_id?: string | null;
   dataset_id?: string | null;
+  /** The meeting a meeting assistant run summarized. */
+  meeting_id?: string | null;
 }
 
 export interface AgentRun {

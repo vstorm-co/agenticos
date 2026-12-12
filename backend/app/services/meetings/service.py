@@ -1,0 +1,429 @@
+"""What a member's agent may do with meetings: send a bot, read on it, call it back, delete it."""
+
+from datetime import UTC, datetime
+from uuid import UUID
+
+from pydantic import ValidationError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.config import settings
+from app.core.exceptions import AuthorizationError, BadRequestError, ConflictError, NotFoundError
+from app.core.permissions import AuthContext, Perm
+from app.db.models.agent import Agent
+from app.db.models.meeting import (
+    ACTIVE_MEETING_STATUSES,
+    LIVE_VERSION,
+    FinalPassStatus,
+    Meeting,
+    MeetingSeries,
+    MeetingTranscriptLine,
+)
+from app.repositories import agent_repo, meeting_repo, project_repo
+from app.repositories import memory_claim as memory_claim_repo
+from app.schemas.meeting import GoogleMeetConfig, MeetingErase
+from app.services.access import PROJECT, resolve_access
+from app.services.background_jobs import enqueue
+from app.services.meetings.google_meet import meet_url
+from app.services.meetings.teams import teams_url
+from app.services.meetings.transcripts import audio_prefix
+from app.services.sandbox_connection import SandboxConnectionService
+from app.worker.jobs import RUN_MEETING_BOT, RunMeetingBot
+
+DEFAULT_GUEST_NAME = "AgenticOS"
+"""The name a bot sent without an agent joins with, when its configuration names none."""
+
+GOOGLE_MEET = "google_meet"
+TEAMS = "teams"
+TRANSCRIPT_ERASED_ERROR = "The transcript was deleted before this summary was written"
+
+
+def meeting_link(url: str) -> tuple[str, str] | None:
+    """The platform and canonical link of the meeting `url` is, or `None` when a bot joins no such call."""
+    for platform, canonical in ((GOOGLE_MEET, meet_url), (TEAMS, teams_url)):
+        link = canonical(url)
+        if link is not None:
+            return platform, link
+    return None
+
+
+def bot_job_key(meeting_id: UUID) -> str:
+    """The dedupe key of the job that attends `meeting_id`."""
+    return f"meeting:{meeting_id}"
+
+
+def _still_in_call(meeting: Meeting) -> ConflictError:
+    return ConflictError(
+        message="The bot has not left the call yet; call it back, then delete once it has left",
+        details={"meeting_id": meeting.id, "status": meeting.status},
+    )
+
+
+async def _queue_audio_removal(db: AsyncSession, meeting: Meeting) -> None:
+    """Remove the meeting's audio files once this transaction commits, retried until they go."""
+    # The worker's tasks import the services, this package among them.
+    from app.worker.tasks.teardown_tasks import queue_external_state_cleanup
+
+    await queue_external_state_cleanup(
+        db,
+        [],
+        [],
+        prefixes=[audio_prefix(meeting.organization_id, meeting.id)],
+        organization_id=meeting.organization_id,
+    )
+
+
+def member_of(ctx: AuthContext) -> UUID:
+    """The member a meeting is sent for and read by.
+
+    Raises:
+        AuthorizationError: The caller is not a person.
+    """
+    if ctx.user_id is None:
+        raise AuthorizationError(message="A meeting bot acts for a member, and this run has none")
+    return ctx.user_id
+
+
+async def agent_meeting_config(db: AsyncSession, agent: Agent | None) -> GoogleMeetConfig:
+    """How the agent's published version sends a bot, or the defaults without one."""
+    from app.agents.spec import AgentSpec
+
+    if agent is None or agent.current_version_id is None:
+        return GoogleMeetConfig()
+    version = await agent_repo.get_version(
+        db, agent.current_version_id, organization_id=agent.organization_id
+    )
+    capabilities = [] if version is None else AgentSpec.model_validate(version.spec).capabilities
+    binding = next((binding for binding in capabilities if binding.id == "google_meet"), None)
+    try:
+        return GoogleMeetConfig.model_validate(binding.config if binding else {})
+    except ValidationError:
+        return GoogleMeetConfig()
+
+
+class MeetingService:
+    """Every meeting belongs to the member who sent the bot; nobody else reads or stops it."""
+
+    def __init__(self, db: AsyncSession):
+        self.db = db
+
+    async def send(
+        self, ctx: AuthContext, *, url: str, agent_id: UUID | None, request_key: UUID
+    ) -> Meeting:
+        """Send a bot from the console, as the agent the member picked or the organization's AgenticOS agent.
+
+        The bot is configured as the agent's published version would send it, and
+        joins as a guest. The same request key returns the meeting it made.
+
+        Raises:
+            NotFoundError: The agent is not one the member may run.
+            BadRequestError, ConflictError: As `join` refuses.
+        """
+        if agent_id is not None:
+            from app.services.agent_registry import AgentRegistryService
+
+            agent = await AgentRegistryService(self.db).get(ctx, agent_id, perm=Perm.AGENTS_RUN)
+        else:
+            agent = await agent_repo.get_shipped_starter(
+                self.db, organization_id=ctx.organization_id
+            )
+        return await self.join(
+            ctx,
+            url=url,
+            config=await agent_meeting_config(self.db, agent),
+            request_key=request_key,
+            agent_id=agent.id if agent is not None else None,
+            conversation_id=None,
+            run_id=None,
+            signed_in=False,
+        )
+
+    async def join(
+        self,
+        ctx: AuthContext,
+        *,
+        url: str,
+        config: GoogleMeetConfig,
+        request_key: UUID,
+        agent_id: UUID | None,
+        conversation_id: UUID | None,
+        run_id: UUID | None,
+        signed_in: bool,
+        duration_minutes: int | None = None,
+    ) -> Meeting:
+        """Record the meeting and queue its bot, in the caller's transaction.
+
+        Sends are serialized for the rest of that transaction, so two at once
+        cannot both pass a limit or both create a meeting for one request key.
+        The same request key returns the meeting it made, and the member's bot
+        already in this call is returned rather than a second one sent. The stay
+        is the shortest of what was asked, the agent's configuration and the
+        deployment's limit. `signed_in` lets a Google Meet bot start with the
+        member's saved Google sign-in, and is for a run that is the member,
+        privately; a Teams bot always joins as a guest.
+
+        Raises:
+            BadRequestError: The link is not a Google Meet or Teams meeting, or there is
+                no sandbox browser to send the bot from.
+            ConflictError: The organization or the deployment already has its limit
+                of bots in calls, or the request key belongs to another member's meeting.
+        """
+        user_id = member_of(ctx)
+        await meeting_repo.lock_admission(self.db)
+        existing = await meeting_repo.get_by_request_key(self.db, request_key)
+        if existing is not None:
+            if existing.organization_id != ctx.organization_id or existing.user_id != user_id:
+                raise ConflictError(message="This request already started another meeting")
+            return existing
+        if not settings.BROWSER_SANDBOX_ENABLED:
+            raise BadRequestError(
+                message="Meeting bots need the sandbox browser, which this deployment has not enabled"
+            )
+        found = meeting_link(url)
+        if found is None:
+            raise BadRequestError(
+                message=(
+                    "That is not a Google Meet or Microsoft Teams meeting link, such as "
+                    "https://meet.google.com/abc-defg-hij or a Teams meeting's Join link"
+                )
+            )
+        platform, link = found
+        call = link.split("?", 1)[0]
+        same_call = await meeting_repo.active_for_call(
+            self.db, organization_id=ctx.organization_id, user_id=user_id, call=call
+        )
+        if same_call is not None:
+            return same_call
+        limit = settings.MEETINGS_MAX_ACTIVE_PER_ORG
+        if await meeting_repo.count_active(self.db, organization_id=ctx.organization_id) >= limit:
+            raise ConflictError(
+                message="This organization already has as many meeting bots in calls as it may",
+                details={"limit": limit},
+            )
+        if await meeting_repo.count_active(self.db) >= settings.MEETINGS_MAX_ACTIVE:
+            raise ConflictError(
+                message="This deployment already has as many meeting bots in calls as it can run; try again later",
+                details={"limit": settings.MEETINGS_MAX_ACTIVE},
+            )
+        try:
+            connection = await SandboxConnectionService(self.db).resolve(
+                ctx, None, ensure_default=False
+            )
+        except BadRequestError as error:
+            raise BadRequestError(
+                message="Meeting bots need a sandbox host; ask an administrator to set one up"
+            ) from error
+        if connection.kind != "docker" or not connection.row.base_url:
+            raise BadRequestError(
+                message="Meeting bots need a sandboxd host, and the default sandbox connection is not one"
+            )
+        minutes = min(
+            duration_minutes or config.max_duration_minutes,
+            config.max_duration_minutes,
+            settings.MEETING_BOT_MAX_MINUTES,
+        )
+        series = await self._series(ctx, user_id=user_id, platform=platform, call=call)
+        project_id = await self._project(
+            ctx,
+            conversation_id=conversation_id,
+            remembered=series.project_id if series is not None else None,
+        )
+        agent = (
+            await agent_repo.get(self.db, agent_id, organization_id=ctx.organization_id)
+            if agent_id is not None
+            else None
+        )
+        meeting = await meeting_repo.create(
+            self.db,
+            organization_id=ctx.organization_id,
+            user_id=user_id,
+            agent_id=agent_id,
+            conversation_id=conversation_id,
+            run_id=run_id,
+            request_key=request_key,
+            sandbox_connection_id=connection.row.id,
+            platform=platform,
+            url=link,
+            # Named after its agent unless the configuration names it otherwise.
+            guest_name=(
+                config.guest_name or (agent.name if agent is not None else DEFAULT_GUEST_NAME)
+            )[:100],
+            signed_in=signed_in and platform == GOOGLE_MEET,
+            caption_language=config.caption_language,
+            records_audio=config.record_audio,
+            # Only an agent answers; a bot sent without one has nobody to ask.
+            answers_chat=config.answer_in_chat and agent_id is not None,
+            shows_avatar=config.show_avatar and agent is not None,
+            max_seconds=minutes * 60,
+            lobby_timeout_seconds=config.lobby_timeout_seconds,
+            now=datetime.now(UTC),
+            project_id=project_id,
+            series_id=series.id if series is not None else None,
+        )
+        await enqueue(
+            self.db,
+            RUN_MEETING_BOT,
+            RunMeetingBot(organization_id=ctx.organization_id, meeting_id=meeting.id),
+            organization_id=ctx.organization_id,
+            dedupe_key=bot_job_key(meeting.id),
+        )
+        return meeting
+
+    async def _series(
+        self, ctx: AuthContext, *, user_id: UUID, platform: str, call: str
+    ) -> MeetingSeries | None:
+        """The member's series at this call link; one is made the second time they use it."""
+        series = await meeting_repo.series_for_call(
+            self.db, organization_id=ctx.organization_id, user_id=user_id, call=call
+        )
+        if series is not None:
+            return series
+        earlier = await meeting_repo.earlier_for_call(
+            self.db, organization_id=ctx.organization_id, user_id=user_id, call=call
+        )
+        if earlier is None:
+            return None
+        series = await meeting_repo.add_series(
+            self.db,
+            organization_id=ctx.organization_id,
+            user_id=user_id,
+            platform=platform,
+            call=call,
+        )
+        earlier.series_id = series.id
+        return series
+
+    async def _project(
+        self, ctx: AuthContext, *, conversation_id: UUID | None, remembered: UUID | None
+    ) -> UUID | None:
+        """The project a meeting goes to: its conversation's, else the one its series remembers.
+
+        Only one the member may still work in, so a meeting is never put where they cannot.
+        """
+        for candidate in (
+            await meeting_repo.conversation_project(self.db, conversation_id)
+            if conversation_id is not None
+            else None,
+            remembered,
+        ):
+            if candidate is None:
+                continue
+            project = await project_repo.get(
+                self.db, candidate, organization_id=ctx.organization_id
+            )
+            if project is not None and await resolve_access(
+                self.db, ctx, project, Perm.PROJECTS_USE, resource_type=PROJECT
+            ):
+                return candidate
+        return None
+
+    async def get(
+        self, ctx: AuthContext, meeting_id: UUID | None, *, conversation_id: UUID | None
+    ) -> Meeting:
+        """The member's meeting by id, or their newest one from this conversation.
+
+        Raises:
+            NotFoundError: There is no such meeting of theirs.
+        """
+        user_id = member_of(ctx)
+        if meeting_id is None:
+            meeting = await meeting_repo.latest(
+                self.db,
+                organization_id=ctx.organization_id,
+                user_id=user_id,
+                conversation_id=conversation_id,
+            )
+        else:
+            meeting = await meeting_repo.get(
+                self.db, meeting_id, organization_id=ctx.organization_id
+            )
+        if meeting is None or meeting.user_id != user_id:
+            raise NotFoundError(message="No such meeting", details={"meeting_id": meeting_id})
+        return meeting
+
+    async def leave(self, meeting: Meeting) -> Meeting:
+        """Ask the bot to leave. It goes within seconds; a closed meeting is returned as it is.
+
+        Raises:
+            NotFoundError: The meeting was deleted since it was read.
+        """
+        if meeting.status not in ACTIVE_MEETING_STATUSES:
+            return meeting
+        stopped = await meeting_repo.request_stop(self.db, meeting.id, at=datetime.now(UTC))
+        if stopped is None:
+            raise NotFoundError(message="No such meeting", details={"meeting_id": meeting.id})
+        return stopped
+
+    async def delete(self, meeting: Meeting) -> None:
+        """Delete a meeting and everything kept about it for good (#2093 Q17, Delete everything).
+
+        Its rows go with it, and so do the decisions its summaries kept in memory.
+        The audio's files are removed by a cleanup job queued in this transaction,
+        so a rollback never leaves a meeting whose minutes are gone and a failure
+        to remove them is retried. Tasks already added to a task board stay.
+
+        Raises:
+            ConflictError: The bot is still joining, waiting or in the call. It has
+                to be called back, and to have left, first.
+        """
+        runs = await meeting_repo.summary_runs(self.db, meeting.id)
+        if await meeting_repo.delete_closed(self.db, meeting.id) is None:
+            raise _still_in_call(meeting)
+        await memory_claim_repo.delete_from_runs(
+            self.db, organization_id=meeting.organization_id, run_ids=runs
+        )
+        await _queue_audio_removal(self.db, meeting)
+
+    async def erase(self, meeting: Meeting, parts: MeetingErase) -> Meeting:
+        """Delete the chosen parts of a meeting for good, and keep the rest (#2093 Q17).
+
+        The caller holds the meeting's row. Each part is marked as deleted, so the
+        final pass or a summary already running cannot write it back, and a new
+        summary keeps counting from the last number given out.
+
+        Raises:
+            ConflictError: The bot is still joining, waiting or in the call.
+        """
+        if meeting.status in ACTIVE_MEETING_STATUSES:
+            raise _still_in_call(meeting)
+        now = datetime.now(UTC)
+        if parts.audio and meeting.audio_deleted_at is None:
+            await meeting_repo.delete_segments(self.db, meeting.id)
+            await _queue_audio_removal(self.db, meeting)
+            meeting.audio_deleted_at = now
+        if parts.transcript:
+            await meeting_repo.erase_transcript(self.db, meeting.id)
+            await meeting_repo.fail_pending_summaries(
+                self.db, meeting.id, error=TRANSCRIPT_ERASED_ERROR
+            )
+            meeting.transcript_lines = 0
+            meeting.current_version = LIVE_VERSION
+            meeting.transcript_erased_at = now
+        if (parts.audio or parts.transcript) and meeting.final_status in (
+            FinalPassStatus.QUEUED.value,
+            FinalPassStatus.RUNNING.value,
+        ):
+            meeting.final_status = FinalPassStatus.UNAVAILABLE.value
+            meeting.final_error = None
+        if parts.summary:
+            runs = await meeting_repo.erase_summaries(self.db, meeting.id)
+            await memory_claim_repo.delete_from_runs(
+                self.db, organization_id=meeting.organization_id, run_ids=runs
+            )
+            meeting.current_summary = None
+            meeting.summary_erased_at = now
+        if parts.records:
+            await meeting_repo.erase_records(self.db, meeting.id)
+            meeting.records_erased_at = now
+        meeting.revision += 1
+        await self.db.flush()
+        return meeting
+
+    async def transcript(
+        self, meeting: Meeting, *, last: int | None
+    ) -> list[tuple[MeetingTranscriptLine, str]]:
+        """The lines of the version read, each with its speaker's name as the member corrected it."""
+        lines = await meeting_repo.list_lines(
+            self.db, meeting.id, version=meeting.current_version, last=last
+        )
+        names = await meeting_repo.speaker_names(self.db, meeting.id)
+        return [(line, names.get(line.speaker, line.speaker)) for line in lines]

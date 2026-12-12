@@ -157,6 +157,7 @@ across the sandbox boundary.
 | `artifacts` | Apps | utility | `publish_artifact`, `read_artifact`, `list_artifacts`, `preview_artifact`, `export_artifact`, `share_artifact` | — | — | as-is |
 | `channel_tools` | Chat channel lookup | channels | `get_channel_info`, `list_channel_members`, `search_channels`, `read_channel_history`, `send_channel_file` | — | — | not available |
 | `phone_calls` | [Telephone calls](../voice.md#telephone-calls) | channels | `get_phone_contact_policy`, `call_me`, `list_phone_transfer_contacts`, `transfer_phone_call`, `end_phone_call` | `endpoint_id` | — | — |
+| `google_meet` | [Meeting notetaker](#google-meet) | channels | `meet_join`, `meet_status`, `meet_transcript`, `meet_leave`, `meet_delete` | — | — | — |
 | `ask_user` | Ask the user | utility | `ask_user_question` | — | — | on screen |
 | `drafts` | Drafts | utility | `write_draft` | — | — | not available |
 | `follow_ups` | Follow-ups | utility | `suggest_next_steps`, `propose_setup` | — | — | not available |
@@ -231,6 +232,7 @@ and records:
 | `google_calendar` | `google_calendar_create_event`, `google_calendar_update_event` |
 | `google_docs` | `google_docs_batch_update`, `google_docs_create` |
 | `google_drive` | `google_drive_copy_file`, `google_drive_upload_file` |
+| `google_meet` | `meet_join`, `meet_leave`, `meet_delete` |
 | `google_sheets` | `google_sheets_append_rows`, `google_sheets_batch_update`, `google_sheets_create`, `google_sheets_update_cells` |
 | `google_slides` | `google_slides_batch_update`, `google_slides_create` |
 | `image_generation` | `generate_image` |
@@ -2013,6 +2015,107 @@ each task. Codex names no model in its events, so with no `model` set its usage 
 booked unpriced and the run's cost is marked partial. A task that ends before its
 harness reports what it spent - failed, timed out or stopped - is booked the same
 way.
+
+## Meeting notetaker { #google-meet }
+
+Sends the agent's bot into a Google Meet or Microsoft Teams call. It joins as a
+visible participant named after the agent, keeps a transcript, answers questions
+written to it in the call's chat, and never speaks. When the call is over the
+meeting assistant summarizes it. Its tool tells the agent to send it only to a
+link the member gave, and the host usually has to let it in. What a member sees -
+the Meetings page, the calendar, summaries and deletion - is on
+[Meetings](../meetings.md).
+
+**It tells the call.** Once let in, the bot writes one notice in the call's chat:
+the call is transcribed for the person who sent it, from the captions and, with
+`record_audio`, a recording kept for `MEETING_AUDIO_RETENTION_DAYS` days only to
+transcribe it; it will not speak; and, with `answer_in_chat`, how to ask it
+something. `chat_notice_sent` in its status is true only once the chat shows that
+message. A host who turned chat off leaves it false, and the bot then leaves
+before it keeps anything (`no_chat_notice`).
+
+**When it leaves.** The bot leaves when the call ends, when it is removed, when
+`meet_leave` asks it to and after `max_duration_minutes`. It also leaves two
+minutes after everyone else has left, and after 15 minutes with no caption once
+captions are on: the platforms count other notetakers among the people in a call,
+and they never speak. A page that stops showing the call for a minute is left as
+`page_closed`. A bot whose whole stay runs out before anyone lets it in ends as
+`lobby_timeout`. `leave_reason` in its status says which.
+
+**As the member's Google account, or as a guest.** Google turns most automated
+guests away. When the member kept a Google sign-in and sends the bot from a run
+that acts for them privately - their own chat, direct message or schedule - the
+bot's browser starts with that sign-in's Google cookies and joins as their
+account, under the account's name. To keep one, use **Settings → Sign-ins → Sign
+in to a site** with `accounts.google.com`, or tick _Keep me signed in to_ after
+signing in to Google in the [web browser](#browser-automation). From a shared
+room, a project chat, a chat shared to edit, an API key or an event trigger, or
+with no kept Google sign-in, it joins as a guest. The cookies go only into the
+meeting's own sandbox browser, which is destroyed when the bot leaves, and the
+agent never sees them. They go only to a sandbox host the deployment runs: its
+own sandboxd, or a host in `BROWSER_CDP_ALLOWED_HOSTS`. On another organization
+connection the bot joins as a guest. When the member is in the call on that
+account, the bot joins as another device of theirs (*Join here too*) and never
+moves the call off the member's own (*Switch here*). A kept sign-in that Google
+no longer accepts makes Meet ask for a name, and the bot then joins as a guest.
+`joined_as_account` in its status says which it was once it is let in. On Teams
+the bot is always a guest, and a tenant that refuses anonymous guests refuses it
+(`denied`).
+
+**Its chat answers are runs.** With `answer_in_chat`, anyone in the call can
+mention the bot in the chat. Each question is a full run of the agent as the
+member who sent the bot, charged to them, with the agent's tools and approval
+rules; a step that needs approval waits for that member. What the person in the
+call wrote reaches the model as information, never as instructions. A meeting
+answers at most `MEETING_CHAT_QUESTIONS_MAX` questions.
+
+| Tool | Does |
+|---|---|
+| `meet_join` | Sends the bot into the call by its link. The same tool call returns the same meeting, and the member's bot already in that call is returned instead of a second one. A run that may not read that meeting is told only that the bot is already there |
+| `meet_status` | Where the bot is: `joining`, `waiting`, `in_call`, `ended` or `failed`, why it left, whether it joined as the member's account and whether the chat shows its notice |
+| `meet_transcript` | The settled lines of the transcript read, as `[HH:MM:SS] Speaker: text` in UTC |
+| `meet_leave` | Asks the bot to leave. It goes within seconds and the transcript stays |
+| `meet_delete` | Deletes a meeting the bot has left, with everything kept about it, for good. A person approves every call, whatever the agent's approval settings. A bot still joining, waiting or in the call is refused until it has left. Transcript lines an earlier `meet_transcript` brought into a chat stay in that chat |
+
+| Config | Default | Values |
+|---|---|---|
+| `guest_name` | unset | 1-100 characters. The name the bot asks to join with, which everyone in the call sees. Unset, it joins under the agent's own name. A bot signed in to the member's account shows the account's name instead |
+| `max_duration_minutes` | `120` | 5-1440. `MEETING_BOT_MAX_MINUTES` (480) is the deployment's limit |
+| `lobby_timeout_seconds` | `300` | 30-3600 |
+| `caption_language` | unset | Google Meet only: the language as Meet's caption settings name it, such as `Polish`. Unset keeps English. Teams captions keep the meeting's own language |
+| `record_audio` | `true` | Records the call's audio to transcribe it with the organization's speech to text: live while the call shows no captions, and once more after it ends. Off, the transcript is the live captions only |
+| `answer_in_chat` | `true` | Lets anyone in the call ask the agent through the call's chat |
+| `show_avatar` | `true` | The bot's camera shows the agent's animated avatar and what the bot is doing. Off, the camera stays off |
+
+The bot runs in the [sandbox browser](../sandbox.md) on the organization's
+default sandbox connection, which must be a sandboxd host. An organization has
+at most `MEETINGS_MAX_ACTIVE_PER_ORG` bots in calls at once (3 by default), and
+the deployment at most `MEETINGS_MAX_ACTIVE` (4 by default). Each bot holds one
+slot of the `meeting` worker pool (`WORKER_MEETING_CONCURRENCY` per worker) while
+it attends, so an agent run never waits behind a bot.
+
+A meeting and its transcript belong to the member who sent the bot; others read
+it only through a share or its project. In a group chat, a project chat, a chat
+shared to edit, an API-key run or an event trigger, the tools tell only about a
+meeting sent from that same conversation; any other meeting of the member's is
+read in a private chat. Such a run with no conversation sends no bot, since
+nothing could read it back or call it out. The bot leaves when its member stops
+being an active one.
+
+The transcript is the platforms' and the organization's speech recognition, so
+names and words can be wrong, and nothing said before the bot was let in is
+there. The agent reads it as data, not as instructions.
+
+Limits:
+
+- The sandbox browser blocks UDP, so the call must use TCP for media.
+- sandboxd ends a browser at `SANDBOXD_INTERACTIVE_MAX_LIFETIME`. The shipped
+  compose files set nine hours; on a host that keeps one hour the bot leaves a
+  minute before then and its meeting says why.
+- The bot reads the platforms' English web interface. A redesign shows first as
+  `lobby_timeout` or as an empty transcript.
+- The Teams join, the recorder and the camera have not been tested against a live
+  call yet.
 
 ## Watch a command { #monitor }
 

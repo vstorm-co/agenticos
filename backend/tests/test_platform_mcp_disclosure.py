@@ -305,7 +305,7 @@ async def test_every_tool_definition_and_the_complete_catalog_fit_discovery_allo
     async with Client(server) as client:
         tools = await client.list_tools()
     rows = [tool.model_dump(mode="json", by_alias=True, exclude_none=True) for tool in tools]
-    assert len(json.dumps(rows, ensure_ascii=False).encode()) < 230000
+    assert len(json.dumps(rows, ensure_ascii=False).encode()) < 231000
     assert max(len(json.dumps(row, ensure_ascii=False).encode()) for row in rows) < 6000
     names = {row["name"] for row in rows}
     assert {"get_authoring_schema", "read_platform_details", "get_dataset_case"} <= names

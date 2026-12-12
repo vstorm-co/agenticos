@@ -157,6 +157,7 @@
     "loadingPage": "Otwieranie strony",
     "tables": "Tabele",
     "inbox": "Inbox",
+    "meetings": "Spotkania",
     "inboxCount": "{count, plural, =1 {1 czeka} few {# czekają} many {# czeka} other {# czeka}}",
     "blobby": "Blobby",
     "desktopApp": "Aplikacja desktopowa",
@@ -1245,6 +1246,11 @@
       "phoneTransferring": "Przekierowywanie połączenia",
       "phoneEnding": "Kończenie połączenia",
       "phoneContactPolicy": "Odczytaj zasady kontaktu telefonicznego",
+      "meetJoining": "Wysyłanie notatnika na spotkanie",
+      "meetStatus": "Sprawdzanie notatnika",
+      "meetTranscript": "Czytanie transkrypcji spotkania",
+      "meetLeaving": "Wycofywanie notatnika ze spotkania",
+      "meetDeleting": "Usuwanie spotkania i jego transkrypcji",
       "startMonitor": "Obserwuj polecenie",
       "startingMonitor": "Zaczynam obserwować polecenie",
       "listMonitors": "Obserwacje",
@@ -2810,7 +2816,8 @@
         "memory": "Pamięć agentów",
         "knowledge_documents": "Wgrane dokumenty",
         "audit": "Ślad audytowy",
-        "artifacts": "Opublikowane aplikacje i ich wersje"
+        "artifacts": "Opublikowane aplikacje i ich wersje",
+        "meetings": "Spotkania, ich transkrypcje, podsumowania i nagrania"
       }
     },
     "memory": {
@@ -4101,6 +4108,7 @@
       "stepApprovalNotYours": "Decydować mogą tylko osoby wskazane w tym kroku.",
       "stepApprovalEdited": "Zmieniono",
       "surfaceProactive": "Proaktywność",
+      "surfaceMeeting": "Spotkanie",
       "standaloneRequest": "Żądanie do modelu",
       "standaloneResponse": "Odpowiedź modelu",
       "evalCase": "Przypadek ewaluacji: {dataset} · {input}",
@@ -4125,7 +4133,8 @@
           "knowledge_gaps": "Luki w wiedzy",
           "test_questions": "Pytania testowe",
           "key_drafts": "Szkice kluczy",
-          "key_coverage": "Pokrycie kluczy"
+          "key_coverage": "Pokrycie kluczy",
+          "meeting_summary": "Podsumowanie spotkania"
         },
         "open": {
           "openEvalRun": "Otwórz ewaluację",
@@ -4133,7 +4142,8 @@
           "openAgent": "Otwórz agenta",
           "openTopic": "Otwórz temat",
           "openGaps": "Otwórz luki w wiedzy",
-          "openDataset": "Otwórz dataset"
+          "openDataset": "Otwórz dataset",
+          "openMeeting": "Otwórz spotkanie"
         }
       },
       "surfaceSms": "SMS",
@@ -6177,6 +6187,7 @@
           "workflow": "Workflow",
           "follow_ups": "Następne kroki",
           "proactive": "Proaktywność",
+          "meeting": "Spotkanie",
           "whatsapp": "WhatsApp"
         },
         "empty": {
@@ -6625,6 +6636,21 @@
       "background-tasks": {
         "title": "Tematy w tle",
         "description": "Twoje delegowane zadania i ich wyniki"
+      },
+      "upcoming-meetings": {
+        "title": "Nadchodzące spotkania",
+        "description": "Najbliższe rozmowy z twoich kalendarzy i to, czy dołączy do nich bot.",
+        "untitled": "{platform, select, google_meet {Rozmowa Google Meet} teams {Rozmowa w Teams} other {Rozmowa}}",
+        "botGoes": "Bot dołączy",
+        "noBot": "Bez bota",
+        "noCalendar": {
+          "title": "Brak połączonego kalendarza",
+          "description": "Połącz konto Google lub Microsoft w Integracjach."
+        },
+        "empty": {
+          "title": "Brak rozmów w tym tygodniu",
+          "description": "Tu pojawiają się rozmowy z linkiem Google Meet lub Teams."
+        }
       }
     },
     "edit": {
@@ -9066,6 +9092,18 @@
       "org-reports": {
         "title": "Zgłoszone wiadomości",
         "body": "Wiadomości zgłoszone przez członków w czatach. Odrzuć zgłoszenie albo usuń wiadomość u wszystkich."
+      },
+      "meetings-list": {
+        "title": "Twoje spotkania",
+        "body": "Każda rozmowa, w której był za ciebie bot, z podsumowaniem, decyzjami, zadaniami i transkrypcją."
+      },
+      "meetings-send": {
+        "title": "Wyślij bota",
+        "body": "Wklej link Google Meet lub Teams i wybierz agenta, którego bot dołączy."
+      },
+      "meetings-calendar-tab": {
+        "title": "Rozmowy z twojego kalendarza",
+        "body": "Rozmowy z połączonych kalendarzy na ten tydzień. Wyślij bota na jedną z nich albo ustaw regułę, która wyśle go sama."
       }
     },
     "chooseLanguage": "Język",
@@ -11681,7 +11719,8 @@
       "classifier": "Klasyfikator luk",
       "improver": "Asystent tworzenia",
       "extractor": "Ekstraktor kluczy",
-      "coverage": "Pokrycie źródeł"
+      "coverage": "Pokrycie źródeł",
+      "summarizer": "Asystent spotkań"
     },
     "productionOn": "produkcja na v{version}",
     "productionWaiting": "produkcja na v{version} (czeka na ewaluacje)",
@@ -11713,7 +11752,9 @@
       "extractor": "Domyślny ekstraktor kluczy",
       "extractorHint": "Wypisuje fakty z odpowiedzi referencyjnych każdego datasetu do ich sprawdzeń kluczy.",
       "coverage": "Domyślne pokrycie źródeł",
-      "coverageHint": "Wskazuje, których kluczy datasetu nie zawiera żadne źródło agenta."
+      "coverageHint": "Wskazuje, których kluczy datasetu nie zawiera żadne źródło agenta.",
+      "summarizer": "Domyślny asystent spotkań",
+      "summarizerHint": "Podsumowuje spotkania wszystkich członków i wypisuje ustalone zadania."
     },
     "guardsSaved": "Strażnicy zapisani",
     "failedGuards": "Nie udało się zapisać strażników",
@@ -12488,6 +12529,36 @@
       "endpoint_id": {
         "title": "Numer do połączeń",
         "description": "Skonfigurowany punkt telefonii Twilio z Kanałów. Połączenie wymaga jawnej zgody członka i mieści się w bieżących limitach."
+      }
+    },
+    "google_meet": {
+      "guest_name": {
+        "title": "Nazwa gościa",
+        "description": "Nazwa, pod którą bot prosi o dołączenie i którą widzą wszyscy uczestnicy. Puste pole: bot dołącza pod nazwą agenta."
+      },
+      "max_duration_minutes": {
+        "title": "Najdłuższy pobyt (minuty)",
+        "description": "Po tym czasie bot wychodzi, nawet jeśli spotkanie trwa. Obowiązuje niższy limit wdrożenia, jeśli taki jest."
+      },
+      "lobby_timeout_seconds": {
+        "title": "Limit oczekiwania w poczekalni (sekundy)",
+        "description": "Jak długo bot czeka, aż gospodarz go wpuści, zanim zrezygnuje."
+      },
+      "caption_language": {
+        "title": "Język napisów",
+        "description": "Tylko Google Meet: język mówiony tak, jak nazywają go ustawienia napisów w Meet, np. Polish lub German. Puste pole zostawia domyślny angielski. Napisy w Teams zachowują język mówiony ustawiony dla spotkania."
+      },
+      "record_audio": {
+        "title": "Nagrywaj dźwięk do transkrypcji",
+        "description": "Przechowuje dźwięk rozmowy przez kilka dni, żeby przepisać go zamianą mowy na tekst organizacji: na bieżąco, gdy rozmowa nie pokazuje napisów, i jeszcze raz po jej zakończeniu. Wyłączone: transkrypcja to tylko napisy na żywo."
+      },
+      "answer_in_chat": {
+        "title": "Odpowiadaj na pytania na czacie rozmowy",
+        "description": "Każdy uczestnik może wspomnieć bota na czacie, żeby o coś zapytać agenta, a bot odpisuje tam z odpowiedzią. Odpowiedź to pełne uruchomienie agenta jako członek, który wysłał bota, na jego koszt, z narzędziami i regułami zatwierdzania agenta: krok wymagający zatwierdzenia czeka na tego członka. Pytać może każdy w rozmowie, więc wyłącz to dla agenta, którego narzędzia sięgają do tego, czego rozmowa nie powinna usłyszeć."
+      },
+      "show_avatar": {
+        "title": "Pokazuj awatar agenta",
+        "description": "Kamera bota pokazuje animowany awatar agenta i to, co bot robi: czeka na wpuszczenie, słucha, myśli albo odpowiada na czacie. Wyłączone: kamera zostaje wyłączona."
       }
     },
     "mirage": {
@@ -16229,6 +16300,14 @@
       "needs": "Skonfigurowany numer Twilio, osobna zgoda kontaktu, dostępny budżet i czas poza godzinami ciszy.",
       "never": "Nie uwierzytelnia dzwoniącego numerem, nie wybiera dowolnych numerów, nie ponawia niepewnego połączenia ani nie przedłuża pierwotnego limitu czasu."
     },
+    "google_meet": {
+      "name": "Notatnik spotkań",
+      "does": "Wysyła widocznego, tylko słuchającego gościa na spotkanie Google Meet lub Microsoft Teams i zapisuje napisy na żywo jako transkrypcję.",
+      "example1": "Dołącz do mojego standupu o 10:00 i podsumuj go potem",
+      "example2": "Notuj rozmowę z klientem i wypisz zadania do zrobienia",
+      "needs": "Przeglądarka w piaskownicy skonfigurowana przez administratora. Gospodarz zwykle musi wpuścić gościa.",
+      "never": "Nigdy nie mówi ani nie udostępnia ekranu i dołącza tylko przez podany link. Jego jedyna wiadomość na czacie informuje, że rozmowa jest transkrybowana."
+    },
     "monitor": {
       "name": "Obserwuj polecenie",
       "does": "Uruchamia długo działające polecenie - watcher testów, ogon logu, odpytywanie CI - i na bieżąco mówi agentowi o jego nowym wyjściu, więc agent nie musi odpytywać.",
@@ -16786,6 +16865,155 @@
     "approvals": {
       "title": "Do zatwierdzenia",
       "open": "Otwórz zatwierdzenia"
+    }
+  },
+  "meetings": {
+    "title": "Spotkania",
+    "description": "Rozmowy, w których byli boty twoich agentów: podsumowanie, decyzje, zadania i transkrypcja.",
+    "sendBot": "Wyślij bota",
+    "untitled": "{platform, select, google_meet {Rozmowa Google Meet} teams {Rozmowa w Teams} other {Rozmowa}}",
+    "count": "{count, plural, one {# spotkanie} few {# spotkania} many {# spotkań} other {# spotkania}}",
+    "lines": "{count, plural, one {# linia} few {# linie} many {# linii} other {# linii}}",
+    "emptyTitle": "Nie ma jeszcze spotkań",
+    "emptyBody": "Wyślij bota na link Google Meet lub Teams albo pozwól mu dołączać do rozmów z twojego kalendarza.",
+    "defaultAgent": "Agent AgenticOS",
+    "tabs": {
+      "meetings": "Spotkania",
+      "calendar": "Kalendarz"
+    },
+    "status": {
+      "joining": "Dołącza",
+      "waiting": "W poczekalni",
+      "in_call": "W rozmowie",
+      "ended": "Zakończone",
+      "failed": "Nieudane"
+    },
+    "send": {
+      "title": "Wyślij bota na rozmowę",
+      "description": "Bot dołącza pod nazwą agenta, transkrybuje rozmowę i po jej zakończeniu pisze podsumowanie.",
+      "url": "Link do rozmowy",
+      "agent": "Agent",
+      "cancel": "Anuluj",
+      "submit": "Wyślij bota",
+      "sent": "Bot jest w drodze"
+    },
+    "calendar": {
+      "title": "Nadchodzące",
+      "count": "{count, plural, one {# rozmowa w tym tygodniu} few {# rozmowy w tym tygodniu} many {# rozmów w tym tygodniu} other {# rozmowy w tym tygodniu}}",
+      "noCalendarTitle": "Brak połączonego kalendarza",
+      "noCalendarBody": "Połącz konto Google lub Microsoft, żeby widzieć swoje rozmowy i wysyłać na nie bota.",
+      "connect": "Połącz konto",
+      "failedRead": "Nie udało się odczytać niektórych kalendarzy",
+      "emptyTitle": "Brak rozmów w tym tygodniu",
+      "emptyBody": "Tu pojawiają się rozmowy z linkiem Google Meet lub Teams.",
+      "rule": "Wysyłaj bota sam na",
+      "agent": "Od agenta",
+      "saved": "Zapisano regułę kalendarza",
+      "rules": {
+        "off": "Żadne rozmowy",
+        "all": "Każdą rozmowę",
+        "not_one_on_one": "Każdą rozmowę oprócz 1:1",
+        "selected": "Wybrane serie"
+      },
+      "when": "{start} · {count, plural, =0 {bez gości} one {# gość} few {# gości} many {# gości} other {# gościa}}",
+      "standing": {
+        "scheduled": "Bot zaplanowany",
+        "sent": "Bot wysłany",
+        "skipped": "Pominięte",
+        "cancelled": "Anulowane",
+        "failed": "Nieudane",
+        "ruleSends": "Bot zaplanowany",
+        "declined": "Odrzucone"
+      },
+      "followSeries": "Obserwuj serię",
+      "unfollowSeries": "Przestań obserwować",
+      "openMeeting": "Otwórz spotkanie",
+      "skip": "Pomiń",
+      "send": "Wyślij bota"
+    },
+    "summary": {
+      "title": "Podsumowanie",
+      "addClear": "Dodaj jasne zadania",
+      "pendingLive": "Podsumowanie powstaje po zakończeniu rozmowy.",
+      "none": "To spotkanie nie ma podsumowania.",
+      "failed": "Nie udało się napisać podsumowania.",
+      "writing": "Piszę podsumowanie…",
+      "decisions": "Decyzje",
+      "tasks": "Zadania",
+      "tasksAdded": "{count, plural, one {Dodano # zadanie} few {Dodano # zadania} many {Dodano # zadań} other {Dodano # zadania}}",
+      "due": "termin {date}",
+      "dismiss": "Odrzuć",
+      "addTask": "Dodaj zadanie",
+      "state": {
+        "added": "Dodane",
+        "dismissed": "Odrzucone"
+      }
+    },
+    "transcript": {
+      "title": "Transkrypcja",
+      "empty": "Nic jeszcze nie zostało przepisane.",
+      "unknown": "Nieznany mówca"
+    },
+    "chat": {
+      "title": "Czat rozmowy",
+      "someone": "Ktoś",
+      "answering": "Agent odpowiada…",
+      "notSent": "Nie udało się wysłać odpowiedzi na czacie rozmowy."
+    },
+    "bot": {
+      "title": "Bot",
+      "name": "Nazwa",
+      "captions": "Napisy",
+      "recording": "Nagrywanie dźwięku",
+      "answers": "Odpowiedzi na czacie",
+      "on": "Włączone",
+      "off": "Wyłączone"
+    },
+    "participants": {
+      "title": "Osoby",
+      "empty": "Nikt nie jest jeszcze znany.",
+      "member": "Członek"
+    },
+    "page": {
+      "openCall": "Otwórz rozmowę",
+      "ask": "Zapytaj agenta",
+      "leave": "Opuść rozmowę",
+      "left": "Bot opuszcza rozmowę",
+      "delete": "Usuń"
+    },
+    "erase": {
+      "title": "Usuń ze spotkania",
+      "description": "Wybierz, co usunąć na stałe. Każda część znika osobno, a spotkanie zostaje, chyba że usuniesz wszystko.",
+      "parts": {
+        "audio": {
+          "label": "Nagranie",
+          "hint": "Dźwięk z rozmowy. Transkrypcja zrobiona z niego zostaje."
+        },
+        "transcript": {
+          "label": "Transkrypcja i czat",
+          "hint": "Wszystkie wersje transkrypcji, czat rozmowy i wprowadzone w nich poprawki."
+        },
+        "summary": {
+          "label": "Podsumowania i zadania",
+          "hint": "Wszystkie podsumowania, ich zadania i decyzje zapisane w pamięci."
+        },
+        "records": {
+          "label": "Uczestnicy i załączniki",
+          "hint": "Kto był na spotkaniu i jak nazwano mówców, dołączone notatki i pliki oraz zmiany tytułu lub projektu."
+        }
+      },
+      "everything": {
+        "label": "Wszystko",
+        "hint": "Całe spotkanie, dla wszystkich, którym je udostępniono."
+      },
+      "alreadyDeleted": "Już usunięte",
+      "stays": "Zadania dodane już do tablicy zadań zostają na niej, tak samo jak podsumowanie wysłane już do rozmowy.",
+      "deletedParts": "Usunięto",
+      "cancel": "Anuluj",
+      "submit": "Usuń zaznaczone",
+      "submitAll": "Usuń spotkanie",
+      "deleted": "Usunięto ze spotkania",
+      "deletedAll": "Spotkanie usunięte"
     }
   },
   "agentLimit": {

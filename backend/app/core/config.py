@@ -1099,9 +1099,9 @@ class Settings(BaseSettings):
 
     # The background workers (`python -m app.worker`, #2219). Each process serves
     # the pools in `WORKER_POOLS`; a deployment that wants ingestion on its own
-    # container runs two workers, one with `agent,eval,system,workflow` and one
-    # with `ingest`.
-    WORKER_POOLS: str = "agent,eval,ingest,system,workflow"
+    # container runs two workers, one with `agent,eval,meeting,system,workflow`
+    # and one with `ingest`.
+    WORKER_POOLS: str = "agent,eval,ingest,meeting,system,workflow"
     # Agent runs at once per worker process. They wait on models rather than
     # compute, so this is bounded by the database pool and the providers' rate
     # limits more than by CPU.
@@ -1114,6 +1114,11 @@ class Settings(BaseSettings):
     # sandbox or a timer, but one holding a file takes up to `WORKFLOW_RUN_MAX_FILE_BYTES`
     # of memory, so size the worker for this many of them.
     WORKER_WORKFLOW_CONCURRENCY: int = Field(default=5, ge=1)
+    # Meeting bots in calls at once per worker process. Each holds its slot for
+    # the whole call while a sandbox browser does the work, so this is bounded by
+    # the sandbox host, not the worker. Keep it at least `MEETINGS_MAX_ACTIVE`
+    # divided by the workers serving `meeting`, or admitted bots wait queued.
+    WORKER_MEETING_CONCURRENCY: int = Field(default=4, ge=1)
     # Sweeps, cleanups and reports at once per worker process.
     WORKER_SYSTEM_CONCURRENCY: int = Field(default=4, ge=1)
     # Child processes of the ingest pool: one parse each at a time. Each holds an
@@ -1376,6 +1381,21 @@ class Settings(BaseSettings):
     # like any spec-supplied address. Empty refuses browser automation outright.
     BROWSER_CDP_ALLOWED_HOSTS: list[str] = []
     BROWSER_SANDBOX_ENABLED: bool = False
+    # Meeting bots (#2093) run in the browser sandbox above, each holding a slot of
+    # the `meeting` worker pool for as long as it stays in the call, so the number
+    # in calls at once is bounded per organization and for the whole deployment,
+    # and so is how long any one stays whatever its agent's configuration says.
+    # A stay also ends with its browser: sandboxd's `SANDBOXD_INTERACTIVE_MAX_LIFETIME`
+    # has to cover this plus the waiting room, which the shipped compose files do.
+    MEETINGS_MAX_ACTIVE_PER_ORG: int = Field(default=3, ge=1, le=100)
+    MEETINGS_MAX_ACTIVE: int = Field(default=4, ge=1, le=1000)
+    MEETING_BOT_MAX_MINUTES: int = Field(default=480, ge=5, le=1440)
+    # A bot that records audio keeps it this long after the call, in file storage,
+    # only to transcribe it; the expiry sweep then deletes it.
+    MEETING_AUDIO_RETENTION_DAYS: int = Field(default=7, ge=1, le=90)
+    # How many questions asked of a bot in a call's chat its agent answers; each is
+    # a run charged to the member who sent the bot, and anyone in the call can ask.
+    MEETING_CHAT_QUESTIONS_MAX: int = Field(default=20, ge=0, le=200)
     CONVERSATION_ENVIRONMENT_MAX_IDLE_SECONDS: int = Field(default=900, ge=60, le=86400)
     CONVERSATION_ENVIRONMENTS_PER_USER: int = Field(default=4, ge=1, le=100)
 

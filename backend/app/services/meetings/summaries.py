@@ -1,0 +1,746 @@
+"""The meeting assistant: a summary of a settled transcript, its decisions and action items (#2093).
+
+Once a meeting's transcript stops changing - its bot has left and the pass over
+its audio, if any, has ended - :func:`queue_summary` queues the assistant, and
+:func:`summarize` runs it. The assistant is a system agent
+(`MEETING_ASSISTANT`): it runs as the meeting's owner, on the organization's
+model and budget, and its run is in Activity.
+
+It reads only what it is given: the transcript read, the people in the call,
+the meeting's attachments, and for a series the previous meeting's summary and
+action items. It answers with a summary, the decisions taken, the action items
+it heard - each with the line it was said in - and, for a meeting in no project,
+the project that plainly fits among those its owner works in. An action item's
+owner is linked to an account only through a participant matched by e-mail.
+
+The first summary is delivered where its settings say: the conversation that
+sent the bot, a notification to the owner, the project's or the agent's memory,
+and clear action items straight to a task board. A summary somebody asked for
+again is a version to review on the meeting page, and is delivered nowhere.
+
+A summary written while a person's edit is the one read waits beside it, as a
+final transcript pass does beside corrected lines.
+"""
+
+import logging
+from collections.abc import Callable, Sequence
+from contextlib import AbstractAsyncContextManager
+from dataclasses import dataclass
+from datetime import UTC, date, datetime, time
+from typing import Annotated
+from uuid import UUID
+
+import anyio
+from pydantic import BaseModel, Field, StringConstraints
+from sqlalchemy import update as sql_update
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.agents.system_agents import MEETING_ASSISTANT
+from app.core.exceptions import AppException, AuthorizationError, NotFoundError
+from app.core.memory_keys import person_owner_key, project_owner_key
+from app.core.permissions import AuthContext, Perm
+from app.db.models.agent_run import AgentRun
+from app.db.models.meeting import (
+    AssistantPreset,
+    CandidateState,
+    Meeting,
+    MeetingAssistantSettings,
+    MeetingChatMessage,
+    MeetingSummary,
+    MeetingTaskCandidate,
+    SummaryOrigin,
+    SummaryStatus,
+)
+from app.db.session import get_worker_db_context
+from app.repositories import conversation_repo, meeting_repo, member_repo, project_repo
+from app.repositories.memory_claim import ClaimScope
+from app.schemas.task import TaskCreate
+from app.services.access import PROJECT, resolve_access, visible_resource_ids
+from app.services.background_jobs import enqueue
+from app.services.notification_center import absolute_context_url
+from app.worker.jobs import SUMMARIZE_MEETING, SummarizeMeeting
+
+logger = logging.getLogger(__name__)
+
+type SessionFactory = Callable[[], AbstractAsyncContextManager[AsyncSession]]
+
+TRANSCRIPT_CHARS = 400_000
+"""The most transcript one summary reads; a longer meeting is cut, and the prompt says so."""
+
+ATTACHMENT_CHARS = 20_000
+# A chat about a meeting carries its transcript in every turn's history, so less of it.
+ASK_TRANSCRIPT_CHARS = 120_000
+"""The most of one attachment the assistant reads."""
+
+PROJECTS_OFFERED = 50
+"""The most projects offered for a meeting in none."""
+
+OWNER_GONE_ERROR = "The member who sent the bot is no longer in the organization."
+CANCELLED_ERROR = "The summary was stopped by its worker before it finished."
+LOST_ERROR = "The summary's job ended before the assistant answered."
+
+PRESET_GUIDANCE: dict[AssistantPreset, str] = {
+    AssistantPreset.GENERAL: (
+        "Summarize the topics discussed, in the order they came up, and what came of each."
+    ),
+    AssistantPreset.PROJECT: (
+        "This is a project meeting. Report the progress since the last meeting, the "
+        "blockers and risks raised, the decisions, and who owns each next step and by when."
+    ),
+    AssistantPreset.SALES: (
+        "This is a sales conversation. Record the customer's situation and needs, their "
+        "objections and how they were answered, budget, timeline and who decides, the "
+        "alternatives they mentioned, and the next step agreed with its date."
+    ),
+}
+
+
+@dataclass(frozen=True)
+class AssistantSettings:
+    """How the assistant works for one meeting, its scopes merged."""
+
+    preset: AssistantPreset
+    # Wider first: a project's standing guidance, then the series', then the meeting's.
+    instructions: tuple[str, ...]
+    auto_add_tasks: bool
+    post_to_conversation: bool
+    notify: bool
+    remember_decisions: bool
+
+
+DEFAULT_SETTINGS = AssistantSettings(
+    preset=AssistantPreset.GENERAL,
+    instructions=(),
+    auto_add_tasks=False,
+    post_to_conversation=True,
+    notify=True,
+    remember_decisions=False,
+)
+
+
+class HeardTask(BaseModel):
+    """An action item someone took on in the meeting."""
+
+    title: str = Field(min_length=1, max_length=160, description="What is to be done, briefly")
+    details: str = Field(default="", max_length=2000, description="What was said about it")
+    owner: str | None = Field(
+        default=None,
+        max_length=200,
+        description="Who took it on, exactly as the transcript names them",
+    )
+    due: date | None = Field(default=None, description="The date it was promised for")
+    line: int | None = Field(
+        default=None, ge=0, description="The number of the line it was said in"
+    )
+    clear: bool = Field(default=False, description="Whether it was plainly agreed and has an owner")
+
+
+class MeetingRecord(BaseModel):
+    """The assistant's answer: the record of one meeting."""
+
+    title: str | None = Field(
+        default=None, max_length=200, description="A short title, only when the meeting has none"
+    )
+    summary: str = Field(min_length=1, max_length=20_000, description="The summary, in Markdown")
+    decisions: list[Annotated[str, StringConstraints(min_length=1, max_length=500)]] = Field(
+        default_factory=list, max_length=50, description="What the people agreed"
+    )
+    tasks: list[HeardTask] = Field(default_factory=list, max_length=50)
+    project: UUID | None = Field(
+        default=None, description="The id of one of the projects offered, when one plainly fits"
+    )
+
+
+@dataclass(frozen=True)
+class _Material:
+    prompt: str
+    lines: frozenset[int]
+    # Case-folded participant name -> the one account matched by e-mail under it.
+    accounts: dict[str, UUID]
+    projects: frozenset[UUID]
+    settings: AssistantSettings
+
+
+async def resolve_settings(db: AsyncSession, meeting: Meeting) -> AssistantSettings:
+    """The meeting's settings: its own, then its series', then its project's, then the defaults."""
+    rows: list[MeetingAssistantSettings] = []
+    for scope, scope_id in (
+        ("meeting_id", meeting.id),
+        ("series_id", meeting.series_id),
+        ("project_id", meeting.project_id),
+    ):
+        if scope_id is None:
+            continue
+        row = await meeting_repo.get_settings(db, scope, scope_id)
+        if row is not None:
+            rows.append(row)
+
+    def first[T](values: Sequence[T | None], default: T) -> T:
+        return next((value for value in values if value is not None), default)
+
+    return AssistantSettings(
+        preset=AssistantPreset(first([row.preset for row in rows], DEFAULT_SETTINGS.preset.value)),
+        instructions=tuple(
+            row.instructions.strip()
+            for row in reversed(rows)
+            if row.instructions is not None and row.instructions.strip()
+        ),
+        auto_add_tasks=first([row.auto_add_tasks for row in rows], DEFAULT_SETTINGS.auto_add_tasks),
+        post_to_conversation=first(
+            [row.post_to_conversation for row in rows], DEFAULT_SETTINGS.post_to_conversation
+        ),
+        notify=first([row.notify for row in rows], DEFAULT_SETTINGS.notify),
+        remember_decisions=first(
+            [row.remember_decisions for row in rows], DEFAULT_SETTINGS.remember_decisions
+        ),
+    )
+
+
+def summary_job_key(meeting_id: UUID, number: int) -> str:
+    return f"meeting-summary:{meeting_id}:{number}"
+
+
+async def queue_summary(
+    db: AsyncSession,
+    meeting: Meeting,
+    *,
+    created_by: UUID | None,
+    preset: AssistantPreset | None = None,
+) -> MeetingSummary | None:
+    """Queue the meeting's next summary, of the transcript read; none when it holds no line.
+
+    The caller holds the meeting's row and has checked the transcript settled.
+    `created_by` is the person who asked; none for the automatic first summary.
+    """
+    if not await meeting_repo.has_lines(db, meeting.id, version=meeting.current_version):
+        return None
+    chosen = preset or (await resolve_settings(db, meeting)).preset
+    summary = await meeting_repo.add_summary(
+        db,
+        meeting,
+        origin=SummaryOrigin.ASSISTANT,
+        status=SummaryStatus.QUEUED,
+        preset=chosen.value,
+        transcript_version=meeting.current_version,
+        created_by_user_id=created_by,
+    )
+    await enqueue(
+        db,
+        SUMMARIZE_MEETING,
+        SummarizeMeeting(
+            organization_id=meeting.organization_id, meeting_id=meeting.id, number=summary.number
+        ),
+        organization_id=meeting.organization_id,
+        dedupe_key=summary_job_key(meeting.id, summary.number),
+    )
+    return summary
+
+
+async def owner_context(db: AsyncSession, meeting: Meeting) -> AuthContext | None:
+    membership = await member_repo.get_active(
+        db, organization_id=meeting.organization_id, user_id=meeting.user_id
+    )
+    if membership is None:
+        return None
+    return AuthContext(
+        user_id=meeting.user_id, organization_id=meeting.organization_id, role=membership.role
+    )
+
+
+async def _usable_projects(
+    db: AsyncSession, ctx: AuthContext, user_id: UUID
+) -> list[tuple[UUID, str, str]]:
+    """The projects the owner may put a meeting in, as (id, name, description)."""
+    shared = await visible_resource_ids(db, ctx, resource_type=PROJECT, perm=Perm.PROJECTS_VIEW)
+    ids = await project_repo.visible_ids(
+        db,
+        organization_id=ctx.organization_id,
+        user_id=user_id,
+        see_all=shared is None,
+        shared_ids=[] if shared is None else shared,
+    )
+    usable: list[tuple[UUID, str, str]] = []
+    for project in await project_repo.get_many(db, ids, organization_id=ctx.organization_id):
+        if len(usable) == PROJECTS_OFFERED:
+            break
+        if await resolve_access(db, ctx, project, Perm.PROJECTS_USE, resource_type=PROJECT):
+            usable.append((project.id, project.name, project.description or ""))
+    return usable
+
+
+def _cut(text: str, limit: int) -> str:
+    return text if len(text) <= limit else text[:limit] + "\n[... cut here: it is longer]"
+
+
+async def _material(
+    db: AsyncSession, ctx: AuthContext, meeting: Meeting, summary: MeetingSummary
+) -> _Material:
+    settings = await resolve_settings(db, meeting)
+    preset = AssistantPreset(summary.preset or settings.preset.value)
+    version = summary.transcript_version or meeting.current_version
+    names = await meeting_repo.speaker_names(db, meeting.id)
+    lines = await meeting_repo.list_lines(db, meeting.id, version=version)
+    transcript = "\n".join(
+        f"[{line.seq}] {names.get(line.speaker, line.speaker) or 'Unknown'}: {line.text}"
+        for line in lines
+    )
+    participants = await meeting_repo.list_participants(db, meeting.id)
+    matched: dict[str, set[UUID]] = {}
+    for participant in participants:
+        if participant.user_id is not None:
+            matched.setdefault(participant.name.casefold(), set()).add(participant.user_id)
+    # A name two accounts share names neither of them.
+    accounts = {name: next(iter(ids)) for name, ids in matched.items() if len(ids) == 1}
+    parts = [
+        f"## How to summarize\n\n{PRESET_GUIDANCE[preset]}",
+        *(f"## Instructions from the meeting's owner\n\n{text}" for text in settings.instructions),
+        f"## The meeting\n\nTitle: {meeting.title or '(none yet)'}\n"
+        f"Held: {meeting.created_at:%Y-%m-%d}\n"
+        "People in the call: "
+        + (", ".join(dict.fromkeys(p.name for p in participants)) or "not known"),
+    ]
+    parts.extend(await _attachments(db, ctx, meeting))
+    parts.extend(await _previous(db, meeting))
+    projects: list[tuple[UUID, str, str]] = []
+    if meeting.project_id is None:
+        projects = await _usable_projects(db, ctx, meeting.user_id)
+        if projects:
+            parts.append(
+                "## Projects the owner works in\n\nThe meeting is in none. Name the one it "
+                "plainly belongs to by its id, or none.\n\n"
+                + "\n".join(
+                    f"- {pid}: {name}. {description}" for pid, name, description in projects
+                )
+            )
+    chat = await meeting_repo.list_chat(db, meeting.id)
+    if chat:
+        parts.append(
+            "## The call's chat\n\nWhat people wrote while the bot was in the call, and its replies.\n\n"
+            + _cut(_chat_text(chat, meeting.guest_name), ATTACHMENT_CHARS)
+        )
+    parts.append(
+        "## Transcript\n\nEach line is `[number] speaker: what they said`.\n\n"
+        + _cut(transcript, TRANSCRIPT_CHARS)
+    )
+    return _Material(
+        prompt="\n\n".join(parts),
+        lines=frozenset(line.seq for line in lines),
+        accounts=accounts,
+        projects=frozenset(pid for pid, _, _ in projects),
+        settings=settings,
+    )
+
+
+def _chat_text(chat: Sequence[MeetingChatMessage], bot: str) -> str:
+    lines: list[str] = []
+    for message in chat:
+        lines.append(f"{message.sender or 'Someone'}: {message.text}")
+        if message.reply_sent:
+            lines.append(f"{bot}: {message.reply}")
+    return "\n".join(lines)
+
+
+async def _attachments(db: AsyncSession, ctx: AuthContext, meeting: Meeting) -> list[str]:
+    from app.services.meetings.records import MeetingRecordService
+
+    parts: list[str] = []
+    for attachment in await meeting_repo.list_attachments(db, meeting.id):
+        if attachment.chat_file_id is not None:
+            file = await meeting_repo.own_chat_file(
+                db,
+                attachment.chat_file_id,
+                organization_id=meeting.organization_id,
+                user_id=meeting.user_id,
+            )
+            text = "" if file is None else file.parsed_content or ""
+        elif attachment.linked_meeting_id is not None:
+            # A meeting attached earlier and no longer readable by its owner is left out.
+            try:
+                linked = await MeetingRecordService(db).readable(ctx, attachment.linked_meeting_id)
+            except NotFoundError:
+                continue
+            text = await _summary_text(db, linked)
+        else:
+            text = attachment.note or ""
+        if text.strip():
+            parts.append(f"## Attachment: {attachment.title}\n\n{_cut(text, ATTACHMENT_CHARS)}")
+    return parts
+
+
+async def _summary_text(db: AsyncSession, meeting: Meeting) -> str:
+    summary = (
+        None
+        if meeting.current_summary is None
+        else await meeting_repo.get_summary(db, meeting.id, meeting.current_summary)
+    )
+    if summary is None:
+        return ""
+    decisions = "".join(f"\n- {decision}" for decision in summary.decisions)
+    return summary.body + (f"\n\nDecisions:{decisions}" if decisions else "")
+
+
+async def ask_material(db: AsyncSession, meeting: Meeting) -> str:
+    """What a chat opened from a meeting tells its agent: summary, the call's chat, transcript."""
+    names = await meeting_repo.speaker_names(db, meeting.id)
+    lines = await meeting_repo.list_lines(db, meeting.id, version=meeting.current_version)
+    transcript = "\n".join(
+        f"[{line.spoken_at:%H:%M:%S}] {names.get(line.speaker, line.speaker) or 'Unknown'}: "
+        f"{line.text}"
+        for line in lines
+    )
+    parts = [f"Title: {meeting.title or '(none)'}\nHeld: {meeting.created_at:%Y-%m-%d}"]
+    summary = await _summary_text(db, meeting)
+    if summary:
+        parts.append(f"## Summary\n\n{summary}")
+    chat = await meeting_repo.list_chat(db, meeting.id)
+    if chat:
+        parts.append(
+            "## The call's chat\n\n" + _cut(_chat_text(chat, meeting.guest_name), ATTACHMENT_CHARS)
+        )
+    parts.append(
+        "## Transcript (UTC)\n\n"
+        + (
+            _cut(transcript, ASK_TRANSCRIPT_CHARS)
+            if transcript
+            else "None: nothing was captured, or it was deleted."
+        )
+    )
+    return "\n\n".join(parts)
+
+
+async def _previous(db: AsyncSession, meeting: Meeting) -> list[str]:
+    previous = await meeting_repo.previous_in_series(db, meeting)
+    if previous is None or previous.current_summary is None:
+        return []
+    items = await meeting_repo.open_candidates(
+        db, previous.id, summary_number=previous.current_summary
+    )
+    tasks = "".join(
+        f"\n- {item.title}" + (f" ({item.assignee_name})" if item.assignee_name else "")
+        for item in items
+    )
+    return [
+        f"## The previous meeting of this series ({previous.created_at:%Y-%m-%d})\n\n"
+        + await _summary_text(db, previous)
+        + (f"\n\nIts action items:{tasks}\n\nSay which of them came up again." if tasks else "")
+    ]
+
+
+async def summarize(
+    payload: SummarizeMeeting, *, sessions: SessionFactory = get_worker_db_context
+) -> None:
+    """Run the assistant on a queued summary and record what it answered."""
+    async with sessions() as db:
+        meeting = await meeting_repo.lock(db, payload.meeting_id)
+        if meeting is None or meeting.organization_id != payload.organization_id:
+            return
+        summary = await meeting_repo.get_summary(db, meeting.id, payload.number)
+        if summary is None or summary.status != SummaryStatus.QUEUED.value:
+            return
+        ctx = await owner_context(db, meeting)
+        if ctx is None:
+            summary.status = SummaryStatus.FAILED.value
+            summary.error = OWNER_GONE_ERROR
+            return
+        material = await _material(db, ctx, meeting, summary)
+        summary.status = SummaryStatus.RUNNING.value
+        summary_id = summary.id
+    try:
+        record, failure = await _run(ctx, material.prompt, summary_id, sessions)
+    except anyio.get_cancelled_exc_class():
+        with anyio.CancelScope(shield=True):
+            await _end(payload, sessions, CANCELLED_ERROR)
+        raise
+    async with sessions() as db:
+        meeting = await meeting_repo.lock(db, payload.meeting_id)
+        summary = await meeting_repo.get_summary(db, payload.meeting_id, payload.number)
+        if meeting is None or summary is None or summary.status != SummaryStatus.RUNNING.value:
+            return
+        if record is None:
+            summary.status = SummaryStatus.FAILED.value
+            summary.error = failure
+            return
+        candidates = await _record(db, meeting, summary, record, material)
+        if summary.created_by_user_id is None:
+            await _deliver(db, ctx, meeting, summary, candidates, material.settings)
+
+
+async def _run(
+    ctx: AuthContext, prompt: str, summary_id: UUID, sessions: SessionFactory
+) -> tuple[MeetingRecord | None, str | None]:
+    """The assistant's answer, or why there is none; the run is linked to the summary either way."""
+    # The agent runtime imports the user service, which imports this package.
+    from app.services.system_agent_runner import SystemAgentRunner
+
+    async with sessions() as db:
+
+        async def opened(run: AgentRun) -> None:
+            if run.parent_run_id is None:
+                await db.execute(
+                    sql_update(MeetingSummary)
+                    .where(MeetingSummary.id == summary_id)
+                    .values(run_id=run.id)
+                )
+
+        try:
+            result = await SystemAgentRunner(db).run(
+                ctx,
+                key=MEETING_ASSISTANT.key,
+                prompt=prompt,
+                output_type=MeetingRecord,
+                on_run_open=opened,
+            )
+        except AppException as exc:
+            return None, exc.message[:2000]
+        return result.output, None
+
+
+async def _end(payload: SummarizeMeeting, sessions: SessionFactory, error: str) -> None:
+    async with sessions() as db:
+        summary = await meeting_repo.get_summary(db, payload.meeting_id, payload.number)
+        if summary is not None and summary.status in (
+            SummaryStatus.QUEUED.value,
+            SummaryStatus.RUNNING.value,
+        ):
+            summary.status = SummaryStatus.FAILED.value
+            summary.error = error
+
+
+async def settle_lost_summary(
+    payload: SummarizeMeeting, reason: str, *, sessions: SessionFactory = get_worker_db_context
+) -> None:
+    """Fail a summary whose job ended for good without the assistant ending it."""
+    del reason
+    await _end(payload, sessions, LOST_ERROR)
+
+
+def _due(value: date | None) -> datetime | None:
+    return None if value is None else datetime.combine(value, time.min, UTC)
+
+
+async def _record(
+    db: AsyncSession,
+    meeting: Meeting,
+    summary: MeetingSummary,
+    record: MeetingRecord,
+    material: _Material,
+) -> list[MeetingTaskCandidate]:
+    summary.status = SummaryStatus.READY.value
+    summary.body = record.summary
+    summary.decisions = list(record.decisions)
+    if meeting.project_id is None and record.project in material.projects:
+        summary.proposed_project_id = record.project
+    if meeting.title is None and record.title:
+        meeting.title = record.title.strip() or None
+    current = (
+        None
+        if meeting.current_summary is None
+        else await meeting_repo.get_summary(db, meeting.id, meeting.current_summary)
+    )
+    if current is None or current.origin != SummaryOrigin.EDIT.value:
+        meeting.current_summary = summary.number
+    return await meeting_repo.add_candidates(
+        db,
+        [
+            MeetingTaskCandidate(
+                meeting_id=meeting.id,
+                summary_number=summary.number,
+                title=task.title,
+                details=task.details,
+                assignee_name=task.owner,
+                assignee_user_id=(
+                    None if task.owner is None else material.accounts.get(task.owner.casefold())
+                ),
+                due_at=_due(task.due),
+                line_seq=task.line if task.line in material.lines else None,
+                clear=task.clear,
+                state=CandidateState.PROPOSED.value,
+            )
+            for task in record.tasks
+        ],
+    )
+
+
+def meeting_path(meeting_id: UUID, *, line: int | None = None) -> str:
+    return f"/meetings/{meeting_id}" + ("" if line is None else f"?line={line}")
+
+
+def _task_description(meeting: Meeting, candidate: MeetingTaskCandidate, *, assigned: bool) -> str:
+    """The item's details and where it came from, naming its assignee where the task cannot."""
+    source = f"From the meeting “{meeting.title or 'Untitled meeting'}”"
+    if candidate.assignee_name and not assigned:
+        source += f", taken on by {candidate.assignee_name}"
+    link = absolute_context_url(meeting_path(meeting.id, line=candidate.line_seq))
+    return "\n\n".join(part for part in (candidate.details, f"{source}: {link}") if part)
+
+
+async def add_tasks(
+    db: AsyncSession,
+    ctx: AuthContext,
+    meeting: Meeting,
+    candidates: Sequence[MeetingTaskCandidate],
+) -> None:
+    """Write action items to the meeting's task board: its project's, or the owner's own.
+
+    An item already added is left as it is. On a private board every task is the
+    owner's, so its assignee is named in the description instead.
+
+    Raises:
+        AppException: The board refused a task; those before it were added.
+    """
+    from app.services.tasks import TaskService
+
+    scope, scope_id = ("project", meeting.project_id) if meeting.project_id else ("private", None)
+    tasks = TaskService(db)
+    for candidate in candidates:
+        if candidate.state == CandidateState.ADDED.value:
+            continue
+        # A private board gives every task to the owner: anyone else is named instead.
+        assignee = candidate.assignee_user_id
+        assigned = assignee is not None and (scope == "project" or assignee == meeting.user_id)
+        task = await tasks.create(
+            ctx,
+            TaskCreate(
+                title=candidate.title,
+                description=_task_description(meeting, candidate, assigned=assigned)[:9000],
+                due_at=candidate.due_at,
+                assignee_user_id=candidate.assignee_user_id if scope == "project" else None,
+                scope=scope,
+                scope_id=scope_id,
+                external_id=f"meeting-task:{candidate.id}",
+            ),
+        )
+        candidate.state = CandidateState.ADDED.value
+        candidate.task_id = task.id
+        candidate.decided_by_user_id = ctx.user_id
+    await db.flush()
+
+
+async def _deliver(
+    db: AsyncSession,
+    ctx: AuthContext,
+    meeting: Meeting,
+    summary: MeetingSummary,
+    candidates: list[MeetingTaskCandidate],
+    settings: AssistantSettings,
+) -> None:
+    """Deliver the first summary where the settings say; one destination refusing spoils no other."""
+    from app.services.notifications import NotificationService
+
+    if settings.auto_add_tasks:
+        for candidate in candidates:
+            if not candidate.clear:
+                continue
+            try:
+                async with db.begin_nested():
+                    await add_tasks(db, ctx, meeting, [candidate])
+            except AppException as exc:
+                logger.warning(
+                    "meeting_task_not_added",
+                    extra={"meeting_id": str(meeting.id), "reason": exc.message},
+                )
+    if settings.post_to_conversation and meeting.conversation_id is not None:
+        await _post(db, ctx, meeting, meeting.conversation_id, summary)
+    if settings.notify:
+        await NotificationService(db).meeting_summary_ready(
+            organization_id=meeting.organization_id,
+            user_id=meeting.user_id,
+            meeting_id=meeting.id,
+            number=summary.number,
+            title=meeting.title or "Untitled meeting",
+            body=summary.body,
+        )
+    if settings.remember_decisions and summary.decisions:
+        await _remember(db, ctx, meeting, summary)
+
+
+def _message(meeting: Meeting, summary: MeetingSummary) -> str:
+    decisions = "".join(f"\n- {decision}" for decision in summary.decisions)
+    link = absolute_context_url(meeting_path(meeting.id))
+    return (
+        f"**Summary of {meeting.title or 'the meeting'}**\n\n{summary.body}"
+        + (f"\n\n**Decisions**{decisions}" if decisions else "")
+        + f"\n\n[Open the meeting]({link})"
+    )
+
+
+async def _post(
+    db: AsyncSession,
+    ctx: AuthContext,
+    meeting: Meeting,
+    target: UUID,
+    summary: MeetingSummary,
+) -> None:
+    """Post the summary in the conversation that sent the bot, while it is still the owner's to write.
+
+    Not in a chat of another project than the meeting's: everyone in that project
+    reads it, and the meeting is not theirs to read.
+    """
+    from app.services.change_feed import announce_conversation
+    from app.services.conversation import ConversationService
+
+    try:
+        conversation = await ConversationService(db).get_conversation(
+            target,
+            organization_id=meeting.organization_id,
+            user_id=meeting.user_id,
+            for_write=True,
+            turn=True,
+            include_favourite=False,
+            ctx=ctx,
+        )
+    except NotFoundError, AuthorizationError:
+        return
+    if conversation.is_archived or conversation.project_id != meeting.project_id:
+        return
+    await conversation_repo.create_message(
+        db,
+        conversation_id=target,
+        role="assistant",
+        content=_message(meeting, summary),
+        agent_id=meeting.agent_id,
+    )
+    announce_conversation(
+        db,
+        organization_id=meeting.organization_id,
+        conversation_id=target,
+        actor_user_id=meeting.user_id,
+    )
+
+
+async def _remember(
+    db: AsyncSession, ctx: AuthContext, meeting: Meeting, summary: MeetingSummary
+) -> None:
+    """Keep the decisions in the project's memory, or in the sending agent's memory of its owner.
+
+    A project's memory is everyone's in it, so it takes them only from an owner
+    who may edit the project, as an agent's own writes there need.
+    """
+    from app.services.memory import claims
+
+    if meeting.project_id is not None:
+        project = await project_repo.get(
+            db, meeting.project_id, organization_id=meeting.organization_id
+        )
+        if project is None or not await resolve_access(
+            db, ctx, project, Perm.PROJECTS_EDIT, resource_type=PROJECT
+        ):
+            return
+        scope = ClaimScope(project_owner_key(meeting.project_id), None)
+    elif meeting.agent_id is not None:
+        scope = ClaimScope(person_owner_key(meeting.user_id), meeting.agent_id)
+    else:
+        return
+    held = f"{meeting.title or 'A meeting'} ({meeting.created_at:%Y-%m-%d})"
+    for decision in summary.decisions:
+        await claims.remember(
+            db,
+            organization_id=meeting.organization_id,
+            scope=scope,
+            statement=f"{held}: {decision}",
+            kind="decision",
+            origin="agent",
+            author_user_id=meeting.user_id,
+            conversation_id=meeting.conversation_id,
+            run_id=summary.run_id,
+        )

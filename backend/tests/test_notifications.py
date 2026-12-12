@@ -2716,6 +2716,61 @@ class TestRoutineFinished:
         assert lookup.await_count == (1 if creator_left else 0)
 
 
+class TestMeetingSummaryReady:
+    """#2093: the member who sent the bot reads the start of the meeting's summary."""
+
+    @staticmethod
+    async def _tell(body: str, *, members: tuple[uuid.UUID, ...]) -> uuid.UUID:
+        meeting_id = uuid.uuid4()
+        with patch(f"{MODULE}.member_repo.list_member_ids_for", new=_members(*members)):
+            await NotificationService(MagicMock()).meeting_summary_ready(
+                organization_id=uuid.uuid4(),
+                user_id=members[0] if members else uuid.uuid4(),
+                meeting_id=meeting_id,
+                number=2,
+                title="Launch sync",
+                body=body,
+            )
+        return meeting_id
+
+    @pytest.mark.anyio
+    async def test_the_owner_reads_the_start_of_the_summary(self, written):
+        owner = uuid.uuid4()
+
+        meeting_id = await self._tell("We agreed\n\nthe date.", members=(owner,))
+
+        (call,) = written.calls
+        assert call["recipients"] == [owner]
+        assert call["event_type"] is NotificationEventType.RUN_COMPLETED
+        assert call["occurrence_id"] == f"meeting-summary:{meeting_id}:2"
+        assert call["summary"] == "Launch sync: We agreed the date."
+        context = call["render_context"]
+        assert (context["wording"], context["meeting_title"], context["excerpt"]) == (
+            "meeting_summary_ready",
+            "Launch sync",
+            "We agreed the date.",
+        )
+        assert context["run_url"].startswith(f"{FRONTEND}/meetings/{meeting_id}")
+        assert call["context_url"].startswith(f"/meetings/{meeting_id}")
+
+    @pytest.mark.anyio
+    async def test_a_long_summary_is_cut_and_an_empty_one_still_says_so(self, written):
+        owner = uuid.uuid4()
+
+        await self._tell("word " * 100, members=(owner,))
+        await self._tell("  ", members=(owner,))
+
+        long, empty = written.calls
+        assert len(long["render_context"]["excerpt"]) == ROUTINE_EXCERPT_CHARS
+        assert empty["summary"] == "Launch sync was summarized."
+
+    @pytest.mark.anyio
+    async def test_an_owner_who_left_is_not_told(self, written):
+        await self._tell("done", members=())
+
+        assert written.calls == []
+
+
 class TestCapabilityRequested:
     """#2301: somebody who cannot edit an agent asks its owner to switch a capability on."""
 

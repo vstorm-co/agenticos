@@ -105,6 +105,8 @@ export default defineConfig({
         "src/components/dashboard/widgets/recent-failures.tsx",
         // The notifications card (#1598).
         "src/components/dashboard/widgets/notifications.tsx",
+        // The calendar calls card (#2093).
+        "src/components/dashboard/widgets/upcoming-meetings.tsx",
         // The tables card (#1783).
         "src/components/dashboard/widgets/tables-widget.tsx",
         // The approval outcomes card.

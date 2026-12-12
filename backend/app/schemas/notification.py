@@ -132,6 +132,7 @@ _OPTIONAL_PARAMS: dict[str, tuple[str, ...]] = {
 _WORDINGS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "run_completed": (("agent_name",), ()),
     "routine_finished": (("routine_name",), ("excerpt",)),
+    "meeting_summary_ready": (("meeting_title",), ("excerpt",)),
     "answered_while_away": (("agent_name",), ()),
     "answer_failed": (("agent_name", "error"), ()),
     "run_failed": (("agent_name",), ("error",)),

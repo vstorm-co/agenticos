@@ -70,6 +70,7 @@ export type WidgetId =
   | "eval-suites"
   | "suggestions"
   | "phone-calls"
+  | "upcoming-meetings"
   | "voice-minutes"
   | "projects"
   | "recent-visuals"
@@ -490,6 +491,16 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     defaultRows: "r3",
     category: "attention",
     seeAll: ROUTES.SETTINGS_NOTIFICATIONS,
+  },
+  // The next calls on the reader's own calendars (#2093). `GET /meetings/calendar`
+  // reads only the caller's connected accounts, so every member has one.
+  "upcoming-meetings": {
+    id: "upcoming-meetings",
+    gate: everyone,
+    defaultSpan: "s6",
+    defaultRows: "r3",
+    category: "workspace",
+    seeAll: `${ROUTES.MEETINGS}?tab=calendar`,
   },
   "voice-minutes": {
     id: "voice-minutes",

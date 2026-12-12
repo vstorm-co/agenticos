@@ -1188,6 +1188,12 @@ export const TOOL_CATALOG: Record<string, ToolEntry> = {
   list_phone_transfer_contacts: { kind: "read", render: "generic", captionKey: "phoneContacts" },
   transfer_phone_call: { kind: "write", render: "generic", captionKey: "phoneTransferring" },
   end_phone_call: { kind: "write", render: "generic", captionKey: "phoneEnding" },
+  // A listen-only meeting guest; sending and recalling it are writes.
+  meet_join: { kind: "write", render: "generic", captionKey: "meetJoining" },
+  meet_status: { kind: "read", render: "generic", captionKey: "meetStatus" },
+  meet_transcript: { kind: "read", render: "generic", captionKey: "meetTranscript" },
+  meet_leave: { kind: "write", render: "generic", captionKey: "meetLeaving" },
+  meet_delete: { kind: "write", render: "generic", captionKey: "meetDeleting" },
   run_workflow: { kind: "write", render: "generic", captionKey: "workflowRunning" },
   get_workflow_run: { kind: "read", render: "generic", captionKey: "workflowRunReading" },
 

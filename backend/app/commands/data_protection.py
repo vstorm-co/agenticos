@@ -56,6 +56,7 @@ from app.db.models.embed_visitor import EmbedVisitor
 from app.db.models.generated_media import GeneratedMedia
 from app.db.models.knowledge_base import KnowledgeBase
 from app.db.models.mcp_connection import McpConnection
+from app.db.models.meeting import MeetingAudioSegment
 from app.db.models.memory import AgentMemoryFile
 from app.db.models.organization import Organization
 from app.db.models.organization_secret import OrganizationSecret
@@ -91,6 +92,7 @@ MEDIA_PATH_COLUMNS: tuple[InstrumentedAttribute[str | None] | InstrumentedAttrib
     AppTaskFile.storage_path,
     Visual.thumbnail_path,
     GeneratedMedia.storage_path,
+    MeetingAudioSegment.storage_path,
 )
 
 # Directories under `MEDIA_DIR` that hold files no row points at, by design: the
@@ -149,6 +151,12 @@ OUTBOUND_CAPABILITIES: dict[str, str] = {
         "member's approved computer."
     ),
     "computer_use": "the agent's sandbox connection, or the computerd host on COMPUTER_DAEMON_ALLOWED_HOSTS",
+    # The bot's browser runs in the sandbox and joins the call from there; a signed-in
+    # bot carries the member's Google cookies, only to a sandbox host the deployment runs.
+    "google_meet": (
+        "Google Meet, from the organization's default sandboxd connection, with the member's "
+        "Google sign-in cookies when sent signed in"
+    ),
     "image_generation": "the image provider named in the binding",
     "knowledge": "the collection's embedding endpoint",
     "sandbox": "the sandbox runtime this deployment configures",

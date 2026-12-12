@@ -1830,6 +1830,12 @@ export const TOUR_STEPS: readonly TourStep[] = [
     optional: true,
   },
 
+  // The calls the reader's bots attended, and the ones coming up (#2093).
+  // "?"-only: a first login has no meeting to look at yet.
+  { id: "meetings-list", page: ROUTES.MEETINGS, target: "meetings-list" },
+  { id: "meetings-send", page: ROUTES.MEETINGS, target: "meetings-send" },
+  { id: "meetings-calendar-tab", page: ROUTES.MEETINGS, target: "meetings-calendar-tab" },
+
   { id: "workspaces-browser", page: ROUTES.DOCUMENTS, target: "workspaces-browser" },
   // The detail a workspace opens onto — the file tree. "?"-only and shown in
   // place: the reader is already on one of their own workspaces, so the walk

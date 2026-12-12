@@ -45,6 +45,7 @@ describe("the retention API", () => {
       "artifacts",
       "memory",
       "knowledge_documents",
+      "meetings",
       "audit",
     ]);
   });

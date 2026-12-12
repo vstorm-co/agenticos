@@ -143,6 +143,7 @@ _AUDIENCE_AWARE = frozenset(
         CONVERSATION_SEARCH_CAPABILITY_ID,
         "coding_agent",
         "external_acp",
+        "google_meet",
         *PRODUCTS,
     }
 )

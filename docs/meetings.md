@@ -1,0 +1,162 @@
+# Meetings { #meetings }
+
+An agent can send a bot to a Google Meet or Microsoft Teams call. The bot joins as
+a visible participant, keeps a transcript, answers questions written to it in the
+call's chat, and leaves a summary with the decisions and action items it heard.
+Everything it keeps belongs to the member who sent it.
+
+This page is about what a member sees and what an operator configures. The tools
+an agent calls and their configuration are in the
+[capability catalog](reference/capabilities.md#google-meet).
+
+## Sending a bot { #sending-a-bot }
+
+There are three ways to send one:
+
+- **From a chat.** An agent with the _Meeting notetaker_ capability (`google_meet`)
+  sends its bot when the member gives it a link.
+- **From the console.** **Meetings → Send bot** takes a Google Meet or Teams link
+  and the agent whose bot joins. With no agent picked, it is the organization's
+  AgenticOS agent.
+- **From the calendar.** **Meetings → Calendar** lists the coming week's calls on
+  the member's connected Google and Outlook calendars, with **Send bot** and
+  **Skip** for each. A rule sends a bot without being asked: to every call, to
+  every call with three or more people, or only to the series the member follows.
+  A moved call moves its bot, and a cancelled or declined one cancels it. A call
+  the member skipped is never joined by their rule.
+
+The calendars are the member's own [connected accounts](integrations.md), read
+with their consent. An organization account is never used.
+
+The host usually has to let the bot in. A bot sent to Google Meet from the
+member's own chat joins as their Google account when they kept a Google sign-in;
+Google turns most other automated guests away. On Teams the bot is always a guest,
+and a tenant that refuses anonymous guests refuses it.
+
+## In the call { #in-the-call }
+
+**It says what it is.** The bot is named after its agent, or after the agent's
+`guest_name`. Once let in, it writes one notice in the call's chat: the call is
+transcribed for the person who sent it, whether its audio is recorded and for how
+long, and that it will not speak. A host who turned chat off gets no notice, and
+the bot then leaves before it keeps anything.
+
+**Its camera shows the agent.** The tile shows the agent's animated avatar and
+what the bot is doing: waiting to be let in, listening, thinking or answering. No
+real camera or microphone is used. `show_avatar` turns the camera off.
+
+**It answers in the chat.** Anyone in the call can write `@<bot name>` in the chat
+to ask the agent something, and the answer is written there for everyone. Each
+answer is a full run of the agent as the member who sent the bot, charged to them,
+with the agent's tools and approval rules. A step that needs approval waits for
+that member. Because anyone in the call can ask, turn `answer_in_chat` off for an
+agent whose tools reach what the call should not hear. A meeting answers at most
+`MEETING_CHAT_QUESTIONS_MAX` questions.
+
+**It leaves on its own.** The bot leaves when the call ends, when it is removed,
+when the member calls it out, after its longest stay, two minutes after everyone
+else has left, and after fifteen minutes in which nobody spoke.
+
+## The transcript { #the-transcript }
+
+The live transcript comes from the call's own captions, with the speaker each line
+was said by. Where `record_audio` is on (the default), the bot also records the
+call's audio, a minute at a time, and keeps it for `MEETING_AUDIO_RETENTION_DAYS`
+days only to transcribe it:
+
+- a minute recorded while the call showed no captions is transcribed at once by
+  the [speech to text](models.md) of the agent or the organization;
+- after the call, the whole recording is transcribed once more into a second
+  version. It becomes the one read only when the call had no captions at all;
+  otherwise it waits beside the captions for the owner to choose.
+
+The owner can correct lines, name a speaker, and choose which version is read.
+Every correction is kept with what it changed. A transcript is the platform's
+speech recognition, so names and words can be wrong.
+
+## Summaries and action items { #summaries }
+
+When the transcript stops changing, the meeting assistant writes a summary, the
+decisions taken and the action items it heard, each with the line it was said in.
+It runs as the meeting's owner on the organization's model and budget, and its run
+is in Activity. For a meeting in a series it also reads the previous meeting's
+summary.
+
+Where the first summary goes is set per meeting, per series or per project:
+
+| Setting | Default | Does |
+|---|---|---|
+| Preset | General | How to summarize: _General_, _Project_ or _Sales_ |
+| Instructions | none | Standing guidance; a project's, a series' and a meeting's all apply |
+| Post to the conversation | on | Posts the summary in the chat that sent the bot |
+| Notify | on | Notifies the member who sent the bot |
+| Remember decisions | off | Keeps the decisions in the project's or the agent's memory |
+| Add clear tasks | off | Adds the action items the assistant is sure of to a task board |
+
+The owner can edit a summary, ask for another one, and add action items to a task
+board or dismiss them on the meeting's page.
+
+## The Meetings page { #the-meetings-page }
+
+**Meetings** lists the calls the member's bots attended, and the ones shared with
+them. A meeting's page shows its status, summary and action items, the call's chat
+with the agent's replies, the transcript, the bot's settings and the people known
+to have been in the call. **Leave call** calls the bot out while it is in.
+
+A meeting is its owner's. Only they correct, share or annotate it. Others read it
+when the owner shares it with them, or when it is in a project they can see. The
+owner can attach agenda notes, files and earlier meetings for the assistant to
+read. The **Upcoming meetings** dashboard widget shows the next calls and which of
+them get a bot.
+
+**Ask an agent** opens a private chat for whoever reads the meeting, answered by
+the agent whose bot was in the call. Its first turn hands the agent the summary,
+the call's chat and the transcript, as data to read rather than instructions; a
+long transcript is cut. Each click opens a new chat, and deleting the meeting
+later leaves the chats opened from it.
+
+## Deleting and keeping { #deleting }
+
+**Delete** on a meeting's page lets its owner delete, for good:
+
+- the **recording**, while the transcript made from it stays;
+- the **transcript and chat**: every version, the call's chat and their corrections;
+- the **summaries and action items**, and the decisions they kept in memory;
+- the **participants and attachments**, with title and project changes;
+- or **everything**, which deletes the meeting itself.
+
+A deleted part stays deleted: a transcription or a summary still running when it
+goes writes nothing back. Tasks already added to a task board stay there, and so
+does a summary already posted to a conversation. The bot has to have left the call
+first.
+
+The recording is deleted on its own after `MEETING_AUDIO_RETENTION_DAYS`. An
+administrator can set a [retention period](governance.md#retention) for meetings:
+a meeting that ended longer ago is then deleted whole. A
+[personal data export](data-protection.md) holds every meeting a person sent a bot
+to, with its transcript, summaries, chat, participants and their calendar rules.
+
+## For operators { #for-operators }
+
+The bot runs in the [sandbox browser](sandbox.md) on the organization's default
+sandbox connection, which must be a sandboxd host.
+
+| Setting | Default | Does |
+|---|---|---|
+| `MEETINGS_MAX_ACTIVE_PER_ORG` | `3` | Bots one organization has in calls at once |
+| `MEETINGS_MAX_ACTIVE` | `4` | Bots the deployment has in calls at once |
+| `MEETING_BOT_MAX_MINUTES` | `480` | The longest stay, whatever an agent asks for |
+| `MEETING_AUDIO_RETENTION_DAYS` | `7` | How long a recording is kept |
+| `MEETING_CHAT_QUESTIONS_MAX` | `20` | Questions one meeting answers in its chat |
+| `WORKER_MEETING_CONCURRENCY` | `4` | Bots one worker attends at once; keep it at least `MEETINGS_MAX_ACTIVE` across the workers |
+
+Limits:
+
+- The sandbox browser blocks UDP, so the call must fall back to TCP media.
+- sandboxd ends a browser at `SANDBOXD_INTERACTIVE_MAX_LIFETIME`. The shipped
+  compose files set nine hours; a host that keeps one hour makes the bot leave
+  before then, and its meeting says why.
+- The bot reads the platforms' English web interface. A redesign shows first as a
+  bot that never gets in or an empty transcript.
+- The Teams join, the recorder and the camera have not been tested against a live
+  call yet.
