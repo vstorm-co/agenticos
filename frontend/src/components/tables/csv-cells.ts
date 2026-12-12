@@ -105,7 +105,10 @@ export function readCell(column: ColumnDef, raw: string): CsvCell {
         ? { value: trimmed }
         : { problem: "date" };
     case "datetime": {
-      const when = Date.parse(trimmed);
+      // ISO only, as a file over the background threshold is read on the server,
+      // which takes nothing else: a cell must not stop importing as its file grows.
+      const iso = ISO_DATETIME.test(trimmed) || ISO_DATE.test(trimmed);
+      const when = iso ? Date.parse(trimmed) : Number.NaN;
       return Number.isNaN(when) ? { problem: "datetime" } : { value: new Date(when).toISOString() };
     }
     case "single_select": {

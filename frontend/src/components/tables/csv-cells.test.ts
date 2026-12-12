@@ -51,6 +51,11 @@ describe("readCell", () => {
       value: "2026-01-31T10:00:00.000Z",
     });
     expect(readCell(col("datetime"), "soon")).toEqual({ problem: "datetime" });
+    // #3959 review: what the background import refuses is refused here too.
+    expect(readCell(col("datetime"), "12/12/2026 09:30")).toEqual({ problem: "datetime" });
+    expect(readCell(col("datetime"), "2026-12-12")).toEqual({
+      value: "2026-12-12T00:00:00.000Z",
+    });
   });
 
   it("names a live option by label or id, several separated by semicolons", () => {
