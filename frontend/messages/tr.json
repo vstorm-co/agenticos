@@ -2379,7 +2379,8 @@
         "access": "Durduruldu: başlatan kişi artık bu tabloyu düzenleyemiyor ya da tablo arşivlendi.",
         "unreadable": "Okunamayan bir satırda durduruldu.",
         "expired": "Yükleme bir gün yarım kaldı ve iptal edildi.",
-        "failed": "Durduruldu: içe aktarma saatlerdir ilerlemiyordu."
+        "failed": "Durduruldu: içe aktarma saatlerdir ilerlemiyordu.",
+        "changed": "Durduruldu: dosyanın aktarıldığı bir sütun arşivlendi, kaldırıldı veya türü değişti. Önceki satırlar içe aktarıldı; kalanını içe aktarmak için dosyayı yeniden eşleyin."
       },
       "strip": {
         "uploading": "{file} yükleniyor: {total} içinden {sent}",

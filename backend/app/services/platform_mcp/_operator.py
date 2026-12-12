@@ -219,14 +219,25 @@ def operator_tools(api: PlatformApi) -> tuple[OperatorTool, ...]:
         table_id: UUID,
         records: Annotated[list[RecordCreate], Field(min_length=1, max_length=MAX_BATCH)],
         update_existing: bool = False,
+        as_of: AwareDatetime | None = None,
     ) -> dict[str, JsonValue]:
         """Write up to 200 rows read from a file into a table, each on its own. Needs `tables:edit`.
 
         Key each row's values by column id or label, and give a choice by its
         option's id or label, as the file has it. Give rows an `external_id` to
         import the same file again with `update_existing`, which updates those
-        records instead of refusing them. Returns what was created and updated, and
-        each refused row with its index and reason; report those.
+        records instead of refusing them.
+
+        A file longer than 200 rows goes in several calls: pass every later call the
+        `as_of` the first one returned. With `update_existing`, a record someone
+        changed after that moment is refused as `REVISION_CONFLICT` instead of being
+        overwritten with the file's older value; without it, each call would start
+        its own moment and take that change back.
+
+        Returns what was created and updated, each refused row with its index and
+        reason, `as_of`, and `outcome`: `done` when every row was written, `partial`
+        when some were refused, `refused` when none was written. Report the refused
+        rows; never call a `partial` or `refused` import done.
         """
         table = TableRead.model_validate(await call("GET", f"/tables/{table_id}"))
         rows: list[JsonValue] = []
@@ -237,11 +248,21 @@ def operator_tools(api: PlatformApi) -> tuple[OperatorTool, ...]:
             with suppress(UnknownColumnError):
                 row["values"] = column_keyed(table, record.values)
             rows.append(row)
-        return await call(
-            "POST",
-            f"/tables/{table_id}/records/batch",
-            body={"records": rows, "update_existing": update_existing},
+        body: dict[str, JsonValue] = {"records": rows, "update_existing": update_existing}
+        if as_of is not None:
+            body["as_of"] = as_of.isoformat()
+        result = await call("POST", f"/tables/{table_id}/records/batch", body=body)
+        failed = result.get("failed")
+        refused = len(failed) if isinstance(failed, list) else 0
+        written = sum(
+            count
+            for count in (result.get("created"), result.get("updated"))
+            if isinstance(count, int)
         )
+        # The tool's own verdict, so a plan's step and the agent's answer read the same
+        # state: a call that completed is not an import that succeeded (#3959 review).
+        result["outcome"] = "done" if refused == 0 else "partial" if written else "refused"
+        return result
 
     async def list_record_comments(
         table_id: UUID, record_id: UUID, limit: Limit = 20, skip: Skip = 0

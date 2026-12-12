@@ -15155,7 +15155,8 @@
         "access": "Stopped: whoever started it can no longer edit this table, or the table was archived.",
         "unreadable": "Stopped at a row it could not read.",
         "expired": "The upload was left unfinished for a day and was cancelled.",
-        "failed": "Stopped: the import made no progress for hours."
+        "failed": "Stopped: the import made no progress for hours.",
+        "changed": "Stopped: a column the file goes to was archived, removed or retyped. The rows before it were imported; map the file again to import the rest."
       },
       "strip": {
         "uploading": "Uploading {file}: {sent} of {total}",

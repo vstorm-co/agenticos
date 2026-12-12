@@ -15942,7 +15942,8 @@
         "access": "Zatrzymano: osoba, która go zaczęła, nie może już edytować tej tabeli albo tabelę zarchiwizowano.",
         "unreadable": "Zatrzymano na wierszu, którego nie dało się odczytać.",
         "expired": "Wysyłanie było niedokończone przez dobę i zostało anulowane.",
-        "failed": "Zatrzymano: import nie posuwał się od kilku godzin."
+        "failed": "Zatrzymano: import nie posuwał się od kilku godzin.",
+        "changed": "Zatrzymano: kolumna, do której trafia plik, została zarchiwizowana, usunięta albo zmieniła typ. Wiersze przed nią zaimportowano; zmapuj plik ponownie, żeby zaimportować resztę."
       },
       "strip": {
         "uploading": "Wysyłanie {file}: {sent} z {total}",

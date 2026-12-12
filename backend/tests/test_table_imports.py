@@ -86,6 +86,27 @@ def test_a_timestamp_without_an_offset_is_read_in_the_importers_zone_as_the_brow
     assert csv_cell(column, "2026-12-12T09:30Z", zone=warsaw) == "2026-12-12T09:30:00+00:00"
 
 
+def test_an_exact_label_wins_over_the_options_order_and_a_case_blind_tie_is_refused():
+    """#3959 review: with `US` and `us` both live, `us` chose whichever came first."""
+    upper, lower = uuid.uuid4(), uuid.uuid4()
+    for options in (
+        [OptionDef(id=upper, label="US"), OptionDef(id=lower, label="us")],
+        [OptionDef(id=lower, label="us"), OptionDef(id=upper, label="US")],
+    ):
+        column = _column("single_select", options=options)
+        assert csv_cell(column, "us") == str(lower)
+        assert csv_cell(column, "US") == str(upper)
+        assert csv_cell(column, str(upper)) == str(upper)
+        with pytest.raises(CellProblem, match="several"):
+            csv_cell(column, "Us")
+    # A label that reads like another option's id is still that option's id.
+    tricky = _column(
+        "single_select",
+        options=[OptionDef(id=upper, label=str(lower)), OptionDef(id=lower, label="Other")],
+    )
+    assert csv_cell(tricky, str(lower)) == str(lower)
+
+
 def test_a_choice_is_named_by_label_in_any_case_or_by_id_but_never_archived():
     assert csv_cell(_select(), "open") == str(OPEN)
     assert csv_cell(_select(), str(SHIPPED)) == str(SHIPPED)

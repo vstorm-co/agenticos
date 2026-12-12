@@ -14443,7 +14443,8 @@
         "access": "Arrêté : la personne qui l’a lancé ne peut plus modifier cette table, ou la table a été archivée.",
         "unreadable": "Arrêté sur une ligne illisible.",
         "expired": "L’envoi est resté inachevé un jour et a été annulé.",
-        "failed": "Arrêté : l’import n’avançait plus depuis des heures."
+        "failed": "Arrêté : l’import n’avançait plus depuis des heures.",
+        "changed": "Arrêté : une colonne vers laquelle va le fichier a été archivée, supprimée ou a changé de type. Les lignes précédentes ont été importées ; associez à nouveau le fichier pour importer le reste."
       },
       "strip": {
         "uploading": "Envoi de {file} : {sent} sur {total}",

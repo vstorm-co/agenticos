@@ -77,6 +77,7 @@ from app.services.virtual_tables import quotas
 from app.services.virtual_tables._base import Operations
 from app.services.virtual_tables.computed import reach
 from app.services.virtual_tables.drafts import property_line
+from app.services.virtual_tables.presentation import match_option
 from app.services.virtual_tables.record_sources import filling, filling_now, from_agent
 from app.services.virtual_tables.records import RecordOperations
 from app.services.virtual_tables.types import MAX_RATING
@@ -91,6 +92,8 @@ CELLS_PER_DAY = 2_000
 CELLS_PER_JOB = 20
 """Cells one job fills before it queues the next, so no job runs for long."""
 _DAY = timedelta(hours=24)
+MAX_TRIES = 3
+"""How many answers a cell may have set aside because its inputs changed meanwhile."""
 _NOTE = 500
 _DOCUMENT_CHARS = 20_000
 
@@ -196,7 +199,13 @@ def _sources(answer: _Answer) -> list[CellSource]:
     kept: list[CellSource] = []
     for source in answer.sources:
         url = source.url.strip()
-        if urlparse(url).scheme not in {"http", "https"} or len(url) > 2_000:
+        try:
+            scheme = urlparse(url).scheme
+        except ValueError:
+            # `https://[example` raises rather than parsing: one bad source is dropped,
+            # not the whole answer, whose settling would otherwise fail (#3959 review).
+            continue
+        if scheme not in {"http", "https"} or len(url) > 2_000:
             continue
         kept.append(CellSource(title=source.title.strip()[:200], url=url))
         if len(kept) == MAX_CELL_SOURCES:
@@ -208,25 +217,41 @@ def _empty(value: object) -> bool:
     return value is None or value == ""
 
 
+def _authored(meta: object) -> bool:
+    """Whether a cell's stored meta says its value is the agent's.
+
+    A failed attempt leaves meta on the cell too, over whatever the cell held, so
+    the meta's presence proves nothing about who wrote the value (#3959 review).
+    Meta from before `authored` was recorded counts a failure as not the agent's.
+    """
+    if not isinstance(meta, dict):
+        return False
+    return bool(meta.get("authored", meta.get("state") != "failed"))
+
+
 def takes(record: VirtualTableRecord, key: str, *, refill: bool) -> bool:
     """Whether a fill writes this record's cell: a refill always; otherwise an empty
-    cell or one an agent filled, never one a person wrote."""
-    return refill or _empty(record.values.get(key)) or key in (record.cell_meta or {})
+    cell or one whose value an agent wrote, never one a person wrote."""
+    return refill or _empty(record.values.get(key)) or _authored((record.cell_meta or {}).get(key))
+
+
+def _choices(column: ColumnDef) -> tuple[tuple[str, str], ...]:
+    """A select's live options as (id, label) pairs: what an answer's label resolves against."""
+    return tuple((str(option.id), option.label) for option in column.options if not option.archived)
 
 
 def _cell_value(column: ColumnDef, value: Scalar) -> Scalar:
     """The agent's value as the column stores it: a select's label becomes its option.
 
     Raises:
-        ValueError: A label that is none of the column's options.
+        ValueError: A label that is none of the column's live options, or several.
     """
     if column.type != "single_select" or value is None:
         return value
-    wanted = str(value).strip().casefold()
-    for option in column.options:
-        if not option.archived and option.label.casefold() == wanted:
-            return str(option.id)
-    raise ValueError(f"'{value}' is none of the column's options")
+    option = match_option(column, str(value))
+    if option is None or option.archived:
+        raise ValueError(f"'{value}' is none of the column's options")
+    return str(option.id)
 
 
 def _read(fill: TableColumnFill) -> FillRead:
@@ -296,7 +321,18 @@ async def _queue(
         await db.flush()
         fill = await running()
     fill.refill = fill.refill or refill
-    fill_repo.queue(fill, record_ids, runner=runner, cap=CELLS_PER_FILL)
+    seen = (
+        await fill_repo.cell_fingerprints(
+            db,
+            organization_id=organization_id,
+            table_id=table_id,
+            key=str(column.id),
+            record_ids=record_ids,
+        )
+        if refill
+        else None
+    )
+    fill_repo.queue(fill, record_ids, runner=runner, cap=CELLS_PER_FILL, seen=seen)
     await db.flush()
     key = f"fill-column:{fill.id}"
     await enqueue(
@@ -439,17 +475,23 @@ class FillOperations(Operations):
         return table, column, column.fill
 
     async def _estimate(
-        self, ctx: AuthContext, table: VirtualTable, column: ColumnDef, *, refill: bool
+        self, ctx: AuthContext, table: VirtualTable, column: ColumnDef, *, refill: bool, rest: bool
     ) -> tuple[FillEstimate, list[UUID]]:
         settings = column.fill
         if settings is None:
             raise NotFoundError(message="No agent fills this column")
+        since = None
+        if refill and rest:
+            since = await fill_repo.last_refill_start(
+                self.db, organization_id=ctx.organization_id, table_id=table.id, column_id=column.id
+            )
         ids, total = await fill_repo.records_to_fill(
             self.db,
             organization_id=ctx.organization_id,
             table_id=table.id,
             key=str(column.id),
             refill=refill,
+            reached_since=since,
             limit=CELLS_PER_FILL,
         )
         spent, cells = await fill_repo.column_cost(
@@ -480,9 +522,11 @@ class FillOperations(Operations):
     ) -> FillOutcome:
         """Estimate a fill of the column, and unless `dry_run`, queue its cells.
 
-        The cells are the empty ones, or with `refill` every one, oldest record first
-        and at most `CELLS_PER_FILL`. A fill already running takes them on its queue.
-        They are asked as the caller, with their access and budget.
+        The cells are the empty ones - those no fill has tried yet first, so cells
+        that keep failing do not hold the rest back - or with `refill` every one, and
+        with `rest` too only those the column's last refill did not reach; oldest
+        record first and at most `CELLS_PER_FILL`. A fill already running takes them
+        on its queue. They are asked as the caller, with their access and budget.
 
         Raises:
             NotFoundError: No such table for this caller, or no agent fills the column,
@@ -496,7 +540,7 @@ class FillOperations(Operations):
             ctx, table_id, column_id, Perm.TABLES_EDIT
         )
         self._ensure_live(table)
-        estimate, ids = await self._estimate(ctx, table, column, refill=data.refill)
+        estimate, ids = await self._estimate(ctx, table, column, refill=data.refill, rest=data.rest)
         if data.dry_run or not ids:
             return FillOutcome(estimate=estimate)
         runner = runner_for(ctx)
@@ -582,6 +626,11 @@ class _Cell:
     record's value, a select option renamed (Codex on #3959)."""
     reads: tuple[UUID, ...]
     """The columns the prompt shows, to show them again when the answer is settled."""
+    choices: tuple[tuple[str, str], ...]
+    """The filled column's live options as asked: renamed since, the label the agent
+    chose may name another option, or one that now means something else (#3959 review)."""
+    last_try: bool
+    """Whether this is the cell's last answer allowed to be set aside for changed inputs."""
 
 
 @dataclass(frozen=True)
@@ -624,24 +673,30 @@ class ColumnFiller(RecordOperations):
         queued = fill_repo.pending_cells(fill)
         if not queued:
             return await self._finish(fill, table, column)
-        used = await fill_repo.cells_since(
-            self.db,
-            organization_id=fill.organization_id,
-            table_id=table.id,
-            since=datetime.now(UTC) - _DAY,
-        )
-        if used >= CELLS_PER_DAY:
-            return self._stop(fill, FillStop.LIMIT)
-        record_id, runner = queued[0]
+        entry = queued[0]
+        runner = entry.runner
         ctx = None if runner is None else await self._context(fill.organization_id, runner)
         if ctx is None or not await self._reaches(ctx, table.id, fill.agent_id):
             return self._skip(fill)
         record = await virtual_table_repo.get_record(
-            self.db, record_id, table_id=table.id, organization_id=fill.organization_id
+            self.db, entry.record_id, table_id=table.id, organization_id=fill.organization_id
         )
         key = str(column.id)
-        if record is None or not takes(record, key, refill=fill.refill):
+        if record is None:
             return self._skip(fill)
+        # A refill replaces only what the cell held when it was asked for: a person
+        # who wrote it since keeps their value (#3959 review).
+        consent = entry.refill and fill_repo.fingerprint(record.values.get(key)) == entry.seen
+        if not takes(record, key, refill=consent):
+            return self._skip(fill)
+        if not await fill_repo.reserve_cell(
+            self.db,
+            organization_id=fill.organization_id,
+            table_id=table.id,
+            limit=CELLS_PER_DAY,
+            window=_DAY,
+        ):
+            return self._stop(fill, FillStop.LIMIT)
         shown = await self._read_through(ctx, table, RecordRead.model_validate(record))
         reads = [by_id[read] for read in settings.reads if read in by_id]
         reached = reach(columns, settings.reads)
@@ -661,6 +716,8 @@ class ColumnFiller(RecordOperations):
             inputs={str(read): record.values.get(str(read)) for read in reached.columns},
             shown=_read_values(shown, reads),
             reads=tuple(read.id for read in reads),
+            choices=_choices(column),
+            last_try=entry.tries + 1 >= MAX_TRIES,
         )
 
     async def _context(self, organization_id: UUID, runner: Runner) -> AuthContext | None:
@@ -713,6 +770,8 @@ class ColumnFiller(RecordOperations):
             return
         state = await self._write_cell(cell, answered, table)
         if state == "inputs_changed":
+            # Asked again from what it holds now, behind the records already waiting.
+            fill_repo.requeue_first(fill)
             return
         fill_repo.drop_first(fill)
         if state is None:
@@ -733,7 +792,9 @@ class ColumnFiller(RecordOperations):
         holds something else now - one of the record's own, a value a lookup or
         rollup read from a linked record, a formula since redefined, or a select
         option since renamed: the prompt it answered would read differently now
-        (Codex on #3959).
+        (Codex on #3959). The same when the filled column's own options changed, so
+        the label the agent chose would resolve against what it no longer means. On
+        the cell's last try it fails instead, saying why (#3959 review).
         """
         record = await virtual_table_repo.get_record(
             self.db,
@@ -745,24 +806,38 @@ class ColumnFiller(RecordOperations):
         key = str(cell.column.id)
         if record is None or record.values.get(key) != cell.before:
             return None
-        if any(record.values.get(read) != value for read, value in cell.inputs.items()):
+        column = cell.column
+        changed = any(record.values.get(read) != value for read, value in cell.inputs.items())
+        if not changed and table is not None:
+            by_id = {item.id: item for item in await self._columns(table)}
+            current = by_id.get(cell.column.id)
+            changed = (
+                current is None
+                or current.type != cell.column.type
+                or _choices(current) != cell.choices
+            )
+            column = current or column
+            if not changed and cell.reads:
+                reads = [by_id[read] for read in cell.reads if read in by_id]
+                now = await self._read_through(cell.ctx, table, RecordRead.model_validate(record))
+                changed = _read_values(now, reads) != cell.shown
+        if changed and not cell.last_try:
             return "inputs_changed"
-        if table is not None and cell.reads:
-            by_id = {column.id: column for column in await self._columns(table)}
-            reads = [by_id[read] for read in cell.reads if read in by_id]
-            now = await self._read_through(cell.ctx, table, RecordRead.model_validate(record))
-            if _read_values(now, reads) != cell.shown:
-                return "inputs_changed"
         note: str | None = answered.failure
         value: Scalar = None
         sources: list[CellSource] = []
         state: Literal["filled", "needs_review", "failed"] = "failed"
+        if changed:
+            note = (
+                "What this record's cell is worked out from kept changing while the agent "
+                "answered; start the fill again to ask once more"
+            )
         if note is None and answered.status is not RunStatus.COMPLETED:
             note = "The agent did not finish"
         if note is None:
             try:
                 answer = _Answer.model_validate(answered.answer or {})
-                value = _cell_value(cell.column, answer.value)
+                value = _cell_value(column, answer.value)
             except PydanticValidationError:
                 note = "The agent's answer was not a value of this column"
             except ValueError as problem:
@@ -774,6 +849,8 @@ class ColumnFiller(RecordOperations):
                 state = "needs_review" if unsure and cell.review_when_unsure else "filled"
                 if value is None and state == "filled":
                     state, note = "failed", note or "The agent found no value"
+        previous = (record.cell_meta or {}).get(key)
+        authored = _authored(previous)
         if state != "failed" and value is not None:
             try:
                 async with self.db.begin_nested():
@@ -783,6 +860,8 @@ class ColumnFiller(RecordOperations):
                         )
             except AppException as refused:
                 state, note = "failed", refused.message
+            else:
+                authored = True
         record = await virtual_table_repo.get_record(
             self.db,
             cell.record_id,
@@ -791,8 +870,12 @@ class ColumnFiller(RecordOperations):
             for_update=True,
         )
         if record is not None:
+            # The value's author changes only with a write that landed: an attempt
+            # that failed, or found nothing, leaves a person's value theirs, so no
+            # later write-triggered refill may take it (#3959 review).
             meta = CellMeta(
                 state=state,
+                authored=authored,
                 agent_id=cell.agent_id,
                 run_id=answered.run_id,
                 fill_id=cell.fill_id,

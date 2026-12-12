@@ -22,7 +22,13 @@ from app.db.models.background_job import BackgroundJob
 from app.db.models.organization import OrganizationMember
 from app.db.models.table_import import TableImport
 from app.repositories import table_import_repo
-from app.schemas.virtual_table import ImportCreate, RecordQuery, TableRead
+from app.schemas.virtual_table import (
+    ColumnInput,
+    ImportCreate,
+    RecordQuery,
+    SchemaUpdate,
+    TableRead,
+)
 from app.services.file_storage import LocalFileStorage
 from app.services.virtual_tables import VirtualTableService, imports, quotas
 from app.services.virtual_tables.exceptions import QuotaExceededError
@@ -401,6 +407,66 @@ async def test_an_archived_table_stops_the_import(db, storage):
 
     row = await table_import_repo.get(db, read.id, organization_id=ctx.organization_id)
     assert row is not None and row.stop_reason == "access"
+
+
+@pytest.mark.parametrize("change", ["archive", "retype"])
+async def test_a_mapped_column_changed_between_windows_stops_the_import(db, storage, small, change):
+    """#3959 review: each window read the columns afresh and skipped one archived since,
+    so "Ada, 1200" was taken as Ada alone and counted as written."""
+    ctx, service, table = await _orders(db)
+    read = await _upload(service, ctx, table)
+    payload = ImportTableFile(organization_id=ctx.organization_id, import_id=read.id)
+    assert await TableImporter(db).step(payload)
+    first = await table_import_repo.get(db, read.id, organization_id=ctx.organization_id)
+    assert first is not None
+    offset, created = first.offset, first.created
+
+    current = await service.describe_table(ctx, table.id)
+    columns = [
+        column.model_copy(
+            update={"archived": True}
+            if change == "archive"
+            else {"type": "text", "options": [], "default": None}
+        )
+        if column.label == "Quantity"
+        else column
+        for column in current.columns
+    ]
+    await service.update_schema(
+        ctx,
+        table.id,
+        SchemaUpdate(
+            expected_version=current.schema_version,
+            columns=[ColumnInput.model_validate(column.model_dump()) for column in columns],
+            clear_unconvertible=[uuid.UUID(cid(table, "Quantity"))] if change == "retype" else [],
+        ),
+    )
+
+    assert not await TableImporter(db).step(payload)
+
+    row = await table_import_repo.get(db, read.id, organization_id=ctx.organization_id)
+    assert row is not None and (row.state, row.stop_reason) == ("stopped", "changed")
+    # Stopped where the last written row ended: nothing of the next window is written.
+    assert (row.offset, row.created) == (offset, created)
+
+
+async def test_a_window_of_many_narrow_rows_is_written_a_bounded_number_at_a_time(
+    db, storage, monkeypatch
+):
+    """#3959 review: one window of narrow rows could hold tens of thousands of rows,
+    all written in one transaction holding the table's write lock."""
+    monkeypatch.setattr(imports, "ROWS_PER_STEP", 2)
+    ctx, service, table = await _orders(db)
+    data = (
+        "Customer,Quantity,Status,Ref,Paid\n"
+        + "".join(f"C{n},1,open,R-{n},yes\n" for n in range(5))
+    ).encode()
+    read = await _upload(service, ctx, table, data)
+
+    assert await _run(db, ctx, read) == 2
+
+    done = await service.get_import(ctx, table.id, read.id)
+    assert (done.state, done.offset, done.created) == ("done", len(data), 5)
 
 
 async def test_a_job_imports_its_windows_then_queues_the_rest(

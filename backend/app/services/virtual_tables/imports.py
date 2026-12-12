@@ -58,6 +58,7 @@ from app.services.virtual_tables import quotas
 from app.services.virtual_tables._base import Operations
 from app.services.virtual_tables.exceptions import QuotaExceededError, TableArchivedError
 from app.services.virtual_tables.fills import runner_context, runner_for
+from app.services.virtual_tables.presentation import AmbiguousOptionError, match_option
 from app.services.virtual_tables.records import RecordOperations
 from app.services.virtual_tables.types import MAX_RATING, OPTION_TYPES, READ_ONLY_TYPES, CellProblem
 from app.worker.jobs import IMPORT_TABLE_FILE, ImportTableFile
@@ -78,6 +79,8 @@ MAX_WINDOW_BYTES = 4 * 1024 * 1024
 # process's, so it is only ever raised.
 csv.field_size_limit(max(csv.field_size_limit(), MAX_WINDOW_BYTES))
 
+ROWS_PER_STEP = 1_000
+"""The most rows one transaction writes, however many a window holds."""
 TRANSACTIONS_PER_JOB = 20
 """How many windows one job imports before queuing the next, so a Stop is seen between them."""
 
@@ -123,12 +126,14 @@ def _number(text: str) -> float:
 
 
 def _option(column: ColumnDef, name: str) -> str:
-    """A live option by its id or its label, ignoring case."""
-    wanted = name.casefold()
-    for option in column.options:
-        if not option.archived and (str(option.id) == name or option.label.casefold() == wanted):
-            return str(option.id)
-    raise CellProblem("That is not one of the column's options")
+    """A live option by its id, its exact label, or its one label matching ignoring case."""
+    try:
+        option = match_option(column, name)
+    except AmbiguousOptionError as problem:
+        raise CellProblem(str(problem)) from None
+    if option is None or option.archived:
+        raise CellProblem("That is not one of the column's options")
+    return str(option.id)
 
 
 def csv_cell(column: ColumnDef, raw: str, *, zone: tzinfo = UTC) -> CellValue:
@@ -213,14 +218,31 @@ class _Plan:
             ) from None
 
 
-def _plan(mapping: list[str | None], columns: list[ColumnDef], zone: tzinfo) -> _Plan:
-    """The file's columns against the table's; one archived or removed since is skipped."""
+def _targets(mapping: list[str | None], columns: list[ColumnDef]) -> dict[str, str]:
+    """Each column the file goes to, by id, with its type as it is now."""
+    by_id = {str(column.id): column for column in columns}
+    return {
+        target: by_id[target].type
+        for target in mapping
+        if target is not None and target != IMPORT_EXTERNAL_ID and target in by_id
+    }
+
+
+def _plan(mapping: list[str | None], columns: list[ColumnDef], zone: tzinfo) -> _Plan | None:
+    """The file's columns against the table's; `None` when one it goes to is gone.
+
+    Built afresh for every window, it once skipped a column archived meanwhile: a
+    row kept its other values and counted as written while that one was dropped
+    unseen (#3959 review). The caller compares types with the import's start.
+    """
     live = {str(column.id): column for column in columns if not column.archived}
     plan = _Plan(zone)
     for at, target in enumerate(mapping):
         if target == IMPORT_EXTERNAL_ID:
             plan.external_id = at
-        elif target is not None and target in live:
+        elif target is not None:
+            if target not in live:
+                return None
             plan.columns.append((at, live[target]))
     return plan
 
@@ -390,7 +412,8 @@ class ImportOperations(Operations):
                 message="The file is larger than an import takes",
                 details={"max_bytes": settings.TABLES_MAX_IMPORT_BYTES},
             )
-        self._check_mapping(data.mapping, await self._columns(table))
+        columns = await self._columns(table)
+        self._check_mapping(data.mapping, columns)
         if await table_import_repo.unfinished(
             self.db, organization_id=ctx.organization_id, table_id=table.id
         ):
@@ -414,6 +437,7 @@ class ImportOperations(Operations):
                 part_bytes=PART_BYTES,
                 delimiter=data.delimiter,
                 mapping=data.mapping,
+                targets=_targets(data.mapping, columns),
                 update_existing=data.update_existing,
                 time_zone=data.time_zone,
                 state=ImportState.UPLOADING.value,
@@ -585,9 +609,20 @@ class TableImporter(RecordOperations):
             return self._unreadable(row, now, "is longer than a row may be")
         if window.problem is not None and not window.rows:
             return self._unreadable(row, now, window.problem)
-        plan = _plan(row.mapping, await self._columns(table), ZoneInfo(row.time_zone))
+        columns = await self._columns(table)
+        plan = _plan(row.mapping, columns, ZoneInfo(row.time_zone))
+        if plan is None or _targets(row.mapping, columns) != row.targets:
+            # Stopped where the last written row ended: nothing of this window is
+            # written, and the rows before it say how far the file got.
+            _end(row, now, ImportStop.CHANGED)
+            return False
+        # Bounded by rows as well as bytes: a window of narrow rows could otherwise
+        # hold tens of thousands, all written while this transaction holds the
+        # table's write lock (#3959 review).
+        rows = window.rows[:ROWS_PER_STEP]
+        at_end = window.at_end and len(rows) == len(window.rows)
         pending: list[tuple[int, RecordCreate]] = []
-        for cells, _ in window.rows:
+        for cells, _ in rows:
             row.rows_read += 1
             if row.rows_read == 1 or not any(cell.strip() for cell in cells):
                 continue
@@ -625,11 +660,11 @@ class TableImporter(RecordOperations):
         if full:
             _end(row, now, ImportStop.LIMIT)
             return False
-        if window.at_end:
+        if at_end:
             row.offset = row.size_bytes
             _end(row, now)
             return False
-        row.offset = window.start + window.rows[-1][1]
+        row.offset = window.start + rows[-1][1]
         return True
 
     async def _reachable(self, ctx: AuthContext, table_id: UUID) -> VirtualTable | None:

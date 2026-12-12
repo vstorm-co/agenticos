@@ -854,6 +854,11 @@ class CellMeta(_Schema):
     """Where an agent-filled cell came from (#3900). A person's edit of the cell drops it."""
 
     state: Literal["filled", "needs_review", "failed"]
+    authored: bool = Field(
+        default=True,
+        description="Whether the cell's value is the agent's. False when an attempt failed "
+        "over a value a person wrote, which stays theirs.",
+    )
     agent_id: UUID | None = None
     run_id: UUID | None = None
     fill_id: UUID | None = None
@@ -903,6 +908,11 @@ class FillStart(_Request):
     refill: bool = Field(
         default=False,
         description="Fill every cell again, a person's edits included; otherwise only empty cells.",
+    )
+    rest: bool = Field(
+        default=False,
+        description="With `refill`, only the cells the column's last refill did not reach, "
+        "for a refill of more records than one fill takes.",
     )
 
 

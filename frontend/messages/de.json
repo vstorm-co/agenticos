@@ -14761,7 +14761,8 @@
         "access": "Angehalten: Wer ihn gestartet hat, kann diese Tabelle nicht mehr bearbeiten, oder die Tabelle wurde archiviert.",
         "unreadable": "An einer Zeile angehalten, die nicht gelesen werden konnte.",
         "expired": "Das Hochladen blieb einen Tag unvollständig und wurde abgebrochen.",
-        "failed": "Angehalten: Der Import kam seit Stunden nicht voran."
+        "failed": "Angehalten: Der Import kam seit Stunden nicht voran.",
+        "changed": "Angehalten: Eine Spalte, in die die Datei schreibt, wurde archiviert, entfernt oder hat ihren Typ geändert. Die Zeilen davor wurden importiert; ordne die Datei erneut zu, um den Rest zu importieren."
       },
       "strip": {
         "uploading": "{file} wird hochgeladen: {sent} von {total}",

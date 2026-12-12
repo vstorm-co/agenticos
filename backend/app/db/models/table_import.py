@@ -49,6 +49,8 @@ class ImportStop(enum.StrEnum):
     EXPIRED = "expired"
     # The worker stopped making progress on it.
     FAILED = "failed"
+    # A column the file goes to was archived, removed or retyped since the import began.
+    CHANGED = "changed"
 
 
 class TableImport(Base):
@@ -85,6 +87,11 @@ class TableImport(Base):
     part_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
     delimiter: Mapped[str] = mapped_column(String(1), nullable=False)
     mapping: Mapped[list[Any]] = mapped_column(JSONB, nullable=False)
+    # Each mapped column's type when the import began, by column id: a column archived
+    # or retyped since stops the import rather than dropping its values unseen.
+    targets: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb")
+    )
     update_existing: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     as_of: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     # The IANA zone the file's timestamps without an offset are read in: the importer's.
@@ -128,7 +135,7 @@ class TableImport(Base):
         CheckConstraint("state IN ('uploading', 'running', 'done', 'stopped')", name="state"),
         CheckConstraint(
             "stop_reason IS NULL OR stop_reason IN "
-            "('asked', 'limit', 'access', 'unreadable', 'expired', 'failed')",
+            "('asked', 'limit', 'access', 'unreadable', 'expired', 'failed', 'changed')",
             name="stop_reason",
         ),
         CheckConstraint("delimiter IN (',', ';', '\t')", name="delimiter"),

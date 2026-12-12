@@ -100,6 +100,7 @@ def _queued(*records: uuid.UUID, user: uuid.UUID | None = USER, key: uuid.UUID |
             "record": str(record),
             "user": None if user is None else str(user),
             "key": None if key is None else str(key),
+            "refill": False,
         }
         for record in records
     ]
@@ -179,6 +180,15 @@ def test_only_web_addresses_are_kept_as_sources_and_at_most_ten():
     assert (kept[0].title, kept[0].url) == ("Page 0", "https://example.com/0")
 
 
+def test_a_source_the_url_parser_refuses_is_dropped_alone():
+    """#3959 review: `urlparse` raises on `https://[example`; the rest of the answer stands."""
+    answer = module._Answer(
+        sources=[{"url": "https://[example"}, {"url": "https://example.com/good"}]
+    )
+
+    assert [source.url for source in module._sources(answer)] == ["https://example.com/good"]
+
+
 def test_a_fill_takes_empty_and_agent_filled_cells_and_a_person_s_only_on_refill():
     key = str(SIZE)
     assert module.takes(_record({}), key, refill=False)
@@ -186,6 +196,100 @@ def test_a_fill_takes_empty_and_agent_filled_cells_and_a_person_s_only_on_refill
     assert module.takes(_record({key: 4}, {key: {"state": "filled"}}), key, refill=False)
     assert not module.takes(_record({key: 4}), key, refill=False)
     assert module.takes(_record({key: 4}), key, refill=True)
+
+
+def _value_answer(value: object) -> module._Answered:
+    return module._Answered(
+        status=RunStatus.COMPLETED, answer={"value": value, "unsure": False, "sources": []}
+    )
+
+
+def test_a_failed_attempt_over_a_person_s_value_leaves_it_theirs():
+    """#3959 review: a failed refill writes meta over a person's value; that meta alone
+    must not hand the value to the next write-triggered fill."""
+    key = str(SIZE)
+    failed = {"state": "failed", "authored": False}
+    assert not module.takes(_record({key: "approved"}, {key: failed}), key, refill=False)
+    # Meta from before `authored` was kept: a failure is not the agent's value.
+    assert not module.takes(
+        _record({key: "approved"}, {key: {"state": "failed"}}), key, refill=False
+    )
+    # A failure over the agent's own earlier value leaves it the agent's.
+    assert module.takes(
+        _record({key: 4}, {key: {"state": "failed", "authored": True}}), key, refill=False
+    )
+
+
+@pytest.mark.parametrize(
+    ("answered", "before_meta", "authored"),
+    [
+        (module._Answered(failure="The model provider failed"), None, False),
+        (_value_answer(None), None, False),
+        (_value_answer("lots"), None, False),
+        (module._Answered(failure="The model provider failed"), {"state": "filled"}, True),
+    ],
+)
+async def test_a_refill_that_writes_nothing_keeps_the_value_s_author(
+    monkeypatch, answered, before_meta, authored
+):
+    key = str(SIZE)
+    record = _record({key: "approved"}, None if before_meta is None else {key: before_meta})
+    fill = _fill(pending=_queued(record.id))
+    filler = _filler(monkeypatch, fill, record=record)
+    update = AsyncMock(side_effect=InvalidRecordError([("values.x", "Expected an integer")]))
+    monkeypatch.setattr(filler, "update_record_cells", update)
+    filler.db.begin_nested = MagicMock(return_value=_nested())
+
+    await filler.settle(_cell(fill, record.id, before="approved"), answered)
+
+    meta = record.cell_meta[key]
+    assert meta["state"] in {"failed", "needs_review"} and meta["authored"] is authored
+    assert module.takes(record, key, refill=False) is authored
+
+
+async def test_a_refill_queued_cell_a_person_wrote_since_is_skipped(monkeypatch):
+    """#3959 review: a refill is consent to replace the value as it was when asked for."""
+    key = str(SIZE)
+    record = _record({key: "typed after the refill was queued"})
+    fill = _fill(
+        pending=[
+            {**_queued(record.id)[0], "refill": True, "seen": module.fill_repo.fingerprint(None)}
+        ]
+    )
+    filler = _filler(monkeypatch, fill, record=record)
+
+    assert await filler.next_cell(PAYLOAD) is module._Turn.SKIPPED
+    assert fill.skipped == 1
+    module.fill_repo.reserve_cell.assert_not_awaited()
+
+
+async def test_a_refill_queued_cell_still_as_seen_is_taken(monkeypatch):
+    key = str(SIZE)
+    record = _record({key: "the person's value"})
+    record.cell_meta = None
+    seen = module.fill_repo.fingerprint("the person's value")
+    fill = _fill(pending=[{**_queued(record.id)[0], "refill": True, "seen": seen}])
+    filler = _filler(monkeypatch, fill, record=record)
+    monkeypatch.setattr(filler, "_read_through", AsyncMock(side_effect=lambda _c, _t, r: r))
+    monkeypatch.setattr(module, "RecordRead", SimpleNamespace(model_validate=lambda row: row))
+    monkeypatch.setattr(module, "fill_prompt", lambda *_: "?")
+
+    assert isinstance(await filler.next_cell(PAYLOAD), module._Cell)
+    module.fill_repo.reserve_cell.assert_awaited_once()
+
+
+def test_merging_a_write_into_a_refill_entry_never_widens_its_consent():
+    record = uuid.uuid4()
+    fill = _fill(pending=[], total=0)
+    module.fill_repo.queue(fill, [record], runner=Runner(USER), cap=5, seen={record: "abc"})
+    assert fill.pending[0]["refill"] is True and fill.pending[0]["seen"] == "abc"
+    # A later write-triggered queueing keeps the consent as it was given.
+    module.fill_repo.queue(fill, [record], runner=Runner(USER), cap=5)
+    assert fill.pending[0]["seen"] == "abc"
+    # A record a write queued has no consent, whatever the fill was started as.
+    other = uuid.uuid4()
+    module.fill_repo.queue(fill, [other], runner=Runner(USER), cap=5)
+    assert fill.pending[1]["refill"] is False and "seen" not in fill.pending[1]
 
 
 def test_a_select_answer_becomes_its_option_and_anything_else_stays_as_it_is():
@@ -197,6 +301,15 @@ def test_a_select_answer_becomes_its_option_and_anything_else_stays_as_it_is():
         options=[OptionDef(id=uuid.uuid4(), label="Small", archived=True), small],
     )
     assert module._cell_value(select, " small ") == str(small.id)
+    us, upper = OptionDef(id=uuid.uuid4(), label="us"), OptionDef(id=uuid.uuid4(), label="US")
+    # #3959 review: an exact label wins over the options' order, whichever comes first.
+    for options in ([upper, us], [us, upper]):
+        cased = select.model_copy(update={"options": options})
+        assert module._cell_value(cased, "us") == str(us.id)
+        assert module._cell_value(cased, "US") == str(upper.id)
+        assert module._cell_value(cased, str(upper.id)) == str(upper.id)
+        with pytest.raises(ValueError, match="several"):
+            module._cell_value(cased, "Us")
     assert module._cell_value(select, None) is None
     assert module._cell_value(_columns()[1], 7) == 7
     with pytest.raises(ValueError, match="'Huge' is none of the column's options"):
@@ -451,7 +564,7 @@ def test_queueing_a_record_again_asks_it_as_whoever_wanted_it_last():
         *_queued(second, third, user=other, key=key),
     ]
     assert module.fill_repo.pending_cells(_fill(pending=_queued(first, user=None))) == [
-        (first, None)
+        module.fill_repo.Pending(first, None)
     ]
     assert module.fill_repo.queue(fill, [uuid.uuid4()], runner=Runner(USER), cap=3) == 0
 
@@ -476,6 +589,9 @@ async def test_queueing_joins_the_running_fill_and_replaces_one_set_up_otherwise
     monkeypatch.setattr(module, "enqueue", enqueue)
     db = MagicMock(flush=AsyncMock())
     record = uuid.uuid4()
+    monkeypatch.setattr(
+        module.fill_repo, "cell_fingerprints", AsyncMock(return_value={record: "seen"})
+    )
 
     fill = await module._queue(
         db,
@@ -490,7 +606,8 @@ async def test_queueing_joins_the_running_fill_and_replaces_one_set_up_otherwise
     )
 
     assert fill is fresh and fill.refill and fill.total == 2
-    assert fill.pending[-1] == _queued(record)[0]
+    # A refill is consent to replace the cell as it was when asked for, and only that.
+    assert fill.pending[-1] == {**_queued(record)[0], "refill": True, "seen": "seen"}
     assert (stale.state, stale.stop_reason) == ("stopped", "changed")
     assert enqueue.await_args.kwargs["dedupe_key"] == f"fill-column:{fresh.id}"
     with pytest.raises(BadRequestError):
@@ -585,7 +702,9 @@ async def test_a_column_no_agent_fills_has_no_fill_to_start(monkeypatch):
     with pytest.raises(NotFoundError, match="No agent fills this column"):
         await service.start_fill(ctx, uuid.uuid4(), SIZE, FillStart())
     with pytest.raises(NotFoundError):
-        await service._estimate(ctx, SimpleNamespace(id=uuid.uuid4()), plain[0], refill=False)
+        await service._estimate(
+            ctx, SimpleNamespace(id=uuid.uuid4()), plain[0], refill=False, rest=False
+        )
 
 
 async def test_stop_ends_the_running_fill_and_status_reads_the_latest(monkeypatch):
@@ -625,7 +744,7 @@ def _filler(monkeypatch, fill, *, columns=None, record=None) -> module.ColumnFil
     filler = module.ColumnFiller(MagicMock(flush=AsyncMock()))
     table = SimpleNamespace(id=fill.table_id, organization_id=ORG, archived_at=None, name="Leads")
     monkeypatch.setattr(module.fill_repo, "get", AsyncMock(return_value=fill))
-    monkeypatch.setattr(module.fill_repo, "cells_since", AsyncMock(return_value=0))
+    monkeypatch.setattr(module.fill_repo, "reserve_cell", AsyncMock(return_value=True))
     monkeypatch.setattr(
         module, "member_context", AsyncMock(return_value=SimpleNamespace(organization_id=ORG))
     )
@@ -766,7 +885,11 @@ async def test_a_fill_that_may_no_longer_run_stops_with_why(monkeypatch, setup, 
     elif setup == "other_agent":
         filler._columns.return_value = _columns(agent_id=uuid.uuid4())
     else:
-        module.fill_repo.cells_since.return_value = module.CELLS_PER_DAY
+        # The limit is taken after the record proves askable, just before the model.
+        module.virtual_table_repo.get_record.return_value = SimpleNamespace(
+            values={}, cell_meta=None
+        )
+        module.fill_repo.reserve_cell.return_value = False
 
     assert await filler.next_cell(PAYLOAD) is module._Turn.ENDED
     assert (fill.state, fill.stop_reason) == ("stopped", reason)
@@ -860,6 +983,8 @@ def _cell(fill, record_id, **rest) -> module._Cell:
             "inputs": {},
             "shown": {},
             "reads": (),
+            "choices": (),
+            "last_try": False,
             **rest,
         }
     )
@@ -961,7 +1086,8 @@ async def test_a_cell_a_person_changed_meanwhile_is_kept(monkeypatch):
 async def test_a_record_whose_read_cells_changed_meanwhile_is_asked_again(monkeypatch):
     """Codex on #3959: Company A's answer must not land on a record that now says B."""
     record = _record({str(COMPANY): "Company B"})
-    fill = _fill(pending=_queued(record.id))
+    behind = uuid.uuid4()
+    fill = _fill(pending=_queued(record.id, behind))
     filler = _filler(monkeypatch, fill, record=record)
     update = AsyncMock()
     monkeypatch.setattr(filler, "update_record_cells", update)
@@ -969,8 +1095,29 @@ async def test_a_record_whose_read_cells_changed_meanwhile_is_asked_again(monkey
     await filler.settle(_cell(fill, record.id, inputs={str(COMPANY): "Company A"}), _answered(12))
 
     update.assert_not_awaited()
-    assert fill.pending == _queued(record.id) and record.cell_meta is None
+    # Asked again, but behind the record that waited: a record whose inputs change
+    # faster than the agent answers holds nobody up (#3959 review).
+    assert fill.pending == [*_queued(behind), {**_queued(record.id)[0], "tries": 1}]
+    assert record.cell_meta is None
     assert (fill.filled, fill.skipped, fill.failed, fill.review) == (0, 0, 0, 0)
+
+
+async def test_a_cell_whose_inputs_keep_changing_fails_on_its_last_try(monkeypatch):
+    """#3959 review: the retries are bounded, and the cell says why it gave up."""
+    record = _record({str(COMPANY): "Company B"})
+    fill = _fill(pending=_queued(record.id))
+    filler = _filler(monkeypatch, fill, record=record)
+    update = AsyncMock()
+    monkeypatch.setattr(filler, "update_record_cells", update)
+    cell = _cell(fill, record.id, inputs={str(COMPANY): "Company A"}, last_try=True)
+
+    await filler.settle(cell, _answered(12))
+
+    update.assert_not_awaited()
+    assert fill.pending == [] and fill.failed == 1
+    meta = record.cell_meta[str(SIZE)]
+    assert meta["state"] == "failed" and "kept changing" in meta["note"]
+    assert meta["authored"] is False
 
 
 _RATE = ColumnDef(
@@ -1077,7 +1224,7 @@ async def test_a_value_read_from_a_linked_record_that_changed_meanwhile_asks_aga
 
     if asked_again:
         update.assert_not_awaited()
-        assert fill.pending == _queued(record.id)
+        assert fill.pending == [{**_queued(record.id)[0], "tries": 1}]
         assert (fill.filled, fill.skipped, fill.failed, fill.review) == (0, 0, 0, 0)
     else:
         update.assert_awaited_once()
@@ -1223,15 +1370,86 @@ async def test_an_answer_that_is_no_value_of_the_column_fails_the_cell(monkeypat
     ):
         record = _record({})
         fill = _fill(pending=_queued(record.id))
-        filler = _filler(monkeypatch, fill, record=record)
+        columns = [*(column for column in _columns() if column.id != SIZE), tier]
+        filler = _filler(monkeypatch, fill, columns=columns, record=record)
 
         await filler.settle(
-            _cell(fill, record.id, column=tier),
+            _cell(fill, record.id, column=tier, choices=module._choices(tier)),
             module._Answered(status=RunStatus.COMPLETED, answer=answer),
         )
 
         meta = record.cell_meta[str(SIZE)]
         assert meta["state"] == "failed" and note in meta["note"] and fill.failed == 1
+
+
+@pytest.mark.parametrize(
+    ("asked", "now"),
+    [
+        # #3959 review: the only option renamed "Yes" -> "No" under the same id: the
+        # agent's "Yes" would land as the id that now reads "No".
+        ([("Yes", True)], [("No", True)]),
+        # Another option added, or the one asked archived, changes what a label means.
+        ([("Yes", True)], [("Yes", True), ("No", True)]),
+        ([("Yes", True), ("No", True)], [("Yes", False), ("No", True)]),
+    ],
+)
+async def test_an_answer_against_options_that_changed_since_is_asked_again(monkeypatch, asked, now):
+    ids = [uuid.uuid4() for _ in asked]
+
+    def tier(options):
+        return ColumnDef(
+            id=SIZE,
+            label="Tier",
+            type="single_select",
+            options=[
+                OptionDef(id=option_id, label=label, archived=not live)
+                for option_id, (label, live) in zip(ids, options, strict=False)
+            ]
+            + [OptionDef(id=uuid.uuid4(), label=label) for label, _ in options[len(ids) :]],
+            fill=_settings(),
+        )
+
+    before, current = tier(asked), tier(now)
+    record = _record({})
+    fill = _fill(pending=_queued(record.id))
+    columns = [*(column for column in _columns() if column.id != SIZE), current]
+    filler = _filler(monkeypatch, fill, columns=columns, record=record)
+    update = AsyncMock()
+    monkeypatch.setattr(filler, "update_record_cells", update)
+
+    await filler.settle(
+        _cell(fill, record.id, column=before, choices=module._choices(before)),
+        module._Answered(
+            status=RunStatus.COMPLETED, answer={"value": "Yes", "unsure": False, "sources": []}
+        ),
+    )
+
+    update.assert_not_awaited()
+    assert fill.pending == [{**_queued(record.id)[0], "tries": 1}]
+
+
+async def test_a_colour_change_alone_keeps_the_answer(monkeypatch):
+    option = OptionDef(id=uuid.uuid4(), label="Yes", color="red")
+    tier = ColumnDef(
+        id=SIZE, label="Tier", type="single_select", options=[option], fill=_settings()
+    )
+    recoloured = tier.model_copy(update={"options": [option.model_copy(update={"color": "blue"})]})
+    record = _record({})
+    fill = _fill(pending=_queued(record.id))
+    columns = [*(column for column in _columns() if column.id != SIZE), recoloured]
+    filler = _filler(monkeypatch, fill, columns=columns, record=record)
+    update = AsyncMock()
+    monkeypatch.setattr(filler, "update_record_cells", update)
+    filler.db.begin_nested = MagicMock(return_value=_nested())
+
+    await filler.settle(
+        _cell(fill, record.id, column=tier, choices=module._choices(tier)),
+        module._Answered(
+            status=RunStatus.COMPLETED, answer={"value": "Yes", "unsure": False, "sources": []}
+        ),
+    )
+
+    assert update.await_args.args[3] == {str(SIZE): str(option.id)}
 
 
 async def test_the_worker_hands_the_job_to_the_batch(monkeypatch):

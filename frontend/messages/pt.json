@@ -15039,7 +15039,8 @@
         "access": "Interrompida: quem a iniciou não pode mais editar esta tabela, ou a tabela foi arquivada.",
         "unreadable": "Interrompida em uma linha que não pôde ser lida.",
         "expired": "O envio ficou incompleto por um dia e foi cancelado.",
-        "failed": "Interrompida: a importação não avançava havia horas."
+        "failed": "Interrompida: a importação não avançava havia horas.",
+        "changed": "Interrompido: uma coluna para onde o arquivo vai foi arquivada, removida ou mudou de tipo. As linhas anteriores foram importadas; mapeie o arquivo de novo para importar o resto."
       },
       "strip": {
         "uploading": "Enviando {file}: {sent} de {total}",

@@ -866,6 +866,45 @@ async def test_an_import_names_columns_and_choices_as_the_file_does(
     }
 
 
+@pytest.mark.parametrize(
+    ("answer", "outcome"),
+    [
+        ({"created": 1, "updated": 0, "failed": []}, "done"),
+        ({"created": 199, "updated": 0, "failed": [{"index": 3, "message": "No"}]}, "partial"),
+        ({"created": 0, "updated": 0, "failed": [{"index": 0, "message": "No"}]}, "refused"),
+    ],
+)
+async def test_an_import_says_whether_its_rows_were_written_and_carries_as_of(
+    server: FastMCP, api: MagicMock, answer: dict[str, object], outcome: str
+) -> None:
+    """#3959 review: a completed call is not a successful import, and a file of more
+    than 200 rows keeps one moment across its calls, so a change made meanwhile is
+    refused rather than overwritten."""
+    table = {
+        "id": str(TABLE),
+        "name": "Deals",
+        "visibility": "private",
+        "schema_version": 1,
+        "created_at": "2026-12-01T00:00:00Z",
+        "columns": [{"id": str(COLUMN), "label": "Company", "type": "text"}],
+    }
+    api.request.side_effect = [table, {**answer, "as_of": "2026-12-12T10:00:00Z"}]
+
+    result = await server.call_tool(
+        "import_virtual_table_records",
+        {
+            "table_id": str(TABLE),
+            "records": [{"values": {"Company": "Acme"}}],
+            "update_existing": True,
+            "as_of": "2026-12-12T10:00:00Z",
+        },
+    )
+
+    assert api.request.await_args_list[1].kwargs["json"]["as_of"] == "2026-12-12T10:00:00+00:00"
+    assert result.structured_content is not None
+    assert result.structured_content["outcome"] == outcome
+
+
 async def test_an_empty_import_never_reaches_the_api(server: FastMCP, api: MagicMock) -> None:
     with pytest.raises(MCPValidationError):
         await server.call_tool(

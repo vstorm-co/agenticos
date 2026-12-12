@@ -15039,7 +15039,8 @@
         "access": "Gestopt: wie hem startte kan deze tabel niet meer bewerken, of de tabel is gearchiveerd.",
         "unreadable": "Gestopt bij een rij die niet te lezen was.",
         "expired": "Het uploaden bleef een dag onafgemaakt en is geannuleerd.",
-        "failed": "Gestopt: de import kwam al uren niet verder."
+        "failed": "Gestopt: de import kwam al uren niet verder.",
+        "changed": "Gestopt: een kolom waar het bestand naartoe gaat is gearchiveerd, verwijderd of van type veranderd. De rijen daarvoor zijn geïmporteerd; koppel het bestand opnieuw om de rest te importeren."
       },
       "strip": {
         "uploading": "{file} uploaden: {sent} van {total}",

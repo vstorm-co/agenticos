@@ -15116,7 +15116,8 @@
         "access": "Đã dừng: người bắt đầu không còn quyền sửa bảng này, hoặc bảng đã được lưu trữ.",
         "unreadable": "Đã dừng ở một dòng không đọc được.",
         "expired": "Lần tải lên bị bỏ dở một ngày nên đã bị hủy.",
-        "failed": "Đã dừng: việc nhập không tiến triển trong nhiều giờ."
+        "failed": "Đã dừng: việc nhập không tiến triển trong nhiều giờ.",
+        "changed": "Đã dừng: một cột mà tệp ghi vào đã bị lưu trữ, xóa hoặc đổi kiểu. Các hàng trước đó đã được nhập; hãy ánh xạ lại tệp để nhập phần còn lại."
       },
       "strip": {
         "uploading": "Đang tải lên {file}: {sent} / {total}",

@@ -133,3 +133,35 @@ class TableColumnFill(Base):
 
     def __repr__(self) -> str:
         return f"<TableColumnFill(column={self.column_id}, state={self.state})>"
+
+
+class TableFillAttempt(Base):
+    """One cell a fill took to ask an agent about, counted against the table's day.
+
+    Written in the transaction that takes the cell, before the model is called, so
+    two columns of one table cannot both pass the last free place of the day: the
+    daily limit counts the cells attempted in the last 24 hours by when each was
+    taken, not the cells settled by fills started in that window (#3959 review).
+    Rows older than a day are deleted as new ones are written.
+    """
+
+    __tablename__ = "table_fill_attempts"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    organization_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), nullable=False)
+    table_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["organization_id", "table_id"],
+            ["virtual_tables.organization_id", "virtual_tables.id"],
+            ondelete="CASCADE",
+            name="table_fill_attempts_org_table_fkey",
+        ),
+        Index("table_fill_attempts_table_idx", "table_id", "created_at"),
+    )

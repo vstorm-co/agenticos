@@ -810,7 +810,15 @@ export interface TableImport {
   /** How long every part but the last is. */
   part_bytes: number;
   state: "uploading" | "running" | "done" | "stopped";
-  stop_reason: "asked" | "limit" | "access" | "unreadable" | "expired" | "failed" | null;
+  stop_reason:
+    | "asked"
+    | "limit"
+    | "access"
+    | "unreadable"
+    | "expired"
+    | "failed"
+    | "changed"
+    | null;
   /** How many of the file's bytes have been imported. */
   offset: number;
   /** Rows read so far, the header not counted. */

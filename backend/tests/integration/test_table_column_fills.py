@@ -185,7 +185,7 @@ async def test_each_new_record_is_asked_as_its_writer_and_one_who_left_is_skippe
         db, organization_id=ctx.organization_id, table_id=table.id, column_id=quantity
     )
     assert fill is not None and fill.trigger == "added"
-    assert [runner.user_id for _, runner in fill_repo.pending_cells(fill) if runner] == [
+    assert [cell.runner.user_id for cell in fill_repo.pending_cells(fill) if cell.runner] == [
         ctx.user_id,
         writer.id,
     ]
@@ -271,15 +271,6 @@ async def test_another_organization_reaches_no_fill(db):
         await service.start_fill(elsewhere, table.id, quantity, FillStart(dry_run=True))
     assert (await service.fill_status(ctx, table.id, quantity)).fill is None
     assert (
-        await fill_repo.cells_since(
-            db,
-            organization_id=elsewhere.organization_id,
-            table_id=table.id,
-            since=table.created_at,
-        )
-        == 0
-    )
-    assert (
         await fill_repo.agent_average_cost(db, organization_id=ctx.organization_id, agent_id=AGENT)
         is None
     )
@@ -323,3 +314,102 @@ async def test_a_stop_clears_the_empty_fills_a_start_and_stop_loop_leaves(db):
     ).scalars()
     # The fill that answered a cell stays for the estimate; the one just stopped, for its status.
     assert set(kept) == {worked.id, running.id}
+
+
+async def test_the_day_s_cells_are_taken_one_by_one_and_counted_by_their_own_time(db):
+    """#3959 review: two columns of one table read the same count before either wrote,
+    and a long fill's cells left the day by the fill's start; places are now taken
+    under a lock before the model is called, and each counts from its own time."""
+    from app.db.models.table_column_fill import TableFillAttempt
+
+    ctx, _service, table = await _leads(db)
+    day = timedelta(hours=24)
+
+    async def take() -> bool:
+        return await fill_repo.reserve_cell(
+            db, organization_id=ctx.organization_id, table_id=table.id, limit=2, window=day
+        )
+
+    assert await take() and await take()
+    assert not await take()
+    # A place older than the day is dropped as the next is taken.
+    await db.execute(
+        TableFillAttempt.__table__.update()
+        .where(TableFillAttempt.table_id == table.id)
+        .values(created_at=datetime.now(UTC) - day - timedelta(minutes=1))
+    )
+    assert await take()
+    assert (
+        await db.execute(
+            select(func.count())
+            .select_from(TableFillAttempt)
+            .where(TableFillAttempt.table_id == table.id)
+        )
+    ).scalar_one() == 1
+
+
+async def test_the_rest_of_a_refill_takes_only_what_it_did_not_reach(db):
+    """#3959 review: a refill of more records than one fill takes chose the same oldest
+    records each time; `rest` leaves the ones it already reached."""
+    ctx, service, table = await _leads(db)
+    quantity = uuid.UUID(cid(table, "Quantity"))
+    records = [
+        (
+            await service.create_record(
+                ctx, table.id, RecordCreate(values={cid(table, "Customer"): f"C{n}"})
+            )
+        ).record
+        for n in range(3)
+    ]
+    started = await service.start_fill(ctx, table.id, quantity, FillStart(refill=True))
+    assert started.fill is not None
+    filler = ColumnFiller(db)
+    payload = FillColumn(organization_id=ctx.organization_id, fill_id=started.fill.id)
+    cell = await filler.next_cell(payload)
+    assert isinstance(cell, _Cell) and cell.record_id == records[0].id
+    await filler.settle(cell, _answer(7))
+    await service.stop_fill(ctx, table.id, quantity)
+
+    rest = await service.start_fill(
+        ctx, table.id, quantity, FillStart(refill=True, rest=True, dry_run=True)
+    )
+    everything = await service.start_fill(
+        ctx, table.id, quantity, FillStart(refill=True, dry_run=True)
+    )
+
+    assert rest.estimate.cells == 2 and everything.estimate.cells == 3
+
+
+async def test_empty_cells_no_fill_tried_come_before_ones_that_failed(db):
+    """#3959 review: 500 cells that keep failing would otherwise take every next fill."""
+    ctx, service, table = await _leads(db)
+    quantity = uuid.UUID(cid(table, "Quantity"))
+    failing = (
+        await service.create_record(
+            ctx, table.id, RecordCreate(values={cid(table, "Customer"): "Old"})
+        )
+    ).record
+    started = await service.start_fill(ctx, table.id, quantity, FillStart())
+    assert started.fill is not None
+    filler = ColumnFiller(db)
+    payload = FillColumn(organization_id=ctx.organization_id, fill_id=started.fill.id)
+    cell = await filler.next_cell(payload)
+    assert isinstance(cell, _Cell)
+    await filler.settle(cell, _Answered(failure="The model provider failed"))
+    fresh = (
+        await service.create_record(
+            ctx, table.id, RecordCreate(values={cid(table, "Customer"): "New"})
+        )
+    ).record
+
+    ids, total = await fill_repo.records_to_fill(
+        db,
+        organization_id=ctx.organization_id,
+        table_id=table.id,
+        key=str(quantity),
+        refill=False,
+        limit=1,
+    )
+
+    assert (ids, total) == ([fresh.id], 2)
+    assert failing.id != fresh.id

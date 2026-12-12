@@ -10,7 +10,14 @@ and write the same way.
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from app.schemas.virtual_table import CellValue, ColumnDef, RecordFilter, RecordRead, TableRead
+from app.schemas.virtual_table import (
+    CellValue,
+    ColumnDef,
+    OptionDef,
+    RecordFilter,
+    RecordRead,
+    TableRead,
+)
 
 _SELECTS = frozenset({"single_select", "multi_select"})
 
@@ -19,17 +26,51 @@ class UnknownColumnError(ValueError):
     """A value keyed by something that is not one live column's id or label."""
 
 
+class AmbiguousOptionError(ValueError):
+    """A choice whose label, ignoring case, matches more than one live option."""
+
+
+def match_option(column: ColumnDef, value: str) -> OptionDef | None:
+    """The option `value` names, in order: its id, a live option's exact label, then
+    the one live option whose label matches ignoring case; `None` when none does.
+
+    Live labels may differ by case alone (`US` and `us`), so the exact label is tried
+    before the case-blind one, and a case-blind match that is not unique is refused
+    rather than settled by the options' order (#3959 review).
+
+    Raises:
+        AmbiguousOptionError: No exact match, and several live labels match ignoring case.
+    """
+    for option in column.options:
+        if str(option.id) == value:
+            return option
+    wanted = value.strip()
+    live = [option for option in column.options if not option.archived]
+    for option in live:
+        if option.label == wanted:
+            return option
+    folded = wanted.casefold()
+    matches = [option for option in live if option.label.casefold() == folded]
+    if len(matches) > 1:
+        raise AmbiguousOptionError(
+            f"'{value}' matches several of the column's options; give its exact label"
+        )
+    return matches[0] if matches else None
+
+
 def _option_id(column: ColumnDef, value: object) -> object:
     """A choice given by its option's id or live label, as the id; anything else as it came.
 
-    A label matches case-insensitively. What matches no option is left for the
-    column's validator to refuse, naming the options there are.
+    What matches no option, or several, is left for the column's validator to
+    refuse, naming the options there are.
     """
-    if not isinstance(value, str) or any(str(option.id) == value for option in column.options):
+    if not isinstance(value, str):
         return value
-    wanted = value.strip().casefold()
-    matches = [o for o in column.options if not o.archived and o.label.casefold() == wanted]
-    return str(matches[0].id) if len(matches) == 1 else value
+    try:
+        option = match_option(column, value)
+    except AmbiguousOptionError:
+        return value
+    return value if option is None else str(option.id)
 
 
 def _chosen(column: ColumnDef, value: Any) -> Any:

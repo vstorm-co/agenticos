@@ -1,17 +1,20 @@
 """Fills of table columns by an agent (#3900): their queue, progress and cost."""
 
-from collections.abc import Sequence
+import hashlib
+import json
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from typing import Any
 from uuid import UUID, uuid4
 
-from sqlalchemy import ColumnElement, and_, delete, func, or_, select
+from sqlalchemy import ColumnElement, DateTime, and_, cast, delete, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.agent_run import AgentRun, RunStatus
-from app.db.models.table_column_fill import FillState, TableColumnFill
+from app.db.models.table_column_fill import FillState, TableColumnFill, TableFillAttempt
 from app.db.models.virtual_table import VirtualTableRecord
 
 _AGENT_RUNS_SAMPLED = 50
@@ -129,23 +132,56 @@ async def drop_empty_ended(
     )
 
 
-async def cells_since(
-    db: AsyncSession, *, organization_id: UUID, table_id: UUID, since: datetime
-) -> int:
-    """How many cells the table's fills started since `since` have worked on."""
-    result = await db.execute(
-        select(
-            func.coalesce(
-                func.sum(TableColumnFill.filled + TableColumnFill.review + TableColumnFill.failed),
-                0,
-            )
-        ).where(
-            TableColumnFill.organization_id == organization_id,
-            TableColumnFill.table_id == table_id,
-            TableColumnFill.created_at >= since,
+async def reserve_cell(
+    db: AsyncSession, *, organization_id: UUID, table_id: UUID, limit: int, window: timedelta
+) -> bool:
+    """Take one of the table's `limit` cells for `window`; `False` when none is left.
+
+    Under a lock per table, held to the caller's commit: two fills of one table
+    take places one after the other, so neither passes the last place on a count
+    the other is about to change (#3959 review). Places older than `window` are
+    dropped as this writes, so the ledger stays a day long.
+    """
+    await db.execute(
+        select(func.pg_advisory_xact_lock(func.hashtextextended(f"table-fill-day:{table_id}", 0)))
+    )
+    now = datetime.now(UTC)
+    await db.execute(
+        delete(TableFillAttempt).where(
+            TableFillAttempt.table_id == table_id, TableFillAttempt.created_at < now - window
         )
     )
-    return int(result.scalar_one())
+    used = (
+        await db.execute(
+            select(func.count())
+            .select_from(TableFillAttempt)
+            .where(
+                TableFillAttempt.organization_id == organization_id,
+                TableFillAttempt.table_id == table_id,
+            )
+        )
+    ).scalar_one()
+    if used >= limit:
+        return False
+    db.add(TableFillAttempt(organization_id=organization_id, table_id=table_id, created_at=now))
+    await db.flush()
+    return True
+
+
+async def last_refill_start(
+    db: AsyncSession, *, organization_id: UUID, table_id: UUID, column_id: UUID
+) -> datetime | None:
+    """When the column's latest refill began; `None` when it has had none."""
+    return (
+        await db.execute(
+            select(func.max(TableColumnFill.created_at)).where(
+                TableColumnFill.organization_id == organization_id,
+                TableColumnFill.table_id == table_id,
+                TableColumnFill.column_id == column_id,
+                TableColumnFill.refill.is_(True),
+            )
+        )
+    ).scalar_one()
 
 
 async def column_cost(
@@ -194,6 +230,11 @@ def _cell_empty(key: str) -> ColumnElement[bool]:
     return or_(cell.is_(None), cell == "")
 
 
+def _tried(key: str) -> ColumnElement[bool]:
+    """Whether a fill has written the cell's meta: filled it, or tried and failed."""
+    return func.coalesce(VirtualTableRecord.cell_meta.has_key(key), False)
+
+
 async def records_to_fill(
     db: AsyncSession,
     *,
@@ -202,19 +243,33 @@ async def records_to_fill(
     key: str,
     refill: bool,
     limit: int,
+    reached_since: datetime | None = None,
 ) -> tuple[list[UUID], int]:
-    """The first `limit` records whose cell under `key` a fill takes, oldest first, and how
-    many there are in all. Every record for a refill; otherwise those whose cell is empty."""
-    where = and_(
+    """The first `limit` records whose cell under `key` a fill takes, and how many there
+    are in all. Every record for a refill; otherwise those whose cell is empty.
+
+    Empty cells no fill has tried come first, so cells that keep failing cannot take
+    every place of the next fill too; then oldest record first. `reached_since` keeps
+    only the cells no fill has written since then: what a refill begun then left
+    over, for the next part to take (#3959 review).
+    """
+    conditions = [
         VirtualTableRecord.organization_id == organization_id,
         VirtualTableRecord.table_id == table_id,
-        *(() if refill else (_cell_empty(key),)),
-    )
+    ]
+    if not refill:
+        conditions.append(_cell_empty(key))
+    if reached_since is not None:
+        written = cast(
+            VirtualTableRecord.cell_meta[key]["filled_at"].astext, DateTime(timezone=True)
+        )
+        conditions.append(or_(~_tried(key), written < reached_since))
+    where = and_(*conditions)
     ids = (
         await db.execute(
             select(VirtualTableRecord.id)
             .where(where)
-            .order_by(VirtualTableRecord.created_at, VirtualTableRecord.id)
+            .order_by(_tried(key), VirtualTableRecord.created_at, VirtualTableRecord.id)
             .limit(limit)
         )
     ).scalars()
@@ -228,14 +283,40 @@ def pending_ids(fill: TableColumnFill) -> list[UUID]:
     return [UUID(entry["record"]) for entry in fill.pending]
 
 
-def pending_cells(fill: TableColumnFill) -> list[tuple[UUID, Runner | None]]:
-    """The queued records in order, each with who it is asked as; `None` for nobody left."""
+def fingerprint(value: object) -> str:
+    """A short digest of a cell's value, to tell later whether it is still the same."""
+    encoded = json.dumps(value, sort_keys=True, default=str, separators=(",", ":"))
+    return hashlib.sha256(encoded.encode()).hexdigest()[:32]
+
+
+@dataclass(frozen=True)
+class Pending:
+    """One queued record: who it is asked as, and what it may overwrite.
+
+    `refill` is consent to replace whatever the cell held when it was queued, and
+    only that: `seen` is the digest of the cell then, so a person who writes the
+    cell before the worker reaches it keeps their value (#3959 review). `tries`
+    counts the answers set aside because what the record read changed meanwhile.
+    """
+
+    record_id: UUID
+    runner: Runner | None
+    refill: bool = False
+    seen: str | None = None
+    tries: int = 0
+
+
+def pending_cells(fill: TableColumnFill) -> list[Pending]:
+    """The queued records in order; a runner of `None` is nobody left to ask as."""
     return [
-        (
-            UUID(entry["record"]),
-            None
+        Pending(
+            record_id=UUID(entry["record"]),
+            runner=None
             if entry["user"] is None
             else Runner(UUID(entry["user"]), None if entry["key"] is None else UUID(entry["key"])),
+            refill=bool(entry.get("refill", False)),
+            seen=entry.get("seen"),
+            tries=int(entry.get("tries", 0)),
         )
         for entry in fill.pending
     ]
@@ -245,22 +326,70 @@ def drop_first(fill: TableColumnFill) -> None:
     fill.pending = fill.pending[1:]
 
 
-def queue(fill: TableColumnFill, record_ids: Sequence[UUID], *, runner: Runner, cap: int) -> int:
+def requeue_first(fill: TableColumnFill) -> int:
+    """Move the first record to the back with one more try counted; its tries now.
+
+    A record whose inputs change faster than the agent answers would otherwise
+    stay first and hold up every record behind it (#3959 review).
+    """
+    first, *rest = fill.pending
+    tries = int(first.get("tries", 0)) + 1
+    fill.pending = [*rest, {**first, "tries": tries}]
+    return tries
+
+
+def queue(
+    fill: TableColumnFill,
+    record_ids: Sequence[UUID],
+    *,
+    runner: Runner,
+    cap: int,
+    seen: Mapping[UUID, str] | None = None,
+) -> int:
     """Add the records not yet queued, up to `cap` cells over the fill's life; how many.
 
     The cap counts every cell the fill took on, settled ones too, so records written
     while it runs cannot keep replenishing it (Codex on #3959). A record already
     queued keeps its place and is now asked as `runner`: the latest write or start
     that wanted it decides whose access answers it.
+
+    `seen` makes this a refill: each record's digest of the cell as the caller saw
+    it, which is what they agreed to replace. Without it a record queued already
+    keeps the consent it had; a write never widens a refill's (#3959 review).
     """
-    entry = {
+    entry: dict[str, Any] = {
         "user": str(runner.user_id),
         "key": None if runner.api_key_id is None else str(runner.api_key_id),
     }
+
+    def consent(record: str) -> dict[str, Any]:
+        digest = None if seen is None else seen.get(UUID(record))
+        return {} if digest is None else {"refill": True, "seen": digest}
+
     wanted = {str(item) for item in record_ids}
-    queued = [{**cell, **entry} if cell["record"] in wanted else cell for cell in fill.pending]
+    queued = [
+        {**cell, **entry, **consent(cell["record"])} if cell["record"] in wanted else cell
+        for cell in fill.pending
+    ]
     known = {cell["record"] for cell in queued}
     added = [str(item) for item in record_ids if str(item) not in known][: max(cap - fill.total, 0)]
-    fill.pending = [*queued, *({"record": record, **entry} for record in added)]
+    fill.pending = [
+        *queued,
+        *({"record": record, **entry, "refill": False, **consent(record)} for record in added),
+    ]
     fill.total += len(added)
     return len(added)
+
+
+async def cell_fingerprints(
+    db: AsyncSession, *, organization_id: UUID, table_id: UUID, key: str, record_ids: Sequence[UUID]
+) -> dict[UUID, str]:
+    """Each record's digest of its cell under `key`, as it is now."""
+    rows = await db.execute(
+        select(VirtualTableRecord.id, VirtualTableRecord.values[key]).where(
+            VirtualTableRecord.organization_id == organization_id,
+            VirtualTableRecord.table_id == table_id,
+            VirtualTableRecord.id.in_(record_ids),
+        )
+    )
+    return {record_id: fingerprint(value) for record_id, value in rows.tuples()}
