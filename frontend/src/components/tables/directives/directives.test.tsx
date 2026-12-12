@@ -606,11 +606,11 @@ describe("the / menu's pickers, choice by choice", () => {
     expect(screen.getByTestId("value").textContent).toContain("title: Pipeline");
   });
 
-  it("closes on Escape, writing nothing", async () => {
+  it("closes on Escape, writing nothing and taking back what opened it", async () => {
     await open("/chart", "Chart from a table");
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(screen.getByTestId("value").textContent).toBe("/chart");
+    expect(screen.getByTestId("value").textContent).toBe("");
   });
 
   it("searches records to mention, naming one by a yes/no first column", async () => {
@@ -720,7 +720,7 @@ describe("asking an agent to write into a record", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("The budget is spent");
     expect(screen.getByRole("button", { name: "Ask" })).toBeEnabled();
     await userEvent.click(screen.getByRole("button", { name: "Discard" }));
-    expect(screen.getByTestId("value").textContent).toBe("Intro\n/ask");
+    expect(screen.getByTestId("value").textContent).toBe("Intro\n");
     expect(draftTarget.onAccept).not.toHaveBeenCalled();
   });
 

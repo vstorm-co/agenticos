@@ -120,6 +120,16 @@ export function MarkdownInput({
     });
     return next;
   };
+  // Leaving a picker unused takes back the `/` that opened it and returns to the text,
+  // so the edit goes on as if it had never opened (#3959 review).
+  const cancelPick = (at: Slash) => {
+    onValueChange(value.slice(0, at.start) + value.slice(at.end));
+    setPicking(null);
+    requestAnimationFrame(() => {
+      input.current?.focus();
+      input.current?.setSelectionRange(at.start, at.start);
+    });
+  };
   const choose = (block: Block, at: Slash) => {
     if ("pick" in block) {
       setSlash(null);
@@ -132,7 +142,8 @@ export function MarkdownInput({
         <AgentDraftDialog
           tableId={draft.tableId}
           recordId={draft.recordId}
-          onClose={() => setPicking(null)}
+          editorId={props.id}
+          onClose={() => cancelPick(picking.at)}
           onAccept={(markdown, runId) => {
             // Written at once, in the person's name and naming the agent; the
             // buffer is told too, so the document shows what was saved.
@@ -145,7 +156,8 @@ export function MarkdownInput({
         <DirectivePicker
           kind={picking.kind}
           hostTableId={tableId}
-          onClose={() => setPicking(null)}
+          editorId={props.id}
+          onClose={() => cancelPick(picking.at)}
           onInsert={(text) => {
             // A block stands on its own lines; a mention sits in the sentence.
             insertBlock(picking.kind === "mention" ? text : `${text}\n`, picking.at);

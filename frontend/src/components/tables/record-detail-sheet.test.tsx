@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState, type ComponentProps, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -24,9 +25,27 @@ vi.mock("./directives/agent-draft", async () => {
   );
   return {
     ...actual,
-    AgentDraftDialog: ({ onAccept }: { onAccept: (markdown: string, runId: string) => void }) => (
-      <button onClick={() => onAccept("Drafted text", "run-9")}>Insert draft</button>
-    ),
+    // Outside the editor and taking focus, as the real dialog does: focus leaves the
+    // editor. It is put in the sheet, which a stacked Radix layer would sit above.
+    AgentDraftDialog: ({
+      onAccept,
+      onClose,
+      editorId,
+    }: {
+      onAccept: (markdown: string, runId: string) => void;
+      onClose: () => void;
+      editorId?: string;
+    }) =>
+      createPortal(
+        <div role="dialog" aria-label="Draft" data-editor-for={editorId}>
+          {/* eslint-disable-next-line jsx-a11y/no-autofocus */}
+          <button autoFocus onClick={() => onAccept("Drafted text", "run-9")}>
+            Insert draft
+          </button>
+          <button onClick={onClose}>Cancel draft</button>
+        </div>,
+        document.querySelector('[role="dialog"]') ?? document.body,
+      ),
   };
 });
 
@@ -202,6 +221,34 @@ describe("RecordDetailSheet", () => {
         }),
       ),
     );
+  });
+
+  it("saves nothing when a draft is asked for and cancelled, and drops its slash", async () => {
+    // #3959 review: focus moving into the draft's dialog left the editor, which saved.
+    const notes: ColumnDef = {
+      id: "c3",
+      label: "Notes",
+      type: "rich_text",
+      nullable: true,
+      default: null,
+      options: [],
+      archived: false,
+    };
+    renderSheet({ columns: [...columns, notes] });
+    const user = userEvent.setup();
+    const editor = screen.getByRole("textbox", { name: "Notes" });
+
+    await user.type(editor, "/");
+    await user.click(screen.getByRole("button", { name: "Ask an agent to write here" }));
+    expect(await screen.findByRole("dialog", { name: "Draft" })).toBeInTheDocument();
+    expect(apiClient.patch).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Cancel draft" }));
+    expect(screen.queryByRole("dialog", { name: "Draft" })).toBeNull();
+    expect(screen.getByRole("textbox", { name: "Notes" })).toHaveValue("");
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "Notes" })).toHaveFocus());
+    await user.click(screen.getByText("Name"));
+    expect(apiClient.patch).not.toHaveBeenCalled();
   });
 
   it("commits a field edit against the record's own revision", async () => {

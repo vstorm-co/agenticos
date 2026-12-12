@@ -60,11 +60,14 @@ export function AgentDraftDialog({
   recordId,
   onAccept,
   onClose,
+  editorId,
 }: {
   tableId: string;
   recordId: string;
   onAccept: (markdown: string, runId: string) => void;
   onClose: () => void;
+  /** The editor that opened it: focus moving here stays within its edit. */
+  editorId?: string;
 }) {
   const t = useTranslations("tables.directives.draft");
   const tErrors = useTranslations("errors");
@@ -120,7 +123,7 @@ export function AgentDraftDialog({
   };
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent className="sm:max-w-xl" data-editor-for={editorId}>
         <DialogHeader>
           <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>{t("note")}</DialogDescription>

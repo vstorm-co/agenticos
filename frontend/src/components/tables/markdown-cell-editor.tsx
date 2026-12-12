@@ -68,8 +68,10 @@ export function MarkdownCellEditor({
       next instanceof Node &&
       (event.currentTarget.contains(next) ||
         (next instanceof Element &&
-          next.closest("[data-document-templates]")?.getAttribute("data-document-templates") ===
-            columnId))
+          (next.closest("[data-document-templates]")?.getAttribute("data-document-templates") ===
+            columnId ||
+            // A picker or a draft opened from the text keeps the edit open.
+            next.closest("[data-editor-for]")?.getAttribute("data-editor-for") === id)))
     )
       return;
     onCommit();

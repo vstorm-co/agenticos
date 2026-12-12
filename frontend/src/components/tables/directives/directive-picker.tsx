@@ -112,11 +112,14 @@ export function DirectivePicker({
   hostTableId,
   onInsert,
   onClose,
+  editorId,
 }: {
   kind: PickedBlock;
   hostTableId?: string;
   onInsert: (text: string) => void;
   onClose: () => void;
+  /** The editor that opened it: focus moving here stays within its edit. */
+  editorId?: string;
 }) {
   const t = useTranslations("tables.directives.picker");
   const tc = useTranslations("common");
@@ -181,7 +184,7 @@ export function DirectivePicker({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md" data-editor-for={editorId}>
         <DialogHeader>
           <DialogTitle>{t(`title.${kind}`)}</DialogTitle>
         </DialogHeader>

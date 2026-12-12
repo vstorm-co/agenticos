@@ -143,16 +143,17 @@ it("surfaces failed cleanup rather than claiming the paste succeeded", async () 
   expect(screen.getByRole("textbox")).toHaveValue("");
 });
 
-it("closes a block picker without writing, and writes the block it inserts", async () => {
+it("closes a block picker taking back its slash, and writes the block it inserts", async () => {
   render(<Editor />);
   const input = screen.getByRole("textbox", { name: "Body" });
   await userEvent.type(input, "/");
   await userEvent.click(screen.getByRole("button", { name: "Chart from a table" }));
   await userEvent.click(screen.getByRole("button", { name: "Close picker" }));
   expect(screen.queryByRole("button", { name: "Close picker" })).toBeNull();
-  expect(input).toHaveValue("/");
+  // #3959 review: the closed picker's `/` is taken back, and the text has the focus again.
+  expect(input).toHaveValue("");
+  await waitFor(() => expect(input).toHaveFocus());
 
-  await userEvent.clear(input);
   await userEvent.type(input, "/");
   await userEvent.click(screen.getByRole("button", { name: "Chart from a table" }));
   await userEvent.click(screen.getByRole("button", { name: "Insert chart" }));
