@@ -1,5 +1,5 @@
 ---
-source_sha: "8641be2faabe"
+source_sha: "134c2d803fbc"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -669,7 +669,7 @@ Por la API, `POST /api/v1/tables/{table_id}/columns/{column_id}/fill` con
 `POST .../fill/stop` lo detiene y `GET .../fill` lee el último. `GET .../fill/review`
 pagina los registros cuya celda espera a una persona, y `POST
 .../fill/review/{record_id}/accept` mantiene una respuesta insegura, dada la `revision` del
-registro con la que se leyó: si un relleno respondió de nuevo desde entonces, responde 409. El campo `fill` de una
+registro con la que se leyó y el `run_id` de la respuesta en `cell_meta`: si un relleno respondió de nuevo desde entonces, incluso con el mismo valor, responde 409. El campo `fill` de una
 columna en el esquema guarda sus ajustes, y `cell_meta` en un registro indica qué celdas
 rellenó un agente.
 

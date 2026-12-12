@@ -932,6 +932,11 @@ class CellAccept(_Request):
         description="The record revision the reviewer saw. A fill that answered again "
         "since then moved it on, and the answer shown is no longer the one kept.",
     )
+    run_id: UUID | None = Field(
+        description="The run whose answer the reviewer saw, from the cell's `cell_meta`. "
+        "A refill that wrote the same value keeps the revision but replaces the run, "
+        "its note and its sources, so the revision alone cannot tell the two apart.",
+    )
 
 
 class FillEstimate(_Schema):

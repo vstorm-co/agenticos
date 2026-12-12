@@ -636,7 +636,8 @@ Through the API, `POST /api/v1/tables/{table_id}/columns/{column_id}/fill` with
 .../fill/stop` stops it and `GET .../fill` reads the latest one. `GET .../fill/review`
 pages through the records whose cell waits on a person, and `POST
 .../fill/review/{record_id}/accept` keeps an unsure answer, given the record `revision` it
-was read at: if a fill answered again since, it answers 409. A column's `fill` in the
+was read at and the answer's `run_id` from `cell_meta`: if a fill answered again since,
+even with the same value, it answers 409. A column's `fill` in the
 schema holds its settings, and `cell_meta` on a record says which of its cells an agent
 filled.
 

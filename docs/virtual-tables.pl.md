@@ -1,5 +1,5 @@
 ---
-source_sha: "8641be2faabe"
+source_sha: "134c2d803fbc"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -659,8 +659,8 @@ Przez API `POST /api/v1/tables/{table_id}/columns/{column_id}/fill` z `dry_run: 
 zwraca szacunek; bez tego także uruchamia wypełnianie. `POST .../fill/stop` je zatrzymuje,
 a `GET .../fill` odczytuje ostatnie. `GET .../fill/review` stronicuje rekordy, których
 komórka czeka na człowieka, a `POST .../fill/review/{record_id}/accept` zostawia niepewną
-odpowiedź, gdy poda `revision` rekordu, przy której ją przeczytano: jeśli wypełnienie
-odpowiedziało od tego czasu ponownie, zwraca 409. Pole `fill` kolumny w schemacie trzyma jej
+odpowiedź, gdy poda `revision` rekordu, przy której ją przeczytano, i `run_id` odpowiedzi z `cell_meta`:
+jeśli wypełnienie odpowiedziało od tego czasu ponownie, nawet tą samą wartością, zwraca 409. Pole `fill` kolumny w schemacie trzyma jej
 ustawienia, a `cell_meta` rekordu mówi, które jego komórki wypełnił agent.
 
 ### Import i eksport { #import-and-export }

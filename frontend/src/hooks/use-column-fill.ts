@@ -85,8 +85,14 @@ export function useCellsToReview(tableId: string, columnId: string | null) {
     enabled: columnId !== null,
   });
   const accept = useMutation({
-    mutationFn: (record: Pick<RecordRead, "id" | "revision">) =>
-      acceptCell(tableId, columnId as string, record.id, record.revision),
+    mutationFn: (record: Pick<RecordRead, "id" | "revision" | "cell_meta">) =>
+      acceptCell(
+        tableId,
+        columnId as string,
+        record.id,
+        record.revision,
+        record.cell_meta?.[columnId as string]?.run_id ?? null,
+      ),
     onSettled: () => queryClient.invalidateQueries({ queryKey: qk.tables.recordsAll(tableId) }),
   });
   return {

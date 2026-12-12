@@ -42,6 +42,8 @@ from tests.integration.virtual_table_support import (
 
 pytestmark = pytest.mark.anyio
 
+SEEN_RUN = uuid.uuid4()
+
 AGENT = uuid.uuid4()
 
 
@@ -495,7 +497,7 @@ async def test_cells_waiting_on_a_person_are_listed_and_accepted(db) -> None:
                 quantity: {
                     "state": state,
                     "agent_id": None,
-                    "run_id": None,
+                    "run_id": str(SEEN_RUN),
                     "fill_id": None,
                     "sources": [],
                     "note": "Two prices on the page",
@@ -517,17 +519,28 @@ async def test_cells_waiting_on_a_person_are_listed_and_accepted(db) -> None:
     # #3959 review: a refill that answered again since the reviewer looked moved the
     # revision on, and the answer they never saw is not kept.
     with pytest.raises(ConflictError) as stale:
-        await service.accept_cell(ctx, table.id, column, unsure.id, revision=unsure.revision + 1)
+        await service.accept_cell(
+            ctx, table.id, column, unsure.id, revision=unsure.revision + 1, run_id=SEEN_RUN
+        )
     assert stale.value.details["current_revision"] == unsure.revision
-    accepted = await service.accept_cell(ctx, table.id, column, unsure.id, revision=unsure.revision)
+    # A refill that wrote the same value kept the revision but replaced the run.
+    with pytest.raises(ConflictError):
+        await service.accept_cell(
+            ctx, table.id, column, unsure.id, revision=unsure.revision, run_id=uuid.uuid4()
+        )
+    accepted = await service.accept_cell(
+        ctx, table.id, column, unsure.id, revision=unsure.revision, run_id=SEEN_RUN
+    )
     assert accepted.cell_meta[quantity].state == "filled"
     assert accepted.values[quantity] == 7 and accepted.revision == unsure.revision
     assert [item.id for item in (await service.cells_to_review(ctx, table.id, column)).items] == [
         failed.id
     ]
     with pytest.raises(ConflictError):
-        await service.accept_cell(ctx, table.id, column, failed.id, revision=failed.revision)
+        await service.accept_cell(
+            ctx, table.id, column, failed.id, revision=failed.revision, run_id=SEEN_RUN
+        )
     with pytest.raises(NotFoundError):
-        await service.accept_cell(ctx, table.id, column, uuid.uuid4(), revision=1)
+        await service.accept_cell(ctx, table.id, column, uuid.uuid4(), revision=1, run_id=None)
     with pytest.raises(NotFoundError):
         await service.cells_to_review(ctx, table.id, uuid.UUID(cid(table, "Customer")))

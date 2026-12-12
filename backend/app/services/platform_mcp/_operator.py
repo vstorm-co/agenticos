@@ -341,16 +341,18 @@ def operator_tools(api: PlatformApi) -> tuple[OperatorTool, ...]:
         column_id: UUID,
         record_id: UUID,
         revision: Annotated[int, Field(ge=1)],
+        run_id: UUID | None,
     ) -> dict[str, JsonValue]:
         """Keep an unsure agent answer as it is: only its review mark changes. Needs edit access.
 
-        `revision` is the record's revision when its answer was read: a fill that answered
-        again since is refused, so read the record again before keeping it.
+        `revision` is the record's revision and `run_id` the cell's `cell_meta.run_id` when
+        its answer was read: a fill that answered again since is refused, so read the
+        record again before keeping it.
         """
         return await call(
             "POST",
             f"/tables/{table_id}/columns/{column_id}/fill/review/{record_id}/accept",
-            body={"revision": revision},
+            body={"revision": revision, "run_id": None if run_id is None else str(run_id)},
         )
 
     async def list_record_revisions(

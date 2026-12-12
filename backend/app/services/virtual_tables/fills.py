@@ -636,12 +636,14 @@ class FillOperations(Operations):
         record_id: UUID,
         *,
         revision: int,
+        run_id: UUID | None,
     ) -> RecordRead:
         """Keep an answer the agent was unsure of as it is, taking the cell off the review list.
 
         Only the cell's fill state changes: its value, sources and revision stay.
-        `revision` is the one the reviewer saw, so an answer a refill wrote since is
-        never kept unseen.
+        `revision` and `run_id` are the ones the reviewer saw, so an answer a refill
+        wrote since is never kept unseen. A refill that wrote the same value does not
+        move the revision but does replace the run, its note and its sources.
 
         Raises:
             NotFoundError: No such table, record or agent column for this caller.
@@ -668,7 +670,9 @@ class FillOperations(Operations):
                 message="This cell does not wait on a review any more",
                 details={"record_id": str(record_id), "column_id": key},
             )
-        if record.revision != revision:
+        if record.revision != revision or meta.get("run_id") != (
+            None if run_id is None else str(run_id)
+        ):
             raise ConflictError(
                 message="The record changed since you looked; read the answer again",
                 details={

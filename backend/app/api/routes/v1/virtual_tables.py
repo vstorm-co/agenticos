@@ -437,10 +437,13 @@ async def accept_cell(
 ) -> Any:
     """Keep an answer the agent was unsure of as it is; its value and revision stay.
 
-    `revision` is the record's revision when the answer was read: if a fill answered
-    again since, the request is refused with 409 rather than keeping an answer unseen.
+    `revision` and `run_id` are the record's revision and the answer's run when it was
+    read: if a fill answered again since, the request is refused with 409 rather than
+    keeping an answer unseen.
     """
-    return await service.accept_cell(ctx, table_id, column_id, record_id, revision=data.revision)
+    return await service.accept_cell(
+        ctx, table_id, column_id, record_id, revision=data.revision, run_id=data.run_id
+    )
 
 
 @router.get("/{table_id}/columns/{column_id}/fill", response_model=FillStatus, responses=_REFUSALS)
