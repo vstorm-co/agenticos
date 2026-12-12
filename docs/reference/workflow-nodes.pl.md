@@ -1,5 +1,5 @@
 ---
-source_sha: "247eedee1bd8"
+source_sha: "b655024b604e"
 ---
 
 # Węzły workflow { #workflow-nodes }
@@ -1095,8 +1095,11 @@ Folder zapisuje się jak folder triggera: znaną nazwą albo ścieżką nazw wy�
 
 Krok najpierw czyta kategorie wiadomości i dodaje tylko brakujące, bez rozróżniania
 wielkości liter. Kategoria ustawiona ręcznie zostaje, a ponowienie niczego nie dodaje
-dwa razy. Kategorie i stan przeczytania zmieniają się najpierw, a przeniesienie jest
-na końcu. Krok przekazuje id, które Graph zwraca dla przeniesionej wiadomości, więc
+dwa razy. Zmiana wskazuje wersję wiadomości, do której ją scalono, więc kategoria
+dodana w tej samej chwili przez inny run albo osobę jest odczytywana ponownie i
+zostaje. Folder jest wyszukiwany, zanim cokolwiek się zmieni, więc brakujący folder
+niczego nie zmienia. Kategorie i stan przeczytania zmieniają się potem, a
+przeniesienie jest na końcu. Krok przekazuje id, które Graph zwraca dla przeniesionej wiadomości, więc
 kolejne kroki wiąże się z `message_id` tego kroku. Przeniesienie do folderu, który
 obserwuje inny trigger Outlook, może uruchomić ten trigger, jeśli nastąpi kilka minut
 po nadejściu wiadomości.
@@ -1118,7 +1121,9 @@ się błędem `OUTLOOK_MARK_NOT_ALLOWED`. Usunięta lub przeniesiona wiadomość
 `OUTLOOK_MESSAGE_NOT_FOUND`, a folder, którego skrzynka nie ma,
 `OUTLOOK_FOLDER_NOT_FOUND`. Gdy Graph jest nieosiągalny, ogranicza krok albo odpowiada
 statusem 5xx, krok kończy się błędem `OUTLOOK_UNREACHABLE` i jest ponawiany. Błąd
-niesie status i kody błędów Graph, nigdy jego tekst błędu.
+niesie status i kody błędów Graph, nigdy jego tekst błędu. Gdy przeniesienie się nie
+uda po zmianie kategorii lub stanu przeczytania, pole `applied` błędu wymienia te
+zmiany (`categories`, `read`).
 
 ::: app.workflows.nodes.outlook_message_mark._handler.OutlookMessageMarkInput
 

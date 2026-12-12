@@ -1,5 +1,5 @@
 ---
-source_sha: "247eedee1bd8"
+source_sha: "b655024b604e"
 ---
 
 # Nodos de workflow { #workflow-nodes }
@@ -1113,8 +1113,11 @@ nombre conocido o una ruta de nombres para mostrar.
 
 El paso lee primero las categorías del mensaje y añade solo las que faltan, sin
 distinguir mayúsculas. Una categoría que alguien puso a mano se mantiene, y un
-reintento no añade nada dos veces. Las categorías y el estado de lectura cambian
-primero, y el movimiento va al final. El paso entrega el id que Graph devuelve para el
+reintento no añade nada dos veces. El cambio nombra la versión del mensaje en la que
+se fusionó, así que una categoría que otro run o una persona añade en el mismo momento
+se vuelve a leer y se mantiene. La carpeta se busca antes de cambiar nada, así que una
+carpeta que falta no cambia nada. Las categorías y el estado de lectura cambian
+después, y el movimiento va al final. El paso entrega el id que Graph devuelve para el
 mensaje movido, así que los pasos siguientes se vinculan al `message_id` de este paso.
 Mover un mensaje a una carpeta que vigila otro trigger de Outlook puede iniciar ese
 trigger, si el movimiento llega pocos minutos después de que llegara el mensaje.
@@ -1136,7 +1139,9 @@ con `OUTLOOK_MARK_NOT_ALLOWED`. Un mensaje borrado o movido falla con
 `OUTLOOK_MESSAGE_NOT_FOUND`, y una carpeta que el buzón no tiene falla con
 `OUTLOOK_FOLDER_NOT_FOUND`. Si Graph no responde, limita el paso o falla con un estado
 5xx, el paso falla con `OUTLOOK_UNREACHABLE` y se reintenta. Un fallo lleva el estado y
-los códigos de error de Graph, nunca su texto de error.
+los códigos de error de Graph, nunca su texto de error. Cuando el movimiento falla
+después de cambiar las categorías o el estado de lectura, `applied` en el fallo nombra
+esos cambios (`categories`, `read`).
 
 ::: app.workflows.nodes.outlook_message_mark._handler.OutlookMessageMarkInput
 

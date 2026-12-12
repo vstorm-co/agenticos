@@ -1062,7 +1062,10 @@ as the trigger's folder: a well-known name or a path of display names.
 
 The step reads the message's categories first and adds only the missing ones, case
 ignored. A category that somebody set by hand stays, and a retry adds nothing twice.
-The categories and the read state change first, and the move comes last. The step
+The change names the version of the message it was merged into, so a category that
+another run or a person adds at the same moment is read again and kept. The folder
+is looked up before anything changes, so a missing folder changes nothing. The
+categories and the read state change next, and the move comes last. The step
 hands on the id that Graph returns for the moved message, so later steps bind to
 this step's `message_id`. A move into a folder that another Outlook trigger watches
 can start that trigger, if the move comes within a few minutes of the message's
@@ -1085,7 +1088,9 @@ The run's principal must also hold `mcp:manage`, or the step fails with
 `OUTLOOK_MESSAGE_NOT_FOUND`, and a folder the mailbox does not have fails with
 `OUTLOOK_FOLDER_NOT_FOUND`. If Graph cannot be reached, throttles the step or fails
 with a 5xx status, the step fails with `OUTLOOK_UNREACHABLE` and is retried. A
-failure carries Graph's status and error codes, never its error text.
+failure carries Graph's status and error codes, never its error text. When the move
+fails after the categories or the read state changed, the failure's `applied` names
+those changes (`categories`, `read`).
 
 ::: app.workflows.nodes.outlook_message_mark._handler.OutlookMessageMarkInput
 

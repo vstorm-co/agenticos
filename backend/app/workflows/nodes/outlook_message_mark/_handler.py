@@ -123,14 +123,21 @@ async def handle(config: BaseModel | None, node_input: BaseModel | None) -> Node
 
 
 def _refused(exc: PortalUnreachable) -> Failed:
-    """What Graph's status means for the step: only its status and codes, never its text."""
+    """What Graph's status means for the step: only its status and codes, never its text.
+
+    A move refused after the categories or read state changed names those in
+    `applied`, so the run says what the message already carries (#3959 review).
+    """
     status = (exc.details or {}).get("status")
     codes = (exc.details or {}).get("codes", [])
+    applied = (exc.details or {}).get("applied")
+    done: dict[str, object] = {"applied": applied} if applied else {}
     if status == 404:
         return files.failed(
             "OUTLOOK_MESSAGE_NOT_FOUND",
             "The message is no longer in this mailbox: it was deleted, or moved out of reach",
             status=status,
+            **done,
         )
     if status == 403:
         return files.failed(
@@ -138,6 +145,7 @@ def _refused(exc: PortalUnreachable) -> Failed:
             "Outlook refused the change: the connected account may not change mail in this mailbox",
             status=status,
             codes=codes,
+            **done,
         )
     if status is None or status == 429 or status >= 500:
         return files.failed(
@@ -145,7 +153,8 @@ def _refused(exc: PortalUnreachable) -> Failed:
             "Outlook could not be reached or is busy; the step will be retried",
             retryable=True,
             status=status,
+            **done,
         )
     return files.failed(
-        "OUTLOOK_CALL_FAILED", "Outlook refused the change", status=status, codes=codes
+        "OUTLOOK_CALL_FAILED", "Outlook refused the change", status=status, codes=codes, **done
     )

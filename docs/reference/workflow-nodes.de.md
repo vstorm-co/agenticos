@@ -1,5 +1,5 @@
 ---
-source_sha: "247eedee1bd8"
+source_sha: "b655024b604e"
 ---
 
 # Workflow-Knoten { #workflow-nodes }
@@ -1144,8 +1144,12 @@ geschrieben: ein bekannter Name oder ein Pfad aus Anzeigenamen.
 
 Der Schritt liest zuerst die Kategorien der Nachricht und fügt nur die fehlenden
 hinzu, ohne Groß- und Kleinschreibung zu unterscheiden. Eine Kategorie, die jemand von
-Hand gesetzt hat, bleibt, und eine Wiederholung fügt nichts doppelt hinzu. Kategorien
-und Lesestatus ändern sich zuerst, das Verschieben kommt zuletzt. Der Schritt gibt die
+Hand gesetzt hat, bleibt, und eine Wiederholung fügt nichts doppelt hinzu. Die
+Änderung nennt die Version der Nachricht, in die sie eingefügt wurde, daher wird eine
+Kategorie, die ein anderer Run oder eine Person im selben Moment hinzufügt, neu
+gelesen und bleibt erhalten. Der Ordner wird gesucht, bevor sich etwas ändert, daher
+ändert ein fehlender Ordner nichts. Kategorien und Lesestatus ändern sich danach, das
+Verschieben kommt zuletzt. Der Schritt gibt die
 ID weiter, die Graph für die verschobene Nachricht zurückgibt, daher binden spätere
 Schritte an die `message_id` dieses Schritts. Das Verschieben in einen Ordner, den ein
 anderer Outlook-Trigger beobachtet, kann diesen Trigger starten, wenn es wenige
@@ -1169,7 +1173,9 @@ gelöschte oder verschobene Nachricht scheitert mit `OUTLOOK_MESSAGE_NOT_FOUND`,
 Ordner, den das Postfach nicht hat, mit `OUTLOOK_FOLDER_NOT_FOUND`. Ist Graph nicht
 erreichbar, drosselt es den Schritt oder antwortet es mit einem 5xx-Status, scheitert
 der Schritt mit `OUTLOOK_UNREACHABLE` und wird wiederholt. Ein Fehler enthält den
-Status und die Fehlercodes von Graph, nie seinen Fehlertext.
+Status und die Fehlercodes von Graph, nie seinen Fehlertext. Scheitert das
+Verschieben, nachdem sich Kategorien oder Lesestatus geändert haben, nennt `applied`
+im Fehler diese Änderungen (`categories`, `read`).
 
 ::: app.workflows.nodes.outlook_message_mark._handler.OutlookMessageMarkInput
 

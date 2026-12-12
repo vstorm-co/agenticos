@@ -20,7 +20,11 @@ stays and a second attempt adds nothing twice.
 | `mark_read` | Marks it read when on; off leaves it as it is |
 | `move_to_folder` | Where to move it, written as the trigger's folder: a well-known name (`archive`, `deleteditems`) or a path of display names (`Inbox/Done`), case ignored; empty leaves it where it is |
 
-The categories and the read state change first and the move comes last. Graph answers
+The folder is looked up before anything changes, so a missing folder changes nothing.
+The categories and the read state change next, merged into the version of the message
+just read (`If-Match`): a category another run or a person adds at the same moment is
+read again and kept. The move comes last; if it fails after the other changes, the
+failure's `applied` names them (`categories`, `read`). Graph answers
 a move with the message's id in its new folder. The trigger reads immutable ids, so
 that is normally the id it already had, but the step hands on what Graph returned:
 bind later steps to this step's `message_id`, not the trigger's.
