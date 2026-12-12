@@ -88,14 +88,18 @@ describe("useFillEstimate", () => {
       estimate: { ...estimate, basis: "agent" },
       fill: null,
     });
-    const { result } = renderHook(() => useFillEstimate("t1", "c1", true), { wrapper });
+    const { result } = renderHook(() => useFillEstimate("t1", "c1", { refill: true, rest: true }), {
+      wrapper,
+    });
     await waitFor(() => expect(result.current.data).toEqual(estimate));
-    expect(startFill).toHaveBeenCalledWith("t1", "c1", { dry_run: true, refill: true });
+    expect(startFill).toHaveBeenCalledWith("t1", "c1", { dry_run: true, refill: true, rest: true });
   });
 
   it("asks nothing while disabled", () => {
     const { wrapper } = setup();
-    renderHook(() => useFillEstimate("t1", "c1", false, false), { wrapper });
+    renderHook(() => useFillEstimate("t1", "c1", { refill: false, rest: false }, false), {
+      wrapper,
+    });
     expect(startFill).not.toHaveBeenCalled();
   });
 });
@@ -113,13 +117,13 @@ describe("useFillControls", () => {
     };
 
     vi.mocked(startFill).mockResolvedValueOnce({ estimate, fill: fill() });
-    await act(() => result.current.start.mutateAsync(false));
-    expect(startFill).toHaveBeenCalledWith("t1", "c1", { refill: false });
+    await act(() => result.current.start.mutateAsync({ refill: false, rest: false }));
+    expect(startFill).toHaveBeenCalledWith("t1", "c1", { refill: false, rest: false });
     expect(client.getQueryData(qk.tables.fill("t1", "c1"))).toEqual({ fill: fill() });
 
     // Nothing to fill: the server starts nothing, and the last fill stands.
     vi.mocked(startFill).mockResolvedValueOnce({ estimate, fill: null });
-    await act(() => result.current.start.mutateAsync(true));
+    await act(() => result.current.start.mutateAsync({ refill: true, rest: false }));
     expect(client.getQueryData(qk.tables.fill("t1", "c1"))).toEqual({ fill: fill() });
 
     const stopped = fill({ state: "stopped", stop_reason: "asked" });

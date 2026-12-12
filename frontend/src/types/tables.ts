@@ -515,12 +515,20 @@ export interface CellMeta {
   /** Why the agent was unsure, or why the cell could not be filled. */
   note: string | null;
   filled_at: string;
+  /** Whether the agent wrote the cell's value; false when a person's value stands. */
+  authored?: boolean;
 }
 
-export interface FillStart {
-  dry_run?: boolean;
+/** Which cells a fill takes: empty ones, or with `refill` every one again. */
+export interface FillMode {
   /** Fill every cell again, a person's edits included. */
-  refill?: boolean;
+  refill: boolean;
+  /** With `refill`, only the cells the column's last refill did not reach. */
+  rest: boolean;
+}
+
+export interface FillStart extends Partial<FillMode> {
+  dry_run?: boolean;
 }
 
 export interface FillEstimate {

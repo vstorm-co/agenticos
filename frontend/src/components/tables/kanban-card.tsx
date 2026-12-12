@@ -220,17 +220,25 @@ export function LaneCount({
   count,
   limit,
   more = false,
+  partial = false,
 }: {
   count: number;
   limit?: number;
   /** The lane holds more cards than are loaded, so `count` is only how many at least. */
   more?: boolean;
+  /**
+   * The board is not all loaded, but nothing says the rest is in this lane: `count`
+   * is a lower bound, and reaching the limit is not evidence of passing it.
+   */
+  partial?: boolean;
 }) {
   const t = useTranslations("tables.kanban");
-  const shown = more ? `${count}+` : count;
+  const atLeast = more || partial;
+  const shown = atLeast ? `${count}+` : count;
   if (limit === undefined) return <Badge variant="secondary">{shown}</Badge>;
   // More than the loaded cards and already at the limit is over it; under the
-  // limit with more to come is not known to be within it.
+  // limit with more to come is not known to be within it. A board's unloaded
+  // cards may all sit in other lanes, so they prove nothing here (#3959 review).
   const over = count > limit || (more && count >= limit);
   return (
     <Badge
@@ -239,7 +247,7 @@ export function LaneCount({
       title={
         over
           ? t("overLimit", { count: shown, limit })
-          : t(more ? "lowerBound" : "withinLimit", { count, limit })
+          : t(atLeast ? "lowerBound" : "withinLimit", { count, limit })
       }
     >
       {t("countOfLimit", { count: shown, limit })}
@@ -255,13 +263,30 @@ export function sumOf(records: RecordRead[], column: ColumnDef): number {
   }, 0);
 }
 
-/** A lane's or a row's total of the board's sum column, named by the column. */
-export function LaneSum({ records, column }: { records: RecordRead[]; column: ColumnDef }) {
+/**
+ * A lane's or a row's total of the board's sum column, named by the column. With
+ * cards still unloaded it says it totals the loaded ones: a "+" would not do, as
+ * the rest may be negative (#3959 review).
+ */
+export function LaneSum({
+  records,
+  column,
+  partial = false,
+}: {
+  records: RecordRead[];
+  column: ColumnDef;
+  partial?: boolean;
+}) {
   const t = useTranslations("tables.kanban");
   const locale = useLocale();
+  const values = {
+    sum: formatNumber(sumOf(records, column), locale),
+    column: column.label,
+    count: records.length,
+  };
   return (
     <span className="text-muted-foreground text-xs tabular-nums" data-kanban-sum>
-      {t("sum", { sum: formatNumber(sumOf(records, column), locale), column: column.label })}
+      {partial ? t("sumLoaded", values) : t("sum", values)}
     </span>
   );
 }

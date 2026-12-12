@@ -234,10 +234,10 @@ export function KanbanSwimlanes({
                 <span className="text-muted-foreground text-xs font-medium">{lane.label}</span>
               )}
               <span className="flex items-center gap-2">
-                {sumColumn && <LaneSum records={inLane} column={sumColumn} />}
+                {sumColumn && <LaneSum records={inLane} column={sumColumn} partial={incomplete} />}
                 <LaneCount
                   count={inLane.length}
-                  more={incomplete}
+                  partial={incomplete}
                   limit={
                     lane.optionId === null || lane.archived ? undefined : limits[lane.optionId]
                   }
@@ -263,8 +263,8 @@ export function KanbanSwimlanes({
                     (selectChips(swimColumn, row) ?? row)
                   )}
                 </span>
-                <LaneCount count={inRow.length} more={incomplete} />
-                {sumColumn && <LaneSum records={inRow} column={sumColumn} />}
+                <LaneCount count={inRow.length} partial={incomplete} />
+                {sumColumn && <LaneSum records={inRow} column={sumColumn} partial={incomplete} />}
               </div>
               {lanes.map((lane) => {
                 const key = cellKey(laneKey(lane), row);

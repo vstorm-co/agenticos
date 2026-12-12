@@ -495,6 +495,38 @@ describe("RecordDetailSheet", () => {
     );
   });
 
+  it("credits a draft retried after a conflict to the agent run that wrote it", async () => {
+    // #3959 review: the retry wrote the same text as the person, and the history
+    // lost the agent.
+    const notes: ColumnDef = {
+      id: "c3",
+      label: "Notes",
+      type: "rich_text",
+      nullable: true,
+      default: null,
+      options: [],
+      archived: false,
+    };
+    vi.mocked(apiClient.get).mockResolvedValue({ ...record, revision: 5 });
+    vi.mocked(apiClient.patch).mockRejectedValueOnce(conflict409());
+    renderSheet({ columns: [...columns, notes] });
+    const user = userEvent.setup();
+    await user.type(screen.getByRole("textbox", { name: "Notes" }), "/");
+    await user.click(screen.getByRole("button", { name: "Ask an agent to write here" }));
+    await user.click(screen.getByRole("button", { name: "Insert draft" }));
+    await screen.findByText(/someone else changed this field/i);
+
+    vi.mocked(apiClient.patch).mockResolvedValueOnce({ ...record, revision: 6 });
+    await user.click(screen.getByRole("button", { name: /reload and reapply/i }));
+
+    await waitFor(() =>
+      expect(apiClient.patch).toHaveBeenLastCalledWith(
+        "/tables/t1/records/r1",
+        expect.objectContaining({ expected_revision: 5, drafted_by_run_id: "run-9" }),
+      ),
+    );
+  });
+
   it("reload-and-reapply refetches the record and commits against its fresh revision", async () => {
     const fresh: RecordRead = { ...record, revision: 5, values: { c1: "Ada" } };
     vi.mocked(apiClient.get).mockResolvedValue(fresh);

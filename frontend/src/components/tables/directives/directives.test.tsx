@@ -662,9 +662,9 @@ describe("asking an agent to write into a record", () => {
       if (url === "/agents")
         return Promise.resolve({
           items: [
-            { id: "a1", name: "Scout", status: "published", kind: "agent" },
-            { id: "a2", name: "Unpublished", status: "draft", kind: "agent" },
-            { id: "a3", name: "Judge", status: "published", kind: "eval_judge" },
+            { id: "a1", name: "Scout", status: "published", kind: "agent", can_run: true },
+            { id: "a2", name: "Unpublished", status: "draft", kind: "agent", can_run: true },
+            { id: "a3", name: "Judge", status: "published", kind: "eval_judge", can_run: true },
           ],
           total: 3,
         });

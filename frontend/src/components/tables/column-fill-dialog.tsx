@@ -21,7 +21,7 @@ import { useFillControls, useFillEstimate } from "@/hooks/use-column-fill";
 import { useEveryAgent } from "@/hooks/use-eval-runs";
 import { getErrorMessage } from "@/lib/api-error";
 import { DIALOG_FORM, DIALOG_SCROLL } from "@/lib/dialog-sizes";
-import type { ColumnDef, ColumnFillInput, TableRead } from "@/types/tables";
+import type { ColumnDef, ColumnFillInput, FillMode, TableRead } from "@/types/tables";
 
 import { fillInput } from "./column-inputs";
 
@@ -77,11 +77,11 @@ export function ColumnFillDialog({
   const saved = column?.fill ? fillInput(column.fill) : null;
   const [draft, setDraft] = useState<ColumnFillInput>(saved ?? blank());
   const [seen, setSeen] = useState(column);
-  const [refill, setRefill] = useState(false);
+  const [mode, setMode] = useState<FillMode>({ refill: false, rest: false });
   if (column !== seen) {
     setSeen(column);
     setDraft(column?.fill ? fillInput(column.fill) : blank());
-    setRefill(false);
+    setMode({ refill: false, rest: false });
   }
 
   const { agents, isLoading: agentsLoading } = useEveryAgent({ enabled: column !== null });
@@ -96,7 +96,7 @@ export function ColumnFillDialog({
 
   const tableId = table.id;
   const columnId = column?.id ?? "";
-  const estimate = useFillEstimate(tableId, columnId, refill, column !== null && !changed);
+  const estimate = useFillEstimate(tableId, columnId, mode, column !== null && !changed);
   const { start } = useFillControls(tableId, columnId);
   const update = (patch: Partial<ColumnFillInput>) => setDraft({ ...draft, ...patch });
 
@@ -209,11 +209,22 @@ export function ColumnFillDialog({
           <section className="space-y-3 border-t pt-4" aria-label={t("runTitle")}>
             <label className="flex items-center gap-2 text-sm">
               <Checkbox
-                checked={refill}
-                onCheckedChange={(checked) => setRefill(checked === true)}
+                checked={mode.refill}
+                onCheckedChange={(checked) => setMode({ refill: checked === true, rest: false })}
               />
               {t("refill")}
             </label>
+            {mode.refill && (
+              // A refill of more records than one fill takes goes on where the last
+              // one stopped, instead of starting again at the records it reached.
+              <label className="flex items-center gap-2 pl-6 text-sm">
+                <Checkbox
+                  checked={mode.rest}
+                  onCheckedChange={(checked) => setMode({ refill: true, rest: checked === true })}
+                />
+                {t("rest")}
+              </label>
+            )}
             {estimate.isLoading && (
               <p className="text-muted-foreground text-xs">{t("estimating")}</p>
             )}
@@ -239,7 +250,7 @@ export function ColumnFillDialog({
             <Button
               type="button"
               disabled={start.isPending || !estimate.data || estimate.data.cells === 0}
-              onClick={() => start.mutate(refill, { onSuccess: () => onOpenChange(false) })}
+              onClick={() => start.mutate(mode, { onSuccess: () => onOpenChange(false) })}
             >
               {t("start")}
             </Button>

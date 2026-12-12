@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { qk } from "@/lib/query-keys";
 import { getFillStatus, startFill, stopFill } from "@/lib/tables-api";
-import type { FillStatus } from "@/types/tables";
+import type { FillMode, FillStatus } from "@/types/tables";
 
 /** How often a running fill is read again: a cell takes an agent run, seconds at least. */
 const FILL_POLL_MS = 3_000;
@@ -38,15 +38,10 @@ export function useColumnFill(tableId: string, columnId: string) {
 }
 
 /** What filling the column now would take and cost; a dry run, which writes nothing. */
-export function useFillEstimate(
-  tableId: string,
-  columnId: string,
-  refill: boolean,
-  enabled = true,
-) {
+export function useFillEstimate(tableId: string, columnId: string, mode: FillMode, enabled = true) {
   return useQuery({
-    queryKey: qk.tables.fillEstimate(tableId, columnId, refill),
-    queryFn: async () => (await startFill(tableId, columnId, { dry_run: true, refill })).estimate,
+    queryKey: qk.tables.fillEstimate(tableId, columnId, mode),
+    queryFn: async () => (await startFill(tableId, columnId, { dry_run: true, ...mode })).estimate,
     enabled,
   });
 }
@@ -57,7 +52,7 @@ export function useFillControls(tableId: string, columnId: string) {
   const settle = (status: FillStatus) =>
     queryClient.setQueryData(qk.tables.fill(tableId, columnId), status);
   const start = useMutation({
-    mutationFn: (refill: boolean) => startFill(tableId, columnId, { refill }),
+    mutationFn: (mode: FillMode) => startFill(tableId, columnId, mode),
     onSuccess: (outcome) => {
       if (outcome.fill) settle({ fill: outcome.fill });
     },

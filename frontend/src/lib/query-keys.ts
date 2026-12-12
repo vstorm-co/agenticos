@@ -9,6 +9,7 @@ import { canonicalFacet } from "@/lib/agent-facets";
 import type { LogQuery, RunHistoryQuery } from "@/lib/workflows/types";
 import type { WorkingQuery } from "@/lib/table-views-api";
 import type { SharingResourceType } from "@/types/sharing";
+import type { FillMode } from "@/types/tables";
 
 export const qk = {
   currencies: {
@@ -1272,8 +1273,8 @@ export const qk = {
     // The table's background imports: polled while one uploads or runs.
     imports: (tableId: string) => ["tables", tableId, "imports"] as const,
     // What filling it would cost now: under `recordsAll`, since it counts the empty cells.
-    fillEstimate: (tableId: string, columnId: string, refill: boolean) =>
-      ["tables", tableId, "records", "fill-estimate", columnId, refill] as const,
+    fillEstimate: (tableId: string, columnId: string, mode: FillMode) =>
+      ["tables", tableId, "records", "fill-estimate", columnId, mode.refill, mode.rest] as const,
     // What a type change would rewrite: under `recordsAll`, since it counts their values.
     schemaPreview: (tableId: string, change: unknown) =>
       ["tables", tableId, "records", "schema-preview", change] as const,

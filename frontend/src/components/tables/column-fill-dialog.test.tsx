@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { ColumnDef, FillEstimate, TableRead } from "@/types/tables";
+import type { ColumnDef, FillEstimate, FillMode, TableRead } from "@/types/tables";
 
 import { ColumnFillDialog } from "./column-fill-dialog";
 
@@ -10,14 +10,14 @@ const state = vi.hoisted(() => ({
   estimate: undefined as FillEstimate | undefined,
   estimateLoading: false,
   estimateError: null as unknown,
-  asked: [] as { refill: boolean; enabled: boolean | undefined }[],
-  started: [] as boolean[],
+  asked: [] as (FillMode & { enabled: boolean | undefined })[],
+  started: [] as FillMode[],
   startError: null as unknown,
 }));
 
 vi.mock("@/hooks/use-column-fill", () => ({
-  useFillEstimate: (_table: string, _column: string, refill: boolean, enabled?: boolean) => {
-    state.asked.push({ refill, enabled });
+  useFillEstimate: (_table: string, _column: string, mode: FillMode, enabled?: boolean) => {
+    state.asked.push({ ...mode, enabled });
     return {
       data: enabled ? state.estimate : undefined,
       isLoading: state.estimateLoading,
@@ -26,8 +26,8 @@ vi.mock("@/hooks/use-column-fill", () => ({
   },
   useFillControls: () => ({
     start: {
-      mutate: (refill: boolean, options: { onSuccess: () => void }) => {
-        state.started.push(refill);
+      mutate: (mode: FillMode, options: { onSuccess: () => void }) => {
+        state.started.push(mode);
         options.onSuccess();
       },
       isPending: false,
@@ -218,9 +218,14 @@ describe("ColumnFillDialog", () => {
         name: "Fill every cell again, including cells people edited",
       }),
     );
-    expect(state.asked.at(-1)).toEqual({ refill: true, enabled: true });
+    expect(state.asked.at(-1)).toEqual({ refill: true, rest: false, enabled: true });
+    // A refill too large for one fill goes on where the last one stopped.
+    await userEvent.click(
+      screen.getByRole("checkbox", { name: "Only the cells the last refill did not reach" }),
+    );
+    expect(state.asked.at(-1)).toEqual({ refill: true, rest: true, enabled: true });
     await userEvent.click(screen.getByRole("button", { name: "Start" }));
-    expect(state.started).toEqual([true]);
+    expect(state.started).toEqual([{ refill: true, rest: true }]);
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 

@@ -94,6 +94,7 @@ export function useRecordEditing({
             recordId: targetRecord.id,
             pendingValues: { [columnId]: value },
             fieldId: columnId,
+            draftedByRunId,
           });
           // A field committed by closing the sheet has no banner left to show
           // this; the edit waits in the store for the record to be reopened.
@@ -166,9 +167,16 @@ export function useRecordEditing({
    * the banner if the retry hits another conflict. A failed refetch leaves the
    * banner (and the typed value) where it was, so the retry is still there.
    */
-  async function reloadAndReapply(targetRecord: RecordRead, columnId: string, pending: CellValue) {
+  async function reloadAndReapply(
+    targetRecord: RecordRead,
+    columnId: string,
+    pending: CellValue,
+    draftedByRunId?: string,
+  ) {
     const fresh = await refetch(targetRecord, columnId);
-    if (fresh) commitField(fresh, columnId, pending);
+    // An agent's draft retried as it was is still the agent's; a person who typed
+    // over it since wrote through `onChange`, which credits them (#3959 review).
+    if (fresh) commitField(fresh, columnId, pending, draftedByRunId);
   }
 
   /**
@@ -312,7 +320,12 @@ export function RecordFieldList({
                         className="h-auto p-0 text-xs"
                         onClick={() => {
                           const pending = conflict.pendingValues[column.id] as CellValue;
-                          void reloadAndReapply(record, column.id, pending);
+                          void reloadAndReapply(
+                            record,
+                            column.id,
+                            pending,
+                            conflict.draftedByRunId,
+                          );
                         }}
                       >
                         {t("reloadAndReapply")}

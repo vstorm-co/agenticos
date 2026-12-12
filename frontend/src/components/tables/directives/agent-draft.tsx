@@ -21,6 +21,7 @@ import { useAgents } from "@/hooks/use-agents";
 import { getErrorMessage } from "@/lib/api-error";
 import { qk } from "@/lib/query-keys";
 import { askForRecordDraft, getRunRequest } from "@/lib/tables-api";
+import type { Agent } from "@/types/agents";
 import type { RunRequestRead } from "@/types/tables";
 
 const MAX_INSTRUCTION = 2000;
@@ -38,6 +39,15 @@ export interface RecordDraftTargetValue {
 }
 
 export const RecordDraftTarget = createContext<RecordDraftTargetValue | null>(null);
+
+/**
+ * An agent the reader may ask to write in a record: a published working agent
+ * they may run. One shown that they cannot run is refused only once asked
+ * (#3959 review), so the draft and a comment's ask offer the same agents.
+ */
+export function writesInTables(agent: Agent): boolean {
+  return agent.status === "published" && (agent.kind ?? "agent") === "agent" && agent.can_run;
+}
 
 /**
  * Ask an agent to write into a record's document, then insert or discard what it wrote.
@@ -61,9 +71,7 @@ export function AgentDraftDialog({
   const tCommon = useTranslations("common");
   const id = useId();
   const { agents, isLoading } = useAgents();
-  const runnable = agents.filter(
-    (agent) => agent.status === "published" && (agent.kind ?? "agent") === "agent",
-  );
+  const runnable = agents.filter(writesInTables);
   const [agentId, setAgentId] = useState("");
   const [instruction, setInstruction] = useState("");
   const [requestId, setRequestId] = useState<string | null>(null);

@@ -13,9 +13,10 @@ vi.mock("@/hooks/use-agents", () => ({
   useAgents: () => ({
     isLoading: false,
     agents: [
-      { id: "a1", name: "Writer", status: "published", kind: "agent" },
-      { id: "a2", name: "Editor", status: "published" },
-      { id: "a3", name: "Draft only", status: "draft", kind: "agent" },
+      { id: "a0", name: "Locked", status: "published", kind: "agent", can_run: false },
+      { id: "a1", name: "Writer", status: "published", kind: "agent", can_run: true },
+      { id: "a2", name: "Editor", status: "published", can_run: true },
+      { id: "a3", name: "Draft only", status: "draft", kind: "agent", can_run: true },
     ],
   }),
 }));
@@ -63,8 +64,9 @@ describe("AgentDraftDialog", () => {
     vi.mocked(askForRecordDraft).mockResolvedValue(request({ status: "queued", result: null }));
     vi.mocked(getRunRequest).mockResolvedValue(request());
     const { onAccept } = open();
-    // Only published agents are offered.
+    // Only published agents the reader may run are offered.
     expect(screen.queryByRole("option", { name: "Draft only" })).toBeNull();
+    expect(screen.queryByRole("option", { name: "Locked" })).toBeNull();
 
     await ask(user, "Editor");
 

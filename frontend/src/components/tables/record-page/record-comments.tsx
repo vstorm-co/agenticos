@@ -20,6 +20,7 @@ import type {
   RecordCommentCreate,
 } from "@/types/tables";
 import type { Mentionable } from "@/types/mention";
+import { writesInTables } from "../directives/agent-draft";
 import { RecordSourceBadge } from "../record-source-badge";
 
 const MAX_COMMENT = 10_000;
@@ -98,15 +99,13 @@ function CommentBox({
         name: member.full_name || member.email,
       })),
       ...(asks
-        ? listed
-            .filter((agent) => agent.status === "published" && (agent.kind ?? "agent") === "agent")
-            .map((agent) => ({
-              kind: "agent" as const,
-              id: agent.id,
-              name: agent.name,
-              slug: agent.slug,
-              has_avatar: agent.has_avatar,
-            }))
+        ? listed.filter(writesInTables).map((agent) => ({
+            kind: "agent" as const,
+            id: agent.id,
+            name: agent.name,
+            slug: agent.slug,
+            has_avatar: agent.has_avatar,
+          }))
         : []),
     ],
     [members, listed, asks],

@@ -163,10 +163,11 @@ function serve(url: string) {
   if (url === "/agents")
     return Promise.resolve({
       items: [
-        { id: "a1", name: "Scout", status: "published", kind: "agent" },
-        { id: "a2", name: "Judge", status: "published", kind: "eval_judge" },
+        { id: "a0", name: "Locked", status: "published", kind: "agent", can_run: false },
+        { id: "a1", name: "Scout", status: "published", kind: "agent", can_run: true },
+        { id: "a2", name: "Judge", status: "published", kind: "eval_judge", can_run: true },
       ],
-      total: 2,
+      total: 3,
     });
   return Promise.reject(new Error(`unexpected GET ${url}`));
 }
@@ -531,6 +532,8 @@ describe("RecordComments", () => {
     await userEvent.type(box, "@");
     expect(await screen.findByRole("option", { name: /Scout/ })).toBeTruthy();
     expect(screen.queryByRole("option", { name: /Judge/ })).toBeNull();
+    // #3959 review: an agent the reader cannot run was offered and refused once asked.
+    expect(screen.queryByRole("option", { name: /Locked/ })).toBeNull();
     await userEvent.type(box, "Sc{Enter}");
     await userEvent.type(box, "what is next?");
     await userEvent.click(screen.getByRole("button", { name: "Comment" }));

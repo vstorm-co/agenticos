@@ -165,7 +165,13 @@ function KanbanLane({
           <span className="text-muted-foreground text-xs font-medium">{lane.label}</span>
         )}
         <span className="flex items-center gap-2">
-          {sumColumn && <LaneSum records={records} column={sumColumn} />}
+          {sumColumn && (
+            <LaneSum
+              records={records}
+              column={sumColumn}
+              partial={data?.pages.at(-1)?.has_more === true}
+            />
+          )}
           <LaneCount
             count={records.length}
             limit={lane.archived ? undefined : limit}
