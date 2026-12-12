@@ -131,7 +131,9 @@ export function useLiveUpdates(): void {
 
   useEffect(() => {
     if (!activeOrgId || !accessToken) return;
-    connect();
+    // A refreshed token reruns this and keeps the open socket, which does not
+    // open again: without this the feed would read as down until it dropped.
+    if (connect()) setConnected(true);
     return () => {
       disconnect();
       setConnected(false);
