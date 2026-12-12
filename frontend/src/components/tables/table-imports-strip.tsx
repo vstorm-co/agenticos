@@ -61,7 +61,9 @@ export function ImportOutcome({ item }: { item: TableImport }) {
 export function TableImportsStrip({ tableId, canEdit }: { tableId: string; canEdit: boolean }) {
   const t = useTranslations("tables.import");
   const tErrors = useTranslations("errors");
-  const { data } = useTableImports(tableId);
+  const tCommon = useTranslations("common");
+  const imports = useTableImports(tableId);
+  const data = imports.data;
   const stop = useStopImport(tableId);
   const [dismissed, setDismissed] = useState<ReadonlySet<string>>(new Set());
   const [details, setDetails] = useState<string | null>(null);
@@ -75,6 +77,28 @@ export function TableImportsStrip({ tableId, canEdit }: { tableId: string; canEd
         !dismissed.has(item.id) &&
         !dismissedHere(item.id)),
   );
+  // A failed first read is not "no imports": one may be running, and nothing
+  // polls until a read succeeds, so say so and offer the read again.
+  if (imports.isError && data === undefined) {
+    return (
+      <div
+        className="text-destructive flex flex-wrap items-center gap-x-2 gap-y-1 px-4 pt-2.5 text-xs"
+        data-table-imports
+        role="alert"
+      >
+        <span className="min-w-0 flex-1">{getErrorMessage(imports.error, tErrors)}</span>
+        <Button
+          size="sm"
+          variant="ghost"
+          className="h-6 px-2 text-xs"
+          disabled={imports.isFetching}
+          onClick={() => void imports.refetch()}
+        >
+          {tCommon("retry")}
+        </Button>
+      </div>
+    );
+  }
   if (shown.length === 0) return null;
 
   const dismiss = (id: string) => {

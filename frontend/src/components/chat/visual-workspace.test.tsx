@@ -429,6 +429,11 @@ describe("shared workspace tabs", () => {
     await waitFor(() => expect(screen.getByRole("tab", { name: "Files" })).toHaveFocus());
     await user.keyboard("{Home}");
     await waitFor(() => expect(screen.getByRole("tab", { name: "Visuals" })).toHaveFocus());
+    // The rail runs down the panel, so Up and Down move along it too.
+    await user.keyboard("{ArrowDown}");
+    await waitFor(() => expect(screen.getByRole("tab", { name: "Files" })).toHaveFocus());
+    await user.keyboard("{ArrowUp}");
+    await waitFor(() => expect(screen.getByRole("tab", { name: "Visuals" })).toHaveFocus());
     await user.keyboard("x");
     expect(screen.getByRole("tab", { name: "Visuals" })).toHaveAttribute("aria-selected", "true");
   });

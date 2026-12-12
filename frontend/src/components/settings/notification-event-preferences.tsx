@@ -52,10 +52,10 @@ export function NotificationEventPreferences() {
     error,
     retry,
   } = useNotificationPreferences();
-  const { busy, locked, apply } = useChannelSwitch(pending, { setChannel, restore });
   // A preset first; the event-by-channel switches only for somebody who wants them.
   const [customizing, setCustomizing] = useState(false);
   const [applying, setApplying] = useState(false);
+  const { busy, locked, apply } = useChannelSwitch(pending, applying, { setChannel, restore });
   const stored: PresetChoice | undefined = isLoading
     ? undefined
     : (matchingPreset(isEnabled) ?? "custom");

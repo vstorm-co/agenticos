@@ -114,3 +114,16 @@ def test_rows_stop_at_a_line_that_is_not_utf8():
 
     assert rows == [(["a"], 2)]
     assert undecodable
+
+
+def test_a_lone_carriage_return_ends_a_row_as_in_the_browser():
+    rows, _ = _rows(b'a,b\r1,"x\ry"\r2,3\r', delimiter=",", at_end=True)
+
+    assert [row for row, _ in rows] == [["a", "b"], ["1", "x\ry"], ["2", "3"]]
+    assert [end for _, end in rows] == [4, 12, 16]
+
+
+def test_a_carriage_return_on_the_window_edge_waits_for_its_line_feed():
+    rows, _ = _rows(b"a\r\nb\r", delimiter=",", at_end=False)
+
+    assert rows == [(["a"], 3)]

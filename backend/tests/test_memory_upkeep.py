@@ -80,7 +80,9 @@ def _claim(statement: str, *, minutes_ago: int, sourced: bool, status: str = "di
 
 class TestASourcedChangeSettlesADispute:
     @staticmethod
-    async def _consolidate(*claims: SimpleNamespace) -> tuple[_claims.Consolidation, AsyncMock]:
+    async def _consolidate(
+        *claims: SimpleNamespace, people: tuple[SimpleNamespace, ...] = ()
+    ) -> tuple[_claims.Consolidation, AsyncMock]:
         set_status = AsyncMock()
         state = SimpleNamespace(
             revision=2,
@@ -95,6 +97,7 @@ class TestASourcedChangeSettlesADispute:
             patch.object(repo, "consolidation_subjects", AsyncMock(return_value=["channel"])),
             # Newest first, as the repository orders them.
             patch.object(repo, "consolidation_claims", AsyncMock(return_value=list(claims))),
+            patch.object(repo, "person_claims_in_effect", AsyncMock(return_value=list(people))),
             patch.object(repo, "set_status", set_status),
             patch.object(repo, "advance_consolidation", AsyncMock()),
         ):
@@ -117,6 +120,20 @@ class TestASourcedChangeSettlesADispute:
             effective_to=newest.observed_at,
         )
         assert set_status.await_args_list[-1].args[1:] == (newest, "current")
+
+    async def test_a_dated_correction_in_effect_keeps_differing_inferences_disputed(
+        self,
+    ) -> None:
+        correction = _claim("Post", minutes_ago=600, sourced=False, status="current")
+        correction.origin = "person"
+        newest = _claim("Phone", minutes_ago=1, sourced=True, status="current")
+        older = _claim("Email", minutes_ago=60, sourced=True)
+
+        result, set_status = await self._consolidate(newest, older, people=(correction,))
+
+        assert (result.superseded, result.disputed) == (0, 1)
+        set_status.assert_awaited_once()
+        assert set_status.await_args_list[0].args[1:] == (newest, "disputed")
 
     async def test_an_unsourced_newest_claim_leaves_the_dispute(self) -> None:
         result, set_status = await self._consolidate(

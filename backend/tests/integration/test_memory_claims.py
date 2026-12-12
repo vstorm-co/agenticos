@@ -1168,3 +1168,50 @@ async def test_consolidation_lets_a_newer_sourced_claim_settle_an_agents_dispute
     assert result.superseded == 1
     assert newer.status == "current"
     assert older.status == "superseded" and older.effective_to == newer.observed_at
+
+
+async def test_a_dated_correction_in_effect_keeps_agents_from_settling_against_it(
+    db: AsyncSession,
+) -> None:
+    """A person's dated word is never folded, yet still outranks newer inferences (#3959)."""
+    org, user, finance, _ = await _tenant(db)
+    key = person_owner_key(user.id)
+    now = datetime.now(UTC)
+    await claim_repo.create(
+        db,
+        organization_id=org.id,
+        scope_key=key,
+        agent_id=finance.id,
+        subject="channel",
+        statement="Post",
+        kind="fact",
+        origin="person",
+        status="current",
+        author_user_id=user.id,
+        effective_from=now - timedelta(days=7),
+        observed_at=now - timedelta(days=7),
+    )
+    inferred = [
+        await claim_repo.create(
+            db,
+            organization_id=org.id,
+            scope_key=key,
+            agent_id=finance.id,
+            subject="channel",
+            statement=statement,
+            kind="fact",
+            origin="agent",
+            status="current",
+            source_run_id=uuid.uuid4(),
+            observed_at=now - timedelta(days=days),
+        )
+        for statement, days in (("Email", 2), ("Phone", 1))
+    ]
+    await claim_repo.bump_revision(db, organization_id=org.id, scope_key=key)
+
+    result = await claims.consolidate(db, organization_id=org.id, scope_key=key)
+
+    for claim in inferred:
+        await db.refresh(claim)
+    assert (result.superseded, result.disputed) == (0, 2)
+    assert {claim.status for claim in inferred} == {"disputed"}

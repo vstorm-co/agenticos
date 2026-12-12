@@ -16,10 +16,13 @@ import { CHANNEL_LABEL, channelSelector } from "./notification-event-catalog";
  *
  * `busy` holds the channels with a request on the way; a channel is also locked
  * while one of its own switches is saving (`pending`, as `eventType:channel`
- * keys), so a single-pair write never races the bulk one on the same pair.
+ * keys), so a single-pair write never races the bulk one on the same pair. While
+ * a preset saves (`presetSaving`) every channel is locked, the toast's Undo too: the
+ * preset's reply could otherwise land after the Undo's and put its state back.
  */
 export function useChannelSwitch(
   pending: ReadonlySet<string>,
+  presetSaving: boolean,
   {
     setChannel,
     restore,
@@ -39,14 +42,17 @@ export function useChannelSwitch(
   // and two clicks in one frame both see the same render.
   const running = useRef(new Set<NotificationChannel>());
   const pendingNow = useRef(pending);
+  const presetNow = useRef(presetSaving);
   useEffect(() => {
     pendingNow.current = pending;
-  }, [pending]);
+    presetNow.current = presetSaving;
+  }, [pending, presetSaving]);
 
-  const locked = (channel: NotificationChannel) => busy.has(channel) || saving(pending, channel);
+  const locked = (channel: NotificationChannel) =>
+    presetSaving || busy.has(channel) || saving(pending, channel);
 
   const refused = (channel: NotificationChannel) =>
-    running.current.has(channel) || saving(pendingNow.current, channel);
+    presetNow.current || running.current.has(channel) || saving(pendingNow.current, channel);
 
   const run = async (channel: NotificationChannel, work: () => Promise<void>) => {
     if (refused(channel)) return;

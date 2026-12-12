@@ -214,6 +214,10 @@ def _plan(mapping: list[str | None], columns: list[ColumnDef]) -> _Plan:
     return plan
 
 
+# A line and its end, as the browser's parser reads them: `\r\n`, `\n` or a lone `\r`.
+_LINE = re.compile(rb"[^\r\n]*(?:\r\n|\r|\n)")
+
+
 class _Incomplete(Exception):
     """The window ended inside a row: the row is read again with the next window."""
 
@@ -228,10 +232,14 @@ def _rows(
     handed out when it yields a row are exactly that row's. A window that does not
     reach the end of the file holds a last line cut short, which is never handed out.
     """
-    pieces = window.split(b"\n")
-    lines = [piece + b"\n" for piece in pieces[:-1]]
-    if at_end and pieces[-1]:
-        lines.append(pieces[-1])
+    lines: list[bytes] = _LINE.findall(window)
+    rest = window[sum(len(line) for line in lines) :]
+    if at_end:
+        if rest:
+            lines.append(rest)
+    elif not rest and lines and lines[-1].endswith(b"\r"):
+        # A `\r` on the window's edge may be the first half of a `\r\n`.
+        lines.pop()
     consumed = 0
     undecodable = False
 

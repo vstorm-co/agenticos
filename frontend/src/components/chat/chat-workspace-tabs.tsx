@@ -12,6 +12,14 @@ const ICONS = { visuals: Shapes, browser: Globe, desktop: Monitor, files: Folder
 /** Room the rail takes at the panel's right edge, for the content beside it. */
 export const WORKSPACE_RAIL = "pr-13";
 
+/** Up and Down move along the rail; Left and Right too, as a tab list's arrows do. */
+const RAIL_STEPS: Readonly<Record<string, number>> = {
+  ArrowUp: -1,
+  ArrowLeft: -1,
+  ArrowDown: 1,
+  ArrowRight: 1,
+};
+
 /**
  * The workspace's tabs as a rail of icons down the panel's right edge, with
  * Close at its foot, so the surface beside it keeps its full height and each
@@ -46,17 +54,19 @@ export function ChatWorkspaceTabs({ panel }: { panel: WorkspacePanel }) {
         data-tour="chat-workspace-tabs"
         className="flex flex-col items-center gap-1"
         onKeyDown={(event) => {
-          const step = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[event.key];
-          if (step === undefined && event.key !== "Home" && event.key !== "End") return;
-          event.preventDefault();
+          const step = RAIL_STEPS[event.key];
           const current = available.indexOf(panel);
           const index =
             event.key === "Home"
               ? 0
               : event.key === "End"
                 ? available.length - 1
-                : (current + step! + available.length) % available.length;
-          const next = available[index]!;
+                : step === undefined
+                  ? undefined
+                  : (current + step + available.length) % available.length;
+          const next = index === undefined ? undefined : available[index];
+          if (next === undefined) return;
+          event.preventDefault();
           workspace.openPanel(next);
           requestAnimationFrame(() =>
             document.getElementById(`${workspace.id}-tab-${next}`)?.focus(),

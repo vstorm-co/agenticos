@@ -389,3 +389,25 @@ it("sends one undo when it is clicked twice", async () => {
   held.resolve();
   await waitFor(() => expect(screen.getByRole("button", { name: /^Email:/ })).toBeEnabled());
 });
+
+it("keeps the undo for later while a preset is saving, so the preset cannot land after it", async () => {
+  state.preferences = everyPair({ "run_completed:email": false });
+  renderCustom();
+  await userEvent.click(screen.getByRole("button", { name: /^Email:/ }));
+  await userEvent.click(screen.getByRole("menuitem", { name: "Turn on for all events" }));
+  const action = undoAction();
+  const held = Promise.withResolvers<void>();
+  state.applyPreset.mockReturnValueOnce(held.promise);
+  await userEvent.click(screen.getByRole("radio", { name: "What needs me" }));
+
+  action.onClick();
+
+  expect(state.restore).not.toHaveBeenCalled();
+  expect(action.kept).toHaveBeenCalled();
+  held.resolve();
+  await waitFor(() => expect(screen.getByRole("radio", { name: "Custom" })).toBeEnabled());
+
+  action.onClick();
+
+  await waitFor(() => expect(state.restore).toHaveBeenCalledTimes(1));
+});

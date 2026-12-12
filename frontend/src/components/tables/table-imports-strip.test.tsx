@@ -67,6 +67,20 @@ describe("TableImportsStrip", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it("says a failed read failed, and reads again on Retry", async () => {
+    vi.mocked(apiClient.get).mockRejectedValueOnce(new ApiError(503, "Service unavailable"));
+    const user = userEvent.setup();
+    renderStrip();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Service unavailable");
+    serve(item());
+    await user.click(screen.getByRole("button", { name: "Retry" }));
+    expect(
+      await screen.findByText("Importing leads.csv: 1,200 rows read, 1180 added, 20 not imported"),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("shows a running import's progress and stops it", async () => {
     serve(item());
     vi.mocked(apiClient.post).mockResolvedValue(item({ state: "stopped", stop_reason: "asked" }));

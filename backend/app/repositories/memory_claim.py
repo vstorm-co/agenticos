@@ -794,6 +794,35 @@ async def consolidation_claims(
     return list(rows)
 
 
+async def person_claims_in_effect(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    scope_key: str,
+    subjects: Sequence[str],
+) -> list[MemoryClaim]:
+    """A person's current claims about `subjects` that hold now, dated or not.
+
+    Consolidation folds only undated plain claims, but a dated correction in effect
+    still outranks what agents infer about the same property.
+    """
+    rows = await db.scalars(
+        select(MemoryClaim)
+        .where(
+            MemoryClaim.organization_id == organization_id,
+            MemoryClaim.scope_key == scope_key,
+            MemoryClaim.status == "current",
+            MemoryClaim.origin == "person",
+            MemoryClaim.object_id.is_(None),
+            MemoryClaim.subject.in_(subjects),
+            _in_effect(),
+            _visible(),
+        )
+        .order_by(MemoryClaim.observed_at.desc(), MemoryClaim.id)
+    )
+    return list(rows)
+
+
 async def derived_by_key(
     db: AsyncSession, *, organization_id: UUID, scope_key: str, consolidation_key: str
 ) -> MemoryClaim | None:

@@ -769,8 +769,17 @@ async def consolidate(db: AsyncSession, *, organization_id: UUID, scope_key: str
     ):
         assert claim.subject is not None  # The repository selects eligible named properties.
         groups.setdefault((claim.agent_id, claim.subject), []).append(claim)
+    standing: dict[tuple[UUID | None, str], list[MemoryClaim]] = {}
+    for claim in await claim_repo.person_claims_in_effect(
+        db, organization_id=organization_id, scope_key=scope_key, subjects=page
+    ):
+        assert claim.subject is not None  # Selected by subject.
+        standing.setdefault((claim.agent_id, claim.subject), []).append(claim)
     for (agent_id, subject), claims in groups.items():
-        people = [claim for claim in claims if claim.origin == "person"]
+        # A dated correction is never folded itself, but still outranks inferences.
+        people = [claim for claim in claims if claim.origin == "person"] or standing.get(
+            (agent_id, subject), []
+        )
         inferred = [claim for claim in claims if claim.origin == "agent"]
         if people:
             for claim in inferred:
