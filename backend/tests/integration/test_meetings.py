@@ -214,7 +214,6 @@ class TestSendingFromTheConsole:
                 world.ctx, url=LINK, agent_id=uuid.uuid4(), request_key=uuid.uuid4()
             )
 
-
     async def test_an_agent_never_published_is_refused_with_a_reason(self, db, world):
         agent = await an_agent(db, world.ctx)
         agent.visibility = "org"
@@ -363,9 +362,7 @@ class TestSending:
             await join(db, await second_member(db, world.ctx), key=key)
 
     @pytest.mark.parametrize("change", ["call", "agent", "not_a_link"])
-    async def test_a_key_sent_again_for_another_call_or_agent_is_refused(
-        self, db, world, change
-    ):
+    async def test_a_key_sent_again_for_another_call_or_agent_is_refused(self, db, world, change):
         key = uuid.uuid4()
         await join(db, world.ctx, key=key)
         agent = await an_agent(db, world.ctx)

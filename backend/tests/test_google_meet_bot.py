@@ -1472,9 +1472,7 @@ class TestChatAnswers:
         assert page.typed == [ASKING, "The budget is 5k."]
         assert p(gm._CHAT_OPEN) not in page.clicks
         assert sink.chats[0] == [ChatMessage("Ann", "@Notes what is the budget?")]
-        assert sink.replied_with == [
-            (Reply(REPLY_ID, "The budget\nis 5k."), "The budget is 5k.")
-        ]
+        assert sink.replied_with == [(Reply(REPLY_ID, "The budget\nis 5k."), "The budget is 5k.")]
         assert all(chats == [] for chats in sink.chats[1:])
 
     async def test_its_notice_says_how_to_ask_it(self):

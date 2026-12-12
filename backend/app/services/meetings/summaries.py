@@ -791,7 +791,7 @@ def _zone(name: str | None) -> tzinfo:
     """The owner's time zone, or UTC when they set none or one this host does not know."""
     try:
         return ZoneInfo(name) if name else UTC
-    except (ZoneInfoNotFoundError, ValueError):
+    except ZoneInfoNotFoundError, ValueError:
         return UTC
 
 
@@ -897,8 +897,11 @@ async def _deliver(
     from app.services.notifications import NotificationService
 
     if summary.held is not None:
-        candidates, settings = [], replace(
-            settings, auto_add_tasks=False, post_to_conversation=False, remember_decisions=False
+        candidates, settings = (
+            [],
+            replace(
+                settings, auto_add_tasks=False, post_to_conversation=False, remember_decisions=False
+            ),
         )
     if settings.auto_add_tasks:
         for candidate in candidates:

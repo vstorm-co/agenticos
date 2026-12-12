@@ -247,7 +247,6 @@ class TestKeepingMinutes:
         assert storage.files == {}
         assert await db.scalar(select(MeetingAudioSegment.id).limit(1)) is None
 
-
     async def test_time_between_minutes_nothing_recorded_is_counted_as_a_gap(
         self, db, world, storage
     ):

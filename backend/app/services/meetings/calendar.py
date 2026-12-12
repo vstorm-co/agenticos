@@ -470,6 +470,8 @@ def _why_off(event: CalendarEvent) -> str:
     if event.cancelled:
         return CANCELLED_ERROR
     return DECLINED_ERROR if event.declined else RULE_OFF_ERROR
+
+
 ANOTHER_COPY_ERROR = "The call is on another of your calendars, which has its bot or skipped it"
 
 

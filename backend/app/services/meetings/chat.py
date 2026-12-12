@@ -122,9 +122,7 @@ async def _prompt(db: AsyncSession, meeting: Meeting, question: MeetingChatMessa
     lines = await meeting_repo.list_lines(db, meeting.id, version=LIVE_VERSION, last=QUESTION_LINES)
     # The window ends at the question, so messages written after it never push out
     # the conversation that led to it.
-    earlier = await meeting_repo.list_chat(
-        db, meeting.id, last=QUESTION_CHAT, before=question.seq
-    )
+    earlier = await meeting_repo.list_chat(db, meeting.id, last=QUESTION_CHAT, before=question.seq)
     transcript = "\n".join(
         f"{names.get(line.speaker, line.speaker) or 'Unknown'}: {line.text}" for line in lines
     )

@@ -693,9 +693,7 @@ class TestTheSweep:
         await sweep(db)
         assert (await joins(db))["evt1"].status == "scheduled"
 
-    async def test_a_call_that_became_one_on_one_loses_the_rules_bot(
-        self, db, world, calendars
-    ):
+    async def test_a_call_that_became_one_on_one_loses_the_rules_bot(self, db, world, calendars):
         calendars.events = [event()]
         await rule(db, world, AutoJoin.NOT_ONE_ON_ONE)
         await sweep(db)
@@ -837,9 +835,7 @@ class TestTheSweep:
 
         assert (await joins(db))["a"].status == "cancelled"
 
-    async def test_two_copies_of_a_call_holding_the_rules_bots_keep_one(
-        self, db, world, calendars
-    ):
+    async def test_two_copies_of_a_call_holding_the_rules_bots_keep_one(self, db, world, calendars):
         await rule(db, world, AutoJoin.ALL)
         shown = event()
         mine = replace(shown, event_key=f"{OTHER_ACCOUNT}:mine")
