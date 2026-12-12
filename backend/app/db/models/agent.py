@@ -62,7 +62,8 @@ class AgentKind(enum.StrEnum):
     only the platform runs any of them. `IMPROVER` is the authoring assistant,
     which reads an agent's evidence and proposes changes. `EXTRACTOR` lists the
     facts a case's reference answer holds, for its keys check. `COVERAGE` says
-    which of a dataset's keys none of an agent's sources holds.
+    which of a dataset's keys none of an agent's sources holds. `SUMMARIZER` is the
+    meeting assistant, which summarizes a meeting and lists its action items.
     """
 
     AGENT = "agent"
@@ -73,6 +74,7 @@ class AgentKind(enum.StrEnum):
     IMPROVER = "improver"
     EXTRACTOR = "extractor"
     COVERAGE = "coverage"
+    SUMMARIZER = "summarizer"
 
 
 class Agent(Base, TimestampMixin):
@@ -191,7 +193,7 @@ class Agent(Base, TimestampMixin):
         CheckConstraint("visibility IN ('private', 'team', 'org')", name="ck_agent_visibility"),
         CheckConstraint(
             "kind IN ('agent', 'judge', 'drafter', 'generator', 'classifier', 'improver', "
-            "'extractor', 'coverage')",
+            "'extractor', 'coverage', 'summarizer')",
             name="ck_agent_kind",
         ),
         # GIN so the discovery filter's `categories && ARRAY[...]` overlap is an

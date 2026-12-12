@@ -1053,7 +1053,8 @@
       "classifier": "Trình phân loại khoảng trống",
       "improver": "Trợ lý soạn thảo",
       "extractor": "Trích xuất ý chính",
-      "coverage": "Độ bao phủ của nguồn"
+      "coverage": "Độ bao phủ của nguồn",
+      "summarizer": "Trợ lý cuộc họp"
     },
     "productionOn": "production trên v{version}",
     "productionWaiting": "production trên v{version} (đang chờ đánh giá)",
@@ -1085,7 +1086,9 @@
       "extractor": "Trích xuất ý chính mặc định",
       "extractorHint": "Liệt kê các dữ kiện trong câu trả lời tham chiếu của từng dataset để kiểm tra các ý chính.",
       "coverage": "Độ bao phủ nguồn mặc định",
-      "coverageHint": "Chỉ ra các ý chính trong dataset không có trong bất kỳ nguồn nào của agent."
+      "coverageHint": "Chỉ ra các ý chính trong dataset không có trong bất kỳ nguồn nào của agent.",
+      "summarizer": "Trợ lý cuộc họp mặc định",
+      "summarizerHint": "Tóm tắt các cuộc họp của mọi thành viên và liệt kê việc cần làm."
     },
     "guardsSaved": "Đã lưu các guard",
     "failedGuards": "Không thể lưu các guard",
@@ -9169,7 +9172,8 @@
           "knowledge_gaps": "Khoảng trống tri thức",
           "test_questions": "Câu hỏi kiểm thử",
           "key_drafts": "Bản nháp ý chính",
-          "key_coverage": "Độ bao phủ ý chính"
+          "key_coverage": "Độ bao phủ ý chính",
+          "meeting_summary": "Tóm tắt cuộc họp"
         },
         "open": {
           "openEvalRun": "Mở run đánh giá",
@@ -9177,7 +9181,8 @@
           "openAgent": "Mở agent",
           "openTopic": "Mở chủ đề",
           "openGaps": "Mở các khoảng trống tri thức",
-          "openDataset": "Mở dataset"
+          "openDataset": "Mở dataset",
+          "openMeeting": "Mở cuộc họp"
         }
       },
       "surfaceSms": "SMS",

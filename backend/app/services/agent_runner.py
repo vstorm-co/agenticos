@@ -547,7 +547,15 @@ _PREVIEW_CHARS = 80
 
 _ORIGIN_KINDS: dict[
     str,
-    Literal["grader", "improve", "knowledge_gaps", "test_questions", "key_drafts", "key_coverage"],
+    Literal[
+        "grader",
+        "improve",
+        "knowledge_gaps",
+        "test_questions",
+        "key_drafts",
+        "key_coverage",
+        "meeting_summary",
+    ],
 ] = {
     AgentKind.JUDGE.value: "grader",
     AgentKind.IMPROVER.value: "improve",
@@ -556,6 +564,7 @@ _ORIGIN_KINDS: dict[
     AgentKind.GENERATOR.value: "test_questions",
     AgentKind.EXTRACTOR.value: "key_drafts",
     AgentKind.COVERAGE.value: "key_coverage",
+    AgentKind.SUMMARIZER.value: "meeting_summary",
 }
 
 
@@ -10681,6 +10690,7 @@ class AgentRunnerService:
                 topic_id=origin.topic_id,
                 knowledge_base_id=origin.knowledge_base_id,
                 dataset_id=origin.dataset_id,
+                meeting_id=origin.meeting_id,
             )
             for run_id, origin in found.items()
         }

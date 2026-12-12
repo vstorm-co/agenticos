@@ -27,12 +27,18 @@ class RunOriginRead(BaseSchema):
     """Which platform agent a run was, and where its work is read."""
 
     kind: Literal[
-        "grader", "improve", "knowledge_gaps", "test_questions", "key_drafts", "key_coverage"
+        "grader",
+        "improve",
+        "knowledge_gaps",
+        "test_questions",
+        "key_drafts",
+        "key_coverage",
+        "meeting_summary",
     ] = Field(
         description=(
             "The judge grading eval cases, the assistant proposing changes, the "
             "knowledge-gap classifier or drafter, the case generator, the key extractor, "
-            "or the source coverage agent"
+            "the source coverage agent, or the meeting assistant"
         )
     )
     agent_name: str = Field(description="The platform agent's own name")
@@ -48,6 +54,7 @@ class RunOriginRead(BaseSchema):
         default=None,
         description="The dataset it wrote cases, drafted keys or judged key coverage for",
     )
+    meeting_id: UUID | None = Field(default=None, description="The meeting it summarized")
 
 
 class RunSkillUseRead(BaseSchema):

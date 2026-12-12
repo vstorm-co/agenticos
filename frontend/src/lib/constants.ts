@@ -34,6 +34,7 @@ export const ROUTES = {
   MCP_SERVERS: "/mcp-servers",
   CHANNELS: "/channels",
   RAG: "/rag",
+  MEETINGS: "/meetings",
   RAG_DETAIL: (id: string) => `/rag/${id}`,
   RAG_SEARCH: "/rag?tab=search",
   ADMIN: "/admin",

@@ -1092,7 +1092,8 @@
       "classifier": "Classificador de lacunas",
       "improver": "Assistente de criação",
       "extractor": "Extrator de chaves",
-      "coverage": "Cobertura de fontes"
+      "coverage": "Cobertura de fontes",
+      "summarizer": "Assistente de reuniões"
     },
     "productionOn": "produção na v{version}",
     "productionWaiting": "produção na v{version} (aguardando avaliações)",
@@ -1124,7 +1125,9 @@
       "extractor": "Extrator de chaves padrão",
       "extractorHint": "Lista os fatos das respostas de referência de cada dataset para as verificações de chaves.",
       "coverage": "Cobertura de fontes padrão",
-      "coverageHint": "Indica quais chaves de um dataset nenhuma das fontes de um agente contém."
+      "coverageHint": "Indica quais chaves de um dataset nenhuma das fontes de um agente contém.",
+      "summarizer": "Assistente de reuniões padrão",
+      "summarizerHint": "Resume as reuniões de cada membro e lista as ações combinadas."
     },
     "guardsSaved": "Guardas salvas",
     "failedGuards": "Não foi possível salvar as guardas",
@@ -9100,7 +9103,8 @@
           "knowledge_gaps": "Lacunas de conhecimento",
           "test_questions": "Perguntas de teste",
           "key_drafts": "Rascunhos de chave",
-          "key_coverage": "Cobertura de chaves"
+          "key_coverage": "Cobertura de chaves",
+          "meeting_summary": "Resumo da reunião"
         },
         "open": {
           "openEvalRun": "Abrir a execução de avaliação",
@@ -9108,7 +9112,8 @@
           "openAgent": "Abrir o agente",
           "openTopic": "Abrir o tema",
           "openGaps": "Abrir as lacunas de conhecimento",
-          "openDataset": "Abrir o dataset"
+          "openDataset": "Abrir o dataset",
+          "openMeeting": "Abrir a reunião"
         }
       },
       "surfaceSms": "SMS",

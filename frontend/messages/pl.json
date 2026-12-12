@@ -4130,7 +4130,8 @@
           "knowledge_gaps": "Luki w wiedzy",
           "test_questions": "Pytania testowe",
           "key_drafts": "Szkice kluczy",
-          "key_coverage": "Pokrycie kluczy"
+          "key_coverage": "Pokrycie kluczy",
+          "meeting_summary": "Podsumowanie spotkania"
         },
         "open": {
           "openEvalRun": "Otwórz ewaluację",
@@ -4138,7 +4139,8 @@
           "openAgent": "Otwórz agenta",
           "openTopic": "Otwórz temat",
           "openGaps": "Otwórz luki w wiedzy",
-          "openDataset": "Otwórz dataset"
+          "openDataset": "Otwórz dataset",
+          "openMeeting": "Otwórz spotkanie"
         }
       },
       "surfaceSms": "SMS",
@@ -11686,7 +11688,8 @@
       "classifier": "Klasyfikator luk",
       "improver": "Asystent tworzenia",
       "extractor": "Ekstraktor kluczy",
-      "coverage": "Pokrycie źródeł"
+      "coverage": "Pokrycie źródeł",
+      "summarizer": "Asystent spotkań"
     },
     "productionOn": "produkcja na v{version}",
     "productionWaiting": "produkcja na v{version} (czeka na ewaluacje)",
@@ -11718,7 +11721,9 @@
       "extractor": "Domyślny ekstraktor kluczy",
       "extractorHint": "Wypisuje fakty z odpowiedzi referencyjnych każdego datasetu do ich sprawdzeń kluczy.",
       "coverage": "Domyślne pokrycie źródeł",
-      "coverageHint": "Wskazuje, których kluczy datasetu nie zawiera żadne źródło agenta."
+      "coverageHint": "Wskazuje, których kluczy datasetu nie zawiera żadne źródło agenta.",
+      "summarizer": "Domyślny asystent spotkań",
+      "summarizerHint": "Podsumowuje spotkania wszystkich członków i wypisuje ustalone zadania."
     },
     "guardsSaved": "Strażnicy zapisani",
     "failedGuards": "Nie udało się zapisać strażników",

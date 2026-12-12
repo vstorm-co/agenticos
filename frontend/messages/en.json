@@ -1096,7 +1096,8 @@
       "classifier": "Gap classifier",
       "improver": "Authoring assistant",
       "extractor": "Key extractor",
-      "coverage": "Source coverage"
+      "coverage": "Source coverage",
+      "summarizer": "Meeting assistant"
     },
     "productionOn": "production on v{version}",
     "productionWaiting": "production on v{version} (waiting for evals)",
@@ -1128,7 +1129,9 @@
       "extractor": "Default key extractor",
       "extractorHint": "Lists the facts of every dataset's reference answers for their keys checks.",
       "coverage": "Default source coverage",
-      "coverageHint": "Says which of a dataset's keys none of an agent's sources holds."
+      "coverageHint": "Says which of a dataset's keys none of an agent's sources holds.",
+      "summarizer": "Default meeting assistant",
+      "summarizerHint": "Summarizes every member's meetings and lists their action items."
     },
     "guardsSaved": "Guards saved",
     "failedGuards": "Failed to save the guards",
@@ -9216,7 +9219,8 @@
           "knowledge_gaps": "Knowledge gaps",
           "test_questions": "Test questions",
           "key_drafts": "Key drafts",
-          "key_coverage": "Key coverage"
+          "key_coverage": "Key coverage",
+          "meeting_summary": "Meeting summary"
         },
         "open": {
           "openEvalRun": "Open the eval run",
@@ -9224,7 +9228,8 @@
           "openAgent": "Open the agent",
           "openTopic": "Open the topic",
           "openGaps": "Open the knowledge gaps",
-          "openDataset": "Open the dataset"
+          "openDataset": "Open the dataset",
+          "openMeeting": "Open the meeting"
         }
       },
       "surfaceSms": "SMS",

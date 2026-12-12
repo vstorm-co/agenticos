@@ -9,9 +9,14 @@ minutes kept in file storage until the audio expires. A member's corrections go
 to `meeting_corrections`; `meeting_participants` are the people in a call (a
 member only by e-mail), `meeting_shares` the members a meeting is shared with,
 `meeting_attachments` its context, and `meeting_series` the meetings one member
-sent a bot to at the same link. All are new, so nothing is
-backfilled; downgrade drops them with every transcript in them. It does not
-delete audio files from storage, which their expiry sweep no longer finds.
+sent a bot to at the same link. The meeting assistant's summaries go to
+`meeting_summaries`, the action items it heard to `meeting_task_candidates`, and
+how it works for a meeting, a series or a project to
+`meeting_assistant_settings`; `agents.kind` gains `summarizer`, the assistant's
+kind. All tables are new, so nothing is backfilled; downgrade drops them with
+every transcript in them and turns meeting assistants into ordinary agents. It
+does not delete audio files from storage, which their expiry sweep no longer
+finds.
 
 Meeting bots get a `meeting` pool of background jobs, so a bot holding its slot
 for a whole call never takes one an agent run needs. Downgrade deletes the jobs in
@@ -32,6 +37,16 @@ depends_on: str | Sequence[str] | None = None
 
 _UUID = postgresql.UUID(as_uuid=True)
 _POOL_CHECK = "background_jobs_pool_check"
+
+
+_KINDS = (
+    "kind IN ('agent', 'judge', 'drafter', 'generator', 'classifier', 'improver', 'extractor', "
+    "'coverage', 'summarizer')"
+)
+_KINDS_BEFORE = (
+    "kind IN ('agent', 'judge', 'drafter', 'generator', 'classifier', 'improver', 'extractor', "
+    "'coverage')"
+)
 
 
 def _pools(values: str) -> None:
@@ -114,10 +129,15 @@ def upgrade() -> None:
         sa.Column("project_id", _UUID, nullable=True),
         sa.Column("series_id", _UUID, nullable=True),
         sa.Column("revision", sa.Integer(), nullable=False),
+        sa.Column("current_summary", sa.Integer(), nullable=True),
         sa.Column(
             "created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
         ),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=True),
+        sa.CheckConstraint(
+            "current_summary IS NULL OR current_summary >= 1",
+            name=op.f("meetings_ck_meetings_current_summary_check"),
+        ),
         sa.CheckConstraint(
             "platform IN ('google_meet', 'teams')", name=op.f("meetings_ck_meetings_platform_check")
         ),
@@ -447,7 +467,8 @@ def _people_and_context() -> None:
             nullable=False,
         ),
         sa.CheckConstraint(
-            "kind IN ('line', 'speaker', 'title', 'project', 'version')",
+            "kind IN ('line', 'speaker', 'title', 'project', 'version', 'summary', "
+            "'summary_version')",
             name=op.f("meeting_corrections_ck_meeting_corrections_kind_check"),
         ),
         sa.ForeignKeyConstraint(
@@ -467,10 +488,152 @@ def _people_and_context() -> None:
     op.create_index(
         "ix_meeting_corrections_meeting_revision", "meeting_corrections", ["meeting_id", "revision"]
     )
+    _assistant()
+
+
+def _fk(table: str, column: str, target: str, ondelete: str) -> sa.ForeignKeyConstraint:
+    return sa.ForeignKeyConstraint(
+        [column], [target], name=op.f(f"{table}_{column}_fkey"), ondelete=ondelete
+    )
+
+
+def _timestamps() -> list[sa.Column[object]]:
+    return [
+        sa.Column(
+            "created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
+        ),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=True),
+    ]
+
+
+_PRESETS = "'general', 'project', 'sales'"
+
+
+def _assistant() -> None:
+    op.drop_constraint("ck_agent_kind", "agents", type_="check")
+    op.create_check_constraint("ck_agent_kind", "agents", _KINDS)
+    op.create_table(
+        "meeting_summaries",
+        sa.Column("id", _UUID, nullable=False),
+        sa.Column("meeting_id", _UUID, nullable=False),
+        sa.Column("number", sa.Integer(), nullable=False),
+        sa.Column("origin", sa.String(length=16), nullable=False),
+        sa.Column("status", sa.String(length=16), nullable=False),
+        sa.Column("preset", sa.String(length=16), nullable=True),
+        sa.Column("transcript_version", sa.Integer(), nullable=True),
+        sa.Column("based_on", sa.Integer(), nullable=True),
+        sa.Column("body", sa.Text(), nullable=False),
+        sa.Column(
+            "decisions",
+            postgresql.JSONB(astext_type=sa.Text()),
+            server_default=sa.text("'[]'::jsonb"),
+            nullable=False,
+        ),
+        sa.Column("proposed_project_id", _UUID, nullable=True),
+        sa.Column("run_id", _UUID, nullable=True),
+        sa.Column("error", sa.Text(), nullable=True),
+        sa.Column("created_by_user_id", _UUID, nullable=True),
+        *_timestamps(),
+        sa.CheckConstraint(
+            "number >= 1", name=op.f("meeting_summaries_ck_meeting_summaries_number_check")
+        ),
+        sa.CheckConstraint(
+            "status IN ('queued', 'running', 'ready', 'failed')",
+            name=op.f("meeting_summaries_ck_meeting_summaries_status_check"),
+        ),
+        sa.CheckConstraint(
+            "origin IN ('assistant', 'edit')",
+            name=op.f("meeting_summaries_ck_meeting_summaries_origin_check"),
+        ),
+        sa.CheckConstraint(
+            f"preset IS NULL OR preset IN ({_PRESETS})",
+            name=op.f("meeting_summaries_ck_meeting_summaries_preset_check"),
+        ),
+        _fk("meeting_summaries", "meeting_id", "meetings.id", "CASCADE"),
+        _fk("meeting_summaries", "proposed_project_id", "projects.id", "SET NULL"),
+        _fk("meeting_summaries", "run_id", "agent_runs.id", "SET NULL"),
+        _fk("meeting_summaries", "created_by_user_id", "users.id", "SET NULL"),
+        sa.PrimaryKeyConstraint("id", name=op.f("meeting_summaries_pkey")),
+        sa.UniqueConstraint("meeting_id", "number", name="uq_meeting_summaries_number"),
+    )
+
+    op.create_table(
+        "meeting_task_candidates",
+        sa.Column("id", _UUID, nullable=False),
+        sa.Column("meeting_id", _UUID, nullable=False),
+        sa.Column("summary_number", sa.Integer(), nullable=False),
+        sa.Column("title", sa.String(length=160), nullable=False),
+        sa.Column("details", sa.Text(), nullable=False),
+        sa.Column("assignee_name", sa.String(length=200), nullable=True),
+        sa.Column("assignee_user_id", _UUID, nullable=True),
+        sa.Column("due_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("line_seq", sa.Integer(), nullable=True),
+        sa.Column("clear", sa.Boolean(), nullable=False),
+        sa.Column("state", sa.String(length=16), nullable=False),
+        sa.Column("task_id", _UUID, nullable=True),
+        sa.Column("decided_by_user_id", _UUID, nullable=True),
+        *_timestamps(),
+        sa.CheckConstraint(
+            "state IN ('proposed', 'added', 'dismissed')",
+            name=op.f("meeting_task_candidates_ck_meeting_task_candidates_state_check"),
+        ),
+        _fk("meeting_task_candidates", "meeting_id", "meetings.id", "CASCADE"),
+        _fk("meeting_task_candidates", "assignee_user_id", "users.id", "SET NULL"),
+        _fk("meeting_task_candidates", "task_id", "virtual_table_records.id", "SET NULL"),
+        _fk("meeting_task_candidates", "decided_by_user_id", "users.id", "SET NULL"),
+        sa.PrimaryKeyConstraint("id", name=op.f("meeting_task_candidates_pkey")),
+    )
+    op.create_index(
+        "ix_meeting_task_candidates_meeting",
+        "meeting_task_candidates",
+        ["meeting_id", "summary_number"],
+    )
+
+    op.create_table(
+        "meeting_assistant_settings",
+        sa.Column("id", _UUID, nullable=False),
+        sa.Column("organization_id", _UUID, nullable=False),
+        sa.Column("meeting_id", _UUID, nullable=True),
+        sa.Column("series_id", _UUID, nullable=True),
+        sa.Column("project_id", _UUID, nullable=True),
+        sa.Column("preset", sa.String(length=16), nullable=True),
+        sa.Column("instructions", sa.Text(), nullable=True),
+        sa.Column("auto_add_tasks", sa.Boolean(), nullable=True),
+        sa.Column("post_to_conversation", sa.Boolean(), nullable=True),
+        sa.Column("notify", sa.Boolean(), nullable=True),
+        sa.Column("remember_decisions", sa.Boolean(), nullable=True),
+        sa.Column("updated_by_user_id", _UUID, nullable=True),
+        *_timestamps(),
+        sa.CheckConstraint(
+            "num_nonnulls(meeting_id, series_id, project_id) = 1",
+            name=op.f("meeting_assistant_settings_ck_meeting_assistant_settings_one_scope_check"),
+        ),
+        sa.CheckConstraint(
+            f"preset IS NULL OR preset IN ({_PRESETS})",
+            name=op.f("meeting_assistant_settings_ck_meeting_assistant_settings_preset_check"),
+        ),
+        _fk("meeting_assistant_settings", "organization_id", "organizations.id", "CASCADE"),
+        _fk("meeting_assistant_settings", "meeting_id", "meetings.id", "CASCADE"),
+        _fk("meeting_assistant_settings", "series_id", "meeting_series.id", "CASCADE"),
+        _fk("meeting_assistant_settings", "project_id", "projects.id", "CASCADE"),
+        _fk("meeting_assistant_settings", "updated_by_user_id", "users.id", "SET NULL"),
+        sa.PrimaryKeyConstraint("id", name=op.f("meeting_assistant_settings_pkey")),
+    )
+    for column in ("meeting_id", "series_id", "project_id"):
+        op.create_index(
+            f"uq_meeting_assistant_settings_{column.removesuffix('_id')}",
+            "meeting_assistant_settings",
+            [column],
+            unique=True,
+            postgresql_where=sa.text(f"{column} IS NOT NULL"),
+        )
 
 
 def downgrade() -> None:
     for table in (
+        "meeting_assistant_settings",
+        "meeting_task_candidates",
+        "meeting_summaries",
         "meeting_corrections",
         "meeting_attachments",
         "meeting_shares",
@@ -482,5 +645,8 @@ def downgrade() -> None:
     op.drop_table("meeting_transcript_lines")
     op.drop_table("meetings")
     op.drop_table("meeting_series")
+    op.drop_constraint("ck_agent_kind", "agents", type_="check")
+    op.execute("UPDATE agents SET kind = 'agent', system_key = NULL WHERE kind = 'summarizer'")
+    op.create_check_constraint("ck_agent_kind", "agents", _KINDS_BEFORE)
     op.execute("DELETE FROM background_jobs WHERE pool = 'meeting'")
     _pools("'agent', 'eval', 'ingest', 'system', 'workflow'")

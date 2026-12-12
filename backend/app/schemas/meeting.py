@@ -1,12 +1,19 @@
 """Meetings: the capability's configuration, what its tools report, and the console's API (#2093)."""
 
 from datetime import datetime
-from typing import Self
+from typing import Annotated, Literal, Self
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, model_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints, model_validator
 
-from app.db.models.meeting import AttachmentKind, Meeting, MeetingTranscriptLine
+from app.db.models.meeting import (
+    AttachmentKind,
+    Meeting,
+    MeetingAssistantSettings,
+    MeetingSummary,
+    MeetingTaskCandidate,
+    MeetingTranscriptLine,
+)
 from app.schemas.base import BaseSchema
 
 
@@ -109,6 +116,7 @@ class MeetingDetail(MeetingRead):
     project_id: UUID | None
     series_id: UUID | None
     revision: int = Field(description="Send it back as `expected_revision` with a correction.")
+    current_summary: int | None = Field(description="The summary read; none until one is ready.")
     owned: bool = Field(
         default=False, description="The reader sent the bot, so they may correct and share it."
     )
@@ -131,6 +139,9 @@ class MeetingUpdate(BaseModel):
         description="Put the series' later meetings in this project too.",
     )
     current_version: int | None = Field(default=None, ge=1)
+    current_summary: int | None = Field(
+        default=None, ge=1, description="Read this summary; it must be ready."
+    )
 
 
 class TranscriptVersionRead(BaseSchema):
@@ -281,3 +292,136 @@ class CorrectionRead(BaseSchema):
     after: dict[str, object] | None
     user_id: UUID | None
     created_at: datetime
+
+
+PresetName = Literal["general", "project", "sales"]
+Decision = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+
+
+class SummaryVersionRead(BaseSchema):
+    number: int
+    origin: str = Field(description="`assistant`, or `edit` for a person's edit of one")
+    status: str = Field(description="`queued`, `running`, `ready` or `failed`")
+    preset: str | None
+    transcript_version: int | None = Field(description="The transcript version it was written from")
+    based_on: int | None = Field(description="The summary an edit was copied from")
+    run_id: UUID | None = Field(description="The meeting assistant's run, in Activity")
+    error: str | None
+    created_by_user_id: UUID | None = Field(
+        description="Who asked for it or edited it; none for the automatic first summary"
+    )
+    created_at: datetime
+
+
+class TaskCandidateRead(BaseSchema):
+    id: UUID
+    title: str
+    details: str
+    assignee_name: str | None = Field(description="Who took it on, as the transcript names them")
+    assignee_user_id: UUID | None = Field(
+        description="Their account, only when they are a participant matched by e-mail"
+    )
+    due_at: datetime | None
+    line_seq: int | None = Field(description="The transcript line it was said in")
+    clear: bool = Field(description="The assistant was sure it was agreed and has an owner")
+    state: str = Field(description="`proposed`, `added` or `dismissed`")
+    task_id: UUID | None = Field(description="The task it became, while that task exists")
+
+
+class SummaryRead(SummaryVersionRead):
+    body: str
+    decisions: list[str]
+    proposed_project_id: UUID | None = Field(
+        description="The project the assistant thinks the meeting belongs to, for its owner to accept"
+    )
+    tasks: list[TaskCandidateRead] = Field(default_factory=list)
+
+    @classmethod
+    def of(cls, summary: MeetingSummary, tasks: list[MeetingTaskCandidate]) -> Self:
+        return cls.model_validate(summary).model_copy(
+            update={"tasks": [TaskCandidateRead.model_validate(task) for task in tasks]}
+        )
+
+
+class SummaryEdit(BaseModel):
+    """A person's edit of the summary read."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    expected_revision: int = Field(ge=0)
+    body: str = Field(min_length=1, max_length=20_000)
+    decisions: list[Decision] = Field(default_factory=list, max_length=50)
+
+
+class SummaryRequest(BaseModel):
+    """Ask the assistant for another summary of the transcript read."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    preset: PresetName | None = Field(
+        default=None, description="Summarize this way instead of as the settings say"
+    )
+
+
+class TasksAdd(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    candidate_ids: list[UUID] = Field(min_length=1, max_length=50)
+
+
+class CandidateDecision(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    state: Literal["proposed", "dismissed"]
+
+
+class _AssistantFields(BaseModel):
+    """One scope's settings; a field left unset takes the wider scope's."""
+
+    preset: PresetName | None = None
+    instructions: str | None = Field(default=None, max_length=4000)
+    auto_add_tasks: bool | None = Field(
+        default=None, description="Add the action items the assistant is sure of to a task board"
+    )
+    post_to_conversation: bool | None = Field(
+        default=None, description="Post the summary in the chat that sent the bot"
+    )
+    notify: bool | None = Field(default=None, description="Notify the member who sent the bot")
+    remember_decisions: bool | None = Field(
+        default=None, description="Keep the decisions in the project's or the agent's memory"
+    )
+
+
+class AssistantSettingsWrite(_AssistantFields):
+    model_config = ConfigDict(extra="forbid")
+
+
+class AssistantSettingsRead(_AssistantFields):
+    model_config = ConfigDict(from_attributes=True)
+
+
+class EffectiveAssistantSettings(BaseSchema):
+    """What applies to a meeting, its scopes merged."""
+
+    preset: str
+    instructions: list[str] = Field(description="Every scope's, wider first")
+    auto_add_tasks: bool
+    post_to_conversation: bool
+    notify: bool
+    remember_decisions: bool
+
+
+class MeetingAssistantRead(BaseSchema):
+    own: AssistantSettingsRead = Field(description="This meeting's own settings")
+    effective: EffectiveAssistantSettings
+
+    @classmethod
+    def of(
+        cls, own: MeetingAssistantSettings | None, effective: EffectiveAssistantSettings
+    ) -> Self:
+        return cls(
+            own=AssistantSettingsRead()
+            if own is None
+            else AssistantSettingsRead.model_validate(own),
+            effective=effective,
+        )

@@ -1095,7 +1095,8 @@
       "classifier": "Lücken-Klassifizierer",
       "improver": "Authoring-Assistent",
       "extractor": "Schlüssel-Extraktor",
-      "coverage": "Quellenabdeckung"
+      "coverage": "Quellenabdeckung",
+      "summarizer": "Meeting-Assistent"
     },
     "productionOn": "Produktion auf v{version}",
     "productionWaiting": "Produktion auf v{version} (wartet auf Evals)",
@@ -1127,7 +1128,9 @@
       "extractor": "Standard-Schlüssel-Extraktor",
       "extractorHint": "Listet die Fakten der Referenzantworten jedes Datasets für ihre Schlüssel-Prüfungen auf.",
       "coverage": "Standard-Quellenabdeckung",
-      "coverageHint": "Zeigt, welche Schlüssel eines Datasets keine Quelle eines Agenten enthält."
+      "coverageHint": "Zeigt, welche Schlüssel eines Datasets keine Quelle eines Agenten enthält.",
+      "summarizer": "Standard-Meeting-Assistent",
+      "summarizerHint": "Fasst die Meetings aller Mitglieder zusammen und listet ihre Aufgaben auf."
     },
     "guardsSaved": "Wächter gespeichert",
     "failedGuards": "Die Wächter konnten nicht gespeichert werden",
@@ -8387,7 +8390,8 @@
           "knowledge_gaps": "Wissenslücken",
           "test_questions": "Testfragen",
           "key_drafts": "Schlüsselentwürfe",
-          "key_coverage": "Schlüsselabdeckung"
+          "key_coverage": "Schlüsselabdeckung",
+          "meeting_summary": "Meeting-Zusammenfassung"
         },
         "open": {
           "openEvalRun": "Eval-Run öffnen",
@@ -8395,7 +8399,8 @@
           "openAgent": "Agent öffnen",
           "openTopic": "Thema öffnen",
           "openGaps": "Wissenslücken öffnen",
-          "openDataset": "Dataset öffnen"
+          "openDataset": "Dataset öffnen",
+          "openMeeting": "Meeting öffnen"
         }
       },
       "surfaceSms": "SMS",

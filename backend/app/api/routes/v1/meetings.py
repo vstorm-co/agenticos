@@ -1,4 +1,5 @@
-"""Meetings in the console: read them, correct them, share them and give them context (#2093).
+"""Meetings in the console: read them, correct them, share them, give them context, and
+work with their summaries and action items (#2093).
 
 Console-only for now: the routes are not part of the public API. A meeting is its
 owner's record, so everything that changes one is refused to anyone else, and
@@ -11,12 +12,16 @@ from uuid import UUID
 
 from fastapi import APIRouter, Query, status
 
-from app.api.deps import Auth, MeetingRecordSvc, MeetingSvc
+from app.api.deps import Auth, MeetingAssistantSvc, MeetingRecordSvc, MeetingSvc
 from app.schemas.meeting import (
+    AssistantSettingsRead,
+    AssistantSettingsWrite,
     AttachmentCreate,
     AttachmentRead,
+    CandidateDecision,
     CorrectionRead,
     LineCorrection,
+    MeetingAssistantRead,
     MeetingDetail,
     MeetingItem,
     MeetingList,
@@ -27,6 +32,12 @@ from app.schemas.meeting import (
     ShareCreate,
     ShareProposalRead,
     SpeakerMapping,
+    SummaryEdit,
+    SummaryRead,
+    SummaryRequest,
+    SummaryVersionRead,
+    TaskCandidateRead,
+    TasksAdd,
     TranscriptLineRead,
     TranscriptRead,
     TranscriptVersionRead,
@@ -67,7 +78,7 @@ async def get_meeting(meeting_id: UUID, service: MeetingRecordSvc, ctx: Auth) ->
 async def update_meeting(
     meeting_id: UUID, data: MeetingUpdate, service: MeetingRecordSvc, ctx: Auth
 ) -> Any:
-    """Correct the title, the project, or which transcript version is read. Owner only.
+    """Correct the title, the project, or which transcript version or summary is read. Owner only.
 
     Refused with 409 when the meeting was corrected since `expected_revision`.
     """
@@ -247,3 +258,114 @@ async def detach(
 ) -> None:
     """Take an attachment off the meeting. Owner only."""
     await service.detach(ctx, meeting_id, attachment_id)
+
+
+@router.get("/series/{series_id}/assistant", response_model=AssistantSettingsRead | None)
+async def get_series_assistant(series_id: UUID, service: MeetingAssistantSvc, ctx: Auth) -> Any:
+    """How the assistant works for one of the reader's own series; null when it takes the defaults."""
+    return await service.series_settings(ctx, series_id)
+
+
+@router.put("/series/{series_id}/assistant", response_model=AssistantSettingsRead)
+async def put_series_assistant(
+    series_id: UUID, data: AssistantSettingsWrite, service: MeetingAssistantSvc, ctx: Auth
+) -> Any:
+    """Replace how the assistant works for one of the reader's own series."""
+    return await service.put_series_settings(ctx, series_id, data)
+
+
+@router.get("/projects/{project_id}/assistant", response_model=AssistantSettingsRead | None)
+async def get_project_assistant(project_id: UUID, service: MeetingAssistantSvc, ctx: Auth) -> Any:
+    """How the assistant works for a project's meetings; null when it takes the defaults."""
+    return await service.project_settings(ctx, project_id)
+
+
+@router.put("/projects/{project_id}/assistant", response_model=AssistantSettingsRead)
+async def put_project_assistant(
+    project_id: UUID, data: AssistantSettingsWrite, service: MeetingAssistantSvc, ctx: Auth
+) -> Any:
+    """Replace how the assistant works for a project's meetings. Needs `projects:edit` on it."""
+    return await service.put_project_settings(ctx, project_id, data)
+
+
+@router.get("/{meeting_id}/summaries", response_model=list[SummaryVersionRead])
+async def list_summaries(
+    meeting_id: UUID, records: MeetingRecordSvc, service: MeetingAssistantSvc, ctx: Auth
+) -> Any:
+    """Every summary of the meeting, oldest first: the assistant's and people's edits."""
+    return await service.summaries(await records.readable(ctx, meeting_id))
+
+
+@router.get("/{meeting_id}/summary", response_model=SummaryRead)
+async def get_summary(
+    meeting_id: UUID,
+    records: MeetingRecordSvc,
+    service: MeetingAssistantSvc,
+    ctx: Auth,
+    number: int | None = Query(
+        default=None, ge=1, description="Another summary than the one read."
+    ),
+) -> Any:
+    """A summary with its decisions and action items; 404 until one is read."""
+    summary, tasks = await service.summary(await records.readable(ctx, meeting_id), number=number)
+    return SummaryRead.of(summary, tasks)
+
+
+@router.patch("/{meeting_id}/summary", response_model=SummaryRead)
+async def edit_summary(
+    meeting_id: UUID, data: SummaryEdit, service: MeetingAssistantSvc, ctx: Auth
+) -> Any:
+    """Edit the summary read; the first edit copies it into a version of the owner's own. Owner only.
+
+    Refused with 409 when the meeting was corrected since `expected_revision`.
+    """
+    summary, tasks = await service.edit(ctx, meeting_id, data)
+    return SummaryRead.of(summary, tasks)
+
+
+@router.post(
+    "/{meeting_id}/summaries",
+    response_model=SummaryVersionRead,
+    status_code=status.HTTP_202_ACCEPTED,
+)
+async def request_summary(
+    meeting_id: UUID, data: SummaryRequest, service: MeetingAssistantSvc, ctx: Auth
+) -> Any:
+    """Ask the assistant for another summary, a version to review beside the one read. Owner only."""
+    return await service.resummarize(ctx, meeting_id, data)
+
+
+@router.post("/{meeting_id}/tasks", response_model=list[TaskCandidateRead])
+async def add_tasks(
+    meeting_id: UUID, data: TasksAdd, service: MeetingAssistantSvc, ctx: Auth
+) -> Any:
+    """Add action items to the meeting's project's task board, or the owner's own. Owner only."""
+    return await service.add_tasks(ctx, meeting_id, data)
+
+
+@router.patch("/{meeting_id}/tasks/{candidate_id}", response_model=TaskCandidateRead)
+async def decide_task(
+    meeting_id: UUID,
+    candidate_id: UUID,
+    data: CandidateDecision,
+    service: MeetingAssistantSvc,
+    ctx: Auth,
+) -> Any:
+    """Dismiss an action item, or propose a dismissed one again. Owner only."""
+    return await service.decide(ctx, meeting_id, candidate_id, data)
+
+
+@router.get("/{meeting_id}/assistant", response_model=MeetingAssistantRead)
+async def get_meeting_assistant(meeting_id: UUID, service: MeetingAssistantSvc, ctx: Auth) -> Any:
+    """The meeting's own assistant settings, and what applies once its series and project are merged in."""
+    own, effective = await service.meeting_settings(ctx, meeting_id)
+    return MeetingAssistantRead.of(own, effective)
+
+
+@router.put("/{meeting_id}/assistant", response_model=MeetingAssistantRead)
+async def put_meeting_assistant(
+    meeting_id: UUID, data: AssistantSettingsWrite, service: MeetingAssistantSvc, ctx: Auth
+) -> Any:
+    """Replace the meeting's own assistant settings; they apply to its next summary. Owner only."""
+    own, effective = await service.put_meeting_settings(ctx, meeting_id, data)
+    return MeetingAssistantRead.of(own, effective)

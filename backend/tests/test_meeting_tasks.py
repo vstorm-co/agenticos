@@ -18,7 +18,12 @@ from app.db.models.meeting import (
     MeetingTranscriptVersion,
 )
 from app.services import meetings
-from app.worker.jobs import RunMeetingBot, TranscribeMeeting, TranscribeMeetingAudio
+from app.worker.jobs import (
+    RunMeetingBot,
+    SummarizeMeeting,
+    TranscribeMeeting,
+    TranscribeMeetingAudio,
+)
 from app.worker.tasks import meeting_tasks
 
 pytestmark = pytest.mark.anyio
@@ -56,6 +61,40 @@ async def test_the_transcription_jobs_hand_their_meeting_on(
     await getattr(meeting_tasks, task)(job)
 
     run.assert_awaited_once_with(job)
+
+
+async def test_the_summary_job_hands_its_summary_on(monkeypatch) -> None:
+    run = AsyncMock()
+    monkeypatch.setattr(meetings, "summarize", run)
+    job = SummarizeMeeting(organization_id=uuid.uuid4(), meeting_id=uuid.uuid4(), number=2)
+
+    await meeting_tasks.summarize_meeting(job)
+
+    run.assert_awaited_once_with(job)
+
+
+@pytest.mark.parametrize(
+    ("task", "settler", "payload"),
+    [
+        (
+            "settle_lost_final_pass",
+            "settle_lost_final_pass",
+            TranscribeMeeting(organization_id=uuid.uuid4(), meeting_id=uuid.uuid4()),
+        ),
+        (
+            "settle_lost_summary",
+            "settle_lost_summary",
+            SummarizeMeeting(organization_id=uuid.uuid4(), meeting_id=uuid.uuid4(), number=1),
+        ),
+    ],
+)
+async def test_a_lost_job_is_settled_with_its_reason(monkeypatch, task, settler, payload) -> None:
+    settle = AsyncMock()
+    monkeypatch.setattr(meetings, settler, settle)
+
+    await getattr(meeting_tasks, task)(payload, "worker died")
+
+    settle.assert_awaited_once_with(payload, "worker died")
 
 
 async def test_the_audio_sweep_says_for_how_many_meetings_it_deleted_audio(monkeypatch) -> None:
@@ -124,6 +163,7 @@ def test_the_worker_knows_every_meeting_job_kind() -> None:
             jobs.RUN_MEETING_BOT,
             jobs.TRANSCRIBE_MEETING_AUDIO,
             jobs.TRANSCRIBE_MEETING,
+            jobs.SUMMARIZE_MEETING,
             jobs.REAP_MEETINGS,
             jobs.PURGE_MEETING_AUDIO,
         )
@@ -131,3 +171,5 @@ def test_the_worker_knows_every_meeting_job_kind() -> None:
 
     assert meeting_kinds <= set(jobs.TASKS)
     assert meeting_kinds <= set(handlers.production())
+    # A pass or a summary whose job is lost would otherwise stay "running" for good.
+    assert {jobs.TRANSCRIBE_MEETING.kind, jobs.SUMMARIZE_MEETING.kind} <= set(handlers._settlers())

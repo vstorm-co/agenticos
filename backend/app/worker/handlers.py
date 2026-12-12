@@ -207,6 +207,7 @@ def production() -> Handlers:
             Handler(jobs.REAP_MEETINGS, _each_tick(meeting_tasks.reap_meetings)),
             Handler(jobs.TRANSCRIBE_MEETING_AUDIO, meeting_tasks.transcribe_meeting_audio),
             Handler(jobs.TRANSCRIBE_MEETING, meeting_tasks.transcribe_meeting),
+            Handler(jobs.SUMMARIZE_MEETING, meeting_tasks.summarize_meeting),
             Handler(jobs.PURGE_MEETING_AUDIO, _each_tick(meeting_tasks.purge_meeting_audio)),
             Handler(jobs.CHECK_EVAL_SUITES, _each_tick(eval_suite_tasks.check_eval_suites)),
             Handler(jobs.REAP_ABANDONED_EVALS, _each_tick(run_tasks.reap_abandoned_evals)),
@@ -265,6 +266,7 @@ def _settlers() -> dict[str, Settler]:
         dropbox_tasks,
         eval_tasks,
         key_coverage_tasks,
+        meeting_tasks,
         portability_tasks,
         project_tasks,
         rag_tasks,
@@ -318,6 +320,12 @@ def _settlers() -> dict[str, Settler]:
             jobs.COLLECT_APP_TASK_RUN, app_task_tasks.settle_lost_collect
         ),
         jobs.RUN_AGENT.kind: _settler(jobs.RUN_AGENT, run_tasks.settle_lost_run),
+        jobs.TRANSCRIBE_MEETING.kind: _settler(
+            jobs.TRANSCRIBE_MEETING, meeting_tasks.settle_lost_final_pass
+        ),
+        jobs.SUMMARIZE_MEETING.kind: _settler(
+            jobs.SUMMARIZE_MEETING, meeting_tasks.settle_lost_summary
+        ),
     }
 
 

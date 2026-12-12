@@ -15,6 +15,7 @@ const agentCardSchema = z.object({
     "improver",
     "extractor",
     "coverage",
+    "summarizer",
   ]),
   current_version_id: z.string().nullable(),
   current_version: z.number().int().positive().nullable(),

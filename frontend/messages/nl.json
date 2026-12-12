@@ -1092,7 +1092,8 @@
       "classifier": "Lacuneclassificator",
       "improver": "Schrijfassistent",
       "extractor": "Kernpuntextractor",
-      "coverage": "Brondekking"
+      "coverage": "Brondekking",
+      "summarizer": "Vergaderassistent"
     },
     "productionOn": "productie op v{version}",
     "productionWaiting": "productie op v{version} (wacht op evals)",
@@ -1124,7 +1125,9 @@
       "extractor": "Standaard-kernpuntextractor",
       "extractorHint": "Somt de feiten op uit de referentieantwoorden van elke dataset voor de kernpuntcontroles ervan.",
       "coverage": "Standaard-brondekking",
-      "coverageHint": "Zegt welke kernpunten van een dataset in geen enkele bron van een agent staan."
+      "coverageHint": "Zegt welke kernpunten van een dataset in geen enkele bron van een agent staan.",
+      "summarizer": "Standaard vergaderassistent",
+      "summarizerHint": "Vat de vergaderingen van elk lid samen en somt de actiepunten op."
     },
     "guardsSaved": "Bewakers opgeslagen",
     "failedGuards": "De bewakers opslaan mislukt",
@@ -9100,7 +9103,8 @@
           "knowledge_gaps": "Kennislacunes",
           "test_questions": "Testvragen",
           "key_drafts": "Kernpuntconcepten",
-          "key_coverage": "Dekking van kernpunten"
+          "key_coverage": "Dekking van kernpunten",
+          "meeting_summary": "Vergadersamenvatting"
         },
         "open": {
           "openEvalRun": "De eval-run openen",
@@ -9108,7 +9112,8 @@
           "openAgent": "De agent openen",
           "openTopic": "Het onderwerp openen",
           "openGaps": "De kennislacunes openen",
-          "openDataset": "De dataset openen"
+          "openDataset": "De dataset openen",
+          "openMeeting": "Vergadering openen"
         }
       },
       "surfaceSms": "Sms",

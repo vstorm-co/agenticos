@@ -28,6 +28,7 @@ from app.db.models.meeting import (
     MeetingTranscriptLine,
     MeetingTranscriptVersion,
     ParticipantSource,
+    SummaryStatus,
     TranscriptOrigin,
 )
 from app.db.models.user import User
@@ -51,7 +52,7 @@ def _missing(meeting_id: UUID) -> NotFoundError:
     return NotFoundError(message="No such meeting", details={"meeting_id": meeting_id})
 
 
-def _transcript_settled(meeting: Meeting) -> None:
+def transcript_settled(meeting: Meeting) -> None:
     """Refuse a transcript correction while the bot or the final pass may still write it.
 
     Raises:
@@ -139,9 +140,9 @@ class MeetingRecordService:
             NotFoundError: They may not read it.
             AuthorizationError: They read it but did not send its bot.
         """
-        return await self._own(ctx, meeting_id, None)
+        return await self.own(ctx, meeting_id, None)
 
-    async def _own(
+    async def own(
         self, ctx: AuthContext, meeting_id: UUID, expected_revision: int | None
     ) -> Meeting:
         """The member's own meeting, locked; at `expected_revision` when one is given.
@@ -168,15 +169,15 @@ class MeetingRecordService:
         return locked
 
     async def update(self, ctx: AuthContext, meeting_id: UUID, data: MeetingUpdate) -> Meeting:
-        """Correct the meeting's title, project or the transcript version read.
+        """Correct the meeting's title, project, or the transcript version or summary read.
 
         Raises:
             NotFoundError: They may not read it, or the project is not one they see.
             AuthorizationError: It is not theirs, or the project is not one they may work in.
             ConflictError: It moved on since `expected_revision`, or the version cannot be read yet.
-            BadRequestError: No such transcript version.
+            BadRequestError: No such transcript version, or no such ready summary.
         """
-        meeting = await self._own(ctx, meeting_id, data.expected_revision)
+        meeting = await self.own(ctx, meeting_id, data.expected_revision)
         user_id = member_of(ctx)
         sent = data.model_fields_set
         title = data.title or None
@@ -196,7 +197,7 @@ class MeetingRecordService:
                 ctx, meeting, data.project_id, remember=data.remember_project_for_series
             )
         if data.current_version is not None and data.current_version != meeting.current_version:
-            _transcript_settled(meeting)
+            transcript_settled(meeting)
             version = await meeting_repo.get_version(self.db, meeting.id, data.current_version)
             if version is None or version.status != "ready":
                 raise BadRequestError(
@@ -213,6 +214,23 @@ class MeetingRecordService:
                 after={"version": version.number},
             )
             meeting.current_version = version.number
+        if data.current_summary is not None and data.current_summary != meeting.current_summary:
+            summary = await meeting_repo.get_summary(self.db, meeting.id, data.current_summary)
+            if summary is None or summary.status != SummaryStatus.READY.value:
+                raise BadRequestError(
+                    message="That summary is not one that can be read",
+                    details={"summary": data.current_summary},
+                )
+            await meeting_repo.add_correction(
+                self.db,
+                meeting,
+                user_id=user_id,
+                kind=CorrectionKind.SUMMARY_VERSION,
+                target=None,
+                before={"summary": meeting.current_summary},
+                after={"summary": summary.number},
+            )
+            meeting.current_summary = summary.number
         await self.db.flush()
         return meeting
 
@@ -280,8 +298,8 @@ class MeetingRecordService:
             AuthorizationError: It is not theirs.
             ConflictError: It moved on since `expected_revision`, or the transcript is still being written.
         """
-        meeting = await self._own(ctx, meeting_id, data.expected_revision)
-        _transcript_settled(meeting)
+        meeting = await self.own(ctx, meeting_id, data.expected_revision)
+        transcript_settled(meeting)
         user_id = member_of(ctx)
         line = await meeting_repo.get_line(
             self.db, meeting.id, version=meeting.current_version, seq=seq
@@ -350,7 +368,7 @@ class MeetingRecordService:
             AuthorizationError: It is not theirs.
             ConflictError: It moved on since `expected_revision`.
         """
-        meeting = await self._own(ctx, meeting_id, data.expected_revision)
+        meeting = await self.own(ctx, meeting_id, data.expected_revision)
         email = str(data.email).lower() if data.email is not None else None
         user_id = (
             await meeting_repo.member_by_email(
@@ -397,7 +415,7 @@ class MeetingRecordService:
             AuthorizationError: It is not theirs.
             ConflictError: Someone with that e-mail is already a participant.
         """
-        meeting = await self._own(ctx, meeting_id, None)
+        meeting = await self.own(ctx, meeting_id, None)
         email = str(data.email).lower()
         if any(p.email == email for p in await meeting_repo.list_participants(self.db, meeting.id)):
             raise ConflictError(
@@ -425,7 +443,7 @@ class MeetingRecordService:
         NotFoundError: They may not read it, or it has no such participant.
         AuthorizationError: It is not theirs.
         """
-        meeting = await self._own(ctx, meeting_id, None)
+        meeting = await self.own(ctx, meeting_id, None)
         participant = await meeting_repo.get_participant(self.db, meeting.id, participant_id)
         if participant is None:
             raise NotFoundError(
@@ -444,7 +462,7 @@ class MeetingRecordService:
             NotFoundError: They may not read it.
             AuthorizationError: It is not theirs.
         """
-        meeting = await self._own(ctx, meeting_id, None)
+        meeting = await self.own(ctx, meeting_id, None)
         return await meeting_repo.list_shares(self.db, meeting.id)
 
     async def share(self, ctx: AuthContext, meeting_id: UUID, user_id: UUID) -> None:
@@ -455,7 +473,7 @@ class MeetingRecordService:
             AuthorizationError: It is not theirs.
             BadRequestError: That person is not an active member here, or is its owner.
         """
-        meeting = await self._own(ctx, meeting_id, None)
+        meeting = await self.own(ctx, meeting_id, None)
         if user_id == meeting.user_id or not await meeting_repo.is_member(
             self.db, organization_id=meeting.organization_id, user_id=user_id
         ):
@@ -474,7 +492,7 @@ class MeetingRecordService:
         NotFoundError: They may not read it, or it is not shared with that person.
         AuthorizationError: It is not theirs.
         """
-        meeting = await self._own(ctx, meeting_id, None)
+        meeting = await self.own(ctx, meeting_id, None)
         if not await meeting_repo.delete_share(self.db, meeting.id, user_id):
             raise NotFoundError(
                 message="This meeting is not shared with that person", details={"user_id": user_id}
@@ -489,7 +507,7 @@ class MeetingRecordService:
             NotFoundError: They may not read it.
             AuthorizationError: It is not theirs.
         """
-        meeting = await self._own(ctx, meeting_id, None)
+        meeting = await self.own(ctx, meeting_id, None)
         return await meeting_repo.share_proposal(self.db, meeting)
 
     async def attachments(self, meeting: Meeting) -> list[MeetingAttachment]:
@@ -505,7 +523,7 @@ class MeetingRecordService:
             AuthorizationError: It is not theirs.
             BadRequestError: The upload is not theirs, or the meeting would be its own attachment.
         """
-        meeting = await self._own(ctx, meeting_id, None)
+        meeting = await self.own(ctx, meeting_id, None)
         user_id = member_of(ctx)
         if data.chat_file_id is not None and (
             await meeting_repo.own_chat_file(
@@ -542,7 +560,7 @@ class MeetingRecordService:
         NotFoundError: They may not read it, or it has no such attachment.
         AuthorizationError: It is not theirs.
         """
-        meeting = await self._own(ctx, meeting_id, None)
+        meeting = await self.own(ctx, meeting_id, None)
         if not await meeting_repo.delete_attachment(self.db, meeting.id, attachment_id):
             raise NotFoundError(
                 message="No such attachment", details={"attachment_id": attachment_id}

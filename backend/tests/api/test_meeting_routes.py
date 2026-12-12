@@ -20,7 +20,17 @@ from app.core.config import settings
 from app.core.permissions import AuthContext
 from app.db.models.meeting import AttachmentKind
 from app.main import app
-from app.schemas.meeting import AttachmentCreate, LineCorrection, MeetingUpdate
+from app.schemas.meeting import (
+    AssistantSettingsWrite,
+    AttachmentCreate,
+    CandidateDecision,
+    EffectiveAssistantSettings,
+    LineCorrection,
+    MeetingUpdate,
+    SummaryEdit,
+    SummaryRequest,
+    TasksAdd,
+)
 
 pytestmark = pytest.mark.anyio
 
@@ -55,6 +65,7 @@ def meeting(**overrides: object) -> SimpleNamespace:
         "ended_at": NOW,
         "project_id": None,
         "series_id": None,
+        "current_summary": 1,
         "revision": 3,
     }
     values.update(overrides)
@@ -69,10 +80,12 @@ def line(seq: int, speaker: str, text: str) -> SimpleNamespace:
 def services() -> Iterator[SimpleNamespace]:
     records = MagicMock()
     meetings = MagicMock()
+    assistant = MagicMock()
     app.dependency_overrides[deps.get_auth_context] = lambda: CTX
     app.dependency_overrides[deps.get_meeting_record_service] = lambda: records
     app.dependency_overrides[deps.get_meeting_service] = lambda: meetings
-    yield SimpleNamespace(records=records, meetings=meetings)
+    app.dependency_overrides[deps.get_meeting_assistant_service] = lambda: assistant
+    yield SimpleNamespace(records=records, meetings=meetings, assistant=assistant)
     app.dependency_overrides.clear()
 
 
@@ -313,3 +326,207 @@ def test_a_correction_names_the_revision_it_was_made_on():
         MeetingUpdate.model_validate({"title": "T"})
     with pytest.raises(ValidationError):
         LineCorrection.model_validate({"expected_revision": 0, "text": ""})
+
+
+def summary(**overrides: object) -> SimpleNamespace:
+    values: dict[str, object] = {
+        "number": 1,
+        "origin": "assistant",
+        "status": "ready",
+        "preset": "general",
+        "transcript_version": 1,
+        "based_on": None,
+        "run_id": uuid.uuid4(),
+        "error": None,
+        "created_by_user_id": None,
+        "created_at": NOW,
+        "body": "We agreed the date.",
+        "decisions": ["Monday"],
+        "proposed_project_id": None,
+    }
+    values.update(overrides)
+    return SimpleNamespace(**values)
+
+
+def candidate(**overrides: object) -> SimpleNamespace:
+    values: dict[str, object] = {
+        "id": uuid.uuid4(),
+        "title": "Send the brief",
+        "details": "",
+        "assignee_name": "Ann",
+        "assignee_user_id": None,
+        "due_at": None,
+        "line_seq": 0,
+        "clear": True,
+        "state": "proposed",
+        "task_id": None,
+    }
+    values.update(overrides)
+    return SimpleNamespace(**values)
+
+
+def own_settings(**overrides: object) -> SimpleNamespace:
+    values: dict[str, object] = {
+        "preset": "sales",
+        "instructions": None,
+        "auto_add_tasks": None,
+        "post_to_conversation": None,
+        "notify": False,
+        "remember_decisions": None,
+    }
+    values.update(overrides)
+    return SimpleNamespace(**values)
+
+
+EFFECTIVE = EffectiveAssistantSettings(
+    preset="sales",
+    instructions=[],
+    auto_add_tasks=False,
+    post_to_conversation=True,
+    notify=False,
+    remember_decisions=False,
+)
+
+
+class TestSummaries:
+    async def test_the_versions_are_listed_for_a_reader(self, services):
+        row = meeting()
+        services.records.readable = AsyncMock(return_value=row)
+        services.assistant.summaries = AsyncMock(return_value=[summary(), summary(number=2)])
+
+        response = await call("GET", f"/{row.id}/summaries")
+
+        assert [s["number"] for s in response.json()] == [1, 2]
+        services.assistant.summaries.assert_awaited_once_with(row)
+
+    async def test_a_summary_reads_with_its_action_items(self, services):
+        row = meeting()
+        services.records.readable = AsyncMock(return_value=row)
+        services.assistant.summary = AsyncMock(return_value=(summary(), [candidate()]))
+
+        response = await call("GET", f"/{row.id}/summary?number=1")
+
+        body = response.json()
+        assert (body["body"], body["decisions"]) == ("We agreed the date.", ["Monday"])
+        assert [t["title"] for t in body["tasks"]] == ["Send the brief"]
+        assert services.assistant.summary.await_args.kwargs == {"number": 1}
+
+    async def test_an_edit_goes_to_the_service_as_sent(self, services):
+        meeting_id = uuid.uuid4()
+        services.assistant.edit = AsyncMock(
+            return_value=(summary(number=2, origin="edit", based_on=1, body="Ours"), [])
+        )
+
+        response = await call(
+            "PATCH", f"/{meeting_id}/summary", json={"expected_revision": 3, "body": "Ours"}
+        )
+
+        assert response.status_code == 200 and response.json()["origin"] == "edit"
+        services.assistant.edit.assert_awaited_once_with(
+            CTX, meeting_id, SummaryEdit(expected_revision=3, body="Ours")
+        )
+
+    async def test_another_summary_is_accepted_for_later(self, services):
+        meeting_id = uuid.uuid4()
+        services.assistant.resummarize = AsyncMock(
+            return_value=summary(number=2, status="queued", body="", run_id=None)
+        )
+
+        response = await call("POST", f"/{meeting_id}/summaries", json={"preset": "project"})
+
+        assert response.status_code == 202 and response.json()["status"] == "queued"
+        services.assistant.resummarize.assert_awaited_once_with(
+            CTX, meeting_id, SummaryRequest(preset="project")
+        )
+
+    async def test_an_unknown_preset_is_refused(self, services):
+        response = await call("POST", f"/{uuid.uuid4()}/summaries", json={"preset": "poetry"})
+
+        assert response.status_code == 422
+
+
+class TestActionItems:
+    async def test_items_are_added(self, services):
+        meeting_id, item = uuid.uuid4(), candidate(state="added", task_id=uuid.uuid4())
+        services.assistant.add_tasks = AsyncMock(return_value=[item])
+
+        response = await call("POST", f"/{meeting_id}/tasks", json={"candidate_ids": [str(item.id)]})
+
+        assert response.json()[0]["state"] == "added"
+        services.assistant.add_tasks.assert_awaited_once_with(
+            CTX, meeting_id, TasksAdd(candidate_ids=[item.id])
+        )
+
+    async def test_an_item_is_dismissed(self, services):
+        meeting_id, item = uuid.uuid4(), candidate(state="dismissed")
+        services.assistant.decide = AsyncMock(return_value=item)
+
+        response = await call(
+            "PATCH", f"/{meeting_id}/tasks/{item.id}", json={"state": "dismissed"}
+        )
+
+        assert response.json()["state"] == "dismissed"
+        services.assistant.decide.assert_awaited_once_with(
+            CTX, meeting_id, item.id, CandidateDecision(state="dismissed")
+        )
+
+    async def test_an_item_cannot_be_marked_added_by_hand(self, services):
+        response = await call(
+            "PATCH", f"/{uuid.uuid4()}/tasks/{uuid.uuid4()}", json={"state": "added"}
+        )
+
+        assert response.status_code == 422
+
+
+class TestAssistantSettings:
+    async def test_a_meeting_without_its_own_reads_empty_beside_what_applies(self, services):
+        services.assistant.meeting_settings = AsyncMock(return_value=(None, EFFECTIVE))
+
+        response = await call("GET", f"/{uuid.uuid4()}/assistant")
+
+        body = response.json()
+        assert body["own"]["preset"] is None and body["effective"]["preset"] == "sales"
+
+    async def test_a_meetings_own_are_replaced(self, services):
+        meeting_id = uuid.uuid4()
+        services.assistant.put_meeting_settings = AsyncMock(
+            return_value=(own_settings(), EFFECTIVE)
+        )
+
+        response = await call(
+            "PUT", f"/{meeting_id}/assistant", json={"preset": "sales", "notify": False}
+        )
+
+        assert response.json()["own"] == {
+            "preset": "sales",
+            "instructions": None,
+            "auto_add_tasks": None,
+            "post_to_conversation": None,
+            "notify": False,
+            "remember_decisions": None,
+        }
+        services.assistant.put_meeting_settings.assert_awaited_once_with(
+            CTX, meeting_id, AssistantSettingsWrite(preset="sales", notify=False)
+        )
+
+    async def test_an_unknown_setting_is_refused(self, services):
+        response = await call("PUT", f"/{uuid.uuid4()}/assistant", json={"tone": "warm"})
+
+        assert response.status_code == 422
+
+    @pytest.mark.parametrize("scope", ["series", "projects"])
+    async def test_a_series_or_project_reads_null_until_set_and_is_replaced(
+        self, services, scope
+    ):
+        scope_id = uuid.uuid4()
+        method = "series" if scope == "series" else "project"
+        setattr(services.assistant, f"{method}_settings", AsyncMock(return_value=None))
+        put = AsyncMock(return_value=own_settings(preset="project"))
+        setattr(services.assistant, f"put_{method}_settings", put)
+
+        read = await call("GET", f"/{scope}/{scope_id}/assistant")
+        written = await call("PUT", f"/{scope}/{scope_id}/assistant", json={"preset": "project"})
+
+        assert read.status_code == 200 and read.json() is None
+        assert written.json()["preset"] == "project"
+        put.assert_awaited_once_with(CTX, scope_id, AssistantSettingsWrite(preset="project"))

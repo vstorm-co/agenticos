@@ -1093,7 +1093,8 @@
       "drafter": "Rédacteur de lacunes",
       "generator": "Générateur de cas",
       "classifier": "Classificateur de lacunes",
-      "improver": "Assistant de rédaction"
+      "improver": "Assistant de rédaction",
+      "summarizer": "Assistant de réunion"
     },
     "productionOn": "production sur la v{version}",
     "productionWaiting": "production sur la v{version} (en attente des évals)",
@@ -1121,7 +1122,9 @@
       "classifier": "Classificateur de lacunes par défaut",
       "classifierHint": "Lit les réponses pour les lacunes de chaque base de connaissances.",
       "improver": "Assistant de rédaction par défaut",
-      "improverHint": "Propose les améliorations offertes à chaque agent."
+      "improverHint": "Propose les améliorations offertes à chaque agent.",
+      "summarizer": "Assistant de réunion par défaut",
+      "summarizerHint": "Résume les réunions de chaque membre et liste leurs actions à mener."
     },
     "judgeUnused": "Aucun dataset n’utilise encore ce juge.",
     "judgeDatasets": "Datasets",
@@ -8758,7 +8761,8 @@
           "grader": "Correcteur",
           "improve": "Améliorer",
           "knowledge_gaps": "Lacunes de connaissances",
-          "test_questions": "Questions de test"
+          "test_questions": "Questions de test",
+          "meeting_summary": "Résumé de réunion"
         },
         "open": {
           "openEvalRun": "Ouvrir le run d’éval",
@@ -8766,7 +8770,8 @@
           "openAgent": "Ouvrir l’agent",
           "openTopic": "Ouvrir le sujet",
           "openGaps": "Ouvrir les lacunes de connaissances",
-          "openDataset": "Ouvrir le dataset"
+          "openDataset": "Ouvrir le dataset",
+          "openMeeting": "Ouvrir la réunion"
         }
       },
       "surfaceSms": "SMS",

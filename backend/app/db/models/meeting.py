@@ -27,6 +27,15 @@ it only through a share they were given, or through the project it was put in.
 The people in a call are `meeting_participants`: every speaker the captions
 named, and anyone added by e-mail. A participant is linked to a member only by
 that e-mail, never by a name, since a name in a call proves nothing.
+
+Once the transcript settles, the meeting assistant - a system agent - writes a
+numbered summary (`meeting_summaries`), with the decisions taken and the action
+items it heard (`meeting_task_candidates`). `current_summary` is the one read.
+A person edits a summary into a version of their own, and asks for a fresh one
+as another version, never over the one before. How the assistant works for a
+meeting - its preset, extra instructions, whether clear tasks go straight to a
+task board, and where the summary is delivered - is set for the meeting, its
+series or its project (`meeting_assistant_settings`), the narrower one winning.
 """
 
 import enum
@@ -139,6 +148,39 @@ class CorrectionKind(enum.StrEnum):
     TITLE = "title"
     PROJECT = "project"
     VERSION = "version"
+    SUMMARY = "summary"
+    """An edit of a summary's text or decisions."""
+    SUMMARY_VERSION = "summary_version"
+    """A choice of which summary is read."""
+
+
+class AssistantPreset(enum.StrEnum):
+    """What the meeting assistant listens for."""
+
+    GENERAL = "general"
+    PROJECT = "project"
+    """Progress, blockers, decisions and owners of the next steps."""
+    SALES = "sales"
+    """The customer's needs, objections, budget, timeline and the agreed next step."""
+
+
+class SummaryStatus(enum.StrEnum):
+    QUEUED = "queued"
+    RUNNING = "running"
+    READY = "ready"
+    FAILED = "failed"
+
+
+class SummaryOrigin(enum.StrEnum):
+    ASSISTANT = "assistant"
+    EDIT = "edit"
+
+
+class CandidateState(enum.StrEnum):
+    PROPOSED = "proposed"
+    ADDED = "added"
+    """Written to a task board; `task_id` names the task while it exists."""
+    DISMISSED = "dismissed"
 
 
 def _values(kind: type[enum.StrEnum]) -> str:
@@ -204,6 +246,9 @@ class Meeting(Base, TimestampMixin):
             name="ck_meetings_final_status",
         ),
         CheckConstraint("current_version >= 1", name="ck_meetings_current_version"),
+        CheckConstraint(
+            "current_summary IS NULL OR current_summary >= 1", name="ck_meetings_current_summary"
+        ),
         CheckConstraint("revision >= 0", name="ck_meetings_revision"),
         Index(
             "ix_meetings_audio_expiry",
@@ -298,6 +343,8 @@ class Meeting(Base, TimestampMixin):
     )
     # Bumped by every correction; a correction names the revision it was made on.
     revision: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    # The summary read; none until the assistant's first one is ready.
+    current_summary: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
     def __repr__(self) -> str:
         return f"<Meeting(id={self.id}, platform={self.platform}, status={self.status})>"
@@ -527,3 +574,166 @@ class MeetingCorrection(Base):
 
     def __repr__(self) -> str:
         return f"<MeetingCorrection(meeting_id={self.meeting_id}, revision={self.revision})>"
+
+
+class MeetingSummary(Base, TimestampMixin):
+    """One numbered summary of a meeting: the assistant's, or a person's edit of one."""
+
+    __tablename__ = "meeting_summaries"
+    __table_args__ = (
+        UniqueConstraint("meeting_id", "number", name="uq_meeting_summaries_number"),
+        CheckConstraint("number >= 1", name="ck_meeting_summaries_number"),
+        CheckConstraint(
+            f"status IN ({_values(SummaryStatus)})", name="ck_meeting_summaries_status"
+        ),
+        CheckConstraint(
+            f"origin IN ({_values(SummaryOrigin)})", name="ck_meeting_summaries_origin"
+        ),
+        CheckConstraint(
+            f"preset IS NULL OR preset IN ({_values(AssistantPreset)})",
+            name="ck_meeting_summaries_preset",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    meeting_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("meetings.id", ondelete="CASCADE"), nullable=False
+    )
+    number: Mapped[int] = mapped_column(Integer, nullable=False)
+    origin: Mapped[str] = mapped_column(String(16), nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+    preset: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    # The transcript version it was written from.
+    transcript_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # The summary an edit was copied from.
+    based_on: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    body: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    decisions: Mapped[list[str]] = mapped_column(
+        JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb")
+    )
+    # The project the assistant thinks the meeting belongs to, for its owner to accept.
+    proposed_project_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("projects.id", ondelete="SET NULL"), nullable=True
+    )
+    run_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("agent_runs.id", ondelete="SET NULL"), nullable=True
+    )
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+
+    def __repr__(self) -> str:
+        return (
+            f"<MeetingSummary(meeting_id={self.meeting_id}, number={self.number}, "
+            f"status={self.status})>"
+        )
+
+
+class MeetingTaskCandidate(Base, TimestampMixin):
+    """An action item the assistant heard, until a person adds it to a task board or not."""
+
+    __tablename__ = "meeting_task_candidates"
+    __table_args__ = (
+        Index("ix_meeting_task_candidates_meeting", "meeting_id", "summary_number"),
+        CheckConstraint(
+            f"state IN ({_values(CandidateState)})", name="ck_meeting_task_candidates_state"
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    meeting_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("meetings.id", ondelete="CASCADE"), nullable=False
+    )
+    summary_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    title: Mapped[str] = mapped_column(String(160), nullable=False)
+    details: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    # Who the assistant heard take it on, as the transcript names them.
+    assignee_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    # That person's account, only when they are a participant matched by e-mail.
+    assignee_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # The line of the transcript version the summary read where it was said.
+    line_seq: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # Whether the assistant was sure it was agreed, with an owner: what automatic adding takes.
+    clear: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    state: Mapped[str] = mapped_column(String(16), nullable=False)
+    task_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("virtual_table_records.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    decided_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+
+    def __repr__(self) -> str:
+        return f"<MeetingTaskCandidate(meeting_id={self.meeting_id}, state={self.state})>"
+
+
+class MeetingAssistantSettings(Base, TimestampMixin):
+    """How the assistant works for one meeting, one series or one project.
+
+    Every field may be left unset, which takes it from the wider scope: a
+    meeting's from its series, a series' from its project, a project's from the
+    platform's defaults.
+    """
+
+    __tablename__ = "meeting_assistant_settings"
+    __table_args__ = (
+        CheckConstraint(
+            "num_nonnulls(meeting_id, series_id, project_id) = 1",
+            name="ck_meeting_assistant_settings_one_scope",
+        ),
+        CheckConstraint(
+            f"preset IS NULL OR preset IN ({_values(AssistantPreset)})",
+            name="ck_meeting_assistant_settings_preset",
+        ),
+        Index(
+            "uq_meeting_assistant_settings_meeting",
+            "meeting_id",
+            unique=True,
+            postgresql_where=text("meeting_id IS NOT NULL"),
+        ),
+        Index(
+            "uq_meeting_assistant_settings_series",
+            "series_id",
+            unique=True,
+            postgresql_where=text("series_id IS NOT NULL"),
+        ),
+        Index(
+            "uq_meeting_assistant_settings_project",
+            "project_id",
+            unique=True,
+            postgresql_where=text("project_id IS NOT NULL"),
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+    )
+    meeting_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("meetings.id", ondelete="CASCADE"), nullable=True
+    )
+    series_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("meeting_series.id", ondelete="CASCADE"), nullable=True
+    )
+    project_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("projects.id", ondelete="CASCADE"), nullable=True
+    )
+    preset: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    instructions: Mapped[str | None] = mapped_column(Text, nullable=True)
+    auto_add_tasks: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    post_to_conversation: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    notify: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    remember_decisions: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    updated_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+
+    def __repr__(self) -> str:
+        scope = self.meeting_id or self.series_id or self.project_id
+        return f"<MeetingAssistantSettings(scope={scope})>"

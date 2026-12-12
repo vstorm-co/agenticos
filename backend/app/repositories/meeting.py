@@ -1,5 +1,6 @@
 """Meetings: their rows, transcript versions and lines, recorded audio, the people in
-them, their shares, attachments, series and corrections (#2093).
+them, their shares, attachments, series, corrections, summaries, the action items
+heard in them and the assistant's settings (#2093).
 
 Writes flush, never commit. Readers are tenant-scoped, except :func:`list_stale`,
 which belongs to the reaper, and the writers the bot's own job calls with the id
@@ -8,6 +9,7 @@ it was handed.
 
 from collections.abc import Mapping, Sequence
 from datetime import datetime
+from typing import Literal
 from uuid import UUID
 
 from sqlalchemy import Integer, and_, case, exists, false, func, literal, or_, select, text
@@ -22,10 +24,12 @@ from app.db.models.meeting import (
     ACTIVE_MEETING_STATUSES,
     LIVE_VERSION,
     AttachmentKind,
+    CandidateState,
     CorrectionKind,
     FinalPassStatus,
     LineSource,
     Meeting,
+    MeetingAssistantSettings,
     MeetingAttachment,
     MeetingAudioSegment,
     MeetingCorrection,
@@ -33,9 +37,13 @@ from app.db.models.meeting import (
     MeetingSeries,
     MeetingShare,
     MeetingStatus,
+    MeetingSummary,
+    MeetingTaskCandidate,
     MeetingTranscriptLine,
     MeetingTranscriptVersion,
     ParticipantSource,
+    SummaryOrigin,
+    SummaryStatus,
     TranscriptOrigin,
 )
 from app.db.models.organization import OrganizationMember
@@ -508,6 +516,16 @@ async def ids_of_user(db: AsyncSession, user_id: UUID) -> list[tuple[UUID, UUID]
     return [(row.organization_id, row.id) for row in result.all()]
 
 
+async def latest_final_version(db: AsyncSession, meeting_id: UUID) -> int | None:
+    """The number of the meeting's newest final-pass version, if a pass got as far as making one."""
+    return await db.scalar(
+        select(func.max(MeetingTranscriptVersion.number)).where(
+            MeetingTranscriptVersion.meeting_id == meeting_id,
+            MeetingTranscriptVersion.origin == TranscriptOrigin.FINAL.value,
+        )
+    )
+
+
 async def end_final_pass(
     db: AsyncSession,
     meeting_id: UUID,
@@ -563,6 +581,17 @@ async def earlier_for_call(
 async def series_for_call(db: AsyncSession, *, user_id: UUID, call: str) -> MeetingSeries | None:
     result = await db.execute(
         select(MeetingSeries).where(MeetingSeries.user_id == user_id, MeetingSeries.call == call)
+    )
+    return result.scalar_one_or_none()
+
+
+async def get_series(
+    db: AsyncSession, series_id: UUID, *, organization_id: UUID
+) -> MeetingSeries | None:
+    result = await db.execute(
+        select(MeetingSeries).where(
+            MeetingSeries.id == series_id, MeetingSeries.organization_id == organization_id
+        )
     )
     return result.scalar_one_or_none()
 
@@ -959,3 +988,206 @@ async def own_chat_file(
         )
     )
     return result.scalar_one_or_none()
+
+
+async def has_lines(db: AsyncSession, meeting_id: UUID, *, version: int) -> bool:
+    return bool(
+        await db.scalar(
+            select(
+                exists().where(
+                    MeetingTranscriptLine.meeting_id == meeting_id,
+                    MeetingTranscriptLine.version == version,
+                )
+            )
+        )
+    )
+
+
+async def summary_in_progress(db: AsyncSession, meeting_id: UUID) -> bool:
+    """Whether a summary of the meeting is queued or being written."""
+    return bool(
+        await db.scalar(
+            select(
+                exists().where(
+                    MeetingSummary.meeting_id == meeting_id,
+                    MeetingSummary.status.in_(
+                        [SummaryStatus.QUEUED.value, SummaryStatus.RUNNING.value]
+                    ),
+                )
+            )
+        )
+    )
+
+
+async def add_summary(
+    db: AsyncSession,
+    meeting: Meeting,
+    *,
+    origin: SummaryOrigin,
+    status: SummaryStatus,
+    preset: str | None,
+    transcript_version: int | None,
+    created_by_user_id: UUID | None,
+    based_on: MeetingSummary | None = None,
+) -> MeetingSummary:
+    """The meeting's next summary; the caller holds the meeting's row, so numbers never collide."""
+    number = await db.scalar(
+        select(func.coalesce(func.max(MeetingSummary.number), 0) + 1).where(
+            MeetingSummary.meeting_id == meeting.id
+        )
+    )
+    summary = MeetingSummary(
+        meeting_id=meeting.id,
+        number=number,
+        origin=origin.value,
+        status=status.value,
+        preset=preset,
+        transcript_version=transcript_version,
+        created_by_user_id=created_by_user_id,
+        body="" if based_on is None else based_on.body,
+        decisions=[] if based_on is None else list(based_on.decisions),
+        based_on=None if based_on is None else based_on.number,
+    )
+    db.add(summary)
+    await db.flush()
+    return summary
+
+
+async def get_summary(db: AsyncSession, meeting_id: UUID, number: int) -> MeetingSummary | None:
+    result = await db.execute(
+        select(MeetingSummary).where(
+            MeetingSummary.meeting_id == meeting_id, MeetingSummary.number == number
+        )
+    )
+    return result.scalar_one_or_none()
+
+
+async def list_summaries(db: AsyncSession, meeting_id: UUID) -> list[MeetingSummary]:
+    result = await db.execute(
+        select(MeetingSummary)
+        .where(MeetingSummary.meeting_id == meeting_id)
+        .order_by(MeetingSummary.number)
+    )
+    return list(result.scalars().all())
+
+
+async def add_candidates(
+    db: AsyncSession, candidates: Sequence[MeetingTaskCandidate]
+) -> list[MeetingTaskCandidate]:
+    db.add_all(candidates)
+    await db.flush()
+    return list(candidates)
+
+
+async def list_candidates(
+    db: AsyncSession, meeting_id: UUID, *, summary_number: int
+) -> list[MeetingTaskCandidate]:
+    result = await db.execute(
+        select(MeetingTaskCandidate)
+        .where(
+            MeetingTaskCandidate.meeting_id == meeting_id,
+            MeetingTaskCandidate.summary_number == summary_number,
+        )
+        .order_by(MeetingTaskCandidate.created_at, MeetingTaskCandidate.id)
+    )
+    return list(result.scalars().all())
+
+
+async def get_candidates(
+    db: AsyncSession, meeting_id: UUID, candidate_ids: Sequence[UUID]
+) -> list[MeetingTaskCandidate]:
+    """The meeting's candidates among these ids, in the order they were heard."""
+    result = await db.execute(
+        select(MeetingTaskCandidate)
+        .where(
+            MeetingTaskCandidate.meeting_id == meeting_id,
+            MeetingTaskCandidate.id.in_(candidate_ids),
+        )
+        .order_by(MeetingTaskCandidate.created_at, MeetingTaskCandidate.id)
+    )
+    return list(result.scalars().all())
+
+
+async def open_candidates(
+    db: AsyncSession, meeting_id: UUID, *, summary_number: int
+) -> list[MeetingTaskCandidate]:
+    """The action items of a summary nobody dismissed: what a series' next meeting follows up."""
+    result = await db.execute(
+        select(MeetingTaskCandidate)
+        .where(
+            MeetingTaskCandidate.meeting_id == meeting_id,
+            MeetingTaskCandidate.summary_number == summary_number,
+            MeetingTaskCandidate.state != CandidateState.DISMISSED.value,
+        )
+        .order_by(MeetingTaskCandidate.created_at, MeetingTaskCandidate.id)
+    )
+    return list(result.scalars().all())
+
+
+async def previous_in_series(db: AsyncSession, meeting: Meeting) -> Meeting | None:
+    """The series' latest earlier meeting that has a summary."""
+    if meeting.series_id is None:
+        return None
+    result = await db.execute(
+        select(Meeting)
+        .where(
+            Meeting.series_id == meeting.series_id,
+            Meeting.organization_id == meeting.organization_id,
+            Meeting.created_at < meeting.created_at,
+            Meeting.current_summary.is_not(None),
+        )
+        .order_by(Meeting.created_at.desc(), Meeting.id.desc())
+        .limit(1)
+    )
+    return result.scalar_one_or_none()
+
+
+type SettingsScope = Literal["meeting_id", "series_id", "project_id"]
+"""The column of `meeting_assistant_settings` a scope's row is keyed by."""
+
+
+async def get_settings(
+    db: AsyncSession, scope: SettingsScope, scope_id: UUID
+) -> MeetingAssistantSettings | None:
+    result = await db.execute(
+        select(MeetingAssistantSettings).where(getattr(MeetingAssistantSettings, scope) == scope_id)
+    )
+    return result.scalar_one_or_none()
+
+
+async def put_settings(
+    db: AsyncSession,
+    scope: SettingsScope,
+    scope_id: UUID,
+    *,
+    organization_id: UUID,
+    values: Mapping[str, object],
+    updated_by_user_id: UUID,
+) -> MeetingAssistantSettings:
+    """Replace one scope's settings; a field left out of `values` is unset there."""
+    fields = {
+        "preset": values.get("preset"),
+        "instructions": values.get("instructions"),
+        "auto_add_tasks": values.get("auto_add_tasks"),
+        "post_to_conversation": values.get("post_to_conversation"),
+        "notify": values.get("notify"),
+        "remember_decisions": values.get("remember_decisions"),
+        "updated_by_user_id": updated_by_user_id,
+    }
+    statement = (
+        pg_insert(MeetingAssistantSettings)
+        .values(organization_id=organization_id, **{scope: scope_id}, **fields)
+        .on_conflict_do_update(
+            index_elements=[scope],
+            index_where=text(f"{scope} IS NOT NULL"),
+            set_={**fields, "updated_at": func.now()},
+        )
+        .returning(MeetingAssistantSettings.id)
+    )
+    settings_id = (await db.execute(statement)).scalar_one()
+    result = await db.execute(
+        select(MeetingAssistantSettings)
+        .where(MeetingAssistantSettings.id == settings_id)
+        .execution_options(populate_existing=True)
+    )
+    return result.scalar_one()

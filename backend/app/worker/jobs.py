@@ -362,6 +362,12 @@ class TranscribeMeeting(Payload):
     meeting_id: UUID
 
 
+class SummarizeMeeting(Payload):
+    organization_id: UUID
+    meeting_id: UUID
+    number: int
+
+
 class DispatchSourceEvent(Payload):
     organization_id: UUID
     dispatch_id: UUID
@@ -935,6 +941,18 @@ TRANSCRIBE_MEETING = Task(
     pool=Pool.MEETING,
     max_attempts=1,
     timeout=timedelta(hours=4),
+    priority=Priority.SCHEDULED,
+)
+
+# The meeting assistant's summary of a settled transcript. One attempt, as for
+# the other system agents: a run that failed is recorded, and its owner asks for
+# another summary rather than paying for a silent second one.
+SUMMARIZE_MEETING = Task(
+    kind="summarize-meeting",
+    payload_type=SummarizeMeeting,
+    pool=Pool.AGENT,
+    max_attempts=1,
+    timeout=timedelta(minutes=30),
     priority=Priority.SCHEDULED,
 )
 
@@ -1515,6 +1533,7 @@ TASKS: dict[str, TaskKind] = {
         RUN_MEETING_BOT,
         TRANSCRIBE_MEETING_AUDIO,
         TRANSCRIBE_MEETING,
+        SUMMARIZE_MEETING,
         END_PHONE,
         DELIVER_ROUTINE_ANSWER,
         CONTINUE_WEB_CHAT,

@@ -1,8 +1,14 @@
-"""Meeting bots (#2093): the job that attends a call, the sweeps behind it, and its transcriptions."""
+"""Meeting bots (#2093): the job that attends a call, the sweeps behind it, its
+transcriptions and its summary."""
 
 import logging
 
-from app.worker.jobs import RunMeetingBot, TranscribeMeeting, TranscribeMeetingAudio
+from app.worker.jobs import (
+    RunMeetingBot,
+    SummarizeMeeting,
+    TranscribeMeeting,
+    TranscribeMeetingAudio,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -33,6 +39,26 @@ async def transcribe_meeting(payload: TranscribeMeeting) -> None:
     from app.services.meetings import final_pass
 
     await final_pass(payload)
+
+
+async def settle_lost_final_pass(payload: TranscribeMeeting, reason: str) -> None:
+    """A final pass whose job ended for good without the pass ending it."""
+    from app.services.meetings import settle_lost_final_pass
+
+    await settle_lost_final_pass(payload, reason)
+
+
+async def summarize_meeting(payload: SummarizeMeeting) -> None:
+    from app.services.meetings import summarize
+
+    await summarize(payload)
+
+
+async def settle_lost_summary(payload: SummarizeMeeting, reason: str) -> None:
+    """A summary whose job ended for good without the assistant ending it."""
+    from app.services.meetings import settle_lost_summary
+
+    await settle_lost_summary(payload, reason)
 
 
 async def purge_meeting_audio() -> int:

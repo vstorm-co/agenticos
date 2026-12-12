@@ -11,7 +11,9 @@ text here hears a minute at a time and names a speaker only where the captions
 named one alone in that minute, so where captions named who spoke the live
 transcript stays the one read and the pass waits beside it for a person to
 choose. The audio is deleted when it expires (:func:`purge_expired_audio`), or
-with its meeting.
+with its meeting. Once the transcript settles - at once when there is no pass to
+wait for, otherwise when the pass ends however it ends - the meeting assistant is
+queued for its summary.
 
 No session is held across more than one minute's transcription.
 """
@@ -36,6 +38,7 @@ from app.services import transcription_usage
 from app.services.background_jobs import enqueue
 from app.services.file_storage import BaseFileStorage, get_file_storage
 from app.services.meetings._audio import AudioClip
+from app.services.meetings.summaries import queue_summary
 from app.services.speech_to_text_settings import (
     ResolvedSpeechToText,
     SpeechToTextSettingsService,
@@ -69,6 +72,7 @@ NO_ENGINE_ERROR = (
 )
 UNREADABLE_ERROR = "A recorded minute could not be read back from file storage."
 CANCELLED_ERROR = "The transcription was stopped by its worker before it finished."
+LOST_ERROR = "The transcription's job ended before it finished."
 
 
 def organization_audio_prefix(organization_id: UUID) -> str:
@@ -119,6 +123,8 @@ async def after_call(db: AsyncSession, meeting: Meeting) -> None:
             days=settings.MEETING_AUDIO_RETENTION_DAYS
         )
     await db.flush()
+    if status is not FinalPassStatus.QUEUED:
+        await queue_summary(db, meeting, created_by=None)
 
 
 async def store_clips(
@@ -301,14 +307,46 @@ def speaker_in(minute: _Minute, captions: list[tuple[datetime, str]]) -> str:
 
 
 async def _fail(db: AsyncSession, meeting_id: UUID, number: int, error: str) -> None:
+    await _end(db, meeting_id, number=number, status=FinalPassStatus.FAILED, error=error[:500])
+
+
+async def _end(
+    db: AsyncSession,
+    meeting_id: UUID,
+    *,
+    number: int,
+    status: FinalPassStatus,
+    error: str | None,
+    current: bool = False,
+) -> None:
+    """End a final pass, and summarize the transcript it settled; nothing once the meeting is gone."""
     await meeting_repo.end_final_pass(
-        db,
-        meeting_id,
-        number=number,
-        status=FinalPassStatus.FAILED,
-        error=error[:500],
-        current=False,
+        db, meeting_id, number=number, status=status, error=error, current=current
     )
+    meeting = await meeting_repo.lock(db, meeting_id)
+    if meeting is not None:
+        await queue_summary(db, meeting, created_by=None)
+
+
+async def settle_lost_final_pass(
+    payload: TranscribeMeeting, reason: str, *, sessions: SessionFactory = get_worker_db_context
+) -> None:
+    """Fail a final pass whose job ended for good without the pass ending it."""
+    del reason
+    async with sessions() as db:
+        meeting = await meeting_repo.lock(db, payload.meeting_id)
+        if meeting is None or meeting.final_status not in (
+            FinalPassStatus.QUEUED.value,
+            FinalPassStatus.RUNNING.value,
+        ):
+            return
+        version = await meeting_repo.latest_final_version(db, meeting.id)
+        if version is None:
+            meeting.final_status = FinalPassStatus.FAILED.value
+            meeting.final_error = LOST_ERROR
+            await queue_summary(db, meeting, created_by=None)
+            return
+        await _end(db, meeting.id, number=version, status=FinalPassStatus.FAILED, error=LOST_ERROR)
 
 
 async def final_pass(
@@ -396,7 +434,7 @@ async def _transcribe_minutes(
                     source=LineSource.SPEECH_TO_TEXT,
                 )
     async with sessions() as db:
-        await meeting_repo.end_final_pass(
+        await _end(
             db,
             payload.meeting_id,
             number=number,

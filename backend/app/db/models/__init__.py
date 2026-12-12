@@ -195,6 +195,7 @@ from app.db.models.knowledge_gap import (
 from app.db.models.voice_call import VoiceCall, VoiceEndReason
 from app.db.models.meeting import (
     Meeting,
+    MeetingAssistantSettings,
     MeetingAudioSegment,
     MeetingAttachment,
     MeetingCorrection,
@@ -203,6 +204,8 @@ from app.db.models.meeting import (
     MeetingShare,
     MeetingLeaveReason,
     MeetingStatus,
+    MeetingSummary,
+    MeetingTaskCandidate,
     MeetingTranscriptLine,
     MeetingTranscriptVersion,
 )
@@ -529,6 +532,9 @@ __all__ = [
     "MeetingParticipant",
     "MeetingSeries",
     "MeetingShare",
+    "MeetingSummary",
+    "MeetingTaskCandidate",
+    "MeetingAssistantSettings",
     "MeetingTranscriptLine",
     "MeetingTranscriptVersion",
     "GeneratedMedia",
