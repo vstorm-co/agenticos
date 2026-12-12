@@ -28,8 +28,8 @@ from app.db.models.meeting import (
     MeetingStatus,
 )
 from app.db.session import get_worker_db_context
-from app.repositories import background_job as background_job_repo
 from app.repositories import agent_repo, meeting_repo
+from app.repositories import background_job as background_job_repo
 from app.services import browser_sign_in
 from app.services.access import member_context
 from app.services.meetings import _browser, _camera, chat, transcripts
