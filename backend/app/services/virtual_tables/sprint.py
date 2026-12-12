@@ -96,15 +96,19 @@ def _points(record: RecordRead, sum_field: UUID | None) -> float:
 
 
 def _status_at(changes: list[CellChange], current: str | None, moment: datetime) -> str | None:
-    """The record's lane at `moment`, from its changes to the lane column, oldest first.
+    """The record's lane at `moment`, from its changes to the lane column in revision order.
 
-    A record with no change on record never moved, so it holds its lane now.
+    A record with no change on record never moved, so it holds its lane now. A change
+    happened no earlier than the one before it, whatever its transaction's start time
+    says, so each is placed at the latest time seen so far.
     """
     if not changes:
         return current
     status = changes[0].before
+    happened = changes[0].at
     for change in changes:
-        if change.at >= moment:
+        happened = max(happened, change.at)
+        if happened >= moment:
             break
         status = change.after
     return status

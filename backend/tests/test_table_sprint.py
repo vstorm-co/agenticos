@@ -64,6 +64,20 @@ def test_a_record_s_lane_at_a_moment_comes_from_its_changes_or_its_lane_now():
     assert module._status_at([], DONE, datetime(2026, 12, 1, tzinfo=UTC)) == DONE
 
 
+def test_overlapping_writes_end_in_the_lane_the_last_revision_set():
+    # #3959 review: revision 3's transaction started before revision 2's, so its
+    # created_at is earlier; read by time, the record ended up done again.
+    record = _record(TODO)
+    started = datetime(2026, 12, 3, 10, tzinfo=UTC)
+    changes = [
+        _change(record, datetime(2026, 12, 3, 10, 5, tzinfo=UTC), TODO, DONE),
+        _change(record, started, DONE, TODO),
+    ]
+
+    assert module._status_at(changes, TODO, datetime(2026, 12, 4, tzinfo=UTC)) == TODO
+    assert module._status_at(changes, TODO, datetime(2026, 12, 3, 9, tzinfo=UTC)) == TODO
+
+
 def test_points_are_the_sum_column_or_one_per_record():
     assert module._points(_record(TODO, 3), POINTS) == 3.0
     assert module._points(_record(TODO, 2.5), POINTS) == 2.5

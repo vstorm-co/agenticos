@@ -254,3 +254,53 @@ async def test_unfinished_work_past_the_summary_s_records_is_still_offered(db, m
     monkeypatch.setattr(sprint_module, "MAX_SPRINT_OPEN", 1)
     capped = await views.read_sprint(ctx, work.id, board.id, on=date(2026, 12, 5), time_zone="UTC")
     assert len(capped.open_records) == 1 and capped.open_capped
+
+
+async def test_a_record_moved_back_by_an_overlapping_write_burns_down_as_unfinished(db) -> None:
+    """#3959 review: `created_at` is the transaction's start, so revision 3 can carry
+    an earlier time than revision 2; read by time, the record ended up done."""
+    _owner, ctx, tables, views, work, board, sprint = await _team(db)
+    first = await sprint("Sprint 1", "2026-12-01", "2026-12-10")
+    status = cid(work, "Status")
+    todo, done = _option(work, "Status", "To do"), _option(work, "Status", "Done")
+    record = (
+        await tables.create_record(
+            ctx,
+            work.id,
+            RecordCreate(
+                values={
+                    cid(work, "Title"): "Ship",
+                    cid(work, "Points"): 5,
+                    cid(work, "Sprint"): [first],
+                    status: todo,
+                }
+            ),
+        )
+    ).record
+    finished = await tables.update_record(
+        ctx, work.id, record.id, RecordUpdate(values={status: done}, expected_revision=1)
+    )
+    await tables.update_record(
+        ctx,
+        work.id,
+        record.id,
+        RecordUpdate(values={status: todo}, expected_revision=finished.record.revision),
+    )
+    for revision, at in (
+        (1, datetime(2026, 11, 30, tzinfo=UTC)),
+        (2, datetime(2026, 12, 3, 10, 5, tzinfo=UTC)),
+        (3, datetime(2026, 12, 3, 10, tzinfo=UTC)),
+    ):
+        await db.execute(
+            update(VirtualTableRecordHistory)
+            .where(
+                VirtualTableRecordHistory.record_id == record.id,
+                VirtualTableRecordHistory.revision == revision,
+            )
+            .values(created_at=at)
+        )
+
+    read = await views.read_sprint(ctx, work.id, board.id, on=date(2026, 12, 5), time_zone="UTC")
+
+    assert read.done == 0
+    assert read.burndown[-1].remaining == 5

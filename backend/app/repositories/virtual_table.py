@@ -1285,10 +1285,13 @@ async def cell_history(
     record_ids: Sequence[UUID],
     column_key: str,
 ) -> list[CellChange]:
-    """Every create or update of these records that set the cell, oldest first.
+    """Every create or update of these records that set the cell, each record's in
+    revision order.
 
     An update names only the cells it changed, and one absent from a side was empty
-    there; a create holds the whole record.
+    there; a create holds the whole record. `created_at` is its transaction's start,
+    so two overlapping writes to one record can carry times in the opposite order
+    to their revisions: the revision is the order they happened in (#3959 review).
     """
     if not record_ids:
         return []
@@ -1307,7 +1310,7 @@ async def cell_history(
             history.operation.in_(("create", "update", "retype")),
             or_(history.after.has_key(column_key), history.before.has_key(column_key)),
         )
-        .order_by(history.created_at, history.record_id, history.revision)
+        .order_by(history.record_id, history.revision)
     )
     return [
         CellChange(record_id=record_id, at=at, before=before, after=after)
