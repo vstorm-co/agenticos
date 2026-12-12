@@ -100,6 +100,7 @@ from app.db.models.meeting import (
     MeetingSummary,
     MeetingTaskCandidate,
     MeetingTranscriptLine,
+    MeetingTranscriptVersion,
 )
 from app.db.models.memory import AgentMemoryFile
 from app.db.models.memory_claim import MemoryClaim
@@ -2077,6 +2078,21 @@ async def meetings_of(db: AsyncSession, user_id: UUID) -> list[Meeting]:
     )
 
 
+def _exported_version() -> ColumnElement[bool]:
+    """A line of the version its meeting reads, or of one a kept summary was written from.
+
+    The other passes over a meeting are left out: a summary names the text it was
+    written from, and nothing else in the export points at them.
+    """
+    return or_(
+        MeetingTranscriptLine.version == Meeting.current_version,
+        exists().where(
+            MeetingSummary.meeting_id == MeetingTranscriptLine.meeting_id,
+            MeetingSummary.transcript_version == MeetingTranscriptLine.version,
+        ),
+    )
+
+
 async def meeting_lines_of(
     db: AsyncSession, meeting_ids: list[UUID]
 ) -> list[MeetingTranscriptLine]:
@@ -2084,18 +2100,27 @@ async def meeting_lines_of(
         return []
     return list(
         await db.scalars(
-            # The version each meeting reads, never every pass over it.
             select(MeetingTranscriptLine)
             .join(Meeting, Meeting.id == MeetingTranscriptLine.meeting_id)
-            .where(
-                MeetingTranscriptLine.meeting_id.in_(meeting_ids),
-                MeetingTranscriptLine.version == Meeting.current_version,
-            )
+            .where(MeetingTranscriptLine.meeting_id.in_(meeting_ids), _exported_version())
             .order_by(
                 MeetingTranscriptLine.meeting_id,
+                MeetingTranscriptLine.version,
                 MeetingTranscriptLine.spoken_at,
                 MeetingTranscriptLine.seq,
             )
+        )
+    )
+
+
+async def meeting_versions_of(
+    db: AsyncSession, meeting_ids: list[UUID]
+) -> list[MeetingTranscriptVersion]:
+    return list(
+        await db.scalars(
+            select(MeetingTranscriptVersion)
+            .where(MeetingTranscriptVersion.meeting_id.in_(meeting_ids))
+            .order_by(MeetingTranscriptVersion.meeting_id, MeetingTranscriptVersion.number)
         )
     )
 
@@ -2203,10 +2228,10 @@ async def meeting_calendar_joins_of(db: AsyncSession, user_id: UUID) -> list[Mee
 async def meeting_export_size(db: AsyncSession, user_id: UUID) -> int:
     """Their meetings' and calendar calls' exported text in characters, with an allowance per row.
 
-    The transcripts, summaries, chat, corrections, attachment notes and action items
-    are counted as long as they are and shares one by one, since none is bounded
-    per meeting; the fixed allowance per meeting covers what is short beside them,
-    such as participants. A calendar call and a calendar rule count on their own,
+    The exported transcript versions, summaries, chat, corrections, attachment notes
+    and action items are counted as long as they are and shares one by one, since
+    none is bounded per meeting; the fixed allowance per meeting covers what is short
+    beside them, such as participants and transcript versions. A calendar call and a calendar rule count on their own,
     since neither needs a meeting.
     """
     lines = await db.scalar(
@@ -2221,10 +2246,7 @@ async def meeting_export_size(db: AsyncSession, user_id: UUID) -> int:
             )
         )
         .join(Meeting, Meeting.id == MeetingTranscriptLine.meeting_id)
-        .where(
-            Meeting.user_id == user_id,
-            MeetingTranscriptLine.version == Meeting.current_version,
-        )
+        .where(Meeting.user_id == user_id, _exported_version())
     )
     summaries = await db.scalar(
         select(func.coalesce(func.sum(func.length(MeetingSummary.body) + 1024), 0))

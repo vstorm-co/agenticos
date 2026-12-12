@@ -116,9 +116,27 @@ class OutcomeExport(BaseModel):
     updated_at: datetime | None
 
 
+class MeetingTranscriptVersionExport(BaseModel):
+    """One pass over the meeting: live, a final pass, or a person's edit of `based_on`."""
+
+    model_config = ConfigDict(from_attributes=True)
+    number: int
+    origin: str
+    status: str
+    provider: str | None
+    model: str | None
+    lines: int
+    based_on: int | None
+    error: str | None
+    created_by_user_id: UUID | None
+    created_at: datetime
+
+
 class MeetingTranscriptLineExport(BaseModel):
     model_config = ConfigDict(from_attributes=True)
+    version: int
     seq: int
+    source: str
     speaker: str
     text: str
     spoken_at: datetime
@@ -167,17 +185,23 @@ class MeetingTaskCandidateExport(BaseModel):
     clear: bool
     state: str
     task_id: UUID | None
+    kept_from_summary: int | None = None
+    """The earlier summary whose item added `task_id`: this one was heard as the same task."""
 
 
 class MeetingSummaryExport(BaseModel):
+    """One numbered summary; an edit (`origin` edit) is a copy of `based_on`, with its items."""
+
     model_config = ConfigDict(from_attributes=True)
     number: int
     origin: str
     status: str
     preset: str | None
     transcript_version: int | None
+    based_on: int | None
     body: str
     decisions: list[str]
+    held: str | None
     error: str | None
     created_at: datetime
     tasks: list[MeetingTaskCandidateExport] = Field(default_factory=list)
@@ -254,7 +278,15 @@ class MeetingExport(BaseModel):
     ended_at: datetime | None
     title: str | None
     project_id: UUID | None
+    current_version: int
+    """The transcript version the meeting reads."""
+    current_summary: int | None
+    """The summary the meeting reads."""
+    revision: int
+    """Bumped by each change to what the meeting reads; a correction names the one it made."""
+    transcript_versions: list[MeetingTranscriptVersionExport] = Field(default_factory=list)
     transcript: list[MeetingTranscriptLineExport] = Field(default_factory=list)
+    """The lines of `current_version` and of each version a summary was written from."""
     participants: list[MeetingParticipantExport] = Field(default_factory=list)
     attachments: list[MeetingAttachmentExport] = Field(default_factory=list)
     corrections: list[MeetingCorrectionExport] = Field(default_factory=list)

@@ -195,6 +195,9 @@ administrator can set a [retention period](governance.md#retention) for meetings
 a meeting that ended longer ago is then deleted whole. A
 [personal data export](data-protection.md) holds every meeting a person sent a bot
 to, with its transcript, summaries, chat, participants and their calendar rules.
+Each summary in it names the transcript version it was written from, whose lines
+the export carries, and the summary an edit copied; an action item heard as a task
+an earlier summary added names that summary.
 
 ## For operators { #for-operators }
 

@@ -1413,6 +1413,51 @@ class TestActionItems:
         assert by_title["Send the brief, twice"].state == "proposed"
         assert by_title["Something it made up"].state == "proposed"
 
+    async def test_the_export_says_which_tasks_an_edit_kept_and_from_which_summary(
+        self, db, world, monkeypatch
+    ):
+        from app.services.personal_data import PersonalDataService
+
+        meeting = await held(db, world)
+        await summarized(db, world, monkeypatch, meeting)
+        brief, _ = await candidates(db, meeting)
+        await service(db).add_tasks(world.ctx, meeting.id, TasksAdd(candidate_ids=[brief.id]))
+        again = MeetingRecord(
+            summary="Again.",
+            tasks=[
+                HeardTask(title="Send the brief by Friday", owner="Ann", on_board=1),
+                HeardTask(title="Book a room"),
+            ],
+        )
+        second, _ = await summarized(db, world, monkeypatch, await reread(db, meeting), again)
+        meeting = await reread(db, meeting)
+        await MeetingRecordService(db).update(
+            world.ctx,
+            meeting.id,
+            MeetingUpdate(expected_revision=meeting.revision, current_summary=second.number),
+        )
+        await service(db).edit(
+            world.ctx, meeting.id, SummaryEdit(expected_revision=meeting.revision, body="Ours")
+        )
+        assert world.ctx.user_id is not None
+
+        export = await PersonalDataService(db).export(
+            world.ctx.user_id, actor_user_id=world.ctx.user_id
+        )
+
+        [row] = export.meetings
+        first, assistant_again, edit = row.summaries
+        assert row.current_summary == edit.number == 3
+        assert (edit.origin, edit.based_on, edit.body) == ("edit", second.number, "Ours")
+        assert edit.transcript_version == row.current_version == 1
+        kept = {task.title: task.kept_from_summary for task in edit.tasks}
+        assert kept == {"Send the brief by Friday": first.number, "Book a room": None}
+        assert edit.tasks == assistant_again.tasks
+        assert {task.task_id for task in edit.tasks} >= {brief.task_id}
+        assert all(task.kept_from_summary is None for task in first.tasks)
+        assert {line.version for line in row.transcript} == {1}
+        assert [version.number for version in row.transcript_versions] == [1]
+
     async def test_adding_items_writes_them_to_the_owners_board_once(self, db, world, monkeypatch):
         meeting = await held(db, world)
         await MeetingRecordService(db).add_participant(

@@ -1,5 +1,5 @@
 ---
-source_sha: "00c8a7301720"
+source_sha: "9b3053b89cd7"
 ---
 
 # Meetings { #meetings }
@@ -231,7 +231,11 @@ Administratorin oder ein Administrator kann eine
 das länger her ist, wird dann ganz gelöscht. Ein
 [Export personenbezogener Daten](data-protection.md) enthält jedes Meeting, zu dem
 eine Person einen Bot geschickt hat, mit Transkript, Zusammenfassungen, Chat,
-Teilnehmenden und ihren Kalenderregeln.
+Teilnehmenden und ihren Kalenderregeln. Jede Zusammenfassung darin nennt die
+Transkriptversion, aus der sie entstand und deren Zeilen der Export enthält, und eine
+Bearbeitung nennt die Zusammenfassung, die sie kopiert hat. Eine Aufgabe, die als
+eine von einer früheren Zusammenfassung angelegte Aufgabe erkannt wurde, nennt diese
+Zusammenfassung.
 
 ## Für Betreiber { #for-operators }
 

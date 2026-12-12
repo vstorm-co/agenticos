@@ -1,5 +1,5 @@
 ---
-source_sha: "00c8a7301720"
+source_sha: "9b3053b89cd7"
 ---
 
 # Spotkania { #meetings }
@@ -205,7 +205,10 @@ ustawić [okres retencji](governance.md#retention) dla spotkań: spotkanie, któ
 skończyło się dawniej, jest wtedy usuwane w całości.
 [Eksport danych osobowych](data-protection.md) zawiera każde spotkanie, na które
 dana osoba wysłała bota, z transkrypcją, podsumowaniami, czatem, uczestnikami i jej
-regułami kalendarza.
+regułami kalendarza. Każde podsumowanie wskazuje w nim wersję transkrypcji, z której
+powstało (eksport zawiera jej linie), a edycja wskazuje podsumowanie, które
+skopiowała. Zadanie rozpoznane jako zadanie dodane przez wcześniejsze podsumowanie
+wskazuje to podsumowanie.
 
 ## Dla operatorów { #for-operators }
 

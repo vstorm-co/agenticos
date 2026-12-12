@@ -1,5 +1,5 @@
 ---
-source_sha: "00c8a7301720"
+source_sha: "9b3053b89cd7"
 ---
 
 # Reuniones { #meetings }
@@ -217,7 +217,10 @@ puede fijar un [periodo de retención](governance.md#retention) para las reunion
 una reunión que terminó hace más tiempo se borra entonces entera. Una
 [exportación de datos personales](data-protection.md) incluye cada reunión a la
 que una persona envió un bot, con su transcripción, resúmenes, chat, participantes
-y sus reglas de calendario.
+y sus reglas de calendario. Cada resumen indica la versión de la transcripción de la
+que salió, cuyas líneas incluye la exportación, y una edición indica el resumen que
+copió. Una tarea reconocida como una que añadió un resumen anterior indica ese
+resumen.
 
 ## Para operadores { #for-operators }
 

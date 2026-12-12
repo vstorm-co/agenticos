@@ -54,6 +54,7 @@ from app.schemas.personal_data import (
     MeetingSummaryExport,
     MeetingTaskCandidateExport,
     MeetingTranscriptLineExport,
+    MeetingTranscriptVersionExport,
     OutcomeExport,
     PersonalDataExport,
     PersonalDataPurge,
@@ -633,11 +634,18 @@ class PersonalDataService:
     async def _meetings(self, content_mfa: _ExportContentMfa, user_id: UUID) -> list[MeetingExport]:
         """The meetings they sent a bot to, each with everything kept about it, in order.
 
-        The transcript is the version the meeting reads; the history of every edit,
-        with both sides, is in `corrections`, so an earlier reading is not lost.
+        The transcript holds the version the meeting reads and each version a summary
+        was written from, so every summary can be read beside its source; the history
+        of every edit, with both sides, is in `corrections`. An edited summary carries
+        the action items of the summary it copies, as the meeting page shows them.
         """
         meetings = await content_mfa.rows(await personal_data_repo.meetings_of(self.db, user_id))
         ids = [meeting.id for meeting in meetings]
+        versions: defaultdict[UUID, list[MeetingTranscriptVersionExport]] = defaultdict(list)
+        for version in await personal_data_repo.meeting_versions_of(self.db, ids):
+            versions[version.meeting_id].append(
+                MeetingTranscriptVersionExport.model_validate(version)
+            )
         lines: defaultdict[UUID, list[MeetingTranscriptLineExport]] = defaultdict(list)
         for line in await personal_data_repo.meeting_lines_of(self.db, ids):
             lines[line.meeting_id].append(MeetingTranscriptLineExport.model_validate(line))
@@ -655,15 +663,26 @@ class PersonalDataService:
                 MeetingCorrectionExport.model_validate(correction)
             )
         tasks: defaultdict[tuple[UUID, int], list[MeetingTaskCandidateExport]] = defaultdict(list)
+        # In the order they were heard: the first item naming a task is the one that added it.
+        added_by: dict[tuple[UUID, UUID], int] = {}
         for task in await personal_data_repo.meeting_task_candidates_of(self.db, ids):
+            first = (
+                None
+                if task.task_id is None
+                else added_by.setdefault((task.meeting_id, task.task_id), task.summary_number)
+            )
             tasks[(task.meeting_id, task.summary_number)].append(
-                MeetingTaskCandidateExport.model_validate(task)
+                MeetingTaskCandidateExport.model_validate(task).model_copy(
+                    update={"kept_from_summary": None if first == task.summary_number else first}
+                )
             )
         summaries: defaultdict[UUID, list[MeetingSummaryExport]] = defaultdict(list)
         for summary in await personal_data_repo.meeting_summaries_of(self.db, ids):
             summaries[summary.meeting_id].append(
                 MeetingSummaryExport.model_validate(summary).model_copy(
-                    update={"tasks": tasks[(summary.meeting_id, summary.number)]}
+                    update={
+                        "tasks": tasks[(summary.meeting_id, summary.based_on or summary.number)]
+                    }
                 )
             )
         chat: defaultdict[UUID, list[MeetingChatMessageExport]] = defaultdict(list)
@@ -675,6 +694,7 @@ class PersonalDataService:
         return [
             MeetingExport.model_validate(meeting).model_copy(
                 update={
+                    "transcript_versions": versions[meeting.id],
                     "transcript": lines[meeting.id],
                     "participants": participants[meeting.id],
                     "attachments": attachments[meeting.id],

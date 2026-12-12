@@ -43,6 +43,8 @@ from app.db.models.meeting import (
     MeetingStatus,
     MeetingSummary,
     MeetingTaskCandidate,
+    MeetingTranscriptLine,
+    MeetingTranscriptVersion,
 )
 from app.db.models.organization import OrganizationMember
 from app.db.models.sandbox_connection import SandboxConnection
@@ -610,6 +612,81 @@ class TestReading:
         ]
         assert [join_row.title for join_row in exported.meeting_calendar_joins] == ["Planning"]
         assert theirs.meeting_calendar_joins == [] and theirs.meeting_calendar_settings == []
+
+    async def test_the_export_holds_each_summary_s_source_text_and_the_versions_it_came_from(
+        self, db, world
+    ):
+        from app.repositories import personal_data_repo
+        from app.services.personal_data import PersonalDataService
+
+        meeting = await join(db, world.ctx)
+        at = datetime.now(UTC)
+        user = world.ctx.subject_id
+        await meeting_repo.append_lines(db, meeting, lines=[("Ann", "live", at)])
+        db.add_all(
+            [
+                MeetingTranscriptVersion(
+                    meeting_id=meeting.id, number=2, origin="final", status="ready", lines=1
+                ),
+                MeetingTranscriptVersion(
+                    meeting_id=meeting.id,
+                    number=3,
+                    origin="edit",
+                    status="ready",
+                    lines=1,
+                    based_on=2,
+                    created_by_user_id=user,
+                ),
+                MeetingTranscriptLine(
+                    meeting_id=meeting.id,
+                    version=2,
+                    seq=1,
+                    source="stt",
+                    speaker="",
+                    text="heard",
+                    spoken_at=at,
+                ),
+                MeetingTranscriptLine(
+                    meeting_id=meeting.id,
+                    version=3,
+                    seq=1,
+                    speaker="Ann",
+                    text="fixed",
+                    spoken_at=at,
+                ),
+                MeetingSummary(
+                    meeting_id=meeting.id,
+                    number=1,
+                    origin="assistant",
+                    status="ready",
+                    transcript_version=2,
+                    body="Agreed.",
+                ),
+            ]
+        )
+        await db.execute(
+            update(Meeting)
+            .where(Meeting.id == meeting.id)
+            .values(current_version=3, current_summary=1, revision=2)
+        )
+        await db.flush()
+
+        [row] = (await PersonalDataService(db).export(user, actor_user_id=user)).meetings
+        size = await personal_data_repo.meeting_export_size(db, user)
+
+        assert (row.current_version, row.current_summary, row.revision) == (3, 1, 2)
+        assert [(line.version, line.source, line.text) for line in row.transcript] == [
+            (2, "stt", "heard"),
+            (3, "captions", "fixed"),
+        ]
+        versions = {version.number: version for version in row.transcript_versions}
+        assert (versions[3].origin, versions[3].based_on) == ("edit", 2)
+        assert versions[3].created_by_user_id == user and versions[2].origin == "final"
+        [summary] = row.summaries
+        assert (summary.transcript_version, summary.based_on, summary.held) == (2, None, None)
+        # The live line is in no export and no estimate: nothing read was written from it.
+        lines = (len("heard") + 128) + (len("Ann") + len("fixed") + 128)
+        assert size == lines + 16384 + len("Agreed.") + 1024
 
     async def test_without_an_id_the_newest_of_this_conversation_is_read(self, db, world):
         conversation = None
