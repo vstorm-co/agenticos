@@ -285,6 +285,7 @@ retranslated is how a stale translation stops being visible.
 | Named environments, promotion, per-environment tracing, test connections, isolated (eval) runs | `docs/environments.md` |
 | Surfaces: widget, WebSocket, Slack, Telegram | `docs/channels.md` |
 | Voice conversations: calls, realtime models, limits, hang-up | `docs/voice.md` |
+| Meeting bots: sending one, the transcript, summaries, the Meetings page, deletion | `docs/meetings.md` |
 | Published pages: artifacts, versions, public links, isolation | `docs/artifacts.md` |
 | The desktop app: the console, blobby, quick ask, local work and the screen | `docs/desktop.md` |
 | macOS Gatekeeper warnings, install verification and release signing | `docs/howto/macos-warning.md` |

@@ -1,0 +1,169 @@
+---
+source_sha: "3b4bc614d2cc"
+---
+
+# Reuniones { #meetings }
+
+Un agente puede enviar un bot a una llamada de Google Meet o Microsoft Teams. El
+bot entra como participante visible, lleva una transcripción, responde a las
+preguntas que le escriben en el chat de la llamada y deja un resumen con las
+decisiones y tareas que oyó. Todo lo que guarda pertenece al miembro que lo envió.
+
+Esta página trata de lo que ve un miembro y de lo que configura un operador. Las
+herramientas que llama un agente y su configuración están en el
+[catálogo de capabilities](reference/capabilities.md#google-meet).
+
+## Enviar un bot { #sending-a-bot }
+
+Hay tres maneras:
+
+- **Desde un chat.** Un agente con la capability _Tomador de notas de reuniones_
+  (`google_meet`) envía su bot cuando el miembro le da un enlace.
+- **Desde la consola.** **Reuniones → Enviar bot** recibe un enlace de Google Meet
+  o Teams y el agente cuyo bot entra. Sin agente elegido, es el agente AgenticOS
+  de la organización.
+- **Desde el calendario.** **Reuniones → Calendario** muestra las llamadas de la
+  próxima semana en los calendarios de Google y Outlook conectados del miembro,
+  con **Enviar bot** y **Omitir** en cada una. Una regla envía un bot sin que
+  nadie lo pida: a cada llamada, a cada llamada con tres o más personas, o solo a
+  las series que sigue el miembro. Una llamada movida mueve su bot, y una
+  cancelada o rechazada lo cancela. A una llamada que el miembro omitió, su regla
+  nunca envía un bot.
+
+Los calendarios son las propias [cuentas conectadas](integrations.md) del miembro,
+leídas con su consentimiento. Nunca se usa una cuenta de la organización.
+
+Normalmente el anfitrión tiene que admitir al bot. Un bot enviado a Google Meet
+desde el chat privado del miembro entra como su cuenta de Google cuando el miembro
+guardó un inicio de sesión de Google; Google rechaza a la mayoría de los demás
+invitados automatizados. En Teams el bot siempre es invitado, y un inquilino que
+rechaza a los invitados anónimos lo rechaza.
+
+## En la llamada { #in-the-call }
+
+**Dice lo que es.** El bot se llama como su agente o como el `guest_name` del
+agente. Una vez admitido, escribe un aviso en el chat de la llamada: la llamada se
+transcribe para la persona que lo envió, si se graba su audio y durante cuánto
+tiempo, y que no va a hablar. Si el anfitrión desactivó el chat, no hay aviso, y el
+bot sale antes de guardar nada.
+
+**Su cámara muestra al agente.** El recuadro muestra el avatar animado del agente
+y lo que está haciendo el bot: esperar a que lo admitan, escuchar, pensar o
+responder. No se usa ninguna cámara ni micrófono reales. `show_avatar` apaga la
+cámara.
+
+**Responde en el chat.** Cualquiera en la llamada puede escribir `@<nombre del
+bot>` en el chat para preguntar algo al agente, y la respuesta aparece ahí para
+todos. Cada respuesta es una ejecución completa del agente como el miembro que
+envió el bot, a su cargo, con las herramientas y reglas de aprobación del agente.
+Un paso que necesita aprobación espera a ese miembro. Como cualquiera en la
+llamada puede preguntar, desactiva `answer_in_chat` en un agente cuyas
+herramientas alcanzan lo que la llamada no debería oír. Una reunión responde como
+mucho `MEETING_CHAT_QUESTIONS_MAX` preguntas.
+
+**Sale por su cuenta.** El bot sale cuando termina la llamada, cuando lo expulsan,
+cuando el miembro lo retira, tras su estancia más larga, dos minutos después de
+que se hayan ido todos los demás, y tras quince minutos en los que nadie habló.
+
+## La transcripción { #the-transcript }
+
+La transcripción en directo sale de los propios subtítulos de la llamada, con el
+hablante de cada línea. Donde `record_audio` está activado (por defecto), el bot
+también graba el audio de la llamada, minuto a minuto, y lo guarda
+`MEETING_AUDIO_RETENTION_DAYS` días solo para transcribirlo:
+
+- un minuto grabado mientras la llamada no mostraba subtítulos se transcribe al
+  momento con la [voz a texto](models.md) del agente o de la organización;
+- tras la llamada, toda la grabación se transcribe otra vez en una segunda
+  versión. Pasa a ser la que se lee solo cuando la llamada no tuvo ningún
+  subtítulo; si no, espera junto a los subtítulos a que el propietario elija.
+
+El propietario puede corregir líneas, poner nombre a un hablante y elegir qué
+versión se lee. Cada corrección se guarda con lo que cambió. Una transcripción es
+reconocimiento de voz, así que nombres y palabras pueden ser erróneos.
+
+## Resúmenes y tareas { #summaries }
+
+Cuando la transcripción deja de cambiar, el asistente de reuniones escribe un
+resumen, las decisiones tomadas y las tareas que oyó, cada una con la línea en que
+se dijo. Se ejecuta como el propietario de la reunión con el modelo y el
+presupuesto de la organización, y su ejecución está en Actividad. En una reunión
+de una serie también lee el resumen de la reunión anterior.
+
+A dónde va el primer resumen se ajusta por reunión, por serie o por proyecto:
+
+| Ajuste | Por defecto | Hace |
+|---|---|---|
+| Plantilla | General | Cómo resumir: _General_, _Proyecto_ o _Ventas_ |
+| Instrucciones | ninguna | Indicaciones permanentes; se aplican las de un proyecto, una serie y una reunión |
+| Publicar en la conversación | activado | Publica el resumen en el chat que envió el bot |
+| Notificar | activado | Notifica al miembro que envió el bot |
+| Recordar decisiones | desactivado | Guarda las decisiones en la memoria del proyecto o del agente |
+| Añadir tareas claras | desactivado | Añade a un tablero de tareas las tareas de las que el asistente está seguro |
+
+En la página de la reunión, el propietario puede editar un resumen, pedir otro y
+añadir tareas a un tablero de tareas o descartarlas.
+
+## La página Reuniones { #the-meetings-page }
+
+**Reuniones** lista las llamadas a las que asistieron los bots del miembro y las
+que se compartieron con él. La página de una reunión muestra su estado, el resumen
+y las tareas, el chat de la llamada con las respuestas del agente, la
+transcripción, los ajustes del bot y las personas que se sabe que estuvieron en la
+llamada. **Salir de la llamada** retira al bot mientras está dentro.
+
+Una reunión es de su propietario. Solo él la corrige, la comparte o la completa.
+Los demás la leen cuando el propietario la comparte con ellos o cuando está en un
+proyecto que pueden ver. El propietario puede adjuntar notas de agenda, archivos y
+reuniones anteriores para que las lea el asistente. El widget del panel **Próximas
+reuniones** muestra las siguientes llamadas y a cuáles irá un bot.
+
+## Borrar y conservar { #deleting }
+
+**Borrar** en la página de una reunión permite a su propietario borrar para
+siempre:
+
+- la **grabación**, mientras la transcripción hecha a partir de ella se queda;
+- la **transcripción y el chat**: cada versión, el chat de la llamada y sus
+  correcciones;
+- los **resúmenes y tareas**, y las decisiones que guardaron en memoria;
+- los **participantes y adjuntos**, con los cambios de título y proyecto;
+- o **todo**, que borra la propia reunión.
+
+Una parte borrada sigue borrada: una transcripción o un resumen que aún se está
+ejecutando cuando desaparece no vuelve a escribir nada. Las tareas ya añadidas a
+un tablero de tareas se quedan ahí, y también un resumen ya publicado en una
+conversación. El bot tiene que haber salido antes de la llamada.
+
+La grabación se borra sola tras `MEETING_AUDIO_RETENTION_DAYS`. Un administrador
+puede fijar un [periodo de retención](governance.md#retention) para las reuniones:
+una reunión que terminó hace más tiempo se borra entonces entera. Una
+[exportación de datos personales](data-protection.md) incluye cada reunión a la
+que una persona envió un bot, con su transcripción, resúmenes, chat, participantes
+y sus reglas de calendario.
+
+## Para operadores { #for-operators }
+
+El bot se ejecuta en el [navegador de sandbox](sandbox.md) sobre la conexión de
+sandbox por defecto de la organización, que tiene que ser un host sandboxd.
+
+| Ajuste | Por defecto | Hace |
+|---|---|---|
+| `MEETINGS_MAX_ACTIVE_PER_ORG` | `3` | Bots de una organización en llamadas a la vez |
+| `MEETINGS_MAX_ACTIVE` | `4` | Bots de la instalación en llamadas a la vez |
+| `MEETING_BOT_MAX_MINUTES` | `480` | La estancia más larga, pida lo que pida un agente |
+| `MEETING_AUDIO_RETENTION_DAYS` | `7` | Cuánto tiempo se guarda una grabación |
+| `MEETING_CHAT_QUESTIONS_MAX` | `20` | Preguntas que responde una reunión en su chat |
+| `WORKER_MEETING_CONCURRENCY` | `4` | Bots que atiende un worker a la vez; entre todos los workers, al menos `MEETINGS_MAX_ACTIVE` |
+
+Límites:
+
+- El navegador de sandbox bloquea UDP, así que la llamada tiene que recurrir a
+  medios por TCP.
+- sandboxd termina un navegador tras `SANDBOXD_INTERACTIVE_MAX_LIFETIME`. Los
+  archivos compose incluidos fijan nueve horas; un host que mantiene una hora hace
+  que el bot salga antes, y su reunión dice por qué.
+- El bot lee la interfaz web en inglés de las plataformas. Un rediseño se nota
+  primero como un bot que nunca entra o una transcripción vacía.
+- La entrada en Teams, la grabación y la cámara aún no se han probado en una
+  llamada real.

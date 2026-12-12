@@ -1,14 +1,22 @@
 # Meeting notetaker
 
-The first slice of meetings (#2093). It has five tools. `meet_join` sends a visible,
-listen-only guest into a Google Meet or Microsoft Teams call. `meet_status` reports where the guest is.
-`meet_transcript` reads the transcript: the call's live captions and, where the
-call shows none, speech to text on the recorded audio. `meet_leave` calls the
-guest back. `meet_delete` deletes a meeting the guest has left, with its transcript; one
-statement refuses a row whose bot is still joining, waiting or in the call, so a bot
-never writes into a deleted meeting. The bot never speaks and never shares its screen. Its one message in
-the chat is the transcription notice it writes when it is let in. Hermes'
-`meet_say` and realtime voice are not ported.
+Meeting bots (#2093). The capability has five tools. `meet_join` sends a visible,
+listen-only bot into a Google Meet or Microsoft Teams call. `meet_status` reports where
+the bot is. `meet_transcript` reads the transcript: the call's live captions and, where
+the call shows none, speech to text on the recorded audio. `meet_leave` calls the
+bot back. `meet_delete` deletes a meeting the bot has left, with everything kept about
+it; one statement refuses a row whose bot is still joining, waiting or in the call, so
+a bot never writes into a deleted meeting. The bot never speaks and never shares its
+screen. It writes the transcription notice in the chat when it is let in, and, with
+`answer_in_chat`, the agent's answers to questions that mention it (`chat.py`). Its
+camera shows the agent's animated avatar and status (`_camera.py`). Hermes' `meet_say`
+and realtime voice are not ported.
+
+Beyond the tools, the same domain holds the meeting assistant's summaries and action
+items (`summaries.py`, `assistant.py`), the calendar rule that sends bots on its own
+(`calendar.py`), the console's records - corrections, shares, attachments - and
+selective deletion (`records.py`, `service.py`). What a member sees is in
+`docs/meetings.md`.
 
 ## Layout
 
@@ -29,6 +37,11 @@ The domain is `app/services/meetings/`:
 - `teams.py`: `TeamsBot`, the Teams join on the web as a guest, and `teams_url`.
 - `_audio.py`: the in-page recorder and the parsing of the minutes it hands over.
 - `transcripts.py`: stored minutes, the live and final transcriptions, and the audio's expiry.
+- `chat.py`: questions asked in the call's chat and the agent's answers.
+- `_camera.py`: the canvas the bot's camera shows.
+- `summaries.py`, `assistant.py`: the meeting assistant and what members do with its summaries.
+- `calendar.py`: the calendar rule and the `meeting-calendars` sweep.
+- `records.py`: corrections, shares and attachments in the console.
 
 The id `google_meet` and the `meet_*` tool names predate Teams and are kept, so
 published specs keep loading.
@@ -124,8 +137,10 @@ the captions named one person alone in that minute. Version 2 becomes the one
 captions at all; beside captions it stays for a person to choose, because it
 names fewer speakers. A minute that fails stops the pass (`final_status`
 `failed`, with the reason) and the live transcript stays. `purge-meeting-audio`
-deletes the audio hourly once `audio_expires_at` passes, and deleting a meeting
-deletes its audio after the deletion commits.
+deletes the audio hourly once `audio_expires_at` passes. Deleting a meeting, or its
+recording alone, queues a `cleanup-external-state` job for its audio prefix in the
+same transaction. A part the owner deleted carries a `*_erased_at` marker, and a final
+pass or summary that ends after it writes nothing back.
 
 `reap-meetings` closes a row whose heartbeat is more than five minutes old as
 `reaped`, and destroys its sandbox session. It leaves a row whose job is still

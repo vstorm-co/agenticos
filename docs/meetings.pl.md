@@ -1,0 +1,164 @@
+---
+source_sha: "3b4bc614d2cc"
+---
+
+# Spotkania { #meetings }
+
+Agent może wysłać bota na spotkanie Google Meet albo Microsoft Teams. Bot dołącza
+jako widoczny uczestnik, prowadzi transkrypcję, odpowiada na pytania zadane mu na
+czacie spotkania i zostawia podsumowanie z decyzjami i zadaniami, które usłyszał.
+Wszystko, co zachowuje, należy do członka, który go wysłał.
+
+Ta strona opisuje, co widzi członek i co konfiguruje operator. Narzędzia, które
+wywołuje agent, i ich konfiguracja są w
+[katalogu capability](reference/capabilities.md#google-meet).
+
+## Wysyłanie bota { #sending-a-bot }
+
+Bota można wysłać na trzy sposoby:
+
+- **Z czatu.** Agent z capability _Notatnik spotkań_ (`google_meet`) wysyła swojego
+  bota, gdy członek poda mu link.
+- **Z konsoli.** **Spotkania → Wyślij bota** przyjmuje link do Google Meet albo
+  Teams i agenta, którego bot dołączy. Bez wybranego agenta jest to agent
+  AgenticOS organizacji.
+- **Z kalendarza.** **Spotkania → Kalendarz** pokazuje spotkania z najbliższego
+  tygodnia z połączonych kalendarzy Google i Outlook członka, z przyciskami
+  **Wyślij bota** i **Pomiń** przy każdym. Reguła wysyła bota bez pytania: na każde
+  spotkanie, na każde spotkanie z co najmniej trzema osobami albo tylko na serie,
+  które członek obserwuje. Przeniesione spotkanie przenosi bota, a odwołane albo
+  odrzucone go anuluje. Na spotkanie, które członek pominął, jego reguła nigdy
+  bota nie wyśle.
+
+Kalendarze to własne [połączone konta](integrations.md) członka, czytane za jego
+zgodą. Konto organizacji nigdy nie jest używane.
+
+Gospodarz zwykle musi wpuścić bota. Bot wysłany na Google Meet z prywatnego czatu
+członka dołącza jako jego konto Google, jeśli członek zapamiętał logowanie do
+Google; większość innych automatycznych gości Google odrzuca. W Teams bot jest
+zawsze gościem, a dzierżawa, która nie wpuszcza anonimowych gości, go odrzuca.
+
+## Na spotkaniu { #in-the-call }
+
+**Mówi, czym jest.** Bot nosi nazwę swojego agenta albo `guest_name` agenta. Po
+wpuszczeniu pisze jeden komunikat na czacie spotkania: rozmowa jest transkrybowana
+dla osoby, która go wysłała, czy dźwięk jest nagrywany i na jak długo, oraz że bot
+nie będzie mówił. Jeśli gospodarz wyłączył czat, komunikatu nie ma, a bot wychodzi,
+zanim cokolwiek zachowa.
+
+**Jego kamera pokazuje agenta.** Kafelek pokazuje animowany awatar agenta i to, co
+bot robi: czeka na wpuszczenie, słucha, myśli albo odpowiada. Nie jest używana
+żadna prawdziwa kamera ani mikrofon. `show_avatar` wyłącza kamerę.
+
+**Odpowiada na czacie.** Każdy uczestnik może napisać na czacie `@<nazwa bota>`,
+żeby zapytać o coś agenta, a odpowiedź pojawia się tam dla wszystkich. Każda
+odpowiedź to pełne uruchomienie agenta jako członek, który wysłał bota, na jego
+koszt, z narzędziami i regułami zatwierdzania agenta. Krok wymagający zatwierdzenia
+czeka na tego członka. Ponieważ pytać może każdy uczestnik, wyłącz
+`answer_in_chat` dla agenta, którego narzędzia sięgają tego, czego spotkanie nie
+powinno usłyszeć. Spotkanie odpowiada na najwyżej `MEETING_CHAT_QUESTIONS_MAX`
+pytań.
+
+**Wychodzi sam.** Bot wychodzi, gdy spotkanie się kończy, gdy zostaje usunięty, gdy
+członek go odwoła, po swoim najdłuższym pobycie, dwie minuty po wyjściu wszystkich
+pozostałych i po piętnastu minutach, w których nikt nic nie powiedział.
+
+## Transkrypcja { #the-transcript }
+
+Transkrypcja na żywo pochodzi z napisów samego spotkania, z mówcą każdego wiersza.
+Gdy `record_audio` jest włączone (domyślnie), bot nagrywa też dźwięk spotkania,
+minuta po minucie, i przechowuje go przez `MEETING_AUDIO_RETENTION_DAYS` dni tylko
+po to, by go przepisać:
+
+- minuta nagrana, gdy spotkanie nie pokazywało napisów, jest od razu przepisywana
+  [mową na tekst](models.md) agenta albo organizacji;
+- po spotkaniu całe nagranie jest przepisywane jeszcze raz, do drugiej wersji.
+  Staje się czytaną tylko wtedy, gdy spotkanie nie miało żadnych napisów; w
+  przeciwnym razie czeka obok napisów, aż właściciel wybierze.
+
+Właściciel może poprawiać wiersze, nazwać mówcę i wybrać, która wersja jest
+czytana. Każda poprawka jest zachowywana razem z tym, co zmieniła. Transkrypcja to
+rozpoznawanie mowy, więc imiona i słowa mogą być błędne.
+
+## Podsumowania i zadania { #summaries }
+
+Gdy transkrypcja przestaje się zmieniać, asystent spotkań pisze podsumowanie,
+podjęte decyzje i zadania, które usłyszał, każde z wierszem, w którym padło.
+Działa jako właściciel spotkania, na modelu i budżecie organizacji, a jego
+uruchomienie jest w Aktywności. Przy spotkaniu z serii czyta też podsumowanie
+poprzedniego spotkania.
+
+Gdzie trafia pierwsze podsumowanie, ustawia się dla spotkania, serii albo projektu:
+
+| Ustawienie | Domyślnie | Działanie |
+|---|---|---|
+| Szablon | Ogólny | Jak podsumować: _Ogólny_, _Projekt_ albo _Sprzedaż_ |
+| Instrukcje | brak | Stałe wskazówki; obowiązują te z projektu, serii i spotkania |
+| Wyślij do rozmowy | włączone | Wysyła podsumowanie do czatu, z którego wysłano bota |
+| Powiadom | włączone | Powiadamia członka, który wysłał bota |
+| Zapamiętaj decyzje | wyłączone | Zapisuje decyzje w pamięci projektu albo agenta |
+| Dodaj pewne zadania | wyłączone | Dodaje zadania, których asystent jest pewien, do tablicy zadań |
+
+Na stronie spotkania właściciel może edytować podsumowanie, poprosić o kolejne oraz
+dodać zadania do tablicy zadań albo je odrzucić.
+
+## Strona Spotkania { #the-meetings-page }
+
+**Spotkania** pokazuje spotkania, na których byli boty członka, oraz te mu
+udostępnione. Strona spotkania pokazuje jego stan, podsumowanie i zadania, czat
+spotkania z odpowiedziami agenta, transkrypcję, ustawienia bota i osoby, o których
+wiadomo, że były obecne. **Opuść rozmowę** odwołuje bota, gdy jest na spotkaniu.
+
+Spotkanie należy do właściciela. Tylko on je poprawia, udostępnia i uzupełnia. Inni
+czytają je, gdy właściciel im je udostępni albo gdy jest w projekcie, który widzą.
+Właściciel może dołączyć notatki z agendy, pliki i wcześniejsze spotkania, które
+przeczyta asystent. Widżet pulpitu **Nadchodzące spotkania** pokazuje najbliższe
+spotkania i to, na które z nich pójdzie bot.
+
+## Usuwanie i przechowywanie { #deleting }
+
+**Usuń** na stronie spotkania pozwala właścicielowi usunąć na stałe:
+
+- **nagranie**, przy czym zrobiona z niego transkrypcja zostaje;
+- **transkrypcję i czat**: każdą wersję, czat spotkania i ich poprawki;
+- **podsumowania i zadania** oraz decyzje, które zapisały w pamięci;
+- **uczestników i załączniki** wraz ze zmianami tytułu i projektu;
+- albo **wszystko**, co usuwa samo spotkanie.
+
+Usunięta część pozostaje usunięta: przepisywanie albo podsumowanie, które wciąż
+trwa, gdy znika, niczego nie zapisuje z powrotem. Zadania dodane już do tablicy
+zadań zostają na niej, tak samo jak podsumowanie wysłane już do rozmowy. Bot musi
+najpierw wyjść ze spotkania.
+
+Nagranie jest usuwane samo po `MEETING_AUDIO_RETENTION_DAYS`. Administrator może
+ustawić [okres retencji](governance.md#retention) dla spotkań: spotkanie, które
+skończyło się dawniej, jest wtedy usuwane w całości.
+[Eksport danych osobowych](data-protection.md) zawiera każde spotkanie, na które
+dana osoba wysłała bota, z transkrypcją, podsumowaniami, czatem, uczestnikami i jej
+regułami kalendarza.
+
+## Dla operatorów { #for-operators }
+
+Bot działa w [przeglądarce piaskownicy](sandbox.md) na domyślnym połączeniu
+piaskownicy organizacji, które musi być hostem sandboxd.
+
+| Ustawienie | Domyślnie | Działanie |
+|---|---|---|
+| `MEETINGS_MAX_ACTIVE_PER_ORG` | `3` | Boty jednej organizacji na spotkaniach naraz |
+| `MEETINGS_MAX_ACTIVE` | `4` | Boty całej instalacji na spotkaniach naraz |
+| `MEETING_BOT_MAX_MINUTES` | `480` | Najdłuższy pobyt, o cokolwiek prosi agent |
+| `MEETING_AUDIO_RETENTION_DAYS` | `7` | Jak długo przechowywane jest nagranie |
+| `MEETING_CHAT_QUESTIONS_MAX` | `20` | Na ile pytań odpowiada jedno spotkanie na czacie |
+| `WORKER_MEETING_CONCURRENCY` | `4` | Boty obsługiwane naraz przez jednego workera; łącznie na workerach co najmniej `MEETINGS_MAX_ACTIVE` |
+
+Ograniczenia:
+
+- Przeglądarka piaskownicy blokuje UDP, więc spotkanie musi przejść na media przez
+  TCP.
+- sandboxd kończy przeglądarkę po `SANDBOXD_INTERACTIVE_MAX_LIFETIME`. Dostarczane
+  pliki compose ustawiają dziewięć godzin; host, który zostawia godzinę, sprawia,
+  że bot wychodzi wcześniej, a jego spotkanie podaje powód.
+- Bot czyta angielski interfejs webowy platform. Zmiana w nim objawia się najpierw
+  jako bot, który nie zostaje wpuszczony, albo pusta transkrypcja.
+- Dołączanie do Teams, nagrywanie i kamera nie były jeszcze sprawdzone na żywym
+  spotkaniu.

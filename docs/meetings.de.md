@@ -1,0 +1,180 @@
+---
+source_sha: "3b4bc614d2cc"
+---
+
+# Meetings { #meetings }
+
+Ein Agent kann einen Bot in einen Google Meet- oder Microsoft Teams-Anruf schicken.
+Der Bot nimmt als sichtbarer Teilnehmer teil, führt ein Transkript, beantwortet
+Fragen, die ihm im Chat des Anrufs gestellt werden, und hinterlässt eine
+Zusammenfassung mit den Entscheidungen und Aufgaben, die er gehört hat. Alles, was
+er aufbewahrt, gehört dem Mitglied, das ihn geschickt hat.
+
+Diese Seite beschreibt, was ein Mitglied sieht und was ein Betreiber einstellt. Die
+Werkzeuge, die ein Agent aufruft, und ihre Konfiguration stehen im
+[Capability-Katalog](reference/capabilities.md#google-meet).
+
+## Einen Bot schicken { #sending-a-bot }
+
+Es gibt drei Wege:
+
+- **Aus einem Chat.** Ein Agent mit der Capability _Meeting-Notizbot_
+  (`google_meet`) schickt seinen Bot, wenn das Mitglied ihm einen Link gibt.
+- **Aus der Konsole.** **Meetings → Bot senden** nimmt einen Google Meet- oder
+  Teams-Link und den Agenten, dessen Bot beitritt. Ohne gewählten Agenten ist es
+  der AgenticOS-Agent der Organisation.
+- **Aus dem Kalender.** **Meetings → Kalender** zeigt die Anrufe der kommenden
+  Woche aus den verbundenen Google- und Outlook-Kalendern des Mitglieds, mit
+  **Bot senden** und **Überspringen** bei jedem. Eine Regel schickt einen Bot,
+  ohne dass jemand fragt: zu jedem Anruf, zu jedem Anruf mit drei oder mehr
+  Personen oder nur zu den Serien, denen das Mitglied folgt. Ein verschobener
+  Anruf verschiebt seinen Bot, ein abgesagter oder abgelehnter storniert ihn. Zu
+  einem Anruf, den das Mitglied übersprungen hat, schickt seine Regel nie einen
+  Bot.
+
+Die Kalender sind die eigenen [verbundenen Konten](integrations.md) des Mitglieds,
+mit seiner Zustimmung gelesen. Ein Konto der Organisation wird nie benutzt.
+
+Meist muss der Host den Bot einlassen. Ein Bot, der aus dem privaten Chat des
+Mitglieds zu Google Meet geschickt wird, tritt als dessen Google-Konto bei, wenn
+das Mitglied eine Google-Anmeldung gespeichert hat; die meisten anderen
+automatisierten Gäste weist Google ab. In Teams ist der Bot immer Gast, und ein
+Mandant, der anonyme Gäste ablehnt, lehnt ihn ab.
+
+## Im Anruf { #in-the-call }
+
+**Er sagt, was er ist.** Der Bot heißt wie sein Agent oder wie dessen
+`guest_name`. Sobald er eingelassen ist, schreibt er einen Hinweis in den Chat des
+Anrufs: Der Anruf wird für die Person transkribiert, die ihn geschickt hat, ob das
+Audio aufgezeichnet wird und wie lange, und dass er nicht spricht. Hat der Host
+den Chat abgeschaltet, gibt es keinen Hinweis, und der Bot geht, bevor er etwas
+behält.
+
+**Seine Kamera zeigt den Agenten.** Die Kachel zeigt den animierten Avatar des
+Agenten und was der Bot gerade tut: auf Einlass warten, zuhören, nachdenken oder
+antworten. Keine echte Kamera und kein Mikrofon werden benutzt. `show_avatar`
+schaltet die Kamera ab.
+
+**Er antwortet im Chat.** Jeder im Anruf kann `@<Name des Bots>` in den Chat
+schreiben, um den Agenten etwas zu fragen, und die Antwort erscheint dort für
+alle. Jede Antwort ist ein vollständiger Lauf des Agenten als das Mitglied, das
+den Bot geschickt hat, auf dessen Kosten, mit den Werkzeugen und Freigaberegeln
+des Agenten. Ein Schritt, der eine Freigabe braucht, wartet auf dieses Mitglied.
+Weil jeder im Anruf fragen kann, schalte `answer_in_chat` für einen Agenten ab,
+dessen Werkzeuge an etwas reichen, das der Anruf nicht hören soll. Ein Meeting
+beantwortet höchstens `MEETING_CHAT_QUESTIONS_MAX` Fragen.
+
+**Er geht von selbst.** Der Bot geht, wenn der Anruf endet, wenn er entfernt wird,
+wenn das Mitglied ihn abruft, nach seiner längsten Aufenthaltsdauer, zwei Minuten
+nachdem alle anderen gegangen sind, und nach fünfzehn Minuten, in denen niemand
+gesprochen hat.
+
+## Das Transkript { #the-transcript }
+
+Das Live-Transkript stammt aus den Untertiteln des Anrufs selbst, mit dem
+Sprechenden jeder Zeile. Wo `record_audio` an ist (Standard), zeichnet der Bot
+auch das Audio des Anrufs auf, Minute für Minute, und bewahrt es
+`MEETING_AUDIO_RETENTION_DAYS` Tage nur zum Transkribieren auf:
+
+- eine Minute, die aufgezeichnet wurde, während der Anruf keine Untertitel zeigte,
+  wird sofort von der [Spracherkennung](models.md) des Agenten oder der
+  Organisation transkribiert;
+- nach dem Anruf wird die ganze Aufnahme noch einmal in eine zweite Version
+  transkribiert. Sie wird nur dann die gelesene, wenn der Anruf gar keine
+  Untertitel hatte; sonst wartet sie neben den Untertiteln, bis der Eigentümer
+  wählt.
+
+Der Eigentümer kann Zeilen korrigieren, einen Sprechenden benennen und wählen,
+welche Version gelesen wird. Jede Korrektur wird mit dem aufbewahrt, was sie
+geändert hat. Ein Transkript ist Spracherkennung, also können Namen und Wörter
+falsch sein.
+
+## Zusammenfassungen und Aufgaben { #summaries }
+
+Wenn sich das Transkript nicht mehr ändert, schreibt der Meeting-Assistent eine
+Zusammenfassung, die getroffenen Entscheidungen und die Aufgaben, die er gehört
+hat, jede mit der Zeile, in der sie fiel. Er läuft als Eigentümer des Meetings auf
+dem Modell und dem Budget der Organisation, und sein Lauf steht in der Aktivität.
+Bei einem Meeting einer Serie liest er auch die Zusammenfassung des vorigen
+Meetings.
+
+Wohin die erste Zusammenfassung geht, wird pro Meeting, pro Serie oder pro Projekt
+eingestellt:
+
+| Einstellung | Standard | Tut |
+|---|---|---|
+| Vorlage | Allgemein | Wie zusammengefasst wird: _Allgemein_, _Projekt_ oder _Vertrieb_ |
+| Anweisungen | keine | Dauerhafte Hinweise; die eines Projekts, einer Serie und eines Meetings gelten alle |
+| In die Unterhaltung posten | an | Postet die Zusammenfassung in den Chat, der den Bot geschickt hat |
+| Benachrichtigen | an | Benachrichtigt das Mitglied, das den Bot geschickt hat |
+| Entscheidungen merken | aus | Speichert die Entscheidungen im Gedächtnis des Projekts oder des Agenten |
+| Klare Aufgaben hinzufügen | aus | Fügt die Aufgaben, bei denen sich der Assistent sicher ist, einem Aufgabenboard hinzu |
+
+Auf der Seite des Meetings kann der Eigentümer eine Zusammenfassung bearbeiten,
+eine weitere anfordern und Aufgaben einem Aufgabenboard hinzufügen oder verwerfen.
+
+## Die Seite Meetings { #the-meetings-page }
+
+**Meetings** listet die Anrufe, an denen die Bots des Mitglieds teilgenommen haben,
+und die, die mit ihm geteilt wurden. Die Seite eines Meetings zeigt seinen Status,
+Zusammenfassung und Aufgaben, den Chat des Anrufs mit den Antworten des Agenten,
+das Transkript, die Einstellungen des Bots und die Personen, die bekanntermaßen im
+Anruf waren. **Anruf verlassen** ruft den Bot ab, solange er im Anruf ist.
+
+Ein Meeting gehört seinem Eigentümer. Nur er korrigiert, teilt oder ergänzt es.
+Andere lesen es, wenn der Eigentümer es mit ihnen teilt oder wenn es in einem
+Projekt liegt, das sie sehen. Der Eigentümer kann Agenda-Notizen, Dateien und
+frühere Meetings anhängen, die der Assistent liest. Das Dashboard-Widget
+**Anstehende Meetings** zeigt die nächsten Anrufe und welche davon einen Bot
+bekommen.
+
+## Löschen und Aufbewahren { #deleting }
+
+**Löschen** auf der Seite eines Meetings lässt seinen Eigentümer endgültig löschen:
+
+- die **Aufnahme**, während das daraus erstellte Transkript bleibt;
+- **Transkript und Chat**: jede Version, den Chat des Anrufs und ihre Korrekturen;
+- die **Zusammenfassungen und Aufgaben** und die Entscheidungen, die sie im
+  Gedächtnis gespeichert haben;
+- die **Teilnehmenden und Anhänge** samt Titel- und Projektänderungen;
+- oder **alles**, was das Meeting selbst löscht.
+
+Ein gelöschter Teil bleibt gelöscht: Eine Transkription oder Zusammenfassung, die
+noch läuft, wenn er verschwindet, schreibt nichts zurück. Aufgaben, die schon
+einem Aufgabenboard hinzugefügt wurden, bleiben dort, ebenso eine schon in einer
+Unterhaltung gepostete Zusammenfassung. Der Bot muss den Anruf vorher verlassen
+haben.
+
+Die Aufnahme wird nach `MEETING_AUDIO_RETENTION_DAYS` von selbst gelöscht. Eine
+Administratorin oder ein Administrator kann eine
+[Aufbewahrungsfrist](governance.md#retention) für Meetings setzen: Ein Meeting,
+das länger her ist, wird dann ganz gelöscht. Ein
+[Export personenbezogener Daten](data-protection.md) enthält jedes Meeting, zu dem
+eine Person einen Bot geschickt hat, mit Transkript, Zusammenfassungen, Chat,
+Teilnehmenden und ihren Kalenderregeln.
+
+## Für Betreiber { #for-operators }
+
+Der Bot läuft im [Sandbox-Browser](sandbox.md) auf der Standard-Sandbox-Verbindung
+der Organisation, die ein sandboxd-Host sein muss.
+
+| Einstellung | Standard | Tut |
+|---|---|---|
+| `MEETINGS_MAX_ACTIVE_PER_ORG` | `3` | Bots einer Organisation gleichzeitig in Anrufen |
+| `MEETINGS_MAX_ACTIVE` | `4` | Bots der Installation gleichzeitig in Anrufen |
+| `MEETING_BOT_MAX_MINUTES` | `480` | Die längste Aufenthaltsdauer, was immer ein Agent verlangt |
+| `MEETING_AUDIO_RETENTION_DAYS` | `7` | Wie lange eine Aufnahme aufbewahrt wird |
+| `MEETING_CHAT_QUESTIONS_MAX` | `20` | Fragen, die ein Meeting in seinem Chat beantwortet |
+| `WORKER_MEETING_CONCURRENCY` | `4` | Bots, die ein Worker gleichzeitig betreut; über alle Worker mindestens `MEETINGS_MAX_ACTIVE` |
+
+Grenzen:
+
+- Der Sandbox-Browser blockiert UDP, also muss der Anruf auf TCP-Medien
+  ausweichen.
+- sandboxd beendet einen Browser nach `SANDBOXD_INTERACTIVE_MAX_LIFETIME`. Die
+  mitgelieferten Compose-Dateien setzen neun Stunden; ein Host, der eine Stunde
+  behält, lässt den Bot vorher gehen, und sein Meeting sagt, warum.
+- Der Bot liest die englische Weboberfläche der Plattformen. Eine Umgestaltung
+  zeigt sich zuerst als Bot, der nie hineinkommt, oder als leeres Transkript.
+- Der Teams-Beitritt, die Aufnahme und die Kamera wurden noch nicht in einem
+  echten Anruf getestet.

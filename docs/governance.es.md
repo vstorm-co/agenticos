@@ -1,5 +1,5 @@
 ---
-source_sha: "059122c3dc56"
+source_sha: "6391ec3bcc66"
 ---
 
 # Governance { #governance }
@@ -2672,6 +2672,7 @@ ellos; la página de la organización es donde se fijan los periodos por tenant.
 | Aplicaciones | Una [página publicada](artifacts.md), todas sus versiones, grants y enlace público; el borrado de archivos se encola en la misma transacción | La última publicación, para que un informe que una programación vuelve a publicar no sea viejo |
 | Memoria | Los archivos de memoria de un agente | La última escritura, porque una nota se escribe una vez y se lee durante meses |
 | Documentos subidos | La fila, sus vectores y el archivo subido | El momento de la subida |
+| Reuniones | La reunión con sus transcripciones, resúmenes, tareas, chat, participantes y adjuntos; los archivos de la grabación los elimina un trabajo duradero encolado con el borrado | El fin de la reunión, así que un bot que sigue en la llamada nunca se elimina |
 | Auditoría | Entradas en el rastro de esta organización | El momento de la entrada |
 
 **Un documento que todavía se está ingiriendo tampoco.** Lo tiene un worker, y
