@@ -96,6 +96,11 @@ async def test_the_question_job_hands_its_question_on(monkeypatch) -> None:
             TranscribeMeeting(organization_id=uuid.uuid4(), meeting_id=uuid.uuid4()),
         ),
         (
+            "settle_lost_live_minute",
+            "settle_lost_live_minute",
+            TranscribeMeetingAudio(organization_id=uuid.uuid4(), meeting_id=uuid.uuid4(), seq=1),
+        ),
+        (
             "settle_lost_summary",
             "settle_lost_summary",
             SummarizeMeeting(organization_id=uuid.uuid4(), meeting_id=uuid.uuid4(), number=1),
@@ -212,6 +217,7 @@ def test_the_worker_knows_every_meeting_job_kind() -> None:
     }
     # A pass or a summary whose job is lost would otherwise stay "running" for good.
     assert {
+        jobs.TRANSCRIBE_MEETING_AUDIO.kind,
         jobs.TRANSCRIBE_MEETING.kind,
         jobs.SUMMARIZE_MEETING.kind,
         jobs.ANSWER_MEETING_QUESTION.kind,

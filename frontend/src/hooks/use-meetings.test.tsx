@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const api = vi.hoisted(() => ({
   addTasks: vi.fn(),
   askAboutMeeting: vi.fn(),
+  chooseVersion: vi.fn(),
   deleteMeeting: vi.fn(),
   dismissTask: vi.fn(),
   eraseMeeting: vi.fn(),
@@ -18,6 +19,7 @@ const api = vi.hoisted(() => ({
   listMeetings: vi.fn(),
   listParticipants: vi.fn(),
   listUpcoming: vi.fn(),
+  listVersions: vi.fn(),
   sendBot: vi.fn(),
   sendToCalendarCall: vi.fn(),
   setCalendarSettings: vi.fn(),
@@ -36,6 +38,7 @@ import {
   useMeetingActions,
   useMeetings,
   useSendBot,
+  useTranscriptVersions,
   useUpcomingMeetings,
 } from "./use-meetings";
 
@@ -177,7 +180,8 @@ describe("useMeetingActions", () => {
     api.deleteMeeting.mockResolvedValue(undefined);
     api.eraseMeeting.mockResolvedValue(meeting());
     api.askAboutMeeting.mockResolvedValue({ conversation_id: "c9", agent_id: null });
-    const { result } = renderHook(() => useMeetingActions(meeting()), { wrapper });
+    api.chooseVersion.mockResolvedValue(meeting());
+    const { result } = renderHook(() => useMeetingActions(meeting({ revision: 4 })), { wrapper });
     const parts = { audio: true, transcript: false, summary: false, records: false };
 
     await result.current.leave.mutateAsync();
@@ -186,13 +190,33 @@ describe("useMeetingActions", () => {
     await result.current.remove.mutateAsync();
     await result.current.erase.mutateAsync(parts);
     await result.current.ask.mutateAsync();
+    await result.current.choose.mutateAsync(2);
 
+    expect(api.chooseVersion).toHaveBeenCalledWith("m1", 2, 4);
     expect(api.leaveMeeting).toHaveBeenCalledWith("m1");
     expect(api.addTasks).toHaveBeenCalledWith("m1", ["c1"]);
     expect(api.dismissTask).toHaveBeenCalledWith("m1", "c2");
     expect(api.deleteMeeting).toHaveBeenCalledWith("m1");
     expect(api.eraseMeeting).toHaveBeenCalledWith("m1", parts);
     expect(api.askAboutMeeting).toHaveBeenCalledWith("m1");
+  });
+});
+
+describe("useTranscriptVersions", () => {
+  it("lists the versions, and reads another one's lines only once it is shown", async () => {
+    api.listVersions.mockResolvedValue([{ number: 1 }, { number: 2 }]);
+    api.getTranscript.mockResolvedValue({ version: 2, revision: 0, lines: [] });
+    const { result, rerender } = renderHook(
+      ({ shown }: { shown: number | null }) => useTranscriptVersions(meeting(), shown),
+      { wrapper, initialProps: { shown: null as number | null } },
+    );
+
+    await waitFor(() => expect(result.current.versions).toHaveLength(2));
+    expect(api.getTranscript).not.toHaveBeenCalled();
+
+    rerender({ shown: 2 });
+    await waitFor(() => expect(result.current.transcript.data?.version).toBe(2));
+    expect(api.getTranscript).toHaveBeenCalledWith("m1", 2);
   });
 });
 

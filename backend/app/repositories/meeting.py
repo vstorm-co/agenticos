@@ -413,6 +413,30 @@ async def get_segment(db: AsyncSession, meeting_id: UUID, seq: int) -> MeetingAu
     return result.scalar_one_or_none()
 
 
+async def settle_live_segment(db: AsyncSession, meeting_id: UUID, seq: int) -> None:
+    """Mark a minute's live transcription ended, whether it wrote a line or not."""
+    await db.execute(
+        sql_update(MeetingAudioSegment)
+        .where(MeetingAudioSegment.meeting_id == meeting_id, MeetingAudioSegment.seq == seq)
+        .values(live_settled=True)
+    )
+
+
+async def live_segments_unsettled(db: AsyncSession, meeting_id: UUID) -> bool:
+    """Whether a minute sent for live transcription is still being heard."""
+    return bool(
+        await db.scalar(
+            select(
+                exists().where(
+                    MeetingAudioSegment.meeting_id == meeting_id,
+                    MeetingAudioSegment.live_transcribed.is_(True),
+                    MeetingAudioSegment.live_settled.is_(False),
+                )
+            )
+        )
+    )
+
+
 async def list_segments(db: AsyncSession, meeting_id: UUID) -> list[MeetingAudioSegment]:
     result = await db.execute(
         select(MeetingAudioSegment)

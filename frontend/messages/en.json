@@ -17829,7 +17829,16 @@
     "transcript": {
       "title": "Transcript",
       "empty": "Nothing has been transcribed yet.",
-      "unknown": "Unknown speaker"
+      "unknown": "Unknown speaker",
+      "version": "Transcript version",
+      "read": "read",
+      "choose": "Read this version",
+      "chosen": "Everyone now reads this version.",
+      "origins": {
+        "live": "Live captions ({lines, plural, one {# line} other {# lines}})",
+        "final": "From the recording ({lines, plural, one {# line} other {# lines}})",
+        "edit": "Corrected copy ({lines, plural, one {# line} other {# lines}})"
+      }
     },
     "chat": {
       "title": "Call chat",

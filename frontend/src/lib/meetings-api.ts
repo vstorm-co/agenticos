@@ -76,6 +76,18 @@ export interface Transcript {
   lines: TranscriptLine[];
 }
 
+export type TranscriptOrigin = "live" | "final" | "edit";
+
+/** A transcript version: the captions, a pass over the audio, or a corrected copy. */
+export interface TranscriptVersion {
+  number: number;
+  origin: TranscriptOrigin;
+  status: "building" | "ready" | "failed";
+  lines: number;
+  based_on: number | null;
+  created_at: string;
+}
+
 export type CandidateState = "proposed" | "added" | "dismissed";
 
 export interface TaskCandidate {
@@ -202,7 +214,21 @@ export const eraseMeeting = (id: string, parts: MeetingErase) =>
 
 export const askAboutMeeting = (id: string) => apiClient.post<MeetingAsk>(`${base(id)}/ask`);
 
-export const getTranscript = (id: string) => apiClient.get<Transcript>(`${base(id)}/transcript`);
+/** The version read, or the one numbered `version`. */
+export function getTranscript(id: string, version?: number) {
+  const params = version === undefined ? undefined : { version: String(version) };
+  return apiClient.get<Transcript>(`${base(id)}/transcript`, { params });
+}
+
+export const listVersions = (id: string) =>
+  apiClient.get<TranscriptVersion[]>(`${base(id)}/versions`);
+
+/** Make `version` the one everybody reads; refused once the meeting moved past `revision`. */
+export const chooseVersion = (id: string, version: number, revision: number) =>
+  apiClient.patch<MeetingDetail>(base(id), {
+    expected_revision: revision,
+    current_version: version,
+  });
 
 export const getSummary = (id: string) => apiClient.get<Summary>(`${base(id)}/summary`);
 

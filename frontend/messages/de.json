@@ -17423,7 +17423,16 @@
     "transcript": {
       "title": "Transkript",
       "empty": "Noch nichts transkribiert.",
-      "unknown": "Unbekannter Sprecher"
+      "unknown": "Unbekannter Sprecher",
+      "version": "Transkriptversion",
+      "read": "gelesen",
+      "choose": "Diese Version lesen",
+      "chosen": "Alle lesen jetzt diese Version.",
+      "origins": {
+        "live": "Live-Untertitel ({lines, plural, one {# Zeile} other {# Zeilen}})",
+        "final": "Aus der Aufnahme ({lines, plural, one {# Zeile} other {# Zeilen}})",
+        "edit": "Korrigierte Kopie ({lines, plural, one {# Zeile} other {# Zeilen}})"
+      }
     },
     "chat": {
       "title": "Anruf-Chat",

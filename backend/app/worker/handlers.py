@@ -322,6 +322,9 @@ def _settlers() -> dict[str, Settler]:
             jobs.COLLECT_APP_TASK_RUN, app_task_tasks.settle_lost_collect
         ),
         jobs.RUN_AGENT.kind: _settler(jobs.RUN_AGENT, run_tasks.settle_lost_run),
+        jobs.TRANSCRIBE_MEETING_AUDIO.kind: _settler(
+            jobs.TRANSCRIBE_MEETING_AUDIO, meeting_tasks.settle_lost_live_minute
+        ),
         jobs.TRANSCRIBE_MEETING.kind: _settler(
             jobs.TRANSCRIBE_MEETING, meeting_tasks.settle_lost_final_pass
         ),

@@ -5,6 +5,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 import {
   addTasks,
   askAboutMeeting,
+  chooseVersion,
   deleteMeeting,
   dismissTask,
   eraseMeeting,
@@ -18,6 +19,7 @@ import {
   listMeetings,
   listParticipants,
   listUpcoming,
+  listVersions,
   sendBot,
   sendToCalendarCall,
   setCalendarSettings,
@@ -118,6 +120,23 @@ export function useMeeting(id: string) {
   return { meeting, transcript, chat, participants, summary, live };
 }
 
+/**
+ * The transcript's versions, and the lines of the one `shown` when it is not the one read.
+ * Read again once the pass after the call or a correction makes another.
+ */
+export function useTranscriptVersions(meeting: MeetingDetail, shown: number | null) {
+  const versions = useQuery({
+    queryKey: [...qk.meetings.versions(meeting.id), meeting.current_version, meeting.final_status],
+    queryFn: () => listVersions(meeting.id),
+  });
+  const transcript = useQuery({
+    queryKey: [...qk.meetings.transcript(meeting.id), "version", shown],
+    queryFn: () => getTranscript(meeting.id, shown ?? undefined),
+    enabled: shown !== null,
+  });
+  return { versions: versions.data ?? [], transcript };
+}
+
 /** What the meeting's owner does with it; every change reads the meeting again. */
 export function useMeetingActions(meeting: MeetingDetail) {
   const client = useQueryClient();
@@ -148,7 +167,12 @@ export function useMeetingActions(meeting: MeetingDetail) {
     mutationFn: () => askAboutMeeting(meeting.id),
     onSuccess: () => client.invalidateQueries({ queryKey: qk.conversations.all() }),
   });
-  return { leave, add, dismiss, remove, erase, ask };
+  // The owner picks the version everybody reads; the summary still names the one it read.
+  const choose = useMutation({
+    mutationFn: (version: number) => chooseVersion(meeting.id, version, meeting.revision),
+    ...settle,
+  });
+  return { leave, add, dismiss, remove, erase, ask, choose };
 }
 
 /** Send a bot to a link; the list of meetings is read again with it in. */

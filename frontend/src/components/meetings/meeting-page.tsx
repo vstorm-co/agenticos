@@ -36,7 +36,7 @@ export function MeetingPage({ id }: { id: string }) {
         <div className="min-w-0 space-y-4">
           <MeetingSummary meeting={meeting.data} summary={summary.data} live={live} />
           <MeetingChat messages={chat.data ?? []} />
-          <MeetingTranscript transcript={transcript.data} />
+          <MeetingTranscript meeting={meeting.data} transcript={transcript.data} />
         </div>
         <MeetingSide meeting={meeting.data} participants={participants.data ?? []} />
       </div>

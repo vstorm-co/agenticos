@@ -17713,7 +17713,16 @@
     "transcript": {
       "title": "Transcript",
       "empty": "Er is nog niets getranscribeerd.",
-      "unknown": "Onbekende spreker"
+      "unknown": "Onbekende spreker",
+      "version": "Transcriptversie",
+      "read": "gelezen",
+      "choose": "Deze versie lezen",
+      "chosen": "Iedereen leest nu deze versie.",
+      "origins": {
+        "live": "Live-ondertiteling ({lines, plural, one {# regel} other {# regels}})",
+        "final": "Uit de opname ({lines, plural, one {# regel} other {# regels}})",
+        "edit": "Gecorrigeerde kopie ({lines, plural, one {# regel} other {# regels}})"
+      }
     },
     "chat": {
       "title": "Gesprekschat",

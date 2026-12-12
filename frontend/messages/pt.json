@@ -17713,7 +17713,16 @@
     "transcript": {
       "title": "Transcrição",
       "empty": "Ainda nada foi transcrito.",
-      "unknown": "Orador desconhecido"
+      "unknown": "Orador desconhecido",
+      "version": "Versão da transcrição",
+      "read": "lida",
+      "choose": "Ler esta versão",
+      "chosen": "Todos leem agora esta versão.",
+      "origins": {
+        "live": "Legendas ao vivo ({lines, plural, one {# linha} other {# linhas}})",
+        "final": "Da gravação ({lines, plural, one {# linha} other {# linhas}})",
+        "edit": "Cópia corrigida ({lines, plural, one {# linha} other {# linhas}})"
+      }
     },
     "chat": {
       "title": "Chat da chamada",

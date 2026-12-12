@@ -472,6 +472,8 @@ class MeetingAudioSegment(Base):
     bytes: Mapped[int] = mapped_column(Integer, nullable=False)
     # Transcribed into the live version because the call showed no captions meanwhile.
     live_transcribed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # Its live transcription ended, however: the automatic summary waits for every such minute.
+    live_settled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
 
     def __repr__(self) -> str:
         return f"<MeetingAudioSegment(meeting_id={self.meeting_id}, seq={self.seq})>"

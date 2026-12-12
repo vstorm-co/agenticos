@@ -16953,7 +16953,16 @@
     "transcript": {
       "title": "Transkrypcja",
       "empty": "Nic jeszcze nie zostało przepisane.",
-      "unknown": "Nieznany mówca"
+      "unknown": "Nieznany mówca",
+      "version": "Wersja transkryptu",
+      "read": "czytana",
+      "choose": "Czytaj tę wersję",
+      "chosen": "Wszyscy czytają teraz tę wersję.",
+      "origins": {
+        "live": "Napisy na żywo ({lines, plural, one {# linia} few {# linie} many {# linii} other {# linii}})",
+        "final": "Z nagrania ({lines, plural, one {# linia} few {# linie} many {# linii} other {# linii}})",
+        "edit": "Poprawiona kopia ({lines, plural, one {# linia} few {# linie} many {# linii} other {# linii}})"
+      }
     },
     "chat": {
       "title": "Czat rozmowy",

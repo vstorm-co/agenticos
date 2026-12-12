@@ -37,6 +37,13 @@ async def transcribe_meeting_audio(payload: TranscribeMeetingAudio) -> None:
     await transcribe_live(payload)
 
 
+async def settle_lost_live_minute(payload: TranscribeMeetingAudio, reason: str) -> None:
+    """A live minute whose job ended for good without settling it: the summary may wait on it."""
+    from app.services.meetings import settle_lost_live_minute
+
+    await settle_lost_live_minute(payload, reason)
+
+
 async def transcribe_meeting(payload: TranscribeMeeting) -> None:
     from app.services.meetings import final_pass
 

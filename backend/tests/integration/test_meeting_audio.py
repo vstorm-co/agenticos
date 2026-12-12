@@ -686,6 +686,51 @@ class TestFinalPass:
             await db.scalars(select(MeetingSummary).where(MeetingSummary.meeting_id == meeting.id))
         ).all() == []
 
+    async def _summaries(self, db, meeting) -> list[MeetingSummary]:
+        found = await db.scalars(
+            select(MeetingSummary).where(MeetingSummary.meeting_id == meeting.id)
+        )
+        return list(found.all())
+
+    async def _with_a_gap(self, db, world, storage, stt) -> Meeting:
+        """A captioned call with one minute the captions missed, sent for live transcription."""
+        await speech_to_text(db, world)
+        captions = [CaptionLine("Ann", "Hello", AT)]
+        meeting = await self._recorded(db, world, storage, minutes=[b"one"], captions=captions)
+        await store(db, world, meeting, [clip(b"gap", 1)], captioned=False, storage=storage)
+        stt.heard.update({b"one": "Hello.", b"gap": "And the budget."})
+        return meeting
+
+    async def test_the_summary_waits_for_a_live_minute_still_being_heard(
+        self, db, world, storage, stt
+    ):
+        meeting = await self._with_a_gap(db, world, storage, stt)
+        await final_pass(self._payload(world, meeting), sessions=sessions(db), storage=storage)
+        assert await self._summaries(db, meeting) == []
+
+        live = TranscribeMeetingAudio(
+            organization_id=world.ctx.organization_id, meeting_id=meeting.id, seq=1
+        )
+        await transcribe_live(live, sessions=sessions(db), storage=storage)
+
+        [summary] = await self._summaries(db, meeting)
+        assert summary.status == "queued"
+        assert [line.text for line in await lines(db, meeting, 1)] == ["Hello", "And the budget."]
+
+    async def test_a_live_minute_whose_job_was_lost_stops_holding_the_summary(
+        self, db, world, storage, stt
+    ):
+        meeting = await self._with_a_gap(db, world, storage, stt)
+        await final_pass(self._payload(world, meeting), sessions=sessions(db), storage=storage)
+
+        live = TranscribeMeetingAudio(
+            organization_id=world.ctx.organization_id, meeting_id=meeting.id, seq=1
+        )
+        await transcripts.settle_lost_live_minute(live, "worker died", sessions=sessions(db))
+
+        [summary] = await self._summaries(db, meeting)
+        assert summary.status == "queued"
+
     async def test_a_pass_that_is_not_queued_does_nothing(self, db, world, storage, stt):
         await speech_to_text(db, world)
         meeting = await self._recorded(db, world, storage, minutes=[b"one"], captions=[])

@@ -1,7 +1,13 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { MeetingDetail, MeetingItem, Summary, UpcomingMeeting } from "@/lib/meetings-api";
+import type {
+  MeetingDetail,
+  MeetingItem,
+  Summary,
+  TranscriptVersion,
+  UpcomingMeeting,
+} from "@/lib/meetings-api";
 import { MeetingList } from "./meeting-list";
 import { MeetingPage } from "./meeting-page";
 import { SendBotDialog } from "./send-bot-dialog";
@@ -11,6 +17,7 @@ const push = vi.fn();
 const mutation = () => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false });
 const state = vi.hoisted(() => ({
   meetings: [] as MeetingItem[],
+  versions: [] as TranscriptVersion[],
   total: 0,
   loadMore: vi.fn(),
   detail: undefined as MeetingDetail | undefined,
@@ -77,6 +84,28 @@ vi.mock("@/hooks/use-meetings", () => ({
     live: state.live,
   }),
   useMeetingActions: () => state.actions,
+  useTranscriptVersions: (_meeting: MeetingDetail, shown: number | null) => ({
+    versions: state.versions,
+    transcript: {
+      data:
+        shown === null
+          ? undefined
+          : {
+              version: shown,
+              revision: 0,
+              lines: [
+                {
+                  seq: 1,
+                  source: "stt",
+                  speaker: "",
+                  name: "",
+                  text: "Ship on Friday, and the budget",
+                  spoken_at: "2026-12-12T10:00:00Z",
+                },
+              ],
+            },
+    },
+  }),
   useSendBot: () => state.sendBot,
   useUpcomingMeetings: () => state.upcoming,
   useCalendarSettings: () => ({ settings: state.settings, save: state.save }),
@@ -95,6 +124,15 @@ const item: MeetingItem = {
   ended_at: "2026-12-12T09:30:00Z",
   owned: true,
 };
+
+const version = (number: number, origin: TranscriptVersion["origin"]): TranscriptVersion => ({
+  number,
+  origin,
+  status: "ready",
+  lines: 1,
+  based_on: null,
+  created_at: "2026-12-12T11:00:00Z",
+});
 
 const detail: MeetingDetail = {
   ...item,
@@ -184,7 +222,9 @@ beforeEach(() => {
     remove: mutation(),
     erase: mutation(),
     ask: mutation(),
+    choose: mutation(),
   };
+  state.versions = [];
   state.sendBot = mutation();
   state.upcoming = { send: mutation(), skip: mutation() };
   state.settings = { auto_join: "off", agent_id: null, series_keys: [] };
@@ -287,6 +327,26 @@ describe("a call on the calendar", () => {
 });
 
 describe("the meeting page", () => {
+  it("offers no versions when the call left one", () => {
+    state.versions = [version(1, "live")];
+    render(<MeetingPage id="m1" />);
+    expect(screen.queryByLabelText("Transcript version")).not.toBeInTheDocument();
+  });
+
+  it("shows another version, and lets the owner make it the one read", async () => {
+    state.versions = [version(1, "live"), version(2, "final")];
+    state.actions.choose!.mutateAsync.mockResolvedValue({});
+    render(<MeetingPage id="m1" />);
+
+    const picker = screen.getByLabelText("Transcript version");
+    expect(picker).toHaveValue("1");
+    fireEvent.change(picker, { target: { value: "2" } });
+
+    expect(screen.getByText("Ship on Friday, and the budget")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Read this version" }));
+    await waitFor(() => expect(state.actions.choose!.mutateAsync).toHaveBeenCalledWith(2));
+  });
+
   it("shows the summary, chat, transcript and people", () => {
     render(<MeetingPage id="m1" />);
     expect(screen.getByText("The team agreed the release date.")).toBeVisible();

@@ -268,37 +268,79 @@ async def transcribe_live(
     A minute that fails is logged and left for the final pass; the bot goes on. Nothing
     is written once the owner deleted the audio or the transcript, checked again under
     the meeting's lock, since either can go while the minute is being transcribed.
+    However it ends, the minute is then settled, in the same transaction.
     """
     async with sessions() as db:
-        meeting = await meeting_repo.get(
-            db, payload.meeting_id, organization_id=payload.organization_id
-        )
-        if meeting is None or _erased(meeting):
-            return
-        segment = await meeting_repo.get_segment(db, meeting.id, payload.seq)
-        engine = await _engine(db, meeting)
-        if segment is None or engine is None:
-            if engine is None:
-                logger.info(
-                    "meeting_live_transcription_unconfigured", extra={"meeting_id": str(meeting.id)}
-                )
-            return
-        minute = _Minute(
-            segment.storage_path, segment.mime_type, segment.started_at, segment.duration_ms
-        )
-        content = await storage().load(minute.storage_path)
-        try:
-            text = await _transcribe(db, meeting, minute, content, engine)
-        except AppException:
-            logger.warning(
-                "meeting_live_transcription_failed", extra={"meeting_id": str(meeting.id)}
+        await _hear_live(db, payload, storage)
+        await _settle_live(db, payload)
+
+
+async def settle_lost_live_minute(
+    payload: TranscribeMeetingAudio,
+    reason: str,
+    *,
+    sessions: SessionFactory = get_worker_db_context,
+) -> None:
+    """Settle a minute whose live transcription job ended for good without settling it."""
+    del reason
+    async with sessions() as db:
+        await _settle_live(db, payload)
+
+
+async def _hear_live(
+    db: AsyncSession, payload: TranscribeMeetingAudio, storage: StorageFactory
+) -> None:
+    meeting = await meeting_repo.get(
+        db, payload.meeting_id, organization_id=payload.organization_id
+    )
+    if meeting is None or _erased(meeting):
+        return
+    segment = await meeting_repo.get_segment(db, meeting.id, payload.seq)
+    engine = await _engine(db, meeting)
+    if segment is None or engine is None:
+        if engine is None:
+            logger.info(
+                "meeting_live_transcription_unconfigured", extra={"meeting_id": str(meeting.id)}
             )
-            return
-        locked = await meeting_repo.lock(db, meeting.id)
-        if text and locked is not None and not _erased(locked):
-            await meeting_repo.append_lines(
-                db, locked, lines=[("", text, minute.started_at)], source=LineSource.SPEECH_TO_TEXT
-            )
+        return
+    minute = _Minute(
+        segment.storage_path, segment.mime_type, segment.started_at, segment.duration_ms
+    )
+    content = await storage().load(minute.storage_path)
+    try:
+        text = await _transcribe(db, meeting, minute, content, engine)
+    except AppException:
+        logger.warning("meeting_live_transcription_failed", extra={"meeting_id": str(meeting.id)})
+        return
+    locked = await meeting_repo.lock(db, meeting.id)
+    if text and locked is not None and not _erased(locked):
+        await meeting_repo.append_lines(
+            db, locked, lines=[("", text, minute.started_at)], source=LineSource.SPEECH_TO_TEXT
+        )
+
+
+async def _settle_live(db: AsyncSession, payload: TranscribeMeetingAudio) -> None:
+    """Mark the minute heard, and summarize the meeting if it was the last one waited for."""
+    meeting = await meeting_repo.lock(db, payload.meeting_id)
+    if meeting is None or meeting.organization_id != payload.organization_id:
+        return
+    await meeting_repo.settle_live_segment(db, meeting.id, payload.seq)
+    await summarize_once_heard(db, meeting)
+
+
+async def summarize_once_heard(db: AsyncSession, meeting: Meeting) -> None:
+    """Queue the automatic summary once the final pass settled and every live minute was heard.
+
+    The caller holds the meeting's row: the pass ending and the last live minute
+    settling each check under that lock, so exactly one of them queues it.
+    """
+    if (
+        meeting.final_status in (None, FinalPassStatus.QUEUED.value, FinalPassStatus.RUNNING.value)
+        or meeting.last_summary_number
+        or await meeting_repo.live_segments_unsettled(db, meeting.id)
+    ):
+        return
+    await queue_summary(db, meeting, created_by=None)
 
 
 def _erased(meeting: Meeting) -> bool:
@@ -342,7 +384,7 @@ async def _end(
         db, meeting_id, number=number, status=status, error=error, current=current
     )
     await db.refresh(meeting)
-    await queue_summary(db, meeting, created_by=None)
+    await summarize_once_heard(db, meeting)
 
 
 async def settle_lost_final_pass(
@@ -361,7 +403,7 @@ async def settle_lost_final_pass(
         if version is None:
             meeting.final_status = FinalPassStatus.FAILED.value
             meeting.final_error = LOST_ERROR
-            await queue_summary(db, meeting, created_by=None)
+            await summarize_once_heard(db, meeting)
             return
         await _end(db, meeting.id, number=version, status=FinalPassStatus.FAILED, error=LOST_ERROR)
 
@@ -387,7 +429,7 @@ async def final_pass(
             meeting.final_status = FinalPassStatus.UNAVAILABLE.value
             meeting.final_error = NO_ENGINE_ERROR if engine is None and segments else None
             # The summary waited for this pass; it is written from the captions instead.
-            await queue_summary(db, meeting, created_by=None)
+            await summarize_once_heard(db, meeting)
             return
         version = await meeting_repo.add_version(
             db, meeting, origin=TranscriptOrigin.FINAL, provider=engine.provider, model=engine.model

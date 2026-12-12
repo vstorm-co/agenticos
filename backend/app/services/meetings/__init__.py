@@ -19,6 +19,7 @@ from app.services.meetings.transcripts import (
     final_pass,
     purge_expired_audio,
     settle_lost_final_pass,
+    settle_lost_live_minute,
     transcribe_live,
 )
 
@@ -31,6 +32,7 @@ __all__ = [
     "reap",
     "run_meeting",
     "settle_lost_final_pass",
+    "settle_lost_live_minute",
     "settle_lost_question",
     "settle_lost_summary",
     "summarize",

@@ -941,6 +941,7 @@ export const qk = {
     list: () => ["meetings", "list"] as const,
     detail: (id: string) => ["meetings", "detail", id] as const,
     transcript: (id: string) => ["meetings", "detail", id, "transcript"] as const,
+    versions: (id: string) => ["meetings", "detail", id, "versions"] as const,
     summary: (id: string) => ["meetings", "detail", id, "summary"] as const,
     chat: (id: string) => ["meetings", "detail", id, "chat"] as const,
     participants: (id: string) => ["meetings", "detail", id, "participants"] as const,

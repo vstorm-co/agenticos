@@ -17790,7 +17790,16 @@
     "transcript": {
       "title": "Bản ghi lời",
       "empty": "Chưa ghi lời được gì.",
-      "unknown": "Người nói không xác định"
+      "unknown": "Người nói không xác định",
+      "version": "Phiên bản bản ghi",
+      "read": "đang đọc",
+      "choose": "Đọc phiên bản này",
+      "chosen": "Mọi người giờ đọc phiên bản này.",
+      "origins": {
+        "live": "Phụ đề trực tiếp ({lines, plural, other {# dòng}})",
+        "final": "Từ bản ghi âm ({lines, plural, other {# dòng}})",
+        "edit": "Bản đã sửa ({lines, plural, other {# dòng}})"
+      }
     },
     "chat": {
       "title": "Trò chuyện trong cuộc gọi",
