@@ -4,6 +4,10 @@
 agent run that asked, where the bot is and why it left. `meeting_transcript_lines`
 holds what the call's live captions showed, in order. Both are new, so nothing is
 backfilled; downgrade drops both with every transcript in them.
+
+Meeting bots get a `meeting` pool of background jobs, so a bot holding its slot
+for a whole call never takes one an agent run needs. Downgrade deletes the jobs in
+it, whose handler the worker before this revision does not have.
 """
 
 from collections.abc import Sequence
@@ -19,9 +23,16 @@ branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
 _UUID = postgresql.UUID(as_uuid=True)
+_POOL_CHECK = "background_jobs_pool_check"
+
+
+def _pools(values: str) -> None:
+    op.drop_constraint(op.f(_POOL_CHECK), "background_jobs", type_="check")
+    op.create_check_constraint(op.f(_POOL_CHECK), "background_jobs", f"pool IN ({values})")
 
 
 def upgrade() -> None:
+    _pools("'agent', 'eval', 'ingest', 'meeting', 'system', 'workflow'")
     op.create_table(
         "meetings",
         sa.Column("id", _UUID, nullable=False),
@@ -135,3 +146,5 @@ def upgrade() -> None:
 def downgrade() -> None:
     op.drop_table("meeting_transcript_lines")
     op.drop_table("meetings")
+    op.execute("DELETE FROM background_jobs WHERE pool = 'meeting'")
+    _pools("'agent', 'eval', 'ingest', 'system', 'workflow'")

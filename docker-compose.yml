@@ -546,6 +546,9 @@ services:
       # Its own dashboard asks a human to paste a root-equivalent token into a
       # browser. AgenticOS proxies the same data behind its own authorization.
       SANDBOXD_UI_ENABLED: "0"
+      # A browser's longest life. Agent browsers ask for an hour themselves; a
+      # meeting bot asks for its stay plus waiting room, up to 8 hours (#2093).
+      SANDBOXD_INTERACTIVE_MAX_LIFETIME: "${SANDBOXD_INTERACTIVE_MAX_LIFETIME:-32400}"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - ${SANDBOX_WORKSPACE_ROOT:-/tmp/agenticos-sandbox-workspaces}:${SANDBOX_WORKSPACE_ROOT:-/tmp/agenticos-sandbox-workspaces}

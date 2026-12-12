@@ -38,7 +38,8 @@ published specs keep loading.
    default sandbox connection. One advisory lock admits sends one at a time. It
    then writes a `meetings` row and queues `run-meeting-bot` in the same
    transaction.
-2. The job runs on the agent pool. It checks again that the member is active, then
+2. The job runs on the `meeting` pool, so a bot never holds a slot an agent run
+   needs. It checks again that the member is active, then
    opens a sandboxd `browser` session named `meeting-<id>`. Meet is told that there
    is no camera and no microphone. A meeting sent from a run that acts for the
    member privately (`RunAudience.browses_signed_in`, and never a project chat or
@@ -113,9 +114,11 @@ fenced as data.
 
 - The sandbox Chromium blocks UDP, so Meet must fall back to TCP media. If a
   deployment's network blocks that too, the guest never connects.
-- sandboxd clamps a browser's lifetime to `SANDBOXD_INTERACTIVE_MAX_LIFETIME`,
-  which is one hour by default. The bot leaves before then and says why; a longer
-  meeting needs that raised on the sandbox host.
+- sandboxd clamps a browser's lifetime to `SANDBOXD_INTERACTIVE_MAX_LIFETIME`.
+  Its own default is one hour; the shipped compose files set nine, which covers
+  the longest stay (`MEETING_BOT_MAX_MINUTES`, 480) with its waiting room. Agent
+  browsers ask for an hour themselves, so the higher ceiling changes only bots.
+  On a sandbox host that keeps one hour the bot leaves before then and says why.
 - Meet's selectors and English labels are what the probes read. A Meet redesign
   shows up first as `lobby_timeout` or as an empty transcript.
 - Google refuses most automated guests, so the bot is reliable only signed in to
@@ -126,8 +129,9 @@ fenced as data.
   *End meeting*. The caption language is the meeting's, set for everyone by whoever
   turned captions on, so `caption_language` is not applied. Teams' web UI has not
   been tested against a live call yet.
-- Each bot holds one slot of the agent worker pool while it is in the call, so
-  keep `MEETINGS_MAX_ACTIVE` well below the agent pool's size.
+- Each bot holds one slot of the `meeting` worker pool while it is in the call
+  (`WORKER_MEETING_CONCURRENCY` per worker), so keep `MEETINGS_MAX_ACTIVE` at or
+  below that times the workers serving `meeting`, or admitted bots wait queued.
 
 ## Origin
 

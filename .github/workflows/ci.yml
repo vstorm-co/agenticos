@@ -771,7 +771,7 @@ jobs:
 
       - name: Start background work for evals, ingestion and workflows
         run: |
-          uv run --directory backend python -m app.worker --pools agent,eval,system,ingest,workflow \
+          uv run --directory backend python -m app.worker --pools agent,eval,system,ingest,meeting,workflow \
             > "$RUNNER_TEMP/eval-worker.log" 2>&1 &
           echo "$!" > "$RUNNER_TEMP/eval-worker.pid"
 

@@ -35,6 +35,8 @@ class Pool(enum.StrEnum):
     """Sweeps, cleanups and reports: short, and nearly always idle."""
     WORKFLOW = "workflow"
     """Workflow nodes: HTTP, file and sandbox steps, mostly waiting, some holding a large file."""
+    MEETING = "meeting"
+    """Meeting bots: each holds its slot for the whole call, hours of mostly waiting on a browser."""
 
 
 class Priority(enum.IntEnum):
@@ -892,7 +894,7 @@ RETURN_CONVERSATION_TASK = Task(
 RUN_MEETING_BOT = Task(
     kind="run-meeting-bot",
     payload_type=RunMeetingBot,
-    pool=Pool.AGENT,
+    pool=Pool.MEETING,
     max_attempts=1,
     # The longest stay a deployment may allow, the longest waiting room, and the
     # time to open and end a sandbox browser around them.
