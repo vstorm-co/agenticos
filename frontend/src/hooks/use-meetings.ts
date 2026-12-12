@@ -25,6 +25,7 @@ import {
   setCalendarSettings,
   skipCalendarCall,
   type CalendarSettingsWrite,
+  type ChatMessage,
   type MeetingDetail,
   type MeetingErase,
   type MeetingItem,
@@ -79,6 +80,14 @@ export function useMeetings() {
  * One meeting, read again while its bot is live or what the call leaves is still being
  * written; the transcript and chat follow it, and a new transcript version is read afresh.
  */
+/** Whether a question to the bot is still waiting for its answer. */
+function answering(messages: ChatMessage[] | undefined): boolean {
+  return !!messages?.some(
+    (message) =>
+      !message.reply && (message.answer_status === "queued" || message.answer_status === "running"),
+  );
+}
+
 export function useMeeting(id: string) {
   const meeting = useQuery({
     queryKey: qk.meetings.detail(id),
@@ -99,11 +108,13 @@ export function useMeeting(id: string) {
     enabled: !!meeting.data,
     refetchInterval: writing ? LIVE_REFRESH_MS : false,
   });
+  // An answer still being written lands after the bot left: the chat follows it, and is
+  // read once more when the bot leaves.
   const chat = useQuery({
-    queryKey: qk.meetings.chat(id),
+    queryKey: [...qk.meetings.chat(id), live],
     queryFn: () => getChat(id),
     enabled: !!meeting.data,
-    refetchInterval: every,
+    refetchInterval: (current) => (live || answering(current.state.data) ? LIVE_REFRESH_MS : false),
   });
   // Captions add the speakers they name, so the people follow a live bot and are read
   // once more when it leaves.

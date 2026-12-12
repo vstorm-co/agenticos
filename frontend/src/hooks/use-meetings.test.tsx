@@ -171,6 +171,24 @@ describe("useMeeting", () => {
     expect(api.getTranscript.mock.calls.length).toBe(reads);
   });
 
+  it("follows the chat after the bot left until its last answer lands", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const asked = { seq: 0, sender: "Ann", text: "Owner?", reply: null, reply_sent: null };
+    api.getMeeting.mockResolvedValue(meeting());
+    api.getTranscript.mockResolvedValue({ version: 1, revision: 0, lines: [] });
+    api.getChat.mockResolvedValue([{ ...asked, answer_status: "running" }]);
+    api.listParticipants.mockResolvedValue([]);
+    renderHook(() => useMeeting("m1"), { wrapper });
+    await waitFor(() => expect(api.getChat).toHaveBeenCalledTimes(1));
+
+    api.getChat.mockResolvedValue([{ ...asked, answer_status: "answered", reply: "Bob" }]);
+    await act(() => vi.advanceTimersByTimeAsync(LIVE_REFRESH_MS));
+    await waitFor(() => expect(api.getChat).toHaveBeenCalledTimes(2));
+
+    await act(() => vi.advanceTimersByTimeAsync(LIVE_REFRESH_MS * 2));
+    expect(api.getChat).toHaveBeenCalledTimes(2);
+  });
+
   it("keeps reading an ended meeting while its transcript or summary is being written", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     api.getMeeting.mockResolvedValue(meeting({ processing: true, current_version: 1 }));
