@@ -38,6 +38,7 @@ from app.db.models.organization import Organization
 from app.repositories import meeting_repo, personal_data_repo
 from app.schemas.meeting import MeetingErase
 from app.services.meetings import MeetingService
+from app.services.meetings.records import MeetingRecordService
 from app.services.meetings import transcripts as transcripts_module
 from app.services.meetings.service import TRANSCRIPT_ERASED_ERROR
 from app.services.meetings.transcripts import audio_prefix
@@ -154,7 +155,7 @@ async def ended_meeting(db: AsyncSession, world: World) -> tuple[Meeting, AgentR
             ),
         ]
     )
-    for kind in ("line", "summary", "title"):
+    for kind in ("line", "speaker", "summary", "title"):
         db.add(
             MeetingCorrection(
                 meeting_id=meeting.id,
@@ -228,7 +229,7 @@ class TestErasingParts:
         assert erased.current_summary is None and erased.summary_erased_at is not None
         assert await _count(db, MeetingSummary, meeting) == 0
         assert await _count(db, MeetingTaskCandidate, meeting) == 0
-        assert await _kinds(db, meeting) == ["line", "title"]
+        assert await _kinds(db, meeting) == ["line", "speaker", "title"]
         claims = (await db.scalars(select(MemoryClaim.id))).all()
         assert kept.id not in claims and shared.id not in claims
         assert unrelated.id in claims
@@ -244,7 +245,9 @@ class TestErasingParts:
 
         assert kept.id not in (await db.scalars(select(MemoryClaim.id))).all()
 
-    async def test_the_derived_records_go_and_the_transcript_stays(self, db, world):
+    async def test_the_derived_records_go_with_who_each_speaker_was_and_the_transcript_stays(
+        self, db, world
+    ):
         meeting, _ = await ended_meeting(db, world)
 
         erased = await MeetingService(db).erase(meeting, MeetingErase(records=True))
@@ -254,6 +257,36 @@ class TestErasingParts:
         assert await _count(db, MeetingAttachment, meeting) == 0
         assert await _kinds(db, meeting) == ["line", "summary"]
         assert await _count(db, MeetingTranscriptLine, meeting) == 2
+
+    async def test_a_part_made_again_after_it_was_deleted_reads_as_kept_and_deletes_again(
+        self, db, world
+    ):
+        meeting, _ = await ended_meeting(db, world)
+        service = MeetingService(db)
+        records = MeetingRecordService(db)
+        meeting = await service.erase(meeting, MeetingErase(summary=True, records=True))
+        gone = (await records.detail(world.ctx, meeting)).kept
+        assert (gone.summary, gone.records, gone.transcript) == (False, False, True)
+
+        await meeting_repo.add_summary(
+            db,
+            meeting,
+            origin=SummaryOrigin.ASSISTANT,
+            status=SummaryStatus.QUEUED,
+            preset="general",
+            transcript_version=meeting.current_version,
+            created_by_user_id=world.ctx.user_id,
+        )
+        db.add(MeetingParticipant(meeting_id=meeting.id, name="Bob", source="manual"))
+        await db.flush()
+        detail = await records.detail(world.ctx, meeting)
+        assert (detail.kept.summary, detail.kept.records, detail.processing) == (True, True, True)
+        assert detail.summary_erased_at is not None
+
+        meeting = await service.erase(meeting, MeetingErase(summary=True, records=True))
+
+        assert await _count(db, MeetingSummary, meeting) == 0
+        assert await _count(db, MeetingParticipant, meeting) == 0
 
     async def test_a_part_already_gone_is_not_deleted_again(self, db, world):
         meeting, _ = await ended_meeting(db, world)
@@ -425,7 +458,7 @@ class TestExportSize:
         line = len("Ann") + len("Hi") + 128
         summary = len("Agreed.") + 1024
         chat = len("When?") + 128
-        corrections = 3 * (len("{}") * 2 + 256)
+        corrections = 4 * (len("{}") * 2 + 256)
         attachment = len("1.") + 512
         item = 512
         assert size == line + summary + chat + corrections + attachment + item + 16384

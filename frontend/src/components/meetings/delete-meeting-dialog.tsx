@@ -26,8 +26,8 @@ type Part = keyof MeetingErase;
 
 const PARTS: Part[] = ["audio", "transcript", "summary", "records"];
 
-/** When each part was deleted, if it was: a part already gone cannot be chosen again. */
-function goneAt(meeting: MeetingDetail, part: Part): string | null {
+/** When each part was last deleted, if it was. */
+function deletedAt(meeting: MeetingDetail, part: Part): string | null {
   if (part === "audio") return meeting.audio_deleted_at;
   if (part === "transcript") return meeting.transcript_erased_at;
   if (part === "summary") return meeting.summary_erased_at;
@@ -98,7 +98,13 @@ export function DeleteMeetingDialog({
         </DialogHeader>
         <div className="space-y-1">
           {PARTS.map((part) => {
-            const gone = goneAt(meeting, part) !== null;
+            // A part holding nothing cannot be chosen; one made again since it was deleted can.
+            const gone = !meeting.kept[part];
+            const hint = !gone
+              ? t(`parts.${part}.hint`)
+              : deletedAt(meeting, part)
+                ? t("alreadyDeleted")
+                : t("nothingKept");
             return (
               <div key={part} className="flex min-h-10 items-start gap-3 py-1">
                 <Checkbox
@@ -111,7 +117,7 @@ export function DeleteMeetingDialog({
                 <Label htmlFor={`meeting-erase-${part}`} className="grid gap-0.5 font-normal">
                   <span className="font-medium">{t(`parts.${part}.label`)}</span>
                   <span className="text-muted-foreground text-xs">
-                    {gone ? t("alreadyDeleted") : t(`parts.${part}.hint`)}
+                    {hint}
                   </span>
                 </Label>
               </div>

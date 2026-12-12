@@ -1,5 +1,5 @@
 ---
-source_sha: "2aa8187cd7b3"
+source_sha: "13f94c4a1b03"
 ---
 
 # Reuniones { #meetings }
@@ -62,7 +62,8 @@ envió el bot, a su cargo, con las herramientas y reglas de aprobación del agen
 Un paso que necesita aprobación espera a ese miembro. Como cualquiera en la
 llamada puede preguntar, desactiva `answer_in_chat` en un agente cuyas
 herramientas alcanzan lo que la llamada no debería oír. Una reunión responde como
-mucho `MEETING_CHAT_QUESTIONS_MAX` preguntas.
+mucho `MEETING_CHAT_QUESTIONS_MAX` preguntas, en el orden en que se hicieron, y
+guarda cada respuesta tal como la mostró el chat.
 
 **Sale por su cuenta.** El bot sale cuando termina la llamada, cuando lo expulsan,
 cuando el miembro lo retira, tras su estancia más larga, dos minutos después de
@@ -76,12 +77,23 @@ también graba el audio de la llamada, minuto a minuto, y lo guarda
 `MEETING_AUDIO_RETENTION_DAYS` días solo para transcribirlo:
 
 - un minuto grabado mientras la llamada no mostraba subtítulos se transcribe al
-  momento con la [voz a texto](models.md) del agente o de la organización;
+  momento con la [voz a texto](models.md) del agente o de la organización; un
+  minuto que los subtítulos cubrieron solo en parte queda para la pasada tras la
+  llamada, para que nada se escriba dos veces;
 - tras la llamada, toda la grabación se transcribe otra vez en una segunda
   versión. Pasa a ser la que se lee solo cuando la llamada no tuvo ningún
-  subtítulo; si no, espera junto a los subtítulos a que el propietario elija.
-  Cuando falla o no puede ejecutarse, la página de la reunión dice por qué, y el
+  subtítulo; si no, espera junto a los subtítulos a que el propietario elija. Sus
+  líneas nombran a un hablante solo donde los subtítulos nombraron a una persona
+  durante todo ese minuto. Cuando falla, no puede ejecutarse o no oye nada donde
+  los subtítulos oyeron voz, la página de la reunión dice por qué, y el
   propietario puede **Transcribir de nuevo** mientras se guarde la grabación.
+  Cuando la grabación tiene huecos, la transcripción hecha a partir de ella dice
+  cuánto duran, y lo mismo lo que se le dice a su resumen.
+
+Una transcripción o un resumen cuyo trabajo se detuvo para siempre no se vuelve a
+ejecutar desde la lista de trabajos en segundo plano: la página de la reunión lo
+ofrece de nuevo, **Transcribir de nuevo** u otro resumen, para que nada se
+escriba dos veces.
 
 Cuando ya no se escribe nada más en ella, el propietario puede corregir una línea,
 decir quién es un hablante (con un correo, que lo vincula a ese miembro) y elegir
@@ -126,8 +138,11 @@ sus decisiones), pide otro en cualquier preset y añade tareas a un tablero de
 tareas o las descarta. Solo el primer resumen pasa a ser el que se lee por sí solo:
 uno posterior espera a su lado, y el propietario puede compararlos antes de
 elegirlo. Un resumen que falló se muestra con su motivo, aunque fuera el primero.
+
 Cada tarea enlaza a la línea en la que se dijo, en la versión de la transcripción
-que leyó su resumen, y lo mismo la tarea en la que se convierte.
+que leyó su resumen, y lo mismo la tarea en la que se convierte. El día en que
+vence una tarea es ese mismo día en el tablero de tareas, esté donde esté su
+propietario.
 
 ## La página Reuniones { #the-meetings-page }
 
@@ -158,13 +173,16 @@ siempre:
 - la **transcripción y el chat**: cada versión, el chat de la llamada y sus
   correcciones;
 - los **resúmenes y tareas**, y las decisiones que guardaron en memoria;
-- los **participantes y adjuntos**, con los cambios de título y proyecto;
+- los **participantes y adjuntos**, con los cambios de título y proyecto y quién
+  era cada hablante;
 - o **todo**, que borra la propia reunión.
 
 Una parte borrada sigue borrada: una transcripción o un resumen que aún se está
 ejecutando cuando desaparece no vuelve a escribir nada. Las tareas ya añadidas a
 un tablero de tareas se quedan ahí, y también un resumen ya publicado en una
-conversación. El bot tiene que haber salido antes de la llamada.
+conversación. El bot tiene que haber salido antes de la llamada. Una parte creada
+de nuevo después de borrarla, como un resumen pedido o una persona añadida, se
+puede volver a borrar.
 
 La grabación se borra sola tras `MEETING_AUDIO_RETENTION_DAYS`. Un administrador
 puede fijar un [periodo de retención](governance.md#retention) para las reuniones:

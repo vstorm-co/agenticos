@@ -117,7 +117,7 @@ export function MeetingSummary({
               {t("edit")}
             </Button>
           )}
-          {meeting.owned && !live && !meeting.transcript_erased_at && (
+          {meeting.owned && !live && meeting.kept.transcript && (
             <Resummarize busy={resummarize.isPending} onAsk={(preset) => void again(preset)} />
           )}
           {meeting.owned && looking === null && clear.length > 0 && (

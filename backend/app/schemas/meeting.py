@@ -123,6 +123,15 @@ class MeetingList(BaseSchema):
     total: int
 
 
+class MeetingKept(BaseModel):
+    """Which parts of a meeting hold something now, whatever was deleted before."""
+
+    audio: bool = Field(description="Recorded minutes are kept.")
+    transcript: bool = Field(description="A transcript version or the call's chat holds a line.")
+    summary: bool = Field(description="A summary was written or is being written.")
+    records: bool = Field(description="Participants or attachments are kept.")
+
+
 class MeetingDetail(MeetingRead):
     """One meeting with what its page shows beside the bot's state."""
 
@@ -157,17 +166,27 @@ class MeetingDetail(MeetingRead):
         default=False, description="The reader sent the bot, so they may correct and share it."
     )
     processing: bool = Field(
-        default=False,
         description=(
             "The pass over the recording or a summary is still being written after the call: "
             "read the meeting again for the transcript and summary it leads to."
         ),
     )
+    kept: MeetingKept = Field(
+        description=(
+            "What the meeting holds now. A part deleted once can be made again, a summary "
+            "asked for or a person added, and deleted again; the `*_erased_at` fields say "
+            "only when it was last deleted."
+        )
+    )
 
     @classmethod
-    def of(cls, meeting: Meeting, *, reader: UUID | None, processing: bool = False) -> Self:
-        return cls.model_validate(meeting).model_copy(
-            update={"owned": meeting.user_id == reader, "processing": processing}
+    def of(
+        cls, meeting: Meeting, *, reader: UUID | None, processing: bool, kept: MeetingKept
+    ) -> Self:
+        stored = cls.model_fields.keys() - {"owned", "processing", "kept"}
+        return cls.model_validate(
+            {name: getattr(meeting, name) for name in stored}
+            | {"owned": meeting.user_id == reader, "processing": processing, "kept": kept}
         )
 
 

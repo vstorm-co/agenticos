@@ -27,6 +27,8 @@ from app.schemas.meeting import (
     CandidateDecision,
     EffectiveAssistantSettings,
     LineCorrection,
+    MeetingDetail,
+    MeetingKept,
     MeetingUpdate,
     SeriesFollow,
     SummaryEdit,
@@ -91,6 +93,14 @@ def line(seq: int, speaker: str, text: str) -> SimpleNamespace:
 @pytest.fixture
 def services() -> Iterator[SimpleNamespace]:
     records = MagicMock()
+    records.processing = AsyncMock(return_value=False)
+
+    async def detail(ctx: AuthContext, row: SimpleNamespace) -> MeetingDetail:
+        kept = MeetingKept(audio=False, transcript=True, summary=True, records=False)
+        processing = await records.processing(row)
+        return MeetingDetail.of(row, reader=ctx.user_id, processing=processing, kept=kept)
+
+    records.detail = detail
     meetings = MagicMock()
     assistant = MagicMock()
     calendar = MagicMock()
@@ -142,6 +152,7 @@ async def test_a_meeting_reads_with_its_revision(services):
     body = response.json()
     assert (body["revision"], body["owned"], body["title"]) == (3, False, "Weekly sync")
     assert body["processing"] is True
+    assert body["kept"] == {"audio": False, "transcript": True, "summary": True, "records": False}
     services.records.processing.assert_awaited_once_with(row)
     assert "user_id" not in body
 
@@ -176,6 +187,7 @@ async def test_leave_and_delete_act_on_the_owners_meeting(services):
 async def test_the_recording_is_transcribed_again_and_reads_as_processing(services):
     row = meeting(final_status="queued")
     services.records.transcribe_again = AsyncMock(return_value=row)
+    services.records.processing = AsyncMock(return_value=True)
 
     response = await call("POST", f"/{row.id}/transcribe")
 

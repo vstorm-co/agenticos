@@ -1,5 +1,5 @@
 ---
-source_sha: "2aa8187cd7b3"
+source_sha: "13f94c4a1b03"
 ---
 
 # Meetings { #meetings }
@@ -65,7 +65,8 @@ den Bot geschickt hat, auf dessen Kosten, mit den Werkzeugen und Freigaberegeln
 des Agenten. Ein Schritt, der eine Freigabe braucht, wartet auf dieses Mitglied.
 Weil jeder im Anruf fragen kann, schalte `answer_in_chat` für einen Agenten ab,
 dessen Werkzeuge an etwas reichen, das der Anruf nicht hören soll. Ein Meeting
-beantwortet höchstens `MEETING_CHAT_QUESTIONS_MAX` Fragen.
+beantwortet höchstens `MEETING_CHAT_QUESTIONS_MAX` Fragen, in der Reihenfolge, in
+der sie gestellt wurden, und bewahrt jede Antwort so auf, wie der Chat sie zeigte.
 
 **Er geht von selbst.** Der Bot geht, wenn der Anruf endet, wenn er entfernt wird,
 wenn das Mitglied ihn abruft, nach seiner längsten Aufenthaltsdauer, zwei Minuten
@@ -81,13 +82,24 @@ auch das Audio des Anrufs auf, Minute für Minute, und bewahrt es
 
 - eine Minute, die aufgezeichnet wurde, während der Anruf keine Untertitel zeigte,
   wird sofort von der [Spracherkennung](models.md) des Agenten oder der
-  Organisation transkribiert;
+  Organisation transkribiert; eine Minute, die die Untertitel nur zum Teil
+  abdeckten, bleibt dem Durchlauf nach dem Anruf überlassen, damit nichts doppelt
+  geschrieben wird;
 - nach dem Anruf wird die ganze Aufnahme noch einmal in eine zweite Version
   transkribiert. Sie wird nur dann die gelesene, wenn der Anruf gar keine
   Untertitel hatte; sonst wartet sie neben den Untertiteln, bis der Eigentümer
-  wählt. Schlägt sie fehl oder kann sie nicht laufen, nennt die Seite des
+  wählt. Ihre Zeilen nennen einen Sprechenden nur dort, wo die Untertitel die
+  ganze Minute über eine Person nannten. Schlägt sie fehl, kann sie nicht laufen
+  oder hört sie nichts, wo die Untertitel Sprache hörten, nennt die Seite des
   Meetings den Grund, und der Eigentümer kann **Erneut transkribieren**, solange
-  die Aufnahme aufbewahrt wird.
+  die Aufnahme aufbewahrt wird. Hat die Aufnahme Lücken, sagt das daraus
+  geschriebene Transkript, wie lange, und ebenso das, was seine Zusammenfassung
+  erfährt.
+
+Eine Transkription oder Zusammenfassung, deren Job endgültig angehalten hat, wird
+nicht aus der Liste der Hintergrundjobs erneut gestartet: Die Seite des Meetings
+bietet sie wieder an, **Erneut transkribieren** oder eine weitere
+Zusammenfassung, damit nichts doppelt geschrieben wird.
 
 Sobald nichts mehr hineingeschrieben wird, kann der Eigentümer eine Zeile
 korrigieren, sagen, wer ein Sprechender ist (mit einer E-Mail, die ihn mit diesem
@@ -137,9 +149,12 @@ Preset an und fügt Aufgaben einem Aufgabenboard hinzu oder verwirft sie. Nur di
 erste Zusammenfassung wird von selbst die gelesene: Eine spätere wartet daneben,
 und der Eigentümer kann beide vergleichen, bevor er sie wählt. Eine
 Zusammenfassung, die fehlschlug, wird mit ihrem Grund gezeigt, auch wenn es die
-erste war. Jede Aufgabe verlinkt die Zeile, in der sie fiel, in der
+erste war.
+
+Jede Aufgabe verlinkt die Zeile, in der sie fiel, in der
 Transkriptversion, die ihre Zusammenfassung gelesen hat, und ebenso die Aufgabe,
-die daraus wird.
+die daraus wird. Der Tag, an dem eine Aufgabe fällig ist, ist auf dem
+Aufgabenboard derselbe Tag, wo auch immer ihr Eigentümer ist.
 
 ## Die Seite Meetings { #the-meetings-page }
 
@@ -171,14 +186,16 @@ Chats bestehen.
 - **Transkript und Chat**: jede Version, den Chat des Anrufs und ihre Korrekturen;
 - die **Zusammenfassungen und Aufgaben** und die Entscheidungen, die sie im
   Gedächtnis gespeichert haben;
-- die **Teilnehmenden und Anhänge** samt Titel- und Projektänderungen;
+- die **Teilnehmenden und Anhänge** samt Titel- und Projektänderungen und der
+  Angabe, wer jeder Sprechende war;
 - oder **alles**, was das Meeting selbst löscht.
 
 Ein gelöschter Teil bleibt gelöscht: Eine Transkription oder Zusammenfassung, die
 noch läuft, wenn er verschwindet, schreibt nichts zurück. Aufgaben, die schon
 einem Aufgabenboard hinzugefügt wurden, bleiben dort, ebenso eine schon in einer
 Unterhaltung gepostete Zusammenfassung. Der Bot muss den Anruf vorher verlassen
-haben.
+haben. Ein Teil, der nach dem Löschen neu entstand, etwa eine angeforderte
+Zusammenfassung oder eine hinzugefügte Person, lässt sich wieder löschen.
 
 Die Aufnahme wird nach `MEETING_AUDIO_RETENTION_DAYS` von selbst gelöscht. Eine
 Administratorin oder ein Administrator kann eine

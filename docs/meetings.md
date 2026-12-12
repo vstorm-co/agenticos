@@ -54,7 +54,8 @@ answer is a full run of the agent as the member who sent the bot, charged to the
 with the agent's tools and approval rules. A step that needs approval waits for
 that member. Because anyone in the call can ask, turn `answer_in_chat` off for an
 agent whose tools reach what the call should not hear. A meeting answers at most
-`MEETING_CHAT_QUESTIONS_MAX` questions.
+`MEETING_CHAT_QUESTIONS_MAX` questions, in the order they were asked, and keeps each
+answer as the chat showed it.
 
 **It leaves on its own.** The bot leaves when the call ends, when it is removed,
 when the member calls it out, after its longest stay, two minutes after everyone
@@ -68,12 +69,21 @@ call's audio, a minute at a time, and keeps it for `MEETING_AUDIO_RETENTION_DAYS
 days only to transcribe it:
 
 - a minute recorded while the call showed no captions is transcribed at once by
-  the [speech to text](models.md) of the agent or the organization;
+  the [speech to text](models.md) of the agent or the organization; a minute the
+  captions covered part of is left to the pass after the call, so nothing is
+  written twice;
 - after the call, the whole recording is transcribed once more into a second
   version. It becomes the one read only when the call had no captions at all;
-  otherwise it waits beside the captions for the owner to choose. When it fails
-  or cannot run, the meeting's page says why, and the owner can **Transcribe
-  again** while the recording is kept.
+  otherwise it waits beside the captions for the owner to choose. Its lines name a
+  speaker only where the captions named one person throughout that minute. When
+  it fails, cannot run, or hears nothing where the captions heard speech, the
+  meeting's page says why, and the owner can **Transcribe again** while the
+  recording is kept. Where the recording has gaps, the transcript made from it
+  says for how long, and so does what the summary of it is told.
+
+A transcription or summary whose job stopped for good is not run again from the
+background jobs list: the meeting's page offers it again, **Transcribe again** or
+another summary, so nothing is written twice.
 
 Once nothing more is written into it, the owner can correct a line, say who a
 speaker is (with an e-mail, which links them to that member), and choose which
@@ -115,9 +125,12 @@ On the meeting's page the owner edits the summary read (its text and its decisio
 asks for another one in any preset, and adds action items to a task board or
 dismisses them. Only the first summary becomes the one read by itself: a later one
 waits beside it, and the owner can compare the two before choosing it. A summary
-that failed is shown with its reason, even when it was the first. Each action item
+that failed is shown with its reason, even when it was the first.
+
+Each action item
 links to the line it was said in, in the transcript version its summary read, and
-so does the task it becomes.
+so does the task it becomes. A day an item is due is that day on the task board,
+wherever its owner is.
 
 ## The Meetings page { #the-meetings-page }
 
@@ -145,13 +158,15 @@ later leaves the chats opened from it.
 - the **recording**, while the transcript made from it stays;
 - the **transcript and chat**: every version, the call's chat and their corrections;
 - the **summaries and action items**, and the decisions they kept in memory;
-- the **participants and attachments**, with title and project changes;
+- the **participants and attachments**, with title and project changes and who
+  each speaker was;
 - or **everything**, which deletes the meeting itself.
 
 A deleted part stays deleted: a transcription or a summary still running when it
 goes writes nothing back. Tasks already added to a task board stay there, and so
 does a summary already posted to a conversation. The bot has to have left the call
-first.
+first. A part made again after it was deleted, such as a summary asked for or a
+person added, can be deleted again.
 
 The recording is deleted on its own after `MEETING_AUDIO_RETENTION_DAYS`. An
 administrator can set a [retention period](governance.md#retention) for meetings:

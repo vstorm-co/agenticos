@@ -50,6 +50,8 @@ export interface MeetingDetail extends MeetingItem {
   records_erased_at: string | null;
   /** The pass over the recording or a summary is still being written after the call. */
   processing: boolean;
+  /** What the meeting holds now; a part deleted once can be made again and deleted again. */
+  kept: MeetingErase;
 }
 
 /** The parts of a meeting deleted for good while the meeting itself stays. */

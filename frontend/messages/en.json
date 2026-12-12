@@ -17962,6 +17962,7 @@
         "hint": "The whole meeting, for everyone it was shared with."
       },
       "alreadyDeleted": "Already deleted",
+      "nothingKept": "Nothing kept",
       "stays": "Tasks already added to a task board stay there, and so does a summary already posted to a conversation.",
       "deletedParts": "Deleted",
       "cancel": "Cancel",

@@ -178,6 +178,7 @@ const detail: MeetingDetail = {
   summary_erased_at: null,
   records_erased_at: null,
   processing: false,
+  kept: { audio: true, transcript: true, summary: true, records: true },
 };
 
 const summary: Summary = {
@@ -705,13 +706,27 @@ describe("the meeting page", () => {
   });
 
   it("shows what was deleted, and offers it no more", async () => {
-    state.detail = { ...detail, audio_deleted_at: "2026-12-12T11:00:00Z" };
+    state.detail = {
+      ...detail,
+      audio_deleted_at: "2026-12-12T11:00:00Z",
+      kept: { ...detail.kept, audio: false },
+    };
     render(<MeetingPage id="m1" />);
     expect(screen.getByText("Deleted")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     const recording = await screen.findByRole("checkbox", { name: /Recording/ });
     expect(recording).toBeDisabled();
     expect(screen.getByText("Already deleted")).toBeVisible();
+  });
+
+  it("offers a part made again after it was deleted for deleting again", async () => {
+    state.detail = { ...detail, summary_erased_at: "2026-12-12T11:00:00Z" };
+    render(<MeetingPage id="m1" />);
+    expect(screen.queryByText("Deleted")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    const summaries = await screen.findByRole("checkbox", { name: /Summaries and action items/ });
+    expect(summaries).toBeEnabled();
+    expect(screen.queryByText("Already deleted")).not.toBeInTheDocument();
   });
 
   it("says why nothing was deleted when the server refuses", async () => {

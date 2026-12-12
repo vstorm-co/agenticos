@@ -86,12 +86,14 @@ async def list_meetings(
 
 
 @router.post("", response_model=MeetingDetail, status_code=status.HTTP_201_CREATED)
-async def send_bot(data: MeetingSend, service: MeetingSvc, ctx: Auth) -> Any:
+async def send_bot(
+    data: MeetingSend, service: MeetingSvc, records: MeetingRecordSvc, ctx: Auth
+) -> Any:
     """Send a bot to the meeting at a link, as the agent picked or the AgenticOS agent."""
     meeting = await service.send(
         ctx, url=data.url, agent_id=data.agent_id, request_key=data.request_key
     )
-    return MeetingDetail.of(meeting, reader=ctx.user_id)
+    return await records.detail(ctx, meeting)
 
 
 @router.get("/calendar", response_model=UpcomingMeetingList)
@@ -143,10 +145,7 @@ async def skip_calendar_call(
 @router.get("/{meeting_id}", response_model=MeetingDetail)
 async def get_meeting(meeting_id: UUID, service: MeetingRecordSvc, ctx: Auth) -> Any:
     """One meeting the reader may read, and whether its transcript or summary is still coming."""
-    meeting = await service.readable(ctx, meeting_id)
-    return MeetingDetail.of(
-        meeting, reader=ctx.user_id, processing=await service.processing(meeting)
-    )
+    return await service.detail(ctx, await service.readable(ctx, meeting_id))
 
 
 @router.patch("/{meeting_id}", response_model=MeetingDetail)
@@ -157,7 +156,7 @@ async def update_meeting(
 
     Refused with 409 when the meeting was corrected since `expected_revision`.
     """
-    return MeetingDetail.of(await service.update(ctx, meeting_id, data), reader=ctx.user_id)
+    return await service.detail(ctx, await service.update(ctx, meeting_id, data))
 
 
 @router.post("/{meeting_id}/transcribe", response_model=MeetingDetail)
@@ -167,8 +166,7 @@ async def transcribe_meeting_again(meeting_id: UUID, service: MeetingRecordSvc, 
     Refused with 409 once the recording is deleted or past its retention. The pass
     writes a new transcript version; ask for another summary of it once it is ready.
     """
-    meeting = await service.transcribe_again(ctx, meeting_id)
-    return MeetingDetail.of(meeting, reader=ctx.user_id, processing=True)
+    return await service.detail(ctx, await service.transcribe_again(ctx, meeting_id))
 
 
 @router.post("/{meeting_id}/leave", response_model=MeetingDetail)
@@ -177,7 +175,7 @@ async def leave_meeting(
 ) -> Any:
     """Call the bot out of the call. Owner only; it leaves within seconds."""
     meeting = await service.owned(ctx, meeting_id)
-    return MeetingDetail.of(await meetings.leave(meeting), reader=ctx.user_id)
+    return await service.detail(ctx, await meetings.leave(meeting))
 
 
 @router.delete("/{meeting_id}", status_code=status.HTTP_204_NO_CONTENT, response_model=None)
@@ -201,7 +199,7 @@ async def erase_meeting(
     items, and the derived records (participants, attachments) go separately.
     """
     meeting = await meetings.erase(await service.owned(ctx, meeting_id), data)
-    return MeetingDetail.of(meeting, reader=ctx.user_id)
+    return await service.detail(ctx, meeting)
 
 
 @router.post(

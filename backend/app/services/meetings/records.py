@@ -39,6 +39,8 @@ from app.repositories import conversation_repo, meeting_repo, project_repo
 from app.schemas.meeting import (
     AttachmentCreate,
     LineCorrection,
+    MeetingDetail,
+    MeetingKept,
     MeetingUpdate,
     ParticipantCreate,
     SpeakerMapping,
@@ -177,6 +179,19 @@ class MeetingRecordService:
             author_user_id=user_id,
         )
         return conversation, meeting
+
+    async def detail(self, ctx: AuthContext, meeting: Meeting) -> MeetingDetail:
+        """The meeting as its page reads it, the same after a change as on a read."""
+        transcript, summary, records = await meeting_repo.kept_parts(self.db, meeting.id)
+        kept = MeetingKept(
+            audio=meeting.audio_segments > 0 and meeting.audio_deleted_at is None,
+            transcript=transcript,
+            summary=summary,
+            records=records,
+        )
+        return MeetingDetail.of(
+            meeting, reader=ctx.user_id, processing=await self.processing(meeting), kept=kept
+        )
 
     async def processing(self, meeting: Meeting) -> bool:
         """Whether the pass over the audio, a live minute, or a summary is still being written."""

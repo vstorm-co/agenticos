@@ -1,5 +1,5 @@
 ---
-source_sha: "2aa8187cd7b3"
+source_sha: "13f94c4a1b03"
 ---
 
 # Spotkania { #meetings }
@@ -60,7 +60,8 @@ koszt, z narzędziami i regułami zatwierdzania agenta. Krok wymagający zatwier
 czeka na tego członka. Ponieważ pytać może każdy uczestnik, wyłącz
 `answer_in_chat` dla agenta, którego narzędzia sięgają tego, czego spotkanie nie
 powinno usłyszeć. Spotkanie odpowiada na najwyżej `MEETING_CHAT_QUESTIONS_MAX`
-pytań.
+pytań, w kolejności, w jakiej padły, i zachowuje każdą odpowiedź tak, jak pokazał
+ją czat.
 
 **Wychodzi sam.** Bot wychodzi, gdy spotkanie się kończy, gdy zostaje usunięty, gdy
 członek go odwoła, po swoim najdłuższym pobycie, dwie minuty po wyjściu wszystkich
@@ -74,12 +75,22 @@ minuta po minucie, i przechowuje go przez `MEETING_AUDIO_RETENTION_DAYS` dni tyl
 po to, by go przepisać:
 
 - minuta nagrana, gdy spotkanie nie pokazywało napisów, jest od razu przepisywana
-  [mową na tekst](models.md) agenta albo organizacji;
+  [mową na tekst](models.md) agenta albo organizacji; minutę, którą napisy objęły
+  tylko częściowo, przepisuje przebieg po spotkaniu, więc nic nie trafia do
+  transkrypcji dwa razy;
 - po spotkaniu całe nagranie jest przepisywane jeszcze raz, do drugiej wersji.
   Staje się czytaną tylko wtedy, gdy spotkanie nie miało żadnych napisów; w
-  przeciwnym razie czeka obok napisów, aż właściciel wybierze. Gdy się nie uda
-  albo nie może się odbyć, strona spotkania podaje przyczynę, a właściciel może
-  **Przepisać ponownie**, póki nagranie jest przechowywane.
+  przeciwnym razie czeka obok napisów, aż właściciel wybierze. Jej wiersze
+  wskazują mówcę tylko tam, gdzie napisy przez całą minutę wskazywały jedną osobę.
+  Gdy się nie uda, nie może się odbyć albo nie usłyszy niczego tam, gdzie napisy
+  usłyszały mowę, strona spotkania podaje przyczynę, a właściciel może **Przepisać
+  ponownie**, póki nagranie jest przechowywane. Gdy w nagraniu są luki,
+  transkrypcja z niego podaje, jak długie, i to samo dostaje jej podsumowanie.
+
+Przepisywanie albo podsumowanie, którego zadanie zatrzymało się na dobre, nie jest
+uruchamiane ponownie z listy zadań w tle: strona spotkania oferuje je ponownie,
+**Przepisz ponownie** albo kolejne podsumowanie, więc nic nie zapisuje się dwa
+razy.
 
 Gdy nic więcej się do niej nie dopisuje, właściciel może poprawić wiersz, powiedzieć,
 kim jest mówca (z adresem e-mail, który łączy go z tym członkiem), i wybrać, która
@@ -122,9 +133,13 @@ Na stronie spotkania właściciel edytuje czytane podsumowanie (jego tekst i dec
 prosi o kolejne w dowolnym presecie oraz dodaje zadania do tablicy zadań albo je
 odrzuca. Samo staje się czytanym tylko pierwsze podsumowanie: kolejne czeka obok, a
 właściciel może je porównać przed wyborem. Podsumowanie, którego nie udało się
-napisać, jest pokazywane z przyczyną, także gdy było pierwsze. Każde zadanie
+napisać, jest pokazywane z przyczyną, także gdy było pierwsze.
+
+Każde zadanie
 prowadzi do wiersza, w którym padło, w wersji transkrypcji przeczytanej przez jego
-podsumowanie, i tak samo zadanie, które z niego powstaje.
+podsumowanie, i tak samo zadanie, które z niego powstaje. Dzień, na który zadanie
+ma być zrobione, jest tym samym dniem na tablicy zadań, gdziekolwiek jest jego
+właściciel.
 
 ## Strona Spotkania { #the-meetings-page }
 
@@ -152,13 +167,15 @@ czat, a późniejsze usunięcie spotkania zostawia otwarte z niego czaty.
 - **nagranie**, przy czym zrobiona z niego transkrypcja zostaje;
 - **transkrypcję i czat**: każdą wersję, czat spotkania i ich poprawki;
 - **podsumowania i zadania** oraz decyzje, które zapisały w pamięci;
-- **uczestników i załączniki** wraz ze zmianami tytułu i projektu;
+- **uczestników i załączniki** wraz ze zmianami tytułu i projektu oraz tym, kim był
+  każdy mówca;
 - albo **wszystko**, co usuwa samo spotkanie.
 
 Usunięta część pozostaje usunięta: przepisywanie albo podsumowanie, które wciąż
 trwa, gdy znika, niczego nie zapisuje z powrotem. Zadania dodane już do tablicy
 zadań zostają na niej, tak samo jak podsumowanie wysłane już do rozmowy. Bot musi
-najpierw wyjść ze spotkania.
+najpierw wyjść ze spotkania. Część utworzoną ponownie po usunięciu, na przykład
+podsumowanie, o które poproszono, albo dodaną osobę, można znów usunąć.
 
 Nagranie jest usuwane samo po `MEETING_AUDIO_RETENTION_DAYS`. Administrator może
 ustawić [okres retencji](governance.md#retention) dla spotkań: spotkanie, które

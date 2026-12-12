@@ -23,11 +23,12 @@ export function MeetingSide({
     [t("recording"), meeting.records_audio ? t("on") : t("off")],
     [t("answers"), meeting.answers_chat ? t("on") : t("off")],
   ];
+  // Deleted and not made again since: a summary asked for after the deletion is there.
   const deleted = [
-    meeting.audio_deleted_at && tErase("parts.audio.label"),
-    meeting.transcript_erased_at && tErase("parts.transcript.label"),
-    meeting.summary_erased_at && tErase("parts.summary.label"),
-    meeting.records_erased_at && tErase("parts.records.label"),
+    meeting.audio_deleted_at && !meeting.kept.audio && tErase("parts.audio.label"),
+    meeting.transcript_erased_at && !meeting.kept.transcript && tErase("parts.transcript.label"),
+    meeting.summary_erased_at && !meeting.kept.summary && tErase("parts.summary.label"),
+    meeting.records_erased_at && !meeting.kept.records && tErase("parts.records.label"),
   ].filter((label): label is string => Boolean(label));
   if (deleted.length > 0) {
     facts.push([tErase("deletedParts"), new Intl.ListFormat(locale).format(deleted)]);

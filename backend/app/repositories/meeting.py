@@ -581,7 +581,9 @@ async def delete_segments(db: AsyncSession, meeting_id: UUID) -> None:
 
 _TRANSCRIPT_CORRECTIONS = (CorrectionKind.LINE, CorrectionKind.SPEAKER, CorrectionKind.VERSION)
 _SUMMARY_CORRECTIONS = (CorrectionKind.SUMMARY, CorrectionKind.SUMMARY_VERSION)
-_RECORD_CORRECTIONS = (CorrectionKind.TITLE, CorrectionKind.PROJECT)
+# Who a speaker is names a person, so it goes with the records too: their name and
+# e-mail are not kept in the history once the people of the meeting are deleted.
+_RECORD_CORRECTIONS = (CorrectionKind.TITLE, CorrectionKind.PROJECT, CorrectionKind.SPEAKER)
 
 
 async def _delete_corrections(
@@ -1181,6 +1183,22 @@ async def has_lines(db: AsyncSession, meeting_id: UUID, *, version: int) -> bool
             )
         )
     )
+
+
+async def kept_parts(db: AsyncSession, meeting_id: UUID) -> tuple[bool, bool, bool]:
+    """Whether the meeting holds a transcript or chat, a summary, and records of people or files."""
+    of = (
+        (MeetingTranscriptLine, MeetingTranscriptLine.meeting_id),
+        (MeetingChatMessage, MeetingChatMessage.meeting_id),
+        (MeetingSummary, MeetingSummary.meeting_id),
+        (MeetingParticipant, MeetingParticipant.meeting_id),
+        (MeetingAttachment, MeetingAttachment.meeting_id),
+    )
+    row = (
+        await db.execute(select(*(exists().where(column == meeting_id) for _, column in of)))
+    ).one()
+    lines, chat, summary, people, files = (bool(value) for value in row)
+    return lines or chat, summary, people or files
 
 
 async def summary_in_progress(db: AsyncSession, meeting_id: UUID) -> bool:
