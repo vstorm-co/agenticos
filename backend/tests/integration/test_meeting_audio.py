@@ -465,6 +465,27 @@ class TestLiveTranscription:
 
         assert stt.sent == []
 
+    @pytest.mark.parametrize("when", ["before", "while_heard"])
+    async def test_a_minute_settled_already_adds_no_line(self, db, world, storage, stt, when):
+        await speech_to_text(db, world)
+        meeting = await self._minute(db, world, storage)
+        stt.heard[b"one"] = "We ship on Friday."
+
+        async def settle_it() -> None:
+            async with sessions(db)() as session:
+                await meeting_repo.settle_live_segment(session, meeting.id, 0)
+                await session.commit()
+
+        if when == "before":
+            await settle_it()
+        else:
+            stt.on_call = settle_it
+
+        await transcribe_live(self._payload(world, meeting), sessions=sessions(db), storage=storage)
+
+        assert len(stt.sent) == (0 if when == "before" else 1)
+        assert await lines(db, meeting, 1) == []
+
     async def test_a_transcript_erased_while_a_minute_is_heard_gets_no_line(
         self, db, world, storage, stt
     ):

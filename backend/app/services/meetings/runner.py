@@ -195,10 +195,10 @@ class _Reports:
             ]
             return ChatTurn(replies, waiting=await meeting_repo.has_open_questions(db, meeting.id))
 
-    async def replied(self, reply: Reply, *, sent: bool) -> None:
+    async def replied(self, reply: Reply, *, said: str | None) -> None:
         async with self.sessions() as db:
             await meeting_repo.mark_replied(
-                db, self.meeting_id, reply.id, sent=sent, at=datetime.now(UTC)
+                db, self.meeting_id, reply.id, said=said, at=datetime.now(UTC)
             )
 
 

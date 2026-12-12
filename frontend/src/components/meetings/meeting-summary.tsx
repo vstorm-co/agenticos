@@ -286,6 +286,14 @@ function Resummarize({
 
 const PRESETS: SummaryPreset[] = ["general", "project", "sales"];
 
+/**
+ * A promised day as the reader's locale writes it. Read as local time, without the `Z`
+ * that would make it UTC midnight - the day before, west of Greenwich.
+ */
+function formatDay(day: string, locale: string): string {
+  return formatDate(new Date(`${day}T12:00:00`), locale);
+}
+
 /** The meeting opened on the line an item was said in, in the version that line is in. */
 function sourceLink(meetingId: string, version: number | null, line: number): string {
   const params = new URLSearchParams({ line: String(line) });
@@ -446,7 +454,7 @@ function TaskRow({
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium">{task.title}</p>
         <p className="text-muted-foreground text-xs">
-          {[task.assignee_name, task.due_at && t("due", { date: formatDate(task.due_at, locale) })]
+          {[task.assignee_name, task.due_on && t("due", { date: formatDay(task.due_on, locale) })]
             .filter(Boolean)
             .join(" · ")}
         </p>

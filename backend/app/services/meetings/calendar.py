@@ -890,10 +890,12 @@ async def _sync_member(
         settings.sync_error = error.message[:500]
         return
     settings.sync_error = "; ".join(read.errors)[:500] or None
+    # Locked once the calendars were read: a skip or a send the member makes meanwhile
+    # is seen, or waits for this sync, rather than being written over by it.
     joins = {
         join.event_key: join
         for join in await meeting_repo.calendar_joins(
-            db, organization_id=organization_id, user_id=user_id, ending_after=now
+            db, organization_id=organization_id, user_id=user_id, ending_after=now, locked=True
         )
     }
     # An occurrence moved here from a time already past keeps its join, found by its key.
@@ -902,6 +904,7 @@ async def _sync_member(
         organization_id=organization_id,
         user_id=user_id,
         event_keys=sorted(read.occurrences.keys() - joins.keys()),
+        locked=True,
     ):
         joins[join.event_key] = join
     # Each join follows its own calendar's copy of the call, before one call on two

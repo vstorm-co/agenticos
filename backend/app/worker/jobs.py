@@ -923,6 +923,7 @@ RUN_MEETING_BOT = Task(
     # time to open and end a sandbox browser around them.
     timeout=timedelta(minutes=1440, seconds=3600 + 900),
     priority=Priority.INTERACTIVE,
+    retry_refusal="Send a new bot from Meetings; a bot that died is not sent into the call again",
 )
 
 # One recorded minute of a call that shows no captions, transcribed while the bot
@@ -935,6 +936,7 @@ TRANSCRIBE_MEETING_AUDIO = Task(
     max_attempts=1,
     timeout=timedelta(minutes=5),
     priority=Priority.INTERACTIVE,
+    retry_refusal="A minute given up on was settled; use Transcribe again on the meeting's page",
 )
 
 # The whole recording once more after the call, a minute at a time. One attempt:
@@ -949,6 +951,7 @@ TRANSCRIBE_MEETING = Task(
     max_attempts=1,
     timeout=timedelta(hours=4),
     priority=Priority.SCHEDULED,
+    retry_refusal="Use Transcribe again on the meeting's page; it checks the recording is still kept",
 )
 
 # The meeting assistant's summary of a settled transcript. One attempt, as for
@@ -961,6 +964,7 @@ SUMMARIZE_MEETING = Task(
     max_attempts=1,
     timeout=timedelta(minutes=30),
     priority=Priority.SCHEDULED,
+    retry_refusal="Ask for another summary on the meeting's page; a failed one stays as it was",
 )
 
 # A question asked of a meeting bot in the call's chat, answered by the agent that
@@ -973,6 +977,7 @@ ANSWER_MEETING_QUESTION = Task(
     max_attempts=1,
     timeout=timedelta(minutes=5),
     priority=Priority.INTERACTIVE,
+    retry_refusal="Ask the bot again in the call; a lost answer was apologized for, not replayed",
 )
 
 # Two attempts where `RUN_AGENT` allows one, because a second attempt cannot run

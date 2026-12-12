@@ -320,6 +320,24 @@ class TestSending:
         with pytest.raises(ConflictError):
             await join(db, await second_member(db, world.ctx), key=key)
 
+    @pytest.mark.parametrize("change", ["call", "agent", "not_a_link"])
+    async def test_a_key_sent_again_for_another_call_or_agent_is_refused(
+        self, db, world, change
+    ):
+        key = uuid.uuid4()
+        await join(db, world.ctx, key=key)
+        agent = await an_agent(db, world.ctx)
+        url = {"call": "https://meet.google.com/xyz-wxyz-xyz", "not_a_link": "nope"}.get(change)
+
+        with pytest.raises(ConflictError, match="new request"):
+            await join(
+                db,
+                world.ctx,
+                key=key,
+                url=url or LINK,
+                agent_id=agent.id if change == "agent" else None,
+            )
+
     @pytest.mark.parametrize(
         "again", [LINK, f"{LINK}?authuser=0", "https://meet.google.com/ABC-DEFG-HIJ?pli=1#x"]
     )

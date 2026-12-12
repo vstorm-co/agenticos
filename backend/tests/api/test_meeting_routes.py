@@ -419,7 +419,7 @@ def candidate(**overrides: object) -> SimpleNamespace:
         "details": "",
         "assignee_name": "Ann",
         "assignee_user_id": None,
-        "due_at": None,
+        "due_on": None,
         "line_seq": 0,
         "clear": True,
         "state": "proposed",

@@ -52,11 +52,12 @@ or is cancelled, and turned into a meeting when it starts.
 
 import enum
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
+    Date,
     DateTime,
     ForeignKey,
     Index,
@@ -741,7 +742,8 @@ class MeetingTaskCandidate(Base, TimestampMixin):
     assignee_user_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
-    due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    due_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+    """The day it was promised for: a calendar day, not a moment in any time zone."""
     # The line of the transcript version the summary read where it was said.
     line_seq: Mapped[int | None] = mapped_column(Integer, nullable=True)
     # Whether the assistant was sure it was agreed, with an owner: what automatic adding takes.

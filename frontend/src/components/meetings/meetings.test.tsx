@@ -195,7 +195,7 @@ const summary: Summary = {
       title: "Write the release notes",
       details: "",
       assignee_name: "Ana",
-      due_at: null,
+      due_on: "2026-12-20",
       line_seq: 1,
       clear: true,
       state: "proposed",
@@ -206,7 +206,7 @@ const summary: Summary = {
       title: "Book the room",
       details: "",
       assignee_name: null,
-      due_at: null,
+      due_on: null,
       line_seq: null,
       clear: false,
       state: "added",
@@ -317,6 +317,26 @@ describe("sending a bot", () => {
     });
     expect(onClose).toHaveBeenCalled();
   });
+
+  it("keeps its key for the same link and takes a new one for another", async () => {
+    state.sendBot.mutateAsync.mockRejectedValue(new Error("lost"));
+    render(<SendBotDialog onClose={vi.fn()} />);
+    const link = screen.getByLabelText(/Call link/);
+    const keys = () => state.sendBot.mutateAsync.mock.calls.map(([body]) => body.request_key);
+
+    fireEvent.change(link, { target: { value: "https://meet.google.com/abc-defg-hij" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send bot" }));
+    await waitFor(() => expect(keys()).toHaveLength(1));
+    fireEvent.click(screen.getByRole("button", { name: "Send bot" }));
+    await waitFor(() => expect(keys()).toHaveLength(2));
+    fireEvent.change(link, { target: { value: "https://meet.google.com/xyz-wxyz-xyz" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send bot" }));
+    await waitFor(() => expect(keys()).toHaveLength(3));
+
+    const [first, again, other] = keys();
+    expect(again).toBe(first);
+    expect(other).not.toBe(first);
+  });
 });
 
 describe("a call on the calendar", () => {
@@ -399,6 +419,8 @@ describe("the meeting page", () => {
     expect(screen.getByText("Ship on Friday")).toBeVisible();
     expect(screen.getByText("ana@example.com")).toBeVisible();
     expect(screen.getByText("Added")).toBeVisible();
+    // The promised day, whatever the reader's time zone.
+    expect(screen.getByText(/Ana · due Dec 20, 2026/)).toBeVisible();
   });
 
   it("says the summary is being written while the call's processing goes on", () => {

@@ -194,6 +194,18 @@ class TestJoin:
         assert page.typed == ["Notes"]
         assert p(teams._JOIN) not in page.clicks
 
+    async def test_a_stop_requested_while_the_join_screen_renders_never_presses_join(self):
+        """Teams draws Join now late; a leave asked for meanwhile is read before a press."""
+        clock = Clock()
+        page = FakePage(shown={p(teams._JOIN), p(CAPTIONING)}, admitted=True)
+        clock.at(7, reveal(page, teams._NAME_FIELD))
+        sink = FakeSink(stop_after=2)
+
+        outcome = await bot(page, sink, clock).run()
+
+        assert outcome.reason is MeetingLeaveReason.REQUESTED
+        assert p(teams._JOIN) not in page.clicks and "leave" not in page.ran
+
     async def test_a_lobby_shown_after_join_now_is_reported_as_waiting_once(self):
         clock = Clock()
         page = joined(admitted=False)

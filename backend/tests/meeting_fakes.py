@@ -192,7 +192,7 @@ class FakeSink:
     chats: list[list[ChatMessage]] = field(default_factory=list)
     pending: list[Reply] = field(default_factory=list)
     """Replies handed to the bot on its next chat read."""
-    replied_with: list[tuple[Reply, bool]] = field(default_factory=list)
+    replied_with: list[tuple[Reply, str | None]] = field(default_factory=list)
     open_questions: bool = False
     """Whether a question is still with the agent, as the sink reports on each chat read."""
 
@@ -223,8 +223,8 @@ class FakeSink:
         due, self.pending = self.pending, []
         return ChatTurn(due, waiting=self.open_questions)
 
-    async def replied(self, reply: Reply, *, sent: bool) -> None:
-        self.replied_with.append((reply, sent))
+    async def replied(self, reply: Reply, *, said: str | None) -> None:
+        self.replied_with.append((reply, said))
 
 
 def key(css: str, pattern: str) -> str:

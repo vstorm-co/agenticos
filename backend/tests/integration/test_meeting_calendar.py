@@ -11,6 +11,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 from sqlalchemy import select, update
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -551,6 +552,36 @@ class TestTheSweep:
         assert join.status == "scheduled"
         assert join.ends_at - join.starts_at == timedelta(minutes=60)
         assert join.starts_at > datetime.now(UTC) + timedelta(hours=4)
+
+    async def test_the_sync_holds_the_joins_it_writes_so_a_skip_meanwhile_waits(
+        self, db, world, calendars, monkeypatch
+    ):
+        calendars.events = [event()]
+        await rule(db, world, AutoJoin.ALL)
+        await sweep(db)
+        read = meeting_repo.calendar_joins
+        refused: list[bool] = []
+
+        async def held(session, **kwargs):
+            found = await read(session, **kwargs)
+            if kwargs.get("locked") and found:
+                # The member's own skip takes the row's lock: it cannot while the sync holds it.
+                async with sessions(db)() as other:
+                    try:
+                        await other.execute(
+                            select(MeetingCalendarJoin)
+                            .where(MeetingCalendarJoin.id == found[0].id)
+                            .with_for_update(nowait=True)
+                        )
+                    except DBAPIError:
+                        refused.append(True)
+            return found
+
+        monkeypatch.setattr(meeting_repo, "calendar_joins", held)
+
+        await sweep(db)
+
+        assert refused and all(refused)
 
     async def test_a_call_moved_from_a_time_already_past_reuses_its_join(
         self, db, world, calendars

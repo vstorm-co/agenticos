@@ -9,6 +9,7 @@ import asyncio
 import uuid
 from collections.abc import Awaitable, Callable
 from datetime import UTC, date, datetime
+from zoneinfo import ZoneInfo
 from typing import Any
 
 import pytest
@@ -42,6 +43,7 @@ from app.db.models.memory_claim import MemoryClaim
 from app.db.models.notification import Notification
 from app.db.models.organization import OrganizationMember
 from app.db.models.project import Project
+from app.db.models.user import User
 from app.repositories import meeting_repo
 from app.schemas.meeting import (
     AssistantSettingsWrite,
@@ -615,7 +617,7 @@ class TestWhatIsKept:
             True,
             "proposed",
         )
-        assert brief.due_at == datetime(2026, 12, 20, tzinfo=UTC)
+        assert brief.due_on == date(2026, 12, 20)
         assert (room.assignee_name, room.assignee_user_id, room.line_seq) == ("Bob", None, None)
         origins = await AgentRunnerService(db).origins(world.ctx, [run.id])
         assert (origins[run.id].kind, origins[run.id].meeting_id) == ("meeting_summary", meeting.id)
@@ -1262,6 +1264,32 @@ class TestAskingAgain:
 
 
 class TestActionItems:
+    @pytest.mark.parametrize(
+        ("zone", "due"),
+        [
+            ("Europe/Warsaw", datetime(2026, 12, 20, 12, tzinfo=ZoneInfo("Europe/Warsaw"))),
+            ("America/New_York", datetime(2026, 12, 20, 12, tzinfo=ZoneInfo("America/New_York"))),
+            ("Not/AZone", datetime(2026, 12, 20, 12, tzinfo=UTC)),
+            (None, datetime(2026, 12, 20, 12, tzinfo=UTC)),
+        ],
+    )
+    async def test_a_promised_day_is_that_day_on_the_board_wherever_the_owner_is(
+        self, db, world, monkeypatch, zone, due
+    ):
+        owner = await db.get(User, world.ctx.user_id)
+        assert owner is not None
+        owner.time_zone = zone
+        meeting = await held(db, world)
+        await summarized(db, world, monkeypatch, meeting)
+        brief, _ = await candidates(db, meeting)
+
+        await service(db).add_tasks(world.ctx, meeting.id, TasksAdd(candidate_ids=[brief.id]))
+
+        from app.services.tasks import TaskService
+
+        task = await TaskService(db).get(world.ctx, brief.task_id)
+        assert task.due_at == due
+
     async def test_adding_items_writes_them_to_the_owners_board_once(self, db, world, monkeypatch):
         meeting = await held(db, world)
         await MeetingRecordService(db).add_participant(

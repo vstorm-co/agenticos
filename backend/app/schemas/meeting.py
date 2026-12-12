@@ -1,6 +1,6 @@
 """Meetings: the capability's configuration, what its tools report, and the console's API (#2093)."""
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Literal, Self
 from uuid import UUID
 
@@ -432,7 +432,7 @@ class TaskCandidateRead(BaseSchema):
     assignee_user_id: UUID | None = Field(
         description="Their account, only when they are a participant matched by e-mail"
     )
-    due_at: datetime | None
+    due_on: date | None = Field(description="The day it was promised for")
     line_seq: int | None = Field(description="The transcript line it was said in")
     clear: bool = Field(description="The assistant was sure it was agreed and has an owner")
     state: str = Field(description="`proposed`, `added` or `dismissed`")

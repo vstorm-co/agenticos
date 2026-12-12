@@ -313,8 +313,9 @@ async def transcribe_live(
     """Transcribe one minute the call showed no captions for into the live transcript.
 
     A minute that fails is logged and left for the final pass; the bot goes on. Nothing
-    is written once the owner deleted the audio or the transcript, checked again under
-    the meeting's lock, since either can go while the minute is being transcribed.
+    is written once the owner deleted the audio or the transcript, or once the minute
+    was settled, checked again under the meeting's lock, since any of them can happen
+    while the minute is being transcribed.
     However it ends, the minute is then settled, in the same transaction.
     """
     async with sessions() as db:
@@ -344,7 +345,7 @@ async def _hear_live(
         return
     segment = await meeting_repo.get_segment(db, meeting.id, payload.seq)
     engine = await _engine(db, meeting)
-    if segment is None or engine is None:
+    if segment is None or segment.live_settled or engine is None:
         if engine is None:
             logger.info(
                 "meeting_live_transcription_unconfigured", extra={"meeting_id": str(meeting.id)}
@@ -360,7 +361,10 @@ async def _hear_live(
         logger.warning("meeting_live_transcription_failed", extra={"meeting_id": str(meeting.id)})
         return
     locked = await meeting_repo.lock(db, meeting.id)
-    if text and locked is not None and not _erased(locked):
+    # A minute settled meanwhile - given up on when its job died - may already have let
+    # the summary be written: a line heard now would change what it read.
+    await db.refresh(segment)
+    if text and locked is not None and not _erased(locked) and not segment.live_settled:
         await meeting_repo.append_lines(
             db, locked, lines=[("", text, minute.started_at)], source=LineSource.SPEECH_TO_TEXT
         )

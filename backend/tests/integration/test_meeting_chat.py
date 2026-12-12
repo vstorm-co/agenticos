@@ -173,27 +173,49 @@ class TestTakingTheChat:
         )
         assert await messages(db, meeting) == []
 
+    async def test_a_ready_answer_waits_for_the_question_asked_before_it(self, db, world):
+        meeting = await in_call(db, world)
+        await reports(meeting, db).chat(
+            [ChatMessage("Ann", "@Notes one?"), ChatMessage("Bo", "@Notes two?")]
+        )
+        one, two = await messages(db, meeting)
+        two.answer_status, two.reply = "answered", "Second."
+        await db.commit()
+
+        assert await reports(meeting, db).chat([]) == ChatTurn([], waiting=True)
+
+        one.answer_status, one.reply = "answered", "First."
+        await db.commit()
+        turn = await reports(meeting, db).chat([])
+        assert turn == ChatTurn([Reply(one.id, "First."), Reply(two.id, "Second.")], waiting=False)
+
     async def test_replies_are_handed_over_oldest_first_and_once(self, db, world):
         meeting = await in_call(db, world)
         await reports(meeting, db).chat(
             [ChatMessage("Ann", "@Notes one?"), ChatMessage("Bo", "@Notes two?")]
         )
         one, two = await messages(db, meeting)
-        one.answer_status, one.reply = "answered", "First."
+        one.answer_status, one.reply = "answered", "First,\nand longer than the chat takes."
         two.answer_status, two.reply = "failed", chat.FAILED_REPLY
         await db.commit()
 
         turn = await reports(meeting, db).chat([])
-        await reports(meeting, db).replied(turn.replies[0], sent=True)
-        await reports(meeting, db).replied(turn.replies[1], sent=False)
+        await reports(meeting, db).replied(turn.replies[0], said="First, and longer…")
+        await reports(meeting, db).replied(turn.replies[1], said=None)
 
         assert turn == ChatTurn(
-            [Reply(one.id, "First."), Reply(two.id, chat.FAILED_REPLY)], waiting=False
+            [
+                Reply(one.id, "First,\nand longer than the chat takes."),
+                Reply(two.id, chat.FAILED_REPLY),
+            ],
+            waiting=False,
         )
         assert await reports(meeting, db).chat([]) == ChatTurn([], waiting=False)
         one, two = await messages(db, meeting)
         assert (one.reply_sent, two.reply_sent) == (True, False)
         assert one.replied_at is not None
+        # What people saw is what the summary and later chats quote.
+        assert (one.reply, two.reply) == ("First, and longer…", chat.FAILED_REPLY)
 
 
 class Runner:
@@ -294,6 +316,21 @@ class TestAnswering:
         assert (question.answer_status, question.reply) == ("answered", "Five thousand.")
         run = await db.get(AgentRun, question.run_id)
         assert run is not None and run.parent_run_id is None
+
+    async def test_what_was_written_after_the_question_leaves_its_context_alone(
+        self, db, world, monkeypatch
+    ):
+        meeting, question = await asked(db, world)
+        await reports(meeting, db).chat(
+            [ChatMessage("Cy", f"later {n}") for n in range(chat.QUESTION_CHAT + 5)]
+        )
+        fake = answering(monkeypatch, "Five thousand.")
+
+        await answer_question(payload(meeting, question), sessions=sessions(db))
+
+        prompt = fake.calls[0]["prompt"]
+        assert "Bo: earlier\nNotes: An earlier answer." in prompt
+        assert "later" not in prompt
 
     async def test_a_refused_run_gets_the_apology(self, db, world, monkeypatch):
         meeting, question = await asked(db, world)

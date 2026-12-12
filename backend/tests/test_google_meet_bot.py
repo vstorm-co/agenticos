@@ -1472,7 +1472,9 @@ class TestChatAnswers:
         assert page.typed == [ASKING, "The budget is 5k."]
         assert p(gm._CHAT_OPEN) not in page.clicks
         assert sink.chats[0] == [ChatMessage("Ann", "@Notes what is the budget?")]
-        assert sink.replied_with == [(Reply(REPLY_ID, "The budget\nis 5k."), True)]
+        assert sink.replied_with == [
+            (Reply(REPLY_ID, "The budget\nis 5k."), "The budget is 5k.")
+        ]
         assert all(chats == [] for chats in sink.chats[1:])
 
     async def test_its_notice_says_how_to_ask_it(self):
@@ -1484,7 +1486,7 @@ class TestChatAnswers:
 
         await bot(page, sink, Clock(), max_seconds=30, answers=True).run()
 
-        assert sink.replied_with == [(Reply(REPLY_ID, "The budget is 5k."), False)]
+        assert sink.replied_with == [(Reply(REPLY_ID, "The budget is 5k."), None)]
 
     async def test_a_reply_opens_the_chat_again_when_somebody_closed_it(self):
         page = answering_page()
@@ -1500,7 +1502,7 @@ class TestChatAnswers:
         await bot(page, sink, clock, max_seconds=30, answers=True).run()
 
         assert page.clicks.count(p(gm._CHAT_PANEL)) == 2
-        assert sink.replied_with[0][1] is True
+        assert sink.replied_with[0][1] == "The budget is 5k."
 
     async def test_its_avatar_shows_listening_thinking_answering_and_listening_again(self):
         page = answering_page()

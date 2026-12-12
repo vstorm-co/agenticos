@@ -100,6 +100,11 @@ async def agent_meeting_config(db: AsyncSession, agent: Agent | None) -> GoogleM
         return GoogleMeetConfig()
 
 
+def _call(link: str) -> str:
+    """The call a link joins, whatever its query says."""
+    return link.split("?", 1)[0]
+
+
 class MeetingService:
     """Every meeting belongs to the member who sent the bot; nobody else reads or stops it."""
 
@@ -173,6 +178,15 @@ class MeetingService:
         if existing is not None:
             if existing.organization_id != ctx.organization_id or existing.user_id != user_id:
                 raise ConflictError(message="This request already started another meeting")
+            # The key stands for one send: the same call and agent repeated get the meeting
+            # it made, and anything else under it is a different request, not a retry.
+            found = meeting_link(url)
+            same_call = found is not None and _call(found[1]) == _call(existing.url)
+            if not same_call or agent_id != existing.agent_id:
+                raise ConflictError(
+                    message="This request already sent a bot to another call or agent; "
+                    "send it again as a new request"
+                )
             return existing
         if not settings.BROWSER_SANDBOX_ENABLED:
             raise BadRequestError(
@@ -187,7 +201,7 @@ class MeetingService:
                 )
             )
         platform, link = found
-        call = link.split("?", 1)[0]
+        call = _call(link)
         same_call = await meeting_repo.active_for_call(
             self.db, organization_id=ctx.organization_id, user_id=user_id, call=call
         )

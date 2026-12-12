@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -30,16 +30,22 @@ export function SendBotDialog({ onClose }: { onClose: () => void }) {
   const send = useSendBot();
   const [url, setUrl] = useState("");
   const [agentId, setAgentId] = useState<string | null>(null);
-  // One key for the dialog, so a second click returns the meeting the first one made.
-  const [requestKey] = useState(() => crypto.randomUUID());
+  // One key per send: clicking again with the same link and agent returns the meeting
+  // the first click made, and another link or agent is a new request with a key of its own.
+  const intent = useRef<{ sent: string; key: string } | null>(null);
+  const keyFor = (sent: string) => {
+    if (intent.current?.sent !== sent) intent.current = { sent, key: crypto.randomUUID() };
+    return intent.current.key;
+  };
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    const link = url.trim();
     try {
       const meeting = await send.mutateAsync({
-        url: url.trim(),
+        url: link,
         agent_id: agentId,
-        request_key: requestKey,
+        request_key: keyFor(JSON.stringify([link, agentId])),
       });
       toast.success(t("sent"));
       onClose();

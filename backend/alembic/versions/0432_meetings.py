@@ -582,7 +582,7 @@ def _assistant() -> None:
         sa.Column("details", sa.Text(), nullable=False),
         sa.Column("assignee_name", sa.String(length=200), nullable=True),
         sa.Column("assignee_user_id", _UUID, nullable=True),
-        sa.Column("due_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("due_on", sa.Date(), nullable=True),
         sa.Column("line_seq", sa.Integer(), nullable=True),
         sa.Column("clear", sa.Boolean(), nullable=False),
         sa.Column("state", sa.String(length=16), nullable=False),

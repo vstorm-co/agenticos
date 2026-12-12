@@ -27,11 +27,12 @@ from bisect import bisect_right
 from collections.abc import Callable, Sequence
 from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass, replace
-from datetime import UTC, date, datetime, time
+from datetime import UTC, date, datetime, time, tzinfo
 from itertools import accumulate
 from typing import Annotated
 from urllib.parse import urlencode
 from uuid import UUID
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import anyio
 from pydantic import BaseModel, Field, StringConstraints
@@ -57,6 +58,7 @@ from app.db.models.meeting import (
     SummaryOrigin,
     SummaryStatus,
 )
+from app.db.models.user import User
 from app.db.session import get_worker_db_context
 from app.repositories import conversation_repo, meeting_repo, member_repo, project_repo
 from app.repositories.memory_claim import ClaimScope
@@ -599,10 +601,6 @@ async def settle_lost_summary(
     await _end(payload, sessions, LOST_ERROR)
 
 
-def _due(value: date | None) -> datetime | None:
-    return None if value is None else datetime.combine(value, time.min, UTC)
-
-
 async def _record(
     db: AsyncSession,
     meeting: Meeting,
@@ -638,7 +636,7 @@ async def _record(
                 assignee_user_id=(
                     None if task.owner is None else material.accounts.get(task.owner.casefold())
                 ),
-                due_at=_due(task.due),
+                due_on=task.due,
                 line_seq=task.line if task.line in material.lines else None,
                 clear=task.clear,
                 state=CandidateState.PROPOSED.value,
@@ -646,6 +644,20 @@ async def _record(
             for task in record.tasks
         ],
     )
+
+
+def _zone(name: str | None) -> tzinfo:
+    """The owner's time zone, or UTC when they set none or one this host does not know."""
+    try:
+        return ZoneInfo(name) if name else UTC
+    except (ZoneInfoNotFoundError, ValueError):
+        return UTC
+
+
+def _due_at(day: date | None, zone: tzinfo) -> datetime | None:
+    """A board's due moment for a promised day: its noon in the owner's time zone, which
+    reads as the same day for anyone within eleven hours of them."""
+    return None if day is None else datetime.combine(day, time(12), zone)
 
 
 def meeting_path(meeting_id: UUID, *, version: int | None = None, line: int | None = None) -> str:
@@ -685,6 +697,8 @@ async def add_tasks(
 
     scope, scope_id = ("project", meeting.project_id) if meeting.project_id else ("private", None)
     tasks = TaskService(db)
+    owner = await db.get(User, meeting.user_id)
+    zone = _zone(owner.time_zone if owner else None)
     # An item's line is a line of the transcript its summary was written from.
     versions = {
         summary.number: summary.transcript_version
@@ -706,7 +720,7 @@ async def add_tasks(
                     version=versions.get(candidate.summary_number),
                     assigned=assigned,
                 )[:9000],
-                due_at=candidate.due_at,
+                due_at=_due_at(candidate.due_on, zone),
                 assignee_user_id=candidate.assignee_user_id if scope == "project" else None,
                 scope=scope,
                 scope_id=scope_id,

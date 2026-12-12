@@ -99,7 +99,8 @@ export interface TaskCandidate {
   title: string;
   details: string;
   assignee_name: string | null;
-  due_at: string | null;
+  /** The day it was promised for, as `YYYY-MM-DD`: a calendar day in no time zone. */
+  due_on: string | null;
   /** The line of its summary's transcript version it was said in. */
   line_seq: number | null;
   clear: boolean;

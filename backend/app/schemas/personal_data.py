@@ -1,6 +1,6 @@
 """What a person's own data looks like on the wire."""
 
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any, Literal
 from uuid import UUID
@@ -162,7 +162,7 @@ class MeetingTaskCandidateExport(BaseModel):
     title: str
     details: str
     assignee_name: str | None
-    due_at: datetime | None
+    due_on: date | None
     line_seq: int | None
     clear: bool
     state: str

@@ -118,8 +118,9 @@ class MeetingSink(Protocol):
         """Keep what was written in the chat, and hand back the replies due in it."""
         ...
 
-    async def replied(self, reply: Reply, *, sent: bool) -> None:
-        """The bot wrote `reply` in the chat, or could not."""
+    async def replied(self, reply: Reply, *, said: str | None) -> None:
+        """The bot wrote `reply` in the chat as `said` - one line, cut to the chat's limit -
+        or, with `None`, could not."""
         ...
 
 
@@ -988,7 +989,7 @@ class MeetingBot:
             await self._show(BotStatus.ANSWERING)
             said = chat_text(reply.text, self.chat.limit)
             self._said.add(said)
-            await self.sink.replied(reply, sent=await self._say(said))
+            await self.sink.replied(reply, said=said if await self._say(said) else None)
         await self._show(BotStatus.THINKING if turn.waiting else BotStatus.LISTENING)
 
     async def _show(self, status: BotStatus) -> None:

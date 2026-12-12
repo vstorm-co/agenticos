@@ -1392,11 +1392,26 @@ async def has_open_questions(db: AsyncSession, meeting_id: UUID) -> bool:
 
 
 async def due_replies(db: AsyncSession, meeting_id: UUID) -> list[MeetingChatMessage]:
-    """Replies ready for the bot to write in the chat, oldest question first."""
+    """Replies ready for the bot to write in the chat, oldest question first.
+
+    A reply waits while an earlier question is still with the agent, so answers are
+    written in the order they were asked even when a later one is ready first.
+    """
+    earliest_open = (
+        select(func.min(MeetingChatMessage.seq))
+        .where(
+            MeetingChatMessage.meeting_id == meeting_id,
+            MeetingChatMessage.answer_status.in_(
+                [ChatAnswerStatus.QUEUED.value, ChatAnswerStatus.RUNNING.value]
+            ),
+        )
+        .scalar_subquery()
+    )
     result = await db.execute(
         select(MeetingChatMessage)
         .where(
             MeetingChatMessage.meeting_id == meeting_id,
+            or_(earliest_open.is_(None), MeetingChatMessage.seq < earliest_open),
             MeetingChatMessage.answer_status.in_(
                 [ChatAnswerStatus.ANSWERED.value, ChatAnswerStatus.FAILED.value]
             ),
@@ -1409,8 +1424,13 @@ async def due_replies(db: AsyncSession, meeting_id: UUID) -> list[MeetingChatMes
 
 
 async def mark_replied(
-    db: AsyncSession, meeting_id: UUID, message_id: UUID, *, sent: bool, at: datetime
+    db: AsyncSession, meeting_id: UUID, message_id: UUID, *, said: str | None, at: datetime
 ) -> None:
+    """Record the reply written in the chat as the call read it, cut and on one line, so
+    the summary and later chats quote what people saw; one never written keeps its text."""
+    values: dict[str, object] = {"replied_at": at, "reply_sent": said is not None}
+    if said is not None:
+        values["reply"] = said
     await db.execute(
         sql_update(MeetingChatMessage)
         .where(
@@ -1418,7 +1438,7 @@ async def mark_replied(
             MeetingChatMessage.meeting_id == meeting_id,
             MeetingChatMessage.replied_at.is_(None),
         )
-        .values(replied_at=at, reply_sent=sent)
+        .values(values)
     )
 
 
@@ -1436,10 +1456,13 @@ async def get_chat_message(
 
 
 async def list_chat(
-    db: AsyncSession, meeting_id: UUID, *, last: int | None = None
+    db: AsyncSession, meeting_id: UUID, *, last: int | None = None, before: int | None = None
 ) -> list[MeetingChatMessage]:
-    """The meeting's chat in order; only the final `last` messages when given."""
+    """The meeting's chat in order; only the final `last` messages when given, and only
+    those written before message `before` when that is given."""
     query = select(MeetingChatMessage).where(MeetingChatMessage.meeting_id == meeting_id)
+    if before is not None:
+        query = query.where(MeetingChatMessage.seq < before)
     if last is None:
         result = await db.execute(query.order_by(MeetingChatMessage.seq))
         return list(result.scalars().all())
@@ -1520,8 +1543,13 @@ async def calendar_joins(
     user_id: UUID,
     event_keys: Sequence[str] | None = None,
     ending_after: datetime | None = None,
+    locked: bool = False,
 ) -> list[MeetingCalendarJoin]:
-    """The member's calendar joins: for these occurrences, or those ending after a moment."""
+    """The member's calendar joins: for these occurrences, or those ending after a moment.
+
+    `locked` holds them, read afresh, until the transaction ends, so a skip or a send
+    made meanwhile is either seen or waits, and is never written over.
+    """
     query = select(MeetingCalendarJoin).where(
         MeetingCalendarJoin.organization_id == organization_id,
         MeetingCalendarJoin.user_id == user_id,
@@ -1530,7 +1558,10 @@ async def calendar_joins(
         query = query.where(MeetingCalendarJoin.event_key.in_(event_keys))
     if ending_after is not None:
         query = query.where(MeetingCalendarJoin.ends_at > ending_after)
-    result = await db.execute(query.order_by(MeetingCalendarJoin.starts_at))
+    query = query.order_by(MeetingCalendarJoin.starts_at, MeetingCalendarJoin.id)
+    if locked:
+        query = query.with_for_update().execution_options(populate_existing=True)
+    result = await db.execute(query)
     return list(result.scalars().all())
 
 

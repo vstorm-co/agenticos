@@ -295,6 +295,9 @@ class TeamsBot(MeetingBot):
         reads from the page.
         """
         while True:
+            # A leave asked for while the screen renders is read before Join is pressed,
+            # so the host is never asked to let in a bot already called off.
+            await self._leave_if_requested()
             await self._press(_IN_BROWSER)
             await self._press(_NO_DEVICES)
             if await self._give_name(_NAME_FIELD) and await self._pressed(_JOIN):
