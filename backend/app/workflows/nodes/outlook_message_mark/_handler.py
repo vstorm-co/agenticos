@@ -16,7 +16,7 @@ from app.services.portals import MailFolderNotFound, PortalUnreachable, PortalWr
 from app.services.portals.outlook import OutlookPortalAdapter
 from app.services.workflow_execution import context
 from app.workflows import files
-from app.workflows.contracts.results import Completed, Failed, NodeResult
+from app.workflows.contracts.results import Completed, Failed, NodeResult, WorkflowError
 
 _PORTAL = "microsoft"
 
@@ -131,30 +131,34 @@ def _refused(exc: PortalUnreachable) -> Failed:
     status = (exc.details or {}).get("status")
     codes = (exc.details or {}).get("codes", [])
     applied = (exc.details or {}).get("applied")
-    done: dict[str, object] = {"applied": applied} if applied else {}
+    shown: dict[str, object] = {"status": status}
+    if applied:
+        shown["applied"] = applied
     if status == 404:
-        return files.failed(
+        return _failed(
             "OUTLOOK_MESSAGE_NOT_FOUND",
             "The message is no longer in this mailbox: it was deleted, or moved out of reach",
-            status=status,
-            **done,
+            shown,
         )
     if status == 403:
-        return files.failed(
+        return _failed(
             "OUTLOOK_ACCESS_DENIED",
             "Outlook refused the change: the connected account may not change mail in this mailbox",
-            status=status,
-            codes=codes,
-            **done,
+            {**shown, "codes": codes},
         )
     if status is None or status == 429 or status >= 500:
-        return files.failed(
+        return _failed(
             "OUTLOOK_UNREACHABLE",
             "Outlook could not be reached or is busy; the step will be retried",
+            shown,
             retryable=True,
-            status=status,
-            **done,
         )
-    return files.failed(
-        "OUTLOOK_CALL_FAILED", "Outlook refused the change", status=status, codes=codes, **done
+    return _failed("OUTLOOK_CALL_FAILED", "Outlook refused the change", {**shown, "codes": codes})
+
+
+def _failed(
+    code: str, message: str, details: dict[str, object], *, retryable: bool = False
+) -> Failed:
+    return Failed(
+        error=WorkflowError(code=code, message=message, details=details, retryable=retryable)
     )

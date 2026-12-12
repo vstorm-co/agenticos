@@ -41,6 +41,7 @@ KEYWORDS = ("tenant", "permission", "budget", "approval", "secret", "plaintext")
 # honest by `TestNoStaleExemptions`, which fails if an entry no longer exists or
 # no longer matches the net.
 EXEMPT: dict[str, str] = {
+    "tests/test_record_drafts.py::TestThePromptFitsARun::test_properties_past_half_the_budget_are_left_out_and_counted": "a prompt's size limit, not spend enforcement",
     "tests/test_run_state.py::TestWaitingForTheUser::test_approvals_inbox_and_due_tasks_are_listed_in_the_person_s_day": "lists what waits on a person in their day, not an approval refusal",
     "tests/test_platform_describers.py::test_a_plan_names_the_steps_its_approval_will_stand_in_for": "describes a plan card, not a refusal",
     "tests/test_parked_runs.py::TestDecidingInTheWebChat::test_a_run_no_longer_parked_at_the_claim_is_left_to_the_approval_service": "routing a decision on a run that moved on, not a refusal - the keyword is coincidental",

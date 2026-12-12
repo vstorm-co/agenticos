@@ -292,9 +292,8 @@ class ColumnDef(_Schema):
 class ColumnInput(_Request):
     """One column as a schema change submits it.
 
-    Send the `id` of an existing column to change it, and omit it to add one.
-    An existing column left out of a change is archived, never deleted. A column's
-    `type` changes only to one its values read as, and the change rewrites them.
+    Send an existing column's `id` to change it; omit it to add one. A column
+    left out is archived, never deleted. A `type` change rewrites its values.
     """
 
     id: UUID | None = None
@@ -330,12 +329,12 @@ class ColumnInput(_Request):
     prefix: NumberPrefix | None = Field(
         default=None,
         description="An automatic number column: the letters shown before each number, "
-        "such as `AOS` for `AOS-431`. Only how the number is shown.",
+        "such as `AOS` for `AOS-431`.",
     )
     fill: ColumnFillInput | None = Field(
         default=None,
-        description="An agent that fills the column's cells. Only for "
-        "text, long text, number, integer, rating, single select, date and url columns.",
+        description="An agent that fills the cells of a text, long text, number, integer, "
+        "rating, single select, date or url column.",
     )
 
     @model_validator(mode="before")
@@ -452,24 +451,20 @@ class SchemaUpdate(_Request):
     clear_unconvertible: list[UUID] = Field(
         default_factory=list,
         max_length=MAX_COLUMNS,
-        description="Columns whose type changes even though some values do not read as the "
-        "new type: those cells are emptied, each record keeping its old value in history. "
-        "Without it such a change is refused, naming how many and one example.",
+        description="Columns to retype although some values do not convert: those cells are "
+        "emptied, the old values kept in history. Otherwise the change is refused.",
     )
     time_zone: Annotated[str, StringConstraints(max_length=64), AfterValidator(valid_time_zone)] = (
         Field(
             default="UTC",
-            description="The IANA time zone a date and time is read in when its column "
-            "becomes a date: the day it falls on there.",
+            description="The IANA zone a date and time is read in when its column becomes a date.",
         )
     )
     expected_losses: dict[UUID, Annotated[str, StringConstraints(max_length=64)]] = Field(
         default_factory=dict,
         max_length=MAX_COLUMNS,
-        description="For each column in `clear_unconvertible` that holds values the new type "
-        "cannot read, the `losses` its preview returned. The change is refused with "
-        "`TYPE_CHANGE_LOSSES_CHANGED` when the values it would empty are no longer those, "
-        "so a value written since the preview is never emptied unseen.",
+        description="Per column in `clear_unconvertible`, the `losses` its preview returned; "
+        "refused with `TYPE_CHANGE_LOSSES_CHANGED` once the values to empty changed.",
     )
 
 

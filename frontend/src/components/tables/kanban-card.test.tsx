@@ -131,15 +131,7 @@ describe("LaneCount", () => {
 });
 
 describe("LaneSum", () => {
-  const points = {
-    id: "p",
-    label: "Points",
-    type: "number",
-    nullable: true,
-    default: null,
-    options: [],
-    archived: false,
-  } as const;
+  const points = column("p", "Points", "number");
   const records = [1, -4].map((value, index) => ({
     id: `r${index}`,
     table_id: "t1",

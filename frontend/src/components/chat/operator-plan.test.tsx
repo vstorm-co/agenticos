@@ -122,7 +122,12 @@ describe("TurnOperatorPlan", () => {
   });
 
   it("claims nothing about the plan for a turn read live, before the transcript says", () => {
-    const live = calls.map(({ approval_id, decided_via, plan_approval_id, ...call }) => call);
+    const live = calls.map((call) => ({
+      ...call,
+      approval_id: undefined,
+      decided_via: undefined,
+      plan_approval_id: undefined,
+    }));
     render(<TurnOperatorPlan calls={live} live />);
     expect(screen.getByText("New routine: Digest")).toBeInTheDocument();
     expect(screen.queryByText(/under the one plan you approved/)).not.toBeInTheDocument();

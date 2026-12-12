@@ -1,5 +1,5 @@
 ---
-source_sha: "f54d5402821f"
+source_sha: "ae5745260915"
 ---
 
 # Governance { #governance }
@@ -2033,7 +2033,9 @@ restante vuelve a preguntar en lugar de ejecutarse sobre un cambio a medias.
 Cada llamada cubierta queda registrada
 como aprobada por esa persona, con `decided_via` igual a `plan`, el id de la
 aprobación del plan y el id de la llamada de la transcripción que decidió, y la
-cola dice que se aprobó con el plan. El recibo del chat marca un paso como hecho
+cola dice que se aprobó con el plan.
+
+El recibo del chat marca un paso como hecho
 solo por una llamada con su herramienta y sus argumentos, nunca por una llamada
 con el mismo nombre de herramienta, y dice que los cambios se ejecutaron bajo el
 plan solo de aquellos para los que el registro lo dice; para el resto da la

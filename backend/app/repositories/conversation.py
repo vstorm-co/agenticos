@@ -2379,7 +2379,7 @@ async def call_decisions(
     organization_id: UUID,
     run_ids: Collection[UUID],
     tool_call_ids: Collection[str],
-) -> dict[tuple[UUID, str], CallDecision]:
+) -> dict[tuple[UUID, str | None], CallDecision]:
     """The approved decision behind each of these runs' gated calls, by run and call id.
 
     One query for a page of messages. A call that was never gated has none, and a

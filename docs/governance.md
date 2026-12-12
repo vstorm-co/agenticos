@@ -1898,7 +1898,9 @@ again rather than running on top of a half-done change.
 Each covered call is recorded
 approved by that person, decided via `plan`, with the plan's approval id and the
 id of the transcript call it decided, and the queue says it was approved with
-the plan. The chat's receipt ticks a step off only for a call with its tool and
+the plan.
+
+The chat's receipt ticks a step off only for a call with its tool and
 arguments, never for a call with the same tool name, and says the changes ran
 under the plan only for those the record says did; for the rest it gives the
 count. A table the plan created can be archived from the receipt only while no

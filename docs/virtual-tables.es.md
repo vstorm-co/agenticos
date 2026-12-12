@@ -1,5 +1,5 @@
 ---
-source_sha: "740c34bbb58f"
+source_sha: "e8911820e70a"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -635,7 +635,9 @@ franja sobre la tabla muestra su progreso, lo que ha costado y **Stop**.
 Cada celda rellenada lleva una marca: rellenada, **Needs review** cuando el agente no
 estaba seguro y la columna pide revisión, o fallida. Al abrirla se ven la nota del agente,
 sus fuentes y un enlace a la ejecución. La edición de una persona siempre gana: borra la
-marca, y solo un nuevo relleno la sobrescribe. Cuando hay celdas por revisar, el miembro
+marca, y solo un nuevo relleno la sobrescribe.
+
+Cuando hay celdas por revisar, el miembro
 cuyo cambio o **Start** inició el relleno recibe una notificación **Cells to review** al día
 por columna. Abre la revisión de la columna, que también abre **Review** en la franja:
 cada respuesta insegura con su nota y sus fuentes, y luego cada celda que el agente no

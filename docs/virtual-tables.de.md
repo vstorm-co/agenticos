@@ -1,5 +1,5 @@
 ---
-source_sha: "740c34bbb58f"
+source_sha: "e8911820e70a"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -675,6 +675,7 @@ Jede gefüllte Zelle trägt eine Markierung: gefüllt, **Needs review**, wenn de
 unsicher war und die Spalte eine Prüfung verlangt, oder fehlgeschlagen. Geöffnet zeigt sie
 die Notiz des Agenten, seine Quellen und einen Link zum Lauf. Die Bearbeitung einer Person
 gewinnt immer: Sie entfernt die Markierung, und nur ein erneutes Füllen überschreibt sie.
+
 Warten Zellen auf Prüfung, erhält das Mitglied, dessen Änderung oder **Start** das Füllen
 begonnen hat, pro Spalte und Tag eine Benachrichtigung **Cells to review**. Sie öffnet die
 Prüfung der Spalte, die auch **Prüfen** in der Leiste öffnet: jede unsichere Antwort mit

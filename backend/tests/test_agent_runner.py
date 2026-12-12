@@ -3232,8 +3232,11 @@ class TestSkillChangesARunProposed:
             cost_usd=Decimal("1"),
             cost_is_partial=False,
         )
-        entry = _spend_already_booked(run)
+        parked = datetime(2026, 12, 12, 9, 40, tzinfo=UTC)
+        entry = _spend_already_booked(run, parked_at=parked)
         assert (entry.cache_read_tokens, entry.cache_write_tokens) == (700, 200)
+        # #3959 review: booked in the hour it was spent, not the hour it resumed.
+        assert entry.booked_at == parked
 
     @pytest.mark.anyio
     async def test_what_the_agent_changed_becomes_a_proposal(self):

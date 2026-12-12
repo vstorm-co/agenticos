@@ -1,5 +1,5 @@
 ---
-source_sha: "f54d5402821f"
+source_sha: "ae5745260915"
 ---
 
 # Governance { #governance }
@@ -2138,7 +2138,9 @@ Jeder
 abgedeckte Aufruf wird als von dieser Person freigegeben gespeichert, mit
 `decided_via` gleich `plan`, der Freigabe-ID des Plans und der ID des Aufrufs im
 Transkript, über den entschieden wurde, und die Warteschlange zeigt, dass er mit
-dem Plan freigegeben wurde. Der Beleg im Chat hakt einen Schritt nur für einen
+dem Plan freigegeben wurde.
+
+Der Beleg im Chat hakt einen Schritt nur für einen
 Aufruf mit seinem Werkzeug und seinen Argumenten ab, nie für einen Aufruf mit
 demselben Werkzeugnamen, und sagt nur von den Änderungen, dass sie unter dem Plan
 liefen, für die der Eintrag das sagt; für die übrigen nennt er die Anzahl. Eine

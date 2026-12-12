@@ -1,5 +1,5 @@
 ---
-source_sha: "fac5a2c4c7a4"
+source_sha: "76a950b63a9a"
 ---
 
 # Workflow-Knoten { #workflow-nodes }
@@ -1153,7 +1153,9 @@ hinzu, ohne Groß- und Kleinschreibung zu unterscheiden. Eine Kategorie, die jem
 Hand gesetzt hat, bleibt, und eine Wiederholung fügt nichts doppelt hinzu. Die
 Änderung nennt die Version der Nachricht, in die sie eingefügt wurde, daher wird eine
 Kategorie, die ein anderer Run oder eine Person im selben Moment hinzufügt, neu
-gelesen und bleibt erhalten. Der Ordner wird gesucht, bevor sich etwas ändert, daher
+gelesen und bleibt erhalten.
+
+Der Ordner wird gesucht, bevor sich etwas ändert, daher
 ändert ein fehlender Ordner nichts. Kategorien und Lesestatus ändern sich danach, das
 Verschieben kommt zuletzt. Der Schritt gibt die
 ID weiter, die Graph für die verschobene Nachricht zurückgibt, daher binden spätere

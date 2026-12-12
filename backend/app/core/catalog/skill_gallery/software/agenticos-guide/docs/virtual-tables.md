@@ -604,7 +604,9 @@ changes, or both. A strip above the table shows its progress, what it has cost, 
 Each filled cell carries a mark: filled, **Needs review** when the agent was unsure and the
 column asks for review, or failed. Opening it shows the agent's note, its sources and a
 link to the run. A person's edit always wins: it clears the mark, and only a refill writes
-over it. When cells need review, the member whose change or **Start** began the fill gets
+over it.
+
+When cells need review, the member whose change or **Start** began the fill gets
 one **Cells to review** notification a day for the column. It opens the column's review,
 which **Review** on the strip opens too: each unsure answer with its note and sources,
 then each cell the agent could not fill. **Keep** accepts an answer as it is, changing

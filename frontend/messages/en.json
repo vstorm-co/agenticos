@@ -24997,10 +24997,10 @@
           },
           "columns__items__prefix": {
             "title": "Prefix",
-            "description": "An automatic number column: the letters shown before each number, such as `AOS` for `AOS-431`. Only how the number is shown."
+            "description": "An automatic number column: the letters shown before each number, such as `AOS` for `AOS-431`."
           },
           "columns__items__fill": {
-            "description": "An agent that fills the column's cells. Only for text, long text, number, integer, rating, single select, date and url columns."
+            "description": "An agent that fills the cells of a text, long text, number, integer, rating, single select, date or url column."
           },
           "columns__items__fill__agent_id": {
             "title": "Agent Id"

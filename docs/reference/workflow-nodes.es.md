@@ -1,5 +1,5 @@
 ---
-source_sha: "fac5a2c4c7a4"
+source_sha: "76a950b63a9a"
 ---
 
 # Nodos de workflow { #workflow-nodes }
@@ -1121,7 +1121,9 @@ El paso lee primero las categorías del mensaje y añade solo las que faltan, si
 distinguir mayúsculas. Una categoría que alguien puso a mano se mantiene, y un
 reintento no añade nada dos veces. El cambio nombra la versión del mensaje en la que
 se fusionó, así que una categoría que otro run o una persona añade en el mismo momento
-se vuelve a leer y se mantiene. La carpeta se busca antes de cambiar nada, así que una
+se vuelve a leer y se mantiene.
+
+La carpeta se busca antes de cambiar nada, así que una
 carpeta que falta no cambia nada. Las categorías y el estado de lectura cambian
 después, y el movimiento va al final. El paso entrega el id que Graph devuelve para el
 mensaje movido, así que los pasos siguientes se vinculan al `message_id` de este paso.

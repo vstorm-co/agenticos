@@ -4622,9 +4622,8 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
     ) -> dict[str, JsonValue]:
         """Update a table's entire column list against its schema version. Needs edit access; waits for approval.
 
-        Read the table first, preserve existing IDs and columns, and use archiving
-        instead of dropping data. Returns the updated definition; stale versions and
-        dependencies are refused by the same service the console uses.
+        Read the table first and keep existing column ids. Returns the new
+        definition; a stale version or a broken dependency is refused.
         """
         return await api.request(
             "PUT", f"/tables/{table_id}/schema", json=schema.model_dump(mode="json")

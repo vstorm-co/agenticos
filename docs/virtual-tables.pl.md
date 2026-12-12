@@ -1,5 +1,5 @@
 ---
-source_sha: "740c34bbb58f"
+source_sha: "e8911820e70a"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -627,7 +627,9 @@ koszt i **Stop**.
 Każda wypełniona komórka ma znacznik: wypełniona, **Needs review**, gdy agent nie był
 pewny, a kolumna prosi o sprawdzenie, albo nieudana. Po otwarciu widać notatkę agenta,
 jego źródła i link do przebiegu. Edycja człowieka zawsze wygrywa: usuwa znacznik, a
-nadpisuje ją tylko ponowne wypełnienie. Gdy komórki czekają na sprawdzenie, członek,
+nadpisuje ją tylko ponowne wypełnienie.
+
+Gdy komórki czekają na sprawdzenie, członek,
 którego zmiana lub **Start** rozpoczęły wypełnianie, dostaje jedno powiadomienie
 **Cells to review** dziennie na kolumnę. Otwiera ono przegląd kolumny, który otwiera też
 **Przejrzyj** na pasku: każdą niepewną odpowiedź z notatką i źródłami, potem każdą

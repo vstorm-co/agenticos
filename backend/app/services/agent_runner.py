@@ -4073,7 +4073,7 @@ class RoutineBudgetSpent(BudgetExceeded):
         )
 
 
-def _spend_already_booked(run: AgentRun) -> SpendEntry:
+def _spend_already_booked(run: AgentRun, *, parked_at: datetime) -> SpendEntry:
     """A resumed run's opening balance, as one ledger entry.
 
     A resumed run keeps its own row, so its ledger has to start with what the
@@ -4081,8 +4081,8 @@ def _spend_already_booked(run: AgentRun) -> SpendEntry:
     what the continuation cost, and the per-run budget would reset every time
     somebody approved something - which is exactly the run a budget is for.
 
-    Booked when the run parked, its last transition: an hourly cap counts it only
-    while that is still the current hour.
+    Booked when the run parked: an hourly cap counts it only while that is still
+    the current hour.
     """
     return SpendEntry(
         model_name=run.model_label or "unknown",
@@ -4092,7 +4092,7 @@ def _spend_already_booked(run: AgentRun) -> SpendEntry:
         cache_write_tokens=run.cache_write_tokens or 0,
         cost_usd=run.cost_usd,
         priced=not run.cost_is_partial,
-        booked_at=run.updated_at or run.created_at,
+        booked_at=parked_at,
     )
 
 
@@ -9565,6 +9565,8 @@ class AgentRunnerService:
         )
         if run is None:
             raise NotFoundError(message="Run not found", details={"run_id": str(run_id)})
+        # The park wrote `ended_at`; resuming clears it, so read it while the claim holds it.
+        parked_at = run.ended_at or run.updated_at or run.created_at
         if live_surface is not None and (
             run.surface != RunSurface.WEB.value
             or run.user_id != ctx.user_id
@@ -9770,7 +9772,7 @@ class AgentRunnerService:
             )
         prepared.output_schema = state.output_schema
         prepared.run_limit_usd = ceiling
-        prepared.built.ledger.book(_spend_already_booked(run))
+        prepared.built.ledger.book(_spend_already_booked(run, parked_at=parked_at))
         # What the run made before parking is still its own: the starting image a
         # parked `generate_video` names was drawn earlier in this same run.
         prepared.admitted_as.conversation_task_id = state.admitted_as.conversation_task_id
