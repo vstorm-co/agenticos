@@ -26,6 +26,7 @@ import { useTableViewStore } from "@/stores";
 import type { RecordConflict } from "@/stores/table-view-store";
 import { RecordCellEditor } from "./record-cell-editor";
 import { RecordConflictNow } from "./record-conflict-now";
+import { TableViewersBar } from "./table-viewers-bar";
 import type { CellValue, ColumnDef, RecordRead } from "@/types/tables";
 import { recordCellText } from "@/lib/format-cell-value";
 import { cn } from "@/lib/utils";
@@ -240,6 +241,14 @@ export function RecordDetailSheet({
           <SheetTitle className="truncate">{heading || t("title")}</SheetTitle>
           <SheetClose onClick={close} />
         </SheetHeader>
+        {record && (
+          <TableViewersBar
+            tableId={tableId}
+            recordId={record.id}
+            columns={columns}
+            className="px-5 pt-3 sm:px-6"
+          />
+        )}
         {record && (
           <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain p-5 sm:p-6">
             {detailColumns.map((column, index) => {

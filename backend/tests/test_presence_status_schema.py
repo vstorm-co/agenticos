@@ -6,11 +6,12 @@ must end, in the future, at a moment with a time zone.
 """
 
 from datetime import UTC, datetime, timedelta, timezone
+from uuid import uuid4
 
 import pytest
 from pydantic import ValidationError
 
-from app.schemas.presence import STATUS_LASTS_AT_MOST, StatusUpdate
+from app.schemas.presence import STATUS_LASTS_AT_MOST, StatusUpdate, ViewingFrame
 
 
 def _from_now(delta: timedelta) -> datetime:
@@ -80,3 +81,29 @@ def test_the_line_of_text_is_one_line_long_and_blank_means_none() -> None:
         StatusUpdate.model_validate({"state": "focus", "until": until, "text": " Back at 3 "}).text
         == "Back at 3"
     )
+
+
+@pytest.mark.parametrize(
+    "frame",
+    [
+        {"type": "viewing", "record_id": str(uuid4())},
+        {"type": "viewing", "table_id": str(uuid4()), "column_id": str(uuid4())},
+    ],
+    ids=["a-record-without-its-table", "a-cell-without-its-record"],
+)
+def test_a_place_in_a_table_names_what_it_is_inside(frame: dict[str, str]) -> None:
+    with pytest.raises(ValidationError):
+        ViewingFrame.model_validate(frame)
+
+
+def test_a_tab_on_a_cell_names_its_table_and_record() -> None:
+    table, record, column = uuid4(), uuid4(), uuid4()
+    frame = ViewingFrame.model_validate(
+        {
+            "type": "viewing",
+            "table_id": str(table),
+            "record_id": str(record),
+            "column_id": str(column),
+        }
+    )
+    assert (frame.table_id, frame.record_id, frame.column_id) == (table, record, column)

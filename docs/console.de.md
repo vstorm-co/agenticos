@@ -1,5 +1,5 @@
 ---
-source_sha: "9531aeec3e01"
+source_sha: "cd09bd8a64e1"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1288,6 +1288,8 @@ Fokus dauert höchstens 24 Stunden, Abwesend höchstens 30 Tage. Solange Ihr Fok
 Ein Klick auf das Gesicht einer Person öffnet ihre Karte: Name, ob sie erreichbar ist, ihre Rolle in der Organisation, ihre Position, die Uhrzeit dort, wo sie ist, und bis zu fünf Projekte, an denen Sie beide arbeiten, mit der Zahl der übrigen. Ein Projekt steht nur dort, wenn Sie es selbst öffnen können.
 
 Die Karte öffnet sich an den Gesichtern oben in einem geteilten Chat, am Gesicht des Autors einer Nachricht, am Gesicht der Person, die einen Projektchat begonnen hat, und an einem Tabellendatensatz, den eine Person geschrieben hat, für Mitglieder, die die Mitglieder der Organisation sehen dürfen. Position und Zeitzone sind die, die jede Person unter *What your agents know about you* in **Einstellungen → Profil** pflegt.
+
+Eine Tabelle und ein geöffneter Datensatz zeigen in einer Zeile über den Datensätzen die Gesichter der Kollegen, die sie geöffnet haben. Wer im Raster eine Zelle bearbeitet, wird zuerst genannt, mit der Spalte, zum Beispiel *Anna bearbeitet die Zelle Due at*. Das sehen nur Mitglieder, die die Tabelle öffnen dürfen; ein API-Schlüssel erscheint weder dort noch sieht er, wer da ist. Eine Person verschwindet, wenn sie die Tabelle verlässt, oder etwa 45 Sekunden, nachdem ihre Konsole nicht mehr meldet, dass sie noch dort ist.
 
 ### Status und das Chat-Board { #chat-board }
 

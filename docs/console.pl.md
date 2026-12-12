@@ -1,5 +1,5 @@
 ---
-source_sha: "9531aeec3e01"
+source_sha: "cd09bd8a64e1"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1211,6 +1211,8 @@ Skupienie trwa najwyżej 24 godziny, a Nieobecność najwyżej 30 dni. Gdy trwa 
 Kliknij twarz osoby, żeby otworzyć jej kartę: imię i nazwisko, czy można się z nią skontaktować, rolę w organizacji, stanowisko, godzinę tam, gdzie jest, i do pięciu projektów, w których oboje pracujecie, z liczbą pozostałych. Projekt jest na liście tylko wtedy, gdy sam możesz go otworzyć.
 
 Kartę otwierają twarze na górze wspólnego czatu, twarz autora wiadomości, twarz osoby, która zaczęła czat projektu, i rekord tabeli zapisany przez osobę, dla członków, którzy mogą widzieć członków organizacji. Stanowisko i strefa czasowa to te, które każdy ma w *What your agents know about you* w **Ustawienia → Profil**.
+
+Tabela i otwarty rekord pokazują twarze współpracowników, którzy mają je otwarte, w jednej linii nad rekordami. Osoba edytująca komórkę w siatce jest podana pierwsza, razem z kolumną, na przykład *Anna edytuje komórkę Due at*. Widzą to tylko członkowie, którzy mogą otworzyć tabelę, a klucz API ani się nie pojawia, ani nie widzi, kto tam jest. Osoba znika, gdy opuści tabelę, albo około 45 sekund po tym, jak jej konsola przestanie zgłaszać, że nadal na niej jest.
 
 ### Status i tablica czatów { #chat-board }
 

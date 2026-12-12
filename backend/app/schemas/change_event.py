@@ -32,6 +32,7 @@ ChangeResource = Literal[
     "improvement",
     "conversation",
     "presence",
+    "table_viewers",
 ]
 """What changed. A `trigger` or `eval_suite` event names the agent whose routines
 or suites changed, since that is what a subscriber's access to them is decided by;
@@ -42,7 +43,8 @@ on its own; a `knowledge_gap` event is a topic dismissed, reopened or drafted, o
 naming no topic - a grouping pass that placed new questions; an `improvement` event
 names the agent whose improvement session moved to another stage or finished; a
 `presence` event names a member who has just opened the console, so the people
-showing them can read their state again (#3902)."""
+showing them can read their state again; a `table_viewers` event names a table
+somebody opened, moved within or left, so the people on it read who is there (#3902)."""
 ChangeAction = Literal["created", "updated", "deleted"]
 ChangeSurface = Literal["console", "api_key", "mcp", "assistant", "run", "system"]
 """Where a change came from: a console session, an organization API key, an MCP

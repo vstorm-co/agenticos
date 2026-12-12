@@ -1,0 +1,173 @@
+"""Who has a table, one of its records or one of its cells open (#3902).
+
+Redis is an in-memory stand-in: one hash per table, the lifetime it was given,
+and a clock the test moves to let a socket that stopped saying so drop out.
+"""
+
+from collections.abc import Iterator
+from types import SimpleNamespace
+from unittest.mock import MagicMock
+from uuid import UUID, uuid4
+
+import pytest
+
+from app.clients.redis import RedisClient
+from app.services import redis_view, table_viewers
+from app.services.table_viewers import Viewing
+
+pytestmark = pytest.mark.anyio
+
+TABLE = uuid4()
+RECORD = uuid4()
+COLUMN = uuid4()
+
+
+class _Store:
+    def __init__(self) -> None:
+        self.now = 1000.0
+        self.hashes: dict[str, dict[str, str]] = {}
+        self.lifetimes: dict[str, int] = {}
+        self.fail = False
+
+    def _check(self) -> None:
+        if self.fail:
+            raise ConnectionError("redis went away")
+
+    async def hget(self, key: str, field: str) -> str | None:
+        self._check()
+        return self.hashes.get(key, {}).get(field)
+
+    async def hset(self, key: str, field: str, value: str) -> int:
+        self._check()
+        self.hashes.setdefault(key, {})[field] = value
+        return 1
+
+    async def hdel(self, key: str, field: str) -> int:
+        self._check()
+        return 1 if self.hashes.get(key, {}).pop(field, None) is not None else 0
+
+    async def hgetall(self, key: str) -> dict[str, str]:
+        self._check()
+        return dict(self.hashes.get(key, {}))
+
+    async def expire(self, key: str, seconds: int) -> bool:
+        self._check()
+        self.lifetimes[key] = seconds
+        return True
+
+
+@pytest.fixture
+def store(monkeypatch: pytest.MonkeyPatch) -> Iterator[_Store]:
+    # Failures are logged once a minute per kind; another test's must not hide this one's.
+    monkeypatch.setattr(redis_view, "_logged_at", {})
+    store = _Store()
+    monkeypatch.setattr(table_viewers, "time", SimpleNamespace(time=lambda: store.now))
+    client = MagicMock(spec=RedisClient)
+    client.raw = store
+    table_viewers.configure(client)
+    yield store
+    table_viewers.configure(None)
+
+
+async def _view(
+    person: UUID,
+    socket: str = "s1",
+    *,
+    record_id: UUID | None = None,
+    column_id: UUID | None = None,
+) -> bool:
+    return await table_viewers.view(TABLE, person, socket, record_id=record_id, column_id=column_id)
+
+
+async def test_an_arrival_and_every_move_are_news_but_a_heartbeat_is_not(store: _Store) -> None:
+    person = uuid4()
+
+    assert await _view(person)
+    assert not await _view(person)
+    assert await _view(person, record_id=RECORD)
+    assert await _view(person, record_id=RECORD, column_id=COLUMN)
+    assert not await _view(person, record_id=RECORD, column_id=COLUMN)
+    assert await _view(person, record_id=RECORD)
+    assert store.lifetimes[f"table:{TABLE}:viewers"] == table_viewers.VIEWING_FOR * 4
+
+
+async def test_each_person_is_listed_once_where_they_last_were(store: _Store) -> None:
+    anna, piotr = uuid4(), uuid4()
+    await _view(anna, "tab-1")
+    store.now += 1
+    await _view(anna, "tab-2", record_id=RECORD, column_id=COLUMN)
+    await _view(piotr)
+
+    assert await table_viewers.viewers(TABLE) == [
+        Viewing(user_id=anna, record_id=RECORD, column_id=COLUMN),
+        Viewing(user_id=piotr, record_id=None, column_id=None),
+    ]
+
+
+async def test_a_socket_that_stopped_saying_so_drops_out_and_coming_back_is_news(
+    store: _Store,
+) -> None:
+    anna, piotr = uuid4(), uuid4()
+    await _view(anna)
+    store.now += table_viewers.VIEWING_FOR - 1
+    await _view(piotr)
+    store.now += 2
+
+    assert await table_viewers.viewers(TABLE) == [
+        Viewing(user_id=piotr, record_id=None, column_id=None)
+    ]
+    assert await _view(anna)
+
+
+async def test_leaving_keeps_the_person_while_another_tab_of_theirs_is_open(
+    store: _Store,
+) -> None:
+    anna = uuid4()
+    await _view(anna, "tab-1")
+    await _view(anna, "tab-2")
+
+    assert await table_viewers.leave(TABLE, anna, "tab-1")
+    assert [viewing.user_id for viewing in await table_viewers.viewers(TABLE)] == [anna]
+    assert await table_viewers.leave(TABLE, anna, "tab-2")
+    assert await table_viewers.viewers(TABLE) == []
+    assert not await table_viewers.leave(TABLE, anna, "tab-2")
+
+
+async def test_an_entry_it_cannot_read_is_skipped(store: _Store) -> None:
+    anna = uuid4()
+    await _view(anna)
+    store.hashes[f"table:{TABLE}:viewers"].update(
+        {"not-a-person:s": '{"at": 1000}', f"{uuid4()}:s": "not json", f"{uuid4()}:t": "[]"}
+    )
+
+    assert [viewing.user_id for viewing in await table_viewers.viewers(TABLE)] == [anna]
+
+
+async def test_redis_failing_says_nobody_is_here_and_never_raises(
+    store: _Store, caplog: pytest.LogCaptureFixture
+) -> None:
+    store.fail = True
+
+    assert not await _view(uuid4())
+    assert not await table_viewers.leave(TABLE, uuid4(), "s1")
+    assert await table_viewers.viewers(TABLE) == []
+    assert "table_viewers_view_failed" in caplog.text
+
+
+async def test_without_redis_nothing_is_kept() -> None:
+    assert not await _view(uuid4())
+    assert not await table_viewers.leave(TABLE, uuid4(), "s1")
+    assert await table_viewers.viewers(TABLE) == []
+
+
+async def test_an_older_tab_does_not_hide_where_the_person_is_now(store: _Store) -> None:
+    anna = uuid4()
+    store.now = 1001.0
+    await _view(anna, "new-tab", record_id=RECORD)
+    store.now = 1000.0
+    await _view(anna, "old-tab")
+    store.now = 1002.0
+
+    assert await table_viewers.viewers(TABLE) == [
+        Viewing(user_id=anna, record_id=RECORD, column_id=None)
+    ]

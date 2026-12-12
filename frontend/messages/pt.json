@@ -2456,7 +2456,6 @@
     },
     "room": {
       "here": "{count, plural, =1 {{name} também está aqui} other {# pessoas estão aqui com você}}",
-      "more": "+{count}",
       "typing": "{count, plural, =1 {{name} está digitando} other {{name} estão digitando}}"
     },
     "rail": {
@@ -14596,6 +14595,11 @@
       "empty": "Nenhum resultado",
       "clear": "Limpar seleção",
       "unavailable": "Indisponível"
+    },
+    "viewers": {
+      "viewingTable": "{count, plural, =1 {{name} está vendo esta tabela} other {# pessoas estão vendo esta tabela}}",
+      "viewingRecord": "{count, plural, =1 {{name} está vendo este registro} other {# pessoas estão vendo este registro}}",
+      "editing": "{name} está editando a célula {column}"
     }
   },
   "groups": {
@@ -30896,6 +30900,9 @@
     "sharedProjects": "Projetos em comum",
     "noSharedProjects": "Nenhum projeto em que vocês dois trabalham.",
     "moreProjects": "{count, plural, one {e mais #} other {e mais #}}"
+  },
+  "people": {
+    "more": "+{count}"
   },
   "myStatus": {
     "title": "Status",

@@ -27,6 +27,7 @@ from app.services import (
     live_turn,
     org_presence,
     platform_mcp,
+    table_viewers,
 )
 from app.services.change_feed import ChangeFeedMiddleware
 from app.api.exception_handlers import register_exception_handlers
@@ -310,6 +311,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[LifespanState]:
     chat_room.configure(redis_client)
     # And who has the console open at all, kept by the live-update socket (#3902).
     org_presence.configure(redis_client)
+    table_viewers.configure(redis_client)
     # And a person's replayable browse steps, kept between their runs.
     browse_plans.configure(redis_client)
     try:
@@ -497,6 +499,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[LifespanState]:
     live_turn.configure(None)
     chat_room.configure(None)
     org_presence.configure(None)
+    table_viewers.configure(None)
     browse_plans.configure(None)
     if "redis" in state:
         await state["redis"].close()

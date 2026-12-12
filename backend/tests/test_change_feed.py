@@ -780,6 +780,7 @@ class TestPresence:
         org, person = uuid.uuid4(), uuid.uuid4()
 
         await change_feed.publish(change_feed.presence_event(org, person))
+        await change_feed.publish(change_feed.table_viewers_event(org, uuid.uuid4(), person))
         await change_feed.publish(
             change_feed.conversation_event(
                 organization_id=org, conversation_id=uuid.uuid4(), actor_user_id=person
@@ -787,6 +788,7 @@ class TestPresence:
         )
 
         assert [call.args[0] for call in redis.raw.publish.await_args_list] == [
+            f"presence-events:{org}",
             f"presence-events:{org}",
             f"changes:{org}",
         ]

@@ -1241,6 +1241,8 @@ export const qk = {
     lists: () => ["tables", "list"] as const,
     catalog: () => ["tables", "list", "catalog"] as const,
     detail: (id: string) => ["tables", id] as const,
+    /** Who has the table open (#3902): under the table, so it goes with it. */
+    viewers: (id: string) => ["tables", id, "viewers"] as const,
     schemaVersions: (id: string) => ["tables", id, "schema-versions"] as const,
     // The workflows a table runs when a record is added, and what each record led to.
     triggers: (id: string) => ["tables", id, "triggers"] as const,

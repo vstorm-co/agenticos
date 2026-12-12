@@ -415,6 +415,18 @@ describe("TableGridView", () => {
       expect(toast.error).not.toHaveBeenCalled();
     });
 
+    it("tells the page which cell is being edited, and when it no longer is", () => {
+      const onEditingChange = vi.fn();
+      renderEditable({ onEditingChange });
+      expect(onEditingChange).toHaveBeenLastCalledWith(null);
+
+      fireEvent.click(screen.getAllByRole("button", { name: "Edit Name" })[0] as HTMLElement);
+      expect(onEditingChange).toHaveBeenLastCalledWith({ recordId: "r1", columnId: "c1" });
+      fireEvent.keyDown(screen.getByRole("textbox"), { key: "Escape" });
+
+      expect(onEditingChange).toHaveBeenLastCalledWith(null);
+    });
+
     it("Escape leaves a cell without writing what was typed", () => {
       renderEditable();
 

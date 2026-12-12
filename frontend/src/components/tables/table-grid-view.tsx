@@ -5,7 +5,7 @@ import { useTableDisplay } from "./table-display-context";
 import { RecordSourceBadge } from "./record-source-badge";
 import { markdownDocument } from "@/lib/markdown-document";
 
-import { type KeyboardEvent, useCallback, useMemo, useState } from "react";
+import { type KeyboardEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Check, PanelRightOpen, Plus, Trash2, FileText } from "lucide-react";
 
@@ -159,6 +159,7 @@ export function TableGridView({
   columnActions,
   onAddColumn,
   onEndReached,
+  onEditingChange,
 }: {
   tableId: string;
   /** The view on screen, or the unsaved all-records one: what footer choices are kept under. */
@@ -188,6 +189,8 @@ export function TableGridView({
   onAddColumn?: () => void;
   /** Called as the scroll nears the last record, to load the next page. */
   onEndReached?: () => void;
+  /** The cell being edited in place, or none, so the page can say so to others (#3902). */
+  onEditingChange?: (cell: { recordId: string; columnId: string } | null) => void;
 }) {
   const t = useTranslations("tables.cells");
   const locale = useLocale();
@@ -202,6 +205,14 @@ export function TableGridView({
   const aggregates = useAggregateChoices(tableId, viewId);
 
   const [editing, setEditing] = useState<EditingCell | null>(null);
+  const editingRecord = editing?.recordId;
+  const editingColumn = editing?.columnId;
+  useEffect(() => {
+    if (!onEditingChange) return;
+    onEditingChange(
+      editingRecord && editingColumn ? { recordId: editingRecord, columnId: editingColumn } : null,
+    );
+  }, [editingRecord, editingColumn, onEditingChange]);
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [confirming, setConfirming] = useState(false);
 

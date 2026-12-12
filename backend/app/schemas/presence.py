@@ -4,10 +4,11 @@ from datetime import UTC, datetime, timedelta
 from typing import Literal
 from uuid import UUID
 
-from pydantic import AwareDatetime, Field, ValidationInfo, field_validator
+from pydantic import AwareDatetime, Field, ValidationInfo, field_validator, model_validator
 
 from app.db.models.user_status import TEXT_LENGTH
 from app.schemas.base import BaseSchema
+from app.schemas.conversation import ChatPerson
 
 MAX_PEOPLE = 100
 """How many people one `GET /presence` may ask about: a page of faces, not a directory
@@ -66,3 +67,40 @@ class StatusUpdate(BaseSchema):
     @classmethod
     def _blank_is_none(cls, text: str | None) -> str | None:
         return text or None
+
+
+class ViewingFrame(BaseSchema):
+    """What a console tab sends on `/ws/events` to say where it is in a table.
+
+    Sent whenever that changes and every `table_viewers.HEARTBEAT_SECONDS` while it
+    stays. No `table_id` says the tab left the table it was on. A cell is a cell of a
+    record, and a record is a record of the table, so neither comes without the other.
+    """
+
+    type: Literal["viewing"]
+    table_id: UUID | None = None
+    record_id: UUID | None = None
+    column_id: UUID | None = None
+
+    @model_validator(mode="after")
+    def _nested(self) -> ViewingFrame:
+        if self.record_id is not None and self.table_id is None:
+            raise ValueError("A record is open only inside its table")
+        if self.column_id is not None and self.record_id is None:
+            raise ValueError("A cell is edited only inside its record")
+        return self
+
+
+class TableViewer(ChatPerson):
+    """Somebody with the table open, and where in it they are."""
+
+    record_id: UUID | None = Field(default=None, description="The record they have open")
+    column_id: UUID | None = Field(
+        default=None, description="The column of that record whose cell they are editing"
+    )
+
+
+class TableViewerList(BaseSchema):
+    """Who has the table open, most recently active first, the caller included."""
+
+    items: list[TableViewer]

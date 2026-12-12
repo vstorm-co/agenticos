@@ -2370,6 +2370,11 @@
       "image": "Görsel ekle",
       "video": "Video ekle",
       "updatedBy": "Güncelleyen"
+    },
+    "viewers": {
+      "viewingTable": "{count, plural, =1 {{name} bu tabloyu görüntülüyor} other {# kişi bu tabloyu görüntülüyor}}",
+      "viewingRecord": "{count, plural, =1 {{name} bu kaydı görüntülüyor} other {# kişi bu kaydı görüntülüyor}}",
+      "editing": "{name}, {column} hücresini düzenliyor"
     }
   },
   "artifacts": {
@@ -11515,7 +11520,6 @@
     },
     "room": {
       "here": "{count, plural, =1 {{name} de burada} other {# kişi sizinle burada}}",
-      "more": "+{count}",
       "typing": "{count, plural, =1 {{name} yazıyor} other {{name} yazıyor}}"
     },
     "rail": {
@@ -27782,6 +27786,9 @@
     "sharedProjects": "Ortak projeler",
     "noSharedProjects": "İkinizin birlikte çalıştığı proje yok.",
     "moreProjects": "{count, plural, one {ve # tane daha} other {ve # tane daha}}"
+  },
+  "people": {
+    "more": "+{count}"
   },
   "myStatus": {
     "title": "Durum",

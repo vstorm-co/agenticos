@@ -2429,7 +2429,6 @@
     },
     "room": {
       "here": "{count, plural, =1 {{name} cũng đang ở đây} other {# người đang ở đây cùng bạn}}",
-      "more": "+{count}",
       "typing": "{count, plural, =1 {{name} đang nhập} other {{name} đang nhập}}"
     },
     "rail": {
@@ -14673,6 +14672,11 @@
       "empty": "Không có kết quả",
       "clear": "Xoá lựa chọn",
       "unavailable": "Không khả dụng"
+    },
+    "viewers": {
+      "viewingTable": "{count, plural, =1 {{name} đang xem bảng này} other {# người đang xem bảng này}}",
+      "viewingRecord": "{count, plural, =1 {{name} đang xem bản ghi này} other {# người đang xem bản ghi này}}",
+      "editing": "{name} đang chỉnh sửa ô {column}"
     }
   },
   "groups": {
@@ -31012,6 +31016,9 @@
     "sharedProjects": "Dự án chung",
     "noSharedProjects": "Không có dự án nào cả hai cùng làm.",
     "moreProjects": "{count, plural, other {và # dự án khác}}"
+  },
+  "people": {
+    "more": "+{count}"
   },
   "myStatus": {
     "title": "Trạng thái",

@@ -1,0 +1,162 @@
+"""Who has a table open, and which record and cell they are on (#3902).
+
+`chat_room` knows who has one conversation open; this knows who is looking at a
+table, so the others can read "Anna is viewing this table" or "Anna is editing
+the cell Due at" instead of finding out from a conflict. The console's live-update
+socket (`/ws/events`) says where its tab is whenever that changes and every
+`HEARTBEAT_SECONDS` while it stays (`change_feed`), and the access check is made
+there, before anything is kept.
+
+One hash per table, one entry per socket, so a person with the table open in two
+tabs stays here when they close one. An entry counts for `VIEWING_FOR` after its
+socket last spoke: a tab that died without saying goodbye drops out on its own,
+and the hash itself expires once nobody has spoken for a while.
+
+Redis rather than the process, as `chat_room` says: the sockets are on whichever
+API instance the load balancer chose. Each call is bounded and its failures are
+logged once a while (`redis_view`); who else is here is a view, and a table works
+without it.
+"""
+
+import asyncio
+import json
+import logging
+import time
+from dataclasses import dataclass
+from uuid import UUID
+
+from app.clients.redis import RedisClient
+from app.services import redis_view
+
+logger = logging.getLogger(__name__)
+
+VIEWING_FOR = 45
+"""Seconds a socket counts as here after it last said where it is."""
+
+HEARTBEAT_SECONDS = 20
+"""How often an open tab says it is still here - well inside `VIEWING_FOR`."""
+
+_redis: RedisClient | None = None
+
+
+@dataclass(frozen=True)
+class Viewing:
+    """Where one person is in a table: the table, a record in it, a cell of that record."""
+
+    user_id: UUID
+    record_id: UUID | None
+    column_id: UUID | None
+
+
+def configure(redis: RedisClient | None) -> None:
+    """Hand over the shared Redis client, or withdraw it with `None`."""
+    global _redis
+    _redis = redis
+
+
+def _key(table_id: UUID) -> str:
+    return f"table:{table_id}:viewers"
+
+
+def _entry(user_id: UUID, socket: str) -> str:
+    return f"{user_id}:{socket}"
+
+
+def _place(value: str | bytes | None) -> tuple[float, UUID | None, UUID | None] | None:
+    """When an entry last spoke and where it was, or `None` for one it cannot read."""
+    if value is None:
+        return None
+    try:
+        held = json.loads(value)
+        record, column = held.get("record_id"), held.get("column_id")
+        return (
+            float(held["at"]),
+            UUID(record) if record else None,
+            UUID(column) if column else None,
+        )
+    except ValueError, TypeError, KeyError, AttributeError:
+        return None
+
+
+async def view(
+    table_id: UUID,
+    user_id: UUID,
+    socket: str,
+    *,
+    record_id: UUID | None,
+    column_id: UUID | None,
+) -> bool:
+    """Count this socket's person as here, on this record and cell. Also the heartbeat.
+
+    True when that is news to the others - an arrival, or a move to another record
+    or cell - and False for a heartbeat that changes nothing, and when Redis cannot
+    say. Never raises.
+    """
+    if _redis is None:
+        return False
+    now = time.time()
+    value = json.dumps(
+        {
+            "at": now,
+            "record_id": str(record_id) if record_id else None,
+            "column_id": str(column_id) if column_id else None,
+        }
+    )
+    try:
+        async with asyncio.timeout(redis_view.TIMEOUT_SECONDS):
+            before = _place(await _redis.raw.hget(_key(table_id), _entry(user_id, socket)))
+            await _redis.raw.hset(_key(table_id), _entry(user_id, socket), value)
+            await _redis.raw.expire(_key(table_id), VIEWING_FOR * 4)
+    except Exception as error:
+        redis_view.failed(logger, "table_viewers_view_failed", error)
+        return False
+    return before is None or before[0] < now - VIEWING_FOR or before[1:] != (record_id, column_id)
+
+
+async def leave(table_id: UUID, user_id: UUID, socket: str) -> bool:
+    """Stop counting this socket. True when it was here, which is news. Never raises.
+
+    The person stays while another of their sockets has the table open.
+    """
+    if _redis is None:
+        return False
+    try:
+        async with asyncio.timeout(redis_view.TIMEOUT_SECONDS):
+            removed = await _redis.raw.hdel(_key(table_id), _entry(user_id, socket))
+    except Exception as error:
+        redis_view.failed(logger, "table_viewers_leave_failed", error)
+        return False
+    return bool(removed)
+
+
+async def viewers(table_id: UUID) -> list[Viewing]:
+    """Who has the table open, each once, where their most recent tab is.
+
+    In the order they last spoke, most recent first. Nobody when Redis cannot say.
+    The caller decides who may be told; this only reads.
+    """
+    if _redis is None:
+        return []
+    try:
+        async with asyncio.timeout(redis_view.TIMEOUT_SECONDS):
+            seen = await _redis.raw.hgetall(_key(table_id))
+    except Exception as error:
+        redis_view.failed(logger, "table_viewers_read_failed", error)
+        return []
+    cutoff = time.time() - VIEWING_FOR
+    latest: dict[UUID, tuple[float, UUID | None, UUID | None]] = {}
+    for entry, value in seen.items():
+        place = _place(str(value))
+        try:
+            person = UUID(str(entry).partition(":")[0])
+        except ValueError:
+            continue
+        if place is None or place[0] < cutoff:
+            continue
+        if person not in latest or place[0] > latest[person][0]:
+            latest[person] = place
+    ordered = sorted(latest.items(), key=lambda item: item[1][0], reverse=True)
+    return [
+        Viewing(user_id=person, record_id=record, column_id=column)
+        for person, (_, record, column) in ordered
+    ]

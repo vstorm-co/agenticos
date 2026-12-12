@@ -9,7 +9,20 @@ import { invalidateSoon } from "@/lib/coalesced-invalidation";
 import { announceChange, staleQueries } from "@/lib/live-updates";
 import { resetCredentialCatalogs } from "@/lib/provider-catalog-cache";
 import { resetTenantState, useAuthStore, useLiveFeedStore, useOrgStore } from "@/stores";
+import type { TablePlace } from "@/stores/live-feed-store";
 import type { ChangeEvent } from "@/types/change-events";
+
+/** How often a tab on a table says it is still there, well inside the server's 45 s. */
+export const TABLE_HEARTBEAT_MS = 20_000;
+
+function viewingFrame(place: TablePlace | null) {
+  return {
+    type: "viewing",
+    table_id: place?.tableId ?? null,
+    record_id: place?.recordId ?? null,
+    column_id: place?.columnId ?? null,
+  };
+}
 
 /**
  * Keep the console's cached answers current with changes made elsewhere (#2061).
@@ -87,7 +100,7 @@ export function useLiveUpdates(): void {
     },
     [queryClient, setConnected],
   );
-  const { connect, disconnect } = useWebSocket({
+  const { connect, disconnect, sendMessage } = useWebSocket({
     url,
     protocols,
     identity: principal,
@@ -95,6 +108,26 @@ export function useLiveUpdates(): void {
     onOpen,
     onClose,
   });
+
+  // Where in a table this tab is (#3902): said when the socket opens - a new
+  // socket is a stranger to the server - whenever it changes, and on a heartbeat
+  // while it stays. Leaving is said once; a page that is not a table says nothing.
+  const connected = useLiveFeedStore((state) => state.connected);
+  const viewing = useLiveFeedStore((state) => state.viewing);
+  const saidTable = useRef(false);
+  useEffect(() => {
+    if (!connected) {
+      saidTable.current = false;
+      return;
+    }
+    if (viewing === null && !saidTable.current) return;
+    const frame = viewingFrame(viewing);
+    sendMessage(frame);
+    saidTable.current = viewing !== null;
+    if (viewing === null) return;
+    const beat = window.setInterval(() => sendMessage(frame), TABLE_HEARTBEAT_MS);
+    return () => window.clearInterval(beat);
+  }, [connected, viewing, sendMessage]);
 
   useEffect(() => {
     if (!activeOrgId || !accessToken) return;

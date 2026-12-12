@@ -107,6 +107,8 @@ const STALE: Record<ChangeResource, (orgId: string, id: string | null) => QueryK
   improvement: () => [qk.improvements.all(), qk.authoring.all(), qk.evalRuns.all()],
   // A member arrived or changed their status: only their own faces are asked again.
   presence: (orgId, id) => [qk.presence.of(orgId, id)],
+  // Somebody came to a table, moved in it or left: only who is on it is read again.
+  table_viewers: (_orgId, id) => (id ? [qk.tables.viewers(id)] : []),
 };
 
 export function staleQueries(event: ChangeEvent): QueryKey[] {
