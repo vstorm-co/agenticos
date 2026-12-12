@@ -509,13 +509,18 @@ async def test_cells_to_review_are_listed_and_one_accepted(client, service):
     base = _url(f"/{_TABLE}/columns/{column}/fill/review")
     async with client() as http:
         listed = await http.get(base, params={"skip": 50, "limit": 10})
-        accepted = await http.post(f"{base}/{record.id}/accept")
+        accepted = await http.post(f"{base}/{record.id}/accept", json={"revision": 4})
+        unbound = await http.post(f"{base}/{record.id}/accept")
         too_many = await http.get(base, params={"limit": 101})
 
     assert listed.status_code == 200 and listed.json()["items"][0]["id"] == str(record.id)
     assert service.cells_to_review.await_args.kwargs == {"skip": 50, "limit": 10}
     assert accepted.status_code == 200
     assert service.accept_cell.await_args.args[1:] == (_TABLE, column, record.id)
+    assert service.accept_cell.await_args.kwargs == {"revision": 4}
+    # Keeping an answer names the revision it was read at.
+    assert unbound.status_code == 422
+    assert service.accept_cell.await_count == 1
     assert too_many.status_code == 422
 
 

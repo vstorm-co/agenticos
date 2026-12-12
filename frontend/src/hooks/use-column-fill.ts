@@ -10,6 +10,7 @@ import {
   startFill,
   stopFill,
 } from "@/lib/tables-api";
+import type { RecordRead } from "@/types/tables";
 import type { FillMode, FillStatus } from "@/types/tables";
 
 /** How often a running fill is read again: a cell takes an agent run, seconds at least. */
@@ -84,7 +85,8 @@ export function useCellsToReview(tableId: string, columnId: string | null) {
     enabled: columnId !== null,
   });
   const accept = useMutation({
-    mutationFn: (recordId: string) => acceptCell(tableId, columnId as string, recordId),
+    mutationFn: (record: Pick<RecordRead, "id" | "revision">) =>
+      acceptCell(tableId, columnId as string, record.id, record.revision),
     onSettled: () => queryClient.invalidateQueries({ queryKey: qk.tables.recordsAll(tableId) }),
   });
   return {

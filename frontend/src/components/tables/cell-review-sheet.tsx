@@ -119,7 +119,7 @@ export function CellReviewSheet({
                             size="sm"
                             variant="outline"
                             disabled={accept.isPending}
-                            onClick={() => accept.mutate(record.id)}
+                            onClick={() => accept.mutate(record)}
                           >
                             {t("keep")}
                           </Button>

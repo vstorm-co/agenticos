@@ -181,13 +181,16 @@ export function listCellsToReview(
 }
 
 /** Keep an answer the agent was unsure of as it is. */
+/** Keep the answer read at `revision`; a fill that answered again since is refused. */
 export function acceptCell(
   tableId: string,
   columnId: string,
   recordId: string,
+  revision: number,
 ): Promise<RecordRead> {
   return apiClient.post<RecordRead>(
     `/tables/${tableId}/columns/${columnId}/fill/review/${recordId}/accept`,
+    { revision },
   );
 }
 

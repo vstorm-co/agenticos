@@ -463,15 +463,20 @@ async def test_cells_waiting_on_a_person_are_listed_and_accepted(db) -> None:
     assert [item.id for item in listed.items] == [unsure.id, failed.id]
     assert listed.items[0].cell_meta[quantity].note == "Two prices on the page"
 
-    accepted = await service.accept_cell(ctx, table.id, column, unsure.id)
+    # #3959 review: a refill that answered again since the reviewer looked moved the
+    # revision on, and the answer they never saw is not kept.
+    with pytest.raises(ConflictError) as stale:
+        await service.accept_cell(ctx, table.id, column, unsure.id, revision=unsure.revision + 1)
+    assert stale.value.details["current_revision"] == unsure.revision
+    accepted = await service.accept_cell(ctx, table.id, column, unsure.id, revision=unsure.revision)
     assert accepted.cell_meta[quantity].state == "filled"
     assert accepted.values[quantity] == 7 and accepted.revision == unsure.revision
     assert [item.id for item in (await service.cells_to_review(ctx, table.id, column)).items] == [
         failed.id
     ]
     with pytest.raises(ConflictError):
-        await service.accept_cell(ctx, table.id, column, failed.id)
+        await service.accept_cell(ctx, table.id, column, failed.id, revision=failed.revision)
     with pytest.raises(NotFoundError):
-        await service.accept_cell(ctx, table.id, column, uuid.uuid4())
+        await service.accept_cell(ctx, table.id, column, uuid.uuid4(), revision=1)
     with pytest.raises(NotFoundError):
         await service.cells_to_review(ctx, table.id, uuid.UUID(cid(table, "Customer")))

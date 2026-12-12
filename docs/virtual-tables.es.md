@@ -1,5 +1,5 @@
 ---
-source_sha: "6759a54d63ac"
+source_sha: "3a8a75f35fbc"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -668,7 +668,8 @@ Por la API, `POST /api/v1/tables/{table_id}/columns/{column_id}/fill` con
 `dry_run: true` devuelve la estimación; sin él, además inicia el relleno.
 `POST .../fill/stop` lo detiene y `GET .../fill` lee el último. `GET .../fill/review`
 pagina los registros cuya celda espera a una persona, y `POST
-.../fill/review/{record_id}/accept` mantiene una respuesta insegura. El campo `fill` de una
+.../fill/review/{record_id}/accept` mantiene una respuesta insegura, dada la `revision` del
+registro con la que se leyó: si un relleno respondió de nuevo desde entonces, responde 409. El campo `fill` de una
 columna en el esquema guarda sus ajustes, y `cell_meta` en un registro indica qué celdas
 rellenó un agente.
 

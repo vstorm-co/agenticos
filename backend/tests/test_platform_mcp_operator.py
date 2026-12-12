@@ -377,11 +377,11 @@ CALLS: list[tuple[str, dict[str, Any], tuple[Any, ...]]] = [
     ),
     (
         "keep_filled_cell",
-        {"table_id": str(TABLE), "column_id": str(COLUMN), "record_id": str(TASK)},
+        {"table_id": str(TABLE), "column_id": str(COLUMN), "record_id": str(TASK), "revision": 3},
         (
             "POST",
             f"/tables/{TABLE}/columns/{COLUMN}/fill/review/{TASK}/accept",
-            {"json": None, "params": None},
+            {"json": {"revision": 3}, "params": None},
         ),
     ),
     (

@@ -622,16 +622,25 @@ class FillOperations(Operations):
         return RecordList(items=items, skip=skip, limit=limit, has_more=len(rows) > limit)
 
     async def accept_cell(
-        self, ctx: AuthContext, table_id: UUID, column_id: UUID, record_id: UUID
+        self,
+        ctx: AuthContext,
+        table_id: UUID,
+        column_id: UUID,
+        record_id: UUID,
+        *,
+        revision: int,
     ) -> RecordRead:
         """Keep an answer the agent was unsure of as it is, taking the cell off the review list.
 
         Only the cell's fill state changes: its value, sources and revision stay.
+        `revision` is the one the reviewer saw, so an answer a refill wrote since is
+        never kept unseen.
 
         Raises:
             NotFoundError: No such table, record or agent column for this caller.
             ConflictError: The cell does not wait on a review: a person changed it,
-                someone accepted it already, or it holds no answer to keep.
+                someone accepted it already, or it holds no answer to keep; or the
+                record moved past `revision`.
         """
         table, _column, _fill = await self._filled_column(
             ctx, table_id, column_id, Perm.TABLES_EDIT
@@ -651,6 +660,15 @@ class FillOperations(Operations):
             raise ConflictError(
                 message="This cell does not wait on a review any more",
                 details={"record_id": str(record_id), "column_id": key},
+            )
+        if record.revision != revision:
+            raise ConflictError(
+                message="The record changed since you looked; read the answer again",
+                details={
+                    "record_id": str(record_id),
+                    "column_id": key,
+                    "current_revision": record.revision,
+                },
             )
         await fill_repo.mark_cell_filled(self.db, record, key)
         (read,) = await read_through(

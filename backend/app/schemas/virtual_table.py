@@ -924,6 +924,16 @@ class FillStart(_Request):
     )
 
 
+class CellAccept(_Request):
+    """Keep the answer a reviewer was shown, and only that one."""
+
+    revision: int = Field(
+        ge=1,
+        description="The record revision the reviewer saw. A fill that answered again "
+        "since then moved it on, and the answer shown is no longer the one kept.",
+    )
+
+
 class FillEstimate(_Schema):
     cells: int = Field(description="How many cells a fill would take, at most the per-run cap.")
     more: int = Field(description="Cells past the per-run cap, left for a later fill.")

@@ -68,6 +68,7 @@ from app.core.permissions import Perm
 from app.schemas.agent import RunRequestRead
 from app.schemas.virtual_table import (
     MAX_PAGE_SEARCH,
+    CellAccept,
     ErrorEnvelope,
     FillOutcome,
     FillRead,
@@ -427,10 +428,19 @@ async def cells_to_review(
     dependencies=[Depends(limit_table_write)],
 )
 async def accept_cell(
-    table_id: UUID, column_id: UUID, record_id: UUID, service: VirtualTableSvc, ctx: Auth
+    table_id: UUID,
+    column_id: UUID,
+    record_id: UUID,
+    data: CellAccept,
+    service: VirtualTableSvc,
+    ctx: Auth,
 ) -> Any:
-    """Keep an answer the agent was unsure of as it is; its value and revision stay."""
-    return await service.accept_cell(ctx, table_id, column_id, record_id)
+    """Keep an answer the agent was unsure of as it is; its value and revision stay.
+
+    `revision` is the record's revision when the answer was read: if a fill answered
+    again since, the request is refused with 409 rather than keeping an answer unseen.
+    """
+    return await service.accept_cell(ctx, table_id, column_id, record_id, revision=data.revision)
 
 
 @router.get("/{table_id}/columns/{column_id}/fill", response_model=FillStatus, responses=_REFUSALS)

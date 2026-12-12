@@ -1,5 +1,5 @@
 ---
-source_sha: "6759a54d63ac"
+source_sha: "3a8a75f35fbc"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -709,7 +709,8 @@ sie, sodass die Zelle fehlschlägt.
 `dry_run: true` die Schätzung; ohne startet es auch das Füllen. `POST .../fill/stop`
 stoppt es, und `GET .../fill` liest das letzte. `GET .../fill/review` blättert durch die
 Datensätze, deren Zelle auf eine Person wartet, und `POST
-.../fill/review/{record_id}/accept` behält eine unsichere Antwort. Das Feld `fill` einer Spalte im Schema
+.../fill/review/{record_id}/accept` behält eine unsichere Antwort, mit der `revision` des
+Datensatzes, bei der sie gelesen wurde: Hat eine Füllung seitdem erneut geantwortet, kommt 409. Das Feld `fill` einer Spalte im Schema
 enthält ihre Einstellungen, und `cell_meta` an einem Datensatz sagt, welche seiner Zellen
 ein Agent gefüllt hat.
 

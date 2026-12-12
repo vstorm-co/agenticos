@@ -113,7 +113,9 @@ describe("CellReviewSheet", () => {
     expect(apiClient.get).toHaveBeenCalledWith("/tables/t1/columns/c2/fill/review?skip=0&limit=50");
 
     await userEvent.click(within(item).getByRole("button", { name: "Keep" }));
-    expect(apiClient.post).toHaveBeenCalledWith("/tables/t1/columns/c2/fill/review/r1/accept");
+    expect(apiClient.post).toHaveBeenCalledWith("/tables/t1/columns/c2/fill/review/r1/accept", {
+      revision: 2,
+    });
     await waitFor(() => expect(screen.queryByText("Acme")).toBeNull());
   });
 
