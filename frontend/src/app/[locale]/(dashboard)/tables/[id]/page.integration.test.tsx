@@ -1639,6 +1639,28 @@ describe("the table detail page", () => {
     );
   });
 
+  it("keeps a Kanban view's own settings when it becomes the default", async () => {
+    // #3959 review: the default used to be written from the on-screen display alone.
+    const kanban = { column_limits: { o1: 3 } };
+    const fixture = views();
+    fixture.items[0] = { ...fixture.items[0]!, config: { ...emptyConfig, group_by: "c2", kanban } };
+    serve({ viewsFixture: fixture });
+    arriveAt("view=kanban&viewId=v-kanban");
+    vi.mocked(apiClient.patch).mockImplementation((path: string) =>
+      Promise.resolve(path === "/tables/t1" ? table() : fixture.items[0]),
+    );
+    renderPage();
+    await screen.findByTestId("kanban-view");
+    await userEvent.click(screen.getByRole("button", { name: "View settings" }));
+    await userEvent.click(screen.getByRole("button", { name: "Set as default" }));
+    await waitFor(() =>
+      expect(apiClient.patch).toHaveBeenCalledWith(
+        "/tables/t1/views/v-kanban",
+        expect.objectContaining({ config: expect.objectContaining({ kanban }) }),
+      ),
+    );
+  });
+
   it("draws the kanban board once a grouped view is active, passing its grouping column through", async () => {
     serve();
     arriveAt("view=kanban&viewId=v-kanban");

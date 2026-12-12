@@ -467,9 +467,9 @@ export function TableDetail({
   // themselves, so the calendar is never part of what Save view compares.
   const calendarPart =
     tab === "calendar"
-      ? { calendar: activeView?.config.calendar ?? defaultCalendar(liveColumns) }
+      ? { calendar: viewConfig?.calendar ?? defaultCalendar(liveColumns) }
       : tab === "timeline"
-        ? { timeline: activeView?.config.timeline ?? defaultTimeline(liveColumns) }
+        ? { timeline: viewConfig?.timeline ?? defaultTimeline(liveColumns) }
         : {};
   const groupingPending = createView.isPending || updateView.isPending;
   // Tabs and Select report only a change, so `next` is never the format on screen.
@@ -588,12 +588,14 @@ export function TableDetail({
     };
     savingRef.current = mine;
     setSavingConfig(mine);
-    saves.current = saves.current
+    const saved = saves.current
       .then(async () => {
         await updateView.mutateAsync({ viewId: view.id, data: { config: mine.config } });
+        return true;
       })
       .catch((error: unknown) => {
         toast.error(getErrorMessage(error, tErrors));
+        return false;
       })
       .finally(() => {
         // The last change asked for has landed, or failed: the view as read is the truth.
@@ -601,6 +603,8 @@ export function TableDetail({
         savingRef.current = null;
         setSavingConfig(null);
       });
+    saves.current = saved.then(() => undefined);
+    return saved;
   };
   const saveKanban = (view: TableViewRead, next: KanbanConfig) =>
     saveConfig(view, (config) => ({ ...config, kanban: next }));
@@ -1091,7 +1095,14 @@ export function TableDetail({
                         {
                           view: activeView,
                           kind: tab,
-                          config: { ...emptyViewConfig(), ...working, ...calendarPart },
+                          // The whole view as last asked for - its Kanban lanes, limits
+                          // and sprint included - with what is on screen over it.
+                          config: {
+                            ...emptyViewConfig(),
+                            ...viewConfig,
+                            ...working,
+                            ...calendarPart,
+                          },
                           names: views.map((view) => view.name),
                         },
                         {
@@ -1138,17 +1149,11 @@ export function TableDetail({
                 size="sm"
                 className="col-span-full sm:col-auto"
                 onClick={() =>
-                  void updateView
-                    .mutateAsync({
-                      viewId: activeView.id,
-                      data: { config: { ...activeView.config, ...working } },
-                    })
-                    .then(
-                      () => toast.success(t("viewSaved")),
-                      // The hook leaves a refused update to its caller; there is
-                      // no dialog here to show it in.
-                      (error: unknown) => toast.error(getErrorMessage(error, tErrors)),
-                    )
+                  // In the same queue as the settings that save themselves, built on
+                  // the config they last asked for, so neither overwrites the other.
+                  void saveConfig(activeView, (config) => ({ ...config, ...working })).then(
+                    (saved) => saved && toast.success(t("viewSaved")),
+                  )
                 }
               >
                 <Save className="h-4 w-4" /> {t("saveView")}
