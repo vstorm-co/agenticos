@@ -1,5 +1,5 @@
 ---
-source_sha: "cb78e1f91f04"
+source_sha: "96d5feeaffa4"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -1596,11 +1596,11 @@ Verbindungsprüfungen aktualisieren erkannte Tools und den Status. Deshalb warte
 | `estimate_column_fill`, `get_column_fill`, `list_cells_to_review` | `tables:view` auf der Tabelle; eine Schätzung braucht Bearbeitungsrechte an der Tabelle der Spalte |
 | `start_column_fill` | Bearbeitungsrechte an der Tabelle und `agents:run` auf dem Agenten der Spalte; fragt immer, und kein freigegebener Plan deckt es ab, da jede Zelle ein bezahlter Agentenlauf ist |
 | `stop_column_fill`, `keep_filled_cell` | Bearbeitungsrechte an der Tabelle |
-| `list_record_revisions` | `tables:view` auf der Tabelle |
+| `list_record_revisions` | `tables:view` auf der Tabelle. Nennt, wer einen Datensatz worauf geändert hat, und wird daher nicht angeboten in einem Gruppenchat, einem Projektchat, einem geteilten Chat oder einem Datensatz-Thread. |
 | `restore_record_revision` | Bearbeitungsrechte an der Tabelle und die gelesene Revision; fragt immer |
 | `preview_column_type_change` | Bearbeitungsrechte an den Spalten der Tabelle; ändert nichts, und sein `losses` geht mit `update_virtual_table_schema` zurück, um zu leeren, was sich nicht umwandeln lässt |
-| `import_project_file_into_table`, `get_table_import`, `stop_table_import` | Zugriff auf die Projektdatei und `tables:edit` auf der Tabelle; der Import fragt immer und läuft im Hintergrund |
-| `get_sprint`, `read_calendar_view`, `read_timeline_view` | `tables:view` auf der Tabelle; jede Ebene und jede Verknüpfung mit den eigenen Rechten des Aufrufers gelesen |
+| `import_project_file_into_table`, `get_table_import`, `stop_table_import` | Zugriff auf die Projektdatei und `tables:edit` auf der Tabelle; der Import fragt immer und läuft im Hintergrund. `get_table_import` zitiert die Zeilen, die die Datei abgelehnt hat, und wird daher nicht angeboten in einem Gruppenchat, einem Projektchat, einem geteilten Chat oder einem Datensatz-Thread. |
+| `get_sprint`, `read_calendar_view`, `read_timeline_view` | `tables:view` auf der Tabelle; jede Ebene und jede Verknüpfung mit den eigenen Rechten des Aufrufers gelesen. Die Ebenen eines Kalenders enthalten die eigenen Aufgaben und Agentenläufe des Aufrufers, daher wird `read_calendar_view` nicht angeboten in einem Gruppenchat, einem Projektchat, einem geteilten Chat oder einem Datensatz-Thread. |
 | `complete_sprint` | Bearbeitungsrechte an der Tabelle; fragt immer, und jeder Datensatz wird gegen die gelesene Revision verschoben |
 | `list_record_comments`, `comment_on_record` | `tables:view` auf der Tabelle; Erwähnungen in einem Kommentar benachrichtigen nur Personen, die sie öffnen können. `list_record_comments` wird nicht angeboten in einem Gruppenchat, einem Projektchat, einem geteilten Chat oder einem Datensatz-Thread. |
 | `delete_task` | Bearbeitungsrecht am Board der Aufgabe |

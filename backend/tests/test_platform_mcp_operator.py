@@ -1385,3 +1385,13 @@ def test_a_fill_or_a_file_import_asks_every_time_and_a_paid_fill_is_never_a_plan
     assert {"stop_column_fill", "keep_filled_cell", "stop_table_import"} <= DEFAULT_APPROVAL_FREE
     # Both write over what people hold now, a record's cells or a sprint's every record.
     assert {"restore_record_revision", "complete_sprint"} <= ALWAYS_ASKS
+
+
+@pytest.mark.security
+def test_what_only_the_person_may_read_is_never_read_into_a_room() -> None:
+    """A record's history names who changed it to what, a calendar view's layers hold the
+    person's own tasks and runs, and an import's refused rows quote a project's file."""
+    from app.core.platform_tool_policy import PERSONAL_READERS
+
+    assert {"list_record_revisions", "read_calendar_view", "get_table_import"} <= PERSONAL_READERS
+    assert not {"read_timeline_view", "get_sprint", "list_cells_to_review"} & PERSONAL_READERS

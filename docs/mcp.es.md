@@ -1,5 +1,5 @@
 ---
-source_sha: "cb78e1f91f04"
+source_sha: "96d5feeaffa4"
 ---
 
 # MCP — las herramientas que aquí nadie tiene que escribir { #mcp-the-tools-nobody-here-has-to-write }
@@ -1575,11 +1575,11 @@ Las comprobaciones de conexión actualizan las herramientas descubiertas y el es
 | `estimate_column_fill`, `get_column_fill`, `list_cells_to_review` | `tables:view` sobre la tabla; una estimación necesita permiso de edición sobre la tabla de la columna |
 | `start_column_fill` | permiso de edición sobre la tabla y `agents:run` sobre el agente de la columna; siempre pregunta, y ningún plan aprobado lo cubre, porque cada celda es una ejecución de pago del agente |
 | `stop_column_fill`, `keep_filled_cell` | permiso de edición sobre la tabla |
-| `list_record_revisions` | `tables:view` sobre la tabla |
+| `list_record_revisions` | `tables:view` sobre la tabla. Indica quién cambió un registro y a qué, así que no se ofrece en un chat de grupo, un chat de proyecto, un chat compartido ni un hilo de registro. |
 | `restore_record_revision` | permiso de edición sobre la tabla y la revisión leída; siempre pregunta |
 | `preview_column_type_change` | permiso de edición sobre las columnas de la tabla; no cambia nada, y su `losses` vuelve con `update_virtual_table_schema` para vaciar lo que no se convierte |
-| `import_project_file_into_table`, `get_table_import`, `stop_table_import` | acceso al archivo del proyecto y `tables:edit` sobre la tabla; la importación siempre pregunta y se ejecuta en segundo plano |
-| `get_sprint`, `read_calendar_view`, `read_timeline_view` | `tables:view` sobre la tabla; cada capa y enlace se lee con el acceso propio de quien llama |
+| `import_project_file_into_table`, `get_table_import`, `stop_table_import` | acceso al archivo del proyecto y `tables:edit` sobre la tabla; la importación siempre pregunta y se ejecuta en segundo plano. `get_table_import` cita las filas que el archivo rechazó, así que no se ofrece en un chat de grupo, un chat de proyecto, un chat compartido ni un hilo de registro. |
+| `get_sprint`, `read_calendar_view`, `read_timeline_view` | `tables:view` sobre la tabla; cada capa y enlace se lee con el acceso propio de quien llama. Las capas de un calendario contienen las tareas y ejecuciones de agentes propias de quien llama, así que `read_calendar_view` no se ofrece en un chat de grupo, un chat de proyecto, un chat compartido ni un hilo de registro. |
 | `complete_sprint` | permiso de edición sobre la tabla; siempre pregunta, y cada registro se mueve contra la revisión leída |
 | `list_record_comments`, `comment_on_record` | `tables:view` sobre la tabla; las menciones de un comentario solo notifican a quien puede abrirla. `list_record_comments` no se ofrece en un chat de grupo, un chat de proyecto, un chat compartido ni un hilo de registro. |
 | `delete_task` | acceso de edición al tablero de la tarea |

@@ -1,5 +1,5 @@
 ---
-source_sha: "cb78e1f91f04"
+source_sha: "96d5feeaffa4"
 ---
 
 # MCP — narzędzia, których nikt tutaj nie musi pisać { #mcp-the-tools-nobody-here-has-to-write }
@@ -1527,11 +1527,11 @@ Sprawdzenie połączenia aktualizuje wykryte narzędzia i status. Dlatego `test_
 | `estimate_column_fill`, `get_column_fill`, `list_cells_to_review` | `tables:view` na tabeli; wycena wymaga prawa edycji tabeli kolumny |
 | `start_column_fill` | prawo edycji tabeli i `agents:run` na agencie kolumny; zawsze pyta, a żaden zatwierdzony plan go nie obejmuje, bo każda komórka to płatny przebieg agenta |
 | `stop_column_fill`, `keep_filled_cell` | prawo edycji tabeli |
-| `list_record_revisions` | `tables:view` na tabeli |
+| `list_record_revisions` | `tables:view` na tabeli. Pokazuje, kto i na co zmienił rekord, więc jest niedostępne w czacie grupowym, czacie projektu, czacie udostępnionym i wątku rekordu. |
 | `restore_record_revision` | prawo edycji tabeli i rewizja, którą wywołujący odczytał; zawsze pyta |
 | `preview_column_type_change` | prawo edycji kolumn tabeli; niczego nie zmienia, a jego `losses` wraca z `update_virtual_table_schema`, by opróżnić to, czego nie da się przekształcić |
-| `import_project_file_into_table`, `get_table_import`, `stop_table_import` | dostęp do pliku projektu i `tables:edit` na tabeli; import zawsze pyta i działa w tle |
-| `get_sprint`, `read_calendar_view`, `read_timeline_view` | `tables:view` na tabeli; każdą warstwę i link czyta z dostępem wywołującego |
+| `import_project_file_into_table`, `get_table_import`, `stop_table_import` | dostęp do pliku projektu i `tables:edit` na tabeli; import zawsze pyta i działa w tle. `get_table_import` cytuje wiersze odrzucone z pliku, więc jest niedostępne w czacie grupowym, czacie projektu, czacie udostępnionym i wątku rekordu. |
+| `get_sprint`, `read_calendar_view`, `read_timeline_view` | `tables:view` na tabeli; każdą warstwę i link czyta z dostępem wywołującego. Warstwy kalendarza zawierają własne zadania i przebiegi agentów wywołującego, więc `read_calendar_view` jest niedostępne w czacie grupowym, czacie projektu, czacie udostępnionym i wątku rekordu. |
 | `complete_sprint` | prawo edycji tabeli; zawsze pyta, a każdy rekord przenosi względem odczytanej rewizji |
 | `list_record_comments`, `comment_on_record` | `tables:view` na tabeli; wzmianki w komentarzu powiadamiają tylko osoby, które mogą ją otworzyć. `list_record_comments` jest niedostępne w czacie grupowym, czacie projektu, czacie udostępnionym i wątku rekordu. |
 | `delete_task` | prawo edycji tablicy zadania |

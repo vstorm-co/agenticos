@@ -20,6 +20,7 @@ PERSONAL_READERS: frozenset[str] = frozenset(
         "get_app",
         "get_my_agenda",
         "get_sharing",
+        "get_table_import",
         "list_app_versions",
         "list_apps",
         "list_chat_apps",
@@ -29,12 +30,16 @@ PERSONAL_READERS: frozenset[str] = frozenset(
         "list_project_files",
         "list_project_resources",
         "list_record_comments",
+        "list_record_revisions",
+        "read_calendar_view",
         "read_project_file",
     }
 )
 """Reads of what the acting person may see and the room may not: their own day,
 accounts and waiting calls, the files and linked resources of projects they belong
-to, the comments on records in tables they may open, the apps they may open, whose
+to, the comments on records in tables they may open and who changed those records
+to what, a calendar view with their own tasks and agent runs in its layers, the rows
+an import of a project file refused, the apps they may open, whose
 public links are bearer keys to them, with their versions and runs, the chat apps
 they manage, the organization's groups with their budgets and terms, and who a
 resource is shared with, which its other readers may not know. Offered only where they alone read the answer, never in

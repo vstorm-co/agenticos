@@ -1472,11 +1472,11 @@ Connection checks update discovered tools and status. `test_my_connection` there
 | `estimate_column_fill`, `get_column_fill`, `list_cells_to_review` | `tables:view` on the table; an estimate needs edit access to the column's table |
 | `start_column_fill` | edit access to the table and `agents:run` on the column's agent; always asks, and no approved plan covers it, since each cell is a paid agent run |
 | `stop_column_fill`, `keep_filled_cell` | edit access to the table |
-| `list_record_revisions` | `tables:view` on the table |
+| `list_record_revisions` | `tables:view` on the table. Names who changed a record to what, so it is not offered in a group chat, a project chat, a shared chat or a record thread. |
 | `restore_record_revision` | edit access to the table and the revision the caller read; always asks |
 | `preview_column_type_change` | edit access to the table's columns; changes nothing, and its `losses` goes back with `update_virtual_table_schema` to empty what does not convert |
-| `import_project_file_into_table`, `get_table_import`, `stop_table_import` | access to the project file and `tables:edit` on the table; the import always asks and runs in the background |
-| `get_sprint`, `read_calendar_view`, `read_timeline_view` | `tables:view` on the table, each layer and link read with the caller's own access |
+| `import_project_file_into_table`, `get_table_import`, `stop_table_import` | access to the project file and `tables:edit` on the table; the import always asks and runs in the background. `get_table_import` quotes the rows the file refused, so it is not offered in a group chat, a project chat, a shared chat or a record thread. |
+| `get_sprint`, `read_calendar_view`, `read_timeline_view` | `tables:view` on the table, each layer and link read with the caller's own access. A calendar's layers hold the caller's own tasks and agent runs, so `read_calendar_view` is not offered in a group chat, a project chat, a shared chat or a record thread. |
 | `complete_sprint` | edit access to the table; always asks, and each record moves against the revision read |
 | `list_record_comments`, `comment_on_record` | `tables:view` on the table; a comment's mentions notify only people who can open it. `list_record_comments` is not offered in a group chat, a project chat, a shared chat or a record thread. |
 | `delete_task` | edit access to the task's board |
