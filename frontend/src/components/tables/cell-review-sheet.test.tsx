@@ -66,14 +66,20 @@ function wrapper({ children }: { children: ReactNode }) {
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }
 
-function sheet(canEdit = true) {
+function sheet(
+  canEdit = true,
+  {
+    column = city,
+    columns = [name, city],
+  }: { column?: ColumnDef | null; columns?: ColumnDef[] } = {},
+) {
   const onOpenRecord = vi.fn();
   const onOpenChange = vi.fn();
   render(
     <CellReviewSheet
       tableId="t1"
-      column={city}
-      columns={[name, city]}
+      column={column}
+      columns={columns}
       canEdit={canEdit}
       onOpenChange={onOpenChange}
       onOpenRecord={onOpenRecord}
@@ -151,6 +157,55 @@ describe("CellReviewSheet", () => {
       "/tables/t1/columns/c2/fill/review?skip=1&limit=50",
     );
     expect(screen.queryByRole("button", { name: "Fill the empty cells again" })).toBeNull();
+  });
+
+  it("names a record with no other column, shows a true or false answer and a bare link", async () => {
+    const answered: ColumnDef = { ...city, type: "boolean" };
+    vi.mocked(apiClient.get).mockResolvedValue({
+      items: [
+        record(
+          "r3",
+          { c2: true },
+          meta("needs_review", { sources: [{ title: "", url: "https://gamma.example" }] }),
+        ),
+        record("r4", { c2: false }, meta("needs_review")),
+      ],
+      skip: 0,
+      limit: 50,
+      has_more: false,
+    });
+    vi.mocked(apiClient.post).mockRejectedValue(new Error("The cell changed"));
+    sheet(true, { column: answered, columns: [answered] });
+
+    const item = (await screen.findAllByText("Untitled"))[0].closest("li") as HTMLElement;
+    expect(within(item).getByText("True")).toBeInTheDocument();
+    expect(screen.getByText("False")).toBeInTheDocument();
+    expect(within(item).getByRole("link", { name: /gamma\.example/ })).toHaveAttribute(
+      "href",
+      "https://gamma.example",
+    );
+    await userEvent.click(within(item).getByRole("button", { name: "Keep" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("The cell changed");
+  });
+
+  it("says why filling again was refused", async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({
+      items: [failed],
+      skip: 0,
+      limit: 50,
+      has_more: false,
+    });
+    vi.mocked(apiClient.post).mockRejectedValue(new Error("The daily cap is reached"));
+    sheet();
+    await screen.findByText("Beta");
+    await userEvent.click(screen.getByRole("button", { name: "Fill the empty cells again" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("The daily cap is reached");
+  });
+
+  it("stays closed and reads nothing with no column", () => {
+    sheet(true, { column: null });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(apiClient.get).not.toHaveBeenCalled();
   });
 
   it("says when nothing waits on a review, and when the list cannot be read", async () => {
