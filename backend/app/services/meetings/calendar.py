@@ -378,6 +378,12 @@ async def read_calendars(
     return read
 
 
+_HOLDS_CALL = frozenset(
+    {CalendarJoinStatus.SCHEDULED, CalendarJoinStatus.SENT, CalendarJoinStatus.SKIPPED}
+)
+"""A join in one of these settles its call for the rule, on whichever calendar it is."""
+
+
 def _call_of(url: str, starts_at: datetime) -> tuple[str, datetime]:
     """What makes two calendars' entries one call: its link, less any query, and its start."""
     return url.split("?", 1)[0], starts_at
@@ -764,11 +770,12 @@ async def _sync_member(
                 if event.declined
                 else "The calendar rule no longer sends a bot to it"
             )
-    # One call on two calendars, or sent by hand at its link, gets one bot.
+    # One call on two calendars, or sent by hand at its link, gets one bot; one the
+    # member skipped on either calendar gets none from the rule.
     calls = {
         _call_of(join.url, join.starts_at)
         for join in joins.values()
-        if join.status in {CalendarJoinStatus.SCHEDULED, CalendarJoinStatus.SENT}
+        if join.status in _HOLDS_CALL
     }
     for event in read.events:
         call = _call_of(event.url, event.starts_at)
