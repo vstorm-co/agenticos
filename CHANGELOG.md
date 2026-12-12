@@ -297,7 +297,7 @@ Two things are versioned separately from this file and worth knowing about:
 - Migration `backend/alembic/versions/0432_record_last_change_index.py` indexes each table's records by their latest change, for the Tables home. It is built inside the upgrade's transaction, so writes to table records wait for it on a large deployment.
 - Migration `backend/alembic/versions/0433_record_history_source.py` adds `virtual_table_record_history.source`, what made each change. Earlier rows stay empty; downgrading drops the column.
 - Migration `backend/alembic/versions/0434_record_comments.py` adds `record_comments`, comments and replies on table records. Downgrading drops every comment.
-- Migration `backend/alembic/versions/0435_table_number_counters.py` adds `virtual_table_counters` for automatic number columns. Downgrading is refused while such a column exists.
+- Migration `backend/alembic/versions/0435_table_number_counters.py` adds `virtual_table_counters` for automatic number columns. Downgrading is refused while any table has or ever had one, since its history keeps the column: delete such tables first.
 - Migration `backend/alembic/versions/0436_table_column_fills.py` adds `virtual_table_records.cell_meta`, `table_column_fills` and the `table_cells_review` notification type. Downgrading drops fills and filled-cell marks and deletes those notifications.
 - Migration `backend/alembic/versions/0437_memory_objects_and_history.py` adds audience-scoped memory identities, shared notes, claim revisions and evidence. Downgrading drops them.
 - Migration `backend/alembic/versions/0438_memory_source_agreement.py` tracks agreement on a memory claim apart from the Gmail event it first came from. Downgrading drops those columns.

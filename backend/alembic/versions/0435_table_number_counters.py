@@ -48,8 +48,10 @@ def downgrade() -> None:
         )
     )
     if in_use.first() is not None:
+        # Every version counts, not only the current one: a table's history is read
+        # with its own schema, which code before this revision cannot parse.
         raise RuntimeError(
-            "A table schema has an automatic number column; archive or retype it before "
-            "downgrading below 0435_table_number_counters"
+            "A table has or had an automatic number column, and its history keeps it; "
+            "delete that table before downgrading below 0435_table_number_counters"
         )
     op.drop_table("virtual_table_counters")

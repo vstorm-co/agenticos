@@ -34,9 +34,7 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    context = op.get_context()
-    if context.as_sql:
-        op.drop_index(_NAME, table_name=_TABLE)
-        return
-    with context.autocommit_block():
-        op.drop_index(_NAME, table_name=_TABLE, if_exists=True, postgresql_concurrently=True)
+    # In the downgrade's own transaction, not concurrently: a downgrade refused
+    # further down rolls this back with the rest, where a committed drop would
+    # leave the database at this revision without its index.
+    op.drop_index(_NAME, table_name=_TABLE, if_exists=True)

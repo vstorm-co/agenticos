@@ -41,36 +41,33 @@ def _replace_checks(*, add_memory: bool) -> None:
         op.create_check_constraint(name, table, f"event_type IN ({values})")
 
 
-def _backfill_index(*, create: bool) -> None:
+_BACKFILL_INDEX = "ix_memory_claims_object_backfill"
+_CLAIMS = "memory_claims"
+
+
+def _create_backfill_index() -> None:
     # Build the legacy scan index online. Drop a possibly invalid index left
     # by an interrupted concurrent build before trying it again.
-    name = "ix_memory_claims_object_backfill"
-    table = "memory_claims"
+    columns = ["organization_id", "created_at", "id"]
+    where = sa.text("object_id IS NULL")
     if op.get_context().as_sql:
-        if create:
-            op.create_index(
-                name,
-                table,
-                ["organization_id", "created_at", "id"],
-                postgresql_where=sa.text("object_id IS NULL"),
-            )
-        else:
-            op.drop_index(name, table_name=table)
+        op.create_index(_BACKFILL_INDEX, _CLAIMS, columns, postgresql_where=where)
         return
     with op.get_context().autocommit_block():
-        op.drop_index(name, table_name=table, if_exists=True, postgresql_concurrently=True)
-        if create:
-            op.create_index(
-                name,
-                table,
-                ["organization_id", "created_at", "id"],
-                postgresql_where=sa.text("object_id IS NULL"),
-                postgresql_concurrently=True,
-            )
+        op.drop_index(
+            _BACKFILL_INDEX, table_name=_CLAIMS, if_exists=True, postgresql_concurrently=True
+        )
+        op.create_index(
+            _BACKFILL_INDEX,
+            _CLAIMS,
+            columns,
+            postgresql_where=where,
+            postgresql_concurrently=True,
+        )
 
 
 def upgrade() -> None:
-    _backfill_index(create=True)
+    _create_backfill_index()
     _replace_checks(add_memory=True)
     op.create_table(
         "memory_inbox_rules",
@@ -225,7 +222,10 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    _backfill_index(create=False)
+    # In the downgrade's own transaction, not concurrently: a downgrade refused
+    # further down rolls this back with the rest, where a committed drop would
+    # leave the database at this revision without its index.
+    op.drop_index(_BACKFILL_INDEX, table_name=_CLAIMS, if_exists=True)
     _replace_checks(add_memory=False)
     op.drop_index("ix_memory_inbox_decisions_recipient", table_name="memory_inbox_decisions")
     op.drop_index("ix_memory_inbox_decisions_org_rule", table_name="memory_inbox_decisions")
