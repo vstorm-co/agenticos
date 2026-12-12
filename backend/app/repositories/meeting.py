@@ -362,17 +362,26 @@ async def lock(db: AsyncSession, meeting_id: UUID) -> Meeting | None:
 
 
 async def list_lines(
-    db: AsyncSession, meeting_id: UUID, *, version: int = LIVE_VERSION, last: int | None = None
+    db: AsyncSession,
+    meeting_id: UUID,
+    *,
+    version: int = LIVE_VERSION,
+    last: int | None = None,
+    after: int | None = None,
 ) -> list[MeetingTranscriptLine]:
-    """One version's lines in the order they were said; only the final `last` when given.
+    """One version's lines in the order they were said; only the final `last` when given,
+    and only those added after line `after` when that is given.
 
     A minute the captions missed is heard after the captions that followed it, so its
-    lines carry later sequence numbers than the speech they came before.
+    lines carry later sequence numbers than the speech they came before: `after` follows
+    the order lines were added in, not the order they were said in.
     """
     query = select(MeetingTranscriptLine).where(
         MeetingTranscriptLine.meeting_id == meeting_id,
         MeetingTranscriptLine.version == version,
     )
+    if after is not None:
+        query = query.where(MeetingTranscriptLine.seq > after)
     said = (MeetingTranscriptLine.spoken_at, MeetingTranscriptLine.seq)
     if last is None:
         result = await db.execute(query.order_by(*said))
@@ -1616,13 +1625,20 @@ async def get_chat_message(
 
 
 async def list_chat(
-    db: AsyncSession, meeting_id: UUID, *, last: int | None = None, before: int | None = None
+    db: AsyncSession,
+    meeting_id: UUID,
+    *,
+    last: int | None = None,
+    before: int | None = None,
+    after: int | None = None,
 ) -> list[MeetingChatMessage]:
     """The meeting's chat in order; only the final `last` messages when given, and only
-    those written before message `before` when that is given."""
+    those written before message `before`, or after message `after`, when that is given."""
     query = select(MeetingChatMessage).where(MeetingChatMessage.meeting_id == meeting_id)
     if before is not None:
         query = query.where(MeetingChatMessage.seq < before)
+    if after is not None:
+        query = query.where(MeetingChatMessage.seq > after)
     if last is None:
         result = await db.execute(query.order_by(MeetingChatMessage.seq))
         return list(result.scalars().all())

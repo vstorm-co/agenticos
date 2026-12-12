@@ -222,10 +222,17 @@ async def get_transcript(
     service: MeetingRecordSvc,
     ctx: Auth,
     version: int | None = Query(default=None, ge=1, description="The version read when omitted."),
+    after: int | None = Query(
+        default=None,
+        ge=0,
+        description="Only the lines added after this `seq`. Lines are added out of the order "
+        "they were said in, so merge them by `spoken_at`, then `seq`; read the whole version "
+        "again when `version` or `revision` differs from what was read.",
+    ),
 ) -> Any:
     """A transcript version's lines, each with its speaker's name as corrected."""
     meeting = await service.readable(ctx, meeting_id)
-    number, lines, names = await service.transcript(meeting, version=version)
+    number, lines, names = await service.transcript(meeting, version=version, after=after)
     return TranscriptRead(
         version=number,
         revision=meeting.revision,
@@ -346,9 +353,19 @@ async def list_attachments(meeting_id: UUID, service: MeetingRecordSvc, ctx: Aut
 
 
 @router.get("/{meeting_id}/chat", response_model=list[ChatMessageRead])
-async def list_chat(meeting_id: UUID, service: MeetingRecordSvc, ctx: Auth) -> Any:
+async def list_chat(
+    meeting_id: UUID,
+    service: MeetingRecordSvc,
+    ctx: Auth,
+    after: int | None = Query(
+        default=None,
+        ge=0,
+        description="Only the messages after this `seq`. A message's answer and reply change "
+        "until they are posted, so start after the last message that has settled.",
+    ),
+) -> Any:
     """What was written in the call's chat while the bot was in it, and the bot's replies."""
-    return await service.chat(await service.readable(ctx, meeting_id))
+    return await service.chat(await service.readable(ctx, meeting_id), after=after)
 
 
 @router.post(

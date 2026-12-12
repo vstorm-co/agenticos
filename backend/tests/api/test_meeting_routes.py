@@ -267,8 +267,11 @@ async def test_the_transcript_names_speakers_as_corrected(services):
         ("Ann", "Ann Smith"),
         ("", ""),
     ]
-    assert services.records.transcript.await_args.kwargs == {"version": 1}
+    assert services.records.transcript.await_args.kwargs == {"version": 1, "after": None}
     assert versions[0]["origin"] == "live"
+
+    await call("GET", f"/{row.id}/transcript?after=7")
+    assert services.records.transcript.await_args.kwargs == {"version": None, "after": 7}
 
 
 async def test_a_corrected_line_answers_with_its_speakers_name(services):
@@ -637,10 +640,12 @@ async def test_the_chat_reads_with_the_bots_replies(services):
     )
 
     response = await call("GET", f"/{row.id}/chat")
+    await call("GET", f"/{row.id}/chat?after=3")
 
     [message] = response.json()
     assert (message["sender"], message["reply"], message["reply_sent"]) == ("Ann", "5k.", True)
-    services.records.chat.assert_awaited_once_with(row)
+    assert services.records.chat.await_args_list[0].kwargs == {"after": None}
+    assert services.records.chat.await_args_list[1].kwargs == {"after": 3}
 
 
 def calendar_join(**overrides: object) -> SimpleNamespace:

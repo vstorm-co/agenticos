@@ -343,9 +343,14 @@ export const eraseMeeting = (id: string, parts: MeetingErase) =>
 export const askAboutMeeting = (id: string) => apiClient.post<MeetingAsk>(`${base(id)}/ask`);
 
 /** The version read, or the one numbered `version`. */
-export function getTranscript(id: string, version?: number | null) {
-  const params = version == null ? undefined : { version: String(version) };
-  return apiClient.get<Transcript>(`${base(id)}/transcript`, { params });
+/** A version's lines; with `after`, only those added after line `after`. */
+export function getTranscript(id: string, version?: number | null, after?: number) {
+  const params: Record<string, string> = {};
+  if (version != null) params.version = String(version);
+  if (after !== undefined) params.after = String(after);
+  return apiClient.get<Transcript>(`${base(id)}/transcript`, {
+    params: Object.keys(params).length ? params : undefined,
+  });
 }
 
 export const listVersions = (id: string) =>
@@ -401,7 +406,12 @@ export const mapSpeaker = (id: string, revision: number, mapping: SpeakerMapping
 /** The meeting's corrections, newest first. */
 export const listHistory = (id: string) => apiClient.get<Correction[]>(`${base(id)}/history`);
 
-export const getChat = (id: string) => apiClient.get<ChatMessage[]>(`${base(id)}/chat`);
+/** The call's chat; with `after`, only the messages after message `after`. */
+export const getChat = (id: string, after?: number) =>
+  apiClient.get<ChatMessage[]>(
+    `${base(id)}/chat`,
+    after === undefined ? undefined : { params: { after: String(after) } },
+  );
 
 export const listParticipants = (id: string) =>
   apiClient.get<Participant[]>(`${base(id)}/participants`);

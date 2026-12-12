@@ -380,9 +380,12 @@ class MeetingRecordService:
         return await meeting_repo.list_versions(self.db, meeting.id)
 
     async def transcript(
-        self, meeting: Meeting, *, version: int | None
+        self, meeting: Meeting, *, version: int | None, after: int | None = None
     ) -> tuple[int, list[MeetingTranscriptLine], dict[str, str]]:
         """A version's lines - the one read when none is named - and the corrected speaker names.
+
+        With `after`, only the lines added since line `after`, for a reader following a
+        transcript still being written.
 
         Raises:
             NotFoundError: No such version.
@@ -393,7 +396,7 @@ class MeetingRecordService:
             and await meeting_repo.get_version(self.db, meeting.id, number) is None
         ):
             raise NotFoundError(message="No such transcript version", details={"version": version})
-        lines = await meeting_repo.list_lines(self.db, meeting.id, version=number)
+        lines = await meeting_repo.list_lines(self.db, meeting.id, version=number, after=after)
         return number, lines, await meeting_repo.speaker_names(self.db, meeting.id)
 
     async def correct_line(
@@ -635,8 +638,9 @@ class MeetingRecordService:
     async def attachments(self, meeting: Meeting) -> list[MeetingAttachment]:
         return await meeting_repo.list_attachments(self.db, meeting.id)
 
-    async def chat(self, meeting: Meeting) -> list[MeetingChatMessage]:
-        return await meeting_repo.list_chat(self.db, meeting.id)
+    async def chat(self, meeting: Meeting, *, after: int | None = None) -> list[MeetingChatMessage]:
+        """The call's chat; with `after`, only the messages from message `after` on."""
+        return await meeting_repo.list_chat(self.db, meeting.id, after=after)
 
     async def attach(
         self, ctx: AuthContext, meeting_id: UUID, data: AttachmentCreate

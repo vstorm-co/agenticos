@@ -533,6 +533,27 @@ class TestCorrecting:
                 world.ctx, meeting.id, MeetingUpdate(expected_revision=1, current_version=7)
             )
 
+    async def test_a_reader_following_the_call_reads_only_what_was_added(self, db, world):
+        meeting = await held(db, world)
+        locked = await meeting_repo.lock(db, meeting.id)
+        assert locked is not None
+        # A minute heard late is added after the lines that were said after it.
+        await meeting_repo.append_lines(
+            db,
+            locked,
+            lines=[("", "late", AT - timedelta(seconds=30))],
+            source=LineSource.SPEECH_TO_TEXT,
+        )
+        await meeting_repo.add_chat(db, meeting.id, [("Bo", "one"), ("Cy", "two")], at=AT)
+
+        _, added, _ = await records(db).transcript(meeting, version=None, after=1)
+        _, whole, _ = await records(db).transcript(meeting, version=None)
+        later = await records(db).chat(meeting, after=0)
+
+        assert [(line.seq, line.text) for line in added] == [(2, "late")]
+        assert [line.text for line in whole] == ["late", "Hello", "Hi there"]
+        assert [message.text for message in later] == ["two"]
+
     async def test_the_line_count_shown_is_the_version_reads(self, db, world):
         meeting = await held(db, world)
         locked = await meeting_repo.lock(db, meeting.id)

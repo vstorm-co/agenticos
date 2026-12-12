@@ -58,6 +58,8 @@ import {
   type SpeakerMapping,
   type SummaryPreset,
   type TaskCandidateEdit,
+  type Transcript,
+  type TranscriptLine,
 } from "@/lib/meetings-api";
 import { qk } from "@/lib/query-keys";
 
@@ -103,10 +105,6 @@ export function useMeetings() {
   };
 }
 
-/**
- * One meeting, read again while its bot is live or what the call leaves is still being
- * written; the transcript and chat follow it, and a new transcript version is read afresh.
- */
 /** Whether a question to the bot is still waiting for its answer. */
 function answering(messages: ChatMessage[] | undefined): boolean {
   return !!messages?.some(
@@ -115,7 +113,56 @@ function answering(messages: ChatMessage[] | undefined): boolean {
   );
 }
 
+/** In the order the lines were said: a minute heard late is added after what followed it. */
+function bySaid(a: TranscriptLine, b: TranscriptLine): number {
+  return Date.parse(a.spoken_at) - Date.parse(b.spoken_at) || a.seq - b.seq;
+}
+
+/**
+ * The transcript read so far, brought up to date with only the lines added since. A
+ * correction or another version changes what was read, so then it is read whole.
+ */
+export async function followTranscript(
+  id: string,
+  read: Transcript | undefined,
+): Promise<Transcript> {
+  if (!read?.lines.length) return getTranscript(id);
+  const last = read.lines.reduce((top, line) => Math.max(top, line.seq), 0);
+  const added = await getTranscript(id, null, last);
+  if (added.version !== read.version || added.revision !== read.revision) return getTranscript(id);
+  if (!added.lines.length) return read;
+  return { ...added, lines: [...read.lines, ...added.lines].sort(bySaid) };
+}
+
+/** A message nothing will change any more: not a question, or one whose answer was posted. */
+function settled(message: ChatMessage): boolean {
+  if (message.answer_status === null || message.answer_status === "skipped") return true;
+  return message.reply_sent !== null;
+}
+
+/**
+ * The chat read so far, brought up to date: the messages from the first one still waiting
+ * for its answer are read again, with every message written since.
+ */
+export async function followChat(
+  id: string,
+  read: ChatMessage[] | undefined,
+): Promise<ChatMessage[]> {
+  if (!read) return getChat(id);
+  const open = read.findIndex((message) => !settled(message));
+  const kept = open === -1 ? read : read.slice(0, open);
+  if (!kept.length) return getChat(id);
+  return [...kept, ...(await getChat(id, kept[kept.length - 1].seq))];
+}
+
+/**
+ * One meeting, read again while its bot is live or what the call leaves is still being
+ * written; the transcript and chat follow it, and a new transcript version is read afresh.
+ * While they follow it, each read brings only what was added; any other read is whole.
+ */
+
 export function useMeeting(id: string) {
+  const client = useQueryClient();
   const meeting = useQuery({
     queryKey: qk.meetings.detail(id),
     queryFn: () => getMeeting(id),
@@ -129,17 +176,27 @@ export function useMeeting(id: string) {
   // Minutes the captions missed are still written into it after the call: it follows them
   // while anything is being written, and is read once more when nothing is.
   const writing = live || !!meeting.data?.processing;
+  const transcriptKey = [
+    ...qk.meetings.transcript(id),
+    meeting.data?.current_version ?? null,
+    writing,
+  ];
   const transcript = useQuery({
-    queryKey: [...qk.meetings.transcript(id), meeting.data?.current_version ?? null, writing],
-    queryFn: () => getTranscript(id),
+    queryKey: transcriptKey,
+    queryFn: () =>
+      writing
+        ? followTranscript(id, client.getQueryData<Transcript>(transcriptKey))
+        : getTranscript(id),
     enabled: !!meeting.data,
     refetchInterval: writing ? LIVE_REFRESH_MS : false,
   });
   // An answer still being written lands after the bot left: the chat follows it, and is
   // read once more when the bot leaves.
+  const chatKey = [...qk.meetings.chat(id), live];
   const chat = useQuery({
-    queryKey: [...qk.meetings.chat(id), live],
-    queryFn: () => getChat(id),
+    queryKey: chatKey,
+    queryFn: () =>
+      live ? followChat(id, client.getQueryData<ChatMessage[]>(chatKey)) : getChat(id),
     enabled: !!meeting.data,
     refetchInterval: (current) => (live || answering(current.state.data) ? LIVE_REFRESH_MS : false),
   });

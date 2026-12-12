@@ -50,8 +50,10 @@ vi.mock("@/lib/meetings-api", async (original) => ({
   ...api,
 }));
 
-import type { MeetingDetail } from "@/lib/meetings-api";
+import type { ChatMessage, MeetingDetail } from "@/lib/meetings-api";
 import {
+  followChat,
+  followTranscript,
   LIVE_REFRESH_MS,
   useCalendarSettings,
   useMeeting,
@@ -119,6 +121,105 @@ describe("useMeetings", () => {
     await act(() => vi.advanceTimersByTimeAsync(LIVE_REFRESH_MS * 2));
 
     expect(api.listMeetings).toHaveBeenCalledTimes(2);
+  });
+});
+
+const said = (seq: number, second: number) => ({
+  seq,
+  source: "captions",
+  speaker: "",
+  name: "",
+  text: `line ${seq}`,
+  spoken_at: new Date(Date.UTC(2026, 11, 12, 9, 0, second)).toISOString(),
+});
+const message = (seq: number, answer: Partial<ChatMessage> = {}): ChatMessage => ({
+  seq,
+  sender: "Ann",
+  text: `message ${seq}`,
+  said_at: "2026-12-12T09:00:00Z",
+  answer_status: null,
+  reply: null,
+  reply_sent: null,
+  run_id: null,
+  ...answer,
+});
+
+describe("followTranscript", () => {
+  it("reads it whole until it has lines", async () => {
+    api.getTranscript.mockResolvedValue({ version: 1, revision: 0, lines: [] });
+
+    await followTranscript("m1", undefined);
+    await followTranscript("m1", { version: 1, revision: 0, lines: [] });
+
+    expect(api.getTranscript.mock.calls).toEqual([["m1"], ["m1"]]);
+  });
+
+  it("puts a minute heard late where it was said", async () => {
+    const read = { version: 1, revision: 0, lines: [said(0, 0), said(1, 20)] };
+    api.getTranscript.mockResolvedValue({ version: 1, revision: 0, lines: [said(2, 10)] });
+
+    const next = await followTranscript("m1", read);
+
+    expect(api.getTranscript).toHaveBeenCalledWith("m1", null, 1);
+    expect(next.lines.map((line) => line.seq)).toEqual([0, 2, 1]);
+  });
+
+  it("keeps what it read when nothing was added", async () => {
+    const read = { version: 1, revision: 0, lines: [said(0, 0)] };
+    api.getTranscript.mockResolvedValue({ version: 1, revision: 0, lines: [] });
+
+    expect(await followTranscript("m1", read)).toBe(read);
+  });
+
+  it("reads it whole again after a correction or another version", async () => {
+    const read = { version: 1, revision: 0, lines: [said(0, 0)] };
+    const whole = { version: 1, revision: 1, lines: [said(0, 0), said(1, 5)] };
+    api.getTranscript
+      .mockResolvedValueOnce({ version: 1, revision: 1, lines: [said(1, 5)] })
+      .mockResolvedValueOnce(whole)
+      .mockResolvedValueOnce({ version: 2, revision: 0, lines: [] })
+      .mockResolvedValueOnce({ version: 2, revision: 0, lines: [said(0, 0)] });
+
+    expect(await followTranscript("m1", read)).toBe(whole);
+    expect((await followTranscript("m1", read)).version).toBe(2);
+    expect(api.getTranscript).toHaveBeenNthCalledWith(2, "m1");
+    expect(api.getTranscript).toHaveBeenNthCalledWith(4, "m1");
+  });
+});
+
+describe("followChat", () => {
+  it("reads it whole first, and while its first message waits for an answer", async () => {
+    api.getChat.mockResolvedValue([]);
+
+    await followChat("m1", undefined);
+    await followChat("m1", [message(0, { answer_status: "queued" })]);
+
+    expect(api.getChat.mock.calls).toEqual([["m1"], ["m1"]]);
+  });
+
+  it("reads again from the first message still waiting for its answer", async () => {
+    const read = [
+      message(0),
+      message(1, { answer_status: "skipped" }),
+      message(2, { answer_status: "answered", reply: "Yes.", reply_sent: true }),
+      message(3, { answer_status: "answered", reply: "No.", reply_sent: null }),
+      message(4),
+    ];
+    const answered = message(3, { answer_status: "answered", reply: "No.", reply_sent: true });
+    api.getChat.mockResolvedValue([answered, message(4), message(5)]);
+
+    const next = await followChat("m1", read);
+
+    expect(api.getChat).toHaveBeenCalledWith("m1", 2);
+    expect(next.map((one) => one.seq)).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(next[3]).toBe(answered);
+  });
+
+  it("reads only the messages after the last one when every one has settled", async () => {
+    api.getChat.mockResolvedValue([]);
+
+    expect(await followChat("m1", [message(0), message(1)])).toEqual([message(0), message(1)]);
+    expect(api.getChat).toHaveBeenCalledWith("m1", 1);
   });
 });
 
@@ -192,6 +293,26 @@ describe("useMeeting", () => {
     const reads = api.getTranscript.mock.calls.length;
     await act(() => vi.advanceTimersByTimeAsync(LIVE_REFRESH_MS * 2));
     expect(api.getTranscript.mock.calls.length).toBe(reads);
+  });
+
+  it("reads only what was added while it follows a live call", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    api.getMeeting.mockResolvedValue(meeting({ status: "in_call", current_version: 1 }));
+    api.getTranscript.mockResolvedValue({ version: 1, revision: 0, lines: [said(0, 0)] });
+    api.getChat.mockResolvedValue([message(0)]);
+    api.listParticipants.mockResolvedValue([]);
+    const { result } = renderHook(() => useMeeting("m1"), { wrapper });
+    await waitFor(() => expect(result.current.chat.data).toEqual([message(0)]));
+    await waitFor(() => expect(result.current.transcript.data?.lines).toHaveLength(1));
+
+    api.getTranscript.mockResolvedValue({ version: 1, revision: 0, lines: [said(1, 5)] });
+    api.getChat.mockResolvedValue([message(1)]);
+    await act(() => vi.advanceTimersByTimeAsync(LIVE_REFRESH_MS));
+
+    await waitFor(() => expect(result.current.transcript.data?.lines).toHaveLength(2));
+    await waitFor(() => expect(result.current.chat.data).toEqual([message(0), message(1)]));
+    expect(api.getTranscript).toHaveBeenLastCalledWith("m1", null, 0);
+    expect(api.getChat).toHaveBeenLastCalledWith("m1", 0);
   });
 
   it("follows the chat after the bot left until its last answer lands", async () => {
