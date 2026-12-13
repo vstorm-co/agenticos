@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AgenticOS · Product highlights</title>
+  <link rel="stylesheet" href="studio.css">
+  <script src="figures-assets.js" defer></script>
+  <script src="marks.js" defer></script>
+  <style>
+    main {
+      width: 1600px;
+      padding: 0 80px 72px;
+      background: var(--stage);
+      border-radius: 52px;
+      overflow: hidden;
+    }
+    header { height: 118px; display: flex; align-items: center; justify-content: space-between }
+    h1.label { font: 625 35px/1.2 var(--display); letter-spacing: -.042em; gap: .47em }
+    h1 strong { font-weight: inherit }
+    h1 span { display: flex; align-items: center; gap: .48em }
+    h1 span::before { content: ""; height: .88em; width: 2px; background: #c9c4e0 }
+    .crew { display: flex; align-self: end; align-items: end; padding-inline-end: 50px }
+    .crew img {
+      width: 138px;
+      height: 138px;
+      object-fit: contain;
+      transform: translateY(21%) rotate(-7deg);
+    }
+    .crew img + img { width: 115px; height: 115px; transform: translateY(19%) rotate(9deg) }
+    .crew img:nth-child(3) { transform: translateY(19%) rotate(-5deg) }
+    .capture {
+      position: relative;
+      width: 100%;
+      border-radius: 22px;
+      box-shadow: var(--glass-shadow);
+    }
+    .plans:not([hidden]), .plans ul, .plans li { display: flex; align-items: center }
+    .plans { padding-block-start: 48px; gap: 30px }
+    .plans h2 { font-size: 30px; letter-spacing: -.04em }
+    .plans ul { padding: 0; gap: 12px; list-style: none }
+    .plans li {
+      font: 550 21px/1.25 var(--display);
+      letter-spacing: -.03em;
+      background: var(--paper);
+      padding: 13px 16px;
+      gap: 9px;
+      border-radius: 100px;
+    }
+    .plans svg { width: 29px; height: 29px }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1 class="label"><strong></strong><span></span></h1>
+      <div class="crew"></div>
+    </header>
+    <img class="capture" src="sources/chat-quote-dark.webp" width="2880" height="1800" alt="">
+    <aside class="plans" hidden>
+      <h2>Subscriptions</h2>
+      <ul>
+        <li data-mark="claude">Claude</li>
+        <li data-mark="openai">ChatGPT</li>
+        <li data-mark="google">Google Antigravity</li>
+        <li data-mark="xai">Grok</li>
+        <li data-mark="moonshotai">Kimi Code</li>
+        <li data-mark="devin">Devin</li>
+        <li data-mark="meta">Meta AI</li>
+      </ul>
+    </aside>
+  </main>
+</body>
+</html>

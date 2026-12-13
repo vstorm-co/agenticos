@@ -1,32 +1,36 @@
 <div align="center">
 
-<img src="docs/assets/readme-banner.webp" alt="AgenticOS: open-source AI teammates for your company. Agents, drawn as blobs, work with the Toolbox's capabilities: knowledge search, a web browser, subagents, a sandbox, charts, apps, skills and guardrails." width="100%">
+<h1><img src="docs/assets/readme-banner.webp" alt="AgenticOS | AI agents for your whole company. The A-shaped mascot turns above a console displaying Finance Analyst and Check invoices." width="100%"></h1>
+
+<p><b>Check invoices against payments, draft customer replies and prepare quotes using your company’s tools and files. You decide what needs approval.</b></p>
 
 <p>
-  <b>Open-source, self-hosted AI agent platform for your company's AI teammates.</b><br>
-  Build, run and govern agents on your own servers and models: shared chat, RAG, skills, a real browser, MCP, budgets, approvals and an audit trail.<br>
-  <sub>Apache-2.0 &middot; built on Pydantic AI</sub>
-</p>
-
-<p>
-  🏆 <b>Built by Vstorm — a recipient of the 2026 Open Agentic AI Innovation Award.</b><br>Recognized by the Agentic AI Foundation for adopting AGENTS.md and integrating MCP in its open-source framework.<br><a href="https://aaif.io/blog/winners-of-the-first-aaif-annual-technical-excellence-awards">Read the AAIF announcement</a> &middot; <a href="https://vstorm.co/agentic-ai/open-agentic-ai-standards-aaif-award/">The work behind the award</a>
-</p>
-
-<p>
-  <a href="#-see-it-in-action">See it</a> &middot;
-  <a href="#-highlights">Highlights</a> &middot;
-  <a href="#-what-is-agenticos">What is it?</a> &middot;
   <a href="#-quick-start">Quick start</a> &middot;
-  <a href="#run-on-your-server-open-it-anywhere">Server, desktop &amp; mobile</a> &middot;
-  <a href="#-connect-the-apps-your-team-already-uses">Integrations</a> &middot;
-  <a href="#-build-share-and-operate">Product tour</a> &middot;
-  <a href="#-find-your-path">Find your path</a> &middot;
-  <a href="#-what-ships-today">What ships</a> &middot;
-  <a href="#-frequently-asked-questions">FAQ</a> &middot;
-  <a href="https://vstorm-co.github.io/vstormos-landing/">Website</a> &middot;
+  <a href="https://agenticos.co/">Website</a> &middot;
   <a href="https://vstorm-co.github.io/agenticos/presentation/">Introduction deck</a> &middot;
+  <a href="https://vstorm-co.github.io/agenticos/presentation/tour/">Product tour</a> &middot;
   <a href="https://vstorm-co.github.io/agenticos/">Documentation</a>
 </p>
+
+<p>
+  <b>English</b> &middot;
+  <a href="README.pl.md">Polski</a> &middot;
+  <a href="README.de.md">Deutsch</a> &middot;
+  <a href="README.es.md">Español</a> &middot;
+  <a href="README.tr.md">Türkçe</a>
+</p>
+
+</div>
+
+<a href="docs/assets/readme/highlight-hero.webp"><img src="docs/assets/readme/highlight-hero.webp" alt="A project chat in the dark theme: the Sales Desk's quote for Aster Retail, Jon Lee's reply asking for the price at 10% off, the Finance Analyst's margin check and App Builder's Client quote app." width="100%"></a>
+
+**Can we give Aster Retail 10% off?** Sales drafts the quote. Finance checks the margin. Jon approves the discount for a 12-month contract. Everyone can see the numbers and the decision in the same project chat.
+
+AgenticOS is an open-source, self-hosted AI agent platform for teams. Connect company knowledge with RAG and business tools through MCP. Choose a model for each agent, schedule workflows, set budgets and review the audit log. You can also hand coding tasks to Claude Code or Codex with an existing subscription.
+
+**New here?** Click through the [17-slide introduction](https://vstorm-co.github.io/agenticos/presentation/): the problem, the idea, the product on real screens, its controls and limits, and how to start. For every screen in detail, open the [47-slide product tour](https://vstorm-co.github.io/agenticos/presentation/tour/). Arrow keys step through either deck; `O` lists every slide.
+
+<div align="center">
 
 <p>
   <b>Download the app</b><br>
@@ -45,29 +49,41 @@
   <a href="https://ai.pydantic.dev"><img src="https://img.shields.io/badge/Powered%20by-Pydantic%20AI-E92063?logo=pydantic&logoColor=white" alt="Built with Pydantic AI"></a>
 </p>
 
+</div>
+
+<details>
+<summary><b>Explore the README</b></summary>
+
+<div align="center">
+
+<p>
+  <a href="#-see-it-in-action">See it</a> &middot;
+  <a href="#-highlights">Highlights</a> &middot;
+  <a href="#-what-is-agenticos">What is it?</a> &middot;
+  <a href="#run-on-your-server-open-it-anywhere">Server, desktop &amp; mobile</a> &middot;
+  <a href="#-connect-the-apps-your-team-already-uses">Integrations</a> &middot;
+  <a href="#-build-share-and-operate">Product tour</a> &middot;
+  <a href="#-find-your-path">Find your path</a> &middot;
+  <a href="#-what-ships-today">What ships</a> &middot;
+  <a href="#-frequently-asked-questions">FAQ</a>
+</p>
+
+<p>
+  🏆 <b>Built by Vstorm — a recipient of the 2026 Open Agentic AI Innovation Award.</b><br>Recognized by the Agentic AI Foundation for adopting AGENTS.md and integrating MCP in its open-source framework.<br><a href="https://aaif.io/blog/winners-of-the-first-aaif-annual-technical-excellence-awards">Read the AAIF announcement</a> &middot; <a href="https://vstorm.co/agentic-ai/open-agentic-ai-standards-aaif-award/">The work behind the award</a>
+</p>
+
 <p>
   <a href="https://trendshift.io/repositories/220030?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-220030" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/repositories/220030" alt="vstorm-co/agenticos | Trendshift" width="250" height="55"></a>
   <a href="https://trendshift.io/repositories/220030?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-220030" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/220030/daily?language=Python" alt="vstorm-co%2Fagenticos | Trendshift" width="250" height="55"/></a>
 </p>
 
-<p>
-  <b>English</b> &middot;
-  <a href="README.pl.md">Polski</a> &middot;
-  <a href="README.de.md">Deutsch</a> &middot;
-  <a href="README.es.md">Español</a> &middot;
-  <a href="README.tr.md">Türkçe</a>
-</p>
-
 </div>
 
-<a href="docs/assets/readme/highlight-hero.webp"><img src="docs/assets/readme/highlight-hero.webp" alt="A project chat in the dark theme: the Sales Desk's quote for Aster Retail, Jon Lee's reply asking for the price at 10% off, the Finance Analyst's margin check and App Builder's Client quote app." width="100%"></a>
-
-AgenticOS gives every team AI teammates: agents that work with files, run code, browse the web and use your company's tools and knowledge. Your colleagues and your agents work in the same live chat, and any agent can hand code to Claude Code or Codex, on the ChatGPT or Claude subscription you already pay for. It is open source (Apache-2.0) and self-hosted, a layer you run on your own infrastructure. Build and publish agents in the browser, share them with colleagues, and manage their access, cost and results in one place.
-
-**New here?** Click through the [17-slide introduction](https://vstorm-co.github.io/agenticos/presentation/): the problem, the idea, the product on real screens, its controls and limits, and how to start. For every screen in detail, open the [47-slide product tour](https://vstorm-co.github.io/agenticos/presentation/tour/). Arrow keys step through either deck; `O` lists every slide.
+</details>
 
 ## New in the latest releases
 
+- **Tables now have Calendar and Timeline views.** Plan deliveries by date, spot dependencies and reschedule work by dragging a record. [Explore Tables](https://vstorm-co.github.io/agenticos/virtual-tables/).
 - **Your local Claude Code or Codex, inside desktop chat.** Choose a coding agent per conversation, work in an approved local folder, resume its session and apply corrections while it works. Sign in through the coding agent's own terminal flow.
 - **Your skills and project instructions.** Opt a desktop conversation into local skills and `AGENTS.md` / `CLAUDE.md`, read from your computer. Each new chat starts with this sharing off.
 - **Discord joins Slack, Teams, Telegram and Mattermost.** Answer mentions, direct messages and `/ask`; review approvals and questions in the channel. [Set up a channel](https://vstorm-co.github.io/agenticos/channels/).
@@ -93,7 +109,7 @@ Reply to a person or an agent's answer, and the agent applies the change and say
 
 Any agent can hand software work to Claude Code or Codex. They build in the agent's own computer, on your ChatGPT or Claude subscription, and report what they changed, what they checked and what they need from you.
 
-<a href="docs/assets/readme/highlight-coding.webp"><img src="docs/assets/readme/highlight-coding.webp" alt="The Engineering agent hands Peter Collins's CSV export bug to Codex: the task, the two changed files, the diff and the branch waiting for review. Above it, the subscriptions a team can sign in with: Claude, ChatGPT, Google Antigravity, Grok, Kimi Code, Devin and Meta AI." width="100%"></a>
+<a href="docs/assets/readme/highlight-coding.webp"><img src="docs/assets/readme/highlight-coding.webp" alt="The Engineering agent hands Peter Collins's CSV export bug to Codex: the task, the two changed files, the diff and the branch waiting for review. Below it, the subscriptions a team can sign in with: Claude, ChatGPT, Google Antigravity, Grok, Kimi Code, Devin and Meta AI." width="100%"></a>
 
 ### Ask how it works, get a drawing you can use
 
@@ -205,7 +221,7 @@ It runs on your own infrastructure with Docker Compose and works with 28 model p
 - IT and security teams that need **data sovereignty, company sign-in, budgets, approvals and an audit trail** for AI agents.
 - Engineers who want **typed Python extension points** and a console their non-technical colleagues can use.
 
-<a href="docs/assets/readme/company-architecture-diagram.webp"><img src="docs/assets/readme/company-architecture-diagram.webp" alt="AgenticOS inside your company: departments and systems on the left; AgenticOS with example agents and the controls every request passes in the middle; your data, sandboxes, vault and optional local models inside; hosted models, SaaS tools and document sources outside, only if you choose." width="100%"></a>
+<a href="docs/assets/readme/company-architecture-diagram.webp"><img src="docs/assets/readme/company-architecture-diagram.webp" alt="Run AgenticOS on your infrastructure and choose which teams, systems, tools and model providers each agent can use." width="100%"></a>
 
 <p align="center"><sub><b>How it fits into your company.</b> Illustrated people; the agents are examples.</sub></p>
 
@@ -369,7 +385,7 @@ Install with your own platform signing/provisioning where required. Enter a serv
 
 AgenticOS connects agents to the models, chat tools, business apps and document stores a company already uses, so an agent can read a Notion brief, search SharePoint documents or answer in Slack under the same access rules and budget.
 
-<a href="docs/assets/readme/integrations-hub.webp"><img src="docs/assets/readme/integrations-hub.webp" alt="AgenticOS as a hub: models it thinks with on top; where people reach it and what starts it on the left; tools it can use through MCP on the right; documents it reads at the bottom." width="100%"></a>
+<a href="docs/assets/readme/integrations-hub.webp"><img src="docs/assets/readme/integrations-hub.webp" alt="Agents connect to your models, tools, channels and document sources. You control access to each connection." width="100%"></a>
 
 | Connect | How | Read |
 |---|---|---|
@@ -512,7 +528,7 @@ Plus any tool from a connected MCP server, and capabilities your engineers add i
 <summary>Where agents answer, and which models they use</summary>
 
 <img src="docs/assets/readme/eight-surfaces.webp" alt="Examples of places one agent can answer." width="100%">
-<img src="docs/assets/readme/model-providers.webp" alt="28 model providers: hosted, your subscription, your cloud contract, or on your hardware." width="100%">
+<img src="docs/assets/readme/model-providers.webp" alt="Model options include hosted providers, subscriptions, cloud contracts and models on your hardware." width="100%">
 
 **Where agents answer:** web chat, a website widget, a hosted page, the HTTP API, a streaming WebSocket, Slack, Teams, Discord, Mattermost, Telegram and WhatsApp.
 

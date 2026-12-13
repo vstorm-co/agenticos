@@ -1,34 +1,38 @@
-<!-- source_sha: 620fffb8b6e2 -->
+<!-- source_sha: 5048af3a421f -->
 
 <div align="center">
 
-<img src="docs/assets/readme-banner.webp" alt="AgenticOS: open-source'owi współpracownicy AI dla Twojej firmy. Agenci, narysowani jako bloby, pracują z capabilities z Toolboxa: wyszukiwaniem w wiedzy, przeglądarką, subagentami, sandboxem, wykresami, aplikacjami, skills i guardrails." width="100%">
+<h1><img src="docs/assets/readme-banner.webp" alt="AgenticOS | Agenci AI dla całej firmy. Maskotka w kształcie litery A obraca się nad konsolą agenta finansowego, który sprawdza faktury." width="100%"></h1>
+
+<p><b>Porównuj faktury z płatnościami, przygotowuj odpowiedzi dla klientów i twórz oferty na podstawie firmowych danych. Ty decydujesz, które działania wymagają zatwierdzenia.</b></p>
 
 <p>
-  <b>Otwarta platforma agentów AI na własnej infrastrukturze — dla współpracowników AI w Twojej firmie.</b><br>
-  Twórz, uruchamiaj i nadzoruj agentów na własnych serwerach i modelach: wspólny czat, RAG, skills, prawdziwa przeglądarka, MCP, budżety, zatwierdzenia i ślad audytowy.<br>
-  <sub>Apache-2.0 &middot; zbudowany na Pydantic AI</sub>
-</p>
-
-<p>
-  🏆 <b>Projekt Vstorm — laureata Open Agentic AI Innovation Award 2026.</b><br>Agentic AI Foundation wyróżniła Vstorm za stosowanie AGENTS.md i integrację MCP w otwartym frameworku.<br><a href="https://aaif.io/blog/winners-of-the-first-aaif-annual-technical-excellence-awards">Ogłoszenie AAIF</a> &middot; <a href="https://vstorm.co/agentic-ai/open-agentic-ai-standards-aaif-award/">Praca stojąca za nagrodą</a>
-</p>
-
-<p>
-  <a href="#-zobacz-jak-to-działa">Zobacz</a> &middot;
-  <a href="#-najważniejsze">Najważniejsze</a> &middot;
-  <a href="#-czym-jest-agenticos">Czym to jest?</a> &middot;
   <a href="#-szybki-start">Szybki start</a> &middot;
-  <a href="#uruchom-na-swoim-serwerze-korzystaj-z-dowolnego-urządzenia">Server · Desktop · Mobile</a> &middot;
-  <a href="#-podłącz-aplikacje-których-twój-zespół-już-używa">Integracje</a> &middot;
-  <a href="#-twórz-udostępniaj-i-nadzoruj">Przegląd produktu</a> &middot;
-  <a href="#-znajdź-swoją-ścieżkę">Twoja ścieżka</a> &middot;
-  <a href="#-co-jest-dostępne-już-dziś">Co jest dostępne</a> &middot;
-  <a href="#-najczęściej-zadawane-pytania">FAQ</a> &middot;
-  <a href="https://vstorm-co.github.io/vstormos-landing/">Strona</a> &middot;
+  <a href="https://agenticos.co/">Strona</a> &middot;
   <a href="https://vstorm-co.github.io/agenticos/presentation/">Prezentacja wprowadzająca</a> &middot;
+  <a href="https://vstorm-co.github.io/agenticos/presentation/tour/">Przegląd aplikacji</a> &middot;
   <a href="https://vstorm-co.github.io/agenticos/pl/">Dokumentacja</a>
 </p>
+
+<p>
+  <a href="README.md">English</a> &middot;
+  <b>Polski</b> &middot;
+  <a href="README.de.md">Deutsch</a> &middot;
+  <a href="README.es.md">Español</a> &middot;
+  <a href="README.tr.md">Türkçe</a>
+</p>
+
+</div>
+
+<a href="docs/assets/readme/highlight-hero.webp"><img src="docs/assets/readme/highlight-hero.webp" alt="Czat projektu w ciemnym motywie: wycena Sales Desk dla Aster Retail, odpowiedź Jona Lee z prośbą o cenę z rabatem 10%, sprawdzenie marży przez Finance Analyst i aplikacja Client quote od App Buildera." width="100%"></a>
+
+**Czy możemy dać Aster Retail 10% rabatu?** Dział sprzedaży przygotowuje ofertę. Agent finansowy sprawdza marżę. Jon zatwierdza rabat pod warunkiem zawarcia umowy na 12 miesięcy. Cały zespół widzi obliczenia i decyzję na jednym czacie projektu.
+
+AgenticOS to platforma open source do pracy z agentami AI na własnych serwerach. Agenci korzystają z firmowej wiedzy dzięki RAG i łączą się z narzędziami przez MCP. Dla każdego agenta możesz wybrać model, zaplanować procesy, ustawić budżet i przejrzeć dziennik audytu. Zadania programistyczne możesz też przekazać do Claude Code lub Codex w ramach obecnej subskrypcji.
+
+**Pierwszy raz tutaj?** Przejdź przez [17-slajdowe wprowadzenie](https://vstorm-co.github.io/agenticos/presentation/) (po angielsku): problem, pomysł, produkt na prawdziwych ekranach, jego kontrole i ograniczenia oraz pierwsze kroki. Każdy ekran z bliska pokazuje [47-slajdowy przegląd produktu](https://vstorm-co.github.io/agenticos/presentation/tour/). Strzałki przełączają kroki w obu prezentacjach, `O` pokazuje listę slajdów.
+
+<div align="center">
 
 <p>
   <b>Pobierz aplikację</b><br>
@@ -47,29 +51,41 @@
   <a href="https://ai.pydantic.dev"><img src="https://img.shields.io/badge/Powered%20by-Pydantic%20AI-E92063?logo=pydantic&logoColor=white" alt="Zbudowane na Pydantic AI"></a>
 </p>
 
+</div>
+
+<details>
+<summary><b>Spis treści</b></summary>
+
+<div align="center">
+
+<p>
+  <a href="#-zobacz-jak-to-działa">Zobacz</a> &middot;
+  <a href="#-najważniejsze">Najważniejsze</a> &middot;
+  <a href="#-czym-jest-agenticos">Czym to jest?</a> &middot;
+  <a href="#uruchom-na-swoim-serwerze-korzystaj-z-dowolnego-urządzenia">Server · Desktop · Mobile</a> &middot;
+  <a href="#-podłącz-aplikacje-których-twój-zespół-już-używa">Integracje</a> &middot;
+  <a href="#-twórz-udostępniaj-i-nadzoruj">Przegląd produktu</a> &middot;
+  <a href="#-znajdź-swoją-ścieżkę">Twoja ścieżka</a> &middot;
+  <a href="#-co-jest-dostępne-już-dziś">Co jest dostępne</a> &middot;
+  <a href="#-najczęściej-zadawane-pytania">FAQ</a>
+</p>
+
+<p>
+  🏆 <b>Projekt Vstorm — laureata Open Agentic AI Innovation Award 2026.</b><br>Agentic AI Foundation wyróżniła Vstorm za stosowanie AGENTS.md i integrację MCP w otwartym frameworku.<br><a href="https://aaif.io/blog/winners-of-the-first-aaif-annual-technical-excellence-awards">Ogłoszenie AAIF</a> &middot; <a href="https://vstorm.co/agentic-ai/open-agentic-ai-standards-aaif-award/">Praca stojąca za nagrodą</a>
+</p>
+
 <p>
   <a href="https://trendshift.io/repositories/220030?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-220030" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/repositories/220030" alt="vstorm-co/agenticos | Trendshift" width="250" height="55"></a>
   <a href="https://trendshift.io/repositories/220030?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-220030" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/220030/daily?language=Python" alt="vstorm-co%2Fagenticos | Trendshift" width="250" height="55"/></a>
 </p>
 
-<p>
-  <a href="README.md">English</a> &middot;
-  <b>Polski</b> &middot;
-  <a href="README.de.md">Deutsch</a> &middot;
-  <a href="README.es.md">Español</a> &middot;
-  <a href="README.tr.md">Türkçe</a>
-</p>
-
 </div>
 
-<a href="docs/assets/readme/highlight-hero.webp"><img src="docs/assets/readme/highlight-hero.webp" alt="Czat projektu w ciemnym motywie: wycena Sales Desk dla Aster Retail, odpowiedź Jona Lee z prośbą o cenę z rabatem 10%, sprawdzenie marży przez Finance Analyst i aplikacja Client quote od App Buildera." width="100%"></a>
-
-AgenticOS daje każdemu zespołowi kolegów z AI: agentów, którzy pracują z plikami, wykonują kod, przeglądają internet i korzystają z firmowych narzędzi oraz wiedzy. Twoi współpracownicy i agenci pracują na tym samym czacie na żywo, a każdy agent może przekazać kod do Claude Code albo Codexa, w ramach subskrypcji ChatGPT albo Claude, którą już opłacasz. Jest open source (Apache-2.0) i działa na Twojej infrastrukturze jako warstwa, którą uruchamiasz sam. Twórz i publikuj agentów w przeglądarce, udostępniaj ich współpracownikom oraz zarządzaj ich dostępem, kosztami i wynikami w jednym miejscu.
-
-**Pierwszy raz tutaj?** Przejdź przez [17-slajdowe wprowadzenie](https://vstorm-co.github.io/agenticos/presentation/) (po angielsku): problem, pomysł, produkt na prawdziwych ekranach, jego kontrole i ograniczenia oraz pierwsze kroki. Każdy ekran z bliska pokazuje [47-slajdowy przegląd produktu](https://vstorm-co.github.io/agenticos/presentation/tour/). Strzałki przełączają kroki w obu prezentacjach, `O` pokazuje listę slajdów.
+</details>
 
 ## Nowości w ostatnich wydaniach
 
+- **Kalendarz i oś czasu w tabelach.** Planuj dostawy według dat, sprawdzaj zależności i przesuwaj terminy, przeciągając rekordy. [Poznaj tabele](https://vstorm-co.github.io/agenticos/pl/virtual-tables/).
 - **Lokalny Claude Code lub Codex w czacie desktopowym.** Wybierz agenta do danej rozmowy, przyznaj dostęp do lokalnego folderu, wznawiaj sesję i koryguj zadanie podczas pracy. Logowanie odbywa się we własnym terminalu agenta.
 - **Twoje skills i instrukcje projektu.** Opcjonalnie udostępnij rozmowie lokalne skills oraz `AGENTS.md` / `CLAUDE.md`. Nowe rozmowy mają tę opcję wyłączoną.
 - **Discord obok Slacka, Teams, Telegrama i Mattermosta.** Odpowiedzi na wzmianki, wiadomości prywatne i `/ask`, zatwierdzenia oraz pytania w kanale. [Skonfiguruj kanał](https://vstorm-co.github.io/agenticos/pl/channels/).
@@ -95,7 +111,7 @@ Odpowiedz na wiadomość osoby albo agenta, a agent wprowadzi zmianę i powie, c
 
 Każdy agent może przekazać pracę programistyczną do Claude Code albo Codexa. Budują na własnym komputerze agenta, w ramach Twojej subskrypcji ChatGPT albo Claude, i raportują, co zmienili, co sprawdzili i czego potrzebują od Ciebie.
 
-<a href="docs/assets/readme/highlight-coding.webp"><img src="docs/assets/readme/highlight-coding.webp" alt="Agent Engineering przekazuje Codexowi błąd eksportu CSV zgłoszony przez Petera Collinsa: zadanie, dwa zmienione pliki, diff i gałąź czekającą na review. Nad nim subskrypcje, którymi zespół może się zalogować: Claude, ChatGPT, Google Antigravity, Grok, Kimi Code, Devin i Meta AI." width="100%"></a>
+<a href="docs/assets/readme/highlight-coding.webp"><img src="docs/assets/readme/highlight-coding.webp" alt="Agent Engineering przekazuje Codexowi błąd eksportu CSV zgłoszony przez Petera Collinsa: zadanie, dwa zmienione pliki, diff i gałąź czekającą na review. Pod nim subskrypcje, którymi zespół może się zalogować: Claude, ChatGPT, Google Antigravity, Grok, Kimi Code, Devin i Meta AI." width="100%"></a>
 
 ### Zapytaj, jak to działa, i dostań rysunek, którego możesz użyć
 
@@ -207,7 +223,7 @@ Działa na Twojej infrastrukturze z Docker Compose i współpracuje z 28 dostawc
 - Działy IT i bezpieczeństwa, które potrzebują dla agentów AI **suwerenności danych, logowania firmowego, budżetów, zatwierdzeń i ścieżki audytu**.
 - Inżynierowie, którzy chcą **typowanych punktów rozszerzeń w Pythonie** i konsoli, z której skorzystają ich nietechniczni współpracownicy.
 
-<a href="docs/assets/readme/company-architecture-diagram.webp"><img src="docs/assets/readme/company-architecture-diagram.webp" alt="AgenticOS w Twojej firmie: po lewej działy i systemy; pośrodku AgenticOS z przykładowymi agentami i kontrolami, przez które przechodzi każde żądanie; wewnątrz Twoje dane, sandboxy, vault i opcjonalne modele lokalne; na zewnątrz modele hostowane, narzędzia SaaS i źródła dokumentów, tylko jeśli je wybierzesz." width="100%"></a>
+<a href="docs/assets/readme/company-architecture-diagram.webp"><img src="docs/assets/readme/company-architecture-diagram.webp" alt="Uruchamiasz AgenticOS na własnej infrastrukturze i wybierasz zespoły, systemy, narzędzia i dostawców modeli dostępnych dla każdego agenta." width="100%"></a>
 
 <p align="center"><sub><b>Jak to pasuje do Twojej firmy.</b> Postacie są ilustracjami; agenci to przykłady.</sub></p>
 
@@ -371,7 +387,7 @@ Instalacja na urządzeniu może wymagać własnego podpisywania i provisioning. 
 
 AgenticOS łączy agentów z modelami, komunikatorami, aplikacjami biznesowymi i repozytoriami dokumentów, z których firma już korzysta. Dzięki temu agent może przeczytać brief w Notion, przeszukać dokumenty w SharePoint lub odpowiedzieć w Slacku na tych samych zasadach dostępu i w ramach tego samego budżetu.
 
-<a href="docs/assets/readme/integrations-hub.webp"><img src="docs/assets/readme/integrations-hub.webp" alt="AgenticOS jako centrum: u góry modele, którymi myśli; po lewej miejsca, w których ludzie do niego docierają, i to, co go uruchamia; po prawej narzędzia, z których może korzystać przez MCP; na dole dokumenty, które czyta." width="100%"></a>
+<a href="docs/assets/readme/integrations-hub.webp"><img src="docs/assets/readme/integrations-hub.webp" alt="Agenci łączą się z modelami, narzędziami, kanałami komunikacji i źródłami dokumentów. Kontrolujesz dostęp do każdego połączenia." width="100%"></a>
 
 | Połącz | Jak | Więcej |
 |---|---|---|
@@ -514,7 +530,7 @@ Do tego dowolne narzędzie z podłączonego serwera MCP oraz capabilities, któr
 <summary>Gdzie agenci odpowiadają i jakich modeli używają</summary>
 
 <img src="docs/assets/readme/eight-surfaces.webp" alt="Przykładowe miejsca, w których może odpowiadać jeden agent." width="100%">
-<img src="docs/assets/readme/model-providers.webp" alt="28 dostawców modeli: hostowani, w ramach Twojej umowy chmurowej lub na Twoim sprzęcie." width="100%">
+<img src="docs/assets/readme/model-providers.webp" alt="Modele dostępne u dostawców, w ramach subskrypcji i umów chmurowych oraz na własnym sprzęcie." width="100%">
 
 **Gdzie agenci odpowiadają:** czat internetowy, widżet na stronie, hostowana strona, HTTP API, strumieniowy WebSocket, Slack, Teams, Discord, Mattermost, Telegram i WhatsApp.
 

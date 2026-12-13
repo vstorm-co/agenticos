@@ -1,34 +1,40 @@
-<!-- source_sha: 620fffb8b6e2 -->
+<!-- source_sha: 5048af3a421f -->
 
 <div align="center">
 
-<img src="docs/assets/readme-banner.webp" alt="AgenticOS: şirketiniz için açık kaynaklı yapay zeka ekip arkadaşları. Damla olarak çizilmiş agentlar, Araç Kutusu yetenekleriyle çalışır: bilgi arama, web tarayıcısı, alt agentlar, korumalı alan, grafikler, uygulamalar, skilller ve guardrails." width="100%">
+<h1><img src="docs/assets/readme-banner.webp" alt="AgenticOS | Tüm şirketiniz için yapay zekâ ajanları. A şeklindeki maskot, faturaları kontrol eden finans ajanının konsolu üzerinde dönüyor." width="100%"></h1>
+
+<p><b>Şirketinizin araçlarını ve dosyalarını kullanarak faturaları ödemelerle karşılaştırın, müşterilere yanıt taslakları hazırlayın ve teklif oluşturun. Hangi işlemlerin onay gerektirdiğine siz karar verin.</b></p>
 
 <p>
-  <b>Şirketinizin yapay zeka ekip arkadaşları için açık kaynaklı, kendi sunucunuzda barındırabileceğiniz (self-hosted) yapay zeka agent platformu.</b><br>
-  Agentları kendi sunucularınızda ve modellerinizde oluşturun, çalıştırın ve yönetin: paylaşımlı sohbet, RAG, skilller, gerçek bir tarayıcı, MCP, budgetler, onaylar ve denetim kaydı.<br>
-  <sub>Apache-2.0 &middot; Pydantic AI üzerine inşa edildi</sub>
-</p>
-
-<p>
-  🏆 <b>Vstorm tarafından geliştirildi — 2026 Açık Ajanik Yapay Zeka İnovasyon Ödülü (Open Agentic AI Innovation Award) sahibi.</b><br>Açık kaynaklı çatısında AGENTS.md'yi benimsediği ve MCP'yi entegre ettiği için Agentic AI Foundation tarafından takdir edildi.<br><a href="https://aaif.io/blog/winners-of-the-first-aaif-annual-technical-excellence-awards">AAIF duyurusunu okuyun</a> &middot; <a href="https://vstorm.co/agentic-ai/open-agentic-ai-standards-aaif-award/">Ödülün arkasındaki çalışma</a>
-</p>
-
-<p>
-  <a href="#-i̇ş-başında-görün">Görün</a> &middot;
-  <a href="#-öne-çıkanlar">Öne çıkanlar</a> &middot;
-  <a href="#-agenticos-nedir">Nedir?</a> &middot;
   <a href="#-hızlı-başlangıç">Hızlı başlangıç</a> &middot;
-  <a href="#sunucunuzda-çalıştırın-her-yerden-açın">Sunucu, masaüstü ve mobil</a> &middot;
-  <a href="#-ekibinizin-zaten-kullandığı-uygulamaları-bağlayın">Entegrasyonlar</a> &middot;
-  <a href="#-oluşturun-paylaşın-ve-işletin">Ürün turu</a> &middot;
-  <a href="#-yolunuzu-bulun">Yolunuzu bulun</a> &middot;
-  <a href="#-bugün-neler-sunuluyor">Neler sunuluyor</a> &middot;
-  <a href="#-sıkça-sorulan-sorular">SSS</a> &middot;
-  <a href="https://vstorm-co.github.io/vstormos-landing/">Web sitesi</a> &middot;
+  <a href="https://agenticos.co/">Web sitesi</a> &middot;
   <a href="https://vstorm-co.github.io/agenticos/presentation/">Tanıtım sunumu</a> &middot;
+  <a href="https://vstorm-co.github.io/agenticos/presentation/tour/">Ürün turu</a> &middot;
   <a href="https://vstorm-co.github.io/agenticos/">Dokümantasyon</a>
 </p>
+
+<p>
+  <a href="README.md">English</a> &middot;
+  <a href="README.pl.md">Polski</a> &middot;
+  <a href="README.de.md">Deutsch</a> &middot;
+  <a href="README.es.md">Español</a> &middot;
+  <b>Türkçe</b>
+</p>
+
+<p><sub>Bu README Türkçedir. Türkçe çevirisi bulunmayan dokümantasyon bağlantıları İngilizce sayfalara gider.</sub></p>
+
+</div>
+
+<a href="docs/assets/readme/highlight-hero.webp"><img src="docs/assets/readme/highlight-hero.webp" alt="Koyu temada bir proje sohbeti: Sales Desk'in Aster Retail için teklifi, Jon Lee'nin %10 indirimli fiyatı soran yanıtı, Finance Analyst'in marj kontrolü ve App Builder'ın Client quote App'i." width="100%"></a>
+
+**Aster Retail’e %10 indirim yapabilir miyiz?** Satış ekibi teklifi hazırlıyor. Finans ajanı kâr marjını kontrol ediyor. Jon, on iki aylık sözleşme için indirimi onaylıyor. Tüm ekip hesaplamaları ve kararı aynı proje sohbetinde görüyor.
+
+AgenticOS, ekiplerin kendi sunucularında çalıştırabileceği açık kaynaklı bir yapay zekâ ajan platformudur. Şirket bilgilerinizi RAG ile, iş araçlarınızı MCP ile bağlayın. Her ajan için bir model seçin, iş akışlarını zamanlayın, bütçeleri belirleyin ve denetim kaydını inceleyin. Mevcut aboneliğinizle kodlama görevlerini Claude Code veya Codex’e de devredebilirsiniz.
+
+**Burada yeni misiniz?** [17 slaytlık tanıtıma](https://vstorm-co.github.io/agenticos/presentation/) göz atın: sorun, fikir, gerçek ekranlarda ürün, kontrolleri ve sınırları ile nasıl başlanacağı. Her ekranı ayrıntılı görmek için [47 slaytlık ürün turunu](https://vstorm-co.github.io/agenticos/presentation/tour/) açın. Ok tuşlarıyla her iki sunumda da gezinebilirsiniz; `O` tuşu tüm slaytları listeler.
+
+<div align="center">
 
 <p>
   <b>Uygulamayı indirin</b><br>
@@ -47,31 +53,41 @@
   <a href="https://ai.pydantic.dev"><img src="https://img.shields.io/badge/Powered%20by-Pydantic%20AI-E92063?logo=pydantic&logoColor=white" alt="Pydantic AI ile güçlendirildi"></a>
 </p>
 
+</div>
+
+<details>
+<summary><b>İçindekiler</b></summary>
+
+<div align="center">
+
+<p>
+  <a href="#-i̇ş-başında-görün">Görün</a> &middot;
+  <a href="#-öne-çıkanlar">Öne çıkanlar</a> &middot;
+  <a href="#-agenticos-nedir">Nedir?</a> &middot;
+  <a href="#sunucunuzda-çalıştırın-her-yerden-açın">Sunucu, masaüstü ve mobil</a> &middot;
+  <a href="#-ekibinizin-zaten-kullandığı-uygulamaları-bağlayın">Entegrasyonlar</a> &middot;
+  <a href="#-oluşturun-paylaşın-ve-işletin">Ürün turu</a> &middot;
+  <a href="#-yolunuzu-bulun">Yolunuzu bulun</a> &middot;
+  <a href="#-bugün-neler-sunuluyor">Neler sunuluyor</a> &middot;
+  <a href="#-sıkça-sorulan-sorular">SSS</a>
+</p>
+
+<p>
+  🏆 <b>Vstorm tarafından geliştirildi — 2026 Açık Ajanik Yapay Zeka İnovasyon Ödülü (Open Agentic AI Innovation Award) sahibi.</b><br>Açık kaynaklı çatısında AGENTS.md'yi benimsediği ve MCP'yi entegre ettiği için Agentic AI Foundation tarafından takdir edildi.<br><a href="https://aaif.io/blog/winners-of-the-first-aaif-annual-technical-excellence-awards">AAIF duyurusunu okuyun</a> &middot; <a href="https://vstorm.co/agentic-ai/open-agentic-ai-standards-aaif-award/">Ödülün arkasındaki çalışma</a>
+</p>
+
 <p>
   <a href="https://trendshift.io/repositories/220030?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-220030" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/repositories/220030" alt="vstorm-co/agenticos | Trendshift" width="250" height="55"></a>
   <a href="https://trendshift.io/repositories/220030?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-220030" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/220030/daily?language=Python" alt="vstorm-co%2Fagenticos | Trendshift" width="250" height="55"/></a>
 </p>
 
-<p>
-  <a href="README.md">English</a> &middot;
-  <a href="README.pl.md">Polski</a> &middot;
-  <a href="README.de.md">Deutsch</a> &middot;
-  <a href="README.es.md">Español</a> &middot;
-  <b>Türkçe</b>
-</p>
-
-<p><sub>Bu README Türkçedir. Türkçe çevirisi bulunmayan dokümantasyon bağlantıları İngilizce sayfalara gider.</sub></p>
-
 </div>
 
-<a href="docs/assets/readme/highlight-hero.webp"><img src="docs/assets/readme/highlight-hero.webp" alt="Koyu temada bir proje sohbeti: Sales Desk'in Aster Retail için teklifi, Jon Lee'nin %10 indirimli fiyatı soran yanıtı, Finance Analyst'in marj kontrolü ve App Builder'ın Client quote App'i." width="100%"></a>
-
-AgenticOS her ekibe yapay zeka ekip arkadaşları kazandırır: dosyalarla çalışan, kod çalıştıran, web'de gezinen ve şirketinizin araçlarını ve bilgisini kullanan agentlar. İş arkadaşlarınız ve agentlarınız aynı canlı sohbette çalışır ve herhangi bir agent, halihazırda ödediğiniz ChatGPT veya Claude aboneliğiniz üzerinden kodu Claude Code'a veya Codex'e devredebilir. Açık kaynaklıdır (Apache-2.0) ve kendi altyapınızda çalıştırdığınız bir katman olarak kendi sunucunuzda barındırılır (self-hosted). Tarayıcıda agentlar oluşturup yayınlayın, iş arkadaşlarınızla paylaşın ve erişimlerini, maliyetlerini ve sonuçlarını tek bir yerden yönetin.
-
-**Burada yeni misiniz?** [17 slaytlık tanıtıma](https://vstorm-co.github.io/agenticos/presentation/) göz atın: sorun, fikir, gerçek ekranlarda ürün, kontrolleri ve sınırları ile nasıl başlanacağı. Her ekranı ayrıntılı görmek için [47 slaytlık ürün turunu](https://vstorm-co.github.io/agenticos/presentation/tour/) açın. Ok tuşlarıyla her iki sunumda da gezinebilirsiniz; `O` tuşu tüm slaytları listeler.
+</details>
 
 ## Son sürümlerdeki yenilikler
 
+- **Tablolara takvim ve zaman çizelgesi görünümleri eklendi.** Teslimatları tarihe göre planlayın, bağımlılıkları görün ve kayıtları sürükleyerek tarihleri değiştirin. [Tabloları keşfedin](https://vstorm-co.github.io/agenticos/virtual-tables/).
 - **Masaüstü sohbetinin içinde yerel Claude Code veya Codex'iniz.** Sohbet başına bir kodlama agentı seçin, onaylı bir yerel klasörde çalışın, oturumunu sürdürün ve o çalışırken düzeltmeler uygulayın. Kodlama agentının kendi terminal akışı üzerinden oturum açın.
 - **Skillleriniz ve proje talimatlarınız.** Bir masaüstü sohbetini, bilgisayarınızdan okunan yerel skilllere ve `AGENTS.md` / `CLAUDE.md` dosyalarına dahil edin. Her yeni sohbet bu paylaşım kapalı olarak başlar.
 - **Discord; Slack, Teams, Telegram ve Mattermost'a katıldı.** Bahsetmeleri, doğrudan mesajları ve `/ask` komutlarını yanıtlayın; onayları ve soruları kanal içinde inceleyin. [Bir kanal kurun](https://vstorm-co.github.io/agenticos/channels/).
@@ -97,7 +113,7 @@ Bir kişiye veya bir agentın yanıtına yanıt verin; agent değişikliği uygu
 
 Herhangi bir agent, yazılım işlerini Claude Code veya Codex'e devredebilir. Agentın kendi bilgisayarında, ChatGPT veya Claude aboneliğiniz üzerinden geliştirme yaparlar ve neyi değiştirdiklerini, neyi kontrol ettiklerini ve sizden neye ihtiyaç duyduklarını raporlarlar.
 
-<a href="docs/assets/readme/highlight-coding.webp"><img src="docs/assets/readme/highlight-coding.webp" alt="Engineering agentı, Peter Collins'in CSV dışa aktarma hatasını Codex'e devrediyor: görev, değişen iki dosya, diff ve incelemeyi bekleyen dal. Üstünde, bir ekibin oturum açabileceği abonelikler: Claude, ChatGPT, Google Antigravity, Grok, Kimi Code, Devin ve Meta AI." width="100%"></a>
+<a href="docs/assets/readme/highlight-coding.webp"><img src="docs/assets/readme/highlight-coding.webp" alt="Engineering agentı, Peter Collins'in CSV dışa aktarma hatasını Codex'e devrediyor: görev, değişen iki dosya, diff ve incelemeyi bekleyen dal. Altında, bir ekibin oturum açabileceği abonelikler: Claude, ChatGPT, Google Antigravity, Grok, Kimi Code, Devin ve Meta AI." width="100%"></a>
 
 ### Nasıl çalıştığını sorun, kullanabileceğiniz bir çizim alın
 
@@ -209,7 +225,7 @@ Docker Compose ile kendi altyapınızda çalışır ve ChatGPT aboneliğiniz ile
 - Yapay zeka agentları için **veri egemenliği, şirket oturum açma, budgetler, onaylar ve denetim kaydı** gerektiren BT ve güvenlik ekipleri.
 - **Tipli Python genişletme noktaları** ve teknik olmayan iş arkadaşlarının kullanabileceği bir konsol isteyen mühendisler.
 
-<a href="docs/assets/readme/company-architecture-diagram.webp"><img src="docs/assets/readme/company-architecture-diagram.webp" alt="Şirketiniz içinde AgenticOS: solda departmanlar ve sistemler; ortada örnek agentlar ve her isteğin geçtiği kontrollerle AgenticOS; içeride verileriniz, korumalı alanlar, vault ve isteğe bağlı yerel modeller; yalnızca siz seçerseniz dışarıda barındırılan modeller, SaaS araçları ve belge kaynakları." width="100%"></a>
+<a href="docs/assets/readme/company-architecture-diagram.webp"><img src="docs/assets/readme/company-architecture-diagram.webp" alt="AgenticOS’u kendi altyapınızda çalıştırın ve her ajanın erişebileceği ekipleri, sistemleri, araçları ve model sağlayıcılarını seçin." width="100%"></a>
 
 <p align="center"><sub><b>Şirketinize nasıl uyum sağlar.</b> Kişiler illüstrasyondur; agentlar örnektir.</sub></p>
 
@@ -373,7 +389,7 @@ Gerektiğinde kendi platform imzalama/sağlama işlemlerinizle kurun. Telefondan
 
 AgenticOS agentları bir şirketin halihazırda kullandığı modellere, sohbet araçlarına, iş uygulamalarına ve belge depolarına bağlar; böylece bir agent aynı erişim kuralları ve budget altında bir Notion özetini okuyabilir, SharePoint belgelerinde arama yapabilir veya Slack'te yanıt verebilir.
 
-<a href="docs/assets/readme/integrations-hub.webp"><img src="docs/assets/readme/integrations-hub.webp" alt="Bir merkez olarak AgenticOS: üstte düşündüğü modeller; solda insanların ona ulaştığı yerler ve onu neyin başlattığı; sağda MCP aracılığıyla kullanabileceği araçlar; altta okuduğu belgeler." width="100%"></a>
+<a href="docs/assets/readme/integrations-hub.webp"><img src="docs/assets/readme/integrations-hub.webp" alt="Ajanlar modellerinize, araçlarınıza, kanallarınıza ve belge kaynaklarınıza bağlanır. Her bağlantının erişim izinlerini siz belirlersiniz." width="100%"></a>
 
 | Bağlan | Nasıl | Oku |
 |---|---|---|
@@ -516,7 +532,7 @@ Ayrıca bağlı bir MCP sunucusundan herhangi bir araç ve mühendislerinizin ti
 <summary>Agentların nerede yanıt verdiği ve hangi modelleri kullandığı</summary>
 
 <img src="docs/assets/readme/eight-surfaces.webp" alt="Tek bir agentın yanıt verebileceği yerlere örnekler." width="100%">
-<img src="docs/assets/readme/model-providers.webp" alt="28 model sağlayıcısı: barındırılan, aboneliğiniz, bulut sözleşmeniz veya donanımınızda." width="100%">
+<img src="docs/assets/readme/model-providers.webp" alt="Harici sağlayıcılar, abonelikler, bulut sözleşmeleri ve kendi donanımınızdaki modeller." width="100%">
 
 **Agentların yanıt verdiği yerler:** web sohbeti, bir web sitesi widget'ı, barındırılan bir sayfa, HTTP API, akışlı WebSocket, Slack, Teams, Discord, Mattermost, Telegram ve WhatsApp.
 
