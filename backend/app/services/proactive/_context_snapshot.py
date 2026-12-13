@@ -57,6 +57,12 @@ async def current_packet(
 ) -> ContextPacket:
     """Read existing resources only. Missing lists remain explicitly incomplete."""
     assert ctx.user_id is not None
+    member = await member_repo.get_active(
+        db, organization_id=ctx.organization_id, user_id=ctx.user_id
+    )
+    if member is None or member.role != ctx.role:
+        raise AuthorizationError(message="Membership changed during the personal review")
+    muted = BriefingPreferences.model_validate(member.briefing_preferences or {}).muted_table_ids
     project_page = await ProjectService(db).list_projects(ctx, skip=0, limit=100)
     projects = [
         json_record(
@@ -107,10 +113,6 @@ async def current_packet(
         for row in routine_rows
     ]
     routines_complete = len(routine_rows) >= routine_total
-    member = await member_repo.get(db, organization_id=ctx.organization_id, user_id=ctx.user_id)
-    if member is None:
-        raise AuthorizationError(message="Membership ended during the personal review")
-    muted = BriefingPreferences.model_validate(member.briefing_preferences or {}).muted_table_ids
     table_service = VirtualTableService(db)
     activity = await table_service.briefing_activity(
         ctx, since=now - timedelta(days=1), muted=muted, as_of=now

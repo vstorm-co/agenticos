@@ -751,3 +751,172 @@ async def test_activity_query_compiles_for_postgres_and_skips_an_empty_audience(
     compiled = stmt.compile(dialect=postgresql.dialect())
     assert "record_comments" in str(compiled) and "task_boards" in str(compiled)
     assert "jsonb_extract_path_text" in str(compiled) and 51 in compiled.params.values()
+
+
+@pytest.mark.security
+async def test_personal_snapshot_rechecks_membership_then_applies_the_same_mutes(monkeypatch):
+    from app.core.exceptions import AuthorizationError
+    from app.services.agent_trigger import AgentTriggerService
+    from app.services.proactive import _context_snapshot as snapshot
+
+    muted, visible, board = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    member = Row(role=CTX.role, briefing_preferences={"muted_table_ids": [str(muted)]})
+    user = Row(
+        full_name="Jo",
+        job_title="Lead",
+        about=None,
+        locale="pl",
+        time_zone="UTC",
+        working_hours=None,
+    )
+    db = MagicMock()
+    lookup = AsyncMock(side_effect=[None, Row(role="viewer"), member])
+    monkeypatch.setattr(snapshot.member_repo, "get_active", lookup)
+    projects = AsyncMock(return_value=Row(items=[], total=0))
+    monkeypatch.setattr(snapshot.ProjectService, "list_projects", projects)
+    starter = uuid.uuid4()
+    for _ in range(2):
+        with pytest.raises(AuthorizationError, match="Membership changed"):
+            await snapshot.current_packet(db, CTX, user, now=NOW, starter_id=starter)
+    projects.assert_not_awaited()
+
+    def table(key: uuid.UUID) -> Row:
+        return Row(id=key, table_id=key, model_dump=MagicMock(return_value={"id": str(key)}))
+
+    activity = AsyncMock(return_value=Row(items=[table(visible), table(board)], complete=False))
+    monkeypatch.setattr(snapshot.VirtualTableService, "briefing_activity", activity)
+    for service, method, result in [
+        (snapshot.AgentRegistryService, "list_agents", ([], 0)),
+        (AgentTriggerService, "list_for_organization", ([], 0)),
+        (
+            snapshot.VirtualTableService,
+            "list_tables",
+            Row(items=[table(muted), table(visible)], total=2),
+        ),
+        (
+            snapshot.TaskService,
+            "boards",
+            [
+                Row(table_id=muted),
+                Row(
+                    table_id=board,
+                    scope_kind="private",
+                    scope_id=USER,
+                    model_dump=MagicMock(return_value={"table_id": str(board)}),
+                ),
+            ],
+        ),
+        (snapshot.TaskService, "list_tasks", Row(items=[], has_more=False)),
+        (snapshot.memory_repo, "list_for_owner", []),
+        (snapshot.claim_repo, "list_in_scopes", []),
+        (snapshot.suggestion_repo, "list_all", []),
+        (snapshot.mcp_connection_repo, "list_for_user", ([], 0)),
+        (snapshot.channel_bot_repo, "list_for_org", []),
+        (snapshot.ConversationService, "list_waiting_questions", Row(items=[])),
+        (snapshot.context_repo, "removed_resources", []),
+        (snapshot.context_repo, "usage", {}),
+    ]:
+        monkeypatch.setattr(service, method, AsyncMock(return_value=result))
+    packet = await snapshot.current_packet(db, CTX, user, now=NOW, starter_id=starter)
+    activity.assert_awaited_once_with(CTX, since=NOW - timedelta(days=1), muted={muted}, as_of=NOW)
+    assert (
+        packet.current_state["tables"]
+        == packet.current_state["table_activity"]
+        == [{"id": str(visible)}]
+    )
+    assert packet.current_state["task_boards"] == [{"table_id": str(board)}]
+    assert packet.current_state["table_activity_complete"] is False
+    assert str(muted) not in repr(packet)
+
+
+@pytest.mark.security
+async def test_day_project_files_and_unread_activity_use_only_the_visible_page(monkeypatch):
+    since = NOW - timedelta(days=1)
+
+    def project(**changes: object) -> Row:
+        return Row(id=uuid.uuid4(), updated_at=None, **changes)
+
+    file = project(has_unread_chats=False)
+    unread = project(has_unread_chats=True, last_active_at=NOW)
+    stale = project(has_unread_chats=True, last_active_at=since)
+    read = project(has_unread_chats=False, last_active_at=NOW)
+    page = Row(items=[file, unread, stale, read], total=102)
+    db = MagicMock(scalars=AsyncMock(return_value=[str(file.id)]))
+    service = sources.ProjectService(db)
+    monkeypatch.setattr(service, "list_projects", AsyncMock(return_value=page))
+    rows, complete = await service.recent_activity(CTX, since=since)
+    assert rows == [file, unread] and not complete
+    query = db.scalars.await_args.args[0].compile()
+    assert [str(p.id) for p in page.items] in query.params.values()
+    assert ORG in query.params.values() and since in query.params.values()
+
+
+@pytest.mark.security
+async def test_day_queries_keep_their_person_window_and_organization():
+    from app.repositories.workflow_run import TaskWorkReader, list_runs
+
+    db = MagicMock(
+        scalars=AsyncMock(return_value=[Row(source_key="reading", payload={"open_work": []})]),
+        scalar=AsyncMock(return_value=None),
+        execute=AsyncMock(return_value=MagicMock()),
+    )
+    scope = {"organization_id": ORG, "user_id": USER}
+    for keys in (None, ["reading"]):
+        assert await sources.context_repo.load(db, **scope, keys=keys) == {
+            "reading": {"open_work": []}
+        }
+        query = db.scalars.await_args.args[0].compile()
+        assert ORG in query.params.values() and USER in query.params.values()
+        if keys is not None:
+            assert keys in query.params.values()
+    assert not await sources.agent_run_repo.briefing_attempted(db, **scope, day=NOW.date())
+    query = db.scalar.await_args.args[0].compile()
+    assert {ORG, USER, NOW.date(), "proactive"}.issubset(query.params.values())
+    db.scalar.return_value = uuid.uuid4()
+    assert await sources.agent_run_repo.briefing_attempted(db, **scope, day=NOW.date())
+    db.scalar.return_value = 0
+    for window in (None, (USER, NOW)):
+        await list_runs(
+            db,
+            organization_id=ORG,
+            task_reader=TaskWorkReader(every=True),
+            personal_outcomes=window,
+        )
+        for method in (db.scalar, db.execute):
+            query = method.await_args.args[0].compile()
+            assert ORG in query.params.values()
+            assert (USER in query.params.values()) == bool(window)
+            if window:
+                assert {NOW, "real", 0}.issubset(query.params.values())
+                assert "execution_principal_user_id =" in str(query)
+                assert "depth =" in str(query)
+
+
+@pytest.mark.parametrize("legacy", [False, True])
+async def test_review_reuses_a_fresh_reading_only_if_it_includes_the_day_index(monkeypatch, legacy):
+    from app.services.proactive import _personal as personal
+    from tests.test_personal_context_pipeline import packet
+
+    look = personal.PersonalLook(MagicMock())
+    cached = (
+        {"fingerprint": "unchanged"} if legacy else {"fingerprint": "unchanged", "open_work": []}
+    )
+    for owner, name, value in [
+        (personal.user_repo, "get_by_id", Row(is_active=True, proactive_opt_out=False)),
+        (personal.member_repo, "get_active", Row(role=CTX.role)),
+        (look.thinker, "allowance", 1),
+        (look.thinker, "starter_agent", Row(id=uuid.uuid4())),
+        (personal.audit_log_repo, "current_snapshot", "v1"),
+        (personal.audit_log_repo, "latest_memory_erasure", None),
+        (personal, "current_packet", packet(subject_id=str(USER), messages=[])),
+        (personal.suggestion_repo, "list_open", []),
+        (personal.context_repo, "load", {"reading": cached}),
+        (look, "_conversations", []),
+        (personal.context_repo, "retain", None),
+    ]:
+        monkeypatch.setattr(owner, name, AsyncMock(return_value=value))
+    proposal = AsyncMock(return_value=None)
+    monkeypatch.setattr(personal, "propose_context", proposal)
+    monkeypatch.setattr(personal, "fingerprint", lambda _: "unchanged")
+    assert await look.look(ORG, USER) == 0
+    assert proposal.await_count == int(legacy)
