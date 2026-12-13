@@ -27,6 +27,7 @@ a cell a person wrote is taken only by a refill somebody asks for. A person who
 changes a cell while the agent works on it keeps their value.
 """
 
+import asyncio
 import enum
 import json
 import logging
@@ -1072,6 +1073,18 @@ async def _ask(cell: _Cell) -> _Answered:
                 quotes_others=True,
                 started=started,
             )
+    except asyncio.CancelledError:
+        # A fill books cost only as a cell settles, which a cancelled job never
+        # reaches; the cell stays queued for the next job, so its run's spend is
+        # booked here or not at all (Codex on #3959).
+        if opened:
+            try:
+                await asyncio.shield(_book_interrupted(cell, opened[0]))
+            except Exception:
+                logger.exception(
+                    "table_fill_interrupted_cost_lost", extra={"fill_id": str(cell.fill_id)}
+                )
+        raise
     except AppException as refused:
         return await _failed(cell, opened, refused.message)
     except Exception as exc:
@@ -1083,6 +1096,19 @@ async def _ask(cell: _Cell) -> _Answered:
         cost=run.cost_usd,
         answer=structured[-1] if structured else None,
     )
+
+
+async def _book_interrupted(cell: _Cell, run_id: UUID) -> None:
+    """Add what an interrupted run spent to its fill, and mark its cell asked no more."""
+    async with get_worker_db_context() as db:
+        run = await agent_run_repo.get_run(db, run_id, organization_id=cell.ctx.organization_id)
+        fill = await fill_repo.get(
+            db, cell.fill_id, organization_id=cell.ctx.organization_id, for_update=True
+        )
+        if run is None or fill is None:
+            return
+        fill.cost_usd += run.cost_usd
+        fill_repo.answered(fill, cell.record_id)
 
 
 async def _failed(cell: _Cell, opened: list[UUID], failure: str) -> _Answered:

@@ -5,6 +5,7 @@ which cells a fill takes, who it runs as and when it stops. The real database ha
 the queue, the counters and the writes - is in `tests/integration/test_table_column_fills.py`.
 """
 
+import asyncio
 import uuid
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
@@ -1343,6 +1344,49 @@ async def test_a_run_that_fails_after_it_started_keeps_its_spend_and_link(monkey
     get_run.return_value = None
     gone = await module._ask(_cell(fill, uuid.uuid4()))
     assert (gone.run_id, gone.cost, gone.status) == (run.id, Decimal(0), None)
+
+
+async def test_a_run_cancelled_mid_call_books_its_spend_before_the_cell_is_retried(monkeypatch):
+    # Codex on #3959: a worker shutdown cancels the run, which the runner records
+    # with its spend; the cell stays queued, so the fill books that spend now.
+    monkeypatch.setattr(module, "get_worker_db_context", _session)
+    run = SimpleNamespace(id=uuid.uuid4(), status="cancelled", cost_usd=Decimal("0.05"))
+
+    async def execute(_self, *_args, started, **_kwargs):
+        await started(run)
+        raise asyncio.CancelledError
+
+    monkeypatch.setattr("app.services.agent_runner.AgentRunnerService.execute", execute)
+    get_run = AsyncMock(return_value=run)
+    monkeypatch.setattr(module.agent_run_repo, "get_run", get_run)
+    record_id = uuid.uuid4()
+    fill = _fill(
+        pending=[{"record": str(record_id), "user": str(USER), "key": None, "asked": True}]
+    )
+    monkeypatch.setattr(module.fill_repo, "get", AsyncMock(return_value=fill))
+
+    with pytest.raises(asyncio.CancelledError):
+        await module._ask(_cell(fill, record_id))
+
+    assert fill.cost_usd == Decimal("0.05")
+    assert fill.pending == [{"record": str(record_id), "user": str(USER), "key": None}]
+
+    # A cancellation before any run started costs nothing, and booking that fails
+    # does not hide the cancellation.
+    monkeypatch.setattr(
+        "app.services.agent_runner.AgentRunnerService.execute",
+        AsyncMock(side_effect=asyncio.CancelledError),
+    )
+    with pytest.raises(asyncio.CancelledError):
+        await module._ask(_cell(fill, record_id))
+    monkeypatch.setattr("app.services.agent_runner.AgentRunnerService.execute", execute)
+    get_run.return_value = None
+    with pytest.raises(asyncio.CancelledError):
+        await module._ask(_cell(fill, record_id))
+    get_run.side_effect = RuntimeError("database went away")
+    with pytest.raises(asyncio.CancelledError):
+        await module._ask(_cell(fill, record_id))
+    assert fill.cost_usd == Decimal("0.05")
 
 
 async def test_a_batch_fills_its_cells_skips_ends_and_hands_on(monkeypatch):
