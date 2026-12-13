@@ -336,7 +336,8 @@ async def test_the_running_sprint_is_found_past_a_long_history(db, monkeypatch) 
 
 async def test_a_sprint_whose_dates_are_missing_or_reversed_is_never_the_running_one(db) -> None:
     _, ctx, _, views, work, board, sprint = await _team(db)
-    await sprint("Reversed", "2026-12-10", "2026-12-01")
+    # Ending after the day read, so the query keeps it and only its order refuses it.
+    await sprint("Reversed", "2026-12-20", "2026-12-10")
     later = await sprint("Later", "2026-12-11", "2026-12-20")
 
     read = await views.read_sprint(ctx, work.id, board.id, on=date(2026, 12, 5), time_zone="UTC")
