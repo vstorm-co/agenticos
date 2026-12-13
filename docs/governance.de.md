@@ -1,5 +1,5 @@
 ---
-source_sha: "59ba9edbc02e"
+source_sha: "ab5d57a503e2"
 ---
 
 # Governance { #governance }
@@ -693,7 +693,7 @@ Das Modellfeld verwendet dieselbe Auswahl für Anbieter, Modell und Vault-Schlü
 wie der Agent Builder. Mit `connections:manage` kann ein Mitglied dort ein
 Modellprofil erstellen; ohne diese Berechtigung wählt es ein vorhandenes Profil.
 Ein neues Profil wird sofort gespeichert. **Speichern** übernimmt die Auswahl
-für die nächtlichen Vorschläge. Das Briefing listet vorhandene Funde ohne Modellaufruf. Beobachtungen durch ausgewählte
+für die nächtlichen Vorschläge. Dasselbe Modell kann den Tagesüberblick schreiben. Beobachtungen durch ausgewählte
 Agenten teilen das Limit pro Person.
 
 Die Plattform kann ein wenig aus eigener Initiative tun, und tut nichts davon,
@@ -3109,7 +3109,11 @@ Vorlagen zur lesenden Überwachung gemeinsam. Ein Trigger bestimmt, _wann_ eine
 Routine läuft; die Überwachungsvorlage begrenzt, _was_ sie tun darf. Für eine
 Verantwortung genügt eine Routine, statt Watch und Zeitplan für dasselbe Postfach.
 
+Wenn Sie mehrere verbundene Konten regelmäßig prüfen, kann AgenticOS eine stündliche Routine während der Arbeitszeit vorschlagen. Der Assistent prüft, welche Quellen Ihre Automatisierungen bereits abdecken, und wartet auf Ihre Zustimmung. Der gemeinsame Chat protokolliert jeden Lauf. Nur Änderungen mit Handlungsbedarf gelangen in die Inbox. Die Morgennachricht enthält Zahlen und einen Link. Die Titel der Ergebnisse bleiben in der Konsole.
+
 Inbox-Ergebnisse werden ausschließlich über das AgenticOS-MCP-Werkzeug `publish_inbox_finding` veröffentlicht. Jede Routine und jeder Monitor erhält es automatisch, auch ohne Plattformbindung. Ein impliziter Berichtsschlüssel hat keine allgemeinen Plattformrechte: Er ist an einen laufenden Run gebunden und veröffentlicht nur für die besitzende Person. Andere Empfänger, private Inbox-Lesezugriffe und Organisationsverwaltung sind damit nicht möglich. Jede Veröffentlichung prüft Mitgliedschaft, Quellenfreigabe, Pause und Ablauf erneut. Monitore müssen ihre Quelle zuerst erfolgreich lesen; ungelöste Lesefehler verhindern die Meldung. Dringlichkeit respektiert die Einstellung der besitzenden Person.
+
+Vereinbaren Sie vor dem Einrichten einer stündlichen Routine die Zustellung. Mit `defer_notification=true` legt `publish_inbox_finding` sofort eine normale Karte im Posteingang ab. Die Benachrichtigung erfolgt beim nächsten aktivierten Morgenbriefing. Ohne Briefing bleibt die Karte im Posteingang. Dringende Meldungen kommen weiterhin sofort. Die Einstellungen der Monitore und die Standardwerte der Routinen bleiben erhalten. Nutzen Sie einen stabilen Schlüssel je Dienst, Konto und Element sowie die Quellversion. Protokollieren Sie Lesefehler und prüfen Sie die übrigen zulässigen Konten weiter.
 
 Der Agent übergibt stabile Element- und Revisionskennungen, Kontext und angeforderte vollständige Entwürfe. Unveränderte Revisionen bleiben still; neue aktualisieren denselben Arbeitschat und öffnen den Fall erneut, stummgeschaltete Elemente bleiben stumm. Ein Run kann höchstens acht Ergebnisse veröffentlichen. Endantworten bleiben im Protokoll oder ausdrücklich gewählten Chat und werden nie in Inbox-Karten geparst. Das alte Feld `result_mode` bleibt lesbar, aktiviert aber keine automatische strukturierte Zustellung mehr. Ohne Änderungen wird nichts veröffentlicht, außer ein Monitor soll jede Prüfung melden.
 
@@ -3141,22 +3145,19 @@ weiterhin Verfügbarkeit, Häufigkeit und das gemeinsame Hintergrundbudget pro
 Person. Gewöhnliche Routinen behalten Agenten-, Organisations- und optionale eigene
 Budgetgrenzen. Tage und Uhrzeit bestimmen auch die Zusammenfassung nicht dringender Funde.
 
-Die morgendliche Zusammenfassung listet bereits gespeicherte, nicht dringende
-Funde ohne weiteren Modellaufruf oder Quellenscan. Sie ist eine Benachrichtigung,
-keine zweite Routine. Die Inbox-MCP-Werkzeuge stehen angemeldeten Sitzungen und
+Bei reiner Überwachung werden gespeicherte Ergebnisse ohne Modellaufruf zugestellt. Daily Brief liest Daten aus AgenticOS. Es öffnet weder Postfach noch Kalender.
+
+Die Inbox-MCP-Werkzeuge stehen angemeldeten Sitzungen und
 vertrauenswürdigen Zugangsdaten eines privaten Chats zur Verfügung; Letztere
 sind auf Vorgänge dieses Chats beschränkt. Gewöhnliche API-Schlüssel,
 Hintergrundläufe und Ersatzidentitäten des Herausgebers dürfen private
 Inbox-Vorgänge weder lesen noch erledigen.
 
-Der Tagesteil des Briefings, wenn Daily briefing & suggestions an ist, wird
-ebenfalls ohne Modellaufruf in der Datenbank gezählt: Runs nach ihrem Ende,
-offene Freigaben und Fragen, Runs, die Aufrufe für eine Person hinterlassen
-haben (`agent_runs.held_back_calls`), und aktuelle Einträge, die ein Agent im
-eigenen Gedächtnis der Person gespeichert hat. Ein solcher Run lief ohne den
-Schritt weiter, daher nennt ihn das Briefing bei der Nacht als ausgelassenen
-Schritt, nicht unter dem, was auf die Person wartet: Es gibt nichts freizugeben. Er sieht höchstens einmal in 20
-Stunden nach, ab der Zeit in `organization_members.briefed_at`.
+Daily Brief hat zwei Schritte unter `daily_briefing`. Die persönliche Auswertung erfasst zulässige Chats mit allen Agenten einschließlich archivierter Chats. Vor dem Zitieren offener Anliegen prüft der Morgendienst Autor und aktuelle Version. Er berücksichtigt Aufgaben, Tabellen, Projekte, Erwähnungen, Workflow-Ergebnisse, offene Entscheidungen und Wissenslücken für Eigentümer mit Zugriff auf Läufe.
+
+`memory_maintenance` speichert Fakten separat. Das Briefing zeigt nur die Anzahl offener Widersprüche. Pro lokalem Plantag ist eine Anfrage zum Schreiben im Rahmen der Personen- und Organisationslimits möglich. Bei leerer Liste oder einer bloßen Anzahl erfolgreicher Hintergrundprüfungen entfallen Anfrage und Versand. Die Chatauswertung kann eigene Kosten verursachen.
+
+Die Mitgliedschaft speichert die letzte Ausgabe und Einstellungen. Der Dienst prüft die Quellen nach der Erstellung und beim Öffnen neu. Geänderte Daten blenden den generierten Text aus. Die Anzeige endet nach 24 Stunden. Glocke und Chatnachricht verlinken auf den Posteingang und enthalten weder Titel noch Gedächtnisinhalte.
 
 
 Integrierte Google-, Microsoft-, Slack- und IMAP-Verbindungen funktionieren auch hier. [Integrierte Integrationen](integrations.md) beschreibt Einrichtung, Kontowahl, Capabilities, Workflow-Operationen, Wissenssynchronisierung und dauerhafte Änderungscursor.

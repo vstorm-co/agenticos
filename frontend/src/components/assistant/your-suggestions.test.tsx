@@ -18,6 +18,7 @@ const state = vi.hoisted(() => ({
 const toastSuccess = vi.hoisted(() => vi.fn());
 const toastError = vi.hoisted(() => vi.fn());
 
+vi.mock("./briefing-agent", () => ({ BriefingAgent: () => null }));
 vi.mock("@/hooks", () => ({
   useOrganizations: () => ({
     activeOrg: state.orgOn === undefined ? null : { proactive_enabled: state.orgOn },

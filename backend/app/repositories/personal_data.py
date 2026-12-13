@@ -1076,7 +1076,12 @@ async def forget_briefings_of(db: AsyncSession, user_id: UUID, *, organization_i
             OrganizationMember.organization_id == organization_id,
             OrganizationMember.user_id == user_id,
         )
-        .values(personal_starters=None, personal_starters_at=None)
+        .values(
+            personal_starters=None,
+            personal_starters_at=None,
+            your_day=None,
+            briefing_preferences=None,
+        )
     )
     await db.execute(
         sa_delete(PersonalContextCache).where(

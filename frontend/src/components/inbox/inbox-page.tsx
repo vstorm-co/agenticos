@@ -52,6 +52,7 @@ import { useWaitingWorkflowQuestions } from "@/hooks/use-waiting-workflow-questi
 import { ApprovalsWaiting } from "./approvals-waiting";
 import styles from "./inbox-row.module.css";
 import { QuestionsWaiting } from "./questions-waiting";
+import { YourDayCard } from "./your-day";
 import { SuggestionRows } from "./suggestion-rows";
 import { WorkflowQuestionsWaiting } from "./workflow-questions-waiting";
 
@@ -125,6 +126,8 @@ export function InboxPage() {
 
   const list = (
     <ListCard fill namedByPage title={t("title")} contentClassName="@container/inbox p-0">
+      {filter === "all" && <YourDayCard />}
+      <div id="waiting" />
       {showsQuestions && <QuestionsWaiting questions={questions} />}
       {showsWorkflowQuestions && <WorkflowQuestionsWaiting questions={workflowQuestions} />}
       {showsApprovals && (

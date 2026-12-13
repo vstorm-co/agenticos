@@ -138,6 +138,7 @@ from app.schemas.service_connection import ServiceConnectionUpdate
 from app.schemas.session import SessionAppUpdate
 from app.schemas.skill import SkillResourceUpdate, SkillUpdate
 from app.schemas.skill_version import SkillForkUpdate
+from app.schemas.suggestion import BriefingAgentUpdate, BriefingTableUpdate
 from app.schemas.sync_source import SyncSourceUpdate
 from app.schemas.system_agent import SystemAgentUpdate
 from app.schemas.table_view import TableViewUpdate
@@ -176,6 +177,10 @@ UPDATE_TARGETS: dict[type[BaseModel], type[DeclarativeBase] | None] = {
     # A diff response and a revision precondition, not partial row updates.
     ShippedAgentUpdate: None,
     ApplyShippedAgentUpdate: None,
+    # Required values merge into the member's briefing_preferences JSONB document.
+    # An explicit null agent_id restores the organization default.
+    BriefingAgentUpdate: None,
+    BriefingTableUpdate: None,
     # Coding account and task updates merge credential/config or typed record cells, not row columns.
     CodingAccountUpdate: None,
     # `preferences` and `reminders` merge/clear the member's nullable JSONB overrides.
@@ -372,6 +377,8 @@ class TestEveryUpdateSchemaIsAccountedFor:
             "ApplyShippedAgentUpdate",
             "DatasetScoringUpdate",
             "JudgeScorerUpdate",
+            "BriefingAgentUpdate",
+            "BriefingTableUpdate",
             "CodingAccountUpdate",
             "TaskUpdate",
             "NotificationPreferenceUpdate",

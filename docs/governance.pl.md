@@ -1,5 +1,5 @@
 ---
-source_sha: "59ba9edbc02e"
+source_sha: "ab5d57a503e2"
 ---
 
 # Governance { #governance }
@@ -649,7 +649,7 @@ zostały przycięte.
 Pole modelu korzysta z tego samego wyboru dostawcy, modelu i klucza z sejfu co
 Builder agenta. Uprawnienie `connections:manage` pozwala utworzyć tam profil
 modelu; bez niego wybiera się istniejący profil. Nowy profil jest zapisywany
-od razu. **Zapisz** stosuje wybór do nocnych sugestii. Briefing wylicza istniejące znaleziska bez wywołania modelu. Obserwacje wybranego
+od razu. **Zapisz** stosuje wybór do nocnych sugestii. Ten sam model może przygotować podsumowanie dnia. Obserwacje wybranego
 agenta współdzielą limit na osobę.
 
 Platforma może zrobić trochę z własnej inicjatywy, ale nie robi nic takiego,
@@ -2923,7 +2923,11 @@ monitorowania w trybie odczytu. Trigger określa, _kiedy_ uruchomić rutynę;
 wariant monitorujący ogranicza, _co_ może zrobić. Jedna odpowiedzialność powinna
 mieć jedną rutynę, bez dublowania obserwacji i zadania czasowego dla tej samej poczty.
 
+Jeśli często sprawdzasz kilka połączonych kont, AgenticOS może zaproponować jedną rutynę sprawdzającą zmiany co godzinę w czasie pracy. Sprawdza, które źródła już obejmują Twoje automatyzacje, i czeka na zgodę. Wspólny czat zawiera historię uruchomień. Do Inboxu trafiają tylko zmiany wymagające działania. Poranna wiadomość zawiera liczby i odnośnik. Tytuły ustaleń zostają w konsoli.
+
 Ustalenia trafiają do Inboxu wyłącznie przez narzędzie MCP AgenticOS `publish_inbox_finding`. Każda rutyna i monitor dostają je automatycznie, również bez powiązania platformy. Niejawny klucz raportowania nie ma ogólnych uprawnień platformy: jest przypisany do jednego aktywnego przebiegu i publikuje tylko dla właściciela rutyny. Nie może wskazać innego odbiorcy, czytać prywatnego Inboxu ani administrować organizacją. Każdy zapis sprawdza członkostwo, zgodę na źródła, wstrzymanie i wygaśnięcie. Monitor musi najpierw poprawnie odczytać źródło; nierozwiązany błąd odczytu blokuje publikację. Pilność respektuje ustawienie właściciela monitora.
+
+Przed utworzeniem rutyny godzinowej uzgodnij sposób powiadamiania. Z opcją `defer_notification=true` narzędzie `publish_inbox_finding` od razu tworzy zwykłą kartę w Inboxie. Powiadomienie czeka na najbliższy włączony poranny brief. Jeśli brief jest wyłączony, karta pozostaje w Inboxie. Pilne sprawy nadal wywołują natychmiastowe powiadomienia. Ustawienia monitorów i domyślne zachowanie rutyn pozostają bez zmian. Używaj stałego klucza obejmującego usługę, konto i element oraz wersji ze źródła. Nieudany odczyt odnotuj w dzienniku i sprawdź pozostałe zatwierdzone konta.
 
 Agent podaje stałe identyfikatory elementu i rewizji, kontekst oraz pełny zamówiony szkic. Niezmieniona rewizja nie tworzy kolejnej karty; nowa aktualizuje tę samą rozmowę roboczą i otwiera sprawę ponownie, a wyciszenie nadal obowiązuje. Przebieg publikuje najwyżej osiem ustaleń. Odpowiedź końcowa zostaje w logu lub jawnie wybranym czacie; nie jest parsowana na karty Inboxu. Stare pole `result_mode` pozostaje odczytywalne, lecz nie wybiera już automatycznego dostarczania strukturalnego. Gdy nie ma zmian, nie publikuj karty, chyba że monitor ma raportować każde sprawdzenie.
 
@@ -2955,21 +2959,18 @@ dostępność, częstotliwość i współdzielony budżet pracy w tle na osobę.
 rutyny zachowują limity agenta, organizacji i opcjonalny własny limit. Dni i
 godzina określają również porę zestawienia niepilnych znalezisk.
 
-Poranne zestawienie wylicza zapisane wcześniej niepilne znaleziska bez kolejnego
-wywołania modelu i skanowania źródeł. To dostarczenie powiadomienia, a nie druga
-rutyna. Narzędzia MCP do Inbox działają w zalogowanej sesji i przez zaufane
+Przy samym monitorowaniu system wysyła zapisane wyniki bez wywołania modelu. Daily Brief czyta dane z AgenticOS. Nie otwiera poczty ani kalendarza.
+
+Narzędzia MCP do Inbox działają w zalogowanej sesji i przez zaufane
 poświadczenia prywatnej rozmowy; te ostatnie obejmują wyłącznie sprawy tej rozmowy.
 Zwykłe klucze API, uruchomienia w tle i zastępcza tożsamość publikującego nie mogą
 czytać ani zamykać prywatnych spraw.
 
-Dzienna część briefingu, gdy Daily briefing & suggestions jest włączony, też
-jest liczona w bazie bez wywołania modelu: przebiegi według tego, jak się
-skończyły, oczekujące zgody i pytania, przebiegi, które zapisały wywołania
-zostawione osobie (`agent_runs.held_back_calls`), oraz aktualne wpisy, które
-agent zapisał w pamięci tej osoby. Taki przebieg poszedł dalej bez tego kroku,
-więc briefing podaje go przy nocy jako pominięty krok, a nie w tym, co czeka na
-osobę: nie ma tu czego zatwierdzać. Sprawdza najwyżej raz na 20 godzin, od czasu
-w `organization_members.briefed_at`.
+Daily Brief ma dwa etapy w ramach roli `daily_briefing`. Analiza obejmuje dopuszczone rozmowy ze wszystkimi agentami, także zarchiwizowane. Przed zacytowaniem otwartej sprawy poranny proces sprawdza autora i aktualną wersję rozmowy. Uwzględnia zadania, tabele, projekty, wzmianki, wyniki workflow, oczekujące decyzje i luki w wiedzy dla właścicieli z dostępem do uruchomień.
+
+Za zapis faktów osobno odpowiada `memory_maintenance`. Do briefu trafia tylko liczba otwartych sprzeczności. System może raz w lokalnym dniu harmonogramu zlecić modelowi napisanie tekstu w ramach limitów osoby i organizacji. Jeśli lista jest pusta lub zawiera tylko liczbę udanych sprawdzeń w tle, system pomija generowanie i wysyłkę. Analiza rozmów może mieć własny koszt.
+
+System zapisuje ostatni wpis i preferencje przy członkostwie w organizacji. Ponownie sprawdza źródła po generowaniu i przy otwarciu. Zmiana danych ukrywa tekst modelu. Wpis znika z widoku po 24 godzinach. Dzwonek i wiadomość na czacie prowadzą do Inboxa. Nie zawierają tytułów ani treści pamięci.
 
 
 Wbudowane połączenia Google, Microsoft, Slack i IMAP również działają w tym obszarze. [Wbudowane integracje](integrations.md) opisują konfigurację, wybór konta, capabilities, operacje workflow, synchronizację wiedzy i trwałe kursory zmian.

@@ -4,7 +4,7 @@ from collections.abc import Collection, Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
-from typing import Any, cast
+from typing import Any, Literal, cast
 from uuid import UUID, uuid4
 
 from sqlalchemy import (
@@ -100,6 +100,7 @@ async def create_run(
     improvement_run_id: UUID | None = None,
     skill_uses_recorded: bool | None = None,
     system_role: str | None = None,
+    briefing_day: date | None = None,
     trigger_id: UUID | None = None,
     routine_origin_id: UUID | None = None,
     routine_kind: str = "trigger",
@@ -117,6 +118,7 @@ async def create_run(
         key_scopes=key_scopes,
         improvement_run_id=improvement_run_id,
         system_role=system_role,
+        briefing_day=briefing_day,
         organization_id=organization_id,
         agent_id=agent_id,
         agent_version_id=agent_version_id,
@@ -1374,9 +1376,29 @@ async def last_nightly_run_at(
             AgentRun.user_id == user_id,
             AgentRun.surface == RunSurface.PROACTIVE.value,
             AgentRun.system_role == DAILY_BRIEFING,
+            AgentRun.briefing_day.is_(None),
         )
     )
     return result.scalar_one_or_none()
+
+
+async def briefing_attempted(
+    db: AsyncSession, *, organization_id: UUID, user_id: UUID, day: date
+) -> bool:
+    """The committed run survives a killed worker, including a failed model call."""
+    return (
+        await db.scalar(
+            select(AgentRun.id)
+            .where(
+                AgentRun.organization_id == organization_id,
+                AgentRun.user_id == user_id,
+                AgentRun.surface == RunSurface.PROACTIVE.value,
+                AgentRun.briefing_day == day,
+            )
+            .limit(1)
+        )
+        is not None
+    )
 
 
 async def sum_cost_since(
@@ -2737,27 +2759,22 @@ async def count_pending_approval_runs(
     return int(result or 0)
 
 
-async def count_unanswered_runs(db: AsyncSession, *, organization_id: UUID, user_id: UUID) -> int:
-    """The person's runs parked on a question they have not answered (#3959)."""
-    result = await db.scalar(
-        select(func.count()).where(
-            AgentRun.organization_id == organization_id,
-            AgentRun.user_id == user_id,
-            AgentRun.status == RunStatus.AWAITING_ANSWER.value,
-        )
-    )
-    return int(result or 0)
+@dataclass(frozen=True)
+class OvernightProblem:
+    run_id: UUID
+    routine_id: UUID | None
+    agent_name: str
+    ended_at: datetime
+    kind: Literal["manual", "failed", "budget"]
 
 
 @dataclass(frozen=True)
 class Overnight:
-    """How a person's unattended work ended in a stretch of time (#3959)."""
+    """Successful checks are context. Each run needing attention has one destination."""
 
     finished: int
-    failed: int
-    budget_stopped: int
-    held_back: int
-    """Runs that refused a gated call nobody could approve and left it in their answer."""
+    problems: tuple[OvernightProblem, ...]
+    complete: bool
 
 
 _NIGHT_FAILED = (
@@ -2768,33 +2785,77 @@ _NIGHT_FAILED = (
 
 
 async def overnight(
-    db: AsyncSession, *, organization_id: UUID, user_id: UUID, since: datetime
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    user_id: UUID,
+    since: datetime,
+    through: datetime,
+    visible_routines: list[UUID] | None,
 ) -> Overnight:
-    """The person's routines, watches, triggers and schedules that ended since `since`.
+    """Only the person's real, top-level work in this edition's time window.
 
-    Top-level runs only, tests left out. `held_back` counts any of the person's
-    runs, since only an unattended one can refuse a call for want of a person.
+    Without run history permission the caller supplies the routine IDs the
+    person can open. A held call needs a manual step even if the run completed.
     """
     unattended = or_(
         AgentRun.routine_origin_id.is_not(None), AgentRun.surface == RunSurface.SCHEDULE.value
     )
-    row = (
-        await db.execute(
-            select(
-                func.count().filter(unattended, AgentRun.status == RunStatus.COMPLETED.value),
-                func.count().filter(unattended, AgentRun.status.in_(_NIGHT_FAILED)),
-                func.count().filter(unattended, AgentRun.status == RunStatus.BUDGET_EXCEEDED.value),
-                func.count().filter(AgentRun.held_back_calls > 0),
-            ).where(
-                AgentRun.organization_id == organization_id,
-                AgentRun.user_id == user_id,
-                AgentRun.parent_run_id.is_(None),
-                AgentRun.is_test.is_(False),
-                AgentRun.ended_at >= since,
-            )
+    where = [
+        AgentRun.organization_id == organization_id,
+        AgentRun.user_id == user_id,
+        AgentRun.parent_run_id.is_(None),
+        AgentRun.is_test.is_(False),
+        AgentRun.initiated_by_publisher_fallback.is_(False),
+        AgentRun.ended_at > since,
+        AgentRun.ended_at <= through,
+    ]
+    if visible_routines is not None:
+        where.extend(
+            [
+                AgentRun.routine_kind == "trigger",
+                AgentRun.routine_origin_id.in_(visible_routines),
+            ]
         )
-    ).one()
-    return Overnight(*(int(value) for value in row))
+    finished = await db.scalar(
+        select(func.count())
+        .select_from(AgentRun)
+        .where(
+            *where,
+            unattended,
+            AgentRun.status == RunStatus.COMPLETED.value,
+            AgentRun.held_back_calls == 0,
+        )
+    )
+    problems = await db.execute(
+        select(
+            AgentRun.id, AgentRun.routine_origin_id, Agent.name, AgentRun.ended_at, AgentRun.status
+        )
+        .join(Agent, and_(Agent.id == AgentRun.agent_id, Agent.organization_id == organization_id))
+        .where(
+            *where,
+            or_(
+                AgentRun.held_back_calls > 0,
+                and_(
+                    unattended,
+                    AgentRun.status.in_((*_NIGHT_FAILED, RunStatus.BUDGET_EXCEEDED.value)),
+                ),
+            ),
+        )
+        .order_by(AgentRun.ended_at.desc(), AgentRun.id)
+        .limit(51)
+    )
+    rows = problems.tuples().all()
+    items: list[OvernightProblem] = []
+    for run_id, routine_id, agent, ended, status in rows[:50]:
+        assert ended is not None
+        kind: Literal["manual", "failed", "budget"] = "manual"
+        if status == RunStatus.BUDGET_EXCEEDED.value:
+            kind = "budget"
+        elif status in _NIGHT_FAILED:
+            kind = "failed"
+        items.append(OvernightProblem(run_id, routine_id, agent, ended, kind))
+    return Overnight(int(finished or 0), tuple(items), len(rows) <= 50)
 
 
 async def create_approval(

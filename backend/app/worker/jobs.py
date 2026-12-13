@@ -1177,10 +1177,11 @@ LOOK_THROUGH_WATCH = Task(
 BRIEF_PERSON = Task(
     kind="brief-person",
     payload_type=ThinkForPerson,
-    pool=Pool.SYSTEM,
+    pool=Pool.AGENT,
     max_attempts=1,
     timeout=timedelta(minutes=5),
-    priority=Priority.SCHEDULED,
+    # Enqueued after the personal review. Do not outrank it in their shared queue.
+    priority=Priority.BULK,
 )
 # Three: creating a routine is idempotent per pack (a routine already made from
 # the same template is not made twice), and the person clicked and is waiting.

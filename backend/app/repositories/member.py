@@ -160,6 +160,7 @@ async def briefing_candidates(db: AsyncSession, *, now: datetime) -> list[SweepC
             Suggestion.kind == SuggestionKind.FINDING.value,
             Suggestion.status == SuggestionStatus.OPEN.value,
             Suggestion.urgent.is_(False),
+            Suggestion.watch_id.is_not(None),
             Suggestion.briefed_at.is_(None),
         )
         .exists()
@@ -179,15 +180,12 @@ async def briefing_candidates(db: AsyncSession, *, now: datetime) -> list[SweepC
         .where(
             User.is_active.is_(True),
             or_(
+                OrganizationMember.briefed_at.is_(None),
+                OrganizationMember.briefed_at <= now - BRIEFING_EVERY,
+            ),
+            or_(
                 and_(Organization.proactive_watches_enabled.is_(True), waiting),
-                and_(
-                    Organization.proactive_enabled.is_(True),
-                    User.proactive_opt_out.is_(False),
-                    or_(
-                        OrganizationMember.briefed_at.is_(None),
-                        OrganizationMember.briefed_at <= now - BRIEFING_EVERY,
-                    ),
-                ),
+                and_(Organization.proactive_enabled.is_(True), User.proactive_opt_out.is_(False)),
             ),
         )
     )

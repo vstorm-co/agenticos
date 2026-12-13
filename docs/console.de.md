@@ -1,5 +1,5 @@
 ---
-source_sha: "534e48f20ff9"
+source_sha: "b0465e370297"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -477,27 +477,11 @@ gefunden haben** auf der Karte Beobachtungen unter Routinen öffnet ihn auf
 Beobachtungen eingegrenzt. Kürzere Zeilen stehen oben auf Ihrem Dashboard als
 **Briefing**. Die Posteingangszeile im neuen Chat bietet die ersten davon einzeln an.
 
-Was eine Beobachtung findet und nicht sofort gemeldet werden muss, wartet auf
-Ihren Morgen: zu der Stunde, die die Proaktivität der Organisation hält, nennen
-eine Benachrichtigung und eine Direktnachricht von jedem ihrer Slack-, Teams-
-und Mattermost-Bots, der Sie kennt, was neu ist. Jeder Fund steht nur in einem
-Briefing.
+**Ihr Tag** steht bei Neuigkeiten oben im Posteingang. Die Vorschau im Dashboard führt zur selben Ausgabe. Öffnen Sie einen Eintrag, um die Quelle zu prüfen. Auch bei erschöpftem Budget, fehlendem Modell oder fehlerhafter Erstellung bleiben die Links verfügbar. Unvollständige Listen sind gekennzeichnet. Als gelesen markieren lässt Aufgaben, Fragen und Freigaben offen.
 
-Ist **Daily briefing & suggestions** an, kommt dasselbe Briefing einmal am Tag
-auch ohne Funde, wenn es seit dem letzten etwas zu sagen gibt:
+Klappen Sie eine Gruppe von Fragen oder fehlgeschlagenen Ausführungen auf, um einzelne Einträge zu öffnen. Eine Frage führt zum Chat oder Workflow-Schritt, in dem Sie antworten können. Bei Fehlern öffnen Sie mit Zugriff auf den Verlauf die Ausführung, sonst die sichtbare Routine. Der Überblick nennt Quellen mit unvollständigen Ergebnissen.
 
-- **Über Nacht** - wie viele Ihrer Routinen, Beobachtungen, Trigger und
-  Zeitpläne abgeschlossen wurden, fehlschlugen oder von einem Budget gestoppt
-  wurden.
-- **Wartet auf Sie** - Freigaben, Fragen von Agenten und Runs, die einen
-  freigabepflichtigen Schritt in ihrer Antwort für Sie zum Fertigstellen
-  hinterlassen haben, weil niemand ihn freigeben konnte.
-- **Neu in Ihrem Gedächtnis** - wie viele Dinge Ihre Agenten neu über Sie
-  behalten haben, mit einem Link zu **Einstellungen → Gedächtnis**, wo Sie jedes
-  prüfen oder rückgängig machen können.
-
-Die Nachricht enthält nur Zahlen. Was behalten wurde, bleibt in der Konsole,
-denn eine Chat-App ist ein Dritter. **Einstellungen → Assistent** nimmt Sie aus.
+Wählen Sie unter **Einstellungen → Assistent → Hauptagent** einen Agenten für einen neuen privaten Chat. Standard ist AgenticOS. Prüfen Sie den Entwurf vor dem Senden. Widersprüche führen zu **Einstellungen → Gedächtnis**. Eine Chatnachricht führt zum Posteingang. Wer persönliche Vorschläge abschaltet, erhält auch kein Briefing. Separat eingerichtete Beobachtungen senden weiterhin eine eigene Zusammenfassung.
 
 Der Organisationswechsler steht unter dem Logo oben in der Seitenleiste und zeigt
 den Namen und Avatar der aktiven Organisation. Öffnen Sie ihn, um die
@@ -904,8 +888,7 @@ bittet, bekommt die Arbeit statt einer Begrüßung.
 **Persönliche Unterstützung.** Wenn Ihre Organisation sie aktiviert, verbindet die
 Plattform zugängliche Gespräche mit Ihrer bereichsgebundenen Erinnerung, Ihrem Profil,
 sichtbaren Projekten, privaten oder zugewiesenen Aufgaben, aktuellen Routinen,
-Metadaten sichtbarer Tabellen und früheren Inbox-Entscheidungen. Tabelleninhalte
-werden nur als typisierte Aufgaben gelesen. Wichtige Änderungen lösen eine Aktualisierung im
+ausgewählten Änderungen in einbezogenen Tabellen und früheren Inbox-Entscheidungen. Wichtige Änderungen lösen eine Aktualisierung im
 Hintergrund aus; der morgendliche Durchlauf bleibt als zusätzliche Absicherung.
 Die Historie wird abschnittsweise mit Quellenzitaten indexiert. Unveränderte Abschnitte
 verwenden gespeicherte Prüfpunkte; eine unveränderte Auswertung ruft kein Modell auf.

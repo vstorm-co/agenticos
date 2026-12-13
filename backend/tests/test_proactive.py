@@ -628,6 +628,28 @@ class TestThinking:
         assert "transcript" not in kwargs["payload"]
         assert "messages" not in kwargs["payload"]
 
+    async def test_briefing_shares_the_daily_role_but_marks_its_own_attempt(
+        self, recorded_manifest
+    ):
+        get_slug, limits, version, profiles, create, finish = self._patches(TestModel())
+        day = datetime.now(UTC).date()
+        with get_slug, limits, version, profiles, create as started, finish as settled:
+            await ProactiveThinker(_session()).think(
+                _ctx(),
+                feature="briefing",
+                briefing_day=day,
+                output_type=str,
+                instructions="Summarize.",
+                prompt="Confidential task",
+                keep_messages=False,
+            )
+        assert started.await_args is not None and settled.await_args is not None
+        assert started.await_args.kwargs["system_role"] == "daily_briefing"
+        assert started.await_args.kwargs["briefing_day"] == day
+        assert settled.await_args.kwargs["status"] == RunStatus.COMPLETED.value
+        assert recorded_manifest.await_args is not None
+        assert "Confidential task" not in json.dumps(recorded_manifest.await_args.kwargs["payload"])
+
     async def test_a_watch_reads_through_the_tools_it_is_given_before_answering(self):
         from pydantic_ai.toolsets import FunctionToolset
 
@@ -2079,20 +2101,16 @@ class TestMemoryMaintenanceAllowance:
 
 
 @pytest.mark.parametrize(
-    "locale, heading, more",
+    "locale, heading",
     [
-        ("tr", "Watch'larınızdan 7 yeni bulgu:", "…ve 2 bulgu daha."),
-        ("uk", "Нові результати ваших спостережень (7):", "…і ще 2."),  # noqa: RUF001 - Ukrainian Cyrillic
+        ("tr", "Watch'larınızdan 7 yeni bulgu"),
+        ("uk", "Нові результати ваших спостережень (7)"),
     ],
 )
-def test_localized_briefing_keeps_the_count_and_console_link(
-    locale: str, heading: str, more: str
-) -> None:
+def test_localized_briefing_keeps_the_count_and_console_link(locale: str, heading: str) -> None:
     from app.services.proactive._briefing import _message
 
-    titles = [f"Finding {index}" for index in range(7)]
-    message = _message(locale, titles, "https://console.example/inbox")
+    message = _message(locale, 7, "https://console.example/inbox")
     assert message.startswith(heading)
-    assert more in message
     assert "https://console.example/inbox" in message
-    assert "Finding 4" in message and "Finding 5" not in message
+    assert len(message.splitlines()) == 2

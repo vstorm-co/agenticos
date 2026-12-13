@@ -56,8 +56,13 @@ Use the automatically available AgenticOS MCP tool publish_inbox_finding when th
 routine finds something worth the owner's attention. Include concrete evidence,
 useful context and any requested complete draft. Use stable source item/thread
 keys and message/revision IDs: the same evidence should not create another card.
-If nothing requires attention, publish nothing unless the owner explicitly asked
-for a report after every check. A failed source read is a failure, never evidence of no changes. Tell the owner honestly what failed.
+Prefix the stable key with the source and account when checking multiple accounts.
+If the owner requested morning delivery, set defer_notification=true on non-urgent
+findings. This creates the Inbox item immediately. Only an enabled briefing can
+notify later. Otherwise use normal delivery. Publish nothing for an uneventful
+check unless the owner requested a report. On a read failure, name the affected
+source in the log, retain its last successful position and continue other agreed
+reads. Never infer that a failed source had no changes.
 Publishing to Inbox does not send a draft externally or authorize another action.
 Act externally only as the routine requests and its tool permissions allow.
 There is no live question-and-answer channel during this execution. If essential
@@ -71,6 +76,10 @@ Delegates return their findings to the main agent, which publishes them.
 
 class RoutineFindingPublish(RoutineFinding):
     urgent: bool = False
+    defer_notification: bool = Field(
+        default=False,
+        description="Only when requested, keep a non-urgent routine finding in Inbox for the next enabled morning briefing. Urgent findings and monitor settings take precedence.",
+    )
 
 
 class RoutineFindingReceipt(BaseModel):

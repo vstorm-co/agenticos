@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import String, cast, func, or_, select, update
+from sqlalchemy import String, cast, func, or_, select, true, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql.elements import ColumnElement
@@ -251,9 +251,15 @@ async def open_findings_by_watch(db: AsyncSession, *, watch_ids: list[UUID]) -> 
 
 
 async def unbriefed_findings(
-    db: AsyncSession, *, organization_id: UUID, user_id: UUID
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    user_id: UUID,
+    delivered_at: datetime | None = None,
+    watches_only: bool = False,
+    limit: int | None = None,
 ) -> list[Suggestion]:
-    """Open findings that were not sent at once and are in no briefing yet, newest first."""
+    """Open findings still waiting, or belonging to a specific briefing when reopened."""
     result = await db.execute(
         select(Suggestion)
         .where(
@@ -262,10 +268,15 @@ async def unbriefed_findings(
             Suggestion.kind == SuggestionKind.FINDING.value,
             Suggestion.status == SuggestionStatus.OPEN.value,
             Suggestion.urgent.is_(False),
-            Suggestion.briefed_at.is_(None),
+            _mail_visible(),
+            Suggestion.watch_id.is_not(None) if watches_only else true(),
+            Suggestion.briefed_at == delivered_at
+            if delivered_at
+            else Suggestion.briefed_at.is_(None),
             or_(Suggestion.outcome_id.is_(None), Suggestion.outcome_status == "open"),
         )
-        .order_by(Suggestion.created_at.desc())
+        .order_by(Suggestion.created_at.asc(), Suggestion.id)
+        .limit(limit)
     )
     return list(result.scalars().all())
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "a50606fec96f"
+source_sha: "31ebe9bd9d79"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -69,6 +69,12 @@ nicht ausgewählt sein. Dieselben Datensätze erscheinen sofort in der Konsole; 
 asynchrone Ausführung des Tabellen-Triggers verzögert die CRUD-Antwort nicht.
 
 ## Die Tabellen-Startseite { #tables-home }
+
+Mit **Vom Tagesüberblick ausschließen** blenden Sie die Tabelle für sich in dieser Organisation aus. **In den Tagesüberblick aufnehmen** macht das rückgängig. Alle lesbaren Tabellen sind anfangs enthalten. Bezahlte Überwachung bleibt unabhängig davon.
+
+Das Briefing prüft bis zu 50 kürzlich geänderte Datensätze aus höchstens 100 lesbaren Tabellen. Es berücksichtigt Personenspalten, Autor, Kommentare und Erwähnungen. Eine fällige Aufgabe erscheint zusammen mit ihrem Datensatz nur einmal. Die Auswertung liest ausgewählte Zellen und keine Kommentartexte.
+
+Bei privaten oder Ihnen zugewiesenen Aufgaben erscheint nach drei Tagen ohne Änderung oder Kommentar ein einmaliger Hinweis. Das gilt für Aufgaben, die in Bearbeitung oder blockiert sind oder auf Sie warten. Eine Änderung oder ein Kommentar startet die Frist erneut.
 
 **Tabellen** zeigt alle Tabellen, die Sie öffnen können, in einer Liste, neueste
 Änderung zuerst; **Gehört zu** sagt, wem jede gehört. **Filter** grenzt sie auf

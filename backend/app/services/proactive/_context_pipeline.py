@@ -328,6 +328,7 @@ def evidence_sources(packet: ContextPacket) -> dict[str, SourceFragments]:
         ("tasks", "task"),
         ("task_boards", "board"),
         ("tables", "table"),
+        ("table_activity", "record"),
         ("projects", "project"),
         ("routines", "routine"),
         ("agents", "agent"),

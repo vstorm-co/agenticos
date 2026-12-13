@@ -126,9 +126,11 @@ class RoutineFindingService:
             user_id=authority.user_id,
             origin_id=authority.routine_id,
             origin_kind=authority.routine_kind,
-            item=RoutineFinding.model_validate(item.model_dump(exclude={"urgent"})),
+            item=RoutineFinding.model_validate(
+                item.model_dump(exclude={"urgent", "defer_notification"})
+            ),
             urgent=urgent,
-            notify=authority.routine_kind == "trigger" or urgent,
+            notify=urgent or (authority.routine_kind == "trigger" and not item.defer_notification),
             max_findings=8,
         )
         return RoutineFindingReceipt(

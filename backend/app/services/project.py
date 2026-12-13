@@ -9,6 +9,7 @@ the runner's, through :meth:`ProjectService.for_run`.
 import hashlib
 import logging
 import posixpath
+from datetime import datetime
 from uuid import UUID
 
 from pydantic_ai.workspaces import Workspace
@@ -167,6 +168,25 @@ class ProjectService:
         if perm is not Perm.PROJECTS_VIEW:
             await require_available(self.db, project)
         return project
+
+    async def recent_activity(
+        self, ctx: AuthContext, *, since: datetime
+    ) -> tuple[list[ProjectRead], bool]:
+        """Only names and activity for the projects the person can still see."""
+        page = await self.list_projects(ctx, limit=100)
+        changed = await project_repo.files_changed(
+            self.db,
+            organization_id=ctx.organization_id,
+            project_ids=[p.id for p in page.items],
+            since=since,
+        )
+        return [
+            p
+            for p in page.items
+            if p.id in changed
+            or (p.has_unread_chats and p.last_active_at and p.last_active_at > since)
+            or (p.updated_at and p.updated_at > since)
+        ], len(page.items) == page.total
 
     async def list_projects(
         self,

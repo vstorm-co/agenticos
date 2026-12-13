@@ -454,23 +454,11 @@ a workflow agent needs your answer. Each entry names the workflow and the step.
 Choose **Answer** to open that step's form on the run page. The item stays in
 Inbox and in the waiting counts until you answer, the question expires or the run ends.
 
-What a watch finds that need not be heard at once waits for your morning: at
-the hour your organization's proactivity keeps, one notification and one direct
-message from each of its Slack, Teams and Mattermost bots that knows you list
-what is new. Each finding is in one briefing only.
+**Your day** appears at the top of Inbox when there is news. The dashboard preview links to the same edition. Open a row to check its source. If the budget is spent, the model is missing or generation fails, the links remain available. A partial list is marked. Marking the edition as read leaves approvals, tasks and questions open.
 
-With **Daily briefing & suggestions** on, the same briefing comes once a day
-even without findings, when there is something to say since the last one:
+Expand a group of questions or failed runs to open individual items. A question leads to the chat or workflow step where you can answer. A failed run opens its details if you have run history access, otherwise it opens the visible routine. The briefing names sources whose results are incomplete.
 
-- **Overnight** - how many of your routines, watches, triggers and schedules
-  finished, failed, or were stopped by a budget.
-- **Waiting for you** - approvals, questions from agents, and runs that left a
-  gated step in their answer for you to finish because nobody could approve it.
-- **New in your memory** - how many things your agents newly remembered about
-  you, with a link to **Settings → Memory**, where you can review or undo each.
-
-The message carries counts only. What was remembered stays in the console,
-because a chat app is a third party. **Settings → Assistant** leaves you out.
+Choose **Settings → Assistant → Main agent** to discuss an item in a new private chat. The default is AgenticOS. Check the draft before sending it. Memory disputes open **Settings → Memory**. A chat-app message links to Inbox. Turning off personal suggestions also stops your briefing. Watches you configured separately still send their own digest.
 
 The organization switcher sits below the brand at the top of the sidebar and shows
 the active organization's name and avatar. Open it to switch organizations or
@@ -836,7 +824,7 @@ something gets the work instead of a greeting.
 
 **Personal assistance.** Where your organization enables it, the platform combines
 readable conversation history with your scoped memory, profile, visible projects,
-private or assigned tasks, current routines, visible table metadata and earlier Inbox decisions. Table records are not read unless they are typed tasks. Meaningful
+private or assigned tasks, current routines, selected activity from included tables and earlier Inbox decisions. Meaningful
 changes queue a background refresh; the morning sweep remains a safety net.
 History is indexed in bounded segments with source-linked quotes. Unchanged
 segments reuse their checkpoints; an unchanged reading makes no model call.

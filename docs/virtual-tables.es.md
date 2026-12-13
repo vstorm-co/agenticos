@@ -1,5 +1,5 @@
 ---
-source_sha: "a50606fec96f"
+source_sha: "31ebe9bd9d79"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -69,6 +69,12 @@ seleccionar sus dependencias. Los mismos registros aparecen inmediatamente en la
 consola; el trigger de la tabla se ejecuta de forma asíncrona sin retrasar el CRUD.
 
 ## La página de inicio de Tablas { #tables-home }
+
+Selecciona **Excluir del resumen diario** en el menú de la tabla para silenciarla en esta organización. **Incluir en el resumen diario** la recupera. Todas las tablas accesibles empiezan incluidas. La monitorización de pago es independiente.
+
+El resumen examina hasta 50 registros modificados recientemente en un máximo de 100 tablas accesibles. Comprueba columnas de personas, autoría, comentarios y menciones. Una tarea que vence hoy o ya vencida y su registro aparecen una sola vez. La revisión lee celdas concretas y omite el texto de los comentarios.
+
+El resumen te avisa una vez cuando una tarea privada tuya o asignada a ti pasa tres días sin cambios ni comentarios. Se aplica a las tareas en curso, bloqueadas o que esperan tu respuesta. Un cambio o comentario reinicia el plazo.
 
 **Tablas** muestra todas las tablas que puedes abrir en una sola lista, con el cambio
 más reciente primero; **Pertenece a** indica de quién es cada una. **Filtros** la

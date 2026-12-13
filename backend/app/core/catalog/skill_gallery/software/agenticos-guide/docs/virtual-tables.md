@@ -64,6 +64,12 @@ asynchronous and never delays the CRUD response.
 
 ## The Tables home { #tables-home }
 
+In the table menu, **Exclude from Your day** mutes the table for you in this organization. **Include in Your day** restores it. All readable tables start included. This setting is independent of paid monitoring.
+
+The briefing samples up to 50 recently changed records across up to 100 readable tables. It checks user columns, authorship, comments and mentions. A due task and its underlying record share one entry. The personal review reads only selected cells, never the full row or comment text.
+
+When a private task or one assigned to you reaches three days without an edit or comment, the briefing flags it once if it is in progress, blocked or waiting for you. An edit or comment restarts the clock.
+
 **Tables** lists every table you can open in one list, newest change first; **Belongs
 to** says whose each one is. **Filters** narrows it to **Mine** (tables you own and
 your own task board), **Organization** (tables everyone in it can open), **Agents**
@@ -605,7 +611,9 @@ changes, or both. A strip above the table shows its progress, what it has cost, 
 
 A fill works through its cells in batches of at most twenty, each started for no
 longer than half the worker's time limit; if every attempt at a batch fails, the fill stops
-as failed, keeps the cells it wrote, and the rest wait for the next **Start**.
+as failed, keeps the cells it wrote, and the rest wait for the next **Start**. An
+organization's fills run one batch at a time between them, so fills of many tables wait
+their turn rather than taking every worker the deployment shares.
 
 Each filled cell carries a mark: filled, **Needs review** when the agent was unsure and the
 column asks for review, or failed. Opening it shows the agent's note, its sources and a

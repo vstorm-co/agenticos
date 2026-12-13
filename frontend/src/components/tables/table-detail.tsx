@@ -6,6 +6,7 @@ import { TABLE_SYSTEM_COLUMNS } from "@/lib/table-system-columns";
 import { Fragment, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
+import { useBriefingPreferences } from "@/hooks/use-your-day";
 import { toast } from "sonner";
 import { useAuthStore } from "@/stores/auth-store";
 import {
@@ -213,6 +214,9 @@ export function TableDetail({
   actionsSlot?: HTMLElement | null;
 }) {
   const t = useTranslations("pages.tables.detail");
+  const day = useTranslations("inbox.day");
+  const { preferences, save: changeBriefing } = useBriefingPreferences();
+  const muted = preferences?.muted_table_ids.includes(id) ?? false;
   const tViews = useTranslations("pages.tables.views");
   const meId = useAuthStore((state) => state.user?.id ?? null);
   const tp = useTranslations("pages.tables");
@@ -661,6 +665,17 @@ export function TableDetail({
     onSelect: () => void;
     disabled?: boolean;
   }[] = [
+    ...(preferences
+      ? [
+          {
+            key: "briefing",
+            icon: Settings2,
+            label: muted ? day("include") : day("mute"),
+            disabled: changeBriefing.isPending,
+            onSelect: () => changeBriefing.mutate({ tableId: id, included: muted }),
+          },
+        ]
+      : []),
     // Columns is the schema editor: opened now and then, so a row here rather
     // than a button beside Triggers on every visit.
     ...(canManage

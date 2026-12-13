@@ -8,6 +8,7 @@ import { urgentFirst } from "@/components/chat/suggestion-actions";
 import { SuggestionRows } from "@/components/inbox/suggestion-rows";
 import { useOrganizations, usePermissions } from "@/hooks";
 import { useSuggestions } from "@/hooks/use-suggestions";
+import { useYourDay } from "@/hooks/use-your-day";
 import { ROUTES } from "@/lib/constants";
 import type { Organization } from "@/types/organization";
 import { Perm } from "@/types/permissions";
@@ -32,7 +33,9 @@ const SHOWN = 4;
  */
 export function SuggestionsWidget({ title, hint, seeAll, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.suggestions");
+  const tDay = useTranslations("inbox.day");
   const { suggestions, isLoading, error, refetch } = useSuggestions();
+  const day = useYourDay();
   const { activeOrg } = useOrganizations();
   const first = urgentFirst(suggestions).slice(0, SHOWN);
   const on = briefingOn(activeOrg);
@@ -46,27 +49,49 @@ export function SuggestionsWidget({ title, hint, seeAll, options }: DashboardWid
       seeAllLabel={t("seeAll")}
       options={options}
     >
-      {isLoading ? (
-        <WidgetSkeleton />
-      ) : error ? (
-        <WidgetErrorBody onRetry={() => void refetch()} />
-      ) : suggestions.length === 0 ? (
-        <WidgetEmptyBody
-          icon={Sparkles}
-          title={t("empty.title")}
-          description={on ? t("empty.description") : t("empty.descriptionOff")}
-          action={
-            !on && activeOrg && can(Perm.budgetsManage) ? (
-              <Link
-                href={`${ROUTES.ORG_MEMBERS(activeOrg.id)}?tab=proactivity`}
-                className="text-foreground text-xs font-medium underline-offset-2 hover:underline"
-              >
-                {t("turnOn")}
-              </Link>
-            ) : undefined
-          }
+      {day.entry && (
+        <Link
+          href={`${ROUTES.INBOX}#your-day`}
+          className="hover:bg-muted/50 block space-y-1 rounded-lg border p-3 text-sm"
+        >
+          <span className="font-medium">{tDay("title")}</span>
+          <span className="text-muted-foreground line-clamp-2">
+            {day.entry.summary ?? tDay("all", { count: day.entry.items.length })}
+          </span>
+        </Link>
+      )}
+      {(day.error || error) && (
+        <WidgetErrorBody
+          onRetry={() => {
+            if (day.error) void day.refetch();
+            if (error) void refetch();
+          }}
         />
-      ) : (
+      )}
+      {!day.entry &&
+        !error &&
+        !day.error &&
+        first.length === 0 &&
+        (isLoading || day.isLoading ? (
+          <WidgetSkeleton />
+        ) : (
+          <WidgetEmptyBody
+            icon={Sparkles}
+            title={t("empty.title")}
+            description={on ? t("empty.description") : t("empty.descriptionOff")}
+            action={
+              !on && activeOrg && can(Perm.budgetsManage) ? (
+                <Link
+                  href={`${ROUTES.ORG_MEMBERS(activeOrg.id)}?tab=proactivity`}
+                  className="text-foreground text-xs font-medium underline-offset-2 hover:underline"
+                >
+                  {t("turnOn")}
+                </Link>
+              ) : undefined
+            }
+          />
+        ))}
+      {first.length > 0 && (
         <div className="space-y-2">
           <SuggestionRows
             items={first}

@@ -361,6 +361,7 @@ async def list_runs(
     visible_to_user_id: UUID | None = None,
     shared_workflow_ids: list[UUID] | None = None,
     filters: WorkflowRunFilters | None = None,
+    personal_outcomes: tuple[UUID, datetime] | None = None,
     public_only: bool = False,
     task_reader: TaskWorkReader,
     skip: int = 0,
@@ -377,6 +378,16 @@ async def list_runs(
     A run done for an App task is listed only as `task_reader` reads it.
     """
     where = [WorkflowRun.organization_id == organization_id, task_reader.readable()]
+    if personal_outcomes is not None:
+        person, since = personal_outcomes
+        where.extend(
+            [
+                WorkflowRun.execution_principal_user_id == person,
+                WorkflowRun.ended_at > since,
+                WorkflowRun.depth == 0,
+                WorkflowRun.mode == "real",
+            ]
+        )
     if public_only:
         where.append(WorkflowRun.public_origin.is_(True))
     if filters is not None:

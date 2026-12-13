@@ -30,6 +30,7 @@ const toastError = vi.hoisted(() => vi.fn());
 const decideTool = vi.hoisted(() => vi.fn());
 const decideStep = vi.hoisted(() => vi.fn());
 
+vi.mock("./your-day", () => ({ YourDayCard: () => null }));
 vi.mock("@/hooks/use-suggestions", () => ({
   useSuggestions: () => ({
     suggestions: state.open,

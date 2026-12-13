@@ -963,6 +963,12 @@ export const qk = {
     mine: () => ["watches"] as const,
     presets: () => ["watches", "presets"] as const,
   },
+  yourDay: {
+    entry: (org: string | null, person: string | undefined) =>
+      ["suggestions", "your-day", org, person] as const,
+    preferences: (org: string | null, person: string | undefined) =>
+      ["briefing-preferences", org, person] as const,
+  },
   suggestions: {
     mine: () => ["suggestions"] as const,
     // Under `mine`'s prefix, so an answer anywhere refreshes the history too.

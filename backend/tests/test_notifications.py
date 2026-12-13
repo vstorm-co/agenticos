@@ -2900,6 +2900,18 @@ class TestTheMorningBriefing:
         assert "/inbox" in call["context_url"]
 
     @pytest.mark.anyio
+    async def test_your_day_links_to_the_scoped_entry(self, written):
+        person, org = uuid.uuid4(), uuid.uuid4()
+        now = datetime(2026, 12, 13, 0, tzinfo=UTC)
+        with patch(f"{MODULE}.member_repo.list_member_ids_for", new=_members(person)):
+            await NotificationService(MagicMock()).briefing(
+                organization_id=org, user_id=person, count=0, waiting=1, now=now, day=now.date()
+            )
+        (call,) = written.calls
+        assert call["context_url"] == f"/inbox?org={org}#your-day"
+        assert call["occurrence_id"] == f"briefing:{org}:{person}:2026-12-13"
+
+    @pytest.mark.anyio
     async def test_the_days_part_names_only_what_it_holds(self, written):
         """#3959: with Daily briefing & suggestions on, the counts beyond findings."""
         person = uuid.uuid4()

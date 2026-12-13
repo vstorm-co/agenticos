@@ -155,10 +155,7 @@ class Organization(Base, TimestampMixin):
     proactive_limit_usd: Mapped[Decimal] = mapped_column(
         Numeric(38, 6), nullable=False, default=Decimal("1"), server_default=text("1")
     )
-    # Whether that work happens at all. On for a new organization (#3959): the
-    # morning briefing is counts and spends nothing, and the work that does
-    # spend - suggestions from conversations - waits for a model somebody
-    # chooses, the briefing telling whoever may choose it once a day.
+    # A model is optional. Without one the briefing only shows its source list.
     proactive_enabled: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default=text("true")
     )
@@ -420,6 +417,12 @@ class OrganizationMember(Base):
     )
     briefed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     """When the person's last morning briefing went out here; the next one covers what came after."""
+    your_day: Mapped[dict[str, JsonValue] | None] = mapped_column(
+        JSONB(none_as_null=True), nullable=True
+    )
+    briefing_preferences: Mapped[dict[str, JsonValue] | None] = mapped_column(
+        JSONB(none_as_null=True), nullable=True
+    )
     onboarding_completed_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )

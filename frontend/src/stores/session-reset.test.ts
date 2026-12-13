@@ -1,3 +1,4 @@
+import { useAgenticOSAskStore } from "./agenticos-ask-store";
 import { useWorkOnStore } from "./work-on-store";
 import { beforeEach, describe, expect, it } from "vitest";
 
@@ -10,6 +11,11 @@ import { useUnsavedChangesStore } from "./unsaved-changes-store";
 import { copyKey, readCopies, writeCopy } from "@/lib/unsaved-copies";
 
 describe("resetTenantState", () => {
+  it("drops any unsent briefing draft when changing organizations", () => {
+    useAgenticOSAskStore.getState().ask("Private offer", "agent");
+    resetTenantState();
+    expect(useAgenticOSAskStore.getState().request).toBeNull();
+  });
   beforeEach(() => {
     useOnboardingStore.setState({
       isOpen: false,

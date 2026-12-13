@@ -5,14 +5,18 @@ nightly look at each person's week, installing a role pack they accepted, and
 greeting a new member in the chat apps. A request only ever queues one of these.
 """
 
-from datetime import UTC, datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.exceptions import AuthenticationError, NotFoundError
+from app.core.permissions import AuthContext
+from app.db.models.organization import OrganizationMember
 from app.repositories import member_repo, suggestion_repo
 from app.repositories.member import SweepCandidate
+from app.schemas.suggestion import BriefingPreferences, YourDay
 from app.schemas.user import WorkingHours
 from app.services.background_jobs import enqueue
 from app.worker.jobs import (
@@ -37,6 +41,10 @@ _WINDOW_HOURS = 3
 
 
 def _its_time(candidate: SweepCandidate, now: datetime) -> bool:
+    return scheduled_day(candidate, now) is not None
+
+
+def scheduled_day(candidate: SweepCandidate, now: datetime) -> date | None:
     """Whether it is this person's hour, on one of the organization's days, where they are.
 
     `before_work` aims an hour before the working hours their profile states and
@@ -57,8 +65,8 @@ def _its_time(candidate: SweepCandidate, now: datetime) -> bool:
             continue
         start = datetime.combine(day, time(hour), tzinfo=zone)
         if start <= local < start + timedelta(hours=_WINDOW_HOURS):
-            return True
-    return False
+            return day
+    return None
 
 
 def _per_person(kind: str, organization_id: UUID, user_id: UUID) -> str:
@@ -123,6 +131,9 @@ class ProactiveService:
                 ),
                 organization_id=candidate.organization_id,
                 dedupe_key=_per_person("brief", candidate.organization_id, candidate.user_id),
+                concurrency_key=_per_person(
+                    "proactivity", candidate.organization_id, candidate.user_id
+                ),
                 dedupe_active=True,
             )
             queued += 1
@@ -214,6 +225,46 @@ class ProactiveService:
         from app.services.proactive import _briefing
 
         return await _briefing.brief(self.db, organization_id, user_id, now=datetime.now(UTC))
+
+    async def _membership(self, ctx: AuthContext, *, lock: bool = False) -> OrganizationMember:
+        if ctx.user_id is None or ctx.api_key_id is not None or ctx.key_scopes is not None:
+            raise AuthenticationError(message="A briefing belongs to a signed-in person")
+        member = await member_repo.get(
+            self.db, organization_id=ctx.organization_id, user_id=ctx.user_id, for_update=lock
+        )
+        if member is None:
+            raise NotFoundError(message="Membership not found")
+        return member
+
+    async def your_day(self, ctx: AuthContext) -> YourDay | None:
+        from app.services.proactive import _briefing
+
+        return await _briefing.open_day(
+            self.db, ctx, await self._membership(ctx), now=datetime.now(UTC)
+        )
+
+    async def read_day(self, ctx: AuthContext, generated_at: datetime) -> None:
+        from app.services.proactive import _briefing
+
+        await _briefing.mark_read(self.db, await self._membership(ctx, lock=True), generated_at)
+
+    async def briefing_preferences(self, ctx: AuthContext) -> BriefingPreferences:
+        from app.services.proactive import _briefing
+
+        return _briefing.preferences(await self._membership(ctx))
+
+    async def configure_briefing(
+        self,
+        ctx: AuthContext,
+        *,
+        table: tuple[UUID, bool] | None = None,
+        agent_id: UUID | None = None,
+    ) -> BriefingPreferences:
+        from app.services.proactive import _briefing
+
+        return await _briefing.configure(
+            self.db, ctx, await self._membership(ctx, lock=True), table=table, agent_id=agent_id
+        )
 
     async def queue_role_pack(self, organization_id: UUID, user_id: UUID, pack_id: str) -> None:
         """Install a role pack the person accepted, in the background.

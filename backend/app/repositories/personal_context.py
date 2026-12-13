@@ -16,14 +16,19 @@ _INTERACTIVE_SURFACES = sorted({RunSurface.WEB, *CHANNEL_SURFACES})
 
 
 async def load(
-    db: AsyncSession, *, organization_id: UUID, user_id: UUID
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    user_id: UUID,
+    keys: Collection[str] | None = None,
 ) -> dict[str, dict[str, object]]:
-    rows = await db.scalars(
-        select(PersonalContextCache).where(
-            PersonalContextCache.organization_id == organization_id,
-            PersonalContextCache.user_id == user_id,
-        )
+    query = select(PersonalContextCache).where(
+        PersonalContextCache.organization_id == organization_id,
+        PersonalContextCache.user_id == user_id,
     )
+    if keys is not None:
+        query = query.where(PersonalContextCache.source_key.in_(keys))
+    rows = await db.scalars(query.execution_options(populate_existing=True))
     return {row.source_key: row.payload for row in rows}
 
 

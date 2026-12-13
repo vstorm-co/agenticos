@@ -1217,6 +1217,7 @@ class WorkflowExecutionService:
         *,
         workflow_id: UUID | None = None,
         filters: WorkflowRunFilters | None = None,
+        personal_outcomes_since: datetime | None = None,
         skip: int = 0,
         limit: int = 50,
     ) -> WorkflowRunList:
@@ -1249,6 +1250,9 @@ class WorkflowExecutionService:
             visible_to_user_id=visible_to_user_id,
             shared_workflow_ids=shared,
             filters=filters,
+            personal_outcomes=(ctx.subject_id, personal_outcomes_since)
+            if personal_outcomes_since
+            else None,
             public_only=ctx.api_key_id is not None,
             task_reader=await self._task_reader(ctx),
             skip=skip,

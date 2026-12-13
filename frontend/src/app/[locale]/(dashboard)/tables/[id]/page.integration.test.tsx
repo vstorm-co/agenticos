@@ -531,6 +531,8 @@ function serve({
   viewsFixture = views(),
 }: { tableFixture?: TableRead; viewsFixture?: TableViewList } = {}) {
   vi.mocked(apiClient.get).mockImplementation((path: string) => {
+    if (path === "/me/suggestions/briefing-preferences")
+      return Promise.resolve({ agent_id: null, muted_table_ids: [] });
     if (path === "/tables/t1") return Promise.resolve(tableFixture);
     if (path === "/tables/t1/views") return Promise.resolve(viewsFixture);
     if (path === "/tables/t1/records/r1") return Promise.resolve({ ...RECORD, revision: 2 });
@@ -2204,6 +2206,23 @@ describe("the table's own controls", () => {
   afterEach(() => {
     useAuthStore.setState({ user: null });
     useOrgStore.setState({ activeOrgId: null });
+  });
+
+  it("mutes just this table in Your day and offers to include it again", async () => {
+    serve();
+    signIn();
+    const user = userEvent.setup();
+    vi.mocked(apiClient.put).mockResolvedValueOnce({ agent_id: null, muted_table_ids: ["t1"] });
+    await arrive();
+    await screen.findByTestId("grid-view");
+    const more = screen.getByRole("button", { name: "More actions" });
+    await user.click(more);
+    await user.click(await screen.findByRole("menuitem", { name: "Exclude from Your day" }));
+    expect(apiClient.put).toHaveBeenCalledWith("/me/suggestions/briefing-preferences/tables/t1", {
+      included: false,
+    });
+    await user.click(more);
+    expect(await screen.findByRole("menuitem", { name: "Include in Your day" })).toBeVisible();
   });
 
   describe("on a task board", () => {

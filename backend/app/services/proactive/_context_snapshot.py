@@ -1,24 +1,27 @@
 """Current authorized personal state, shared by every proactive read and its final fence."""
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
 from pydantic import JsonValue, TypeAdapter
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.exceptions import AuthorizationError
 from app.core.memory_keys import person_owner_key
 from app.core.permissions import AuthContext, Perm
 from app.db.models.user import User
 from app.repositories import (
     channel_bot_repo,
     mcp_connection_repo,
+    member_repo,
     memory_repo,
     suggestion_repo,
 )
 from app.repositories import memory_claim as claim_repo
 from app.repositories import personal_context as context_repo
 from app.schemas.personal_context import ContextPacket
+from app.schemas.suggestion import BriefingPreferences
 from app.services.agent_registry import AgentRegistryService
 from app.services.conversation import ConversationService
 from app.services.project import ProjectService
@@ -54,6 +57,12 @@ async def current_packet(
 ) -> ContextPacket:
     """Read existing resources only. Missing lists remain explicitly incomplete."""
     assert ctx.user_id is not None
+    member = await member_repo.get_active(
+        db, organization_id=ctx.organization_id, user_id=ctx.user_id
+    )
+    if member is None or member.role != ctx.role:
+        raise AuthorizationError(message="Membership changed during the personal review")
+    muted = BriefingPreferences.model_validate(member.briefing_preferences or {}).muted_table_ids
     project_page = await ProjectService(db).list_projects(ctx, skip=0, limit=100)
     projects = [
         json_record(
@@ -104,7 +113,11 @@ async def current_packet(
         for row in routine_rows
     ]
     routines_complete = len(routine_rows) >= routine_total
-    table_page = await VirtualTableService(db).list_tables(ctx, skip=0, limit=100)
+    table_service = VirtualTableService(db)
+    activity = await table_service.briefing_activity(
+        ctx, since=now - timedelta(days=1), muted=muted, as_of=now
+    )
+    table_page = await table_service.list_tables(ctx, skip=0, limit=100)
     tables = [
         json_record(
             row.model_dump(
@@ -122,12 +135,16 @@ async def current_packet(
             )
         )
         for row in table_page.items
+        if row.id not in muted
     ]
     tasks: list[dict[str, JsonValue]] = []
     boards: list[dict[str, JsonValue]] = []
     tasks_complete = True
     task_service = TaskService(db)
-    visible_boards = await task_service.boards(ctx)
+    visible_boards = [
+        board for board in await task_service.boards(ctx) if board.table_id not in muted
+    ]
+    board_ids = {board.table_id for board in visible_boards}
     visible_boards.sort(key=lambda board: board.scope_kind != "private")
     for board in visible_boards[:20]:
         private = board.scope_kind == "private" and board.scope_id == ctx.user_id
@@ -238,7 +255,13 @@ async def current_packet(
                 "routines_complete": routines_complete,
                 "tasks": tasks,
                 "tables": tables,
-                "tables_complete": len(tables) >= table_page.total,
+                "tables_complete": len(table_page.items) >= table_page.total,
+                "table_activity": [
+                    json_record(row.model_dump(mode="json"))
+                    for row in activity.items
+                    if row.table_id not in board_ids
+                ],
+                "table_activity_complete": activity.complete,
                 "due_state": due_state,
                 "task_boards": boards,
                 "tasks_complete": tasks_complete,

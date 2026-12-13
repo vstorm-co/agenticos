@@ -1,6 +1,7 @@
 """Source-attributed input and proposals shared by background work and offline replay."""
 
 from typing import Annotated, Literal, Self
+from uuid import UUID
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, JsonValue, model_validator
 
@@ -35,9 +36,18 @@ class SourceEvidence(BaseModel):
     source_id: str = Field(
         min_length=1,
         max_length=180,
-        description="Exact supplied key: message:<id>, receipt:<id>, task:<id>, board:<id>, table:<id>, routine:<id>, project:<id>, agent:<id>, memory:<id> or feature:<id>; never a bare UUID",
+        description="Exact supplied key: message:<id>, receipt:<id>, task:<id>, board:<id>, table:<id>, record:<id>, routine:<id>, project:<id>, agent:<id>, memory:<id> or feature:<id>; never a bare UUID",
     )
     quote: str = Field(min_length=4, max_length=500)
+
+
+class DayReference(BaseModel):
+    thread_id: UUID
+    message_id: UUID
+    revision: str
+    identity: str
+    fragment: int = Field(ge=0)
+    at: AwareDatetime
 
 
 class WorkTopic(BaseModel):

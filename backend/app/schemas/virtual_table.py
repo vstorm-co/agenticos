@@ -1253,3 +1253,27 @@ class TableImageRead(BaseModel):
 
     id: UUID
     url: str
+
+
+class RecordActivity(_Schema):
+    """A restricted projection. Raw comment bodies and arbitrary cells stay out."""
+
+    table_id: UUID
+    table: str
+    id: UUID
+    revision: int
+    title: str | None
+    status: str | None
+    date: str | None
+    assigned: bool
+    mine: bool
+    mentioned: bool
+    discussed: bool
+    stalled: bool
+    changed_at: datetime
+    source: Literal["user", "agent", "workflow", "api", "system"] | None
+
+
+class TableActivity(_Schema):
+    items: list[RecordActivity] = Field(max_length=50)
+    complete: bool

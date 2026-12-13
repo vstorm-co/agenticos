@@ -607,7 +607,7 @@ The model field uses the same provider, model and vault-key picker as the Agent
 Builder. With `connections:manage`, a member can create a model profile there;
 without it, they choose an existing profile. Creating a profile stores it
 immediately. **Save** applies the selection to the organization's nightly
-suggestions. The briefing lists existing findings without a model call. Selected-agent watches share the per-person limit.
+suggestions. The same model can write Your day. Selected-agent watches share the per-person limit.
 
 The platform can do a little on its own initiative, and does nothing of the kind
 until an organization turns it on: the **Proactivity** card on its members page
@@ -2774,7 +2774,11 @@ presets together. A trigger decides _when_ a routine runs; a monitoring preset
 restricts _what_ it can do. Use one routine for a responsibility, rather than
 creating a watch and a scheduled agent for the same mailbox.
 
+When you repeatedly check several connected accounts, AgenticOS can offer a single hourly status routine during work hours. It checks which sources your automations already cover and waits for your agreement. The shared chat records each run. Only actionable changes go to Inbox. The morning message gives counts and a link. Finding titles stay in the console.
+
 Inbox findings are published only through the AgenticOS MCP tool `publish_inbox_finding`. Every routine and monitor receives this reporting tool automatically, even without a platform binding. An implicit reporting credential has no general platform scopes: it is bound to one live run and can publish only to that routine's owner. It cannot choose another recipient, read personal Inbox data or administer the organization. Membership, source consent, pause and expiry are checked on every publication. Monitors must successfully read their source first; unresolved read failures prevent reporting. Urgency respects the monitor owner's setting.
+
+For an hourly status routine, agree on delivery before setup. With `defer_notification=true`, `publish_inbox_finding` adds an ordinary card to Inbox immediately and leaves notification to the next enabled morning briefing. Without a briefing, the card stays in Inbox. Urgent findings still alert immediately. Monitor settings and existing routine defaults stay unchanged. Use a stable key per service, account and item and the source revision. A failed read belongs in the run log. Continue checking the other authorized accounts.
 
 The agent supplies stable item and revision IDs, useful context and any requested complete draft. An unchanged revision stays quiet; a new revision updates the same working conversation and reopens the case, while muted items remain muted. A run can publish up to eight findings. Final answers are retained in the log or explicitly selected chat destination; they are never parsed into Inbox cards. The legacy `result_mode` field remains readable, but no longer selects automatic structured delivery. For no-change checks, publish nothing unless an every-check monitor was requested.
 
@@ -2807,21 +2811,18 @@ cadence and its shared per-person background budget. Ordinary routines retain
 their own agent, organization and optional routine budget limits. Days and time
 also control the digest of nonurgent monitoring findings.
 
-The morning digest lists previously recorded nonurgent findings without another
-model call or source scan. It is notification delivery, not a second routine.
+With monitoring alone, delivery uses the saved findings and makes no model call. Daily Brief reads results already in AgenticOS. It never opens a mailbox or calendar.
+
 The Inbox MCP tools are for signed-in sessions and trusted private-chat run
 credentials; the latter are restricted to cases belonging to that chat. Ordinary
 API keys, unattended runs and publisher fallback identities cannot read or settle
 private Inbox cases.
 
-The day's part of the briefing, when Daily briefing & suggestions is on, is
-counted in the database without a model call either: runs by how they ended,
-pending approvals and questions, runs that recorded calls they left for a
-person (`agent_runs.held_back_calls`), and current claims an agent recorded in
-the person's own memory. Such a run went on without the step, so it is told with
-the night as a step skipped, not under what waits for the person: nothing is
-left to approve. It looks at most once in 20 hours, from the time in
-`organization_members.briefed_at`.
+Daily Brief has two stages under `daily_briefing`. The personal review indexes admissible conversations across agents, including archived chats. The morning job checks the speaker and current revision before quoting the person's own open work. It reads tasks, table activity, projects, mentions, workflow outcomes, pending decisions and knowledge gaps for owners with access to runs.
+
+`memory_maintenance` writes claims separately. Only the number of open disputes reaches the brief. The morning job makes at most one writing request per local scheduled day under the organization and person limits. A count of successful background checks alone never triggers a writing request or a notification. An empty list also stays quiet. The conversation review can incur its own costs.
+
+The membership stores the latest edition and preferences. The worker rechecks sources after generation and on open. Changed evidence hides the generated text. An edition expires from view after 24 hours. The bell and chat notification link to Inbox. Neither contains titles or memory text.
 
 
 Built-in Google, Microsoft, Slack and IMAP connections also work here. See [built-in integrations](integrations.md) for setup, account selection, capabilities, workflow operations, knowledge sync and durable change feeds.
