@@ -611,6 +611,9 @@ async def test_queueing_joins_the_running_fill_and_replaces_one_set_up_otherwise
     assert fill.pending[-1] == {**_queued(record)[0], "refill": True, "seen": "seen"}
     assert (stale.state, stale.stop_reason) == ("stopped", "changed")
     assert enqueue.await_args.kwargs["dedupe_key"] == f"fill-column:{fresh.id}"
+    # Codex on #3959: an organization's fills share one lane, so fills of many
+    # tables cannot hold every shared agent worker.
+    assert enqueue.await_args.kwargs["concurrency_key"] == f"table-fills:{ORG}"
     with pytest.raises(BadRequestError):
         await module._queue(
             db,
@@ -1276,7 +1279,7 @@ async def test_a_fill_still_running_queues_its_next_batch(monkeypatch):
     enqueue.assert_not_awaited()
     module.fill_repo.get.return_value = _fill()
     await filler.continue_later(PAYLOAD)
-    assert enqueue.await_args.kwargs["concurrency_key"].startswith("fill-column:")
+    assert enqueue.await_args.kwargs["concurrency_key"] == f"table-fills:{ORG}"
 
 
 @asynccontextmanager

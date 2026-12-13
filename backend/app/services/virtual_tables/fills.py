@@ -288,6 +288,17 @@ def _read(fill: TableColumnFill) -> FillRead:
     )
 
 
+def _lane(organization_id: UUID) -> str:
+    """The concurrency key an organization's fill batches share.
+
+    One batch of an organization's fills runs at a time, whatever the number of
+    its tables: each batch makes up to `CELLS_PER_JOB` model runs, and fills of
+    many tables would otherwise hold every shared agent worker the deployment has
+    (Codex on #3959). A fill's own dedupe key still keeps one batch queued per fill.
+    """
+    return f"table-fills:{organization_id}"
+
+
 def _end(fill: TableColumnFill, reason: FillStop | None) -> None:
     fill.state = (FillState.DONE if reason is None else FillState.STOPPED).value
     fill.stop_reason = None if reason is None else reason.value
@@ -355,7 +366,7 @@ async def _queue(
         FillColumn(organization_id=organization_id, fill_id=fill.id),
         organization_id=organization_id,
         dedupe_key=key,
-        concurrency_key=key,
+        concurrency_key=_lane(organization_id),
     )
     return fill
 
@@ -1039,7 +1050,7 @@ class ColumnFiller(RecordOperations):
             payload,
             organization_id=payload.organization_id,
             dedupe_key=key,
-            concurrency_key=key,
+            concurrency_key=_lane(payload.organization_id),
         )
 
 
