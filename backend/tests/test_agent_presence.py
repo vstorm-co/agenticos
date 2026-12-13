@@ -204,7 +204,7 @@ async def test_a_running_run_is_working_in_a_tool_and_thinking_without_one(
 
 
 async def test_turns_of_one_chat_are_that_chat_once(repos: SimpleNamespace) -> None:
-    """Three answered turns of one chat counted ×3 and listed the chat three times."""
+    """Three answered turns used to count and list the same chat three times."""
     agent = _agent("AgenticOS")
     _known(repos, agent)
     chat, other = uuid4(), uuid4()

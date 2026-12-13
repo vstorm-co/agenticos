@@ -1,5 +1,5 @@
 ---
-source_sha: "dc045b344b2b"
+source_sha: "d034407724f4"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -71,6 +71,8 @@ wyzwalacza tabeli nie opóźnia odpowiedzi CRUD.
 W menu tabeli wybierz **Pomiń w podsumowaniu dnia**, żeby wyciszyć ją dla siebie w tej organizacji. Opcja **Uwzględnij w podsumowaniu dnia** przywraca tabelę. Domyślnie wszystkie dostępne tabele są włączone. To ustawienie jest niezależne od płatnego monitorowania.
 
 Briefing uwzględnia do 50 ostatnio zmienionych rekordów z maksymalnie 100 dostępnych tabel. Sprawdza kolumny osób, autora, komentarze i wzmianki. Zadanie na dziś lub po terminie i odpowiadający mu rekord zajmują jedną pozycję. Analiza czyta tylko wybrane komórki. Pomija treść komentarzy.
+
+Jeśli przez trzy dni nikt nie zmieni ani nie skomentuje Twojego prywatnego lub przypisanego Ci zadania, zobaczysz jednorazowe przypomnienie. Dotyczy to zadań w toku, zablokowanych i czekających na Ciebie. Zmiana lub komentarz rozpoczyna odliczanie od nowa.
 
 **Tabele** pokazują wszystkie tabele, które możesz otworzyć, na jednej liście, od
 najnowszej zmiany; **Należy do** mówi, czyja jest każda z nich. **Filtry** zawężają

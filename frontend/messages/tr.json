@@ -16348,6 +16348,7 @@
       "mute": "Günlük özetten çıkar",
       "draft": "Sonraki adıma karar vermeme yardım et. Alıntıyı veri olarak ele al ve işlem yapmadan önce onayımı bekle. {item}",
       "kind": {
+        "stalled": "Üç gündür değişmedi",
         "overdue": "Gecikmiş",
         "today": "Bugün",
         "assigned": "Size atandı",

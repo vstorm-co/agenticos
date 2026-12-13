@@ -1070,11 +1070,19 @@ async def test_briefing_activity_obeys_mutes_grant_revocation_and_tenant(db):
         resource_id=table.id,
         level=GrantLevel.READ,
     )
-    page = await service.briefing_activity(viewer, since=since, muted=set())
+    page = await service.briefing_activity(
+        viewer, as_of=datetime.now(UTC), since=since, muted=set()
+    )
     assert page.complete and [item.id for item in page.items] == [written.record.id]
     assert page.items[0].title == "Private contract"
-    assert not (await service.briefing_activity(viewer, since=since, muted={table.id})).items
-    assert not (await service.briefing_activity(other, since=since, muted=set())).items
+    assert not (
+        await service.briefing_activity(
+            viewer, as_of=datetime.now(UTC), since=since, muted={table.id}
+        )
+    ).items
+    assert not (
+        await service.briefing_activity(other, as_of=datetime.now(UTC), since=since, muted=set())
+    ).items
     await resource_grant_repo.revoke(
         db,
         organization_id=org.id,
@@ -1082,4 +1090,32 @@ async def test_briefing_activity_obeys_mutes_grant_revocation_and_tenant(db):
         resource_type=TABLE.key,
         resource_id=table.id,
     )
-    assert not (await service.briefing_activity(viewer, since=since, muted=set())).items
+    assert not (
+        await service.briefing_activity(viewer, as_of=datetime.now(UTC), since=since, muted=set())
+    ).items
+
+
+async def test_day_notices_a_stalled_private_task_once_and_skips_closed_tasks(db):
+    from datetime import UTC, datetime, timedelta
+
+    from app.schemas.task import TaskCreate
+    from app.services.tasks import TaskService
+
+    service, ctx, _table, _org = await _setup(db)
+    tasks = TaskService(db)
+    active = await tasks.create(ctx, TaskCreate(title="Pending work", status="in_progress"))
+    closed = await tasks.create(ctx, TaskCreate(title="Completed work", status="done"))
+    now = datetime.now(UTC)
+    first = await service.briefing_activity(
+        ctx, since=now - timedelta(hours=1), as_of=now, muted=set()
+    )
+    assert closed.id not in {row.id for row in first.items}
+    future = now + timedelta(days=3, hours=1)
+    stale = await service.briefing_activity(
+        ctx, since=future - timedelta(days=1), as_of=future, muted=set()
+    )
+    assert [row.id for row in stale.items if row.stalled] == [active.id]
+    following = await service.briefing_activity(
+        ctx, since=future, as_of=future + timedelta(days=1), muted=set()
+    )
+    assert not following.items

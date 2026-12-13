@@ -4,6 +4,7 @@ export interface DayItem {
   key: string;
   kind:
     | "overdue"
+    | "stalled"
     | "today"
     | "assigned"
     | "discussion"

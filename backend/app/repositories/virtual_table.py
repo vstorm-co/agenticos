@@ -18,7 +18,7 @@ row). A caller that loses the race gets `None` and reads the winner.
 
 from collections.abc import AsyncGenerator, Collection, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from enum import StrEnum
 from typing import Any, NamedTuple
@@ -59,6 +59,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.resource_icons import ResourceIconName
 from app.db.models.record_comment import RecordComment
 from app.db.models.resource_grant import Visibility
+from app.db.models.task_board import TaskBoard
 from app.db.models.virtual_table import (
     VirtualTable,
     VirtualTableCounter,
@@ -1656,6 +1657,7 @@ class RecentRecord(NamedTuple):
     mentioned: bool
     discussed: bool
     participated: bool
+    stalled: bool
 
 
 async def recent_records(
@@ -1665,23 +1667,27 @@ async def recent_records(
     table_ids: Sequence[UUID],
     user_id: UUID,
     since: datetime,
+    as_of: datetime,
     limit: int,
 ) -> list[RecentRecord]:
     """One current revision per live record, including edits to its discussion."""
     if not table_ids:
         return []
     record, comment = VirtualTableRecord, RecordComment
+    quiet = timedelta(days=3)
     commented = func.coalesce(comment.updated_at, comment.created_at)
     threads = (
         select(
             comment.record_id,
             func.max(commented).label("last_at"),
-            func.bool_or(comment.mentions.contains([{"id": str(user_id)}])).label("mentioned"),
+            func.bool_or(
+                and_(commented > since, comment.mentions.contains([{"id": str(user_id)}]))
+            ).label("mentioned"),
         )
         .where(
             comment.organization_id == organization_id,
             comment.table_id.in_(table_ids),
-            commented > since,
+            commented > since - quiet,
         )
         .group_by(comment.record_id)
         .subquery()
@@ -1698,21 +1704,60 @@ async def recent_records(
     )
     written = func.coalesce(record.updated_at, record.created_at)
     changed = func.greatest(written, threads.c.last_at)
+    # A card crosses the threshold once. Any write or comment restarts the wait.
+    # Only the board binding gives a select option a task status meaning.
+    status = func.jsonb_extract_path_text(record.values, TaskBoard.column_ids["status"].astext)
+    person = func.jsonb_extract_path_text(
+        record.values, TaskBoard.column_ids["assignee_user_id"].astext
+    )
+    responsible = or_(
+        person == str(user_id),
+        and_(
+            TaskBoard.scope_kind == "private",
+            TaskBoard.scope_id == user_id,
+        ),
+    )
+    active = or_(
+        *(
+            status == TaskBoard.status_ids[key].astext
+            for key in ("in_progress", "blocked", "waiting_for_user")
+        )
+    )
+    stalled = and_(
+        TaskBoard.id.is_not(None),
+        responsible,
+        active,
+        changed > since - quiet,
+        changed <= as_of - quiet,
+    )
+    closed = or_(
+        status == TaskBoard.status_ids["done"].astext,
+        status == TaskBoard.status_ids["cancelled"].astext,
+    )
+    discussion = func.coalesce(threads.c.last_at > since, false())
     rows = await db.execute(
         select(
             record,
             changed,
             func.coalesce(threads.c.mentioned, false()),
-            threads.c.last_at.is_not(None),
+            discussion,
             participated,
+            func.coalesce(stalled, false()),
         )
         .outerjoin(threads, threads.c.record_id == record.id)
+        .outerjoin(
+            TaskBoard,
+            and_(
+                TaskBoard.table_id == record.table_id, TaskBoard.organization_id == organization_id
+            ),
+        )
         .where(
             record.organization_id == organization_id,
             record.table_id.in_(table_ids),
-            or_(written > since, threads.c.last_at.is_not(None)),
+            or_(changed > since, stalled),
+            or_(TaskBoard.id.is_(None), discussion, and_(responsible, ~closed)),
         )
-        .order_by(threads.c.mentioned.desc().nulls_last(), changed.desc(), record.id)
+        .order_by(func.coalesce(threads.c.mentioned, false()).desc(), changed.desc(), record.id)
         .limit(limit)
     )
     return [RecentRecord(*row) for row in rows.tuples()]

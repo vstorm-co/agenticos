@@ -154,6 +154,26 @@ async def test_quiet_day_is_stamped_but_costs_nothing(world):
     world.direct_message.assert_not_awaited()
 
 
+async def test_successful_polling_alone_never_creates_a_brief(world, monkeypatch):
+    for obj, name, result in [
+        (sources.agent_run_repo, "overnight", Overnight(8, 0, 0, 0)),
+        (sources.agent_run_repo, "count_pending_approval_runs", 0),
+        (sources.agent_run_repo, "count_unanswered_runs", 0),
+        (sources.claim_repo, "list_for_owner", ([], 0)),
+        (sources, "_work", None),
+        (sources, "_workflows", None),
+        (sources, "_collaboration", None),
+        (sources, "_conversations", None),
+    ]:
+        monkeypatch.setattr(obj, name, AsyncMock(return_value=result))
+    world.collect.side_effect = sources.collect
+    assert await brief(world.db, ORG, USER, now=NOW) == 0
+    assert world.member.your_day is None
+    world.think.assert_not_awaited()
+    world.direct_message.assert_not_awaited()
+    world.briefing.assert_not_awaited()
+
+
 async def test_one_private_edition_and_no_external_titles_even_on_retry(world):
     world.seen.findings = [uuid.uuid4()]
     world.seen.count("finding", 1, "/inbox")
@@ -309,6 +329,7 @@ async def test_task_has_one_row_even_when_mentioned_and_table_mutes_apply(monkey
                     "mentioned": False,
                     "mine": True,
                     "discussed": False,
+                    "stalled": False,
                     "source": "workflow",
                     "status": "Open",
                     "revision": 2,
@@ -325,6 +346,7 @@ async def test_task_has_one_row_even_when_mentioned_and_table_mutes_apply(monkey
                 record(mentioned=True),
                 record(discussed=True),
                 record(assigned=True),
+                record(stalled=True),
                 record(table_id=shared),
                 record(),
             ],
@@ -346,6 +368,7 @@ async def test_task_has_one_row_even_when_mentioned_and_table_mutes_apply(monkey
         "mention",
         "discussion",
         "assigned",
+        "stalled",
         "record",
     ]
     assert evidence.items[0].mentioned
@@ -440,6 +463,7 @@ async def test_owned_gaps_workflows_and_personal_disputes_exclude_private_text(m
     )
     assert "Secret" not in repr(result)
     assert result.total("mention", "project") == 2
+    assert result.total("finished") == 1
     assert result.total("gaps") == 3 and result.total("dispute") == 2
     assert result.total("question") == 3 and result.total("failed") == 3
     assert set(result.incomplete) == {"projects", "mentions", "gaps", "workflows"}
@@ -626,3 +650,104 @@ async def test_complete_gap_page_with_no_new_question(monkeypatch):
     evidence = Evidence()
     await sources._collaboration(MagicMock(), CTX, evidence, since=NOW)
     assert not evidence.items and not evidence.incomplete
+
+
+@pytest.mark.security
+async def test_visible_tables_are_filtered_before_sampling_and_only_selected_cells_leave(
+    monkeypatch,
+):
+    from app.repositories.virtual_table import RecentRecord
+    from app.schemas.virtual_table import ColumnDef, OptionDef
+    from app.services.virtual_tables import VirtualTableService
+    from app.services.virtual_tables import tables as operations
+
+    key = uuid.uuid4()
+    muted = uuid.uuid4()
+    denied = uuid.uuid4()
+    option = OptionDef(id=uuid.uuid4(), label="Waiting")
+
+    def column(label, kind, **props):
+        return ColumnDef(id=uuid.uuid4(), label=label, type=kind, **props)
+
+    columns = [
+        column("Hidden", "text", archived=True),
+        column("Title", "text"),
+        column("Private notes", "long_text"),
+        column("People", "multi_user"),
+        column("Date", "date"),
+        column("State", "single_select", options=[option]),
+    ]
+    data = dict(
+        zip(
+            (str(col.id) for col in columns),
+            ["Hidden", "Check quote", "Private comment", [str(USER)], "2026-12-10", str(option.id)],
+            strict=True,
+        )
+    )
+    row = Row(
+        id=uuid.uuid4(),
+        table_id=key,
+        values=data,
+        created_by=None,
+        created_source={"kind": "workflow"},
+        updated_at=None,
+        revision=1,
+    )
+    rows = AsyncMock(return_value=[RecentRecord(row, NOW, True, True, False, False)] * 51)
+    where = MagicMock(return_value=[])
+    monkeypatch.setattr(operations, "visible_resource_ids", AsyncMock(return_value=[key]))
+    monkeypatch.setattr(operations, "table_audience", AsyncMock(return_value=([], [denied])))
+    monkeypatch.setattr(operations.virtual_table_repo, "visible_tables_where", where)
+    monkeypatch.setattr(
+        operations.virtual_table_repo,
+        "list_tables_visible",
+        AsyncMock(return_value=([Row(id=key, name="Orders")], 1)),
+    )
+    monkeypatch.setattr(
+        operations.virtual_table_repo,
+        "current_columns",
+        AsyncMock(return_value={key: [c.model_dump(mode="json") for c in columns]}),
+    )
+    monkeypatch.setattr(operations.virtual_table_repo, "recent_records", rows)
+    page = await VirtualTableService(MagicMock()).briefing_activity(
+        CTX, since=NOW - timedelta(days=1), as_of=NOW, muted={muted}
+    )
+    assert where.call_args.kwargs["excluded_ids"] == [denied, muted]
+    assert rows.await_args is not None
+    assert (
+        rows.await_args.kwargs["table_ids"] == [key]
+        and rows.await_args.kwargs["organization_id"] == ORG
+    )
+    assert not page.complete and len(page.items) == 50
+    item = page.items[0]
+    assert item.mine and item.mentioned and item.assigned and item.source == "workflow"
+    assert item.title == "Check quote" and item.status == "Waiting" and item.date == "2026-12-10"
+    assert "Private comment" not in repr(item) and "Hidden" not in repr(item)
+
+
+async def test_activity_query_compiles_for_postgres_and_skips_an_empty_audience():
+    from sqlalchemy.dialects import postgresql
+
+    from app.repositories.virtual_table import recent_records
+
+    db = MagicMock(execute=AsyncMock())
+    db.execute.return_value = MagicMock()
+    db.execute.return_value.tuples.return_value = []
+    scope = {"organization_id": ORG, "user_id": USER}
+    assert await recent_records(db, **scope, table_ids=[], since=NOW, as_of=NOW, limit=51) == []
+    db.execute.assert_not_awaited()
+    assert (
+        await recent_records(
+            db,
+            **scope,
+            table_ids=[uuid.uuid4()],
+            since=NOW - timedelta(days=1),
+            as_of=NOW,
+            limit=51,
+        )
+        == []
+    )
+    stmt = db.execute.await_args.args[0]
+    compiled = stmt.compile(dialect=postgresql.dialect())
+    assert "record_comments" in str(compiled) and "task_boards" in str(compiled)
+    assert "jsonb_extract_path_text" in str(compiled) and 51 in compiled.params.values()

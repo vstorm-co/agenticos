@@ -71,6 +71,7 @@ class BriefingAgentUpdate(BaseSchema):
 
 DayKind = Literal[
     "overdue",
+    "stalled",
     "today",
     "assigned",
     "discussion",

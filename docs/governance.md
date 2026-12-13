@@ -2817,7 +2817,7 @@ private Inbox cases.
 
 Daily Brief has two stages under `daily_briefing`. The personal review indexes admissible conversations across agents, including archived chats. The morning job checks the speaker and current revision before quoting the person's own open work. It reads tasks, table activity, projects, mentions, workflow outcomes, pending decisions and knowledge gaps for owners with access to runs.
 
-`memory_maintenance` writes claims separately. Only the number of open disputes reaches the brief. The morning job makes at most one writing request per local scheduled day under the organization and person limits. An empty list costs no writing request and sends nothing. The conversation review can incur its own costs.
+`memory_maintenance` writes claims separately. Only the number of open disputes reaches the brief. The morning job makes at most one writing request per local scheduled day under the organization and person limits. A count of successful background checks alone never triggers a writing request or a notification. An empty list also stays quiet. The conversation review can incur its own costs.
 
 The membership stores the latest edition and preferences. The worker rechecks sources after generation and on open. Changed evidence hides the generated text. An edition expires from view after 24 hours. The bell and chat notification link to Inbox. Neither contains titles or memory text.
 

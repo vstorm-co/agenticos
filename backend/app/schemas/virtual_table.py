@@ -1269,6 +1269,7 @@ class RecordActivity(_Schema):
     mine: bool
     mentioned: bool
     discussed: bool
+    stalled: bool
     changed_at: datetime
     source: Literal["user", "agent", "workflow", "api", "system"] | None
 

@@ -471,6 +471,7 @@ def test_status_offer_checks_existing_coverage_and_keeps_delivery_explicit() -> 
     assert template is not None and automation is not None
     instructions = template.instructions
     assert 'result_mode="inbox"' not in instructions
+    assert "repeated manual checks across connected apps" in instructions
     assert instructions.index("list_routines") < instructions.index("hourly status routine")
     for clause in ("uncovered sources", "Wait for agreement", 'chat_mode="shared"'):
         assert clause in instructions

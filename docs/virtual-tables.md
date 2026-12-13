@@ -68,6 +68,8 @@ In the table menu, **Exclude from Your day** mutes the table for you in this org
 
 The briefing samples up to 50 recently changed records across up to 100 readable tables. It checks user columns, authorship, comments and mentions. A due task and its underlying record share one entry. The personal review reads only selected cells, never the full row or comment text.
 
+When a private task or one assigned to you reaches three days without an edit or comment, the briefing flags it once if it is in progress, blocked or waiting for you. An edit or comment restarts the clock.
+
 **Tables** lists every table you can open in one list, newest change first; **Belongs
 to** says whose each one is. **Filters** narrows it to **Mine** (tables you own and
 your own task board), **Organization** (tables everyone in it can open), **Agents**

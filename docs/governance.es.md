@@ -1,5 +1,5 @@
 ---
-source_sha: "0299946b1a3a"
+source_sha: "d38bdc75cf38"
 ---
 
 # Governance { #governance }
@@ -2988,7 +2988,7 @@ publicador no pueden leer ni resolver casos privados de Inbox.
 
 Daily Brief tiene dos etapas con el rol `daily_briefing`. La revisión personal indexa conversaciones admitidas de todos los agentes, incluso archivadas. Antes de citar un asunto pendiente, el proceso matinal verifica la autoría y la versión actual. Incluye tareas, tablas, proyectos, menciones, resultados de flujos, decisiones pendientes y lagunas de conocimiento para propietarios con acceso a las ejecuciones.
 
-`memory_maintenance` guarda los hechos por separado. El resumen solo muestra el número de contradicciones pendientes. Cada día local programado admite una solicitud de redacción dentro de los límites personales y de la organización. Si no hay elementos, se omiten la redacción y el envío. El análisis de conversaciones puede tener su propio coste.
+`memory_maintenance` guarda los hechos por separado. El resumen solo muestra el número de contradicciones pendientes. Cada día local programado admite una solicitud de redacción dentro de los límites personales y de la organización. Si la lista está vacía o solo incluye el número de comprobaciones en segundo plano que tuvieron éxito, se omiten la redacción y el envío. El análisis de conversaciones puede tener su propio coste.
 
 La membresía guarda la última edición y las preferencias. El servicio comprueba las fuentes tras redactar y al abrir. Los cambios ocultan el texto generado. La edición deja de mostrarse a las 24 horas. La campana y el mensaje enlazan a la bandeja sin incluir títulos ni contenido de la memoria.
 

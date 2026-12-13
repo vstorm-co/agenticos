@@ -1,5 +1,5 @@
 ---
-source_sha: "0299946b1a3a"
+source_sha: "d38bdc75cf38"
 ---
 
 # Governance { #governance }
@@ -2965,7 +2965,7 @@ czytać ani zamykać prywatnych spraw.
 
 Daily Brief ma dwa etapy w ramach roli `daily_briefing`. Analiza obejmuje dopuszczone rozmowy ze wszystkimi agentami, także zarchiwizowane. Przed zacytowaniem otwartej sprawy poranny proces sprawdza autora i aktualną wersję rozmowy. Uwzględnia zadania, tabele, projekty, wzmianki, wyniki workflow, oczekujące decyzje i luki w wiedzy dla właścicieli z dostępem do uruchomień.
 
-Za zapis faktów osobno odpowiada `memory_maintenance`. Do briefu trafia tylko liczba otwartych sprzeczności. System może raz w lokalnym dniu harmonogramu zlecić modelowi napisanie tekstu w ramach limitów osoby i organizacji. Przy pustej liście pomija generowanie i wysyłkę. Analiza rozmów może mieć własny koszt.
+Za zapis faktów osobno odpowiada `memory_maintenance`. Do briefu trafia tylko liczba otwartych sprzeczności. System może raz w lokalnym dniu harmonogramu zlecić modelowi napisanie tekstu w ramach limitów osoby i organizacji. Jeśli lista jest pusta lub zawiera tylko liczbę udanych sprawdzeń w tle, system pomija generowanie i wysyłkę. Analiza rozmów może mieć własny koszt.
 
 System zapisuje ostatni wpis i preferencje przy członkostwie w organizacji. Ponownie sprawdza źródła po generowaniu i przy otwarciu. Zmiana danych ukrywa tekst modelu. Wpis znika z widoku po 24 godzinach. Dzwonek i wiadomość na czacie prowadzą do Inboxa. Nie zawierają tytułów ani treści pamięci.
 

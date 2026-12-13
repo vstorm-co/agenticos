@@ -2,6 +2,9 @@ import type { ReactNode } from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import ChatPage from "./page";
+import { useAgenticOSAskStore } from "@/stores/agenticos-ask-store";
+import { useConversationStore } from "@/stores/conversation-store";
+import { useAgentSelectionStore } from "@/stores/agent-selection-store";
 
 const state = vi.hoisted(() => ({
   params: new URLSearchParams(),
@@ -115,3 +118,32 @@ it("does not compose cached item data when the personal Inbox read fails", () =>
   expect(screen.getByRole("status")).toHaveTextContent("No draft");
   expect(screen.queryByRole("button", { name: "Consume draft" })).toBeNull();
 });
+
+it.each(["other agent", "existing chat", "project", "unrelated navigation", "fresh chat"])(
+  "keeps a Your day quote in the requested private draft only (%s)",
+  (scenario) => {
+    useAgenticOSAskStore.getState().ask("Review the private offer", "chosen");
+    const id = useAgenticOSAskStore.getState().request?.id;
+    state.params = new URLSearchParams({
+      dayDraft: scenario === "unrelated navigation" ? "unrelated" : String(id),
+    });
+    useAgentSelectionStore.getState().select(scenario === "other agent" ? "other" : "chosen");
+    useConversationStore.setState({
+      currentConversationId: scenario === "existing chat" ? "existing" : null,
+      pendingProjectId: scenario === "project" ? "project" : null,
+    });
+    const view = render(<ChatPage />);
+    const draft = screen.getByRole("status");
+    if (scenario === "fresh chat") {
+      expect(draft).toHaveTextContent("Review the private offer");
+      fireEvent.click(screen.getByRole("button", { name: "Consume draft" }));
+      expect(useAgenticOSAskStore.getState().request).toBeNull();
+    } else {
+      expect(draft).toHaveTextContent("No draft");
+    }
+    view.unmount();
+    useConversationStore.getState().reset();
+    useAgentSelectionStore.getState().select(null);
+    useAgenticOSAskStore.setState({ request: null });
+  },
+);

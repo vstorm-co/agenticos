@@ -1,5 +1,5 @@
 ---
-source_sha: "0299946b1a3a"
+source_sha: "d38bdc75cf38"
 ---
 
 # Governance { #governance }
@@ -3152,7 +3152,7 @@ Inbox-Vorgänge weder lesen noch erledigen.
 
 Daily Brief hat zwei Schritte unter `daily_briefing`. Die persönliche Auswertung erfasst zulässige Chats mit allen Agenten einschließlich archivierter Chats. Vor dem Zitieren offener Anliegen prüft der Morgendienst Autor und aktuelle Version. Er berücksichtigt Aufgaben, Tabellen, Projekte, Erwähnungen, Workflow-Ergebnisse, offene Entscheidungen und Wissenslücken für Eigentümer mit Zugriff auf Läufe.
 
-`memory_maintenance` speichert Fakten separat. Das Briefing zeigt nur die Anzahl offener Widersprüche. Pro lokalem Plantag ist eine Anfrage zum Schreiben im Rahmen der Personen- und Organisationslimits möglich. Bei leerer Liste entfallen Anfrage und Versand. Die Chatauswertung kann eigene Kosten verursachen.
+`memory_maintenance` speichert Fakten separat. Das Briefing zeigt nur die Anzahl offener Widersprüche. Pro lokalem Plantag ist eine Anfrage zum Schreiben im Rahmen der Personen- und Organisationslimits möglich. Bei leerer Liste oder einer bloßen Anzahl erfolgreicher Hintergrundprüfungen entfallen Anfrage und Versand. Die Chatauswertung kann eigene Kosten verursachen.
 
 Die Mitgliedschaft speichert die letzte Ausgabe und Einstellungen. Der Dienst prüft die Quellen nach der Erstellung und beim Öffnen neu. Geänderte Daten blenden den generierten Text aus. Die Anzeige endet nach 24 Stunden. Glocke und Chatnachricht verlinken auf den Posteingang und enthalten weder Titel noch Gedächtnisinhalte.
 

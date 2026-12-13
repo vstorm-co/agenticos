@@ -113,7 +113,7 @@ async def current_packet(
     muted = BriefingPreferences.model_validate(member.briefing_preferences or {}).muted_table_ids
     table_service = VirtualTableService(db)
     activity = await table_service.briefing_activity(
-        ctx, since=now - timedelta(days=1), muted=muted
+        ctx, since=now - timedelta(days=1), muted=muted, as_of=now
     )
     table_page = await table_service.list_tables(ctx, skip=0, limit=100)
     tables = [

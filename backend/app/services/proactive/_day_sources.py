@@ -91,7 +91,9 @@ async def _work(
             )
     if incomplete:
         evidence.incomplete.append("tasks")
-    activity = await VirtualTableService(db).briefing_activity(ctx, since=since, muted=muted)
+    activity = await VirtualTableService(db).briefing_activity(
+        ctx, since=since, muted=muted, as_of=now
+    )
     if not activity.complete:
         evidence.incomplete.append("tables")
     board_ids = {board.table_id for board in boards}
@@ -105,6 +107,8 @@ async def _work(
             kind = "mention"
         elif row.discussed and row.mine:
             kind = "discussion"
+        elif row.stalled:
+            kind = "stalled"
         elif row.assigned:
             kind = "assigned"
         elif row.table_id in board_ids:
@@ -263,7 +267,13 @@ async def collect(
     evidence.count("failed", night.failed, "/runs")
     evidence.count("budget", night.budget_stopped, "/runs")
     await _work(
-        db, ctx, evidence, muted=preferences.muted_table_ids, now=now, since=since, zone=zone
+        db,
+        ctx,
+        evidence,
+        muted=preferences.muted_table_ids,
+        now=delivered_at or now,
+        since=since,
+        zone=zone,
     )
     await _workflows(db, ctx, evidence, since=since)
     await _collaboration(db, ctx, evidence, since=since)
@@ -281,7 +291,9 @@ async def collect(
     findings = await suggestion_repo.unbriefed_findings(db, **scope, delivered_at=delivered_at)
     evidence.findings = [finding.id for finding in findings]
     evidence.count("finding", len(findings), "/inbox#waiting")
-    evidence.count("finished", night.finished, "/runs")
+    # A heartbeat from a successful hourly routine is context, never a reason to interrupt.
+    if evidence.items:
+        evidence.count("finished", night.finished, "/runs")
     evidence.items.sort(
         key=lambda row: (
             row.kind == "finished",
