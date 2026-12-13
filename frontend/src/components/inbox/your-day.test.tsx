@@ -40,6 +40,7 @@ const day: YourDay = {
 };
 const state = vi.hoisted(() => ({
   entry: null as YourDay | null,
+  fetchError: null as Error | null,
   refetch: vi.fn(),
   mark: vi.fn(),
   push: vi.fn(),
@@ -49,7 +50,7 @@ vi.mock("@/hooks/use-your-day", () => ({
   useYourDay: () => ({
     entry: state.entry,
     refetch: state.refetch,
-    error: null,
+    error: state.fetchError,
     read: { mutate: state.mark, isPending: false },
   }),
 }));
@@ -58,8 +59,28 @@ vi.mock("sonner", () => ({ toast: { error: state.error } }));
 beforeEach(() => {
   vi.clearAllMocks();
   state.entry = day;
+  state.fetchError = null;
   state.refetch.mockResolvedValue({ data: day });
   useAgenticOSAskStore.setState({ request: null });
+});
+
+it("offers a retry without showing the cached edition after a failed read", async () => {
+  state.fetchError = new Error("offline");
+  render(<YourDayCard />);
+  expect(screen.getByRole("alert")).toHaveTextContent("Your day");
+  expect(screen.queryByText("Review your offer")).toBeNull();
+  expect(screen.queryByRole("link")).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+  expect(state.refetch).toHaveBeenCalledOnce();
+});
+
+it("refuses a private draft if the access check fails with cached data", async () => {
+  state.refetch.mockResolvedValue({ data: day, error: new Error("offline") });
+  render(<YourDayCard />);
+  await userEvent.click(screen.getByRole("button", { name: /Discuss/ }));
+  expect(state.error).toHaveBeenCalledOnce();
+  expect(useAgenticOSAskStore.getState().request).toBeNull();
+  expect(state.push).not.toHaveBeenCalled();
 });
 
 it("keeps decision links separate from the edition acknowledgement", async () => {

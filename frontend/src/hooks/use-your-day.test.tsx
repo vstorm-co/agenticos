@@ -5,6 +5,8 @@ import { expect, it, vi } from "vitest";
 import { useBriefingPreferences, useYourDay } from "./use-your-day";
 
 const calls = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn(), optedOut: false }));
+const showError = vi.hoisted(() => vi.fn());
+vi.mock("sonner", () => ({ toast: { error: showError } }));
 vi.mock("@/lib/api-client", () => ({ apiClient: calls }));
 vi.mock("./use-organizations", () => ({ useTenantId: () => "org" }));
 vi.mock("@/stores", () => ({
@@ -29,6 +31,30 @@ it("scopes the entry and writes a read receipt for just this edition", async () 
   view.rerender();
   expect(view.result.current.entry).toBeNull();
   calls.optedOut = false;
+});
+
+it("revokes the cached day if a receipt fails and the next read denies access", async () => {
+  showError.mockClear();
+  calls.get.mockResolvedValueOnce({ read: false, generated_at: "time" }).mockResolvedValue(null);
+  calls.post.mockRejectedValueOnce(new Error("offline"));
+  const view = renderHook(() => useYourDay(), { wrapper });
+  await waitFor(() => expect(view.result.current.entry?.read).toBe(false));
+  act(() => view.result.current.read.mutate("time"));
+  await waitFor(() => expect(view.result.current.read.isError).toBe(true));
+  expect(showError).toHaveBeenCalledOnce();
+  expect(view.result.current.entry).toBeNull();
+});
+
+it("keeps the previous settings if a table exclusion is refused", async () => {
+  showError.mockClear();
+  calls.get.mockResolvedValue({ agent_id: null, muted_table_ids: [] });
+  calls.put.mockRejectedValueOnce(new Error("not available"));
+  const view = renderHook(() => useBriefingPreferences(), { wrapper });
+  await waitFor(() => expect(view.result.current.preferences?.muted_table_ids).toEqual([]));
+  act(() => view.result.current.save.mutate({ tableId: "table", included: false }));
+  await waitFor(() => expect(view.result.current.save.isError).toBe(true));
+  expect(showError).toHaveBeenCalledOnce();
+  expect(view.result.current.preferences?.muted_table_ids).toEqual([]);
 });
 
 it("changes a single table or agent without creating any external watch", async () => {
