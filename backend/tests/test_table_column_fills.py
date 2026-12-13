@@ -1315,6 +1315,36 @@ async def test_the_agent_runs_as_a_table_surface_and_a_failure_is_a_failed_cell(
         assert answered.failure and (failure is None or answered.failure == failure)
 
 
+async def test_a_run_that_fails_after_it_started_keeps_its_spend_and_link(monkeypatch):
+    # #3959 review: the runner records the failed run and what it spent; the cell
+    # links it and the fill counts the spend.
+    monkeypatch.setattr(module, "get_worker_db_context", _session)
+    run = SimpleNamespace(id=uuid.uuid4(), status="failed", cost_usd=Decimal("0.07"))
+
+    async def execute(_self, *_args, started, **_kwargs):
+        await started(run)
+        raise RuntimeError("provider went away")
+
+    monkeypatch.setattr("app.services.agent_runner.AgentRunnerService.execute", execute)
+    get_run = AsyncMock(return_value=run)
+    monkeypatch.setattr(module.agent_run_repo, "get_run", get_run)
+    fill = _fill()
+
+    answered = await module._ask(_cell(fill, uuid.uuid4()))
+
+    assert (answered.run_id, answered.cost, answered.status) == (
+        run.id,
+        Decimal("0.07"),
+        RunStatus.FAILED,
+    )
+    assert answered.failure
+    assert get_run.await_args.kwargs["organization_id"] == fill.organization_id
+
+    get_run.return_value = None
+    gone = await module._ask(_cell(fill, uuid.uuid4()))
+    assert (gone.run_id, gone.cost, gone.status) == (run.id, Decimal(0), None)
+
+
 async def test_a_batch_fills_its_cells_skips_ends_and_hands_on(monkeypatch):
     monkeypatch.setattr(module, "get_worker_db_context", _session)
     fill = _fill()

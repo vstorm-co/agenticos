@@ -54,10 +54,11 @@ from app.core.exceptions import (
     NotFoundError,
 )
 from app.core.permissions import AuthContext, Perm
-from app.db.models.agent_run import RunStatus, RunSurface
+from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.db.models.table_column_fill import FillState, FillStop, FillTrigger, TableColumnFill
 from app.db.models.virtual_table import VirtualTable, VirtualTableRecord
 from app.db.session import get_worker_db_context
+from app.repositories import agent_run as agent_run_repo
 from app.repositories import background_job as background_job_repo
 from app.repositories import table_column_fill_repo as fill_repo
 from app.repositories import virtual_table_repo
@@ -1049,6 +1050,11 @@ async def _ask(cell: _Cell) -> _Answered:
     from app.services.agent_runner import AgentRunnerService
 
     structured: list[dict[str, JsonValue]] = []
+    opened: list[UUID] = []
+
+    async def started(run: AgentRun) -> None:
+        opened.append(run.id)
+
     try:
         async with get_worker_db_context() as db:
             _text, run = await AgentRunnerService(db).execute(
@@ -1062,17 +1068,37 @@ async def _ask(cell: _Cell) -> _Answered:
                 # answer lands in: none of the runner's own reads, and no write
                 # without them.
                 quotes_others=True,
+                started=started,
             )
     except AppException as refused:
-        return _Answered(failure=refused.message)
+        return await _failed(cell, opened, refused.message)
     except Exception as exc:
         logger.exception("table_fill_run_failed", extra={"fill_id": str(cell.fill_id)})
-        return _Answered(failure=run_failure_summary(exc))
+        return await _failed(cell, opened, run_failure_summary(exc))
     return _Answered(
         run_id=run.id,
         status=RunStatus(run.status),
         cost=run.cost_usd,
         answer=structured[-1] if structured else None,
+    )
+
+
+async def _failed(cell: _Cell, opened: list[UUID], failure: str) -> _Answered:
+    """A failed cell, with the run it started and what that run spent before failing.
+
+    The runner records a run that fails once started, with its spend, in its own
+    terminal transaction; the fill counts that spend and the cell links the run
+    (#3959 review). A refusal before any run started costs nothing.
+    """
+    if not opened:
+        return _Answered(failure=failure)
+    async with get_worker_db_context() as db:
+        run = await agent_run_repo.get_run(db, opened[0], organization_id=cell.ctx.organization_id)
+    return _Answered(
+        run_id=opened[0],
+        status=None if run is None else RunStatus(run.status),
+        cost=Decimal(0) if run is None else run.cost_usd,
+        failure=failure,
     )
 
 
