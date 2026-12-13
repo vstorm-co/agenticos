@@ -441,6 +441,13 @@
 .chat-layout .chat-floating-controls ~ [data-chat-scroller] [data-transcript] {
   padding-block-start: 3rem;
 }
+/* A column narrowed by a side panel brings the transcript to its right edge, under
+   the floating files button: keep the button's width clear there. */
+@container chat (max-width: 60rem) {
+  .chat-layout .chat-floating-controls ~ [data-chat-scroller] [data-transcript] {
+    padding-inline-end: 3rem;
+  }
+}
 @media (pointer: coarse) {
   .chat-floating-controls button {
     min-inline-size: 44px;
