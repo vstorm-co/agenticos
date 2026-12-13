@@ -120,20 +120,28 @@ async def waiting_asks(
     organization_id: UUID,
     kind: str,
     user_id: UUID,
+    api_key_id: UUID | None,
+    table_id: UUID,
     record_id: UUID,
     limit: int,
 ) -> list[BackgroundJob]:
     """The runs `user_id` asked from this record's comments and has not decided on, newest first.
 
-    `kind` is the run job's kind; its payload names the asker and the thread.
+    `kind` is the run job's kind; its payload names the asker, the credential they
+    asked with and the thread. The credential and table narrow the query before the
+    limit, so asks the caller may not review cannot crowd out ones they can.
     """
+    asked_with = BackgroundJob.payload["api_key_id"].astext
+    credential = asked_with.is_(None) if api_key_id is None else asked_with == str(api_key_id)
     query = (
         select(BackgroundJob)
         .where(
             BackgroundJob.organization_id == organization_id,
             BackgroundJob.kind == kind,
             BackgroundJob.payload[("reply", "record_id")].astext == str(record_id),
+            BackgroundJob.payload[("reply", "table_id")].astext == str(table_id),
             BackgroundJob.payload["user_id"].astext == str(user_id),
+            credential,
             ~exists().where(RecordCommentAnswer.request_id == BackgroundJob.id),
         )
         .order_by(BackgroundJob.created_at.desc(), BackgroundJob.id.desc())

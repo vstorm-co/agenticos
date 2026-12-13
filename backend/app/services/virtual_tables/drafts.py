@@ -273,6 +273,8 @@ class DraftOperations(RecordOperations, CommentOperations):
             organization_id=ctx.organization_id,
             kind=RUN_AGENT.kind,
             user_id=ctx.subject_id,
+            api_key_id=ctx.api_key_id,
+            table_id=table.id,
             record_id=record.id,
             limit=WAITING_ANSWERS,
         )
