@@ -1,5 +1,6 @@
 "use client";
 
+import { regroupConfig } from "@/components/tables/kanban-regroup";
 import { TABLE_SYSTEM_COLUMNS } from "@/lib/table-system-columns";
 
 import { Fragment, useRef, useState } from "react";
@@ -496,7 +497,7 @@ export function TableDetail({
       if (activeView?.can_manage) {
         await updateView.mutateAsync({
           viewId: activeView.id,
-          data: { config: { ...activeView.config, group_by: columnId } },
+          data: { config: regroupConfig(activeView.config, groupColumn, column) },
         });
       } else {
         const base = tViews("groupedName", { column: column.label });
@@ -507,7 +508,7 @@ export function TableDetail({
           name,
           kind: "kanban",
           visibility: "private",
-          config: { ...emptyViewConfig(), ...working, group_by: columnId },
+          config: regroupConfig({ ...emptyViewConfig(), ...working }, groupColumn, column),
         });
         setViewIdParam(created.id);
       }
