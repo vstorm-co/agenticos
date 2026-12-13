@@ -2365,6 +2365,7 @@
         "date": "YYYY-MM-DD biçiminde yazılmış bir tarih değil",
         "datetime": "tarih ve saat değil",
         "option": "sütunun seçeneklerinden biri değil",
+        "ambiguousOption": "birkaç seçenek yalnızca büyük/küçük harfte farklı; tam etiketi kullanın",
         "email": "e-posta adresi değil",
         "url": "http:// veya https:// ile başlayan bir bağlantı değil",
         "phone": "telefon numarası değil",

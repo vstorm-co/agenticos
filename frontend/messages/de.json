@@ -14764,6 +14764,7 @@
         "date": "kein Datum im Format JJJJ-MM-TT",
         "datetime": "kein Datum mit Uhrzeit",
         "option": "keine der Optionen der Spalte",
+        "ambiguousOption": "mehrere Optionen unterscheiden sich nur in der Groß-/Kleinschreibung; die genaue Bezeichnung verwenden",
         "email": "keine E-Mail-Adresse",
         "url": "kein Link, der mit http:// oder https:// beginnt",
         "phone": "keine Telefonnummer",

@@ -14446,6 +14446,7 @@
         "date": "pas une date au format AAAA-MM-JJ",
         "datetime": "pas une date et une heure",
         "option": "pas l’une des options de la colonne",
+        "ambiguousOption": "plusieurs options ne diffèrent que par la casse ; utilisez le libellé exact",
         "email": "pas une adresse e-mail",
         "url": "pas un lien commençant par http:// ou https://",
         "phone": "pas un numéro de téléphone",

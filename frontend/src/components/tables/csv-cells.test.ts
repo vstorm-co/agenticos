@@ -65,6 +65,23 @@ describe("readCell", () => {
     expect(readCell(col("multi_select"), "Rush; gift;")).toEqual({ value: ["o1", "o2"] });
     expect(readCell(col("multi_select"), "Rush; Nope")).toEqual({ problem: "option" });
   });
+
+  it("reads labels that differ only in case as the background importer does", () => {
+    // #3959 review: small files took the first case-blind match, large ones the exact one.
+    const regions: ColumnDef = {
+      ...col("single_select"),
+      options: [
+        { id: "up", label: "US", archived: false },
+        { id: "low", label: "us", archived: false },
+      ],
+    };
+    expect(readCell(regions, "us")).toEqual({ value: "low" });
+    expect(readCell(regions, "US")).toEqual({ value: "up" });
+    expect(readCell(regions, "Us")).toEqual({ problem: "ambiguousOption" });
+    expect(readCell({ ...regions, type: "multi_select" }, "US; Us")).toEqual({
+      problem: "ambiguousOption",
+    });
+  });
 });
 
 describe("contacts and ratings", () => {

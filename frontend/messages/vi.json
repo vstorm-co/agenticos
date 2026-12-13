@@ -15119,6 +15119,7 @@
         "date": "không phải ngày dạng YYYY-MM-DD",
         "datetime": "không phải ngày và giờ",
         "option": "không phải một trong các tuỳ chọn của cột",
+        "ambiguousOption": "nhiều tùy chọn chỉ khác chữ hoa thường; hãy dùng đúng nhãn",
         "email": "không phải địa chỉ email",
         "url": "không phải liên kết bắt đầu bằng http:// hoặc https://",
         "phone": "không phải số điện thoại",

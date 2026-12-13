@@ -15158,6 +15158,7 @@
         "date": "not a date written YYYY-MM-DD",
         "datetime": "not a date and time",
         "option": "not one of the column's options",
+        "ambiguousOption": "one of several options that differ only in case; use the exact label",
         "email": "not an email address",
         "url": "not a link starting with http:// or https://",
         "phone": "not a phone number",
