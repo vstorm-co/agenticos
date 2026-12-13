@@ -8334,7 +8334,6 @@
       "kindPersonal": "Cá nhân",
       "kindTeam": "Nhóm",
       "noOrganizationsMatch": "Không có tổ chức nào khớp \"{query}\".",
-      "backToOrganizations": "Quay lại các tổ chức",
       "orgDetailCouldNotBeRead": "Không đọc được tổ chức này",
       "orgNotFound": "Không tìm thấy tổ chức",
       "orgNotFoundHint": "Có thể nó đã bị xoá kể từ khi danh sách được tải.",
@@ -9898,6 +9897,7 @@
         "userAccountsHint": "Mỗi người kết nối tài khoản của mình.",
         "removeAccountFilter": "Bỏ bộ lọc tài khoản",
         "noPersonalAccounts": "Chưa có tài khoản kết nối.",
+        "noPersonalAccountsHint": "Kết nối một tài khoản để các agent làm việc trong {provider} thay bạn; bạn có thể thu hồi quyền truy cập tại đây.",
         "updateAccess": "Cập nhật quyền truy cập",
         "managePersonalAccounts": "Quản lý tài khoản của tôi"
       },
