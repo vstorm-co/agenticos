@@ -58,6 +58,7 @@ mark{background:linear-gradient(transparent 12%,var(--hl) 12%,var(--hl) 92%,tran
 /* ---------- cover ---------- */
 .brand{display:flex;align-items:center;gap:22px;font:600 44px/1 var(--body);letter-spacing:-.02em;color:var(--ink)}
 .brand img{width:92px;height:92px;flex:none}
+.brand img.wordmark{width:auto;height:72px}
 .cover-bg{position:absolute;inset:-4%;background-size:cover;background-position:center;opacity:.5;filter:saturate(.9);
   animation:drift 26s ease-in-out infinite alternate}
 @keyframes drift{from{transform:scale(1.02) translate(0,0)}to{transform:scale(1.12) translate(-2%,-1.5%)}}
@@ -493,7 +494,7 @@ body.presenter{background:#15121F;color:#F8F7FC;overflow:auto;display:flex;flex-
   <div class="cover-bg" style="background-image:url('../media/builder.webp')"></div>
   <div class="cover-veil"></div>
   <div class="pad">
-    <div class="brand"><img src="../../assets/logo-animated.svg" alt="">agenticos</div>
+    <div class="brand"><img class="wordmark" src="../../assets/logo-dark.svg" alt="AgenticOS"></div>
     <div class="eyebrow">Introduction</div>
     <h1>AI agents your <mark>whole team</mark><br>can use and improve</h1>
     <p class="lead" style="max-width:32ch">A sovereign, open-source layer for building, sharing and running AI agents on infrastructure you control.</p>

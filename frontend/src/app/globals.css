@@ -3609,3 +3609,25 @@ button[data-press-feedback="surface"]:active {
     animation-name: workspace-dock;
   }
 }
+
+/* The identity's two drawings: one for a light surface, one for a dark one. Keyed
+   on the console's own theme, not `dark:`, which follows the OS instead. */
+.brand-on-dark {
+  display: none;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .brand-on-light {
+    display: none;
+  }
+  :root:not(.light) .brand-on-dark {
+    display: revert;
+  }
+}
+:root.dark .brand-on-light,
+.theme-dark .brand-on-light {
+  display: none;
+}
+:root.dark .brand-on-dark,
+.theme-dark .brand-on-dark {
+  display: revert;
+}
