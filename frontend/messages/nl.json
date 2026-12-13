@@ -15041,6 +15041,7 @@
         "date": "geen datum geschreven als JJJJ-MM-DD",
         "datetime": "geen datum en tijd",
         "option": "geen van de opties van de kolom",
+        "ambiguousOption": "meerdere opties verschillen alleen in hoofdletters; gebruik het exacte label",
         "email": "geen e-mailadres",
         "url": "geen link die begint met http:// of https://",
         "phone": "geen telefoonnummer",

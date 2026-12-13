@@ -15041,6 +15041,7 @@
         "date": "não é uma data escrita como AAAA-MM-DD",
         "datetime": "não é uma data e hora",
         "option": "não é uma das opções da coluna",
+        "ambiguousOption": "várias opções diferem apenas em maiúsculas; use o rótulo exato",
         "email": "não é um endereço de e-mail",
         "url": "não é um link que começa com http:// ou https://",
         "phone": "não é um número de telefone",

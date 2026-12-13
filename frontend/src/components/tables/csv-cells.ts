@@ -12,6 +12,7 @@ export type CellProblem =
   | "date"
   | "datetime"
   | "option"
+  | "ambiguousOption"
   | "email"
   | "url"
   | "phone"
@@ -113,7 +114,7 @@ export function readCell(column: ColumnDef, raw: string): CsvCell {
     }
     case "single_select": {
       const option = optionFor(column, trimmed);
-      return option === null ? { problem: "option" } : { value: option };
+      return typeof option === "string" ? { value: option } : { problem: option.problem };
     }
     case "multi_select": {
       const ids = trimmed
@@ -121,7 +122,10 @@ export function readCell(column: ColumnDef, raw: string): CsvCell {
         .map((part) => part.trim())
         .filter(Boolean)
         .map((part) => optionFor(column, part));
-      return ids.includes(null) ? { problem: "option" } : { value: ids as string[] };
+      const failed = ids.find((id) => typeof id !== "string");
+      return failed === undefined
+        ? { value: ids as string[] }
+        : { problem: (failed as { problem: CellProblem }).problem };
     }
     case "multi_user":
     case "multi_agent":
@@ -142,14 +146,24 @@ export function readCell(column: ColumnDef, raw: string): CsvCell {
   }
 }
 
-/** A live option by its id or its label, ignoring case; `null` when the column has none such. */
-function optionFor(column: ColumnDef, name: string): string | null {
-  const needle = name.toLowerCase();
-  const option = column.options.find(
-    (candidate) =>
-      !candidate.archived && (candidate.id === name || candidate.label.toLowerCase() === needle),
-  );
-  return option?.id ?? null;
+/**
+ * The option a cell names, as the background importer reads it
+ * (`presentation.match_option`): its id, then a live option's exact label, then
+ * the one live label equal ignoring case. Several such labels (`US`, `us`) are
+ * refused rather than settled by order, so a file's choices do not change with
+ * its size (#3959 review).
+ */
+function optionFor(column: ColumnDef, name: string): string | { problem: CellProblem } {
+  const byId = column.options.find((candidate) => candidate.id === name);
+  if (byId) return byId.id;
+  const wanted = name.trim();
+  const live = column.options.filter((candidate) => !candidate.archived);
+  const exact = live.find((candidate) => candidate.label === wanted);
+  if (exact) return exact.id;
+  const folded = wanted.toLocaleLowerCase();
+  const loose = live.filter((candidate) => candidate.label.toLocaleLowerCase() === folded);
+  if (loose.length > 1) return { problem: "ambiguousOption" };
+  return loose[0]?.id ?? { problem: "option" };
 }
 
 /**

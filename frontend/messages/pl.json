@@ -15944,6 +15944,7 @@
         "date": "to nie data w formacie RRRR-MM-DD",
         "datetime": "to nie data i godzina",
         "option": "to nie jedna z opcji kolumny",
+        "ambiguousOption": "kilka opcji różni się tylko wielkością liter; użyj dokładnej etykiety",
         "email": "to nie adres e-mail",
         "url": "to nie link zaczynający się od http:// lub https://",
         "phone": "to nie numer telefonu",

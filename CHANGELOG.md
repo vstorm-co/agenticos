@@ -296,7 +296,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Upgrading
 
-- Apply `backend/alembic/versions/0461_your_day.py` before restarting the API and workers. It adds nullable membership preferences, the current briefing and a local date on the writing run. With Daily briefing enabled and a model selected, allow for up to one additional metered request per active person on a scheduled day. No routine is created automatically.
+- Apply `backend/alembic/versions/0462_your_day.py` before restarting the API and workers. It adds nullable membership preferences, the current briefing and a local date on the writing run. With Daily briefing enabled and a model selected, allow for up to one additional metered request per active person on a scheduled day. No routine is created automatically.
 
 - A server with the host updater installed: add `UPDATE_STATE_DIR=/run/agenticos-updater` to `backend/.env`, so every later deploy keeps the updater connected.
 - Migration `backend/alembic/versions/0429_calendar_timeline_views.py` lets a saved table view be a calendar or a timeline. Downgrading is refused while such a view exists: remove those views first.
