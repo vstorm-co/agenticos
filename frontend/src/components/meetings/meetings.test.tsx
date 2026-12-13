@@ -421,14 +421,20 @@ beforeEach(() => {
 });
 
 describe("the meeting list", () => {
-  it("links each meeting to its page", () => {
-    state.meetings = [item];
+  it("lists each meeting as a row of the console's tables, opening its page", () => {
+    state.meetings = [item, { ...item, id: "m2", platform: "teams", owned: false }];
     render(<MeetingList />);
-    expect(screen.getByRole("link", { name: /Weekly sync/ })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Open Weekly sync" })).toHaveAttribute(
       "href",
       "/meetings/m1",
     );
-    expect(screen.getByText("12 lines")).toBeVisible();
+    const [meet, teams] = screen.getAllByRole("row").slice(1);
+    expect(meet).toHaveTextContent("Google Meet");
+    expect(meet).toHaveTextContent("12");
+    expect(meet).toHaveTextContent("29 min");
+    expect(teams).toHaveTextContent("Microsoft Teams · Shared with you");
+    fireEvent.click(within(meet!).getByText("Weekly sync"));
+    expect(push).toHaveBeenCalledWith("/meetings/m1");
   });
 
   it("counts every meeting and loads the older ones on request", () => {
@@ -456,12 +462,14 @@ describe("sending a bot", () => {
     fireEvent.change(screen.getByLabelText(/Call link/), {
       target: { value: " https://meet.google.com/abc-defg-hij " },
     });
+    fireEvent.change(screen.getByLabelText("Project"), { target: { value: "pr1" } });
     fireEvent.click(screen.getByRole("button", { name: "Send bot" }));
 
     await waitFor(() => expect(push).toHaveBeenCalledWith("/meetings/m9"));
     expect(state.sendBot.mutateAsync).toHaveBeenCalledWith({
       url: "https://meet.google.com/abc-defg-hij",
       agent_id: null,
+      project_id: "pr1",
       request_key: expect.any(String),
     });
     expect(onClose).toHaveBeenCalled();

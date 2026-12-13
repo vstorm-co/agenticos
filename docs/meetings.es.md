@@ -1,5 +1,5 @@
 ---
-source_sha: "ea6f56c7dad2"
+source_sha: "39c6bb22eb34"
 ---
 
 # Reuniones { #meetings }
@@ -20,7 +20,8 @@ Hay tres maneras:
 - **Desde un chat.** Un agente con la capability _Tomador de notas de reuniones_
   (`google_meet`) envía su bot cuando el miembro le da un enlace.
 - **Desde la consola.** **Reuniones → Enviar bot** recibe un enlace de Google Meet
-  o Teams y el agente cuyo bot entra. Sin agente elegido, es el agente AgenticOS
+  o Teams y el agente cuyo bot entra y, si se quiere, el proyecto al que va la
+  reunión (`project_id`; sin él, el que recuerda su serie). Sin agente elegido, es el agente AgenticOS
   de la organización; solo se ofrecen agentes publicados. Antes de enviarlo, el
   diálogo dice qué detendría al bot (sin host sandboxd, el límite de la
   organización o del despliegue) y qué se perdería (ningún worker atiende el pool

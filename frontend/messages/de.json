@@ -31415,7 +31415,10 @@
         },
         "organizationVoice": "Spracherkennung der Organisation",
         "agentVoice": "Spracherkennung des Agenten"
-      }
+      },
+      "project": "Projekt",
+      "noProject": "Kein Projekt",
+      "projectHint": "Zusammenfassung, Aufgaben und Dateien gehen in das Projekt, und seine Mitglieder können sie lesen."
     },
     "calendar": {
       "title": "Demnächst",
@@ -31800,6 +31803,20 @@
       "wrongSeries": "Gehört nicht zu dieser Serie? Nehmen Sie das Meeting heraus, dann greift das nächste es nicht auf.",
       "detach": "Aus der Serie nehmen",
       "detached": "Aus der Serie genommen"
-    }
+    },
+    "columns": {
+      "meeting": "Meeting",
+      "status": "Status",
+      "lines": "Zeilen",
+      "duration": "Bot im Anruf",
+      "date": "Datum"
+    },
+    "platform": {
+      "google_meet": "Google Meet",
+      "teams": "Microsoft Teams"
+    },
+    "sharedWithYou": "Mit Ihnen geteilt",
+    "minutes": "{count, plural, one {# Min.} other {# Min.}}",
+    "open": "{name} öffnen"
   }
 }

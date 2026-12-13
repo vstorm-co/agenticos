@@ -210,6 +210,28 @@ class TestSendingFromTheConsole:
 
         assert (meeting.agent_id, meeting.guest_name) == (None, "AgenticOS")
 
+    async def test_a_project_picked_is_where_the_meeting_goes(self, db, world):
+        from tests.integration.test_meeting_records import project, stranger
+
+        mine = await project(db, world.ctx.user_id, world.ctx.organization_id)
+        other = await stranger(db, world.ctx)
+        theirs = await project(db, other.user_id, world.ctx.organization_id)
+
+        meeting = await MeetingService(db).send(
+            world.ctx, url=LINK, agent_id=None, request_key=uuid.uuid4(), project_id=mine.id
+        )
+
+        assert meeting.project_id == mine.id
+        for refused in (theirs.id, uuid.uuid4()):
+            with pytest.raises(NotFoundError, match="No such project"):
+                await MeetingService(db).send(
+                    world.ctx,
+                    url="https://meet.google.com/xyz-abcd-efg",
+                    agent_id=None,
+                    request_key=uuid.uuid4(),
+                    project_id=refused,
+                )
+
     async def test_an_agent_the_member_may_not_run_is_not_found(self, db, world):
         with pytest.raises(NotFoundError):
             await MeetingService(db).send(

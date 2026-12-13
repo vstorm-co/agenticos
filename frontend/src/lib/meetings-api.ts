@@ -414,6 +414,8 @@ export interface UpcomingMeetings {
 export interface SendBot {
   url: string;
   agent_id: string | null;
+  /** The project the meeting goes to; null leaves it to the one its series remembers. */
+  project_id: string | null;
   /** The same key returns the meeting it made, so a second click sends no second bot. */
   request_key: string;
 }

@@ -377,6 +377,10 @@ class MeetingSend(BaseModel):
     agent_id: UUID | None = Field(
         default=None, description="The agent whose bot joins; none is the AgenticOS agent"
     )
+    project_id: UUID | None = Field(
+        default=None,
+        description="The project the meeting goes to; none is the one its series remembers",
+    )
     request_key: UUID = Field(description="The same key returns the meeting it made")
 
 

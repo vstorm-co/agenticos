@@ -31985,7 +31985,10 @@
         },
         "organizationVoice": "Spraak-naar-tekst van de organisatie",
         "agentVoice": "Spraak-naar-tekst van de agent"
-      }
+      },
+      "project": "Project",
+      "noProject": "Geen project",
+      "projectHint": "De samenvatting, taken en bestanden gaan naar het project, en de leden kunnen ze lezen."
     },
     "calendar": {
       "title": "Binnenkort",
@@ -32370,6 +32373,20 @@
       "wrongSeries": "Hoort het niet bij deze reeks? Haal die vergadering eruit, dan volgt de volgende het niet op.",
       "detach": "Uit de reeks halen",
       "detached": "Uit de reeks gehaald"
-    }
+    },
+    "columns": {
+      "meeting": "Vergadering",
+      "status": "Status",
+      "lines": "Regels",
+      "duration": "Bot in gesprek",
+      "date": "Datum"
+    },
+    "platform": {
+      "google_meet": "Google Meet",
+      "teams": "Microsoft Teams"
+    },
+    "sharedWithYou": "Met jou gedeeld",
+    "minutes": "{count, plural, one {# min} other {# min}}",
+    "open": "{name} openen"
   }
 }

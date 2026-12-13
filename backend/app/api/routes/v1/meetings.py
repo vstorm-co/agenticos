@@ -97,7 +97,11 @@ async def send_bot(
 ) -> Any:
     """Send a bot to the meeting at a link, as the agent picked or the AgenticOS agent."""
     meeting = await service.send(
-        ctx, url=data.url, agent_id=data.agent_id, request_key=data.request_key
+        ctx,
+        url=data.url,
+        agent_id=data.agent_id,
+        request_key=data.request_key,
+        project_id=data.project_id,
     )
     return await records.detail(ctx, meeting)
 

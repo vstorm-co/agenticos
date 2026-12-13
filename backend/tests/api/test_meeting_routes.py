@@ -897,7 +897,7 @@ async def test_a_bot_is_sent_from_a_link_with_the_picked_agent(services):
     assert response.status_code == 201
     assert response.json()["id"] == str(row.id)
     services.meetings.send.assert_awaited_once_with(
-        CTX, url=row.url, agent_id=agent_id, request_key=key
+        CTX, url=row.url, agent_id=agent_id, request_key=key, project_id=None
     )
 
 

@@ -28766,7 +28766,24 @@
         "speech_to_text": {
           "none": "Konuşmadan metne ayarlanmadı, bu yüzden altyazısız dakikalar metinsiz kalır ve görüşme sonradan yeniden yazıya dökülmez. Kuruluş veya bu ajan için ayarlayın."
         }
-      }
-    }
+      },
+      "project": "Proje",
+      "noProject": "Proje yok",
+      "projectHint": "Özet, görevler ve dosyalar projeye gider ve proje üyeleri bunları okuyabilir."
+    },
+    "columns": {
+      "meeting": "Toplantı",
+      "status": "Durum",
+      "lines": "Satır",
+      "duration": "Bot görüşmede",
+      "date": "Tarih"
+    },
+    "platform": {
+      "google_meet": "Google Meet",
+      "teams": "Microsoft Teams"
+    },
+    "sharedWithYou": "Sizinle paylaşıldı",
+    "minutes": "{count, plural, other {# dk}}",
+    "open": "{name} aç"
   }
 }

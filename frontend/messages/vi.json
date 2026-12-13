@@ -32101,7 +32101,10 @@
         },
         "organizationVoice": "Chuyển giọng nói thành văn bản của tổ chức",
         "agentVoice": "Chuyển giọng nói thành văn bản của agent"
-      }
+      },
+      "project": "Dự án",
+      "noProject": "Không có dự án",
+      "projectHint": "Bản tóm tắt, công việc và tệp sẽ vào dự án, và thành viên dự án có thể đọc chúng."
     },
     "calendar": {
       "title": "Sắp tới",
@@ -32486,6 +32489,20 @@
       "wrongSeries": "Không thuộc chuỗi này? Đưa cuộc họp đó ra, cuộc họp tiếp theo sẽ không theo dõi nó.",
       "detach": "Đưa ra khỏi chuỗi",
       "detached": "Đã đưa ra khỏi chuỗi"
-    }
+    },
+    "columns": {
+      "meeting": "Cuộc họp",
+      "status": "Trạng thái",
+      "lines": "Dòng",
+      "duration": "Bot trong cuộc gọi",
+      "date": "Ngày"
+    },
+    "platform": {
+      "google_meet": "Google Meet",
+      "teams": "Microsoft Teams"
+    },
+    "sharedWithYou": "Được chia sẻ với bạn",
+    "minutes": "{count, plural, other {# phút}}",
+    "open": "Mở {name}"
   }
 }

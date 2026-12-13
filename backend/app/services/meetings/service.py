@@ -167,17 +167,36 @@ class MeetingService:
         self.db = db
 
     async def send(
-        self, ctx: AuthContext, *, url: str, agent_id: UUID | None, request_key: UUID
+        self,
+        ctx: AuthContext,
+        *,
+        url: str,
+        agent_id: UUID | None,
+        request_key: UUID,
+        project_id: UUID | None = None,
     ) -> Meeting:
         """Send a bot from the console, as the agent the member picked or the organization's AgenticOS agent.
 
         The bot is configured as the agent's published version would send it, and
-        joins as a guest. The same request key returns the meeting it made.
+        joins as a guest. The same request key returns the meeting it made. A project
+        picked is where the meeting goes; without one, the series' remembered project.
 
         Raises:
-            NotFoundError: The agent is not one the member may run.
+            NotFoundError: The agent is not one the member may run, or the project not
+                one they may work in.
             BadRequestError, ConflictError: As `join` refuses.
         """
+        if project_id is not None:
+            project = await project_repo.get(
+                self.db, project_id, organization_id=ctx.organization_id
+            )
+            if project is None or not await resolve_access(
+                self.db, ctx, project, Perm.PROJECTS_USE, resource_type=PROJECT
+            ):
+                raise NotFoundError(
+                    message="No such project you may put meetings in",
+                    details={"project_id": str(project_id)},
+                )
         if agent_id is not None:
             from app.services.agent_registry import AgentRegistryService
 
@@ -196,6 +215,7 @@ class MeetingService:
             conversation_id=None,
             run_id=None,
             signed_in=False,
+            project_id=project_id,
         )
 
     async def join(
@@ -211,6 +231,7 @@ class MeetingService:
         signed_in: bool,
         duration_minutes: int | None = None,
         calendar_series: str | None = None,
+        project_id: UUID | None = None,
     ) -> Meeting:
         """Record the meeting and queue its bot, in the caller's transaction.
 
@@ -287,7 +308,8 @@ class MeetingService:
         series = await self._series(
             ctx, user_id=user_id, platform=platform, call=call, calendar_series=calendar_series
         )
-        project_id = await self._project(
+        # A project the caller picked, and checked, wins over the one the meeting would go to.
+        project_id = project_id or await self._project(
             ctx,
             conversation_id=conversation_id,
             remembered=series.project_id if series is not None else None,

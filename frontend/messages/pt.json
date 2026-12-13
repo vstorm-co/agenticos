@@ -31985,7 +31985,10 @@
         },
         "organizationVoice": "Fala para texto da organização",
         "agentVoice": "Fala para texto do agente"
-      }
+      },
+      "project": "Projeto",
+      "noProject": "Sem projeto",
+      "projectHint": "O resumo, as tarefas e os ficheiros vão para o projeto, e os membros podem lê-los."
     },
     "calendar": {
       "title": "A seguir",
@@ -32370,6 +32373,20 @@
       "wrongSeries": "Não faz parte desta série? Retire essa reunião e a próxima não lhe dará seguimento.",
       "detach": "Retirar da série",
       "detached": "Retirada da série"
-    }
+    },
+    "columns": {
+      "meeting": "Reunião",
+      "status": "Estado",
+      "lines": "Linhas",
+      "duration": "Bot na chamada",
+      "date": "Data"
+    },
+    "platform": {
+      "google_meet": "Google Meet",
+      "teams": "Microsoft Teams"
+    },
+    "sharedWithYou": "Partilhada consigo",
+    "minutes": "{count, plural, one {# min} other {# min}}",
+    "open": "Abrir {name}"
   }
 }

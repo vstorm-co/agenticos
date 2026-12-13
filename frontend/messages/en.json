@@ -32101,7 +32101,10 @@
         },
         "organizationVoice": "Organization's speech to text",
         "agentVoice": "The agent's speech to text"
-      }
+      },
+      "project": "Project",
+      "noProject": "No project",
+      "projectHint": "Its summary, tasks and files go to the project, and its members can read it."
     },
     "calendar": {
       "title": "Coming up",
@@ -32486,6 +32489,20 @@
       "wrongSeries": "Not part of this series? Take that meeting out, and the next one will not follow it up.",
       "detach": "Take out of series",
       "detached": "Taken out of the series"
-    }
+    },
+    "columns": {
+      "meeting": "Meeting",
+      "status": "Status",
+      "lines": "Lines",
+      "duration": "Bot in call",
+      "date": "Date"
+    },
+    "platform": {
+      "google_meet": "Google Meet",
+      "teams": "Microsoft Teams"
+    },
+    "sharedWithYou": "Shared with you",
+    "minutes": "{count, plural, one {# min} other {# min}}",
+    "open": "Open {name}"
   }
 }

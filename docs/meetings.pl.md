@@ -1,5 +1,5 @@
 ---
-source_sha: "ea6f56c7dad2"
+source_sha: "39c6bb22eb34"
 ---
 
 # Spotkania { #meetings }
@@ -20,7 +20,8 @@ Bota można wysłać na trzy sposoby:
 - **Z czatu.** Agent z capability _Notatnik spotkań_ (`google_meet`) wysyła swojego
   bota, gdy członek poda mu link.
 - **Z konsoli.** **Spotkania → Wyślij bota** przyjmuje link do Google Meet albo
-  Teams i agenta, którego bot dołączy. Bez wybranego agenta jest to agent
+  Teams i agenta, którego bot dołączy, a opcjonalnie projekt, do którego trafi
+  spotkanie (`project_id`; bez niego projekt zapamiętany przez serię). Bez wybranego agenta jest to agent
   AgenticOS organizacji; do wyboru są tylko opublikowani agenci. Przed wysłaniem
   okno mówi, co zatrzyma bota (brak hosta sandboxd, limit organizacji albo
   wdrożenia), i czego bot nie zrobi (żaden worker nie obsługuje puli `meeting`, więc

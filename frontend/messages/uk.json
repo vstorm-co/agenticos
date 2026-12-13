@@ -31870,7 +31870,10 @@
         },
         "organizationVoice": "Мовлення в текст організації",
         "agentVoice": "Мовлення в текст агента"
-      }
+      },
+      "project": "Проєкт",
+      "noProject": "Без проєкту",
+      "projectHint": "Підсумок, завдання й файли потраплять до проєкту, і його учасники зможуть їх читати."
     },
     "calendar": {
       "title": "Найближчі",
@@ -32255,6 +32258,20 @@
       "wrongSeries": "Не з цієї серії? Вилучіть ту зустріч, і наступна не повертатиметься до неї.",
       "detach": "Вилучити із серії",
       "detached": "Вилучено із серії"
-    }
+    },
+    "columns": {
+      "meeting": "Зустріч",
+      "status": "Статус",
+      "lines": "Рядки",
+      "duration": "Бот у дзвінку",
+      "date": "Дата"
+    },
+    "platform": {
+      "google_meet": "Google Meet",
+      "teams": "Microsoft Teams"
+    },
+    "sharedWithYou": "Поширено вам",
+    "minutes": "{count, plural, one {# хв} few {# хв} many {# хв} other {# хв}}",
+    "open": "Відкрити {name}"
   }
 }

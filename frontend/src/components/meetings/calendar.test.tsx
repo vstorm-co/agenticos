@@ -34,6 +34,7 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/meetings",
 }));
 vi.mock("@/hooks/use-console-router", () => ({ useConsoleRouter: () => ({ push }) }));
+vi.mock("@/hooks/use-projects", () => ({ useProjects: () => ({ projects: [] }) }));
 const accounts = vi.hoisted(() => ({ connect: vi.fn() }));
 vi.mock("@/hooks/use-connected-accounts", () => ({
   useConnectedAccounts: () => ({ connect: accounts.connect, isConnecting: false }),
@@ -54,6 +55,7 @@ vi.mock("@/components/vault/connected-account-setup", () => ({
 }));
 vi.mock("@/hooks/use-url-state", () => ({ useUrlState: () => [state.tab, state.setTab] }));
 vi.mock("@/hooks", () => ({
+  usePermissions: () => ({ can: () => true }),
   useAgents: () => ({
     agents: [
       // The starter is the AgenticOS agent a bot is sent as when none is picked.

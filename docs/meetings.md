@@ -16,7 +16,8 @@ There are three ways to send one:
 - **From a chat.** An agent with the _Meeting notetaker_ capability (`google_meet`)
   sends its bot when the member gives it a link.
 - **From the console.** **Meetings → Send bot** takes a Google Meet or Teams link
-  and the agent whose bot joins. With no agent picked, it is the organization's
+  and the agent whose bot joins, and optionally the project the meeting goes to
+  (`project_id`; without one, the project its series remembers). With no agent picked, it is the organization's
   AgenticOS agent; only published agents are offered. Before it is sent, the
   dialog says what would stop the bot (no sandboxd host, the organization's or the
   deployment's limit) and what it would miss (no worker serving the `meeting` pool,

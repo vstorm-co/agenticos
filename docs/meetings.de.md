@@ -1,5 +1,5 @@
 ---
-source_sha: "ea6f56c7dad2"
+source_sha: "39c6bb22eb34"
 ---
 
 # Meetings { #meetings }
@@ -21,7 +21,9 @@ Es gibt drei Wege:
 - **Aus einem Chat.** Ein Agent mit der Capability _Meeting-Notizbot_
   (`google_meet`) schickt seinen Bot, wenn das Mitglied ihm einen Link gibt.
 - **Aus der Konsole.** **Meetings → Bot senden** nimmt einen Google Meet- oder
-  Teams-Link und den Agenten, dessen Bot beitritt. Ohne gewählten Agenten ist es
+  Teams-Link und den Agenten, dessen Bot beitritt, und auf Wunsch das Projekt, in
+  das das Meeting kommt (`project_id`; ohne es das Projekt, das sich die Serie
+  merkt). Ohne gewählten Agenten ist es
   der AgenticOS-Agent der Organisation; angeboten werden nur veröffentlichte
   Agenten. Vor dem Senden zeigt der Dialog, was den Bot aufhalten würde (kein
   sandboxd-Host, das Limit der Organisation oder des Deployments), und was er

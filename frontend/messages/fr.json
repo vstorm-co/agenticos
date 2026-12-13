@@ -30074,7 +30074,24 @@
         "speech_to_text": {
           "none": "Aucune transcription vocale n’est configurée : les minutes sans sous-titres restent sans texte et l’appel n’est pas retranscrit ensuite. Configurez-la pour l’organisation ou pour cet agent."
         }
-      }
-    }
+      },
+      "project": "Projet",
+      "noProject": "Aucun projet",
+      "projectHint": "Le résumé, les tâches et les fichiers vont dans le projet, et ses membres peuvent les lire."
+    },
+    "columns": {
+      "meeting": "Réunion",
+      "status": "Statut",
+      "lines": "Lignes",
+      "duration": "Bot dans l’appel",
+      "date": "Date"
+    },
+    "platform": {
+      "google_meet": "Google Meet",
+      "teams": "Microsoft Teams"
+    },
+    "sharedWithYou": "Partagée avec vous",
+    "minutes": "{count, plural, one {# min} other {# min}}",
+    "open": "Ouvrir {name}"
   }
 }

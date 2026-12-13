@@ -31868,7 +31868,10 @@
         },
         "organizationVoice": "Mowa na tekst organizacji",
         "agentVoice": "Mowa na tekst agenta"
-      }
+      },
+      "project": "Projekt",
+      "noProject": "Bez projektu",
+      "projectHint": "Podsumowanie, zadania i pliki trafią do projektu, a jego członkowie będą mogli je czytać."
     },
     "calendar": {
       "title": "Nadchodzące",
@@ -32253,6 +32256,20 @@
       "wrongSeries": "To nie ta seria? Wyłącz to spotkanie z serii, a następne nie będzie do niego wracać.",
       "detach": "Wyłącz z serii",
       "detached": "Wyłączono z serii"
-    }
+    },
+    "columns": {
+      "meeting": "Spotkanie",
+      "status": "Status",
+      "lines": "Linie",
+      "duration": "Bot na rozmowie",
+      "date": "Data"
+    },
+    "platform": {
+      "google_meet": "Google Meet",
+      "teams": "Microsoft Teams"
+    },
+    "sharedWithYou": "Udostępnione tobie",
+    "minutes": "{count, plural, one {# min} few {# min} many {# min} other {# min}}",
+    "open": "Otwórz {name}"
   }
 }

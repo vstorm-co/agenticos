@@ -15,10 +15,12 @@ import {
   DialogTitle,
   FormField,
   Input,
+  NativeSelect,
 } from "@/components/ui";
 import { AGENT_DICTATION_ANCHOR } from "@/components/agents/voice-card";
 import { useAgents, usePermissions } from "@/hooks";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
+import { useProjects } from "@/hooks/use-projects";
 import { useMeetingReadiness, useSendBot } from "@/hooks/use-meetings";
 import { getErrorMessage } from "@/lib/api-error";
 import { ROUTES } from "@/lib/constants";
@@ -37,6 +39,8 @@ export function SendBotDialog({ onClose }: { onClose: () => void }) {
   const send = useSendBot();
   const [url, setUrl] = useState("");
   const [agentId, setAgentId] = useState<string | null>(null);
+  const [projectId, setProjectId] = useState("");
+  const { projects } = useProjects({ limit: 100 });
   const readiness = useMeetingReadiness(agentId, platformOf(url));
   const blocked = readiness.data?.ready === false;
   // One key per send: clicking again with the same link and agent returns the meeting
@@ -54,6 +58,7 @@ export function SendBotDialog({ onClose }: { onClose: () => void }) {
       const meeting = await send.mutateAsync({
         url: link,
         agent_id: agentId,
+        project_id: projectId || null,
         request_key: keyFor(JSON.stringify([link, agentId])),
       });
       toast.success(t("sent"));
@@ -85,6 +90,20 @@ export function SendBotDialog({ onClose }: { onClose: () => void }) {
           </FormField>
           <FormField label={t("agent")} htmlFor="meeting-agent" description={t("behaviour")}>
             <AgentSelect id="meeting-agent" value={agentId} onChange={setAgentId} />
+          </FormField>
+          <FormField label={t("project")} htmlFor="meeting-project" description={t("projectHint")}>
+            <NativeSelect
+              id="meeting-project"
+              value={projectId}
+              onChange={(event) => setProjectId(event.target.value)}
+            >
+              <option value="">{t("noProject")}</option>
+              {projects.map((project) => (
+                <option key={project.id} value={project.id}>
+                  {project.name}
+                </option>
+              ))}
+            </NativeSelect>
           </FormField>
           {readiness.data && <Readiness readiness={readiness.data} agentId={agentId} />}
           <DialogFooter>
