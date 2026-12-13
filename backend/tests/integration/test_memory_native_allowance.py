@@ -79,17 +79,20 @@ async def test_an_agent_s_notes_about_a_person_stop_at_their_allowance(
             run_id=None,
         )
 
-    assert await write("prefs", "x" * 15)
+    written = await write("prefs", "x" * 15)
+    assert written
     with pytest.raises(memory_store.NotesFull):
         await write("more", "y" * 10)
     assert await db.scalar(select(AgentMemoryFile).where(AgentMemoryFile.name == "more")) is None
 
     # The 15-character body an edit replaces stays in the history: 15 + 3 kept.
-    assert await edit("z" * 3)
+    edited = await edit("z" * 3)
+    assert edited
     with pytest.raises(memory_store.NotesFull):
         await edit("z" * 5)
     note = await db.scalar(select(AgentMemoryFile).where(AgentMemoryFile.name == "prefs"))
     assert note is not None and note.content == "zzz"
 
     # A room's notes are nobody's, so its allowance is not the person's.
-    assert await write("room", "r" * 50, owner_key=room_owner_key("slack", "C1"))
+    in_room = await write("room", "r" * 50, owner_key=room_owner_key("slack", "C1"))
+    assert in_room
