@@ -19,6 +19,11 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- Personal coding tasks now record sandbox operations against the agent run that
+  started them, so the tool can return its result archive.
+
 ## [1.120.0] - 2026-12-10
 
 ### Added
