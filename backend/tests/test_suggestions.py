@@ -274,6 +274,33 @@ class TestTheRoutes:
         service.dismiss.assert_awaited_once_with(CTX, open_one.id)
         assert service.list_mine.await_args.kwargs == {"decided": False}
 
+    async def test_my_day_read_and_preferences(self, service):
+        from app.schemas.suggestion import BriefingPreferences
+
+        table = uuid.uuid4()
+        service.proactive.your_day = AsyncMock(return_value=None)
+        service.proactive.read_day = AsyncMock()
+        service.proactive.briefing_preferences = AsyncMock(return_value=BriefingPreferences())
+        service.proactive.configure_briefing = AsyncMock(return_value=BriefingPreferences())
+        day = await self._call("GET", "/your-day")
+        assert day.status_code == 200 and day.json() is None
+        service.proactive.your_day.assert_awaited_once_with(CTX)
+        marked = await self._call("POST", "/your-day/read?generated_at=2026-12-10T07:00:00Z")
+        assert marked.status_code == 204
+        service.proactive.read_day.assert_awaited_once_with(
+            CTX, datetime(2026, 12, 10, 7, tzinfo=UTC)
+        )
+        prefs = await self._call("GET", "/briefing-preferences")
+        assert prefs.json() == {"agent_id": None, "muted_table_ids": []}
+        url = f"{settings.API_V1_STR}/me/suggestions/briefing-preferences"
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            response = await client.put(f"{url}/tables/{table}", json={"included": False})
+            assert response.status_code == 200
+            service.proactive.configure_briefing.assert_awaited_with(CTX, table=(table, False))
+            response = await client.put(f"{url}/agent", json={"agent_id": None})
+            assert response.status_code == 200
+            service.proactive.configure_briefing.assert_awaited_with(CTX, agent_id=None)
+
     async def test_the_first_messages_written_for_them(self, service):
         service.starters = AsyncMock(return_value=["Plan my week"])
 

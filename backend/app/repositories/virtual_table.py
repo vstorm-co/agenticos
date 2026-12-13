@@ -1648,3 +1648,71 @@ async def change_since(
     if table.updated_at is not None and table.updated_at > since:
         return TableChange("table", None)
     return None
+
+
+class RecentRecord(NamedTuple):
+    record: VirtualTableRecord
+    changed_at: datetime
+    mentioned: bool
+    discussed: bool
+    participated: bool
+
+
+async def recent_records(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    table_ids: Sequence[UUID],
+    user_id: UUID,
+    since: datetime,
+    limit: int,
+) -> list[RecentRecord]:
+    """One current revision per live record, including edits to its discussion."""
+    if not table_ids:
+        return []
+    record, comment = VirtualTableRecord, RecordComment
+    commented = func.coalesce(comment.updated_at, comment.created_at)
+    threads = (
+        select(
+            comment.record_id,
+            func.max(commented).label("last_at"),
+            func.bool_or(comment.mentions.contains([{"id": str(user_id)}])).label("mentioned"),
+        )
+        .where(
+            comment.organization_id == organization_id,
+            comment.table_id.in_(table_ids),
+            commented > since,
+        )
+        .group_by(comment.record_id)
+        .subquery()
+    )
+    participated = (
+        select(comment.id)
+        .where(
+            comment.organization_id == organization_id,
+            comment.record_id == record.id,
+            comment.table_id == record.table_id,
+            comment.author_user_id == user_id,
+        )
+        .exists()
+    )
+    written = func.coalesce(record.updated_at, record.created_at)
+    changed = func.greatest(written, threads.c.last_at)
+    rows = await db.execute(
+        select(
+            record,
+            changed,
+            func.coalesce(threads.c.mentioned, false()),
+            threads.c.last_at.is_not(None),
+            participated,
+        )
+        .outerjoin(threads, threads.c.record_id == record.id)
+        .where(
+            record.organization_id == organization_id,
+            record.table_id.in_(table_ids),
+            or_(written > since, threads.c.last_at.is_not(None)),
+        )
+        .order_by(threads.c.mentioned.desc().nulls_last(), changed.desc(), record.id)
+        .limit(limit)
+    )
+    return [RecentRecord(*row) for row in rows.tuples()]

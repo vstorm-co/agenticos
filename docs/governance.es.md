@@ -1,5 +1,5 @@
 ---
-source_sha: "c7d03dc89bec"
+source_sha: "0299946b1a3a"
 ---
 
 # Governance { #governance }
@@ -659,7 +659,7 @@ El campo del modelo usa el mismo selector de proveedor, modelo y clave del
 Vault que el Builder de agentes. Con `connections:manage`, una persona puede
 crear un perfil de modelo allí; sin ese permiso, elige un perfil existente.
 El perfil nuevo se guarda inmediatamente. **Guardar** aplica la selección a las
-sugerencias nocturnas. El briefing enumera hallazgos existentes sin llamar al modelo. Las vigilancias del agente elegido comparten
+sugerencias nocturnas. El mismo modelo puede redactar el resumen del día. Las vigilancias del agente elegido comparten
 el límite por persona.
 
 La plataforma puede hacer un poco por iniciativa propia, y no hace nada de eso
@@ -2979,22 +2979,18 @@ persona para trabajo en segundo plano. Las rutinas ordinarias conservan los lím
 del agente, de la organización y su límite propio opcional. Días y hora también
 controlan el resumen de hallazgos no urgentes.
 
-El resumen matinal enumera hallazgos no urgentes ya guardados sin otra llamada
-al modelo ni otro escaneo de fuentes. Es una notificación, no una segunda rutina.
+Con solo la monitorización, la entrega utiliza los resultados guardados sin llamar al modelo. Daily Brief lee los datos de AgenticOS. No abre el correo ni el calendario.
+
 Las herramientas MCP de Inbox sirven a sesiones iniciadas y credenciales de
 confianza de un chat privado; estas últimas solo acceden a casos de ese chat.
 Las claves API ordinarias, ejecuciones desatendidas e identidades de respaldo del
 publicador no pueden leer ni resolver casos privados de Inbox.
 
-La parte diaria del briefing, con Daily briefing & suggestions activo, también
-se cuenta en la base de datos sin llamar al modelo: ejecuciones según cómo
-terminaron, aprobaciones y preguntas pendientes, ejecuciones que registraron
-llamadas dejadas a una persona (`agent_runs.held_back_calls`) y afirmaciones
-vigentes que un agente guardó en la memoria propia de la persona. Esa ejecución
-siguió sin el paso, así que el briefing la cuenta con la noche como un paso
-omitido, no en lo que espera a la persona: no queda nada que aprobar. Mira como
-máximo una vez cada 20 horas, desde la hora en
-`organization_members.briefed_at`.
+Daily Brief tiene dos etapas con el rol `daily_briefing`. La revisión personal indexa conversaciones admitidas de todos los agentes, incluso archivadas. Antes de citar un asunto pendiente, el proceso matinal verifica la autoría y la versión actual. Incluye tareas, tablas, proyectos, menciones, resultados de flujos, decisiones pendientes y lagunas de conocimiento para propietarios con acceso a las ejecuciones.
+
+`memory_maintenance` guarda los hechos por separado. El resumen solo muestra el número de contradicciones pendientes. Cada día local programado admite una solicitud de redacción dentro de los límites personales y de la organización. Si no hay elementos, se omiten la redacción y el envío. El análisis de conversaciones puede tener su propio coste.
+
+La membresía guarda la última edición y las preferencias. El servicio comprueba las fuentes tras redactar y al abrir. Los cambios ocultan el texto generado. La edición deja de mostrarse a las 24 horas. La campana y el mensaje enlazan a la bandeja sin incluir títulos ni contenido de la memoria.
 
 
 Las conexiones incorporadas de Google, Microsoft, Slack e IMAP también funcionan aquí. [Integraciones incorporadas](integrations.md) explica configuración, selección de cuenta, capabilities, operaciones workflow, sincronización de conocimiento y cursores persistentes.

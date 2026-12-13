@@ -7,12 +7,14 @@ interface AgenticOSAsk {
   id: number;
   /** Written into AgenticOS's message box for the person to send, never sent. */
   text: string;
+  /** Private briefing drafts may only enter the requested new chat. */
+  privateAgent?: string;
 }
 
 interface AgenticOSAskState {
   /** The last thing somewhere else in the console asked AgenticOS, or null. */
   request: AgenticOSAsk | null;
-  ask: (text: string) => void;
+  ask: (text: string, privateAgent?: string) => void;
   /** Taken by the chat once written into its message box, so it is written once. */
   answered: (id: number) => void;
 }
@@ -28,6 +30,6 @@ let asks = 0;
  */
 export const useAgenticOSAskStore = create<AgenticOSAskState>((set) => ({
   request: null,
-  ask: (text) => set({ request: { id: ++asks, text } }),
+  ask: (text, privateAgent) => set({ request: { id: ++asks, text, privateAgent } }),
   answered: (id) => set((state) => (state.request?.id === id ? { request: null } : state)),
 }));

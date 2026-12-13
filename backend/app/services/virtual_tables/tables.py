@@ -38,10 +38,12 @@ from app.schemas.virtual_table import (
     OptionDef,
     PageHit,
     PageSearch,
+    RecordActivity,
     SchemaPreview,
     SchemaUpdate,
     SchemaVersionList,
     SchemaVersionRead,
+    TableActivity,
     TableCreate,
     TableList,
     TableListItem,
@@ -121,6 +123,47 @@ def _page_title(columns: Sequence[Mapping[str, object]]) -> str | None:
     if not any(column.get("type") == "rich_text" for column in live):
         return None
     return next((str(column["id"]) for column in live if column.get("type") == "text"), None)
+
+
+def _activity(
+    row: virtual_table_repo.RecentRecord, table: str, columns: list[ColumnDef], user_id: UUID
+) -> RecordActivity:
+    record = row.record
+    title = status = date = None
+    assigned = False
+    for column in columns:
+        value: object = record.values.get(str(column.id))
+        if column.archived or value is None:
+            continue
+        if (column.type == "user" and value == str(user_id)) or (
+            column.type == "multi_user" and isinstance(value, list) and str(user_id) in value
+        ):
+            assigned = True
+        if not isinstance(value, str):
+            continue
+        if column.type == "text" and title is None:
+            title = value[:2000]
+        if column.type in ("date", "datetime") and date is None:
+            date = value
+        if column.type == "single_select" and status is None:
+            status = next((opt.label for opt in column.options if str(opt.id) == value), None)
+    source = record.updated_source if record.updated_at else record.created_source
+    kind = source.get("kind") if source else None
+    return RecordActivity(
+        table_id=record.table_id,
+        table=table,
+        id=record.id,
+        revision=record.revision,
+        title=title,
+        status=status,
+        date=date,
+        assigned=assigned,
+        mine=assigned or record.created_by == user_id or row.participated,
+        mentioned=row.mentioned,
+        discussed=row.discussed,
+        changed_at=row.changed_at,
+        source=kind if kind in ("user", "agent", "workflow", "api", "system") else None,
+    )
 
 
 class TableOperations(Operations):
@@ -213,6 +256,49 @@ class TableOperations(Operations):
             action=action,
         )
         return created
+
+    async def briefing_activity(
+        self, ctx: AuthContext, *, since: datetime, muted: set[UUID]
+    ) -> TableActivity:
+        """Use the catalog's audience, excluding personal mutes before sampling."""
+        shared = await visible_resource_ids(
+            self.db, ctx, resource_type=TABLE, perm=Perm.TABLES_VIEW
+        )
+        managed, excluded = await table_audience(self.db, ctx)
+        tables, total = await virtual_table_repo.list_tables_visible(
+            self.db,
+            where=virtual_table_repo.visible_tables_where(
+                organization_id=ctx.organization_id,
+                user_id=ctx.subject_id,
+                see_all=shared is None,
+                shared_ids=shared or [],
+                managed_ids=managed,
+                excluded_ids=[*excluded, *muted],
+            ),
+            sort="last_change",
+            limit=100,
+        )
+        names = {table.id: table.name for table in tables}
+        rows = await virtual_table_repo.recent_records(
+            self.db,
+            organization_id=ctx.organization_id,
+            table_ids=list(names),
+            user_id=ctx.subject_id,
+            since=since,
+            limit=51,
+        )
+        columns = await virtual_table_repo.current_columns(self.db, tables=tables)
+        by_table = {
+            key: [ColumnDef.model_validate(col) for col in defs] for key, defs in columns.items()
+        }
+        items = [
+            _activity(
+                row, names[row.record.table_id], by_table[row.record.table_id], ctx.subject_id
+            )
+            for row in rows[:50]
+        ]
+        items.sort(key=lambda item: (not item.mentioned, not item.mine))
+        return TableActivity(items=items, complete=len(rows) <= 50 and total == len(tables))
 
     async def list_tables(
         self,

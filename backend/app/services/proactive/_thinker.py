@@ -22,7 +22,7 @@ gets what a run gets where it matters:
 import asyncio
 import logging
 from collections.abc import Callable, Sequence
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Literal
 from uuid import UUID
@@ -85,12 +85,13 @@ _LIMITS = UsageLimits(request_limit=2)
 # A watch reads through a connection's tools first: a few lookups, then the answer.
 _WITH_TOOLS = UsageLimits(request_limit=8)
 
-ProactiveFeature = Literal["nightly", "watches", "maintenance"]
-"""Which switch the work answers to. The first two share the organization's proactivity model
+ProactiveFeature = Literal["nightly", "briefing", "watches", "maintenance"]
+"""Which switch the work answers to. The first three share the organization's proactivity model
 and per-person limit; `maintenance` answers to its own system-agent profile and budget."""
 
 _ROLE_OF: dict[str, str] = {
     "nightly": DAILY_BRIEFING,
+    "briefing": DAILY_BRIEFING,
     "maintenance": MEMORY_MAINTENANCE,
 }
 """The system role a feature's runs are attributed to; watches are a person's own routine."""
@@ -196,6 +197,7 @@ class ProactiveThinker:
         erased_snapshot: str | None = None,
         validate_output: Callable[[RunContext[object], OutputT], OutputT] | None = None,
         keep_messages: bool = True,
+        briefing_day: date | None = None,
     ) -> OutputT | None:
         """Ask the configured model using platform instructions and role attribution.
 
@@ -258,6 +260,7 @@ class ProactiveThinker:
             secret_id=request.secret_id,
             started_at=started,
             system_role=_ROLE_OF.get(feature),
+            briefing_day=briefing_day,
             # A proactive run is served no skills, and never reaches the runner's
             # terminal write that records them.
             skill_uses_recorded=True,
@@ -287,7 +290,15 @@ class ProactiveThinker:
                     if validate_output is not None:
                         agent_runner.output_validator(validate_output)
                     result = await agent_runner.run(
-                        prompt, usage=usage, usage_limits=_WITH_TOOLS if toolsets else _LIMITS
+                        prompt,
+                        usage=usage,
+                        usage_limits=(
+                            UsageLimits(request_limit=1)
+                            if feature == "briefing"
+                            else _WITH_TOOLS
+                            if toolsets
+                            else _LIMITS
+                        ),
                     )
         except asyncio.CancelledError:
             status = RunStatus.CANCELLED

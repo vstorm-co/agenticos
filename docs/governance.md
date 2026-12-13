@@ -607,7 +607,7 @@ The model field uses the same provider, model and vault-key picker as the Agent
 Builder. With `connections:manage`, a member can create a model profile there;
 without it, they choose an existing profile. Creating a profile stores it
 immediately. **Save** applies the selection to the organization's nightly
-suggestions. The briefing lists existing findings without a model call. Selected-agent watches share the per-person limit.
+suggestions. The same model can write Your day. Selected-agent watches share the per-person limit.
 
 The platform can do a little on its own initiative, and does nothing of the kind
 until an organization turns it on: the **Proactivity** card on its members page
@@ -2808,21 +2808,18 @@ cadence and its shared per-person background budget. Ordinary routines retain
 their own agent, organization and optional routine budget limits. Days and time
 also control the digest of nonurgent monitoring findings.
 
-The morning digest lists previously recorded nonurgent findings without another
-model call or source scan. It is notification delivery, not a second routine.
+With monitoring alone, delivery uses the saved findings and makes no model call. Daily Brief reads results already in AgenticOS. It never opens a mailbox or calendar.
+
 The Inbox MCP tools are for signed-in sessions and trusted private-chat run
 credentials; the latter are restricted to cases belonging to that chat. Ordinary
 API keys, unattended runs and publisher fallback identities cannot read or settle
 private Inbox cases.
 
-The day's part of the briefing, when Daily briefing & suggestions is on, is
-counted in the database without a model call either: runs by how they ended,
-pending approvals and questions, runs that recorded calls they left for a
-person (`agent_runs.held_back_calls`), and current claims an agent recorded in
-the person's own memory. Such a run went on without the step, so it is told with
-the night as a step skipped, not under what waits for the person: nothing is
-left to approve. It looks at most once in 20 hours, from the time in
-`organization_members.briefed_at`.
+Daily Brief has two stages under `daily_briefing`. The personal review indexes admissible conversations across agents, including archived chats. The morning job checks the speaker and current revision before quoting the person's own open work. It reads tasks, table activity, projects, mentions, workflow outcomes, pending decisions and knowledge gaps for owners with access to runs.
+
+`memory_maintenance` writes claims separately. Only the number of open disputes reaches the brief. The morning job makes at most one writing request per local scheduled day under the organization and person limits. An empty list costs no writing request and sends nothing. The conversation review can incur its own costs.
+
+The membership stores the latest edition and preferences. The worker rechecks sources after generation and on open. Changed evidence hides the generated text. An edition expires from view after 24 hours. The bell and chat notification link to Inbox. Neither contains titles or memory text.
 
 
 Built-in Google, Microsoft, Slack and IMAP connections also work here. See [built-in integrations](integrations.md) for setup, account selection, capabilities, workflow operations, knowledge sync and durable change feeds.

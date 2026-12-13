@@ -11,6 +11,7 @@ from sqlalchemy import update as update_rows
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.agent_run import AgentRun, RunStatus
+from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.background_job import BackgroundJob
 from app.db.models.conversation import Conversation, Message
 from app.db.models.conversation_last_read import ConversationLastRead
@@ -318,3 +319,30 @@ async def active_moves_for_connection(
         .limit(1)
     )
     return result.scalar_one_or_none() is not None
+
+
+async def files_changed(
+    db: AsyncSession, *, organization_id: UUID, project_ids: list[UUID], since: datetime
+) -> set[UUID]:
+    """Track file activity recorded by ProjectService without opening any workspace."""
+    log = AppAdminAuditLog
+    rows = await db.scalars(
+        select(log.target_id)
+        .distinct()
+        .where(
+            log.organization_id == organization_id,
+            log.target_type == "project",
+            log.target_id.in_([str(key) for key in project_ids]),
+            log.created_at > since,
+            log.action.in_(
+                (
+                    "project.file_added",
+                    "project.file_edited",
+                    "project.file_removed",
+                    "project.path_moved",
+                    "project.folder_added",
+                )
+            ),
+        )
+    )
+    return {UUID(key) for key in rows if key is not None}

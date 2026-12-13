@@ -178,16 +178,14 @@ async def briefing_candidates(db: AsyncSession, *, now: datetime) -> list[SweepC
         .join(Organization, Organization.id == OrganizationMember.organization_id)
         .where(
             User.is_active.is_(True),
+            User.proactive_opt_out.is_(False),
+            or_(
+                OrganizationMember.briefed_at.is_(None),
+                OrganizationMember.briefed_at <= now - BRIEFING_EVERY,
+            ),
             or_(
                 and_(Organization.proactive_watches_enabled.is_(True), waiting),
-                and_(
-                    Organization.proactive_enabled.is_(True),
-                    User.proactive_opt_out.is_(False),
-                    or_(
-                        OrganizationMember.briefed_at.is_(None),
-                        OrganizationMember.briefed_at <= now - BRIEFING_EVERY,
-                    ),
-                ),
+                Organization.proactive_enabled.is_(True),
             ),
         )
     )

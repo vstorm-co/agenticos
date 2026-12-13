@@ -1048,3 +1048,38 @@ async def test_record_write_source_is_server_metadata_and_keeps_the_original_cre
     assert by_agent.record.created_source == created.record.created_source
     reread = await service.get_record(ctx, table.id, created.record.id)
     assert reread.updated_source == by_agent.record.updated_source
+
+
+@pytest.mark.security
+async def test_briefing_activity_obeys_mutes_grant_revocation_and_tenant(db):
+    from datetime import UTC, datetime, timedelta
+
+    since = datetime.now(UTC) - timedelta(days=1)
+    service, owner, table, org = await _setup(db)
+    written = await service.create_record(
+        owner, table.id, RecordCreate(values={cid(table, "Customer"): "Private contract"})
+    )
+    colleague = await make_user(db)
+    viewer = ctx_for(colleague, org, "viewer")
+    other = ctx_for(colleague, await make_org(db, owner=colleague))
+    await resource_grant_repo.upsert(
+        db,
+        organization_id=org.id,
+        subject_user_id=colleague.id,
+        resource_type=TABLE.key,
+        resource_id=table.id,
+        level=GrantLevel.READ,
+    )
+    page = await service.briefing_activity(viewer, since=since, muted=set())
+    assert page.complete and [item.id for item in page.items] == [written.record.id]
+    assert page.items[0].title == "Private contract"
+    assert not (await service.briefing_activity(viewer, since=since, muted={table.id})).items
+    assert not (await service.briefing_activity(other, since=since, muted=set())).items
+    await resource_grant_repo.revoke(
+        db,
+        organization_id=org.id,
+        subject_user_id=colleague.id,
+        resource_type=TABLE.key,
+        resource_id=table.id,
+    )
+    assert not (await service.briefing_activity(viewer, since=since, muted=set())).items

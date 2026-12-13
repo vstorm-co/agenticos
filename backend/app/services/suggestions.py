@@ -28,6 +28,7 @@ HISTORY_LIMIT = 100
 class SuggestionService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
+        self.proactive = ProactiveService(db)
 
     @staticmethod
     def _person(ctx: AuthContext) -> UUID:

@@ -1,5 +1,5 @@
 ---
-source_sha: "c7d03dc89bec"
+source_sha: "0299946b1a3a"
 ---
 
 # Governance { #governance }
@@ -649,7 +649,7 @@ zostały przycięte.
 Pole modelu korzysta z tego samego wyboru dostawcy, modelu i klucza z sejfu co
 Builder agenta. Uprawnienie `connections:manage` pozwala utworzyć tam profil
 modelu; bez niego wybiera się istniejący profil. Nowy profil jest zapisywany
-od razu. **Zapisz** stosuje wybór do nocnych sugestii. Briefing wylicza istniejące znaleziska bez wywołania modelu. Obserwacje wybranego
+od razu. **Zapisz** stosuje wybór do nocnych sugestii. Ten sam model może przygotować podsumowanie dnia. Obserwacje wybranego
 agenta współdzielą limit na osobę.
 
 Platforma może zrobić trochę z własnej inicjatywy, ale nie robi nic takiego,
@@ -2956,21 +2956,18 @@ dostępność, częstotliwość i współdzielony budżet pracy w tle na osobę.
 rutyny zachowują limity agenta, organizacji i opcjonalny własny limit. Dni i
 godzina określają również porę zestawienia niepilnych znalezisk.
 
-Poranne zestawienie wylicza zapisane wcześniej niepilne znaleziska bez kolejnego
-wywołania modelu i skanowania źródeł. To dostarczenie powiadomienia, a nie druga
-rutyna. Narzędzia MCP do Inbox działają w zalogowanej sesji i przez zaufane
+Przy samym monitorowaniu system wysyła zapisane wyniki bez wywołania modelu. Daily Brief czyta dane z AgenticOS. Nie otwiera poczty ani kalendarza.
+
+Narzędzia MCP do Inbox działają w zalogowanej sesji i przez zaufane
 poświadczenia prywatnej rozmowy; te ostatnie obejmują wyłącznie sprawy tej rozmowy.
 Zwykłe klucze API, uruchomienia w tle i zastępcza tożsamość publikującego nie mogą
 czytać ani zamykać prywatnych spraw.
 
-Dzienna część briefingu, gdy Daily briefing & suggestions jest włączony, też
-jest liczona w bazie bez wywołania modelu: przebiegi według tego, jak się
-skończyły, oczekujące zgody i pytania, przebiegi, które zapisały wywołania
-zostawione osobie (`agent_runs.held_back_calls`), oraz aktualne wpisy, które
-agent zapisał w pamięci tej osoby. Taki przebieg poszedł dalej bez tego kroku,
-więc briefing podaje go przy nocy jako pominięty krok, a nie w tym, co czeka na
-osobę: nie ma tu czego zatwierdzać. Sprawdza najwyżej raz na 20 godzin, od czasu
-w `organization_members.briefed_at`.
+Daily Brief ma dwa etapy w ramach roli `daily_briefing`. Analiza obejmuje dopuszczone rozmowy ze wszystkimi agentami, także zarchiwizowane. Przed zacytowaniem otwartej sprawy poranny proces sprawdza autora i aktualną wersję rozmowy. Uwzględnia zadania, tabele, projekty, wzmianki, wyniki workflow, oczekujące decyzje i luki w wiedzy dla właścicieli z dostępem do uruchomień.
+
+Za zapis faktów osobno odpowiada `memory_maintenance`. Do briefu trafia tylko liczba otwartych sprzeczności. System może raz w lokalnym dniu harmonogramu zlecić modelowi napisanie tekstu w ramach limitów osoby i organizacji. Przy pustej liście pomija generowanie i wysyłkę. Analiza rozmów może mieć własny koszt.
+
+System zapisuje ostatni wpis i preferencje przy członkostwie w organizacji. Ponownie sprawdza źródła po generowaniu i przy otwarciu. Zmiana danych ukrywa tekst modelu. Wpis znika z widoku po 24 godzinach. Dzwonek i wiadomość na czacie prowadzą do Inboxa. Nie zawierają tytułów ani treści pamięci.
 
 
 Wbudowane połączenia Google, Microsoft, Slack i IMAP również działają w tym obszarze. [Wbudowane integracje](integrations.md) opisują konfigurację, wybór konta, capabilities, operacje workflow, synchronizację wiedzy i trwałe kursory zmian.

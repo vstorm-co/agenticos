@@ -251,9 +251,9 @@ async def open_findings_by_watch(db: AsyncSession, *, watch_ids: list[UUID]) -> 
 
 
 async def unbriefed_findings(
-    db: AsyncSession, *, organization_id: UUID, user_id: UUID
+    db: AsyncSession, *, organization_id: UUID, user_id: UUID, delivered_at: datetime | None = None
 ) -> list[Suggestion]:
-    """Open findings that were not sent at once and are in no briefing yet, newest first."""
+    """Open findings still waiting, or belonging to a specific briefing when reopened."""
     result = await db.execute(
         select(Suggestion)
         .where(
@@ -262,7 +262,10 @@ async def unbriefed_findings(
             Suggestion.kind == SuggestionKind.FINDING.value,
             Suggestion.status == SuggestionStatus.OPEN.value,
             Suggestion.urgent.is_(False),
-            Suggestion.briefed_at.is_(None),
+            _mail_visible(),
+            Suggestion.briefed_at == delivered_at
+            if delivered_at
+            else Suggestion.briefed_at.is_(None),
             or_(Suggestion.outcome_id.is_(None), Suggestion.outcome_status == "open"),
         )
         .order_by(Suggestion.created_at.desc())

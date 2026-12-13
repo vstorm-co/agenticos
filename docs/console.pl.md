@@ -1,5 +1,5 @@
 ---
-source_sha: "c0c8e6436b31"
+source_sha: "946715ff0237"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -461,26 +461,9 @@ Każdy wpis podaje nazwę workflow i krok. Wybierz **Odpowiedz**, aby otworzyć
 formularz tego kroku na stronie runu. Wpis pozostaje w Inbox i w licznikach do
 czasu udzielenia odpowiedzi, wygaśnięcia pytania lub zakończenia runu.
 
-To, co obserwacja znajdzie, a co nie musi trafić do ciebie od razu, czeka na
-twój poranek: o godzinie, którą trzyma proaktywność organizacji, jedno
-powiadomienie i jedna wiadomość prywatna od każdego jej bota w Slacku, Teams i
-Mattermost, który cię zna, wymieniają to, co nowe. Każde znalezisko trafia tylko
-do jednego briefingu.
+**Twój dzień** pojawia się na górze Inboxa, gdy są nowe sprawy. Kliknij pozycję, żeby otworzyć źródło. Gdy zabraknie budżetu, modelu lub odpowiedzi, nadal widzisz odnośniki. Niepełna lista jest oznaczona. Oznaczenie wpisu jako przeczytanego zostawia zgody, zadania i pytania otwarte.
 
-Gdy **Daily briefing & suggestions** jest włączony, ten sam briefing przychodzi
-raz dziennie także bez znalezisk, jeśli od poprzedniego jest coś do
-powiedzenia:
-
-- **W nocy** - ile twoich rutyn, obserwacji, wyzwalaczy i harmonogramów
-  zakończyło się, nie powiodło albo zostało zatrzymanych przez budżet.
-- **Czeka na ciebie** - zgody, pytania agentów i przebiegi, które zostawiły w
-  odpowiedzi krok wymagający zgody do dokończenia przez ciebie, bo nikt nie mógł
-  go zatwierdzić.
-- **Nowe w twojej pamięci** - ile rzeczy agenci nowo o tobie zapamiętali, z
-  linkiem do **Ustawienia → Pamięć**, gdzie każdą możesz przejrzeć lub cofnąć.
-
-Wiadomość zawiera tylko liczby. To, co zapamiętano, zostaje w konsoli, bo
-komunikator to strona trzecia. **Ustawienia → Asystent** pozwala się wypisać.
+W **Ustawienia → Asystent → Główny agent** wybierzesz, z kim omówić sprawę na nowym prywatnym czacie. Domyślnie jest to AgenticOS. Przejrzyj szkic przed wysłaniem. Sprzeczności otwierają **Ustawienia → Pamięć**. Wiadomość w komunikatorze prowadzi do Inboxa. Wyłączenie osobistych sugestii zatrzymuje też briefing.
 
 Przełącznik organizacji znajduje się pod logo u góry paska bocznego i pokazuje
 nazwę oraz awatar aktywnej organizacji. Otwórz go, aby zmienić organizację,

@@ -14,7 +14,7 @@ trace in Logfire already holds.
 import enum
 import uuid
 from collections.abc import Collection
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
@@ -425,6 +425,8 @@ class AgentRun(Base, TimestampMixin):
     modality: Mapped[str] = mapped_column(
         String(8), nullable=False, default="text", server_default="text"
     )
+    briefing_day: Mapped[date | None] = mapped_column(nullable=True)
+    """Local scheduled day of a Your day attempt. Nightly indexing uses the same role."""
     system_role: Mapped[str | None] = mapped_column(String(32), nullable=True)
     """The platform role that did this work, when no agent's instructions ran (#2575).
 

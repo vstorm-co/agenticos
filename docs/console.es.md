@@ -1,5 +1,5 @@
 ---
-source_sha: "c0c8e6436b31"
+source_sha: "946715ff0237"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -486,25 +486,9 @@ descartaste y recuperar algo descartado. **What they found** en la tarjeta de
 vigilancias de Rutinas la abre filtrada a las vigilancias. Filas más cortas
 encabezan tu dashboard como **Briefing**. La línea de la bandeja en un chat nuevo ofrece los primeros, uno a uno.
 
-Lo que una vigilancia encuentra y no hace falta avisar al momento espera a tu
-mañana: a la hora que mantiene la proactividad de la organización, una
-notificación y un mensaje directo de cada uno de sus bots de Slack, Teams y
-Mattermost que te conoce enumeran lo nuevo. Cada hallazgo entra en un solo
-briefing.
+**Tu día** aparece al principio de la bandeja cuando hay novedades. Abre un elemento para comprobar su fuente. Los enlaces siguen disponibles si falta el modelo, se agota el presupuesto o falla la generación. Las listas incompletas llevan un aviso. Marcar como leído mantiene abiertas las aprobaciones, tareas y preguntas.
 
-Con **Daily briefing & suggestions** activo, el mismo briefing llega una vez al
-día aunque no haya hallazgos, si desde el anterior hay algo que contar:
-
-- **Esta noche** - cuántas de tus rutinas, vigilancias, disparadores y
-  programaciones terminaron, fallaron o se detuvieron por un presupuesto.
-- **Esperando por ti** - aprobaciones, preguntas de agentes y ejecuciones que
-  dejaron en su respuesta un paso con aprobación para que lo termines tú, porque
-  nadie podía aprobarlo.
-- **Nuevo en tu memoria** - cuántas cosas recordaron tus agentes sobre ti, con
-  un enlace a **Ajustes → Memoria**, donde puedes revisar o deshacer cada una.
-
-El mensaje solo lleva cifras. Lo recordado se queda en la consola, porque una
-app de chat es un tercero. **Ajustes → Asistente** te excluye.
+Elige **Ajustes → Asistente → Agente principal** para tratar un elemento en un nuevo chat privado. El agente predeterminado es AgenticOS. Revisa el borrador antes de enviarlo. Las contradicciones abren **Ajustes → Memoria**. El mensaje de chat enlaza a la bandeja. Al desactivar las sugerencias personales también se detiene el resumen.
 
 El selector de organización está debajo del logotipo, en la parte superior de la
 barra lateral, y muestra el nombre y el avatar de la organización activa. Ábrelo

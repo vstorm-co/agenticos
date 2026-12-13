@@ -13,6 +13,8 @@ import { useChatWith } from "@/hooks/use-chat-with";
 import { useModelPickerPrefetch } from "@/hooks/use-model-picker-prefetch";
 import { SAFE_AREA_CLEARANCE } from "@/lib/page-clearance";
 import { cn, setUrlParam } from "@/lib/utils";
+import { useAgentSelectionStore } from "@/stores/agent-selection-store";
+import { useConversationStore } from "@/stores/conversation-store";
 import { useAgenticOSAskStore } from "@/stores/agenticos-ask-store";
 
 export default function ChatPage() {
@@ -29,10 +31,28 @@ export default function ChatPage() {
   // store until written into the message box of the new AgenticOS chat it opened.
   const asked = useAgenticOSAskStore((state) => state.request);
   const answered = useAgenticOSAskStore((state) => state.answered);
+  const selected = useAgentSelectionStore((state) => state.selectedAgentId);
+  const isPrivateDraft = useConversationStore(
+    (state) => !state.currentConversationId && !state.pendingProjectId,
+  );
+  const matchesDraft =
+    !asked?.privateAgent ||
+    (params.get("dayDraft") === String(asked.id) &&
+      !params.get("new") &&
+      !params.get("project") &&
+      !params.get("id") &&
+      isPrivateDraft &&
+      selected === asked.privateAgent);
   const composerDraft = item
     ? { text: suggestionChatPrompt(item, t), consume: () => setUrlParam("discuss", null) }
-    : asked?.text
-      ? { text: asked.text, consume: () => answered(asked.id) }
+    : asked?.text && matchesDraft
+      ? {
+          text: asked.text,
+          consume: () => {
+            answered(asked.id);
+            if (asked.privateAgent) setUrlParam("dayDraft", null);
+          },
+        }
       : undefined;
   const requestedConversationId = params.get("id");
   const [questionConversationId, questionRunId] = params.get("question")?.split(":") ?? [];

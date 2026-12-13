@@ -52,3 +52,68 @@ class PersonalStarters(BaseSchema):
     items: list[str] = Field(
         description="Offered after the starter agent's own in its empty chat; empty until written."
     )
+
+
+class BriefingPreferences(BaseSchema):
+    """Private choices for this membership only. All accessible tables start included."""
+
+    muted_table_ids: set[UUID] = Field(default_factory=set)
+    agent_id: UUID | None = None
+
+
+class BriefingTableUpdate(BaseSchema):
+    included: bool
+
+
+class BriefingAgentUpdate(BaseSchema):
+    agent_id: UUID | None
+
+
+DayKind = Literal[
+    "overdue",
+    "today",
+    "assigned",
+    "discussion",
+    "conversation",
+    "mention",
+    "record",
+    "project",
+    "gaps",
+    "approval",
+    "question",
+    "manual",
+    "failed",
+    "budget",
+    "finished",
+    "dispute",
+    "finding",
+]
+
+
+class DayItem(BaseSchema):
+    """A live, permission-checked link. Only the server chooses its destination."""
+
+    key: str
+    kind: DayKind
+    label: str = Field(default="", max_length=2000)
+    href: str
+    count: int = 1
+    mine: bool = False
+    source: Literal["user", "agent", "workflow", "api", "system"] | None = None
+    status: str | None = None
+    due_at: datetime | None = None
+    revision: int | None = None
+    mentioned: bool = False
+
+
+DaySource = Literal["tasks", "tables", "projects", "gaps", "mentions", "workflows", "conversations"]
+
+
+class YourDay(BaseSchema):
+    generated_at: datetime
+    read: bool
+    summary: str | None
+    state: Literal["written", "sources_only", "changed"]
+    items: list[DayItem]
+    incomplete: list[DaySource]
+    reply_agent_id: UUID | None

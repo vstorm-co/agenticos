@@ -21,7 +21,13 @@ from app.repositories import (
 )
 from app.repositories import personal_context as context_repo
 from app.repositories.conversation import PersonRequest
-from app.schemas.personal_context import ContextDigest, ContextTurn, ConversationContext
+from app.schemas.personal_context import (
+    ContextDigest,
+    ContextPacket,
+    ContextTurn,
+    ConversationContext,
+    DayReference,
+)
 from app.services.channels.handback import ensure_channel_adapters
 from app.services.conversation import ConversationService
 from app.services.memory.extraction import answered_question_turns
@@ -32,6 +38,7 @@ from app.services.proactive._context_pipeline import (
     extract_context,
     fingerprint,
     propose_context,
+    select_topics,
 )
 from app.services.proactive._context_snapshot import current_packet
 from app.services.proactive._nightly import NightlyLook, _key
@@ -60,6 +67,39 @@ def source_speaker(
     if run is None and conversation.project_id is None and conversation.user_id is not None:
         return str(conversation.user_id)
     return "unknown"
+
+
+def day_references(
+    digests: list[ContextDigest], packet: ContextPacket, revisions: dict[str, str]
+) -> list[DayReference]:
+    """Pass pointers to open work, never a copy of the person's transcript."""
+    turns = {
+        f"message:{turn.id}": turn
+        for turn in packet.messages
+        if turn.role == "user"
+        and turn.speaker_id == packet.subject_id
+        and not turn.id.startswith("answer:")
+    }
+    selected: dict[str, DayReference] = {}
+    for topic in select_topics(digests, packet):
+        if not topic.subject_owned or topic.state != "open" or topic.intent == "context":
+            continue
+        for ref in reversed(topic.evidence):
+            turn = turns.get(ref.source_id)
+            if turn is None or ref.quote not in (turn.source_fragments or []):
+                continue
+            key = f"conversation:{turn.thread_id}"
+            if key in revisions:
+                selected[turn.id] = DayReference(
+                    thread_id=UUID(turn.thread_id),
+                    message_id=UUID(turn.id),
+                    revision=revisions[key],
+                    identity=topic.identity,
+                    fragment=(turn.source_fragments or []).index(ref.quote),
+                    at=turn.occurred_at,
+                )
+                break
+    return sorted(selected.values(), key=lambda row: row.at, reverse=True)
 
 
 class PersonalModel:
@@ -419,7 +459,11 @@ class PersonalLook(NightlyLook):
                 ),
             ]
         )
-        if not refresh_open and cached.get("reading", {}).get("fingerprint") == state_hash:
+        if (
+            not refresh_open
+            and "open_work" in cached.get("reading", {})
+            and cached.get("reading", {}).get("fingerprint") == state_hash
+        ):
             return 0
         reading = await propose_context(reader, packet, digests)
         if reading is None:
@@ -526,7 +570,13 @@ class PersonalLook(NightlyLook):
             organization_id=organization_id,
             user_id=user_id,
             key="reading",
-            payload={"fingerprint": state_hash},
+            payload={
+                "fingerprint": state_hash,
+                "open_work": [
+                    ref.model_dump(mode="json")
+                    for ref in day_references(digests, packet, revisions)
+                ],
+            },
         )
         await context_repo.retain(
             self.db,

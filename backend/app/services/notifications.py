@@ -48,7 +48,7 @@ import logging
 import re
 import unicodedata
 from collections.abc import Iterable, Mapping, Sequence
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from functools import cache
 from typing import Literal, TypedDict
@@ -1634,6 +1634,7 @@ class NotificationService:
         waiting: int = 0,
         problems: int = 0,
         learned: int = 0,
+        day: date | None = None,
     ) -> None:
         """A person's morning briefing (#2301, #3959).
 
@@ -1679,9 +1680,13 @@ class NotificationService:
         await self._center.write(
             recipients=list(recipients),
             event_type=NotificationEventType.FINDING,
-            occurrence_id=f"briefing:{user_id}:{now.date().isoformat()}",
+            occurrence_id=(
+                f"briefing:{organization_id}:{user_id}:{day.isoformat()}"
+                if day
+                else f"briefing:{user_id}:{now.date().isoformat()}"
+            ),
             summary=summary,
-            context_url=self._link("/inbox", organization_id),
+            context_url=self._link("/inbox", organization_id) + ("#your-day" if day else ""),
             render_context=render_context,
             organization_id=organization_id,
             use_savepoint=True,

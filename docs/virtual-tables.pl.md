@@ -1,5 +1,5 @@
 ---
-source_sha: "e779843c7761"
+source_sha: "dc045b344b2b"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -67,6 +67,10 @@ muszą być wybrane. Te same rekordy od razu widać w konsoli; asynchroniczne ur
 wyzwalacza tabeli nie opóźnia odpowiedzi CRUD.
 
 ## Strona główna Tabel { #tables-home }
+
+W menu tabeli wybierz **Pomiń w podsumowaniu dnia**, żeby wyciszyć ją dla siebie w tej organizacji. Opcja **Uwzględnij w podsumowaniu dnia** przywraca tabelę. Domyślnie wszystkie dostępne tabele są włączone. To ustawienie jest niezależne od płatnego monitorowania.
+
+Briefing uwzględnia do 50 ostatnio zmienionych rekordów z maksymalnie 100 dostępnych tabel. Sprawdza kolumny osób, autora, komentarze i wzmianki. Zadanie na dziś lub po terminie i odpowiadający mu rekord zajmują jedną pozycję. Analiza czyta tylko wybrane komórki. Pomija treść komentarzy.
 
 **Tabele** pokazują wszystkie tabele, które możesz otworzyć, na jednej liście, od
 najnowszej zmiany; **Należy do** mówi, czyja jest każda z nich. **Filtry** zawężają

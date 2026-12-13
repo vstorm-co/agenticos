@@ -1,5 +1,5 @@
 ---
-source_sha: "c7d03dc89bec"
+source_sha: "0299946b1a3a"
 ---
 
 # Governance { #governance }
@@ -693,7 +693,7 @@ Das Modellfeld verwendet dieselbe Auswahl für Anbieter, Modell und Vault-Schlü
 wie der Agent Builder. Mit `connections:manage` kann ein Mitglied dort ein
 Modellprofil erstellen; ohne diese Berechtigung wählt es ein vorhandenes Profil.
 Ein neues Profil wird sofort gespeichert. **Speichern** übernimmt die Auswahl
-für die nächtlichen Vorschläge. Das Briefing listet vorhandene Funde ohne Modellaufruf. Beobachtungen durch ausgewählte
+für die nächtlichen Vorschläge. Dasselbe Modell kann den Tagesüberblick schreiben. Beobachtungen durch ausgewählte
 Agenten teilen das Limit pro Person.
 
 Die Plattform kann ein wenig aus eigener Initiative tun, und tut nichts davon,
@@ -3142,22 +3142,19 @@ weiterhin Verfügbarkeit, Häufigkeit und das gemeinsame Hintergrundbudget pro
 Person. Gewöhnliche Routinen behalten Agenten-, Organisations- und optionale eigene
 Budgetgrenzen. Tage und Uhrzeit bestimmen auch die Zusammenfassung nicht dringender Funde.
 
-Die morgendliche Zusammenfassung listet bereits gespeicherte, nicht dringende
-Funde ohne weiteren Modellaufruf oder Quellenscan. Sie ist eine Benachrichtigung,
-keine zweite Routine. Die Inbox-MCP-Werkzeuge stehen angemeldeten Sitzungen und
+Bei reiner Überwachung werden gespeicherte Ergebnisse ohne Modellaufruf zugestellt. Daily Brief liest Daten aus AgenticOS. Es öffnet weder Postfach noch Kalender.
+
+Die Inbox-MCP-Werkzeuge stehen angemeldeten Sitzungen und
 vertrauenswürdigen Zugangsdaten eines privaten Chats zur Verfügung; Letztere
 sind auf Vorgänge dieses Chats beschränkt. Gewöhnliche API-Schlüssel,
 Hintergrundläufe und Ersatzidentitäten des Herausgebers dürfen private
 Inbox-Vorgänge weder lesen noch erledigen.
 
-Der Tagesteil des Briefings, wenn Daily briefing & suggestions an ist, wird
-ebenfalls ohne Modellaufruf in der Datenbank gezählt: Runs nach ihrem Ende,
-offene Freigaben und Fragen, Runs, die Aufrufe für eine Person hinterlassen
-haben (`agent_runs.held_back_calls`), und aktuelle Einträge, die ein Agent im
-eigenen Gedächtnis der Person gespeichert hat. Ein solcher Run lief ohne den
-Schritt weiter, daher nennt ihn das Briefing bei der Nacht als ausgelassenen
-Schritt, nicht unter dem, was auf die Person wartet: Es gibt nichts freizugeben. Er sieht höchstens einmal in 20
-Stunden nach, ab der Zeit in `organization_members.briefed_at`.
+Daily Brief hat zwei Schritte unter `daily_briefing`. Die persönliche Auswertung erfasst zulässige Chats mit allen Agenten einschließlich archivierter Chats. Vor dem Zitieren offener Anliegen prüft der Morgendienst Autor und aktuelle Version. Er berücksichtigt Aufgaben, Tabellen, Projekte, Erwähnungen, Workflow-Ergebnisse, offene Entscheidungen und Wissenslücken für Eigentümer mit Zugriff auf Läufe.
+
+`memory_maintenance` speichert Fakten separat. Das Briefing zeigt nur die Anzahl offener Widersprüche. Pro lokalem Plantag ist eine Anfrage zum Schreiben im Rahmen der Personen- und Organisationslimits möglich. Bei leerer Liste entfallen Anfrage und Versand. Die Chatauswertung kann eigene Kosten verursachen.
+
+Die Mitgliedschaft speichert die letzte Ausgabe und Einstellungen. Der Dienst prüft die Quellen nach der Erstellung und beim Öffnen neu. Geänderte Daten blenden den generierten Text aus. Die Anzeige endet nach 24 Stunden. Glocke und Chatnachricht verlinken auf den Posteingang und enthalten weder Titel noch Gedächtnisinhalte.
 
 
 Integrierte Google-, Microsoft-, Slack- und IMAP-Verbindungen funktionieren auch hier. [Integrierte Integrationen](integrations.md) beschreibt Einrichtung, Kontowahl, Capabilities, Workflow-Operationen, Wissenssynchronisierung und dauerhafte Änderungscursor.

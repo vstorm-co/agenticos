@@ -3,6 +3,7 @@
 import { clearCopies } from "@/lib/unsaved-copies";
 
 import { wipeDeviceCache } from "@/lib/offline/device-cache";
+import { useAgenticOSAskStore } from "./agenticos-ask-store";
 import { useAgentSelectionStore } from "./agent-selection-store";
 import { useBrowserPanelStore } from "./browser-panel-store";
 import { useChatStore } from "./chat-store";
@@ -35,6 +36,7 @@ import { useWorkingStore } from "./working-store";
 export function resetTenantState(): void {
   // A sensitive action belongs to the context in which the person requested it.
   useStepUpStore.getState().settle(false);
+  useAgenticOSAskStore.setState({ request: null });
   useConversationStore.getState().reset();
   useWorkOnStore.getState().resetDraft();
   useChatStore.getState().clearMessages();

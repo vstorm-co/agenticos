@@ -100,6 +100,7 @@ async def create_run(
     improvement_run_id: UUID | None = None,
     skill_uses_recorded: bool | None = None,
     system_role: str | None = None,
+    briefing_day: date | None = None,
     trigger_id: UUID | None = None,
     routine_origin_id: UUID | None = None,
     routine_kind: str = "trigger",
@@ -117,6 +118,7 @@ async def create_run(
         key_scopes=key_scopes,
         improvement_run_id=improvement_run_id,
         system_role=system_role,
+        briefing_day=briefing_day,
         organization_id=organization_id,
         agent_id=agent_id,
         agent_version_id=agent_version_id,
@@ -1374,9 +1376,29 @@ async def last_nightly_run_at(
             AgentRun.user_id == user_id,
             AgentRun.surface == RunSurface.PROACTIVE.value,
             AgentRun.system_role == DAILY_BRIEFING,
+            AgentRun.briefing_day.is_(None),
         )
     )
     return result.scalar_one_or_none()
+
+
+async def briefing_attempted(
+    db: AsyncSession, *, organization_id: UUID, user_id: UUID, day: date
+) -> bool:
+    """The committed run survives a killed worker, including a failed model call."""
+    return (
+        await db.scalar(
+            select(AgentRun.id)
+            .where(
+                AgentRun.organization_id == organization_id,
+                AgentRun.user_id == user_id,
+                AgentRun.surface == RunSurface.PROACTIVE.value,
+                AgentRun.briefing_day == day,
+            )
+            .limit(1)
+        )
+        is not None
+    )
 
 
 async def sum_cost_since(

@@ -1,5 +1,5 @@
 ---
-source_sha: "c0c8e6436b31"
+source_sha: "946715ff0237"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -477,27 +477,9 @@ gefunden haben** auf der Karte Beobachtungen unter Routinen öffnet ihn auf
 Beobachtungen eingegrenzt. Kürzere Zeilen stehen oben auf Ihrem Dashboard als
 **Briefing**. Die Posteingangszeile im neuen Chat bietet die ersten davon einzeln an.
 
-Was eine Beobachtung findet und nicht sofort gemeldet werden muss, wartet auf
-Ihren Morgen: zu der Stunde, die die Proaktivität der Organisation hält, nennen
-eine Benachrichtigung und eine Direktnachricht von jedem ihrer Slack-, Teams-
-und Mattermost-Bots, der Sie kennt, was neu ist. Jeder Fund steht nur in einem
-Briefing.
+**Ihr Tag** steht bei Neuigkeiten oben im Posteingang. Öffnen Sie einen Eintrag, um die Quelle zu prüfen. Auch bei erschöpftem Budget, fehlendem Modell oder fehlerhafter Erstellung bleiben die Links verfügbar. Unvollständige Listen sind gekennzeichnet. Als gelesen markieren lässt Aufgaben, Fragen und Freigaben offen.
 
-Ist **Daily briefing & suggestions** an, kommt dasselbe Briefing einmal am Tag
-auch ohne Funde, wenn es seit dem letzten etwas zu sagen gibt:
-
-- **Über Nacht** - wie viele Ihrer Routinen, Beobachtungen, Trigger und
-  Zeitpläne abgeschlossen wurden, fehlschlugen oder von einem Budget gestoppt
-  wurden.
-- **Wartet auf Sie** - Freigaben, Fragen von Agenten und Runs, die einen
-  freigabepflichtigen Schritt in ihrer Antwort für Sie zum Fertigstellen
-  hinterlassen haben, weil niemand ihn freigeben konnte.
-- **Neu in Ihrem Gedächtnis** - wie viele Dinge Ihre Agenten neu über Sie
-  behalten haben, mit einem Link zu **Einstellungen → Gedächtnis**, wo Sie jedes
-  prüfen oder rückgängig machen können.
-
-Die Nachricht enthält nur Zahlen. Was behalten wurde, bleibt in der Konsole,
-denn eine Chat-App ist ein Dritter. **Einstellungen → Assistent** nimmt Sie aus.
+Wählen Sie unter **Einstellungen → Assistent → Hauptagent** einen Agenten für einen neuen privaten Chat. Standard ist AgenticOS. Prüfen Sie den Entwurf vor dem Senden. Widersprüche führen zu **Einstellungen → Gedächtnis**. Eine Chatnachricht führt zum Posteingang. Wer persönliche Vorschläge abschaltet, erhält auch kein Briefing.
 
 Der Organisationswechsler steht unter dem Logo oben in der Seitenleiste und zeigt
 den Namen und Avatar der aktiven Organisation. Öffnen Sie ihn, um die

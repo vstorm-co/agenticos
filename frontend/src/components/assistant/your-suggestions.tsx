@@ -1,5 +1,6 @@
 "use client";
 
+import { BriefingAgent } from "./briefing-agent";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -45,6 +46,7 @@ export function YourSuggestions() {
           onCheckedChange={save}
         />
       </div>
+      {!optedOut && activeOrg?.proactive_enabled && <BriefingAgent />}
     </SectionCard>
   );
 }
