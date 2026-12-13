@@ -10207,7 +10207,6 @@
           "name": "Naam",
           "belongsTo": "Hoort bij",
           "views": "Weergaven",
-          "size": "Grootte",
           "lastChange": "Laatste wijziging"
         },
         "belongs": {
@@ -17819,8 +17818,8 @@
     "chats": "Chats",
     "files": "Bestanden",
     "untitledChat": "Chat zonder titel",
+    "openChat": "{title} openen",
     "columnChat": "Chat",
-    "columnStartedBy": "Gestart door",
     "columnAgents": "Agents",
     "columnActivity": "Laatste activiteit",
     "columnPeople": "Personen",

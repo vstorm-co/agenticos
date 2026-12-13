@@ -4,7 +4,6 @@ import type { HTMLAttributes, ReactNode } from "react";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useReviewVariant } from "@/hooks/use-review-variant";
 import { cn } from "@/lib/utils";
 
 /**
@@ -50,21 +49,9 @@ export function ListCard({
   children,
   ...rest
 }: ListCardProps) {
-  // Design review only: `?variants=card` frames a page's own list again, to compare.
-  const variant = useReviewVariant();
-  const framed = variant === "card" || variant === "rows";
-  return framed && namedByPage ? (
+  return namedByPage ? (
     <PageList
       {...{ title, counted, controls, action, layout, fill, empty, contentClassName, headerTour }}
-      className={cn("border-border bg-card overflow-hidden rounded-xl border", className)}
-      {...rest}
-    >
-      {children}
-    </PageList>
-  ) : namedByPage ? (
-    <PageList
-      {...{ title, counted, controls, action, layout, fill, empty, contentClassName, headerTour }}
-      flush
       className={className}
       {...rest}
     >
@@ -149,10 +136,9 @@ function PageList({
   contentClassName,
   headerTour,
   children,
-  flush = false,
   bare: _bare,
   ...rest
-}: ListParts & { flush?: boolean }) {
+}: ListParts) {
   {
     const gallery = layout === "grid";
     return (
@@ -168,7 +154,7 @@ function PageList({
           className={cn(
             "shrink-0 flex-col gap-3 space-y-0 py-3 sm:min-h-14 sm:flex-row sm:items-center sm:justify-between",
             // Unframed, the filters start where the rows do, at the page's edge.
-            gallery ? "px-0" : flush ? "border-b px-0" : "border-b px-4 sm:px-5",
+            gallery ? "px-0" : "border-b px-0",
           )}
         >
           <CardTitle className="sr-only">{title}</CardTitle>

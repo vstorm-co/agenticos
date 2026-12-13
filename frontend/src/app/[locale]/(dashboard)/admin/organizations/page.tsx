@@ -132,7 +132,7 @@ export default function AdminOrganizationsPage() {
                   is usually named "Personal" already, so the word is added
                   only when the name does not say it. */}
               <p className="text-muted-foreground truncate text-xs">
-                <span className="font-mono">{org.slug}</span>
+                <span>{org.slug}</span>
                 {org.is_personal && org.name !== t("personal") && <> · {t("personal")}</>}
               </p>
             </div>

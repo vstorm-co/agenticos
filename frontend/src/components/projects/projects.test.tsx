@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
@@ -383,10 +383,10 @@ describe("ProjectChats", () => {
       "href",
       "/chat?id=c-1",
     );
-    // A table: whose each chat is has a column of its own.
-    expect(screen.getByRole("columnheader", { name: "Started by" })).toBeInTheDocument();
+    // As the users list: who started it sits under the title, and a chevron opens it.
     const row = screen.getByRole("row", { name: /Press release/ });
     expect(row).toHaveTextContent("Kacper");
+    expect(within(row).getByRole("button", { name: "Open Press release" })).toBeInTheDocument();
     expect(screen.getByText("Untitled chat")).toBeInTheDocument();
     expect(screen.queryByText("2 chats")).not.toBeInTheDocument();
     const table = screen.getByRole("table");
@@ -434,11 +434,10 @@ describe("ProjectChats", () => {
     await userEvent.click(screen.getByRole("row", { name: /Budget/ }));
     expect(push).toHaveBeenCalledWith("/chat?id=c-1");
 
-    for (const column of ["Chat", "Started by", "Last activity"]) {
+    for (const column of ["Chat", "Last activity"]) {
       await userEvent.click(screen.getByRole("button", { name: column }));
       const once = order();
       await userEvent.click(screen.getByRole("button", { name: column }));
-      // Turned around - a chat with no starter stays last either way.
       expect(order()).not.toEqual(once);
     }
   });

@@ -4537,7 +4537,6 @@
           "name": "Ad",
           "belongsTo": "Ait olduğu",
           "views": "Görünümler",
-          "size": "Boyut",
           "lastChange": "Son değişiklik"
         },
         "belongs": {
@@ -15293,8 +15292,8 @@
     "chats": "Sohbetler",
     "files": "Dosyalar",
     "untitledChat": "Adsız sohbet",
+    "openChat": "{title} öğesini aç",
     "columnChat": "Sohbet",
-    "columnStartedBy": "Başlatan",
     "columnAgents": "Agent’lar",
     "columnActivity": "Son etkinlik",
     "columnPeople": "Kişiler",

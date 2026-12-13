@@ -10065,7 +10065,6 @@
           "name": "Назва",
           "belongsTo": "Належить",
           "views": "Подання",
-          "size": "Розмір",
           "lastChange": "Остання зміна"
         },
         "belongs": {
@@ -17677,8 +17676,8 @@
     "chats": "Чати",
     "files": "Файли",
     "untitledChat": "Чат без назви",
+    "openChat": "Відкрити {title}",
     "columnChat": "Чат",
-    "columnStartedBy": "Почато з",
     "columnAgents": "Агенти",
     "columnActivity": "Остання діяльність",
     "columnPeople": "Люди",

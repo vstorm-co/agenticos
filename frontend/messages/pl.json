@@ -4873,7 +4873,6 @@
           "name": "Nazwa",
           "belongsTo": "Należy do",
           "views": "Widoki",
-          "size": "Rozmiar",
           "lastChange": "Ostatnia zmiana"
         },
         "belongs": {
@@ -13721,8 +13720,8 @@
     "chats": "Czaty",
     "files": "Pliki",
     "untitledChat": "Czat bez tytułu",
+    "openChat": "Otwórz {title}",
     "columnChat": "Czat",
-    "columnStartedBy": "Rozpoczął",
     "columnAgents": "Agenci",
     "columnActivity": "Ostatnia aktywność",
     "columnPeople": "Osoby",

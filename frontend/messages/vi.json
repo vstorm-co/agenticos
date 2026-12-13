@@ -10284,7 +10284,6 @@
           "name": "Tên",
           "belongsTo": "Thuộc về",
           "views": "Chế độ xem",
-          "size": "Kích thước",
           "lastChange": "Thay đổi gần nhất"
         },
         "belongs": {
@@ -17896,8 +17895,8 @@
     "chats": "Trò chuyện",
     "files": "Tệp",
     "untitledChat": "Cuộc trò chuyện chưa đặt tên",
+    "openChat": "Mở {title}",
     "columnChat": "Trò chuyện",
-    "columnStartedBy": "Bắt đầu bởi",
     "columnAgents": "Agent",
     "columnActivity": "Hoạt động gần nhất",
     "columnPeople": "Con người",

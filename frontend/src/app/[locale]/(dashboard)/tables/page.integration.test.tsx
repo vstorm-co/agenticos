@@ -216,8 +216,8 @@ describe("the tables home", () => {
     const row = within(leads as HTMLElement);
     expect(row.getByText("Agent: Scout")).toBeInTheDocument();
     expect(row.getByRole("img", { name: "Kanban" })).toBeInTheDocument();
-    // In its column, and under the name for a phone, where the column is hidden.
-    expect(row.getAllByText("214 records")).toHaveLength(2);
+    // Under the name, as a user's email is under theirs.
+    expect(row.getAllByText("214 records")).toHaveLength(1);
     // Who last wrote, and the agent the table belongs to, shown by name.
     expect(row.getAllByText("Scout")).toHaveLength(2);
     expect(row.getByText("· 2m ago")).toBeInTheDocument();
