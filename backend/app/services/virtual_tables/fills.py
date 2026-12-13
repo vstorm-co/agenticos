@@ -801,6 +801,7 @@ class ColumnFiller(RecordOperations):
             window=_DAY,
         ):
             return self._stop(fill, FillStop.LIMIT)
+        fill_repo.mark_asked(fill)
         shown = await self._read_through(ctx, table, RecordRead.model_validate(record))
         reads = [by_id[read] for read in settings.reads if read in by_id]
         reached = reach(columns, settings.reads)
@@ -864,6 +865,7 @@ class ColumnFiller(RecordOperations):
         if fill is None:
             return
         fill.cost_usd += answered.cost
+        fill_repo.answered(fill, cell.record_id)
         if fill.state != FillState.RUNNING.value:
             return
         if answered.status is RunStatus.BUDGET_EXCEEDED:

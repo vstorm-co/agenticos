@@ -359,6 +359,47 @@ async def test_a_stop_clears_the_empty_fills_a_start_and_stop_loop_leaves(db):
     assert set(kept) == {worked.id, running.id}
 
 
+async def test_a_stopped_fill_with_an_answer_still_out_keeps_its_cost(db):
+    """Codex on #3959: fill A stopped mid-call, then B started and stopped, must not
+    delete A before its answer books what the call cost."""
+    from app.db.models.table_column_fill import TableColumnFill
+
+    ctx, service, table = await _leads(db)
+    quantity = uuid.UUID(cid(table, "Quantity"))
+    await service.create_record(
+        ctx, table.id, RecordCreate(values={cid(table, "Customer"): "Acme"})
+    )
+    first = await service.start_fill(ctx, table.id, quantity, FillStart())
+    assert first.fill is not None
+    filler = ColumnFiller(db)
+    cell = await filler.next_cell(
+        FillColumn(organization_id=ctx.organization_id, fill_id=first.fill.id)
+    )
+    assert isinstance(cell, _Cell)
+    await service.stop_fill(ctx, table.id, quantity)
+    second = await service.start_fill(ctx, table.id, quantity, FillStart())
+    assert second.fill is not None
+    await service.stop_fill(ctx, table.id, quantity)
+
+    await filler.settle(cell, _answer(12))
+
+    fill = await fill_repo.get(db, first.fill.id, organization_id=ctx.organization_id)
+    assert fill is not None and fill.cost_usd == Decimal("0.02")
+    assert all("asked" not in queued for queued in fill.pending)
+    # Its answer back and booked, the next stop may judge it like any other fill.
+    third = await service.start_fill(ctx, table.id, quantity, FillStart())
+    assert third.fill is not None
+    await service.stop_fill(ctx, table.id, quantity)
+    kept = set(
+        (
+            await db.execute(
+                select(TableColumnFill.id).where(TableColumnFill.column_id == quantity)
+            )
+        ).scalars()
+    )
+    assert first.fill.id in kept and second.fill.id not in kept
+
+
 async def test_the_day_s_cells_are_taken_one_by_one_and_counted_by_their_own_time(db):
     """#3959 review: two columns of one table read the same count before either wrote,
     and a long fill's cells left the day by the fill's start; places are now taken

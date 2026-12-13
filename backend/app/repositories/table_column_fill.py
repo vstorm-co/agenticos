@@ -119,6 +119,8 @@ async def drop_empty_ended(
 
     What a start stopped at once leaves: no result, no cost, nothing an estimate
     reads. Without this a loop of start and stop grows the history a row a turn.
+    A fill whose first queued cell is still out with the agent is kept: its
+    answer has yet to book what it cost (Codex on #3959).
     """
     await db.execute(
         delete(TableColumnFill).where(
@@ -128,6 +130,7 @@ async def drop_empty_ended(
             TableColumnFill.state != FillState.RUNNING.value,
             TableColumnFill.filled + TableColumnFill.review + TableColumnFill.failed == 0,
             TableColumnFill.cost_usd == 0,
+            func.coalesce(TableColumnFill.pending[(0, "asked")].as_boolean(), False).is_(False),
         )
     )
 
@@ -359,6 +362,22 @@ def pending_cells(fill: TableColumnFill) -> list[Pending]:
 
 def drop_first(fill: TableColumnFill) -> None:
     fill.pending = fill.pending[1:]
+
+
+def mark_asked(fill: TableColumnFill) -> None:
+    """Note that the first queued cell went to the agent, until :func:`answered` clears it."""
+    first, *rest = fill.pending
+    fill.pending = [{**first, "asked": True}, *rest]
+
+
+def answered(fill: TableColumnFill, record_id: UUID) -> None:
+    """Clear the note :func:`mark_asked` left on `record_id`'s cell: its answer is back."""
+    fill.pending = [
+        {key: value for key, value in cell.items() if key != "asked"}
+        if cell["record"] == str(record_id)
+        else cell
+        for cell in fill.pending
+    ]
 
 
 def requeue_first(fill: TableColumnFill) -> int:

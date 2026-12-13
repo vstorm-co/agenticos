@@ -97,6 +97,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 - A parsing benchmark in `evals/parsing/`: 126 made-up PDFs, from prose and tables to scans, broken files and hostile drawings, read by PyMuPDF and LiteParse with and without OCR and scored on their words, order, headings, lists and tables, without a model. `make eval-parsing` writes the report; the `parsing-eval` CI job fails a change on a crash or a score below `baseline.json`. See the parsing benchmark page.
 
+- Atlara is a model provider: an OpenAI-compatible profile with a vault key, `https://api.atlara.ai/v1` or your own endpoint, and the models the key lists. Like the other gateways it bills its own rates, so a run with a dollar cap needs the profile's prices set.
+
 ### Changed
 
 - AgenticOS has a new identity, "Blobby A": a pale blue character with a violet fold and an orange sun stands in for the first A of the name. The console's sidebar writes the name as that logo (the collapsed rail and every other mark show the character alone, in a light and a dark variant), and the favicon, home-screen icon, link preview, email header, desktop and phone app icons, menu-bar icon, documentation header and home page, README banner and figures, presentations and the repository's social card all use it. The source files, palette and usage notes live in `brand/`; `frontend/scripts/gen-logo.ts` copies them where each surface reads them. A deployment with its own name or logo keeps its own mark.
