@@ -6,7 +6,13 @@ import { useTranslations } from "next-intl";
 
 /** Use a skeleton only for a known layout; pending reserves space without inventing fields. */
 type Variant =
-  "skeleton-list" | "skeleton-cards" | "skeleton-tiles" | "skeleton-table" | "pending" | "stats";
+  | "skeleton-list"
+  | "skeleton-cards"
+  | "skeleton-tiles"
+  | "skeleton-table"
+  | "skeleton-board"
+  | "pending"
+  | "stats";
 
 /**
  * How many placeholders a variant shows when the caller does not say.
@@ -23,6 +29,7 @@ const DEFAULT_ROWS: Record<Variant, number> = {
   "skeleton-cards": 6,
   "skeleton-tiles": 6,
   "skeleton-table": 8,
+  "skeleton-board": 4,
   pending: 1,
   stats: 4,
 };
@@ -69,6 +76,8 @@ export function LoadingState({
       return <TileGrid count={count} className={className} />;
     case "skeleton-table":
       return <Table rows={count} columns={columns} className={className} />;
+    case "skeleton-board":
+      return <Board lanes={count} className={className} />;
     case "pending":
       return (
         <Shell className={cn("flex min-h-48 items-center justify-center", className)}>
@@ -189,7 +198,7 @@ function Table({
         <thead>
           <tr className="border-b">
             {cols.map((col) => (
-              <th key={col} className="px-3 py-2 first:pl-0">
+              <th key={col} className="h-9 px-3 py-2 first:pl-0">
                 <Bar className="h-3 w-16" />
               </th>
             ))}
@@ -197,18 +206,50 @@ function Table({
         </thead>
         <tbody>
           {keys(rows).map((row) => (
-            <tr key={row} className="border-b last:border-0">
+            // A real row's height, with a face and two lines first, so nothing
+            // jumps when the rows arrive.
+            <tr key={row} className="h-14 border-b last:border-0">
               {cols.map((col) => (
-                <td key={col} className="px-3 py-3 first:pl-0">
-                  <Bar
-                    className={cn("bg-foreground/8 h-3", CELL_WIDTHS[col % CELL_WIDTHS.length])}
-                  />
+                <td key={col} className="px-3 py-2 first:pl-0">
+                  {col === 0 ? (
+                    <div className="flex items-center gap-3">
+                      <Bar className="size-8 shrink-0 rounded-full" />
+                      <div className="min-w-0 flex-1 space-y-1.5">
+                        <Bar className="h-3.5 w-40 max-w-full" />
+                        <Bar className="bg-foreground/8 h-3 w-24 max-w-full" />
+                      </div>
+                    </div>
+                  ) : (
+                    <Bar className={cn("h-3.5", CELL_WIDTHS[(col + row) % CELL_WIDTHS.length])} />
+                  )}
                 </td>
               ))}
             </tr>
           ))}
         </tbody>
       </table>
+    </Shell>
+  );
+}
+
+/** Lanes of cards, as a Kanban board draws them. Task boards. */
+function Board({ lanes, className }: { lanes: number; className?: string }) {
+  return (
+    <Shell className={cn("flex min-h-0 gap-3 overflow-hidden pt-2", className)}>
+      {keys(lanes).map((lane) => (
+        <div key={lane} className="bg-muted/40 w-72 shrink-0 space-y-2 rounded-xl p-2">
+          <div className="flex items-center justify-between px-1.5 py-1">
+            <Bar className="h-3.5 w-20" />
+            <Bar className="bg-foreground/8 h-4 w-6 rounded-full" />
+          </div>
+          {keys(3 - (lane % 2)).map((card) => (
+            <div key={card} className="border-border bg-card space-y-2 rounded-lg border p-3">
+              <Bar className="h-3.5 w-4/5" />
+              <Bar className="bg-foreground/8 h-3 w-1/2" />
+            </div>
+          ))}
+        </div>
+      ))}
     </Shell>
   );
 }

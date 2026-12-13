@@ -58,7 +58,9 @@ describe("DataTable", () => {
     expect(cells).toHaveLength(2);
     for (const cell of cells) {
       expect(cell).toHaveTextContent("Name");
-      expect(cell.querySelector(".animate-pulse")).toHaveClass("w-24", "max-w-full");
+      // A face and two lines, as tall as a real row; the lines never overflow the cell.
+      expect(cell.querySelector(".animate-pulse.rounded-full")).not.toBeNull();
+      expect(cell.querySelectorAll(".animate-pulse.max-w-full")).toHaveLength(2);
     }
   });
 
