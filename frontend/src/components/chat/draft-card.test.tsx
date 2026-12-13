@@ -51,6 +51,27 @@ describe("a draft card", () => {
     expect(write).not.toHaveBeenCalled();
   });
 
+  it("sets a text beside its translation and copies the pair as one", async () => {
+    render(
+      <DraftCardView
+        card={card(
+          [
+            field({ name: "English", text: "Thanks for the deck." }),
+            field({ name: "Polski", text: "Dzięki za prezentację." }),
+          ],
+          { kind: "Translation" },
+        )}
+      />,
+    );
+
+    expect(screen.getByText("Thanks for the deck.")).toBeInTheDocument();
+    expect(screen.getByText("Dzięki za prezentację.")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Copy all" }));
+    expect(writeText).toHaveBeenCalledWith(
+      "English\nThanks for the deck.\n\nPolski\nDzięki za prezentację.",
+    );
+  });
+
   it("keeps an accessible selected version when a streamed update removes versions", async () => {
     const versions = [
       { label: "First", fields: [field()] },

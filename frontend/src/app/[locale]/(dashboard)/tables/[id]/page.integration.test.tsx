@@ -2355,6 +2355,28 @@ describe("the table's own controls", () => {
     );
   });
 
+  it("says so when the new board for a grouping is refused, and stays where it was", async () => {
+    serve({
+      tableFixture: table({
+        columns: [...table().columns, { ...table().columns[1]!, id: "c4", label: "Priority" }],
+      }),
+    });
+    const post = vi.mocked(apiClient.post).getMockImplementation()!;
+    vi.mocked(apiClient.post).mockImplementation((path, body) =>
+      path === "/tables/t1/views"
+        ? Promise.reject(new ApiError(409, "Too many views"))
+        : post(path, body),
+    );
+    arriveAt("view=kanban");
+    const user = userEvent.setup();
+    await arrive();
+
+    await user.click(await screen.findByRole("combobox", { name: "Group by" }));
+    await user.click(screen.getByRole("option", { name: "Priority" }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Too many views"));
+    expect(new URL(window.location.href).searchParams.get("viewId")).toBeNull();
+  });
+
   it("regroups a board from the view settings, where a phone finds it", async () => {
     const fixture = views();
     const board = fixture.items[0]!;

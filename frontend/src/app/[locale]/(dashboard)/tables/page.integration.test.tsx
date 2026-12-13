@@ -238,6 +238,15 @@ describe("the tables home", () => {
     expect(push).toHaveBeenCalledWith("/tables/t-9");
   });
 
+  it("opens a table from the row's arrow once, not again through the row", async () => {
+    serve({ list: listed([table({ id: "t-9", name: "Bare", view_kinds: [] })]) });
+    render(<TablesPage />, { wrapper });
+
+    fireEvent.click(await screen.findByRole("button", { name: "Open Bare" }));
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(push).toHaveBeenCalledWith("/tables/t-9");
+  });
+
   it("starts a table from a template in New table, numbering a taken name, and opens it", async () => {
     serve();
     vi.mocked(apiClient.post)
