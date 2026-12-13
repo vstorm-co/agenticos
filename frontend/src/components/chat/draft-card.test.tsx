@@ -181,6 +181,23 @@ describe("a draft card", () => {
     expect(long).toHaveAttribute("aria-selected", "true");
   });
 
+  it("marks several versions of a text that is not a message as options to choose from", () => {
+    const { container } = render(
+      <DraftCardView
+        card={card([], {
+          kind: "Social post",
+          versions: [
+            { label: "Short", fields: [field({ text: "Shipped." })] },
+            { label: "Long", fields: [field({ text: "Shipped, with the details." })] },
+          ],
+        })}
+      />,
+    );
+
+    expect(container.querySelector(".lucide-list-ordered")).not.toBeNull();
+    expect(container.querySelector(".lucide-mail")).toBeNull();
+  });
+
   it("falls back to a numbered tab for an unlabelled version", () => {
     render(
       <DraftCardView
