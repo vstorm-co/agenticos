@@ -1689,6 +1689,30 @@ class ApprovalChannel:
             return ApprovalGranted(request.tool_args)
         return ApprovalPending()
 
+    async def ran_unasked(self, request: ApprovalRequest) -> Callable[[object | None], None] | None:
+        """Count a platform call that needs no approval as its plan's next step (#3959 review).
+
+        Recorded under the plan like a step its approval granted, so the steps after
+        it keep their place across a park, and its failure stops the rest. A call no
+        plan lists next runs as it would have, with nothing recorded.
+        """
+        if self._plans is None or acting_delegate() is not None:
+            return None
+        approval_id = uuid4()
+        grant = await self._plans.admit(
+            request,
+            eligible=True,
+            uses=self._plan_uses,
+            record=lambda grant: (
+                None
+                if grant is None
+                else self._record(
+                    request, approval_id, None, grant.person, grant.plan_approval_id, None
+                )
+            ),
+        )
+        return None if grant is None else partial(self._plans.settled, grant.plan_approval_id)
+
     def _record(
         self,
         request: ApprovalRequest,

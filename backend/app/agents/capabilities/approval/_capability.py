@@ -48,6 +48,7 @@ from app.agents.approval import (
     ApprovalPending,
     ApprovalRejected,
     ApprovalRequest,
+    PlanSteps,
     refusal,
 )
 from app.agents.audience import acting_decider
@@ -242,6 +243,46 @@ class ApprovalGate(AbstractCapability[AgentDeps]):
             )
         )
 
+    async def _unasked(
+        self,
+        ctx: RunContext[AgentDeps],
+        call: ToolCallPart,
+        tool_def: ToolDefinition,
+        args: dict[str, Any],
+        handler: WrapToolExecuteHandler,
+    ) -> Any:
+        """Run a call nobody is asked about; a platform call an approved plan lists
+        next still takes its place in the plan, and settles it (#3959 review)."""
+        channel = ctx.deps.request_approval
+        if (
+            not isinstance(channel, PlanSteps)
+            or tool_def.capability_id is not None
+            or (tool_def.metadata or {}).get(PLATFORM_TOOL) is not True
+        ):
+            return await handler(args)
+        try:
+            asked = to_jsonable_python(args)
+        except PydanticSerializationError, UnicodeDecodeError:
+            return await handler(args)
+        settle = await channel.ran_unasked(
+            ApprovalRequest(
+                capability_id=None,
+                tool_name=tool_def.name,
+                tool_call_id=call.tool_call_id,
+                tool_args=asked,
+                platform_call=True,
+            )
+        )
+        if settle is None:
+            return await handler(args)
+        try:
+            result = await handler(args)
+        except BaseException:
+            settle(None)
+            raise
+        settle(result)
+        return result
+
     async def wrap_tool_execute(
         self,
         ctx: RunContext[AgentDeps],
@@ -273,7 +314,7 @@ class ApprovalGate(AbstractCapability[AgentDeps]):
         # A routine exception never weakens an explicit spec/connection gate.
         consented_by = routine.consented_by if not gated else None
         if not gated and not routine.required and consented_by is None:
-            return await handler(args)
+            return await self._unasked(ctx, call, tool_def, args, handler)
         ask = ctx.deps.request_approval
         if ask is None:
             logger.warning(
