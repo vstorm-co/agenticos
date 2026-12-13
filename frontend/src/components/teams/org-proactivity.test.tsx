@@ -181,7 +181,7 @@ describe("OrgProactivity", () => {
     expect(container).toBeEmptyDOMElement();
     state.held = [Perm.budgetsManage];
     rerender(<OrgProactivity org={org(ON)} />);
-    expect(screen.getByRole("radio", { name: /Haiku/ })).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Model" })).toHaveTextContent("claude-haiku");
   });
 
   it("is not shown to somebody who may change neither setting", () => {
@@ -257,8 +257,11 @@ describe("OrgProactivity", () => {
       fallback_profile_ids: [],
     });
     render(<OrgProactivity org={org(ON)} />);
-    expect(screen.getByRole("radio", { name: "Haiku" })).toBeVisible();
-    expect(screen.queryByRole("radio", { name: /Voice/ })).toBeNull();
+    expect(screen.getByRole("combobox", { name: "Model" })).toHaveTextContent("claude-haiku");
+    // The voice model's provider has nothing else to offer, so it is not a choice.
+    await userEvent.click(screen.getByRole("combobox", { name: "Provider" }));
+    expect(screen.getByRole("option", { name: "Anthropic" })).toBeVisible();
+    expect(screen.queryByRole("option", { name: /openai/i })).toBeNull();
   });
 
   it("marks an already selected non-chat profile and explains why it cannot run", async () => {
@@ -273,15 +276,16 @@ describe("OrgProactivity", () => {
       fallback_profile_ids: [],
     });
     render(<OrgProactivity org={org({ ...ON, proactive_model_profile_id: "voice" })} />);
-    expect(screen.getByRole("radio", { name: "Voice" })).toBeVisible();
+    expect(screen.getByRole("combobox", { name: "Model" })).toHaveTextContent("gpt-4o-mini-tts");
     expect(screen.getByRole("alert")).toHaveTextContent("gpt-4o-mini-tts");
   });
 
   it("lets a budget manager choose saved models without model-management controls", () => {
     state.held = [Perm.budgetsManage];
     render(<OrgProactivity org={org(ON)} />);
-    expect(screen.getByRole("radio", { name: "Haiku" })).toBeVisible();
-    expect(screen.queryByRole("combobox", { name: "Provider" })).toBeNull();
+    // Provider and Model choose among the saved models; no key, no adding.
+    expect(screen.getByRole("combobox", { name: "Model" })).toHaveTextContent("claude-haiku");
+    expect(screen.queryByRole("combobox", { name: "Key" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Add model" })).toBeNull();
     expect(screen.queryByRole("button", { name: /Remove Haiku/ })).toBeNull();
   });
@@ -490,7 +494,7 @@ describe("OrgProactivity", () => {
       screen.getByRole("switch", { name: "Allow read-only monitoring routines" }),
     );
     // Monitoring uses its own agent; the shared budget and digest timing remain editable.
-    expect(screen.getByRole("radiogroup", { name: "Model" })).toBeVisible();
+    expect(screen.getByRole("combobox", { name: "Model" })).toBeVisible();
     expect(screen.getByRole("group", { name: "Days" })).toBeVisible();
     await userEvent.click(screen.getAllByRole("button", { name: "Save" })[0]!);
 
@@ -541,7 +545,8 @@ describe("OrgProactivity", () => {
 
   it("is turned on with a model from the organization's, before work, at seven", async () => {
     render(<OrgProactivity org={org()} />);
-    await userEvent.click(screen.getByRole("radio", { name: "Haiku" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Model" }));
+    await userEvent.click(await screen.findByRole("option", { name: /claude-haiku/ }));
     await userEvent.click(screen.getByRole("switch", { name: "Daily briefing & suggestions" }));
     await userEvent.click(screen.getByRole("combobox", { name: "When" }));
     await userEvent.click(
