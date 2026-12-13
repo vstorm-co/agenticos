@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Revenue pulse</title>
+<style>
+  :root { --ink:#17151f; --dim:#6b6880; --line:#ebe9f2; --violet:#4f3fd9; --blue:#9db4ff; --mint:#5fc4a8; --sun:#ff955f; --paper:#f8f7fb; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.45 Inter, system-ui, sans-serif; color:var(--ink); background:var(--paper); }
+  main { max-width:1180px; margin:0 auto; padding:28px 24px; display:grid; gap:18px; }
+  header { display:flex; justify-content:space-between; align-items:flex-end; }
+  h1 { margin:0; font-size:28px; letter-spacing:-.02em; }
+  .dim { color:var(--dim); }
+  .kpis { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:16px; padding:18px; }
+  .kpi b { display:block; font-size:30px; letter-spacing:-.02em; margin-top:6px; }
+  .up { color:#16825d; font-weight:600; } .down { color:#c2410c; font-weight:600; }
+  .grid { display:grid; grid-template-columns:1.6fr 1fr; gap:14px; }
+  h2 { margin:0 0 12px; font-size:15px; }
+  table { width:100%; border-collapse:collapse; }
+  td, th { text-align:left; padding:9px 4px; border-bottom:1px solid var(--line); }
+  th { color:var(--dim); font-weight:500; font-size:12px; }
+  td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+  .pill { border-radius:999px; padding:2px 9px; font-size:12px; font-weight:600; }
+  .neg { background:#fff4d6; color:#8a5a00; } .won { background:#dff5ec; color:#16825d; } .pro { background:#ecebff; color:#4f3fd9; }
+  .bar { height:8px; border-radius:6px; background:#ecebff; overflow:hidden; } .bar i { display:block; height:100%; background:var(--violet); border-radius:6px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div><h1>Revenue pulse</h1><div class="dim">Northwind · December 2026 · from the Sales pipeline table, refreshed 07:00</div></div>
+    <div class="dim">Prepared by Finance Analyst</div>
+  </header>
+  <section class="kpis">
+    <div class="card kpi"><span class="dim">Monthly recurring revenue</span><b>$248k</b><span class="up">+4.1% vs Nov</span></div>
+    <div class="card kpi"><span class="dim">Open pipeline</span><b>$43.9k / mo</b><span class="up">12 deals</span></div>
+    <div class="card kpi"><span class="dim">Win rate, 90 days</span><b>38%</b><span class="up">+6 pts</span></div>
+    <div class="card kpi"><span class="dim">Average discount</span><b>6.2%</b><span class="down">Aster at 10%</span></div>
+  </section>
+  <section class="grid">
+    <div class="card">
+      <h2>Recurring revenue, last 12 months</h2>
+      <svg viewBox="0 0 640 220" width="100%" role="img" aria-label="Revenue rising from 182k to 248k">
+        <g stroke="#ebe9f2"><line x1="40" y1="40" x2="630" y2="40"/><line x1="40" y1="100" x2="630" y2="100"/><line x1="40" y1="160" x2="630" y2="160"/></g>
+        <g fill="#6b6880" font-size="11"><text x="0" y="44">$260k</text><text x="0" y="104">$220k</text><text x="0" y="164">$180k</text></g>
+        <path d="M40,170 L93,163 L147,158 L200,149 L254,146 L307,131 L361,124 L414,113 L468,99 L521,86 L575,74 L628,63" fill="none" stroke="#4f3fd9" stroke-width="3" stroke-linecap="round"/>
+        <path d="M40,170 L93,163 L147,158 L200,149 L254,146 L307,131 L361,124 L414,113 L468,99 L521,86 L575,74 L628,63 L628,190 L40,190 Z" fill="#4f3fd9" opacity=".08"/>
+        <circle cx="628" cy="63" r="5" fill="#4f3fd9"/>
+        <g fill="#6b6880" font-size="11"><text x="34" y="210">Jan</text><text x="300" y="210">Jun</text><text x="606" y="210">Dec</text></g>
+      </svg>
+    </div>
+    <div class="card">
+      <h2>Pipeline by stage</h2>
+      <div style="display:grid;gap:14px">
+        <div><div style="display:flex;justify-content:space-between"><span>Lead</span><span class="dim">$3.2k</span></div><div class="bar"><i style="width:18%"></i></div></div>
+        <div><div style="display:flex;justify-content:space-between"><span>Qualified</span><span class="dim">$6.3k</span></div><div class="bar"><i style="width:34%"></i></div></div>
+        <div><div style="display:flex;justify-content:space-between"><span>Proposal</span><span class="dim">$15.3k</span></div><div class="bar"><i style="width:82%"></i></div></div>
+        <div><div style="display:flex;justify-content:space-between"><span>Negotiation</span><span class="dim">$9.7k</span></div><div class="bar"><i style="width:52%"></i></div></div>
+        <div><div style="display:flex;justify-content:space-between"><span>Won this month</span><span class="dim">$12.3k</span></div><div class="bar"><i style="width:66%;background:#5fc4a8"></i></div></div>
+      </div>
+    </div>
+  </section>
+  <section class="card">
+    <h2>Deals to watch</h2>
+    <table>
+      <tr><th>Customer</th><th>Stage</th><th class="num">Seats</th><th class="num">Monthly</th><th>Next step</th></tr>
+      <tr><td>Aster Retail</td><td><span class="pill neg">Negotiation</span></td><td class="num">160</td><td class="num">$6,480</td><td>Jon approved 10% off for 12 months - quote sent</td></tr>
+      <tr><td>Bluegate Clinics</td><td><span class="pill pro">Proposal</span></td><td class="num">120</td><td class="num">$5,400</td><td>Security review, answer due Dec 18</td></tr>
+      <tr><td>Fernwood Schools</td><td><span class="pill pro">Proposal</span></td><td class="num">140</td><td class="num">$6,300</td><td>Board meets Jan 6</td></tr>
+      <tr><td>Riverside Hotels</td><td><span class="pill won">Won</span></td><td class="num">210</td><td class="num">$9,450</td><td>Haven widget live on 3 sites</td></tr>
+    </table>
+  </section>
+</main>
+</body>
+</html>

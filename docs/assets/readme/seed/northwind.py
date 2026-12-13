@@ -44,6 +44,12 @@ def organization(api: Api, state: dict) -> None:
     state["org"] = org["id"]
 
 
+def setup(api: Api, state: dict) -> None:
+    """Finish the deployment's and the organization's setup, as their owner would have."""
+    for scope in ("deployment", "organization", "personal"):
+        api.patch(f"/me/onboarding/scopes/{scope}", {"completed": True})
+
+
 PROVIDERS = [
     ("anthropic", "Anthropic", "sk-ant-demo-northwind-0000000000"),
     ("openai", "OpenAI", "sk-demo-northwind-0000000000000000"),
@@ -497,6 +503,7 @@ def workflows(api: Api, state: dict) -> None:
 
 STAGES = {
     "organization": organization,
+    "setup": setup,
     "models": models,
     "agents": agents,
     "tables": tables,

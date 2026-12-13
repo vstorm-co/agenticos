@@ -19,16 +19,27 @@ from pathlib import Path
 
 from sqlalchemy import delete, select
 
-from app.db.models.agent_run import AgentRun
+from app.db.models.agent_run import AgentRun, ToolApproval
+from app.db.models.artifact import Artifact, ArtifactMediaType
 from app.db.models.conversation import Conversation, Message, ToolCall
 from app.db.models.organization import OrganizationMember
+from app.db.models.suggestion import Suggestion
 from app.db.models.user import User
 from app.db.session import get_db_context
+from app.services.artifact import publish_with
 
 STATE = json.loads(Path(__file__).with_name(".northwind.json").read_text())
 ORG = uuid.UUID(STATE["org"])
 AGENTS = {key: uuid.UUID(value) for key, value in STATE["agents"].items()}
 NOW = datetime.now(UTC).replace(second=0, microsecond=0)
+APPS_DIR = Path(__file__).with_name("apps")
+
+# The apps agents built: (file name, title, the agent that published it)
+APPS = [
+    ("client-quote", "Client quote", "apps"),
+    ("revenue-pulse", "Revenue pulse", "finance"),
+    ("yard-operations", "Yard operations", "operations"),
+]
 
 # Who else works at Northwind: (key, name, email, role, colour slot)
 PEOPLE = [
@@ -79,6 +90,8 @@ class Turn:
     agent: str | None = None
     tools: list[Tool] = field(default_factory=list)
     tokens: tuple[int, int] = (2400, 380)
+    reply_to: int | None = None
+    """The index, in its chat, of the message this one answers."""
 
 
 @dataclass
@@ -88,7 +101,14 @@ class Chat:
     ago: timedelta
     turns: list[Turn]
     agents: list[str] = field(default_factory=list)
+    surface: str = "web"
 
+
+def coding_report(**fields: object) -> str:
+    return json.dumps({"kind": "coding_agent", **fields})
+
+
+VISUAL = (APPS_DIR / "tonnage-visual.html").read_text()
 
 CHATS = [
     Chat(
@@ -232,7 +252,11 @@ CHATS = [
                     )
                 ],
             ),
-            Turn("What's the monthly quote at 10% off, and what does it do to margin?", who="jon"),
+            Turn(
+                "What's the monthly quote at 10% off, and what does it do to margin?",
+                who="jon",
+                reply_to=1,
+            ),
             Turn(
                 "160 seats at $45 is **$7,200 per month**; at 10% off it's **$6,480**.\n\n"
                 "Margin goes from 71% to 68% - still above the 60% floor in the price book "
@@ -256,9 +280,9 @@ CHATS = [
                 agent="apps",
                 tools=[
                     Tool(
-                        "publish_app",
-                        {"title": "Client quote", "share": "organization"},
-                        "Published Client quote (v1), shared with the organization.",
+                        "publish_artifact",
+                        {"name": "client-quote", "title": "Client quote"},
+                        "@app:client-quote",
                         6.8,
                     )
                 ],
@@ -301,7 +325,7 @@ CHATS = [
         [
             Turn("The order portal's report export downloads report.txt instead of a CSV. Fix it?", who="peter"),
             Turn(
-                "Fixed. `exportReport()` wrote the file as `report.txt` with a text MIME "
+                "Codex fixed it. `exportReport()` wrote the file as `report.txt` with a text MIME "
                 "type; it now writes `report.csv` as `text/csv`, so Excel opens it as a "
                 "table.\n\n```diff\n- download(\"report.txt\", csv)\n+ download(\"report.csv\", csv, "
                 "\"text/csv\")\n```\n\nThe export tests pass (14), and I added one that checks "
@@ -309,14 +333,216 @@ CHATS = [
                 "for review.",
                 agent="engineering",
                 tools=[
-                    Tool("grep", {"pattern": "report.txt", "path": "src/"}, "src/export.ts:42:  download(\"report.txt\", csv)", 0.4),
-                    Tool("edit_file", {"path": "src/export.ts"}, "Edited src/export.ts (1 line)", 0.6),
-                    Tool("run_command", {"command": "npm test -- export"}, "Tests: 14 passed, 14 total", 8.2),
+                    Tool(
+                        "run_coding_agent",
+                        {
+                            "harness": "codex",
+                            "task": "The order portal's report export downloads report.txt. "
+                            "Make it download report.csv as text/csv, and add a test.",
+                        },
+                        coding_report(
+                            harness="codex",
+                            access="edit",
+                            outcome="completed",
+                            answer="`exportReport()` now downloads **report.csv** as "
+                            "`text/csv`. Added `export.test.ts › names the file report.csv`; "
+                            "the export suite passes (14 tests).",
+                            session_name="csv-export",
+                            steps=[
+                                {"kind": "search", "title": "Searched src/ for report.txt"},
+                                {"kind": "read", "title": "Read src/export.ts"},
+                                {"kind": "edit", "title": "Edited src/export.ts"},
+                                {"kind": "edit", "title": "Edited src/export.test.ts"},
+                                {"kind": "command", "title": "npm test -- export"},
+                            ],
+                            files_changed=["src/export.ts", "src/export.test.ts"],
+                            account_label="Peter's ChatGPT",
+                        ),
+                        84.0,
+                    ),
                 ],
                 tokens=(14200, 900),
             ),
         ],
     ),
+    Chat(
+        "Monday brief: Aster renewal",
+        "anna",
+        timedelta(minutes=25),
+        [
+            Turn("Prepare Monday's brief on the Aster renewal. Ask whoever you need.", who="anna"),
+            Turn(
+                "## Aster renewal - Monday brief\n\n**Where it stands.** Aster wants 160 "
+                "seats at 10% off. Jon approved **$6,480/month** on a 12-month term; the "
+                "quote went out this morning.\n\n**Money.** Margin moves from 71% to 68%, "
+                "above the 60% floor. Their April invoice INV-0087 was a duplicate of one "
+                "paid on March 17 and is held, so don't let it come up as an open debt.\n\n"
+                "**Delivery.** Their next pickup is moved to 12:30 today; all December "
+                "shipments are on time.\n\n**For the meeting**\n- Ask for the signed term "
+                "by Dec 31 - that's also the notice date in §8.\n- Offer onboarding for the "
+                "80 new seats in January.\n- Mention the duplicate invoice only if they do.",
+                agent="chief",
+                tools=[
+                    Tool(
+                        "task",
+                        {"subagent_type": "sales-desk", "description": "Where is the Aster deal, and what did we quote?"},
+                        "Aster Retail is in Negotiation for 160 seats. Quote sent: $6,480/month "
+                        "after 10% off, approved by Jon Lee for a 12-month term.",
+                        9.4,
+                    ),
+                    Tool(
+                        "task",
+                        {"subagent_type": "finance-analyst", "description": "Margin on the Aster quote, and anything open on their account?"},
+                        "Margin 68% (floor 60%). Nothing owed: INV-0087 duplicates the March 17 "
+                        "payment and is held out of Friday's run.",
+                        11.2,
+                    ),
+                    Tool(
+                        "task",
+                        {"subagent_type": "logistics", "description": "Any delivery issues with Aster this month?"},
+                        "None. 6 of 6 December pickups on time; today's moved to 12:30 at their request.",
+                        6.1,
+                    ),
+                ],
+                tokens=(11800, 1150),
+            ),
+        ],
+        agents=["chief"],
+    ),
+    Chat(
+        "Where did this week's tonnage go?",
+        "anna",
+        timedelta(hours=4),
+        [
+            Turn("Show me where this week's tonnage went, by yard and customer.", who="anna"),
+            Turn(
+                "**840 tonnes** left the three yards this week. North yard carried half of "
+                "it, mostly to Kestrel Foods; Riverside was the slowest after its crane was "
+                "down for two hours on Wednesday. Hover a lane to pick it out.",
+                agent="operations",
+                tools=[
+                    Tool(
+                        "query_table_records",
+                        {"table": "Shipments", "filters": [{"column": "Week", "op": "eq", "value": "2026-W50"}]},
+                        "61 records, 840 t: North yard 412 t, Harbor yard 286 t, Riverside 142 t",
+                        0.7,
+                    ),
+                    Tool(
+                        "draw",
+                        {"kind": "html", "title": "Where this week's 840 tonnes went", "height": 520, "content": VISUAL},
+                        "Drew 'Where this week's 840 tonnes went' as a visual. It rendered without errors.",
+                        4.2,
+                    ),
+                ],
+                tokens=(6400, 2900),
+            ),
+        ],
+    ),
+    Chat(
+        "Revenue for the board pack",
+        "anna",
+        timedelta(days=1, hours=2),
+        [
+            Turn("Build me a revenue page I can open every morning.", who="anna"),
+            Turn(
+                "Here's **Revenue pulse**: recurring revenue for 12 months, the pipeline by "
+                "stage and the four deals to watch, refreshed from Sales pipeline at 07:00.",
+                agent="finance",
+                tools=[
+                    Tool("query_table_records", {"table": "Sales pipeline"}, "12 records", 0.6),
+                    Tool("publish_artifact", {"name": "revenue-pulse", "title": "Revenue pulse"}, "@app:revenue-pulse", 7.4),
+                ],
+                tokens=(8200, 3100),
+            ),
+        ],
+    ),
+    Chat(
+        "Morning yard report",
+        "anna",
+        timedelta(days=1, hours=5),
+        [
+            Turn("Turn the morning yard report into a page the crew leads can open.", who="anna"),
+            Turn(
+                "Done - **Yard operations** shows the week's tonnage, overdue jobs, each "
+                "yard's state and today's pickups. It updates when the 06:59 report runs.",
+                agent="operations",
+                tools=[
+                    Tool("publish_artifact", {"name": "yard-operations", "title": "Yard operations"}, "@app:yard-operations", 6.9),
+                ],
+                tokens=(7600, 2800),
+            ),
+        ],
+    ),
+    Chat(
+        "When is breakfast?",
+        "anna",
+        timedelta(hours=1, minutes=10),
+        [
+            Turn("When is breakfast?", who="anna"),
+            Turn(
+                "Breakfast is served **from 7 to 10 every morning** in the garden room on "
+                "the ground floor. On Sundays it runs until 11.",
+                agent="guests",
+                tools=[Tool("search_knowledge", {"query": "breakfast hours"}, "Guest guide, p. 2: Breakfast 7:00-10:00, Sundays until 11:00", 0.5)],
+            ),
+        ],
+        surface="embed",
+    ),
+    Chat(
+        "Site survey on Harbor St. is late",
+        "anna",
+        timedelta(days=2, hours=1),
+        [
+            Turn("Which jobs are overdue, and who owns them?", who="peter"),
+            Turn(
+                "Two jobs are late:\n\n| Job | Due | Owner | Late by |\n|---|---|---|---|\n| Site survey, "
+                "Harbor St. | Dec 10 | Dan Ortiz | 3 days |\n| Roof inspection, Unit 7 | Dec 12 "
+                "| Lena Park | 1 day |\n\nI've asked both for a new date by 10:00.",
+                agent="construction",
+                tools=[Tool("query_table_records", {"table": "Site jobs", "filters": [{"column": "Status", "op": "eq", "value": "Overdue"}]}, "2 records", 0.5)],
+            ),
+        ],
+    ),
+    Chat(
+        "Draft the Q1 hiring post",
+        "anna",
+        timedelta(days=3),
+        [
+            Turn("Draft a short post for the two warehouse lead roles.", who="maya"),
+            Turn(
+                "Here's a draft for both roles - same pay band, North yard and Harbor yard, "
+                "starting in February. I kept it under 120 words for the job boards.",
+                agent="staffing",
+            ),
+        ],
+    ),
+    Chat(
+        "Late fee clause for suppliers",
+        "anna",
+        timedelta(days=4),
+        [
+            Turn("Do we charge suppliers anything for late deliveries?", who="anna"),
+            Turn(
+                "Only where the contract says so: 4 of our 11 supplier agreements carry a "
+                "late-delivery credit, 2% per day up to 10%. Aster Rentals' doesn't.",
+                agent="legal",
+                tools=[Tool("search_knowledge", {"query": "late delivery credit supplier agreement"}, "4 matching agreements", 0.8)],
+            ),
+        ],
+    ),
+]
+
+
+# Work nobody chatted for, by day: (agent, surface, runs a day, model tokens per run)
+HISTORY = [
+    ("finance", "schedule", 3, (5200, 700)),
+    ("operations", "schedule", 2, (4100, 600)),
+    ("construction", "schedule", 1, (3600, 500)),
+    ("guests", "embed", 14, (1800, 220)),
+    ("sales", "slack", 5, (2600, 400)),
+    ("logistics", "api", 9, (1500, 180)),
+    ("legal", "teams", 2, (3900, 520)),
+    ("chief", "web", 2, (9000, 1100)),
 ]
 
 
@@ -347,25 +573,171 @@ async def seed() -> None:
             ).scalar_one_or_none()
             if member is None:
                 db.add(OrganizationMember(organization_id=ORG, user_id=user.id, role=role))
-        titles = [chat.title for chat in CHATS]
-        old = (
-            await db.execute(
-                select(Conversation.id).where(Conversation.organization_id == ORG, Conversation.title.in_(titles))
-            )
-        ).scalars().all()
-        if old:
-            await db.execute(delete(AgentRun).where(AgentRun.conversation_id.in_(old)))
-            await db.execute(delete(Conversation).where(Conversation.id.in_(old)))
+        # The organization holds only what these scripts write, so start clean.
+        await db.execute(delete(AgentRun).where(AgentRun.organization_id == ORG))
+        await db.execute(delete(Conversation).where(Conversation.organization_id == ORG))
+        apps = await publish_apps(db, people["anna"])
         for chat in CHATS:
-            await write_chat(db, chat, people)
+            await write_chat(db, chat, people, apps)
+        write_history(db, people["anna"])
+        await write_briefing(db, people["anna"])
+        await write_waiting(db, people["anna"])
 
 
-async def write_chat(db, chat: Chat, people: dict[str, uuid.UUID]) -> None:
+BRIEFING = [
+    ("finding", True, "Aster asked for 10% off at 02:04", "Their request is over the 5% limit, so it waits for Finance. Jon has the quote."),
+    ("finding", False, "Riverside crane was down for 2 hours", "Two pickups slipped by an hour; both customers were told and none cancelled."),
+    ("routine", False, "Check new invoices every evening", "Invoice checks found a duplicate this week. Run it at 22:00 each day?"),
+]
+
+
+async def write_briefing(db, owner: uuid.UUID) -> None:
+    await db.execute(delete(Suggestion).where(Suggestion.organization_id == ORG))
+    for n, (kind, urgent, title, detail) in enumerate(BRIEFING):
+        db.add(
+            Suggestion(
+                organization_id=ORG,
+                user_id=owner,
+                kind=kind,
+                title=title,
+                detail=detail,
+                payload={},
+                dedupe_key=f"northwind-{n}",
+                status="open",
+                urgent=urgent,
+                created_at=NOW - timedelta(hours=3 + n * 4),
+            )
+        )
+
+
+async def write_waiting(db, owner: uuid.UUID) -> None:
+    """One send that waits on Anna's click: what Needs your review counts."""
+    conversation = Conversation(
+        organization_id=ORG,
+        user_id=owner,
+        title="Send Aster the signed quote",
+        created_at=NOW - timedelta(minutes=12),
+        admitted_agent_ids=[AGENTS["sales"]],
+    )
+    db.add(conversation)
+    await db.flush()
+    db.add(
+        Message(
+            conversation_id=conversation.id,
+            role="user",
+            content="Send Aster the quote Jon approved.",
+            author_user_id=owner,
+            created_at=NOW - timedelta(minutes=12),
+        )
+    )
+    run = AgentRun(
+        organization_id=ORG,
+        agent_id=AGENTS["sales"],
+        user_id=owner,
+        conversation_id=conversation.id,
+        surface="web",
+        status="awaiting_approval",
+        model_label=MODELS["sonnet"][0],
+        provider="anthropic",
+        input_tokens=3100,
+        output_tokens=240,
+        cost_usd=Decimal("0.0129"),
+        cost_is_partial=False,
+        started_at=NOW - timedelta(minutes=11),
+        created_at=NOW - timedelta(minutes=11),
+    )
+    db.add(run)
+    await db.flush()
+    db.add(
+        ToolApproval(
+            organization_id=ORG,
+            run_id=run.id,
+            agent_id=AGENTS["sales"],
+            tool_id="gmail_send_message",
+            tool_args={
+                "to": "procurement@aster.example",
+                "subject": "Your quote: 160 seats, 12 months",
+                "body": "Hello, as discussed: 160 seats at $40.50 per seat, $6,480 per month on a 12-month term.",
+            },
+            status="pending",
+            created_at=NOW - timedelta(minutes=11),
+        )
+    )
+
+
+def write_history(db, owner: uuid.UUID) -> None:
+    """Two weeks of finished runs, so Activity and the dashboard have a past."""
+    for day in range(1, 15):
+        for agent, surface, per_day, (tokens_in, tokens_out) in HISTORY:
+            label, provider, per_in, per_out = MODELS[AGENT_MODEL[agent]]
+            for n in range(per_day + (day * 7 + n_shift(agent)) % 3):
+                at = NOW - timedelta(days=day) + timedelta(minutes=37 * n + 17 * len(agent))
+                if surface == "schedule":
+                    at = (NOW - timedelta(days=day)).replace(hour=6, minute=59) + timedelta(minutes=n)
+                spread = 0.7 + ((day * 13 + n * 7) % 9) / 10
+                tin, tout = int(tokens_in * spread), int(tokens_out * spread)
+                db.add(
+                    AgentRun(
+                        organization_id=ORG,
+                        agent_id=AGENTS[agent],
+                        user_id=None if surface in ("schedule", "embed", "api") else owner,
+                        surface=surface,
+                        status="failed" if (day, n) in ((3, 1), (9, 0)) and agent == "logistics" else "completed",
+                        model_label=label,
+                        provider=provider,
+                        input_tokens=tin,
+                        output_tokens=tout,
+                        cost_usd=per_in * tin + per_out * tout,
+                        cost_is_partial=False,
+                        started_at=at,
+                        ended_at=at + timedelta(seconds=6 + n % 5 * 3),
+                        created_at=at,
+                    )
+                )
+
+
+def n_shift(agent: str) -> int:
+    return sum(map(ord, agent)) % 3
+
+
+async def publish_apps(db, owner: uuid.UUID) -> dict[str, str]:
+    """Each app as its agent's publication, shared with the organization; its tool result."""
+    results = {}
+    for name, title, agent in APPS:
+        published = await publish_with(
+            db,
+            organization_id=ORG,
+            agent_id=AGENTS[agent],
+            owner_user_id=owner,
+            run_id=None,
+            name=name,
+            title=title,
+            media_type=ArtifactMediaType.HTML,
+            data=(APPS_DIR / f"{name}.html").read_bytes(),
+        )
+        artifact = await db.get(Artifact, published.artifact_id)
+        artifact.visibility = "org"
+        results[name] = json.dumps(
+            {
+                "kind": "artifact",
+                "artifact_id": str(published.artifact_id),
+                "version_id": str(published.version_id),
+                "version": published.version_number,
+                "title": title,
+                "unchanged": False,
+            }
+        )
+    await db.flush()
+    return results
+
+
+async def write_chat(db, chat: Chat, people: dict[str, uuid.UUID], apps: dict[str, str]) -> None:
     start = NOW - chat.ago
     first_agent = next(turn.agent for turn in chat.turns if turn.agent)
     conversation = Conversation(
         organization_id=ORG,
-        user_id=people[chat.owner],
+        # A website visitor is nobody's member, so the widget's chat has no owner.
+        user_id=None if chat.surface == "embed" else people[chat.owner],
         title=chat.title,
         created_at=start,
         updated_at=start + timedelta(minutes=len(chat.turns)),
@@ -374,19 +746,21 @@ async def write_chat(db, chat: Chat, people: dict[str, uuid.UUID]) -> None:
     db.add(conversation)
     await db.flush()
     at = start
+    written: list[uuid.UUID] = []
     for turn in chat.turns:
         at += timedelta(seconds=40)
         if turn.who:
-            db.add(
-                Message(
-                    conversation_id=conversation.id,
-                    role="user",
-                    content=turn.text,
-                    author_user_id=people[turn.who],
-                    created_at=at,
-                )
+            asked = Message(
+                conversation_id=conversation.id,
+                role="user",
+                content=turn.text,
+                author_user_id=people[turn.who],
+                reply_to_message_id=None if turn.reply_to is None else written[turn.reply_to],
+                created_at=at,
             )
+            db.add(asked)
             await db.flush()
+            written.append(asked.id)
             continue
         label, provider, per_in, per_out = MODELS[AGENT_MODEL[turn.agent]]
         tokens_in, tokens_out = turn.tokens
@@ -397,7 +771,7 @@ async def write_chat(db, chat: Chat, people: dict[str, uuid.UUID]) -> None:
             agent_id=AGENTS[turn.agent],
             user_id=people[chat.owner],
             conversation_id=conversation.id,
-            surface="web",
+            surface=chat.surface,
             status="completed",
             model_label=label,
             provider=provider,
@@ -426,6 +800,7 @@ async def write_chat(db, chat: Chat, people: dict[str, uuid.UUID]) -> None:
         )
         db.add(message)
         await db.flush()
+        written.append(message.id)
         clock = at
         for tool in turn.tools:
             db.add(
@@ -434,7 +809,7 @@ async def write_chat(db, chat: Chat, people: dict[str, uuid.UUID]) -> None:
                     tool_call_id=f"call_{uuid.uuid4().hex[:24]}",
                     tool_name=tool.name,
                     args=tool.args,
-                    result=tool.result,
+                    result=apps[tool.result[5:]] if tool.result.startswith("@app:") else tool.result,
                     status="completed",
                     started_at=clock,
                     completed_at=clock + timedelta(seconds=tool.seconds),
