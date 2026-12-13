@@ -520,9 +520,9 @@ describe("the ordered timeline", () => {
 
     it("copies a part the person corrected as corrected, not as the agent wrote it", async () => {
       // Codex on #3959: the card showed the correction, the message's Copy the original.
-      useDraftCorrectionsStore.getState().correct(correctionKey("tc-d", 0, 0), "Hi Marta!");
+      useDraftCorrectionsStore.getState().correct(correctionKey("c-1", "tc-d", 0, 0), "Hi Marta!");
       try {
-        item({ content: "Here you go.", toolCalls: [write] });
+        item({ content: "Here you go.", toolCalls: [write], conversationId: "c-1" });
 
         await openActions();
         await userEvent.click(screen.getByRole("menuitem", { name: "Copy" }));
@@ -530,6 +530,22 @@ describe("the ordered timeline", () => {
         const copied = vi.mocked(navigator.clipboard.writeText).mock.calls.at(-1)?.[0];
         expect(copied).toContain("Hi Marta!");
         expect(copied).not.toContain("Hi Marta,");
+      } finally {
+        useDraftCorrectionsStore.getState().reset();
+      }
+    });
+
+    it("leaves another conversation's draft with the same call id as written", async () => {
+      // Codex on #3959: call ids repeat across conversations, so corrections are per chat.
+      useDraftCorrectionsStore.getState().correct(correctionKey("c-1", "tc-d", 0, 0), "Hi Marta!");
+      try {
+        item({ content: "Here you go.", toolCalls: [write], conversationId: "c-2" });
+
+        await openActions();
+        await userEvent.click(screen.getByRole("menuitem", { name: "Copy" }));
+
+        const copied = vi.mocked(navigator.clipboard.writeText).mock.calls.at(-1)?.[0];
+        expect(copied).not.toContain("Hi Marta!");
       } finally {
         useDraftCorrectionsStore.getState().reset();
       }

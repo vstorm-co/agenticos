@@ -55,7 +55,7 @@ export function DraftCardView({
             field: index,
             text,
           });
-          correct(correctionKey(card.id, at, index), text);
+          correct(correctionKey(conversationId ?? "", card.id, at, index), text);
           return lesson_queued;
         };
   if (look !== null)
@@ -64,7 +64,7 @@ export function DraftCardView({
         card={card}
         look={look}
         segment={(at, field, index, named) => {
-          const key = correctionKey(card.id, at, index);
+          const key = correctionKey(conversationId ?? "", card.id, at, index);
           const mine = edited[key];
           return (
             <DraftSegment
@@ -135,7 +135,7 @@ export function DraftCardView({
         aria-labelledby={tabbed ? `${id}-tab-${selected}` : undefined}
       >
         {version.fields.map((field, index) => {
-          const key = correctionKey(card.id, selected, index);
+          const key = correctionKey(conversationId ?? "", card.id, selected, index);
           const mine = edited[key];
           return (
             <DraftSegment

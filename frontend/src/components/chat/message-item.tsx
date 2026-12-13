@@ -226,7 +226,9 @@ export const MessageItem = memo(function MessageItem({
   // What the Copy action takes: the answer and the drafts the turn wrote, as plain text.
   const copyText = withDraftText(
     message.content,
-    isUser ? [] : withCorrections(draftsOf(toolCallsOf(message)), corrections),
+    isUser
+      ? []
+      : withCorrections(draftsOf(toolCallsOf(message)), corrections, message.conversationId ?? ""),
   );
   const onCiteClick = hasSources
     ? (index: number) => openSources(sources, index, message.id)
