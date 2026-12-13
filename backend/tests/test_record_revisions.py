@@ -314,3 +314,28 @@ async def test_a_retyped_column_the_restore_does_not_change_does_not_stop_it(ser
     await _restore(service, record, later, revision=1, expected=2, schemas=schemas)
     sent = service.update_record.await_args
     assert sent is not None and sent.args[3].values == {NOTES: "a"}
+
+
+def test_a_type_change_s_old_values_read_through_the_column_as_it_was() -> None:
+    from app.services.virtual_tables.revisions import _as_it_read
+
+    def version(at: datetime, *columns: dict) -> SimpleNamespace:
+        return SimpleNamespace(created_at=at, columns=list(columns))
+
+    title = {"id": TITLE, "label": "Title", "type": "text"}
+    notes = {"id": NOTES, "label": "Notes", "type": "text"}
+    # A definition no longer valid as a column reads its value as plain text.
+    broken = {"id": OLD, "label": "", "type": "text"}
+    before = {TITLE: "true", NOTES: None, OLD: 7, TOTAL: "kept"}
+    versions = [
+        version(AT - timedelta(hours=1), title, notes, broken),
+        version(
+            AT,
+            {**title, "type": "boolean"},
+            {**notes, "type": "long_text"},
+            {**broken, "label": "Old", "type": "integer"},
+        ),
+    ]
+
+    assert _as_it_read(before, versions, AT) == {TITLE: "true", OLD: "7"}
+    assert _as_it_read(before, versions[:1], AT) == {}

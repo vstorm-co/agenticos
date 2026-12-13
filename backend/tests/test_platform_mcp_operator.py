@@ -1276,6 +1276,32 @@ class TestPreviewingATypeChange:
         (column,) = api.request.await_args_list[1].kwargs["json"]["columns"]
         assert (column["type"], column["options"], column["default"]) == ("text", [], None)
 
+    async def test_a_select_previewed_as_several_choices_keeps_its_options_not_its_fill(
+        self, server: FastMCP, api: MagicMock
+    ) -> None:
+        stage = {
+            **_LEADS,
+            "columns": [
+                {
+                    "id": str(COLUMN),
+                    "label": "Stage",
+                    "type": "single_select",
+                    "options": [{"id": str(PERSON), "label": "Lead"}],
+                }
+            ],
+        }
+        api.request.side_effect = [stage, {"columns": []}]
+
+        await server.call_tool(
+            "preview_column_type_change",
+            {"table_id": str(TABLE), "column_id": str(COLUMN), "to_type": "multi_select"},
+        )
+
+        (column,) = api.request.await_args_list[1].kwargs["json"]["columns"]
+        assert column["type"] == "multi_select"
+        assert [option["id"] for option in column["options"]] == [str(PERSON)]
+        assert "fill" not in column
+
     async def test_a_column_the_table_does_not_hold_is_refused_before_any_preview(
         self, server: FastMCP, api: MagicMock
     ) -> None:

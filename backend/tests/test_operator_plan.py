@@ -11,7 +11,7 @@ from app.agents.approval import ApprovalGranted, ApprovalPending, ApprovalReques
 from app.core.platform_tool_policy import ALWAYS_ASKS, plan_may_cover
 from app.schemas.operator_plan import OperatorPlan
 from app.services.agent_runner import ApprovalChannel
-from app.services.operator_plan import PlanGrant, is_next_step, read_plan
+from app.services.operator_plan import PlanGrant, is_next_step, read_plan, step_failed
 from app.services.platform_mcp._tools import platform_tools
 
 pytestmark = pytest.mark.anyio
@@ -156,6 +156,24 @@ def test_the_steps_run_in_the_approved_order() -> None:
     assert _next(stored, "create_routine", ROUTINE_ARGS)
     assert _next(stored, "create_routine", later, used=1)
     assert not _next(stored, "create_routine", ROUTINE_ARGS, used=1)
+
+
+@pytest.mark.parametrize(
+    ("result", "failed"),
+    [
+        (None, True),
+        ("Done.", False),
+        ([{"id": "r-1"}], False),
+        ({"error": {"message": "No such table"}}, True),
+        ({"outcome": "partial"}, True),
+        ({"failed": [{"id": "r-2"}]}, True),
+        ({"failed": [], "outcome": "completed"}, False),
+    ],
+)
+def test_a_step_failed_when_it_raised_was_refused_or_left_records_as_they_were(
+    result: object, failed: bool
+) -> None:
+    assert step_failed(result) is failed
 
 
 def test_a_plan_stored_without_its_argument_name_covers_nothing() -> None:

@@ -417,6 +417,34 @@ async def test_an_older_relevant_note_is_considered_before_newer_unrelated_notes
     assert [item.id for item in selected] == [note.id]
 
 
+async def test_a_fact_over_by_the_time_it_is_read_is_not_recorded(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    data = await world(db)
+    quote = "I was in Lisbon last week. I prefer short answers."
+    run, _ = await session(db, data, at=datetime.now(UTC), content=quote)
+    past = (datetime.now(UTC) - timedelta(days=3)).date().isoformat()
+
+    async def think(_self, _ctx, *, output_type, **_kwargs):
+        return output_type.model_validate(
+            {
+                "claims": [
+                    {
+                        "statement": "In Lisbon",
+                        "evidence": "I was in Lisbon last week.",
+                        "until_date": past,
+                    },
+                    {"statement": "Prefers short answers", "evidence": "I prefer short answers."},
+                ]
+            }
+        )
+
+    monkeypatch.setattr(extraction.ProactiveThinker, "think", think)
+    assert await extraction.extract(db, data.owner.organization_id, run) == 1
+    page = await MemoryService(db).my_claims(data.owner, skip=0, limit=10, history=False)
+    assert {claim.statement for claim in page.items} == {"Prefers short answers"}
+
+
 async def test_one_session_can_record_the_same_property_on_distinct_projects(
     db: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:

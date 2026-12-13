@@ -2,7 +2,13 @@
 
 import pytest
 
-from app.schemas.virtual_table import ColumnInput, RecordCreate, RecordUpdate, SchemaUpdate
+from app.schemas.virtual_table import (
+    ColumnInput,
+    RecordCreate,
+    RecordExportQuery,
+    RecordUpdate,
+    SchemaUpdate,
+)
 from app.services.virtual_tables import VirtualTableService
 from app.services.virtual_tables.exceptions import InvalidRecordError
 from tests.integration.virtual_table_support import (
@@ -54,6 +60,9 @@ async def test_existing_records_are_numbered_oldest_first_and_new_ones_continue(
     await service.delete_record(ctx, table.id, third.record.id, expected_revision=1)
     fourth = await service.create_record(ctx, table.id, RecordCreate(values={customer: "Delta"}))
     assert fourth.record.values[key] == 4
+    export = await service.export_records(ctx, table.id, RecordExportQuery(columns=[customer, key]))
+    lines = "".join([line async for line in export.lines]).splitlines()
+    assert lines[1:] == ["Acme,ORD-1", "Beta,ORD-2", "Delta,ORD-4"]
 
 
 async def test_a_number_cannot_be_written_or_restored_over(db) -> None:
