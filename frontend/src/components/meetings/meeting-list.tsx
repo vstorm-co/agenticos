@@ -4,12 +4,13 @@ import Link from "next/link";
 import { Video } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
-import { ErrorState, LoadingState } from "@/components/states";
+import { ErrorState } from "@/components/states";
 import { Button, ListCard, ListCardEmpty } from "@/components/ui";
 import { useMeetings } from "@/hooks/use-meetings";
 import { ROUTES } from "@/lib/constants";
 import { formatDateTime } from "@/lib/utils";
 import { MeetingStatusBadge, useMeetingName } from "./meeting-status";
+import { MeetingListSkeleton } from "./meeting-skeletons";
 
 /** The meetings the person may read, newest first, each opening its page. */
 export function MeetingList() {
@@ -33,7 +34,7 @@ export function MeetingList() {
       {error ? (
         <ErrorState cta={{ label: tc("retry"), onClick: () => void refetch() }} />
       ) : isLoading ? (
-        <LoadingState variant="skeleton-list" rows={3} className="p-5" />
+        <MeetingListSkeleton />
       ) : meetings.length === 0 ? (
         <ListCardEmpty icon={Video} title={t("emptyTitle")} description={t("emptyBody")} />
       ) : (

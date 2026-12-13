@@ -4,7 +4,7 @@ import { useState } from "react";
 import { CalendarDays } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { ErrorState, LoadingState } from "@/components/states";
+import { ErrorState } from "@/components/states";
 import {
   Alert,
   AlertDescription,
@@ -16,6 +16,7 @@ import {
 import { useUpcomingMeetings } from "@/hooks/use-meetings";
 import { CalendarConnect } from "./calendar-connect";
 import { CalendarRule } from "./calendar-rule";
+import { UpcomingCallsSkeleton } from "./meeting-skeletons";
 import { UpcomingCall } from "./upcoming-call";
 
 /**
@@ -44,7 +45,7 @@ export function UpcomingCalls() {
         {error ? (
           <ErrorState cta={{ label: tc("retry"), onClick: () => void refetch() }} />
         ) : isLoading || !upcoming ? (
-          <LoadingState variant="skeleton-list" rows={3} className="p-5" />
+          <UpcomingCallsSkeleton />
         ) : !connected ? (
           <ListCardEmpty
             icon={CalendarDays}
