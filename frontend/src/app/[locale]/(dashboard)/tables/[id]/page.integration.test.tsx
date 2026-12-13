@@ -1499,6 +1499,35 @@ describe("the table detail page", () => {
     expect(await screen.findByTestId("kanban-view")).toHaveAttribute("data-group-by", "c4");
   });
 
+  it("holds a grouping change as the board's config while it saves", async () => {
+    // #3959 review: grouping wrote its own full config beside the settings queue,
+    // so a setting changed meanwhile was built on, and saved, the old grouping.
+    const fixture = views();
+    const board = fixture.items[0]!;
+    const extra = { ...table().columns[1]!, id: "c4", label: "Priority" };
+    serve({ tableFixture: table({ columns: [...table().columns, extra] }), viewsFixture: fixture });
+    arriveAt("view=kanban&viewId=v-kanban");
+    let release: () => void = () => undefined;
+    vi.mocked(apiClient.patch).mockImplementation(
+      (_path, body) =>
+        new Promise((resolve) => {
+          release = () => resolve(Object.assign(board, body));
+        }),
+    );
+    renderPage();
+    await screen.findByTestId("kanban-view");
+    await userEvent.click(screen.getByRole("button", { name: "View settings" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Group by" }));
+    await userEvent.click(screen.getByRole("option", { name: "Priority" }));
+
+    // Still saving, and already what any other setting is built on.
+    await waitFor(() =>
+      expect(screen.getByTestId("kanban-view")).toHaveAttribute("data-group-by", "c4"),
+    );
+    release();
+    await waitFor(() => expect(apiClient.patch).toHaveBeenCalledTimes(1));
+  });
+
   it("creates a private saved Kanban for a grouping picked without an active view", async () => {
     const fixture = views({ items: [], total: 0 });
     serve({

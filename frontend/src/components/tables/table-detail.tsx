@@ -356,7 +356,9 @@ export function TableDetail({
     (groupPick?.tableId === id && groupPick.viewId === activeView?.id
       ? groupPick.columnId
       : null) ??
-    activeView?.config.group_by ??
+    // The held config while a change saves, so the board and the settings built
+    // on it follow a grouping that has not landed yet.
+    viewConfig?.group_by ??
     (groupable.length === 1 ? groupable[0]!.id : null);
   const groupColumn = groupable.find((column) => column.id === groupBy) ?? null;
 
@@ -495,10 +497,10 @@ export function TableDetail({
     }
     try {
       if (activeView?.can_manage) {
-        await updateView.mutateAsync({
-          viewId: activeView.id,
-          data: { config: regroupConfig(activeView.config, groupColumn, column) },
-        });
+        // Through the settings' own queue and held config: a WIP limit changed
+        // while this saves is built on the new grouping, and cannot land after it
+        // with the old one (#3959 review). The queue reports its own failure.
+        await saveConfig(activeView, (config) => regroupConfig(config, groupColumn, column));
       } else {
         const base = tViews("groupedName", { column: column.label });
         let name = base;
