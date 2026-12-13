@@ -68,6 +68,10 @@ _ERASED = (
     "Its memory may have been erased or the database restarted. Start a new conversation "
     "before saving memory; do not retry from this conversation."
 )
+_FULL = (
+    "Nothing was saved: this person's notes are full. Tell them, and ask which note they "
+    "no longer need; do not retry until one is deleted."
+)
 
 # The `agent_memory_files` metadata column widths: a write past them is an asyncpg
 # `DataError` that fails the whole run, so `write_memory` refuses first.
@@ -250,6 +254,8 @@ class MemoryToolset(FunctionToolset[AgentDeps]):
             return _ERASED
         except memory_store.NoteObjectUnavailable:
             return "That object is unavailable in this note's memory scope."
+        except memory_store.NotesFull:
+            return _FULL
         if not created:
             return (
                 f"A note named {name!r} already exists. Use `edit_memory` to change it, "
@@ -301,6 +307,8 @@ class MemoryToolset(FunctionToolset[AgentDeps]):
             return steer(
                 ctx, "The note changed. Read it again with include_revision=true before editing."
             )
+        except memory_store.NotesFull:
+            return _FULL
         if not edited:
             return f"No note named {name!r} to edit. Use `write_memory` to save a new one."
         return f"Updated note {name!r}."
