@@ -92,6 +92,7 @@ async def test_managed_table_scope_overrides_broad_visibility_without_cross_tena
     monkeypatch, same_tenant
 ):
     from app.core.permissions import Perm
+    from app.repositories import task
     from app.services import access, task_access
 
     ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
@@ -101,14 +102,17 @@ async def test_managed_table_scope_overrides_broad_visibility_without_cross_tena
         owner_user_id=ctx.user_id,
     )
     monkeypatch.setattr(access, "visible_resource_ids", AsyncMock(return_value={resource.id}))
+    lookup = AsyncMock(return_value={resource.id: SimpleNamespace()} if same_tenant else {})
+    monkeypatch.setattr(task, "for_tables", lookup)
     check = AsyncMock(return_value=False)
-    monkeypatch.setattr(task_access, "table_access", check)
+    monkeypatch.setattr(task_access, "board_allows", check)
     assert (
         await access.accessible_ids(
             AsyncMock(), ctx, [resource], Perm.TABLES_VIEW, resource_type=access.TABLE
         )
         == set()
     )
+    assert lookup.await_args.args[1] == ([resource.id] if same_tenant else [])
     assert check.await_count == int(same_tenant)
 
 

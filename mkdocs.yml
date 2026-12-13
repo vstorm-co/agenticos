@@ -33,13 +33,12 @@ exclude_docs: |
 theme:
   name: material
   language: en
-  # The AgenticOS mark, written by `frontend/scripts/gen-logo.ts` and never drawn
-  # twice - the same bargain `frontend/src/lib/brand-glyphs.generated.ts` takes
-  # with every other mark this product draws. The console's built-in glyph is the
-  # same drawing as a data URI, so the site header, the browser tab, the app's
-  # sidebar, the page heroes and the README show one face.
+  # The AgenticOS character (on the black header, its dark variant) and the app
+  # icon as the favicon, copied from `brand/` by `frontend/scripts/gen-logo.ts`.
+  # The console reads the same drawings as data URIs, so the site header, the
+  # browser tab, the app's sidebar, the home page and the README show one face.
   logo: assets/logo.svg
-  favicon: assets/logo.svg
+  favicon: assets/favicon.svg
   palette:
     # A theme per system preference, with a manual override - the same bargain
     # the app itself makes.
@@ -405,6 +404,7 @@ nav:
           - testing.md
           - load-testing.md
           - retrieval-eval.md
+          - parsing-eval.md
           - task-queue-benchmark.md
           - code-review.md
           - branching.md

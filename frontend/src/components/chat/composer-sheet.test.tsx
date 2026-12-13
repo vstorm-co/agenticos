@@ -85,6 +85,56 @@ describe("starting a chat in a project", () => {
   });
 });
 
+describe("the project a chat is in, behind the `+`", () => {
+  it("is named on its row and marked on the `+`, to change before the chat starts", async () => {
+    const onProject = vi.fn();
+    render(
+      <ComposerSheet
+        onAttach={vi.fn()}
+        onProject={onProject}
+        project={{ name: "Q1 launch", open: vi.fn() }}
+      />,
+    );
+    expect(screen.getAllByTestId("composer-project-mark").length).toBeGreaterThan(0);
+    await userEvent.click(deskPlus());
+    await userEvent.click(await screen.findByRole("menuitem", { name: /Project: Q1 launch/ }));
+    expect(onProject).toHaveBeenCalledOnce();
+  });
+
+  it("opens the project once the chat has started in it", async () => {
+    const open = vi.fn();
+    render(<ComposerSheet onAttach={vi.fn()} project={{ name: "Q1 launch", open }} />);
+    await userEvent.click(deskPlus());
+    const row = await screen.findByRole("menuitem", { name: /Project: Q1 launch/ });
+    expect(row).toHaveTextContent("Open its files and instructions");
+    await userEvent.click(row);
+    expect(open).toHaveBeenCalledOnce();
+  });
+});
+
+describe("the main chat's `+`", () => {
+  it("marks the project the chat is in, and names it on hover", () => {
+    render(
+      <MainChatContext.Provider value>
+        <ComposerSheet onAttach={vi.fn()} project={{ name: "Q1 launch", open: vi.fn() }} />
+      </MainChatContext.Provider>,
+    );
+    const plus = screen.getByRole("button", { name: "Add to message" });
+    expect(plus).toHaveAttribute("title", "Project: Q1 launch");
+    expect(screen.getByTestId("composer-project-mark")).toBeInTheDocument();
+  });
+
+  it("marks nothing outside a project", () => {
+    render(
+      <MainChatContext.Provider value>
+        <ComposerSheet onAttach={vi.fn()} />
+      </MainChatContext.Provider>,
+    );
+    expect(screen.getByRole("button", { name: "Add to message" })).not.toHaveAttribute("title");
+    expect(screen.queryByTestId("composer-project-mark")).toBeNull();
+  });
+});
+
 describe("the phone composer's sheet", () => {
   it("opens from its `+` and closes on the action picked", () => {
     const onAttach = vi.fn();

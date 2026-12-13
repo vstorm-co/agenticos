@@ -234,6 +234,34 @@ it("keeps repeated writes to one file as a single produced document", () => {
   expect(screen.getAllByText("report.md")).toHaveLength(1);
 });
 
+it("shows a page published as an App as the App alone, until a later edit changes it", () => {
+  const app = JSON.stringify({
+    kind: "artifact",
+    artifact_id: "a1",
+    version_id: "v1",
+    version: 1,
+    title: "Bill splitter",
+  });
+  const write = call("write_file", "created", {
+    id: "write",
+    args: { path: "bill-splitter.html" },
+  });
+  const publish = call("publish_artifact", app, {
+    id: "publish",
+    args: { name: "bill-splitter", path: "./bill-splitter.html" },
+  });
+  const view = render(<TurnProducedOutputs calls={[write, publish]} />);
+  expect(view.container).toBeEmptyDOMElement();
+
+  const edit = call("edit_file", "edited", { id: "edit", args: { path: "bill-splitter.html" } });
+  view.rerender(<TurnProducedOutputs calls={[write, publish, edit]} />);
+  expect(screen.getByText("bill-splitter.html")).toBeInTheDocument();
+
+  const refused = { ...publish, result: "Error: the page is too large" };
+  view.rerender(<TurnProducedOutputs calls={[write, refused]} />);
+  expect(screen.getByText("bill-splitter.html")).toBeInTheDocument();
+});
+
 it("does not show a file card when a completed SDK write reports an explicit failure", () => {
   const view = render(
     <TurnProducedOutputs

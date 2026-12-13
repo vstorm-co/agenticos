@@ -14,6 +14,7 @@ import { useTranslations } from "next-intl";
 import { AddToAgent } from "@/components/agents/add-to-agent";
 import { ShareResourceButton } from "@/components/sharing/share-resource-button";
 import { PageHeader } from "@/components/dashboard/page-header";
+import { useAudienceAccess } from "@/components/sharing/audience-chip";
 import {
   Button,
   DropdownMenu,
@@ -58,11 +59,13 @@ export function KBDetailHeader({
 }) {
   const t = useTranslations("pages.kb");
   const tCommon = useTranslations("common");
+  const access = useAudienceAccess(kb.visibility ?? "private", kb.shared_groups);
   return (
     <PageHeader
       className="mb-4"
       breadcrumbs={[{ label: t("knowledgeBases"), href: ROUTES.RAG }, { label: kb.name }]}
       title={kb.name}
+      access={access}
       description={kb.description}
       descriptionMode="summary"
       secondaryActions={

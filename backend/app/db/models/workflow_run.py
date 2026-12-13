@@ -424,6 +424,11 @@ class WorkflowRun(Base, TimestampMixin):
     for_app_task: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=false()
     )
+    # Whether the person the run acts for is told when it ends: set when an agent that
+    # started it stops waiting for it, so a run outliving that wait is not lost.
+    notify_when_done: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
     visited_trigger_ids: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list)
     depth: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     started_at: Mapped[datetime | None] = mapped_column(SADateTime(timezone=True), nullable=True)

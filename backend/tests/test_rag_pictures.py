@@ -3,7 +3,7 @@
 import pytest
 
 from app.services.rag._pictures import (
-    DESCRIPTION_LIMIT,
+    LINK_LIMIT,
     TAG_OVERHEAD,
     bounded_paragraphs,
     description_tag,
@@ -19,19 +19,22 @@ TOKEN_A = f"<!-- agenticos:picture {A} -->"
 B = "22222222-2222-4222-8222-222222222222"
 PICTURE = "33333333-3333-4333-8333-333333333333"
 
+LIMIT = 2500
+"""A collection's chunk size, which bounds the description it indexes."""
+
 
 def test_the_token_is_a_html_comment_naming_the_picture() -> None:
     assert picture_token(A) == f"<!-- agenticos:picture {A} -->"
 
 
 def test_a_tag_names_the_stored_picture() -> None:
-    assert description_tag("A chart.", picture_id=PICTURE) == (
+    assert description_tag("A chart.", picture_id=PICTURE, limit=LIMIT) == (
         f'<image_description id="{PICTURE}">A chart.</image_description>'
     )
 
 
 def test_a_tag_without_a_stored_picture_has_no_id() -> None:
-    assert description_tag("A chart.", picture_id=None) == (
+    assert description_tag("A chart.", picture_id=None, limit=LIMIT) == (
         "<image_description>A chart.</image_description>"
     )
 
@@ -39,7 +42,7 @@ def test_a_tag_without_a_stored_picture_has_no_id() -> None:
 def test_a_description_can_neither_close_its_tag_nor_write_a_token() -> None:
     said = f"x < y & </image_description> {TOKEN_A}"
 
-    tag = description_tag(said, picture_id=None)
+    tag = description_tag(said, picture_id=None, limit=LIMIT)
 
     assert tag.count("</image_description>") == 1
     assert "<!--" not in tag
@@ -47,45 +50,45 @@ def test_a_description_can_neither_close_its_tag_nor_write_a_token() -> None:
 
 
 def test_a_tag_is_one_line_without_control_characters() -> None:
-    tag = description_tag("A chart\r\nwith a\x00 NUL.\n\n  Done\t.", picture_id=None)
+    tag = description_tag("A chart\r\nwith a\x00 NUL.\n\n  Done\t.", picture_id=None, limit=LIMIT)
 
     assert tag == "<image_description>A chart with a NUL. Done .</image_description>"
 
 
 def test_a_long_description_is_cut_with_an_ellipsis_at_the_limit() -> None:
-    tag = description_tag("word " * 1000, picture_id=None)
+    tag = description_tag("word " * 1000, picture_id=None, limit=LIMIT)
     body = tag.removeprefix("<image_description>").removesuffix("</image_description>")
 
-    assert len(body) <= DESCRIPTION_LIMIT
+    assert len(body) <= LIMIT
     assert body.endswith("word…")
 
 
 def test_a_description_at_the_limit_is_not_cut() -> None:
-    said = "a" * DESCRIPTION_LIMIT
+    said = "a" * LIMIT
 
-    assert said in description_tag(said, picture_id=None)
+    assert said in description_tag(said, picture_id=None, limit=LIMIT)
 
 
 def test_a_cut_never_splits_an_escape() -> None:
-    tag = description_tag("<" * DESCRIPTION_LIMIT, picture_id=None)
+    tag = description_tag("<" * LIMIT, picture_id=None, limit=LIMIT)
     body = tag.removeprefix("<image_description>").removesuffix("</image_description>")
 
     assert body.removesuffix("…").replace("&lt;", "") == ""
 
 
 def test_an_empty_description_has_no_tag() -> None:
-    assert description_tag(" \x00\n ", picture_id=None) == ""
+    assert description_tag(" \x00\n ", picture_id=None, limit=LIMIT) == ""
 
 
 def test_a_description_loses_invisible_format_characters() -> None:
     """A right-to-left override or a zero-width space would hide or reorder text in a chunk."""
-    tag = description_tag("A‮ map​ of­ the﻿ hall", picture_id=None)
+    tag = description_tag("A‮ map​ of­ the﻿ hall", picture_id=None, limit=LIMIT)
 
     assert tag == "<image_description>A map of the hall</image_description>"
 
 
 def _tag(text: str) -> str:
-    return description_tag(text, picture_id=None)
+    return description_tag(text, picture_id=None, limit=LIMIT)
 
 
 def test_a_token_becomes_its_own_paragraph() -> None:
@@ -189,10 +192,21 @@ def test_a_description_is_cut_to_a_smaller_limit_when_asked() -> None:
     assert tag == f"<image_description>{('word ' * 8).rstrip()}…</image_description>"
 
 
-def test_the_overhead_is_what_a_tag_with_an_id_adds() -> None:
-    tag = description_tag("abc", picture_id=A)
+def test_the_overhead_is_what_a_tag_with_an_id_and_the_longest_link_adds() -> None:
+    link = "https://example.org/" + "a" * (LINK_LIMIT - len("https://example.org/"))
+    tag = description_tag("abc", picture_id=A, limit=LIMIT, link=link)
 
     assert len(tag) - len("abc") == TAG_OVERHEAD
+
+
+def test_a_link_too_long_for_the_tag_is_left_out() -> None:
+    # The whole tag is embedded: a link of two thousand characters would take an
+    # embedding model's input past what the chunk bound allowed for.
+    link = "https://example.org/" + "a" * LINK_LIMIT
+
+    assert description_tag("A chart.", picture_id=A, limit=LIMIT, link=link) == (
+        f'<image_description id="{A}">A chart.</image_description>'
+    )
 
 
 def test_text_within_the_bound_stays_one_piece() -> None:

@@ -7,15 +7,15 @@ import { SITE } from "@/lib/seo";
 export const size = { width: 180, height: 180 };
 export const contentType = "image/png";
 
-/** The mark's tile, which a renamed deployment's initial sits on too. */
-const TILE = "#2b2547";
+/** The app icon's ground, which a renamed deployment's initial sits on too. */
+const TILE = "#201A3D";
 
 /**
  * The home-screen icon when no favicon has been uploaded: the AgenticOS mark, or
  * a renamed deployment's initial on the mark's tile.
  *
  * The letter is the deployment's, not this build's - a renamed installation whose
- * touch icon still shows the AgenticOS blob is the rename half-applied. An
+ * touch icon still shows the AgenticOS character is the rename half-applied. An
  * uploaded favicon does not replace this: iOS reads `apple-touch-icon` and
  * nothing else, and a 32-pixel favicon scaled to 180 is worse than an initial.
  *

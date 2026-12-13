@@ -30,7 +30,7 @@ from app.core.permissions import AuthContext
 from app.db.locks import LockScope, hold_subject
 from app.db.models.virtual_table import VirtualTable
 from app.db.session import get_worker_db_context
-from app.repositories import virtual_table_repo
+from app.repositories import table_import_repo, virtual_table_repo
 from app.schemas.virtual_table import CellValue
 from app.services.virtual_tables.exceptions import Quota, QuotaExceededError
 
@@ -156,6 +156,36 @@ async def enforce_storage(db: AsyncSession, ctx: AuthContext, table: VirtualTabl
             quota="storage_bytes",
             limit=limit,
             message=f"An organization's table payloads may take at most {limit} stored bytes",
+            target_id=table.id,
+        )
+
+
+async def storage_has_room(db: AsyncSession, ctx: AuthContext, size_bytes: int) -> bool:
+    """Whether `size_bytes` more fit under the tenant ceiling. Under `lock_storage`."""
+    used = await virtual_table_repo.storage_bytes(db, organization_id=ctx.organization_id)
+    return used + size_bytes <= settings.TABLES_MAX_STORAGE_BYTES_PER_ORGANIZATION
+
+
+async def enforce_staged_import_bytes(
+    db: AsyncSession, ctx: AuthContext, table: VirtualTable, size_bytes: int
+) -> None:
+    """Refuse an import whose file would take its organization's staged parts past the limit.
+
+    Held until the transaction ends, so the new import's row is written before the next
+    start in the organization reads the total.
+    """
+    limit = settings.TABLES_MAX_STAGED_IMPORT_BYTES_PER_ORGANIZATION
+    await hold_subject(db, LockScope.TABLE_IMPORT_STAGING_PER_ORG, ctx.organization_id)
+    held = await table_import_repo.staged_bytes(db, organization_id=ctx.organization_id)
+    if held + size_bytes > limit:
+        await refuse(
+            ctx,
+            quota="import_bytes",
+            limit=limit,
+            message=(
+                f"An organization's imports may hold at most {limit} bytes of files at once: "
+                "finish or stop another import first"
+            ),
             target_id=table.id,
         )
 

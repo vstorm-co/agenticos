@@ -76,6 +76,9 @@ def _service(*, notes=(), total=None) -> MemoryService:
     names.all.return_value = [(AGENT, "Support")]
     db = MagicMock()
     db.execute = AsyncMock(return_value=names)
+    db.flush = AsyncMock()
+    # What the person's own notes already hold, against their allowance.
+    db.scalar = AsyncMock(return_value=0)
     service = MemoryService(db)
     service._listed = (list(notes), len(notes) if total is None else total)
     return service

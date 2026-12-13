@@ -23,43 +23,20 @@ const { chromium } = require("@playwright/test");
 
 /**
  * Each capture keeps its full bounds and is fitted into a 1600 x 1000 frame.
- * `badges` float brand marks beside the window, from marks.json (paths copied from the landing's brand glyphs).
  * `heading` adds an editorial title above the window; the screenshot itself stays unchanged.
+ * `accounts` sets a captioned row of brand marks beside the heading, from marks.json
+ * (copied from the console's brand glyphs, frontend/src/lib/brand-glyphs.generated.ts).
  */
 const FRAMES = [
   {
-    name: "manufacturing",
-    source: "app-northline-operations",
-    background: "storm",
-    width: 1450,
-  },
-  {
-    name: "motor",
-    source: "app-motor-atlas",
+    name: "quote",
+    source: "app-client-quote",
     background: "night",
     width: 1450,
   },
   {
     name: "revenue",
     source: "app-revenue-pulse",
-    background: "meadow-bg",
-    width: 1450,
-  },
-  {
-    name: "launch-room",
-    source: "app-launch-room",
-    background: "meadow-bg",
-    width: 1450,
-  },
-  {
-    name: "shopping",
-    source: "app-trail-supply",
-    background: "cta",
-    width: 1450,
-  },
-  {
-    name: "kit",
-    source: "app-trail-kit",
     background: "meadow-bg",
     width: 1450,
   },
@@ -89,13 +66,13 @@ const FRAMES = [
   },
   {
     name: "hero",
-    source: "chat-revenue-dark",
+    source: "chat-quote-dark",
     background: "hero-bg",
     width: 1380,
   },
   {
     name: "projects",
-    source: "room-codex-live",
+    source: "project-approval",
     background: "hero-bg",
     width: 1380,
   },
@@ -111,14 +88,23 @@ const FRAMES = [
     background: "night",
     width: 1450,
     heading: "Delegate the code.<br>Keep the context.",
-    badges: [
-      { mark: "claude_code", label: "Claude Code" },
-      { mark: "codex", label: "Codex" },
-    ],
+    // The sign-ins Settings → Subscription accounts offers; Kimi's two regions as one.
+    accounts: {
+      caption: "On the subscriptions your team already pays for",
+      marks: [
+        { mark: "claude", label: "Claude" },
+        { mark: "openai", label: "ChatGPT" },
+        { mark: "google", label: "Google Antigravity" },
+        { mark: "xai", label: "Grok" },
+        { mark: "moonshotai", label: "Kimi Code" },
+        { mark: "devin", label: "Devin" },
+        { mark: "meta", label: "Meta AI" },
+      ],
+    },
   },
   {
     name: "visuals",
-    source: "visual-production",
+    source: "visual-tonnage",
     background: "cta",
     width: 1380,
   },
@@ -142,7 +128,7 @@ const FRAMES = [
   },
   {
     name: "browser",
-    source: "old-browser",
+    source: "browser-steps",
     background: "night",
     width: 1380,
   },
@@ -154,7 +140,7 @@ const FRAMES = [
   },
   {
     name: "app",
-    source: "app-northline-operations",
+    source: "app-yard-operations",
     background: "cta",
     width: 1380,
   },
@@ -184,21 +170,22 @@ for (const frame of FRAMES) {
   // Every figure preserves the complete application viewport, including navigation.
   const [x, y, w, h] = [0, 0, 1600, 1600 * nativeHeight / nativeWidth];
   // Fit the window inside the frame with room for the photograph around it.
-  // Badges sit on the sky above the window, so a frame with badges leaves room for them.
-  const scale = Math.min(frame.width / w, (frame.badges ? 700 : 880) / h);
+  // The accounts sit on the sky above the window, so a frame with them leaves room.
+  const scale = Math.min(frame.width / w, (frame.accounts ? 690 : 880) / h);
   const shown = { width: Math.round(w * scale), height: Math.round(h * scale) };
-  const top = frame.badges ? 240 : Math.round((1000 - shown.height) / 2);
+  const top = frame.accounts ? 262 : Math.round((1000 - shown.height) / 2);
   const left = (1600 - shown.width) / 2;
-  const badges = (frame.badges ?? [])
-    .map((badge, index, all) => {
-      const mark = MARKS[badge.mark];
-      // Leave the title its own column when present; otherwise centre the marks.
-      const x = frame.heading
-        ? 970 + index * 300
-        : 800 - (all.length * 300) / 2 + index * 300 + 20;
-      return `<div class="badge" style="left:${x}px;top:${frame.heading ? 124 : top - 108}px"><span class="tile"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" fill="${mark.color ?? "#111"}" d="${mark.d}"/></svg></span>${badge.label}</div>`;
-    })
-    .join("");
+  const accounts = frame.accounts
+    ? `<div class="accounts"><p>${frame.accounts.caption}</p><div class="marks">${frame.accounts.marks
+        .map(({ mark, label }) => {
+          const glyph = MARKS[mark];
+          const paths = glyph.paths
+            .map((path) => `<path d="${path.d}" fill="${path.fill ?? glyph.color ?? "#16141f"}"/>`)
+            .join("");
+          return `<span class="mark"><span class="tile"><svg viewBox="${glyph.viewBox}" fill-rule="${glyph.fillRule ?? "nonzero"}">${paths}</svg></span>${label}</span>`;
+        })
+        .join("")}</div></div>`
+    : "";
   const html = `<!doctype html><html><head><style>
     html,body{margin:0;width:1600px;height:1000px;overflow:hidden}
     body{background:#1d1931 url('${pathToFileURL(join(here, "backgrounds", `${frame.background}.webp`)).href}') center/cover}
@@ -208,12 +195,15 @@ for (const frame of FRAMES) {
       border-radius:18px;overflow:hidden;background:#fff;
       box-shadow:0 60px 120px -40px rgba(10,8,30,.75),0 0 0 1px rgba(255,255,255,.35),0 0 0 9px rgba(255,255,255,.14)}
     .shot{position:absolute;left:${-x * scale}px;top:${-y * scale}px;width:${1600 * scale}px}
-    .badge{position:absolute;z-index:3;display:flex;align-items:center;gap:14px;padding:12px 26px 12px 12px;border-radius:999px;
-      background:rgba(255,255,255,.95);font:600 26px/1 Inter,system-ui,sans-serif;color:#16141f;letter-spacing:-.01em;
-      box-shadow:0 30px 60px -20px rgba(5,4,15,.7),0 0 0 1px rgba(255,255,255,.6)}
-    .badge .tile{display:flex;width:56px;height:56px;border-radius:16px;background:#f4f2ee;align-items:center;justify-content:center}
-    .badge svg{width:34px;height:34px}
-  </style></head><body><div class="glow"></div><div class="win"><img class="shot" src="${pathToFileURL(join(here, "sources", `${frame.source}.webp`)).href}"></div>${badges}${frame.heading ? `<h1 class="heading">${frame.heading}</h1>` : ""}</body></html>`;
+    .accounts{position:absolute;z-index:3;right:${left}px;top:70px;width:${1600 - 2 * left - 380}px}
+    .accounts p{margin:0 0 16px;text-align:right;color:rgba(255,255,255,.82);font:500 19px/1.2 Inter,system-ui,sans-serif;letter-spacing:-.01em}
+    .marks{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px}
+    .mark{display:flex;align-items:center;gap:10px;padding:6px 18px 6px 6px;border-radius:999px;
+      background:rgba(255,255,255,.95);font:600 19px/1 Inter,system-ui,sans-serif;color:#16141f;letter-spacing:-.01em;
+      box-shadow:0 24px 48px -20px rgba(5,4,15,.7),0 0 0 1px rgba(255,255,255,.6)}
+    .mark .tile{display:flex;width:38px;height:38px;border-radius:12px;background:#f4f2ee;align-items:center;justify-content:center}
+    .mark svg{width:22px;height:22px}
+  </style></head><body><div class="glow"></div><div class="win"><img class="shot" src="${pathToFileURL(join(here, "sources", `${frame.source}.webp`)).href}"></div>${accounts}${frame.heading ? `<h1 class="heading">${frame.heading}</h1>` : ""}</body></html>`;
   // A page opened from disk may load the local photograph and screenshot; one set as content may not.
   const file = join(scratch, `${frame.name}.html`);
   writeFileSync(file, html);

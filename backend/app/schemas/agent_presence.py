@@ -99,11 +99,36 @@ class AgentPresence(BaseSchema):
     has_avatar: bool
     avatar_color: int | None = None
     pinned: bool
+    draft: bool = Field(
+        default=False,
+        description=(
+            "Never published: the person is still building it, so it opens in the "
+            "builder rather than in a chat."
+        ),
+    )
+    last_conversation_id: UUID | None = Field(
+        default=None,
+        description=(
+            "The person's latest open conversation with the agent, which a click on an "
+            "idle agent opens; `null` when they have none."
+        ),
+    )
+    description: str | None = Field(
+        default=None,
+        description="The agent's own description: what an idle row says before the person "
+        "has ever run it.",
+    )
+    last_active_at: datetime | None = Field(
+        default=None,
+        description="When the agent last ran for this person, in any conversation or "
+        "routine of theirs; `null` when it never has.",
+    )
     state: PresenceState = Field(
         description="The most demanding state among `runs`; `idle` when none."
     )
     runs: list[PresenceRun] = Field(
-        description="Most demanding first, then newest; at most a handful."
+        description="Most demanding first, then newest, one per conversation: several runs "
+        "of one chat are that chat once. At most a handful."
     )
 
 

@@ -112,6 +112,7 @@ async def start_workflow_run(
         deadline_seconds=data.deadline_seconds,
         step=data.step,
         entry_node_id=data.entry_node_id,
+        notify_when_done=data.notify_when_done,
     )
 
 
@@ -172,6 +173,7 @@ async def start_workflow_run_with_files(
         step=data.step,
         entry_node_id=data.entry_node_id,
         uploads=uploads,
+        notify_when_done=data.notify_when_done,
     )
 
 

@@ -1055,6 +1055,14 @@ class PlatformMcpTool(BaseSchema):
             "approval says; every call requires a fresh human confirmation"
         ),
     )
+    waivable: bool = Field(
+        default=False,
+        description=(
+            "Whether a tool that always asks may be set to `never`, which releases it only in "
+            "a conversation with the person the agent runs for; routines, triggers, workflows, "
+            "group chats and delegates still ask"
+        ),
+    )
     held: bool = Field(
         default=False,
         description=(

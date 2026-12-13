@@ -374,7 +374,7 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     defaultSpan: "s12",
     defaultRows: "r3",
     category: "platform",
-    seeAll: ROUTES.ADMIN_BACKGROUND_JOBS,
+    seeAll: `${ROUTES.ADMIN_SYSTEM}#jobs`,
   },
   health: {
     id: "health",

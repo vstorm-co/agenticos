@@ -68,17 +68,20 @@ function Operand({
       </Select>
     );
   }
-  // A multi-select's `contains` names one option, so it is picked like a single one.
+  // A multi-select's `contains` names one option, so it is picked like a single one;
+  // an automatic number is compared as the whole number it holds.
   const asColumn: ColumnDef = {
     ...column,
     type:
-      column.type === "multi_select"
-        ? "single_select"
-        : column.type === "multi_user"
-          ? "user"
-          : column.type === "multi_agent"
-            ? "agent"
-            : column.type,
+      column.type === "autonumber"
+        ? "integer"
+        : column.type === "multi_select"
+          ? "single_select"
+          : column.type === "multi_user"
+            ? "user"
+            : column.type === "multi_agent"
+              ? "agent"
+              : column.type,
     nullable: true,
   };
   return (

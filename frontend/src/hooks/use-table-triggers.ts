@@ -14,7 +14,6 @@ import {
 
 /** A table's triggers, and pausing or resuming one - they are made by publishing. */
 export function useTableTriggers(tableId: string) {
-  const t = useTranslations("pages.tables.triggers");
   const tErrors = useTranslations("errors");
   const queryClient = useQueryClient();
   const key = qk.tables.triggers(tableId);
@@ -28,10 +27,7 @@ export function useTableTriggers(tableId: string) {
   const setActive = useMutation({
     mutationFn: ({ id, active }: { id: string; active: boolean }) =>
       updateTableTrigger(tableId, id, { is_active: active }),
-    onSuccess: (trigger) => {
-      refresh();
-      toast.success(trigger.is_active ? t("resumed") : t("paused"));
-    },
+    onSuccess: refresh,
     onError: fail,
   });
   return { triggers: data?.items ?? [], isLoading, setActive };

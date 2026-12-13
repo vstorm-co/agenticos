@@ -6,6 +6,7 @@ import { toolLookupName } from "@/lib/tool-identity";
 
 import { memo, useMemo } from "react";
 import { ChartNoAxesColumn, Lightbulb } from "lucide-react";
+import { personBubble, useBubbleVoice } from "./chat-bubble";
 import { useTranslations } from "next-intl";
 
 import { useLinger, useSmoothText } from "@/hooks/use-smooth-text";
@@ -39,7 +40,8 @@ import { TurnVisuals } from "./visual-panel";
 import { ChartMessage, parseChartResult } from "./chart-message";
 import { YouFace } from "./you-face";
 import { ReplyQuote } from "./reply-quote";
-import { useTurnElapsed, WorkFold } from "./work-fold";
+import { reasoningHeadline, useTurnElapsed, WorkFold } from "./work-fold";
+import { workOutcome } from "./work-outcome";
 import { useQuestionInteraction } from "./question-interaction";
 import { QuestionTurnCard } from "./question-turn-card";
 
@@ -107,6 +109,11 @@ export function TurnParts({
 }) {
   const interaction = useQuestionInteraction();
   const runs = runsOf(parts);
+  // A saved turn in the person's own chat; a shared transcript and a live turn stay read-only.
+  const draftConversation =
+    allowSetupActions && messageSaved && !isStreaming && fileSource?.kind === "conversation"
+      ? fileSource.id
+      : undefined;
   const waiting =
     waitingFor === "answer"
       ? "awaiting_answer"
@@ -118,8 +125,8 @@ export function TurnParts({
             ? "awaiting_approval"
             : undefined;
   const elapsed = useTurnElapsed(startedAt, isStreaming && !waiting);
-  const tChat = useTranslations("chat");
   const tTools = useTranslations("chat.tools");
+  const tSteps = useTranslations("chat.steps");
   const hasQuestion =
     (interaction !== null && interaction.messageId === messageId) ||
     runs.some(
@@ -136,7 +143,7 @@ export function TurnParts({
         latest.toolCall,
       ).label
     : latest?.type === "thinking"
-      ? tChat("thinking")
+      ? (reasoningHeadline(latest.content) ?? tSteps("workingOutAnswer"))
       : undefined;
   // A browse is shown in the turn whether or not the steps around it fold:
   // inside a folded run it would be a live browser nobody can see is running.
@@ -170,7 +177,7 @@ export function TurnParts({
           </AgentSteps>
         </ToolGroup>
         {visuals && <TurnVisuals calls={visualCalls([run])} />}
-        {visuals && <TurnDrafts calls={draftCalls([run])} />}
+        {visuals && <TurnDrafts calls={draftCalls([run])} conversationId={draftConversation} />}
       </div>
     ) : run.part.type === "thinking" ? (
       <ThinkingBlock
@@ -246,6 +253,15 @@ export function TurnParts({
       (count, run) => count + (run.kind === "tools" ? run.parts.length : 0),
       0,
     );
+    const groupCalls = group.runs.flatMap((run) =>
+      run.kind === "tools"
+        ? run.parts.flatMap((part) => (part.toolCall ? [part.toolCall] : []))
+        : [],
+    );
+    // A turn that only thought and then answered leaves no line behind: the
+    // answer is what came of it, and "Thought for 3s" over it said nothing the
+    // answer does not. While it thinks, the line says what about.
+    if (steps === 0 && !live && !(latestWork && (stopped || failed))) return null;
     return (
       <div
         key={first.kind === "tools" ? first.parts[0].toolCall!.id : first.part.id}
@@ -259,6 +275,7 @@ export function TurnParts({
           failed={latestWork && failed}
           running={live && isStreaming && !waiting}
           activity={live ? activity : undefined}
+          outcome={live ? null : workOutcome(groupCalls, tSteps, tTools, mcpServers)}
           waiting={live && !(hasQuestion && waiting === "awaiting_answer") ? waiting : undefined}
         >
           {/* A fold of thoughts alone is already labelled "Thought about it":
@@ -270,18 +287,12 @@ export function TurnParts({
         {group === firstBrowserWork && <TurnBrowses calls={browserCalls} />}
         <TurnCharts calls={chartCalls(group.runs)} />
         <TurnProducedOutputs
-          calls={group.runs.flatMap((run) =>
-            run.kind === "tools"
-              ? run.parts.flatMap((part) =>
-                  part.toolCall && outputIds.has(part.toolCall.id) ? [part.toolCall] : [],
-                )
-              : [],
-          )}
+          calls={groupCalls.filter((call) => outputIds.has(call.id))}
           fileSource={fileSource}
           live={live && isStreaming}
         />
         <TurnVisuals calls={visualCalls(group.runs)} />
-        <TurnDrafts calls={draftCalls(group.runs)} />
+        <TurnDrafts calls={draftCalls(group.runs)} conversationId={draftConversation} />
       </div>
     );
   });
@@ -444,8 +455,10 @@ export function TextBubble({
   // Words keep their fade-in spans until the last one has finished fading: a fast
   // model ends its turn while its final words are still surfacing.
   const flowing = useLinger(showCursor || visible.length < text.length, WORD_FADE_MS);
+  const voice = useBubbleVoice();
   if (isUser) {
-    // A panel rather than the inverted slab this was. `bg-foreground` made the
+    // A panel rather than the inverted slab this was, where nothing says whose
+    // words these are; in the console's chat they are a bubble that does. `bg-foreground` made the
     // question the brightest object on the page, louder than the answer under
     // it - which is backwards: the question is what somebody already knows they
     // asked. A fill of the ink at low strength rather than a hairline around a
@@ -454,7 +467,8 @@ export function TextBubble({
     return (
       <div
         className={cn(
-          "bg-foreground/[0.07] text-foreground relative rounded-2xl",
+          "relative",
+          voice ? personBubble(voice) : ["rounded-2xl", personBubble(voice)],
           compact ? "px-3 py-1.5" : "px-3 py-2 sm:px-4 sm:py-2.5",
           replyTo && "max-w-[min(85%,28rem)] min-w-[min(100%,12rem)]",
         )}

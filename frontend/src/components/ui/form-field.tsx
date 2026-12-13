@@ -25,7 +25,13 @@ export interface FormFieldProps {
   required?: boolean;
   className?: string;
   /** Switches put the control beside their label and explanatory text. */
-  layout?: "stacked" | "switch";
+  /**
+   * `row` puts the label and its description on the left and the control in a
+   * fixed column on the right, the settings-page rhythm; below `sm` it stacks.
+   */
+  layout?: "stacked" | "switch" | "row";
+  /** In the `row` layout, what sits beside the control: a remove, an add. */
+  aside?: React.ReactNode;
   /** The control (Input, Textarea, Select trigger, …). A single element. */
   children: React.ReactNode;
 }
@@ -45,6 +51,7 @@ export function FormField({
   required,
   className,
   layout = "stacked",
+  aside,
   children,
 }: FormFieldProps) {
   const descId = `${htmlFor}-desc`;
@@ -71,7 +78,9 @@ export function FormField({
       className={cn(
         layout === "switch"
           ? "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-1"
-          : "space-y-1.5",
+          : layout === "row"
+            ? "grid gap-y-1.5 sm:grid-cols-[minmax(0,1fr)_20rem] sm:items-start sm:gap-x-8 sm:gap-y-0.5"
+            : "space-y-1.5",
         className,
       )}
     >
@@ -82,6 +91,7 @@ export function FormField({
             // layout, and a taller row floated the label away from its field.
             "flex min-h-6 items-center gap-1",
             layout === "switch" && "col-start-1 row-start-1",
+            layout === "row" && "sm:col-start-1 sm:row-start-1",
           )}
         >
           {label && (
@@ -102,6 +112,11 @@ export function FormField({
       )}
       {layout === "switch" ? (
         <div className="col-start-2 row-span-2 row-start-1 self-center">{control}</div>
+      ) : layout === "row" ? (
+        <div className="flex min-w-0 items-center gap-2 sm:col-start-2 sm:row-span-2 sm:row-start-1">
+          <div className="min-w-0 flex-1">{control}</div>
+          {aside}
+        </div>
       ) : (
         control
       )}
@@ -111,6 +126,7 @@ export function FormField({
           className={cn(
             "text-muted-foreground text-xs leading-5",
             layout === "switch" && "col-start-1 row-start-2",
+            layout === "row" && "sm:col-start-1 sm:row-start-2",
           )}
         >
           {description}
@@ -128,6 +144,7 @@ export function FormField({
           className={cn(
             "text-destructive-ink text-[13px] leading-5",
             layout === "switch" && "col-start-1 row-start-2",
+            layout === "row" && "sm:col-start-1 sm:row-start-2",
           )}
         >
           {error}

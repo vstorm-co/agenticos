@@ -53,6 +53,7 @@ from app.repositories import (
     case_score_repo,
     eval_run_repo,
     personal_data_repo,
+    run_outcome_repo,
     user_repo,
 )
 from app.schemas.authoring import HunkDecision
@@ -1819,3 +1820,33 @@ async def test_erasure_reads_check_ids_after_waiting_for_a_search_worker(
     assert candidate.spec["instructions"] == ""
     assert baseline is not None and baseline.spec is not None
     assert baseline.spec["instructions"] == "Refund within 14 days."
+
+
+class TestAnOutcomeTheyReported:
+    """A `bad` outcome's note stands in for a comment on the answer (#3959)."""
+
+    async def test_becomes_the_cases_note_and_goes_with_them(self, db, world) -> None:
+        await run_outcome_repo.put(
+            db,
+            organization_id=world.ctx.organization_id,
+            run_id=world.their_run.id,
+            agent_id=world.their_run.agent_id,
+            label="refund_requested",
+            verdict="bad",
+            value=None,
+            note=f"Charged twice, says {MARKER}",
+            source="api",
+            reported_by_user_id=world.person.id,
+            observed_at=datetime.now(UTC),
+        )
+
+        case = await _from_answer(world, world.their_answer.id)
+        assert (case.note, case.noted_by_user_id) == (
+            f"Outcome refund_requested: Charged twice, says {MARKER}",
+            world.person.id,
+        )
+
+        await PersonalDataService(db).purge(world.person.id)
+
+        await db.refresh(case)
+        assert case.note is None

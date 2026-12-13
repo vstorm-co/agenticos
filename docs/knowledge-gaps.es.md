@@ -1,5 +1,5 @@
 ---
-source_sha: "95f4a9123a2e"
+source_sha: "47f6cb24e3bf"
 title: "Lagunas de conocimiento"
 description: "Las lagunas de conocimiento muestran las preguntas para las que un agent no encontró nada relevante en su base de conocimiento, o respondió sin saber, agrupadas por tema, para saber qué documento falta."
 ---
@@ -102,7 +102,7 @@ comentario. Una revisión se detiene en un run que termina sin respuesta, como
 uno que deniega un presupuesto agotado, y conserva lo que leyó.
 
 Cada base de conocimiento tiene una sola revisión a la vez, como un job en
-segundo plano en Admin → Background jobs: un worker que se detiene durante ella
+segundo plano en Admin → System → Background jobs: un worker que se detiene durante ella
 deja el job terminado ahí, nunca perdido sin rastro, y lo que la revisión leyó
 queda leído.
 

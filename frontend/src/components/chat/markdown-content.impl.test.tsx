@@ -69,6 +69,27 @@ describe("rendering an answer", () => {
     expect(screen.getByRole("cell", { name: "Acme" })).toBeInTheDocument();
   });
 
+  it("breaks a table cell's lines where a parser wrote <br>, and shows other HTML as text", () => {
+    markdown(
+      [
+        "| Date of<br>change | Ver-<br/>sion | Note |",
+        "| --- | --- | --- |",
+        "| 27 Feb | 2 | <b>bold</b> <br > |",
+      ].join("\n"),
+    );
+
+    const header = screen.getByRole("columnheader", { name: /^Date of\s*change$/ });
+    expect(header.querySelector("br")).not.toBeNull();
+    expect(header).not.toHaveTextContent("<br>");
+    expect(
+      screen.getByRole("columnheader", { name: /^Ver-\s*sion$/ }).querySelector("br"),
+    ).not.toBeNull();
+    const note = screen.getAllByRole("cell")[2]!;
+    expect(note).toHaveTextContent("<b>bold</b>");
+    expect(note.querySelector("b")).toBeNull();
+    expect(note.querySelector("br")).not.toBeNull();
+  });
+
   it("keeps a figure on one line and a sentence free to wrap", () => {
     // `148 420` broken after its thousands separator reads as two numbers.
     markdown(

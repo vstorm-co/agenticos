@@ -184,7 +184,7 @@ function Checklist({ workflow, catalog }: { workflow: WorkflowDetail; catalog: N
           {t(problems.length === 0 ? "summaryChecklistReady" : "summaryChecklistFix")}
         </p>
       </div>
-      <ul className="bg-card shadow-card divide-border/70 divide-y overflow-hidden rounded-xl border">
+      <ul className="bg-card divide-border/70 divide-y overflow-hidden rounded-xl border">
         {triggers.names.length > 0 && onTrigger.length === 0 && (
           <ReadyRow>{t("summaryStartsWith", { trigger: triggers.names.join(", ") })}</ReadyRow>
         )}

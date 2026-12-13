@@ -283,8 +283,8 @@ class OrganizationService:
         from app.services.system_agents import SystemAgentService
 
         await SystemAgentService(self.db).seed(organization_id=organization_id, owner_id=owner_id)
-        # Every organization opens with the Architect and AgenticOS, rather than
-        # waiting for somebody to open the console before it has either.
+        # Every organization opens with AgenticOS, rather than waiting for somebody
+        # to open the console before it has it. The Architect is off by default.
         await AssistantService(self.db).seed(organization_id)
 
     async def _seed_bundled_skills(self, organization_id: UUID, owner_id: UUID) -> None:
@@ -951,9 +951,10 @@ class OrganizationService:
         """Merge the named proactivity fields over the stored ones, check, and write.
 
         The model is chosen, never defaulted (#2301): the work spends money nobody
-        asked for in the moment, so turning it on without one - or clearing the
-        one it runs on while it is on - is refused, naming the model field. A
-        profile named must be one of this organization's.
+        asked for in the moment. It may be on without one (#3959): nothing that
+        calls a model runs until a model is chosen, and the morning briefing says
+        so to whoever may choose it. A profile named must be one of this
+        organization's.
         """
         named = data.model_fields_set
         enabled = (
@@ -981,11 +982,6 @@ class OrganizationService:
                     "proactive_model_profile_id",
                     not_chat_refusal(profile.label, profile.model, outputs),
                 )
-        if enabled and profile_id is None:
-            raise refused_field(
-                "proactive_model_profile_id",
-                "Choose the model the proactive work runs on before turning it on",
-            )
         org = await organization_repo.set_proactivity(
             self.db,
             org,

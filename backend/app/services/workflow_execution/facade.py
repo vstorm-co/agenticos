@@ -343,6 +343,7 @@ class WorkflowExecutionService:
         app_task_id: UUID | None = None,
         staged_files: Sequence[StagedFile] = (),
         uploads: Sequence[Upload] = (),
+        notify_when_done: bool = False,
     ) -> WorkflowRunRead:
         """Admit a new run of `workflow_id`'s current published version (or,
         in `test` mode, a snapshot of its current draft).
@@ -383,6 +384,9 @@ class WorkflowExecutionService:
         `uploads` are files a person sent for the selected trigger's file fields as
         they start the run: each is checked, its reference put in its field, and it
         becomes one of the run's files as the run is admitted.
+
+        `notify_when_done` tells the person the run acts for when it ends, in their
+        notifications with a link to it.
 
         Raises:
             NotFoundError: The workflow does not exist, or this caller may
@@ -518,6 +522,7 @@ class WorkflowExecutionService:
             project_id=project_id,
             app_task_id=app_task_id,
         )
+        run.notify_when_done = notify_when_done
         await staged_files_module.materialize(self.db, run, given)
         return _read(run)
 
@@ -1069,6 +1074,18 @@ class WorkflowExecutionService:
             },
         )
         return await self._read_detail(ctx, run, can_cancel=True)
+
+    async def notify_when_done(self, ctx: AuthContext, run_id: UUID) -> bool:
+        """Tell the caller when their run `run_id` ends; `False` once it has ended.
+
+        For an agent that stops waiting on a run it started: the person it acts for
+        hears of the ending instead. Only the run's own principal is marked.
+        """
+        if ctx.user_id is None:
+            return False
+        return await workflow_run_repo.notify_principal_when_done(
+            self.db, run_id=run_id, organization_id=ctx.organization_id, user_id=ctx.user_id
+        )
 
     async def get(self, ctx: AuthContext, run_id: UUID) -> WorkflowRunRead:
         run, workflow = await self._load_with_workflow(ctx, run_id, Perm.WORKFLOWS_VIEW)

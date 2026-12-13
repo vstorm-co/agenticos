@@ -1,8 +1,8 @@
 /**
  * Capture the console screens the decks show, and where each annotated area is.
  *
- *     ORG="Northwind Labs" node docs/presentation/capture.mjs            # every screen
- *     ORG="Northwind Labs" node docs/presentation/capture.mjs chat agents # just these
+ *     ORG=Northwind node docs/presentation/capture.mjs            # every screen
+ *     ORG=Northwind node docs/presentation/capture.mjs chat agents # just these
  *     PREVIEW=1 node docs/presentation/capture.mjs builder               # also draw the areas
  *
  * Signs in to a running deployment as the seeded owner and, in the organization
@@ -17,12 +17,13 @@
  * The figures shared with the README come from its own render; run
  * `../assets/readme/render.mjs` first when one of them changed.
  *
- * What a screen shows is whatever the organization holds: run it against the demo
- * data you want presented. Playwright and ImageMagick come from the developer's
+ * What a screen shows is whatever the organization holds: run it against the
+ * Northwind demo that `../assets/readme/seed/` writes, whose stories the areas
+ * are anchored on. Playwright and ImageMagick come from the developer's
  * machine, like the README figures.
  */
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -76,6 +77,11 @@ async function climb(page, text, fits, { last = false } = {}) {
   }, fits.toString());
 }
 
+/** A form field's box with the label line above it. */
+function labelled(field) {
+  return { ...field, y: field.y - 30, height: field.height + 30 };
+}
+
 /** One box around several. */
 function union(...boxes) {
   const x = Math.min(...boxes.map((b) => b.x));
@@ -93,6 +99,9 @@ const top = (b, height) => ({ ...b, height: Math.min(b.height, height) });
  * slide needs more than one screenful; `then` prepares the page; `areas`
  * measures what the slides point at, in CSS pixels.
  */
+/** The line that folds a finished turn's steps: "Worked for 8s · 2 steps", "Published Revenue pulse in 12s · 2 steps". */
+const STEPS = /\d+ steps?$/;
+
 const SHOTS = [
   {
     name: "builder",
@@ -125,22 +134,19 @@ const SHOTS = [
     // The thread opens at its end; the slide starts at the folded work above the
     // answer - the steps, the published app among them, fold away once a turn ends.
     then: async (page) =>
-      page.getByText(/^Worked for/).first().evaluate((element) => {
+      page.getByText(STEPS).first().evaluate((element) => {
         element.scrollIntoView({ block: "start" });
         let scroller = element.parentElement;
         while (scroller && scroller.scrollHeight <= scroller.clientHeight) scroller = scroller.parentElement;
         scroller?.scrollBy(0, -24);
       }),
     areas: async (page) => {
-      const answer = union(
-        await box(page.getByText("The dashboard is published and private", { exact: false })),
-        await box(page.getByText(/^\d+ sources$/)),
-      );
+      const answer = await box(page.getByText(/recurring revenue for 12 months/).first());
       // The folded work above the answer, as wide as the answer it led to.
-      const steps = await box(page.getByText(/^Worked for/).first());
+      const steps = await box(page.getByText(STEPS).first());
       return {
         steps: { ...steps, x: answer.x, width: answer.width },
-        app: await box(card(page, "Ledgerly revenue dashboard - Jan to Sep 2026")),
+        app: await climb(page, "Open the app", (r) => r.height > 100 && r.width > 300),
         answer,
         composer: await box(page.locator('[data-tour="chat-composer"]')),
       };
@@ -150,13 +156,18 @@ const SHOTS = [
   {
     name: "skill-detail",
     path: () => "/skills",
-    then: async (page) => page.getByText("month-end-close-checklist", { exact: true }).first().click(),
+    then: async (page) => {
+      // Built-in skills come first; the organization's own is found by name.
+      await page.getByPlaceholder(/Search skills/).fill("invoice-checks");
+      await page.waitForTimeout(1500);
+      await page.getByText("invoice-checks", { exact: true }).first().click();
+    },
     areas: async (page) => {
       const dialog = page.getByRole("dialog");
       return {
-        description: await box(dialog.getByText("Description", { exact: true }).locator("xpath=ancestor::*[contains(@class,'rounded')][1]")),
-        files: await box(dialog.getByText("SKILL.md", { exact: true }).first().locator("xpath=ancestor::*[contains(@class,'rounded') and contains(@class,'border')][1]")),
-        content: await box(dialog.getByText("Running the month-end close", { exact: false }).locator("xpath=ancestor::*[contains(@class,'rounded') and contains(@class,'border')][1]")),
+        description: labelled(await box(dialog.getByRole("textbox").first())),
+        files: await climb(page, "Instructions", (r) => r.height > 200 && r.width < 320),
+        content: await climb(page, "Use this before an invoice is paid.", (r) => r.height > 200 && r.width > 500),
       };
     },
   },
@@ -167,8 +178,8 @@ const SHOTS = [
     areas: async (page) => {
       const dialog = page.getByRole("dialog");
       return {
-        mode: await box(dialog.getByText("Mode", { exact: true }).locator("xpath=ancestor::*[contains(@class,'rounded')][1]")),
-        content: await box(dialog.getByText("Glossary.md", { exact: true }).locator("xpath=ancestor::*[contains(@class,'rounded') and contains(@class,'border')][1]")),
+        mode: labelled(await box(dialog.getByRole("textbox").first())),
+        content: await climb(page, "Northwind glossary", (r) => r.height > 200 && r.width > 400),
       };
     },
   },
@@ -216,70 +227,80 @@ const SHOTS = [
       return {
         bar,
         share: await box(page.getByRole("button", { name: "Share", exact: true })),
-        numbers: await within(inside.getByText("September MRR", { exact: false }).locator("xpath=ancestor::*[count(*)>=4][1]")),
+        numbers: await within(inside.getByText("Monthly recurring revenue", { exact: false }).locator("xpath=ancestor::*[count(*)>=4][1]")),
         chart: await within(inside.locator("canvas, svg").first().locator("xpath=..")),
         findings: union(
-          await within(inside.getByText("Where churn hurts", { exact: true })),
-          await within(inside.getByText("Where churn hurts", { exact: true }).locator("xpath=following-sibling::*[1]")),
+          await within(inside.getByText("Deals to watch", { exact: true })),
+          await within(inside.getByText("Deals to watch", { exact: true }).locator("xpath=following-sibling::*[1]")),
         ),
       };
     },
   },
-  { name: "artifacts", path: () => "/apps", areas: async () => ({}) },
+  {
+    name: "artifacts",
+    path: () => "/apps",
+    // Each card draws its page's first screen; wait until they have.
+    then: async (page) => page.waitForTimeout(8000),
+    areas: async () => ({}),
+  },
   {
     name: "room",
-    // A project chat several people work in: the plan, a teammate's reply, and the agent applying it.
+    // A project chat several people work in: an agent's limit, a teammate's reply, and the work it unlocked.
     path: (ids) => `/chat?id=${ids.room}`,
     height: 1000,
     then: async (page) =>
-      page.getByText("Questions for you", { exact: true }).first().evaluate((element) => {
+      page.getByText(/^160 seats at the list price/).first().evaluate((element) => {
         element.scrollIntoView({ block: "start" });
         let scroller = element.parentElement;
         while (scroller && scroller.scrollHeight <= scroller.clientHeight) scroller = scroller.parentElement;
-        scroller?.scrollBy(0, -56);
+        scroller?.scrollBy(0, -96);
       }),
     areas: async (page) => ({
-      questions: union(await box(page.getByText("Questions for you", { exact: true }).first()), await box(page.getByText(/^Dates I assumed/).first().locator("xpath=ancestor::li[1]"))),
-      reply: union(await box(page.getByText(/In reply to/).first()), await box(page.getByText(/^Peter confirmed/).first())),
-      answer: top(await climb(page, "Budget changes", (r) => r.height > 80), 220),
+      questions: await box(page.getByText(/^160 seats at the list price/).first()),
+      reply: union(
+        await box(page.getByText(/^160 seats at the list price/).last()),
+        await box(page.getByText(/^What's the monthly quote at 10% off/).first()),
+      ),
+      answer: top(await climb(page, "Client quote", (r) => r.height > 80 && r.width > 400), 260),
       composer: await box(page.locator('[contenteditable="true"], textarea').first().locator("xpath=ancestor::*[contains(@class,'rounded')][1]")),
     }),
   },
   {
     name: "room-coding",
-    // The same room after a teammate handed the launch page to the coding agent.
-    path: (ids) => `/chat?id=${ids.room}`,
+    // An engineering chat whose agent handed the fix to Codex.
+    path: (ids) => `/chat?id=${ids.coding}`,
     height: 1000,
     then: async (page) =>
-      page.getByText(/^Build the launch page from launch-plan/).first().evaluate((element) => {
+      page.getByText(/^The order portal's report export/).first().evaluate((element) => {
         element.scrollIntoView({ block: "start" });
         let scroller = element.parentElement;
         while (scroller && scroller.scrollHeight <= scroller.clientHeight) scroller = scroller.parentElement;
         scroller?.scrollBy(0, -40);
       }),
     areas: async (page) => {
-      // The answer's own column: its headings and labels are narrower than the text under them.
-      const column = await box(page.getByText(/^Jordan, the launch page is built/).first());
+      // The answer's own column: its labels are narrower than the text under them.
+      // The thread's copy, not the sidebar's preview of the same words.
+      const column = await box(page.getByText(/^Codex fixed it/).last());
       const wide = (b) => ({ ...b, x: column.x, width: column.width });
       return {
-        request: await box(page.getByText(/^Build the launch page from launch-plan/).first()),
-        page: wide(union(await box(page.getByText("What's on the page", { exact: true }).first()), await box(page.getByText(/^Layout:/).first().locator("xpath=ancestor::li[1]")))),
-        decisions: wide(union(await box(page.getByText("Two decisions for you", { exact: true }).first()), await box(page.getByText(/^Sign-up link:/).first().locator("xpath=ancestor::li[1]")))),
+        request: await box(page.getByText(/^The order portal's report export/).first()),
+        page: wide(await climb(page, "Codex", (r) => r.height > 120 && r.width > 400)),
+        decisions: wide(union(column, await box(page.getByText(/^The export tests pass/).first()))),
         codex: await box(page.getByText(/Talked it through with Codex/).first()),
       };
     },
   },
   {
     name: "visual",
-    // A drawing an agent made under its answer: an ROI calculator with sliders.
+    // A drawing an agent made under its answer: where the week's tonnage went.
     path: (ids) => `/chat?id=${ids.visual}`,
     height: 1240,
     then: async (page) => {
-      await page.getByText("Ledgerly Autopilot ROI calculator", { exact: true }).first().evaluate((element) => {
+      await page.getByText(STEPS).first().evaluate((element) => {
         element.scrollIntoView({ block: "start" });
         let scroller = element.parentElement;
         while (scroller && scroller.scrollHeight <= scroller.clientHeight) scroller = scroller.parentElement;
-        scroller?.scrollBy(0, -150);
+        scroller?.scrollBy(0, -40);
       });
       await page.waitForTimeout(2500);
     },
@@ -287,14 +308,14 @@ const SHOTS = [
       const frame = await box(page.locator("iframe").first());
       return {
         drawing: frame,
-        tools: await box(page.getByText("Ledgerly Autopilot ROI calculator", { exact: true }).first().locator("xpath=ancestor::*[contains(@class,'rounded')][1]")),
-        answer: union(await box(page.getByText(/^The calculator is on screen/).first()), await box(page.getByText(/^Look:/).first())),
+        tools: await box(page.getByText(STEPS).first()),
+        answer: await box(page.getByText(/left the three yards this week/).last()),
       };
     },
   },
   {
     name: "channels",
-    path: (ids) => `/agents/${ids.agent}`,
+    path: (ids) => `/agents/${ids.reached}`,
     then: async (page) => page.getByRole("tab", { name: "Availability", exact: true }).click(),
     areas: async (page) => ({
       surfaces: await box(card(page, "Where people reach this agent")),
@@ -307,7 +328,7 @@ const SHOTS = [
     areas: async (page) => ({
       create: await box(page.locator('[data-tour="routines-create"]')),
       list: await box(page.locator('[data-tour="routines-list"]')),
-      ideas: top(await box(page.locator('[data-tour="routines-ideas"]')), 330),
+      ideas: await climb(page, "Monday brief", (r) => r.height > 40 && r.width > 600),
     }),
   },
   {
@@ -323,7 +344,7 @@ const SHOTS = [
   },
   {
     name: "dashboard",
-    path: () => "/dashboard?view=organization",
+    path: () => "/dashboard?view=org",
     height: 1150,
     then: async (page) => {
       const dismiss = page.getByText("Get started", { exact: true }).locator("xpath=ancestor::*[contains(@class,'rounded')][1]").getByRole("button").last();
@@ -344,17 +365,14 @@ const SHOTS = [
     path: () => "/runs",
     // Opening a run scrolls the page to its panel; the slide wants the page's top.
     then: async (page) => {
-      // The support run whose answer the slide reads - searched for rather than
+      // The Legal run whose answer the slide reads - searched for rather than
       // assumed first, since every later run pushes it down the list.
       // Narrowed to that agent, so the opened row stays in view beside its panel.
-      await page.getByRole("combobox").filter({ hasText: "All agents" }).click();
-      await page.getByRole("option", { name: "Support Desk" }).click();
-      await page.waitForTimeout(1500);
-      const rows = page.locator("table tbody tr", { hasText: "Support Desk" });
+      const rows = page.locator("table tbody tr", { hasText: "Legal" });
       for (let i = 0; i < (await rows.count()); i += 1) {
         await rows.nth(i).click();
         await page.waitForTimeout(1500);
-        if (await page.getByText(/the support lead has to approve it/).count()) break;
+        if (await page.getByText(/notice for that date is due/).count()) break;
       }
       // Clicking a lower row scrolls the page; the slide reads from its header.
       await page.evaluate(() => document.querySelectorAll("*").forEach((el) => { if (el.scrollTop && !el.closest("[role=dialog], aside")) el.scrollTop = 0; }));
@@ -369,10 +387,7 @@ const SHOTS = [
         detail: panel,
         // The panel's own, not the table's column of the same name.
         numbers: await climb(page, "Tokens", (r) => r.width > 450 && r.height < 120, { last: true }),
-        answer: union(
-          await box(page.getByText("Knowledge Base Search", { exact: false })),
-          await box(page.getByText(/the support lead has to approve it/)),
-        ),
+        answer: union(await box(page.getByText(/^Sixty days/).first()), await box(page.getByText(/notice for that date is due/).first())),
       };
     },
   },
@@ -390,7 +405,7 @@ const SHOTS = [
     path: () => "/runs",
     then: async (page) => page.locator('[data-tour="activity-tab-approvals"]').click(),
     areas: async (page) => {
-      const list = await box(card(page, "Approvals"));
+      const list = await box(page.locator('[data-tour="activity-approvals"]'));
       const first = await box(page.getByRole("button", { name: "Approve" }).first().locator("xpath=ancestor::*[contains(@class,'border-b') or contains(@class,'border-t') or self::li][1]"));
       return { tabs: await box(page.locator('[data-tour="activity-overview"]')), request: first, list };
     },
@@ -484,15 +499,19 @@ async function lookUp(page) {
   const agents = (await get("/agents?limit=100")).items;
   const conversations = (await get("/conversations?limit=50")).items;
   const collections = (await get("/kb?limit=100")).items;
-  const apps = (await get("/apps?limit=1")).items;
+  const apps = (await get("/apps?limit=50")).items;
   return {
     org: org.id,
     agent: (agents.find((item) => item.name === (process.env.AGENT ?? "Finance Analyst")) ?? agents[0])?.id,
-    conversation: (conversations.find((item) => item.title?.startsWith(process.env.CHAT ?? "Attached is")) ?? conversations[0])?.id,
-    collection: (collections.find((item) => item.name === (process.env.COLLECTION ?? "Support handbook")) ?? collections[0])?.id,
-    app: apps[0]?.id,
-    room: conversations.find((item) => item.title?.startsWith(process.env.ROOM ?? "Draft the launch plan"))?.id,
-    visual: conversations.find((item) => item.title?.startsWith(process.env.VISUAL ?? "Build an interactive ROI"))?.id,
+    // The agent people reach from a website, so its Availability tab has something on it.
+    reached: (agents.find((item) => item.name === (process.env.REACHED ?? "Guest services")) ?? agents[0])?.id,
+    conversation: (conversations.find((item) => item.title?.startsWith(process.env.CHAT ?? "Revenue for the board pack")) ?? conversations[0])?.id,
+    collection: (collections.find((item) => item.name === (process.env.COLLECTION ?? "Yard handbook")) ?? collections[0])?.id,
+    app: (apps.find((item) => item.title === (process.env.APP ?? "Revenue pulse")) ?? apps[0])?.id,
+    appSlugs: Object.fromEntries(apps.map((item) => [item.id, item.title.toLowerCase().replaceAll(" ", "-")])),
+    room: conversations.find((item) => item.title?.startsWith(process.env.ROOM ?? "Aster quote"))?.id,
+    coding: conversations.find((item) => item.title?.startsWith(process.env.CODING ?? "Fix the CSV export"))?.id,
+    visual: conversations.find((item) => item.title?.startsWith(process.env.VISUAL ?? "Where did this week's tonnage go"))?.id,
   };
 }
 
@@ -525,14 +544,31 @@ for (const shot of SHOTS) {
   const page = await context.newPage();
   await page.request.post(`${BASE}/api/auth/login`, { data: { email: EMAIL, password: PASSWORD } });
   const ids = await lookUp(page);
+  // A deployment without the page renderer has no card thumbnails; THUMBS holds
+  // each App's first screen as <slug>.jpg, served the way the renderer answers.
+  if (process.env.THUMBS) {
+    await page.route(/\/api\/apps\/[^/]+\/thumbnail/, async (route) => {
+      const id = new URL(route.request().url()).pathname.split("/").at(-2);
+      const file = join(process.env.THUMBS, `${ids.appSlugs[id]}.jpg`);
+      const answer = await (await route.fetch()).json();
+      if (!existsSync(file)) return route.fulfill({ json: answer });
+      const image = `data:image/jpeg;base64,${readFileSync(file).toString("base64")}`;
+      return route.fulfill({ json: { ...answer, state: "ready", image } });
+    });
+  }
   try {
     await page.goto(`${BASE}${inOrg(shot.path(ids), ids.org)}`);
     await page.waitForLoadState("networkidle").catch(() => {});
     await page.waitForTimeout(2500);
     await page.addStyleTag({
-      content: '[aria-label="Open Architect"], [data-tour="assistant-launcher"] { display: none !important; }',
+      // nextjs-portal is the development server's issue badge, never part of the product.
+      content: '[aria-label="Open Architect"], [data-tour="assistant-launcher"], nextjs-portal { display: none !important; }',
     });
     await page.getByRole("button", { name: "Accept all" }).click({ timeout: 1000 }).catch(() => {});
+    // What's new opens over the first page after a release; it is not part of any screen.
+    if (await page.getByRole("button", { name: "Got it", exact: true }).click({ timeout: 3000 }).then(() => true, () => false)) {
+      await page.waitForTimeout(1000);
+    }
     if (shot.then) {
       await shot.then(page);
       await page.waitForTimeout(2000);
@@ -563,6 +599,7 @@ for (const shot of SHOTS) {
     console.log(`media/${shot.name}.webp`, Object.keys(measured).join(" "));
   } catch (error) {
     console.error(`skipped ${shot.name}: ${error.message.split("\n")[0]}`);
+    if (previews) await page.screenshot({ path: join(previews, `${shot.name}-failed.png`) }).catch(() => {});
   }
   await context.close();
 }

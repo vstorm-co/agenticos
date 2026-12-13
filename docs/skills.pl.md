@@ -1,5 +1,5 @@
 ---
-source_sha: "c92eb3a635a5"
+source_sha: "0304d800145c"
 ---
 
 # Skille { #skills }
@@ -719,9 +719,14 @@ Platform MCP pozwala wyszukiwać, tworzyć i edytować Context, podpinać `conte
 do draftu oraz czytać i edytować skille i dodawać zasoby tekstowe. Context ma tryb
 `inject` dla stałego kontekstu i `link` dla odczytu na żądanie. Edycja podpiętego
 pliku działa od kolejnego uruchomienia; zmiana powiązania draftu wymaga publikacji.
-Zapisy nadal podlegają uprawnieniom i zatwierdzeniom. Edycja skilla, dodanie do
+Zapisy nadal podlegają uprawnieniom i zatwierdzeniom.
+
+Edycja skilla, dodanie do
 niego zasobu i edycja pliku Context zawsze najpierw pytają osobę: każdy agent z
 linii skilla albo z podpiętym plikiem czyta zmianę przy kolejnym uruchomieniu.
+Binding może ustawić edycję skilla lub pliku Context na działanie bez pytania w
+rozmowie z tą osobą ([jak](mcp.md)); AgenticOS tak robi i najpierw potwierdza na
+czacie, chyba że osoba wyraźnie poprosiła o dokładnie tę zmianę.
 
 Skill dokumentowy zawiera źródła startowe LaTeX oraz procedurę budowania i oceny
 renderów. HTML Apps i prezentacje przeglądarkowe różnią się od skompilowanego PDF

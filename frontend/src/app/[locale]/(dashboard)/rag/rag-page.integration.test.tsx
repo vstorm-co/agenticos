@@ -1,12 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import RAGPage from "./page";
 import { apiClient } from "@/lib/api-client";
-import { searchDocuments, type RAGSearchResponse } from "@/lib/rag-api";
 import { DEFAULT_INGESTION_CONFIG } from "@/lib/ingestion-config";
 import { useOrgStore } from "@/stores";
 import type { KnowledgeBase } from "@/types";
@@ -14,10 +13,6 @@ import type { KnowledgeBase } from "@/types";
 vi.mock("@/lib/api-client", () => ({
   apiClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
   ApiError: class ApiError extends Error {},
-}));
-vi.mock("@/lib/rag-api", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/rag-api")>()),
-  searchDocuments: vi.fn(),
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 // Key-returning translator, the same convention as the sidebar tests: the
@@ -92,12 +87,6 @@ function mockApi(kbList: KnowledgeBase[] | Error) {
   });
 }
 
-async function openSearchTab() {
-  const user = userEvent.setup();
-  await user.click(await screen.findByRole("tab", { name: "pages.kb.search" }));
-  return user;
-}
-
 beforeEach(() => {
   vi.clearAllMocks();
   perms.clear();
@@ -155,252 +144,9 @@ describe("a failed list renders an error, not an empty state (#32)", () => {
     await waitFor(() => expect(screen.getByText("pages.kb.listFailedTitle")).toBeInTheDocument());
     expect(screen.queryByText("pages.kb.noKnowledgeBasesYet")).not.toBeInTheDocument();
   });
-
-  it("the search tab says the list failed rather than that there is nothing to search", async () => {
-    mockApi(new Error("Bad gateway"));
-    window.history.replaceState({}, "", "/rag?tab=search");
-
-    render(<RAGPage />, { wrapper });
-
-    // The scope selector is built from the bases, so an empty array reads as
-    // "you have none" - a claim the failed request never made.
-    await waitFor(() => expect(screen.getByText("pages.kb.listFailedTitle")).toBeInTheDocument());
-    expect(screen.queryByText("rag.search.noBases")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "pages.kb.retry" })).toBeInTheDocument();
-  });
 });
 
-describe("search", () => {
-  it("offers creation from an empty search only to an editor", async () => {
-    mockApi([]);
-    perms.add("collections:edit");
-    render(<RAGPage />, { wrapper });
-    await openSearchTab();
-
-    const empty = await screen.findByText("rag.search.noBasesTitle");
-    const region = empty.parentElement!;
-    await userEvent.click(
-      within(region).getByRole("button", { name: "pages.kb.newKnowledgeBase" }),
-    );
-    expect(await screen.findByRole("dialog")).toBeVisible();
-  });
-
-  it("keeps the empty search readable without offering creation to a viewer", async () => {
-    mockApi([]);
-    render(<RAGPage />, { wrapper });
-    await openSearchTab();
-
-    expect(await screen.findByText("rag.search.noBasesTitle")).toBeVisible();
-    expect(
-      screen.queryByRole("button", { name: "pages.kb.newKnowledgeBase" }),
-    ).not.toBeInTheDocument();
-  });
-
-  it("searches every readable base by default, deduplicating shared collections", async () => {
-    mockApi([
-      kb("kb-1", "Handbook", "handbook", true),
-      kb("kb-2", "Contracts", "contracts"),
-      kb("kb-3", "Handbook mirror", "handbook"),
-    ]);
-    vi.mocked(searchDocuments).mockResolvedValue({ results: [] });
-
-    render(<RAGPage />, { wrapper });
-    await waitFor(() => expect(screen.getByText("Handbook")).toBeInTheDocument());
-    const user = await openSearchTab();
-
-    await user.type(screen.getByPlaceholderText("rag.search.placeholder"), "onboarding");
-    await user.click(screen.getByRole("button", { name: "rag.search.button" }));
-
-    await waitFor(() =>
-      expect(searchDocuments).toHaveBeenCalledWith(
-        {
-          query: "onboarding",
-          collection_names: ["handbook", "contracts"],
-          limit: 10,
-        },
-        expect.any(AbortSignal),
-      ),
-    );
-  });
-
-  it("holding Enter does not fire a second search over the first", async () => {
-    mockApi([kb("kb-1", "Handbook", "handbook")]);
-    let release: (v: { results: [] }) => void = () => {};
-    vi.mocked(searchDocuments).mockReturnValue(
-      new Promise((resolve) => {
-        release = resolve;
-      }),
-    );
-
-    render(<RAGPage />, { wrapper });
-    await waitFor(() => expect(screen.getByText("Handbook")).toBeInTheDocument());
-    const user = await openSearchTab();
-
-    const input = screen.getByPlaceholderText("rag.search.placeholder");
-    await user.type(input, "onboarding");
-    // The button disables itself while a search is in flight; Enter did not, so
-    // a second press raced the first and the slower answer painted last.
-    await user.type(input, "{Enter}{Enter}");
-
-    expect(searchDocuments).toHaveBeenCalledTimes(1);
-    release({ results: [] });
-  });
-
-  it("a failed search renders the error state, not the no-results state", async () => {
-    mockApi([kb("kb-1", "Handbook", "handbook")]);
-    vi.mocked(searchDocuments).mockRejectedValue(new Error("Bad gateway"));
-
-    render(<RAGPage />, { wrapper });
-    await waitFor(() => expect(screen.getByText("Handbook")).toBeInTheDocument());
-    const user = await openSearchTab();
-
-    await user.type(screen.getByPlaceholderText("rag.search.placeholder"), "onboarding");
-    await user.click(screen.getByRole("button", { name: "rag.search.button" }));
-
-    await waitFor(() => expect(screen.getByText("rag.search.failedTitle")).toBeInTheDocument());
-    expect(screen.queryByText("rag.search.noResults")).not.toBeInTheDocument();
-    expect(screen.queryByText("rag.search.resultCount")).not.toBeInTheDocument();
-  });
-
-  it("an empty answer renders the no-results state with the result count", async () => {
-    mockApi([kb("kb-1", "Handbook", "handbook")]);
-    vi.mocked(searchDocuments).mockResolvedValue({ results: [] });
-
-    render(<RAGPage />, { wrapper });
-    await waitFor(() => expect(screen.getByText("Handbook")).toBeInTheDocument());
-    const user = await openSearchTab();
-
-    await user.type(screen.getByPlaceholderText("rag.search.placeholder"), "onboarding");
-    await user.click(screen.getByRole("button", { name: "rag.search.button" }));
-
-    await waitFor(() => expect(screen.getByText("rag.search.noResults")).toBeInTheDocument());
-    expect(screen.getByText("rag.search.resultCount")).toBeInTheDocument();
-    expect(screen.queryByText("rag.search.failedTitle")).not.toBeInTheDocument();
-  });
-
-  it("cancels a changed question and ignores its late answer after a newer search", async () => {
-    mockApi([kb("kb-1", "Handbook", "handbook")]);
-    let release: (value: RAGSearchResponse) => void = () => {};
-    let signal: AbortSignal | undefined;
-    vi.mocked(searchDocuments)
-      .mockImplementationOnce((_request, cancel) => {
-        signal = cancel;
-        return new Promise((resolve) => {
-          release = resolve;
-        });
-      })
-      .mockResolvedValueOnce({ results: [] });
-    render(<RAGPage />, { wrapper });
-    const user = await openSearchTab();
-    const input = screen.getByPlaceholderText("rag.search.placeholder");
-    await user.type(input, "old question");
-    await user.click(screen.getByRole("button", { name: "rag.search.button" }));
-    await user.clear(input);
-    expect(signal?.aborted).toBe(true);
-    await user.type(input, "new question");
-    await user.click(screen.getByRole("button", { name: "rag.search.button" }));
-    await screen.findByText("rag.search.noResults");
-    await act(async () =>
-      release({
-        results: [
-          {
-            content: "Old policy answer",
-            score: 1,
-            metadata: { filename: "old.txt", collection: "handbook" },
-            parent_doc_id: "previous-source",
-            page: null,
-          },
-        ],
-      }),
-    );
-    expect(screen.queryByText("Old policy answer")).not.toBeInTheDocument();
-    expect(screen.getByText("rag.search.noResults")).toBeInTheDocument();
-    expect(searchDocuments).toHaveBeenCalledTimes(2);
-  });
-
-  it("clears finished results when the search scope changes", async () => {
-    mockApi([kb("kb-1", "Handbook", "handbook"), kb("kb-2", "Contracts", "contracts")]);
-    vi.mocked(searchDocuments).mockResolvedValue({
-      results: [
-        {
-          content: "Old scope answer",
-          score: 1,
-          metadata: { filename: "handbook.txt", collection: "handbook" },
-          parent_doc_id: "previous-source",
-          page: null,
-        },
-      ],
-    });
-    render(<RAGPage />, { wrapper });
-    const user = await openSearchTab();
-    await user.type(screen.getByPlaceholderText("rag.search.placeholder"), "policy");
-    await user.click(screen.getByRole("button", { name: "rag.search.button" }));
-    await screen.findByText("Old scope answer");
-    await user.click(screen.getByRole("combobox", { name: "rag.search.scopeLabel" }));
-    await user.click(screen.getByRole("option", { name: "Contracts" }));
-    expect(screen.queryByText("Old scope answer")).not.toBeInTheDocument();
-    expect(screen.getByText("rag.search.idleTitle")).toBeInTheDocument();
-  });
-
-  it("a result shows its source document, score and the base it came from", async () => {
-    mockApi([kb("kb-1", "Handbook", "handbook")]);
-    vi.mocked(searchDocuments).mockResolvedValue({
-      results: [
-        {
-          content: "Vacations are requested through the portal.",
-          score: 0.874,
-          metadata: { filename: "handbook.pdf", page_num: 12, collection: "handbook" },
-          parent_doc_id: "vec-1",
-          page: 12,
-        },
-      ],
-    });
-
-    render(<RAGPage />, { wrapper });
-    await waitFor(() => expect(screen.getByText("Handbook")).toBeInTheDocument());
-    const user = await openSearchTab();
-
-    await user.type(screen.getByPlaceholderText("rag.search.placeholder"), "vacation");
-    await user.click(screen.getByRole("button", { name: "rag.search.button" }));
-
-    await waitFor(() => expect(screen.getByText("handbook.pdf")).toBeInTheDocument());
-    expect(screen.getByText("0.874")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Handbook/ })).toHaveAttribute("href", "/rag/kb-1");
-    // The query's word is marked inside the chunk, and the chunk still reads whole.
-    const marked = screen.getByText("Vacation", { selector: "mark" });
-    expect(marked.parentElement).toHaveTextContent("Vacations are requested through the portal.");
-    expect(screen.getByText("rag.search.page")).toBeInTheDocument();
-  });
-
-  it("shows no page for a result whose format has none, whatever page_num says (#2489)", async () => {
-    // Every Markdown chunk is stored with page_num 1; the API's `page` is null
-    // for it, and that is what the badge follows.
-    mockApi([kb("kb-1", "Handbook", "handbook")]);
-    vi.mocked(searchDocuments).mockResolvedValue({
-      results: [
-        {
-          content: "Capabilities are listed per agent.",
-          score: 0.81,
-          metadata: { filename: "capabilities.pl.md", page_num: 1, collection: "handbook" },
-          parent_doc_id: "vec-2",
-          page: null,
-        },
-      ],
-    });
-
-    render(<RAGPage />, { wrapper });
-    await waitFor(() => expect(screen.getByText("Handbook")).toBeInTheDocument());
-    const user = await openSearchTab();
-
-    await user.type(screen.getByPlaceholderText("rag.search.placeholder"), "capabilities");
-    await user.click(screen.getByRole("button", { name: "rag.search.button" }));
-
-    await waitFor(() => expect(screen.getByText("capabilities.pl.md")).toBeInTheDocument());
-    expect(screen.queryByText("rag.search.page")).not.toBeInTheDocument();
-  });
-});
-
-describe("the three tabs each show only their own section (#939)", () => {
+describe("the two tabs each show only their own section (#939)", () => {
   it("shows the integrations panel instead of the base grid, not below it", async () => {
     // The defect this covers: the base list used to render for *every* value
     // that was not `search`, so choosing Integrations appended the panel under a
@@ -425,8 +171,8 @@ describe("the three tabs each show only their own section (#939)", () => {
     render(<RAGPage />, { wrapper });
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole("tab", { name: "pages.kb.search" }));
-    expect(new URLSearchParams(window.location.search).get("tab")).toBe("search");
+    await user.click(await screen.findByRole("tab", { name: "pages.kb.integrations" }));
+    expect(new URLSearchParams(window.location.search).get("tab")).toBe("integrations");
 
     await user.click(screen.getByRole("tab", { name: "pages.kb.knowledgeBases" }));
     expect(new URLSearchParams(window.location.search).get("tab")).toBeNull();
@@ -439,36 +185,18 @@ describe("the three tabs each show only their own section (#939)", () => {
   // while the page rendered its default, which is worse than not having it.
 });
 
-it("keeps semantic search editable and preserves its draft while bases load", async () => {
-  mockApi([]);
-  const fallback = vi.mocked(apiClient.get).getMockImplementation();
-  let finish!: (value: { items: KnowledgeBase[]; total: number }) => void;
-  const pending = new Promise<{ items: KnowledgeBase[]; total: number }>((resolve) => {
-    finish = resolve;
-  });
-  vi.mocked(apiClient.get).mockImplementation((path) => {
-    if (path === "/kb") return pending;
-    if (!fallback) throw new Error("Missing mock transport");
-    return fallback(path);
-  });
-  window.history.replaceState({}, "", "/rag?tab=search");
-  render(<RAGPage />, { wrapper });
-  await openSearchTab();
-  const input = await screen.findByRole("textbox", { name: "rag.search.queryLabel" });
-  await userEvent.type(input, "vacation");
-  expect(screen.getByRole("button", { name: "rag.search.button" })).toBeDisabled();
-  expect(screen.queryByText("rag.search.noBasesTitle")).not.toBeInTheDocument();
-  await act(async () => finish({ items: [kb("kb-1", "Handbook", "handbook")], total: 1 }));
-  await waitFor(() =>
-    expect(screen.getByRole("button", { name: "rag.search.button" })).toBeEnabled(),
-  );
-  expect(screen.getByRole("textbox", { name: "rag.search.queryLabel" })).toBe(input);
-  expect(input).toHaveValue("vacation");
-});
-
 it("keeps the tab row free of a count the grid already shows", async () => {
   mockApi([kb("kb-1", "Handbook", "handbook")]);
   render(<RAGPage />, { wrapper });
   await screen.findByText("Handbook");
   expect(screen.queryByText("pages.kb.storedCount")).toBeNull();
+});
+
+it("leaves search to each knowledge base's own page", async () => {
+  mockApi([kb("kb-1", "Handbook", "handbook")]);
+  render(<RAGPage />, { wrapper });
+  await screen.findByText("Handbook");
+
+  expect(screen.queryByRole("tab", { name: "pages.kb.search" })).toBeNull();
+  expect(screen.queryByPlaceholderText("rag.search.placeholder")).toBeNull();
 });

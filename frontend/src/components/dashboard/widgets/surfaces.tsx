@@ -33,6 +33,7 @@ const KNOWN_SURFACES = new Set([
   "follow_ups",
   "proactive",
   "meeting",
+  "table",
 ]);
 
 /**

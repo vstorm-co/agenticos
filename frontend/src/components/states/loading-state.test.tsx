@@ -61,6 +61,19 @@ describe("LoadingState", () => {
     expect(screen.getAllByRole("cell")).toHaveLength(24);
   });
 
+  it("stands in for a board with lanes of cards, not a list", () => {
+    // #3959 review: a project's task board loaded under a list skeleton.
+    const { container } = render(<LoadingState variant="skeleton-board" rows={3} />);
+    expect(container.querySelectorAll(".w-72")).toHaveLength(3);
+    expect(container.querySelector("table")).toBeNull();
+  });
+
+  it("draws table rows as tall as a row with a face and two lines", () => {
+    const { container } = render(<LoadingState variant="skeleton-table" rows={2} columns={3} />);
+    expect(container.querySelectorAll("tbody tr.h-14")).toHaveLength(2);
+    expect(container.querySelectorAll("tbody .rounded-full")).toHaveLength(2);
+  });
+
   it("defaults a table to five columns", () => {
     render(<LoadingState variant="skeleton-table" rows={1} />);
 

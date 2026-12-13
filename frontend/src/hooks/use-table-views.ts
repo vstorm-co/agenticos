@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/lib/api-error";
@@ -42,8 +42,9 @@ export function useTableViews(tableId: string | null, kind?: ViewKind) {
   const update = useMutation({
     mutationFn: ({ viewId, data }: { viewId: string; data: TableViewUpdate }) =>
       updateView(tableId as string, viewId, data),
-    onSuccess: async () => {
+    onSuccess: async (_view, { viewId }) => {
       await invalidate();
+      await invalidateViewReads(queryClient, tableId as string, viewId);
     },
   });
 
@@ -65,6 +66,20 @@ export function useTableViews(tableId: string | null, kind?: ViewKind) {
     update,
     remove,
   };
+}
+
+/**
+ * Drop what the server read through one saved view - its calendar, timeline and
+ * sprint ranges - since a changed date column or layer makes every cached range wrong.
+ */
+function invalidateViewReads(client: QueryClient, tableId: string, viewId: string) {
+  return client.invalidateQueries({
+    predicate: ({ queryKey }) =>
+      queryKey[0] === "tables" &&
+      queryKey[1] === tableId &&
+      queryKey[2] === "records" &&
+      queryKey[4] === viewId,
+  });
 }
 
 /** Choose a shared saved view for everyone opening this table without a URL override. */
@@ -96,8 +111,9 @@ export function useTableDefaultView(tableId: string) {
       await updateTable(tableId, { default_view_id: selected.id });
       return selected;
     },
-    onSuccess: async () => {
+    onSuccess: async (selected) => {
       await client.invalidateQueries({ queryKey: qk.tables.views(tableId) });
+      await invalidateViewReads(client, tableId, selected.id);
       await client.invalidateQueries({ queryKey: qk.tables.detail(tableId) });
       await client.invalidateQueries({ queryKey: qk.tables.lists() });
       toast.success(t("defaultSaved"));

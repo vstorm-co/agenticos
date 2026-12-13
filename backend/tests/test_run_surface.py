@@ -38,7 +38,8 @@ class TestEveryMemberIsAssignedBySomething:
         """`proactive` is the platform's own background work for a person (#2301);
         that it is written is proven in `tests/test_proactive.py`. `meeting` is a
         question asked of a meeting bot in a call's chat (#2093), proven in
-        `tests/integration/test_meeting_chat.py`."""
+        `tests/integration/test_meeting_chat.py`. `table` is an agent filling a table
+        column's cells (proven in `tests/test_table_column_fills.py`)."""
         assert {surface.value for surface in RunSurface} == {
             "web",
             "embed",
@@ -61,6 +62,7 @@ class TestEveryMemberIsAssignedBySomething:
             "proactive",
             "follow_ups",
             "meeting",
+            "table",
         }
 
     def test_eval_has_a_writer(self):

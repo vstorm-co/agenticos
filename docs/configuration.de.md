@@ -1,5 +1,5 @@
 ---
-source_sha: "b7114708f676"
+source_sha: "034dd0cc0310"
 ---
 
 # Konfiguration { #configuration }
@@ -1515,7 +1515,7 @@ diese.
 | `RATE_LIMIT_EMBED_VOICE_PER_LINK_PER_MINUTE` | `6` | Dasselbe, pro Seite oder Widget, von allen Besuchenden zusammen, erst verbraucht, wenn ein Besucher zugelassen ist. Zusammen mit `VOICE_MAX_CALLS_PER_EMBED` oben die Obergrenze dessen, was ein geleakter Link kostet |
 | `RATE_LIMIT_ARTIFACT_PUBLIC_DATA_PER_MINUTE` | `60` | Wie oft die Daten einer Seite für Besucher ihres öffentlichen Links oder ihrer Embeds aus ihren Tabellen gelesen werden dürfen, **je Seite über alle Besucher**. Ein Laden, das aus den Tabellen lesen muss, zählt einmal, eines aus dem 30-Sekunden-[Cache](artifacts.md#the-cache-and-the-cap) nicht; darüber hinaus lädt die Seite ohne diese Daten |
 | `RATE_LIMIT_ARTIFACT_ACTIONS_PER_MINUTE` | `10` | Runs, die ein Mitglied pro Minute aus den [Aktionen](artifacts.md#actions) einer Seite starten darf, **je Mitglied, Organisation und Seite**. Jeden Run bestätigt das Mitglied zuvor; das begrenzt eine Seite, die in einer Schleife fragt. Darüber hinaus wird der Aufruf der Seite als `rate_limited` abgewiesen |
-| `RATE_LIMIT_TABLE_WRITES_PER_MINUTE` | `300` | Schreibzugriffe auf [Virtual Tables](virtual-tables.md), **je Mitglied und Organisation**: Create, Update, Upsert oder Delete eines Datensatzes, Create, Umbenennen, Archivieren oder Schemaänderung einer Tabelle sowie Speichern, Ändern oder Löschen einer gespeicherten Ansicht. Gilt für die Konsole ebenso wie für ein Skript. Lesezugriffe werden nicht gezählt |
+| `RATE_LIMIT_TABLE_WRITES_PER_MINUTE` | `300` | Schreibzugriffe auf [Virtual Tables](virtual-tables.md), **je Mitglied und Organisation**: Create, Update, Upsert oder Delete eines Datensatzes, Create, Umbenennen, Archivieren oder Schemaänderung einer Tabelle Speichern, Ändern oder Löschen einer gespeicherten Ansicht sowie Starten oder Stoppen einer Spaltenbefüllung. Gilt für die Konsole ebenso wie für ein Skript. Lesezugriffe werden nicht gezählt |
 | `RATE_LIMIT_TRUST_FORWARDED_FOR` | `false` | Ob `X-Forwarded-For` die aufrufende Seite benennt |
 
 **Was eine abgelehnte aufrufende Seite bekommt**, ist der eigene Fehlerumschlag
@@ -1653,8 +1653,10 @@ einem Audit-Eintrag abgelehnt, der das Limit nennt, nie den Inhalt.
 | --- | --- | --- |
 | `TABLES_MAX_PER_ORGANIZATION` | `200` | Tabellen je Organisation. Archivierte zählen mit, weil nichts eine Tabelle löscht |
 | `TABLES_MAX_RECORDS_PER_TABLE` | `100000` | Datensätze in einer Tabelle |
+| `TABLES_MAX_IMPORT_BYTES` | `5368709120` | Größe einer im Hintergrund in eine Tabelle importierten CSV-Datei, in Bytes |
+| `TABLES_MAX_STAGED_IMPORT_BYTES_PER_ORGANIZATION` | `10737418240` | Dateispeicher, den die Hintergrundimporte einer Organisation gleichzeitig belegen dürfen, in Bytes: ein unfertiger Import reserviert seine ganze Datei, ein beendeter das Empfangene, bis seine Teile entfernt sind |
 | `TABLES_MAX_RECORD_BYTES` | `1000000` | Serialisierte Größe der Werte eines Datensatzes in Bytes. Minimum `1`. Begrenzt auch, was die History-Zeile eines Create und eines Delete und ein Receipt enthalten; ein bereits über dem Limit liegender Datensatz wird trotzdem gelöscht und behält nur eine Größenmarkierung statt der Werte |
-| `TABLES_MAX_STORAGE_BYTES_PER_ORGANIZATION` | `1073741824` | Gespeicherte PostgreSQL-JSONB-Nutzdaten je Organisation über Datensätze, Historie, Quittungen und Outbox; Tabellen- und Index-Overhead zählt separat |
+| `TABLES_MAX_STORAGE_BYTES_PER_ORGANIZATION` | `1073741824` | Gespeicherte PostgreSQL-JSONB-Nutzdaten je Organisation über Datensätze (ihre Werte und was eine Agentenfüllung zu jeder Zelle festhielt), Historie, Quittungen, Outbox und Datensatzkommentare; Tabellen- und Index-Overhead zählt separat |
 | `TABLES_RECEIPT_TTL_HOURS` | `24` | Wie lange ein Idempotenz-Receipt eine Wiederholung beantwortet. Danach ist derselbe Schlüssel ein neuer Schreibzugriff |
 | `TABLES_OUTBOX_RETENTION_DAYS` | `3` | Wie lange eine zugestellte Outbox-Zeile aufbewahrt wird |
 | `TABLES_OUTBOX_UNDISPATCHED_RETENTION_DAYS` | `30` | Wie lange eine nicht zugestellte Outbox-Zeile aufbewahrt wird. Der Heartbeat der [Tabellen-Trigger](virtual-tables.md#triggers) markiert jede Zeile, die er prüft, also heißt eine so alte Zeile, dass der Worker so lange ausgefallen war. Dies ist eine Dead-Letter-Frist, keine Behauptung, das Ereignis sei zugestellt worden - danach ist die Zeile weg und für diesen Datensatz startet kein Trigger |
@@ -1822,6 +1824,13 @@ Die Bereitstellungsseite zeigt den Changelog sowie Vorbereitung, Zeitplanung und
 Wiederherstellung. Updates sind optional: Installieren Sie den Host-Helfer auf
 einem einzelnen Linux/systemd-Host mit Compose und verbinden Sie API und Worker
 über das Updater-Overlay. Siehe [Einrichtung und Wiederherstellung](https://github.com/vstorm-co/agenticos/tree/main/deploy/updater).
+
+Setzen Sie nach der Installation `UPDATE_STATE_DIR=/run/agenticos-updater` in
+`backend/.env`: `make prod` und `scripts/deploy.sh` behalten das Overlay dann bei
+jedem Deployment, sodass ein Pipeline-Deployment das Panel nicht trennt. Einen
+Workspace, den die [Desktop-App](desktop.md) auf einem Computer betreibt,
+aktualisieren Sie über das Menü der App (**Update local workspace…**); das Panel
+weist darauf hin, statt den Server-Helfer anzubieten.
 
 Die Vorbereitung prüft Konfiguration und Speicherplatz, lädt veröffentlichte
 Images, fixiert deren Digests und erstellt ein vorläufiges Backup ohne Neustart.

@@ -1,4 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -75,6 +76,24 @@ describe("AccountActivityRows", () => {
     render(<AccountActivityRows items={[REVOKED]} showPerson />);
 
     expect(screen.getByText("ada@acme.com")).toBeInTheDocument();
+  });
+
+  it("folds repeats of one event into a row with a count and shows the latest five", async () => {
+    const repeats = Array.from({ length: 12 }, (_, index) => ({ ...SIGN_IN, id: `s${index}` }));
+    const others = Array.from({ length: 6 }, (_, index) => ({
+      ...REVOKED,
+      id: `r${index}`,
+      // Alternating addresses keep each of these a run of its own.
+      ip_address: index % 2 ? "198.51.100.1" : "198.51.100.2",
+    }));
+    render(<AccountActivityRows items={[...repeats, ...others]} showPerson={false} />);
+
+    expect(screen.getAllByRole("listitem")).toHaveLength(5);
+    expect(screen.getByText("12 times in a row")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Show all 7 entries" }));
+    expect(screen.getAllByRole("listitem")).toHaveLength(7);
+    await userEvent.click(screen.getByRole("button", { name: "Show fewer" }));
+    expect(screen.getAllByRole("listitem")).toHaveLength(5);
   });
 
   it("says when nothing happened yet", () => {

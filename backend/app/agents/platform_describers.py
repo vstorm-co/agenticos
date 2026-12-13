@@ -137,12 +137,31 @@ async def _start_eval_run(
     }
 
 
+async def _propose_plan(
+    _db: AsyncSession, _ctx: AuthContext, args: Mapping[str, object]
+) -> dict[str, str]:
+    from app.schemas.operator_plan import OperatorPlan
+    from app.services.operator_plan import read_plan
+
+    # Which steps the approval will stand in for is the server's call: the card
+    # shows it rather than working it out again from the tool names (#3904).
+    plan = read_plan(OperatorPlan.model_validate(args["plan"]))
+    covered = [str(step.number) for step in plan.steps if step.covered]
+    return {
+        "title": plan.title,
+        "steps": str(len(plan.steps)),
+        "covered_count": str(len(covered)),
+        "covered": " ".join(covered),
+    }
+
+
 _READS: dict[str, _Read] = {
     "accept_improvement": _accept_improvement,
     "publish_agent": _publish_agent,
     "change_skill_version": _change_skill_version,
     "accept_skill_improvement": _accept_skill_improvement,
     "start_eval_run": _start_eval_run,
+    "propose_plan": _propose_plan,
 }
 
 

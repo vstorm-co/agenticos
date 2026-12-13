@@ -16,18 +16,10 @@ This module imports nothing from `app`.
 """
 
 from collections.abc import Awaitable, Callable
-from contextvars import ContextVar
 from dataclasses import dataclass, field
 from enum import StrEnum
-from typing import Any
+from typing import Any, Protocol, runtime_checkable
 from uuid import UUID
-
-released_call: ContextVar[str | None] = ContextVar("released_call", default=None)
-"""The id of the tool call running because a capability released it unasked.
-
-Set by the gate around a call a capability's `released_when` let run without a
-person's answer, so the tool can hold the call to what released it.
-"""
 
 
 class ApprovalMode(StrEnum):
@@ -127,6 +119,10 @@ class ApprovalGranted:
     """The member who decided it, for a run that acts as its agent: an approved table
     write runs as them. `None` for a standing consent, which no member decided."""
 
+    on_result: Callable[[object | None], None] | None = None
+    """Told what the call returned once it has run, or `None` when it raised: a step
+    of an approved plan settles before the plan's next step may run (#3959 review)."""
+
 
 @dataclass(frozen=True)
 class ApprovalRejected:
@@ -143,6 +139,29 @@ class ApprovalPending:
 # A union rather than one class with a status field: "granted without arguments"
 # and "rejected with arguments" are states that should not be expressible.
 ApprovalDecision = ApprovalGranted | ApprovalRejected | ApprovalPending
+
+
+@runtime_checkable
+class PlanSteps(Protocol):
+    """A channel that keeps an approved plan's place (#3959 review).
+
+    A plan lists calls that need no approval beside ones that do. Those run without
+    reaching the channel, so it is told of each: one that is the plan's next step
+    takes its place, or the next step that asks would still point at it.
+    """
+
+    async def ran_unasked(self, request: ApprovalRequest) -> Callable[[object | None], None] | None:
+        """Count `request` as its plan's next step, returning what to tell of its
+        result, or `None` when no approved plan lists it next."""
+        ...
+
+
+NOBODY_WAITS = (
+    "nobody is following this run to approve it. Do not wait for a decision: finish the "
+    "rest of the work, and put what this call would have sent, written or saved in your "
+    "answer, word for word, so the person can do it themselves"
+)
+"""Why an unattended run's gated call was refused rather than parked (#3959)."""
 
 
 def refusal(tool_name: str, reason: str) -> str:

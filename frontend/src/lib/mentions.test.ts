@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import type { Mentionable } from "@/types/mention";
-import { insertMention, matching, mentionSegments, shortlisted, stillMentioned } from "./mentions";
+import {
+  hasMentionToken,
+  insertMention,
+  matching,
+  mentionSegments,
+  shortlisted,
+  stillMentioned,
+} from "./mentions";
 
 const NOTION: Mentionable = { kind: "mcp", id: "n", name: "Notion" };
 const NOTION_WORK: Mentionable = { kind: "mcp", id: "nw", name: "Notion Work" };
@@ -37,6 +44,17 @@ describe("a mention in the text", () => {
 
   it("matches however the name is typed", () => {
     expect(matching([NOTION, SEARCH], "webres")).toEqual([SEARCH]);
+  });
+});
+
+describe("a whole mention token", () => {
+  it("names a person only by their whole name", () => {
+    expect(hasMentionToken("@Ann, please look", "Ann")).toBe(true);
+    expect(hasMentionToken("Thanks @Ann", "Ann")).toBe(true);
+    // #3959 review: replacing `@Ann` with `@Anna` still asked Ann.
+    expect(hasMentionToken("@Anna please look", "Ann")).toBe(false);
+    expect(hasMentionToken("mail ann@acme.example", "ann")).toBe(false);
+    expect(hasMentionToken("@A.B. here", "A.B.")).toBe(true);
   });
 });
 

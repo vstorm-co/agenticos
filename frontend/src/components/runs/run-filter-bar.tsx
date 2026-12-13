@@ -48,6 +48,7 @@ export const SURFACES = [
   "follow_ups",
   "proactive",
   "meeting",
+  "table",
 ] as const;
 
 // The shape and its defaults live in `lib/runs/filter-params.ts`, with the two

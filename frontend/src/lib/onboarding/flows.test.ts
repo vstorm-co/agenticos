@@ -291,6 +291,7 @@ describe("flowForPage", () => {
     expect(flowForPage(ROUTES.MCP_SERVERS)).toBe("create-mcp");
     expect(flowForPage(ROUTES.ROUTINES)).toBe("create-routine");
     expect(flowForPage(ROUTES.EVENT_SOURCES)).toBe("create-event-source");
+    expect(flowForPage(ROUTES.SETTINGS_MEMORY)).toBe("create-memory");
     expect(flowForPage(ROUTES.DATASETS)).toBe("create-dataset");
     expect(flowForPage(ROUTES.WORKFLOWS)).toBe("create-workflow");
     expect(flowForPage(ROUTES.ORGS)).toBe("create-org");

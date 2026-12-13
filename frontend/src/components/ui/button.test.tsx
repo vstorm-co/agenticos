@@ -120,6 +120,20 @@ describe("Button component", () => {
 it("keeps quiet destructive actions red before hover without changing button geometry", () => {
   render(<Button variant="destructive-ghost" size="icon" aria-label="Delete item" />);
   const button = screen.getByRole("button", { name: "Delete item" });
-  expect(button).toHaveClass("text-destructive-ink", "hover:bg-destructive/10", "h-10", "w-10");
+  expect(button).toHaveClass(
+    "text-destructive-ink",
+    "hover:bg-destructive/10",
+    "h-(--control-height)",
+    "w-(--control-height)",
+  );
   expect(button).not.toHaveClass("text-foreground", "text-muted-foreground");
+});
+
+it("takes its height from the surface: 40px in a dialog or on a phone, 32px on a page", () => {
+  // Round 3: one control height per surface, set by `MainViewport` from a tablet up.
+  render(<Button>Save</Button>);
+  expect(screen.getByRole("button", { name: "Save" })).toHaveClass(
+    "h-(--control-height)",
+    "text-(length:--control-text)",
+  );
 });

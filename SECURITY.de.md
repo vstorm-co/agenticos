@@ -1,4 +1,4 @@
-<!-- source_sha: 91ef88072269 -->
+<!-- source_sha: 81a61c63230a -->
 
 # Sicherheit
 
@@ -45,7 +45,9 @@ ausliefern, und ihre Lizenzen in [Lizenzen](docs/licenses.de.md).
       Nachrichten je Besucher beim Embed-Widget und das `rate_limit_rpm` je
       Absender bei jedem Channel-Bot. Die Routen der Konsole selbst werden nicht
       gemessen, außer Schreibzugriffen auf Virtual Tables, die auf
-      `RATE_LIMIT_TABLE_WRITES_PER_MINUTE` angerechnet werden.
+      `RATE_LIMIT_TABLE_WRITES_PER_MINUTE` angerechnet werden, sowie Kommentaren zu
+      Datensätzen und Aussagen und Notizen im Gedächtnis, begrenzt auf 20 und 30 pro
+      Minute je Mitglied.
 - [ ] Die Limits der Virtual Tables (`TABLES_MAX_PER_ORGANIZATION`,
       `TABLES_MAX_RECORDS_PER_TABLE`, `TABLES_MAX_RECORD_BYTES`) und die Aufbewahrung von
       Receipts, Outbox und History (`TABLES_RECEIPT_TTL_HOURS`,

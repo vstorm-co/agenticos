@@ -369,6 +369,17 @@ def get_rating_service(db: DBSession) -> MessageRatingService:
 MessageRatingSvc = Annotated[MessageRatingService, Depends(get_rating_service)]
 
 
+from app.services.message_reaction import MessageReactionService
+
+
+def get_reaction_service(db: DBSession) -> MessageReactionService:
+    """Create MessageReactionService instance with database session."""
+    return MessageReactionService(db)
+
+
+MessageReactionSvc = Annotated[MessageReactionService, Depends(get_reaction_service)]
+
+
 def get_streaming_rating_service(db: StreamingDBSession) -> MessageRatingService:
     """The ratings service for the CSV export, and nothing else.
 
@@ -382,6 +393,26 @@ def get_streaming_rating_service(db: StreamingDBSession) -> MessageRatingService
 
 
 StreamingMessageRatingSvc = Annotated[MessageRatingService, Depends(get_streaming_rating_service)]
+
+
+from app.services.run_outcome import RunOutcomeService
+
+
+def get_run_outcome_service(db: DBSession) -> RunOutcomeService:
+    return RunOutcomeService(db)
+
+
+RunOutcomeSvc = Annotated[RunOutcomeService, Depends(get_run_outcome_service)]
+
+
+from app.services.memory.corrections import DraftCorrectionService
+
+
+def get_draft_correction_service(db: DBSession) -> DraftCorrectionService:
+    return DraftCorrectionService(db)
+
+
+DraftCorrectionSvc = Annotated[DraftCorrectionService, Depends(get_draft_correction_service)]
 from app.services.rag_document import RAGDocumentService
 from app.services.rag_sync import RAGSyncService
 from app.services.sync_source import SyncSourceService
@@ -1341,6 +1372,16 @@ def get_table_view_service(db: DBSession) -> TableViewService:
 
 TableViewSvc = Annotated[TableViewService, Depends(get_table_view_service)]
 
+from app.services.virtual_tables.templates import TableTemplateService
+
+
+def get_table_template_service(db: DBSession) -> TableTemplateService:
+    """Create TableTemplateService instance with database session."""
+    return TableTemplateService(db)
+
+
+TableTemplateSvc = Annotated[TableTemplateService, Depends(get_table_template_service)]
+
 from app.services.virtual_tables.triggers import TableTriggerService
 
 
@@ -1897,6 +1938,36 @@ async def limit_table_write(ctx: Auth) -> None:
     _refuse_if_over(decision, "Too many table writes in the last minute. Wait and try again.")
 
 
+async def limit_record_comment(ctx: Auth) -> None:
+    """Refuse a member writing record comments faster than people do.
+
+    A comment names readers who are each notified, so the table write limit alone let
+    one script send thousands of notifications a minute. Counted beside that limit, with
+    the same per-process floor when the shared limiter cannot count.
+    """
+    decision = await rate_limit.consume_with_local_floor(
+        surface="record_comment",
+        caller=f"org:{ctx.organization_id}:user:{ctx.subject_id}",
+        limit=rate_limit.record_comment_limit(),
+    )
+    _refuse_if_over(decision, "Too many comments in the last minute. Wait and try again.")
+
+
+async def limit_memory_write(ctx: Auth) -> None:
+    """Refuse a member writing claims or notes into memory faster than people do.
+
+    Every write keeps a revision and an audit entry, so without a rate one script could
+    grow the shared database without end. With the same per-process floor as the table
+    write limit when the shared limiter cannot count.
+    """
+    decision = await rate_limit.consume_with_local_floor(
+        surface="memory_write",
+        caller=f"org:{ctx.organization_id}:user:{ctx.subject_id}",
+        limit=rate_limit.memory_write_limit(),
+    )
+    _refuse_if_over(decision, "Too many memory changes in the last minute. Wait and try again.")
+
+
 async def limit_eval_comparison(ctx: Auth) -> AsyncGenerator[None]:
     """Bound interactive comparisons per person and organization, including the console.
 
@@ -1920,6 +1991,22 @@ async def limit_coding_revert(ctx: Auth) -> None:
             surface="coding_revert", caller=caller, limit=rate_limit.Limit(attempts=attempts)
         )
         _refuse_if_over(decision, "Too many task reverts. Wait and try again.")
+
+
+async def limit_draft_correction(ctx: Auth) -> None:
+    """Bound saved draft corrections per person and organization, even without Redis.
+
+    Each may queue a lesson the organization's memory maintenance reads with a model,
+    so a script must not save them faster than a person edits drafts.
+    """
+    for caller, attempts in (
+        (f"org:{ctx.organization_id}:user:{ctx.subject_id}", 10),
+        (f"org:{ctx.organization_id}", 60),
+    ):
+        decision = await rate_limit.consume_with_local_floor(
+            surface="draft_correction", caller=caller, limit=rate_limit.Limit(attempts=attempts)
+        )
+        _refuse_if_over(decision, "Too many draft edits in the last minute. Wait and try again.")
 
 
 async def limit_fork(ctx: Auth) -> None:

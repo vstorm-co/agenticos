@@ -10,13 +10,12 @@ export function RetentionFormLoading() {
   const state = useTranslations("states");
   return (
     <div role="status" aria-label={state("loading")} aria-busy="true">
-      <SettingsRow label={t("keepForDays")} description={t("emptyPeriodHint")} />
       {RETENTION_CLASSES.map((name) => (
         <SettingsRow
           key={name}
           label={t(`classes.${name}`)}
           description={<Skeleton className="mt-1 h-4 w-44 max-w-full" />}
-          control={<Skeleton className="h-9 w-44 max-w-full rounded-md" />}
+          control={<Skeleton className="h-10 w-44 max-w-full rounded-md" />}
         />
       ))}
       <SettingsRow>

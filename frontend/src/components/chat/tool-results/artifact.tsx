@@ -4,10 +4,13 @@ import { toolLookupName } from "@/lib/tool-identity";
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
+import { useRef } from "react";
 import { ExternalLink } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { ArtifactThumbnail } from "@/components/artifacts/artifact-thumbnail";
+import { ArtifactFrame } from "@/components/artifacts/artifact-frame";
+import { AppIcon } from "@/components/icons/product-icons";
+import { useSeen } from "@/components/artifacts/artifact-thumbnail";
 import { appLinkFromChat } from "@/lib/app-return";
 import { ROUTES } from "@/lib/constants";
 import type { ToolCall } from "@/types";
@@ -69,11 +72,18 @@ export function publishedApps(toolCalls: ToolCall[]): PublishedArtifactPayload[]
 }
 
 /**
- * The page a run published, as a link to the version *this* run wrote.
+ * The page a run published, in the answer as a link preview: a small picture of
+ * the page beside its name, its version and Open the app.
+ *
+ * A picture and not the page to use: an app inside the chat took a screen of
+ * the transcript and read as a window within a window. The picture is the App
+ * viewer's own frame drawn at a third of its size, inert, and it loads only once
+ * the card comes near the screen, so a long conversation does not run every page
+ * it ever made.
  *
  * The version and not the artifact, so a conversation read back after the agent
- * republished still opens what was published in it - which is the evidence the
- * run left, not whatever the link shows today. It opens in a new tab, so the
+ * republished still shows what was published in it - which is the evidence the
+ * run left, not whatever the link shows today. Open takes it to a new tab, so the
  * conversation stays where it was.
  */
 export function PublishedArtifactResult({
@@ -84,38 +94,60 @@ export function PublishedArtifactResult({
   returnTo?: string;
 }) {
   const t = useTranslations("chat.tools");
+  const chat = useTranslations("chat");
   const pathname = usePathname();
   const search = useSearchParams();
   const origin = returnTo ?? `${pathname}?${search.toString()}`;
+  const box = useRef<HTMLDivElement>(null);
+  const seen = useSeen(box);
+  const href = appLinkFromChat(
+    `${ROUTES.ARTIFACT_DETAIL(data.artifactId)}?version=${encodeURIComponent(data.versionId)}`,
+    origin,
+  );
+  const version = data.unchanged
+    ? t("artifactUnchanged", { version: data.version })
+    : t("artifactVersion", { version: data.version });
   return (
-    <Link
-      href={appLinkFromChat(
-        `${ROUTES.ARTIFACT_DETAIL(data.artifactId)}?version=${encodeURIComponent(data.versionId)}`,
-        origin,
-      )}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="hover:bg-accent/40 my-1 flex items-center gap-3 rounded-xl border p-2 pr-3 transition-colors"
+    <section
+      aria-label={data.title}
+      className="bg-card border-foreground/10 my-1 flex w-full max-w-xl items-stretch overflow-hidden rounded-xl border"
     >
-      {/* The page itself, the way the Artifacts listing draws it: an icon and a
-          title said a page existed, and nothing about whether it was the one
-          that was asked for. */}
-      <span className="border-foreground/10 bg-muted/40 relative h-20 w-24 shrink-0 overflow-hidden rounded-lg border sm:h-28 sm:w-44">
-        <ArtifactThumbnail
-          artifactId={data.artifactId}
-          versionId={data.versionId}
-          title={data.title}
-        />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="text-foreground line-clamp-2 text-sm font-medium">{data.title}</span>
-        <span className="text-muted-foreground mt-1 block text-xs">
-          {data.unchanged
-            ? t("artifactUnchanged", { version: data.version })
-            : t("artifactVersion", { version: data.version })}
+      <div ref={box} className="relative h-28 w-44 shrink-0 overflow-hidden border-r bg-white">
+        {seen && (
+          <div
+            aria-hidden
+            inert
+            className="pointer-events-none absolute top-0 left-0 h-[300%] w-[300%] origin-top-left scale-[0.3333]"
+          >
+            <ArtifactFrame
+              artifactId={data.artifactId}
+              versionId={data.versionId}
+              title={data.title}
+              className="h-full min-h-0 rounded-none border-0"
+            />
+          </div>
+        )}
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col justify-between gap-2 p-3">
+        <span className="min-w-0">
+          <span className="flex items-center gap-1.5">
+            <AppIcon className="text-muted-foreground size-4 shrink-0" aria-hidden />
+            <span className="truncate text-sm font-medium">{data.title}</span>
+          </span>
+          <span className="text-muted-foreground mt-0.5 block text-xs">{version}</span>
         </span>
-      </span>
-      <ExternalLink className="text-muted-foreground h-4 w-4 shrink-0" />
-    </Link>
+        <span>
+          <Link
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="bg-foreground text-background hover:bg-foreground/90 focus-visible:ring-ring inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm font-medium outline-none focus-visible:ring-2"
+          >
+            {chat("openApp")}
+            <ExternalLink className="size-3.5" aria-hidden />
+          </Link>
+        </span>
+      </div>
+    </section>
   );
 }

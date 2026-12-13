@@ -1,5 +1,5 @@
 ---
-source_sha: "c92eb3a635a5"
+source_sha: "0304d800145c"
 ---
 
 # Skills { #skills }
@@ -778,10 +778,15 @@ an Agentenentwürfe binden sowie Skills lesen, bearbeiten und Textressourcen
 hinzufügen. Context verwendet `inject` für ständige Prompt-Inhalte und `link` zum
 Lesen bei Bedarf. Änderungen einer gebundenen Datei gelten beim nächsten Lauf;
 eine geänderte Entwurfsbindung muss veröffentlicht werden. Berechtigungen und
-Freigaben gelten weiterhin. Einen Skill bearbeiten, ihm eine Ressource hinzufügen
+Freigaben gelten weiterhin.
+
+Einen Skill bearbeiten, ihm eine Ressource hinzufügen
 und eine Context-Datei bearbeiten fragt immer zuerst die Person: Jeder Agent auf
 der Linie des Skills oder mit der gebundenen Datei liest die Änderung beim
-nächsten Lauf.
+nächsten Lauf. Ein Binding kann das Bearbeiten eines Skills oder einer
+Context-Datei im Gespräch mit der Person auf frei laufen stellen ([wie](mcp.md));
+AgenticOS tut das und bestätigt vorher im Chat, sofern die Person nicht genau diese
+Änderung ausdrücklich verlangt hat.
 
 Der Dokument-Skill enthält LaTeX-Ausgangsdateien und ein Build-/Render-Verfahren.
 HTML-Apps und Browserfolien sind keine kompilierten PDFs oder editierbaren PPTX.

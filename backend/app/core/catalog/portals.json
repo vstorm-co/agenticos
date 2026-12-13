@@ -288,6 +288,10 @@
       "offline_access"
     ],
     "webhook_admin_scopes": [],
+    "write_scopes": [
+      "https://graph.microsoft.com/Mail.ReadWrite",
+      "https://graph.microsoft.com/Mail.ReadWrite.Shared"
+    ],
     "mcp_catalog_key": null,
     "target_kind": null,
     "presets": [

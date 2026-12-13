@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import {
   ChatIcon as MessageSquare,
+  TableIcon,
   WorkflowIcon as Workflow,
 } from "@/components/icons/product-icons";
 import { useTranslations } from "next-intl";
@@ -68,6 +69,8 @@ const MARKS = {
   proactive: BellRing,
   // A question somebody asked the meeting bot in a call's chat.
   meeting: Video,
+  // An agent filling a table column's cells: the tables module's own mark.
+  table: TableIcon,
 } as const;
 
 /** The display name beside the mark - "Mattermost", not the enum's lowercase. */
@@ -94,6 +97,7 @@ const LABEL_KEYS = {
   workflow: "surfaceWorkflow",
   proactive: "surfaceProactive",
   meeting: "surfaceMeeting",
+  table: "surfaceTable",
 } as const;
 
 /**

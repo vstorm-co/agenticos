@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = ">=3.15"
 
 [manifest]
@@ -79,6 +79,7 @@ dependencies = [
     { name = "tabulate" },
     { name = "tavily-python" },
     { name = "tqdm" },
+    { name = "tzdata" },
     { name = "uvicorn", extra = ["standard"] },
     { name = "websockets" },
     { name = "xlrd" },
@@ -150,7 +151,7 @@ requires-dist = [
     { name = "jmespath", specifier = ">=1.1.0" },
     { name = "jsonschema", specifier = ">=4.26.0" },
     { name = "ldap3", specifier = ">=2.9.1" },
-    { name = "liteparse", specifier = ">=2.21.5" },
+    { name = "liteparse", specifier = ">=2.23.3" },
     { name = "llama-cloud", specifier = ">=2.18.0" },
     { name = "logfire", extras = ["fastapi", "asyncpg", "redis", "httpx"], specifier = ">=6.1.0" },
     { name = "markdown-it-py", specifier = ">=4.3.0" },
@@ -192,6 +193,7 @@ requires-dist = [
     { name = "tabulate", specifier = ">=0.9.0" },
     { name = "tavily-python", specifier = ">=0.8.5" },
     { name = "tqdm", specifier = ">=4.70.1" },
+    { name = "tzdata", specifier = ">=2025.2" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.54.0" },
     { name = "websockets", specifier = ">=17.4" },
     { name = "xlrd", specifier = ">=2.0.2" },
@@ -2200,17 +2202,17 @@ wheels = [
 
 [[package]]
 name = "liteparse"
-version = "2.21.5"
+version = "2.23.3"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/d2/34/b7629271e68be9f19ac69566d1b3d6218d26531f0e404e79d95231f0b910/liteparse-2.21.5.tar.gz", hash = "sha256:6f49be2518ce4bf1993f283ba0d62bec11b559fdcec5a20994b1ccd5ff909487", size = 924973, upload-time = "2026-12-01T02:04:03.143Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/dd/40/dbdff0353b76862a55365243e9f2e1f0288e51d1929da6c66889a00a6afb/liteparse-2.23.3.tar.gz", hash = "sha256:e468c0f30081629ac9d1821e3da32a27739d57c4ac7557f2ac2b2cced5c7fba3", size = 1008418, upload-time = "2026-12-09T22:49:00.951Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/0d/d3/e7ab841656228231d6b8bb1e64d8842f55e42cb1e993a8942e663b542389/liteparse-2.21.5-cp310-abi3-macosx_10_12_x86_64.whl", hash = "sha256:de6d8e23c721ff1179dfc74d6a98a750bea280226b7081272fadaf078669f2da", size = 13354668, upload-time = "2026-12-01T02:03:44.651Z" },
-    { url = "https://files.pythonhosted.org/packages/da/26/69ba2aa4e12f416cd343cf67c809a9cc5830eecbeb7eeb90edbb294ea69b/liteparse-2.21.5-cp310-abi3-macosx_11_0_arm64.whl", hash = "sha256:919418055c302b93db6392b81a4dc11f87d511cf656892840a91038cf2f158ba", size = 12652431, upload-time = "2026-12-01T02:03:48.063Z" },
-    { url = "https://files.pythonhosted.org/packages/66/a2/345a8903551050c458329c818e32262dbf033af361c7745cae68fb1ffdc1/liteparse-2.21.5-cp310-abi3-manylinux_2_28_aarch64.whl", hash = "sha256:26fe8f5e70877b7f1a3c2645da3a3bf27e5e7ac50013bdf0c921358198cf2cbb", size = 14017265, upload-time = "2026-12-01T02:03:50.698Z" },
-    { url = "https://files.pythonhosted.org/packages/56/4d/7545501ba537ec62d67a719c33cf03cb519a54e6d9d28ab23d35f996f81f/liteparse-2.21.5-cp310-abi3-manylinux_2_28_x86_64.whl", hash = "sha256:41e676c484995b8d5773b85fa5507f41e05e90ad9a156c24776d8090687c90e0", size = 14361682, upload-time = "2026-12-01T02:03:53.215Z" },
-    { url = "https://files.pythonhosted.org/packages/9f/9f/04716e3d23dab4ebbb0c9453597dbb302b53894ef7cbc4fc8371cb2746a2/liteparse-2.21.5-cp310-abi3-musllinux_1_2_x86_64.whl", hash = "sha256:bd63574265bc2f5fae8c8a15e6d79c2482d34d19cdd7e21298a2ae4cfad4b717", size = 17519967, upload-time = "2026-12-01T02:03:55.583Z" },
-    { url = "https://files.pythonhosted.org/packages/b7/f2/13cff99fc7c846c67e4365d457aa59292fbe497e78a3d9cfaf24976190be/liteparse-2.21.5-cp310-abi3-win_amd64.whl", hash = "sha256:413f52a5bd28f4f0361e7e9cd6e7dee76f4e81b616464a52f1a9b3f955d582d9", size = 12766070, upload-time = "2026-12-01T02:03:58.39Z" },
-    { url = "https://files.pythonhosted.org/packages/1a/4a/35724e1c1aa69a11bcb28930d81983f0bb3f8b37fffa98d44eff4b20c9ea/liteparse-2.21.5-cp310-abi3-win_arm64.whl", hash = "sha256:4f59ccd56828c76c60b7bb2ca552efc00ec7a1b8b0814de1ca445c43c4febc59", size = 12009154, upload-time = "2026-12-01T02:04:00.753Z" },
+    { url = "https://files.pythonhosted.org/packages/7d/4b/d6317e6f3bcd4f90d150425e9f5bc017ea5a36e8af766a22e824b0ca9fe3/liteparse-2.23.3-cp310-abi3-macosx_10_12_x86_64.whl", hash = "sha256:d0e112a9e5006fd258923aa43ce2a66ca962f2130639c18db4628de5a5d0af23", size = 13518557, upload-time = "2026-12-09T22:48:36.588Z" },
+    { url = "https://files.pythonhosted.org/packages/18/20/ed5da863295f66eee30f03b69eb00133fcc66039fc56b78fd13085368413/liteparse-2.23.3-cp310-abi3-macosx_11_0_arm64.whl", hash = "sha256:fb29f8e18334a98039e86d489be56bd1528848a797765cd34f36c5967d48ffc6", size = 12803032, upload-time = "2026-12-09T22:48:40.433Z" },
+    { url = "https://files.pythonhosted.org/packages/74/27/97a21c77e31383f8ff979e51572669fdb39e08b00a74462715f9df267a4e/liteparse-2.23.3-cp310-abi3-manylinux_2_28_aarch64.whl", hash = "sha256:f622ff5599c132ba8cc29266830a33f1503377c11b0ccc3ce7a2cba8e9612f22", size = 14172335, upload-time = "2026-12-09T22:48:43.391Z" },
+    { url = "https://files.pythonhosted.org/packages/f7/47/fdc19ef4e4ff1c2d9d2eef8c433e9fe441e0ba39cbc2f0794f774d7b40f9/liteparse-2.23.3-cp310-abi3-manylinux_2_28_x86_64.whl", hash = "sha256:84d670f4e93fdee8224a81001733997fa3bbccdd91de521c309fb4f2453de106", size = 14526130, upload-time = "2026-12-09T22:48:46.999Z" },
+    { url = "https://files.pythonhosted.org/packages/67/93/1a7363770238aa64ffbb81ffadc1e7b10f4c0f7d653c16e68a012feefcb5/liteparse-2.23.3-cp310-abi3-musllinux_1_2_x86_64.whl", hash = "sha256:01d30cd9a1a33922353d47bcffbba3fdac40df7ff99e272d6ee5c4d6a9c751a4", size = 17690484, upload-time = "2026-12-09T22:48:51.089Z" },
+    { url = "https://files.pythonhosted.org/packages/15/03/e96faf8fbe4f36b3aae596c64f9b7ba1429e2c6393659d76d2160f094cce/liteparse-2.23.3-cp310-abi3-win_amd64.whl", hash = "sha256:f780bc1692e4f2bf6a58befec06b26104ab165165046934412f6578caf20d78b", size = 12933897, upload-time = "2026-12-09T22:48:54.724Z" },
+    { url = "https://files.pythonhosted.org/packages/fb/fc/1a6f749b74e6a0e9e4f6dc0bc848ce7584a1c4f926cdcceb65a60f63902f/liteparse-2.23.3-cp310-abi3-win_arm64.whl", hash = "sha256:342b6e3bea7d805c65c5a91b6733a397029e086d09a3095640c1774d2d8e00c2", size = 12154491, upload-time = "2026-12-09T22:48:58.16Z" },
 ]
 
 [[package]]
@@ -5043,6 +5045,15 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/ff/50/0195198eb1d75bab716bb0a813abea4cc394bfa17a92a189f021a34859af/typing_inspection-0.4.5.tar.gz", hash = "sha256:7f16c411e7930dc79596d42ab44672a3fe5f60eb34b781a1647e7872363120c7", size = 81194, upload-time = "2026-11-04T14:13:23.774Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/de/0c/ea2544850a7c135e15033a5c7a8e7211136184b7ae63e2239d557c2b3019/typing_inspection-0.4.5-py3-none-any.whl", hash = "sha256:bc210535442b39e1bf2805e0c7a17dfd6a4ace760c84c7f7d16245d23a6b1c39", size = 14874, upload-time = "2026-11-04T14:13:22.616Z" },
+]
+
+[[package]]
+name = "tzdata"
+version = "2026.6"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/7a/29/6a1391d31cd00ff9e927215a224a880e1e84e826b64ba80a499e51c074d8/tzdata-2026.6.tar.gz", hash = "sha256:85d2cd9c09f81f0bb29db27759fc83af4f1e620efb814f8c5bf8b4cc4feece6d", size = 201017, upload-time = "2026-10-28T09:57:09.137Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/0a/66/9a06c2227fedfd4919f0eaaa8b94377d9730882a7e4f95823c9a331ab5e1/tzdata-2026.6-py2.py3-none-any.whl", hash = "sha256:0a10eec6e13ef16b627fabed9a5f2ba61a62b1c67f327305f4e7e412a70b4aec", size = 348210, upload-time = "2026-10-28T09:57:07.276Z" },
 ]
 
 [[package]]

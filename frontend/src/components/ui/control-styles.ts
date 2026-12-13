@@ -27,7 +27,7 @@ export const SECONDARY_CONTROL =
   "border-input bg-field text-foreground hover:border-foreground/30 hover:bg-control-hover active:bg-control-active";
 
 /** Shared trigger for toolbar filters, whether single- or multi-select. */
-export const FILTER_CONTROL = `${CONTROL_FOCUS} ${SECONDARY_CONTROL} data-[state=open]:border-foreground/50 data-[state=open]:bg-control-active h-9 gap-1.5 rounded-xl px-2.5 py-1 text-[13px] font-normal focus-visible:border-foreground/50`;
+export const FILTER_CONTROL = `${CONTROL_FOCUS} ${SECONDARY_CONTROL} data-[state=open]:border-foreground/50 data-[state=open]:bg-control-active h-(--field-height) gap-1.5 rounded-xl px-2.5 py-1 text-[13px] font-normal focus-visible:border-foreground/50`;
 
 /** Highlight stays visible on both card and popover surfaces. */
 export const MENU_ITEM_FOCUS =
@@ -75,7 +75,7 @@ export const NATIVE_CHOICE = `${CONTROL_FOCUS} accent-foreground shrink-0 cursor
 export const TAB_TRIGGER = `${CONTROL_FOCUS} touch:min-h-11 inline-flex min-h-9 shrink-0 touch-manipulation items-center justify-center gap-2 rounded-t-lg border-b-2 border-transparent px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors duration-[var(--duration-fast)] hover:bg-foreground/[0.04] hover:text-foreground`;
 
 /** Primary destinations and recent projects share one navigation rhythm and selection. */
-export const SIDEBAR_NAV_LINK = `${CONTROL_FOCUS} sidebar-nav-link touch:min-h-11 relative flex h-9 shrink-0 items-center rounded-lg text-sm font-normal text-foreground/80 transition-colors duration-[var(--duration-fast)] focus-visible:-outline-offset-2 hover:bg-foreground/5 hover:text-foreground aria-[current=page]:bg-accent aria-[current=page]:font-medium aria-[current=page]:text-foreground aria-[current=page]:hover:bg-accent`;
+export const SIDEBAR_NAV_LINK = `${CONTROL_FOCUS} sidebar-nav-link touch:min-h-11 relative flex h-[30px] shrink-0 items-center rounded-lg text-[13.5px] font-normal text-foreground/80 transition-colors duration-[var(--duration-fast)] focus-visible:-outline-offset-2 hover:bg-foreground/5 hover:text-foreground aria-[current=page]:bg-accent aria-[current=page]:font-medium aria-[current=page]:text-foreground aria-[current=page]:hover:bg-accent`;
 
 /**
  * A phone's chrome buttons: round, frosted and floating, as a phone's own apps
