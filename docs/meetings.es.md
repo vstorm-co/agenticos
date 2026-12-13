@@ -1,5 +1,5 @@
 ---
-source_sha: "39c6bb22eb34"
+source_sha: "5935b38230ce"
 ---
 
 # Reuniones { #meetings }
@@ -140,43 +140,34 @@ tiene ahora y dice qué cambiaron las personas allí: el título, el responsable
 fecha límite. Si esa reunión entró en la serie por error, su propietario la saca con
 **Sacar de la serie** en la tarjeta, y su material sale de la preparación.
 
-En la página de una reunión, **Asistente** fija los ajustes propios de la reunión y
-muestra, para cada uno, el valor que se aplica y si viene de la reunión, de su
-serie, de su proyecto o del valor predeterminado. Los de una serie y un proyecto se
-fijan con `PUT /meetings/series/{id}/assistant` y
-`PUT /meetings/projects/{id}/assistant`.
+El primer resumen avisa a su propietario de que está listo y guarda sus decisiones
+en la memoria del proyecto, o en la memoria que el agente que envió el bot tiene de
+su propietario. Sus tareas son propuestas: el propietario las añade a un tablero de
+tareas con un botón, una a una o las claras de una vez. No se publica nada en un
+chat.
 
-A dónde va el primer resumen se ajusta por reunión, por serie o por proyecto:
+El asistente sigue instrucciones permanentes: las de un proyecto, una serie y la
+propia reunión se aplican todas, de la más amplia a la más concreta.
+**Instrucciones para el asistente** en la página de una reunión fija las de la
+reunión y muestra las que ya dan su proyecto y su serie; el diálogo **Enviar bot**
+también las admite. Las de una serie y un proyecto se fijan con
+`PUT /meetings/series/{id}/assistant` y `PUT /meetings/projects/{id}/assistant`.
 
-| Ajuste | Por defecto | Hace |
-|---|---|---|
-| Plantilla | General | Cómo resumir: _General_, _Proyecto_ o _Ventas_ |
-| Instrucciones | ninguna | Indicaciones permanentes; se aplican las de un proyecto, una serie y una reunión |
-| Publicar en la conversación | activado | Publica el resumen en el chat que envió el bot |
-| Notificar | activado | Notifica al miembro que envió el bot |
-| Recordar decisiones | desactivado | Guarda las decisiones en la memoria del proyecto o del agente |
-| Añadir tareas claras | desactivado | Añade a un tablero de tareas las tareas de las que el asistente está seguro |
+El primer resumen no guarda nada en la memoria, y dice por qué en la página de la
+reunión, cuando la transcripción de la grabación falló o no pudo hacerse, o cuando
+el proyecto, las instrucciones, los adjuntos o la transcripción de la reunión
+cambiaron mientras se escribía. Se puede leer igualmente, y su propietario añade
+sus tareas a mano.
 
-**Añadir tareas claras** añade una tarea solo cuando el asistente está seguro de
-ella, cita una línea que el asistente leyó y su responsable es un participante
-asociado a una cuenta por correo electrónico. En el tablero privado del
-propietario solo se añaden sus propias tareas. Las demás esperan como propuestas.
-
-El primer resumen no hace nada por sí solo, y dice por qué en la página de la
-reunión, cuando la transcripción de la grabación falló o no pudo ejecutarse, o
-cuando el proyecto, los ajustes, los adjuntos o la transcripción de la reunión
-cambiaron mientras se escribía. Sigue listo para leer, y su propietario añade sus
-tareas a mano.
-
-Bajo el primer resumen, la página de la reunión muestra adónde fue: el tablero de
-tareas, el chat, la notificación y la memoria, cada uno entregado, omitido con el
-motivo o fallido con el error. Que un destino lo rechace no detiene a los demás. El
-propietario puede reintentar un destino fallido (**Intentar de nuevo**, o
-`POST /meetings/{id}/summaries/{number}/redeliver`): solo se intenta ese destino, el
+Bajo el primer resumen, la página de la reunión enumera lo que hizo por sí solo: la
+notificación y la memoria, cada una entregada, omitida con su motivo o fallida con
+su error. Que una se rechace no detiene la otra. El propietario puede reintentar
+una fallida (**Intentar de nuevo**, o
+`POST /meetings/{id}/summaries/{number}/redeliver`): solo se intenta esa, el
 asistente no vuelve a ejecutarse y nada ya entregado se envía dos veces.
 
 En la página de la reunión, el propietario edita el resumen que se lee (su texto y
-sus decisiones), pide otro en cualquier preset, corrige el título, el responsable
+sus decisiones), pide otro, corrige el título, el responsable
 o el día de una tarea y añade tareas a un tablero de tareas o las descarta. Solo el primer resumen pasa a ser el que se lee por sí solo:
 uno posterior espera a su lado, y el propietario puede compararlos antes de
 elegirlo. Un resumen que falló se muestra con su motivo, aunque fuera el primero.
@@ -241,13 +232,13 @@ siempre:
 
 Una parte borrada sigue borrada: una transcripción o un resumen que aún se está
 ejecutando cuando desaparece no vuelve a escribir nada. Las tareas ya añadidas a
-un tablero de tareas se quedan ahí, y también un resumen ya publicado en una
-conversación. El bot tiene que haber salido antes de la llamada. Una parte creada
+un tablero de tareas se quedan ahí, y también las notificaciones ya enviadas. El
+bot tiene que haber salido antes de la llamada. Una parte creada
 de nuevo después de borrarla, como un resumen pedido o una persona añadida, se
 puede volver a borrar.
 
 Antes de borrar, el diálogo enumera lo que se queda en otros sitios: tareas en
-un tablero de tareas, un resumen publicado en una conversación, un chat abierto
+un tablero de tareas, un chat abierto
 con **Preguntar a un agente** y lo que recibió, las notificaciones ya enviadas,
 la entrada del calendario y una serie seguida con el título de la llamada, y las
 copias de seguridad del despliegue hasta que caduquen.

@@ -31418,7 +31418,9 @@
       },
       "project": "Projekt",
       "noProject": "Kein Projekt",
-      "projectHint": "Zusammenfassung, Aufgaben und Dateien gehen in das Projekt, und seine Mitglieder können sie lesen."
+      "projectHint": "Zusammenfassung, Aufgaben und Dateien gehen in das Projekt, und seine Mitglieder können sie lesen.",
+      "instructions": "Anweisungen für den Assistenten",
+      "instructionsHint": "Optional: worauf die Zusammenfassung achten, was sie abdecken oder weglassen soll."
     },
     "calendar": {
       "title": "Demnächst",
@@ -31488,8 +31490,8 @@
         "dismissed": "Verworfen"
       },
       "held": {
-        "transcript_incomplete": "Aus den Live-Untertiteln geschrieben, weil die Aufnahme nicht transkribiert werden konnte. Nichts wurde von selbst hinzugefügt, gepostet oder gemerkt: Prüfe sie, bevor du ihre Aufgaben hinzufügst.",
-        "changed": "Das Meeting hat sich geändert, während diese Zusammenfassung geschrieben wurde. Daher wurde nichts von selbst hinzugefügt, gepostet oder gemerkt. Prüfe sie oder fordere eine neue an."
+        "transcript_incomplete": "Aus den Live-Untertiteln geschrieben, weil die Aufnahme nicht transkribiert werden konnte. Ihre Entscheidungen wurden nicht gemerkt: Prüfe sie, bevor du ihre Aufgaben hinzufügst.",
+        "changed": "Das Meeting hat sich geändert, während diese Zusammenfassung geschrieben wurde, also wurden ihre Entscheidungen nicht gemerkt. Prüfe sie oder fordere eine neue an."
       },
       "transcription": {
         "failed": "Die Aufnahme konnte nicht transkribiert werden: {error}",
@@ -31508,13 +31510,6 @@
       "edit": "Bearbeiten",
       "again": "Erneut zusammenfassen",
       "requested": "Eine weitere Zusammenfassung wird geschrieben.",
-      "preset": "Art der Zusammenfassung",
-      "presetDefault": "Wie in den Einstellungen",
-      "presets": {
-        "general": "Allgemein",
-        "project": "Projekt",
-        "sales": "Vertrieb"
-      },
       "origins": {
         "assistant": "#{number} vom Assistenten",
         "edit": "#{number} bearbeitet"
@@ -31541,22 +31536,15 @@
       "deliveries": {
         "title": "Von selbst zugestellt",
         "effects": {
-          "tasks": "Aufgabenboard",
-          "conversation": "Chat",
           "notification": "Benachrichtigung",
           "memory": "Gedächtnis"
         },
         "delivered": {
-          "tasks": "Klare Aufgaben hinzugefügt",
-          "conversation": "Im Chat gepostet, aus dem der Bot geschickt wurde",
           "notification": "Du wurdest benachrichtigt",
           "memory": "Entscheidungen im Gedächtnis behalten"
         },
         "failed": "Fehlgeschlagen: {detail}",
         "skipped": {
-          "nothing_to_add": "Keine Aufgabe war klar genug, um sie von selbst hinzuzufügen",
-          "conversation_unavailable": "Nicht gepostet: Der Chat ist weg, archiviert oder du darfst dort nicht mehr schreiben",
-          "other_project": "Nicht gepostet: Der Chat gehört zu einem anderen Projekt",
           "no_memory": "Nicht behalten: Kein Agent, der sie sich merkt, oder du darfst das Projekt nicht bearbeiten"
         },
         "retry": "Erneut versuchen",
@@ -31673,32 +31661,12 @@
         "file": "Datei",
         "meeting": "Früheres Meeting"
       },
-      "assistant": "Assistent",
-      "preset": "Vorlage",
-      "inherit": "Wie die Serie oder das Projekt sagt",
-      "presets": {
-        "general": "Allgemein",
-        "project": "Projekt",
-        "sales": "Vertrieb"
-      },
-      "toggles": {
-        "auto_add_tasks": "Klare Aufgaben zum Aufgabenboard hinzufügen",
-        "post_to_conversation": "Zusammenfassung im Chat posten",
-        "notify": "Mich benachrichtigen",
-        "remember_decisions": "Entscheidungen merken"
-      },
-      "on": "An",
-      "off": "Aus",
-      "now": "Jetzt: {value}, aus {source}",
-      "sources": {
-        "meeting": "diesem Meeting",
-        "series": "der Serie",
-        "project": "dem Projekt",
-        "default": "der Voreinstellung"
-      },
+      "assistant": "Anweisungen für den Assistenten",
       "instructions": "Anweisungen für dieses Meeting",
-      "save": "Einstellungen speichern",
-      "saved": "Gespeichert; die nächste Zusammenfassung nutzt es."
+      "save": "Anweisungen speichern",
+      "saved": "Gespeichert; die nächste Zusammenfassung nutzt es.",
+      "inherited": "Bereits für das Projekt oder die Serie festgelegt:",
+      "instructionsHint": "Worauf die Zusammenfassung achten, was sie abdecken oder weglassen soll. Gilt zusammen mit den Anweisungen des Projekts und der Serie."
     },
     "page": {
       "openCall": "Anruf öffnen",
@@ -31743,7 +31711,6 @@
       "staysTitle": "Das Löschen erreicht nicht, was anderswo kopiert oder verlinkt wurde:",
       "stays": {
         "tasks": "Aufgaben, die schon einem Aufgabenboard hinzugefügt wurden, bleiben dort.",
-        "posted": "Eine Zusammenfassung, die schon in einer Unterhaltung gepostet wurde, bleibt dort.",
         "asked": "Ein Chat, der mit Agent fragen geöffnet wurde, behält, was er zu diesem Meeting bekommen hat.",
         "notifications": "Schon gesendete Benachrichtigungen zum Meeting bleiben.",
         "calendar": "Der Kalendereintrag, von dem der Bot geschickt wurde, und eine Serie, der du folgst, behalten den Titel des Anrufs.",

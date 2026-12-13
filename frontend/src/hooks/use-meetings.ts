@@ -72,7 +72,6 @@ import {
   type MeetingPlatform,
   type SendBot,
   type SpeakerMapping,
-  type SummaryPreset,
   type TaskCandidateEdit,
   type Transcript,
   type TranscriptLine,
@@ -342,7 +341,7 @@ export function useMeetingActions(meeting: MeetingDetail) {
     ...settle,
   });
   const resummarize = useMutation({
-    mutationFn: (preset: SummaryPreset | null) => requestSummary(meeting.id, preset),
+    mutationFn: () => requestSummary(meeting.id),
     ...settle,
   });
   const redeliver = useMutation({

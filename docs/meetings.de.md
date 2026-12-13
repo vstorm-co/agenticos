@@ -1,5 +1,5 @@
 ---
-source_sha: "39c6bb22eb34"
+source_sha: "5935b38230ce"
 ---
 
 # Meetings { #meetings }
@@ -156,42 +156,35 @@ seinem Projekt oder der Voreinstellung kommt. Die einer Serie und eines Projekts
 werden über `PUT /meetings/series/{id}/assistant` und
 `PUT /meetings/projects/{id}/assistant` gesetzt.
 
-Wohin die erste Zusammenfassung geht, wird pro Meeting, pro Serie oder pro Projekt
-eingestellt:
+Die erste Zusammenfassung sagt ihrem Eigentümer, dass sie fertig ist, und merkt
+sich ihre Entscheidungen im Gedächtnis des Projekts oder im Gedächtnis des
+sendenden Agenten über seinen Eigentümer. Ihre Aufgaben sind Vorschläge: Der
+Eigentümer fügt sie mit einer Schaltfläche einem Aufgabenboard hinzu, einzeln oder
+die eindeutigen auf einmal. Nichts wird in einem Chat gepostet.
 
-| Einstellung | Standard | Tut |
-|---|---|---|
-| Vorlage | Allgemein | Wie zusammengefasst wird: _Allgemein_, _Projekt_ oder _Vertrieb_ |
-| Anweisungen | keine | Dauerhafte Hinweise; die eines Projekts, einer Serie und eines Meetings gelten alle |
-| In die Unterhaltung posten | an | Postet die Zusammenfassung in den Chat, der den Bot geschickt hat |
-| Benachrichtigen | an | Benachrichtigt das Mitglied, das den Bot geschickt hat |
-| Entscheidungen merken | aus | Speichert die Entscheidungen im Gedächtnis des Projekts oder des Agenten |
-| Klare Aufgaben hinzufügen | aus | Fügt die Aufgaben, bei denen sich der Assistent sicher ist, einem Aufgabenboard hinzu |
+Der Assistent folgt festen Anweisungen: Die eines Projekts, einer Serie und des
+Meetings selbst gelten alle, die weiteste zuerst. **Anweisungen für den
+Assistenten** auf der Seite eines Meetings setzt die des Meetings und zeigt die,
+die Projekt und Serie schon geben; der Dialog **Bot senden** nimmt sie ebenfalls
+an. Die einer Serie und eines Projekts werden über
+`PUT /meetings/series/{id}/assistant` und `PUT /meetings/projects/{id}/assistant`
+gesetzt.
 
-**Klare Aufgaben hinzufügen** fügt eine Aufgabe nur hinzu, wenn sich der Assistent
-sicher ist, sie eine Zeile nennt, die der Assistent gelesen hat, und ihre
-verantwortliche Person ein per E-Mail einem Konto zugeordneter Teilnehmer ist. Auf
-dem privaten Board des Eigentümers kommen nur seine eigenen Aufgaben hinzu. Jede
-andere wartet als Vorschlag.
+Die erste Zusammenfassung merkt sich nichts und sagt auf der Seite des Meetings,
+warum, wenn die Transkription der Aufnahme fehlschlug oder nicht laufen konnte oder
+wenn sich Projekt, Anweisungen, Anhänge oder Transkript des Meetings während des
+Schreibens geändert haben. Sie ist trotzdem lesbar, und ihr Eigentümer fügt ihre
+Aufgaben von Hand hinzu.
 
-Die erste Zusammenfassung tut nichts von selbst und nennt auf der Seite des
-Meetings den Grund, wenn die Transkription der Aufnahme fehlschlug oder nicht
-laufen konnte, oder wenn sich Projekt, Einstellungen, Anhänge oder Transkript des
-Meetings geändert haben, während sie geschrieben wurde. Sie ist trotzdem lesbar,
-und der Eigentümer fügt ihre Aufgaben von Hand hinzu.
-
-Unter der ersten Zusammenfassung zeigt die Seite des Meetings, wohin sie ging: auf
-das Aufgabenboard, in den Chat, in die Benachrichtigung und ins Gedächtnis, jeweils
-zugestellt, mit Grund übersprungen oder mit dem Fehler fehlgeschlagen. Verweigert
-ein Ziel, hält das die anderen nicht auf. Der Eigentümer kann ein fehlgeschlagenes
-Ziel erneut versuchen (**Erneut versuchen** oder
-`POST /meetings/{id}/summaries/{number}/redeliver`): Nur dieses Ziel wird versucht,
-der Assistent läuft nicht noch einmal, und nichts bereits Zugestellte wird doppelt
-gesendet.
+Unter der ersten Zusammenfassung listet die Seite des Meetings, was sie von selbst
+tat: Benachrichtigung und Gedächtnis, jeweils zugestellt, mit Grund übersprungen
+oder mit Fehler fehlgeschlagen. Eine Ablehnung hält das andere nicht auf. Der
+Eigentümer kann ein fehlgeschlagenes erneut versuchen (**Erneut versuchen** oder
+`POST /meetings/{id}/summaries/{number}/redeliver`): Nur das wird versucht, der
+Assistent läuft nicht erneut, und nichts schon Zugestelltes wird doppelt gesendet.
 
 Auf der Seite des Meetings bearbeitet der Eigentümer die gelesene Zusammenfassung
-(ihren Text und ihre Entscheidungen), fordert eine weitere in einem beliebigen
-Preset an, korrigiert Titel, verantwortliche Person oder Fälligkeitstag einer
+(ihren Text und ihre Entscheidungen), fordert eine weitere an, korrigiert Titel, verantwortliche Person oder Fälligkeitstag einer
 Aufgabe und fügt Aufgaben einem Aufgabenboard hinzu oder verwirft sie. Nur die
 erste Zusammenfassung wird von selbst die gelesene: Eine spätere wartet daneben,
 und der Eigentümer kann beide vergleichen, bevor er sie wählt. Eine
@@ -259,13 +252,13 @@ späteres Löschen des Meetings lässt die daraus geöffneten Chats bestehen.
 
 Ein gelöschter Teil bleibt gelöscht: Eine Transkription oder Zusammenfassung, die
 noch läuft, wenn er verschwindet, schreibt nichts zurück. Aufgaben, die schon
-einem Aufgabenboard hinzugefügt wurden, bleiben dort, ebenso eine schon in einer
-Unterhaltung gepostete Zusammenfassung. Der Bot muss den Anruf vorher verlassen
+einem Aufgabenboard hinzugefügt wurden, bleiben dort, ebenso schon gesendete
+Benachrichtigungen. Der Bot muss den Anruf vorher verlassen
 haben. Ein Teil, der nach dem Löschen neu entstand, etwa eine angeforderte
 Zusammenfassung oder eine hinzugefügte Person, lässt sich wieder löschen.
 
 Vor dem Löschen zeigt der Dialog, was anderswo bleibt: Aufgaben auf einem
-Aufgabenboard, eine in einer Unterhaltung gepostete Zusammenfassung, ein mit
+Aufgabenboard, ein mit
 **Agent fragen** geöffneter Chat und was er bekam, schon gesendete
 Benachrichtigungen, der Kalendereintrag und eine gefolgte Serie mit dem Titel
 des Anrufs sowie die Backups des Deployments, bis sie ablaufen.

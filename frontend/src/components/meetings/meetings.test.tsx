@@ -6,6 +6,7 @@ import { ApiError } from "@/lib/api-error";
 import type {
   Correction,
   FileRemoval,
+  MeetingAssistant,
   MeetingDetail,
   MeetingItem,
   MeetingPreparation,
@@ -273,7 +274,6 @@ const summary: Summary = {
   number: 1,
   origin: "assistant",
   status: "ready",
-  preset: null,
   transcript_version: 1,
   based_on: null,
   held: null,
@@ -378,23 +378,8 @@ beforeEach(() => {
     attachments: { data: [] },
     assistant: {
       data: {
-        own: {
-          preset: null,
-          instructions: null,
-          auto_add_tasks: null,
-          post_to_conversation: null,
-          notify: null,
-          remember_decisions: null,
-        },
-        effective: {
-          preset: "general",
-          instructions: [],
-          auto_add_tasks: true,
-          post_to_conversation: true,
-          notify: true,
-          remember_decisions: false,
-          sources: { auto_add_tasks: "series" },
-        },
+        own: { instructions: null },
+        effective: { instructions: ["Mention the budget"] },
       },
     },
     change: mutation(),
@@ -463,6 +448,9 @@ describe("sending a bot", () => {
       target: { value: " https://meet.google.com/abc-defg-hij " },
     });
     fireEvent.change(screen.getByLabelText("Project"), { target: { value: "pr1" } });
+    fireEvent.change(screen.getByLabelText("Instructions for the assistant"), {
+      target: { value: " Mention the budget " },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Send bot" }));
 
     await waitFor(() => expect(push).toHaveBeenCalledWith("/meetings/m9"));
@@ -470,6 +458,7 @@ describe("sending a bot", () => {
       url: "https://meet.google.com/abc-defg-hij",
       agent_id: null,
       project_id: "pr1",
+      instructions: "Mention the budget",
       request_key: expect.any(String),
     });
     expect(onClose).toHaveBeenCalled();
@@ -648,26 +637,22 @@ describe("the meeting page", () => {
     state.summary = {
       ...summary,
       deliveries: [
-        { effect: "tasks", status: "failed", detail: "Board is full", at },
-        { effect: "conversation", status: "skipped", detail: "other_project", at },
-        { effect: "notification", status: "delivered", detail: null, at },
-        { effect: "memory", status: "failed", detail: null, at },
+        { effect: "notification", status: "failed", detail: "Notifications are down", at },
+        { effect: "memory", status: "skipped", detail: "no_memory", at },
       ],
     };
     state.actions.redeliver!.mutateAsync.mockResolvedValue(summary);
     render(<MeetingPage id="m1" />);
 
     expect(screen.getByText("Delivered on its own")).toBeVisible();
-    expect(screen.getByText("Failed: Board is full")).toBeVisible();
-    expect(screen.getByText("Not posted: the chat is in another project")).toBeVisible();
-    expect(screen.getByText("You were notified")).toBeVisible();
+    expect(screen.getByText("Failed: Notifications are down")).toBeVisible();
     const retries = screen.getAllByRole("button", { name: "Try again" });
-    expect(retries).toHaveLength(2);
+    expect(retries).toHaveLength(1);
     fireEvent.click(retries[0]!);
     await waitFor(() =>
       expect(state.actions.redeliver!.mutateAsync).toHaveBeenCalledWith({
         number: 1,
-        effect: "tasks",
+        effect: "notification",
       }),
     );
   });
@@ -677,11 +662,11 @@ describe("the meeting page", () => {
     state.summary = {
       ...summary,
       deliveries: [
-        { effect: "tasks", status: "failed", detail: "Board is full", at: summary.created_at },
+        { effect: "memory", status: "failed", detail: "Memory is full", at: summary.created_at },
       ],
     };
     render(<MeetingPage id="m1" />);
-    expect(screen.getByText("Failed: Board is full")).toBeVisible();
+    expect(screen.getByText("Failed: Memory is full")).toBeVisible();
     expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
   });
 
@@ -747,12 +732,11 @@ describe("the meeting page", () => {
     expect(screen.queryByRole("button", { name: "Transcribe again" })).not.toBeInTheDocument();
   });
 
-  it("shows the newest summary that failed, and asks for it again the same way", async () => {
+  it("shows the newest summary that failed, and asks for it again", async () => {
     const failed: SummaryVersion = {
       ...summary,
       number: 2,
       status: "failed",
-      preset: "sales",
       error: "The model did not answer.",
     };
     state.summaries = [summary, failed];
@@ -805,7 +789,6 @@ describe("the meeting page", () => {
     state.other = second;
     const side = {
       origin: "assistant",
-      preset: null,
       based_on: null,
       created_at: "2026-12-12T11:00:00Z",
     } as const;
@@ -913,7 +896,6 @@ describe("the meeting page", () => {
     state.other = second;
     const side = {
       origin: "edit",
-      preset: null,
       based_on: 1,
       created_at: "2026-12-12T11:00:00Z",
       transcript_version: 1,
@@ -949,14 +931,12 @@ describe("the meeting page", () => {
     expect(screen.getByText("Could not compare the summaries.")).toBeVisible();
   });
 
-  it("asks for another summary in the way picked", async () => {
+  it("asks for another summary", async () => {
     state.actions.resummarize!.mutateAsync.mockResolvedValue(summary);
     render(<MeetingPage id="m1" />);
-    fireEvent.change(screen.getByLabelText("How to summarize"), { target: { value: "project" } });
+    expect(screen.queryByLabelText("How to summarize")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Summarize again" }));
-    await waitFor(() =>
-      expect(state.actions.resummarize!.mutateAsync).toHaveBeenCalledWith("project"),
-    );
+    await waitFor(() => expect(state.actions.resummarize!.mutateAsync).toHaveBeenCalledWith());
   });
 
   it("keeps the owner's edit of the summary when the meeting changed meanwhile", async () => {
@@ -1487,17 +1467,10 @@ describe("the edges of the meetings pages", () => {
     expect(screen.getByLabelText("Decisions, one a line")).toBeVisible();
   });
 
-  it("adds one action item, and asks for a summary in the way picked", () => {
+  it("adds one action item", () => {
     render(<MeetingPage id="m1" />);
     fireEvent.click(screen.getByRole("button", { name: "Add task" }));
     expect(state.actions.add!.mutateAsync).toHaveBeenCalledWith(["c1"]);
-    fireEvent.click(screen.getByRole("button", { name: "Summarize again" }));
-    expect(state.actions.resummarize!.mutateAsync).toHaveBeenCalledWith(null);
-    fireEvent.change(screen.getByRole("combobox", { name: "How to summarize" }), {
-      target: { value: "sales" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Summarize again" }));
-    expect(state.actions.resummarize!.mutateAsync).toHaveBeenCalledWith("sales");
   });
 
   it("links an item to its line in the version read when the summary names none", () => {
@@ -1774,15 +1747,18 @@ describe("what only the owner decides", () => {
     );
   });
 
-  it("says where each assistant setting comes from and saves the meeting's own", async () => {
+  it("shows the project's and series' instructions and saves the meeting's own", async () => {
     render(<MeetingPage id="m1" />);
-    expect(screen.getByText("Now: On, from the series")).toBeVisible();
-    fireEvent.change(screen.getByLabelText("Notify me"), { target: { value: "off" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save settings" }));
+    expect(screen.getByText("Mention the budget")).toBeVisible();
+    for (const control of ["Preset", "Notify me", "Post the summary in the chat"]) {
+      expect(screen.queryByLabelText(control)).not.toBeInTheDocument();
+    }
+    fireEvent.change(screen.getByLabelText("Instructions for this meeting"), {
+      target: { value: "  Name owners  " },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save instructions" }));
     await waitFor(() =>
-      expect(owner().configure!.mutateAsync).toHaveBeenCalledWith(
-        expect.objectContaining({ notify: false, auto_add_tasks: null }),
-      ),
+      expect(owner().configure!.mutateAsync).toHaveBeenCalledWith({ instructions: "Name owners" }),
     );
   });
 
@@ -1865,34 +1841,20 @@ describe("what only the owner decides", () => {
     expect(owner().detach!.mutateAsync).toHaveBeenCalledWith("at1");
   });
 
-  it("sets the meeting's own preset, toggles and instructions, and inherits them again", () => {
-    const assistant = state.owner.assistant as { data: { own: Record<string, unknown> } };
+  it("clears the meeting's own instructions, and lists none it gives itself as inherited", () => {
+    const assistant: { data: MeetingAssistant } = {
+      data: { own: { instructions: "Short." }, effective: { instructions: ["Short."] } },
+    };
     state.owner = {
       ...state.owner,
-      assistant: {
-        data: {
-          ...assistant.data,
-          own: { ...assistant.data.own, notify: true, auto_add_tasks: false },
-        },
-      },
+      assistant,
     };
     render(<MeetingPage id="m1" />);
-    const preset = screen.getByLabelText("Preset");
-    fireEvent.change(preset, { target: { value: "sales" } });
-    fireEvent.change(preset, { target: { value: "" } });
-    expect(screen.getByLabelText("Notify me")).toHaveValue("on");
-    fireEvent.change(screen.getByLabelText("Notify me"), { target: { value: "" } });
+    expect(screen.queryByText("Already given for the project or series:")).not.toBeInTheDocument();
     const instructions = screen.getByLabelText("Instructions for this meeting");
-    fireEvent.change(instructions, { target: { value: "Short." } });
+    expect(instructions).toHaveValue("Short.");
     fireEvent.change(instructions, { target: { value: "" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save settings" }));
-    expect(owner().configure!.mutateAsync).toHaveBeenCalledWith(
-      expect.objectContaining({
-        preset: null,
-        notify: null,
-        auto_add_tasks: false,
-        instructions: null,
-      }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Save instructions" }));
+    expect(owner().configure!.mutateAsync).toHaveBeenCalledWith({ instructions: null });
   });
 });

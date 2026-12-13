@@ -196,7 +196,6 @@ class MeetingSummaryExport(BaseModel):
     number: int
     origin: str
     status: str
-    preset: str | None
     transcript_version: int | None
     based_on: int | None
     body: str

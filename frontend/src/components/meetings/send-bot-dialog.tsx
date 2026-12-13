@@ -16,6 +16,7 @@ import {
   FormField,
   Input,
   NativeSelect,
+  Textarea,
 } from "@/components/ui";
 import { AGENT_DICTATION_ANCHOR } from "@/components/agents/voice-card";
 import { useAgents, usePermissions } from "@/hooks";
@@ -40,6 +41,7 @@ export function SendBotDialog({ onClose }: { onClose: () => void }) {
   const [url, setUrl] = useState("");
   const [agentId, setAgentId] = useState<string | null>(null);
   const [projectId, setProjectId] = useState("");
+  const [instructions, setInstructions] = useState("");
   const { projects } = useProjects({ limit: 100 });
   const readiness = useMeetingReadiness(agentId, platformOf(url));
   const blocked = readiness.data?.ready === false;
@@ -59,6 +61,7 @@ export function SendBotDialog({ onClose }: { onClose: () => void }) {
         url: link,
         agent_id: agentId,
         project_id: projectId || null,
+        instructions: instructions.trim() || null,
         request_key: keyFor(JSON.stringify([link, agentId])),
       });
       toast.success(t("sent"));
@@ -104,6 +107,19 @@ export function SendBotDialog({ onClose }: { onClose: () => void }) {
                 </option>
               ))}
             </NativeSelect>
+          </FormField>
+          <FormField
+            label={t("instructions")}
+            htmlFor="meeting-instructions"
+            description={t("instructionsHint")}
+          >
+            <Textarea
+              id="meeting-instructions"
+              rows={3}
+              maxLength={4000}
+              value={instructions}
+              onChange={(event) => setInstructions(event.target.value)}
+            />
           </FormField>
           {readiness.data && <Readiness readiness={readiness.data} agentId={agentId} />}
           <DialogFooter>

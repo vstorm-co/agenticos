@@ -33,9 +33,8 @@ numbered summary (`meeting_summaries`), with the decisions taken and the action
 items it heard (`meeting_task_candidates`). `current_summary` is the one read.
 A person edits a summary into a version of their own, and asks for a fresh one
 as another version, never over the one before. How the assistant works for a
-meeting - its preset, extra instructions, whether clear tasks go straight to a
-task board, and where the summary is delivered - is set for the meeting, its
-series or its project (`meeting_assistant_settings`), the narrower one winning.
+meeting is the standing instructions set for its project, its series and the
+meeting itself (`meeting_assistant_settings`), which all apply.
 
 While it is in the call, the bot also reads the call's chat into
 `meeting_chat_messages`. With `answers_chat` on, a message that mentions the
@@ -169,16 +168,6 @@ class CorrectionKind(enum.StrEnum):
     """The meeting taken out of its series."""
 
 
-class AssistantPreset(enum.StrEnum):
-    """What the meeting assistant listens for."""
-
-    GENERAL = "general"
-    PROJECT = "project"
-    """Progress, blockers, decisions and owners of the next steps."""
-    SALES = "sales"
-    """The customer's needs, objections, budget, timeline and the agreed next step."""
-
-
 class SummaryStatus(enum.StrEnum):
     QUEUED = "queued"
     RUNNING = "running"
@@ -197,14 +186,12 @@ class SummaryHold(enum.StrEnum):
     TRANSCRIPT_INCOMPLETE = "transcript_incomplete"
     """Written from the captions: transcribing the recording failed or could not run."""
     CHANGED = "changed"
-    """The meeting's project, settings or sources changed while it was written."""
+    """The meeting's project, instructions or sources changed while it was written."""
 
 
 class DeliveryEffect(enum.StrEnum):
-    """Where the first summary goes on its own, as the meeting's settings say."""
+    """Where the first summary goes on its own: its owner is told, and its decisions kept."""
 
-    TASKS = "tasks"
-    CONVERSATION = "conversation"
     NOTIFICATION = "notification"
     MEMORY = "memory"
 
@@ -218,12 +205,6 @@ class DeliveryStatus(enum.StrEnum):
 
 
 class DeliverySkip(enum.StrEnum):
-    NOTHING_TO_ADD = "nothing_to_add"
-    """No action item was agreed, owned by an account and cited, or each was decided already."""
-    CONVERSATION_UNAVAILABLE = "conversation_unavailable"
-    """The conversation is gone, archived, or no longer the owner's to write in."""
-    OTHER_PROJECT = "other_project"
-    """The conversation is in another project than the meeting."""
     NO_MEMORY = "no_memory"
     """The owner may not edit the project's memory, or the meeting has no agent to remember."""
 
@@ -720,10 +701,6 @@ class MeetingSummary(Base, TimestampMixin):
         CheckConstraint(
             f"held IS NULL OR held IN ({_values(SummaryHold)})", name="ck_meeting_summaries_held"
         ),
-        CheckConstraint(
-            f"preset IS NULL OR preset IN ({_values(AssistantPreset)})",
-            name="ck_meeting_summaries_preset",
-        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -733,7 +710,6 @@ class MeetingSummary(Base, TimestampMixin):
     number: Mapped[int] = mapped_column(Integer, nullable=False)
     origin: Mapped[str] = mapped_column(String(16), nullable=False)
     status: Mapped[str] = mapped_column(String(16), nullable=False)
-    preset: Mapped[str | None] = mapped_column(String(16), nullable=True)
     # The transcript version it was written from.
     transcript_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
     # The summary an edit was copied from.
@@ -822,11 +798,9 @@ class MeetingTaskCandidate(Base, TimestampMixin):
 
 
 class MeetingAssistantSettings(Base, TimestampMixin):
-    """How the assistant works for one meeting, one series or one project.
+    """Standing instructions for the assistant, for one meeting, one series or one project.
 
-    Every field may be left unset, which takes it from the wider scope: a
-    meeting's from its series, a series' from its project, a project's from the
-    platform's defaults.
+    A project's, a series' and a meeting's all apply, the widest first.
     """
 
     __tablename__ = "meeting_assistant_settings"
@@ -834,10 +808,6 @@ class MeetingAssistantSettings(Base, TimestampMixin):
         CheckConstraint(
             "num_nonnulls(meeting_id, series_id, project_id) = 1",
             name="ck_meeting_assistant_settings_one_scope",
-        ),
-        CheckConstraint(
-            f"preset IS NULL OR preset IN ({_values(AssistantPreset)})",
-            name="ck_meeting_assistant_settings_preset",
         ),
         Index(
             "uq_meeting_assistant_settings_meeting",
@@ -872,12 +842,7 @@ class MeetingAssistantSettings(Base, TimestampMixin):
     project_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("projects.id", ondelete="CASCADE"), nullable=True
     )
-    preset: Mapped[str | None] = mapped_column(String(16), nullable=True)
     instructions: Mapped[str | None] = mapped_column(Text, nullable=True)
-    auto_add_tasks: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
-    post_to_conversation: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
-    notify: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
-    remember_decisions: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     updated_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )

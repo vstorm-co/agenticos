@@ -288,7 +288,6 @@ class TestErasingParts:
             meeting,
             origin=SummaryOrigin.ASSISTANT,
             status=SummaryStatus.QUEUED,
-            preset="general",
             transcript_version=meeting.current_version,
             created_by_user_id=world.ctx.user_id,
         )
@@ -400,7 +399,6 @@ class TestNoResurrection:
             meeting,
             origin=SummaryOrigin.ASSISTANT,
             status=SummaryStatus.QUEUED,
-            preset="general",
             transcript_version=None,
             created_by_user_id=None,
         )

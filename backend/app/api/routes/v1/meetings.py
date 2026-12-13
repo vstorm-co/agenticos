@@ -56,7 +56,6 @@ from app.schemas.meeting import (
     SummaryEdit,
     SummaryRead,
     SummaryRedelivery,
-    SummaryRequest,
     SummaryVersionRead,
     TaskCandidateRead,
     TasksAdd,
@@ -102,6 +101,7 @@ async def send_bot(
         agent_id=data.agent_id,
         request_key=data.request_key,
         project_id=data.project_id,
+        instructions=data.instructions,
     )
     return await records.detail(ctx, meeting)
 
@@ -534,11 +534,9 @@ async def edit_summary(
     response_model=SummaryVersionRead,
     status_code=status.HTTP_202_ACCEPTED,
 )
-async def request_summary(
-    meeting_id: UUID, data: SummaryRequest, service: MeetingAssistantSvc, ctx: Auth
-) -> Any:
+async def request_summary(meeting_id: UUID, service: MeetingAssistantSvc, ctx: Auth) -> Any:
     """Ask the assistant for another summary, a version to review beside the one read. Owner only."""
-    return await service.resummarize(ctx, meeting_id, data)
+    return await service.resummarize(ctx, meeting_id)
 
 
 @router.post("/{meeting_id}/summaries/{number}/redeliver", response_model=SummaryRead)

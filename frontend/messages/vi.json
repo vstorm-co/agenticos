@@ -32104,7 +32104,9 @@
       },
       "project": "Dự án",
       "noProject": "Không có dự án",
-      "projectHint": "Bản tóm tắt, công việc và tệp sẽ vào dự án, và thành viên dự án có thể đọc chúng."
+      "projectHint": "Bản tóm tắt, công việc và tệp sẽ vào dự án, và thành viên dự án có thể đọc chúng.",
+      "instructions": "Hướng dẫn cho trợ lý",
+      "instructionsHint": "Tùy chọn: bản tóm tắt cần chú ý, bao gồm hoặc bỏ qua điều gì."
     },
     "calendar": {
       "title": "Sắp tới",
@@ -32174,8 +32176,8 @@
         "dismissed": "Đã bỏ qua"
       },
       "held": {
-        "transcript_incomplete": "Được viết từ phụ đề trực tiếp vì không thể chép lại bản ghi âm. Không có gì được tự động thêm, đăng hoặc ghi nhớ: hãy kiểm tra trước khi thêm các việc cần làm.",
-        "changed": "Cuộc họp đã thay đổi trong khi bản tóm tắt này được viết, nên không có gì được tự động thêm, đăng hoặc ghi nhớ. Hãy kiểm tra hoặc yêu cầu bản mới."
+        "transcript_incomplete": "Được viết từ phụ đề trực tiếp vì không thể chép lại bản ghi âm. Các quyết định chưa được lưu vào bộ nhớ: hãy kiểm tra trước khi thêm công việc.",
+        "changed": "Cuộc họp đã thay đổi khi bản tóm tắt đang được viết, nên các quyết định chưa được lưu vào bộ nhớ. Hãy kiểm tra hoặc yêu cầu bản mới."
       },
       "transcription": {
         "failed": "Không thể chép lại bản ghi âm: {error}",
@@ -32194,13 +32196,6 @@
       "edit": "Sửa",
       "again": "Tóm tắt lại",
       "requested": "Đang viết một bản tóm tắt khác.",
-      "preset": "Cách tóm tắt",
-      "presetDefault": "Theo cài đặt",
-      "presets": {
-        "general": "Chung",
-        "project": "Dự án",
-        "sales": "Bán hàng"
-      },
       "origins": {
         "assistant": "#{number} do trợ lý viết",
         "edit": "#{number} đã sửa"
@@ -32227,22 +32222,15 @@
       "deliveries": {
         "title": "Tự động gửi",
         "effects": {
-          "tasks": "Bảng công việc",
-          "conversation": "Trò chuyện",
           "notification": "Thông báo",
           "memory": "Bộ nhớ"
         },
         "delivered": {
-          "tasks": "Đã thêm các việc cần làm rõ ràng",
-          "conversation": "Đã đăng trong cuộc trò chuyện đã gửi bot",
           "notification": "Bạn đã được thông báo",
           "memory": "Đã lưu các quyết định vào bộ nhớ"
         },
         "failed": "Thất bại: {detail}",
         "skipped": {
-          "nothing_to_add": "Không có việc cần làm nào đủ rõ để tự động thêm",
-          "conversation_unavailable": "Chưa đăng: cuộc trò chuyện đã bị xóa, lưu trữ hoặc bạn không còn được viết vào",
-          "other_project": "Chưa đăng: cuộc trò chuyện thuộc dự án khác",
           "no_memory": "Chưa lưu: không có tác tử nào để ghi nhớ, hoặc bạn không được sửa dự án"
         },
         "retry": "Thử lại",
@@ -32359,32 +32347,12 @@
         "file": "Tệp",
         "meeting": "Cuộc họp trước"
       },
-      "assistant": "Trợ lý",
-      "preset": "Kiểu",
-      "inherit": "Theo chuỗi hoặc dự án",
-      "presets": {
-        "general": "Chung",
-        "project": "Dự án",
-        "sales": "Bán hàng"
-      },
-      "toggles": {
-        "auto_add_tasks": "Thêm việc rõ ràng vào bảng công việc",
-        "post_to_conversation": "Đăng bản tóm tắt trong chat",
-        "notify": "Thông báo cho tôi",
-        "remember_decisions": "Ghi nhớ quyết định"
-      },
-      "on": "Bật",
-      "off": "Tắt",
-      "now": "Hiện tại: {value}, từ {source}",
-      "sources": {
-        "meeting": "cuộc họp này",
-        "series": "chuỗi",
-        "project": "dự án",
-        "default": "mặc định"
-      },
+      "assistant": "Hướng dẫn cho trợ lý",
       "instructions": "Hướng dẫn cho cuộc họp này",
-      "save": "Lưu cài đặt",
-      "saved": "Đã lưu; bản tóm tắt tiếp theo sẽ dùng."
+      "save": "Lưu hướng dẫn",
+      "saved": "Đã lưu; bản tóm tắt tiếp theo sẽ dùng.",
+      "inherited": "Đã đặt cho dự án hoặc chuỗi:",
+      "instructionsHint": "Bản tóm tắt cần chú ý, bao gồm hoặc bỏ qua điều gì. Áp dụng cùng hướng dẫn của dự án và chuỗi."
     },
     "page": {
       "openCall": "Mở cuộc gọi",
@@ -32429,7 +32397,6 @@
       "staysTitle": "Việc xóa không chạm tới những gì đã được sao chép hoặc liên kết ở nơi khác:",
       "stays": {
         "tasks": "Các việc đã thêm vào bảng công việc vẫn ở đó.",
-        "posted": "Bản tóm tắt đã đăng vào một cuộc trò chuyện vẫn ở trong đó.",
         "asked": "Cuộc trò chuyện mở bằng Hỏi tác tử giữ lại những gì nó đã nhận về cuộc họp này.",
         "notifications": "Các thông báo đã gửi về cuộc họp vẫn còn.",
         "calendar": "Sự kiện lịch mà bot được gửi từ đó, và chuỗi cuộc họp bạn theo dõi, giữ tiêu đề cuộc gọi.",

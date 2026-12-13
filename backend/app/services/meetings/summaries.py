@@ -13,12 +13,11 @@ it heard - each with the line it was said in - and, for a meeting in no project,
 the project that plainly fits among those its owner works in. An action item's
 owner is linked to an account only through a participant matched by e-mail.
 
-The first summary is delivered where its settings say: the conversation that
-sent the bot, a notification to the owner, the project's or the agent's memory,
-and clear action items straight to a task board. How each went is kept on the
-summary, and its owner can try one that failed again, alone. A summary somebody
-asked for again is a version to review on the meeting page, and is delivered
-nowhere.
+The first summary tells its owner it is ready and keeps its decisions in the
+project's or the agent's memory; its action items are proposed, and its owner
+adds them to a task board. How each delivery went is kept on the summary, and
+its owner can try one that failed again, alone. A summary somebody asked for
+again is a version to review on the meeting page, and is delivered nowhere.
 
 A summary written while a person's edit is the one read waits beside it, as a
 final transcript pass does beside corrected lines.
@@ -41,13 +40,12 @@ from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.system_agents import MEETING_ASSISTANT
-from app.core.exceptions import AppException, AuthorizationError, ConflictError, NotFoundError
+from app.core.exceptions import AppException, ConflictError, NotFoundError
 from app.core.memory_keys import person_owner_key, project_owner_key
 from app.core.permissions import AuthContext, Perm
 from app.db.models.agent_run import AgentRun
 from app.db.models.meeting import (
     ACTIVE_MEETING_STATUSES,
-    AssistantPreset,
     CandidateState,
     DeliveryEffect,
     DeliverySkip,
@@ -68,7 +66,7 @@ from app.db.models.meeting import (
 )
 from app.db.models.user import User
 from app.db.session import get_worker_db_context
-from app.repositories import conversation_repo, meeting_repo, member_repo, project_repo
+from app.repositories import meeting_repo, member_repo, project_repo
 from app.repositories.meeting import SettingsScope
 from app.repositories.memory_claim import ClaimScope
 from app.schemas.task import TaskCreate, TaskRead
@@ -105,43 +103,14 @@ OWNER_GONE_ERROR = "The member who sent the bot is no longer in the organization
 CANCELLED_ERROR = "The summary was stopped by its worker before it finished."
 LOST_ERROR = "The summary's job ended before the assistant answered."
 
-PRESET_GUIDANCE: dict[AssistantPreset, str] = {
-    AssistantPreset.GENERAL: (
-        "Summarize the topics discussed, in the order they came up, and what came of each."
-    ),
-    AssistantPreset.PROJECT: (
-        "This is a project meeting. Report the progress since the last meeting, the "
-        "blockers and risks raised, the decisions, and who owns each next step and by when."
-    ),
-    AssistantPreset.SALES: (
-        "This is a sales conversation. Record the customer's situation and needs, their "
-        "objections and how they were answered, budget, timeline and who decides, the "
-        "alternatives they mentioned, and the next step agreed with its date."
-    ),
-}
+GUIDANCE = "Summarize the topics discussed, in the order they came up, and what came of each."
 
 
 @dataclass(frozen=True)
 class AssistantSettings:
-    """How the assistant works for one meeting, its scopes merged."""
+    """The standing instructions for one meeting: its project's, its series', then its own."""
 
-    preset: AssistantPreset
-    # Wider first: a project's standing guidance, then the series', then the meeting's.
     instructions: tuple[str, ...]
-    auto_add_tasks: bool
-    post_to_conversation: bool
-    notify: bool
-    remember_decisions: bool
-
-
-DEFAULT_SETTINGS = AssistantSettings(
-    preset=AssistantPreset.GENERAL,
-    instructions=(),
-    auto_add_tasks=False,
-    post_to_conversation=True,
-    notify=True,
-    remember_decisions=False,
-)
 
 
 class HeardTask(BaseModel):
@@ -245,31 +214,18 @@ async def settings_rows(
 
 
 async def resolve_settings(db: AsyncSession, meeting: Meeting) -> AssistantSettings:
-    """The meeting's settings: its own, then its series', then its project's, then the defaults."""
+    """The meeting's instructions: its project's, its series' and its own."""
     return merge_settings([row for _, row in await settings_rows(db, meeting)])
 
 
 def merge_settings(rows: Sequence[MeetingAssistantSettings]) -> AssistantSettings:
-    """`rows` merged field by field, the narrowest first, over the defaults."""
-
-    def first[T](values: Sequence[T | None], default: T) -> T:
-        return next((value for value in values if value is not None), default)
-
+    """`rows`, the narrowest first, as the instructions that apply: the widest first."""
     return AssistantSettings(
-        preset=AssistantPreset(first([row.preset for row in rows], DEFAULT_SETTINGS.preset.value)),
         instructions=tuple(
             row.instructions.strip()
             for row in reversed(rows)
             if row.instructions is not None and row.instructions.strip()
-        ),
-        auto_add_tasks=first([row.auto_add_tasks for row in rows], DEFAULT_SETTINGS.auto_add_tasks),
-        post_to_conversation=first(
-            [row.post_to_conversation for row in rows], DEFAULT_SETTINGS.post_to_conversation
-        ),
-        notify=first([row.notify for row in rows], DEFAULT_SETTINGS.notify),
-        remember_decisions=first(
-            [row.remember_decisions for row in rows], DEFAULT_SETTINGS.remember_decisions
-        ),
+        )
     )
 
 
@@ -282,7 +238,6 @@ async def queue_summary(
     meeting: Meeting,
     *,
     created_by: UUID | None,
-    preset: AssistantPreset | None = None,
 ) -> MeetingSummary | None:
     """Queue the meeting's next summary, of the transcript read; none when it holds no line.
 
@@ -294,13 +249,11 @@ async def queue_summary(
         return None
     if not await meeting_repo.has_lines(db, meeting.id, version=meeting.current_version):
         return None
-    chosen = preset or (await resolve_settings(db, meeting)).preset
     summary = await meeting_repo.add_summary(
         db,
         meeting,
         origin=SummaryOrigin.ASSISTANT,
         status=SummaryStatus.QUEUED,
-        preset=chosen.value,
         transcript_version=meeting.current_version,
         created_by_user_id=created_by,
     )
@@ -401,7 +354,6 @@ async def _material(
     db: AsyncSession, ctx: AuthContext, meeting: Meeting, summary: MeetingSummary
 ) -> _Material:
     settings = await resolve_settings(db, meeting)
-    preset = AssistantPreset(summary.preset or settings.preset.value)
     version = summary.transcript_version or meeting.current_version
     names = await meeting_repo.speaker_names(db, meeting.id)
     lines = await meeting_repo.list_lines(db, meeting.id, version=version)
@@ -412,7 +364,7 @@ async def _material(
     participants = await meeting_repo.list_participants(db, meeting.id)
     accounts = participant_accounts(participants)
     parts = [
-        f"## How to summarize\n\n{PRESET_GUIDANCE[preset]}",
+        f"## How to summarize\n\n{GUIDANCE}",
         *(f"## Instructions from the meeting's owner\n\n{text}" for text in settings.instructions),
         f"## The meeting\n\nTitle: {meeting.title or '(none yet)'}\n"
         f"Held: {meeting.created_at:%Y-%m-%d}\n{_people(participants)}",
@@ -736,9 +688,9 @@ async def summarize(
             summary.error = failure
             return
         summary.held = await _hold(db, meeting, material)
-        candidates = await _record(db, meeting, summary, record, material)
+        await _record(db, meeting, summary, record, material)
         if summary.created_by_user_id is None:
-            await _deliver(db, ctx, meeting, summary, candidates, material.settings)
+            await _deliver(db, ctx, meeting, summary)
 
 
 async def _hold(db: AsyncSession, meeting: Meeting, material: _Material) -> str | None:
@@ -811,7 +763,7 @@ async def _record(
     summary: MeetingSummary,
     record: MeetingRecord,
     material: _Material,
-) -> list[MeetingTaskCandidate]:
+) -> None:
     summary.status = SummaryStatus.READY.value
     summary.body = record.summary
     summary.decisions = [decision.text for decision in record.decisions]
@@ -861,7 +813,7 @@ async def _record(
             candidate.task_table_id = earlier.task_table_id
             candidate.decided_by_user_id = earlier.decided_by_user_id
         candidates.append(candidate)
-    return await meeting_repo.add_candidates(db, candidates)
+    await meeting_repo.add_candidates(db, candidates)
 
 
 def _zone(name: str | None) -> tzinfo:
@@ -952,16 +904,6 @@ async def add_tasks(
     await db.flush()
 
 
-def _settled(meeting: Meeting, candidate: MeetingTaskCandidate) -> bool:
-    """Whether an action item may go to a board unasked: agreed, owned by an account, cited.
-
-    A private board gives every task to the meeting's owner, so there only theirs.
-    """
-    if not candidate.clear or candidate.assignee_user_id is None or candidate.line_seq is None:
-        return False
-    return meeting.project_id is not None or candidate.assignee_user_id == meeting.user_id
-
-
 type _Outcome = tuple[DeliveryStatus, str | None]
 type _Delivery = Callable[[], Awaitable[_Outcome]]
 
@@ -998,49 +940,11 @@ async def _attempt(
     _noted(summary, effect, outcome)
 
 
-async def _add_settled(
-    db: AsyncSession,
-    ctx: AuthContext,
-    meeting: Meeting,
-    candidates: Sequence[MeetingTaskCandidate],
-) -> _Outcome:
-    """Add the settled items still proposed, each on its own; failed if the board refused one."""
-    settled = [
-        candidate
-        for candidate in candidates
-        if candidate.state == CandidateState.PROPOSED.value and _settled(meeting, candidate)
-    ]
-    if not settled:
-        return DeliveryStatus.SKIPPED, DeliverySkip.NOTHING_TO_ADD.value
-    refusal: str | None = None
-    for candidate in settled:
-        try:
-            async with db.begin_nested():
-                await add_tasks(db, ctx, meeting, [candidate])
-        except AppException as exc:
-            logger.warning(
-                "meeting_task_not_added",
-                extra={"meeting_id": str(meeting.id), "reason": exc.message},
-            )
-            refusal = refusal or exc.message[:500]
-    return (DeliveryStatus.DELIVERED, None) if refusal is None else (DeliveryStatus.FAILED, refusal)
-
-
 def _deliveries(
-    db: AsyncSession,
-    ctx: AuthContext,
-    meeting: Meeting,
-    summary: MeetingSummary,
-    candidates: Sequence[MeetingTaskCandidate],
+    db: AsyncSession, ctx: AuthContext, meeting: Meeting, summary: MeetingSummary
 ) -> dict[DeliveryEffect, _Delivery]:
     """Each effect's delivery, to run on its own: first time round or once more."""
     from app.services.notifications import NotificationService
-
-    async def tasks() -> _Outcome:
-        return await _add_settled(db, ctx, meeting, candidates)
-
-    async def conversation() -> _Outcome:
-        return await _post(db, ctx, meeting, summary)
 
     async def notification() -> _Outcome:
         await NotificationService(db).meeting_summary_ready(
@@ -1057,35 +961,23 @@ def _deliveries(
         return await _remember(db, ctx, meeting, summary)
 
     return {
-        DeliveryEffect.TASKS: tasks,
-        DeliveryEffect.CONVERSATION: conversation,
         DeliveryEffect.NOTIFICATION: notification,
         DeliveryEffect.MEMORY: memory,
     }
 
 
 async def _deliver(
-    db: AsyncSession,
-    ctx: AuthContext,
-    meeting: Meeting,
-    summary: MeetingSummary,
-    candidates: list[MeetingTaskCandidate],
-    settings: AssistantSettings,
+    db: AsyncSession, ctx: AuthContext, meeting: Meeting, summary: MeetingSummary
 ) -> None:
-    """Deliver the first summary where the settings say, and record how each went.
+    """Tell the owner the first summary is ready and keep its decisions, recording how each went.
 
     A held summary only tells its owner it is ready.
     """
-    held = summary.held is not None
     wanted = {
-        DeliveryEffect.TASKS: settings.auto_add_tasks and not held,
-        DeliveryEffect.CONVERSATION: (
-            settings.post_to_conversation and not held and meeting.conversation_id is not None
-        ),
-        DeliveryEffect.NOTIFICATION: settings.notify,
-        DeliveryEffect.MEMORY: settings.remember_decisions and not held and bool(summary.decisions),
+        DeliveryEffect.NOTIFICATION: True,
+        DeliveryEffect.MEMORY: summary.held is None and bool(summary.decisions),
     }
-    for effect, deliver in _deliveries(db, ctx, meeting, summary, candidates).items():
+    for effect, deliver in _deliveries(db, ctx, meeting, summary).items():
         if wanted[effect]:
             await _attempt(db, summary, effect, deliver)
 
@@ -1108,65 +1000,8 @@ async def redeliver(
             message="Only a delivery that failed can be tried again",
             details={"effect": effect.value, "status": None if last is None else last["status"]},
         )
-    candidates = await meeting_repo.list_candidates(db, meeting.id, summary_number=summary.number)
-    await _attempt(db, summary, effect, _deliveries(db, ctx, meeting, summary, candidates)[effect])
+    await _attempt(db, summary, effect, _deliveries(db, ctx, meeting, summary)[effect])
     await db.flush()
-
-
-def _message(meeting: Meeting, summary: MeetingSummary) -> str:
-    decisions = "".join(f"\n- {decision}" for decision in summary.decisions)
-    link = absolute_context_url(meeting_path(meeting.id))
-    return (
-        f"**Summary of {meeting.title or 'the meeting'}**\n\n{summary.body}"
-        + (f"\n\n**Decisions**{decisions}" if decisions else "")
-        + f"\n\n[Open the meeting]({link})"
-    )
-
-
-async def _post(
-    db: AsyncSession, ctx: AuthContext, meeting: Meeting, summary: MeetingSummary
-) -> _Outcome:
-    """Post the summary in the conversation that sent the bot, while it is still the owner's to write.
-
-    Not in a chat of another project than the meeting's: everyone in that project
-    reads it, and the meeting is not theirs to read.
-    """
-    from app.services.change_feed import announce_conversation
-    from app.services.conversation import ConversationService
-
-    target = meeting.conversation_id
-    if target is None:
-        return DeliveryStatus.SKIPPED, DeliverySkip.CONVERSATION_UNAVAILABLE.value
-    try:
-        conversation = await ConversationService(db).get_conversation(
-            target,
-            organization_id=meeting.organization_id,
-            user_id=meeting.user_id,
-            for_write=True,
-            turn=True,
-            include_favourite=False,
-            ctx=ctx,
-        )
-    except NotFoundError, AuthorizationError:
-        return DeliveryStatus.SKIPPED, DeliverySkip.CONVERSATION_UNAVAILABLE.value
-    if conversation.is_archived:
-        return DeliveryStatus.SKIPPED, DeliverySkip.CONVERSATION_UNAVAILABLE.value
-    if conversation.project_id != meeting.project_id:
-        return DeliveryStatus.SKIPPED, DeliverySkip.OTHER_PROJECT.value
-    await conversation_repo.create_message(
-        db,
-        conversation_id=target,
-        role="assistant",
-        content=_message(meeting, summary),
-        agent_id=meeting.agent_id,
-    )
-    announce_conversation(
-        db,
-        organization_id=meeting.organization_id,
-        conversation_id=target,
-        actor_user_id=meeting.user_id,
-    )
-    return DeliveryStatus.DELIVERED, None
 
 
 async def _remember(

@@ -28769,7 +28769,9 @@
       },
       "project": "Proje",
       "noProject": "Proje yok",
-      "projectHint": "Özet, görevler ve dosyalar projeye gider ve proje üyeleri bunları okuyabilir."
+      "projectHint": "Özet, görevler ve dosyalar projeye gider ve proje üyeleri bunları okuyabilir.",
+      "instructions": "Asistan için talimatlar",
+      "instructionsHint": "İsteğe bağlı: özetin neye bakması, neyi kapsaması veya neyi dışarıda bırakması gerektiği."
     },
     "columns": {
       "meeting": "Toplantı",
@@ -28784,6 +28786,12 @@
     },
     "sharedWithYou": "Sizinle paylaşıldı",
     "minutes": "{count, plural, other {# dk}}",
-    "open": "{name} aç"
+    "open": "{name} aç",
+    "owner": {
+      "assistant": "Asistan için talimatlar",
+      "inherited": "Proje veya seri için zaten verilmiş:",
+      "instructionsHint": "Özetin neye bakması, neyi kapsaması veya neyi dışarıda bırakması gerektiği. Proje ve seri talimatlarıyla birlikte uygulanır.",
+      "save": "Talimatları kaydet"
+    }
   }
 }

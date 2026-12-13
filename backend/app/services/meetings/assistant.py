@@ -18,7 +18,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.exceptions import AuthorizationError, BadRequestError, ConflictError, NotFoundError
 from app.core.permissions import AuthContext, Perm
 from app.db.models.meeting import (
-    AssistantPreset,
     CandidateState,
     CorrectionKind,
     DeliveryEffect,
@@ -41,7 +40,6 @@ from app.schemas.meeting import (
     SummaryComparison,
     SummaryEdit,
     SummaryRedelivery,
-    SummaryRequest,
     TasksAdd,
 )
 from app.services.access import PROJECT, resolve_access
@@ -50,7 +48,6 @@ from app.services.meetings.records import MeetingRecordService, transcript_settl
 from app.services.meetings.service import member_of
 from app.services.meetings.summaries import (
     OnBoard,
-    SettingsSource,
     add_tasks,
     follow_up,
     merge_settings,
@@ -58,15 +55,6 @@ from app.services.meetings.summaries import (
     queue_summary,
     redeliver,
     settings_rows,
-)
-
-# The settings one scope's value decides, unlike instructions, which add up.
-_SINGLE_FIELDS = (
-    "preset",
-    "auto_add_tasks",
-    "post_to_conversation",
-    "notify",
-    "remember_decisions",
 )
 
 
@@ -159,7 +147,6 @@ class MeetingAssistantService:
                     meeting,
                     origin=SummaryOrigin.EDIT,
                     status=SummaryStatus.READY,
-                    preset=current.preset,
                     transcript_version=current.transcript_version,
                     created_by_user_id=user_id,
                     based_on=current,
@@ -182,9 +169,7 @@ class MeetingAssistantService:
             await self.db.flush()
         return await self.summary(meeting, number=None)
 
-    async def resummarize(
-        self, ctx: AuthContext, meeting_id: UUID, data: SummaryRequest
-    ) -> MeetingSummary:
+    async def resummarize(self, ctx: AuthContext, meeting_id: UUID) -> MeetingSummary:
         """Queue another summary of the transcript read, as a version to review.
 
         Raises:
@@ -200,12 +185,7 @@ class MeetingAssistantService:
                 message="A summary of this meeting is already being written",
                 details={"meeting_id": meeting_id},
             )
-        summary = await queue_summary(
-            self.db,
-            meeting,
-            created_by=member_of(ctx),
-            preset=None if data.preset is None else AssistantPreset(data.preset),
-        )
+        summary = await queue_summary(self.db, meeting, created_by=member_of(ctx))
         if summary is None:
             raise BadRequestError(
                 message="The transcript read holds nothing to summarize",
@@ -352,21 +332,7 @@ class MeetingAssistantService:
         rows = await settings_rows(self.db, meeting)
         own = next((row for source, row in rows if source == "meeting"), None)
         resolved = merge_settings([row for _, row in rows])
-        sources: dict[str, SettingsSource] = {
-            field: next(
-                (source for source, row in rows if getattr(row, field) is not None), "default"
-            )
-            for field in _SINGLE_FIELDS
-        }
-        return own, EffectiveAssistantSettings(
-            preset=resolved.preset.value,
-            instructions=list(resolved.instructions),
-            auto_add_tasks=resolved.auto_add_tasks,
-            post_to_conversation=resolved.post_to_conversation,
-            notify=resolved.notify,
-            remember_decisions=resolved.remember_decisions,
-            sources=sources,
-        )
+        return own, EffectiveAssistantSettings(instructions=list(resolved.instructions))
 
     async def put_meeting_settings(
         self, ctx: AuthContext, meeting_id: UUID, data: AssistantSettingsWrite
@@ -451,13 +417,11 @@ class MeetingAssistantService:
     async def _put(
         self, ctx: AuthContext, scope: SettingsScope, scope_id: UUID, data: AssistantSettingsWrite
     ) -> MeetingAssistantSettings:
-        values = data.model_dump()
-        values["instructions"] = (data.instructions or "").strip() or None
         return await meeting_repo.put_settings(
             self.db,
             scope,
             scope_id,
             organization_id=ctx.organization_id,
-            values=values,
+            instructions=(data.instructions or "").strip() or None,
             updated_by_user_id=member_of(ctx),
         )

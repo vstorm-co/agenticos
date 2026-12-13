@@ -132,17 +132,14 @@ export interface TaskCandidate {
   task_table_id: string | null;
 }
 
-/** Why a summary added, posted and remembered nothing on its own. */
+/** Why a summary kept nothing in memory on its own. */
 export type SummaryHold = "transcript_incomplete" | "changed";
 
-export type SummaryPreset = "general" | "project" | "sales";
+/** What the first summary does on its own: tell its owner, and keep its decisions. */
+export type DeliveryEffect = "notification" | "memory";
 
-/** A place the first summary goes on its own, as the meeting's settings say. */
-export type DeliveryEffect = "tasks" | "conversation" | "notification" | "memory";
-
-/** Why a delivery had nothing to do, or was no longer the owner's to make. */
-export type DeliverySkip =
-  "nothing_to_add" | "conversation_unavailable" | "other_project" | "no_memory";
+/** Why a delivery had nothing to do: no memory the owner may write takes the decisions. */
+export type DeliverySkip = "no_memory";
 
 /** How delivering the first summary to one place went, its last attempt. */
 export interface SummaryDelivery {
@@ -158,7 +155,6 @@ export interface SummaryVersion {
   number: number;
   origin: "assistant" | "edit";
   status: "queued" | "running" | "ready" | "failed";
-  preset: SummaryPreset | null;
   /** The transcript version it was written from. */
   transcript_version: number | null;
   /** The summary an edit was copied from. */
@@ -182,7 +178,6 @@ export interface Summary extends SummaryVersion {
 export interface ComparedSummary {
   number: number;
   origin: SummaryVersion["origin"];
-  preset: SummaryPreset | null;
   transcript_version: number | null;
   based_on: number | null;
   created_at: string;
@@ -289,28 +284,15 @@ export interface MeetingAttachment {
   created_at: string;
 }
 
-/** One scope's assistant settings; a field left `null` takes the wider scope's. */
+/** One scope's standing instructions for the assistant. */
 export interface AssistantSettings {
-  preset: SummaryPreset | null;
   instructions: string | null;
-  auto_add_tasks: boolean | null;
-  post_to_conversation: boolean | null;
-  notify: boolean | null;
-  remember_decisions: boolean | null;
 }
-
-export type AssistantToggle =
-  "auto_add_tasks" | "post_to_conversation" | "notify" | "remember_decisions";
-
-export type SettingsSource = "meeting" | "series" | "project" | "default";
 
 export interface MeetingAssistant {
   own: AssistantSettings;
-  effective: {
-    preset: SummaryPreset;
-    instructions: string[];
-    sources: Partial<Record<AssistantToggle | "preset", SettingsSource>>;
-  } & Record<AssistantToggle, boolean>;
+  /** Every instruction that applies: the project's, the series', then the meeting's own. */
+  effective: { instructions: string[] };
 }
 
 /** A correction to the meeting, as its history keeps it. */
@@ -416,6 +398,8 @@ export interface SendBot {
   agent_id: string | null;
   /** The project the meeting goes to; null leaves it to the one its series remembers. */
   project_id: string | null;
+  /** What the assistant should know or look for in this meeting. */
+  instructions: string | null;
   /** The same key returns the meeting it made, so a second click sends no second bot. */
   request_key: string;
 }
@@ -538,8 +522,8 @@ export const chooseSummary = (id: string, number: number, revision: number) =>
   });
 
 /** Ask for another summary, to review beside the one read. */
-export const requestSummary = (id: string, preset: SummaryPreset | null) =>
-  apiClient.post<SummaryVersion>(`${base(id)}/summaries`, { preset });
+export const requestSummary = (id: string) =>
+  apiClient.post<SummaryVersion>(`${base(id)}/summaries`);
 
 /** Edit the summary read; the first edit copies it into a version of the owner's own. */
 export const editSummary = (id: string, revision: number, body: string, decisions: string[]) =>

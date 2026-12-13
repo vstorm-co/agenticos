@@ -31988,7 +31988,9 @@
       },
       "project": "Projeto",
       "noProject": "Sem projeto",
-      "projectHint": "O resumo, as tarefas e os ficheiros vão para o projeto, e os membros podem lê-los."
+      "projectHint": "O resumo, as tarefas e os ficheiros vão para o projeto, e os membros podem lê-los.",
+      "instructions": "Instruções para o assistente",
+      "instructionsHint": "Opcional: o que o resumo deve procurar, cobrir ou deixar de fora."
     },
     "calendar": {
       "title": "A seguir",
@@ -32058,8 +32060,8 @@
         "dismissed": "Descartada"
       },
       "held": {
-        "transcript_incomplete": "Escrito a partir das legendas ao vivo, porque não foi possível transcrever a gravação. Nada foi adicionado, publicado ou memorizado automaticamente: revise antes de adicionar as tarefas.",
-        "changed": "A reunião mudou enquanto este resumo era escrito, por isso nada foi adicionado, publicado ou memorizado automaticamente. Revise-o ou peça um novo."
+        "transcript_incomplete": "Escrito a partir das legendas ao vivo porque a gravação não pôde ser transcrita. As decisões não foram guardadas na memória: verifique-o antes de adicionar as tarefas.",
+        "changed": "A reunião mudou enquanto este resumo era escrito, por isso as decisões não foram guardadas na memória. Verifique-o ou peça um novo."
       },
       "transcription": {
         "failed": "Não foi possível transcrever a gravação: {error}",
@@ -32078,13 +32080,6 @@
       "edit": "Editar",
       "again": "Resumir de novo",
       "requested": "Outro resumo está sendo escrito.",
-      "preset": "Forma de resumir",
-      "presetDefault": "Conforme as configurações",
-      "presets": {
-        "general": "Geral",
-        "project": "Projeto",
-        "sales": "Vendas"
-      },
       "origins": {
         "assistant": "#{number} pelo assistente",
         "edit": "#{number} editado"
@@ -32111,22 +32106,15 @@
       "deliveries": {
         "title": "Entregue automaticamente",
         "effects": {
-          "tasks": "Quadro de tarefas",
-          "conversation": "Chat",
           "notification": "Notificação",
           "memory": "Memória"
         },
         "delivered": {
-          "tasks": "Itens de ação claros adicionados",
-          "conversation": "Publicado no chat que enviou o bot",
           "notification": "Você foi notificado",
           "memory": "Decisões guardadas na memória"
         },
         "failed": "Falhou: {detail}",
         "skipped": {
-          "nothing_to_add": "Nenhum item de ação era claro o bastante para ser adicionado automaticamente",
-          "conversation_unavailable": "Não publicado: o chat foi apagado, arquivado ou você não pode mais escrever nele",
-          "other_project": "Não publicado: o chat está em outro projeto",
           "no_memory": "Não guardado: nenhum agente para lembrá-las, ou você não pode editar o projeto"
         },
         "retry": "Tentar de novo",
@@ -32243,32 +32231,12 @@
         "file": "Arquivo",
         "meeting": "Reunião anterior"
       },
-      "assistant": "Assistente",
-      "preset": "Predefinição",
-      "inherit": "Como a série ou o projeto diz",
-      "presets": {
-        "general": "Geral",
-        "project": "Projeto",
-        "sales": "Vendas"
-      },
-      "toggles": {
-        "auto_add_tasks": "Adicionar tarefas claras ao quadro",
-        "post_to_conversation": "Publicar o resumo no chat",
-        "notify": "Notificar-me",
-        "remember_decisions": "Guardar decisões na memória"
-      },
-      "on": "Ligado",
-      "off": "Desligado",
-      "now": "Agora: {value}, de {source}",
-      "sources": {
-        "meeting": "esta reunião",
-        "series": "a série",
-        "project": "o projeto",
-        "default": "o padrão"
-      },
+      "assistant": "Instruções para o assistente",
       "instructions": "Instruções para esta reunião",
-      "save": "Salvar configurações",
-      "saved": "Salvo; o próximo resumo usa isso."
+      "save": "Guardar instruções",
+      "saved": "Salvo; o próximo resumo usa isso.",
+      "inherited": "Já definidas para o projeto ou a série:",
+      "instructionsHint": "O que o resumo deve procurar, cobrir ou deixar de fora. Aplica-se com as instruções do projeto e da série."
     },
     "page": {
       "openCall": "Abrir chamada",
@@ -32313,7 +32281,6 @@
       "staysTitle": "A exclusão não alcança o que foi copiado ou vinculado em outro lugar:",
       "stays": {
         "tasks": "Tarefas já adicionadas a um quadro de tarefas continuam lá.",
-        "posted": "Um resumo já publicado em uma conversa continua nela.",
         "asked": "Um chat aberto com Perguntar a um agente mantém o que recebeu sobre esta reunião.",
         "notifications": "As notificações já enviadas sobre a reunião continuam.",
         "calendar": "O evento da agenda de onde o bot foi enviado, e uma série que você segue, mantêm o título da chamada.",

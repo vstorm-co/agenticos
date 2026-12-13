@@ -1323,7 +1323,6 @@ async def add_summary(
     *,
     origin: SummaryOrigin,
     status: SummaryStatus,
-    preset: str | None,
     transcript_version: int | None,
     created_by_user_id: UUID | None,
     based_on: MeetingSummary | None = None,
@@ -1336,7 +1335,6 @@ async def add_summary(
         number=number,
         origin=origin.value,
         status=status.value,
-        preset=preset,
         transcript_version=transcript_version,
         created_by_user_id=created_by_user_id,
         body="" if based_on is None else based_on.body,
@@ -1478,19 +1476,11 @@ async def put_settings(
     scope_id: UUID,
     *,
     organization_id: UUID,
-    values: Mapping[str, object],
+    instructions: str | None,
     updated_by_user_id: UUID,
 ) -> MeetingAssistantSettings:
-    """Replace one scope's settings; a field left out of `values` is unset there."""
-    fields = {
-        "preset": values.get("preset"),
-        "instructions": values.get("instructions"),
-        "auto_add_tasks": values.get("auto_add_tasks"),
-        "post_to_conversation": values.get("post_to_conversation"),
-        "notify": values.get("notify"),
-        "remember_decisions": values.get("remember_decisions"),
-        "updated_by_user_id": updated_by_user_id,
-    }
+    """Replace one scope's instructions; none clears them."""
+    fields = {"instructions": instructions, "updated_by_user_id": updated_by_user_id}
     statement = (
         pg_insert(MeetingAssistantSettings)
         .values(organization_id=organization_id, **{scope: scope_id}, **fields)

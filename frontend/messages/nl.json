@@ -31988,7 +31988,9 @@
       },
       "project": "Project",
       "noProject": "Geen project",
-      "projectHint": "De samenvatting, taken en bestanden gaan naar het project, en de leden kunnen ze lezen."
+      "projectHint": "De samenvatting, taken en bestanden gaan naar het project, en de leden kunnen ze lezen.",
+      "instructions": "Instructies voor de assistent",
+      "instructionsHint": "Optioneel: waar de samenvatting op moet letten, wat ze moet behandelen of weglaten."
     },
     "calendar": {
       "title": "Binnenkort",
@@ -32058,8 +32060,8 @@
         "dismissed": "Afgewezen"
       },
       "held": {
-        "transcript_incomplete": "Geschreven op basis van de live ondertiteling, omdat de opname niet kon worden getranscribeerd. Er is niets vanzelf toegevoegd, geplaatst of onthouden: controleer de samenvatting voordat je de taken toevoegt.",
-        "changed": "De vergadering is gewijzigd terwijl deze samenvatting werd geschreven, dus er is niets vanzelf toegevoegd, geplaatst of onthouden. Controleer de samenvatting of vraag een nieuwe aan."
+        "transcript_incomplete": "Geschreven uit de live ondertiteling omdat de opname niet kon worden uitgeschreven. De besluiten zijn niet onthouden: controleer haar voordat je de taken toevoegt.",
+        "changed": "De vergadering veranderde terwijl deze samenvatting werd geschreven, dus de besluiten zijn niet onthouden. Controleer haar of vraag een nieuwe aan."
       },
       "transcription": {
         "failed": "De opname kon niet worden getranscribeerd: {error}",
@@ -32078,13 +32080,6 @@
       "edit": "Bewerken",
       "again": "Opnieuw samenvatten",
       "requested": "Er wordt nog een samenvatting geschreven.",
-      "preset": "Manier van samenvatten",
-      "presetDefault": "Volgens de instellingen",
-      "presets": {
-        "general": "Algemeen",
-        "project": "Project",
-        "sales": "Verkoop"
-      },
       "origins": {
         "assistant": "#{number} door de assistent",
         "edit": "#{number} bewerkt"
@@ -32111,22 +32106,15 @@
       "deliveries": {
         "title": "Vanzelf bezorgd",
         "effects": {
-          "tasks": "Takenbord",
-          "conversation": "Chat",
           "notification": "Melding",
           "memory": "Geheugen"
         },
         "delivered": {
-          "tasks": "Duidelijke actiepunten toegevoegd",
-          "conversation": "Geplaatst in de chat die de bot stuurde",
           "notification": "Je hebt een melding gekregen",
           "memory": "Besluiten in het geheugen bewaard"
         },
         "failed": "Mislukt: {detail}",
         "skipped": {
-          "nothing_to_add": "Geen actiepunt was duidelijk genoeg om vanzelf toe te voegen",
-          "conversation_unavailable": "Niet geplaatst: de chat is weg, gearchiveerd of niet meer de jouwe om in te schrijven",
-          "other_project": "Niet geplaatst: de chat hoort bij een ander project",
           "no_memory": "Niet bewaard: geen agent om ze te onthouden, of je mag het project niet bewerken"
         },
         "retry": "Opnieuw proberen",
@@ -32243,32 +32231,12 @@
         "file": "Bestand",
         "meeting": "Eerdere vergadering"
       },
-      "assistant": "Assistent",
-      "preset": "Voorinstelling",
-      "inherit": "Zoals de reeks of het project zegt",
-      "presets": {
-        "general": "Algemeen",
-        "project": "Project",
-        "sales": "Verkoop"
-      },
-      "toggles": {
-        "auto_add_tasks": "Duidelijke actiepunten aan het takenbord toevoegen",
-        "post_to_conversation": "De samenvatting in de chat plaatsen",
-        "notify": "Mij melden",
-        "remember_decisions": "Besluiten onthouden"
-      },
-      "on": "Aan",
-      "off": "Uit",
-      "now": "Nu: {value}, uit {source}",
-      "sources": {
-        "meeting": "deze vergadering",
-        "series": "de reeks",
-        "project": "het project",
-        "default": "de standaard"
-      },
+      "assistant": "Instructies voor de assistent",
       "instructions": "Instructies voor deze vergadering",
-      "save": "Instellingen opslaan",
-      "saved": "Opgeslagen; de volgende samenvatting gebruikt het."
+      "save": "Instructies opslaan",
+      "saved": "Opgeslagen; de volgende samenvatting gebruikt het.",
+      "inherited": "Al ingesteld voor het project of de reeks:",
+      "instructionsHint": "Waar de samenvatting op moet letten, wat ze moet behandelen of weglaten. Geldt samen met de instructies van het project en de reeks."
     },
     "page": {
       "openCall": "Gesprek openen",
@@ -32313,7 +32281,6 @@
       "staysTitle": "Verwijderen raakt niet wat elders is gekopieerd of gekoppeld:",
       "stays": {
         "tasks": "Taken die al aan een takenbord zijn toegevoegd, blijven daar.",
-        "posted": "Een samenvatting die al in een gesprek is geplaatst, blijft daar.",
         "asked": "Een chat die met Vraag een agent is geopend, houdt wat hij over deze vergadering kreeg.",
         "notifications": "Al verstuurde meldingen over de vergadering blijven.",
         "calendar": "De agenda-afspraak waarvandaan de bot is gestuurd, en een reeks die je volgt, houden de titel van het gesprek.",

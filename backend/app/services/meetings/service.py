@@ -174,12 +174,14 @@ class MeetingService:
         agent_id: UUID | None,
         request_key: UUID,
         project_id: UUID | None = None,
+        instructions: str | None = None,
     ) -> Meeting:
         """Send a bot from the console, as the agent the member picked or the organization's AgenticOS agent.
 
         The bot is configured as the agent's published version would send it, and
         joins as a guest. The same request key returns the meeting it made. A project
         picked is where the meeting goes; without one, the series' remembered project.
+        Instructions given become the meeting's own, for its summary.
 
         Raises:
             NotFoundError: The agent is not one the member may run, or the project not
@@ -206,7 +208,7 @@ class MeetingService:
             agent = await agent_repo.get_shipped_starter(
                 self.db, organization_id=ctx.organization_id
             )
-        return await self.join(
+        meeting = await self.join(
             ctx,
             url=url,
             config=await agent_meeting_config(self.db, agent),
@@ -217,6 +219,16 @@ class MeetingService:
             signed_in=False,
             project_id=project_id,
         )
+        if instructions is not None and instructions.strip():
+            await meeting_repo.put_settings(
+                self.db,
+                "meeting_id",
+                meeting.id,
+                organization_id=ctx.organization_id,
+                instructions=instructions.strip(),
+                updated_by_user_id=member_of(ctx),
+            )
+        return meeting
 
     async def join(
         self,

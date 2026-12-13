@@ -206,7 +206,6 @@ class ComparedSummary(BaseModel):
 
     number: int
     origin: str
-    preset: str | None
     transcript_version: int | None = Field(description="The transcript version it was written from")
     based_on: int | None = Field(description="The summary an edit was copied from")
     created_at: datetime
@@ -380,6 +379,11 @@ class MeetingSend(BaseModel):
     project_id: UUID | None = Field(
         default=None,
         description="The project the meeting goes to; none is the one its series remembers",
+    )
+    instructions: str | None = Field(
+        default=None,
+        max_length=4000,
+        description="What the assistant should know or look for in this meeting",
     )
     request_key: UUID = Field(description="The same key returns the meeting it made")
 
@@ -640,7 +644,6 @@ class CorrectionRead(BaseSchema):
     created_at: datetime
 
 
-PresetName = Literal["general", "project", "sales"]
 Decision = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
 
 
@@ -660,12 +663,11 @@ class SummaryVersionRead(BaseSchema):
     number: int
     origin: str = Field(description="`assistant`, or `edit` for a person's edit of one")
     status: str = Field(description="`queued`, `running`, `ready` or `failed`")
-    preset: str | None
     transcript_version: int | None = Field(description="The transcript version it was written from")
     based_on: int | None = Field(description="The summary an edit was copied from")
     run_id: UUID | None = Field(description="The meeting assistant's run, in Activity")
     held: str | None = Field(
-        description="Why it added no task and posted nothing on its own: `transcript_incomplete` "
+        description="Why it kept no decision in memory on its own: `transcript_incomplete` "
         "when transcribing the recording failed, `changed` when the meeting changed while it "
         "was written"
     )
@@ -730,17 +732,7 @@ class SummaryRedelivery(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    effect: Literal["tasks", "conversation", "notification", "memory"]
-
-
-class SummaryRequest(BaseModel):
-    """Ask the assistant for another summary of the transcript read."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    preset: PresetName | None = Field(
-        default=None, description="Summarize this way instead of as the settings say"
-    )
+    effect: Literal["notification", "memory"]
 
 
 class TasksAdd(BaseModel):
@@ -764,20 +756,9 @@ class CandidateDecision(BaseModel):
 
 
 class _AssistantFields(BaseModel):
-    """One scope's settings; a field left unset takes the wider scope's."""
+    """One scope's standing instructions for the assistant."""
 
-    preset: PresetName | None = None
     instructions: str | None = Field(default=None, max_length=4000)
-    auto_add_tasks: bool | None = Field(
-        default=None, description="Add the action items the assistant is sure of to a task board"
-    )
-    post_to_conversation: bool | None = Field(
-        default=None, description="Post the summary in the chat that sent the bot"
-    )
-    notify: bool | None = Field(default=None, description="Notify the member who sent the bot")
-    remember_decisions: bool | None = Field(
-        default=None, description="Keep the decisions in the project's or the agent's memory"
-    )
 
 
 class AssistantSettingsWrite(_AssistantFields):
@@ -789,18 +770,9 @@ class AssistantSettingsRead(_AssistantFields):
 
 
 class EffectiveAssistantSettings(BaseSchema):
-    """What applies to a meeting, its scopes merged."""
+    """What applies to a meeting: every scope's instructions."""
 
-    preset: str
-    instructions: list[str] = Field(description="Every scope's, wider first")
-    auto_add_tasks: bool
-    post_to_conversation: bool
-    notify: bool
-    remember_decisions: bool
-    sources: dict[str, Literal["meeting", "series", "project", "default"]] = Field(
-        description="Where each single-valued field's value comes from: the meeting's own "
-        "settings, its series', its project's, or the default"
-    )
+    instructions: list[str] = Field(description="The project's, the series', then the meeting's")
 
 
 class MeetingAssistantRead(BaseSchema):

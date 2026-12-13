@@ -521,9 +521,6 @@ def _timestamps() -> list[sa.Column[object]]:
     ]
 
 
-_PRESETS = "'general', 'project', 'sales'"
-
-
 def _assistant() -> None:
     op.drop_constraint("ck_agent_kind", "agents", type_="check")
     op.create_check_constraint("ck_agent_kind", "agents", _KINDS)
@@ -534,7 +531,6 @@ def _assistant() -> None:
         sa.Column("number", sa.Integer(), nullable=False),
         sa.Column("origin", sa.String(length=16), nullable=False),
         sa.Column("status", sa.String(length=16), nullable=False),
-        sa.Column("preset", sa.String(length=16), nullable=True),
         sa.Column("transcript_version", sa.Integer(), nullable=True),
         sa.Column("based_on", sa.Integer(), nullable=True),
         sa.Column("body", sa.Text(), nullable=False),
@@ -577,10 +573,6 @@ def _assistant() -> None:
         sa.CheckConstraint(
             "held IS NULL OR held IN ('transcript_incomplete', 'changed')",
             name=op.f("meeting_summaries_ck_meeting_summaries_held_check"),
-        ),
-        sa.CheckConstraint(
-            f"preset IS NULL OR preset IN ({_PRESETS})",
-            name=op.f("meeting_summaries_ck_meeting_summaries_preset_check"),
         ),
         _fk("meeting_summaries", "meeting_id", "meetings.id", "CASCADE"),
         _fk("meeting_summaries", "proposed_project_id", "projects.id", "SET NULL"),
@@ -630,21 +622,12 @@ def _assistant() -> None:
         sa.Column("meeting_id", _UUID, nullable=True),
         sa.Column("series_id", _UUID, nullable=True),
         sa.Column("project_id", _UUID, nullable=True),
-        sa.Column("preset", sa.String(length=16), nullable=True),
         sa.Column("instructions", sa.Text(), nullable=True),
-        sa.Column("auto_add_tasks", sa.Boolean(), nullable=True),
-        sa.Column("post_to_conversation", sa.Boolean(), nullable=True),
-        sa.Column("notify", sa.Boolean(), nullable=True),
-        sa.Column("remember_decisions", sa.Boolean(), nullable=True),
         sa.Column("updated_by_user_id", _UUID, nullable=True),
         *_timestamps(),
         sa.CheckConstraint(
             "num_nonnulls(meeting_id, series_id, project_id) = 1",
             name=op.f("meeting_assistant_settings_ck_meeting_assistant_settings_one_scope_check"),
-        ),
-        sa.CheckConstraint(
-            f"preset IS NULL OR preset IN ({_PRESETS})",
-            name=op.f("meeting_assistant_settings_ck_meeting_assistant_settings_preset_check"),
         ),
         _fk("meeting_assistant_settings", "organization_id", "organizations.id", "CASCADE"),
         _fk("meeting_assistant_settings", "meeting_id", "meetings.id", "CASCADE"),

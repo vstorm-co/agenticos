@@ -35,7 +35,6 @@ from app.db.models.meeting import (
     FinalPassStatus,
     Meeting,
     MeetingCorrection,
-    MeetingParticipant,
     MeetingSummary,
     MeetingTaskCandidate,
     ParticipantSource,
@@ -45,7 +44,7 @@ from app.db.models.notification import Notification
 from app.db.models.organization import OrganizationMember
 from app.db.models.project import Project
 from app.db.models.user import User
-from app.repositories import conversation_repo, meeting_repo
+from app.repositories import meeting_repo
 from app.schemas.meeting import (
     AssistantSettingsWrite,
     AttachmentCreate,
@@ -54,7 +53,6 @@ from app.schemas.meeting import (
     ParticipantCreate,
     SummaryEdit,
     SummaryRedelivery,
-    SummaryRequest,
     TasksAdd,
 )
 from app.services import system_agent_runner
@@ -209,14 +207,14 @@ def service(db: AsyncSession) -> MeetingAssistantService:
 
 
 class TestSettings:
-    async def test_a_meeting_with_none_set_takes_the_defaults(self, db, world):
+    async def test_a_meeting_with_none_set_has_no_instructions(self, db, world):
         meeting = await held(db, world)
 
         settings = await resolve_settings(db, meeting)
 
-        assert settings == summaries.DEFAULT_SETTINGS
+        assert settings.instructions == ()
 
-    async def test_the_narrowest_scope_wins_field_by_field_and_instructions_add_up(self, db, world):
+    async def test_every_scope_s_instructions_apply_the_widest_first(self, db, world):
         launch = await project(db, world.ctx.user_id, world.ctx.organization_id)
         meeting = await held(db, world)
         meeting.project_id = launch.id
@@ -231,51 +229,37 @@ class TestSettings:
             )
         ).id
         await db.flush()
-        for scope, scope_id, values in (
-            (
-                "project_id",
-                launch.id,
-                {"preset": "project", "notify": False, "instructions": "Be brief"},
-            ),
-            (
-                "series_id",
-                meeting.series_id,
-                {"auto_add_tasks": True, "instructions": "Name owners"},
-            ),
-            ("meeting_id", meeting.id, {"preset": "sales", "instructions": "  "}),
+        for scope, scope_id, instructions in (
+            ("project_id", launch.id, "Be brief"),
+            ("series_id", meeting.series_id, "Name owners"),
+            ("meeting_id", meeting.id, "  "),
         ):
             await meeting_repo.put_settings(
                 db,
                 scope,
                 scope_id,
                 organization_id=world.ctx.organization_id,
-                values=values,
+                instructions=instructions,
                 updated_by_user_id=world.ctx.user_id,
             )
 
         settings = await resolve_settings(db, meeting)
 
-        assert settings.preset.value == "sales"
         assert settings.instructions == ("Be brief", "Name owners")
-        assert (settings.auto_add_tasks, settings.notify, settings.post_to_conversation) == (
-            True,
-            False,
-            True,
-        )
 
-    async def test_putting_settings_again_replaces_them_whole(self, db, world):
+    async def test_putting_instructions_again_replaces_them(self, db, world):
         meeting = await held(db, world)
-        for values in ({"preset": "sales", "notify": False}, {"auto_add_tasks": True}):
+        for instructions in ("Be brief", None):
             row = await meeting_repo.put_settings(
                 db,
                 "meeting_id",
                 meeting.id,
                 organization_id=world.ctx.organization_id,
-                values=values,
+                instructions=instructions,
                 updated_by_user_id=world.ctx.user_id,
             )
 
-        assert (row.preset, row.notify, row.auto_add_tasks) == (None, None, True)
+        assert row.instructions is None
 
 
 class TestQueueing:
@@ -286,7 +270,7 @@ class TestQueueing:
 
         assert meeting.final_status == FinalPassStatus.UNAVAILABLE.value
         [summary] = await meeting_repo.list_summaries(db, meeting.id)
-        assert (summary.number, summary.status, summary.preset) == (1, "queued", "general")
+        assert (summary.number, summary.status) == (1, "queued")
         assert summary.transcript_version == meeting.current_version
         [job] = (
             await db.scalars(select(BackgroundJob).where(BackgroundJob.kind == "summarize-meeting"))
@@ -447,14 +431,14 @@ class TestWhatTheAssistantReads:
             "meeting_id",
             meeting.id,
             organization_id=world.ctx.organization_id,
-            values={"preset": "project", "instructions": "Mention the budget"},
+            instructions="Mention the budget",
             updated_by_user_id=world.ctx.user_id,
         )
 
         _, assistant = await summarized(db, world, monkeypatch, meeting)
 
         [prompt] = assistant.prompts
-        assert summaries.PRESET_GUIDANCE[summaries.AssistantPreset.PROJECT] in prompt
+        assert summaries.GUIDANCE in prompt
         assert "Mention the budget" in prompt
         assert "People in the call: Ann, Bob, Nobody" in prompt
         assert "Invited, not known to have come" not in prompt
@@ -1006,8 +990,8 @@ async def messages(db: AsyncSession, conversation: Conversation) -> list[Message
     return list(rows.all())
 
 
-async def automated(db: AsyncSession, world: World) -> tuple[Project, Meeting]:
-    """A project meeting that adds clear items and keeps decisions; Ann is the owner's account."""
+async def in_project(db: AsyncSession, world: World) -> tuple[Project, Meeting]:
+    """A project meeting whose Ann is the owner's account, so her items are clear and owned."""
     launch = await project(db, world.ctx.user_id, world.ctx.organization_id)
     meeting = await held(db, world)
     meeting.project_id = launch.id
@@ -1015,14 +999,6 @@ async def automated(db: AsyncSession, world: World) -> tuple[Project, Meeting]:
         world.ctx,
         meeting.id,
         ParticipantCreate(name="Ann", email=await email_of(db, world.ctx.user_id)),
-    )
-    await meeting_repo.put_settings(
-        db,
-        "project_id",
-        launch.id,
-        organization_id=world.ctx.organization_id,
-        values={"auto_add_tasks": True, "remember_decisions": True},
-        updated_by_user_id=world.ctx.user_id,
     )
     return launch, await reread(db, meeting)
 
@@ -1035,64 +1011,20 @@ async def claims(db: AsyncSession, launch: Project) -> list[MemoryClaim]:
 
 
 class TestWhatHappensOnItsOwn:
-    """A summary acts on its own only from a settled transcript, sources and agreed items."""
+    """A summary proposes its items, and keeps decisions only from what settled."""
 
-    async def test_an_item_nobody_with_an_account_took_on_stays_a_proposal(
-        self, db, world, monkeypatch
-    ):
-        launch, meeting = await automated(db, world)
-        await db.execute(
-            delete(MeetingParticipant).where(MeetingParticipant.meeting_id == meeting.id)
-        )
+    async def test_even_a_clear_owned_item_is_only_proposed(self, db, world, monkeypatch):
+        _, meeting = await in_project(db, world)
 
         await summarized(db, world, monkeypatch, meeting)
 
         brief, _ = await candidates(db, meeting)
-        assert (brief.clear, brief.assignee_user_id, brief.state) == (True, None, "proposed")
-
-    async def test_an_item_citing_no_line_the_assistant_read_stays_a_proposal(
-        self, db, world, monkeypatch
-    ):
-        _, meeting = await automated(db, world)
-        task = HeardTask(title="Send the brief", owner="Ann", line=99, clear=True)
-
-        await summarized(
-            db, world, monkeypatch, meeting, RECORD.model_copy(update={"tasks": [task]})
+        assert (brief.clear, brief.assignee_user_id, brief.state, brief.task_id) == (
+            True,
+            world.ctx.user_id,
+            "proposed",
+            None,
         )
-
-        [brief] = await candidates(db, meeting)
-        assert (brief.line_seq, brief.state) == (None, "proposed")
-
-    async def test_on_a_private_board_only_the_owners_own_items_are_added(
-        self, db, world, monkeypatch
-    ):
-        _, meeting = await automated(db, world)
-        meeting.project_id = None
-        other = await second_member(db, world.ctx)
-        await MeetingRecordService(db).add_participant(
-            world.ctx,
-            meeting.id,
-            ParticipantCreate(name="Bob", email=await email_of(db, other.user_id)),
-        )
-        await meeting_repo.put_settings(
-            db,
-            "meeting_id",
-            meeting.id,
-            organization_id=world.ctx.organization_id,
-            values={"auto_add_tasks": True},
-            updated_by_user_id=world.ctx.user_id,
-        )
-        tasks = [
-            HeardTask(title="Send the brief", owner="Ann", line=0, clear=True),
-            HeardTask(title="Book a room", owner="Bob", line=1, clear=True),
-        ]
-
-        answer = RECORD.model_copy(update={"tasks": tasks})
-
-        await summarized(db, world, monkeypatch, meeting, answer)
-
-        brief, room = await candidates(db, meeting)
-        assert (brief.state, room.state) == ("added", "proposed")
 
     @pytest.mark.parametrize(
         "final", [FinalPassStatus.FAILED.value, FinalPassStatus.UNAVAILABLE.value]
@@ -1100,39 +1032,37 @@ class TestWhatHappensOnItsOwn:
     async def test_a_summary_of_an_incomplete_transcription_waits_for_its_owner(
         self, db, world, monkeypatch, final
     ):
-        launch, meeting = await automated(db, world)
-        conversation = await chat(db, world, project_id=launch.id)
-        meeting.conversation_id = conversation.id
+        launch, meeting = await in_project(db, world)
         meeting.final_status = final
         await db.flush()
 
         summary, _ = await summarized(db, world, monkeypatch, meeting)
 
         assert (summary.status, summary.held) == ("ready", "transcript_incomplete")
-        brief, _ = await candidates(db, meeting)
-        assert brief.state == "proposed"
-        assert await messages(db, conversation) == []
         assert await claims(db, launch) == []
-        # Its owner still hears it is ready, and can add the item by hand.
+        # Its owner still hears it is ready, and adds the item by hand.
         assert len(await notifications(db, world.ctx.user_id)) == 1
+        brief, _ = await candidates(db, meeting)
         await service(db).add_tasks(world.ctx, meeting.id, TasksAdd(candidate_ids=[brief.id]))
         assert (await reread(db, brief)).state == "added"
 
-    async def test_a_call_kept_live_only_on_purpose_acts_on_its_own(self, db, world, monkeypatch):
-        _, meeting = await automated(db, world)
+    async def test_a_call_kept_live_only_on_purpose_keeps_its_decisions(
+        self, db, world, monkeypatch
+    ):
+        launch, meeting = await in_project(db, world)
         meeting.records_audio = False
         meeting.final_status = FinalPassStatus.OFF.value
         await db.flush()
 
         summary, _ = await summarized(db, world, monkeypatch, meeting)
 
-        brief, _ = await candidates(db, meeting)
-        assert (summary.held, brief.state) == (None, "added")
+        assert summary.held is None
+        assert len(await claims(db, launch)) == 1
 
-    async def test_a_meeting_moved_to_another_project_while_summarized_does_nothing(
+    async def test_a_meeting_moved_to_another_project_while_summarized_keeps_nothing(
         self, db, world, monkeypatch
     ):
-        launch, meeting = await automated(db, world)
+        launch, meeting = await in_project(db, world)
         other = await project(db, world.ctx.user_id, world.ctx.organization_id)
         summary = await queued(db, world, meeting)
         assistant = answering(monkeypatch, RECORD)
@@ -1146,137 +1076,75 @@ class TestWhatHappensOnItsOwn:
 
         summary = await reread(db, summary)
         assert (summary.status, summary.held) == ("ready", "changed")
-        brief, _ = await candidates(db, meeting)
-        assert brief.state == "proposed"
         assert await claims(db, launch) == []
 
-    async def test_settings_changed_while_summarized_hold_the_summary(self, db, world, monkeypatch):
-        launch, meeting = await automated(db, world)
+    async def test_instructions_changed_while_summarized_hold_the_summary(
+        self, db, world, monkeypatch
+    ):
+        launch, meeting = await in_project(db, world)
         summary = await queued(db, world, meeting)
         assistant = answering(monkeypatch, RECORD)
 
-        async def opt_out() -> None:
+        async def reword() -> None:
             await meeting_repo.put_settings(
                 db,
                 "project_id",
                 launch.id,
                 organization_id=world.ctx.organization_id,
-                values={"auto_add_tasks": False},
+                instructions="Only the budget",
                 updated_by_user_id=world.ctx.user_id,
             )
             await db.commit()
 
-        assistant.before = opt_out
+        assistant.before = reword
         await summarize(payload(meeting, summary), sessions=sessions(db))
 
         assert (await reread(db, summary)).held == "changed"
-        brief, _ = await candidates(db, meeting)
-        assert brief.state == "proposed"
+        assert await claims(db, launch) == []
 
 
 class TestDelivery:
-    async def test_the_first_summary_is_posted_where_the_bot_was_sent_and_notified(
+    async def test_the_first_summary_tells_its_owner_and_keeps_its_decisions(
         self, db, world, monkeypatch
     ):
-        conversation = await chat(db, world)
-        meeting = await held(db, world)
+        launch, meeting = await in_project(db, world)
+        conversation = await chat(db, world, project_id=launch.id)
         meeting.conversation_id = conversation.id
         await db.flush()
 
         summary, _ = await summarized(db, world, monkeypatch, meeting)
 
-        assert delivered(summary) == {"conversation": "delivered", "notification": "delivered"}
-        [message] = await messages(db, conversation)
-        assert message.role == "assistant"
-        assert message.content.startswith(
-            "**Summary of Launch sync**\n\nWe agreed the launch date."
-        )
-        assert "**Decisions**\n- Launch on Monday" in message.content
-        assert f"/meetings/{meeting.id})" in message.content
+        assert delivered(summary) == {"notification": "delivered", "memory": "delivered"}
         [notice] = await notifications(db, world.ctx.user_id)
         assert notice.summary == "Launch sync: We agreed the launch date."
         assert notice.render_context["wording"] == "meeting_summary_ready"
         assert notice.context_url.startswith(f"/meetings/{meeting.id}")
+        [claim] = await claims(db, launch)
+        assert (claim.kind, claim.agent_id) == ("decision", None)
+        assert claim.statement.endswith(": Launch on Monday")
+        # Nothing is posted in the chat that sent the bot.
+        assert await messages(db, conversation) == []
+
+    async def test_a_summary_with_no_decision_only_tells_its_owner(self, db, world, monkeypatch):
+        _, meeting = await in_project(db, world)
+
+        summary, _ = await summarized(
+            db, world, monkeypatch, meeting, RECORD.model_copy(update={"decisions": []})
+        )
+
+        assert delivered(summary) == {"notification": "delivered"}
 
     async def test_a_summary_somebody_asked_for_again_is_delivered_nowhere(
         self, db, world, monkeypatch
     ):
-        conversation = await chat(db, world)
         meeting = await held(db, world)
-        meeting.conversation_id = conversation.id
-        await db.flush()
         summary = await queued(db, world, meeting, created_by=world.ctx.user_id)
         answering(monkeypatch, RECORD)
 
         await summarize(payload(meeting, summary), sessions=sessions(db))
 
-        assert await messages(db, conversation) == []
         assert await notifications(db, world.ctx.user_id) == []
         assert (await reread(db, summary)).deliveries == []
-
-    @pytest.mark.parametrize("why", ["archived", "other_project", "gone"])
-    async def test_it_is_not_posted_where_the_owner_may_no_longer_write_or_others_read(
-        self, db, world, monkeypatch, why
-    ):
-        launch = await project(db, world.ctx.user_id, world.ctx.organization_id)
-        conversation = await chat(
-            db, world, project_id=launch.id if why == "other_project" else None
-        )
-        conversation.is_archived = why == "archived"
-        if why == "gone":
-            conversation.user_id = (await second_member(db, world.ctx)).user_id
-        meeting = await held(db, world)
-        meeting.conversation_id = conversation.id
-        await db.flush()
-
-        summary, _ = await summarized(db, world, monkeypatch, meeting)
-
-        assert await messages(db, conversation) == []
-        [posted] = [row for row in summary.deliveries if row["effect"] == "conversation"]
-        reason = "other_project" if why == "other_project" else "conversation_unavailable"
-        assert (posted["status"], posted["detail"]) == ("skipped", reason)
-
-    async def test_nothing_is_delivered_that_the_settings_turn_off(self, db, world, monkeypatch):
-        conversation = await chat(db, world)
-        meeting = await held(db, world)
-        meeting.conversation_id = conversation.id
-        await meeting_repo.put_settings(
-            db,
-            "meeting_id",
-            meeting.id,
-            organization_id=world.ctx.organization_id,
-            values={"post_to_conversation": False, "notify": False},
-            updated_by_user_id=world.ctx.user_id,
-        )
-
-        summary, _ = await summarized(db, world, monkeypatch, meeting)
-
-        assert await messages(db, conversation) == []
-        assert await notifications(db, world.ctx.user_id) == []
-        assert summary.deliveries == []
-
-    async def test_clear_items_go_to_the_project_board_and_decisions_to_its_memory(
-        self, db, world, monkeypatch
-    ):
-        launch, meeting = await automated(db, world)
-
-        summary, _ = await summarized(db, world, monkeypatch, meeting)
-
-        assert delivered(summary) == {
-            "tasks": "delivered",
-            "notification": "delivered",
-            "memory": "delivered",
-        }
-        brief, room = await candidates(db, meeting)
-        assert (brief.state, room.state) == ("added", "proposed")
-        assert brief.task_id is not None and brief.decided_by_user_id == world.ctx.user_id
-        [claim] = (
-            await db.scalars(
-                select(MemoryClaim).where(MemoryClaim.scope_key == project_owner_key(launch.id))
-            )
-        ).all()
-        assert (claim.kind, claim.agent_id) == ("decision", None)
-        assert claim.statement.endswith(": Launch on Monday")
 
     async def test_decisions_go_to_the_sending_agents_memory_of_its_owner(
         self, db, world, monkeypatch
@@ -1284,14 +1152,6 @@ class TestDelivery:
         run = await assistant_run(db, world.ctx)
         meeting = await held(db, world)
         meeting.agent_id = run.agent_id
-        await meeting_repo.put_settings(
-            db,
-            "meeting_id",
-            meeting.id,
-            organization_id=world.ctx.organization_id,
-            values={"remember_decisions": True},
-            updated_by_user_id=world.ctx.user_id,
-        )
 
         await summarized(db, world, monkeypatch, meeting)
 
@@ -1312,15 +1172,7 @@ class TestDelivery:
         mine = await held(db, world)
         shared = await held(db, world, url="https://meet.google.com/xyz-abcd-efg")
         shared.project_id = theirs.id
-        for meeting in (mine, shared):
-            await meeting_repo.put_settings(
-                db,
-                "meeting_id",
-                meeting.id,
-                organization_id=world.ctx.organization_id,
-                values={"remember_decisions": True},
-                updated_by_user_id=world.ctx.user_id,
-            )
+        await db.flush()
 
         for meeting in (mine, shared):
             summary, _ = await summarized(db, world, monkeypatch, meeting)
@@ -1332,56 +1184,12 @@ class TestDelivery:
         )
         assert claims.all() == []
 
-    async def test_an_item_the_board_refuses_stays_proposed(self, db, world, monkeypatch, caplog):
-        meeting = await held(db, world)
-        await MeetingRecordService(db).add_participant(
-            world.ctx,
-            meeting.id,
-            ParticipantCreate(name="Ann", email=await email_of(db, world.ctx.user_id)),
-        )
-        await meeting_repo.put_settings(
-            db,
-            "meeting_id",
-            meeting.id,
-            organization_id=world.ctx.organization_id,
-            values={"auto_add_tasks": True},
-            updated_by_user_id=world.ctx.user_id,
-        )
-
-        async def refuse(self, ctx, data):
-            raise BadRequestError(message="Board is full")
-
-        monkeypatch.setattr("app.services.tasks.TaskService.create", refuse)
-
-        summary, _ = await summarized(db, world, monkeypatch, meeting)
-
-        assert [c.state for c in await candidates(db, meeting)] == ["proposed", "proposed"]
-        assert "meeting_task_not_added" in caplog.text
-        [added] = [row for row in summary.deliveries if row["effect"] == "tasks"]
-        assert (added["status"], added["detail"]) == ("failed", "Board is full")
-
-        monkeypatch.undo()
-        meeting = await reread(db, meeting)
-        retried, tasks = await service(db).redeliver(
-            world.ctx, meeting.id, summary.number, SummaryRedelivery(effect="tasks")
-        )
-
-        assert delivered(retried)["tasks"] == "delivered"
-        assert {task.title: task.state for task in tasks} == {
-            "Send the brief": "added",
-            "Book a room": "proposed",
-        }
-        assert len(await notifications(db, world.ctx.user_id)) == 1
-
     async def test_one_failed_place_is_tried_again_alone_and_nothing_twice(
         self, db, world, monkeypatch
     ):
         from app.services.notifications import NotificationService
 
-        conversation = await chat(db, world)
-        meeting = await held(db, world)
-        meeting.conversation_id = conversation.id
-        await db.flush()
+        launch, meeting = await in_project(db, world)
         sent = NotificationService.meeting_summary_ready
 
         async def down(self, **kwargs):
@@ -1389,47 +1197,21 @@ class TestDelivery:
 
         monkeypatch.setattr(NotificationService, "meeting_summary_ready", down)
         summary, _ = await summarized(db, world, monkeypatch, meeting)
-        assert delivered(summary) == {"conversation": "delivered", "notification": "failed"}
+        assert delivered(summary) == {"notification": "failed", "memory": "delivered"}
         monkeypatch.setattr(NotificationService, "meeting_summary_ready", sent)
 
         retried, _ = await service(db).redeliver(
             world.ctx, meeting.id, summary.number, SummaryRedelivery(effect="notification")
         )
 
-        assert delivered(retried) == {"conversation": "delivered", "notification": "delivered"}
+        assert delivered(retried) == {"notification": "delivered", "memory": "delivered"}
         assert len(await notifications(db, world.ctx.user_id)) == 1
-        assert len(await messages(db, conversation)) == 1
-        for effect in ("notification", "conversation", "memory"):
+        assert len(await claims(db, launch)) == 1
+        for effect in ("notification", "memory"):
             with pytest.raises(ConflictError, match="Only a delivery that failed"):
                 await service(db).redeliver(
                     world.ctx, meeting.id, summary.number, SummaryRedelivery(effect=effect)
                 )
-
-    async def test_a_post_tried_again_after_its_conversation_was_deleted_is_skipped(
-        self, db, world, monkeypatch
-    ):
-        conversation = await chat(db, world)
-        meeting = await held(db, world)
-        meeting.conversation_id = conversation.id
-        await db.flush()
-
-        async def refused(self, *args, **kwargs):
-            raise BadRequestError(message="Could not write")
-
-        monkeypatch.setattr(conversation_repo, "create_message", refused)
-        summary, _ = await summarized(db, world, monkeypatch, meeting)
-        assert delivered(summary)["conversation"] == "failed"
-        monkeypatch.undo()
-        meeting = await reread(db, meeting)
-        meeting.conversation_id = None
-        await db.flush()
-
-        retried, _ = await service(db).redeliver(
-            world.ctx, meeting.id, summary.number, SummaryRedelivery(effect="conversation")
-        )
-
-        [posted] = [row for row in retried.deliveries if row["effect"] == "conversation"]
-        assert (posted["status"], posted["detail"]) == ("skipped", "conversation_unavailable")
 
     async def test_only_its_owner_tries_a_delivery_again_and_only_of_a_summary_it_has(
         self, db, world, monkeypatch
@@ -1572,16 +1354,12 @@ class TestReadingAndEditing:
 
 
 class TestAskingAgain:
-    async def test_another_summary_is_queued_as_a_version_with_the_preset_asked_for(
-        self, db, world, monkeypatch
-    ):
+    async def test_another_summary_is_queued_as_a_version_to_review(self, db, world, monkeypatch):
         meeting = await ready(db, world, monkeypatch)
 
-        summary = await service(db).resummarize(
-            world.ctx, meeting.id, SummaryRequest(preset="sales")
-        )
+        summary = await service(db).resummarize(world.ctx, meeting.id)
 
-        assert (summary.number, summary.status, summary.preset) == (2, "queued", "sales")
+        assert (summary.number, summary.status) == (2, "queued")
         assert summary.created_by_user_id == world.ctx.user_id
         assert meeting.current_summary == 1
 
@@ -1592,16 +1370,16 @@ class TestAskingAgain:
         await queue_summary(db, meeting, created_by=None)
 
         with pytest.raises(ConflictError):
-            await service(db).resummarize(world.ctx, meeting.id, SummaryRequest())
+            await service(db).resummarize(world.ctx, meeting.id)
         meeting.final_status = FinalPassStatus.RUNNING.value
         with pytest.raises(ConflictError):
-            await service(db).resummarize(world.ctx, meeting.id, SummaryRequest())
+            await service(db).resummarize(world.ctx, meeting.id)
 
     async def test_an_empty_transcript_cannot_be_summarized(self, db, world):
         meeting = await held(db, world, lines=())
 
         with pytest.raises(BadRequestError):
-            await service(db).resummarize(world.ctx, meeting.id, SummaryRequest())
+            await service(db).resummarize(world.ctx, meeting.id)
 
 
 class TestComparingSummaries:
@@ -2048,38 +1826,19 @@ class TestActionItems:
 
 class TestSettingsInTheConsole:
     async def test_the_owner_sets_a_meetings_own_and_sees_what_applies(self, db, world):
-        meeting = await held(db, world)
-
-        own, effective = await service(db).put_meeting_settings(
-            world.ctx, meeting.id, AssistantSettingsWrite(preset="sales", instructions="  Focus  ")
-        )
-
-        assert own is not None and (own.preset, own.instructions) == ("sales", "Focus")
-        assert effective.preset == "sales" and effective.notify is True
-        assert effective.instructions == ["Focus"]
-        assert effective.sources == {
-            "preset": "meeting",
-            "auto_add_tasks": "default",
-            "post_to_conversation": "default",
-            "notify": "default",
-            "remember_decisions": "default",
-        }
-
-    async def test_each_setting_says_which_scope_it_comes_from(self, db, world):
         await held(db, world)
         meeting = await held(db, world)
         assert meeting.series_id is not None
         await service(db).put_series_settings(
-            world.ctx, meeting.series_id, AssistantSettingsWrite(preset="project", notify=False)
-        )
-        await service(db).put_meeting_settings(
-            world.ctx, meeting.id, AssistantSettingsWrite(preset="sales")
+            world.ctx, meeting.series_id, AssistantSettingsWrite(instructions="Name owners")
         )
 
-        _, effective = await service(db).meeting_settings(world.ctx, meeting.id)
+        own, effective = await service(db).put_meeting_settings(
+            world.ctx, meeting.id, AssistantSettingsWrite(instructions="  Focus  ")
+        )
 
-        assert (effective.preset, effective.notify) == ("sales", False)
-        assert (effective.sources["preset"], effective.sources["notify"]) == ("meeting", "series")
+        assert own is not None and own.instructions == "Focus"
+        assert effective.instructions == ["Name owners", "Focus"]
 
     async def test_a_reader_sees_but_does_not_set_a_meetings_settings(self, db, world):
         meeting = await held(db, world)
@@ -2098,7 +1857,7 @@ class TestSettingsInTheConsole:
         other = await stranger(db, world.ctx)
 
         row = await service(db).put_series_settings(
-            world.ctx, meeting.series_id, AssistantSettingsWrite(auto_add_tasks=True)
+            world.ctx, meeting.series_id, AssistantSettingsWrite(instructions="Name owners")
         )
         assert (await service(db).series_settings(world.ctx, meeting.series_id)) == row
         with pytest.raises(NotFoundError):
@@ -2116,7 +1875,7 @@ class TestSettingsInTheConsole:
         private = await project(db, world.ctx.user_id, world.ctx.organization_id)
 
         row = await service(db).put_project_settings(
-            world.ctx, open_project.id, AssistantSettingsWrite(preset="project")
+            world.ctx, open_project.id, AssistantSettingsWrite(instructions="Mention the budget")
         )
         assert (await service(db).project_settings(other, open_project.id)) == row
         with pytest.raises(AuthorizationError):

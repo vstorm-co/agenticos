@@ -26,7 +26,6 @@ import type {
   MeetingDetail,
   Summary,
   SummaryDelivery,
-  SummaryPreset,
   SummaryVersion,
   TaskCandidate,
   TaskCandidateEdit,
@@ -79,8 +78,7 @@ export function MeetingSummary({
       setComparing(false);
     }
   };
-  const again = (preset: SummaryPreset | null) =>
-    run(() => resummarize.mutateAsync(preset), t("requested"));
+  const again = () => run(() => resummarize.mutateAsync(), t("requested"));
 
   return (
     <Card>
@@ -125,7 +123,14 @@ export function MeetingSummary({
             </Button>
           )}
           {meeting.owned && !live && meeting.kept.transcript && (
-            <Resummarize busy={resummarize.isPending} onAsk={(preset) => void again(preset)} />
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={resummarize.isPending}
+              onClick={() => void again()}
+            >
+              {t("again")}
+            </Button>
           )}
           {meeting.owned && looking === null && clear.length > 0 && (
             <Button size="sm" onClick={() => void addTasks(clear)} disabled={add.isPending}>
@@ -145,7 +150,7 @@ export function MeetingSummary({
             attempt={attempt}
             owned={meeting.owned}
             busy={resummarize.isPending}
-            onRetry={() => void again(attempt.preset)}
+            onRetry={() => void again()}
             onOpen={() => setShown(attempt.number)}
           />
         )}
@@ -227,7 +232,6 @@ type Translate = ReturnType<typeof useTranslations<"meetings.summary">>;
 function versionLabel(t: Translate, version: SummaryVersion, read: number | null): string {
   const parts = [
     t(`origins.${version.origin}`, { number: version.number }),
-    version.preset && t(`presets.${version.preset}`),
     version.status !== "ready" && t(`statuses.${version.status}`),
     version.number === read && t("read"),
   ];
@@ -328,40 +332,6 @@ function Deliveries({
     </section>
   );
 }
-
-/** Ask the assistant for another summary, the way the settings say or another way. */
-function Resummarize({
-  busy,
-  onAsk,
-}: {
-  busy: boolean;
-  onAsk: (preset: SummaryPreset | null) => void;
-}) {
-  const t = useTranslations("meetings.summary");
-  const [preset, setPreset] = useState<SummaryPreset | "">("");
-  return (
-    <div className="flex items-center gap-1">
-      <NativeSelect
-        aria-label={t("preset")}
-        className="w-auto"
-        value={preset}
-        onChange={(event) => setPreset(event.target.value as SummaryPreset | "")}
-      >
-        <option value="">{t("presetDefault")}</option>
-        {PRESETS.map((name) => (
-          <option key={name} value={name}>
-            {t(`presets.${name}`)}
-          </option>
-        ))}
-      </NativeSelect>
-      <Button size="sm" variant="outline" disabled={busy} onClick={() => onAsk(preset || null)}>
-        {t("again")}
-      </Button>
-    </div>
-  );
-}
-
-const PRESETS: SummaryPreset[] = ["general", "project", "sales"];
 
 function SummaryBody({ summary }: { summary: Summary }) {
   const t = useTranslations("meetings.summary");

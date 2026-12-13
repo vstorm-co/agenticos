@@ -1,5 +1,5 @@
 ---
-source_sha: "39c6bb22eb34"
+source_sha: "5935b38230ce"
 ---
 
 # Spotkania { #meetings }
@@ -135,41 +135,32 @@ stanie i mówi, co ludzie tam zmienili: tytuł, osobę albo termin. Gdy tamto
 spotkanie trafiło do serii omyłkowo, jego właściciel wyłącza je przyciskiem
 **Wyłącz z serii** na tej karcie, a jego materiał znika z przygotowania.
 
-Gdzie trafia pierwsze podsumowanie, ustawia się dla spotkania, serii albo projektu.
-Na stronie spotkania **Asystent** ustawia ustawienia samego spotkania i pokazuje
-przy każdym wartość, która obowiązuje, oraz to, czy pochodzi ze spotkania, serii,
-projektu czy z ustawień domyślnych. Ustawienia serii i projektu zmienia się przez
+Pierwsze podsumowanie powiadamia właściciela, że jest gotowe, i zapamiętuje
+decyzje w pamięci projektu albo w pamięci agenta, który wysłał bota, o jego
+właścicielu. Zadania są propozycjami: właściciel dodaje je do tablicy zadań
+przyciskiem, pojedynczo albo wszystkie jasne naraz. Nic nie jest publikowane w
+czacie.
+
+Asystent stosuje stałe instrukcje: projektu, serii i samego spotkania, wszystkie
+naraz, od najszerszych. **Instrukcje dla asystenta** na stronie spotkania ustawiają
+instrukcje samego spotkania i pokazują te, które dają już projekt i seria; okno
+**Wyślij bota** też je przyjmuje. Instrukcje serii i projektu ustawia się przez
 `PUT /meetings/series/{id}/assistant` i `PUT /meetings/projects/{id}/assistant`.
 
-| Ustawienie | Domyślnie | Działanie |
-|---|---|---|
-| Szablon | Ogólny | Jak podsumować: _Ogólny_, _Projekt_ albo _Sprzedaż_ |
-| Instrukcje | brak | Stałe wskazówki; obowiązują te z projektu, serii i spotkania |
-| Wyślij do rozmowy | włączone | Wysyła podsumowanie do czatu, z którego wysłano bota |
-| Powiadom | włączone | Powiadamia członka, który wysłał bota |
-| Zapamiętaj decyzje | wyłączone | Zapisuje decyzje w pamięci projektu albo agenta |
-| Dodaj pewne zadania | wyłączone | Dodaje zadania, których asystent jest pewien, do tablicy zadań |
-
-**Dodaj pewne zadania** dodaje zadanie tylko wtedy, gdy asystent jest go pewien,
-wskazuje wiersz, który asystent przeczytał, a jego wykonawca to uczestnik
-dopasowany do konta po adresie e-mail. Na prywatnej tablicy właściciela trafiają
-tylko jego własne zadania. Każde inne czeka jako propozycja.
-
-Pierwsze podsumowanie nic nie robi samo i podaje przyczynę na stronie spotkania,
+Pierwsze podsumowanie niczego nie zapamiętuje i mówi dlaczego na stronie spotkania,
 gdy przepisanie nagrania się nie udało albo nie mogło się odbyć, albo gdy projekt,
-ustawienia, załączniki lub transkrypcja spotkania zmieniły się w trakcie pisania.
-Nadal można je przeczytać, a właściciel dodaje jego zadania ręcznie.
+instrukcje, załączniki lub transkrypcja spotkania zmieniły się w trakcie pisania.
+Nadal można je czytać, a właściciel dodaje zadania ręcznie.
 
-Pod pierwszym podsumowaniem strona spotkania pokazuje, dokąd trafiło: na tablicę
-zadań, do czatu, do powiadomienia i do pamięci. Każde miejsce jest oznaczone jako
-dostarczone, pominięte z przyczyną albo nieudane z błędem. Odmowa w jednym miejscu
-nie zatrzymuje pozostałych. Właściciel może ponowić nieudane miejsce (**Spróbuj
-ponownie** albo `POST /meetings/{id}/summaries/{number}/redeliver`): ponawiane jest
-tylko to miejsce, asystent nie uruchamia się ponownie i nic, co już dotarło, nie
-jest wysyłane drugi raz.
+Pod pierwszym podsumowaniem strona spotkania pokazuje, co zrobiło samo:
+powiadomienie i pamięć, każde dostarczone, pominięte z przyczyną albo nieudane z
+błędem. Odmowa jednego nie zatrzymuje drugiego. Właściciel może ponowić nieudane
+(**Spróbuj ponownie** albo `POST /meetings/{id}/summaries/{number}/redeliver`):
+próbowane jest tylko ono, asystent nie uruchamia się ponownie i nic już
+dostarczonego nie jest wysyłane drugi raz.
 
 Na stronie spotkania właściciel edytuje czytane podsumowanie (jego tekst i decyzje),
-prosi o kolejne w dowolnym presecie, poprawia tytuł, osobę albo termin zadania oraz
+prosi o kolejne, poprawia tytuł, osobę albo termin zadania oraz
 dodaje zadania do tablicy zadań albo je odrzuca. Samo staje się czytanym tylko pierwsze podsumowanie: kolejne czeka obok, a
 właściciel może je porównać przed wyborem. Podsumowanie, którego nie udało się
 napisać, jest pokazywane z przyczyną, także gdy było pierwsze.
@@ -230,12 +221,12 @@ czaty.
 
 Usunięta część pozostaje usunięta: przepisywanie albo podsumowanie, które wciąż
 trwa, gdy znika, niczego nie zapisuje z powrotem. Zadania dodane już do tablicy
-zadań zostają na niej, tak samo jak podsumowanie wysłane już do rozmowy. Bot musi
+zadań zostają na niej, tak samo jak wysłane już powiadomienia. Bot musi
 najpierw wyjść ze spotkania. Część utworzoną ponownie po usunięciu, na przykład
 podsumowanie, o które poproszono, albo dodaną osobę, można znów usunąć.
 
 Przed usunięciem okno pokazuje, co zostaje gdzie indziej: zadania na tablicy
-zadań, podsumowanie wysłane do rozmowy, czat otwarty przyciskiem **Zapytaj
+zadań, czat otwarty przyciskiem **Zapytaj
 agenta** i to, co dostał, wysłane już powiadomienia, wpis w kalendarzu i
 obserwowaną serię z tytułem rozmowy oraz kopie zapasowe wdrożenia, dopóki nie
 wygasną.

@@ -127,40 +127,32 @@ date. When that meeting was matched to the series by mistake, its owner takes it
 out with **Take out of series** on the card, and its material leaves the
 preparation.
 
-Where the first summary goes is set per meeting, per series or per project. On a
-meeting's page, **Assistant** sets the meeting's own and shows, for each setting,
-the value that applies and whether it comes from the meeting, its series, its
-project or the default. A series' and a project's own are set through
-`PUT /meetings/series/{id}/assistant` and `PUT /meetings/projects/{id}/assistant`.
+The first summary tells its owner it is ready and keeps its decisions in the
+project's memory, or in the sending agent's memory of its owner. Its action items
+are proposals: the owner adds them to a task board with a button, one at a time or
+the clear ones at once. Nothing is posted in a chat.
 
-| Setting | Default | Does |
-|---|---|---|
-| Preset | General | How to summarize: _General_, _Project_ or _Sales_ |
-| Instructions | none | Standing guidance; a project's, a series' and a meeting's all apply |
-| Post to the conversation | on | Posts the summary in the chat that sent the bot |
-| Notify | on | Notifies the member who sent the bot |
-| Remember decisions | off | Keeps the decisions in the project's or the agent's memory |
-| Add clear tasks | off | Adds the action items the assistant is sure of to a task board |
+The assistant follows standing instructions: a project's, a series' and the
+meeting's own all apply, the widest first. **Instructions for the assistant** on a
+meeting's page sets the meeting's own and shows those its project and series
+already give; the **Send bot** dialog takes them too. A series' and a project's are
+set through `PUT /meetings/series/{id}/assistant` and
+`PUT /meetings/projects/{id}/assistant`.
 
-**Add clear tasks** adds an item only when the assistant is sure of it, it names a
-line the assistant read, and its owner is a participant matched to an account by
-e-mail. On the owner's private board, only their own items are added. Every other
-item waits as a proposal.
+The first summary keeps nothing in memory, and says why on the meeting's page, when
+the transcription of the recording failed or could not run, or when the meeting's
+project, instructions, attachments or transcript changed while it was written. It
+is still ready to read, and its owner adds its items by hand.
 
-The first summary does nothing on its own, and says why on the meeting's page,
-when the transcription of the recording failed or could not run, or when the
-meeting's project, settings, attachments or transcript changed while it was written.
-It is still ready to read, and its owner adds its items by hand.
-
-Under the first summary, the meeting's page lists where it went: the task board,
-the chat, the notification and memory, each delivered, skipped with the reason, or
-failed with the error. One place refusing does not stop the others. The owner can
-try a failed place again (**Try again**, or
-`POST /meetings/{id}/summaries/{number}/redeliver`): only that place is tried, the
-assistant does not run again, and nothing already delivered is sent twice.
+Under the first summary, the meeting's page lists what it did on its own: the
+notification and memory, each delivered, skipped with the reason, or failed with
+the error. One refusing does not stop the other. The owner can try a failed one
+again (**Try again**, or `POST /meetings/{id}/summaries/{number}/redeliver`): only
+that one is tried, the assistant does not run again, and nothing already
+delivered is sent twice.
 
 On the meeting's page the owner edits the summary read (its text and its decisions),
-asks for another one in any preset, corrects an action item's title, owner or due
+asks for another one, corrects an action item's title, owner or due
 day, and adds action items to a task board or dismisses them. Only the first summary becomes the one read by itself: a later one
 waits beside it, and the owner can compare the two before choosing it. A summary
 that failed is shown with its reason, even when it was the first.
@@ -219,12 +211,12 @@ then, and deleting the meeting later leaves the chats opened from it.
 
 A deleted part stays deleted: a transcription or a summary still running when it
 goes writes nothing back. Tasks already added to a task board stay there, and so
-does a summary already posted to a conversation. The bot has to have left the call
+do notifications already sent. The bot has to have left the call
 first. A part made again after it was deleted, such as a summary asked for or a
 person added, can be deleted again.
 
 Before it deletes, the dialog lists what stays elsewhere: tasks on a task board,
-a summary posted to a conversation, a chat opened with **Ask an agent** and what
+a chat opened with **Ask an agent** and what
 it was given, notifications already sent, the calendar entry and a followed
 series with the call's title, and the deployment's backups until they expire.
 

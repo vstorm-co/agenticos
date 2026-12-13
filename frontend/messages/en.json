@@ -32104,7 +32104,9 @@
       },
       "project": "Project",
       "noProject": "No project",
-      "projectHint": "Its summary, tasks and files go to the project, and its members can read it."
+      "projectHint": "Its summary, tasks and files go to the project, and its members can read it.",
+      "instructions": "Instructions for the assistant",
+      "instructionsHint": "Optional: what the summary should look for, cover or leave out."
     },
     "calendar": {
       "title": "Coming up",
@@ -32174,8 +32176,8 @@
         "dismissed": "Dismissed"
       },
       "held": {
-        "transcript_incomplete": "Written from the live captions because the recording could not be transcribed. Nothing was added, posted or remembered on its own: check it before you add its tasks.",
-        "changed": "The meeting changed while this summary was written, so nothing was added, posted or remembered on its own. Check it, or ask for a new one."
+        "transcript_incomplete": "Written from the live captions because the recording could not be transcribed. Its decisions were not kept in memory: check it before you add its tasks.",
+        "changed": "The meeting changed while this summary was written, so its decisions were not kept in memory. Check it, or ask for a new one."
       },
       "transcription": {
         "failed": "The recording could not be transcribed: {error}",
@@ -32194,13 +32196,6 @@
       "edit": "Edit",
       "again": "Summarize again",
       "requested": "Another summary is being written.",
-      "preset": "How to summarize",
-      "presetDefault": "As the settings say",
-      "presets": {
-        "general": "General",
-        "project": "Project",
-        "sales": "Sales"
-      },
       "origins": {
         "assistant": "#{number} by the assistant",
         "edit": "#{number} edited"
@@ -32227,22 +32222,15 @@
       "deliveries": {
         "title": "Delivered on its own",
         "effects": {
-          "tasks": "Task board",
-          "conversation": "Chat",
           "notification": "Notification",
           "memory": "Memory"
         },
         "delivered": {
-          "tasks": "Clear action items added",
-          "conversation": "Posted in the chat that sent the bot",
           "notification": "You were notified",
           "memory": "Decisions kept in memory"
         },
         "failed": "Failed: {detail}",
         "skipped": {
-          "nothing_to_add": "No action item was clear enough to add on its own",
-          "conversation_unavailable": "Not posted: the chat is gone, archived or no longer yours to write in",
-          "other_project": "Not posted: the chat is in another project",
           "no_memory": "Not kept: no agent to remember them, or the project is not yours to edit"
         },
         "retry": "Try again",
@@ -32359,32 +32347,12 @@
         "file": "File",
         "meeting": "Earlier meeting"
       },
-      "assistant": "Assistant",
-      "preset": "Preset",
-      "inherit": "As the series or project says",
-      "presets": {
-        "general": "General",
-        "project": "Project",
-        "sales": "Sales"
-      },
-      "toggles": {
-        "auto_add_tasks": "Add clear action items to the task board",
-        "post_to_conversation": "Post the summary in the chat",
-        "notify": "Notify me",
-        "remember_decisions": "Keep decisions in memory"
-      },
-      "on": "On",
-      "off": "Off",
-      "now": "Now: {value}, from {source}",
-      "sources": {
-        "meeting": "this meeting",
-        "series": "the series",
-        "project": "the project",
-        "default": "the default"
-      },
+      "assistant": "Instructions for the assistant",
       "instructions": "Instructions for this meeting",
-      "save": "Save settings",
-      "saved": "Saved; the next summary uses it."
+      "save": "Save instructions",
+      "saved": "Saved; the next summary uses it.",
+      "inherited": "Already given for the project or series:",
+      "instructionsHint": "What the summary should look for, cover or leave out. Applied with the project's and the series' instructions."
     },
     "page": {
       "openCall": "Open call",
@@ -32429,7 +32397,6 @@
       "staysTitle": "Deleting does not reach what was copied or linked elsewhere:",
       "stays": {
         "tasks": "Tasks already added to a task board stay there.",
-        "posted": "A summary already posted to a conversation stays in it.",
         "asked": "A chat opened with Ask an agent keeps what it was given about this meeting.",
         "notifications": "Notifications already sent about the meeting stay.",
         "calendar": "The calendar entry the bot was sent from, and a series you follow, keep the call's title.",

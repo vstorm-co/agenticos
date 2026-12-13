@@ -28,7 +28,7 @@ type Part = keyof MeetingErase;
 const PARTS: Part[] = ["audio", "transcript", "summary", "records"];
 
 /** What deleting a meeting leaves where it was copied or linked to. */
-const STAYS = ["tasks", "posted", "asked", "notifications", "calendar", "backups"] as const;
+const STAYS = ["tasks", "asked", "notifications", "calendar", "backups"] as const;
 
 /** When each part was last deleted, if it was. */
 function deletedAt(meeting: MeetingDetail, part: Part): string | null {

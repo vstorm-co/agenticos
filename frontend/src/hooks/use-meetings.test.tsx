@@ -432,13 +432,13 @@ describe("useMeetingActions", () => {
     const mapping = { speaker: "Ana", name: "Ana Ruiz", email: null };
 
     await result.current.chooseSummary.mutateAsync(2);
-    await result.current.resummarize.mutateAsync("project");
+    await result.current.resummarize.mutateAsync();
     await result.current.editSummary.mutateAsync({ body: "Agreed.", decisions: [] });
     await result.current.correct.mutateAsync({ seq: 1, change: { text: "Fixed" } });
     await result.current.nameSpeaker.mutateAsync(mapping);
 
     expect(api.chooseSummary).toHaveBeenCalledWith("m1", 2, 4);
-    expect(api.requestSummary).toHaveBeenCalledWith("m1", "project");
+    expect(api.requestSummary).toHaveBeenCalledWith("m1");
     expect(api.editSummary).toHaveBeenCalledWith("m1", 4, "Agreed.", []);
     expect(api.correctLine).toHaveBeenCalledWith("m1", 1, 4, { text: "Fixed" });
     expect(api.mapSpeaker).toHaveBeenCalledWith("m1", 4, mapping);
@@ -448,9 +448,9 @@ describe("useMeetingActions", () => {
     api.redeliverSummary.mockResolvedValue({});
     const { result } = renderHook(() => useMeetingActions(meeting()), { wrapper });
 
-    await result.current.redeliver.mutateAsync({ number: 1, effect: "tasks" });
+    await result.current.redeliver.mutateAsync({ number: 1, effect: "memory" });
 
-    expect(api.redeliverSummary).toHaveBeenCalledWith("m1", 1, "tasks");
+    expect(api.redeliverSummary).toHaveBeenCalledWith("m1", 1, "memory");
   });
 
   it("corrects an action item before it is added", async () => {
@@ -481,14 +481,7 @@ describe("useMeetingOwner", () => {
       call.mockResolvedValue({});
     }
     const { result } = renderHook(() => useMeetingOwner(meeting({ revision: 3 })), { wrapper });
-    const settings = {
-      preset: "sales" as const,
-      instructions: null,
-      auto_add_tasks: true,
-      post_to_conversation: null,
-      notify: null,
-      remember_decisions: null,
-    };
+    const settings = { instructions: "Name owners" };
 
     await waitFor(() => expect(result.current.shares.data).toEqual([{ user_id: "u2" }]));
     await result.current.change.mutateAsync({ leave_series: true });

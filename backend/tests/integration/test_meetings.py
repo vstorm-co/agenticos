@@ -232,6 +232,27 @@ class TestSendingFromTheConsole:
                     project_id=refused,
                 )
 
+    async def test_instructions_given_at_send_become_the_meetings_own(self, db, world):
+        from app.services.meetings.summaries import resolve_settings
+
+        meeting = await MeetingService(db).send(
+            world.ctx,
+            url=LINK,
+            agent_id=None,
+            request_key=uuid.uuid4(),
+            instructions="  Mention the budget  ",
+        )
+        blank = await MeetingService(db).send(
+            world.ctx,
+            url="https://meet.google.com/xyz-abcd-efg",
+            agent_id=None,
+            request_key=uuid.uuid4(),
+            instructions="   ",
+        )
+
+        assert (await resolve_settings(db, meeting)).instructions == ("Mention the budget",)
+        assert (await resolve_settings(db, blank)).instructions == ()
+
     async def test_an_agent_the_member_may_not_run_is_not_found(self, db, world):
         with pytest.raises(NotFoundError):
             await MeetingService(db).send(

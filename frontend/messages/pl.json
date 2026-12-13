@@ -31871,7 +31871,9 @@
       },
       "project": "Projekt",
       "noProject": "Bez projektu",
-      "projectHint": "Podsumowanie, zadania i pliki trafią do projektu, a jego członkowie będą mogli je czytać."
+      "projectHint": "Podsumowanie, zadania i pliki trafią do projektu, a jego członkowie będą mogli je czytać.",
+      "instructions": "Instrukcje dla asystenta",
+      "instructionsHint": "Opcjonalnie: na co podsumowanie ma zwrócić uwagę, co objąć, a co pominąć."
     },
     "calendar": {
       "title": "Nadchodzące",
@@ -31941,8 +31943,8 @@
         "dismissed": "Odrzucone"
       },
       "held": {
-        "transcript_incomplete": "Napisane z napisów na żywo, bo nagrania nie udało się przepisać. Nic nie zostało samo dodane, opublikowane ani zapamiętane: sprawdź je, zanim dodasz zadania.",
-        "changed": "Spotkanie zmieniło się w trakcie pisania podsumowania, więc nic nie zostało samo dodane, opublikowane ani zapamiętane. Sprawdź je albo poproś o nowe."
+        "transcript_incomplete": "Napisane z napisów na żywo, bo nagrania nie udało się przepisać. Decyzje nie zostały zapamiętane: sprawdź je, zanim dodasz zadania.",
+        "changed": "Spotkanie zmieniło się w trakcie pisania podsumowania, więc decyzje nie zostały zapamiętane. Sprawdź je albo poproś o nowe."
       },
       "transcription": {
         "failed": "Nie udało się przepisać nagrania: {error}",
@@ -31961,13 +31963,6 @@
       "edit": "Edytuj",
       "again": "Podsumuj ponownie",
       "requested": "Powstaje kolejne podsumowanie.",
-      "preset": "Sposób podsumowania",
-      "presetDefault": "Według ustawień",
-      "presets": {
-        "general": "Ogólne",
-        "project": "Projektowe",
-        "sales": "Sprzedażowe"
-      },
       "origins": {
         "assistant": "#{number} od asystenta",
         "edit": "#{number} edytowane"
@@ -31994,22 +31989,15 @@
       "deliveries": {
         "title": "Dostarczone automatycznie",
         "effects": {
-          "tasks": "Tablica zadań",
-          "conversation": "Czat",
           "notification": "Powiadomienie",
           "memory": "Pamięć"
         },
         "delivered": {
-          "tasks": "Dodano jasne zadania",
-          "conversation": "Opublikowano w czacie, z którego wysłano bota",
           "notification": "Wysłano Ci powiadomienie",
           "memory": "Decyzje zapisano w pamięci"
         },
         "failed": "Nie udało się: {detail}",
         "skipped": {
-          "nothing_to_add": "Żadne zadanie nie było na tyle jasne, by dodać je automatycznie",
-          "conversation_unavailable": "Nie opublikowano: czat nie istnieje, jest zarchiwizowany albo nie możesz już w nim pisać",
-          "other_project": "Nie opublikowano: czat należy do innego projektu",
           "no_memory": "Nie zapisano: brak agenta, który by je zapamiętał, albo nie możesz edytować projektu"
         },
         "retry": "Spróbuj ponownie",
@@ -32126,32 +32114,12 @@
         "file": "Plik",
         "meeting": "Wcześniejsze spotkanie"
       },
-      "assistant": "Asystent",
-      "preset": "Tryb",
-      "inherit": "Jak w serii lub projekcie",
-      "presets": {
-        "general": "Ogólny",
-        "project": "Projektowy",
-        "sales": "Sprzedażowy"
-      },
-      "toggles": {
-        "auto_add_tasks": "Dodawaj pewne zadania do tablicy",
-        "post_to_conversation": "Publikuj podsumowanie na czacie",
-        "notify": "Powiadamiaj mnie",
-        "remember_decisions": "Zapamiętuj decyzje"
-      },
-      "on": "Włączone",
-      "off": "Wyłączone",
-      "now": "Teraz: {value}, z ustawień: {source}",
-      "sources": {
-        "meeting": "to spotkanie",
-        "series": "seria",
-        "project": "projekt",
-        "default": "domyślne"
-      },
+      "assistant": "Instrukcje dla asystenta",
       "instructions": "Instrukcje dla tego spotkania",
-      "save": "Zapisz ustawienia",
-      "saved": "Zapisano; następne podsumowanie z tego skorzysta."
+      "save": "Zapisz instrukcje",
+      "saved": "Zapisano; następne podsumowanie z tego skorzysta.",
+      "inherited": "Już ustawione dla projektu lub serii:",
+      "instructionsHint": "Na co podsumowanie ma zwrócić uwagę, co ma objąć, a co pominąć. Działa razem z instrukcjami projektu i serii."
     },
     "page": {
       "openCall": "Otwórz rozmowę",
@@ -32196,7 +32164,6 @@
       "staysTitle": "Usunięcie nie obejmuje tego, co skopiowano lub podlinkowano gdzie indziej:",
       "stays": {
         "tasks": "Zadania dodane już do tablicy zadań zostają na niej.",
-        "posted": "Podsumowanie opublikowane już w rozmowie zostaje w niej.",
         "asked": "Czat otwarty przyciskiem Zapytaj agenta zachowuje to, co dostał o tym spotkaniu.",
         "notifications": "Wysłane już powiadomienia o spotkaniu zostają.",
         "calendar": "Wpis w kalendarzu, z którego wysłano bota, i obserwowana seria zachowują tytuł rozmowy.",

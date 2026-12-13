@@ -22,27 +22,13 @@ import {
 import { useMeetingOwner } from "@/hooks/use-meetings";
 import { useProjects } from "@/hooks/use-projects";
 import { getErrorMessage } from "@/lib/api-error";
-import type {
-  AssistantSettings,
-  AssistantToggle,
-  MeetingAssistant,
-  MeetingDetail,
-  SummaryPreset,
-} from "@/lib/meetings-api";
-
-const PRESETS: SummaryPreset[] = ["general", "project", "sales"];
-const TOGGLES: AssistantToggle[] = [
-  "auto_add_tasks",
-  "post_to_conversation",
-  "notify",
-  "remember_decisions",
-];
+import type { MeetingAssistant, MeetingDetail } from "@/lib/meetings-api";
 
 type Owner = ReturnType<typeof useMeetingOwner>;
 
 /**
  * What only the meeting's owner decides (#2093): its project and series, who reads
- * it, the notes the assistant reads with it, and the assistant's settings for it.
+ * it, the notes the assistant reads with it, and the instructions it follows.
  */
 export function MeetingOwner({
   meeting,
@@ -308,73 +294,55 @@ function AssistantCard({ owner }: { owner: Owner }) {
   );
 }
 
+/**
+ * The meeting's own instructions for its summary, beside those its project and series
+ * already give: all of them apply, the widest first.
+ */
 function AssistantForm({ assistant, owner }: { assistant: MeetingAssistant; owner: Owner }) {
   const t = useTranslations("meetings.owner");
   const act = useAct();
-  const [own, setOwn] = useState<AssistantSettings>(assistant.own);
-  const { effective } = assistant;
-  const from = (field: AssistantToggle | "preset") =>
-    t(`sources.${effective.sources[field] ?? "default"}`);
-
-  const toggle = (field: AssistantToggle, value: string) => {
-    const next = { ...own };
-    next[field] = value === "" ? null : value === "on";
-    setOwn(next);
-  };
+  const [own, setOwn] = useState(assistant.own.instructions ?? "");
+  // What applies besides this meeting's own: its project's and its series'.
+  const inherited = assistant.effective.instructions.filter(
+    (text) => text !== assistant.own.instructions?.trim(),
+  );
 
   return (
     <div className="space-y-3 text-sm">
+      {inherited.length > 0 && (
+        <div className="space-y-1">
+          <p className="text-muted-foreground text-xs">{t("inherited")}</p>
+          <ul className="list-disc space-y-1 pl-5">
+            {inherited.map((text) => (
+              <li key={text} className="whitespace-pre-wrap">
+                {text}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <FormField
-        label={t("preset")}
-        htmlFor="meeting-preset"
-        description={t("now", { value: t(`presets.${effective.preset}`), source: from("preset") })}
+        label={t("instructions")}
+        htmlFor="meeting-instructions"
+        description={t("instructionsHint")}
       >
-        <NativeSelect
-          value={own.preset ?? ""}
-          onChange={(event) =>
-            setOwn({
-              ...own,
-              preset: PRESETS.find((preset) => preset === event.target.value) ?? null,
-            })
-          }
-        >
-          <option value="">{t("inherit")}</option>
-          {PRESETS.map((preset) => (
-            <option key={preset} value={preset}>
-              {t(`presets.${preset}`)}
-            </option>
-          ))}
-        </NativeSelect>
-      </FormField>
-      {TOGGLES.map((field) => (
-        <FormField
-          key={field}
-          label={t(`toggles.${field}`)}
-          htmlFor={`meeting-${field}`}
-          description={t("now", { value: t(effective[field] ? "on" : "off"), source: from(field) })}
-        >
-          <NativeSelect
-            value={own[field] === null ? "" : own[field] ? "on" : "off"}
-            onChange={(event) => toggle(field, event.target.value)}
-          >
-            <option value="">{t("inherit")}</option>
-            <option value="on">{t("on")}</option>
-            <option value="off">{t("off")}</option>
-          </NativeSelect>
-        </FormField>
-      ))}
-      <FormField label={t("instructions")} htmlFor="meeting-instructions">
         <Textarea
-          rows={3}
+          id="meeting-instructions"
+          rows={4}
           maxLength={4000}
-          value={own.instructions ?? ""}
-          onChange={(event) => setOwn({ ...own, instructions: event.target.value || null })}
+          value={own}
+          onChange={(event) => setOwn(event.target.value)}
         />
       </FormField>
       <Button
         size="sm"
         loading={owner.configure.isPending}
-        onClick={() => void act(() => owner.configure.mutateAsync(own), t("saved"))}
+        onClick={() =>
+          void act(
+            () => owner.configure.mutateAsync({ instructions: own.trim() || null }),
+            t("saved"),
+          )
+        }
       >
         {t("save")}
       </Button>

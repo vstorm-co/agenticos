@@ -39,7 +39,6 @@ from app.schemas.meeting import (
     SummaryComparison,
     SummaryEdit,
     SummaryRedelivery,
-    SummaryRequest,
     TasksAdd,
     UpcomingMeetingList,
 )
@@ -214,7 +213,6 @@ async def test_a_summary_is_compared_with_the_one_read_for_a_reader(services):
     services.records.readable = AsyncMock(return_value=row)
     side = {
         "origin": "assistant",
-        "preset": None,
         "transcript_version": 1,
         "based_on": None,
         "created_at": NOW,
@@ -541,7 +539,6 @@ def summary(**overrides: object) -> SimpleNamespace:
         "number": 1,
         "origin": "assistant",
         "status": "ready",
-        "preset": "general",
         "transcript_version": 1,
         "based_on": None,
         "run_id": uuid.uuid4(),
@@ -577,27 +574,12 @@ def candidate(**overrides: object) -> SimpleNamespace:
 
 
 def own_settings(**overrides: object) -> SimpleNamespace:
-    values: dict[str, object] = {
-        "preset": "sales",
-        "instructions": None,
-        "auto_add_tasks": None,
-        "post_to_conversation": None,
-        "notify": False,
-        "remember_decisions": None,
-    }
+    values: dict[str, object] = {"instructions": "Name owners"}
     values.update(overrides)
     return SimpleNamespace(**values)
 
 
-EFFECTIVE = EffectiveAssistantSettings(
-    preset="sales",
-    instructions=[],
-    auto_add_tasks=False,
-    post_to_conversation=True,
-    notify=False,
-    remember_decisions=False,
-    sources={"preset": "series"},
-)
+EFFECTIVE = EffectiveAssistantSettings(instructions=["Mention the budget"])
 
 
 class TestSummaries:
@@ -640,19 +622,19 @@ class TestSummaries:
 
     async def test_a_failed_delivery_is_tried_again_through_the_service(self, services):
         meeting_id = uuid.uuid4()
-        delivery = {"effect": "tasks", "status": "delivered", "detail": None, "at": NOW}
+        delivery = {"effect": "memory", "status": "delivered", "detail": None, "at": NOW}
         services.assistant.redeliver = AsyncMock(
             return_value=(summary(deliveries=[delivery]), [candidate()])
         )
 
         response = await call(
-            "POST", f"/{meeting_id}/summaries/1/redeliver", json={"effect": "tasks"}
+            "POST", f"/{meeting_id}/summaries/1/redeliver", json={"effect": "memory"}
         )
 
         assert response.status_code == 200
         assert response.json()["deliveries"][0]["status"] == "delivered"
         services.assistant.redeliver.assert_awaited_once_with(
-            CTX, meeting_id, 1, SummaryRedelivery(effect="tasks")
+            CTX, meeting_id, 1, SummaryRedelivery(effect="memory")
         )
         refused = await call(
             "POST", f"/{meeting_id}/summaries/1/redeliver", json={"effect": "everything"}
@@ -665,17 +647,10 @@ class TestSummaries:
             return_value=summary(number=2, status="queued", body="", run_id=None)
         )
 
-        response = await call("POST", f"/{meeting_id}/summaries", json={"preset": "project"})
+        response = await call("POST", f"/{meeting_id}/summaries")
 
         assert response.status_code == 202 and response.json()["status"] == "queued"
-        services.assistant.resummarize.assert_awaited_once_with(
-            CTX, meeting_id, SummaryRequest(preset="project")
-        )
-
-    async def test_an_unknown_preset_is_refused(self, services):
-        response = await call("POST", f"/{uuid.uuid4()}/summaries", json={"preset": "poetry"})
-
-        assert response.status_code == 422
+        services.assistant.resummarize.assert_awaited_once_with(CTX, meeting_id)
 
 
 class TestActionItems:
@@ -720,7 +695,8 @@ class TestAssistantSettings:
         response = await call("GET", f"/{uuid.uuid4()}/assistant")
 
         body = response.json()
-        assert body["own"]["preset"] is None and body["effective"]["preset"] == "sales"
+        assert body["own"]["instructions"] is None
+        assert body["effective"]["instructions"] == ["Mention the budget"]
 
     async def test_a_meetings_own_are_replaced(self, services):
         meeting_id = uuid.uuid4()
@@ -729,19 +705,12 @@ class TestAssistantSettings:
         )
 
         response = await call(
-            "PUT", f"/{meeting_id}/assistant", json={"preset": "sales", "notify": False}
+            "PUT", f"/{meeting_id}/assistant", json={"instructions": "Name owners"}
         )
 
-        assert response.json()["own"] == {
-            "preset": "sales",
-            "instructions": None,
-            "auto_add_tasks": None,
-            "post_to_conversation": None,
-            "notify": False,
-            "remember_decisions": None,
-        }
+        assert response.json()["own"] == {"instructions": "Name owners"}
         services.assistant.put_meeting_settings.assert_awaited_once_with(
-            CTX, meeting_id, AssistantSettingsWrite(preset="sales", notify=False)
+            CTX, meeting_id, AssistantSettingsWrite(instructions="Name owners")
         )
 
     async def test_an_unknown_setting_is_refused(self, services):
@@ -754,15 +723,19 @@ class TestAssistantSettings:
         scope_id = uuid.uuid4()
         method = "series" if scope == "series" else "project"
         setattr(services.assistant, f"{method}_settings", AsyncMock(return_value=None))
-        put = AsyncMock(return_value=own_settings(preset="project"))
+        put = AsyncMock(return_value=own_settings())
         setattr(services.assistant, f"put_{method}_settings", put)
 
         read = await call("GET", f"/{scope}/{scope_id}/assistant")
-        written = await call("PUT", f"/{scope}/{scope_id}/assistant", json={"preset": "project"})
+        written = await call(
+            "PUT", f"/{scope}/{scope_id}/assistant", json={"instructions": "Name owners"}
+        )
 
         assert read.status_code == 200 and read.json() is None
-        assert written.json()["preset"] == "project"
-        put.assert_awaited_once_with(CTX, scope_id, AssistantSettingsWrite(preset="project"))
+        assert written.json()["instructions"] == "Name owners"
+        put.assert_awaited_once_with(
+            CTX, scope_id, AssistantSettingsWrite(instructions="Name owners")
+        )
 
 
 async def test_the_chat_reads_with_the_bots_replies(services):
@@ -897,7 +870,12 @@ async def test_a_bot_is_sent_from_a_link_with_the_picked_agent(services):
     assert response.status_code == 201
     assert response.json()["id"] == str(row.id)
     services.meetings.send.assert_awaited_once_with(
-        CTX, url=row.url, agent_id=agent_id, request_key=key, project_id=None
+        CTX,
+        url=row.url,
+        agent_id=agent_id,
+        request_key=key,
+        project_id=None,
+        instructions=None,
     )
 
 

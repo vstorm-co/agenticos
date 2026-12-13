@@ -465,7 +465,7 @@ class TestWhatTheChatFeeds:
         rows = await MeetingRecordService(db).chat(meeting)
         held = await db.get(Meeting, meeting.id)
         assert held is not None
-        summary = MeetingSummary(meeting_id=meeting.id, number=1, preset="general")
+        summary = MeetingSummary(meeting_id=meeting.id, number=1)
         material = await summaries._material(db, world.ctx, held, summary)
 
         assert [row.text for row in rows] == ["earlier", "@Notes what is the budget?"]

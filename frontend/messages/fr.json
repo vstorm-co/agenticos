@@ -30077,7 +30077,9 @@
       },
       "project": "Projet",
       "noProject": "Aucun projet",
-      "projectHint": "Le résumé, les tâches et les fichiers vont dans le projet, et ses membres peuvent les lire."
+      "projectHint": "Le résumé, les tâches et les fichiers vont dans le projet, et ses membres peuvent les lire.",
+      "instructions": "Instructions pour l’assistant",
+      "instructionsHint": "Facultatif : ce que le résumé doit chercher, couvrir ou laisser de côté."
     },
     "columns": {
       "meeting": "Réunion",
@@ -30092,6 +30094,12 @@
     },
     "sharedWithYou": "Partagée avec vous",
     "minutes": "{count, plural, one {# min} other {# min}}",
-    "open": "Ouvrir {name}"
+    "open": "Ouvrir {name}",
+    "owner": {
+      "assistant": "Instructions pour l’assistant",
+      "inherited": "Déjà données pour le projet ou la série :",
+      "instructionsHint": "Ce que le résumé doit chercher, couvrir ou laisser de côté. S’applique avec les instructions du projet et de la série.",
+      "save": "Enregistrer les instructions"
+    }
   }
 }

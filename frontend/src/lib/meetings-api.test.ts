@@ -177,14 +177,14 @@ describe("the meetings API", () => {
 
     await listSummaries("m1");
     await getSummary("m1", 2);
-    await requestSummary("m1", "sales");
+    await requestSummary("m1");
     await redeliverSummary("m1", 1, "notification");
     await editSummary("m1", 3, "Agreed.", ["Ship"]);
     await chooseSummary("m1", 2, 4);
 
     expect(client.get).toHaveBeenCalledWith("/meetings/m1/summaries");
     expect(client.get).toHaveBeenCalledWith("/meetings/m1/summary", { params: { number: "2" } });
-    expect(client.post).toHaveBeenCalledWith("/meetings/m1/summaries", { preset: "sales" });
+    expect(client.post).toHaveBeenCalledWith("/meetings/m1/summaries");
     expect(client.post).toHaveBeenCalledWith("/meetings/m1/summaries/1/redeliver", {
       effect: "notification",
     });
@@ -257,14 +257,7 @@ describe("the meetings API", () => {
     client.put.mockResolvedValue({});
     client.patch.mockResolvedValue({});
     client.delete.mockResolvedValue(undefined);
-    const settings = {
-      preset: null,
-      instructions: "Short.",
-      auto_add_tasks: true,
-      post_to_conversation: null,
-      notify: false,
-      remember_decisions: null,
-    };
+    const settings = { instructions: "Short." };
 
     await editTask("m1", "c1", { title: "Ship", assignee_name: "", due_on: null });
     await changeMeeting("m1", 3, { project_id: "p1", remember_project_for_series: true });
