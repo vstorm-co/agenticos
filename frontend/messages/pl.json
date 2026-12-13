@@ -17253,7 +17253,7 @@
       },
       "deletedTitle": "Spotkanie usunięte",
       "deletedBody": "Jego transkrypcja, podsumowania i rekordy zostały usunięte. Nagrane audio jest usuwane z magazynu plików zaraz potem, co może chwilę potrwać.",
-      "close": "Zamknij"
+      "backToMeetings": "Wróć do spotkań"
     },
     "history": {
       "title": "Zmiany",

@@ -18013,7 +18013,7 @@
       },
       "deletedTitle": "Reunião excluída",
       "deletedBody": "A transcrição, os resumos e os registros foram excluídos. O áudio gravado é removido do armazenamento de arquivos em seguida, o que pode levar um momento.",
-      "close": "Fechar"
+      "backToMeetings": "Voltar às reuniões"
     },
     "history": {
       "title": "Alterações",

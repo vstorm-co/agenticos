@@ -18013,7 +18013,7 @@
       },
       "deletedTitle": "Vergadering verwijderd",
       "deletedBody": "De transcriptie, samenvattingen en gegevens zijn verwijderd. De opgenomen audio wordt daarna uit de bestandsopslag verwijderd, wat even kan duren.",
-      "close": "Sluiten"
+      "backToMeetings": "Terug naar vergaderingen"
     },
     "history": {
       "title": "Wijzigingen",

@@ -184,7 +184,7 @@ function Deleted({ removal, onClose }: { removal: FileRemoval; onClose: () => vo
         <FileRemovalNotice removal={followed} />
         <DialogFooter>
           <Button type="button" onClick={onClose}>
-            {t("close")}
+            {t("backToMeetings")}
           </Button>
         </DialogFooter>
       </DialogContent>

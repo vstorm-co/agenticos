@@ -18090,7 +18090,7 @@
       },
       "deletedTitle": "Đã xóa cuộc họp",
       "deletedBody": "Bản ghi lời, các bản tóm tắt và hồ sơ của nó đã bị xóa. Âm thanh đã ghi được xóa khỏi kho tệp ngay sau đó, việc này có thể mất một lúc.",
-      "close": "Đóng"
+      "backToMeetings": "Quay lại danh sách cuộc họp"
     },
     "history": {
       "title": "Thay đổi",

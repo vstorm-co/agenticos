@@ -25,13 +25,7 @@ type OriginMessage = "origins.live" | "origins.final" | "origins.edit";
  * decisions one has and the other lacks, and the action items heard differently, each
  * with the line it was said in. A task already on the board stays as people left it.
  */
-export function SummaryChanges({
-  meeting,
-  number,
-}: {
-  meeting: MeetingDetail;
-  number: number;
-}) {
+export function SummaryChanges({ meeting, number }: { meeting: MeetingDetail; number: number }) {
   const t = useTranslations("meetings.summary.comparison");
   const compared = useSummaryComparison(meeting, number);
   if (compared.error) return <p className="text-destructive-ink text-sm">{t("failed")}</p>;
@@ -65,10 +59,7 @@ export function SummaryChanges({
           )}
         </Section>
       )}
-      <Section
-        title={t("decisions")}
-        empty={decisions.length === 0 ? t("sameDecisions") : null}
-      >
+      <Section title={t("decisions")} empty={decisions.length === 0 ? t("sameDecisions") : null}>
         {decisions.map((decision) => (
           <li key={`${decision.change}:${decision.text}`} className="flex items-start gap-2">
             <Badge variant={decision.change === "added" ? "success" : "destructive"}>

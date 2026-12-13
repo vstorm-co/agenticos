@@ -18129,7 +18129,7 @@
       },
       "deletedTitle": "Meeting deleted",
       "deletedBody": "Its transcript, summaries and records are gone. Its recorded audio is removed from file storage after that, which can take a moment.",
-      "close": "Close"
+      "backToMeetings": "Back to meetings"
     },
     "history": {
       "title": "Changes",

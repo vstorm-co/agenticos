@@ -142,10 +142,7 @@ export type DeliveryEffect = "tasks" | "conversation" | "notification" | "memory
 
 /** Why a delivery had nothing to do, or was no longer the owner's to make. */
 export type DeliverySkip =
-  | "nothing_to_add"
-  | "conversation_unavailable"
-  | "other_project"
-  | "no_memory";
+  "nothing_to_add" | "conversation_unavailable" | "other_project" | "no_memory";
 
 /** How delivering the first summary to one place went, its last attempt. */
 export interface SummaryDelivery {

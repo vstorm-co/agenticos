@@ -213,7 +213,9 @@ class MeetingRecordService:
             processing=await self.processing(meeting),
             kept=kept,
             lines=lines.get(meeting.id, 0),
-            file_removal=None if removal is None else MeetingFileRemovalRead.model_validate(removal),
+            file_removal=None
+            if removal is None
+            else MeetingFileRemovalRead.model_validate(removal),
         )
 
     async def listed(self, ctx: AuthContext, meetings: Sequence[Meeting]) -> list[MeetingItem]:

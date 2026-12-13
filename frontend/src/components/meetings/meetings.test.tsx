@@ -10,6 +10,7 @@ import type {
   MeetingItem,
   MeetingPreparation,
   MeetingReadiness,
+  PreparedItem,
   Summary,
   SummaryComparison,
   SummaryVersion,
@@ -1099,7 +1100,7 @@ describe("the meeting page", () => {
     expect(await screen.findByText(/still being removed from file storage/)).toBeVisible();
     expect(push).not.toHaveBeenCalled();
     expect(state.actions.erase!.mutateAsync).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    fireEvent.click(screen.getByRole("button", { name: "Back to meetings" }));
     expect(push).toHaveBeenCalledWith("/meetings");
   });
 
@@ -1620,7 +1621,7 @@ describe("what only the owner decides", () => {
       heard_due_on: null,
       task_table_id: "t1",
       changed: [],
-    } as const;
+    } satisfies Partial<PreparedItem>;
     state.preparation = {
       source: {
         meeting_id: "m0",
@@ -1713,7 +1714,8 @@ describe("what only the owner decides", () => {
     render(<MeetingPage id="m1" />);
     expect(screen.getByText("This meeting")).toBeVisible();
     expect(screen.getByText("Nothing it agreed is still open.")).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Take out of series" })).toBeNull();
+    const card = within(screen.getByRole("region", { name: "Before the next meeting" }));
+    expect(card.queryByRole("button", { name: "Take out of series" })).toBeNull();
   });
 
   it("shares with someone recognized in the call and adds a note", async () => {

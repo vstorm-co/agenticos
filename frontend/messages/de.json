@@ -17723,7 +17723,7 @@
       },
       "deletedTitle": "Meeting gelöscht",
       "deletedBody": "Sein Transkript, seine Zusammenfassungen und Datensätze sind gelöscht. Die Audioaufnahme wird danach aus dem Dateispeicher entfernt, was einen Moment dauern kann.",
-      "close": "Schließen"
+      "backToMeetings": "Zurück zu den Meetings"
     },
     "history": {
       "title": "Änderungen",
