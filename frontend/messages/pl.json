@@ -4872,7 +4872,6 @@
           "name": "Nazwa",
           "belongsTo": "Należy do",
           "views": "Widoki",
-          "size": "Rozmiar",
           "lastChange": "Ostatnia zmiana"
         },
         "belongs": {
@@ -5879,6 +5878,7 @@
         "removeAccountFilter": "Usuń filtr konta",
         "addAccount": "Dodaj konto",
         "noPersonalAccounts": "Nie masz jeszcze podłączonych kont.",
+        "noPersonalAccountsHint": "Podłącz konto, żeby agenci mogli działać w {provider} w twoim imieniu. Dostęp odbierzesz tutaj.",
         "updateAccess": "Zmień dostęp",
         "managePersonalAccounts": "Zarządzaj moimi kontami",
         "updateAccessNamed": "Zmień dostęp konta {email}",
@@ -11681,7 +11681,6 @@
     "specialistDescriptionDetail": "Co czyta model rodzica, decydując, czy delegować tutaj - zdanie o najwyższej dźwigni w delegacji. „Bada temat i cytuje źródła” zostaje użyte; „pomocnik” nie.",
     "specialistInstructions": "Instrukcje",
     "specialistMaxSteps": "Maks. kroków",
-    "specialistModel": "Model",
     "specialistName": "Nazwa",
     "specialistNameBlank": "Specjalista, do którego model nie może się zwrócić, to taki, którego nie może użyć.",
     "specialistNameClash": "Coś innego tutaj również nazywa się {name}, więc jeden z tych dwóch nigdy nie zostałby osiągnięty.",
@@ -13720,8 +13719,8 @@
     "chats": "Czaty",
     "files": "Pliki",
     "untitledChat": "Czat bez tytułu",
+    "openChat": "Otwórz {title}",
     "columnChat": "Czat",
-    "columnStartedBy": "Rozpoczął",
     "columnAgents": "Agenci",
     "columnActivity": "Ostatnia aktywność",
     "columnPeople": "Osoby",

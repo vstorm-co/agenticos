@@ -646,7 +646,6 @@
     "specialistDescriptionDetail": "É o que o modelo do agente principal lê ao decidir se delega a tarefa para cá - a frase de maior impacto em uma delegação. “Pesquisa um tema e cita fontes” será usado; “ajudante” não será.",
     "specialistInstructions": "Instruções",
     "specialistMaxSteps": "Máximo de etapas",
-    "specialistModel": "Modelo",
     "specialistName": "Nome",
     "specialistNameBlank": "Um especialista que o modelo não consegue endereçar é um especialista que ele não consegue usar.",
     "specialistNameClash": "Outra coisa aqui também se chama {name}, então um dos dois nunca seria alcançado.",
@@ -9817,6 +9816,7 @@
         "managePersonalAccounts": "Gerenciar minhas contas",
         "multipleAccountsHint": "Selecione todas as contas da organização que este agente pode usar. Se houver várias, o agente vai perguntar qual você quer usar quando necessário.",
         "noPersonalAccounts": "Ainda não há contas conectadas.",
+        "noPersonalAccountsHint": "Ligue uma para que os seus agentes trabalhem no {provider} por si; pode retirar o acesso aqui.",
         "pollingFailed": "Falha ao buscar alterações. Verifique as permissões da conta e as fontes selecionadas.",
         "removeAccountFilter": "Remover filtro de conta",
         "updateAccess": "Atualizar acesso",
@@ -10206,7 +10206,6 @@
           "name": "Nome",
           "belongsTo": "Pertence a",
           "views": "Vistas",
-          "size": "Tamanho",
           "lastChange": "Última alteração"
         },
         "belongs": {
@@ -17818,8 +17817,8 @@
     "chats": "Chats",
     "files": "Arquivos",
     "untitledChat": "Chat sem título",
+    "openChat": "Abrir {title}",
     "columnChat": "Chat",
-    "columnStartedBy": "Iniciado por",
     "columnAgents": "Agentes",
     "columnActivity": "Última atividade",
     "columnPeople": "Pessoas",

@@ -2,11 +2,20 @@
 
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { Bot, Building2, FolderKanban, User, Users, type LucideIcon } from "lucide-react";
+import {
+  Bot,
+  Building2,
+  ChevronRight,
+  FolderKanban,
+  User,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
 
 import { RecordSourceBadge } from "@/components/tables/record-source-badge";
 import { VIEW_KIND_ICON } from "@/components/tables/view-kind-icon";
 import { ResourceIcon } from "@/components/ui/resource-icon";
+import { Button } from "@/components/ui/button";
 import { DataTable, type Column } from "@/components/ui/data-table";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 import { ROUTES } from "@/lib/constants";
@@ -104,25 +113,26 @@ export function RecentTables({
     {
       key: "name",
       header: t("column.name"),
-      className: "md:w-[34%]",
+      // As the console's other page lists draw a row (members, users): a mark, the
+      // name over one line about it, from the list's own edge.
+      className: "w-full max-w-0 md:w-[38%] pl-3 sm:pl-5",
       cell: (table) => (
         <span className="flex min-w-0 items-center gap-3">
           <ResourceIcon
             kind="table"
             icon={table.icon}
-            className="size-7 rounded-md sm:size-7 [&>svg]:size-3.5 sm:[&>svg]:size-3.5"
+            className="size-8 rounded-lg sm:size-8 [&>svg]:size-4 sm:[&>svg]:size-4"
           />
           <span className="min-w-0">
             <Link
               href={ROUTES.TABLE_DETAIL(table.id)}
               onClick={(event) => event.stopPropagation()}
-              className="block truncate font-medium focus-visible:underline focus-visible:outline-none"
+              className="text-foreground block truncate text-sm font-medium focus-visible:underline focus-visible:outline-none"
               aria-label={tc("openNamed", { name: table.name })}
             >
               {table.name}
             </Link>
-            {/* On a phone the size stands under the name, the columns being gone. */}
-            <span className="text-muted-foreground block truncate text-xs md:hidden">
+            <span className="text-muted-foreground block truncate text-xs">
               {t("records", { count: table.record_count })}
             </span>
           </span>
@@ -147,22 +157,36 @@ export function RecentTables({
       cell: (table) => <ViewKinds table={table} />,
     },
     {
-      key: "size",
-      header: t("column.size"),
-      hideBelow: "md",
-      className: "md:w-[12%] text-muted-foreground tabular-nums md:text-right",
-      cell: (table) => t("records", { count: table.record_count }),
-    },
-    {
       key: "last",
       header: t("column.lastChange"),
       hideBelow: "sm",
       cell: (table) => <LastChange table={table} />,
     },
+    {
+      key: "open",
+      header: "",
+      align: "right",
+      className: "w-0 px-1 sm:pe-5",
+      cell: (table) => (
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={tc("openNamed", { name: table.name })}
+          tabIndex={-1}
+          onClick={(event) => {
+            event.stopPropagation();
+            router.push(ROUTES.TABLE_DETAIL(table.id));
+          }}
+        >
+          <ChevronRight className="rtl:rotate-180" aria-hidden />
+        </Button>
+      ),
+    },
   ];
   return (
     <DataTable
       fillHeight
+      className="rounded-none border-0 bg-transparent"
       columns={columns}
       rows={tables}
       loading={loading}

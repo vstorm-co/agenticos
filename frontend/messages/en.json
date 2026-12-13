@@ -649,7 +649,6 @@
     "specialistDescriptionDetail": "What the parent's model reads when deciding whether to delegate here - the highest-leverage sentence in a delegation. “Researches a topic and cites sources” gets used; “helper” does not.",
     "specialistInstructions": "Instructions",
     "specialistMaxSteps": "Max steps",
-    "specialistModel": "Model",
     "specialistName": "Name",
     "specialistNameBlank": "A specialist the model cannot address is one it cannot use.",
     "specialistNameClash": "Something else here is also called {name}, so one of the two would never be reached.",
@@ -9923,6 +9922,7 @@
         "removeAccountFilter": "Remove account filter",
         "addAccount": "Add account",
         "noPersonalAccounts": "No accounts connected yet.",
+        "noPersonalAccountsHint": "Connect one so your agents can work in {provider} as you, with access you can take back here.",
         "updateAccess": "Update access",
         "managePersonalAccounts": "Manage my accounts",
         "updateAccessNamed": "Update access for {email}",
@@ -10322,7 +10322,6 @@
           "name": "Name",
           "belongsTo": "Belongs to",
           "views": "Views",
-          "size": "Size",
           "lastChange": "Last change"
         },
         "belongs": {
@@ -17934,8 +17933,8 @@
     "chats": "Chats",
     "files": "Files",
     "untitledChat": "Untitled chat",
+    "openChat": "Open {title}",
     "columnChat": "Chat",
-    "columnStartedBy": "Started by",
     "columnAgents": "Agents",
     "columnActivity": "Last activity",
     "columnPeople": "People",

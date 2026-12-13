@@ -646,7 +646,6 @@
     "specialistDescriptionDetail": "Wat het model van de bovenliggende agent leest om te beslissen of het hierheen delegeert - de zin met de meeste hefboomwerking in een delegatie. “Onderzoekt een onderwerp en vermeldt bronnen” wordt gebruikt; “helper” niet.",
     "specialistInstructions": "Instructies",
     "specialistMaxSteps": "Max. stappen",
-    "specialistModel": "Model",
     "specialistName": "Naam",
     "specialistNameBlank": "Een specialist die het model niet kan aanspreken, kan het ook niet gebruiken.",
     "specialistNameClash": "Iets anders hier heet ook {name}, dus een van de twee zou nooit worden bereikt.",
@@ -9817,6 +9816,7 @@
         "managePersonalAccounts": "Mijn accounts beheren",
         "multipleAccountsHint": "Selecteer alle organisatieaccounts die deze agent mag gebruiken. Zijn er meerdere, dan vraagt de agent zo nodig welk account je bedoelt.",
         "noPersonalAccounts": "Er zijn nog geen accounts gekoppeld.",
+        "noPersonalAccountsHint": "Koppel er een zodat je agents in {provider} namens jou kunnen werken; de toegang trek je hier weer in.",
         "pollingFailed": "Ophalen van wijzigingen is mislukt. Controleer de accountmachtigingen en geselecteerde bronnen.",
         "removeAccountFilter": "Accountfilter verwijderen",
         "updateAccess": "Toegang bijwerken",
@@ -10206,7 +10206,6 @@
           "name": "Naam",
           "belongsTo": "Hoort bij",
           "views": "Weergaven",
-          "size": "Grootte",
           "lastChange": "Laatste wijziging"
         },
         "belongs": {
@@ -17818,8 +17817,8 @@
     "chats": "Chats",
     "files": "Bestanden",
     "untitledChat": "Chat zonder titel",
+    "openChat": "{title} openen",
     "columnChat": "Chat",
-    "columnStartedBy": "Gestart door",
     "columnAgents": "Agents",
     "columnActivity": "Laatste activiteit",
     "columnPeople": "Personen",

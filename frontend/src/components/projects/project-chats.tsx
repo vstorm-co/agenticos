@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import Link from "next/link";
 import { ChatIcon as MessageSquare } from "@/components/icons/product-icons";
 import { useLocale, useTranslations } from "next-intl";
@@ -9,9 +9,9 @@ import { ConversationAgents } from "@/components/agents/conversation-agents";
 import { RunningFor } from "@/components/chat/conversation-sidebar";
 import { PersonFace } from "@/components/chat/person-face";
 import { ErrorState, LoadingState } from "@/components/states";
+import { ChevronRight } from "lucide-react";
 import { Button, DataTable, ListCard, ListCardEmpty, type Column } from "@/components/ui";
 import { useProjectChats } from "@/hooks/use-projects";
-import { useReviewVariant } from "@/hooks/use-review-variant";
 import { getErrorMessage } from "@/lib/api-error";
 import { ROUTES } from "@/lib/constants";
 import { useRouter } from "@/lib/locale-navigation";
@@ -33,11 +33,12 @@ export function ProjectChats({ project }: { project: Project }) {
   const { chats, total, isLoading, error, hasMore, loadingMore, loadMore } = useProjectChats(
     project.id,
   );
-  // Design review only: `?variants=card|rows|current` compares the list's looks.
-  const look = useReviewVariant() ?? "current";
-  const columns = useChatColumns(look === "rows");
   const router = useRouter();
-  const framed = look !== "current";
+  const open = useCallback(
+    (chat: ProjectChat) => router.push(`${ROUTES.CHAT}?id=${chat.id}`),
+    [router],
+  );
+  const columns = useChatColumns(open);
 
   return (
     <ListCard
@@ -45,10 +46,10 @@ export function ProjectChats({ project }: { project: Project }) {
       fill
       title={t("chats")}
       empty={!isLoading && !error && total === 0}
-      data-look={look}
+      contentClassName="p-0"
     >
       {isLoading ? (
-        <LoadingState variant="skeleton-table" rows={4} columns={framed ? 3 : 5} />
+        <LoadingState variant="skeleton-table" rows={4} columns={4} />
       ) : error ? (
         <ErrorState description={getErrorMessage(error, tErrors)} />
       ) : chats.length === 0 ? (
@@ -59,12 +60,14 @@ export function ProjectChats({ project }: { project: Project }) {
         />
       ) : (
         <>
+          {/* Drawn as the console's other page lists are (users, organizations). */}
           <DataTable<ProjectChat>
-            className={framed ? undefined : "rounded-none border-0"}
+            fillHeight
+            className="rounded-none border-0 bg-transparent"
             columns={columns}
             rows={chats}
             getRowKey={(chat) => chat.id}
-            onRowClick={(chat) => router.push(`${ROUTES.CHAT}?id=${chat.id}`)}
+            onRowClick={open}
           />
           {hasMore && (
             <div className="flex justify-center px-2 pb-3">
@@ -82,7 +85,7 @@ export function ProjectChats({ project }: { project: Project }) {
 /** A column as wide as its widest cell, on one line. */
 const FIT = "w-px whitespace-nowrap";
 
-function useChatColumns(twoLine = false): Column<ProjectChat>[] {
+function useChatColumns(open: (chat: ProjectChat) => void): Column<ProjectChat>[] {
   const t = useTranslations("projects");
   const tChat = useTranslations("chat");
   const tTime = useTranslations("time");
@@ -94,18 +97,18 @@ function useChatColumns(twoLine = false): Column<ProjectChat>[] {
         header: t("columnChat"),
         // The title takes whatever the other columns leave: they fit their
         // contents, so a wide page shows more of the title, not a gap on the right.
-        className: "w-full max-w-0",
+        className: "w-full max-w-0 pl-3 sm:pl-5",
         sortable: true,
         sortValue: (chat) => (chat.title || "").toLowerCase(),
         cell: (chat) => (
           <Link
             title={chat.title || t("untitledChat")}
             href={`${ROUTES.CHAT}?id=${chat.id}`}
-            className="flex min-w-0 items-center gap-2"
+            className="flex min-w-0 items-center gap-3"
             onClick={(event) => event.stopPropagation()}
           >
-            <span className="relative shrink-0">
-              <MessageSquare className="text-muted-foreground h-4 w-4" aria-hidden />
+            <span className="bg-muted text-muted-foreground relative grid size-8 shrink-0 place-items-center rounded-lg">
+              <MessageSquare className="size-4" aria-hidden />
               {chat.unread === true && (
                 <span
                   role="status"
@@ -117,43 +120,21 @@ function useChatColumns(twoLine = false): Column<ProjectChat>[] {
             <span className="min-w-0">
               <span
                 className={cn(
-                  "block truncate",
-                  chat.unread === true ? "text-foreground font-semibold" : "font-medium",
+                  "text-foreground block truncate text-sm",
+                  chat.unread === true ? "font-semibold" : "font-medium",
                 )}
               >
                 {chat.title || t("untitledChat")}
               </span>
-              {twoLine && (
+              {/* Who started it, under the title as a user's email is under their name. */}
+              {chat.owner && (
                 <span className="text-muted-foreground block truncate text-xs">
-                  {[
-                    chat.owner?.name,
-                    (chat.agents ?? []).map((agent) => agent.name).join(", "),
-                    chat.working
-                      ? t("isWorking", { name: chat.working.name })
-                      : timeAgo(chat.updated_at ?? chat.created_at, tTime, locale),
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
+                  {chat.owner.name}
                 </span>
               )}
             </span>
           </Link>
         ),
-      },
-      {
-        key: "owner",
-        header: t("columnStartedBy"),
-        hideBelow: "md",
-        className: FIT,
-        sortable: true,
-        sortValue: (chat) => chat.owner?.name.toLowerCase() ?? null,
-        cell: (chat) =>
-          chat.owner ? (
-            <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
-              <PersonFace person={chat.owner} className="h-5 w-5 shrink-0 text-[8px]" />
-              <span className="truncate">{chat.owner.name}</span>
-            </span>
-          ) : null,
       },
       {
         key: "agents",
@@ -198,11 +179,30 @@ function useChatColumns(twoLine = false): Column<ProjectChat>[] {
         cell: (chat) => <SeenBy readers={chat.seen_by} here={chat.here} />,
       },
     ];
-    // The two-line rows carry who, which agents and when under the title.
-    return twoLine
-      ? all.filter((column) => !["owner", "agents", "activity"].includes(String(column.key)))
-      : all;
-  }, [t, tChat, tTime, locale, twoLine]);
+    return [
+      ...all,
+      {
+        key: "open",
+        header: "",
+        align: "right",
+        className: "w-0 px-1 sm:pe-5",
+        cell: (chat) => (
+          <Button
+            variant="ghost"
+            size="icon"
+            tabIndex={-1}
+            aria-label={t("openChat", { title: chat.title || t("untitledChat") })}
+            onClick={(event) => {
+              event.stopPropagation();
+              open(chat);
+            }}
+          >
+            <ChevronRight className="rtl:rotate-180" aria-hidden />
+          </Button>
+        ),
+      },
+    ];
+  }, [t, tChat, tTime, locale, open]);
 }
 
 /** Faces shown before the rest of the people fold into a count. */

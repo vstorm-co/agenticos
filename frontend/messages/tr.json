@@ -4536,7 +4536,6 @@
           "name": "Ad",
           "belongsTo": "Ait olduğu",
           "views": "Görünümler",
-          "size": "Boyut",
           "lastChange": "Son değişiklik"
         },
         "belongs": {
@@ -4982,6 +4981,7 @@
         "removeAccountFilter": "Hesap filtresini kaldır",
         "addAccount": "Hesap ekle",
         "noPersonalAccounts": "Henüz bağlı hesap yok.",
+        "noPersonalAccountsHint": "Ajanlarınızın {provider} içinde sizin adınıza çalışabilmesi için bir hesap bağlayın; erişimi buradan geri alabilirsiniz.",
         "updateAccess": "Erişimi değiştir",
         "managePersonalAccounts": "Hesaplarımı yönet",
         "updateAccessNamed": "{email} hesabının erişimini değiştir",
@@ -8723,7 +8723,6 @@
     "specialistDescriptionDetail": "Parent modelin buraya delegation yapıp yapmayacağına karar verirken okuduğu metin - delegation'daki en etkili cümle. “Konuyu araştırır ve kaynak gösterir” kullanılır; “yardımcı” kullanılmaz.",
     "specialistInstructions": "Talimatlar",
     "specialistMaxSteps": "En fazla adım",
-    "specialistModel": "Model",
     "specialistName": "Ad",
     "specialistNameBlank": "Modelin adresleyemediği bir uzmanı kullanması mümkün değildir.",
     "specialistNameClash": "Burada başka bir öğenin adı da {name}; bu nedenle ikisinden birine ulaşılamaz.",
@@ -15292,8 +15291,8 @@
     "chats": "Sohbetler",
     "files": "Dosyalar",
     "untitledChat": "Adsız sohbet",
+    "openChat": "{title} öğesini aç",
     "columnChat": "Sohbet",
-    "columnStartedBy": "Başlatan",
     "columnAgents": "Agent’lar",
     "columnActivity": "Son etkinlik",
     "columnPeople": "Kişiler",

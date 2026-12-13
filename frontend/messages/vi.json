@@ -609,7 +609,6 @@
     "specialistDescriptionDetail": "Những gì mô hình của agent cha đọc khi quyết định có uỷ quyền ở đây hay không - câu quan trọng nhất trong một lần uỷ quyền. “Nghiên cứu một chủ đề và trích dẫn nguồn” sẽ được dùng; “trợ giúp” thì không.",
     "specialistInstructions": "Hướng dẫn",
     "specialistMaxSteps": "Số bước tối đa",
-    "specialistModel": "Mô hình",
     "specialistName": "Tên",
     "specialistNameBlank": "Chuyên gia mà mô hình không thể gọi tên thì không thể dùng.",
     "specialistNameClash": "Có thứ khác ở đây cũng tên là {name}, nên một trong hai sẽ không bao giờ được gọi tới.",
@@ -9898,6 +9897,7 @@
         "userAccountsHint": "Mỗi người kết nối tài khoản của mình.",
         "removeAccountFilter": "Bỏ bộ lọc tài khoản",
         "noPersonalAccounts": "Chưa có tài khoản kết nối.",
+        "noPersonalAccountsHint": "Kết nối một tài khoản để các agent làm việc trong {provider} thay bạn; bạn có thể thu hồi quyền truy cập tại đây.",
         "updateAccess": "Cập nhật quyền truy cập",
         "managePersonalAccounts": "Quản lý tài khoản của tôi"
       },
@@ -10283,7 +10283,6 @@
           "name": "Tên",
           "belongsTo": "Thuộc về",
           "views": "Chế độ xem",
-          "size": "Kích thước",
           "lastChange": "Thay đổi gần nhất"
         },
         "belongs": {
@@ -17895,8 +17894,8 @@
     "chats": "Trò chuyện",
     "files": "Tệp",
     "untitledChat": "Cuộc trò chuyện chưa đặt tên",
+    "openChat": "Mở {title}",
     "columnChat": "Trò chuyện",
-    "columnStartedBy": "Bắt đầu bởi",
     "columnAgents": "Agent",
     "columnActivity": "Hoạt động gần nhất",
     "columnPeople": "Con người",
