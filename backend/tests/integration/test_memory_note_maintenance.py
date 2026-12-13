@@ -7,7 +7,7 @@ from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import BadRequestError, ConflictError, NotFoundError
@@ -15,6 +15,7 @@ from app.core.memory_keys import person_owner_key
 from app.core.permissions import AuthContext, OrgRoleName
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_run import AgentRun, RunStatus
+from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.conversation import Conversation, Message
 from app.db.models.conversation_share import ConversationShare
 from app.db.models.memory import AgentMemoryFile, MemoryNoteRevision
@@ -570,6 +571,15 @@ async def test_note_consent_rejects_stale_revisions_and_oversized_bodies(db: Asy
         MemoryNoteAutoUpdate(enabled=False, expected_updated_at=revision),
     )
     assert again.updated_at == revision and not again.auto_update
+    audited = await db.scalar(
+        select(func.count())
+        .select_from(AppAdminAuditLog)
+        .where(
+            AppAdminAuditLog.action == "memory.note.auto_update",
+            AppAdminAuditLog.target_id == str(note.id),
+        )
+    )
+    assert audited == 0
 
 
 async def test_blank_maintenance_output_does_not_create_or_version_notes(

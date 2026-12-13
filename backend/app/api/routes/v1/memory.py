@@ -100,7 +100,11 @@ async def memory_source_authorities(service: MemorySvc, ctx: Auth) -> Any:
     return await service.source_authorities(ctx)
 
 
-@router.put("/source-authorities", response_model=MemorySourceAuthorityRead)
+@router.put(
+    "/source-authorities",
+    response_model=MemorySourceAuthorityRead,
+    dependencies=[Depends(limit_memory_write)],
+)
 async def set_memory_source_authority(
     data: MemorySourceAuthorityUpdate, service: MemorySvc, ctx: Auth
 ) -> Any:
@@ -114,7 +118,11 @@ async def memory_inbox_rule(service: MemorySvc, ctx: Auth) -> Any:
     return await service.inbox_rule(ctx)
 
 
-@router.put("/inbox-rule", response_model=MemoryInboxRuleRead)
+@router.put(
+    "/inbox-rule",
+    response_model=MemoryInboxRuleRead,
+    dependencies=[Depends(limit_memory_write)],
+)
 async def set_memory_inbox_rule(data: MemoryInboxRuleUpdate, service: MemorySvc, ctx: Auth) -> Any:
     """Set the sources, recipients and delivery or shadow mode for new changes."""
     return await service.update_inbox_rule(ctx, data)
@@ -185,6 +193,7 @@ async def memory_object_merges(
     "/objects/{object_id}/merges",
     response_model=MemoryObjectMergeRead,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(limit_memory_write)],
 )
 async def merge_memory_objects(
     object_id: UUID,
@@ -197,7 +206,11 @@ async def merge_memory_objects(
     return await service.merge_objects(ctx, library=library, target_id=object_id, data=data)
 
 
-@router.delete("/objects/{object_id}/merges/{merge_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "/objects/{object_id}/merges/{merge_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(limit_memory_write)],
+)
 async def undo_memory_object_merge(
     object_id: UUID,
     merge_id: UUID,
@@ -290,7 +303,11 @@ async def shared_memory_claim(
     return await service.shared_claim_detail(ctx, claim_id)
 
 
-@router.post("/claims/shared/{claim_id}/resolve", response_model=MemoryClaimRead)
+@router.post(
+    "/claims/shared/{claim_id}/resolve",
+    response_model=MemoryClaimRead,
+    dependencies=[Depends(limit_memory_write)],
+)
 async def resolve_shared_memory_conflict(
     claim_id: UUID,
     data: MemoryConflictResolve,
@@ -394,7 +411,11 @@ async def set_my_note_active(
     return await service.set_active(ctx, file_id, active=data.active)
 
 
-@router.patch("/mine/{file_id}/auto-update", response_model=MemoryNoteRead)
+@router.patch(
+    "/mine/{file_id}/auto-update",
+    response_model=MemoryNoteRead,
+    dependencies=[Depends(limit_memory_write)],
+)
 async def set_my_note_auto_update(
     file_id: UUID, data: MemoryNoteAutoUpdate, service: MemorySvc, ctx: Auth
 ) -> Any:

@@ -1324,15 +1324,16 @@ class MemoryService:
                 # A job already queued before the owner's choice cannot use the new consent.
                 changes["maintenance_source_at"] = datetime.now(UTC)
             await memory_repo.update(self.db, file=row, update_data=changes)
-        await record_audit(
-            self.db,
-            actor_user_id=ctx.subject_id,
-            organization_id=ctx.organization_id,
-            action="memory.note.auto_update",
-            target_type="memory_file",
-            target_id=str(file_id),
-            details={"enabled": data.enabled},
-        )
+            # Only a change is audited: a retry of the current setting writes nothing.
+            await record_audit(
+                self.db,
+                actor_user_id=ctx.subject_id,
+                organization_id=ctx.organization_id,
+                action="memory.note.auto_update",
+                target_type="memory_file",
+                target_id=str(file_id),
+                details={"enabled": data.enabled},
+            )
         return await self._note_read(row)
 
     async def note_revisions(
