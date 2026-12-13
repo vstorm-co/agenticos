@@ -23,7 +23,7 @@ import csv
 import logging
 import math
 import re
-from collections.abc import Iterator
+from collections.abc import Awaitable, Callable, Iterator
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta, tzinfo
 from uuid import UUID
@@ -513,12 +513,20 @@ class ImportOperations(Operations):
         return _as_read(row)
 
     async def upload_import_part(
-        self, ctx: AuthContext, table_id: UUID, import_id: UUID, index: int, data: bytes
+        self,
+        ctx: AuthContext,
+        table_id: UUID,
+        import_id: UUID,
+        index: int,
+        read_part: Callable[[int], Awaitable[bytes]],
     ) -> ImportRead:
         """Store the file's next part; the last one starts the import.
 
         A part already received is answered with the import as it stands, so a part
-        sent again after its answer was lost changes nothing.
+        sent again after its answer was lost changes nothing. `read_part(limit)` reads
+        the part's bytes, refusing past `limit`; it is called only once the caller may
+        upload this part and its length is known, so a stranger's request is refused
+        before its body is read (#3959 review).
 
         Raises:
             NotFoundError: No such import, or not the caller's to upload: started by
@@ -543,6 +551,7 @@ class ImportOperations(Operations):
                 details={"expected_index": expected},
             )
         length = min(row.part_bytes, row.size_bytes - row.received_bytes)
+        data = await read_part(length)
         if len(data) != length:
             raise BadRequestError(
                 message="The part is not as long as its place in the file",

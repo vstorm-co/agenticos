@@ -38,6 +38,19 @@ from tests.integration.virtual_table_support import cid, ctx_for, make_org, make
 
 pytestmark = pytest.mark.anyio
 
+
+def _sent(data: bytes):
+    """A part's body as the route hands it over: read on demand, refused past its limit."""
+    reads: list[int] = []
+
+    async def read(limit: int) -> bytes:
+        reads.append(limit)
+        return data
+
+    read.reads = reads  # type: ignore[attr-defined]
+    return read
+
+
 FILE = (
     "﻿Customer,Quantity,Status,Ref,Paid\n"
     "Acme,3,open,A-1,yes\n"
@@ -109,7 +122,7 @@ async def _upload(service, ctx, table, data: bytes = FILE, **create: object):
     read = started
     for index in range(0, len(data), size):
         read = await service.upload_import_part(
-            ctx, table.id, started.id, index // size, data[index : index + size]
+            ctx, table.id, started.id, index // size, _sent(data[index : index + size])
         )
     return read
 
@@ -191,26 +204,32 @@ async def test_parts_go_in_order_at_their_length_from_the_member_who_started(db,
     )
 
     with pytest.raises(ConflictError) as early:
-        await service.upload_import_part(ctx, table.id, started.id, 1, b"x" * 8)
+        await service.upload_import_part(ctx, table.id, started.id, 1, _sent(b"x" * 8))
     assert early.value.details == {"expected_index": 0}
     with pytest.raises(BadRequestError) as short:
-        await service.upload_import_part(ctx, table.id, started.id, 0, b"x" * 31)
+        await service.upload_import_part(ctx, table.id, started.id, 0, _sent(b"x" * 31))
     assert short.value.details == {"expected_bytes": 32}
-    first = await service.upload_import_part(ctx, table.id, started.id, 0, b"x" * 32)
-    again = await service.upload_import_part(ctx, table.id, started.id, 0, b"y" * 32)
+    part = _sent(b"x" * 32)
+    first = await service.upload_import_part(ctx, table.id, started.id, 0, part)
+    # Read for exactly the part's length, never the deployment's largest part.
+    assert part.reads == [32]
+    again = await service.upload_import_part(ctx, table.id, started.id, 0, _sent(b"y" * 32))
     assert first.received_bytes == again.received_bytes == 32
     other = await make_user(db)
     db.add(OrganizationMember(organization_id=ctx.organization_id, user_id=other.id, role="admin"))
     await db.flush()
+    stranger = _sent(b"x" * 8)
     with pytest.raises(NotFoundError):
         await service.upload_import_part(
-            replace(ctx, user_id=other.id), table.id, started.id, 1, b"x" * 8
+            replace(ctx, user_id=other.id), table.id, started.id, 1, stranger
         )
+    # #3959 review: refused before a byte of the body is read.
+    assert stranger.reads == []
     # The same member under a key holds only that key's scopes, which the
     # import queued as the session would not keep.
     with pytest.raises(NotFoundError):
         await service.upload_import_part(
-            replace(ctx, api_key_id=uuid.uuid4()), table.id, started.id, 1, b"x" * 8
+            replace(ctx, api_key_id=uuid.uuid4()), table.id, started.id, 1, _sent(b"x" * 8)
         )
     with pytest.raises(ConflictError, match="already importing"):
         await service.start_import(
@@ -358,7 +377,7 @@ async def test_a_new_import_first_removes_the_parts_a_stopped_one_left(db, stora
     ctx, service, table = await _orders(db)
     create = ImportCreate(file_name="o.csv", size_bytes=len(FILE), mapping=_mapping(table))
     first = await service.start_import(ctx, table.id, create)
-    await service.upload_import_part(ctx, table.id, first.id, 0, FILE[: first.part_bytes])
+    await service.upload_import_part(ctx, table.id, first.id, 0, _sent(FILE[: first.part_bytes]))
     await service.stop_import(ctx, table.id, first.id)
     assert list(storage.base_dir.rglob(f"*/table-imports/{first.id}/*"))
 
@@ -374,7 +393,7 @@ async def test_parts_that_cannot_be_removed_hold_the_next_import(db, storage, sm
     ctx, service, table = await _orders(db)
     create = ImportCreate(file_name="o.csv", size_bytes=len(FILE), mapping=_mapping(table))
     first = await service.start_import(ctx, table.id, create)
-    await service.upload_import_part(ctx, table.id, first.id, 0, FILE[: first.part_bytes])
+    await service.upload_import_part(ctx, table.id, first.id, 0, _sent(FILE[: first.part_bytes]))
     await service.stop_import(ctx, table.id, first.id)
 
     async def refuse(prefix: str) -> None:

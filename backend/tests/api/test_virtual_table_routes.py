@@ -1326,7 +1326,13 @@ async def test_a_background_import_is_started_sent_in_parts_watched_and_stopped(
     )
     service.start_import = AsyncMock(return_value=read)
     service.get_import = AsyncMock(return_value=read)
-    service.upload_import_part = AsyncMock(return_value=_import_read("running"))
+    sent: list[bytes] = []
+
+    async def upload(_ctx, _table, _import, _index, read_part):
+        sent.append(await read_part(8))
+        return _import_read("running")
+
+    service.upload_import_part = AsyncMock(side_effect=upload)
     service.stop_import = AsyncMock(return_value=_import_read("stopped"))
     imports = _url(f"/{_TABLE}/imports")
     async with client() as http:
@@ -1345,7 +1351,8 @@ async def test_a_background_import_is_started_sent_in_parts_watched_and_stopped(
     assert service.start_import.await_args.args[2].time_zone == "UTC"
     assert got.json()["file_name"] == "leads.csv"
     assert part.json()["state"] == "running"
-    assert service.upload_import_part.await_args.args[2:] == (read.id, 1, b"ab")
+    assert service.upload_import_part.await_args.args[2:4] == (read.id, 1)
+    assert sent == [b"ab"]
     assert stopped.json()["state"] == "stopped"
 
 
@@ -1366,16 +1373,20 @@ async def test_an_import_in_a_zone_that_does_not_exist_is_refused(client, servic
     service.start_import.assert_not_awaited()
 
 
-async def test_a_part_longer_than_a_part_may_be_is_refused_before_the_service(
+async def test_a_part_longer_than_a_part_may_be_is_refused_while_it_is_read(
     client, service, monkeypatch
 ):
     monkeypatch.setattr("app.api.routes.v1.virtual_tables.PART_BYTES", 4)
-    service.upload_import_part = AsyncMock()
+
+    async def upload(_ctx, _table, _import, _index, read_part):
+        return await read_part(8)
+
+    service.upload_import_part = AsyncMock(side_effect=upload)
     async with client() as http:
         response = await http.put(
             _url(f"/{_TABLE}/imports/{uuid.uuid4()}/parts/0"), content=b"too long"
         )
 
     assert response.status_code == 400
+    # Never past the deployment's largest part, whatever the import asked for.
     assert response.json()["error"]["details"] == {"max_bytes": 4}
-    service.upload_import_part.assert_not_awaited()

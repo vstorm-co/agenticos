@@ -492,13 +492,13 @@ async def get_import(table_id: UUID, import_id: UUID, service: VirtualTableSvc, 
 
 
 # routes-helper: bound the raw part read before handing its bytes to the service.
-async def _part(request: Request) -> bytes:
-    """The request's body, refused once it is longer than any part may be."""
+async def _part(request: Request, limit: int) -> bytes:
+    """The request's body, refused once it is longer than `limit`."""
     body = bytearray()
     async for chunk in request.stream():
-        if len(body) + len(chunk) > PART_BYTES:
+        if len(body) + len(chunk) > limit:
             raise BadRequestError(
-                message="A part is longer than a part may be", details={"max_bytes": PART_BYTES}
+                message="A part is longer than a part may be", details={"max_bytes": limit}
             )
         body.extend(chunk)
     return bytes(body)
@@ -508,6 +508,7 @@ async def _part(request: Request) -> bytes:
     "/{table_id}/imports/{import_id}/parts/{index}",
     response_model=ImportRead,
     responses=_PART_REFUSALS,
+    dependencies=[Depends(limit_table_write)],
     openapi_extra={
         "requestBody": {
             "required": True,
@@ -530,7 +531,13 @@ async def upload_import_part(
     Every part but the last is exactly `part_bytes` long, and they go in order. A part
     sent again is answered with the import as it stands. The last one starts the import.
     """
-    return await service.upload_import_part(ctx, table_id, import_id, index, await _part(request))
+
+    # Read only once the service has found the import the caller may upload to and
+    # how long this part is: never more than that, and nothing for a stranger.
+    async def read(limit: int) -> bytes:
+        return await _part(request, min(limit, PART_BYTES))
+
+    return await service.upload_import_part(ctx, table_id, import_id, index, read)
 
 
 @router.post(
