@@ -117,7 +117,12 @@ it("marks a workflow as main and searches the linked list", async () => {
 it("switches resource type, preserves existing links and can cancel or dismiss", async () => {
   render(<ProjectResources project={project} />);
   await userEvent.click(screen.getByRole("button", { name: "Add existing resources" }));
+  const list = document.querySelector("[data-resource-candidates]")!;
+  const height = list.className.match(/(?:^| )h-\[[^\] ]+\]/)?.[0];
   await userEvent.click(screen.getByRole("tab", { name: "Workflows" }));
+  // #3959 review: the list keeps one height across kinds, so the dialog stays put.
+  expect(height).toBeDefined();
+  expect(document.querySelector("[data-resource-candidates]")!.className).toContain(height!.trim());
   // Already linked: marked as added, with no box to untick.
   expect(screen.queryByRole("checkbox", { name: "Main flow" })).toBeNull();
   expect(within(screen.getByRole("dialog")).getByText("Added")).toBeVisible();
