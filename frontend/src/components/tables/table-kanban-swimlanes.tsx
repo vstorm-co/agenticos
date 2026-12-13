@@ -174,6 +174,13 @@ export function KanbanSwimlanes({
     (lane) => !lane.archived || records.some((record) => laneOf(record) === ARCHIVED),
   );
   const rows = rowsOf(records, swimColumn);
+  // An archived option's row stays while a record holds it, but nothing new may
+  // be moved into it: the server refuses an archived option on a write.
+  const closedRows = new Set(
+    swimColumn.type === "single_select"
+      ? swimColumn.options.filter((option) => option.archived).map((option) => option.id)
+      : [],
+  );
   const { items: principals } = useTablePrincipals(
     swimColumn.type === "agent" ? "agent" : "user",
     swimColumn.type !== "single_select",
@@ -183,21 +190,23 @@ export function KanbanSwimlanes({
       ? (swimColumn.options.find((option) => option.id === row)?.label ?? row)
       : (principals.find((item) => item.id === row)?.name ?? row);
   const moveTargets = (record: RecordRead): MoveTarget[] =>
-    rows.flatMap((row) =>
-      lanes
-        .filter(
-          (lane) =>
-            !lane.archived &&
-            (lane.optionId !== laneOf(record) || row !== rowOf(record, swimColumn)),
-        )
-        .map((lane) => ({
-          key: cellKey(lane.optionId, row),
-          label: t("moveToCell", {
-            lane: lane.label,
-            row: row === null ? noValueLabel : rowLabel(row),
-          }),
-        })),
-    );
+    rows
+      .filter((row) => row === null || !closedRows.has(row) || row === rowOf(record, swimColumn))
+      .flatMap((row) =>
+        lanes
+          .filter(
+            (lane) =>
+              !lane.archived &&
+              (lane.optionId !== laneOf(record) || row !== rowOf(record, swimColumn)),
+          )
+          .map((lane) => ({
+            key: cellKey(lane.optionId, row),
+            label: t("moveToCell", {
+              lane: lane.label,
+              row: row === null ? noValueLabel : rowLabel(row),
+            }),
+          })),
+      );
 
   if (isLoading) return <Skeleton className="m-4 h-40 w-[calc(100%-2rem)]" />;
   if (error && records.length === 0) {
@@ -274,7 +283,9 @@ export function KanbanSwimlanes({
                     key={key}
                     className="bg-foreground/[0.025] data-[drag-over=true]:bg-accent/70 data-[drag-over=true]:ring-ring/40 min-h-20 space-y-2.5 rounded-2xl p-2.5 transition-colors data-[drag-over=true]:ring-2 data-[drag-over=true]:ring-inset"
                     data-kanban-archived={lane.archived || undefined}
-                    {...(lane.archived ? {} : cellProps(key))}
+                    {...(lane.archived || (row !== null && closedRows.has(row))
+                      ? {}
+                      : cellProps(key))}
                   >
                     {cell.map((record) => (
                       <KanbanCard
