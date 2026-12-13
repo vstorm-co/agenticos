@@ -10,7 +10,7 @@ import pytest
 
 from app.core.exceptions import AuthenticationError, ConflictError, NotFoundError
 from app.core.permissions import AuthContext
-from app.repositories.agent_run import Overnight
+from app.repositories.agent_run import Overnight, OvernightProblem
 from app.schemas.suggestion import BriefingPreferences, DayItem
 from app.services.proactive import _briefing
 from app.services.proactive import _day_sources as sources
@@ -156,9 +156,8 @@ async def test_quiet_day_is_stamped_but_costs_nothing(world):
 
 async def test_successful_polling_alone_never_creates_a_brief(world, monkeypatch):
     for obj, name, result in [
-        (sources.agent_run_repo, "overnight", Overnight(8, 0, 0, 0)),
-        (sources.agent_run_repo, "count_pending_approval_runs", 0),
-        (sources.agent_run_repo, "count_unanswered_runs", 0),
+        (sources.agent_run_repo, "overnight", Overnight(8, (), True)),
+        (sources, "_waiting", None),
         (sources.claim_repo, "list_for_owner", ([], 0)),
         (sources, "_work", None),
         (sources, "_workflows", None),
@@ -383,6 +382,13 @@ async def test_task_has_one_row_even_when_mentioned_and_table_mutes_apply(monkey
 @pytest.mark.security
 async def test_owned_gaps_workflows_and_personal_disputes_exclude_private_text(monkeypatch):
     kb = uuid.uuid4()
+    workflow = uuid.uuid4()
+    run = uuid.uuid4()
+    conversation = uuid.uuid4()
+    thread = Row(
+        conversation_id=conversation, run_id=run, agent_name="Ops", conversation_title="Secret"
+    )
+    problem = OvernightProblem(uuid.uuid4(), None, "Support", NOW, "failed")
 
     def topic(key):
         return Row(
@@ -443,11 +449,20 @@ async def test_owned_gaps_workflows_and_personal_disputes_exclude_private_text(m
         (
             sources.WorkflowExecutionService,
             "list",
-            Row(items=[Row(id=uuid.uuid4(), workflow_id=uuid.uuid4(), status="failed")], total=2),
+            Row(
+                items=[Row(id=uuid.uuid4(), workflow_id=workflow, status="failed", ended_at=NOW)],
+                total=2,
+            ),
         ),
-        (sources.agent_run_repo, "overnight", Overnight(1, 2, 3, 4)),
-        (sources.agent_run_repo, "count_pending_approval_runs", 1),
-        (sources.agent_run_repo, "count_unanswered_runs", 2),
+        (sources.workflow_repo, "get_by_ids", [Row(id=workflow, name="Export")]),
+        (sources.agent_run_repo, "overnight", Overnight(1, (problem,), True)),
+        (
+            sources.ApprovalService,
+            "list_approvals",
+            ([Row(may_approve=True, tool_args={"key": "Secret"}), Row(may_approve=False)], 2),
+        ),
+        (sources.WorkflowApprovalService, "queue", Row(total=1)),
+        (sources.ConversationService, "list_waiting_questions", Row(items=[thread], total=1)),
         (sources.suggestion_repo, "unbriefed_findings", []),
         (sources, "_work", None),
         (sources, "_conversations", None),
@@ -465,7 +480,14 @@ async def test_owned_gaps_workflows_and_personal_disputes_exclude_private_text(m
     assert result.total("mention", "project") == 2
     assert result.total("finished") == 1
     assert result.total("gaps") == 3 and result.total("dispute") == 2
-    assert result.total("question") == 3 and result.total("failed") == 3
+    assert result.total("question") == 2 and result.total("failed") == 2
+    assert result.total("approval") == 2
+    links = {item.key: item.href for item in result.items}
+    assert links["approval"] == "/runs?tab=approvals"
+    assert links[f"run:{problem.run_id}"] == f"/runs?run={problem.run_id}"
+    assert links[f"chat-question:{run}"] == f"/chat?id={conversation}&question={conversation}:{run}"
+    assert any("#workflow-question-" in href for href in links.values())
+    assert any(item.label == "Export" and item.ended_at == NOW for item in result.items)
     assert set(result.incomplete) == {"projects", "mentions", "gaps", "workflows"}
     assert dispute.await_args is not None
     assert dispute.await_args.kwargs["statuses"] == ("disputed",)
@@ -920,3 +942,100 @@ async def test_review_reuses_a_fresh_reading_only_if_it_includes_the_day_index(m
     monkeypatch.setattr(personal, "fingerprint", lambda _: "unchanged")
     assert await look.look(ORG, USER) == 0
     assert proposal.await_count == int(legacy)
+
+
+@pytest.mark.security
+async def test_member_without_run_history_opens_only_a_visible_routine(monkeypatch):
+    from app.services.agent_trigger import AgentTriggerService
+
+    ctx = AuthContext(user_id=USER, organization_id=ORG, role="member")
+    routine = uuid.uuid4()
+    problem = OvernightProblem(uuid.uuid4(), routine, "Ops", NOW, "manual")
+    visible = AsyncMock(return_value=([Row(id=routine, name="Status")], 2))
+    query = AsyncMock(return_value=Overnight(0, (problem,), False))
+    monkeypatch.setattr(AgentTriggerService, "list_for_organization", visible)
+    monkeypatch.setattr(sources.agent_run_repo, "overnight", query)
+    evidence = Evidence()
+    await sources._runs(MagicMock(), ctx, evidence, since=NOW - timedelta(days=1), through=NOW)
+    assert query.await_args.kwargs["visible_routines"] == [routine]
+    assert evidence.incomplete == ["runs"]
+    assert evidence.items[0].label == "Status"
+    assert evidence.items[0].href == f"/routines?routine={routine}"
+    assert str(problem.run_id) not in evidence.items[0].href
+    visible.return_value = ([Row(id=routine, name=None)], 1)
+    evidence = Evidence()
+    await sources._runs(MagicMock(), ctx, evidence, since=NOW - timedelta(days=1), through=NOW)
+    assert evidence.incomplete == ["runs"] and evidence.items[0].label == "Ops"
+
+
+async def test_partial_queues_and_deleted_workflows_keep_only_live_actions(monkeypatch):
+    ctx = AuthContext(user_id=USER, organization_id=ORG, role="member")
+    for service, method, result in [
+        (sources.ApprovalService, "list_approvals", ([Row(may_approve=True)], 2)),
+        (sources.WorkflowApprovalService, "queue", Row(total=0)),
+        (sources.ConversationService, "list_waiting_questions", Row(items=[], total=2)),
+        (sources.WorkflowExecutionService, "list_waiting_questions", Row(items=[], total=0)),
+        (
+            sources.WorkflowExecutionService,
+            "list",
+            Row(items=[Row(status="failed", workflow_id=uuid.uuid4())] * 2, total=2),
+        ),
+        (sources.workflow_repo, "get_by_ids", []),
+    ]:
+        monkeypatch.setattr(service, method, AsyncMock(return_value=result))
+    evidence = Evidence()
+    await sources._waiting(MagicMock(), ctx, evidence)
+    assert evidence.items[0].href == "/inbox#inbox-approvals"
+    await sources._workflows(MagicMock(), CTX, evidence, since=NOW)
+    assert evidence.incomplete == ["approvals", "questions", "workflows"]
+    assert evidence.total() == 1
+
+
+@pytest.mark.security
+async def test_overnight_uses_the_same_person_and_window_for_counts_and_links():
+    from sqlalchemy.dialects import postgresql
+
+    result = MagicMock()
+    routine = uuid.uuid4()
+    rows = [
+        (uuid.uuid4(), routine, "Ops", NOW, status)
+        for status in ("failed", "budget_exceeded", "completed")
+    ]
+    result.tuples.return_value.all.return_value = rows * 17
+    db = MagicMock(scalar=AsyncMock(return_value=8), execute=AsyncMock(return_value=result))
+    since = NOW - timedelta(days=1)
+    for allowed in (None, [routine]):
+        night = await sources.agent_run_repo.overnight(
+            db,
+            organization_id=ORG,
+            user_id=USER,
+            since=since,
+            through=NOW,
+            visible_routines=allowed,
+        )
+        assert not night.complete and len(night.problems) == 50 and night.finished == 8
+        assert [p.kind for p in night.problems[:3]] == ["failed", "budget", "manual"]
+        for query in (db.scalar, db.execute):
+            compiled = query.await_args.args[0].compile(dialect=postgresql.dialect())
+            assert all(value in compiled.params.values() for value in (ORG, USER, since, NOW))
+            assert "parent_run_id IS NULL" in str(compiled)
+            assert "initiated_by_publisher_fallback IS false" in str(compiled)
+            assert ([routine] in compiled.params.values()) == bool(allowed)
+
+
+async def test_brief_groups_deferred_findings_once_and_leaves_overflow_for_tomorrow():
+    evidence = Evidence([DayItem(key="record:task", kind="today", href="/tables/task")])
+    first = Row(
+        id=uuid.uuid4(),
+        title="Review quote",
+        payload={"routine_kind": "trigger", "url": "https://external.example"},
+    )
+    same = Row(id=uuid.uuid4(), payload={"routine_kind": "trigger", "task_id": "task"})
+    watches = [Row(id=uuid.uuid4(), payload={}, title="Private watch") for _ in range(49)]
+    sources._findings(evidence, [first, same, *watches])
+    assert evidence.incomplete == ["findings"]
+    assert len(evidence.findings) == 50 and watches[-1].id not in evidence.findings
+    assert evidence.total("finding") == 49
+    assert evidence.items[1].href == f"/inbox?filter=watches#suggestion-{first.id}"
+    assert evidence.items[1].label == "Review quote"
+    assert "external.example" not in repr(evidence) and "Private watch" not in repr(evidence)

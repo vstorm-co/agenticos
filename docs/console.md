@@ -456,6 +456,8 @@ Inbox and in the waiting counts until you answer, the question expires or the ru
 
 **Your day** appears at the top of Inbox when there is news. Open a row to check its source. If the budget is spent, the model is missing or generation fails, the links remain available. A partial list is marked. Marking the edition as read leaves approvals, tasks and questions open.
 
+Expand a group of questions or failed runs to open individual items. A question leads to the chat or workflow step where you can answer. A failed run opens its details if you have run history access, otherwise it opens the visible routine. The briefing names sources whose results are incomplete.
+
 Choose **Settings → Assistant → Main agent** to discuss an item in a new private chat. The default is AgenticOS. Check the draft before sending it. Memory disputes open **Settings → Memory**. A chat-app message links to Inbox. Turning off personal suggestions also stops your briefing.
 
 The organization switcher sits below the brand at the top of the sidebar and shows
@@ -822,7 +824,7 @@ something gets the work instead of a greeting.
 
 **Personal assistance.** Where your organization enables it, the platform combines
 readable conversation history with your scoped memory, profile, visible projects,
-private or assigned tasks, current routines, visible table metadata and earlier Inbox decisions. Table records are not read unless they are typed tasks. Meaningful
+private or assigned tasks, current routines, selected activity from included tables and earlier Inbox decisions. Meaningful
 changes queue a background refresh; the morning sweep remains a safety net.
 History is indexed in bounded segments with source-linked quotes. Unchanged
 segments reuse their checkpoints; an unchanged reading makes no model call.

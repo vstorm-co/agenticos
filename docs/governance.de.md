@@ -1,5 +1,5 @@
 ---
-source_sha: "d38bdc75cf38"
+source_sha: "2632db3d70a4"
 ---
 
 # Governance { #governance }
@@ -3111,6 +3111,8 @@ Verantwortung genügt eine Routine, statt Watch und Zeitplan für dasselbe Postf
 Wenn Sie mehrere verbundene Konten regelmäßig prüfen, kann AgenticOS eine stündliche Routine während der Arbeitszeit vorschlagen. Der Assistent prüft, welche Quellen Ihre Automatisierungen bereits abdecken, und wartet auf Ihre Zustimmung. Der gemeinsame Chat protokolliert jeden Lauf. Nur Änderungen mit Handlungsbedarf gelangen in die Inbox. Die Morgennachricht enthält Zahlen und einen Link. Die Titel der Ergebnisse bleiben in der Konsole.
 
 Inbox-Ergebnisse werden ausschließlich über das AgenticOS-MCP-Werkzeug `publish_inbox_finding` veröffentlicht. Jede Routine und jeder Monitor erhält es automatisch, auch ohne Plattformbindung. Ein impliziter Berichtsschlüssel hat keine allgemeinen Plattformrechte: Er ist an einen laufenden Run gebunden und veröffentlicht nur für die besitzende Person. Andere Empfänger, private Inbox-Lesezugriffe und Organisationsverwaltung sind damit nicht möglich. Jede Veröffentlichung prüft Mitgliedschaft, Quellenfreigabe, Pause und Ablauf erneut. Monitore müssen ihre Quelle zuerst erfolgreich lesen; ungelöste Lesefehler verhindern die Meldung. Dringlichkeit respektiert die Einstellung der besitzenden Person.
+
+Vereinbaren Sie vor dem Einrichten einer stündlichen Routine die Zustellung. Mit `defer_notification=true` legt `publish_inbox_finding` sofort eine normale Karte im Posteingang ab. Die Benachrichtigung erfolgt beim nächsten aktivierten Morgenbriefing. Ohne Briefing bleibt die Karte im Posteingang. Dringende Meldungen kommen weiterhin sofort. Die Einstellungen der Monitore und die Standardwerte der Routinen bleiben erhalten. Nutzen Sie einen stabilen Schlüssel je Dienst, Konto und Element sowie die Quellversion. Protokollieren Sie Lesefehler und prüfen Sie die übrigen zulässigen Konten weiter.
 
 Der Agent übergibt stabile Element- und Revisionskennungen, Kontext und angeforderte vollständige Entwürfe. Unveränderte Revisionen bleiben still; neue aktualisieren denselben Arbeitschat und öffnen den Fall erneut, stummgeschaltete Elemente bleiben stumm. Ein Run kann höchstens acht Ergebnisse veröffentlichen. Endantworten bleiben im Protokoll oder ausdrücklich gewählten Chat und werden nie in Inbox-Karten geparst. Das alte Feld `result_mode` bleibt lesbar, aktiviert aber keine automatische strukturierte Zustellung mehr. Ohne Änderungen wird nichts veröffentlicht, außer ein Monitor soll jede Prüfung melden.
 

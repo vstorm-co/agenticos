@@ -177,6 +177,7 @@ async def _write(
             "mine": item.mine,
             "status": item.status,
             "source": item.source,
+            "ended": item.ended_at.astimezone(morning.zone).isoformat() if item.ended_at else None,
             "due": item.due_at.astimezone(morning.zone).isoformat() if item.due_at else None,
         }
         for i, item in enumerate(evidence.items[:20], 1)
@@ -281,7 +282,7 @@ async def brief(db: AsyncSession, organization_id: UUID, user_id: UUID, *, now: 
     if evidence.findings:
         await suggestion_repo.mark_briefed(db, suggestion_ids=evidence.findings, at=now)
     notifications = NotificationService(db)
-    count = len(evidence.findings)
+    count = evidence.total("finding")
     await notifications.briefing(
         organization_id=organization_id,
         user_id=user_id,

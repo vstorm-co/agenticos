@@ -480,6 +480,8 @@ def test_status_offer_checks_existing_coverage_and_keeps_delivery_explicit() -> 
         "partial failure",
         "publish_inbox_finding",
         "stable account and item key",
+        "defer_notification=true",
+        "calendar:work:event-42",
         "Publish nothing for unchanged items",
     ):
         assert clause in automation.content

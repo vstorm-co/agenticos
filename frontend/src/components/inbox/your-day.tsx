@@ -12,6 +12,29 @@ import { useConsoleRouter } from "@/hooks/use-console-router";
 import { useAgenticOSAskStore } from "@/stores/agenticos-ask-store";
 import { toast } from "sonner";
 
+const groupedKinds = new Set<DayItem["kind"]>([
+  "question",
+  "finding",
+  "manual",
+  "failed",
+  "budget",
+  "finished",
+]);
+
+type DecisionGroup = [DayItem, ...DayItem[]];
+
+/** Preserve the first occurrence of each group in the server's priority order. */
+function byDecision(items: DayItem[]): DecisionGroup[] {
+  const groups = new Map<string, DecisionGroup>();
+  for (const item of items) {
+    const key = groupedKinds.has(item.kind) ? item.kind : item.key;
+    const group = groups.get(key);
+    if (group) group.push(item);
+    else groups.set(key, [item]);
+  }
+  return Array.from(groups.values());
+}
+
 export function YourDayCard() {
   const { entry, error, refetch, read } = useYourDay();
   const t = useTranslations("inbox.day");
@@ -34,7 +57,8 @@ export function YourDayCard() {
       </div>
     );
   if (!entry) return null;
-  const items = expanded ? entry.items : entry.items.slice(0, 4);
+  const allGroups = byDecision(entry.items);
+  const groups = expanded ? allGroups : allGroups.slice(0, 4);
   const discuss = async (item: DayItem) => {
     const { data: fresh, error: failure } = await refetch();
     if (failure) return toast.error(getErrorMessage(failure, errors));
@@ -45,6 +69,9 @@ export function YourDayCard() {
       fresh.generated_at !== entry.generated_at ||
       fresh.reply_agent_id !== entry.reply_agent_id ||
       current.label !== item.label ||
+      current.href !== item.href ||
+      current.kind !== item.kind ||
+      current.count !== item.count ||
       current.revision !== item.revision
     ) {
       return toast.error(t("changed"));
@@ -64,6 +91,50 @@ export function YourDayCard() {
         request?.id +
         "&with=" +
         encodeURIComponent(fresh.reply_agent_id),
+    );
+  };
+  const renderItem = (item: DayItem) => {
+    const label = t("kind." + item.kind);
+    return (
+      <li className="flex items-center gap-2 py-1" key={item.key}>
+        <Link
+          href={item.href}
+          prefetch={false}
+          className="min-w-0 flex-1 py-1.5 text-sm hover:underline"
+        >
+          <span className="text-muted-foreground me-2 text-xs">
+            {label}
+            {item.mentioned && item.kind !== "mention" && " · " + t("kind.mention")}
+            {item.source && " · " + t("source." + item.source)}
+            {item.due_at && " · " + new Date(item.due_at).toLocaleDateString(locale)}
+            {item.ended_at && (
+              <time dateTime={item.ended_at}>
+                {" · " +
+                  new Date(item.ended_at).toLocaleString(locale, {
+                    month: "short",
+                    day: "numeric",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
+              </time>
+            )}
+          </span>
+          <span className="break-words">{item.label || item.count}</span>
+          {item.label && item.count > 1 && <span> · {item.count}</span>}
+          <ArrowUpRight aria-hidden className="text-muted-foreground ms-1 inline size-3.5" />
+        </Link>
+        {entry.reply_agent_id && item.kind !== "dispute" && (
+          <Button
+            size="sm"
+            variant="ghost"
+            aria-label={inbox("discuss") + " · " + (item.label || label)}
+            title={inbox("discuss")}
+            onClick={() => void discuss(item)}
+          >
+            <MessageSquare className="size-4" />
+          </Button>
+        )}
+      </li>
     );
   };
   return (
@@ -101,44 +172,34 @@ export function YourDayCard() {
         {entry.summary ?? (entry.state === "changed" ? t("changed") : t("sources"))}
       </p>
       {entry.incomplete.length > 0 && (
-        <p className="text-muted-foreground mt-1 text-xs">{t("partial")}</p>
+        <p className="text-muted-foreground mt-1 text-xs">
+          {t("partial")} {entry.incomplete.map((source) => t("affected." + source)).join(", ")}
+        </p>
       )}
       <ul className="mt-2 divide-y">
-        {items.map((item) => {
-          const label = t("kind." + item.kind);
+        {groups.map((group) => {
+          const first = group[0];
+          if (group.length === 1) return renderItem(first);
           return (
-            <li className="flex items-center gap-2 py-1" key={item.key}>
-              <Link
-                href={item.href}
-                prefetch={false}
-                className="min-w-0 flex-1 py-1.5 text-sm hover:underline"
-              >
-                <span className="text-muted-foreground me-2 text-xs">
-                  {label}
-                  {item.mentioned && item.kind !== "mention" && " · " + t("kind.mention")}
-                  {item.source && " · " + t("source." + item.source)}
-                  {item.due_at && " · " + new Date(item.due_at).toLocaleDateString(locale)}
-                </span>
-                <span className="break-words">{item.label || item.count}</span>
-                {item.label && item.count > 1 && <span> · {item.count}</span>}
-                <ArrowUpRight aria-hidden className="text-muted-foreground ms-1 inline size-3.5" />
-              </Link>
-              {entry.reply_agent_id && item.kind !== "dispute" && (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  aria-label={inbox("discuss") + " · " + (item.label || label)}
-                  title={inbox("discuss")}
-                  onClick={() => void discuss(item)}
-                >
-                  <MessageSquare className="size-4" />
-                </Button>
-              )}
+            <li key={first.kind}>
+              <details className="group py-1">
+                <summary className="flex cursor-pointer list-none items-center gap-2 py-1.5 text-sm">
+                  <ChevronDown
+                    aria-hidden
+                    className="text-muted-foreground size-4 -rotate-90 group-open:rotate-0"
+                  />
+                  {t("kind." + first.kind)}
+                  <span className="text-muted-foreground text-xs tabular-nums">
+                    {group.reduce((sum, item) => sum + item.count, 0)}
+                  </span>
+                </summary>
+                <ul className="ms-5 divide-y">{group.map(renderItem)}</ul>
+              </details>
             </li>
           );
         })}
       </ul>
-      {entry.items.length > 4 && (
+      {allGroups.length > 4 && (
         <Button
           variant="ghost"
           size="sm"

@@ -1533,18 +1533,39 @@ class TestTheMorningBriefing:
         ran(RunStatus.AWAITING_ANSWER, user_id=other.id)
         await db.flush()
 
+        ran(RunStatus.FAILED, ended_at=_NOW + timedelta(seconds=1))
+        ran(RunStatus.FAILED, ended_at=since)
+        ran(RunStatus.FAILED, initiated_by_publisher_fallback=True)
+        visible = uuid.uuid4()
+        ran(RunStatus.BUDGET_EXCEEDED, routine_origin_id=visible, held_back_calls=1)
+        await db.flush()
         night = await agent_run_repo.overnight(
-            db, organization_id=org.id, user_id=person.id, since=since
+            db,
+            organization_id=org.id,
+            user_id=person.id,
+            since=since,
+            through=_NOW,
+            visible_routines=None,
         )
-        assert night == agent_run_repo.Overnight(
-            finished=3, failed=2, budget_stopped=1, held_back=1
+        assert night.finished == 2 and night.complete
+        assert sorted(row.kind for row in night.problems) == [
+            "budget",
+            "budget",
+            "failed",
+            "failed",
+            "manual",
+        ]
+        assert {row.agent_name for row in night.problems} == {agent.name}
+        limited = await agent_run_repo.overnight(
+            db,
+            organization_id=org.id,
+            user_id=person.id,
+            since=since,
+            through=_NOW,
+            visible_routines=[visible],
         )
-        assert (
-            await agent_run_repo.count_unanswered_runs(
-                db, organization_id=org.id, user_id=person.id
-            )
-            == 1
-        )
+        assert not limited.finished
+        assert [row.routine_id for row in limited.problems] == [visible]
 
     async def test_what_was_learned_is_the_agents_current_claims_about_the_person(self, db) -> None:
         from app.core.memory_keys import person_owner_key

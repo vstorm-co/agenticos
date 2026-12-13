@@ -272,3 +272,38 @@ async def test_identity_free_routines_receive_only_reporting_authority(
     owner = mint.await_args.args[0]
     assert not owner.subject_is_publisher_fallback
     assert owner.key_scopes == frozenset()
+
+
+@pytest.mark.parametrize(
+    ("defer", "urgent", "notify"), [(False, False, True), (True, False, False), (True, True, True)]
+)
+async def test_only_a_nonurgent_routine_can_wait_for_morning(
+    defer: bool, urgent: bool, notify: bool
+) -> None:
+    ctx = caller()
+    run = AgentRun(
+        id=ctx.source_run_id,
+        user_id=ctx.user_id,
+        organization_id=ctx.organization_id,
+        agent_id=uuid4(),
+        status="running",
+        routine_origin_id=uuid4(),
+    )
+    authority = MagicMock(
+        user_id=ctx.user_id, routine_id=run.routine_origin_id, routine_kind="trigger"
+    )
+    service = RoutineFindingService(AsyncMock(spec=AsyncSession))
+    with (
+        patch("app.repositories.agent_run.get_run", new=AsyncMock(return_value=run)),
+        patch(
+            "app.services.routine_authority.RoutineAuthority.capture",
+            new=AsyncMock(return_value=authority),
+        ),
+        patch.object(service, "publish", new=AsyncMock(return_value=uuid4())) as publish,
+    ):
+        result = await service.publish_for_run(
+            ctx, item().model_copy(update={"urgent": urgent, "defer_notification": defer})
+        )
+    assert result.status == "published"
+    assert publish.await_args.kwargs["notify"] is notify
+    assert "defer_notification" not in publish.await_args.kwargs["item"].model_dump()

@@ -1,5 +1,5 @@
 ---
-source_sha: "d38bdc75cf38"
+source_sha: "2632db3d70a4"
 ---
 
 # Governance { #governance }
@@ -2947,6 +2947,8 @@ responsabilidad, sin duplicar una observación y una tarea programada para el mi
 Si consultas varias cuentas conectadas con frecuencia, AgenticOS puede proponerte una rutina que revise los cambios cada hora durante la jornada. Comprueba qué fuentes cubren ya tus automatizaciones y espera tu aprobación. El chat compartido registra cada ejecución. Solo los cambios que requieren atención llegan a Inbox. El mensaje de la mañana incluye cifras y un enlace. Los títulos de los hallazgos quedan en la consola.
 
 Los hallazgos llegan a Inbox únicamente mediante la herramienta MCP de AgenticOS `publish_inbox_finding`. Cada rutina y monitor la recibe automáticamente, incluso sin vinculación de plataforma. La credencial implícita no tiene permisos generales de plataforma: está vinculada a una ejecución activa y publica solo para el propietario de la rutina. No puede elegir otro destinatario, leer el Inbox privado ni administrar la organización. Cada publicación comprueba membresía, consentimiento de fuentes, pausa y vencimiento. Los monitores deben leer correctamente su fuente antes de publicar; los errores de lectura pendientes lo impiden. La urgencia respeta la configuración del propietario.
+
+Antes de crear una rutina por horas, acuerda cómo recibir los avisos. Con `defer_notification=true`, `publish_inbox_finding` crea de inmediato una tarjeta normal en la bandeja y deja la notificación para el siguiente resumen matinal habilitado. Sin resumen, la tarjeta permanece en la bandeja. Los avisos urgentes siguen llegando al momento. Se conservan los ajustes de los monitores y los valores predeterminados de las rutinas. Usa una clave estable por servicio, cuenta y elemento junto con la revisión de origen. Registra las lecturas fallidas y sigue consultando las demás cuentas autorizadas.
 
 El agente aporta identificadores estables de elemento y revisión, contexto y el borrador completo solicitado. Una revisión sin cambios permanece silenciosa; una nueva actualiza la misma conversación de trabajo y reabre el caso, mientras los elementos silenciados siguen así. Cada ejecución publica hasta ocho hallazgos. La respuesta final permanece en el registro o chat elegido explícitamente y nunca se analiza para crear tarjetas. El campo antiguo `result_mode` sigue siendo legible, pero ya no selecciona entrega estructurada automática. Sin cambios no se publica nada, salvo que un monitor deba informar de cada comprobación.
 

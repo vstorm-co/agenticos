@@ -103,11 +103,24 @@ class DayItem(BaseSchema):
     source: Literal["user", "agent", "workflow", "api", "system"] | None = None
     status: str | None = None
     due_at: datetime | None = None
+    ended_at: datetime | None = None
     revision: int | None = None
     mentioned: bool = False
 
 
-DaySource = Literal["tasks", "tables", "projects", "gaps", "mentions", "workflows", "conversations"]
+DaySource = Literal[
+    "tasks",
+    "tables",
+    "projects",
+    "gaps",
+    "mentions",
+    "workflows",
+    "conversations",
+    "runs",
+    "approvals",
+    "questions",
+    "findings",
+]
 
 
 class YourDay(BaseSchema):

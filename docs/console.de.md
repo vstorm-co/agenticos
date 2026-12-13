@@ -1,5 +1,5 @@
 ---
-source_sha: "d8a6885df994"
+source_sha: "8495d13afa1c"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -479,6 +479,8 @@ Beobachtungen eingegrenzt. Kürzere Zeilen stehen oben auf Ihrem Dashboard als
 
 **Ihr Tag** steht bei Neuigkeiten oben im Posteingang. Öffnen Sie einen Eintrag, um die Quelle zu prüfen. Auch bei erschöpftem Budget, fehlendem Modell oder fehlerhafter Erstellung bleiben die Links verfügbar. Unvollständige Listen sind gekennzeichnet. Als gelesen markieren lässt Aufgaben, Fragen und Freigaben offen.
 
+Klappen Sie eine Gruppe von Fragen oder fehlgeschlagenen Ausführungen auf, um einzelne Einträge zu öffnen. Eine Frage führt zum Chat oder Workflow-Schritt, in dem Sie antworten können. Bei Fehlern öffnen Sie mit Zugriff auf den Verlauf die Ausführung, sonst die sichtbare Routine. Der Überblick nennt Quellen mit unvollständigen Ergebnissen.
+
 Wählen Sie unter **Einstellungen → Assistent → Hauptagent** einen Agenten für einen neuen privaten Chat. Standard ist AgenticOS. Prüfen Sie den Entwurf vor dem Senden. Widersprüche führen zu **Einstellungen → Gedächtnis**. Eine Chatnachricht führt zum Posteingang. Wer persönliche Vorschläge abschaltet, erhält auch kein Briefing.
 
 Der Organisationswechsler steht unter dem Logo oben in der Seitenleiste und zeigt
@@ -886,8 +888,7 @@ bittet, bekommt die Arbeit statt einer Begrüßung.
 **Persönliche Unterstützung.** Wenn Ihre Organisation sie aktiviert, verbindet die
 Plattform zugängliche Gespräche mit Ihrer bereichsgebundenen Erinnerung, Ihrem Profil,
 sichtbaren Projekten, privaten oder zugewiesenen Aufgaben, aktuellen Routinen,
-Metadaten sichtbarer Tabellen und früheren Inbox-Entscheidungen. Tabelleninhalte
-werden nur als typisierte Aufgaben gelesen. Wichtige Änderungen lösen eine Aktualisierung im
+ausgewählten Änderungen in einbezogenen Tabellen und früheren Inbox-Entscheidungen. Wichtige Änderungen lösen eine Aktualisierung im
 Hintergrund aus; der morgendliche Durchlauf bleibt als zusätzliche Absicherung.
 Die Historie wird abschnittsweise mit Quellenzitaten indexiert. Unveränderte Abschnitte
 verwenden gespeicherte Prüfpunkte; eine unveränderte Auswertung ruft kein Modell auf.

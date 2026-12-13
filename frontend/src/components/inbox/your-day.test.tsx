@@ -15,6 +15,7 @@ const sample: DayItem = {
   source: "user",
   status: null,
   due_at: "2026-12-10T08:00:00Z",
+  ended_at: null,
   revision: 1,
   mentioned: true,
 };
@@ -112,4 +113,59 @@ it("distinguishes partial sources, read editions and quiet days", async () => {
   state.entry = null;
   view.rerender(<YourDayCard />);
   expect(view.container).toBeEmptyDOMElement();
+});
+
+it("groups failed runs in priority order and retains the original links", async () => {
+  state.entry = {
+    ...day,
+    incomplete: ["runs", "questions"],
+    items: [
+      {
+        ...sample,
+        key: "run:a",
+        href: "/runs?run=a",
+        kind: "failed",
+        label: "Scheduler",
+        source: "agent",
+        ended_at: "2026-12-10T07:11:00Z",
+        due_at: null,
+      },
+      sample,
+      {
+        ...sample,
+        key: "run:b",
+        href: "/workflows/b/runs/c",
+        kind: "failed",
+        label: "Export",
+        source: "workflow",
+        due_at: null,
+      },
+    ],
+  };
+  render(<YourDayCard />);
+  expect(screen.getByText(/incomplete/)).toHaveTextContent("Runs, Questions");
+  expect(screen.getByRole("link", { name: /Send offer/ })).toBeVisible();
+  const summary = screen.getByText("Failed runs", { selector: "summary" });
+  expect(summary.closest("details")).not.toHaveAttribute("open");
+  await userEvent.click(summary);
+  expect(summary.closest("details")).toHaveAttribute("open");
+  expect(screen.getByRole("link", { name: /Scheduler/ })).toHaveAttribute("href", "/runs?run=a");
+  expect(screen.getByRole("link", { name: /Export/ })).toHaveAttribute(
+    "href",
+    "/workflows/b/runs/c",
+  );
+  expect(screen.getByRole("link", { name: /Scheduler/ }).querySelector("time")).toHaveAttribute(
+    "datetime",
+    "2026-12-10T07:11:00Z",
+  );
+});
+
+it("refuses a stale draft when a queue count changes or access switches to a routine link", async () => {
+  render(<YourDayCard />);
+  for (const update of [{ count: 2 }, { href: "/routines?routine=a" }, { kind: "assigned" }]) {
+    state.refetch.mockResolvedValue({ data: { ...day, items: [{ ...sample, ...update }] } });
+    await userEvent.click(screen.getByRole("button", { name: /Discuss/ }));
+    expect(state.push).not.toHaveBeenCalled();
+  }
+  expect(state.error).toHaveBeenCalledTimes(3);
 });

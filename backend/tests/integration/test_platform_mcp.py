@@ -1818,10 +1818,14 @@ async def test_scope_free_routine_reporter_publishes_only_for_its_live_run(
 ) -> None:
     from datetime import UTC, datetime
 
-    from app.repositories import agent_run_repo
+    from app.repositories import agent_run_repo, suggestion_repo
+    from app.schemas.routine_notifications import RoutineFindingReceipt
+    from app.services.routine_sources import RoutineSourceService, read_policy
     from tests.integration.test_routine_sources import world
 
-    ctx, trigger, _, _ = await world(db)
+    ctx, trigger, _, account = await world(db, mcp=True)
+    assert account is not None
+    assert trigger.chat_mode == "shared"
     run = await agent_run_repo.create_run(
         db,
         organization_id=ctx.organization_id,
@@ -1835,6 +1839,7 @@ async def test_scope_free_routine_reporter_publishes_only_for_its_live_run(
         routine_origin_id=trigger.id,
         routine_policy={
             "acts_as_creator": True,
+            "chat_mode": trigger.chat_mode,
             "approved_sources": trigger.approved_sources,
         },
     )
@@ -1858,6 +1863,52 @@ async def test_scope_free_routine_reporter_publishes_only_for_its_live_run(
             _content(await session.call_tool("publish_inbox_finding", finding))["status"]
             == "unchanged_or_muted"
         )
+        scope = {"organization_id": ctx.organization_id, "user_id": ctx.subject_id}
+        assert not await suggestion_repo.unbriefed_findings(db, **scope)
+
+        # One hourly check, two sources with the same local item and revision.
+        async def report(source: str, revision: str) -> RoutineFindingReceipt:
+            payload = {
+                **finding["finding"],
+                "key": f"{source}:work:thread-1",
+                "revision": revision,
+                "defer_notification": True,
+            }
+            result = await session.call_tool("publish_inbox_finding", {"finding": payload})
+            assert not result.is_error, result
+            return RoutineFindingReceipt.model_validate(_content(result))
+
+        mail = await report("mail", "message-1")
+        calendar = await report("calendar", "message-1")
+        assert mail.status == calendar.status == "published"
+        assert mail.conversation_id != calendar.conversation_id
+        cards = await suggestion_repo.unbriefed_findings(db, **scope, limit=51)
+        assert len(cards) == 2
+        delivered = datetime.now(UTC)
+        await suggestion_repo.mark_briefed(
+            db, suggestion_ids=[row.id for row in cards], at=delivered
+        )
+        await db.commit()
+        assert (await report("mail", "message-1")).status == "unchanged_or_muted"
+        assert not await suggestion_repo.unbriefed_findings(db, **scope)
+        # An unavailable optional account drops out of admission. It must not
+        # consume the next revision or reopen previously delivered findings.
+        account.is_enabled = False
+        await db.flush()
+        policy = read_policy(trigger.approved_sources)
+        admitted = await RoutineSourceService(db).require_current(
+            ctx, trigger, expected_id=policy.id
+        )
+        assert account.id not in admitted.mcp_sources
+        assert not await suggestion_repo.unbriefed_findings(db, **scope)
+        account.is_enabled = True
+        await db.commit()
+        update = await report("mail", "message-2")
+        assert update == mail
+        pending = await suggestion_repo.unbriefed_findings(db, **scope)
+        assert len(pending) == 1 and pending[0].payload["source_item_id"] == "mail:work:thread-1"
+        assert (await report("calendar", "message-1")).status == "unchanged_or_muted"
+        assert (await report("calendar", "message-2")) == calendar
         assert (await session.call_tool("create_agent_draft", {"name": "Not permitted"})).is_error
         assert (await session.call_tool("list_inbox_items", {})).is_error
         trigger.is_active = False

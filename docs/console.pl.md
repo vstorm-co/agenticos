@@ -1,5 +1,5 @@
 ---
-source_sha: "d8a6885df994"
+source_sha: "8495d13afa1c"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -463,6 +463,8 @@ czasu udzielenia odpowiedzi, wygaśnięcia pytania lub zakończenia runu.
 
 **Twój dzień** pojawia się na górze Inboxa, gdy są nowe sprawy. Kliknij pozycję, żeby otworzyć źródło. Gdy zabraknie budżetu, modelu lub odpowiedzi, nadal widzisz odnośniki. Niepełna lista jest oznaczona. Oznaczenie wpisu jako przeczytanego zostawia zgody, zadania i pytania otwarte.
 
+Rozwiń grupę pytań lub nieudanych uruchomień, żeby zobaczyć poszczególne sprawy. Pytanie otwiera czat lub krok przepływu pracy, w którym możesz odpowiedzieć. Jeśli masz dostęp do historii uruchomień, otworzysz szczegóły błędu. W przeciwnym razie przejdziesz do dostępnej rutyny. Brief wymienia źródła z niepełnymi wynikami.
+
 W **Ustawienia → Asystent → Główny agent** wybierzesz, z kim omówić sprawę na nowym prywatnym czacie. Domyślnie jest to AgenticOS. Przejrzyj szkic przed wysłaniem. Sprzeczności otwierają **Ustawienia → Pamięć**. Wiadomość w komunikatorze prowadzi do Inboxa. Wyłączenie osobistych sugestii zatrzymuje też briefing.
 
 Przełącznik organizacji znajduje się pod logo u góry paska bocznego i pokazuje
@@ -835,7 +837,7 @@ wiadomość, która już o coś prosi, dostaje pracę zamiast powitania.
 
 **Osobista pomoc.** Gdy organizacja ją włączy, platforma łączy dostępne rozmowy
 z Twoją pamięcią, profilem, widocznymi projektami, prywatnymi lub przypisanymi
-zadaniami, aktualnymi rutynami, metadanymi widocznych tabel i wcześniejszymi decyzjami w Inboxie. Rekordy tabel są odczytywane tylko jako zadania o określonym schemacie. Istotne zmiany
+zadaniami, aktualnymi rutynami, wybranymi zmianami w uwzględnionych tabelach i wcześniejszymi decyzjami w Inboxie. Istotne zmiany
 zlecają odświeżenie w tle; poranny przegląd pozostaje dodatkowym zabezpieczeniem.
 Historia jest indeksowana fragmentami z cytatami wskazującymi źródła. Niezmienione
 fragmenty korzystają z zapisanego indeksu, a niezmieniony odczyt nie wywołuje modelu.

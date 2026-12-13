@@ -12,11 +12,14 @@ from app.core.exceptions import AuthorizationError, NotFoundError
 from app.core.memory_keys import person_owner_key
 from app.core.permissions import AuthContext, Perm, Scope
 from app.db.models.notification import NotificationEventType
+from app.db.models.suggestion import Suggestion
 from app.repositories import agent_run_repo, audit_log_repo, conversation_repo, suggestion_repo
 from app.repositories import memory_claim as claim_repo
 from app.repositories import personal_context as context_repo
+from app.repositories import workflow as workflow_repo
 from app.schemas.personal_context import ConversationContext, DayReference
 from app.schemas.suggestion import BriefingPreferences, DayItem, DayKind, DaySource
+from app.services.approvals import ApprovalService
 from app.services.conversation import ConversationService
 from app.services.knowledge_base import KnowledgeBaseService
 from app.services.knowledge_gaps import KnowledgeGapService
@@ -26,6 +29,7 @@ from app.services.project import ProjectService
 from app.services.tasks import TaskService
 from app.services.virtual_tables import VirtualTableService
 from app.services.workflow_execution import WorkflowExecutionService
+from app.services.workflow_execution.approvals import WorkflowApprovalService
 
 
 @dataclass
@@ -205,6 +209,77 @@ async def _collaboration(
     evidence.items.extend(gaps.values())
 
 
+async def _waiting(db: AsyncSession, ctx: AuthContext, evidence: Evidence) -> None:
+    """Use the same decision queues as Inbox. Never pass tool arguments to the writer."""
+    tools, total = await ApprovalService(db).list_approvals(
+        ctx, filters=agent_run_repo.ApprovalFilters(outside_live_calls=True), limit=50
+    )
+    steps = await WorkflowApprovalService(db).queue(ctx, statuses=[], decidable=True, limit=50)
+    if total > len(tools):
+        evidence.incomplete.append("approvals")
+    queue = (
+        "/runs?tab=approvals"
+        if ctx.has(Perm.APPROVALS_DECIDE) or steps.total
+        else "/inbox#inbox-approvals"
+    )
+    evidence.count("approval", sum(tool.may_approve for tool in tools) + steps.total, queue)
+    questions = await ConversationService(db).list_waiting_questions(ctx, skip=0, limit=50)
+    if questions.total > len(questions.items):
+        evidence.incomplete.append("questions")
+    for question in questions.items:
+        thread = question.conversation_id
+        evidence.items.append(
+            DayItem(
+                key=f"chat-question:{question.run_id}",
+                kind="question",
+                label=question.agent_name,
+                href=f"/chat?id={thread}&question={thread}:{question.run_id}",
+            )
+        )
+
+
+async def _runs(
+    db: AsyncSession, ctx: AuthContext, evidence: Evidence, *, since: datetime, through: datetime
+) -> int:
+    """Readers without run history can open only their currently visible routines."""
+    routines = None
+    if not ctx.has(Perm.RUNS_VIEW):
+        from app.services.agent_trigger import AgentTriggerService
+
+        page, total = await AgentTriggerService(db).list_for_organization(ctx, limit=100)
+        routines = {trigger.id: trigger.name for trigger in page}
+        if total > len(page):
+            evidence.incomplete.append("runs")
+    night = await agent_run_repo.overnight(
+        db,
+        organization_id=ctx.organization_id,
+        user_id=ctx.subject_id,
+        since=since,
+        through=through,
+        visible_routines=list(routines) if routines is not None else None,
+    )
+    if not night.complete and "runs" not in evidence.incomplete:
+        evidence.incomplete.append("runs")
+    for row in night.problems:
+        label = row.agent_name
+        href = f"/runs?run={row.run_id}"
+        if routines is not None:
+            assert row.routine_id is not None
+            label = routines[row.routine_id] or row.agent_name
+            href = f"/routines?routine={row.routine_id}"
+        evidence.items.append(
+            DayItem(
+                key=f"run:{row.run_id}",
+                kind=row.kind,
+                label=label,
+                href=href,
+                ended_at=row.ended_at,
+                source="agent",
+            )
+        )
+    return night.finished
+
+
 async def _workflows(
     db: AsyncSession, ctx: AuthContext, evidence: Evidence, *, since: datetime
 ) -> None:
@@ -219,7 +294,7 @@ async def _workflows(
                 kind="question",
                 source="workflow",
                 label=question.workflow_name,
-                href=f"/workflows/{question.workflow_id}/runs/{question.workflow_run_id}",
+                href=f"/workflows/{question.workflow_id}/runs/{question.workflow_run_id}#workflow-question-{question.node_run_id}",
             )
         )
     if not ctx.has(Perm.WORKFLOWS_VIEW):
@@ -232,16 +307,55 @@ async def _workflows(
         "budget_exceeded": "budget",
         "succeeded": "finished",
     }
+    # Only resolve names for the runs already admitted by the workflow reader.
+    names = {
+        workflow.id: workflow.name
+        for workflow in await workflow_repo.get_by_ids(
+            db,
+            [run.workflow_id for run in runs.items if run.status in outcomes],
+            organization_id=ctx.organization_id,
+        )
+    }
     for run in runs.items:
         if kind := outcomes.get(run.status):
+            if run.workflow_id not in names:
+                if "workflows" not in evidence.incomplete:
+                    evidence.incomplete.append("workflows")
+                continue
             evidence.items.append(
                 DayItem(
                     key=f"workflow:{run.id}",
+                    label=names[run.workflow_id],
+                    ended_at=run.ended_at,
                     kind=kind,
                     source="workflow",
                     href=f"/workflows/{run.workflow_id}/runs/{run.id}",
                 )
             )
+
+
+def _findings(evidence: Evidence, findings: list[Suggestion]) -> None:
+    """Link opted-in routine cards directly. A projected task remains one decision."""
+    if len(findings) > 50:
+        evidence.incomplete.append("findings")
+    tasks = {item.key for item in evidence.items}
+    other = 0
+    for finding in findings[:50]:
+        evidence.findings.append(finding.id)
+        if finding.payload.get("routine_kind") != "trigger":
+            other += 1
+            continue
+        if f"record:{finding.payload.get('task_id')}" in tasks:
+            continue
+        evidence.items.append(
+            DayItem(
+                key=f"finding:{finding.id}",
+                kind="finding",
+                label=finding.title[:160],
+                href=f"/inbox?filter=watches#suggestion-{finding.id}",
+            )
+        )
+    evidence.count("finding", other, "/inbox?filter=watches")
 
 
 async def collect(
@@ -256,16 +370,8 @@ async def collect(
 ) -> Evidence:
     scope = {"organization_id": ctx.organization_id, "user_id": ctx.subject_id}
     evidence = Evidence()
-    night = await agent_run_repo.overnight(db, **scope, since=since)
-    evidence.count(
-        "approval", await agent_run_repo.count_pending_approval_runs(db, **scope), "/inbox#waiting"
-    )
-    evidence.count(
-        "question", await agent_run_repo.count_unanswered_runs(db, **scope), "/inbox#waiting"
-    )
-    evidence.count("manual", night.held_back, "/runs")
-    evidence.count("failed", night.failed, "/runs")
-    evidence.count("budget", night.budget_stopped, "/runs")
+    await _waiting(db, ctx, evidence)
+    finished = await _runs(db, ctx, evidence, since=since, through=delivered_at or now)
     await _work(
         db,
         ctx,
@@ -288,12 +394,13 @@ async def collect(
         in_effect=True,
     )
     evidence.count("dispute", disputed, "/settings/memory")
-    findings = await suggestion_repo.unbriefed_findings(db, **scope, delivered_at=delivered_at)
-    evidence.findings = [finding.id for finding in findings]
-    evidence.count("finding", len(findings), "/inbox#waiting")
+    findings = await suggestion_repo.unbriefed_findings(
+        db, **scope, delivered_at=delivered_at, limit=51
+    )
+    _findings(evidence, findings)
     # A heartbeat from a successful hourly routine is context, never a reason to interrupt.
     if evidence.items:
-        evidence.count("finished", night.finished, "/runs")
+        evidence.count("finished", finished, "/runs" if ctx.has(Perm.RUNS_VIEW) else "/routines")
     evidence.items.sort(
         key=lambda row: (
             row.kind == "finished",

@@ -28,6 +28,7 @@ export interface DayItem {
   source: "user" | "agent" | "workflow" | "api" | "system" | null;
   status: string | null;
   due_at: string | null;
+  ended_at: string | null;
   revision: number | null;
   mentioned: boolean;
 }
@@ -38,7 +39,19 @@ export interface YourDay {
   summary: string | null;
   state: "written" | "sources_only" | "changed";
   items: DayItem[];
-  incomplete: string[];
+  incomplete: (
+    | "tasks"
+    | "tables"
+    | "projects"
+    | "gaps"
+    | "mentions"
+    | "workflows"
+    | "conversations"
+    | "runs"
+    | "approvals"
+    | "questions"
+    | "findings"
+  )[];
   reply_agent_id: string | null;
 }
 

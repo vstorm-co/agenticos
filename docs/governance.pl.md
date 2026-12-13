@@ -1,5 +1,5 @@
 ---
-source_sha: "d38bdc75cf38"
+source_sha: "2632db3d70a4"
 ---
 
 # Governance { #governance }
@@ -2925,6 +2925,8 @@ mieć jedną rutynę, bez dublowania obserwacji i zadania czasowego dla tej same
 Jeśli często sprawdzasz kilka połączonych kont, AgenticOS może zaproponować jedną rutynę sprawdzającą zmiany co godzinę w czasie pracy. Sprawdza, które źródła już obejmują Twoje automatyzacje, i czeka na zgodę. Wspólny czat zawiera historię uruchomień. Do Inboxu trafiają tylko zmiany wymagające działania. Poranna wiadomość zawiera liczby i odnośnik. Tytuły ustaleń zostają w konsoli.
 
 Ustalenia trafiają do Inboxu wyłącznie przez narzędzie MCP AgenticOS `publish_inbox_finding`. Każda rutyna i monitor dostają je automatycznie, również bez powiązania platformy. Niejawny klucz raportowania nie ma ogólnych uprawnień platformy: jest przypisany do jednego aktywnego przebiegu i publikuje tylko dla właściciela rutyny. Nie może wskazać innego odbiorcy, czytać prywatnego Inboxu ani administrować organizacją. Każdy zapis sprawdza członkostwo, zgodę na źródła, wstrzymanie i wygaśnięcie. Monitor musi najpierw poprawnie odczytać źródło; nierozwiązany błąd odczytu blokuje publikację. Pilność respektuje ustawienie właściciela monitora.
+
+Przed utworzeniem rutyny godzinowej uzgodnij sposób powiadamiania. Z opcją `defer_notification=true` narzędzie `publish_inbox_finding` od razu tworzy zwykłą kartę w Inboxie. Powiadomienie czeka na najbliższy włączony poranny brief. Jeśli brief jest wyłączony, karta pozostaje w Inboxie. Pilne sprawy nadal wywołują natychmiastowe powiadomienia. Ustawienia monitorów i domyślne zachowanie rutyn pozostają bez zmian. Używaj stałego klucza obejmującego usługę, konto i element oraz wersji ze źródła. Nieudany odczyt odnotuj w dzienniku i sprawdź pozostałe zatwierdzone konta.
 
 Agent podaje stałe identyfikatory elementu i rewizji, kontekst oraz pełny zamówiony szkic. Niezmieniona rewizja nie tworzy kolejnej karty; nowa aktualizuje tę samą rozmowę roboczą i otwiera sprawę ponownie, a wyciszenie nadal obowiązuje. Przebieg publikuje najwyżej osiem ustaleń. Odpowiedź końcowa zostaje w logu lub jawnie wybranym czacie; nie jest parsowana na karty Inboxu. Stare pole `result_mode` pozostaje odczytywalne, lecz nie wybiera już automatycznego dostarczania strukturalnego. Gdy nie ma zmian, nie publikuj karty, chyba że monitor ma raportować każde sprawdzenie.
 
