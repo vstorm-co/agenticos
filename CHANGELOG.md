@@ -21,7 +21,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Changed
 
-- The README now follows a sales quote from the first request to the margin check and approval. The [introduction](https://vstorm-co.github.io/agenticos/presentation/) and [product tour](https://vstorm-co.github.io/agenticos/presentation/tour/) use the same illustrations and refreshed product examples. Existing slide links still open at the same steps.
+- The README keeps the download links and navigation at the top and adds a new animated banner and captions for 29 product images in all five languages. The [introduction](https://vstorm-co.github.io/agenticos/presentation/) and [product tour](https://vstorm-co.github.io/agenticos/presentation/tour/) use the same illustrations and refreshed product examples. Existing slide links still open at the same steps.
 
 ## [1.121.0] - 2026-12-13
 

@@ -26,7 +26,7 @@ try {
   const template = new URL("template.html", import.meta.url);
   await renderPage(template, { width: 1200, height: 480 }, async (page) => {
     for (const [i, file] of files.entries()) {
-      // Frame 9 is the resting pose. The turn and the hovering shadow share a
+      // Frame 9 is the resting pose. The turn and the vertical drift share a
       // four-second cycle, so the first frame also works as the static preview.
       const angle = (2 * Math.PI * i) / count;
       const frame = Math.round(9 + 9 * Math.sin(angle) + 5 * (1 - Math.cos(angle)));
@@ -35,10 +35,8 @@ try {
         ({ frame, lift }) => {
           const actor = document.querySelector(".actor");
           const sheet = actor.querySelector("img");
-          const shade = document.querySelector(".shade");
           sheet.style.transform = `translate(${(-(frame % 6) * 100) / 6}%, ${-Math.floor(frame / 6) * 20}%)`;
           actor.style.transform = `translateY(${-2 * lift}%)`;
-          shade.style.opacity = String(0.86 - 0.14 * lift);
         },
         { frame, lift },
       );

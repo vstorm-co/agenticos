@@ -15,82 +15,47 @@
       padding-inline: 76px;
       overflow: hidden;
       border-radius: 48px;
+      color: var(--paper);
       background:
-        radial-gradient(ellipse 42% 65% at 75% 44%, #8376ff50, transparent),
-        radial-gradient(ellipse 52% 55% at 75% 47%, #c9c4ff, #e1e1ff80 60%, transparent),
-        linear-gradient(110deg, #fdfcf9 2%, #faf9fc 40%, #ececfc);
+        radial-gradient(ellipse 32% 61% at 75% 57%, #8272ff 1%, #5d50b7aa 40%, transparent),
+        radial-gradient(ellipse 55% 105% at 75% 67%, #53408f, #302956 53%, transparent),
+        linear-gradient(113deg, #121223 9%, #201e39 53%, #16142e);
     }
-    header { display: grid; gap: 29px }
+    /* A curved horizon, lit from below the orbit. */
+    main::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 151px 10px at 884px 424px, #ffffed 8%, #ffb67788 52%, transparent),
+        radial-gradient(ellipse 169px 39px at 884px 424px, #ffedba, #ff7849a6 43%, transparent),
+        radial-gradient(ellipse 1100px 570px at 884px 994px, #110f28 92%, #20133c 96%, transparent 100%),
+        radial-gradient(ellipse 317px 91px at 884px 426px, #ff9a54, #ff7749a6 39%, transparent),
+        radial-gradient(ellipse 1100px 570px at 884px 994px,
+          #110f28 90%, #302658 98.5%, #8163ca 99.6%, #e6dfff 99.96%, #9876ff99 100.4%, transparent 104%);
+      mask-image: linear-gradient(90deg, transparent 34%, black 57%);
+    }
+    header { position: relative; display: grid; gap: 29px }
     h1 { font-size: 86px; line-height: .988; letter-spacing: -.072em; margin-inline-start: -.047em }
-    h1 span { display: block }
-    .bench { position: absolute; width: 500px; aspect-ratio: 1; right: 46px; top: -15px; container-type: inline-size }
-    .console { position: absolute; top: 29%; width: 100%; height: 75% }
-    .console::before {
-      content: "";
-      position: absolute;
-      width: 86%;
-      height: 28%;
-      left: 3%;
-      top: 65%;
-      rotate: 5.6deg;
-      background:
-        radial-gradient(ellipse 43% 17% at 49% 53%, #17152a91 19%, transparent 98%),
-        radial-gradient(ellipse 52% 40% at 50% 55%, #3d345773 10%, transparent),
-        radial-gradient(closest-side, #44378c47, transparent);
-      filter: blur(.75cqw);
-    }
-    .console img { position: relative }
-    .shade {
-      position: absolute;
-      top: 40%;
-      left: 29.2%;
-      width: 30%;
-      height: 13%;
-      border-radius: 50%;
-      background: radial-gradient(closest-side, #1a144c8a, #4f37b438 53%, transparent);
-      rotate: 2deg;
-    }
-    .readout {
-      position: absolute;
-      left: 35.887%;
-      top: 68.602%;
-      transform: translate(-50%, -50%) skewY(5.65deg);
-      width: 35.2%;
-      padding-inline-start: 1.8%;
-      color: #fffcff;
-      font: 580 2.85cqw/1.3 var(--display);
-      letter-spacing: -.028em;
-    }
-    .readout::before {
-      content: "";
-      display: inline-block;
-      width: .52em;
-      aspect-ratio: 1;
-      margin-inline-end: .45em;
-      border-radius: 50%;
-      background: #80ffce;
-      box-shadow: 0 0 .58em #23ffbfba;
-    }
-    .readout small { display: block; font: 640 2.28cqw/1.4 var(--text); color: #cbc3ff }
-    .dial {
-      position: absolute;
-      left: 61%;
-      top: 73.1%;
-      width: .47cqw;
-      height: 1.55cqw;
-      border-radius: 1em;
-      background: ivory;
-      transform-origin: 50% 3.05cqw;
-      transform: translate(-50%, -3.05cqw) rotate(-36deg);
-    }
+    h1 span { display: block; color: var(--lavender) }
+    .sky { position: absolute; inset: 0 }
+    .stars { fill: #fff; opacity: .75 }
+    .orbits { fill: none; stroke: #e4d7ff70; stroke-width: 1.15 }
+    .crew { position: absolute; width: 500px; height: 500px; top: -20px; left: 634px }
+    .crew > * { position: absolute; translate: -50% -50% }
+    .crew > img { filter: drop-shadow(0 11px 11px #1a144c77) }
+    .lumi { width: 104px; left: 8%; top: 21%; rotate: -11deg }
+    .nova { width: 111px; left: 92%; top: 21%; rotate: 16deg }
+    .milo { width: 109px; left: 8%; top: 79%; rotate: 12deg }
+    .pip { width: 105px; left: 92%; top: 79%; rotate: 7deg }
     .actor {
-      position: absolute;
-      left: 44.2%;
-      top: 31.7%;
-      translate: -50% -50%;
-      width: 56%;
+      left: 50%;
+      top: 50%;
+      width: 280px;
       aspect-ratio: 1;
       overflow: hidden;
+      rotate: -9deg;
+      filter: drop-shadow(0 22px 24px #170e409c);
     }
     /* Blender turntable from the landing, six columns of five rows. */
     .actor img { width: 600%; max-width: none }
@@ -99,19 +64,45 @@
 <body>
   <main>
     <header>
-      <img src="../logo-light.svg" alt="AgenticOS" width="249" height="51">
+      <img src="../logo-dark.svg" alt="AgenticOS" width="249" height="51">
       <h1>AI agents for<br>your whole <span>company.</span></h1>
     </header>
-    <div class="bench">
-      <div class="console">
-        <img src="../readme/studio/desk.webp" alt="" width="1728" height="1296">
-        <div class="shade"></div>
-        <p class="readout">Finance Analyst<small>Check invoices</small></p>
-        <div class="dial"></div>
-      </div>
+    <svg class="sky" viewBox="0 0 1200 480" aria-hidden="true">
+      <g class="stars">
+        <circle cx="477" cy="69" r="1"/>
+        <circle cx="592" cy="188" r="1.5"/>
+        <circle cx="764" cy="36" r="1.6"/>
+        <circle cx="802" cy="113" r="1"/>
+        <circle cx="1051" cy="17" r="1"/>
+        <circle cx="1160" cy="172" r="1.6"/>
+        <circle cx="1110" cy="241" r="1"/>
+        <circle cx="1176" cy="407" r="1.4"/>
+        <circle cx="1026" cy="304" r="1.5"/>
+        <circle cx="801" cy="380" r="1"/>
+        <circle cx="737" cy="290" r="1.2"/>
+        <circle cx="579" cy="397" r="1.5"/>
+        <circle cx="503" cy="330" r="1"/>
+        <defs>
+          <path id="spark" d="M0 -7 Q.6 -.7 5 0 Q.6 .7 0 7 Q-.6 .7 -5 0 Q-.6 -.7 0 -7"/>
+        </defs>
+        <use href="#spark" x="577" y="52"/>
+        <use href="#spark" x="628" y="271"/>
+        <use href="#spark" x="986" y="62"/>
+        <use href="#spark" x="1139" y="296"/>
+      </g>
+      <g class="orbits" transform="translate(884 230)">
+        <ellipse rx="255" ry="126" transform="rotate(35)"/>
+        <ellipse rx="255" ry="126" transform="rotate(-35)"/>
+      </g>
+    </svg>
+    <div class="crew" aria-hidden="true">
       <div class="actor">
         <img src="../readme/studio/atlas-turn.webp" alt="" width="3360" height="2800">
       </div>
+      <img class="milo" src="../readme/studio/milo.webp" alt="">
+      <img class="nova" src="../readme/studio/nova.webp" alt="">
+      <img class="lumi" src="../readme/studio/lumi.webp" alt="">
+      <img class="pip" src="../readme/studio/pip.webp" alt="">
     </div>
   </main>
 </body>
