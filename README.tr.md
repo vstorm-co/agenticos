@@ -1,4 +1,4 @@
-<!-- source_sha: d1f9c3ce470a -->
+<!-- source_sha: e6eb1d779818 -->
 
 <div align="center">
 
@@ -66,8 +66,6 @@
 
 <a href="docs/assets/readme/highlight-hero.webp"><img src="docs/assets/readme/highlight-hero.webp" alt="Koyu temada bir proje sohbeti: Sales Desk'in Aster Retail için teklifi, Jon Lee'nin %10 indirimli fiyatı soran yanıtı, Finance Analyst'in marj kontrolü ve App Builder'ın Client quote App'i." width="100%"></a>
 
-*Northwind, hazırlanmış sohbetlere sahip bir demo şirketi: Sales Desk bir yenilemeyi fiyatlandırır, Jon bir indirimi onaylar ve App Builder teklifi bir App'e dönüştürür. Canlı bir CRM veya model çalıştırması temsil edilmemektedir.*
-
 AgenticOS her ekibe yapay zeka ekip arkadaşları kazandırır: dosyalarla çalışan, kod çalıştıran, web'de gezinen ve şirketinizin araçlarını ve bilgisini kullanan agentlar. İş arkadaşlarınız ve agentlarınız aynı canlı sohbette çalışır ve herhangi bir agent, halihazırda ödediğiniz ChatGPT veya Claude aboneliğiniz üzerinden kodu Claude Code'a veya Codex'e devredebilir. Açık kaynaklıdır (Apache-2.0) ve kendi altyapınızda çalıştırdığınız bir katman olarak kendi sunucunuzda barındırılır (self-hosted). Tarayıcıda agentlar oluşturup yayınlayın, iş arkadaşlarınızla paylaşın ve erişimlerini, maliyetlerini ve sonuçlarını tek bir yerden yönetin.
 
 **Burada yeni misiniz?** [17 slaytlık tanıtıma](https://vstorm-co.github.io/agenticos/presentation/) göz atın: sorun, fikir, gerçek ekranlarda ürün, kontrolleri ve sınırları ile nasıl başlanacağı. Her ekranı ayrıntılı görmek için [47 slaytlık ürün turunu](https://vstorm-co.github.io/agenticos/presentation/tour/) açın. Ok tuşlarıyla her iki sunumda da gezinebilirsiniz; `O` tuşu tüm slaytları listeler.
@@ -101,15 +99,11 @@ Herhangi bir agent, yazılım işlerini Claude Code veya Codex'e devredebilir. A
 
 <a href="docs/assets/readme/highlight-coding.webp"><img src="docs/assets/readme/highlight-coding.webp" alt="Engineering agentı, Peter Collins'in CSV dışa aktarma hatasını Codex'e devrediyor: görev, değişen iki dosya, diff ve incelemeyi bekleyen dal." width="100%"></a>
 
-*Hazırlanmış sohbet: Codex, sipariş portalının CSV dışa aktarımını Peter'ın kendi ChatGPT hesabıyla düzeltir. Gerçek bir kodlama CLI yürütmesi temsil edilmemektedir.*
-
 ### Nasıl çalıştığını sorun, kullanabileceğiniz bir çizim alın
 
 Bir agent yazarken çizer: belgelerinizden bir diyagram, kaydırıcılı bir hesap makinesi, bir grafik veya 3B bir sahne, doğrudan mesajının altında canlı olarak görünür. Tek tıklamayla bunu ekibinizin bağlantıyla açabileceği bir uygulama (app) olarak kaydedebilirsiniz.
 
 <a href="docs/assets/readme/highlight-visuals.webp"><img src="docs/assets/readme/highlight-visuals.webp" alt="Operations agentının sohbette çizdiği akış diyagramı: bu haftanın 840 tonunun Northwind'in üç sahasından her müşteriye nasıl gittiği, en yoğun hat ve geciken saha ile." width="100%"></a>
-
-*Gerçek oluşturucuda hazırlanmış bir Visual: kurgusal sevkiyatlarla etkileşimli. ERP veya canlı model çağrısı temsil edilmemektedir.*
 
 ### Bir agenta yazın ve çıkın
 
@@ -160,7 +154,7 @@ Kurgusal verilerle çalışan yerel bir gösterim: Revenue Pulse yinelenen gelir
 
 ### Kendi sitenizde bir web sitesi widget'ı
 
-Gerçek AgenticOS widget'ı, kurgusal Haven oteli web sitesinde yayınlanmış, salt okunur bir agentı çalıştırır. Gösterilen yanıt hazırlanmıştır ve kaynakları otelin bilgi tabanındandır. Rezervasyon ve ödemeler bağlı değildir.
+Gerçek AgenticOS widget'ı, kurgusal Haven oteli web sitesinde yayınlanmış, salt okunur bir agentı çalıştırır. Otelin bilgi tabanına dayanarak yanıt verir. Rezervasyon ve ödemeler bağlı değildir.
 
 <a href="docs/assets/readme/highlight-widget.webp"><img src="docs/assets/readme/highlight-widget.webp" alt="Otelin bilgi tabanından geç çıkış sorusunu yanıtlayan gerçek AgenticOS widget'ına sahip kurgusal Haven oteli web sitesi." width="100%"></a>
 
@@ -191,8 +185,6 @@ Görsel bir tuval üzerinde tipli adımları, agent çağrılarını ve MCP ara�
 **Yeni bir kayıttan insan onaylı bir karara kadar görsel iş akışları.**
 
 <a href="docs/assets/readme/highlight-workflows.webp"><img src="docs/assets/readme/highlight-workflows.webp" alt="Invoice checks iş akışı: Invoices tablosunda yeni bir fatura, ödemelerinin listelenmesi, Finance Analyst'in bunları eşleştirmesi ve kayıt mükerrer ya da eşleşmiş olarak işaretlenmeden önce bir kişinin onayı." width="100%"></a>
-
-Northwind demo organizasyonunda hazırlanmış bir iş akışı. Kurgusal faturalarla çalışır; hiçbir muhasebe sistemi bağlı değildir.
 
 **Agentlarınızın ve ekibinizin birlikte okuyabileceği yapılandırılmış işler.**
 

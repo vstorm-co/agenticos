@@ -62,8 +62,6 @@
 
 <a href="docs/assets/readme/highlight-hero.webp"><img src="docs/assets/readme/highlight-hero.webp" alt="A project chat in the dark theme: the Sales Desk's quote for Aster Retail, Jon Lee's reply asking for the price at 10% off, the Finance Analyst's margin check and App Builder's Client quote app." width="100%"></a>
 
-*Northwind, a demo company with seeded conversations: the Sales Desk prices a renewal, Jon approves a discount and App Builder turns the quote into an app. No live CRM or model run is represented.*
-
 AgenticOS gives every team AI teammates: agents that work with files, run code, browse the web and use your company's tools and knowledge. Your colleagues and your agents work in the same live chat, and any agent can hand code to Claude Code or Codex, on the ChatGPT or Claude subscription you already pay for. It is open source (Apache-2.0) and self-hosted, a layer you run on your own infrastructure. Build and publish agents in the browser, share them with colleagues, and manage their access, cost and results in one place.
 
 **New here?** Click through the [17-slide introduction](https://vstorm-co.github.io/agenticos/presentation/): the problem, the idea, the product on real screens, its controls and limits, and how to start. For every screen in detail, open the [47-slide product tour](https://vstorm-co.github.io/agenticos/presentation/tour/). Arrow keys step through either deck; `O` lists every slide.
@@ -97,15 +95,11 @@ Any agent can hand software work to Claude Code or Codex. They build in the agen
 
 <a href="docs/assets/readme/highlight-coding.webp"><img src="docs/assets/readme/highlight-coding.webp" alt="The Engineering agent hands Peter Collins's CSV export bug to Codex: the task, the two changed files, the diff and the branch waiting for review." width="100%"></a>
 
-*Seeded conversation: Codex fixes the order portal's CSV export on Peter's own ChatGPT account. No coding CLI execution is represented.*
-
 ### Ask how it works, get a drawing you can use
 
 An agent draws while it writes: a diagram from your documents, a calculator with sliders, a chart or a 3D scene, live under its message. One click saves it as an app your team opens by link.
 
 <a href="docs/assets/readme/highlight-visuals.webp"><img src="docs/assets/readme/highlight-visuals.webp" alt="A flow diagram the Operations agent drew in chat: where this week's 840 tonnes went from Northwind's three yards to each customer, with the busiest lane and the late yard." width="100%"></a>
-
-*A seeded Visual in the real renderer: interactive, with fictional shipments. No ERP or live model call is represented.*
 
 ### Write to an agent and leave
 
@@ -156,7 +150,7 @@ A working local demonstration with fictional data: Revenue Pulse shows recurring
 
 ### A website widget, on your own site
 
-The actual AgenticOS widget runs a published, read-only agent on the fictional Haven hotel website. The answer shown is seeded, with its sources from the hotel's knowledge base. Bookings and payments are not connected.
+The actual AgenticOS widget runs a published, read-only agent on the fictional Haven hotel website. It answers from the hotel's knowledge base. Bookings and payments are not connected.
 
 <a href="docs/assets/readme/highlight-widget.webp"><img src="docs/assets/readme/highlight-widget.webp" alt="The fictional Haven hotel website with the actual AgenticOS widget answering a late-checkout question from the hotel's knowledge base." width="100%"></a>
 
@@ -187,8 +181,6 @@ Use [Workflows](https://vstorm-co.github.io/agenticos/workflows/) to connect typ
 **Visual workflows, from a new record to a human-reviewed decision.**
 
 <a href="docs/assets/readme/highlight-workflows.webp"><img src="docs/assets/readme/highlight-workflows.webp" alt="The Invoice checks workflow: a new invoice in the Invoices table, its payments listed, the Finance Analyst matching them, and a person approving before the record is marked duplicate or matched." width="100%"></a>
-
-A seeded workflow in Northwind's demo organization. It runs on fictional invoices; no accounting system is connected.
 
 **Structured work your agents and your team can read together.**
 

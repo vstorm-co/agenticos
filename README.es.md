@@ -1,4 +1,4 @@
-<!-- source_sha: d1f9c3ce470a -->
+<!-- source_sha: e6eb1d779818 -->
 
 <div align="center">
 
@@ -64,8 +64,6 @@
 
 <a href="docs/assets/readme/highlight-hero.webp"><img src="docs/assets/readme/highlight-hero.webp" alt="Un chat de proyecto en tema oscuro: el presupuesto del Sales Desk para Aster Retail, la respuesta de Jon Lee pidiendo el precio con un 10 % de descuento, la comprobación del margen del Finance Analyst y la App Client quote de App Builder." width="100%"></a>
 
-*Northwind, una empresa de demostración con conversaciones preparadas: el Sales Desk calcula una renovación, Jon aprueba un descuento y App Builder convierte el presupuesto en una App. Sin CRM conectado ni ejecución de un modelo.*
-
 AgenticOS da a cada equipo compañeros de IA: agentes que trabajan con archivos, ejecutan código, navegan por la web y usan las herramientas y el conocimiento de tu empresa. Tus compañeros y tus agentes trabajan en el mismo chat en vivo, y cualquier agente puede pasar código a Claude Code o Codex, con la suscripción de ChatGPT o Claude que ya pagas. Es de código abierto (Apache-2.0) y autoalojado, una capa que ejecutas en tu propia infraestructura. Crea y publica agentes en el navegador, compártelos con tus compañeros y gestiona su acceso, coste y resultados en un solo lugar.
 
 **¿Primera vez aquí?** Recorre la [introducción en 17 diapositivas](https://vstorm-co.github.io/agenticos/presentation/) (en inglés): el problema, la idea, el producto en pantallas reales, sus controles y sus límites, y cómo empezar. Para ver cada pantalla en detalle, abre el [recorrido del producto en 47 diapositivas](https://vstorm-co.github.io/agenticos/presentation/tour/). Las flechas avanzan paso a paso en ambas; `O` muestra todas las diapositivas.
@@ -99,15 +97,11 @@ Cualquier agente puede pasar trabajo de software a Claude Code o Codex. Construy
 
 <a href="docs/assets/readme/highlight-coding.webp"><img src="docs/assets/readme/highlight-coding.webp" alt="El agente Engineering pasa a Codex el fallo de exportación CSV de Peter Collins: la tarea, los dos archivos cambiados, el diff y la rama que espera revisión." width="100%"></a>
 
-*Conversación preparada: Codex corrige la exportación CSV del portal de pedidos con la propia cuenta de ChatGPT de Peter. Sin ejecución de CLI.*
-
 ### Pregunta cómo funciona y recibe un dibujo que puedes usar
 
 Un agente dibuja mientras escribe: un diagrama a partir de tus documentos, una calculadora con controles deslizantes, un gráfico o una escena 3D, en vivo bajo su mensaje. Un clic lo guarda como una app que tu equipo abre con un enlace.
 
 <a href="docs/assets/readme/highlight-visuals.webp"><img src="docs/assets/readme/highlight-visuals.webp" alt="Un diagrama de flujo que el agente Operations dibujó en el chat: adónde fueron las 840 toneladas de esta semana desde los tres patios de Northwind a cada cliente, con la ruta más cargada y el patio con retraso." width="100%"></a>
-
-*Un Visual preparado en el renderer real: interactivo, con envíos ficticios. Sin ERP ni llamada al modelo.*
 
 ### Escribe a un agente y vete
 
@@ -158,7 +152,7 @@ Una demostración local con datos ficticios: Revenue Pulse muestra los ingresos 
 
 ### Un widget en tu propio sitio web
 
-El widget real de AgenticOS ejecuta un agent publicado de solo lectura en el sitio ficticio del hotel Haven. La respuesta mostrada está preparada, con sus fuentes en la base de conocimiento del hotel. No están conectadas reservas ni pagos.
+El widget real de AgenticOS ejecuta un agent publicado de solo lectura en el sitio ficticio del hotel Haven. Responde a partir de la base de conocimiento del hotel. No están conectadas reservas ni pagos.
 
 <a href="docs/assets/readme/highlight-widget.webp"><img src="docs/assets/readme/highlight-widget.webp" alt="El sitio ficticio del hotel Haven con el widget real de AgenticOS respondiendo una pregunta sobre la salida tardía desde la base de conocimiento del hotel." width="100%"></a>
 
@@ -189,8 +183,6 @@ Conecta pasos tipados, llamadas a agentes y herramientas MCP en el editor visual
 **Workflows visuales: desde un registro nuevo hasta una decisión revisada por una persona.**
 
 <a href="docs/assets/readme/highlight-workflows.webp"><img src="docs/assets/readme/highlight-workflows.webp" alt="El workflow Invoice checks: una factura nueva en la tabla Invoices, sus pagos listados, el Finance Analyst los cruza y una persona aprueba antes de marcar el registro como duplicado o conciliado." width="100%"></a>
-
-Un workflow preparado en la organización de demostración de Northwind. Funciona con facturas ficticias; no hay ningún sistema contable conectado.
 
 **Trabajo estructurado que pueden consultar tus agentes y tu equipo.**
 
