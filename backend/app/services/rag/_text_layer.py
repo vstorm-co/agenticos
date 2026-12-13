@@ -97,6 +97,8 @@ class RawLine(TypedDict):
     spans: list[RawSpan]
     fragments: NotRequired[list[Sequence[float]]]
     """The boxes of the pieces `_stream_order` joined into this line, when it did."""
+    dir: NotRequired[Sequence[float]]
+    """The writing direction, `(1, 0)` for text read left to right."""
 
 
 class RawBlock(TypedDict):
@@ -289,6 +291,8 @@ class _Line:
 
     Empty for a line drawn whole.
     """
+    forward: bool = True
+    """Drawn left to right; a line drawn at 180 degrees reads from its right edge."""
 
     @property
     def text(self) -> str:
@@ -357,7 +361,18 @@ def _line(raw: RawLine, highlights: Sequence[Box], web_links: Sequence[WebLink])
     if baseline is None:
         return None
     drawn = tuple(as_box(piece) for piece in raw.get("fragments", ()))
-    line = _Line(as_box(raw["bbox"]), baseline, font, chars, styles, superscripts, links, drawn)
+    direction = raw.get("dir", (1.0, 0.0))
+    line = _Line(
+        as_box(raw["bbox"]),
+        baseline,
+        font,
+        chars,
+        styles,
+        superscripts,
+        links,
+        drawn,
+        forward=abs(direction[1]) < 1e-3 and direction[0] > 0,
+    )
     gone = _soft_hyphens(chars) | _tracking(chars, edges) | _unadvanced(chars, origins, edges)
     return _without(line, gone)
 
@@ -1204,7 +1219,12 @@ def _render_block(page: _Page, b: int, dialect: PageDialect) -> str:
 
 
 def _left_to_right(lines: list[_Line | None]) -> list[_Line | None]:
-    """A block's lines with each run sharing a baseline ordered by where it starts."""
+    """A block's lines with each run sharing a baseline ordered by where it starts.
+
+    Only runs drawn left to right: text at 180 degrees reads from right to left in
+    page coordinates and is kept in the order it was drawn, as `_stream_order`
+    keeps it (Codex on #3959).
+    """
     ordered = list(lines)
     start = 0
     while start < len(ordered):
@@ -1217,7 +1237,8 @@ def _left_to_right(lines: list[_Line | None]) -> list[_Line | None]:
                     break
                 run.append(line)
                 end += 1
-            ordered[start:end] = sorted(run, key=lambda found: found.box[0])
+            if all(found.forward for found in run):
+                ordered[start:end] = sorted(run, key=lambda found: found.box[0])
         start = end
     return ordered
 
