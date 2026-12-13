@@ -1278,6 +1278,32 @@ async def record_history(
     return list((await db.scalars(query)).all())
 
 
+async def conversion_revisions(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    table_id: UUID,
+    record_id: UUID,
+    before_revision: int,
+    since: datetime,
+) -> list[VirtualTableRecordHistory]:
+    """The record's type-change rows below `before_revision` stamped after `since`.
+
+    With `since` the schema in force when the row at `before_revision` was written,
+    these are the columns the same conversion rewrote before it: an earlier one
+    published its schema, and so sits before `since`.
+    """
+    query = select(VirtualTableRecordHistory).where(
+        VirtualTableRecordHistory.organization_id == organization_id,
+        VirtualTableRecordHistory.table_id == table_id,
+        VirtualTableRecordHistory.record_id == record_id,
+        VirtualTableRecordHistory.revision < before_revision,
+        VirtualTableRecordHistory.operation == "retype",
+        VirtualTableRecordHistory.created_at > since,
+    )
+    return list((await db.scalars(query)).all())
+
+
 @dataclass(frozen=True)
 class CellChange:
     """One history row's view of one cell: what it held before and after, `None` when empty."""

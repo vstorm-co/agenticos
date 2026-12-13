@@ -131,11 +131,15 @@ async def _restore(
     written="update",
     written_before=None,
     written_after=None,
+    earlier=(),
 ):
-    """Restore `revision`, whose own history row is written at `AT` like every later one."""
+    """Restore `revision`, whose own history row is written at `AT` like every later one.
+
+    `earlier` are the revisions the same conversion wrote before it."""
     own = _row(revision, written, before=written_before, after=written_after)
     with (
         patch(f"{REPO}.get_record", AsyncMock(return_value=record)),
+        patch(f"{REPO}.conversion_revisions", AsyncMock(return_value=list(earlier))),
         patch(f"{REPO}.record_history", AsyncMock(return_value=[*later, own])),
         patch(
             f"{REPO}.list_schema_versions",
@@ -250,6 +254,32 @@ async def test_a_conversion_s_revision_holds_only_its_own_column_converted(servi
             written_after={TITLE: "Lead"},
         )
     assert refused.value.details == {"revision": 2, "columns": ["Notes"]}
+
+
+async def test_a_conversion_s_later_revision_holds_its_earlier_columns_converted(service):
+    # Codex on #3959: one change made two selects text, Title at revision 2 and
+    # Notes at 3. Revision 3 holds Title as text already; restoring it after Title
+    # was edited was refused as if Title still held an option id.
+    later = [_row(4, before={TITLE: "Lead"}, after={TITLE: "Lead, edited"})]
+    record = _record(4, {TITLE: "Lead, edited", NOTES: "Warm"})
+    schemas = [
+        _schema(AT - timedelta(days=1), title="single_select", notes="single_select"),
+        _schema(AT + timedelta(seconds=1)),
+    ]
+    await _restore(
+        service,
+        record,
+        later,
+        revision=3,
+        expected=4,
+        schemas=schemas,
+        written="retype",
+        written_before={NOTES: "8d0c-option-id"},
+        written_after={NOTES: "Warm"},
+        earlier=[_row(2, "retype", before={TITLE: "8d0c-title-option"}, after={TITLE: "Lead"})],
+    )
+    sent = service.update_record.await_args
+    assert sent is not None and sent.args[3].values == {TITLE: "Lead"}
 
 
 async def test_a_conversion_s_revision_still_refuses_a_later_type_change(service):
