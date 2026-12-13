@@ -57,7 +57,7 @@ vi.mock("@/hooks", () => ({
   useAgents: () => ({
     agents: [
       // The starter is the AgenticOS agent a bot is sent as when none is picked.
-      { id: "a0", name: "AgenticOS agent", is_starter: true, current_version_id: null },
+      { id: "a0", name: "AgenticOS agent", is_starter: true, current_version_id: "v0" },
       { id: "a1", name: "Sales", current_version_id: "v1" },
       { id: "a2", name: "Draft", current_version_id: null },
     ],
@@ -154,12 +154,12 @@ describe("the calendar rule", () => {
     expect(state.save.mutateAsync).toHaveBeenCalledWith({ auto_join: "all", agent_id: "a1" });
   });
 
-  it("keeps an unpublished agent the rule already names, and goes back to the default", async () => {
+  it("offers no draft even when the rule names one, and goes back to the default", async () => {
     state.settings = { ...rule, agent_id: "a2" };
     render(<CalendarRule />);
 
     await userEvent.click(screen.getByRole("combobox", { name: "From the agent" }));
-    expect(screen.getByRole("option", { name: "Draft" })).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: "Draft" })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("option", { name: "AgenticOS agent" }));
     expect(state.save.mutateAsync).toHaveBeenCalledWith({ auto_join: "all", agent_id: null });
   });

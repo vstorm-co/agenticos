@@ -1,5 +1,5 @@
 ---
-source_sha: "167affe3cd89"
+source_sha: "ea6f56c7dad2"
 ---
 
 # Reuniones { #meetings }
@@ -21,12 +21,12 @@ Hay tres maneras:
   (`google_meet`) envía su bot cuando el miembro le da un enlace.
 - **Desde la consola.** **Reuniones → Enviar bot** recibe un enlace de Google Meet
   o Teams y el agente cuyo bot entra. Sin agente elegido, es el agente AgenticOS
-  de la organización. Antes de enviarlo, el diálogo dice qué detendría al bot (sin
-  host sandboxd, el límite de la organización o del despliegue, un agente sin
-  publicar), qué se perdería (ningún worker atiende el pool `meeting`, así que
-  espera en la cola; sin reconocimiento de voz para un bot que graba; sin respuestas
-  en el chat) y cómo entra, con qué hacer en cada caso. `GET /meetings/readiness`
-  responde lo mismo.
+  de la organización; solo se ofrecen agentes publicados. Antes de enviarlo, el
+  diálogo dice qué detendría al bot (sin host sandboxd, el límite de la
+  organización o del despliegue) y qué se perdería (ningún worker atiende el pool
+  `meeting`, así que espera en la cola; sin reconocimiento de voz para un bot que
+  graba, con un enlace para configurarlo para la organización o para el agente).
+  `GET /meetings/readiness` responde lo mismo y, además, cómo entra el bot.
 - **Desde el calendario.** **Reuniones → Calendario** muestra las llamadas de la
   próxima semana en los calendarios de Google y Outlook conectados del miembro,
   con **Enviar bot** y **Omitir** en cada una. Sin ninguno conectado, **Conectar

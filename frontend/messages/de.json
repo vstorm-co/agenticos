@@ -31408,17 +31408,13 @@
         },
         "agent": {
           "not_published": "Veröffentliche diesen Agenten, bevor er einen Bot schickt.",
-          "invalid_settings": "Dieser Agent wurde mit Meeting-Einstellungen veröffentlicht, die nicht mehr gültig sind. Veröffentliche ihn erneut mit gültigen.",
-          "transcribes_only": "Der Bot beantwortet keine Fragen im Chat des Anrufs, er transkribiert nur. Wähle einen veröffentlichten Agenten, der antwortet."
+          "invalid_settings": "Dieser Agent wurde mit Meeting-Einstellungen veröffentlicht, die nicht mehr gültig sind. Veröffentliche ihn erneut mit gültigen."
         },
         "speech_to_text": {
-          "none": "Es ist keine Spracherkennung eingerichtet, daher bleiben Minuten ohne Untertitel ohne Text und der Anruf wird danach nicht erneut gehört. Richte sie in den Spracheinstellungen des Agenten oder der Organisation ein."
+          "none": "Es ist keine Spracherkennung eingerichtet, also bleiben Minuten ohne Untertitel ohne Text, und der Anruf wird danach nicht erneut transkribiert. Richten Sie sie für die Organisation oder für diesen Agenten ein."
         },
-        "join": {
-          "guest": "Der Bot tritt als Gast mit dem Namen des Agenten bei, und der Host muss ihn hereinlassen. Google lässt viele automatisierte Gäste nicht herein.",
-          "guest_with_google_sign_in": "Von hier tritt der Bot als Gast bei. Damit er als dein Google-Konto beitritt, schicke ihn aus deinem privaten Chat mit dem Agenten.",
-          "teams_guest": "Der Bot tritt Teams als benannter Gast bei, daher muss das Meeting anonymes Beitreten erlauben."
-        }
+        "organizationVoice": "Spracherkennung der Organisation",
+        "agentVoice": "Spracherkennung des Agenten"
       }
     },
     "calendar": {

@@ -31861,17 +31861,13 @@
         },
         "agent": {
           "not_published": "Opublikuj tego agenta, zanim wyśle bota.",
-          "invalid_settings": "Ten agent został opublikowany z ustawieniami spotkań, które nie są już poprawne. Opublikuj go ponownie z poprawnymi.",
-          "transcribes_only": "Bot nie będzie odpowiadał na pytania w czacie rozmowy, tylko transkrybuje. Wybierz opublikowanego agenta, który odpowiada."
+          "invalid_settings": "Ten agent został opublikowany z ustawieniami spotkań, które nie są już poprawne. Opublikuj go ponownie z poprawnymi."
         },
         "speech_to_text": {
-          "none": "Rozpoznawanie mowy nie jest skonfigurowane, więc minuty bez napisów zostaną bez tekstu, a rozmowa nie zostanie po wszystkim przesłuchana ponownie. Skonfiguruj je w ustawieniach głosu agenta albo organizacji."
+          "none": "Nie ustawiono zamiany mowy na tekst, więc minuty bez napisów zostaną bez tekstu, a rozmowa nie zostanie przepisana ponownie po jej końcu. Ustaw ją dla organizacji albo dla tego agenta."
         },
-        "join": {
-          "guest": "Bot dołącza jako gość nazwany jak agent, a gospodarz musi go wpuścić. Google nie wpuszcza wielu automatycznych gości.",
-          "guest_with_google_sign_in": "Stąd bot dołącza jako gość. Żeby dołączył jako Twoje konto Google, wyślij go z prywatnego czatu z agentem.",
-          "teams_guest": "Bot dołącza do Teams jako gość z nazwą, więc spotkanie musi pozwalać na anonimowe dołączanie."
-        }
+        "organizationVoice": "Mowa na tekst organizacji",
+        "agentVoice": "Mowa na tekst agenta"
       }
     },
     "calendar": {

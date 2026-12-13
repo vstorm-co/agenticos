@@ -151,7 +151,7 @@ class TestReadiness:
             assert statuses(readiness)["agent"] == ("blocked", code)
             assert not readiness.ready
 
-    async def test_a_bot_that_answers_nothing_says_so_and_warns_only_when_it_should(
+    async def test_a_bot_that_answers_nothing_says_so_without_a_warning(
         self, db, world, monkeypatch
     ):
         quiet = await published_agent(db, world.ctx, config={"answer_in_chat": False})
@@ -163,7 +163,7 @@ class TestReadiness:
         )
         monkeypatch.setattr(settings, "MEETING_CHAT_QUESTIONS_MAX", 0)
         assert statuses(await check(db, world.ctx, agent_id=chatty.id))["agent"] == (
-            "warning",
+            "ok",
             "transcribes_only",
         )
 
@@ -171,7 +171,7 @@ class TestReadiness:
         readiness = await check(db, world.ctx)
 
         # This organization has no AgenticOS agent: the bot only transcribes.
-        assert statuses(readiness)["agent"] == ("warning", "transcribes_only")
+        assert statuses(readiness)["agent"] == ("ok", "transcribes_only")
 
     async def test_how_the_bot_joins_depends_on_the_platform_and_a_google_sign_in(self, db, world):
         assert statuses(await check(db, world.ctx, platform="teams"))["join"] == (

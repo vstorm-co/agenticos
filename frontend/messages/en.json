@@ -32094,17 +32094,13 @@
         },
         "agent": {
           "not_published": "Publish this agent before it sends a bot.",
-          "invalid_settings": "This agent was published with meeting settings that are no longer valid. Publish it again with valid ones.",
-          "transcribes_only": "The bot will not answer questions in the call's chat; it only transcribes. Pick a published agent that answers."
+          "invalid_settings": "This agent was published with meeting settings that are no longer valid. Publish it again with valid ones."
         },
         "speech_to_text": {
-          "none": "No speech to text is set up, so minutes without captions stay without text and the call is not heard again afterwards. Set it up in the agent's Voice settings or the organization's."
+          "none": "No speech to text is set up, so minutes without captions stay without text and the call is not transcribed again afterwards. Set it up for the organization or for this agent."
         },
-        "join": {
-          "guest": "The bot joins as a guest named after the agent, and the host has to let it in. Google keeps out many automated guests.",
-          "guest_with_google_sign_in": "From here the bot joins as a guest. To join as your Google account, send it from your private chat with the agent.",
-          "teams_guest": "The bot joins Teams as a named guest, so the meeting has to allow anonymous join."
-        }
+        "organizationVoice": "Organization's speech to text",
+        "agentVoice": "The agent's speech to text"
       }
     },
     "calendar": {

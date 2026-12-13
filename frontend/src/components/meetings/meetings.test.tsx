@@ -17,6 +17,7 @@ import type {
   TranscriptVersion,
   UpcomingMeeting,
 } from "@/lib/meetings-api";
+import { useOrgStore } from "@/stores/org-store";
 import { MeetingList } from "./meeting-list";
 import { MeetingPage } from "./meeting-page";
 import { SendBotDialog } from "./send-bot-dialog";
@@ -73,6 +74,7 @@ vi.mock("@/hooks/use-projects", () => ({
   useProjects: () => ({ projects: [{ id: "pr1", name: "Launch" }] }),
 }));
 vi.mock("@/hooks", () => ({
+  usePermissions: () => ({ can: () => true }),
   useAgents: () => ({
     agents: [
       { id: "a0", name: "AgenticOS", is_starter: true, current_version_id: "v0" },
@@ -330,6 +332,7 @@ function call(changes: Partial<UpcomingMeeting> = {}): UpcomingMeeting {
 
 beforeEach(() => {
   push.mockReset();
+  useOrgStore.setState({ activeOrgId: null });
   state.preparation = undefined;
   state.comparison = undefined;
   state.comparisonError = null;
@@ -469,7 +472,8 @@ describe("sending a bot", () => {
     expect(screen.getByText(/A visible guest in the call, under the agent's name/)).toBeVisible();
   });
 
-  it("says before sending what would stop the bot, what it would miss and how it joins", () => {
+  it("says before sending what would stop the bot and what it would miss", () => {
+    useOrgStore.setState({ activeOrgId: "o1" });
     state.readiness = {
       ready: false,
       checks: [
@@ -489,10 +493,19 @@ describe("sending a bot", () => {
     expect(screen.getByText(/No worker is running meeting bots now/)).toBeVisible();
     expect(screen.getByText(/already has 3 bots in calls/)).toBeVisible();
     expect(screen.getByText(/No speech to text is set up/)).toBeVisible();
-    expect(screen.getByText(/allow anonymous join/)).toBeVisible();
-    // What stands as it should is left out, except how the bot joins.
+    // Speech to text is set up for the organization, or for the bot's agent alone.
+    expect(screen.getByRole("link", { name: "Organization's speech to text" })).toHaveAttribute(
+      "href",
+      "/orgs/o1/members?tab=voice",
+    );
+    expect(screen.getByRole("link", { name: "The agent's speech to text" })).toHaveAttribute(
+      "href",
+      "/agents/a0#agent-voice-dictation",
+    );
+    // What stands as it should, how the bot joins included, is left out.
+    expect(screen.queryByText(/allow anonymous join/)).not.toBeInTheDocument();
     const listed = screen.getByRole("list", { name: "Before you send" });
-    expect(within(listed).getAllByRole("listitem")).toHaveLength(4);
+    expect(within(listed).getAllByRole("listitem")).toHaveLength(3);
     expect(screen.getByRole("button", { name: "Send bot" })).toBeDisabled();
   });
 
@@ -507,7 +520,7 @@ describe("sending a bot", () => {
     });
 
     expect(state.readinessAsked).toEqual([null, "google_meet"]);
-    expect(screen.getByText(/The bot joins as a guest named after the agent/)).toBeVisible();
+    expect(screen.queryByRole("list", { name: "Before you send" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Send bot" })).toBeEnabled();
   });
 

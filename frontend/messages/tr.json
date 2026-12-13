@@ -28758,6 +28758,15 @@
         "microsoft": "Outlook Takvim",
         "connect": "Bağla"
       }
+    },
+    "send": {
+      "readiness": {
+        "organizationVoice": "Kuruluşun konuşmadan metne ayarı",
+        "agentVoice": "Ajanın konuşmadan metne ayarı",
+        "speech_to_text": {
+          "none": "Konuşmadan metne ayarlanmadı, bu yüzden altyazısız dakikalar metinsiz kalır ve görüşme sonradan yeniden yazıya dökülmez. Kuruluş veya bu ajan için ayarlayın."
+        }
+      }
     }
   }
 }

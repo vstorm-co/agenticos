@@ -129,11 +129,10 @@ class MeetingReadinessService:
                 ReadinessCheck(key="agent", status="blocked", code="invalid_settings"),
                 GoogleMeetConfig(),
             )
-        if answers_chat(config, agent):
-            return ReadinessCheck(key="agent", status="ok", code="answers"), config
-        # Not answering is a choice when the settings say so, and a loss when they do not.
-        status: Literal["ok", "warning"] = "warning" if config.answer_in_chat else "ok"
-        return ReadinessCheck(key="agent", status=status, code="transcribes_only"), config
+        # Only published agents can be picked, so not answering is the agent's own setting
+        # or the AgenticOS agent's state: the bot still transcribes, nothing to warn about.
+        code = "answers" if answers_chat(config, agent) else "transcribes_only"
+        return ReadinessCheck(key="agent", status="ok", code=code), config
 
     async def _speech(
         self, ctx: AuthContext, agent: Agent | None, config: GoogleMeetConfig

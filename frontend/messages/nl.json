@@ -31978,17 +31978,13 @@
         },
         "agent": {
           "not_published": "Publiceer deze agent voordat hij een bot stuurt.",
-          "invalid_settings": "Deze agent is gepubliceerd met vergaderinstellingen die niet meer geldig zijn. Publiceer hem opnieuw met geldige.",
-          "transcribes_only": "De bot beantwoordt geen vragen in de chat van het gesprek; hij transcribeert alleen. Kies een gepubliceerde agent die antwoordt."
+          "invalid_settings": "Deze agent is gepubliceerd met vergaderinstellingen die niet meer geldig zijn. Publiceer hem opnieuw met geldige."
         },
         "speech_to_text": {
-          "none": "Er is geen spraakherkenning ingesteld, dus minuten zonder ondertitels blijven zonder tekst en het gesprek wordt achteraf niet opnieuw beluisterd. Stel het in bij de spraakinstellingen van de agent of de organisatie."
+          "none": "Er is geen spraak-naar-tekst ingesteld, dus minuten zonder ondertiteling blijven zonder tekst en het gesprek wordt achteraf niet opnieuw uitgeschreven. Stel het in voor de organisatie of voor deze agent."
         },
-        "join": {
-          "guest": "De bot neemt deel als gast met de naam van de agent, en de host moet hem toelaten. Google laat veel geautomatiseerde gasten niet toe.",
-          "guest_with_google_sign_in": "Vanaf hier neemt de bot deel als gast. Om als je Google-account deel te nemen, stuur je hem vanuit je privéchat met de agent.",
-          "teams_guest": "De bot neemt deel aan Teams als gast met een naam, dus de vergadering moet anoniem deelnemen toestaan."
-        }
+        "organizationVoice": "Spraak-naar-tekst van de organisatie",
+        "agentVoice": "Spraak-naar-tekst van de agent"
       }
     },
     "calendar": {

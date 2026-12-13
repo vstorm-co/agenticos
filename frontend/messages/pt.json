@@ -31978,17 +31978,13 @@
         },
         "agent": {
           "not_published": "Publique este agente antes que ele envie um bot.",
-          "invalid_settings": "Este agente foi publicado com configurações de reunião que não são mais válidas. Publique-o de novo com configurações válidas.",
-          "transcribes_only": "O bot não vai responder perguntas no chat da chamada; ele só transcreve. Escolha um agente publicado que responda."
+          "invalid_settings": "Este agente foi publicado com configurações de reunião que não são mais válidas. Publique-o de novo com configurações válidas."
         },
         "speech_to_text": {
-          "none": "Não há reconhecimento de fala configurado, então os minutos sem legendas ficam sem texto e a chamada não é ouvida de novo depois. Configure-o nas configurações de voz do agente ou da organização."
+          "none": "Nenhuma conversão de fala em texto está configurada, por isso os minutos sem legendas ficam sem texto e a chamada não é transcrita de novo depois. Configure-a para a organização ou para este agente."
         },
-        "join": {
-          "guest": "O bot entra como convidado com o nome do agente, e o anfitrião precisa admiti-lo. O Google barra muitos convidados automatizados.",
-          "guest_with_google_sign_in": "Daqui o bot entra como convidado. Para entrar com sua conta Google, envie-o do seu chat privado com o agente.",
-          "teams_guest": "O bot entra no Teams como convidado com nome, então a reunião precisa permitir entrada anônima."
-        }
+        "organizationVoice": "Fala para texto da organização",
+        "agentVoice": "Fala para texto do agente"
       }
     },
     "calendar": {

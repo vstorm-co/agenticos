@@ -32094,17 +32094,13 @@
         },
         "agent": {
           "not_published": "Hãy xuất bản tác tử này trước khi nó gửi bot.",
-          "invalid_settings": "Tác tử này được xuất bản với cài đặt cuộc họp không còn hợp lệ. Hãy xuất bản lại với cài đặt hợp lệ.",
-          "transcribes_only": "Bot sẽ không trả lời câu hỏi trong khung trò chuyện của cuộc gọi, chỉ ghi lời. Hãy chọn một tác tử đã xuất bản có trả lời."
+          "invalid_settings": "Tác tử này được xuất bản với cài đặt cuộc họp không còn hợp lệ. Hãy xuất bản lại với cài đặt hợp lệ."
         },
         "speech_to_text": {
-          "none": "Chưa thiết lập nhận dạng giọng nói, nên những phút không có phụ đề sẽ không có văn bản và cuộc gọi không được nghe lại sau đó. Hãy thiết lập trong cài đặt giọng nói của tác tử hoặc tổ chức."
+          "none": "Chưa thiết lập chuyển giọng nói thành văn bản, nên các phút không có phụ đề sẽ không có văn bản và cuộc gọi sẽ không được chép lại sau đó. Hãy thiết lập cho tổ chức hoặc cho agent này."
         },
-        "join": {
-          "guest": "Bot tham gia với tư cách khách mang tên tác tử, và người chủ trì phải cho vào. Google chặn nhiều khách tự động.",
-          "guest_with_google_sign_in": "Từ đây bot tham gia với tư cách khách. Để tham gia bằng tài khoản Google của bạn, hãy gửi nó từ cuộc trò chuyện riêng với tác tử.",
-          "teams_guest": "Bot tham gia Teams với tư cách khách có tên, nên cuộc họp phải cho phép tham gia ẩn danh."
-        }
+        "organizationVoice": "Chuyển giọng nói thành văn bản của tổ chức",
+        "agentVoice": "Chuyển giọng nói thành văn bản của agent"
       }
     },
     "calendar": {

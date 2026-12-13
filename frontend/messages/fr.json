@@ -30066,6 +30066,15 @@
         "microsoft": "Calendrier Outlook",
         "connect": "Connecter"
       }
+    },
+    "send": {
+      "readiness": {
+        "organizationVoice": "Transcription de l’organisation",
+        "agentVoice": "Transcription de l’agent",
+        "speech_to_text": {
+          "none": "Aucune transcription vocale n’est configurée : les minutes sans sous-titres restent sans texte et l’appel n’est pas retranscrit ensuite. Configurez-la pour l’organisation ou pour cet agent."
+        }
+      }
     }
   }
 }

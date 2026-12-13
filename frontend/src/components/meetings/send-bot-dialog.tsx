@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -15,6 +16,8 @@ import {
   FormField,
   Input,
 } from "@/components/ui";
+import { AGENT_DICTATION_ANCHOR } from "@/components/agents/voice-card";
+import { useAgents, usePermissions } from "@/hooks";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 import { useMeetingReadiness, useSendBot } from "@/hooks/use-meetings";
 import { getErrorMessage } from "@/lib/api-error";
@@ -22,6 +25,8 @@ import { ROUTES } from "@/lib/constants";
 import { DIALOG_CONFIRM } from "@/lib/dialog-sizes";
 import { platformOf, type MeetingReadiness } from "@/lib/meetings-api";
 import { cn } from "@/lib/utils";
+import { useOrgStore } from "@/stores/org-store";
+import { Perm } from "@/types/permissions";
 import { AgentSelect } from "./agent-select";
 
 /** Send a bot to a Google Meet or Teams link, then open the meeting it makes. */
@@ -81,7 +86,7 @@ export function SendBotDialog({ onClose }: { onClose: () => void }) {
           <FormField label={t("agent")} htmlFor="meeting-agent" description={t("behaviour")}>
             <AgentSelect id="meeting-agent" value={agentId} onChange={setAgentId} />
           </FormField>
-          {readiness.data && <Readiness readiness={readiness.data} />}
+          {readiness.data && <Readiness readiness={readiness.data} agentId={agentId} />}
           <DialogFooter>
             <Button type="button" variant="outline" disabled={send.isPending} onClick={onClose}>
               {t("cancel")}
@@ -96,7 +101,7 @@ export function SendBotDialog({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** The checks a person is told about; one that stands as it should, besides `join`, is not. */
+/** The checks a person is told about: one that stands as it should is not. */
 type ReadinessMessage =
   | "sandbox.browser_disabled"
   | "sandbox.no_host"
@@ -106,38 +111,66 @@ type ReadinessMessage =
   | "capacity.deployment_full"
   | "agent.not_published"
   | "agent.invalid_settings"
-  | "agent.transcribes_only"
-  | "speech_to_text.none"
-  | "join.guest"
-  | "join.guest_with_google_sign_in"
-  | "join.teams_guest";
+  | "speech_to_text.none";
 
-/**
- * What would stop the bot, what it would miss, and how it joins: each with what to do.
- * What stands as it should is left out, except how the bot joins.
- */
-function Readiness({ readiness }: { readiness: MeetingReadiness }) {
+/** What would stop the bot and what it would miss, each with what to do about it. */
+function Readiness({
+  readiness,
+  agentId,
+}: {
+  readiness: MeetingReadiness;
+  agentId: string | null;
+}) {
   const t = useTranslations("meetings.send.readiness");
-  const shown = readiness.checks.filter((check) => check.status !== "ok" || check.key === "join");
+  const shown = readiness.checks.filter((check) => check.status !== "ok");
+  if (shown.length === 0) return null;
   return (
     <ul className="space-y-1.5" aria-label={t("title")}>
       {shown.map((check) => (
         <li
           key={check.key}
           className={cn(
-            "rounded-lg px-3 py-2 text-sm",
+            "space-y-2 rounded-lg px-3 py-2 text-sm",
             check.status === "blocked"
               ? "bg-destructive/10 text-destructive-ink"
-              : check.status === "warning"
-                ? "bg-warning/12 text-warning-ink"
-                : "bg-muted text-muted-foreground",
+              : "bg-warning/12 text-warning-ink",
           )}
         >
-          {t(`${check.key}.${check.code}` as ReadinessMessage, {
-            limit: check.limit ?? 0,
-          })}
+          <p>{t(`${check.key}.${check.code}` as ReadinessMessage, { limit: check.limit ?? 0 })}</p>
+          {check.key === "speech_to_text" && <SpeechSettings agentId={agentId} />}
         </li>
       ))}
     </ul>
+  );
+}
+
+/**
+ * Where speech to text is set up: for the whole organization, or for the bot's agent
+ * alone, which wins. Each is offered to whoever may change it; with no agent picked,
+ * the bot's agent is the AgenticOS agent.
+ */
+function SpeechSettings({ agentId }: { agentId: string | null }) {
+  const t = useTranslations("meetings.send.readiness");
+  const { can } = usePermissions();
+  const orgId = useOrgStore((state) => state.activeOrgId);
+  const { agents } = useAgents();
+  const agent = agentId ?? agents.find((each) => each.is_starter)?.id ?? null;
+  const places = [
+    orgId !== null && can(Perm.orgSettings)
+      ? { label: t("organizationVoice"), href: `${ROUTES.ORG_MEMBERS(orgId)}?tab=voice` }
+      : null,
+    agent !== null && can(Perm.agentsEdit)
+      ? { label: t("agentVoice"), href: `${ROUTES.AGENT_DETAIL(agent)}#${AGENT_DICTATION_ANCHOR}` }
+      : null,
+  ].filter((place) => place !== null);
+  if (places.length === 0) return null;
+  return (
+    <div className="flex flex-wrap gap-2">
+      {places.map((place) => (
+        <Button key={place.href} asChild size="sm" variant="outline">
+          <Link href={place.href}>{place.label}</Link>
+        </Button>
+      ))}
+    </div>
   );
 }
