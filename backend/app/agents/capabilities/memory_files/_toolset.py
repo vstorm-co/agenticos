@@ -27,7 +27,7 @@ from app.agents.memory_scope import claim_write_scope, memory_owner_key, readabl
 from app.core.memory_keys import INDEX_NAME as _INDEX_NAME
 from app.repositories.memory_claim import ClaimScope
 from app.schemas.decision_episode import DecisionEpisode
-from app.schemas.memory import MemoryObjectRef, MemoryRelationRef, MemoryValue
+from app.schemas.memory import MemoryObjectRef, MemoryRelationRef, MemoryValueInput
 from app.services import memory as memory_store
 from app.services.memory._runtime import ClaimView, ShareRefused
 
@@ -370,7 +370,7 @@ class MemoryToolset(FunctionToolset[AgentDeps]):
         episode: DecisionEpisode | None = None,
         object_ref: MemoryObjectRef | None = None,
         effective_to: str | None = None,
-        value: MemoryValue | None = None,
+        value: MemoryValueInput | None = None,
         relation: MemoryRelationRef | None = None,
     ) -> str:
         """Record one durable fact, preference or decision, with where it came from.
@@ -572,7 +572,7 @@ class MemoryToolset(FunctionToolset[AgentDeps]):
         claim_id: str,
         statement: str,
         effective_from: str | None = None,
-        value: MemoryValue | None = None,
+        value: MemoryValueInput | None = None,
     ) -> str:
         """Record the person's correction of a claim, keeping the history it corrects.
 
