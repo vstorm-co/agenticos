@@ -63,6 +63,7 @@ from app.services.meetings import summaries, transcripts
 from app.services.meetings.assistant import MeetingAssistantService
 from app.services.meetings.records import MeetingRecordService
 from app.services.meetings.summaries import (
+    HeardDecision,
     HeardTask,
     MeetingRecord,
     queue_summary,
@@ -124,7 +125,7 @@ def answering(monkeypatch, answer: Answer, *, run: AgentRun | None = None) -> As
 RECORD = MeetingRecord(
     title="Launch sync",
     summary="We agreed the launch date.",
-    decisions=["Launch on Monday"],
+    decisions=[HeardDecision(text="Launch on Monday", line=1)],
     tasks=[
         HeardTask(title="Send the brief", owner="Ann", line=0, due=date(2026, 12, 20), clear=True),
         HeardTask(title="Book a room", owner="Bob", line=99),
@@ -803,7 +804,9 @@ def test_a_board_task_says_what_people_changed_on_it(scope, assignee, due_at, ch
     from types import SimpleNamespace
 
     named, owner, other = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
-    item = SimpleNamespace(title="Send the brief", assignee_user_id=named, due_on=date(2026, 12, 20))
+    item = SimpleNamespace(
+        title="Send the brief", assignee_user_id=named, due_on=date(2026, 12, 20)
+    )
     task = SimpleNamespace(
         title="Send the brief",
         scope=scope,
@@ -838,6 +841,7 @@ class TestWhatIsKept:
             "We agreed the launch date.",
             ["Launch on Monday"],
         )
+        assert summary.decision_lines == [1]
         assert summary.run_id == summary.memory_run_id == run.id
         assert (meeting.current_summary, meeting.title) == (1, "Launch sync")
         brief, room = await candidates(db, meeting)
@@ -1600,6 +1604,222 @@ class TestAskingAgain:
             await service(db).resummarize(world.ctx, meeting.id, SummaryRequest())
 
 
+class TestComparingSummaries:
+    async def _again(self, db, world, monkeypatch, meeting, answer) -> MeetingSummary:
+        summary = await queued(db, world, await reread(db, meeting), created_by=world.ctx.user_id)
+        answering(monkeypatch, answer)
+        await summarize(payload(meeting, summary), sessions=sessions(db))
+        return await reread(db, summary)
+
+    async def test_it_shows_the_corrected_lines_decisions_and_items_heard_differently(
+        self, db, world, monkeypatch
+    ):
+        from app.schemas.meeting import LineCorrection
+        from app.schemas.task import TaskUpdate
+        from app.services.tasks import TaskService
+
+        meeting = await ready(db, world, monkeypatch)
+        brief, _ = await candidates(db, meeting)
+        await service(db).add_tasks(world.ctx, meeting.id, TasksAdd(candidate_ids=[brief.id]))
+        tasks = TaskService(db)
+        task = await tasks.get(world.ctx, brief.task_id)
+        fields = task.model_dump(include=set(TaskUpdate.model_fields) - {"expected_revision"})
+        await tasks.update(
+            world.ctx,
+            task.id,
+            TaskUpdate(
+                **{**fields, "title": "Send the brief to legal"}, expected_revision=task.revision
+            ),
+        )
+        records = MeetingRecordService(db)
+        await records.correct_line(
+            world.ctx,
+            meeting.id,
+            1,
+            LineCorrection(expected_revision=(await reread(db, meeting)).revision, text="Tuesday"),
+        )
+        await db.commit()
+        again = MeetingRecord(
+            summary="We moved the launch.",
+            decisions=[HeardDecision(text="Launch on Tuesday", line=1)],
+            tasks=[
+                HeardTask(
+                    title="Send the brief today",
+                    owner="Bob",
+                    due=date(2026, 12, 21),
+                    line=0,
+                    on_board=1,
+                ),
+                HeardTask(title="Write the FAQ", owner="Ann"),
+            ],
+        )
+        second = await self._again(db, world, monkeypatch, meeting, again)
+
+        compared = await service(db).comparison(world.ctx, await reread(db, meeting), second.number)
+
+        assert (compared.read.number, compared.other.number) == (1, second.number)
+        assert compared.transcript is not None
+        assert (compared.transcript.before_origin, compared.transcript.after_origin) == (
+            "live",
+            "edit",
+        )
+        [line] = compared.transcript.lines
+        assert (line.before_seq, line.before_text, line.after_seq, line.after_text) == (
+            1,
+            "Hi there",
+            1,
+            "Tuesday",
+        )
+        assert compared.transcript.more == 0
+        assert [(d.change, d.text, d.line, d.version) for d in compared.decisions] == [
+            ("removed", "Launch on Monday", 1, compared.read.transcript_version),
+            ("added", "Launch on Tuesday", 1, compared.other.transcript_version),
+        ]
+        assert compared.kept_decisions == 0
+        by_change = {task.change: task for task in compared.tasks}
+        changed = by_change["changed"]
+        assert changed.changed == ["title", "assignee", "due"]
+        assert changed.before is not None and changed.after is not None
+        assert (changed.before.assignee_name, changed.after.assignee_name) == ("Ann", "Bob")
+        assert (changed.after.line, changed.after.version) == (0, second.transcript_version)
+        assert changed.on_board is not None
+        assert changed.on_board.title == "Send the brief to legal"
+        assert by_change["removed"].before.title == "Book a room"
+        assert by_change["added"].after.title == "Write the FAQ"
+        assert by_change["added"].on_board is None and compared.same_tasks == 0
+
+        # Reading the new summary leaves the board's task as people changed it.
+        await records.update(
+            world.ctx,
+            meeting.id,
+            MeetingUpdate(
+                expected_revision=(await reread(db, meeting)).revision,
+                current_summary=second.number,
+            ),
+        )
+        assert (await tasks.get(world.ctx, brief.task_id)).title == "Send the brief to legal"
+
+    async def test_items_heard_alike_are_counted_and_a_lost_board_task_is_not_shown(
+        self, db, world, monkeypatch
+    ):
+        from app.services.tasks import TaskService
+
+        meeting = await ready(db, world, monkeypatch)
+        brief, _ = await candidates(db, meeting)
+        await service(db).add_tasks(world.ctx, meeting.id, TasksAdd(candidate_ids=[brief.id]))
+        await db.commit()
+        again = RECORD.model_copy(
+            update={
+                "tasks": [
+                    HeardTask(title="Send the brief", owner="Bob", line=0, on_board=1),
+                    HeardTask(title="Book a room", owner="Bob", line=99),
+                ]
+            }
+        )
+        second = await self._again(db, world, monkeypatch, meeting, again)
+
+        async def unseen(self, ctx, task_id):
+            raise NotFoundError(message="No such task")
+
+        monkeypatch.setattr(TaskService, "get", unseen)
+        compared = await service(db).comparison(world.ctx, await reread(db, meeting), second.number)
+
+        assert compared.transcript is None
+        assert (compared.decisions, compared.kept_decisions, compared.same_tasks) == ([], 1, 1)
+        [brief] = compared.tasks
+        assert (brief.change, brief.changed, brief.on_board) == (
+            "changed",
+            ["assignee", "due"],
+            None,
+        )
+
+    async def test_a_transcript_version_no_longer_kept_is_not_compared(
+        self, db, world, monkeypatch
+    ):
+        from app.db.models.meeting import MeetingTranscriptVersion
+        from app.schemas.meeting import LineCorrection
+
+        meeting = await ready(db, world, monkeypatch)
+        await MeetingRecordService(db).correct_line(
+            world.ctx, meeting.id, 0, LineCorrection(expected_revision=meeting.revision, text="Hey")
+        )
+        await db.commit()
+        second = await self._again(db, world, monkeypatch, meeting, RECORD)
+        await db.execute(
+            delete(MeetingTranscriptVersion).where(
+                MeetingTranscriptVersion.meeting_id == meeting.id,
+                MeetingTranscriptVersion.number == second.transcript_version,
+            )
+        )
+
+        compared = await service(db).comparison(world.ctx, await reread(db, meeting), second.number)
+
+        assert compared.transcript is None
+
+    async def test_only_another_ready_summary_is_compared(self, db, world, monkeypatch):
+        meeting = await held(db, world)
+        with pytest.raises(NotFoundError):
+            await service(db).comparison(world.ctx, meeting, 1)
+        await summarized(db, world, monkeypatch, meeting)
+        meeting = await reread(db, meeting)
+        pending = await queued(db, world, meeting, created_by=world.ctx.user_id)
+
+        for number in (1, pending.number):
+            with pytest.raises(ConflictError):
+                await service(db).comparison(world.ctx, await reread(db, meeting), number)
+
+    async def test_a_decision_on_a_line_the_prompt_never_showed_has_none(
+        self, db, world, monkeypatch
+    ):
+        meeting = await held(db, world)
+        answer = RECORD.model_copy(
+            update={"decisions": [HeardDecision(text="Ship", line=99), HeardDecision(text="Hire")]}
+        )
+
+        summary, _ = await summarized(db, world, monkeypatch, meeting, answer)
+
+        assert (summary.decisions, summary.decision_lines) == (["Ship", "Hire"], [None, None])
+
+    async def test_an_edit_keeps_the_line_of_each_decision_it_kept(self, db, world, monkeypatch):
+        meeting = await ready(db, world, monkeypatch)
+
+        edit, _ = await service(db).edit(
+            world.ctx,
+            meeting.id,
+            SummaryEdit(
+                expected_revision=meeting.revision,
+                body="Ours",
+                decisions=["Launch on Monday", "Hire a designer"],
+            ),
+        )
+
+        assert edit.decision_lines == [1, None]
+
+
+def test_changed_lines_pair_rewordings_and_name_corrected_speakers():
+    from types import SimpleNamespace
+
+    from app.services.meetings.comparison import _changed_lines
+
+    def line(seq, speaker, text):
+        return SimpleNamespace(seq=seq, speaker=speaker, text=text)
+
+    old = [line(0, "Ann", "Hello"), line(1, "Bob", "Hi there"), line(2, "Ann", "Bye")]
+    new = [
+        line(0, "Ann", "Hello"),
+        line(1, "Bob", "Hi all"),
+        line(2, "Cy", "Late"),
+        line(3, "Ann", "Bye"),
+    ]
+
+    changed = _changed_lines(old, new, {"Bob": "Robert"})
+
+    assert [(c.before_seq, c.before_speaker, c.after_seq, c.after_text) for c in changed] == [
+        (1, "Robert", 1, "Hi all"),
+        (None, None, 2, "Late"),
+    ]
+
+
 class TestActionItems:
     @pytest.mark.parametrize(
         ("zone", "due"),
@@ -1703,6 +1923,7 @@ class TestActionItems:
         assert edit.tasks == assistant_again.tasks
         assert {task.task_id for task in edit.tasks} >= {brief.task_id}
         assert all(task.kept_from_summary is None for task in first.tasks)
+        assert (first.decisions, first.decision_lines) == (["Launch on Monday"], [1])
         assert {line.version for line in row.transcript} == {1}
         assert [version.number for version in row.transcript_versions] == [1]
 

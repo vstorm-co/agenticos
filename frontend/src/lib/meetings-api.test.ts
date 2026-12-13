@@ -31,6 +31,7 @@ import {
   getPreparation,
   getReadiness,
   getSummary,
+  getSummaryComparison,
   getTranscript,
   isLive,
   leaveMeeting,
@@ -85,6 +86,12 @@ describe("the meetings API", () => {
     expect(client.get).toHaveBeenCalledWith("/meetings/file-removals");
     expect(client.get).toHaveBeenCalledWith("/meetings/file-removals/r1");
     expect(client.post).toHaveBeenCalledWith("/meetings/file-removals/r1/retry");
+  });
+
+  it("compares a summary with the one read", async () => {
+    await getSummaryComparison("m1", 2);
+
+    expect(client.get).toHaveBeenCalledWith("/meetings/m1/summaries/2/comparison");
   });
 
   it("reads what the series' next meeting starts from", async () => {

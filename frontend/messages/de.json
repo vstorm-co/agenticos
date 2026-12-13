@@ -17533,6 +17533,40 @@
         },
         "retry": "Erneut versuchen",
         "retried": "Erneut zugestellt"
+      },
+      "comparison": {
+        "failed": "Die Zusammenfassungen konnten nicht verglichen werden.",
+        "loading": "Vergleiche…",
+        "transcript": "Transkript: {before} → {after}",
+        "transcriptSame": "Beide Transkripte sagen dasselbe.",
+        "moreLines": "{count, plural, one {# weitere geänderte Zeile} other {# weitere geänderte Zeilen}}",
+        "decisions": "Entscheidungen",
+        "sameDecisions": "Beide haben dieselben Entscheidungen.",
+        "change": {
+          "added": "Hinzugefügt",
+          "removed": "Entfernt",
+          "changed": "Geändert"
+        },
+        "keptDecisions": "{count, plural, one {# Entscheidung in beiden} other {# Entscheidungen in beiden}}",
+        "tasks": "Aufgaben",
+        "sameTasks": "{count, plural, =0 {Keine hat Aufgaben.} one {# Aufgabe in beiden gleich gehört.} other {# Aufgaben in beiden gleich gehört.}}",
+        "boardKept": "Die Wahl einer Zusammenfassung ändert nie eine Aufgabe, die schon auf dem Board ist: Sie bleibt, wie die Leute sie gelassen haben.",
+        "line": "Zeile {line}",
+        "nobody": "Niemand",
+        "noDue": "Kein Fälligkeitsdatum",
+        "field": {
+          "title": "Titel",
+          "assignee": "Zuständig",
+          "due": "Fällig"
+        },
+        "fromTo": "{before} → {after}",
+        "onBoard": "Auf dem Board als „{title}“, und so bleibt sie.",
+        "openTask": "Aufgabe öffnen",
+        "origins": {
+          "live": "Live-Untertitel",
+          "final": "Aus der Aufnahme",
+          "edit": "Korrigierte Kopie"
+        }
       }
     },
     "transcript": {

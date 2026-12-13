@@ -201,6 +201,9 @@ class MeetingSummaryExport(BaseModel):
     based_on: int | None
     body: str
     decisions: list[str]
+    decision_lines: list[int | None] = Field(
+        description="The line of `transcript_version` each decision was agreed in, in order"
+    )
     held: str | None
     deliveries: list[dict[str, JsonValue]]
     error: str | None

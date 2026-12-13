@@ -181,6 +181,76 @@ export interface Summary extends SummaryVersion {
   tasks: TaskCandidate[];
 }
 
+/** One side of a comparison: which summary, and the transcript version it was written from. */
+export interface ComparedSummary {
+  number: number;
+  origin: SummaryVersion["origin"];
+  preset: SummaryPreset | null;
+  transcript_version: number | null;
+  based_on: number | null;
+  created_at: string;
+}
+
+/** A transcript line one version words differently from the other, or has alone. */
+export interface ComparedLine {
+  before_seq: number | null;
+  before_speaker: string | null;
+  before_text: string | null;
+  after_seq: number | null;
+  after_speaker: string | null;
+  after_text: string | null;
+}
+
+export interface ComparedDecision {
+  text: string;
+  change: "added" | "removed";
+  /** The transcript line it was agreed in, in `version`. */
+  line: number | null;
+  version: number | null;
+}
+
+export interface ComparedTaskSide {
+  title: string;
+  assignee_name: string | null;
+  due_on: string | null;
+  line: number | null;
+  version: number | null;
+}
+
+/** An action item the two summaries hear differently, or only one of them hears. */
+export interface ComparedTask {
+  change: "added" | "removed" | "changed";
+  before: ComparedTaskSide | null;
+  after: ComparedTaskSide | null;
+  changed: BoardChange[];
+  /** The board task the item is: either summary read leaves it as the board has it. */
+  on_board: { title: string; status: string; due_at: string | null; task_table_id: string } | null;
+}
+
+/** What reading another summary instead of the one read would change. */
+export interface SummaryComparison {
+  read: ComparedSummary;
+  other: ComparedSummary;
+  /** Null when both were written from the same transcript version. */
+  transcript: {
+    before_version: number;
+    before_origin: string;
+    after_version: number;
+    after_origin: string;
+    lines: ComparedLine[];
+    /** Changed lines past those listed. */
+    more: number;
+  } | null;
+  decisions: ComparedDecision[];
+  kept_decisions: number;
+  tasks: ComparedTask[];
+  /** Items both hear alike. */
+  same_tasks: number;
+}
+
+export const getSummaryComparison = (id: string, number: number) =>
+  apiClient.get<SummaryComparison>(`${base(id)}/summaries/${number}/comparison`);
+
 /** A correction of an action item before it is added; only the fields given change. */
 export interface TaskCandidateEdit {
   title?: string;

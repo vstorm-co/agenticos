@@ -17063,6 +17063,40 @@
         },
         "retry": "Spróbuj ponownie",
         "retried": "Dostarczono ponownie"
+      },
+      "comparison": {
+        "failed": "Nie udało się porównać podsumowań.",
+        "loading": "Porównywanie…",
+        "transcript": "Transkrypcja: {before} → {after}",
+        "transcriptSame": "Obie transkrypcje mówią to samo.",
+        "moreLines": "{count, plural, one {jeszcze # zmieniona linia} few {jeszcze # zmienione linie} many {jeszcze # zmienionych linii} other {jeszcze # zmienionej linii}}",
+        "decisions": "Decyzje",
+        "sameDecisions": "Obie mają te same decyzje.",
+        "change": {
+          "added": "Dodane",
+          "removed": "Usunięte",
+          "changed": "Zmienione"
+        },
+        "keptDecisions": "{count, plural, one {# decyzja w obu} few {# decyzje w obu} many {# decyzji w obu} other {# decyzji w obu}}",
+        "tasks": "Zadania",
+        "sameTasks": "{count, plural, =0 {Żadne nie ma zadań.} one {# zadanie usłyszane tak samo w obu.} few {# zadania usłyszane tak samo w obu.} many {# zadań usłyszanych tak samo w obu.} other {# zadania usłyszanego tak samo w obu.}}",
+        "boardKept": "Wybór podsumowania nigdy nie zmienia zadania, które już jest na tablicy: zostaje takie, jak zostawili je ludzie.",
+        "line": "Linia {line}",
+        "nobody": "Nikt",
+        "noDue": "Bez terminu",
+        "field": {
+          "title": "Tytuł",
+          "assignee": "Osoba",
+          "due": "Termin"
+        },
+        "fromTo": "{before} → {after}",
+        "onBoard": "Na tablicy jako „{title}” i tak zostaje.",
+        "openTask": "Otwórz zadanie",
+        "origins": {
+          "live": "Napisy na żywo",
+          "final": "Z nagrania",
+          "edit": "Poprawiona kopia"
+        }
       }
     },
     "transcript": {

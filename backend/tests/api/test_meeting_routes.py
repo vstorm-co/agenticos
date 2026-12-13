@@ -25,6 +25,7 @@ from app.schemas.meeting import (
     AttachmentCreate,
     CalendarSettingsWrite,
     CandidateDecision,
+    ComparedSummary,
     EffectiveAssistantSettings,
     LineCorrection,
     MeetingDetail,
@@ -35,6 +36,7 @@ from app.schemas.meeting import (
     MeetingUpdate,
     ReadinessCheck,
     SeriesFollow,
+    SummaryComparison,
     SummaryEdit,
     SummaryRedelivery,
     SummaryRequest,
@@ -205,6 +207,35 @@ async def test_file_removals_are_listed_read_and_tried_again(services):
     services.removals.unfinished.assert_awaited_once_with(CTX)
     services.removals.get.assert_awaited_once_with(CTX, failed.id)
     services.removals.retry.assert_awaited_once_with(CTX, failed.id)
+
+
+async def test_a_summary_is_compared_with_the_one_read_for_a_reader(services):
+    row = meeting()
+    services.records.readable = AsyncMock(return_value=row)
+    side = {
+        "origin": "assistant",
+        "preset": None,
+        "transcript_version": 1,
+        "based_on": None,
+        "created_at": NOW,
+    }
+    services.assistant.comparison = AsyncMock(
+        return_value=SummaryComparison(
+            read=ComparedSummary(number=1, **side),
+            other=ComparedSummary(number=2, **side),
+            transcript=None,
+            decisions=[],
+            kept_decisions=1,
+            tasks=[],
+            same_tasks=2,
+        )
+    )
+
+    response = await call("GET", f"/{row.id}/summaries/2/comparison")
+
+    assert response.status_code == 200
+    assert (response.json()["other"]["number"], response.json()["same_tasks"]) == (2, 2)
+    services.assistant.comparison.assert_awaited_once_with(CTX, row, 2)
 
 
 async def test_the_preparation_is_read_for_a_meeting_the_reader_may_read(services):

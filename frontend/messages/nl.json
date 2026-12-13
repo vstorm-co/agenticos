@@ -17823,6 +17823,40 @@
         },
         "retry": "Opnieuw proberen",
         "retried": "Opnieuw bezorgd"
+      },
+      "comparison": {
+        "failed": "De samenvattingen konden niet worden vergeleken.",
+        "loading": "Vergelijken…",
+        "transcript": "Transcript: {before} → {after}",
+        "transcriptSame": "Beide transcripten zeggen hetzelfde.",
+        "moreLines": "{count, plural, one {nog # gewijzigde regel} other {nog # gewijzigde regels}}",
+        "decisions": "Besluiten",
+        "sameDecisions": "Beide hebben dezelfde besluiten.",
+        "change": {
+          "added": "Toegevoegd",
+          "removed": "Verwijderd",
+          "changed": "Gewijzigd"
+        },
+        "keptDecisions": "{count, plural, one {# besluit in beide} other {# besluiten in beide}}",
+        "tasks": "Actiepunten",
+        "sameTasks": "{count, plural, =0 {Geen van beide heeft actiepunten.} one {# actiepunt in beide gelijk gehoord.} other {# actiepunten in beide gelijk gehoord.}}",
+        "boardKept": "Een samenvatting kiezen verandert nooit een taak die al op het bord staat: die blijft zoals mensen hem lieten.",
+        "line": "Regel {line}",
+        "nobody": "Niemand",
+        "noDue": "Geen deadline",
+        "field": {
+          "title": "Titel",
+          "assignee": "Uitvoerder",
+          "due": "Deadline"
+        },
+        "fromTo": "{before} → {after}",
+        "onBoard": "Op het bord als ‘{title}’, en dat blijft zo.",
+        "openTask": "Taak openen",
+        "origins": {
+          "live": "Live ondertiteling",
+          "final": "Uit de opname",
+          "edit": "Gecorrigeerde kopie"
+        }
       }
     },
     "transcript": {

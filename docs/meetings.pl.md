@@ -1,5 +1,5 @@
 ---
-source_sha: "7ca46ab335a1"
+source_sha: "3cc7ea0cf4a0"
 ---
 
 # Spotkania { #meetings }
@@ -170,6 +170,15 @@ prosi o kolejne w dowolnym presecie, poprawia tytuł, osobę albo termin zadania
 dodaje zadania do tablicy zadań albo je odrzuca. Samo staje się czytanym tylko pierwsze podsumowanie: kolejne czeka obok, a
 właściciel może je porównać przed wyborem. Podsumowanie, którego nie udało się
 napisać, jest pokazywane z przyczyną, także gdy było pierwsze.
+
+**Porównaj** stawia późniejsze podsumowanie obok czytanego, zanim właściciel je
+wybierze (`GET /meetings/{id}/summaries/{number}/comparison`): wiersze, które wersje
+transkrypcji, z których powstały, mówią inaczej, na przykład po poprawce człowieka
+albo przejściu po nagraniu; decyzje, które ma jedno, a drugie nie; oraz zadania
+usłyszane inaczej, ze zmienionym tytułem, osobą albo terminem. Każda decyzja i każde
+zadanie prowadzi do wiersza, w którym padło. Zadanie, które już jest na tablicy,
+pokazuje je tak, jak ma je tablica, bo wybór któregokolwiek podsumowania zostawia to
+zadanie takim, jakim zostawili je ludzie.
 
 Każde zadanie
 prowadzi do wiersza, w którym padło, w wersji transkrypcji przeczytanej przez jego

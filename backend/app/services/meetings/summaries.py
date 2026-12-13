@@ -31,13 +31,13 @@ from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, tzinfo
 from itertools import accumulate
-from typing import Annotated, Literal
+from typing import Literal
 from urllib.parse import urlencode
 from uuid import UUID
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import anyio
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.system_agents import MEETING_ASSISTANT
@@ -169,6 +169,15 @@ class HeardTask(BaseModel):
     )
 
 
+class HeardDecision(BaseModel):
+    """Something the people agreed."""
+
+    text: str = Field(min_length=1, max_length=500, description="What was agreed")
+    line: int | None = Field(
+        default=None, ge=0, description="The number of the line it was agreed in"
+    )
+
+
 class MeetingRecord(BaseModel):
     """The assistant's answer: the record of one meeting."""
 
@@ -176,7 +185,7 @@ class MeetingRecord(BaseModel):
         default=None, max_length=200, description="A short title, only when the meeting has none"
     )
     summary: str = Field(min_length=1, max_length=20_000, description="The summary, in Markdown")
-    decisions: list[Annotated[str, StringConstraints(min_length=1, max_length=500)]] = Field(
+    decisions: list[HeardDecision] = Field(
         default_factory=list, max_length=50, description="What the people agreed"
     )
     tasks: list[HeardTask] = Field(default_factory=list, max_length=50)
@@ -805,7 +814,10 @@ async def _record(
 ) -> list[MeetingTaskCandidate]:
     summary.status = SummaryStatus.READY.value
     summary.body = record.summary
-    summary.decisions = list(record.decisions)
+    summary.decisions = [decision.text for decision in record.decisions]
+    summary.decision_lines = [
+        decision.line if decision.line in material.lines else None for decision in record.decisions
+    ]
     if meeting.project_id is None and record.project in material.projects:
         summary.proposed_project_id = record.project
     if meeting.title is None and record.title:

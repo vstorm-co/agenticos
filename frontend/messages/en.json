@@ -17939,6 +17939,40 @@
         },
         "retry": "Try again",
         "retried": "Delivered again"
+      },
+      "comparison": {
+        "failed": "Could not compare the summaries.",
+        "loading": "Comparing…",
+        "transcript": "Transcript: {before} → {after}",
+        "transcriptSame": "The two transcripts say the same.",
+        "moreLines": "{count, plural, one {# more changed line} other {# more changed lines}}",
+        "decisions": "Decisions",
+        "sameDecisions": "Both have the same decisions.",
+        "change": {
+          "added": "Added",
+          "removed": "Removed",
+          "changed": "Changed"
+        },
+        "keptDecisions": "{count, plural, one {# decision in both} other {# decisions in both}}",
+        "tasks": "Action items",
+        "sameTasks": "{count, plural, =0 {No action items in either.} one {# action item heard alike in both.} other {# action items heard alike in both.}}",
+        "boardKept": "Choosing a summary never changes a task already on the board: it stays as people left it.",
+        "line": "Line {line}",
+        "nobody": "Nobody",
+        "noDue": "No due date",
+        "field": {
+          "title": "Title",
+          "assignee": "Assignee",
+          "due": "Due"
+        },
+        "fromTo": "{before} → {after}",
+        "onBoard": "On the board as “{title}”, which stays as it is.",
+        "openTask": "Open task",
+        "origins": {
+          "live": "Live captions",
+          "final": "From the recording",
+          "edit": "Corrected copy"
+        }
       }
     },
     "transcript": {

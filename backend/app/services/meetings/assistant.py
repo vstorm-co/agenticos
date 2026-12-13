@@ -38,12 +38,14 @@ from app.schemas.meeting import (
     MeetingPreparation,
     PreparationSource,
     PreparedItem,
+    SummaryComparison,
     SummaryEdit,
     SummaryRedelivery,
     SummaryRequest,
     TasksAdd,
 )
 from app.services.access import PROJECT, resolve_access
+from app.services.meetings.comparison import compare
 from app.services.meetings.records import MeetingRecordService, transcript_settled
 from app.services.meetings.service import member_of
 from app.services.meetings.summaries import (
@@ -115,6 +117,24 @@ class MeetingAssistantService:
         )
         return summary, candidates
 
+    async def comparison(
+        self, ctx: AuthContext, meeting: Meeting, number: int
+    ) -> SummaryComparison:
+        """What reading summary `number` instead of the one read would change.
+
+        Raises:
+            NotFoundError: No such summary, or none is read yet.
+            ConflictError: It is the summary read, or not ready to read.
+        """
+        read = await self.summary(meeting, number=None)
+        other = await self.summary(meeting, number=number)
+        if other[0].number == read[0].number or other[0].status != SummaryStatus.READY.value:
+            raise ConflictError(
+                message="Compare another summary, ready to read, with the one read",
+                details={"number": number, "status": other[0].status},
+            )
+        return await compare(self.db, ctx, meeting, read, other)
+
     async def edit(
         self, ctx: AuthContext, meeting_id: UUID, data: SummaryEdit
     ) -> tuple[MeetingSummary, list[MeetingTaskCandidate]]:
@@ -145,7 +165,10 @@ class MeetingAssistantService:
                     based_on=current,
                 )
             edit.body = data.body
+            # A decision kept as it was keeps the line it was agreed in; a written one has none.
+            heard = dict(zip(current.decisions, current.decision_lines, strict=False))
             edit.decisions = list(decisions)
+            edit.decision_lines = [heard.get(decision) for decision in decisions]
             await meeting_repo.add_correction(
                 self.db,
                 meeting,

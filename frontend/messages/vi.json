@@ -17900,6 +17900,40 @@
         },
         "retry": "Thử lại",
         "retried": "Đã gửi lại"
+      },
+      "comparison": {
+        "failed": "Không thể so sánh các bản tóm tắt.",
+        "loading": "Đang so sánh…",
+        "transcript": "Bản ghi: {before} → {after}",
+        "transcriptSame": "Hai bản ghi giống nhau.",
+        "moreLines": "{count, plural, other {thêm # dòng đã đổi}}",
+        "decisions": "Quyết định",
+        "sameDecisions": "Cả hai có cùng quyết định.",
+        "change": {
+          "added": "Đã thêm",
+          "removed": "Đã xóa",
+          "changed": "Đã đổi"
+        },
+        "keptDecisions": "{count, plural, other {# quyết định có ở cả hai}}",
+        "tasks": "Công việc",
+        "sameTasks": "{count, plural, =0 {Không bản nào có công việc.} other {# công việc được nghe giống nhau ở cả hai.}}",
+        "boardKept": "Chọn một bản tóm tắt không bao giờ thay đổi công việc đã có trên bảng: nó giữ nguyên như mọi người để lại.",
+        "line": "Dòng {line}",
+        "nobody": "Không ai",
+        "noDue": "Không có hạn",
+        "field": {
+          "title": "Tiêu đề",
+          "assignee": "Người phụ trách",
+          "due": "Hạn"
+        },
+        "fromTo": "{before} → {after}",
+        "onBoard": "Trên bảng là “{title}”, và giữ nguyên như vậy.",
+        "openTask": "Mở công việc",
+        "origins": {
+          "live": "Phụ đề trực tiếp",
+          "final": "Từ bản ghi âm",
+          "edit": "Bản sao đã sửa"
+        }
       }
     },
     "transcript": {

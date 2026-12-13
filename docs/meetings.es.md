@@ -1,5 +1,5 @@
 ---
-source_sha: "7ca46ab335a1"
+source_sha: "3cc7ea0cf4a0"
 ---
 
 # Reuniones { #meetings }
@@ -177,6 +177,16 @@ sus decisiones), pide otro en cualquier preset, corrige el título, el responsab
 o el día de una tarea y añade tareas a un tablero de tareas o las descarta. Solo el primer resumen pasa a ser el que se lee por sí solo:
 uno posterior espera a su lado, y el propietario puede compararlos antes de
 elegirlo. Un resumen que falló se muestra con su motivo, aunque fuera el primero.
+
+**Comparar** pone un resumen posterior junto al que se lee antes de que el
+propietario lo elija (`GET /meetings/{id}/summaries/{number}/comparison`): las líneas
+que las versiones de la transcripción de las que salieron dicen de otro modo, por
+ejemplo tras la corrección de una persona o la pasada sobre la grabación; las
+decisiones que uno tiene y el otro no; y las tareas oídas de otro modo, con el
+título, el responsable o el día que cambió. Cada decisión y cada tarea enlaza a la
+línea en la que se dijo. Una tarea que ya está en el tablero se muestra tal como el
+tablero la tiene, porque elegir cualquiera de los dos resúmenes deja esa tarea como
+la dejaron las personas.
 
 Cada tarea enlaza a la línea en la que se dijo, en la versión de la transcripción
 que leyó su resumen, y lo mismo la tarea en la que se convierte. El día en que

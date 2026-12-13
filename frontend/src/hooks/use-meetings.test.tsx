@@ -25,6 +25,7 @@ const api = vi.hoisted(() => ({
   getSummary: vi.fn(),
   getReadiness: vi.fn(),
   getPreparation: vi.fn(),
+  getSummaryComparison: vi.fn(),
   getFileRemoval: vi.fn(),
   listFileRemovals: vi.fn(),
   retryFileRemoval: vi.fn(),
@@ -73,6 +74,7 @@ import {
   useMeetings,
   useRetryFileRemoval,
   useSendBot,
+  useSummaryComparison,
   useSummaryVersions,
   useTranscriptVersions,
   useUpcomingMeetings,
@@ -617,6 +619,21 @@ describe("useMeetingReadiness", () => {
 
     await waitFor(() => expect(result.current.data).toEqual({ ready: true, checks: [] }));
     expect(api.getReadiness).toHaveBeenCalledWith("a1", "google_meet");
+  });
+});
+
+describe("useSummaryComparison", () => {
+  it("compares a summary with the one read only while one is picked", async () => {
+    api.getSummaryComparison.mockResolvedValue({ same_tasks: 0 });
+    const { result, rerender } = renderHook(
+      ({ number }: { number: number | null }) => useSummaryComparison(meeting(), number),
+      { wrapper, initialProps: { number: null as number | null } },
+    );
+
+    expect(api.getSummaryComparison).not.toHaveBeenCalled();
+    rerender({ number: 2 });
+    await waitFor(() => expect(result.current.data).toEqual({ same_tasks: 0 }));
+    expect(api.getSummaryComparison).toHaveBeenCalledWith("m1", 2);
   });
 });
 

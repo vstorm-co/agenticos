@@ -17823,6 +17823,40 @@
         },
         "retry": "Tentar de novo",
         "retried": "Entregue de novo"
+      },
+      "comparison": {
+        "failed": "Não foi possível comparar os resumos.",
+        "loading": "Comparando…",
+        "transcript": "Transcrição: {before} → {after}",
+        "transcriptSame": "As duas transcrições dizem o mesmo.",
+        "moreLines": "{count, plural, one {mais # linha alterada} other {mais # linhas alteradas}}",
+        "decisions": "Decisões",
+        "sameDecisions": "Os dois têm as mesmas decisões.",
+        "change": {
+          "added": "Adicionado",
+          "removed": "Removido",
+          "changed": "Alterado"
+        },
+        "keptDecisions": "{count, plural, one {# decisão em ambos} other {# decisões em ambos}}",
+        "tasks": "Tarefas",
+        "sameTasks": "{count, plural, =0 {Nenhum tem tarefas.} one {# tarefa ouvida igual em ambos.} other {# tarefas ouvidas iguais em ambos.}}",
+        "boardKept": "Escolher um resumo nunca altera uma tarefa que já está no quadro: ela fica como as pessoas a deixaram.",
+        "line": "Linha {line}",
+        "nobody": "Ninguém",
+        "noDue": "Sem prazo",
+        "field": {
+          "title": "Título",
+          "assignee": "Responsável",
+          "due": "Prazo"
+        },
+        "fromTo": "{before} → {after}",
+        "onBoard": "No quadro como “{title}”, e assim fica.",
+        "openTask": "Abrir tarefa",
+        "origins": {
+          "live": "Legendas ao vivo",
+          "final": "Da gravação",
+          "edit": "Cópia corrigida"
+        }
       }
     },
     "transcript": {

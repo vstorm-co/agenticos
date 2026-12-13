@@ -742,6 +742,11 @@ class MeetingSummary(Base, TimestampMixin):
     decisions: Mapped[list[str]] = mapped_column(
         JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb")
     )
+    decision_lines: Mapped[list[int | None]] = mapped_column(
+        JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb")
+    )
+    """The transcript line each decision was said in, in `decisions`' order; null where
+    the assistant named none, or a person wrote the decision."""
     # The project the assistant thinks the meeting belongs to, for its owner to accept.
     proposed_project_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("projects.id", ondelete="SET NULL"), nullable=True

@@ -31,7 +31,9 @@ import type {
   TaskCandidate,
   TaskCandidateEdit,
 } from "@/lib/meetings-api";
-import { cn, formatDate } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+import { formatDay, sourceLink } from "./meeting-links";
+import { SummaryChanges } from "./summary-comparison";
 
 /** The summary read, its decisions, and its action items to add to a task board. */
 export function MeetingSummary({
@@ -150,18 +152,21 @@ export function MeetingSummary({
         {editing && summary ? (
           <SummaryEditor summary={summary} meeting={meeting} onDone={() => setEditing(false)} />
         ) : comparing && looking !== null && summary && other.data ? (
-          <div className="grid gap-4 md:grid-cols-2">
-            <section className="space-y-2">
-              <h3 className="text-muted-foreground text-xs">{t("compareRead")}</h3>
-              <SummaryBody summary={summary} />
-            </section>
-            <section className="space-y-2">
-              <h3 className="text-muted-foreground text-xs">
-                {versionLabel(t, other.data, meeting.current_summary)}
-              </h3>
-              <SummaryBody summary={other.data} />
-            </section>
-          </div>
+          <>
+            {other.data.status === "ready" && <SummaryChanges meeting={meeting} number={looking} />}
+            <div className="grid gap-4 md:grid-cols-2">
+              <section className="space-y-2">
+                <h3 className="text-muted-foreground text-xs">{t("compareRead")}</h3>
+                <SummaryBody summary={summary} />
+              </section>
+              <section className="space-y-2">
+                <h3 className="text-muted-foreground text-xs">
+                  {versionLabel(t, other.data, meeting.current_summary)}
+                </h3>
+                <SummaryBody summary={other.data} />
+              </section>
+            </div>
+          </>
         ) : !displayed ? (
           !attempt && (
             <p className="text-muted-foreground text-sm">
@@ -357,21 +362,6 @@ function Resummarize({
 }
 
 const PRESETS: SummaryPreset[] = ["general", "project", "sales"];
-
-/**
- * A promised day as the reader's locale writes it. Read as local time, without the `Z`
- * that would make it UTC midnight - the day before, west of Greenwich.
- */
-function formatDay(day: string, locale: string): string {
-  return formatDate(new Date(`${day}T12:00:00`), locale);
-}
-
-/** The meeting opened on the line an item was said in, in the version that line is in. */
-function sourceLink(meetingId: string, version: number | null, line: number): string {
-  const params = new URLSearchParams({ line: String(line) });
-  if (version !== null) params.set("version", String(version));
-  return `${ROUTES.MEETINGS}/${meetingId}?${params.toString()}`;
-}
 
 function SummaryBody({ summary }: { summary: Summary }) {
   const t = useTranslations("meetings.summary");

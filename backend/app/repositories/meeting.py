@@ -1341,6 +1341,7 @@ async def add_summary(
         created_by_user_id=created_by_user_id,
         body="" if based_on is None else based_on.body,
         decisions=[] if based_on is None else list(based_on.decisions),
+        decision_lines=[] if based_on is None else list(based_on.decision_lines),
         based_on=None if based_on is None else based_on.number,
     )
     db.add(summary)

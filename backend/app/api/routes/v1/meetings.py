@@ -52,6 +52,7 @@ from app.schemas.meeting import (
     ShareCreate,
     ShareProposalRead,
     SpeakerMapping,
+    SummaryComparison,
     SummaryEdit,
     SummaryRead,
     SummaryRedelivery,
@@ -494,6 +495,22 @@ async def get_summary(
     """A summary with its decisions and action items; 404 until one is read."""
     summary, tasks = await service.summary(await records.readable(ctx, meeting_id), number=number)
     return SummaryRead.of(summary, tasks)
+
+
+@router.get("/{meeting_id}/summaries/{number}/comparison", response_model=SummaryComparison)
+async def compare_summary(
+    meeting_id: UUID,
+    number: int,
+    records: MeetingRecordSvc,
+    service: MeetingAssistantSvc,
+    ctx: Auth,
+) -> Any:
+    """What reading summary `number` instead of the one read would change: the transcript
+    lines the versions they were written from word differently, the decisions one has and
+    the other lacks with the line each was agreed in, and the action items heard differently,
+    with the board task an item already is. 404 until a summary is read; 409 unless
+    `number` is another summary, ready to read."""
+    return await service.comparison(ctx, await records.readable(ctx, meeting_id), number)
 
 
 @router.patch("/{meeting_id}/summary", response_model=SummaryRead)

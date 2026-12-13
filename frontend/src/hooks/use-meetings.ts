@@ -1,6 +1,12 @@
 "use client";
 
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  skipToken,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 
 import {
   addNote,
@@ -24,6 +30,7 @@ import {
   getPreparation,
   getReadiness,
   getSummary,
+  getSummaryComparison,
   getTranscript,
   isLive,
   leaveMeeting,
@@ -268,6 +275,15 @@ export function useSummaryVersions(meeting: MeetingDetail, shown: number | null)
     enabled: shown !== null,
   });
   return { summaries: summaries.data ?? [], summary };
+}
+
+/** What reading summary `number` instead of the one read would change; asked only while
+ * the reader is comparing, and again whenever the meeting moves on. */
+export function useSummaryComparison(meeting: MeetingDetail, number: number | null) {
+  return useQuery({
+    queryKey: [...qk.meetings.comparison(meeting.id), number, meeting.revision],
+    queryFn: number === null ? skipToken : () => getSummaryComparison(meeting.id, number),
+  });
 }
 
 /** The meeting's corrections, newest first, read again whenever the meeting moves on. */

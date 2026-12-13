@@ -163,6 +163,15 @@ day, and adds action items to a task board or dismisses them. Only the first sum
 waits beside it, and the owner can compare the two before choosing it. A summary
 that failed is shown with its reason, even when it was the first.
 
+**Compare** sets a later summary beside the one read before the owner chooses it
+(`GET /meetings/{id}/summaries/{number}/comparison`): the transcript lines that the
+versions they were written from word differently, such as a person's correction or
+the pass over the recording; the decisions one has and the other lacks; and the
+action items heard differently, with the title, assignee or due day that changed.
+Each decision and item links to the line it was said in. An item that is already a
+board task shows the task as the board has it, because choosing either summary
+leaves that task as people left it.
+
 Each action item
 links to the line it was said in, in the transcript version its summary read, and
 so does the task it becomes. A day an item is due is that day on the task board,

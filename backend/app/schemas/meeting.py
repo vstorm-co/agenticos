@@ -199,6 +199,96 @@ class MeetingPreparation(BaseModel):
     suggested: list[PreparedItem] = Field(description="Suggested, and nobody took them up.")
 
 
+class ComparedSummary(BaseModel):
+    """One side of a comparison: which summary, and what it was written from."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    number: int
+    origin: str
+    preset: str | None
+    transcript_version: int | None = Field(description="The transcript version it was written from")
+    based_on: int | None = Field(description="The summary an edit was copied from")
+    created_at: datetime
+
+
+class ComparedLine(BaseModel):
+    """A transcript line one version words differently from the other, or has alone."""
+
+    before_seq: int | None
+    before_speaker: str | None
+    before_text: str | None
+    after_seq: int | None
+    after_speaker: str | None
+    after_text: str | None
+
+
+class TranscriptComparison(BaseModel):
+    """How the transcript the compared summary was written from differs from the read one's."""
+
+    before_version: int
+    before_origin: str = Field(description="`live`, `final` (from the recording) or `edit`")
+    after_version: int
+    after_origin: str
+    lines: list[ComparedLine]
+    more: int = Field(description="Changed lines past those listed")
+
+
+class ComparedDecision(BaseModel):
+    """A decision one summary has and the other does not."""
+
+    text: str
+    change: Literal["added", "removed"]
+    line: int | None = Field(description="The transcript line it was agreed in")
+    version: int | None = Field(description="The transcript version that line is in")
+
+
+class ComparedTaskSide(BaseModel):
+    """An action item as one summary heard it."""
+
+    title: str
+    assignee_name: str | None
+    due_on: date | None
+    line: int | None = Field(description="The transcript line it was said in")
+    version: int | None = Field(description="The transcript version that line is in")
+
+
+class ComparedBoardTask(BaseModel):
+    """The board task an item is, as the board has it now."""
+
+    title: str
+    status: str
+    due_at: datetime | None
+    task_table_id: UUID
+
+
+class ComparedTask(BaseModel):
+    """An action item the two summaries hear differently, or only one of them hears."""
+
+    change: Literal["added", "removed", "changed"]
+    before: ComparedTaskSide | None
+    after: ComparedTaskSide | None
+    changed: list[Literal["title", "assignee", "due"]]
+    on_board: ComparedBoardTask | None = Field(
+        description="The board task the item is: choosing either summary leaves it as the "
+        "board has it, with what people changed there"
+    )
+
+
+class SummaryComparison(BaseModel):
+    """What reading another summary instead of the one read would change."""
+
+    read: ComparedSummary
+    other: ComparedSummary
+    transcript: TranscriptComparison | None = Field(
+        description="None when both were written from the same transcript version"
+    )
+    decisions: list[ComparedDecision]
+    kept_decisions: int
+    tasks: list[ComparedTask]
+    same_tasks: int = Field(description="Items both hear alike")
+
+
 class MeetingDetail(MeetingRead):
     """One meeting with what its page shows beside the bot's state."""
 

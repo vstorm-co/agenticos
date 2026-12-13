@@ -544,6 +544,12 @@ def _assistant() -> None:
             server_default=sa.text("'[]'::jsonb"),
             nullable=False,
         ),
+        sa.Column(
+            "decision_lines",
+            postgresql.JSONB(astext_type=sa.Text()),
+            server_default=sa.text("'[]'::jsonb"),
+            nullable=False,
+        ),
         sa.Column("proposed_project_id", _UUID, nullable=True),
         sa.Column("run_id", _UUID, nullable=True),
         sa.Column("memory_run_id", _UUID, nullable=True),

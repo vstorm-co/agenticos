@@ -11,6 +11,7 @@ import type {
   MeetingPreparation,
   MeetingReadiness,
   Summary,
+  SummaryComparison,
   SummaryVersion,
   TranscriptVersion,
   UpcomingMeeting,
@@ -56,6 +57,8 @@ const state = vi.hoisted(() => ({
   followed: undefined as FileRemoval | undefined,
   retryRemoval: undefined as unknown as ReturnType<typeof mutation>,
   preparation: undefined as MeetingPreparation | undefined,
+  comparison: undefined as SummaryComparison | undefined,
+  comparisonError: null as Error | null,
   detach: undefined as unknown as ReturnType<typeof mutation>,
 }));
 
@@ -172,6 +175,7 @@ vi.mock("@/hooks/use-meetings", () => ({
     summaries: state.summaries,
     summary: { data: shown === null ? undefined : state.other },
   }),
+  useSummaryComparison: () => ({ data: state.comparison, error: state.comparisonError }),
   useMeetingHistory: () => ({
     data: state.historyData ? state.history : undefined,
     error: state.historyError,
@@ -321,6 +325,8 @@ function call(changes: Partial<UpcomingMeeting> = {}): UpcomingMeeting {
 beforeEach(() => {
   push.mockReset();
   state.preparation = undefined;
+  state.comparison = undefined;
+  state.comparisonError = null;
   state.detach = mutation();
   state.refetch = vi.fn();
   state.listError = null;
@@ -759,10 +765,152 @@ describe("the meeting page", () => {
     ).toBeVisible();
     fireEvent.change(screen.getByLabelText("Summary version"), { target: { value: "2" } });
     fireEvent.click(screen.getByRole("button", { name: "Compare" }));
+    expect(screen.getByText("Comparing…")).toBeVisible();
     expect(screen.getByText("The team agreed the release date.")).toBeVisible();
     expect(screen.getByText("A shorter account.")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Read this summary" }));
     await waitFor(() => expect(state.actions.chooseSummary!.mutateAsync).toHaveBeenCalledWith(2));
+  });
+
+  it("shows what reading another summary would change, each with the line it was said in", () => {
+    const second = { ...summary, number: 2, body: "A shorter account.", tasks: [] };
+    state.summaries = [summary, second];
+    state.other = second;
+    const side = {
+      origin: "assistant",
+      preset: null,
+      based_on: null,
+      created_at: "2026-12-12T11:00:00Z",
+    } as const;
+    state.comparison = {
+      read: { ...side, number: 1, transcript_version: 1 },
+      other: { ...side, number: 2, transcript_version: 2 },
+      transcript: {
+        before_version: 1,
+        before_origin: "live",
+        after_version: 2,
+        after_origin: "edit",
+        lines: [
+          {
+            before_seq: 4,
+            before_speaker: "Ana",
+            before_text: "Ship Friday",
+            after_seq: 4,
+            after_speaker: "Ana",
+            after_text: "Ship Monday",
+          },
+        ],
+        more: 3,
+      },
+      decisions: [
+        { text: "Freeze on Thursday", change: "removed", line: 4, version: 1 },
+        { text: "Freeze on Wednesday", change: "added", line: 4, version: 2 },
+      ],
+      kept_decisions: 1,
+      tasks: [
+        {
+          change: "changed",
+          before: {
+            title: "Send the brief",
+            assignee_name: "Ana",
+            due_on: "2026-12-20",
+            line: 2,
+            version: 1,
+          },
+          after: {
+            title: "Send the brief",
+            assignee_name: "Bo",
+            due_on: null,
+            line: 3,
+            version: 2,
+          },
+          changed: ["assignee", "due"],
+          on_board: {
+            title: "Send the brief to legal",
+            status: "planned",
+            due_at: null,
+            task_table_id: "t1",
+          },
+        },
+        {
+          change: "added",
+          before: null,
+          after: {
+            title: "Write the FAQ",
+            assignee_name: null,
+            due_on: null,
+            line: null,
+            version: 2,
+          },
+          changed: [],
+          on_board: null,
+        },
+      ],
+      same_tasks: 2,
+    };
+    render(<MeetingPage id="m1" />);
+    fireEvent.change(screen.getByLabelText("Summary version"), { target: { value: "2" } });
+    fireEvent.click(screen.getByRole("button", { name: "Compare" }));
+
+    expect(screen.getByText("Transcript: Live captions → Corrected copy")).toBeVisible();
+    expect(screen.getByText("Ana: Ship Friday")).toHaveClass("line-through");
+    expect(screen.getByText("Ana: Ship Monday")).toBeVisible();
+    expect(screen.getByText("3 more changed lines")).toBeVisible();
+    expect(screen.getByText("Freeze on Thursday").closest("li")).toHaveTextContent("Removed");
+    expect(screen.getByText("Freeze on Wednesday").closest("li")).toHaveTextContent("Added");
+    expect(screen.getByText("1 decision in both")).toBeVisible();
+    expect(screen.getByText("Ana → Bo")).toBeVisible();
+    expect(screen.getByText("Dec 20, 2026 → No due date")).toBeVisible();
+    expect(
+      screen.getByText("On the board as “Send the brief to legal”, which stays as it is."),
+    ).toBeVisible();
+    expect(screen.getByText("Write the FAQ")).toBeVisible();
+    expect(screen.getByText("2 action items heard alike in both.")).toBeVisible();
+    const lines = screen.getAllByRole("link", { name: "Line 4" });
+    expect(lines.map((link) => link.getAttribute("href"))).toEqual([
+      "/meetings/m1?line=4&version=1",
+      "/meetings/m1?line=4&version=2",
+      "/meetings/m1?line=4&version=1",
+      "/meetings/m1?line=4&version=2",
+    ]);
+    expect(screen.getByRole("link", { name: "Line 3" })).toHaveAttribute(
+      "href",
+      "/meetings/m1?line=3&version=2",
+    );
+  });
+
+  it("says when nothing differs, and when the comparison failed", () => {
+    const second = { ...summary, number: 2 };
+    state.summaries = [summary, second];
+    state.other = second;
+    const side = {
+      origin: "edit",
+      preset: null,
+      based_on: 1,
+      created_at: "2026-12-12T11:00:00Z",
+      transcript_version: 1,
+    } as const;
+    state.comparison = {
+      read: { ...side, number: 1 },
+      other: { ...side, number: 2 },
+      transcript: null,
+      decisions: [],
+      kept_decisions: 0,
+      tasks: [],
+      same_tasks: 0,
+    };
+    const { unmount } = render(<MeetingPage id="m1" />);
+    fireEvent.change(screen.getByLabelText("Summary version"), { target: { value: "2" } });
+    fireEvent.click(screen.getByRole("button", { name: "Compare" }));
+    expect(screen.getByText("Both have the same decisions.")).toBeVisible();
+    expect(screen.getByText("No action items in either.")).toBeVisible();
+    unmount();
+
+    state.comparisonError = new Error("boom");
+    render(<MeetingPage id="m1" />);
+    fireEvent.change(screen.getByLabelText("Summary version"), { target: { value: "2" } });
+    fireEvent.click(screen.getByRole("button", { name: "Compare" }));
+    expect(screen.getByText("Could not compare the summaries.")).toBeVisible();
   });
 
   it("asks for another summary in the way picked", async () => {

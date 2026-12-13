@@ -1,5 +1,5 @@
 ---
-source_sha: "7ca46ab335a1"
+source_sha: "3cc7ea0cf4a0"
 ---
 
 # Meetings { #meetings }
@@ -193,6 +193,16 @@ erste Zusammenfassung wird von selbst die gelesene: Eine spätere wartet daneben
 und der Eigentümer kann beide vergleichen, bevor er sie wählt. Eine
 Zusammenfassung, die fehlschlug, wird mit ihrem Grund gezeigt, auch wenn es die
 erste war.
+
+**Vergleichen** stellt eine spätere Zusammenfassung neben die gelesene, bevor der
+Eigentümer sie wählt (`GET /meetings/{id}/summaries/{number}/comparison`): die
+Zeilen, die die Transkriptversionen, aus denen sie entstanden, anders fassen, etwa
+nach einer Korrektur oder dem Durchgang über die Aufnahme; die Entscheidungen, die
+nur eine hat; und die Aufgaben, die anders gehört wurden, mit geändertem Titel,
+zuständiger Person oder Fälligkeitstag. Jede Entscheidung und jede Aufgabe verlinkt
+die Zeile, in der sie fiel. Eine Aufgabe, die schon auf dem Board ist, zeigt sie so,
+wie das Board sie hat, denn die Wahl einer der beiden Zusammenfassungen lässt diese
+Aufgabe so, wie die Leute sie gelassen haben.
 
 Jede Aufgabe verlinkt die Zeile, in der sie fiel, in der
 Transkriptversion, die ihre Zusammenfassung gelesen hat, und ebenso die Aufgabe,
