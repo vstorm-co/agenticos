@@ -336,7 +336,11 @@ test.describe("desktop pointer controls", () => {
       await expect(expandConversations).toBeVisible();
       await settleEntrances(page);
       await page.getByRole("button", { name: "Open workspace", exact: true }).click();
-      await page.getByRole("tab", { name: "Files", exact: true }).click();
+      // The rail's open tab closes the panel, so Files is chosen only if another is open.
+      const filesTab = page.getByRole("tab", { name: "Files", exact: true });
+      await expect(filesTab).toBeVisible();
+      if ((await filesTab.getAttribute("aria-selected")) !== "true") await filesTab.click();
+      await expect(filesTab).toHaveAttribute("aria-selected", "true");
       const panel = page.getByRole("tabpanel", { name: "Files", exact: true });
       const close = panel.getByRole("button", { name: "Close workspace", exact: true });
       // Files open as tiles; the list is the long, narrow column this test scrolls.
