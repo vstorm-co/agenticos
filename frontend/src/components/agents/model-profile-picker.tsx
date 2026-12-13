@@ -17,7 +17,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Badge, Button } from "@/components/ui";
-import { useModelProviders } from "@/hooks";
+import { useModelProviders, useSecretPurposes } from "@/hooks";
 import { useChanged } from "@/hooks/use-changed";
 import type { ProfilesStatus } from "@/hooks/use-model-providers";
 import { hasKey, runsAgents } from "@/lib/model-profiles";
@@ -326,14 +326,35 @@ export function ModelProfilePicker({
         </div>
       );
     }
+    // Where models are also removed, each needs its own row and bin.
+    if (allowRemove)
+      return (
+        <div className="space-y-3">
+          <div className="flex items-center gap-2">
+            <div className="min-w-0 flex-1">{current}</div>
+            {refresh}
+          </div>
+          {cachedFailure}
+          {list}
+        </div>
+      );
+    // The Builder's two fields, Provider then Model, over the saved models alone:
+    // the same control wherever a model is chosen, not a stack of cards here.
     return (
-      <div className="space-y-3">
+      <div className="@container space-y-3">
         <div className="flex items-center gap-2">
           <div className="min-w-0 flex-1">{current}</div>
           {refresh}
         </div>
         {cachedFailure}
-        {list}
+        <SavedModelFields
+          offered={offered}
+          value={value}
+          usable={usable}
+          noKey={(profile) => requireOrganizationKey && !hasKey(profile)}
+          disabled={disabled || profilesStatus !== "loaded"}
+          onSelect={selectProfile}
+        />
       </div>
     );
   }
@@ -406,6 +427,90 @@ export function ModelProfilePicker({
           </div>
         </NativeDisclosure>
       )}
+    </div>
+  );
+}
+
+/** Provider, then one of its saved models: the Builder's fields, choosing among what exists. */
+function SavedModelFields({
+  offered,
+  value,
+  usable,
+  noKey,
+  disabled,
+  onSelect,
+}: {
+  offered: ModelProfile[];
+  value: string | null;
+  usable: (profile: ModelProfile) => boolean;
+  noKey: (profile: ModelProfile) => boolean;
+  disabled?: boolean;
+  onSelect: (profileId: string) => void;
+}) {
+  const t = useTranslations("agents");
+  const { purposes } = useSecretPurposes();
+  const fieldId = useId();
+  const providers = [...new Set(offered.map((profile) => profile.provider))];
+  const chosen = offered.find((profile) => profile.id === value);
+  const [picked, setPicked] = useState<string | null>(null);
+  const provider = picked ?? chosen?.provider ?? providers[0] ?? "";
+  const models = offered.filter((profile) => profile.provider === provider);
+  const labelOf = (id: string) => purposes.find((purpose) => purpose.id === id)?.label ?? id;
+  return (
+    <div className="grid gap-3 @md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+      <div className="space-y-1.5">
+        <label htmlFor={`${fieldId}-provider`} className="text-sm font-medium">
+          {t("provider")}
+        </label>
+        <Select value={provider} onValueChange={setPicked} disabled={disabled}>
+          <SelectTrigger id={`${fieldId}-provider`}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {providers.map((id) => (
+              <SelectItem key={id} value={id}>
+                <span className="flex min-w-0 items-center gap-2">
+                  <ModelIcon model="" provider={id} />
+                  <span className="truncate">{labelOf(id)}</span>
+                </span>
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <div className="space-y-1.5">
+        <label htmlFor={`${fieldId}-model`} className="text-sm font-medium">
+          {t("model")}
+        </label>
+        <Select
+          // Another provider's model is not one of these: the field waits for a choice.
+          value={chosen?.provider === provider ? chosen.id : ""}
+          onValueChange={(id) => {
+            const profile = models.find((one) => one.id === id);
+            if (profile && usable(profile)) onSelect(id);
+          }}
+          disabled={disabled}
+        >
+          <SelectTrigger id={`${fieldId}-model`}>
+            <SelectValue placeholder={t("model")} />
+          </SelectTrigger>
+          <SelectContent>
+            {models.map((profile) => (
+              <SelectItem key={profile.id} value={profile.id} disabled={!usable(profile)}>
+                <span className="flex min-w-0 items-center gap-2">
+                  <ModelIcon model={profile.model} provider={profile.provider} />
+                  <span className="truncate">{profile.model}</span>
+                  {/* A model saved under a name of its own keeps it beside the id. */}
+                  {profile.label !== `${labelOf(profile.provider)} · ${profile.model}` && (
+                    <span className="text-muted-foreground truncate text-xs">{profile.label}</span>
+                  )}
+                  {noKey(profile) && <Badge variant="destructive">{t("noKey")}</Badge>}
+                </span>
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
     </div>
   );
 }
