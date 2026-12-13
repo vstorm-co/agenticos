@@ -6,7 +6,8 @@ function subscribe(onChange: () => void): () => void {
 }
 
 /**
- * The design variant a reviewer asked for with `?variants=<name>`, or null.
+ * The design variant a reviewer asked for with `?variants=<name>` (or
+ * `?variant=<name>`), or null.
  *
  * Read from the address on the client only, so a page rendered on the server
  * needs no Suspense boundary around `useSearchParams` for a review switch.
@@ -14,7 +15,10 @@ function subscribe(onChange: () => void): () => void {
 export function useReviewVariant(): string | null {
   return useSyncExternalStore(
     subscribe,
-    () => new URLSearchParams(window.location.search).get("variants"),
+    () => {
+      const query = new URLSearchParams(window.location.search);
+      return query.get("variants") ?? query.get("variant");
+    },
     () => null,
   );
 }

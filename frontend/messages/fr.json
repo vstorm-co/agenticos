@@ -2901,6 +2901,7 @@
     },
     "drafts": {
       "versions": "Versions de ce brouillon",
+      "copyAll": "Tout copier",
       "edit": "Modifier",
       "editLabel": "Votre version",
       "cancel": "Annuler",

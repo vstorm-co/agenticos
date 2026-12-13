@@ -9,6 +9,8 @@ import { cn } from "@/lib/utils";
 import { correctDraft } from "@/lib/draft-corrections-api";
 import { draftsOf, type DraftCard } from "@/lib/drafts";
 import type { ToolCall } from "@/types";
+import { useReviewVariant } from "@/hooks/use-review-variant";
+import { DraftLookView, draftLook } from "./draft-looks";
 import { DraftSegment } from "./draft-segment";
 
 /**
@@ -30,6 +32,8 @@ export function DraftCardView({
   const edited = useDraftCorrectionsStore((state) => state.texts);
   const correct = useDraftCorrectionsStore((state) => state.correct);
   const id = useId();
+  // Design review only: `?variant=sheet|inline|stack` draws the card another way.
+  const look = draftLook(useReviewVariant());
   const selected = Math.min(open, card.versions.length - 1);
   const version = card.versions[selected]!;
   const tabbed = card.versions.length > 1;
@@ -42,6 +46,37 @@ export function DraftCardView({
     setOpen(next);
     document.getElementById(`${id}-tab-${next}`)?.focus();
   };
+  const onCorrectAt =
+    conversationId === undefined
+      ? () => undefined
+      : (at: number, index: number) => async (text: string) => {
+          const { lesson_queued } = await correctDraft(conversationId, card.id, {
+            version: at,
+            field: index,
+            text,
+          });
+          correct(correctionKey(card.id, at, index), text);
+          return lesson_queued;
+        };
+  if (look !== null)
+    return (
+      <DraftLookView
+        card={card}
+        look={look}
+        segment={(at, field, index, named) => {
+          const key = correctionKey(card.id, at, index);
+          const mine = edited[key];
+          return (
+            <DraftSegment
+              key={key}
+              field={mine === undefined ? field : { ...field, text: mine }}
+              named={named}
+              onCorrect={onCorrectAt(at, index)}
+            />
+          );
+        }}
+      />
+    );
   return (
     <div className="border-border/70 my-3 w-full min-w-0 overflow-hidden rounded-xl border">
       {/* One quiet line for what it is, so the draft itself is what the eye lands on. */}

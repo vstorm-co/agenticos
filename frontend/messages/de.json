@@ -2960,6 +2960,7 @@
     },
     "drafts": {
       "versions": "Varianten dieses Entwurfs",
+      "copyAll": "Alles kopieren",
       "edit": "Bearbeiten",
       "editLabel": "Ihre Version",
       "cancel": "Abbrechen",

@@ -2964,6 +2964,7 @@
     },
     "drafts": {
       "versions": "Versions of this draft",
+      "copyAll": "Copy all",
       "edit": "Edit",
       "editLabel": "Your version",
       "cancel": "Cancel",

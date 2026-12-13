@@ -2953,6 +2953,7 @@
     },
     "drafts": {
       "versions": "Versies van dit concept",
+      "copyAll": "Alles kopiëren",
       "edit": "Bewerken",
       "editLabel": "Jouw versie",
       "cancel": "Annuleren",

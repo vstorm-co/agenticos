@@ -2953,6 +2953,7 @@
     },
     "drafts": {
       "versions": "Versões deste rascunho",
+      "copyAll": "Copiar tudo",
       "edit": "Editar",
       "editLabel": "A sua versão",
       "cancel": "Cancelar",

@@ -13021,6 +13021,7 @@
       "rowsRefused": "reddedilen satırlar: {refused} / {total}"
     },
     "drafts": {
+      "copyAll": "Tümünü kopyala",
       "edit": "Düzenle",
       "editLabel": "Sizin sürümünüz",
       "cancel": "İptal",

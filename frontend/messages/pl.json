@@ -1882,6 +1882,7 @@
     },
     "drafts": {
       "versions": "Warianty tej wersji roboczej",
+      "copyAll": "Kopiuj całość",
       "edit": "Edytuj",
       "editLabel": "Twoja wersja",
       "cancel": "Anuluj",
