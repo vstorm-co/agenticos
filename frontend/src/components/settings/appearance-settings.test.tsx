@@ -61,8 +61,9 @@ describe("AppearanceSettings", () => {
     expect(useVoiceGlowStore.getState().style).toBe("vivid");
   });
 
-  it("sets the motion preference", async () => {
+  it("keeps motion with the interface details and sets it there", async () => {
     render(<AppearanceSettings />);
+    await userEvent.click(screen.getByText("Interface details"));
     expect(within(group("Motion")).getByRole("radio", { name: "System" })).toBeChecked();
 
     await userEvent.click(within(group("Motion")).getByRole("radio", { name: "Reduce" }));
@@ -116,14 +117,15 @@ describe("AppearanceSettings", () => {
     await userEvent.click(within(group("Style")).getByRole("radio", { name: /Midnight/ }));
     expect(useThemeStore.getState().look).toBe("midnight");
   });
-  it("keeps theme, style and motion visible while optional interface details stay collapsed", async () => {
+  it("keeps theme and style visible while motion and the other interface details stay collapsed", async () => {
     render(<AppearanceSettings />);
     expect(group("Theme")).toBeVisible();
     expect(group("Style")).toBeVisible();
-    expect(group("Motion")).toBeVisible();
+    expect(group("Motion")).not.toBeVisible();
     expect(group("Voice glow")).not.toBeVisible();
     expect(group("Workflow steps")).not.toBeVisible();
     await userEvent.click(screen.getByText("Interface details"));
+    expect(group("Motion")).toBeVisible();
     expect(group("Voice glow")).toBeVisible();
     expect(group("Workflow steps")).toBeVisible();
   });

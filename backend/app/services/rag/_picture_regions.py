@@ -54,6 +54,7 @@ from typing import TYPE_CHECKING, Any, Literal
 from PIL import Image, ImageChops, ImageDraw
 
 from app.services.rag._figures import Line, Path, body_line_height
+from app.services.rag._geometry import Box, as_box, box_area, inside, meets
 from app.services.rag.models import SkipReason
 from app.services.rag.page_render import MAX_PIXELS, MAX_SIDE
 
@@ -64,7 +65,6 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-Box = tuple[float, float, float, float]
 Decision = Literal["raw", "render", "skip"]
 Fallback = Literal["rotated_page", "unmatched", "rotated_placement"]
 """Why a placement's visible box is not known, and its reported box stands in for it."""
@@ -144,29 +144,6 @@ class PictureDecision:
     mime_type: str | None = None
     background: bool = False
     """Body text lies on it: the page is printed over the picture."""
-
-
-def _box(rect: Sequence[float]) -> Box:
-    return float(rect[0]), float(rect[1]), float(rect[2]), float(rect[3])
-
-
-def _area(box: Box) -> float:
-    return max(0.0, box[2] - box[0]) * max(0.0, box[3] - box[1])
-
-
-def _contains(outer: Box, inner: Box) -> bool:
-    """`inner` lies inside `outer`, edges within `PRINT_TOLERANCE`."""
-    return (
-        inner[0] >= outer[0] - PRINT_TOLERANCE
-        and inner[1] >= outer[1] - PRINT_TOLERANCE
-        and inner[2] <= outer[2] + PRINT_TOLERANCE
-        and inner[3] <= outer[3] + PRINT_TOLERANCE
-    )
-
-
-def _meets(a: Box, b: Box) -> bool:
-    """The boxes overlap or touch; a horizontal rule has a box of no height and still meets."""
-    return a[0] <= b[2] and b[0] <= a[2] and a[1] <= b[3] and b[1] <= a[3]
 
 
 def _upright(transform: Sequence[float]) -> bool:
@@ -260,7 +237,7 @@ def _draws(page: PDFPage) -> list[_Draw]:
             seen = mupdf.fz_intersect_rect(full, self.stack[-1])
             box = (seen.x0, seen.y0, seen.x1, seen.y1)
             self.draws.append(
-                _Draw((full.x0, full.y0, full.x1, full.y1), box if _area(box) > 0 else None)
+                _Draw((full.x0, full.y0, full.x1, full.y1), box if box_area(box) > 0 else None)
             )
 
         fill_image_mask = fill_image
@@ -272,7 +249,7 @@ def _draws(page: PDFPage) -> list[_Draw]:
             bound = mupdf.FzRect(mupdf.ll_fz_bound_shade(shade, ctm))
             seen = mupdf.fz_intersect_rect(bound, self.stack[-1])
             box = (seen.x0, seen.y0, seen.x1, seen.y1)
-            if _area(box) > 0:
+            if box_area(box) > 0:
                 whole = (
                     float(math.floor(box[0])),
                     float(math.floor(box[1])),
@@ -324,7 +301,7 @@ def find_placements(
         infos = page.get_image_info(xrefs=True, hashes=True)
     if not infos:
         return []
-    boxes = [_box(info["bbox"]) for info in infos]
+    boxes = [as_box(info["bbox"]) for info in infos]
     paired: list[_Draw | None] = [None] * len(infos)
     if not page.rotation:
         paired = _paired(boxes, _draws(page))
@@ -471,7 +448,7 @@ def body_height(lines: Sequence[Line], ink: Sequence[Box]) -> float | None:
 def under_body_text(box: Box, lines: Sequence[Line], body: float | None) -> bool:
     """Whether a line of body text (of height `body`) lies inside `box`: the page is printed over it."""
     return body is not None and any(
-        round(line.size) == body and _contains(box, line.box) for line in lines
+        round(line.size) == body and inside(line.box, box, PRINT_TOLERANCE) for line in lines
     )
 
 
@@ -524,14 +501,14 @@ class _Page:
                     )["blocks"]
                 )
                 for line in block.get("lines", ())
-                for box in (_box(line["bbox"]),)
+                for box in (as_box(line["bbox"]),)
             ]
         return self._lines
 
     @property
     def ink(self) -> Sequence[Box]:
         if self._ink is None:
-            self._ink = [_box(path["rect"]) for path in self.page.get_drawings()]
+            self._ink = [as_box(path["rect"]) for path in self.page.get_drawings()]
         return self._ink
 
     @cached_property
@@ -619,7 +596,7 @@ class _Page:
             if other is not placement
             and other.visible is not None
             and not _same_placement(other, placement)
-            and _contains(visible, other.visible)
+            and inside(other.visible, visible, PRINT_TOLERANCE)
         ]
 
     def drawn_over(self, placement: Placement, zoom: float) -> Pixmap | None:
@@ -645,7 +622,7 @@ class _Page:
                 or other in inside
                 or other.visible is None
                 or _same_placement(other, placement)
-                or not _meets(visible, other.visible)
+                or not meets(visible, other.visible)
             ):
                 continue
             x0, y0 = (
@@ -667,8 +644,8 @@ class _Page:
         visible = placement.visible
         assert visible is not None
         return (
-            any(_meets(visible, box) for box in self.ink)
-            or any(_meets(visible, line.box) for line in self.lines)
+            any(meets(visible, box) for box in self.ink)
+            or any(meets(visible, line.box) for line in self.lines)
             or bool(self.inside(placement))
         )
 
@@ -737,7 +714,7 @@ def _decide_one(
     if visible is None:
         return PictureDecision(placement, "skip", "clipped", None)
     background = state.background(visible)
-    if not _contains(_box(state.page.rect), visible):
+    if not inside(visible, as_box(state.page.rect), PRINT_TOLERANCE):
         return _raw_decision(state, placement, "off_page", visible, background=background)
     if background:
         return _raw_decision(state, placement, "background", visible, background=True)
@@ -749,14 +726,19 @@ def _decide_one(
             and later.opaque
             and later.visible is not None
             and not _same_placement(later, placement)
-            and _contains(later.visible, visible)
+            and inside(visible, later.visible, PRINT_TOLERANCE)
         ),
         None,
     )
     if hidden_by is not None:
         return PictureDecision(placement, "skip", "hidden", visible, refers_to=hidden_by.number)
     host = next(
-        (d for d in earlier if d.decision == "render" and d.box and _contains(d.box, visible)), None
+        (
+            d
+            for d in earlier
+            if d.decision == "render" and d.box and inside(visible, d.box, PRINT_TOLERANCE)
+        ),
+        None,
     )
     if host is not None:
         return PictureDecision(
@@ -770,7 +752,7 @@ def _decide_one(
     )
     try:
         zoom = bounded_zoom(visible, picture_zoom(placement))
-        if not _contains(visible, placement.box):
+        if not inside(placement.box, visible, PRINT_TOLERANCE):
             png = _pixmap(state.page, visible, zoom).tobytes("png")
             return PictureDecision(
                 placement, "render", "cropped", visible, image_bytes=png, mime_type="image/png"
@@ -810,7 +792,7 @@ def _fold(decisions: Sequence[PictureDecision]) -> list[PictureDecision]:
             (
                 d
                 for d in final[i + 1 :]
-                if d.decision == "render" and d.box and _contains(d.box, own.box)
+                if d.decision == "render" and d.box and inside(own.box, d.box, PRINT_TOLERANCE)
             ),
             None,
         )

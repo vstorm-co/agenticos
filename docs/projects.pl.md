@@ -2,7 +2,7 @@
 title: Projekty
 seo_title: Projekty - wspólne pliki i instrukcje czatów
 description: Projekt daje bieżącej pracy jeden kontener plików i jeden zestaw instrukcji, wspólne dla każdego czatu w nim, niezależnie od tego, który agent odpowiada.
-source_sha: "abc23bedee41"
+source_sha: "749d831db7a6"
 ---
 
 # Projekty { #projects }
@@ -68,11 +68,11 @@ Dwie drogi:
   domyślnym agentem.
 - Menu **+** w polu wiadomości oferuje **Pracuj w projekcie** przed pierwszą
   wiadomością, podobnie jak `@`: wybrany tam projekt zaczyna w nim czat, zamiast
-  wpisywać jego nazwę do wiadomości. Chip obok wyboru agenta pokazuje projekt; jego **×** zaczyna czat
-  poza nim.
+  wpisywać jego nazwę do wiadomości. Po wyborze **+** ma kropkę, a jego menu
+  nazywa projekt; ponowny wybór zmienia projekt albo zaczyna czat poza nim.
 
-Czat zostaje w projekcie, w którym został rozpoczęty. Chip w istniejącym czacie
-prowadzi z powrotem do projektu.
+Czat zostaje w projekcie, w którym został rozpoczęty. W istniejącym czacie menu
+**+** nazywa projekt i go otwiera.
 
 Capability **Projects** pozwala agentowi wyszukać dostępne projekty, wybrać zwrócone
 ID oraz czytać i zapisywać pliki. AgenticOS i Architect mają ją w zestawie.
@@ -230,6 +230,9 @@ który otwiera Markdown, PDF-y, obrazy, arkusze i kod na miejscu.
 - Menu **…** pliku lub folderu pozwala zmienić nazwę, przenieść lub usunąć.
   Przeciągnij element na folder albo na **Pliki projektu**, aby przenieść go do
   katalogu głównego. Istniejący element docelowy nie zostanie nadpisany.
+- Wybierz **Pliki projektu**, aby obok drzewa zobaczyć zawartość głównego
+  folderu. Otwórz tam folder, aby zobaczyć, co zawiera, albo plik, aby go
+  przeczytać; ścieżka nad listą prowadzi z powrotem w górę.
 - **Edytuj plik** otwiera cały plik tekstowy UTF-8 do 1 MiB. Zapisz zmiany lub
   potwierdź ich odrzucenie przed zamknięciem. Zapis odrzuca wersję zmienioną od
   otwarcia edytora; otwórz plik ponownie, aby sprawdzić nowszą wersję.
@@ -374,6 +377,11 @@ nim odpowiadają, kiedy ostatnio coś się w nim działo albo kto teraz w nim pr
 i kto go otwierał - ostatnie twarze, a wszystkie imiona po najechaniu;
 kto ma go otwartego w tej chwili, jest pierwszy, z zieloną kropką.
 Czat poza projektem zostaje jego autora, jak wszędzie indziej w konsoli.
+
+Gdy kontynuujesz czat w konsoli, agent może korzystać z wcześniejszych argumentów
+i wyników narzędzi zapisanych w transkrypcji. Może ponownie użyć narzędzia, które
+wcześniej zadziałało i nadal jest dostępne. Nowe wywołania podlegają uprawnieniom
+bieżącego uczestnika i aktualnym regułom zatwierdzania.
 
 Czatu projektu nie udostępnia się osobno, linkiem ani konkretnej osobie: czyta się
 go przez projekt, więc udostępnij projekt.

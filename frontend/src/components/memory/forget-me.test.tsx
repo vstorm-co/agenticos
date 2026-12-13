@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ForgetMe } from "./forget-me";
+import { ForgetMe, ForgetMyself } from "./forget-me";
 
 vi.mock("next-intl", async () => ({
   useTranslations: (await import("@/test-utils/intl")).keyTranslations(),
@@ -10,6 +10,8 @@ vi.mock("next-intl", async () => ({
 
 const mutateAsync = vi.fn<(userId: string) => Promise<unknown>>();
 let pending = false;
+const auth = vi.hoisted(() => ({ user: null as { id: string } | null }));
+vi.mock("@/hooks", () => ({ useAuth: () => auth }));
 vi.mock("@/hooks/use-memory", () => ({
   useForgetPersonMemory: () => ({ mutateAsync, isPending: pending }),
 }));
@@ -48,5 +50,21 @@ describe("ForgetMe", () => {
     render(<ForgetMe userId="u-1" />);
 
     expect(screen.getByRole("button", { name: "forgetAction" })).toBeDisabled();
+  });
+});
+
+describe("ForgetMyself", () => {
+  it("erases the signed-in person, and offers nothing before they are known", async () => {
+    auth.user = null;
+    const { container, rerender } = render(<ForgetMyself />);
+    expect(container).toBeEmptyDOMElement();
+
+    auth.user = { id: "me" };
+    rerender(<ForgetMyself />);
+    await userEvent.click(screen.getByRole("button", { name: "forgetAction" }));
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.type(within(dialog).getByRole("textbox"), "FORGET");
+    await userEvent.click(within(dialog).getByRole("button", { name: "forgetAction" }));
+    await waitFor(() => expect(mutateAsync).toHaveBeenCalledWith("me"));
   });
 });

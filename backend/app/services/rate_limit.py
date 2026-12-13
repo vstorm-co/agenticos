@@ -312,6 +312,28 @@ def table_write_limit() -> Limit:
     return Limit(attempts=settings.RATE_LIMIT_TABLE_WRITES_PER_MINUTE)
 
 
+RECORD_COMMENTS_PER_MINUTE = 20
+"""Far above a person typing, and the bound on how fast one member's comments fan out:
+each can name up to 20 readers of the table, and each named reader is told in the app
+and by email (#3959 review)."""
+
+
+def record_comment_limit() -> Limit:
+    """What one member may write as record comments in one organization, per minute."""
+    return Limit(attempts=RECORD_COMMENTS_PER_MINUTE)
+
+
+MEMORY_WRITES_PER_MINUTE = 30
+"""Far above a person reviewing their memory, and the bound on how fast one member's
+claims and notes grow the shared database: each write keeps its revision and an audit
+entry, and a shared note takes up to 100,000 characters (#3959 review)."""
+
+
+def memory_write_limit() -> Limit:
+    """What one member may write into memory in one organization, per minute."""
+    return Limit(attempts=MEMORY_WRITES_PER_MINUTE)
+
+
 def artifact_data_limit() -> Limit:
     """How many times one member may load a live page's data in one organization, per minute.
 

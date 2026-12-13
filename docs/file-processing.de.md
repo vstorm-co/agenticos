@@ -1,5 +1,5 @@
 ---
-source_sha: "821a563608ce"
+source_sha: "4487bc85dcbd"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -88,7 +88,9 @@ erscheint, sagt genau das.
 Mehr als **2000 Zeichen** in das Eingabefeld einzufügen lädt den Text als
 `pasted-<date>.txt` hoch, statt ihn einzusetzen. Das Textfeld bleibt unberührt,
 die Frage wird also neben das getippt, worum es geht, und das Transkript hält
-einen Anhang statt einer einzigen riesigen Sprechblase.
+einen Anhang statt einer einzigen riesigen Sprechblase. Ohne getippten Text daneben
+gesendet, ist der eingefügte Text die Anfrage: Der Agent soll tun, worum er
+bittet, statt eine angehängte Datei zu analysieren.
 
 Die Schwelle ist der ganze Entwurf. Wer einen Absatz einfügt und die
 Eingabetaste drückt, wollte, dass das die Nachricht *ist*, deshalb liegt sie über
@@ -671,6 +673,18 @@ Chunk. **Indexieren** schickt den Stapel weiter; wer die Vorschau schließt,
 behält die Dateien gespeichert und kann sie später aus der Dokumentliste
 indexieren.
 
+Ein aus der Liste geöffnetes Dokument öffnet dasselbe Fenster für diese eine
+Datei, sodass eine Datei vor und nach der Indexierung gleich aussieht: ein
+indexiertes Dokument zeigt die Chunks seines Index neben dem Original, mit
+**JSON** für die Datensätze selbst, und ein gespeichertes lässt sich dort noch
+parsen und indexieren. Ohne Datei importierter geparster Text zeigt nur den Text
+und seine Datensätze.
+
+Der Tab **Suchen** einer Wissensdatenbank stellt ihr eine Frage so, wie ein an
+sie gebundener Agent sucht: die zehn nächsten Chunks, jeder mit Datei, Seite und
+Score, und die Wörter der Anfrage markiert. Ein Klick auf die Datei eines
+Treffers öffnet dieses Dokument.
+
 Das Original eines PDF wird als seine Seiten gezeigt, von der API gezeichnet,
 statt im PDF-Viewer des Browsers, damit beide Seiten gemeinsam scrollen: Wer
 eine scrollt, sieht in der anderen dieselbe Stelle derselben Seite. Jedes Bild,
@@ -717,8 +731,8 @@ Stellen geschnitten sein.
 `.txt` und `.md` liest der eingebaute Textleser, gleich welchen Parser die
 Collection hat. Jedes andere Format geht an den Parser der Collection, und die
 Menge folgt ihm. Ein `.docx` geht an den Parser, wenn er Word liest, sonst an den
-eingebauten Word-Leser, der Überschriften und Tabellen (als Markdown-Tabellen) in
-Dokumentreihenfolge behält:
+eingebauten Word-Leser, der Überschriften, Tabellen (als Markdown-Tabellen) und
+Hyperlinks auf Webadressen (als Markdown-Links) in Dokumentreihenfolge behält:
 
 | Parser | Liest außerdem | Braucht |
 |--------|-----------|-------|
@@ -795,26 +809,49 @@ erste Zeile, die zur Seite selbst gehört, beendet das; eine Abschnittszeile, di
 unter einer von Seite zu Seite wechselnden Überschrift wiederkehrt, bleibt also. Die
 erste Seite, auf der eine wiederkehrende Zeile steht, behält sie, sodass ein Name,
 den nur eine Kopfzeile trägt, einmal im Dokument bleibt; eine Zeile, die nur aus der
-Seitenzahl besteht, verschwindet von allen Seiten. Eine gedrehte Seite bleibt, wie
-sie ist. Eine LiteParse-Zeile wird nur entfernt, wo sie Wort für Wort zum Anfang
-oder Ende ihrer Seite passt; sonst bleibt sie.
+Seitenzahl besteht, verschwindet von allen Seiten.
+
+PyMuPDF lässt eine gedrehte Seite, wie sie ist; LiteParse liest sie, wie sie
+angezeigt wird, und die Regel greift. Eine LiteParse-Zeile wird nur entfernt, wo sie
+Wort für Wort zum Anfang oder Ende ihrer Seite passt; sonst bleibt sie.
 
 #### Was PyMuPDF aus dem Text einer Seite liest { #what-pymupdf-reads-from-a-pages-text }
 
 PyMuPDF schreibt die Struktur, die ein PDF über seinen Text angibt, nie eine aus dem
 Aussehen des Texts geratene Struktur:
 
-- **Überschriften** (nur `markdown`) stammen aus der Gliederung des PDFs, seinen
-  Lesezeichen. Ein Gliederungseintrag wird auf seiner Ebene zu einer
-  `#`-Überschrift auf der Zeile, auf die er zeigt, wenn diese Zeile seinen Titel
-  enthält. Ein PDF ohne Gliederung bekommt keine Überschriften; Schriftgrößen
-  werden nicht zum Raten benutzt.
+- **Überschriften** (nur `markdown`) stammen aus dem, was das PDF über sich selbst
+  sagt. Ein getaggtes PDF, wie Word, LibreOffice und Chrome es exportieren, nennt
+  seine Überschriften in seinem Strukturbaum (`H1` bis `H6`), und diese Zeilen
+  werden Überschriften auf ihrer Ebene. Ein PDF, dessen Baum keine Überschrift
+  nennt, nutzt seine Gliederung, seine Lesezeichen: Ein Eintrag wird auf seiner
+  Ebene zu einer `#`-Überschrift auf der Zeile, auf die er zeigt, wenn diese Zeile
+  seinen Titel enthält. Ein PDF ohne beides bekommt keine Überschriften;
+  Schriftgrößen werden nicht zum Raten benutzt.
 - **Hervorhebungen** (nur `markdown`): fetter und kursiver Text wird als `**fett**`
   und `*kursiv*` geschrieben, Text unter einer Hervorhebungsannotation als
   `==hervorgehoben==`.
-- **Listen**: eine Zeile, die mit einem Aufzählungszeichen beginnt, ist ein
-  Listenelement, `- ` in `markdown` und `• ` in `text`. Listen werden nicht
-  verschachtelt.
+- **Farbe** (nur `markdown`): Text in kräftigem Rot oder Orange ist eine Warnung,
+  `**⚠ Contains peanuts**`. Blauer, grauer und blasser Text ist es nicht, die
+  blauen Überschriften von Word bleiben also, wie sie sind. Ein helles, deutlich
+  farbiges Rechteck, das hinter einer Zeile gefüllt ist, so wie Pages und das
+  `<mark>` einer Webseite eine Hervorhebung zeichnen, ist `==hervorgehoben==`; ein
+  schattierter Absatz oder Codeblock ist höher als eine Zeile und ist es nicht, und
+  die schattierten Zellen einer Tabelle bleiben bei der Tabelle.
+- **Listen**: eine Zeile, die mit einem Aufzählungszeichen beginnt oder vor der ein
+  kleiner Punkt, Kreis oder ein kleines Quadrat gezeichnet ist, wie Chrome eine
+  Liste druckt, ist ein Listenelement, `- ` in `markdown` und `• ` in `text`. Das
+  gilt auch für das `o` in Courier, mit dem Word die zweite Ebene markiert, und die
+  Wingdings- und Symbol-Zeichen, die es darunter verwendet, ob das Zeichen vom Text
+  abgesetzt oder in derselben Zeile steht. Mit `1.` oder `1)` nummerierte Zeilen
+  sind eine nummerierte Liste, wenn die Seite eine Zeile in derselben Spalte eins
+  davor oder danach nummeriert; eine einzelne Zeile, die nur mit einer Zahl beginnt,
+  bleibt Text. Ein Element, dessen Zeichen oder Nummer weiter rechts steht als das
+  Element darüber, wird darunter verschachtelt, eingerückt um die Breite der
+  Markierung seines Elternelements; eine Zeile anderen Texts zwischen zwei Listen
+  beginnt die Ebenen neu. Gezeichnete Aufzählungszeichen werden gelesen, wo die
+  Zeichnungen der Seite gelesen werden: in der `markdown`-Ausgabe oder mit
+  eingeschalteten Bildern.
 - **Fußnoten**: eine Fußnote, auf die ihr Verweis verlinkt, rückt direkt hinter
   den Absatz, der sie zitiert, als `[^1]` und `[^1]: Notiz` in `markdown` und `[1]`
   in `text`. Word-Exporte enthalten solche Links nicht, ihre Fußnoten bleiben also
@@ -825,21 +862,51 @@ Aussehen des Texts geratene Struktur:
 - **Ligaturen** werden als ihre Buchstaben gelesen: `ﬂoor` ist `floor` und
   `Konﬁguration` ist `Konfiguration`, sodass eine Suche nach dem Wort sie findet.
   `ß`, Umlaute und `œ` sind Buchstaben, keine Ligaturen, und bleiben.
+- **Zweimal gezeichneter Text** an derselben Stelle, wie manche Werkzeuge Fettdruck
+  oder einen Schatten vortäuschen, wird einmal gelesen. Dieselben Wörter an anderer
+  Stelle der Seite bleiben.
+- **Unsichtbare Zeichen**: Leerzeichen ohne Breite, Wortverbinder,
+  Byte-Order-Marks und weiche Trennstriche innerhalb eines Wortes entfallen, sodass
+  das Wort so gefunden wird, wie man es tippt. Verbinder und Nichtverbinder ohne
+  Breite bleiben, denn Persisch und Emoji werden mit ihnen geschrieben. Ein
+  Leerzeichen, das die Schreibposition nicht weiterrückt, wie manche PDF-Erzeuger
+  ein Leerzeichen ohne Breite zeichnen, trennt das Wort ebenfalls nicht.
+- **Silbentrennung**: Ein Wort, das der Satz am Zeilenende mit einem Trennstrich
+  (U+2010, wie Chrome und Word ihn drucken) oder einem weichen Trennstrich
+  geteilt hat, ist wieder ein Wort, wenn die nächste Zeile klein beginnt. Ein
+  einfaches `-` an dieser Stelle gehört oft zum Wort (`self-service`) und bleibt.
+- **Sperrsatz**: Eine Überschrift in gesperrten Großbuchstaben,
+  `Q U A R T E R L Y`, liest sich `QUARTERLY`. Es zählen mindestens vier einzelne
+  Buchstaben in Folge, höchstens 0,6 em auseinander; eine breitere Lücke zwischen
+  ihnen trennt zwei Wörter.
+- **Zeichenreihenfolge**: Eine Seite, die die Datei in anderer Reihenfolge
+  zeichnet, als sie gelesen wird, unterste Zeile zuerst oder jedes Wort für sich,
+  wird von oben nach unten gelesen. Wörter auf einer Grundlinie, die einander
+  fortsetzen, werden eine Zeile, und Zeilen und Blöcke, die in einer Spalte nach
+  oben laufen, werden von oben geordnet. Eine Seite, die bis auf einen Block in
+  Lesereihenfolge gezeichnet ist, behält ihre Reihenfolge, und Spalten behalten
+  ihre.
 - **Weblinks** (nur `markdown`) werden als `[Text](URL)` auf die Zeichen
   geschrieben, deren Mitte im Bereich des Links liegt, und ein über zwei Zeilen
-  umbrochener Link ist ein Link. Nur Adressen mit `http`, `https` und `mailto`
-  werden geschrieben; jeder andere Link behält seinen Text. Ein Link in einer
-  Tabelle oder einer Überschrift behält nur seinen Text. Die Ausgabe `text` behält
-  die Wörter ohne die Adresse.
+  umbrochener Link ist ein Link. Nur Adressen, die die
+  [Link-Regel](#links-in-indexed-text) zulässt, werden geschrieben; jeder andere
+  Link behält seinen Text. Ein Link in einer Tabelle oder einer Überschrift behält
+  nur seinen Text. Die Ausgabe `text` behält die Wörter ohne die Adresse.
+- **Eine Grenze für das Zuordnen**: Die obigen Markierungen (Überschriften, Links,
+  Fußnoten, Aufzählungszeichen, Hervorhebungen) den Zeilen einer Seite zuzuordnen
+  kostet etwa ihr Produkt, deshalb wendet eine Seite dafür höchstens eine Million
+  Vergleiche auf. Eine Art von Markierung, die die Seite darüber hinaus brächte,
+  etwa Tausende getaggte Überschriften auf einer Seite, wird dort nicht
+  zugeordnet, und ihre Zeilen lesen sich als einfacher Text.
 
 ### LiteParse-Optionen { #liteparse-options }
 
 | Einstellung | Vorgabe | Anmerkungen |
 |---------|---------|-------|
-| `liteparse_output_format` | `markdown` | Rekonstruiert Überschriften, Tabellen und Listen — genau das, woran die Chunking-Strategie `markdown` trennt. Eine Tabellenzelle, die auf mehreren Zeilen steht, behält diese, mit `<br>` verbunden, wenn ihre Zeilen genau den Text der Zelle enthalten; eine Zelle ohne Rahmen, deren Box eine umbrochene Zeile verfehlt, behält die eine Zeile von LiteParse. `text` behält das räumliche Raster. |
+| `liteparse_output_format` | `markdown` | Rekonstruiert Überschriften, Tabellen und Listen — genau das, woran die Chunking-Strategie `markdown` trennt. Eine Tabellenzelle, die auf mehreren Zeilen steht, behält diese, mit `<br>` verbunden, wenn ihre Zeilen genau den Text der Zelle enthalten; eine Zelle ohne Rahmen, deren Box eine umbrochene Zeile verfehlt, behält die eine Zeile von LiteParse. Eine leere Spalte einer Tabelle ohne Rahmen entfällt, und eine Überschrift, die LiteParse in eine andere Spalte als ihre Werte gesetzt hat, kommt wieder zu ihnen; verbunden wird nur eine Überschrift über nichts neben Werten ohne Überschrift, also bleiben Soll und Haben einer dünn besetzten Tabelle zwei Spalten. `text` behält das räumliche Raster. |
 | `liteparse_remove_headers_footers` | `true` | Entfernt wiederkehrende Kopf- und Fußzeilen nach derselben Regel. Die eigene Entfernung von LiteParse wird nie genutzt: Sie entfernt auch Textzeilen nahe dem oberen Seitenrand. `false` behält jede Zeile. |
 | `auto_ocr` | `true` | Führt LiteParse' günstige Prüfung der Textebene je Dokument aus und setzt OCR nur dort ein, wo es nötig ist. OCR dominiert die Kosten eines Parsevorgangs. |
-| `ocr_language` | `eng` | Tesseract-Codes — drei Buchstaben, mit `+` verbunden für mehrere (`eng+pol`). Eine Sprache ohne installiertes Paket liest nichts; fügen Sie `tesseract-ocr-<lang>` in das Dockerfile ein. |
+| `ocr_language` | `eng` | Tesseract-Codes — drei Buchstaben, mit `+` verbunden für mehrere (`eng+pol`). Eine Sprache ohne installiertes Paket liest nichts; fügen Sie `tesseract-ocr-<lang>` in das Dockerfile ein. Die Pakete werden dort gelesen, wohin `TESSDATA_PREFIX` zeigt, sonst aus dem Ordner von apt oder Homebrew; LiteParse lädt nie eines herunter, OCR funktioniert also ohne Internetzugang. |
 | `liteparse_dpi` | `150` | Höher liest blasse Scans, ist aber langsamer. |
 | `max_pages` | `1000` | Die Einstellung, die die Kosten eines Dokuments begrenzt; `parse_timeout_seconds` begrenzt nur die Wartezeit. |
 
@@ -852,9 +919,45 @@ Mitte im Bereich des Links liegt.
 
 Ein Absatz wird nur dort geändert, wo seine Wörter genau zu seinem Text passen; einer,
 der sich nicht zuordnen lässt, behält seinen Text ohne Links. Ein Punkt oder Komma
-nach einem Link bleibt außerhalb, so wie GitHub einen Autolink beendet. Nur Adressen
-mit `http`, `https` und `mailto` werden geschrieben. Links in Tabellen werden nicht
-geschrieben.
+nach einem Link bleibt außerhalb, so wie GitHub einen Autolink beendet. Nur Adressen,
+die die [Link-Regel](#links-in-indexed-text) zulässt, werden geschrieben. Links in
+Tabellen werden nicht geschrieben. Eine Seite, deren Wörter und Links (oder
+Hervorhebungen) mehr als eine Million Vergleiche zum Zuordnen bräuchten, bekommt
+keines von beiden, und die Suche nach zu markierenden Absätzen endet nach
+20 Millionen Zeichen, sodass eine präparierte Seite das Parsen nicht aufhält.
+
+Warnungen und Hervorhebungen folgen der Regel von PyMuPDF, aus dem, was LiteParse
+über die Seite festhält: Eine Zeile, die es in Rot oder Orange gelesen hat, ist
+`**⚠ …**`, und Wörter auf der Füllung eines Textmarkers sind `==…==`. LiteParse
+gibt einer Zeile die Farbe ihres ersten Zeichens, ein farbiger Satz in einer
+schwarzen Zeile wird also nicht markiert.
+
+Eine Seite, die ihr `/Rotate` um eine Viertel- oder halbe Drehung wendet, wird
+gelesen, wie sie angezeigt wird; LiteParse allein liest sie, wie sie gespeichert
+ist, mit umgekehrten Zeilen oder Wörtern in Spalten. LiteParse schreibt Text über
+einer Linie, etwa dem Rand einer Tabellenzelle, als `<u>`; es wird keine
+Unterstreichung geschrieben, wie PyMuPDF keine schreibt.
+
+In einem getaggten PDF ersetzen die Überschriften des Strukturbaums die, die
+LiteParse nach Schriftgröße und -stärke beurteilt: Eine Zeile, die der Baum als
+Überschrift nennt, bekommt die Ebene aus dem Baum, und eine Überschriftenzeile, die
+der Baum nicht nennt, wird ein Absatz. Ein PDF, dessen Baum keine Überschrift
+nennt, behält die Überschriften von LiteParse.
+
+Bekannte Grenzen von LiteParse, die der [PDF-Korpus](testing.md#the-pdf-corpus)
+festhält, jede aus der eigenen Ausgabe der Engine: Text in einer Symbol-Schrift
+(µ, α, Ω, °) bleibt als Codes aus dem privaten Bereich; zwei Tabellen
+nebeneinander werden als eine gelesen; die letzte Spalte einer Tabelle ohne Rahmen
+kann unter den Text danach rutschen; ein Listenelement der zweiten Ebene wird in
+der Zeile hinter sein Elternelement geschrieben; eine Seite, die nur ein Bild ist,
+liefert bei ausgeschaltetem OCR kein Bild, ein so gelesener Scan wird also
+abgelehnt; und ein Chrome-Export kann überflüssige `<sup>`-Tags um Wörter
+bekommen.
+
+Der [Parsing-Benchmark](parsing-eval.md) hält mehr fest: Eine digital erzeugte
+Seite mit einer unsichtbaren OCR-Kopie ihres Textes wird zweimal gelesen, und zwei
+Spalten, die eine Tabelle unterbricht, werden über die Tabelle hinweg in falscher
+Reihenfolge gelesen.
 
 ### Docling-Optionen { #docling-options }
 
@@ -978,6 +1081,44 @@ Ablehnung des Dokuments durch den Server, die es beendet. **Test** ruft
 | `max_pages` | `1000` | Gesendet als `options.max_pages`; Seiten darüber hinaus werden verworfen. |
 | `parse_timeout_seconds` | `600` | Wie lange die Plattform auf die Antwort wartet. |
 
+### Parse-Kosten { #parse-cost }
+
+Was ein Parse den Worker kostet, gemessen an zwei PDFs dieser Website, von Chrome
+gedruckt: der Capability-Referenz (112 Seiten Text, Tabellen und Code) und der Seite
+mit den Bildschirmen (80 Seiten, 122 Screenshots, 44 MB). Jede Zahl ist der Median
+aus drei Parses, jeder in einem frischen Prozess, auf einem AMD Ryzen 5 5600G unter
+WSL mit PyMuPDF 1.28.2 und LiteParse 2.21.5, ohne OCR. Mit eingeschalteter
+Beschreibung antwortete der Beschreiber sofort, die Zeit ist also die des Parsers
+selbst; der Modellaufruf je Bild kommt hinzu.
+
+| Dokument | Parser | Beschreibung | Zeit je Seite | Spitzenspeicher | Bilder |
+|----------|--------|--------------|---------------|-----------------|--------|
+| Text, 112 Seiten | PyMuPDF | aus | 75 ms | 275 MB | - |
+| Text, 112 Seiten | PyMuPDF | an | 80 ms | 280 MB | 7 |
+| Text, 112 Seiten | LiteParse | aus | 15 ms | 320 MB | - |
+| Text, 112 Seiten | LiteParse | an | 25 ms | 350 MB | 11 |
+| Screenshots, 80 Seiten | PyMuPDF | aus | 7,5 ms | 335 MB | - |
+| Screenshots, 80 Seiten | PyMuPDF | an | 290 ms | 860 MB | 122 |
+| Screenshots, 80 Seiten | LiteParse | aus | 3 ms | 325 MB | - |
+| Screenshots, 80 Seiten | LiteParse | an | 45 ms | 385 MB | 122 |
+
+Der Spitzenspeicher enthält die rund 210 MB, die ein Worker-Prozess belegt, bevor er
+die Datei öffnet.
+
+Gegenüber dem Release, bevor Tabellen, Kopfzeilen und Abbildungen gelesen wurden
+(1.118.1), kosten Textseiten mit PyMuPDF 75 ms statt 57 und Screenshots mit
+Beschreibung 290 ms je Seite und 860 MB statt 165 ms und 680 MB: PyMuPDF zeichnet
+jetzt, was über jedem Bild liegt, und rendert sich überlappende Bilder als eines.
+Dadurch gehen 122 Bilder statt 202 an das Modell, und ein Modellaufruf dauert weit
+länger als das Rendern, das er ersetzt. Mit ausgeschalteter Beschreibung entfällt die
+Arbeit an Bildern, und LiteParse liest Farben, Formen und den Strukturbaum der Seite
+für rund 40 MB mehr.
+
+Die Messung fand zwei Kosten, beide vor dem Release behoben: Das Lesen der
+Abbildungen eines getaggten PDFs kopierte jedes Bild (12 s für die 80 Screenshots,
+jetzt 0,2 s), und Code-Chips einer Webseite wurden als Bilder beschrieben (163
+Modellaufrufe für die Capability-Referenz mit LiteParse, jetzt 11).
+
 ### Chunking-Konfiguration { #chunking-configuration }
 
 Pro Collection, neben dem Parser:
@@ -1025,6 +1166,18 @@ Wagenrücklauf wird zu einem Zeilenvorschub, und NUL, vertikaler Tabulator und d
 Rest der Unicode-Kategorie `Cc` außer Tabulator und Zeilenumbruch fallen weg.
 Geschützte Leerzeichen, Zeichen des privaten Bereichs und Einrückungen bleiben.
 `markdown` behält jede Zeile genau so, wie sie geschrieben ist.
+
+#### Links im indexierten Text { #links-in-indexed-text }
+
+Eine Regel entscheidet, welche Link-Adressen den indexierten Text eines Dokuments
+erreichen: `http`, `https` und `mailto`, höchstens 2048 Zeichen. Die Link-Ebenen
+von PyMuPDF und LiteParse, der Link eines Bildes und die Hyperlinks eines
+Word-Dokuments werden durch sie geschrieben, und jede Markdown-Seite, ob Docling,
+LlamaParse oder eine hochgeladene `.md`-Datei sie geschrieben hat, wird vor dem
+Chunking an ihr gemessen: Ein Link oder Bildverweis auf jede andere Adresse
+(`javascript:`, `data:`, `file:`, ein Pfad relativ zu einem Dokument, das niemand
+hat) behält nur seine Beschriftung. Code-Spans und Codeblöcke bleiben, wie sie
+geschrieben sind.
 
 #### Nach Dokumentstruktur { #by-document-structure }
 
@@ -2519,6 +2672,14 @@ Bild, das er liest, ist ein Modellaufruf auf Rechnung des Modellschlüssels;
 Prompt, Temperatur, Reasoning und Mindestgröße der Bilder warten unter seinen
 **Modelleinstellungen**.
 
+Eine neue Wissensdatenbank beginnt mit eingeschaltetem **Bilder beschreiben**
+und **Gescannte Seiten lesen (OCR)**, denn ohne sie fehlen die Beschriftungen
+eines Diagramms und die Wörter eines Scans im Index. Ein Modell wird nicht für
+Sie gewählt: kein Profil gibt an, dass es Bilder liest, also wartet Create, mit
+einem Hinweis unter der Auswahl, bis eines gewählt oder beide Schalter
+ausgeschaltet sind. Eine über die API ohne Ingestion-Konfiguration angelegte
+Wissensdatenbank liest keines von beiden.
+
 Die Auswahl ist dieselbe, die der Agent-Builder nutzt, ein Provider, ein Modell
 und sein Schlüssel lassen sich also festlegen, ohne den Dialog zu verlassen —
 ein Deployment ohne Modellprofile ist keine Sackgasse. Was sie nicht anbietet,
@@ -2546,8 +2707,13 @@ Dokument nur einmal beschrieben.
 Eine Abbildung, die eine Seite aus Linien und Formen zeichnet, etwa ein Schaltplan
 oder ein Flussdiagramm, rendert PyMuPDF ebenfalls als Bild. Eine Textzeile in der
 Abbildung, die allein in ihrer Form steht, etwa der Name eines Kastens, gehört zur
-Abbildung und verlässt den Text; ein Absatz darin und Text direkt daneben werden mit
-der Abbildung gerendert und bleiben Text.
+Abbildung und verlässt den Text, ebenso Beschriftungen nebeneinander in einer Reihe
+und eine Beschriftung, die das PDF direkt neben der Zeichnung mit ihnen gruppiert,
+etwa eine hinter ihrem Pfeil benannte Spannung.
+
+Ein Absatz darin, eine Reihe von
+Zellen, die ihre Linien teilen, etwa im Schriftfeld, und Text direkt daneben werden
+mit der Abbildung gerendert und bleiben Text.
 
 Eine Tabelle, die PyMuPDF dort findet, gilt nur dann als Linien der Abbildung, wenn
 gekrümmte oder schräge Linien ihre Zellen kreuzen, wie die Klemmen eines
@@ -2555,9 +2721,19 @@ Schaltplans; eine Tabelle mit einem Häkchen oder einem abgerundeten Rahmen blei
 eine Tabelle. Die Linien einer Tabelle und ein Rahmen um ein Bild sind keine
 Abbildungen, ebenso wenig ein Rahmen um einen Textabschnitt, auch einer, der so in
 Zeilen geteilt ist, wie ein Textverarbeitungsprogramm einen umrandeten Kasten
-exportiert: Seine Überschrift und seine Absätze bleiben Text. Teile einer Zeichnung,
+exportiert: Seine Überschrift und seine Absätze bleiben Text. Eine von LiteParse gelesene
+Tabelle bleibt eine Tabelle, auch mit schattierten oder über Zeilen verbundenen
+Zellen.
+
+Teile einer Zeichnung,
 deren Flächen sich überschneiden, sind eine Abbildung und werden einmal gerendert.
-Auf einer gedrehten Seite wird nicht nach gezeichneten Abbildungen gesucht.
+Auf einer gedrehten Seite wird nicht nach gezeichneten Abbildungen gesucht, ebenso
+wenig auf einer Seite, deren Formen und Linien mehr als eine Million Vergleiche
+brauchten.
+
+Eine Form hinter Wörtern eines fortlaufenden Texts, wie eine Webseite einen
+Code-Chip oder eine Markierung mit eckigen oder abgerundeten Ecken zeichnet, ist der
+Hintergrund des Texts und keine Abbildung.
 
 #### Was PyMuPDF für ein Bild beschreibt { #what-pymupdf-describes-for-a-picture }
 
@@ -2604,15 +2780,16 @@ Embedding-Modell mit kurzer Eingabe liest. Ein Chunk, der nur ein Bild ohne
 Beschreibung enthielt, entfällt.
 
 Das Tag ist eine Zeile: Die Antwort des Modells wird zusammengezogen, `&`, `<` und
-`>` werden maskiert, unsichtbare Formatzeichen entfernt, und nach 1.500 Zeichen,
-oder nach der Chunk-Größe, wenn Chunks kleiner sind, wird sie mit `…` gekürzt. Ein zweimal gezeichnetes Bild wird an beiden Stellen
+`>` werden maskiert, unsichtbare Formatzeichen entfernt, und nach der Chunk-Größe
+wird sie mit `…` gekürzt, sodass ein Chunk seinen Text und bis zu noch einmal so
+viel Beschreibung hält. Die Vorschau zeigt bis zu 4.000 Zeichen davon. Ein zweimal gezeichnetes Bild wird an beiden Stellen
 beschrieben, für einen Modellaufruf. `image_count` eines Chunks ist die Zahl der
 Beschreibungen darin. Vor dieser Änderung indizierte Dokumente behalten ihre
 `[Image: …]`-Zeilen, bis sie neu indiziert werden.
 
 | Parser | Wie die Stelle gefunden wird |
 |--------|------------------------------|
-| PyMuPDF | Aus der Geometrie der Seite, in beiden Ausgabeformaten: vor den ersten Text unterhalb der Oberkante des Bildes in seiner eigenen Spalte, Kopf- und Fußzeilen ausgenommen, sonst hinter den letzten Text darüber. Ein Bild, in dessen Spalte kein Text steht, behält die eigene Reihenfolge von PyMuPDF, und eine gezeichnete Abbildung kommt dann ans Ende. Ein Bild in einer Tabelle kommt direkt hinter die Tabelle. |
+| PyMuPDF | Aus der Geometrie der Seite, in beiden Ausgabeformaten: vor den ersten Text unterhalb der Oberkante des Bildes in seiner eigenen Spalte, Kopf- und Fußzeilen und auf das Bild selbst gezeichneter Text ausgenommen, sonst hinter den letzten Text darüber. Ein Bild, in dessen Spalte kein Text steht, behält die eigene Reihenfolge von PyMuPDF, und eine gezeichnete Abbildung kommt dann ans Ende. Ein Bild in einer Tabelle kommt direkt hinter die Tabelle. |
 | LiteParse, `markdown` | Aus den Bildverweisen von LiteParse (`![](img_p1_1.png)`). Ein Verweis in einem Absatz, einer Tabellenzeile oder einem Codeblock setzt die Beschreibung hinter diesen Block. Kein Verweis gelangt in einen Chunk, ob die Beschreibung an oder aus ist. |
 | LiteParse, `text` | Aus den Abbildungsblöcken von LiteParse, abgebildet auf die Zeilen, die es geschrieben hat. Auf einer Seite mit mehreren Spalten kommt die Beschreibung hinter das Spaltenband, und eine Seite, die sich nicht abbilden lässt, bekommt ihre Beschreibungen am Ende. |
 | Docling | Aus den Bildern, die im Ergebnis von Docling mitkommen. |
@@ -2634,6 +2811,28 @@ Dokument mit 30 Bildern. Der Worker lehnt ein Ergebnis über `DOCLING_MAX_RESULT
 (Vorgabe 256) ab und nennt die Einstellung; siehe
 [Konfiguration](configuration.md).
 
+Ein Bild kann zwei Dinge tragen, die sein Dokument über es sagt. Ein darüber
+gezeichneter **Link**, mit mindestens der Hälfte seiner Fläche auf dem Bild, so wie
+eine Webseite ein Vorschaubild mit der Datei in voller Größe verlinkt, wird nach
+der [Link-Regel](#links-in-indexed-text) als `link="https://…"` in das Tag
+geschrieben, wenn er höchstens 300 Zeichen lang ist: das Tag wird ganz eingebettet,
+ein längerer Link fällt daher weg. Eine Seite, deren Bilder und Links mehr als eine Million Vergleiche
+brauchten, gibt keinem Bild einen Link.
+
+Der **Alternativtext** eines getaggten PDFs für eine Abbildung (`/Alt`, höchstens
+500 Zeichen) geht mit dem Bild als Beschreibung des Autors an das Modell, die
+falsch sein kann; die Beschreibung bleibt die Antwort des Modells. PyMuPDF ordnet
+den Alternativtext dem Bild nach seiner Lage zu, LiteParse nach der Reihenfolge,
+wenn eine Seite gleich viele getaggte Abbildungen wie Bilder hat und diese in einer
+Spalte oder einer Reihe stehen; Bilder nebeneinander in mehreren Reihen bekommen
+keinen, da die Reihenfolge des Baums auf zwei Arten passen könnte.
+
+Eine PyMuPDF-Seite, deren Bilder und getaggte Abbildungen mehr als eine Million
+Vergleiche bräuchten, gibt keinem Bild seinen Alternativtext.
+
+Eine Beschreibung wird für das Bild und seinen Alternativtext zusammen aufbewahrt,
+dasselbe Bild mit anderem Alternativtext wird also neu beschrieben.
+
 #### Wenn ein Bild nicht beschrieben werden kann { #when-a-picture-cannot-be-described }
 
 | Was schiefging | Was passiert |
@@ -2651,6 +2850,14 @@ und `total`. Ein erneuter Versuch setzt das zurück. Ein Bild, das ein Parser ne
 aber nicht extrahieren konnte, zählt als nicht beschrieben.
 
 #### Minimale und maximale Bildgröße { #minimum-and-maximum-picture-size }
+
+`image_description.prompt` ist die Frage, die das Modell zu jedem Bild bekommt. Der
+eingebaute Prompt verlangt alles, was das Bild zeigt, auch kleine Details: seine
+Art, seinen ganzen Text Wort für Wort, jeden Wert eines Diagramms oder einer Tabelle
+mit Beschriftung und Einheit, wie die Teile eines Schaubilds verbunden sind, und was
+ein Foto zeigt. Er verlangt das Wichtigste zuerst, in einfachen Sätzen, weil die
+Beschreibung als eine Zeile indexiert wird, die nach der Chunk-Größe endet; die
+ganze Beschreibung bleibt unter 4.000 Zeichen.
 
 `image_description.min_image_area_percent` (Vorgabe `0.5`, von `0` bis `100`)
 überspringt Bilder, die kleiner als dieser Anteil ihrer Seite gezeichnet sind, bevor

@@ -15,8 +15,9 @@ from unittest.mock import patch
 import pymupdf
 import pytest
 
+from app.services.rag._pymupdf_page import NO_LINES, CellIndex
 from app.services.rag.config import PdfParser, RAGSettings
-from app.services.rag.documents import _NO_LINES, PdfParserFactory, PyMuPDFParser, _CellIndex
+from app.services.rag.documents import PdfParserFactory, PyMuPDFParser
 from app.services.rag.image_describer import BaseImageDescriber
 from app.services.rag.models import Document
 
@@ -233,7 +234,7 @@ async def test_a_table_that_fails_to_render_keeps_its_text_and_is_logged(
     path = _save(tmp_path, _report_with_table)
 
     with (
-        patch("app.services.rag.documents._render_table", side_effect=ValueError("Alpha")),
+        patch("app.services.rag.documents.render_table", side_effect=ValueError("Alpha")),
         caplog.at_level(logging.WARNING, logger="app.services.rag.documents"),
     ):
         document = await _parse(path)
@@ -404,7 +405,7 @@ def test_every_cell_of_a_large_table_is_found_by_its_centre() -> None:
         for r in range(rows)
     ]
     cells[3][2] = None
-    index = _CellIndex(cells)
+    index = CellIndex(cells)
 
     found = {
         (r, c): index.at(c * 50.0 + 25, r * 10.0 + 5) for r in range(rows) for c in range(columns)
@@ -418,7 +419,7 @@ def test_every_cell_of_a_large_table_is_found_by_its_centre() -> None:
 
 
 def test_a_row_taller_than_the_next_is_still_searched() -> None:
-    index = _CellIndex([[(0.0, 0.0, 50.0, 30.0), None], [None, (50.0, 10.0, 100.0, 20.0)]])
+    index = CellIndex([[(0.0, 0.0, 50.0, 30.0), None], [None, (50.0, 10.0, 100.0, 20.0)]])
 
     assert index.at(25.0, 25.0) == (0, 0)
     assert index.at(75.0, 15.0) == (1, 1)
@@ -822,6 +823,6 @@ def test_every_character_of_the_page_is_in_the_output_once(name: str) -> None:
         page = doc.new_page()
         EVERY_CHARACTER_ONCE[name](page)
 
-        markdown = PyMuPDFParser()._markdown_page(page, _NO_LINES)[0]
+        markdown = PyMuPDFParser()._markdown_page(page, NO_LINES)[0]
 
         assert _output_characters(markdown) == _page_characters(page)

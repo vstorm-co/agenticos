@@ -2,7 +2,6 @@
  * Render the README's banner, docs/assets/readme-banner.webp.
  *
  *     node docs/assets/readme-banner/render.mjs            # the banner
- *     node docs/assets/readme-banner/render.mjs --social   # docs/assets/social-preview.png
  *
  * The cards are the Toolbox's own: their scenes and stylesheet are read from
  * frontend/src/components/agents/capability-art at render time, so a changed
@@ -16,7 +15,7 @@
  * high-density screen.
  *
  * Playwright comes from frontend/ and img2webp (libwebp) from the developer's
- * machine: this is run by hand, like the social card, and the `.webp` is what the
+ * machine: this is run by hand, and the `.webp` is what the
  * README links.
  */
 import { execFileSync } from "node:child_process";
@@ -57,9 +56,8 @@ const card = ([id, name, does]) => `
     <div class="cap-art" style="--h:${CAPABILITY_HUE[id]}"><div class="stage v-B" style="aspect-ratio:16/9">${CAPABILITY_ART[id]}</div></div>
     <div class="lbl"><b>${name}</b><span>${does}</span></div>
   </div>`;
-// Four columns of cards: two deep in the banner, three in the taller social card,
-// going round the list again where it runs out.
-const rows = process.argv.includes("--social") ? 3 : 2;
+// Four columns of cards, two deep, going round the list again where it runs out.
+const rows = 2;
 const columns = [0, 1, 2, 3]
   .map((col) => {
     const cards = Array.from({ length: rows }, (_, row) => CARDS[(col * rows + row) % CARDS.length]);
@@ -67,11 +65,10 @@ const columns = [0, 1, 2, 3]
   })
   .join("");
 
-// The social card is the same composition at GitHub's 1280x640, still: its
-// template is docs/assets/social-preview.html.
-const social = process.argv.includes("--social");
-const size = social ? { width: 1280, height: 640 } : { width: 1200, height: 400 };
-const template = social ? join(here, "../social-preview.html") : join(here, "template.html");
+// The social card, docs/assets/social-preview.png, is the identity's own and
+// comes from brand/; this renders the README banner alone.
+const size = { width: 1200, height: 400 };
+const template = join(here, "template.html");
 
 const scratch = mkdtempSync(join(tmpdir(), "readme-banner-"));
 const page_ = join(scratch, "banner.html");
@@ -94,17 +91,11 @@ await page.waitForLoadState("networkidle");
 await page.evaluate(() => document.fonts.ready);
 // `--still out.png` renders the first frame alone, to judge the layout.
 const still = process.argv.indexOf("--still");
-if (still !== -1 || social) {
+if (still !== -1) {
   // Every animation at its own start, so the still is the same on every run.
   await page.evaluate(() => document.getAnimations().forEach((a) => { a.pause(); a.currentTime = 0; }));
-  const shot = still !== -1 ? process.argv[still + 1] : join(scratch, "card@2x.png");
-  await page.locator(".card").screenshot({ path: shot });
+  await page.locator(".card").screenshot({ path: process.argv[still + 1] });
   await browser.close();
-  if (social) {
-    // Rendered at 2x and brought down with Lanczos: sharper type than a 1x render.
-    execFileSync("ffmpeg", ["-v", "error", "-y", "-i", shot, "-vf", "scale=1280:640:flags=lanczos", join(here, "../social-preview.png")]);
-    console.log("-> docs/assets/social-preview.png");
-  }
   process.exit(0);
 }
 await page.evaluate((loop) => {

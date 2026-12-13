@@ -6,6 +6,7 @@ import { ExternalLink, GitBranch, GitMerge, Pencil, Sparkles, Trash2 } from "luc
 import { useTranslations } from "next-intl";
 
 import { PageHeader } from "@/components/dashboard/page-header";
+import { useAudienceAccess } from "@/components/sharing/audience-chip";
 import {
   Badge,
   Button,
@@ -81,12 +82,14 @@ export function SkillPageHeader({
   onDelete?: (() => void) | null;
 }) {
   const t = useTranslations("skills.page");
+  const access = useAudienceAccess(skill.visibility);
   const { can } = usePermissions();
   // Improving and merging read the line's runs, so they are an editor's who may read them.
   const merger = skill.can_edit === true && can(Perm.runsView);
   return (
     <PageHeader
       title={<span className="font-mono">{skill.name}</span>}
+      access={access}
       description={skill.description}
       descriptionMode="summary"
       breadcrumbs={

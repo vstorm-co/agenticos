@@ -185,7 +185,7 @@ async def test_opening_the_assistant_serializes_with_account_deletion(
         user_id=account.user_id, organization_id=account.organization_id, role="owner"
     )
     async with account.factory() as setup:
-        await AssistantService(setup).state(ctx)
+        await AssistantService(setup).install(ctx)
         await setup.commit()
 
     deleting: list[asyncio.Task[None]] = []
@@ -213,7 +213,7 @@ async def _shared_assistant(account: _Account) -> tuple[AuthContext, uuid.UUID]:
         await setup.flush()
         await _member(setup, org.id, viewer.id, "owner")
         ctx = AuthContext(user_id=viewer.id, organization_id=org.id, role="owner")
-        draft = await AssistantService(setup).state(ctx)
+        draft = await AssistantService(setup).install(ctx)
         assert draft.agent_id is not None and draft.status == "needs_model"
         await _model(setup, org)
         await setup.commit()

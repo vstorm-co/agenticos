@@ -1,12 +1,11 @@
 ---
-source_sha: "52e60e446cad"
+source_sha: "540f6186415d"
 ---
 
 <div class="agenticos-hero" markdown>
 
-![AgenticOS](assets/logo-animated.svg){ .agenticos-hero__mark }
-
-<p class="agenticos-hero__name">AgenticOS</p>
+![AgenticOS](assets/logo-light.svg#only-light){ .agenticos-hero__mark }
+![AgenticOS](assets/logo-dark.svg#only-dark){ .agenticos-hero__mark }
 
 <p class="agenticos-hero__tagline">
 Open-Source-Plattform für die KI-Teammates Ihres Unternehmens, auf eigener Infrastruktur. Agents mit eigenen Servern und Modellen bauen, betreiben und steuern: gemeinsamer Chat, RAG, Skills, ein echter Browser, MCP, Budgets, Freigaben und Audit-Protokoll.

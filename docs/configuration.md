@@ -1402,7 +1402,7 @@ whole API should carry a ceiling is a separate decision, not this one.
 | `RATE_LIMIT_EMBED_VOICE_PER_LINK_PER_MINUTE` | `6` | The same, per page or widget, from every visitor together, spent only once a visitor is admitted. With `VOICE_MAX_CALLS_PER_EMBED` above, the ceiling on what a leaked link costs |
 | `RATE_LIMIT_ARTIFACT_PUBLIC_DATA_PER_MINUTE` | `60` | Times one page's data may be read from its tables for visitors of its public link or embeds, **per page across all visitors**. A load that has to read from the tables counts once, and one served from the 30-second [cache](artifacts.md#the-cache-and-the-cap) does not; past the limit, the page loads with that data unavailable |
 | `RATE_LIMIT_ARTIFACT_ACTIONS_PER_MINUTE` | `10` | Runs one member may start from one page's [actions](artifacts.md#actions) per minute, **per member, organization and page**. Each run is confirmed by the member first; this bounds a page that asks in a loop. Past it the page's call is rejected as `rate_limited` |
-| `RATE_LIMIT_TABLE_WRITES_PER_MINUTE` | `300` | Writes to [Virtual Tables](virtual-tables.md), **per member and organization**: a record create, update, upsert or delete, a table create, rename, archive or schema change, and saving, changing or deleting a saved view. Applies to the console as much as to a script. Reads are not counted |
+| `RATE_LIMIT_TABLE_WRITES_PER_MINUTE` | `300` | Writes to [Virtual Tables](virtual-tables.md), **per member and organization**: a record create, update, upsert or delete, a table create, rename, archive or schema change, saving, changing or deleting a saved view, and starting or stopping a column fill. Applies to the console as much as to a script. Reads are not counted |
 | `RATE_LIMIT_TRUST_FORWARDED_FOR` | `false` | Whether `X-Forwarded-For` names the caller |
 
 **What a refused caller gets** is this API's own error envelope with
@@ -1528,8 +1528,10 @@ with `QUOTA_EXCEEDED` (402) and an audit entry that names the quota, never the c
 | --- | --- | --- |
 | `TABLES_MAX_PER_ORGANIZATION` | `200` | Tables per organization. Archived ones count, because nothing deletes a table |
 | `TABLES_MAX_RECORDS_PER_TABLE` | `100000` | Records in one table |
+| `TABLES_MAX_IMPORT_BYTES` | `5368709120` | Size of one CSV file imported into a table in the background, in bytes |
+| `TABLES_MAX_STAGED_IMPORT_BYTES_PER_ORGANIZATION` | `10737418240` | File storage one organization's background imports may hold at once, in bytes: an unfinished import reserves its whole file, an ended one what it received until its parts are removed |
 | `TABLES_MAX_RECORD_BYTES` | `1000000` | Serialized size of one record's values, in bytes. Minimum `1`. It also bounds what a create's and a delete's history row and a receipt hold; a record already over the limit still deletes, keeping a byte-count marker instead of its values |
-| `TABLES_MAX_STORAGE_BYTES_PER_ORGANIZATION` | `1073741824` | Stored PostgreSQL JSONB payload bytes per organization across records, history, receipts and outbox; physical table/index overhead is separate |
+| `TABLES_MAX_STORAGE_BYTES_PER_ORGANIZATION` | `1073741824` | Stored PostgreSQL payload bytes per organization across records (their values and what an agent fill noted about each cell), history, receipts, outbox and record comments; physical table/index overhead is separate |
 | `TABLES_RECEIPT_TTL_HOURS` | `24` | How long an idempotency receipt answers a retry. Afterwards the same key is a new write |
 | `TABLES_OUTBOX_RETENTION_DAYS` | `3` | How long a dispatched outbox row is kept |
 | `TABLES_OUTBOX_UNDISPATCHED_RETENTION_DAYS` | `30` | How long an undispatched outbox row is kept. The [table-trigger](virtual-tables.md#triggers) heartbeat marks each row it judges, so a row this old means the worker has been down that long. This is a dead-letter cutoff, not a claim the event was delivered - past it, the row is gone and no trigger starts for that record |
@@ -1690,6 +1692,13 @@ The Deployment page links the newest release's changelog and shows update prepar
 scheduling and recovery status. Updates are opt-in: install the host helper once
 on a supported single-host Linux/systemd Compose deployment, then connect API and
 worker with the updater overlay. See the [operator setup and recovery guide](https://github.com/vstorm-co/agenticos/tree/main/deploy/updater).
+
+Set `UPDATE_STATE_DIR=/run/agenticos-updater` in `backend/.env` once the helper
+is installed: `make prod` and `scripts/deploy.sh` then keep the overlay on every
+deploy, so a pipeline deploy does not disconnect the panel. A workspace the
+[desktop app](desktop.md) runs on a computer is updated from the app's menu
+(**Update local workspace…**), and the panel says so instead of offering the
+server helper.
 
 Preparation checks configuration and disk space, downloads and pins published
 images, and takes a preliminary backup without restarting the application.

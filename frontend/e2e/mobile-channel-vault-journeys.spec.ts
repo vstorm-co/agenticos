@@ -106,7 +106,7 @@ test("phone channel registration clears cancelled credentials and survives a ref
     id = stored.id;
     expect(stored.webhook_mode).toBe(true);
     await page.reload();
-    await page.getByRole("button", { name: `Edit ${name}`, exact: true }).click();
+    await editBot(page, name);
     await expect(dialog.getByLabel("Replace bot token", { exact: true })).toHaveValue("");
     await dialog.getByLabel(/^Name/).fill(`${name} updated`);
     const editHeld = await pausedRefusal(page, `/api/channels/bots/${id}`, "PATCH");
@@ -131,7 +131,7 @@ test("phone channel registration clears cancelled credentials and survives a ref
       `${name} updated`,
     );
     await page.reload();
-    await page.getByRole("button", { name: `Edit ${name} updated`, exact: true }).click();
+    await editBot(page, `${name} updated`);
     await expect(dialog.getByLabel(/^Name/)).toHaveValue(`${name} updated`);
     await expect(dialog.getByLabel("Replace bot token", { exact: true })).toHaveValue("");
   } finally {
@@ -237,3 +237,9 @@ test("phone vault clears cancelled values and retries store and rotation without
     if (id) expect((await page.request.delete(`/api/secrets/${id}`)).ok()).toBe(true);
   }
 });
+
+/** A bot on a phone is one compact block: Edit is in its row's menu. */
+async function editBot(page: Page, name: string): Promise<void> {
+  await page.getByRole("button", { name: `More actions for ${name}`, exact: true }).click();
+  await page.getByRole("menuitem", { name: `Edit ${name}`, exact: true }).click();
+}

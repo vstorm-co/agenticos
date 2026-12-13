@@ -1,0 +1,12 @@
+{
+  "prompt": "Invoice INV-0091: 48 bearings at $125 each, plus $180 delivery. Sales tax is 8%. Show the subtotal, tax and total.",
+  "frames": [
+    {"type": "model_request_start", "data": {}},
+    {"type": "tool_call", "data": {"tool_name": "run_python", "tool_call_id": "c1", "args": {"code": "subtotal = 48 * 125 + 180\ntax = round(subtotal * 0.08, 2)\nprint(subtotal, tax, subtotal + tax)"}}},
+    {"type": "tool_result", "data": {"tool_call_id": "c1", "content": "6180 494.4 6674.4"}},
+    {"type": "model_request_start", "data": {}},
+    {"type": "text_delta", "data": {"index": 0, "content": "The total for INV-0091 is **$6,674.40**, including tax.\n\n| Line | Amount |\n|---|---|\n| 48 bearings × $125 | $6,000.00 |\n| Delivery | $180.00 |\n| **Subtotal** | **$6,180.00** |\n| Sales tax (8%) | $494.40 |\n| **Total** | **$6,674.40** |\n\nI taxed the delivery as well as the bearings, which is the usual treatment. If delivery is exempt, the tax is $480.00 and the total $6,660.00."}},
+    {"type": "final_result", "data": {"output": "The total for INV-0091 is **$6,674.40**, including tax.\n\n| Line | Amount |\n|---|---|\n| 48 bearings × $125 | $6,000.00 |\n| Delivery | $180.00 |\n| **Subtotal** | **$6,180.00** |\n| Sales tax (8%) | $494.40 |\n| **Total** | **$6,674.40** |\n\nI taxed the delivery as well as the bearings, which is the usual treatment. If delivery is exempt, the tax is $480.00 and the total $6,660.00."}},
+    {"type": "complete", "data": {}}
+  ]
+}

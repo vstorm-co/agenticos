@@ -4,10 +4,9 @@ import { UsedBy } from "@/components/agents/used-by";
 import { AudienceChip } from "@/components/sharing/audience-chip";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Database, Plus, Sparkles, Search, Plug } from "lucide-react";
+import { ArrowUpRight, Database, Plus, Sparkles, Plug } from "lucide-react";
 
 import { CreateKBDialog, KnowledgeIntegrations } from "@/components/kb";
-import { SearchTab } from "@/components/rag/search-tab";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { ErrorState } from "@/components/states";
 import {
@@ -34,7 +33,7 @@ import type { KnowledgeBase } from "@/types";
 import { Perm } from "@/types/permissions";
 import { useTranslations } from "next-intl";
 
-type RagTab = "bases" | "search" | "integrations";
+type RagTab = "bases" | "integrations";
 
 export default function RAGPage() {
   const t = useTranslations("pages.kb");
@@ -46,13 +45,13 @@ export default function RAGPage() {
   const { can } = usePermissions();
   const mayEdit = can(Perm.collectionsEdit);
 
-  // The tab belongs in the URL, so a search is a link somebody can send - and
+  // The tab belongs in the URL, so a section is a link somebody can send - and
   // through `useUrlState` rather than reading `window` in a `useState`
   // initializer, which renders one value on the server and another in the
   // browser and costs a hydration mismatch: the bases flash before the named tab
   // appears.
   const [tabParam, setTabParam] = useUrlState("tab");
-  const tab: RagTab = tabParam === "search" || tabParam === "integrations" ? tabParam : "bases";
+  const tab: RagTab = tabParam === "integrations" ? tabParam : "bases";
   const setTab = (next: RagTab) => setTabParam(next === "bases" ? null : next);
 
   useEffect(() => {
@@ -67,7 +66,7 @@ export default function RAGPage() {
 
   // The whole list arrives at once, so a group is a filter here rather than a
   // query - group names are unique in an organization, and the cards carry
-  // them. The search tab still searches every base.
+  // them.
   const [groupId, setGroupId] = useUrlState("group");
   const orgId = useOrgStore((state) => state.activeOrgId) ?? "";
   const { groups } = useGroups(orgId);
@@ -115,10 +114,6 @@ export default function RAGPage() {
               <Database className="size-4 shrink-0" aria-hidden />
               {t("knowledgeBases")}
             </TabsTrigger>
-            <TabsTrigger value="search">
-              <Search className="size-4 shrink-0" aria-hidden />
-              {t("search")}
-            </TabsTrigger>
             {/* A page-level concern, so a tab beside the other two rather than a
               section below a grid three rows deep - and reachable without first
               choosing Knowledge bases (#939). */}
@@ -128,26 +123,6 @@ export default function RAGPage() {
             </TabsTrigger>
           </TabsList>
         </div>
-
-        {/* The scope selector is built from the base list, so a failed list is a
-            failed search tab: handing it an empty array would have it say there
-            is nothing to search, which is the list's own error wearing a fact's
-            face. */}
-        <TabsContent value="search" className="flex flex-1 flex-col">
-          {listError ? (
-            <ErrorState
-              title={t("listFailedTitle")}
-              description={t("listFailedDescription")}
-              cta={{ label: t("retry"), onClick: () => fetchKBs() }}
-            />
-          ) : (
-            <SearchTab
-              kbs={sorted}
-              loading={loading}
-              onCreate={mayEdit ? () => setCreateOpen(true) : undefined}
-            />
-          )}
-        </TabsContent>
 
         <TabsContent value="bases" className="flex-1 flex-col data-[state=active]:flex">
           <ListCard

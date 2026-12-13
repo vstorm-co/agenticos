@@ -31,8 +31,8 @@ _HABIT = (
     "You can search the past conversations of the person you are talking to - their "
     "own, the ones shared with them, and the group chats they are in - with "
     "`search_conversations`, and open one in full with `read_conversation`. Use it "
-    "before answering anything that turns on something said earlier, rather than "
-    "saying you have no record of it. What you find is one person's; quote from it to "
+    "to recover original wording, reasoning or details missing from recorded memory. "
+    "What you find is one person's; quote from it to "
     "them and to nobody else."
 )
 
@@ -69,7 +69,12 @@ class ConversationSearch(AbstractCapability[AgentDepsT]):
     async def _instructions(self, ctx: RunContext[Any]) -> str:
         deps: AgentDeps = ctx.deps
         audience = deps.audience or RunAudience()
-        if audience.user_id is None or not audience.private or not audience.searches_conversations:
+        if (
+            audience.user_id is None
+            or not audience.private
+            or audience.shared_transcript
+            or not audience.searches_conversations
+        ):
             return ""
         return _HABIT
 

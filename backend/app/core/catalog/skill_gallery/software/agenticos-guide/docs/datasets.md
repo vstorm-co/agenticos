@@ -182,8 +182,10 @@ recorded in the [audit log](https://vstorm-co.github.io/agenticos/governance/#au
 
 There are two ways in, and both make the same case:
 
-- **In the chat**, rate the answer, and the rating decides what the answer is
-  kept as. After a thumbs-up, the confirmation offers **Add to dataset**: choose
+- **In the chat**, rate the answer - **Was this helpful?** under the latest
+  answer, or **Rate this answer** in its **⋯** menu - and the rating decides
+  what the answer is kept as. **Add to dataset** in the same menu asks which
+  it is kept as. After a thumbs-up, the confirmation offers **Add to dataset**: choose
   the dataset and the answer is kept as the reference answer; the confirmation
   stays ten seconds, long enough to reach for it. After a
   thumbs-down, the dialog that asks what went wrong also offers **Add this
@@ -221,7 +223,8 @@ Either way, the case is created from the turn:
   expected tool calls, by name - those that succeeded and change something, not
   a failed call nor one its agent declares read-only - and a reply with no text
   is kept as those alone;
-- the newest comment left with a thumbs-down becomes the note.
+- the newest comment left with a thumbs-down becomes the note; with none, the
+  run's latest [`bad` outcome](authoring.md#outcomes) does.
 
 Both are shown only to members who may edit a dataset. The message must belong
 to your organization, and you must be able to read it: either you hold

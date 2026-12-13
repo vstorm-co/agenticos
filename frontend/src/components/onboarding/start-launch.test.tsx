@@ -2,9 +2,9 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 import { StartLaunch } from "./start-launch";
-import { useArchitectAskStore } from "@/stores/architect-ask-store";
 import type { Onboarding } from "@/lib/onboarding-api";
 const env = vi.hoisted(() => ({
+  architect: true,
   starter: true,
   canUse: true,
   canConfigure: false,
@@ -52,7 +52,7 @@ vi.mock("@/hooks/use-assistant", () => ({
       slug: "architect",
       can_use: env.canUse,
       can_configure: env.canConfigure,
-      agent_id: "architect-id",
+      agent_id: env.architect ? "architect-id" : null,
       status: env.status,
     },
     error: env.error,
@@ -109,20 +109,25 @@ beforeEach(() => {
     error: null,
     loading: false,
     canEdit: false,
+    architect: true,
   });
-  useArchitectAskStore.setState({ request: null });
 });
-it("opens the real renamed starter and opens Architect without submitting a prompt", async () => {
+it("opens the real renamed starter, and a switched-on Architect in its own chat", async () => {
   render(<StartLaunch data={data} />);
   expect(screen.getByRole("heading", { name: "Renamed AgenticOS" })).toBeVisible();
   expect(screen.getByRole("link", { name: /Start with AgenticOS/ })).toHaveAttribute(
     "href",
     "/chat?with=real-agent",
   );
-  expect(useArchitectAskStore.getState().request).toBeNull();
   await userEvent.click(screen.getByRole("button", { name: "Build with Architect" }));
-  expect(useArchitectAskStore.getState().request).toMatchObject({ text: "", openOnly: true });
-  expect(env.push).toHaveBeenCalledWith("/chat");
+  expect(env.push).toHaveBeenCalledWith("/chat?with=architect-id");
+});
+it("shows no Architect card while the Architect is off, the default", () => {
+  env.architect = false;
+  env.status = "disabled";
+  render(<StartLaunch data={data} />);
+  expect(screen.queryByRole("heading", { name: "Architect" })).not.toBeInTheDocument();
+  expect(screen.queryByText(/Architect is disabled/)).not.toBeInTheDocument();
 });
 it("does not offer a forbidden or disabled Architect or a lookalike starter", () => {
   env.starter = false;
@@ -164,7 +169,7 @@ it("reports failed reads explicitly and lets the user retry", async () => {
   expect(screen.queryByRole("link")).not.toBeInTheDocument();
   for (const button of screen.getAllByRole("button", { name: "Try again" }))
     await userEvent.click(button);
-  expect(env.retry).toHaveBeenCalledTimes(2);
+  expect(env.retry).toHaveBeenCalledOnce();
 });
 
 it("offers configuration only to an authorized Architect editor", () => {

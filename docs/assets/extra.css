@@ -20,19 +20,13 @@
   max-width: var(--agenticos-hero-max);
 }
 
+/* The full logo: the character is the name's first letter, so no name beside it. */
 .agenticos-hero__mark {
-  width: 5rem;
-  height: 5rem;
+  width: auto;
+  height: 4.5rem;
+  max-width: 100%;
   margin: 0 auto 1.25rem;
   display: block;
-}
-
-.agenticos-hero__name {
-  font-size: 3rem;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1.05;
-  margin: 0 0 0.75rem;
 }
 
 .agenticos-hero__tagline {

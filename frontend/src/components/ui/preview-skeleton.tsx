@@ -1,13 +1,31 @@
 import { cn } from "@/lib/utils";
 
-/** Reserve the preview's footprint; motion settles even if the renderer is slow. */
-export function PreviewSkeleton({ className }: { className?: string }) {
+/**
+ * Reserves a preview's footprint while it loads; its pulse settles even if the
+ * renderer is slow. `live` keeps a light passing over it for as
+ * long as what it stands for is still being made, rather than pulsing twice and
+ * going still; `leaving` fades it out over what has arrived.
+ */
+export function PreviewSkeleton({
+  className,
+  live = false,
+  leaving = false,
+}: {
+  className?: string;
+  live?: boolean;
+  leaving?: boolean;
+}) {
   return (
     <div
       aria-hidden
       data-preview-skeleton
+      data-leaving={leaving || undefined}
       className={cn(
-        "bg-background absolute inset-0 overflow-hidden rounded-lg p-4 motion-safe:animate-pulse motion-safe:[animation-iteration-count:2]",
+        "bg-background absolute inset-0 overflow-hidden rounded-lg p-4 transition-opacity duration-300 ease-out motion-reduce:transition-none",
+        live
+          ? "skeleton-sheen"
+          : "motion-safe:animate-pulse motion-safe:[animation-iteration-count:2]",
+        leaving && "pointer-events-none opacity-0",
         className,
       )}
     >

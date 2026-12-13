@@ -66,3 +66,14 @@ it("revokes a route with an explicit null rather than omitting the change", asyn
     session_id: null,
   });
 });
+
+it("sends several pairs in one PUT and returns the server's full list", async () => {
+  const sent = [
+    { event_type: "run_completed", channel: "email" as const, enabled: false },
+    { event_type: "run_failed", channel: "email" as const, enabled: false },
+  ];
+  vi.mocked(apiClient.put).mockResolvedValue({ items: sent });
+
+  await expect(preferences.updateNotificationPreferences(sent)).resolves.toEqual(sent);
+  expect(apiClient.put).toHaveBeenCalledWith("/notifications/preferences", { items: sent });
+});

@@ -28,6 +28,12 @@
 
 :root {
   interpolate-size: allow-keywords;
+  /* One control height per surface. A dialog, a form and a phone keep 40px;
+     a console page sets 32px from a tablet up (`MainViewport`), where a
+     header's button, search box and filters were 40, 36 and 36px side by side. */
+  --control-height: 2.5rem;
+  --field-height: 2.25rem;
+  --control-text: 0.875rem;
 }
 
 /* A compact control keeps a 44px touch target without drawing one. On a phone
@@ -60,8 +66,15 @@
   border-radius: 0;
 }
 
+/* A page's own list lies on the page: its table, pinned header and footer
+   included, takes the page's colour rather than a card's. */
+[data-list-frame="page"] [data-slot="data-table"],
+[data-list-frame="page"] [data-slot="data-table"] :is(thead, tfoot) {
+  background-color: var(--color-background);
+}
+
 @utility console-page-title {
-  font-size: clamp(1.125rem, 1rem + 0.5vw, 1.5rem);
+  font-size: clamp(1.125rem, 1rem + 0.25vw, 1.25rem);
   line-height: 1.333;
   font-weight: 600;
   letter-spacing: -0.025em;
@@ -354,10 +367,8 @@
   --radius-card: 0.75rem;
   --radius-pill: 999px;
 
-  /* Elevation. One soft step for resting cards - borders do the separating,
-     the shadow only lifts the surface off the page - and a heavier one for
-     things that float (menus, dialogs). */
-  --shadow-card: 0 1px 2px 0 oklch(0% 0 0 / 0.05), 0 1px 3px 0 oklch(0% 0 0 / 0.03);
+  /* Elevation, only for what floats (menus, dialogs): a resting card is
+     separated by its border alone. */
   --shadow-float: 0 2px 4px oklch(0% 0 0 / 0.04), 0 12px 32px -8px oklch(0% 0 0 / 0.12);
   --shadow-dialog: 0 2px 8px oklch(0% 0 0 / 0.06), 0 24px 64px -16px oklch(0% 0 0 / 0.18);
 
@@ -498,7 +509,6 @@
     --color-accent: #34343c;
     --color-accent-foreground: oklch(95% 0 0);
     --color-border: #393941;
-    --shadow-card: 0 1px 2px 0 oklch(0% 0 0 / 0.3), 0 1px 3px 0 oklch(0% 0 0 / 0.2);
     --shadow-float: 0 2px 4px oklch(0% 0 0 / 0.25), 0 12px 32px -8px oklch(0% 0 0 / 0.55);
     --shadow-dialog: 0 2px 8px oklch(0% 0 0 / 0.3), 0 24px 64px -16px oklch(0% 0 0 / 0.65);
     --color-destructive-ink: #ffb4b4;
@@ -555,7 +565,6 @@
   /* The light theme's shadows are black at 3-6%, which a near-black page does
      not show: a menu or a dialog lay flat on it, held up by its border alone.
      Several times the opacity reads as lifted here. */
-  --shadow-card: 0 1px 2px 0 oklch(0% 0 0 / 0.3), 0 1px 3px 0 oklch(0% 0 0 / 0.2);
   --shadow-float: 0 2px 4px oklch(0% 0 0 / 0.25), 0 12px 32px -8px oklch(0% 0 0 / 0.55);
   --shadow-dialog: 0 2px 8px oklch(0% 0 0 / 0.3), 0 24px 64px -16px oklch(0% 0 0 / 0.65);
   --color-destructive-ink: #ffb4b4;
@@ -639,7 +648,6 @@
   --color-muted: #29292f;
   --color-muted-foreground: #b0b0ba;
   --color-border: #393941;
-  --shadow-card: 0 1px 2px 0 oklch(0% 0 0 / 0.3), 0 1px 3px 0 oklch(0% 0 0 / 0.2);
   --shadow-float: 0 2px 4px oklch(0% 0 0 / 0.25), 0 12px 32px -8px oklch(0% 0 0 / 0.55);
   --shadow-dialog: 0 2px 8px oklch(0% 0 0 / 0.3), 0 24px 64px -16px oklch(0% 0 0 / 0.65);
   --color-primary: oklch(96% 0.003 250);
@@ -1132,6 +1140,86 @@ html:lang(uk) {
     animation: none;
     background: none;
     color: var(--color-muted-foreground);
+  }
+}
+
+/* An agent's state around its face (PresenceRing): an arc of its own colour
+   turning while it works over a faint track of the same colour, and an amber
+   ring breathing while it waits on the reader. Still with less motion: the arc
+   becomes a full ring and the amber one stops breathing. */
+.presence-track,
+.presence-arc {
+  -webkit-mask: radial-gradient(
+    farthest-side,
+    transparent calc(100% - 2.5px),
+    #000 calc(100% - 2px)
+  );
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
+}
+.presence-track {
+  background: currentColor;
+  opacity: 0.35;
+}
+.presence-arc {
+  background: conic-gradient(currentColor 0 32%, transparent 32% 100%);
+  filter: saturate(1.6) brightness(0.9);
+  animation: presence-spin 1.4s linear infinite;
+}
+@keyframes presence-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.presence-wait {
+  box-shadow: inset 0 0 0 2px var(--color-warning);
+  animation: presence-breathe 1.8s ease-in-out infinite;
+}
+@keyframes presence-breathe {
+  50% {
+    box-shadow:
+      inset 0 0 0 2px var(--color-warning),
+      0 0 0 4px color-mix(in oklab, var(--color-warning) 0%, transparent);
+  }
+  0%,
+  100% {
+    box-shadow:
+      inset 0 0 0 2px var(--color-warning),
+      0 0 0 0 color-mix(in oklab, var(--color-warning) 35%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .presence-arc {
+    animation: none;
+    background: currentColor;
+  }
+  .presence-wait {
+    animation: none;
+  }
+}
+
+/* A light passing slowly over a placeholder while what it stands for is still
+   being made - a drawing the agent is writing. Still, without motion. */
+.skeleton-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 30%,
+    color-mix(in oklab, var(--color-foreground) 5%, transparent) 50%,
+    transparent 70%
+  );
+  transform: translateX(-100%);
+  animation: skeleton-sheen 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+@keyframes skeleton-sheen {
+  to {
+    transform: translateX(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-sheen::after {
+    display: none;
   }
 }
 
@@ -3520,4 +3608,26 @@ button[data-press-feedback="surface"]:active {
   :root:not([data-motion="reduce"]) .workspace-arrive {
     animation-name: workspace-dock;
   }
+}
+
+/* The identity's two drawings: one for a light surface, one for a dark one. Keyed
+   on the console's own theme, not `dark:`, which follows the OS instead. */
+.brand-on-dark {
+  display: none;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .brand-on-light {
+    display: none;
+  }
+  :root:not(.light) .brand-on-dark {
+    display: revert;
+  }
+}
+:root.dark .brand-on-light,
+.theme-dark .brand-on-light {
+  display: none;
+}
+:root.dark .brand-on-dark,
+.theme-dark .brand-on-dark {
+  display: revert;
 }

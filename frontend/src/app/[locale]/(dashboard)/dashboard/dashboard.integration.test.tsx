@@ -50,6 +50,8 @@ vi.mock("@/hooks/use-permissions", () => ({
 }));
 
 const params = new URLSearchParams();
+// The locale-aware router wraps next/navigation's, which this file mocks in part.
+vi.mock("@/lib/locale-navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("next/navigation", () => ({
   useSearchParams: () => {
     const query = useSyncExternalStore(

@@ -76,6 +76,8 @@ def _run_row(**overrides: object):
     run.mode = WorkflowRunMode.REAL.value
     # Started over the API, so it answers in no conversation.
     run.reply_conversation_id = None
+    # No agent left it, so nobody is told when it ends.
+    run.notify_when_done = False
     run.status = WorkflowRunStatus.RUNNING.value
     run.triggered_by = "api"
     run.budget_limit = None

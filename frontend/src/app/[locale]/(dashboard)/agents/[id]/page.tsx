@@ -86,6 +86,7 @@ import { AlertsPanel } from "@/components/agents/alerts-panel";
 import { LoopGuardFields } from "@/components/agents/loop-guard-fields";
 import { ReviewersCard } from "@/components/agents/reviewers-card";
 import { CodeModeField } from "@/components/agents/code-mode-field";
+import { UnattendedApprovalField } from "@/components/agents/unattended-approval-field";
 import { CapabilityWorkbench } from "@/components/agents/capability-workbench";
 import type { AgentResources } from "@/components/agents/capability-resources";
 import { A2aPanel } from "@/components/agents/a2a-panel";
@@ -134,6 +135,7 @@ import { gapStatus } from "@/lib/knowledge-gap-status";
 import { AttentionDot } from "@/components/agents/attention-dot";
 import { ImproveButton, ImproveLink } from "@/components/agents/improve-link";
 import { PageHeader } from "@/components/dashboard/page-header";
+import { useAudienceAccess } from "@/components/sharing/audience-chip";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/states";
 import {
@@ -312,6 +314,7 @@ function AgentBuilderPage({ params }: PageProps) {
     setAvatar,
     setColor,
   } = useAgent(id);
+  const access = useAudienceAccess(agent?.visibility, agent?.shared_groups);
   const { environments } = useAgentEnvironments(id);
   const promotion = useGuardedPromotion(id, environments);
   const { agents, clone, archive, unarchive, remove } = useAgents();
@@ -1282,6 +1285,7 @@ function AgentBuilderPage({ params }: PageProps) {
               )}
             </StatusRing>
           }
+          access={access}
           title={
             <span className="truncate" title={agent.name}>
               {agent.name}
@@ -1969,15 +1973,18 @@ function AgentBuilderPage({ params }: PageProps) {
                 ref={attachModelCard}
                 data-tour="agent-model"
                 title={t("model")}
+                // The card never folds, and the picker under it names the model in
+                // use ("Current model"), so the header says only what it does not.
                 summary={
                   profilesStatus === "failed"
                     ? tAgents("modelsCouldNotBeListed")
                     : profilesStatus === "pending"
                       ? tc("loading")
-                      : (profiles.find((profile) => profile.id === spec.model_profile_id)?.label ??
-                        (spec.model_profile_id
+                      : profiles.some((profile) => profile.id === spec.model_profile_id)
+                        ? undefined
+                        : spec.model_profile_id
                           ? t("namedMissing", { name: spec.model_profile_id })
-                          : t("organizationDefault")))
+                          : t("organizationDefault")
                 }
                 headerEnd={<ContextHelp>{t("howAgentAsksIts")}</ContextHelp>}
                 collapsible={false}
@@ -2277,70 +2284,103 @@ function AgentBuilderPage({ params }: PageProps) {
                   <ContextHelp>{t("agentAposSOwn")}</ContextHelp>
                 </div>
               </CardHeader>
-              <CardContent className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-2">
-                  <div className="flex items-center gap-1">
-                    <Label htmlFor="monthly">
-                      {t("monthlyUsd", { currency: money.currency ?? "—" })}
-                    </Label>
-                    <ContextHelp>{t("monthlyUsdHint")}</ContextHelp>
+              <CardContent className="space-y-5">
+                {/* The figures in one row, the switches in a list under them: a
+                    switch in a half-width grid cell sat a column away from its
+                    label, and Code mode was left alone in its row. */}
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-1">
+                      <Label htmlFor="monthly">
+                        {t("monthlyUsd", { currency: money.currency ?? "—" })}
+                      </Label>
+                      <ContextHelp>{t("monthlyUsdHint")}</ContextHelp>
+                    </div>
+                    <MonetaryInput
+                      id="monthly"
+                      monetary={monetary}
+                      field="monthly_usd"
+                      value={spec.budget?.monthly_usd ?? ""}
+                      disabled={!canEdit}
+                      onValueChange={(value, input) =>
+                        update({
+                          budget: value
+                            ? {
+                                monthly_usd: Number(value),
+                                monetary_inputs: input ? { monthly_usd: input } : {},
+                                ...(spec.budget?.hourly_percent == null
+                                  ? {}
+                                  : { hourly_percent: spec.budget.hourly_percent }),
+                              }
+                            : clearedBudget,
+                        })
+                      }
+                      placeholder={t("noLimit")}
+                    />
                   </div>
-                  <MonetaryInput
-                    id="monthly"
-                    monetary={monetary}
-                    field="monthly_usd"
-                    value={spec.budget?.monthly_usd ?? ""}
-                    disabled={!canEdit}
-                    onValueChange={(value, input) =>
-                      update({
-                        budget: value
-                          ? {
-                              monthly_usd: Number(value),
-                              monetary_inputs: input ? { monthly_usd: input } : {},
-                            }
-                          : clearedBudget,
-                      })
-                    }
-                    placeholder={t("noLimit")}
-                  />
-                </div>
-                {/* A system agent calls no tool but its knowledge search, whose
-                  steps are set in that capability's panel, so loops and scripts
-                  are not limits it can reach. */}
-                {
-                  <>
+                  {spec.budget?.monthly_usd != null && (
                     <div className="space-y-2">
                       <div className="flex items-center gap-1">
-                        <Label htmlFor="max-steps">{t("maxStepsPerRun")}</Label>
-                        <ContextHelp>{t("howManyModelRequests")}</ContextHelp>
+                        <Label htmlFor="hourly-percent">{t("hourlyPercent")}</Label>
+                        <ContextHelp>{t("hourlyPercentHint")}</ContextHelp>
                       </div>
                       <Input
-                        id="max-steps"
+                        id="hourly-percent"
                         type="number"
                         step="1"
                         min="1"
-                        max="200"
-                        value={spec.max_steps ?? ""}
+                        max="100"
+                        value={spec.budget.hourly_percent ?? 10}
                         disabled={!canEdit}
                         onChange={(event) =>
                           update({
-                            max_steps: event.target.value ? Number(event.target.value) : null,
+                            budget: {
+                              ...spec.budget,
+                              hourly_percent: Number(event.target.value) || 10,
+                            },
                           })
                         }
                       />
                     </div>
-                    <LoopGuardFields
-                      value={spec.loop_guard}
-                      onChange={(loop_guard) => update({ loop_guard })}
+                  )}
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-1">
+                      <Label htmlFor="max-steps">{t("maxStepsPerRun")}</Label>
+                      <ContextHelp>{t("howManyModelRequests")}</ContextHelp>
+                    </div>
+                    <Input
+                      id="max-steps"
+                      type="number"
+                      step="1"
+                      min="1"
+                      max="200"
+                      value={spec.max_steps ?? ""}
                       disabled={!canEdit}
+                      onChange={(event) =>
+                        update({
+                          max_steps: event.target.value ? Number(event.target.value) : null,
+                        })
+                      }
                     />
-                    <CodeModeField
-                      value={spec.code_mode}
-                      onChange={(code_mode) => update({ code_mode })}
-                      disabled={!canEdit}
-                    />
-                  </>
-                }
+                  </div>
+                </div>
+                <div className="divide-border divide-y rounded-lg border [&>*]:px-4 [&>*]:py-3">
+                  <LoopGuardFields
+                    value={spec.loop_guard}
+                    onChange={(loop_guard) => update({ loop_guard })}
+                    disabled={!canEdit}
+                  />
+                  <CodeModeField
+                    value={spec.code_mode}
+                    onChange={(code_mode) => update({ code_mode })}
+                    disabled={!canEdit}
+                  />
+                  <UnattendedApprovalField
+                    value={spec.unattended_approval}
+                    onChange={(unattended_approval) => update({ unattended_approval })}
+                    disabled={!canEdit}
+                  />
+                </div>
               </CardContent>
             </Card>
             {/* Beside the budget rather than in a settings page of its own: the two

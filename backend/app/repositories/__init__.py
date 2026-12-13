@@ -15,6 +15,8 @@ from app.repositories import chat_file as chat_file_repo
 
 from app.repositories import conversation_share as conversation_share_repo
 from app.repositories import message_rating as message_rating_repo
+from app.repositories import message_reaction as message_reaction_repo
+from app.repositories import run_outcome as run_outcome_repo
 
 from app.repositories import knowledge_base as knowledge_base_repo
 from app.repositories import service_connection as service_connection_repo
@@ -76,6 +78,8 @@ from app.repositories import improvement as improvement_repo
 from app.repositories import knowledge_gap as knowledge_gap_repo
 from app.repositories import promotion_gate as promotion_gate_repo
 from app.repositories import virtual_table as virtual_table_repo
+from app.repositories import table_column_fill as table_column_fill_repo
+from app.repositories import table_import as table_import_repo
 from app.repositories import table_view as table_view_repo
 from app.repositories import memory as memory_repo
 from app.repositories import outcome as outcome_repo
@@ -122,6 +126,8 @@ __all__ = [
     "chat_file_repo",
     "conversation_share_repo",
     "message_rating_repo",
+    "message_reaction_repo",
+    "run_outcome_repo",
     "knowledge_base_repo",
     "service_connection_repo",
     "ml_service_call_repo",
@@ -198,6 +204,8 @@ __all__ = [
     "skill_check_repo",
     "skill_merge_repo",
     "virtual_table_repo",
+    "table_column_fill_repo",
+    "table_import_repo",
     "table_view_repo",
     "memory_repo",
     "outcome_repo",

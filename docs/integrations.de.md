@@ -1,5 +1,5 @@
 ---
-source_sha: "20e153fd4dba"
+source_sha: "3eb665eb35d0"
 ---
 
 # Integrierte Integrationen { #built-in-integrations }
@@ -71,7 +71,7 @@ Microsoft: Outlook-Mail, Calendar, OneDrive/SharePoint-Dateien, Excel, Word-Doku
 
 Verbundene Drive-, SharePoint- und Slack-Leser beziehen vor jeder Provideranfrage das Token des autorisierten Kontos erneut. Lange Synchronisierungen können OAuth dadurch erneuern, ohne Refresh-Secrets in der Connector-Konfiguration zu speichern. Der Entzug der Eingabekontofreigabe stoppt auch natives Trigger-Polling vor dem Tokenzugriff. Microsoft-Dateitrigger erkennen eigene Änderungen von Anwendungskonten anhand des konfigurierten Benutzers und der Anwendungs-ID; der standardmäßige Eigenänderungsfilter unterdrückt sie.
 
-Wählen Sie **personal**, um die Konten der Person zu verwenden, die mit dem Agenten spricht. Die Capability fragt den Autor nicht nach Kontonamen der Nutzer. Vorhandene Namensfilter in gespeicherten Specs bleiben sichtbar und können ausdrücklich entfernt werden. Persönliche Werkzeuge erfordern eine private Unterhaltung und aktuelle Organisationsmitgliedschaft; der Agent verwendet keine Konten anderer Mitglieder oder seines Herausgebers.
+Wählen Sie **personal**, um die Konten der Person zu verwenden, die mit dem Agenten spricht. Die Capability fragt den Autor nicht nach Kontonamen der Nutzer. Vorhandene Namensfilter in gespeicherten Specs bleiben sichtbar und können ausdrücklich entfernt werden. Persönliche Werkzeuge erfordern eine private Unterhaltung, die niemand sonst liest, und aktuelle Organisationsmitgliedschaft: ein Raum, ein Projekt-Chat, ein zum Bearbeiten geteilter Chat, eine Antwort auf einen Datensatzkommentar und ein Agent, der eine Tabellenspalte füllt, erreichen sie nie; der Agent verwendet keine Konten anderer Mitglieder oder seines Herausgebers.
 
 Wählen Sie **organization** und die für den Agenten zugelassenen Konten. Bestehende Spezifikationen mit einer `connection_id` bleiben gültig; `connection_ids` erlaubt mehrere Konten. Die Veröffentlichung prüft jedes Konto und seine aktivierten Operationen. Jede Operation prüft den aktuellen Zugriff des Bindungsautors erneut.
 

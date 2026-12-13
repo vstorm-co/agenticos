@@ -389,6 +389,28 @@ class ContinueWebChat(Payload):
     """The decision that queued this, so a run that moved on since is left alone."""
 
 
+class FillColumn(Payload):
+    """Fill the next cells of one column's fill (#3900); the fill row holds its queue."""
+
+    organization_id: UUID
+    fill_id: UUID
+
+
+class ImportTableFile(Payload):
+    """Import the next rows of a CSV file into a table; the import row holds where it got."""
+
+    organization_id: UUID
+    import_id: UUID
+
+
+class CommentReply(Payload):
+    """Where a run asked from a record comment posts its answer (#3900)."""
+
+    table_id: UUID
+    record_id: UUID
+    thread_id: UUID
+
+
 class RunAgent(Payload):
     """An asynchronous `POST /agents/{id}/run`: who asked, and what they sent."""
 
@@ -410,6 +432,8 @@ class RunAgent(Payload):
     """Transient claim metadata, never stored: a worker may steer only its own live attempt."""
     steer_target: UUID | None = Field(default=None, exclude_if=lambda target: target is None)
     """The compatible attempt running when this message arrived. Otherwise a normal turn."""
+    reply: CommentReply | None = Field(default=None, exclude_if=lambda reply: reply is None)
+    """For a run asked from a record comment: the thread its answer is posted to."""
     app_task_id: UUID | None = Field(default=None, exclude_if=lambda task: task is None)
     """The App task an App's agent action ran for (#3898); its status follows the run."""
     app_submission_id: UUID | None = Field(
@@ -420,6 +444,9 @@ class RunAgent(Payload):
     """The App whose agent action asked for this run: the only page that may read it."""
     parks_questions: bool = Field(default=False, exclude_if=lambda parks: not parks)
     """Park on an `ask_user` question for the person to answer later, as an App's run does."""
+    quotes_others: bool = Field(default=False, exclude_if=lambda quotes: not quotes)
+    """The prompt quotes what other people wrote - a record's document asked to be
+    drafted into - so the run reaches nothing personal and every write waits."""
 
 
 class AdvanceImprovement(Payload):
@@ -545,6 +572,18 @@ class ThinkForPerson(Payload):
     refresh_open: bool = False
 
 
+class LearnFromCorrection(Payload):
+    """A person's edit of one part of an agent's draft, to be read for a writing preference (#3959)."""
+
+    organization_id: UUID
+    user_id: UUID
+    conversation_id: UUID
+    tool_call_id: str = Field(max_length=100)
+    version: int = Field(ge=0)
+    field: int = Field(ge=0)
+    text: str
+
+
 class ExtractMemory(Payload):
     """One finished chat run, to be read for what a later conversation should remember (#2090)."""
 
@@ -559,6 +598,28 @@ class ExtractMemory(Payload):
         if self.audience_room_key is not None and self.audience_user_id is None:
             raise ValueError("Room capture requires the runner's admitted person")
         return self
+
+
+class DeliverMemoryInbox(Payload):
+    """Recheck and deliver one shared memory transition."""
+
+    organization_id: UUID
+    claim_id: UUID
+    previous_id: UUID
+    rule_version: int
+    policy_version: int
+    revision_at: datetime
+    change: Literal["changed", "cancelled", "review"]
+    source: Literal["gmail", "webhook", "reviewed"]
+    source_event_id: UUID | None = None
+
+
+class BackfillMemoryObjects(Payload):
+    """One bounded step of a backfill requested by an organization owner."""
+
+    organization_id: UUID
+    requested_by: UUID
+    cutoff: datetime
 
 
 class LookThroughWatch(Payload):
@@ -910,6 +971,36 @@ NOTIFY_WEB_CHAT_COMPLETION = Task(
 )
 
 
+# A batch of an agent column's cells, one agent run each. Each cell is written and
+# taken off the fill's queue in one transaction, so a worker that died mid-batch loses
+# no cell and writes none twice; the cell it was on runs again, which may pay for that
+# one model call twice. A batch ends after `CELLS_PER_JOB` cells and queues the next.
+FILL_COLUMN = Task(
+    kind="fill-column",
+    payload_type=FillColumn,
+    pool=Pool.AGENT,
+    max_attempts=3,
+    timeout=timedelta(minutes=30),
+    priority=Priority.SCHEDULED,
+)
+# A batch of rows at a time, each in its own transaction with the offset it reached,
+# then the next batch queued: a retry re-reads nothing already written.
+IMPORT_TABLE_FILE = Task(
+    kind="import-table-file",
+    payload_type=ImportTableFile,
+    pool=Pool.SYSTEM,
+    max_attempts=3,
+    timeout=timedelta(minutes=10),
+    priority=Priority.BULK,
+)
+SWEEP_TABLE_IMPORTS = Task(
+    kind="sweep-table-imports",
+    payload_type=Tick,
+    pool=Pool.SYSTEM,
+    max_attempts=1,
+    timeout=timedelta(minutes=5),
+    priority=Priority.BULK,
+)
 RUN_AGENT = Task(
     kind="run-agent",
     payload_type=RunAgent,
@@ -1035,6 +1126,40 @@ EXTRACT_MEMORY = Task(
     pool=Pool.AGENT,
     max_attempts=1,
     timeout=timedelta(minutes=5),
+    priority=Priority.BULK,
+)
+# One attempt for the same reason as EXTRACT_MEMORY: a lost lesson costs nothing
+# the person cannot teach again, and a retry would pay for the same read twice.
+LEARN_FROM_CORRECTION = Task(
+    kind="learn-from-correction",
+    payload_type=LearnFromCorrection,
+    pool=Pool.AGENT,
+    max_attempts=1,
+    timeout=timedelta(minutes=5),
+    priority=Priority.BULK,
+)
+DELIVER_MEMORY_INBOX = Task(
+    kind="deliver-memory-inbox",
+    payload_type=DeliverMemoryInbox,
+    pool=Pool.SYSTEM,
+    max_attempts=3,
+    timeout=timedelta(minutes=1),
+    priority=Priority.SCHEDULED,
+)
+SHADOW_MEMORY_INBOX = Task(
+    kind="shadow-memory-inbox",
+    payload_type=DeliverMemoryInbox,
+    pool=Pool.AGENT,
+    max_attempts=1,
+    timeout=timedelta(minutes=3),
+    priority=Priority.BULK,
+)
+BACKFILL_MEMORY_OBJECTS = Task(
+    kind="backfill-memory-objects",
+    payload_type=BackfillMemoryObjects,
+    pool=Pool.SYSTEM,
+    max_attempts=3,
+    timeout=timedelta(minutes=1),
     priority=Priority.BULK,
 )
 # One attempt, like the nightly look: a model call on the person's limit, and the
@@ -1424,6 +1549,9 @@ ROUTINE_CHAT_ANSWER = Task(
 TASKS: dict[str, TaskKind] = {
     task.kind: task
     for task in (
+        FILL_COLUMN,
+        IMPORT_TABLE_FILE,
+        SWEEP_TABLE_IMPORTS,
         SEND_ADDRESS_PROOF,
         SEND_SECURITY_NOTICE,
         PROCESS_CHANNEL_CONTROL,
@@ -1481,12 +1609,17 @@ TASKS: dict[str, TaskKind] = {
         WORKFLOW_DISPATCH_NODE,
         THINK_FOR_PERSON,
         EXTRACT_MEMORY,
+        LEARN_FROM_CORRECTION,
+        DELIVER_MEMORY_INBOX,
+        SHADOW_MEMORY_INBOX,
+        BACKFILL_MEMORY_OBJECTS,
         LOOK_THROUGH_WATCH,
         BRIEF_PERSON,
         INSTALL_ROLE_PACK,
         WELCOME_MEMBER,
         CLEANUP_EXTERNAL_STATE,
         DISCARD_VECTOR_DOCUMENT,
+        WIPE_SUBSCRIPTION_ACCOUNTS,
         RETIRE_DROPBOX_GRANT,
         CHECK_AGENT_TRIGGERS,
         POLL_PORTAL_GRANTS,

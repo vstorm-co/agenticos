@@ -438,7 +438,7 @@ export function SpendTab({
                   if (next) setFacet(next.id);
                 }}
               >
-                <SelectTrigger aria-labelledby={facetLabelId} className="h-9 w-full">
+                <SelectTrigger aria-labelledby={facetLabelId} className="h-(--field-height) w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

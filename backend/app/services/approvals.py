@@ -12,7 +12,7 @@ the model cannot change its mind between asking and acting.
 """
 
 import logging
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from typing import Any, Final, Literal
@@ -58,6 +58,7 @@ from app.services.channels.handback import (
     decided_by_a_person,
 )
 from app.services.channels.handback_jobs import queue_notices
+from app.services.operator_plan import PLAN_TOOL, PlanGrant, is_next_step
 from app.services.outcome import OutcomeService
 from app.services.transcript import TranscriptService
 from app.services.workflow_execution.approval_wake import wake_after_approval_decision
@@ -259,10 +260,12 @@ class ApprovalService:
         subagent_name: str | None = None,
         subagent_agent_id: UUID | None = None,
         standing_consent_by: UUID | None = None,
+        plan_approval_id: UUID | None = None,
         always_asks: bool = False,
         platform_call: bool = False,
         mcp_app_tool_call_id: UUID | None = None,
         mcp_app_requester_id: UUID | None = None,
+        tool_call_id: str | None = None,
     ) -> ToolApproval:
         """Park a tool call until a human decides - or record one already decided.
 
@@ -282,6 +285,8 @@ class ApprovalService:
             mcp_app_tool_call_id: The source call for a page action, which must not
                 participate in the source run's approval or resume lifecycle.
             mcp_app_requester_id: The member who asked the page to perform this action.
+            tool_call_id: The model's id for the call in the run's transcript, which
+                a receipt reads to say how each call was let run.
             capability_tool_id: The stable id of the tool `tool_id` names, which a
                 binding may have renamed, so a surface words the call by the tool
                 and not by its name. `None` for a tool no capability owns.
@@ -303,6 +308,8 @@ class ApprovalService:
                 distinguishable from an agent that was never gated - that
                 distinction is the audit trail (#925). `None` is every other
                 approval: pending, waiting for somebody.
+            plan_approval_id: The approved plan that stood in for this call's click,
+                with `standing_consent_by` naming the person who approved it (#3904).
             always_asks: Whether only a person's answer to this call could let it
                 run, which also means it can never be remembered.
             platform_call: Whether the tool is one of the platform's own, as its
@@ -322,10 +329,12 @@ class ApprovalService:
             subagent_name=subagent_name,
             subagent_agent_id=subagent_agent_id,
             standing_consent_by=standing_consent_by,
+            plan_approval_id=plan_approval_id,
             always_asks=always_asks,
             platform_call=platform_call,
             mcp_app_tool_call_id=mcp_app_tool_call_id,
             mcp_app_requester_id=mcp_app_requester_id,
+            tool_call_id=tool_call_id,
         )
         logger.info(
             "Approval %s requested for tool %s on run %s (delegate: %s)",
@@ -499,8 +508,12 @@ class ApprovalService:
         The caller needs `approvals:decide`, except for the run's own person
         answering their own platform call that always asks.
 
+        A run credential the platform minted for an agent never decides: an agent
+        hands what waits to a person, whatever permissions its run carries.
+
         Raises:
-            AuthorizationError: If the caller may not decide this call at all; or if
+            AuthorizationError: If the caller is an agent's run; if it may not decide
+                this call at all; or if
                 this is an approval of a call that only a person's answer may let
                 run, by somebody who may not see what it quotes - or, for a platform
                 call, by anybody but the run's own person signed in as themselves.
@@ -510,6 +523,15 @@ class ApprovalService:
                 Also when it belongs to a live voice call and this is not that
                 call deciding it.
         """
+        if ctx.key_internal:
+            raise AuthorizationError(
+                message="An agent cannot decide an approval; a person has to decide it",
+                details={
+                    "approval_id": str(approval_id),
+                    "url": f"{settings.FRONTEND_URL.rstrip('/')}/runs?tab=approvals"
+                    f"&org={ctx.organization_id}",
+                },
+            )
         approval = await agent_run_repo.get_approval(
             self.db, approval_id, organization_id=ctx.organization_id, for_update=True
         )
@@ -680,6 +702,62 @@ class ApprovalService:
             account=account,
         )
         return ctx.user_id if consent is not None else None
+
+    async def plan_consent(
+        self,
+        ctx: AuthContext,
+        run_id: UUID,
+        *,
+        tool: str,
+        tool_id: str,
+        tool_args: dict[str, Any],
+        used_in_run: Callable[[UUID], int],
+    ) -> PlanGrant | None:
+        """The approved plan that covers this exact platform call, or `None` (#3904).
+
+        A plan stands in for its person's click only in the run that proposed it,
+        for that person while they are still a member, and only for a covered step
+        called with exactly the arguments the plan showed, and only when it is the
+        plan's next covered step: steps run in the approved order, each once. The
+        steps used are the calls already recorded under the plan and those
+        `used_in_run` counts - made since the run last parked.
+
+        Args:
+            tool: The platform tool's own name, which the plan's steps use.
+            tool_id: The name the model called it by, as approval rows store it.
+            used_in_run: How many calls the live run has granted under the plan
+                with this approval id.
+        """
+        run = await agent_run_repo.get_run(self.db, run_id, organization_id=ctx.organization_id)
+        if (
+            run is None
+            or ctx.user_id is None
+            or ctx.api_key_id is not None
+            or ctx.subject_is_publisher_fallback
+            or current_impersonator() is not None
+            or run.user_id != ctx.user_id
+            or run.surface != RunSurface.WEB.value
+            or run.parent_run_id is not None
+            or run.test_spec is not None
+        ):
+            return None
+        from app.services.access import member_context
+
+        member = await member_context(
+            self.db, organization_id=ctx.organization_id, user_id=ctx.user_id
+        )
+        if member is None:
+            return None
+        plan_tool_id = tool_id.removesuffix(tool) + PLAN_TOOL
+        for plan in await agent_run_repo.approved_plans(
+            self.db, run=run, user_id=ctx.user_id, tool_id=plan_tool_id
+        ):
+            used = used_in_run(plan.id) + await agent_run_repo.plan_uses(
+                self.db, plan_approval_id=plan.id
+            )
+            if is_next_step(plan.tool_args, used=used, tool=tool, arguments=tool_args):
+                return PlanGrant(ctx.user_id, plan.id)
+        return None
 
     async def list_consents(self, ctx: AuthContext) -> list[ToolConsentRead]:
         if ctx.user_id is None or ctx.api_key_id is not None:

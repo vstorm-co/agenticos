@@ -61,7 +61,7 @@ describe("the apps registry", () => {
       ["google_docs", []],
       ["google_sheets", []],
       ["google_workspace", []],
-      ["outlook", ["trigger.outlook"]],
+      ["outlook", ["trigger.outlook", "outlook.message.mark"]],
       ["outlook_calendar", []],
       ["onedrive", []],
       ["excel", []],

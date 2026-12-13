@@ -1,5 +1,5 @@
 ---
-source_sha: "0fb5738d2707"
+source_sha: "ebfd737abb92"
 title: "Eval-Runs"
 description: "Ein Eval-Run beantwortet jeden Fall eines Datasets mit einer Agent-Version oder ihrem Entwurf, bewertet jede Antwort und vergleicht das Ergebnis mit einer Baseline."
 ---
@@ -353,7 +353,7 @@ jede Anfrage belegen kann, die ein Provider der Organisation erlaubt.
 Abbrechen (`POST /api/v1/eval-runs/{id}/cancel`, durch die Person, die ihn
 gestartet hat, oder jeden, der den Agent bearbeiten darf) stoppt, was noch nicht
 begonnen hat: Bereits laufende Fälle laufen zu Ende und werden behalten, und
-kein weiterer Fall startet. Wer den Job eines Runs unter **Admin** →
+kein weiterer Fall startet. Wer den Job eines Runs unter **Admin** → **System** →
 **Background jobs** abbricht, bevor ein Worker ihn übernommen hat, bricht den
 Run ebenso ab, binnen Sekunden.
 

@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 
-import { BrandMark } from "@/components/branding/brand-mark";
+import { BrandMark, BrandWordmark } from "@/components/branding/brand-mark";
 import { useBranding } from "@/components/branding/branding-provider";
-import { ROUTES } from "@/lib/constants";
+import { APP_NAME, ROUTES } from "@/lib/constants";
 
 /**
  * The product's name, as a link home.
@@ -19,7 +19,10 @@ import { ROUTES } from "@/lib/constants";
  * dropped, so a rail is still navigable by anything that reads one.
  */
 export function BrandLink({ markOnly = false }: { markOnly?: boolean }) {
-  const { appName } = useBranding();
+  const { appName, logoUrl } = useBranding();
+  // The built-in identity writes its name with the character as the first letter;
+  // a renamed or re-logoed deployment keeps its mark beside its own name.
+  const wordmark = !markOnly && !logoUrl && appName === APP_NAME;
   return (
     <Link
       href={ROUTES.CHAT}
@@ -27,8 +30,14 @@ export function BrandLink({ markOnly = false }: { markOnly?: boolean }) {
       aria-label={markOnly ? appName : undefined}
       className="focus-visible:ring-ring flex items-center gap-2 rounded-md text-sm font-bold tracking-tight outline-none focus-visible:ring-1"
     >
-      <BrandMark />
-      {markOnly ? null : appName}
+      {wordmark ? (
+        <BrandWordmark height={18} />
+      ) : (
+        <>
+          <BrandMark />
+          {markOnly ? null : appName}
+        </>
+      )}
     </Link>
   );
 }
