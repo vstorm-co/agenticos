@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DraftCardView, TurnDrafts } from "./draft-card";
 import { useDraftCorrectionsStore } from "@/stores/draft-corrections-store";
@@ -81,12 +81,28 @@ describe("a draft card", () => {
   it("shows the field names of a multi-field version", () => {
     render(
       <DraftCardView
-        card={card([field({ name: "Subject", text: "a" }), field({ name: "Body", text: "b" })])}
+        card={card([field({ name: "Opening", text: "a" }), field({ name: "Body", text: "b" })])}
       />,
     );
 
-    expect(screen.getByText("Subject")).toBeVisible();
+    expect(screen.getByText("Opening")).toBeVisible();
     expect(screen.getByText("Body")).toBeVisible();
+  });
+
+  it("sets a message's subject as its header, with a copy of its own", () => {
+    render(
+      <DraftCardView
+        card={card([
+          field({ name: "Subject", text: "Re: Q4" }),
+          field({ name: "Body", text: "b" }),
+        ])}
+      />,
+    );
+
+    const header = document.querySelector("dl")!;
+    expect(header).toHaveTextContent("Subject");
+    expect(header).toHaveTextContent("Re: Q4");
+    expect(header.querySelector("button")).not.toBeNull();
   });
 
   it("shows the versions as tabs and one at a time", () => {
@@ -198,7 +214,7 @@ describe("a draft card", () => {
   it("copies the brackets as typed", async () => {
     render(<DraftCardView card={card([field({ text: "Thanks,\n[Your Name]" })])} />);
 
-    await userEvent.click(screen.getByRole("button"));
+    await userEvent.click(screen.getByRole("button", { name: "Copy to clipboard" }));
     expect(writeText).toHaveBeenCalledWith("Thanks,\n[Your Name]");
   });
 
@@ -279,14 +295,14 @@ describe("a markdown part", () => {
   it("copies the source in both views, with one copy button in a code fence", async () => {
     render(<DraftCardView card={mdCard("# Title\n\n```\ncode\n```")} />);
     await screen.findByRole("heading", { level: 1 });
-    const copy = screen.getAllByRole("button", { name: /^Cop/ });
+    const copy = screen.getAllByRole("button", { name: /^Cop(y to clipboard|ied)/ });
     expect(copy).toHaveLength(1);
     await userEvent.click(copy[0]!);
     expect(writeText).toHaveBeenLastCalledWith("# Title\n\n```\ncode\n```");
     writeText.mockClear();
 
     await userEvent.click(screen.getByRole("button", { name: "Source" }));
-    await userEvent.click(screen.getByRole("button", { name: /^Cop/ }));
+    await userEvent.click(screen.getByRole("button", { name: /^Cop(y to clipboard|ied)/ }));
     expect(writeText).toHaveBeenCalledWith("# Title\n\n```\ncode\n```");
   });
 
@@ -442,11 +458,8 @@ describe("rewriting a part of the draft (#3959)", () => {
   });
 });
 
-describe("draft looks under review", () => {
-  afterEach(() => window.history.replaceState({}, "", "/"));
-
-  it("draws a mail with its header and a translation side by side in the sheet look", () => {
-    window.history.replaceState({}, "", "/?variant=sheet");
+describe("the draft sheet", () => {
+  it("draws a mail with its To line as a header and offers Copy all", () => {
     render(
       <DraftCardView
         card={{
@@ -465,28 +478,7 @@ describe("draft looks under review", () => {
         }}
       />,
     );
-    const card = document.querySelector('[data-draft-look="sheet"]')!;
-    expect(card.querySelector("dl")).toHaveTextContent("anna@acme.example");
+    expect(document.querySelector("dl")).toHaveTextContent("anna@acme.example");
     expect(screen.getByRole("button", { name: "Copy all" })).toBeInTheDocument();
-  });
-
-  it("lists every option at once in the stack look", () => {
-    window.history.replaceState({}, "", "/?variant=stack");
-    render(
-      <DraftCardView
-        card={{
-          id: "options",
-          title: "Headline",
-          kind: "options",
-          versions: [
-            { label: "Option 1", fields: [{ name: null, format: "text", text: "First" }] },
-            { label: "Option 2", fields: [{ name: null, format: "text", text: "Second" }] },
-          ],
-        }}
-      />,
-    );
-    expect(screen.queryByRole("tablist")).toBeNull();
-    expect(screen.getByText("First")).toBeInTheDocument();
-    expect(screen.getByText("Second")).toBeInTheDocument();
   });
 });
