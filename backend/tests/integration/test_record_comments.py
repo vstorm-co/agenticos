@@ -311,7 +311,13 @@ async def test_an_answer_waits_for_its_asker_alone(db: AsyncSession) -> None:
 
 
 async def _ask(
-    db: AsyncSession, ctx: AuthContext, record_id: uuid.UUID, reply: CommentReply, *, output: str
+    db: AsyncSession,
+    ctx: AuthContext,
+    record_id: uuid.UUID,
+    reply: CommentReply,
+    *,
+    output: str,
+    api_key_id: uuid.UUID | None = None,
 ) -> BackgroundJob:
     """A completed run `ctx` asked from the record's comments, as the worker leaves it."""
     job = BackgroundJob(
@@ -325,7 +331,7 @@ async def _ask(
                 agent_id=uuid.uuid4(),
                 organization_id=ctx.organization_id,
                 user_id=ctx.subject_id,
-                api_key_id=None,
+                api_key_id=api_key_id,
                 prompt="?",
                 conversation_id=uuid.uuid4(),
                 environment_id=None,
@@ -341,6 +347,38 @@ async def _ask(
     db.add(job)
     await db.flush()
     return job
+
+
+async def test_asks_from_another_key_do_not_crowd_out_the_browser_s_answer(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """#3959 review: newer asks made with a key filled the limit, then were all
+    filtered out, and the browser's undecided answer was never listed."""
+    from app.services.virtual_tables import drafts
+
+    owner = await make_user(db)
+    org = await make_org(db, owner=owner)
+    ctx = ctx_for(owner, org)
+    service = VirtualTableService(db)
+    table = await orders_table(service, ctx)
+    record = (
+        await service.create_record(
+            ctx, table.id, RecordCreate(values={cid(table, "Customer"): "Acme"})
+        )
+    ).record
+    root = (
+        await service.create_comment(ctx, table.id, record.id, RecordCommentCreate(body="Q"))
+    ).comment
+    reply = CommentReply(table_id=table.id, record_id=record.id, thread_id=root.id)
+    mine = await _ask(db, ctx, record.id, reply, output="Mine")
+    key = uuid.uuid4()
+    for n in range(3):
+        await _ask(db, ctx, record.id, reply, output=f"key {n}", api_key_id=key)
+    monkeypatch.setattr(drafts, "WAITING_ANSWERS", 2)
+
+    listed = await service.comment_answers(ctx, table.id, record.id)
+
+    assert [item.request.id for item in listed.items] == [mine.id]
 
 
 async def test_page_titles_are_searched_as_text_never_as_a_pattern(db: AsyncSession) -> None:

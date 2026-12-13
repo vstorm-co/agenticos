@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -49,6 +49,27 @@ describe("a draft card", () => {
 
     expect(writeText).toHaveBeenCalledWith("Hi Marta,\n\nBest");
     expect(write).not.toHaveBeenCalled();
+  });
+
+  it("sets a text beside its translation and copies the pair as one", async () => {
+    render(
+      <DraftCardView
+        card={card(
+          [
+            field({ name: "English", text: "Thanks for the deck." }),
+            field({ name: "Polski", text: "Dzięki za prezentację." }),
+          ],
+          { kind: "Translation" },
+        )}
+      />,
+    );
+
+    expect(screen.getByText("Thanks for the deck.")).toBeInTheDocument();
+    expect(screen.getByText("Dzięki za prezentację.")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Copy all" }));
+    expect(writeText).toHaveBeenCalledWith(
+      "English\nThanks for the deck.\n\nPolski\nDzięki za prezentację.",
+    );
   });
 
   it("keeps an accessible selected version when a streamed update removes versions", async () => {
@@ -158,6 +179,23 @@ describe("a draft card", () => {
     expect(long).toHaveAttribute("aria-selected", "true");
     await userEvent.keyboard("{Home}");
     expect(long).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("marks several versions of a text that is not a message as options to choose from", () => {
+    const { container } = render(
+      <DraftCardView
+        card={card([], {
+          kind: "Social post",
+          versions: [
+            { label: "Short", fields: [field({ text: "Shipped." })] },
+            { label: "Long", fields: [field({ text: "Shipped, with the details." })] },
+          ],
+        })}
+      />,
+    );
+
+    expect(container.querySelector(".lucide-list-ordered")).not.toBeNull();
+    expect(container.querySelector(".lucide-mail")).toBeNull();
   });
 
   it("falls back to a numbered tab for an unlabelled version", () => {
@@ -431,6 +469,22 @@ describe("rewriting a part of the draft (#3959)", () => {
     expect(toast.success).toHaveBeenCalledWith(
       "Saved. The agent will remember how you like these written.",
     );
+  });
+
+  it("holds the editor while the save is in flight, so nothing typed then is lost", async () => {
+    // Codex on #3959: words typed after Save vanished when the editor closed.
+    let finish: (value: { lesson_queued: boolean }) => void = () => undefined;
+    correctDraft.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    const user = userEvent.setup();
+    render(<DraftCardView card={card([field()])} conversationId="c1" />);
+
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(screen.getByRole("textbox", { name: "Your version" })).toHaveAttribute("readonly");
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
+    finish({ lesson_queued: false });
+    await waitFor(() => expect(screen.queryByRole("textbox", { name: "Your version" })).toBeNull());
   });
 
   it("keeps the editor open when the save is refused", async () => {

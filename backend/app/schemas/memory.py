@@ -127,6 +127,16 @@ class MemoryNoteRevisionList(BaseSchema):
 
 MemoryValue = StrictStr | StrictInt | StrictBool
 
+MAX_MEMORY_VALUE_CHARS = 600
+MemoryValueInput = (
+    Annotated[StrictStr, StringConstraints(max_length=MAX_MEMORY_VALUE_CHARS)]
+    | StrictInt
+    | StrictBool
+)
+"""A value as written: a claim's text value is as short as its statement, or one
+request carries tens of megabytes into a row nothing bounds (#3959 review). Reads
+keep `MemoryValue`, so a value stored before the bound still reads."""
+
 
 class MemoryClaimCreate(BaseSchema):
     model_config = ConfigDict(extra="forbid")
@@ -139,7 +149,7 @@ class MemoryClaimCreate(BaseSchema):
         Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)] | None
     ) = None
     object_id: UUID | None = None
-    value: MemoryValue | None = None
+    value: MemoryValueInput | None = None
     effective_from: AwareDatetime | None = None
 
 
@@ -208,7 +218,7 @@ class MemoryClaimCorrect(BaseSchema):
     """Replace a current claim or amend the exact interval of a historical observation."""
 
     statement: str = Field(min_length=1, max_length=600)
-    value: MemoryValue | None = Field(
+    value: MemoryValueInput | None = Field(
         default=None,
         description="New typed value. Omit or use null to preserve the previous value.",
     )

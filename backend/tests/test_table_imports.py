@@ -206,3 +206,22 @@ def test_rows_stop_at_one_the_csv_parser_refuses_and_say_why():
     assert rows == [(["a", "b"], 4)]
     assert problem is not None
     assert problem.startswith("is not CSV: field larger than field limit")
+
+
+@pytest.mark.anyio
+async def test_the_worker_hands_an_import_and_the_sweep_to_the_importer(monkeypatch):
+    from unittest.mock import AsyncMock
+
+    from app.worker.jobs import ImportTableFile
+    from app.worker.tasks import table_import_tasks
+
+    imported, swept = AsyncMock(), AsyncMock()
+    monkeypatch.setattr(table_import_tasks, "import_file", imported)
+    monkeypatch.setattr(table_import_tasks, "sweep_imports", swept)
+    payload = ImportTableFile(organization_id=uuid.uuid4(), import_id=uuid.uuid4())
+
+    await table_import_tasks.import_table_file(payload)
+    await table_import_tasks.sweep_table_imports()
+
+    imported.assert_awaited_once_with(payload)
+    swept.assert_awaited_once_with()

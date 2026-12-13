@@ -43,6 +43,9 @@ async def test_reporting_a_label_again_replaces_it(db) -> None:
     rows = await run_outcome_repo.for_run(db, run.id, organization_id=ctx.organization_id)
     assert [row.id for row in rows] == [first.id] == [second.id]
     assert (rows[0].verdict, rows[0].note) == ("bad", "Cancelled")
+    await _report(db, ctx, run, label="renewed", verdict="good")
+    labels = await run_outcome_repo.labels(db, run.id, organization_id=ctx.organization_id)
+    assert labels == {"deal_won", "renewed"}
 
 
 async def test_a_bad_outcome_is_evidence_with_its_note_and_a_good_one_is_contrast(db) -> None:

@@ -709,6 +709,37 @@ async def test_my_tasks_checks_no_board_out_of_the_viewer_s_reach(db, monkeypatc
     assert checked == ["private"]
 
 
+async def test_my_tasks_checks_an_agent_board_and_leaves_it_out_without_its_grant(db):
+    _tables, views, ctx, _owner, org, table = await _setup(db)
+    colleague = await _member(db, org.id, role="owner")
+    private = await _agent(db, org.id, colleague.user_id, visibility=Visibility.PRIVATE.value)
+    await TaskService(db).create(
+        colleague,
+        TaskCreate(
+            title="Agent work",
+            due_at=datetime(2026, 12, 9, tzinfo=UTC),
+            scope="agent",
+            scope_id=private.id,
+        ),
+    )
+    member = await _member(db, org.id)
+    view = await views.create_view(
+        ctx,
+        table.id,
+        TableViewCreate(
+            name="Plan",
+            kind="calendar",
+            visibility="shared",
+            config=_config(table, layers=[CalendarTasksLayer()]),
+        ),
+    )
+
+    read = await views.read_calendar(member, table.id, view.id, start=_MONTH, end=_NEXT)
+
+    assert read.layers[0].items == []
+    assert not read.layers[0].capped
+
+
 async def _agent(db: AsyncSession, org_id: uuid.UUID, owner_id: uuid.UUID, **extra) -> Agent:
     agent = Agent(
         organization_id=org_id,

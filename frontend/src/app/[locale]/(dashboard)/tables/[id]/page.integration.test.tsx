@@ -1501,6 +1501,35 @@ describe("the table detail page", () => {
     expect(await screen.findByTestId("kanban-view")).toHaveAttribute("data-group-by", "c4");
   });
 
+  it("holds a grouping change as the board's config while it saves", async () => {
+    // #3959 review: grouping wrote its own full config beside the settings queue,
+    // so a setting changed meanwhile was built on, and saved, the old grouping.
+    const fixture = views();
+    const board = fixture.items[0]!;
+    const extra = { ...table().columns[1]!, id: "c4", label: "Priority" };
+    serve({ tableFixture: table({ columns: [...table().columns, extra] }), viewsFixture: fixture });
+    arriveAt("view=kanban&viewId=v-kanban");
+    let release: () => void = () => undefined;
+    vi.mocked(apiClient.patch).mockImplementation(
+      (_path, body) =>
+        new Promise((resolve) => {
+          release = () => resolve(Object.assign(board, body));
+        }),
+    );
+    renderPage();
+    await screen.findByTestId("kanban-view");
+    await userEvent.click(screen.getByRole("button", { name: "View settings" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Group by" }));
+    await userEvent.click(screen.getByRole("option", { name: "Priority" }));
+
+    // Still saving, and already what any other setting is built on.
+    await waitFor(() =>
+      expect(screen.getByTestId("kanban-view")).toHaveAttribute("data-group-by", "c4"),
+    );
+    release();
+    await waitFor(() => expect(apiClient.patch).toHaveBeenCalledTimes(1));
+  });
+
   it("creates a private saved Kanban for a grouping picked without an active view", async () => {
     const fixture = views({ items: [], total: 0 });
     serve({
@@ -2343,6 +2372,28 @@ describe("the table's own controls", () => {
         expect.objectContaining({ name: "Kanban by Priority 2", kind: "kanban" }),
       ),
     );
+  });
+
+  it("says so when the new board for a grouping is refused, and stays where it was", async () => {
+    serve({
+      tableFixture: table({
+        columns: [...table().columns, { ...table().columns[1]!, id: "c4", label: "Priority" }],
+      }),
+    });
+    const post = vi.mocked(apiClient.post).getMockImplementation()!;
+    vi.mocked(apiClient.post).mockImplementation((path, body) =>
+      path === "/tables/t1/views"
+        ? Promise.reject(new ApiError(409, "Too many views"))
+        : post(path, body),
+    );
+    arriveAt("view=kanban");
+    const user = userEvent.setup();
+    await arrive();
+
+    await user.click(await screen.findByRole("combobox", { name: "Group by" }));
+    await user.click(screen.getByRole("option", { name: "Priority" }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Too many views"));
+    expect(new URL(window.location.href).searchParams.get("viewId")).toBeNull();
   });
 
   it("regroups a board from the view settings, where a phone finds it", async () => {

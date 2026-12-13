@@ -175,6 +175,32 @@ def test_a_sprint_board_that_fits_is_accepted_and_names_its_link_and_assignee():
     )
 
 
+def test_a_sprint_board_needs_no_assignee_column():
+    columns = _sprint_board()
+
+    check_kanban(
+        _config(columns, sprint=_sprint(columns, assignee_field=None)), list(columns.values())
+    )
+
+
+@pytest.mark.anyio
+async def test_saving_a_sprint_board_refuses_a_link_it_cannot_follow_or_a_table_it_cannot_see():
+    from unittest.mock import AsyncMock, MagicMock
+
+    from app.core.exceptions import NotFoundError
+    from app.services.virtual_tables import TableViewService
+
+    columns = _sprint_board()
+    config = _config(columns, sprint=_sprint(columns))
+    service = TableViewService(MagicMock())
+    service._load_table = AsyncMock(side_effect=NotFoundError(message="Table not found"))
+
+    with pytest.raises(InvalidQueryError, match="linking to the sprints"):
+        await service._check_sprint(MagicMock(), config, [columns["title"]])
+    with pytest.raises(InvalidQueryError, match="cannot see the table"):
+        await service._check_sprint(MagicMock(), config, list(columns.values()))
+
+
 @pytest.mark.parametrize(
     ("change", "field"),
     [

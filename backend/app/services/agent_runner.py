@@ -1670,7 +1670,7 @@ class ApprovalChannel:
             grant = await self._plans.admit(
                 request,
                 eligible=already is None and delegate is None and request.platform_call,
-                uses=partial(self._plan_uses, request),
+                uses=self._plan_uses,
                 record=lambda grant: self._record(
                     request,
                     approval_id,
@@ -1688,6 +1688,30 @@ class ApprovalChannel:
         if consenting is not None:
             return ApprovalGranted(request.tool_args)
         return ApprovalPending()
+
+    async def ran_unasked(self, request: ApprovalRequest) -> Callable[[object | None], None] | None:
+        """Count a platform call that needs no approval as its plan's next step (#3959 review).
+
+        Recorded under the plan like a step its approval granted, so the steps after
+        it keep their place across a park, and its failure stops the rest. A call no
+        plan lists next runs as it would have, with nothing recorded.
+        """
+        if self._plans is None or acting_delegate() is not None:
+            return None
+        approval_id = uuid4()
+        grant = await self._plans.admit(
+            request,
+            eligible=True,
+            uses=self._plan_uses,
+            record=lambda grant: (
+                None
+                if grant is None
+                else self._record(
+                    request, approval_id, None, grant.person, grant.plan_approval_id, None
+                )
+            ),
+        )
+        return None if grant is None else partial(self._plans.settled, grant.plan_approval_id)
 
     def _record(
         self,
@@ -1724,14 +1748,9 @@ class ApprovalChannel:
             )
         )
 
-    def _plan_uses(self, request: ApprovalRequest, plan_approval_id: UUID) -> int:
-        return sum(
-            1
-            for entry in self.requested
-            if entry.plan_approval_id == plan_approval_id
-            and entry.tool_name == request.tool_name
-            and entry.tool_args == request.tool_args
-        )
+    def _plan_uses(self, plan_approval_id: UUID) -> int:
+        """The plan's steps this run granted since it last parked, whichever step."""
+        return sum(1 for entry in self.requested if entry.plan_approval_id == plan_approval_id)
 
 
 def _draws_drafts(run: AgentRun, state: PausedRunState) -> bool:

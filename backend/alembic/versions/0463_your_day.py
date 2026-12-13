@@ -1,7 +1,7 @@
 """Store the current private briefing and per-membership choices (#4028).
 
-Revision ID: 0462_your_day
-Revises: 0461_schema_version_write_time
+Revision ID: 0463_your_day
+Revises: 0462_fill_write_time
 """
 
 from collections.abc import Sequence
@@ -11,8 +11,8 @@ from sqlalchemy.dialects import postgresql
 
 from alembic import op
 
-revision: str = "0462_your_day"
-down_revision: str = "0461_schema_version_write_time"
+revision: str = "0463_your_day"
+down_revision: str = "0462_fill_write_time"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

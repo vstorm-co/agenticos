@@ -645,3 +645,34 @@ async def test_memory_writes_share_one_rate_per_member(monkeypatch: pytest.Monke
         "Too many memory changes in the last minute. Wait and try again."
     )
     assert create_note.await_count == 1
+
+
+@pytest.mark.security
+@pytest.mark.parametrize(
+    ("method", "path"),
+    [
+        ("PUT", "/source-authorities"),
+        ("PUT", "/inbox-rule"),
+        ("POST", "/objects/{object_id}/merges"),
+        ("DELETE", "/objects/{object_id}/merges/{merge_id}"),
+        ("PATCH", "/mine/{file_id}/auto-update"),
+        ("POST", "/claims/shared/{claim_id}/resolve"),
+    ],
+)
+def test_memory_changes_that_keep_history_count_against_the_write_rate(
+    method: str, path: str
+) -> None:
+    """Each keeps an audit entry or a merge, so each meets the members' write rate
+    (#3959 review)."""
+    from fastapi.routing import APIRoute
+
+    from app.api.routes.v1.memory import router
+
+    (route,) = [
+        route
+        for route in router.routes
+        if isinstance(route, APIRoute) and route.path == path and method in route.methods
+    ]
+    assert deps.limit_memory_write in [
+        dependency.call for dependency in route.dependant.dependencies
+    ]

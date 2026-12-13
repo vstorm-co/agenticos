@@ -24,4 +24,4 @@ export const WORDMARK_DARK_DATA_URI =
 export const WORDMARK_RATIO = 4.911;
 
 /** Changes with the identity, so a browser holding the old favicon asks again. */
-export const LOGO_VERSION = "82f0dfd9";
+export const LOGO_VERSION = "b6a20958";

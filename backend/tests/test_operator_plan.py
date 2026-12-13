@@ -1,7 +1,7 @@
 """One plan approval for an operator's writes (#3904): what it covers and when."""
 
 import uuid
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import anyio
 import pytest
@@ -11,7 +11,7 @@ from app.agents.approval import ApprovalGranted, ApprovalPending, ApprovalReques
 from app.core.platform_tool_policy import ALWAYS_ASKS, plan_may_cover
 from app.schemas.operator_plan import OperatorPlan
 from app.services.agent_runner import ApprovalChannel
-from app.services.operator_plan import PlanGrant, covered_steps, read_plan
+from app.services.operator_plan import PlanGrant, is_next_step, read_plan, step_failed
 from app.services.platform_mcp._tools import platform_tools
 
 pytestmark = pytest.mark.anyio
@@ -122,29 +122,63 @@ def test_a_write_step_names_its_call_and_a_reuse_none(step: dict, error: str) ->
         _plan(step)
 
 
+def _next(stored: dict, tool: str, arguments: dict, used: int = 0) -> bool:
+    return is_next_step(stored, used=used, tool=tool, arguments=arguments)
+
+
 def test_only_the_exact_call_is_a_covered_step() -> None:
     stored = _stored(_step("create_routine", ROUTINE_ARGS))
 
-    assert covered_steps(stored, tool="create_routine", arguments=dict(ROUTINE_ARGS)) == 1
+    assert _next(stored, "create_routine", dict(ROUTINE_ARGS))
     reordered = dict(reversed(list(ROUTINE_ARGS.items())))
-    assert covered_steps(stored, tool="create_routine", arguments=reordered) == 1
+    assert _next(stored, "create_routine", reordered)
     changed = {**ROUTINE_ARGS, "cron_expression": "0 9 * * *"}
-    assert covered_steps(stored, tool="create_routine", arguments=changed) == 0
+    assert not _next(stored, "create_routine", changed)
     added = {**ROUTINE_ARGS, "runs_as_me": True}
-    assert covered_steps(stored, tool="create_routine", arguments=added) == 0
-    assert covered_steps(stored, tool="create_watch", arguments=dict(ROUTINE_ARGS)) == 0
+    assert not _next(stored, "create_routine", added)
+    assert not _next(stored, "create_watch", dict(ROUTINE_ARGS))
 
 
 def test_a_step_listed_twice_may_run_twice_and_a_broken_plan_covers_nothing() -> None:
     stored = _stored(_step("create_routine", ROUTINE_ARGS), _step("create_routine", ROUTINE_ARGS))
-    assert covered_steps(stored, tool="create_routine", arguments=ROUTINE_ARGS) == 2
+    assert _next(stored, "create_routine", ROUTINE_ARGS, used=1)
+    assert not _next(stored, "create_routine", ROUTINE_ARGS, used=2)
     broken = {"plan": {"steps": "all"}}
-    assert covered_steps(broken, tool="create_routine", arguments=ROUTINE_ARGS) == 0
+    assert not _next(broken, "create_routine", ROUTINE_ARGS)
+
+
+def test_the_steps_run_in_the_approved_order() -> None:
+    # #3959 review: a later step called first would land before an earlier step
+    # failed and stopped the plan, so it asks again until its turn.
+    later = {**ROUTINE_ARGS, "prompt": "Weekly close"}
+    stored = _stored(_step("create_routine", ROUTINE_ARGS), _step("create_routine", later))
+    assert not _next(stored, "create_routine", later)
+    assert _next(stored, "create_routine", ROUTINE_ARGS)
+    assert _next(stored, "create_routine", later, used=1)
+    assert not _next(stored, "create_routine", ROUTINE_ARGS, used=1)
+
+
+@pytest.mark.parametrize(
+    ("result", "failed"),
+    [
+        (None, True),
+        ("Done.", False),
+        ([{"id": "r-1"}], False),
+        ({"error": {"message": "No such table"}}, True),
+        ({"outcome": "partial"}, True),
+        ({"failed": [{"id": "r-2"}]}, True),
+        ({"failed": [], "outcome": "completed"}, False),
+    ],
+)
+def test_a_step_failed_when_it_raised_was_refused_or_left_records_as_they_were(
+    result: object, failed: bool
+) -> None:
+    assert step_failed(result) is failed
 
 
 def test_a_plan_stored_without_its_argument_name_covers_nothing() -> None:
     bare = _plan(_step("create_routine", ROUTINE_ARGS)).model_dump(mode="json")
-    assert covered_steps(bare, tool="create_routine", arguments=ROUTINE_ARGS) == 0
+    assert not _next(bare, "create_routine", ROUTINE_ARGS)
 
 
 async def test_proposing_a_plan_changes_nothing_and_always_asks() -> None:
@@ -224,9 +258,15 @@ class TestTheChannel:
         person, plan = uuid.uuid4(), uuid.uuid4()
         seen: list[int] = []
 
+        other = {**ROUTINE_ARGS, "prompt": "Other"}
+        steps = [ROUTINE_ARGS, other]
+
+        # Steps in order, as `plan_consent` grants them: the run's grants under the
+        # plan, whichever step, say which step is next (#3959 review).
         async def consent(request: ApprovalRequest, used_in_run) -> PlanGrant | None:
-            seen.append(used_in_run(plan))
-            return PlanGrant(person, plan) if used_in_run(plan) == 0 else None
+            used = used_in_run(plan)
+            seen.append(used)
+            return PlanGrant(person, plan) if request.tool_args == steps[used] else None
 
         channel = ApprovalChannel(
             organization_id=uuid.uuid4(),
@@ -239,9 +279,8 @@ class TestTheChannel:
         assert isinstance(first, ApprovalGranted) and first.on_result is not None
         first.on_result({"id": TABLE})
         assert isinstance(await channel(_request(call="second")), ApprovalPending)
-        other = {**ROUTINE_ARGS, "prompt": "Other"}
         assert isinstance(await channel(_request(call="third", args=other)), ApprovalGranted)
-        assert seen == [0, 1, 0]
+        assert seen == [0, 1, 1]
 
     async def test_two_calls_in_flight_together_take_a_one_use_step_once(self) -> None:
         person, plan = uuid.uuid4(), uuid.uuid4()
@@ -278,6 +317,73 @@ class TestTheChannel:
             "ApprovalPending",
         ]
         assert seen == [0, 1]
+
+
+class TestStepsThatNeedNoApproval:
+    """#3959 review: a view created without asking left the plan pointing at it, so
+    the schema change after it asked again."""
+
+    @pytest.mark.parametrize(
+        ("result", "next_step"),
+        [
+            ({"id": str(TABLE)}, ApprovalGranted),
+            ({"error": {"message": "No table"}}, ApprovalPending),
+        ],
+    )
+    async def test_a_listed_call_that_ran_unasked_takes_its_place_and_its_failure_stops_the_plan(
+        self, result: dict, next_step: type
+    ) -> None:
+        person, plan = uuid.uuid4(), uuid.uuid4()
+        view = {"table_id": str(TABLE), "name": "Board"}
+        steps = [
+            ("agenticos_create_virtual_table_view", view),
+            ("agenticos_create_routine", ROUTINE_ARGS),
+        ]
+
+        async def consent(request: ApprovalRequest, used_in_run) -> PlanGrant | None:
+            used = used_in_run(plan)
+            listed = used < len(steps) and (request.tool_name, request.tool_args) == steps[used]
+            return PlanGrant(person, plan) if listed else None
+
+        channel = ApprovalChannel(
+            organization_id=uuid.uuid4(),
+            agent_id=uuid.uuid4(),
+            run_id=uuid.uuid4(),
+            plan_consent=consent,
+        )
+        unlisted = _request("agenticos_create_virtual_table_view", call="other", args={})
+        assert await channel.ran_unasked(unlisted) is None
+        assert channel.requested == []
+
+        settle = await channel.ran_unasked(
+            _request("agenticos_create_virtual_table_view", call="view", args=view)
+        )
+        assert settle is not None
+        assert (channel.requested[0].plan_approval_id, channel.requested[0].tool_consented_by) == (
+            plan,
+            person,
+        )
+        settle(result)
+
+        # The routine is the plan's next step, unless the view before it failed.
+        assert isinstance(await channel(_request(call="routine")), next_step)
+
+    async def test_a_channel_without_plans_or_a_delegate_s_call_counts_nothing(self) -> None:
+        bare = ApprovalChannel(
+            organization_id=uuid.uuid4(), agent_id=uuid.uuid4(), run_id=uuid.uuid4()
+        )
+        assert await bare.ran_unasked(_request()) is None
+
+        consent = AsyncMock(return_value=PlanGrant(uuid.uuid4(), uuid.uuid4()))
+        planned = ApprovalChannel(
+            organization_id=uuid.uuid4(),
+            agent_id=uuid.uuid4(),
+            run_id=uuid.uuid4(),
+            plan_consent=consent,
+        )
+        with patch("app.services.agent_runner.acting_delegate", return_value=MagicMock()):
+            assert await planned.ran_unasked(_request()) is None
+        consent.assert_not_awaited()
 
 
 class TestOneStepAtATime:
@@ -414,7 +520,7 @@ class TestThePlansConsent:
         with (
             patch(f"{repo}.get_run", AsyncMock(return_value=run)),
             patch(f"{repo}.approved_plans", AsyncMock(return_value=plans)) as approved,
-            patch(f"{repo}.plan_step_uses", AsyncMock(return_value=recorded)),
+            patch(f"{repo}.plan_uses", AsyncMock(return_value=recorded)),
             patch(
                 "app.services.access.member_context",
                 AsyncMock(return_value=MagicMock() if member else None),
@@ -494,3 +600,137 @@ class TestThePlansConsent:
         plan = self._approved(_step("create_routine", ROUTINE_ARGS))
         with patch("app.services.approvals.current_impersonator", return_value=uuid.uuid4()):
             assert await self._consent(run=self._run(uuid.uuid4()), plans=[plan]) is None
+
+
+class TestTheGateTellsThePlan:
+    """The approval gate hands a platform call that needs no approval to the plan."""
+
+    @staticmethod
+    def _ctx(channel: object) -> MagicMock:
+        from app.agents.deps import AgentDeps
+
+        ctx = MagicMock()
+        ctx.deps = AgentDeps(run_id=uuid.uuid4(), request_approval=channel)
+        return ctx
+
+    @staticmethod
+    def _tool(**metadata: object):
+        from pydantic_ai.tools import ToolDefinition
+
+        return ToolDefinition(
+            name="agenticos_create_virtual_table_view",
+            parameters_json_schema={"type": "object", "properties": {}},
+            metadata=metadata,
+        )
+
+    async def test_a_platform_call_run_unasked_settles_the_step_it_took(self) -> None:
+        from app.agents.capabilities.approval import ApprovalGate
+        from app.agents.mcp import PLATFORM_TOOL
+
+        settled: list[object | None] = []
+
+        class Planned:
+            async def __call__(self, request: ApprovalRequest) -> ApprovalPending:
+                raise AssertionError("a call that needs no approval is never asked about")
+
+            async def ran_unasked(self, request: ApprovalRequest):
+                assert (request.platform_call, request.tool_args) == (True, {"name": "Board"})
+                return settled.append
+
+        handler = AsyncMock(side_effect=[{"id": "v1"}, RuntimeError("down")])
+        gate = ApprovalGate()
+        ctx = self._ctx(Planned())
+
+        result = await gate.wrap_tool_execute(
+            ctx,
+            call=MagicMock(tool_call_id="c1"),
+            tool_def=self._tool(**{PLATFORM_TOOL: True}),
+            args={"name": "Board"},
+            handler=handler,
+        )
+        with pytest.raises(RuntimeError):
+            await gate.wrap_tool_execute(
+                ctx,
+                call=MagicMock(tool_call_id="c2"),
+                tool_def=self._tool(**{PLATFORM_TOOL: True}),
+                args={"name": "Board"},
+                handler=handler,
+            )
+
+        assert result == {"id": "v1"}
+        assert settled == [{"id": "v1"}, None]
+
+    async def test_a_call_no_plan_can_list_runs_without_telling_one(self) -> None:
+        from app.agents.capabilities.approval import ApprovalGate
+        from app.agents.mcp import PLATFORM_TOOL
+
+        class Planned:
+            ran_unasked = AsyncMock(return_value=None)
+
+            async def __call__(self, request: ApprovalRequest) -> ApprovalPending:
+                return ApprovalPending()
+
+        channel = Planned()
+        handler = AsyncMock(return_value="done")
+        gate = ApprovalGate()
+
+        # An MCP server's tool, then a platform call no plan lists next.
+        assert (
+            await gate.wrap_tool_execute(
+                self._ctx(channel),
+                call=MagicMock(tool_call_id="c1"),
+                tool_def=self._tool(),
+                args={},
+                handler=handler,
+            )
+            == "done"
+        )
+        channel.ran_unasked.assert_not_awaited()
+        assert (
+            await gate.wrap_tool_execute(
+                self._ctx(channel),
+                call=MagicMock(tool_call_id="c2"),
+                tool_def=self._tool(**{PLATFORM_TOOL: True}),
+                args={},
+                handler=handler,
+            )
+            == "done"
+        )
+        channel.ran_unasked.assert_awaited_once()
+
+        # A channel that keeps no plan - a plain callback - is not asked at all.
+        async def plain(request: ApprovalRequest) -> ApprovalPending:
+            return ApprovalPending()
+
+        assert (
+            await gate.wrap_tool_execute(
+                self._ctx(plain),
+                call=MagicMock(tool_call_id="c3"),
+                tool_def=self._tool(**{PLATFORM_TOOL: True}),
+                args={},
+                handler=handler,
+            )
+            == "done"
+        )
+
+    async def test_arguments_no_plan_could_show_run_without_asking_the_plan(self) -> None:
+        from app.agents.capabilities.approval import ApprovalGate
+        from app.agents.mcp import PLATFORM_TOOL
+
+        class Planned:
+            ran_unasked = AsyncMock(return_value=None)
+
+            async def __call__(self, request: ApprovalRequest) -> ApprovalPending:
+                return ApprovalPending()
+
+        channel = Planned()
+        result = await ApprovalGate().wrap_tool_execute(
+            self._ctx(channel),
+            call=MagicMock(tool_call_id="c1"),
+            tool_def=self._tool(**{PLATFORM_TOOL: True}),
+            args={"blob": b"\xff"},
+            handler=AsyncMock(return_value="done"),
+        )
+
+        assert result == "done"
+        channel.ran_unasked.assert_not_awaited()

@@ -248,3 +248,18 @@ async def test_an_agent_deleted_after_scope_admission_cannot_gain_a_task_board(
 def test_a_board_says_whose_tasks_it_holds(scope: str, name: str | None, said: str) -> None:
     # #3959 round 3: the description read as the mechanism, not the board.
     assert _board_description(scope, name) == said
+
+
+async def test_due_tasks_of_a_table_that_is_not_a_board_are_not_found(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from datetime import UTC, datetime
+
+    from app.core.exceptions import NotFoundError
+    from app.services import tasks
+
+    monkeypatch.setattr(tasks.task_repo, "for_table", AsyncMock(return_value=None))
+    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+
+    with pytest.raises(NotFoundError, match="Task board not found"):
+        await tasks.TaskService(MagicMock()).due_before(ctx, uuid4(), datetime.now(UTC), limit=10)

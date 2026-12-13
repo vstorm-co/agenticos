@@ -1311,6 +1311,34 @@ class TestReadGateTablesView:
         assert [item.occurrence_id for item in shown] == ["cells-1"]
         assert hidden == []
 
+    async def test_a_comment_mention_is_shown_only_while_its_table_opens(self, db):
+        owner = await _user(db)
+        org = await _org(db, owner)
+        table = VirtualTable(
+            organization_id=org.id, owner_user_id=owner.id, name="Leads", visibility="private"
+        )
+        db.add(table)
+        await db.flush()
+        service = NotificationCenterService(db)
+        for occurrence, table_id in (("comment-1", str(table.id)), ("comment-2", "not-a-table")):
+            await service.write(
+                recipients=[owner.id],
+                event_type=NotificationEventType.MENTIONED,
+                occurrence_id=occurrence,
+                summary="Ada mentioned you in a comment on 'Acme'.",
+                render_context={
+                    "wording": "comment_mentioned",
+                    "resource_kind": "table_record",
+                    "resource_id": str(uuid.uuid4()),
+                    "table_id": table_id,
+                },
+                organization_id=org.id,
+            )
+
+        shown, _, _ = await service.list_inbox(_ctx(owner, org, role="owner"), after=None, limit=10)
+
+        assert [item.occurrence_id for item in shown] == ["comment-1"]
+
 
 class TestReadGateCollectionsView:
     async def _kb(self, db, org: Organization, owner: User) -> KnowledgeBase:

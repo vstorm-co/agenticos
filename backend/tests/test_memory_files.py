@@ -646,6 +646,17 @@ async def test_a_missing_revision_read_offers_existing_notes(monkeypatch) -> Non
         await _toolset().read_memory(_ctx(_deps()), "missing", include_revision=True)
 
 
+async def test_a_full_allowance_saves_nothing_and_says_so(monkeypatch) -> None:
+    for name in ("write_file", "edit_file"):
+        monkeypatch.setattr(memory_store, name, AsyncMock(side_effect=memory_store.NotesFull))
+    toolset, ctx = _toolset(), _ctx(_deps())
+    for reply in (
+        await toolset.write_memory(ctx, "prefs", "body"),
+        await toolset.edit_memory(ctx, "prefs", "body"),
+    ):
+        assert reply.startswith("Nothing was saved: this person's notes are full.")
+
+
 async def test_a_note_cannot_link_to_an_unavailable_object(monkeypatch) -> None:
     monkeypatch.setattr(
         memory_store, "write_file", AsyncMock(side_effect=memory_store.NoteObjectUnavailable)

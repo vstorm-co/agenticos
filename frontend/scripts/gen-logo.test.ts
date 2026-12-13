@@ -33,7 +33,7 @@ describe("gen-logo", () => {
   });
 
   it("hands the console the icon, both characters and both full logos", () => {
-    const module = readFileSync(LOGO_TS, "utf8");
+    const generated = readFileSync(LOGO_TS, "utf8");
     for (const name of [
       "LOGO_DATA_URI",
       "MARK_DATA_URI",
@@ -43,6 +43,6 @@ describe("gen-logo", () => {
       "WORDMARK_RATIO",
       "LOGO_VERSION",
     ])
-      expect(module).toContain(`export const ${name}`);
+      expect(generated).toContain(`export const ${name}`);
   });
 });

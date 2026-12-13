@@ -548,6 +548,19 @@ describe("TableTimelineView", () => {
     expect(document.querySelectorAll("[data-timeline-line]")).toHaveLength(1);
   });
 
+  it("writes nothing for a click's jitter on the quarter scale, where a day is 3px", async () => {
+    // #3959 review: 2px rounded to a day and a click moved the record's dates.
+    mockRead({ items: [item("q", { start: "2026-12-07", end: "2026-12-11" })] });
+    renderTimeline({ config: { ...CONFIG, scale: "quarter" } });
+    const target = await screen.findByRole("button", { name: /Item q,/ });
+
+    fireEvent.pointerDown(target, { button: 0, clientX: 100, pointerId: 1 });
+    fireEvent.pointerMove(target, { clientX: 102, pointerId: 1 });
+    fireEvent.pointerUp(target);
+
+    expect(apiClient.patch).not.toHaveBeenCalled();
+  });
+
   it("drags a marker's one date, ignores a nudge and draws a marker in its status colour", async () => {
     mockRead({ items: [item("m", { end: "2026-12-14", status: "risk" })] });
     vi.mocked(apiClient.patch).mockResolvedValue(record("m", {}, {}, 2));

@@ -516,6 +516,14 @@ it("lets the compact selector restore the assistant's default model", async () =
   expect(onChange).toHaveBeenCalledWith(null);
 });
 
+it("puts the default model back from the two fields, under the caller's own name for it", async () => {
+  const onChange = vi.fn();
+  mount({ value: "p1", onChange, emptyLabel: "The agent's own model" });
+  await openModels();
+  await userEvent.click(screen.getByRole("option", { name: "The agent's own model" }));
+  expect(onChange).toHaveBeenCalledWith(null);
+});
+
 it("labels a required independent model without promising the default model", () => {
   mount({ compact: true, emptyLabel: "Choose a decision model" });
   expect(screen.getByRole("combobox", { name: "Model" })).toHaveTextContent(

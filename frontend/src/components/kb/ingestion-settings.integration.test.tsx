@@ -230,8 +230,11 @@ describe("the model that describes the images", () => {
     state.permissions = [Perm.collectionsEdit];
     show();
 
-    await waitFor(() => expect(screen.getByRole("radio", { name: "vision" })).toBeInTheDocument());
-    expect(screen.queryByLabelText("Provider")).toBeNull();
+    // Provider and Model choose among what exists; the form's Key field is not there.
+    await waitFor(() =>
+      expect(screen.getByRole("combobox", { name: "Provider" })).toHaveTextContent("OpenAI"),
+    );
+    expect(screen.queryByRole("combobox", { name: "Key" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Add model" })).toBeNull();
   });
 

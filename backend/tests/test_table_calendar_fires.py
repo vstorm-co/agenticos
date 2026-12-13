@@ -39,6 +39,10 @@ def test_a_daily_routine_fires_each_day_of_the_window() -> None:
     assert len(_at(_trigger(), WINDOW)) == 10
 
 
+def test_a_one_off_routine_due_before_the_window_shows_no_fire_in_it() -> None:
+    assert _at(_trigger(one_shot=True, next_fire_at=START - timedelta(hours=1)), WINDOW) == []
+
+
 def test_no_fire_is_shown_from_the_routines_end_on() -> None:
     """Codex on #3959: the fire that crosses `ends_at` was shown before the check."""
     ends = START + timedelta(days=2, hours=1)

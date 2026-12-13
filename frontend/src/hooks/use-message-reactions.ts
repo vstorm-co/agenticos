@@ -32,6 +32,9 @@ const inFlight = new Map<
  */
 export function useToggleReaction(message: ChatMessage): ((emoji: string) => void) | null {
   const updateMessage = useChatStore((state) => state.updateMessage);
+  // The scope's own copy inside the assistant window or a Quick Ask tab, the one
+  // `updateMessage` writes to: the main chat's never holds their messages.
+  const chat = useChatStore.useApi();
   const me = useAuthStore((state) => state.user);
   const tErrors = useTranslations("errors");
   const savedId = message.persistedId ?? (message.isTemporaryId ? undefined : message.id);
@@ -43,7 +46,7 @@ export function useToggleReaction(message: ChatMessage): ((emoji: string) => voi
       const name = me?.full_name || me?.email || "";
       // What is on screen now, after any click still saving - not this render's copy.
       const current =
-        useChatStore.getState().messages.find((msg) => msg.id === message.id)?.reactions ?? [];
+        chat.getState().messages.find((msg) => msg.id === message.id)?.reactions ?? [];
       const mine = current.some((group) => group.emoji === emoji && group.mine);
       updateMessage(message.id, (msg) => ({
         ...msg,
@@ -79,5 +82,5 @@ export function useToggleReaction(message: ChatMessage): ((emoji: string) => voi
         ),
       );
     };
-  }, [savedId, conversationId, message.isStreaming, me, message.id, updateMessage, tErrors]);
+  }, [savedId, conversationId, message.isStreaming, me, message.id, updateMessage, chat, tErrors]);
 }

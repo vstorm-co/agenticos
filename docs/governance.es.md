@@ -1,5 +1,5 @@
 ---
-source_sha: "2632db3d70a4"
+source_sha: "ab5d57a503e2"
 ---
 
 # Governance { #governance }
@@ -2025,8 +2025,9 @@ nombra los demás en `awaits`; nunca queda cubierto, así que pregunta cuando se
 ejecuta. Un objeto reutilizado no nombra herramienta ni argumentos, porque no se
 llama a nada para él.
 
-Los pasos cubiertos se ejecutan de uno en uno, en el orden del plan: la siguiente
-llamada cubierta espera a que la anterior responda. Una llamada que falla, se
+Los pasos cubiertos se ejecutan de uno en uno, en el orden del plan: una llamada
+cubierta hecha antes de su turno vuelve a preguntar, y la siguiente llamada
+cubierta espera a que la anterior responda. Una llamada que falla, se
 rechaza o es una importación que dejó filas fuera detiene el plan, y cada paso
 restante vuelve a preguntar en lugar de ejecutarse sobre un cambio a medias.
 

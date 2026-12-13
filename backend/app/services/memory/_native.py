@@ -162,6 +162,33 @@ class NoteObjectUnavailable(Exception):
     """The object is absent or belongs to a different memory scope."""
 
 
+class NotesFull(Exception):
+    """The body would take the person's own notes past their allowance."""
+
+
+async def refuse_past_allowance(
+    db: AsyncSession, *, organization_id: UUID, owner_key: str, content: str
+) -> None:
+    """Raise `NotesFull` when `content` does not fit in a person's notes.
+
+    The allowance a person's own saves are held to, counted the same way: every
+    body and every earlier body the history keeps. An agent's note about a person
+    is one of theirs, so its writes count too, or they fill the room and the
+    person's own saves are refused (#3959 review). Called after
+    `person_still_exists`, under the person's lock a save takes. A room's notes
+    are nobody's and are not counted.
+    """
+    if not is_person_key(owner_key):
+        return
+    from app.services.memory import facade
+
+    used = await memory_repo.personal_note_chars(
+        db, organization_id=organization_id, owner_key=owner_key
+    )
+    if used + len(content) > facade.MAX_PERSONAL_NOTE_CHARS:
+        raise NotesFull
+
+
 async def write_file(
     *,
     organization_id: UUID,
@@ -218,6 +245,9 @@ async def write_file(
         )
         if existing is not None and existing.deactivated_at is None:
             return False
+        await refuse_past_allowance(
+            db, organization_id=organization_id, owner_key=owner_key, content=content
+        )
         if existing is not None:
             # Conditional, not a read then a write: two concurrent calls can both
             # see the row as suppressed, and Postgres would serialize the updates
@@ -293,6 +323,9 @@ async def edit_file(
             return False
         if row.auto_update and expected_revision is None:
             raise NoteChangedDuringRead
+        await refuse_past_allowance(
+            db, organization_id=organization_id, owner_key=owner_key, content=content
+        )
         await memory_repo.replace_content(db, file=row, content=content, changed_by="agent")
         return True
 

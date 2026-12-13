@@ -272,9 +272,118 @@ def requested_mentions(frame: Mapping[str, Any]) -> list[MentionRequest]:
     return mentions
 
 
-# A console path and nothing else: no scheme, host, query, fragment or whitespace,
-# so the line written from it cannot carry a sentence of its own.
-_CONSOLE_PATH = re.compile(r"/[A-Za-z0-9/_.~%-]{0,199}")
+# The segments a console page's path is made of: the console's own route names,
+# and the ids of the objects they show. A word outside this set is refused, so
+# the line written from a path can name a page but never carry a sentence (#3904).
+_CONSOLE_ROUTES = frozenset(
+    [
+        "a",
+        "account",
+        "admin",
+        "agent-designs",
+        "agents",
+        "api-keys",
+        "apps",
+        "assistant",
+        "auth",
+        "background-jobs",
+        "blobby",
+        "board",
+        "browse",
+        "callback",
+        "cancel",
+        "channels",
+        "chat",
+        "chat-rendering",
+        "components",
+        "consent",
+        "context",
+        "cookies",
+        "dashboard",
+        "datasets",
+        "desktop",
+        "dev",
+        "directory",
+        "documents",
+        "drafts",
+        "e",
+        "email-change",
+        "evals",
+        "event-sources",
+        "f",
+        "fonts",
+        "forgot-password",
+        "form-preview",
+        "groups",
+        "improve",
+        "inbox",
+        "integrations",
+        "invitations",
+        "kb",
+        "legal",
+        "link",
+        "login",
+        "logs",
+        "magic-link",
+        "magic-link-sent",
+        "mcp",
+        "mcp-servers",
+        "members",
+        "memory",
+        "mobile",
+        "notifications",
+        "oauth",
+        "onboarding",
+        "organizations",
+        "orgs",
+        "pair",
+        "pending",
+        "privacy",
+        "profile",
+        "projects",
+        "quick-ask",
+        "rag",
+        "readiness",
+        "records",
+        "reference",
+        "register",
+        "remote-agents",
+        "reset-password",
+        "retention",
+        "roles",
+        "routines",
+        "runs",
+        "sandboxes",
+        "settings",
+        "shared",
+        "shortcuts",
+        "sign-ins",
+        "skills",
+        "slash-commands",
+        "subscriptions",
+        "system",
+        "tables",
+        "terms",
+        "users",
+        "vault",
+        "visuals",
+        "welcome",
+        "work",
+        "workflows",
+    ]
+)
+_CONSOLE_ID = re.compile(r"[0-9a-f]{1,32}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")
+_MAX_SEGMENTS = 8
+
+
+def _is_console_path(path: str) -> bool:
+    """Whether `path` is `/` followed by console route names and object ids only."""
+    if not path.startswith("/"):
+        return False
+    segments = path[1:].rstrip("/").split("/") if path != "/" else []
+    return len(segments) <= _MAX_SEGMENTS and all(
+        segment in _CONSOLE_ROUTES or _CONSOLE_ID.fullmatch(segment) for segment in segments
+    )
 
 
 def requested_page_note(frame: Mapping[str, Any]) -> str | None:
@@ -285,14 +394,15 @@ def requested_page_note(frame: Mapping[str, Any]) -> str | None:
     object is read through the person's own access before anything acts on it.
 
     Raises:
-        BadRequestError: If `page` is present but not `{"path": <console path>}`.
+        BadRequestError: If `page` is present but not `{"path": <console path>}`, a
+            path of console route names and object ids.
             Dropping it would answer "this" about the wrong object.
     """
     raw = frame.get("page")
     if raw is None:
         return None
     path = raw.get("path") if isinstance(raw, dict) else None
-    if not isinstance(path, str) or not _CONSOLE_PATH.fullmatch(path):
+    if not isinstance(path, str) or not _is_console_path(path):
         raise BadRequestError(message="That page could not be read", details={"page": "path"})
     return (
         f"The person sent this from the console page {path}. When they say this, here or "

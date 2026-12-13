@@ -102,8 +102,10 @@ class TableColumnFill(Base):
     cost_usd: Mapped[Decimal] = mapped_column(
         Numeric(12, 6), nullable=False, default=Decimal(0), server_default="0"
     )
+    # Stamped when written: a fill started in the transaction that stopped another
+    # is later than it, so the latest fill is the running one (#3959 review).
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), nullable=False
+        DateTime(timezone=True), server_default=text("clock_timestamp()"), nullable=False
     )
     updated_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), onupdate=func.clock_timestamp(), nullable=True

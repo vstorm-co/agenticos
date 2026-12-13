@@ -1,5 +1,5 @@
 ---
-source_sha: "2632db3d70a4"
+source_sha: "ab5d57a503e2"
 ---
 
 # Governance { #governance }
@@ -2128,8 +2128,9 @@ die er kennt, und die übrigen in `awaits`; er ist nie abgedeckt und fragt also,
 wenn er läuft. Ein wiederverwendetes Objekt nennt weder Werkzeug noch Argumente,
 weil dafür nichts aufgerufen wird.
 
-Abgedeckte Schritte laufen einzeln, in der Reihenfolge des Plans: Der nächste
-abgedeckte Aufruf wartet, bis der vorige geantwortet hat. Ein Aufruf, der
+Abgedeckte Schritte laufen einzeln, in der Reihenfolge des Plans: Ein
+abgedeckter Aufruf vor seiner Reihe fragt erneut, und der nächste abgedeckte
+Aufruf wartet, bis der vorige geantwortet hat. Ein Aufruf, der
 fehlschlägt, abgelehnt wird oder ein Import ist, der Zeilen ausgelassen hat,
 hält den Plan an, und jeder übrige Schritt fragt erneut, statt auf einer halb
 fertigen Änderung weiterzulaufen.

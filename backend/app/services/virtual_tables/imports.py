@@ -90,6 +90,11 @@ KEPT_FAILURES = 100
 RECENT_IMPORTS = 5
 """How many of a table's imports its page lists."""
 
+KEPT_ENDED = 20
+"""How many of a table's ended imports are kept to be read back; older ones are deleted
+as the table takes its next file, so starting and stopping in a loop stores no rows
+without bound (#3959 review)."""
+
 UPLOAD_KEPT = timedelta(days=1)
 """How long an upload left unfinished keeps its parts before the sweep ends it."""
 
@@ -457,7 +462,8 @@ class ImportOperations(Operations):
 
         A stopped upload keeps its parts until the sweep, which takes a bounded number an
         hour; without this, starting and stopping in a loop stored parts faster than they
-        were removed. Cleared here, a table never holds more than one file's parts.
+        were removed. Cleared here, a table never holds more than one file's parts, and
+        no more than `KEPT_ENDED` ended imports.
         """
         storage = get_file_storage()
         for ended in await table_import_repo.ended_with_parts_of(
@@ -474,6 +480,10 @@ class ImportOperations(Operations):
                     details={"import_id": str(ended.id)},
                 ) from exc
             ended.stored = False
+        await self.db.flush()
+        await table_import_repo.forget_ended_beyond(
+            self.db, organization_id=table.organization_id, table_id=table.id, keep=KEPT_ENDED
+        )
 
     @staticmethod
     def _check_mapping(mapping: list[str | None], columns: list[ColumnDef]) -> None:

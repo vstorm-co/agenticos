@@ -17,7 +17,11 @@ from app.schemas.virtual_table import (
     TableRead,
 )
 from app.services.virtual_tables import VirtualTableService
-from app.services.virtual_tables.exceptions import InvalidSchemaError, LossesChangedError
+from app.services.virtual_tables.exceptions import (
+    InvalidSchemaError,
+    LossesChangedError,
+    SchemaVersionConflictError,
+)
 from tests.integration.virtual_table_support import cid, ctx_for, make_org, make_user, orders_table
 
 pytestmark = pytest.mark.anyio
@@ -57,6 +61,12 @@ async def test_the_preview_counts_what_the_change_then_writes_and_writes_nothing
         expected_version=table.schema_version, columns=_retyped(table, "Customer", "integer")
     )
 
+    with pytest.raises(SchemaVersionConflictError):
+        await service.preview_schema(
+            ctx,
+            table.id,
+            change.model_copy(update={"expected_version": table.schema_version - 1}),
+        )
     preview = await service.preview_schema(ctx, table.id, change)
 
     (column,) = preview.columns
@@ -218,3 +228,52 @@ async def test_a_conversion_takes_the_cell_s_fill_meta_with_its_old_value(db) ->
 
     await db.refresh(record)
     assert record.cell_meta is None
+
+
+async def test_a_conversion_s_later_revision_restores_the_columns_it_converted_first(db) -> None:
+    # Codex on #3959: one change converts two columns, each in a revision of its
+    # own; the second already holds the first as converted, and restoring it after
+    # the first column was edited was refused as if it held the old type.
+    owner = await make_user(db)
+    org = await make_org(db, owner=owner)
+    ctx = ctx_for(owner, org)
+    service = VirtualTableService(db)
+    table = await orders_table(service, ctx)
+    customer, quantity = cid(table, "Customer"), cid(table, "Quantity")
+    record = (
+        await service.create_record(
+            ctx, table.id, RecordCreate(values={customer: "3", quantity: 5})
+        )
+    ).record
+    columns = [
+        item.model_copy(update={"type": {"Customer": "integer", "Quantity": "text"}[item.label]})
+        if item.label in {"Customer", "Quantity"}
+        else item
+        for item in _retyped(table, "Customer", "text")
+    ]
+    await service.update_schema(
+        ctx, table.id, SchemaUpdate(expected_version=table.schema_version, columns=columns)
+    )
+    history = await service.list_revisions(ctx, table.id, record.id)
+    second, first = (item for item in history.items if item.operation == "retype")
+    (first_column,) = first.after
+    converted = (await service.get_record(ctx, table.id, record.id)).values[first_column]
+    edited = await service.update_record(
+        ctx,
+        table.id,
+        record.id,
+        RecordUpdate(
+            values={first_column: 9 if first_column == customer else "nine"},
+            expected_revision=second.revision,
+        ),
+    )
+
+    restored = await service.restore_revision(
+        ctx,
+        table.id,
+        record.id,
+        second.revision,
+        RecordRestore(expected_revision=edited.record.revision),
+    )
+
+    assert restored.record.values[first_column] == converted

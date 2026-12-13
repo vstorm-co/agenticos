@@ -7,7 +7,7 @@ from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import BadRequestError, ConflictError, NotFoundError
@@ -15,6 +15,7 @@ from app.core.memory_keys import person_owner_key
 from app.core.permissions import AuthContext, OrgRoleName
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_run import AgentRun, RunStatus
+from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.conversation import Conversation, Message
 from app.db.models.conversation_share import ConversationShare
 from app.db.models.memory import AgentMemoryFile, MemoryNoteRevision
@@ -417,6 +418,34 @@ async def test_an_older_relevant_note_is_considered_before_newer_unrelated_notes
     assert [item.id for item in selected] == [note.id]
 
 
+async def test_a_fact_over_by_the_time_it_is_read_is_not_recorded(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    data = await world(db)
+    quote = "I was in Lisbon last week. I prefer short answers."
+    run, _ = await session(db, data, at=datetime.now(UTC), content=quote)
+    past = (datetime.now(UTC) - timedelta(days=3)).date().isoformat()
+
+    async def think(_self, _ctx, *, output_type, **_kwargs):
+        return output_type.model_validate(
+            {
+                "claims": [
+                    {
+                        "statement": "In Lisbon",
+                        "evidence": "I was in Lisbon last week.",
+                        "until_date": past,
+                    },
+                    {"statement": "Prefers short answers", "evidence": "I prefer short answers."},
+                ]
+            }
+        )
+
+    monkeypatch.setattr(extraction.ProactiveThinker, "think", think)
+    assert await extraction.extract(db, data.owner.organization_id, run) == 1
+    page = await MemoryService(db).my_claims(data.owner, skip=0, limit=10, history=False)
+    assert {claim.statement for claim in page.items} == {"Prefers short answers"}
+
+
 async def test_one_session_can_record_the_same_property_on_distinct_projects(
     db: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -542,6 +571,15 @@ async def test_note_consent_rejects_stale_revisions_and_oversized_bodies(db: Asy
         MemoryNoteAutoUpdate(enabled=False, expected_updated_at=revision),
     )
     assert again.updated_at == revision and not again.auto_update
+    audited = await db.scalar(
+        select(func.count())
+        .select_from(AppAdminAuditLog)
+        .where(
+            AppAdminAuditLog.action == "memory.note.auto_update",
+            AppAdminAuditLog.target_id == str(note.id),
+        )
+    )
+    assert audited == 0
 
 
 async def test_blank_maintenance_output_does_not_create_or_version_notes(
@@ -688,3 +726,44 @@ async def test_maintenance_preserves_the_note_when_a_patch_is_ambiguous_or_over_
     await extraction.extract(db, data.owner.organization_id, run)
     assert note.content == body
     assert await db.scalar(select(MemoryNoteRevision.id)) is None
+
+
+async def test_maintenance_stops_at_the_person_s_note_allowance(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """#3959 review: maintenance created and rewrote notes past the allowance that
+    then refused the person's own saves."""
+    from app.services.memory import facade
+
+    data = await world(db)
+    note = data.note
+    note.auto_update = True
+    await db.commit()
+    used = await memory_repo.personal_note_chars(
+        db, organization_id=data.owner.organization_id, owner_key=note.owner_key
+    )
+    monkeypatch.setattr(facade, "MAX_PERSONAL_NOTE_CHARS", used + 3)
+    run, _ = await session(db, data, at=datetime.now(UTC))
+    changes = [
+        {"action": "create", "name": "fresh-note", "content": "New note", "evidence": QUOTE},
+        {
+            "action": "update",
+            "name": note.name,
+            "before": "Initial",
+            "content": "Changed",
+            "evidence": QUOTE,
+        },
+    ]
+
+    for change in changes:
+
+        async def think(_self, _ctx, *, output_type, _change=change, **_kwargs):
+            return output_type.model_validate({"note": _change})
+
+        monkeypatch.setattr(extraction.ProactiveThinker, "think", think)
+        await extraction.extract(db, data.owner.organization_id, run)
+
+    assert (
+        await db.scalar(select(AgentMemoryFile).where(AgentMemoryFile.name == "fresh-note")) is None
+    )
+    assert note.content == "Initial content"

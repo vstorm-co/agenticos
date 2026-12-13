@@ -204,7 +204,7 @@ async def test_a_running_run_is_working_in_a_tool_and_thinking_without_one(
 
 
 async def test_turns_of_one_chat_are_that_chat_once(repos: SimpleNamespace) -> None:
-    """Three answered turns used to count and list the same chat three times."""
+    """Three answered turns of one chat counted as three and listed the chat three times."""
     agent = _agent("AgenticOS")
     _known(repos, agent)
     chat, other = uuid4(), uuid4()
@@ -222,6 +222,19 @@ async def test_turns_of_one_chat_are_that_chat_once(repos: SimpleNamespace) -> N
         (chat, "thinking"),
         (other, "done"),
     ]
+
+
+async def test_runs_with_no_chat_each_stand_for_themselves(repos: SimpleNamespace) -> None:
+    agent = _agent("Scheduler")
+    _known(repos, agent)
+    first = _row(agent, RunStatus.RUNNING, age=timedelta(minutes=1))
+    second = _row(agent, RunStatus.RUNNING, age=timedelta(minutes=2))
+    first.run.conversation_id = second.run.conversation_id = None
+    repos.rows = [first, second]
+
+    (item,) = (await AgentPresenceService(AsyncMock()).for_person(_ctx())).items
+
+    assert [run.run_id for run in item.runs] == [first.run.id, second.run.id]
 
 
 async def test_an_idle_agent_says_when_it_last_ran_or_what_it_is(repos: SimpleNamespace) -> None:

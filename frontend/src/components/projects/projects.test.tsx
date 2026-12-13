@@ -442,6 +442,31 @@ describe("ProjectChats", () => {
     }
   });
 
+  it("opens a chat from its row's arrow once, an untitled one by its fallback name", async () => {
+    chats.mockReturnValue({
+      chats: [
+        {
+          id: "c-2",
+          title: "",
+          created_at: "2026-10-03T00:00:00Z",
+          updated_at: null,
+          owner: null,
+          seen_by: [],
+          working: null,
+          here: [],
+        },
+      ],
+      total: 1,
+      isLoading: false,
+      error: null,
+    });
+    wrap(<ProjectChats project={aProject()} />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Open Untitled chat" }));
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(push).toHaveBeenCalledWith("/chat?id=c-2");
+  });
+
   it("offers the next page while there is one", async () => {
     const loadMore = vi.fn();
     chats.mockReturnValue({

@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import case, func, select
+from sqlalchemy import case, delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.table_import import ImportState, TableImport
@@ -117,3 +117,28 @@ async def ended_with_parts(db: AsyncSession, *, limit: int) -> Sequence[TableImp
         .with_for_update(skip_locked=True)
     )
     return result.scalars().all()
+
+
+async def forget_ended_beyond(
+    db: AsyncSession, *, organization_id: UUID, table_id: UUID, keep: int
+) -> None:
+    """Delete a table's ended imports past its newest `keep`, once their parts are gone."""
+    newest = (
+        select(TableImport.id)
+        .where(
+            TableImport.organization_id == organization_id,
+            TableImport.table_id == table_id,
+            TableImport.state.not_in(_UNFINISHED),
+        )
+        .order_by(TableImport.created_at.desc(), TableImport.id.desc())
+        .limit(keep)
+    )
+    await db.execute(
+        delete(TableImport).where(
+            TableImport.organization_id == organization_id,
+            TableImport.table_id == table_id,
+            TableImport.state.not_in(_UNFINISHED),
+            TableImport.stored.is_(False),
+            TableImport.id.not_in(newest),
+        )
+    )

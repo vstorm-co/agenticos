@@ -540,6 +540,16 @@ async def mark_settled(db: AsyncSession, job_id: UUID) -> None:
     )
 
 
+async def active_for_dedupe_key(db: AsyncSession, dedupe_key: str) -> bool:
+    """Whether a queued or running job holds `dedupe_key` now, read without waiting."""
+    result = await db.execute(
+        select(BackgroundJob.id)
+        .where(BackgroundJob.dedupe_key == dedupe_key, BackgroundJob.status.in_(ACTIVE_STATUSES))
+        .limit(1)
+    )
+    return result.scalar_one_or_none() is not None
+
+
 async def _active_with_key(db: AsyncSession, dedupe_key: str) -> bool:
     """Whether a queued or running job holds `dedupe_key`, decided one enqueuer at a time.
 

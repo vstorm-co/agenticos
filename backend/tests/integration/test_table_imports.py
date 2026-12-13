@@ -389,6 +389,22 @@ async def test_a_new_import_first_removes_the_parts_a_stopped_one_left(db, stora
     assert row is not None and row.stored is False
 
 
+async def test_a_table_keeps_only_its_newest_ended_imports(db, storage, small, monkeypatch):
+    # Codex on #3959: starting and stopping in a loop left a row for every file.
+    monkeypatch.setattr(imports, "KEPT_ENDED", 2)
+    ctx, service, table = await _orders(db)
+    create = ImportCreate(file_name="o.csv", size_bytes=len(FILE), mapping=_mapping(table))
+    for _ in range(4):
+        started = await service.start_import(ctx, table.id, create)
+        await service.stop_import(ctx, table.id, started.id)
+
+    latest = await service.start_import(ctx, table.id, create)
+
+    kept = await db.scalars(select(TableImport.state).where(TableImport.table_id == table.id))
+    assert sorted(kept.all()) == ["stopped", "stopped", "uploading"]
+    assert latest.state == "uploading"
+
+
 async def test_parts_that_cannot_be_removed_hold_the_next_import(db, storage, small, monkeypatch):
     ctx, service, table = await _orders(db)
     create = ImportCreate(file_name="o.csv", size_bytes=len(FILE), mapping=_mapping(table))
@@ -566,3 +582,113 @@ async def test_one_unfinished_import_a_table_is_held_by_the_database(db, storage
                 )
             )
             await db.flush()
+
+
+async def test_an_import_is_found_only_under_its_own_table(db, storage):
+    ctx, service, table = await _orders(db)
+    other = await orders_table(service, ctx, name="Orders 2")
+    read = await _upload(service, ctx, table)
+
+    with pytest.raises(NotFoundError, match="Import not found"):
+        await service.get_import(ctx, other.id, read.id)
+    with pytest.raises(NotFoundError, match="Import not found"):
+        await service.get_import(ctx, table.id, uuid.uuid4())
+
+
+async def test_a_later_part_of_an_import_that_stopped_is_refused(db, storage, small):
+    ctx, service, table = await _orders(db)
+    started = await service.start_import(
+        ctx,
+        table.id,
+        ImportCreate(file_name="o.csv", size_bytes=len(FILE), mapping=_mapping(table)),
+    )
+    await service.stop_import(ctx, table.id, started.id)
+
+    with pytest.raises(ConflictError, match="no longer taking parts"):
+        await service.upload_import_part(ctx, table.id, started.id, 1, _sent(b"x" * 32))
+
+
+async def test_rows_the_table_refuses_are_kept_up_to_the_limit_and_counted_past_it(
+    db, storage, monkeypatch
+):
+    monkeypatch.setattr(imports, "KEPT_FAILURES", 2)
+    ctx, service, table = await _orders(db)
+    too_long = "R" * 256
+    data = (
+        "Customer,Quantity,Status,Ref,Paid\n"
+        f"Acme,1,open,{too_long},yes\n"
+        "Bolt,1,open,B-1,yes\n"
+        "Bolt again,1,open,B-1,yes\n"
+        "Cog,x,open,C-1,yes\n"
+    ).encode()
+    read = await _upload(service, ctx, table, data)
+
+    await _run(db, ctx, read)
+
+    done = await service.get_import(ctx, table.id, read.id)
+    assert (done.state, done.created, done.refused) == ("done", 1, 3)
+    assert [failure.line for failure in done.failures] == [2, 5]
+    assert done.failures[0].message.startswith("external_id:")
+
+
+async def test_a_table_lost_while_its_rows_are_written_stops_the_import(db, storage, monkeypatch):
+    from app.services.virtual_tables.exceptions import TableArchivedError
+
+    ctx, service, table = await _orders(db)
+    read = await _upload(service, ctx, table)
+
+    async def archived(*_args, **_kwargs):
+        raise TableArchivedError(table_id=table.id)
+
+    monkeypatch.setattr(TableImporter, "create_records", archived)
+    await _run(db, ctx, read)
+
+    row = await table_import_repo.get(db, read.id, organization_id=ctx.organization_id)
+    assert row is not None and (row.stop_reason, row.created) == ("access", 0)
+
+
+async def test_a_table_the_member_can_no_longer_find_stops_the_import(db, storage, monkeypatch):
+    ctx, service, table = await _orders(db)
+    read = await _upload(service, ctx, table)
+
+    async def gone(*_args, **_kwargs):
+        raise NotFoundError(message="Table not found")
+
+    monkeypatch.setattr(TableImporter, "_load_table", gone)
+    await _run(db, ctx, read)
+
+    row = await table_import_repo.get(db, read.id, organization_id=ctx.organization_id)
+    assert row is not None and row.stop_reason == "access"
+
+
+async def test_an_import_that_ended_is_not_queued_again(db, storage):
+    ctx, service, table = await _orders(db)
+    read = await _upload(service, ctx, table)
+    await service.stop_import(ctx, table.id, read.id)
+    before = await db.scalar(select(func.count()).select_from(BackgroundJob))
+
+    await TableImporter(db).continue_later(
+        ImportTableFile(organization_id=ctx.organization_id, import_id=read.id)
+    )
+
+    assert await db.scalar(select(func.count()).select_from(BackgroundJob)) == before
+
+
+async def test_parts_that_cannot_be_removed_stay_marked_stored_for_the_sweep(
+    db, storage, worker_db, monkeypatch
+):
+    ctx, service, table = await _orders(db)
+    read = await _upload(service, ctx, table)
+    await service.stop_import(ctx, table.id, read.id)
+
+    async def refuse(prefix: str) -> None:
+        raise OSError("disk busy")
+
+    with monkeypatch.context() as patched:
+        patched.setattr(storage, "delete_prefix", refuse)
+        await imports._discard(ctx.organization_id, read.id)
+    row = await table_import_repo.get(db, read.id, organization_id=ctx.organization_id)
+    assert row is not None and row.stored is True
+
+    # An import removed meanwhile leaves nothing to mark.
+    await imports._discard(ctx.organization_id, uuid.uuid4())

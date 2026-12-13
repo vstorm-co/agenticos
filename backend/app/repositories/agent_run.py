@@ -27,8 +27,8 @@ from sqlalchemy import (
     cast as sql_cast,
 )
 from sqlalchemy import update as sql_update
-from sqlalchemy.dialects.postgresql import JSONB, array
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
+from sqlalchemy.dialects.postgresql import array
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, defer
 from sqlalchemy.orm.attributes import flag_modified
@@ -3711,18 +3711,12 @@ async def approved_plans(
     return list(rows)
 
 
-async def plan_step_uses(
-    db: AsyncSession, *, plan_approval_id: UUID, tool_id: str, tool_args: dict[str, Any]
-) -> int:
-    """How many calls already ran under this plan with this tool and these arguments."""
+async def plan_uses(db: AsyncSession, *, plan_approval_id: UUID) -> int:
+    """How many calls already ran under this plan, whichever of its steps."""
     count = await db.scalar(
         select(func.count())
         .select_from(ToolApproval)
-        .where(
-            ToolApproval.plan_approval_id == plan_approval_id,
-            ToolApproval.tool_id == tool_id,
-            ToolApproval.tool_args == sql_cast(tool_args, JSONB),
-        )
+        .where(ToolApproval.plan_approval_id == plan_approval_id)
     )
     return int(count or 0)
 

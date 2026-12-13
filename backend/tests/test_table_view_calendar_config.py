@@ -119,3 +119,13 @@ def test_an_option_without_a_colour_takes_a_tone_by_its_place():
     assert colour_of(str(kind.options[1].id)) == "green"
     assert colour_of(str(kind.options[2].id)) == "red"
     assert colour_of(str(uuid.uuid4())) is None
+
+
+def test_a_sprint_or_timeline_depends_only_on_the_columns_it_names():
+    link, start = uuid.uuid4(), uuid.uuid4()
+    config = {
+        "kanban": {"sprint": {"link_field": str(link), "assignee_field": None}},
+        "timeline": {"start_field": str(start), "end_field": None},
+    }
+
+    assert _referenced_column_ids(config) == {link, start}

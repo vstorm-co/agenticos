@@ -18,6 +18,7 @@ from app.core.permissions import AuthContext, Perm
 from app.db.models.virtual_table import (
     VirtualTable,
     VirtualTableRecord,
+    VirtualTableRecordHistory,
     VirtualTableSchemaVersion,
 )
 from app.repositories import table_home as table_home_repo
@@ -152,19 +153,44 @@ class RevisionOperations(RecordOperations):
             )
         return RecordRevisionList(items=items, has_more=len(rows) > len(page))
 
-    async def _types_since(self, table_id: UUID, at: datetime) -> dict[str, set[str]]:
-        """Every type each column has had from the schema in force at `at` on.
+    async def _types_since(
+        self, ctx: AuthContext, table_id: UUID, record_id: UUID, written: VirtualTableRecordHistory
+    ) -> dict[str, set[str]]:
+        """Every type each column has had from the schema in force when `written` was.
 
         Both are stamped when written, not when their transaction began: a conversion
         that began before an edit but took the table's lock after it reads as later, as
         it was (#3959 review). A version stamped the same instant counts as later too,
         and the doubt refuses a restore rather than putting a value back in a type it
         is not.
+
+        A revision a conversion wrote already holds the converted value of the column
+        it rewrote, though it is stamped before the schema the conversion publishes:
+        that column's types start at that schema, not the one it replaced. A conversion
+        of several columns writes a revision for each, in turn, so the revision of one
+        holds the columns converted before it as converted too, and the columns after
+        it as they were (#3959 review).
         """
         versions = await virtual_table_repo.list_schema_versions(self.db, table_id=table_id)
-        in_force = [version for version in versions if version.created_at < at][-1:]
+        in_force = [v for v in versions if v.created_at < written.created_at][-1:]
         types: dict[str, set[str]] = {}
-        for version in [*in_force, *(v for v in versions if v.created_at >= at)]:
+        for version in in_force:
+            converted: set[str] = set()
+            if written.operation == "retype":
+                earlier = await virtual_table_repo.conversion_revisions(
+                    self.db,
+                    organization_id=ctx.organization_id,
+                    table_id=table_id,
+                    record_id=record_id,
+                    before_revision=written.revision,
+                    since=version.created_at,
+                )
+                for row in (written, *earlier):
+                    converted |= {*(row.before or {}), *(row.after or {})}
+            for column in version.columns:
+                if str(column["id"]) not in converted:
+                    types.setdefault(str(column["id"]), set()).add(str(column["type"]))
+        for version in (v for v in versions if v.created_at >= written.created_at):
             for column in version.columns:
                 types.setdefault(str(column["id"]), set()).add(str(column["type"]))
         return types
@@ -233,7 +259,7 @@ class RevisionOperations(RecordOperations):
         # option's id put back into a text column reads as the id. The schema says so
         # even where the change rewrote nothing here, the cell then being empty; a
         # retyped column whose cell the restore leaves as it is stops nothing.
-        since = await self._types_since(table.id, written.created_at)
+        since = await self._types_since(ctx, table.id, record.id, written)
         retyped = [restorable[key].label for key in changes if len(since.get(key, ())) > 1]
         if retyped:
             raise BadRequestError(

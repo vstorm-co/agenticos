@@ -1,5 +1,5 @@
 ---
-source_sha: "2632db3d70a4"
+source_sha: "ab5d57a503e2"
 ---
 
 # Governance { #governance }
@@ -2006,8 +2006,9 @@ argumenty, a pozostałe wymienia w `awaits`; nigdy nie jest objęty, więc pyta,
 gdy się wykonuje. Obiekt użyty ponownie nie podaje narzędzia ani argumentów, bo
 nic nie jest dla niego wywoływane.
 
-Objęte kroki wykonują się po kolei, w kolejności planu: następne objęte
-wywołanie czeka, aż poprzednie odpowie. Wywołanie, które się nie powiedzie,
+Objęte kroki wykonują się po kolei, w kolejności planu: objęte wywołanie
+wykonane przed swoją kolejką pyta ponownie, a następne objęte wywołanie czeka,
+aż poprzednie odpowie. Wywołanie, które się nie powiedzie,
 zostanie odrzucone albo jest importem, który pominął wiersze, zatrzymuje plan, a
 każdy pozostały krok pyta ponownie, zamiast działać na niedokończonej zmianie.
 
