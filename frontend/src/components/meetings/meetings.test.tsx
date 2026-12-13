@@ -819,13 +819,13 @@ describe("the meeting page", () => {
             version: 1,
           },
           after: {
-            title: "Send the brief",
-            assignee_name: "Bo",
+            title: "Send the brief today",
+            assignee_name: null,
             due_on: null,
             line: 3,
             version: 2,
           },
-          changed: ["assignee", "due"],
+          changed: ["title", "assignee", "due"],
           on_board: {
             title: "Send the brief to legal",
             status: "planned",
@@ -860,7 +860,8 @@ describe("the meeting page", () => {
     expect(screen.getByText("Freeze on Thursday").closest("li")).toHaveTextContent("Removed");
     expect(screen.getByText("Freeze on Wednesday").closest("li")).toHaveTextContent("Added");
     expect(screen.getByText("1 decision in both")).toBeVisible();
-    expect(screen.getByText("Ana → Bo")).toBeVisible();
+    expect(screen.getByText("Send the brief → Send the brief today")).toBeVisible();
+    expect(screen.getByText("Ana → Nobody")).toBeVisible();
     expect(screen.getByText("Dec 20, 2026 → No due date")).toBeVisible();
     expect(
       screen.getByText("On the board as “Send the brief to legal”, which stays as it is."),
@@ -894,7 +895,14 @@ describe("the meeting page", () => {
     state.comparison = {
       read: { ...side, number: 1 },
       other: { ...side, number: 2 },
-      transcript: null,
+      transcript: {
+        before_version: 1,
+        before_origin: "live",
+        after_version: 2,
+        after_origin: "final",
+        lines: [],
+        more: 0,
+      },
       decisions: [],
       kept_decisions: 0,
       tasks: [],
@@ -903,6 +911,7 @@ describe("the meeting page", () => {
     const { unmount } = render(<MeetingPage id="m1" />);
     fireEvent.change(screen.getByLabelText("Summary version"), { target: { value: "2" } });
     fireEvent.click(screen.getByRole("button", { name: "Compare" }));
+    expect(screen.getByText("The two transcripts say the same.")).toBeVisible();
     expect(screen.getByText("Both have the same decisions.")).toBeVisible();
     expect(screen.getByText("No action items in either.")).toBeVisible();
     unmount();
@@ -1687,6 +1696,11 @@ describe("what only the owner decides", () => {
       expect(state.detach.mutateAsync).toHaveBeenCalledWith({ meetingId: "m0", revision: 4 }),
     );
     expect(success).toHaveBeenCalledWith("Taken out of the series");
+
+    const error = vi.spyOn(toast, "error");
+    state.detach.mutateAsync.mockRejectedValueOnce(new ApiError(409, "Moved on"));
+    fireEvent.click(card.getByRole("button", { name: "Take out of series" }));
+    await waitFor(() => expect(error).toHaveBeenCalled());
   });
 
   it("prepares nothing outside a series; this meeting leaves it from its owner card", () => {

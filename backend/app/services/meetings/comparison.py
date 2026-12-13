@@ -9,10 +9,10 @@ so the comparison shows the board's task beside it.
 """
 
 from collections.abc import Sequence
-from uuid import UUID
 from difflib import SequenceMatcher
 from itertools import zip_longest
 from typing import Literal
+from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 

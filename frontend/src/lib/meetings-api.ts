@@ -215,14 +215,15 @@ export interface ComparedTaskSide {
 }
 
 /** An action item the two summaries hear differently, or only one of them hears. */
-export interface ComparedTask {
-  change: "added" | "removed" | "changed";
-  before: ComparedTaskSide | null;
-  after: ComparedTaskSide | null;
+export type ComparedTask = {
   changed: BoardChange[];
   /** The board task the item is: either summary read leaves it as the board has it. */
   on_board: { title: string; status: string; due_at: string | null; task_table_id: string } | null;
-}
+} & (
+  | { change: "added"; before: null; after: ComparedTaskSide }
+  | { change: "removed"; before: ComparedTaskSide; after: null }
+  | { change: "changed"; before: ComparedTaskSide; after: ComparedTaskSide }
+);
 
 /** What reading another summary instead of the one read would change. */
 export interface SummaryComparison {

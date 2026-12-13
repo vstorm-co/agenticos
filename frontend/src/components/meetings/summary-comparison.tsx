@@ -181,10 +181,8 @@ const TONE = { added: "success", removed: "destructive", changed: "warning" } as
 function TaskChange({ task, meetingId }: { task: ComparedTask; meetingId: string }) {
   const t = useTranslations("meetings.summary.comparison");
   const locale = useLocale();
-  const heard = task.after ?? task.before;
-  if (heard === null) return null;
-  const value = (side: ComparedTaskSide | null, field: BoardChange) => {
-    if (side === null) return "-";
+  const heard = task.change === "removed" ? task.before : task.after;
+  const value = (side: ComparedTaskSide, field: BoardChange) => {
     if (field === "title") return side.title;
     if (field === "assignee") return side.assignee_name ?? t("nobody");
     return side.due_on ? formatDay(side.due_on, locale) : t("noDue");
@@ -199,7 +197,7 @@ function TaskChange({ task, meetingId }: { task: ComparedTask; meetingId: string
           <Source meetingId={meetingId} version={heard.version} line={heard.line} />
         )}
       </div>
-      {task.changed.length > 0 && (
+      {task.change === "changed" && (
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
           {task.changed.map((field) => (
             <div key={field} className="contents">
