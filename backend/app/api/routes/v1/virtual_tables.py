@@ -356,14 +356,21 @@ async def change_schema(
     return await service.update_schema(ctx, table_id, data)
 
 
-@router.post("/{table_id}/schema/preview", response_model=SchemaPreview, responses=_BOARD_REFUSALS)
+@router.post(
+    "/{table_id}/schema/preview",
+    response_model=SchemaPreview,
+    responses=_BOARD_REFUSALS,
+    # It reads every value of each column it retypes, as the change does.
+    dependencies=[Depends(limit_table_write)],
+)
 async def preview_schema(
     table_id: UUID, data: SchemaUpdate, service: VirtualTableSvc, ctx: Auth
 ) -> Any:
     """What `PUT /schema` with the same body would do to each column changing type.
 
     Counts the values that stay, are rewritten and do not convert, with a few
-    examples, and writes nothing. Needs the same edit right as the change itself.
+    examples, and writes nothing. Needs the same edit right as the change itself, and
+    counts against the same write allowance.
     """
     return await service.preview_schema(ctx, table_id, data)
 

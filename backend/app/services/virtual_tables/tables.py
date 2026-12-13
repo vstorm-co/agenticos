@@ -628,27 +628,31 @@ class TableOperations(Operations):
             InvalidSchemaError: Text holds more distinct values than a choice column can have.
         """
         before = {column.id: column for column in previous}
-        plans: list[_Retype] = []
-        for index, column in enumerate(columns):
-            if column.id not in retyped:
-                continue
-            old = before[column.id]
-            held = await virtual_table_repo.column_values(
-                self.db, table_id=table.id, column_id=column.id
-            )
-            if column.type == "single_select" and old.type in ("text", "long_text"):
-                column = _with_choices(index, column, [value for _record, value in held])
-            plan = _Retype(index=index, old=old, column=column)
-            for record_id, value in held:
-                outcome = classify(value, old, column, zone=zone)
-                if outcome.fate == "unchanged":
-                    plan.unchanged += 1
-                elif outcome.fate == "rewritten":
-                    plan.changed.append((record_id, value, outcome.value))
-                else:
-                    plan.refused.append((record_id, value))
-            plans.append(plan)
-        return plans
+        return [
+            await self._plan_retype(table, index, before[column.id], column, zone)
+            for index, column in enumerate(columns)
+            if column.id in retyped
+        ]
+
+    async def _plan_retype(
+        self, table: VirtualTable, index: int, old: ColumnDef, column: ColumnDef, zone: tzinfo
+    ) -> _Retype:
+        """One column's type change, value by value: see :meth:`_plan_retypes`."""
+        held = await virtual_table_repo.column_values(
+            self.db, table_id=table.id, column_id=column.id
+        )
+        if column.type == "single_select" and old.type in ("text", "long_text"):
+            column = _with_choices(index, column, [value for _record, value in held])
+        plan = _Retype(index=index, old=old, column=column)
+        for record_id, value in held:
+            outcome = classify(value, old, column, zone=zone)
+            if outcome.fate == "unchanged":
+                plan.unchanged += 1
+            elif outcome.fate == "rewritten":
+                plan.changed.append((record_id, value, outcome.value))
+            else:
+                plan.refused.append((record_id, value))
+        return plan
 
     async def _retype(
         self,
@@ -809,8 +813,19 @@ class TableOperations(Operations):
         change = diff(previous, columns)
         await self._refuse_dependents(ctx, table, column_ids=change.archived | change.retyped)
         zone = ZoneInfo(data.time_zone)
-        plans = await self._plan_retypes(table, previous, columns, change.retyped, zone)
-        return SchemaPreview(columns=[_preview(plan, zone) for plan in plans])
+        # Each column is planned, summed up and let go before the next: a preview
+        # keeps counts and a few examples, never every cell of every column at once
+        # (Codex on #3959).
+        before = {column.id: column for column in previous}
+        return SchemaPreview(
+            columns=[
+                _preview(
+                    await self._plan_retype(table, index, before[column.id], column, zone), zone
+                )
+                for index, column in enumerate(columns)
+                if column.id in change.retyped
+            ]
+        )
 
     async def _number_records(
         self, ctx: AuthContext, table: VirtualTable, column_id: UUID

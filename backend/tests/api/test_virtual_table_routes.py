@@ -1130,6 +1130,18 @@ async def test_comments_have_their_own_limit_below_the_table_writes(
 
 
 @pytest.mark.security
+async def test_a_schema_preview_spends_the_write_allowance(client, limiter, service):
+    """Codex on #3959: a preview reads every value of each column it retypes, as the
+    change does, so a loop of previews keeps the limit the change keeps."""
+    body = {"expected_version": 1, "columns": [], "time_zone": "UTC"}
+    async with client() as http:
+        answers = [await http.post(_url(f"/{_TABLE}/schema/preview"), json=body) for _ in range(4)]
+
+    assert [a.status_code for a in answers] == [200, 200, 200, 429]
+    assert service.preview_schema.await_count == 3
+
+
+@pytest.mark.security
 async def test_a_quota_refused_write_still_spends_the_allowance(client, limiter, service):
     """Unlike a permission refusal, `limit_table_write` is a route dependency that
     runs before the handler ever reaches the service - so a write the service goes
