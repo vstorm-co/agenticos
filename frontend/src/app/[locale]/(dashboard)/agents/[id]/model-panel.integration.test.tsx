@@ -226,7 +226,8 @@ describe("the Builder's model panel", () => {
     await mount();
 
     // The panel is still there and still chooses - what is gone is the write.
-    expect(await screen.findByRole("radio", { name: "openai default" })).toBeInTheDocument();
+    // Choosing among the saved models, in the Provider and Model fields.
+    expect(await screen.findByRole("combobox", { name: "Model" })).toBeEnabled();
     expect(screen.queryByRole("button", { name: "Add model" })).toBeNull();
   });
 
@@ -235,7 +236,8 @@ describe("the Builder's model panel", () => {
     // every agent in the organization that is pointed at it.
     await mount();
 
-    expect(await screen.findByRole("radio", { name: "openai default" })).toBeInTheDocument();
+    // Choosing among the saved models, in the Provider and Model fields.
+    expect(await screen.findByRole("combobox", { name: "Model" })).toBeEnabled();
     expect(screen.queryByRole("button", { name: /^Remove openai/ })).toBeNull();
   });
 
@@ -254,7 +256,8 @@ describe("the Builder's model panel", () => {
     // A model exists; there is no dead end, so the notice would only be noise.
     await mount();
 
-    expect(await screen.findByRole("radio", { name: "openai default" })).toBeInTheDocument();
+    // Choosing among the saved models, in the Provider and Model fields.
+    expect(await screen.findByRole("combobox", { name: "Model" })).toBeEnabled();
     expect(screen.queryByText(/no model yet/)).toBeNull();
   });
 
@@ -445,5 +448,9 @@ it("does not ask a personal-key agent builder to connect an organization model k
   expect(await screen.findByText(/no model yet/)).toBeInTheDocument();
   await userEvent.click(screen.getByRole("radio", { name: /Each user connects their own key/ }));
   expect(screen.queryByText(/no model yet/)).toBeNull();
-  expect(screen.getByRole("radio", { name: /openai default/ })).toBeEnabled();
+  await userEvent.click(screen.getByRole("combobox", { name: "Model" }));
+  expect(screen.getByRole("option", { name: /openai default/ })).not.toHaveAttribute(
+    "aria-disabled",
+    "true",
+  );
 });
