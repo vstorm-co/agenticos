@@ -1,5 +1,5 @@
 ---
-source_sha: "946715ff0237"
+source_sha: "d8a6885df994"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -50,7 +50,7 @@ La lista de conversaciones de /chat empieza desplegada, con el control para pleg
 
 /chat también empieza con la navegación de la aplicación en iconos, con cualquier ancho de ventana, y deja el ancho a la conversación. Desplegarla ahí se recuerda solo para el chat; las demás páginas conservan su propio ajuste.
 
-Workspace permanece desactivado hasta que la conversación contiene un mensaje; abrirlo no crea una conversación vacía. Después, el botón de carpeta abre o cierra el panel y recupera su última pestaña. Si Desktop está disponible en el chat, pulsar una captura de Computer use abre ese panel Desktop.
+Workspace permanece desactivado hasta que la conversación contiene un mensaje; abrirlo no crea una conversación vacía. Después, el botón de carpeta abre o cierra el panel y recupera su última pestaña. En la barra del panel, la pestaña abierta lo vuelve a cerrar, igual que el icono de contraer en lo alto de la barra. Si Desktop está disponible en el chat, pulsar una captura de Computer use abre ese panel Desktop.
 
 Files selecciona automáticamente la ubicación predeterminada del servidor cuando aparece por primera vez en la conversación. Si desaparece una ubicación seleccionada previamente, elige otra explícitamente; el panel nunca redirige una ruta de archivo seleccionada a otro origen.
 

@@ -3960,10 +3960,14 @@
       "kindPersonal": "Kişisel",
       "kindTeam": "Ekip",
       "noOrganizationsMatch": "\"{query}\" ile eşleşen kuruluş yok.",
-      "backToOrganizations": "Kuruluşlara dön",
       "orgDetailCouldNotBeRead": "Bu kuruluş okunamadı",
       "orgNotFound": "Kuruluş bulunamadı",
       "orgNotFoundHint": "Liste yüklendikten sonra silinmiş olabilir.",
+      "organization": "Kuruluş",
+      "organizationId": "Kuruluş kimliği",
+      "organizationIdCopied": "Kuruluş kimliği kopyalandı",
+      "organizationIdCopyFailed": "Kimlik kopyalanamadı",
+      "copyOrganizationId": "Kuruluş kimliğini kopyala",
       "owner": "Sahip",
       "noOwner": "Sahibi yok",
       "monthlyBudgetUsd": "Aylık budget (USD)",
@@ -12950,7 +12954,8 @@
       "watchScreen": "{name} ekranını izle",
       "watch": "Ekranı izle",
       "draft": "Taslak",
-      "ready": "Hazır"
+      "ready": "Hazır",
+      "lastActive": "Etkin: {when}"
     },
     "moderation": {
       "report": "Bildir",
@@ -13015,6 +13020,7 @@
       "rowsRefused": "reddedilen satırlar: {refused} / {total}"
     },
     "drafts": {
+      "copyAll": "Tümünü kopyala",
       "edit": "Düzenle",
       "editLabel": "Sizin sürümünüz",
       "cancel": "İptal",

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DraftCardView, TurnDrafts } from "./draft-card";
 import { useDraftCorrectionsStore } from "@/stores/draft-corrections-store";
@@ -439,5 +439,54 @@ describe("rewriting a part of the draft (#3959)", () => {
 
     expect(screen.getByText("Hi Marta,")).toBeVisible();
     expect(correctDraft).not.toHaveBeenCalled();
+  });
+});
+
+describe("draft looks under review", () => {
+  afterEach(() => window.history.replaceState({}, "", "/"));
+
+  it("draws a mail with its header and a translation side by side in the sheet look", () => {
+    window.history.replaceState({}, "", "/?variant=sheet");
+    render(
+      <DraftCardView
+        card={{
+          id: "mail",
+          title: "Launch",
+          kind: "email",
+          versions: [
+            {
+              label: null,
+              fields: [
+                { name: "To", format: "text", text: "anna@acme.example" },
+                { name: "Body", format: "text", text: "Hi Anna" },
+              ],
+            },
+          ],
+        }}
+      />,
+    );
+    const card = document.querySelector('[data-draft-look="sheet"]')!;
+    expect(card.querySelector("dl")).toHaveTextContent("anna@acme.example");
+    expect(screen.getByRole("button", { name: "Copy all" })).toBeInTheDocument();
+  });
+
+  it("lists every option at once in the stack look", () => {
+    window.history.replaceState({}, "", "/?variant=stack");
+    render(
+      <DraftCardView
+        card={{
+          id: "options",
+          title: "Headline",
+          kind: "options",
+          versions: [
+            { label: "Option 1", fields: [{ name: null, format: "text", text: "First" }] },
+            { label: "Option 2", fields: [{ name: null, format: "text", text: "Second" }] },
+          ],
+        }}
+      />,
+    );
+    expect(screen.queryByRole("tablist")).toBeNull();
+    expect(screen.getByText("First")).toBeInTheDocument();
+    expect(screen.getByText("Second")).toBeInTheDocument();
   });
 });

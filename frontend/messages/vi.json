@@ -2924,6 +2924,7 @@
       "context": "Tệp ngữ cảnh"
     },
     "drafts": {
+      "copyAll": "Sao chép tất cả",
       "versions": "Các phiên bản của bản nháp này",
       "edit": "Sửa",
       "editLabel": "Phiên bản của bạn",
@@ -3154,7 +3155,8 @@
       "watchScreen": "Xem màn hình của {name}",
       "watch": "Xem màn hình",
       "draft": "Bản nháp",
-      "ready": "Sẵn sàng"
+      "ready": "Sẵn sàng",
+      "lastActive": "Hoạt động {when}"
     },
     "markdown": {
       "drawing": "Đang vẽ…",
@@ -8333,10 +8335,14 @@
       "kindPersonal": "Cá nhân",
       "kindTeam": "Nhóm",
       "noOrganizationsMatch": "Không có tổ chức nào khớp \"{query}\".",
-      "backToOrganizations": "Quay lại các tổ chức",
       "orgDetailCouldNotBeRead": "Không đọc được tổ chức này",
       "orgNotFound": "Không tìm thấy tổ chức",
       "orgNotFoundHint": "Có thể nó đã bị xoá kể từ khi danh sách được tải.",
+      "organization": "Tổ chức",
+      "organizationId": "ID tổ chức",
+      "organizationIdCopied": "Đã sao chép ID tổ chức",
+      "organizationIdCopyFailed": "Không thể sao chép ID",
+      "copyOrganizationId": "Sao chép ID tổ chức",
       "owner": "Chủ sở hữu",
       "noOwner": "Không có chủ sở hữu",
       "monthlyBudgetUsd": "Budget hằng tháng (USD)",

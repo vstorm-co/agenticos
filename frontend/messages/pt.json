@@ -2953,6 +2953,7 @@
     },
     "drafts": {
       "versions": "Versões deste rascunho",
+      "copyAll": "Copiar tudo",
       "edit": "Editar",
       "editLabel": "A sua versão",
       "cancel": "Cancelar",
@@ -3181,7 +3182,8 @@
       "watchScreen": "Ver o ecrã de {name}",
       "watch": "Ver o ecrã",
       "draft": "Rascunho",
-      "ready": "Pronto"
+      "ready": "Pronto",
+      "lastActive": "Ativo {when}"
     },
     "markdown": {
       "drawing": "A desenhar…",
@@ -8256,10 +8258,14 @@
       "kindPersonal": "Pessoal",
       "kindTeam": "Equipe",
       "noOrganizationsMatch": "Nenhuma organização corresponde a \"{query}\".",
-      "backToOrganizations": "Voltar para organizações",
       "orgDetailCouldNotBeRead": "Não foi possível ler esta organização",
       "orgNotFound": "Organização não encontrada",
       "orgNotFoundHint": "Ela pode ter sido excluída desde que a lista foi carregada.",
+      "organization": "Organização",
+      "organizationId": "ID da organização",
+      "organizationIdCopied": "ID da organização copiado",
+      "organizationIdCopyFailed": "Não foi possível copiar o ID",
+      "copyOrganizationId": "Copiar ID da organização",
       "owner": "Proprietário",
       "noOwner": "Sem proprietário",
       "monthlyBudgetUsd": "Orçamento mensal (USD)",

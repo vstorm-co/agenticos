@@ -2953,6 +2953,7 @@
     },
     "drafts": {
       "versions": "Versies van dit concept",
+      "copyAll": "Alles kopiëren",
       "edit": "Bewerken",
       "editLabel": "Jouw versie",
       "cancel": "Annuleren",
@@ -3181,7 +3182,8 @@
       "watchScreen": "Scherm van {name} bekijken",
       "watch": "Scherm bekijken",
       "draft": "Concept",
-      "ready": "Klaar"
+      "ready": "Klaar",
+      "lastActive": "Actief {when}"
     },
     "markdown": {
       "drawing": "Tekenen…",
@@ -8256,10 +8258,14 @@
       "kindPersonal": "Persoonlijk",
       "kindTeam": "Team",
       "noOrganizationsMatch": "Geen organisaties gevonden voor \"{query}\".",
-      "backToOrganizations": "Terug naar organisaties",
       "orgDetailCouldNotBeRead": "Deze organisatie kon niet worden gelezen",
       "orgNotFound": "Organisatie niet gevonden",
       "orgNotFoundHint": "Ze is misschien verwijderd sinds de lijst werd geladen.",
+      "organization": "Organisatie",
+      "organizationId": "Organisatie-ID",
+      "organizationIdCopied": "Organisatie-ID gekopieerd",
+      "organizationIdCopyFailed": "De ID kon niet worden gekopieerd",
+      "copyOrganizationId": "Organisatie-ID kopiëren",
       "owner": "Eigenaar",
       "noOwner": "Geen eigenaar",
       "monthlyBudgetUsd": "Maandbudget (USD)",

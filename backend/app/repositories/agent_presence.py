@@ -203,6 +203,24 @@ async def last_conversations(
     }
 
 
+async def last_active(
+    db: AsyncSession, *, organization_id: UUID, user_id: UUID, agent_ids: Collection[UUID]
+) -> dict[UUID, datetime]:
+    """When each agent last ran for this person, from their own top-level runs, by agent."""
+    if not agent_ids:
+        return {}
+    result = await db.execute(
+        select(AgentRun.agent_id, func.max(AgentRun.created_at))
+        .where(
+            *_own_agent_runs(organization_id, user_id),
+            AgentRun.agent_id.in_(list(agent_ids)),
+            AgentRun.parent_run_id.is_(None),
+        )
+        .group_by(AgentRun.agent_id)
+    )
+    return {agent_id: at for agent_id, at in result.all() if at is not None}
+
+
 async def answer_heads(
     db: AsyncSession, *, run_ids: Collection[UUID], length: int
 ) -> dict[UUID, str]:

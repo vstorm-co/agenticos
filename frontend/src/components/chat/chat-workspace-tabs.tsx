@@ -1,6 +1,6 @@
 "use client";
 
-import { FolderOpen, Globe, Monitor, Shapes, X } from "lucide-react";
+import { FolderOpen, Globe, Monitor, PanelRightClose, Shapes } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { IconButton, IconTooltip } from "@/components/ui";
 import { cn } from "@/lib/utils";
@@ -46,6 +46,17 @@ export function ChatWorkspaceTabs({ panel }: { panel: WorkspacePanel }) {
       data-workspace-rail
       className="bg-muted/25 absolute inset-y-0 right-0 z-40 flex w-13 flex-col items-center gap-1 border-l py-2"
     >
+      {/* At the top, where the left column keeps its own collapse: a close at the
+          foot of the rail read as closing the chat. The open tab closes it too. */}
+      <IconTooltip label={t("close")}>
+        <IconButton
+          className="touch-hit mb-1 size-10 shrink-0"
+          aria-label={t("close")}
+          onClick={workspace.close}
+        >
+          <PanelRightClose />
+        </IconButton>
+      </IconTooltip>
       <div
         role="tablist"
         tabIndex={-1}
@@ -86,7 +97,8 @@ export function ChatWorkspaceTabs({ panel }: { panel: WorkspacePanel }) {
                 aria-selected={selected}
                 aria-label={t(one)}
                 tabIndex={selected ? 0 : -1}
-                onClick={() => workspace.openPanel(one)}
+                // The open tab closes the panel, as a toolbar toggle does.
+                onClick={() => (selected ? workspace.close() : workspace.openPanel(one))}
                 className={cn(
                   "focus-visible:ring-ring flex size-10 items-center justify-center rounded-lg transition-colors focus-visible:ring-2 focus-visible:outline-none",
                   selected
@@ -100,14 +112,6 @@ export function ChatWorkspaceTabs({ panel }: { panel: WorkspacePanel }) {
           );
         })}
       </div>
-      <IconButton
-        className="touch-hit mt-auto size-10 shrink-0"
-        aria-label={t("close")}
-        title={t("close")}
-        onClick={workspace.close}
-      >
-        <X />
-      </IconButton>
     </nav>
   );
 }

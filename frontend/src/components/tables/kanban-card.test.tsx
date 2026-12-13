@@ -72,6 +72,8 @@ describe("KanbanCard", () => {
       pinned: false,
       draft: false,
       last_conversation_id: null,
+      description: null,
+      last_active_at: null,
       state: "working",
       runs: [],
     };

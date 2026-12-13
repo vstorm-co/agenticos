@@ -52,6 +52,32 @@ vi.mock("@/hooks", async () => ({
     isLoading: false,
     error: null,
   }),
+  useAdminOrganizationDetail: (id: string, options?: { enabled?: boolean }) => ({
+    organization:
+      options?.enabled === false
+        ? undefined
+        : {
+            id,
+            name: "Northwind Labs",
+            slug: "northwind",
+            is_personal: false,
+            owner_email: "ada@northwind.test",
+            monthly_budget_usd: null,
+            member_count: 1,
+            agent_count: 14,
+            created_at: "2026-10-01T00:00:00Z",
+            members: [
+              {
+                user_id: "user-1",
+                name: "Ada Lovelace",
+                email: "ada@northwind.test",
+                role: "owner",
+              },
+            ],
+          },
+    isLoading: false,
+    error: null,
+  }),
 }));
 it("shows uploaded organization portraits and colored initials without fetching missing images", () => {
   render(<Page />);
@@ -62,7 +88,7 @@ it("shows uploaded organization portraits and colored initials without fetching 
   expect(screen.getByText("P")).toHaveClass(avatarPalette("org-b", 2).bg);
 });
 
-it("names each tenant's owner, marks one with none, and opens the tenant's page", () => {
+it("names each tenant's owner, marks one with none, and opens the tenant beside the list", () => {
   render(<Page />);
   const northwind = screen.getByText("Northwind Labs").closest("tr")!;
   expect(northwind).toHaveTextContent("Ada Lovelace");
@@ -71,5 +97,9 @@ it("names each tenant's owner, marks one with none, and opens the tenant's page"
 
   fireEvent.click(northwind);
 
-  expect(push).toHaveBeenCalledWith("/admin/organizations/org-a");
+  // Beside the list, as a user opens beside the users list (#3959 review).
+  const drawer = screen.getByRole("dialog");
+  expect(drawer).toHaveTextContent("org-a");
+  expect(drawer).toHaveTextContent("Ada Lovelace");
+  expect(push).not.toHaveBeenCalled();
 });

@@ -2964,6 +2964,7 @@
     },
     "drafts": {
       "versions": "Versions of this draft",
+      "copyAll": "Copy all",
       "edit": "Edit",
       "editLabel": "Your version",
       "cancel": "Cancel",
@@ -3181,7 +3182,8 @@
       "watchScreen": "Watch {name}'s screen",
       "watch": "Watch the screen",
       "draft": "Draft",
-      "ready": "Ready"
+      "ready": "Ready",
+      "lastActive": "Active {when}"
     },
     "markdown": {
       "drawing": "Drawing…",
@@ -8372,10 +8374,14 @@
       "kindPersonal": "Personal",
       "kindTeam": "Team",
       "noOrganizationsMatch": "No organizations match \"{query}\".",
-      "backToOrganizations": "Back to organizations",
       "orgDetailCouldNotBeRead": "This organization could not be read",
       "orgNotFound": "Organization not found",
       "orgNotFoundHint": "It may have been deleted since the list was loaded.",
+      "organization": "Organization",
+      "organizationId": "Organization ID",
+      "organizationIdCopied": "Organization ID copied",
+      "organizationIdCopyFailed": "Could not copy the ID",
+      "copyOrganizationId": "Copy organization ID",
       "owner": "Owner",
       "noOwner": "No owner",
       "monthlyBudgetUsd": "Monthly budget (USD)",

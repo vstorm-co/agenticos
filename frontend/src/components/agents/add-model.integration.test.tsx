@@ -1578,6 +1578,15 @@ describe("the model the agent is already on", () => {
     expect(screen.getByLabelText("Reasoning effort")).toHaveTextContent("high");
   });
 
+  it("does not offer Update model for a saved model whose API the form does not ask", () => {
+    // OpenRouter stores "chat" though it offers no API to choose; the untouched form
+    // read null and offered Update model with nothing changed.
+    state.secrets = [secret({ id: "s-1", purpose: "openrouter", name: "Router key" })];
+    render(<AddModel selected={inUse({ api: "chat" })} onCreated={vi.fn()} />);
+    expect(screen.getByText("In use")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Update model" })).not.toBeInTheDocument();
+  });
+
   it("does not treat reordered JSONB model defaults as unsaved changes", () => {
     state.secrets = [secret({ id: "s-1", purpose: "openrouter", name: "Router key" })];
     const created = vi.fn();

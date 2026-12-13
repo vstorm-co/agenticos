@@ -42,7 +42,7 @@ The /chat conversation list starts open, with its fold control, New chat and sea
 
 /chat also starts the application navigation as icons, at any window width, leaving the width to the conversation. Widening it there is remembered for the chat alone; other pages keep their own setting.
 
-Workspace stays disabled until the conversation has a message; opening it never creates an empty conversation. The folder button then opens or closes the panel, restoring its last tab. In a chat with Desktop available, clicking a Computer use screenshot opens that Desktop panel.
+Workspace stays disabled until the conversation has a message; opening it never creates an empty conversation. The folder button then opens or closes the panel, restoring its last tab. In the panel's rail, the open tab closes it again, as does the collapse icon at the rail's top. In a chat with Desktop available, clicking a Computer use screenshot opens that Desktop panel.
 
 Files automatically selects the server's default location when it first becomes available in a conversation. If a previously selected location disappears, choose another explicitly; the panel never redirects a selected file path to another source.
 

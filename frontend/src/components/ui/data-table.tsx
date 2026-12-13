@@ -12,6 +12,9 @@ import { StickyScrollbar } from "@/components/ui/sticky-scrollbar";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
 
+/** Cell widths for the loading rows, cycled so a column does not read as one bar. */
+const SKELETON_WIDTHS = ["w-20", "w-14", "w-24", "w-16"] as const;
+
 export interface Column<T> {
   /** Stable key for the column. Server-side sorting and filtering send it as-is. */
   key: string;
@@ -356,9 +359,11 @@ export function DataTable<T>({
                   role={stackOnNarrow ? "row" : undefined}
                   key={`sk-${i}`}
                   style={rowHeight ? { height: rowHeight } : undefined}
-                  className="border-border/60 border-b last:border-0"
+                  // As tall as a row with a face and two lines, so the list does
+                  // not grow under the reader when its rows arrive.
+                  className="border-border/60 h-14 border-b last:border-0"
                 >
-                  {columns.map((col) => (
+                  {columns.map((col, index) => (
                     <td
                       role={stackOnNarrow ? "cell" : undefined}
                       key={col.key}
@@ -376,7 +381,22 @@ export function DataTable<T>({
                           {col.header}
                         </span>
                       )}
-                      <div className="bg-foreground/10 h-4 w-24 max-w-full animate-pulse rounded" />
+                      {index === 0 ? (
+                        <div className="flex items-center gap-3">
+                          <div className="bg-foreground/10 size-8 shrink-0 animate-pulse rounded-full" />
+                          <div className="min-w-0 flex-1 space-y-1.5">
+                            <div className="bg-foreground/10 h-3.5 w-40 max-w-full animate-pulse rounded" />
+                            <div className="bg-foreground/[0.06] h-3 w-24 max-w-full animate-pulse rounded" />
+                          </div>
+                        </div>
+                      ) : (
+                        <div
+                          className={cn(
+                            "bg-foreground/10 h-3.5 max-w-full animate-pulse rounded",
+                            SKELETON_WIDTHS[(i + index) % SKELETON_WIDTHS.length],
+                          )}
+                        />
+                      )}
                     </td>
                   ))}
                 </tr>

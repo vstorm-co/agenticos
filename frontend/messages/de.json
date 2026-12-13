@@ -2960,6 +2960,7 @@
     },
     "drafts": {
       "versions": "Varianten dieses Entwurfs",
+      "copyAll": "Alles kopieren",
       "edit": "Bearbeiten",
       "editLabel": "Ihre Version",
       "cancel": "Abbrechen",
@@ -3167,7 +3168,8 @@
       "watchScreen": "Bildschirm von {name} ansehen",
       "watch": "Bildschirm ansehen",
       "draft": "Entwurf",
-      "ready": "Bereit"
+      "ready": "Bereit",
+      "lastActive": "Aktiv {when}"
     },
     "moderation": {
       "report": "Melden",
@@ -7544,10 +7546,14 @@
       "kindPersonal": "Persönlich",
       "kindTeam": "Team",
       "noOrganizationsMatch": "Keine Organisationen passen zu „{query}“.",
-      "backToOrganizations": "Zurück zu den Organisationen",
       "orgDetailCouldNotBeRead": "Diese Organisation konnte nicht gelesen werden",
       "orgNotFound": "Organisation nicht gefunden",
       "orgNotFoundHint": "Sie wurde möglicherweise gelöscht, seit die Liste geladen wurde.",
+      "organization": "Organisation",
+      "organizationId": "Organisations-ID",
+      "organizationIdCopied": "Organisations-ID kopiert",
+      "organizationIdCopyFailed": "Die ID konnte nicht kopiert werden",
+      "copyOrganizationId": "Organisations-ID kopieren",
       "owner": "Owner",
       "noOwner": "Kein Owner",
       "monthlyBudgetUsd": "Monatsbudget (USD)",

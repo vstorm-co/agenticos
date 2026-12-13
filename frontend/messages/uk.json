@@ -2925,6 +2925,7 @@
       "context": "Контекстний файл"
     },
     "drafts": {
+      "copyAll": "Копіювати все",
       "versions": "Версії цього чернетку",
       "edit": "Редагувати",
       "editLabel": "Ваша версія",
@@ -3154,7 +3155,8 @@
       "watchScreen": "Дивитися екран: {name}",
       "watch": "Дивитися екран",
       "draft": "Чернетка",
-      "ready": "Готовий"
+      "ready": "Готовий",
+      "lastActive": "Активний {when}"
     },
     "markdown": {
       "drawing": "Малюємо…",
@@ -8114,10 +8116,14 @@
       "kindPersonal": "Особисте",
       "kindTeam": "Команда",
       "noOrganizationsMatch": "Жодних організацій не відповідає \" {query} .\"",
-      "backToOrganizations": "Знову до організацій",
       "orgDetailCouldNotBeRead": "Цю організацію неможливо прочитати",
       "orgNotFound": "Установлення не знайдено",
       "orgNotFoundHint": "Його, можливо, видалили з тих пір, як був завантажений список.",
+      "organization": "Організація",
+      "organizationId": "ID організації",
+      "organizationIdCopied": "ID організації скопійовано",
+      "organizationIdCopyFailed": "Не вдалося скопіювати ID",
+      "copyOrganizationId": "Копіювати ID організації",
       "owner": "Власник",
       "noOwner": "Без власника",
       "monthlyBudgetUsd": "Місячний бюджет (USD)",

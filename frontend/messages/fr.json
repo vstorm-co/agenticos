@@ -2901,6 +2901,7 @@
     },
     "drafts": {
       "versions": "Versions de ce brouillon",
+      "copyAll": "Tout copier",
       "edit": "Modifier",
       "editLabel": "Votre version",
       "cancel": "Annuler",
@@ -3115,7 +3116,8 @@
       "watchScreen": "Voir l’écran de {name}",
       "watch": "Voir l’écran",
       "draft": "Brouillon",
-      "ready": "Prêt"
+      "ready": "Prêt",
+      "lastActive": "Actif {when}"
     },
     "moderation": {
       "report": "Signaler",
@@ -8028,10 +8030,14 @@
       "kindPersonal": "Personnelles",
       "kindTeam": "Équipes",
       "noOrganizationsMatch": "Aucune organisation ne correspond à « {query} ».",
-      "backToOrganizations": "Retour aux organisations",
       "orgDetailCouldNotBeRead": "Cette organisation n’a pas pu être lue",
       "orgNotFound": "Organisation introuvable",
       "orgNotFoundHint": "Elle a peut-être été supprimée depuis le chargement de la liste.",
+      "organization": "Organisation",
+      "organizationId": "ID de l’organisation",
+      "organizationIdCopied": "ID de l’organisation copié",
+      "organizationIdCopyFailed": "Impossible de copier l’ID",
+      "copyOrganizationId": "Copier l’ID de l’organisation",
       "owner": "Propriétaire",
       "noOwner": "Aucun propriétaire",
       "monthlyBudgetUsd": "Budget mensuel (USD)",

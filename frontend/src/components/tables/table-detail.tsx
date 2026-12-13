@@ -203,9 +203,12 @@ export function TableDetail({
   id,
   embedded = false,
   actionsSlot = null,
+  loadingAs = "pending",
 }: {
   id: string;
   embedded?: boolean;
+  /** What stands in while the table loads: a task board shows lanes, not a spinner. */
+  loadingAs?: "pending" | "skeleton-board";
   /** Where an embedded board puts its primary action: the page header that hosts it. */
   actionsSlot?: HTMLElement | null;
 }) {
@@ -418,7 +421,7 @@ export function TableDetail({
   const matching = useTableRecordCount(id, { filters: applied, search });
 
   if (isLoading || (!!effectiveViewId && effectiveViewId !== ALL_RECORDS_VIEW_ID && viewsLoading))
-    return <LoadingState variant="pending" />;
+    return <LoadingState variant={loadingAs} />;
   if (error || !table)
     return (
       <ErrorState

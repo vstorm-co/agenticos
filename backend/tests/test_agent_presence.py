@@ -41,6 +41,7 @@ def _agent(name: str, status: str = "published") -> Any:
         has_avatar=False,
         avatar_color=3,
         status=status,
+        description=f"{name} for the team",
     )
 
 
@@ -92,6 +93,7 @@ def repos(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
         recent=[],
         own=[],
         last={},
+        active={},
         agents={},
         hidden=set(),
         set_pin=AsyncMock(),
@@ -146,6 +148,9 @@ def repos(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     ) -> dict[UUID, UUID]:
         return {key: value for key, value in fakes.last.items() if key in agent_ids}
 
+    async def last_active(*_a: object, agent_ids: list[UUID], **_k: object) -> dict[UUID, datetime]:
+        return {key: value for key, value in fakes.active.items() if key in agent_ids}
+
     async def visible_ids(*_a: object, **_k: object) -> None:
         return None
 
@@ -160,6 +165,7 @@ def repos(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     monkeypatch.setattr(module.agent_presence_repo, "recent_agent_ids", recent_agent_ids)
     monkeypatch.setattr(module.agent_presence_repo, "own_agent_ids", own_agent_ids)
     monkeypatch.setattr(module.agent_presence_repo, "last_conversations", last_conversations)
+    monkeypatch.setattr(module.agent_presence_repo, "last_active", last_active)
     monkeypatch.setattr(module.agent_presence_repo, "set_pin", fakes.set_pin)
     monkeypatch.setattr(module.conversation_repo, "unread_ids", unread_ids)
     monkeypatch.setattr(module.conversation_repo, "read_times", read_times)
@@ -195,6 +201,43 @@ async def test_a_running_run_is_working_in_a_tool_and_thinking_without_one(
     assert working.step_started_at == NOW
     assert by_name["Architect"].state == "thinking"
     assert by_name["Architect"].runs[0].step is None
+
+
+async def test_turns_of_one_chat_are_that_chat_once(repos: SimpleNamespace) -> None:
+    """Three answered turns of one chat counted ×3 and listed the chat three times."""
+    agent = _agent("AgenticOS")
+    _known(repos, agent)
+    chat, other = uuid4(), uuid4()
+    repos.unread = {chat, other}
+    repos.rows = [
+        _row(agent, RunStatus.COMPLETED, conversation_id=chat, age=timedelta(minutes=1)),
+        _row(agent, RunStatus.RUNNING, conversation_id=chat, age=timedelta(minutes=3)),
+        _row(agent, RunStatus.COMPLETED, conversation_id=chat, age=timedelta(minutes=5)),
+        _row(agent, RunStatus.COMPLETED, conversation_id=other, age=timedelta(minutes=7)),
+    ]
+
+    (item,) = (await AgentPresenceService(AsyncMock()).for_person(_ctx())).items
+
+    assert [(run.conversation_id, run.state) for run in item.runs] == [
+        (chat, "thinking"),
+        (other, "done"),
+    ]
+
+
+async def test_an_idle_agent_says_when_it_last_ran_or_what_it_is(repos: SimpleNamespace) -> None:
+    used, new = _agent("Sales recap"), _agent("Legal reviewer")
+    _known(repos, used, new)
+    repos.pinned = [used.id, new.id]
+    repos.active = {used.id: NOW - timedelta(hours=2)}
+
+    items = {i.name: i for i in (await AgentPresenceService(AsyncMock()).for_person(_ctx())).items}
+
+    assert (items["Sales recap"].state, items["Sales recap"].last_active_at) == (
+        "idle",
+        NOW - timedelta(hours=2),
+    )
+    assert items["Legal reviewer"].last_active_at is None
+    assert items["Legal reviewer"].description == "Legal reviewer for the team"
 
 
 async def test_a_parked_run_says_what_it_waits_for(repos: SimpleNamespace) -> None:

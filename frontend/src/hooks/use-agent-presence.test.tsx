@@ -32,6 +32,8 @@ const agent = (state: PresenceState): AgentPresence => ({
   avatar_color: null,
   draft: false,
   last_conversation_id: null,
+  description: null,
+  last_active_at: null,
   pinned: false,
   state,
   runs: [],

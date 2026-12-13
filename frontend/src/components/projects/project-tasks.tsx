@@ -30,13 +30,21 @@ export function ProjectTasks({
     (entry) => entry.scope_kind === "project" && entry.scope_id === project.id,
   );
 
-  if (board) return <TableDetail id={board.table_id} embedded actionsSlot={actionsSlot} />;
+  if (board)
+    return (
+      <TableDetail
+        id={board.table_id}
+        embedded
+        actionsSlot={actionsSlot}
+        loadingAs="skeleton-board"
+      />
+    );
+  // A project's board is a Kanban one: lanes stand in for it while boards load.
+  if (boards.isLoading) return <LoadingState variant="skeleton-board" />;
   const canStart = project.can_use && can(Perm.tablesCreate);
   return (
-    <ListCard namedByPage fill title={t("tasks")} empty={!boards.isLoading && !boards.error}>
-      {boards.isLoading ? (
-        <LoadingState variant="skeleton-list" rows={4} />
-      ) : boards.error ? (
+    <ListCard namedByPage fill title={t("tasks")} empty={!boards.error}>
+      {boards.error ? (
         <ListCardEmpty error={boards.error} onRetry={() => void boards.refetch()} />
       ) : (
         <ListCardEmpty

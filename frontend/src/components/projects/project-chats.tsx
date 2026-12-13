@@ -11,6 +11,7 @@ import { PersonFace } from "@/components/chat/person-face";
 import { ErrorState, LoadingState } from "@/components/states";
 import { Button, DataTable, ListCard, ListCardEmpty, type Column } from "@/components/ui";
 import { useProjectChats } from "@/hooks/use-projects";
+import { useReviewVariant } from "@/hooks/use-review-variant";
 import { getErrorMessage } from "@/lib/api-error";
 import { ROUTES } from "@/lib/constants";
 import { useRouter } from "@/lib/locale-navigation";
@@ -32,13 +33,22 @@ export function ProjectChats({ project }: { project: Project }) {
   const { chats, total, isLoading, error, hasMore, loadingMore, loadMore } = useProjectChats(
     project.id,
   );
-  const columns = useChatColumns();
+  // Design review only: `?variants=card|rows|current` compares the list's looks.
+  const look = useReviewVariant() ?? "current";
+  const columns = useChatColumns(look === "rows");
   const router = useRouter();
+  const framed = look !== "current";
 
   return (
-    <ListCard namedByPage fill title={t("chats")} empty={!isLoading && !error && total === 0}>
+    <ListCard
+      namedByPage
+      fill
+      title={t("chats")}
+      empty={!isLoading && !error && total === 0}
+      data-look={look}
+    >
       {isLoading ? (
-        <LoadingState variant="skeleton-list" rows={3} />
+        <LoadingState variant="skeleton-table" rows={4} columns={framed ? 3 : 5} />
       ) : error ? (
         <ErrorState description={getErrorMessage(error, tErrors)} />
       ) : chats.length === 0 ? (
@@ -50,7 +60,7 @@ export function ProjectChats({ project }: { project: Project }) {
       ) : (
         <>
           <DataTable<ProjectChat>
-            className="rounded-none border-0"
+            className={framed ? undefined : "rounded-none border-0"}
             columns={columns}
             rows={chats}
             getRowKey={(chat) => chat.id}
@@ -72,13 +82,13 @@ export function ProjectChats({ project }: { project: Project }) {
 /** A column as wide as its widest cell, on one line. */
 const FIT = "w-px whitespace-nowrap";
 
-function useChatColumns(): Column<ProjectChat>[] {
+function useChatColumns(twoLine = false): Column<ProjectChat>[] {
   const t = useTranslations("projects");
   const tChat = useTranslations("chat");
   const tTime = useTranslations("time");
   const locale = useLocale();
-  return useMemo<Column<ProjectChat>[]>(
-    () => [
+  return useMemo<Column<ProjectChat>[]>(() => {
+    const all: Column<ProjectChat>[] = [
       {
         key: "title",
         header: t("columnChat"),
@@ -104,13 +114,28 @@ function useChatColumns(): Column<ProjectChat>[] {
                 />
               )}
             </span>
-            <span
-              className={cn(
-                "truncate",
-                chat.unread === true ? "text-foreground font-semibold" : "font-medium",
+            <span className="min-w-0">
+              <span
+                className={cn(
+                  "block truncate",
+                  chat.unread === true ? "text-foreground font-semibold" : "font-medium",
+                )}
+              >
+                {chat.title || t("untitledChat")}
+              </span>
+              {twoLine && (
+                <span className="text-muted-foreground block truncate text-xs">
+                  {[
+                    chat.owner?.name,
+                    (chat.agents ?? []).map((agent) => agent.name).join(", "),
+                    chat.working
+                      ? t("isWorking", { name: chat.working.name })
+                      : timeAgo(chat.updated_at ?? chat.created_at, tTime, locale),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
               )}
-            >
-              {chat.title || t("untitledChat")}
             </span>
           </Link>
         ),
@@ -172,9 +197,12 @@ function useChatColumns(): Column<ProjectChat>[] {
         className: FIT,
         cell: (chat) => <SeenBy readers={chat.seen_by} here={chat.here} />,
       },
-    ],
-    [t, tChat, tTime, locale],
-  );
+    ];
+    // The two-line rows carry who, which agents and when under the title.
+    return twoLine
+      ? all.filter((column) => !["owner", "agents", "activity"].includes(String(column.key)))
+      : all;
+  }, [t, tChat, tTime, locale, twoLine]);
 }
 
 /** Faces shown before the rest of the people fold into a count. */
