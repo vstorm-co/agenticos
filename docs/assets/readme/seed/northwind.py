@@ -18,6 +18,7 @@ organization, not a live one.
 
 import json
 import sys
+import uuid
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -376,11 +377,130 @@ def tables(api: Api, state: dict) -> None:
         api.patch(f"/tables/{pipeline['id']}", {"default_view_id": view["id"]})
 
 
+def _node(key: str, definition: str, label: str, config: dict, x: int, y: int = 0) -> dict:
+    return {
+        "id": str(uuid.uuid5(uuid.NAMESPACE_URL, f"northwind/{key}")),
+        "definition_id": definition,
+        "definition_version": 1,
+        "label": label,
+        "config": config,
+        "layout": {"x": x, "y": y},
+    }
+
+
+def _edge(source: dict, port: str, target: dict) -> dict:
+    return {
+        "id": str(uuid.uuid5(uuid.NAMESPACE_URL, f"{source['id']}/{port}/{target['id']}")),
+        "source_node_id": source["id"],
+        "source_port": port,
+        "target_node_id": target["id"],
+        "target_port": "in",
+    }
+
+
+def _ref(node: dict, port_or_field: str, *path: str) -> dict:
+    """A node's output: the `out` port, at `port_or_field` and then `path`."""
+    return {"kind": "node_output", "node_id": node["id"], "port": "out", "field_path": [port_or_field, *path]}
+
+
+def _template(*parts: str | dict) -> dict:
+    return {"kind": "template", "parts": list(parts)}
+
+
+def _bind(node: dict, field: str, source: dict) -> dict:
+    return {"target_node_id": node["id"], "target_field": field, "source": source}
+
+
+def workflows(api: Api, state: dict) -> None:
+    existing = {w["name"]: w for w in api.get("/workflows", params={"limit": 100})["items"]}
+    invoices = api.get(f"/tables/{state['tables']['Invoices']}")
+    pipeline = api.get(f"/tables/{state['tables']['Sales pipeline']}")
+    pin = lambda t: {"table_id": t["id"], "schema_version": t["schema_version"]}  # noqa: E731
+    new = _node("inv-new", "trigger.table_record", "New invoice", {"table": pin(invoices), "events": ["created"]}, 0)
+    find = _node("inv-find", "table.record.query", "Find payments", {"table": pin(invoices)}, 460)
+    match = _node(
+        "inv-match",
+        "agent.run",
+        "Match invoices",
+        {"agent": {"agent_id": state["agents"]["finance"], "follow_live": True}},
+        920,
+    )
+    review = _node("inv-review", "human.approval", "Flag for review", {"title": "Send for review?"}, 1380)
+    mark = _node("inv-mark", "table.record.update", "Mark as duplicate", {"table": pin(invoices)}, 1840, -110)
+    clear = _node("inv-clear", "table.record.update", "Mark as matched", {"table": pin(invoices)}, 1840, 130)
+    graphs = {
+        "Invoice checks": (
+            "Checks every new invoice against the ledger and last month's payments, and asks Finance before anything is paid twice.",
+            {
+                "entry_node_id": new["id"],
+                "nodes": [new, find, match, review, mark, clear],
+                "edges": [
+                    _edge(new, "out", find),
+                    _edge(find, "out", match),
+                    _edge(match, "out", review),
+                    _edge(review, "approved", mark),
+                    _edge(review, "rejected", clear),
+                ],
+                "bindings": [
+                    _bind(match, "prompt", _template("Check invoice ", _ref(new, "fields", "Invoice"), " from ", _ref(new, "fields", "Supplier"), " against these payments: ", _ref(find, "records"))),
+                    _bind(mark, "record_id", _ref(new, "record_id")),
+                    _bind(mark, "values", {"kind": "literal", "value": {"Status": "Possible duplicate"}}),
+                    _bind(clear, "record_id", _ref(new, "record_id")),
+                    _bind(clear, "values", {"kind": "literal", "value": {"Status": "Matched"}}),
+                ],
+            },
+        ),
+    }
+    q_start = _node("q-start", "trigger.table_record", "Discount requested", {"table": pin(pipeline), "events": ["updated"]}, 0)
+    q_price = _node(
+        "q-price",
+        "agent.run",
+        "Price the quote",
+        {"agent": {"agent_id": state["agents"]["finance"], "follow_live": True}},
+        460,
+    )
+    q_ok = _node("q-ok", "human.approval", "Jon approves", {"title": "Approve a 10% discount?"}, 920)
+    q_send = _node(
+        "q-send",
+        "agent.run",
+        "Send the quote",
+        {"agent": {"agent_id": state["agents"]["sales"], "follow_live": True}},
+        1380,
+    )
+    graphs["Quote approval"] = (
+        "A discount over 5% goes to Finance before the quote leaves.",
+        {
+            "entry_node_id": q_start["id"],
+            "nodes": [q_start, q_price, q_ok, q_send],
+            "edges": [_edge(q_start, "out", q_price), _edge(q_price, "out", q_ok), _edge(q_ok, "approved", q_send)],
+            "bindings": [
+                _bind(q_price, "prompt", _template("Price this request: ", _ref(q_start, "fields"))),
+                _bind(q_send, "prompt", _template("Send the approved quote: ", _ref(q_price, "text"))),
+            ],
+        },
+    )
+    state["workflows"] = {}
+    for name, (description, graph) in graphs.items():
+        workflow = existing.get(name) or api.post("/workflows", {"name": name, "description": description})
+        detail = api.get(f"/workflows/{workflow['id']}")
+        api.patch(
+            f"/workflows/{workflow['id']}/draft",
+            {"graph": graph, "expected_revision": detail["draft_revision"]},
+        )
+        state["workflows"][name] = workflow["id"]
+        revision = api.get(f"/workflows/{workflow['id']}")["draft_revision"]
+        api.post(
+            f"/workflows/{workflow['id']}/publish",
+            {"note": "First version", "expected_revision": revision},
+        )
+
+
 STAGES = {
     "organization": organization,
     "models": models,
     "agents": agents,
     "tables": tables,
+    "workflows": workflows,
 }
 
 
