@@ -43,7 +43,8 @@ async function session(theme) {
 }
 const pages = {};
 for (const shot of shots) {
-  const [name, rest] = shot.split("=");
+  const cut = shot.indexOf("=");
+  const [name, rest] = [shot.slice(0, cut), shot.slice(cut + 1)];
   const [path, theme = "light"] = rest.split("@");
   pages[theme] ??= await session(theme);
   const page = pages[theme];
@@ -51,7 +52,7 @@ for (const shot of shots) {
   const url = new URL(BASE + path);
   url.searchParams.set("org", state.org);
   await page.goto(url.toString());
-  await page.waitForTimeout(9000);
+  await page.waitForTimeout(Number(process.env.WAIT ?? 12000));
   const got = page.getByRole("button", { name: "Got it" });
   if (await got.isVisible().catch(() => false)) {
     await got.click();
