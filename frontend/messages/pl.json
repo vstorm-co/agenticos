@@ -16274,7 +16274,8 @@
           "budget": "Wypełnianie „{column}” zatrzymane: skończył się budżet",
           "limit": "Wypełnianie „{column}” zatrzymane: osiągnięto dzienny limit komórek",
           "access": "Wypełnianie „{column}” zatrzymane: straciło dostęp do tabeli lub agenta",
-          "changed": "Wypełnianie „{column}” zatrzymane: zmieniono jego ustawienia"
+          "changed": "Wypełnianie „{column}” zatrzymane: zmieniono jego ustawienia",
+          "failed": "Wypełnianie „{column}” zatrzymane: wielokrotnie się nie udało i zostało przerwane"
         },
         "done": "Wypełniono „{column}”",
         "review": "Do sprawdzenia: {count}",

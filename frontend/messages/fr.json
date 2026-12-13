@@ -14775,7 +14775,8 @@
           "budget": "Remplissage de « {column} » arrêté : budget épuisé",
           "limit": "Remplissage de « {column} » arrêté : limite quotidienne de cellules atteinte",
           "access": "Remplissage de « {column} » arrêté : l’accès à la table ou à l’agent a été perdu",
-          "changed": "Remplissage de « {column} » arrêté : ses réglages ont changé"
+          "changed": "Remplissage de « {column} » arrêté : ses réglages ont changé",
+          "failed": "Remplissage de « {column} » arrêté : il a échoué à plusieurs reprises et a été abandonné"
         },
         "done": "« {column} » remplie",
         "review": "À vérifier : {count}",

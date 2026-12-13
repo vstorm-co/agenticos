@@ -1,5 +1,5 @@
 ---
-source_sha: "1a8f387bdcc4"
+source_sha: "da65aaf50d7f"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -632,7 +632,10 @@ que ha costado esta columna hasta ahora o, si nunca se ha rellenado, según las 
 recientes del agente. **Start** rellena las celdas vacías; **Fill every cell again**
 también sobrescribe las que editaron personas. El relleno también puede ejecutarse
 solo cuando se añade un registro, cuando cambia una columna que lee, o en ambos casos. Una
-franja sobre la tabla muestra su progreso, lo que ha costado y **Stop**.
+franja sobre la tabla muestra su progreso, lo que ha costado y **Stop**. Un relleno recorre
+sus celdas en lotes de veinte como máximo, y empieza celdas durante no más de la mitad del
+límite de tiempo del worker; si todos los intentos de un lote fallan, el relleno se detiene
+como fallido, conserva las celdas que escribió y el resto espera al siguiente **Start**.
 
 Cada celda rellenada lleva una marca: rellenada, **Needs review** cuando el agente no
 estaba seguro y la columna pide revisión, o fallida. Al abrirla se ven la nota del agente,

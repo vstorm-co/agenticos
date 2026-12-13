@@ -272,6 +272,7 @@ def _settlers() -> dict[str, Settler]:
         project_tasks,
         rag_tasks,
         run_tasks,
+        table_fill_tasks,
     )
 
     return {
@@ -321,6 +322,7 @@ def _settlers() -> dict[str, Settler]:
             jobs.COLLECT_APP_TASK_RUN, app_task_tasks.settle_lost_collect
         ),
         jobs.RUN_AGENT.kind: _settler(jobs.RUN_AGENT, run_tasks.settle_lost_run),
+        jobs.FILL_COLUMN.kind: _settler(jobs.FILL_COLUMN, table_fill_tasks.settle_lost_fill),
     }
 
 

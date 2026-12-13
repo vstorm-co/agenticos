@@ -15448,7 +15448,8 @@
           "budget": "Đã dừng điền “{column}”: hết ngân sách",
           "limit": "Đã dừng điền “{column}”: đạt giới hạn ô hằng ngày",
           "access": "Đã dừng điền “{column}”: mất quyền truy cập bảng hoặc tác tử",
-          "changed": "Đã dừng điền “{column}”: cài đặt đã thay đổi"
+          "changed": "Đã dừng điền “{column}”: cài đặt đã thay đổi",
+          "failed": "Đã dừng điền “{column}”: lỗi liên tục nên đã bỏ dở"
         },
         "done": "Đã điền “{column}”",
         "review": "Cần xem lại: {count}",

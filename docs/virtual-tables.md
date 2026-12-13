@@ -601,7 +601,9 @@ what this column has cost so far, or from the agent's recent runs when it has ne
 **Start** fills the empty cells; **Fill every cell again** also writes over cells people
 edited. The fill can also run by itself when a record is added, when a column it reads
 changes, or both. A strip above the table shows its progress, what it has cost, and
-**Stop**.
+**Stop**. A fill works through its cells in batches of at most twenty, each started for no
+longer than half the worker's time limit; if every attempt at a batch fails, the fill stops
+as failed, keeps the cells it wrote, and the rest wait for the next **Start**.
 
 Each filled cell carries a mark: filled, **Needs review** when the agent was unsure and the
 column asks for review, or failed. Opening it shows the agent's note, its sources and a

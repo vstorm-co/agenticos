@@ -15487,7 +15487,8 @@
           "budget": "Filling “{column}” stopped: the budget ran out",
           "limit": "Filling “{column}” stopped: the daily cell limit was reached",
           "access": "Filling “{column}” stopped: it lost access to the table or the agent",
-          "changed": "Filling “{column}” stopped: its settings changed"
+          "changed": "Filling “{column}” stopped: its settings changed",
+          "failed": "Filling “{column}” stopped: it kept failing and was given up"
         },
         "done": "Filled “{column}”",
         "review": "{count} to review",

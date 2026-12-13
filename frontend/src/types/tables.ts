@@ -540,7 +540,7 @@ export interface FillEstimate {
   basis: "column" | "agent" | "none";
 }
 
-export type FillStopReason = "asked" | "budget" | "limit" | "access" | "changed";
+export type FillStopReason = "asked" | "budget" | "limit" | "access" | "changed" | "failed";
 
 export interface FillRead {
   id: string;

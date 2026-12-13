@@ -15371,7 +15371,8 @@
           "budget": "Vullen van “{column}” gestopt: het budget is op",
           "limit": "Vullen van “{column}” gestopt: de dagelijkse cellenlimiet is bereikt",
           "access": "Vullen van “{column}” gestopt: de toegang tot de tabel of de agent is verloren",
-          "changed": "Vullen van “{column}” gestopt: de instellingen zijn gewijzigd"
+          "changed": "Vullen van “{column}” gestopt: de instellingen zijn gewijzigd",
+          "failed": "Vullen van ‘{column}’ gestopt: het mislukte herhaaldelijk en is opgegeven"
         },
         "done": "“{column}” gevuld",
         "review": "Te controleren: {count}",

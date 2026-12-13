@@ -45,6 +45,8 @@ class FillStop(enum.StrEnum):
     ACCESS = "access"
     # The column no longer has this fill: archived, retyped, or set to another agent.
     CHANGED = "changed"
+    # Its job ended for good - every attempt failed or timed out - with cells left.
+    FAILED = "failed"
 
 
 class FillTrigger(enum.StrEnum):
@@ -124,7 +126,8 @@ class TableColumnFill(Base):
         ),
         CheckConstraint("state IN ('running', 'done', 'stopped')", name="state"),
         CheckConstraint(
-            "stop_reason IS NULL OR stop_reason IN ('asked', 'budget', 'limit', 'access', 'changed')",
+            "stop_reason IS NULL OR stop_reason IN "
+            "('asked', 'budget', 'limit', 'access', 'changed', 'failed')",
             name="stop_reason",
         ),
         CheckConstraint("trigger IN ('manual', 'added', 'changed')", name="trigger"),

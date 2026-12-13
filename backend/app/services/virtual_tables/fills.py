@@ -30,6 +30,7 @@ changes a cell while the agent works on it keeps their value.
 import enum
 import json
 import logging
+import time
 from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -94,6 +95,10 @@ CELLS_PER_DAY = 2_000
 """The most cells a table's fills work on in 24 hours, whatever started them."""
 CELLS_PER_JOB = 20
 """Cells one job fills before it queues the next, so no job runs for long."""
+JOB_SECONDS = FILL_COLUMN.timeout.total_seconds() / 2
+"""How long a job starts new cells for. Half its timeout leaves the cell it is on
+room to finish and the next batch to be queued before the worker gives up on it: a
+slow agent would otherwise time out every attempt of the same twenty cells."""
 _DAY = timedelta(hours=24)
 MAX_TRIES = 3
 """How many answers a cell may have set aside because its inputs changed meanwhile."""
@@ -1074,7 +1079,10 @@ async def fill_batch(payload: FillColumn) -> None:
     """Fill up to `CELLS_PER_JOB` cells of a fill, each in its own transactions, then queue
     the next batch if cells are left. Each cell is taken under the fill's lock, asked for
     without it - so *Stop* never waits on a model - and written under it again."""
+    started = time.monotonic()
     for _ in range(CELLS_PER_JOB):
+        if time.monotonic() - started >= JOB_SECONDS:
+            break
         async with get_worker_db_context() as db:
             turn = await ColumnFiller(db).next_cell(payload)
         if turn is _Turn.ENDED:
@@ -1086,3 +1094,17 @@ async def fill_batch(payload: FillColumn) -> None:
             await ColumnFiller(db).settle(turn, answered)
     async with get_worker_db_context() as db:
         await ColumnFiller(db).continue_later(payload)
+
+
+async def settle_lost_batch(payload: FillColumn) -> None:
+    """Stop a fill whose batch job ended for good, so it is not shown running forever.
+
+    The cells it wrote stay; the ones left are not tried again until someone fills
+    the column again (#3959 review).
+    """
+    async with get_worker_db_context() as db:
+        fill = await fill_repo.get(
+            db, payload.fill_id, organization_id=payload.organization_id, for_update=True
+        )
+        if fill is not None and fill.state == FillState.RUNNING.value:
+            _end(fill, FillStop.FAILED)

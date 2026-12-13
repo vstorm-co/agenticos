@@ -15371,7 +15371,8 @@
           "budget": "Preenchimento de “{column}” parado: o orçamento acabou",
           "limit": "Preenchimento de “{column}” parado: o limite diário de células foi atingido",
           "access": "Preenchimento de “{column}” parado: perdeu o acesso à tabela ou ao agente",
-          "changed": "Preenchimento de “{column}” parado: as configurações mudaram"
+          "changed": "Preenchimento de “{column}” parado: as configurações mudaram",
+          "failed": "Preenchimento de “{column}” parado: falhou repetidamente e foi abandonado"
         },
         "done": "“{column}” preenchida",
         "review": "Para revisar: {count}",

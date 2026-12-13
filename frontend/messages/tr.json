@@ -2701,7 +2701,8 @@
           "budget": "“{column}” doldurma durdu: bütçe bitti",
           "limit": "“{column}” doldurma durdu: günlük hücre sınırına ulaşıldı",
           "access": "“{column}” doldurma durdu: tabloya veya ajana erişim kalmadı",
-          "changed": "“{column}” doldurma durdu: ayarları değişti"
+          "changed": "“{column}” doldurma durdu: ayarları değişti",
+          "failed": "“{column}” doldurma durduruldu: tekrar tekrar başarısız oldu ve bırakıldı"
         },
         "done": "“{column}” dolduruldu",
         "review": "İncelenecek: {count}",

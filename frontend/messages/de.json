@@ -15093,7 +15093,8 @@
           "budget": "Füllen von „{column}“ gestoppt: Das Budget ist aufgebraucht",
           "limit": "Füllen von „{column}“ gestoppt: Das tägliche Zellenlimit ist erreicht",
           "access": "Füllen von „{column}“ gestoppt: Der Zugriff auf die Tabelle oder den Agenten fehlt",
-          "changed": "Füllen von „{column}“ gestoppt: Die Einstellungen wurden geändert"
+          "changed": "Füllen von „{column}“ gestoppt: Die Einstellungen wurden geändert",
+          "failed": "Füllen von „{column}“ gestoppt: Es schlug wiederholt fehl und wurde aufgegeben"
         },
         "done": "„{column}“ gefüllt",
         "review": "Zu prüfen: {count}",

@@ -1338,6 +1338,44 @@ async def test_a_batch_fills_its_cells_skips_ends_and_hands_on(monkeypatch):
     later.assert_awaited_once()
 
 
+async def test_a_slow_batch_hands_on_before_the_worker_deadline(monkeypatch):
+    # #3959 review: twenty two-minute cells timed out every attempt of one batch.
+    monkeypatch.setattr(module, "get_worker_db_context", _session)
+    cell = _cell(_fill(), uuid.uuid4())
+    next_cell = AsyncMock(return_value=cell)
+    later = AsyncMock()
+    monkeypatch.setattr(module.ColumnFiller, "next_cell", next_cell)
+    monkeypatch.setattr(module.ColumnFiller, "settle", AsyncMock())
+    monkeypatch.setattr(module.ColumnFiller, "continue_later", later)
+    monkeypatch.setattr(module, "_ask", AsyncMock(return_value=_answered(1)))
+    clock = iter([0.0, 0.0, module.JOB_SECONDS / 2, module.JOB_SECONDS])
+    monkeypatch.setattr(module, "time", SimpleNamespace(monotonic=lambda: next(clock)))
+
+    await module.fill_batch(PAYLOAD)
+
+    assert next_cell.await_count == 2
+    later.assert_awaited_once()
+
+
+async def test_a_batch_lost_for_good_stops_its_fill_as_failed(monkeypatch):
+    from app.worker import handlers
+    from app.worker.jobs import FILL_COLUMN
+
+    monkeypatch.setattr(module, "get_worker_db_context", _session)
+    running, done = _fill(), _fill(state="done", stop_reason=None)
+    get = AsyncMock(side_effect=[running, done, None])
+    monkeypatch.setattr(module.fill_repo, "get", get)
+
+    await handlers.settle_ended(FILL_COLUMN.kind, FILL_COLUMN.dump(PAYLOAD), "timed out")
+    await module.settle_lost_batch(PAYLOAD)
+    await module.settle_lost_batch(PAYLOAD)
+
+    assert (running.state, running.stop_reason) == ("stopped", "failed")
+    assert running.finished_at is not None
+    assert (done.state, done.stop_reason) == ("done", None)
+    assert get.await_args.kwargs["for_update"] is True
+
+
 async def test_queueing_as_someone_else_joins_the_running_fill(monkeypatch):
     running = _fill(pending=[])
     monkeypatch.setattr(module.fill_repo, "running", AsyncMock(return_value=running))

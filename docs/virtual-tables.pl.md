@@ -1,5 +1,5 @@
 ---
-source_sha: "1a8f387bdcc4"
+source_sha: "da65aaf50d7f"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -623,7 +623,10 @@ dotychczasowego kosztu tej kolumny albo ostatnich przebiegów agenta, gdy kolumn
 jeszcze wypełniana. **Start** wypełnia puste komórki; **Fill every cell again** nadpisuje
 też komórki poprawione przez ludzi. Wypełnianie może też ruszać samo, gdy dodano rekord,
 gdy zmieni się czytana kolumna, albo w obu przypadkach. Pasek nad tabelą pokazuje postęp,
-koszt i **Stop**.
+koszt i **Stop**. Wypełnienie przechodzi przez komórki partiami po najwyżej dwadzieścia, a każdą
+zaczyna nie dłużej niż przez połowę limitu czasu workera; jeśli każda próba partii się nie
+uda, wypełnienie zatrzymuje się jako nieudane, zachowuje zapisane komórki, a reszta czeka na
+kolejne **Start**.
 
 Każda wypełniona komórka ma znacznik: wypełniona, **Needs review**, gdy agent nie był
 pewny, a kolumna prosi o sprawdzenie, albo nieudana. Po otwarciu widać notatkę agenta,
