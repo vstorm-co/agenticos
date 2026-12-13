@@ -145,6 +145,24 @@ def _presence_run(row: PresenceRunRow) -> PresenceRun:
     )
 
 
+def _one_per_chat(runs: list[PresenceRun]) -> list[PresenceRun]:
+    """The most demanding run of each conversation, in the order given.
+
+    Three turns of one chat are one place to go, not three: the row would count them
+    and its popover list the same chat three times. A run with no conversation (a
+    routine's own run log, a delegation) stands for itself.
+    """
+    seen: set[UUID] = set()
+    kept: list[PresenceRun] = []
+    for run in runs:
+        if run.conversation_id is not None:
+            if run.conversation_id in seen:
+                continue
+            seen.add(run.conversation_id)
+        kept.append(run)
+    return kept
+
+
 def _headline(text: str | None) -> str | None:
     """The first line of `text` that has words in it, without Markdown's marks."""
     for line in (text or "").splitlines():
@@ -246,6 +264,12 @@ class AgentPresenceService:
             user_id=ctx.subject_id,
             agent_ids=list(visible),
         )
+        active_at = await agent_presence_repo.last_active(
+            self.db,
+            organization_id=ctx.organization_id,
+            user_id=ctx.subject_id,
+            agent_ids=list(visible),
+        )
         heads = await agent_presence_repo.answer_heads(
             self.db,
             run_ids=[
@@ -261,9 +285,11 @@ class AgentPresenceService:
             agent = visible.get(agent_id)
             if agent is None:
                 continue
-            ordered = sorted(
-                runs.get(agent_id, []),
-                key=lambda run: (_rank(run.state), -run.started_at.timestamp()),
+            ordered = _one_per_chat(
+                sorted(
+                    runs.get(agent_id, []),
+                    key=lambda run: (_rank(run.state), -run.started_at.timestamp()),
+                )
             )[:RUNS_PER_AGENT]
             ordered = [await self._settled(ctx, run, shown[run.run_id], heads) for run in ordered]
             items.append(
@@ -276,6 +302,8 @@ class AgentPresenceService:
                     pinned=agent_id in pinned,
                     draft=agent.status == AgentStatus.DRAFT.value,
                     last_conversation_id=last.get(agent_id),
+                    description=agent.description,
+                    last_active_at=active_at.get(agent_id),
                     state=ordered[0].state if ordered else "idle",
                     runs=ordered,
                 )

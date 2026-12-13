@@ -3181,7 +3181,8 @@
       "watchScreen": "Ver o ecrã de {name}",
       "watch": "Ver o ecrã",
       "draft": "Rascunho",
-      "ready": "Pronto"
+      "ready": "Pronto",
+      "lastActive": "Ativo {when}"
     },
     "markdown": {
       "drawing": "A desenhar…",

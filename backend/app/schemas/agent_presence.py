@@ -113,11 +113,22 @@ class AgentPresence(BaseSchema):
             "idle agent opens; `null` when they have none."
         ),
     )
+    description: str | None = Field(
+        default=None,
+        description="The agent's own description: what an idle row says before the person "
+        "has ever run it.",
+    )
+    last_active_at: datetime | None = Field(
+        default=None,
+        description="When the agent last ran for this person, in any conversation or "
+        "routine of theirs; `null` when it never has.",
+    )
     state: PresenceState = Field(
         description="The most demanding state among `runs`; `idle` when none."
     )
     runs: list[PresenceRun] = Field(
-        description="Most demanding first, then newest; at most a handful."
+        description="Most demanding first, then newest, one per conversation: several runs "
+        "of one chat are that chat once. At most a handful."
     )
 
 

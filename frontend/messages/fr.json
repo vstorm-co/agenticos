@@ -3115,7 +3115,8 @@
       "watchScreen": "Voir l’écran de {name}",
       "watch": "Voir l’écran",
       "draft": "Brouillon",
-      "ready": "Prêt"
+      "ready": "Prêt",
+      "lastActive": "Actif {when}"
     },
     "moderation": {
       "report": "Signaler",

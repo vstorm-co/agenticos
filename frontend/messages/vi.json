@@ -3154,7 +3154,8 @@
       "watchScreen": "Xem màn hình của {name}",
       "watch": "Xem màn hình",
       "draft": "Bản nháp",
-      "ready": "Sẵn sàng"
+      "ready": "Sẵn sàng",
+      "lastActive": "Hoạt động {when}"
     },
     "markdown": {
       "drawing": "Đang vẽ…",

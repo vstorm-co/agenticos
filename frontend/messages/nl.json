@@ -3181,7 +3181,8 @@
       "watchScreen": "Scherm van {name} bekijken",
       "watch": "Scherm bekijken",
       "draft": "Concept",
-      "ready": "Klaar"
+      "ready": "Klaar",
+      "lastActive": "Actief {when}"
     },
     "markdown": {
       "drawing": "Tekenen…",

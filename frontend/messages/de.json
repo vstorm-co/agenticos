@@ -3167,7 +3167,8 @@
       "watchScreen": "Bildschirm von {name} ansehen",
       "watch": "Bildschirm ansehen",
       "draft": "Entwurf",
-      "ready": "Bereit"
+      "ready": "Bereit",
+      "lastActive": "Aktiv {when}"
     },
     "moderation": {
       "report": "Melden",

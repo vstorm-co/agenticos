@@ -57,6 +57,10 @@ const agentPresenceSchema = z.object({
   pinned: z.boolean(),
   draft: z.boolean().default(false),
   last_conversation_id: z.string().nullable().default(null),
+  /** What the agent is for, shown on its idle row until the person first runs it. */
+  description: z.string().nullable().default(null),
+  /** When it last ran for the person: an idle row says so. */
+  last_active_at: z.string().nullable().default(null),
   state: presenceState,
   runs: z.array(presenceRunSchema),
 });

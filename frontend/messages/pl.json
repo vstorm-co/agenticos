@@ -2099,7 +2099,8 @@
       "watchScreen": "Podejrzyj ekran: {name}",
       "watch": "Podejrzyj ekran",
       "draft": "Szkic",
-      "ready": "Gotowy"
+      "ready": "Gotowy",
+      "lastActive": "Aktywny {when}"
     },
     "markdown": {
       "drawing": "Rysuję…",

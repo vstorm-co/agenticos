@@ -12950,7 +12950,8 @@
       "watchScreen": "{name} ekranını izle",
       "watch": "Ekranı izle",
       "draft": "Taslak",
-      "ready": "Hazır"
+      "ready": "Hazır",
+      "lastActive": "Etkin: {when}"
     },
     "moderation": {
       "report": "Bildir",

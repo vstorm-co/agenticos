@@ -3181,7 +3181,8 @@
       "watchScreen": "Watch {name}'s screen",
       "watch": "Watch the screen",
       "draft": "Draft",
-      "ready": "Ready"
+      "ready": "Ready",
+      "lastActive": "Active {when}"
     },
     "markdown": {
       "drawing": "Drawing…",

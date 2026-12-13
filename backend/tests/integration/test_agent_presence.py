@@ -366,6 +366,19 @@ async def test_the_last_chat_is_the_persons_latest_open_one_with_the_agent(
     )
 
     assert last == {agent.id: new_chat.id}
+    active = await agent_presence_repo.last_active(
+        db, organization_id=org.id, user_id=person.id, agent_ids=[agent.id, quiet.id]
+    )
+    # The archived chat's run was the latest, and an idle row says so; the other
+    # person's later run is not this person's.
+    assert set(active) == {agent.id}
+    assert datetime.now(UTC) - active[agent.id] < timedelta(minutes=5)
+    assert (
+        await agent_presence_repo.last_active(
+            db, organization_id=org.id, user_id=person.id, agent_ids=[]
+        )
+        == {}
+    )
 
 
 async def test_an_explicit_grant_allows_a_pin_without_org_wide_agent_view(db: AsyncSession) -> None:

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { ChevronDown, Monitor, Pin, PinOff, SquarePen } from "lucide-react";
 
 import { AgentAvatar } from "@/components/agents/agent-avatar";
@@ -18,7 +18,7 @@ import { ROUTES } from "@/lib/constants";
 import { formatElapsed } from "@/lib/elapsed";
 import { toolCaption } from "@/lib/agent-step-captions";
 import { toolEntry, toolLabel } from "@/lib/tool-catalog";
-import { cn } from "@/lib/utils";
+import { cn, timeAgo } from "@/lib/utils";
 import { useChatBandsStore } from "@/stores";
 
 import { PresenceNeeds } from "./presence-needs";
@@ -354,6 +354,8 @@ function AgentRow({
   const t = useTranslations("chat.presence");
   const tTools = useTranslations("chat.tools");
   const tSteps = useTranslations("chat.steps");
+  const tTime = useTranslations("time");
+  const locale = useLocale();
   const action = useActionPhrase();
   const router = useRouter();
   const pin = useSetAgentPin();
@@ -380,7 +382,15 @@ function AgentRow({
   };
   const elapsed = (run: PresenceRun) =>
     formatElapsed(now - Date.parse(run.step_started_at ?? run.started_at), tSteps);
-  const status = top ? doing(top, t, tTools, action) : agent.draft ? t("draft") : "";
+  // A row always says something: what it does now, else when it last worked for the
+  // reader, else - never run yet - what it is for.
+  const status = top
+    ? doing(top, t, tTools, action)
+    : agent.draft
+      ? t("draft")
+      : agent.last_active_at
+        ? t("lastActive", { when: timeAgo(agent.last_active_at, tTime, locale) })
+        : (agent.description ?? t("ready"));
   const via = top?.place === "delegation" ? where(top, t, nameOf) : (top?.project_name ?? null);
   const screen = agent.runs.find((run) => run.live_view !== null);
   const watch = (run: PresenceRun) => {

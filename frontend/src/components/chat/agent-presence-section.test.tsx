@@ -62,6 +62,8 @@ function agent(
     pinned,
     draft: false,
     last_conversation_id: null,
+    description: null,
+    last_active_at: null,
     state: runs[0]?.state ?? "idle",
     runs,
     ...extra,
@@ -258,6 +260,20 @@ describe("AgentPresenceSection", () => {
     expect(onStartWith).toHaveBeenCalledWith("a3");
   });
 
+  it("says when an idle agent last worked for the reader, or what a new one is for", () => {
+    // Every row says something, even before the first chat.
+    listed.mockReturnValue([
+      agent("a1", "Legal", [], false, {
+        last_active_at: new Date(Date.now() - 2 * 3600_000).toISOString(),
+      }),
+      agent("a2", "Scout", [], false, { description: "Finds leads in the CRM" }),
+    ]);
+    renderSection();
+
+    expect(row("Legal")).toHaveTextContent("Active 2h ago");
+    expect(row("Scout")).toHaveTextContent("Finds leads in the CRM");
+  });
+
   it("opens an idle agent's last chat, and a draft in its builder with no chat to start", async () => {
     const user = userEvent.setup();
     listed.mockReturnValue([
@@ -266,7 +282,7 @@ describe("AgentPresenceSection", () => {
     ]);
     const { onOpenConversation, onStartWith } = renderSection();
 
-    expect(screen.getByText("Ready")).toBeInTheDocument();
+    expect(screen.getAllByText("Ready").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Draft").length).toBeGreaterThan(0);
     expect(document.querySelector('[data-presence="draft"]')).not.toBeNull();
     expect(screen.queryByRole("button", { name: "New chat with Scout" })).toBeNull();
