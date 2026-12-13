@@ -19,6 +19,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+## [1.121.0] - 2026-12-13
+
 ### Added
 
 - People react to chat messages with emoji - an agent's answer or a teammate's words - from six offered on every message or eighteen more, and see who reacted by face. Reactions are social and never count as a rating; the agent that wrote an answer reads the reactions on it at the start of its next turn. Every message is now a bubble, an agent's in a light tint of its avatar's colour and your own in soft grey, on a plain background; the time appears where the conversation resumes rather than under each message. On a desktop, pointing at a message offers the reactions, **Reply** and **⋯** (copy, regenerate, make a skill, fork, rate, add to a dataset, report, and the time and cost); on a phone a long press opens them and a sideways pull replies. Ratings are asked for under the latest answer as **Was this helpful?** or from **⋯**, and feed dashboards, evals and datasets as before. `PUT` and `DELETE /conversations/{id}/messages/{message_id}/reactions/{emoji}` add and remove one, each message read and run transcript carries `reactions`, Activity's run detail shows them beside the ratings, and a person's data export lists theirs.
@@ -24872,7 +24874,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.120.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.121.0...HEAD
+[1.121.0]: https://github.com/vstorm-co/agenticos/compare/v1.120.0...v1.121.0
 [1.120.0]: https://github.com/vstorm-co/agenticos/compare/v1.119.0...v1.120.0
 [1.119.0]: https://github.com/vstorm-co/agenticos/compare/v1.118.1...v1.119.0
 [1.118.1]: https://github.com/vstorm-co/agenticos/compare/v1.118.0...v1.118.1
