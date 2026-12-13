@@ -121,15 +121,22 @@ def _schema(at: datetime, **types: str) -> SimpleNamespace:
 
 
 async def _restore(
-    service, record, later, *, revision: int, expected: int, schemas=None, written="update"
+    service,
+    record,
+    later,
+    *,
+    revision: int,
+    expected: int,
+    schemas=None,
+    written="update",
+    written_before=None,
+    written_after=None,
 ):
     """Restore `revision`, whose own history row is written at `AT` like every later one."""
+    own = _row(revision, written, before=written_before, after=written_after)
     with (
         patch(f"{REPO}.get_record", AsyncMock(return_value=record)),
-        patch(
-            f"{REPO}.record_history",
-            AsyncMock(return_value=[*later, _row(revision, written)]),
-        ),
+        patch(f"{REPO}.record_history", AsyncMock(return_value=[*later, own])),
         patch(
             f"{REPO}.list_schema_versions",
             AsyncMock(return_value=schemas or [_schema(AT - timedelta(days=1))]),
@@ -203,10 +210,46 @@ async def test_a_revision_a_conversion_wrote_restores_into_the_type_it_made(serv
         _schema(AT + timedelta(seconds=1)),
     ]
     await _restore(
-        service, record, later, revision=2, expected=3, schemas=schemas, written="retype"
+        service,
+        record,
+        later,
+        revision=2,
+        expected=3,
+        schemas=schemas,
+        written="retype",
+        written_before={TITLE: "8d0c-option-id"},
+        written_after={TITLE: "Lead"},
     )
     sent = service.update_record.await_args
     assert sent is not None and sent.args[3].values == {TITLE: "Lead"}
+
+
+async def test_a_conversion_s_revision_holds_only_its_own_column_converted(service):
+    # Codex on #3959: one change made two selects text, a revision for each; the
+    # first of them still holds the second column's option id, which a restore
+    # must not put back into the text the second conversion wrote.
+    later = [
+        _row(4, before={TITLE: "Lead"}, after={TITLE: "Lead, edited"}),
+        _row(3, "retype", before={NOTES: "8d0c-option-id"}, after={NOTES: "Warm"}),
+    ]
+    record = _record(4, {TITLE: "Lead, edited", NOTES: "Warm"})
+    schemas = [
+        _schema(AT - timedelta(days=1), title="single_select", notes="single_select"),
+        _schema(AT + timedelta(seconds=1)),
+    ]
+    with pytest.raises(BadRequestError, match="changed type") as refused:
+        await _restore(
+            service,
+            record,
+            later,
+            revision=2,
+            expected=4,
+            schemas=schemas,
+            written="retype",
+            written_before={TITLE: "8d0c-title-option"},
+            written_after={TITLE: "Lead"},
+        )
+    assert refused.value.details == {"revision": 2, "columns": ["Notes"]}
 
 
 async def test_a_conversion_s_revision_still_refuses_a_later_type_change(service):
@@ -219,7 +262,15 @@ async def test_a_conversion_s_revision_still_refuses_a_later_type_change(service
     ]
     with pytest.raises(BadRequestError, match="changed type"):
         await _restore(
-            service, record, later, revision=2, expected=3, schemas=schemas, written="retype"
+            service,
+            record,
+            later,
+            revision=2,
+            expected=3,
+            schemas=schemas,
+            written="retype",
+            written_before={TITLE: "8d0c-option-id"},
+            written_after={TITLE: "Lead"},
         )
 
 

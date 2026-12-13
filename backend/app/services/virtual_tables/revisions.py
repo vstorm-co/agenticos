@@ -153,7 +153,7 @@ class RevisionOperations(RecordOperations):
         return RecordRevisionList(items=items, has_more=len(rows) > len(page))
 
     async def _types_since(
-        self, table_id: UUID, at: datetime, *, converted: bool
+        self, table_id: UUID, at: datetime, *, converted: frozenset[str]
     ) -> dict[str, set[str]]:
         """Every type each column has had from the schema in force at `at` on.
 
@@ -163,14 +163,19 @@ class RevisionOperations(RecordOperations):
         and the doubt refuses a restore rather than putting a value back in a type it
         is not.
 
-        A revision a conversion wrote (`converted`) already holds the converted value,
-        though it is stamped before the schema the conversion publishes: its types
-        start at that schema, not the one it replaced.
+        A revision a conversion wrote already holds the converted value of the column
+        it rewrote (`converted`), though it is stamped before the schema the conversion
+        publishes: that column's types start at that schema, not the one it replaced.
+        A conversion of several columns writes a revision for each, so the others in
+        it are still as they were (#3959 review).
         """
         versions = await virtual_table_repo.list_schema_versions(self.db, table_id=table_id)
-        in_force = [] if converted else [v for v in versions if v.created_at < at][-1:]
         types: dict[str, set[str]] = {}
-        for version in [*in_force, *(v for v in versions if v.created_at >= at)]:
+        for version in [v for v in versions if v.created_at < at][-1:]:
+            for column in version.columns:
+                if str(column["id"]) not in converted:
+                    types.setdefault(str(column["id"]), set()).add(str(column["type"]))
+        for version in (v for v in versions if v.created_at >= at):
             for column in version.columns:
                 types.setdefault(str(column["id"]), set()).add(str(column["type"]))
         return types
@@ -240,7 +245,11 @@ class RevisionOperations(RecordOperations):
         # even where the change rewrote nothing here, the cell then being empty; a
         # retyped column whose cell the restore leaves as it is stops nothing.
         since = await self._types_since(
-            table.id, written.created_at, converted=written.operation == "retype"
+            table.id,
+            written.created_at,
+            converted=frozenset({*(written.before or {}), *(written.after or {})})
+            if written.operation == "retype"
+            else frozenset(),
         )
         retyped = [restorable[key].label for key in changes if len(since.get(key, ())) > 1]
         if retyped:
