@@ -93,7 +93,7 @@ Reply to a person or an agent's answer, and the agent applies the change and say
 
 Any agent can hand software work to Claude Code or Codex. They build in the agent's own computer, on your ChatGPT or Claude subscription, and report what they changed, what they checked and what they need from you.
 
-<a href="docs/assets/readme/highlight-coding.webp"><img src="docs/assets/readme/highlight-coding.webp" alt="The Engineering agent hands Peter Collins's CSV export bug to Codex: the task, the two changed files, the diff and the branch waiting for review." width="100%"></a>
+<a href="docs/assets/readme/highlight-coding.webp"><img src="docs/assets/readme/highlight-coding.webp" alt="The Engineering agent hands Peter Collins's CSV export bug to Codex: the task, the two changed files, the diff and the branch waiting for review. Above it, the subscriptions a team can sign in with: Claude, ChatGPT, Google Antigravity, Grok, Kimi Code, Devin and Meta AI." width="100%"></a>
 
 ### Ask how it works, get a drawing you can use
 

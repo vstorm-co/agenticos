@@ -1,4 +1,4 @@
-<!-- source_sha: e6eb1d779818 -->
+<!-- source_sha: 620fffb8b6e2 -->
 
 <div align="center">
 
@@ -95,7 +95,7 @@ Responde al mensaje de una persona o de un agente, y el agente aplica el cambio 
 
 Cualquier agente puede pasar trabajo de software a Claude Code o Codex. Construyen en el ordenador propio del agente, con tu suscripción de ChatGPT o Claude, e informan de lo que cambiaron, lo que comprobaron y lo que necesitan de ti.
 
-<a href="docs/assets/readme/highlight-coding.webp"><img src="docs/assets/readme/highlight-coding.webp" alt="El agente Engineering pasa a Codex el fallo de exportación CSV de Peter Collins: la tarea, los dos archivos cambiados, el diff y la rama que espera revisión." width="100%"></a>
+<a href="docs/assets/readme/highlight-coding.webp"><img src="docs/assets/readme/highlight-coding.webp" alt="El agente Engineering pasa a Codex el fallo de exportación CSV de Peter Collins: la tarea, los dos archivos cambiados, el diff y la rama que espera revisión. Encima, las suscripciones con las que un equipo puede iniciar sesión: Claude, ChatGPT, Google Antigravity, Grok, Kimi Code, Devin y Meta AI." width="100%"></a>
 
 ### Pregunta cómo funciona y recibe un dibujo que puedes usar
 

@@ -1,4 +1,4 @@
-<!-- source_sha: e6eb1d779818 -->
+<!-- source_sha: 620fffb8b6e2 -->
 
 <div align="center">
 
@@ -97,7 +97,7 @@ Bir kişiye veya bir agentın yanıtına yanıt verin; agent değişikliği uygu
 
 Herhangi bir agent, yazılım işlerini Claude Code veya Codex'e devredebilir. Agentın kendi bilgisayarında, ChatGPT veya Claude aboneliğiniz üzerinden geliştirme yaparlar ve neyi değiştirdiklerini, neyi kontrol ettiklerini ve sizden neye ihtiyaç duyduklarını raporlarlar.
 
-<a href="docs/assets/readme/highlight-coding.webp"><img src="docs/assets/readme/highlight-coding.webp" alt="Engineering agentı, Peter Collins'in CSV dışa aktarma hatasını Codex'e devrediyor: görev, değişen iki dosya, diff ve incelemeyi bekleyen dal." width="100%"></a>
+<a href="docs/assets/readme/highlight-coding.webp"><img src="docs/assets/readme/highlight-coding.webp" alt="Engineering agentı, Peter Collins'in CSV dışa aktarma hatasını Codex'e devrediyor: görev, değişen iki dosya, diff ve incelemeyi bekleyen dal. Üstünde, bir ekibin oturum açabileceği abonelikler: Claude, ChatGPT, Google Antigravity, Grok, Kimi Code, Devin ve Meta AI." width="100%"></a>
 
 ### Nasıl çalıştığını sorun, kullanabileceğiniz bir çizim alın
 

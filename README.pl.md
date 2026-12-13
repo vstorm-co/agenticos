@@ -1,4 +1,4 @@
-<!-- source_sha: e6eb1d779818 -->
+<!-- source_sha: 620fffb8b6e2 -->
 
 <div align="center">
 
@@ -95,7 +95,7 @@ Odpowiedz na wiadomość osoby albo agenta, a agent wprowadzi zmianę i powie, c
 
 Każdy agent może przekazać pracę programistyczną do Claude Code albo Codexa. Budują na własnym komputerze agenta, w ramach Twojej subskrypcji ChatGPT albo Claude, i raportują, co zmienili, co sprawdzili i czego potrzebują od Ciebie.
 
-<a href="docs/assets/readme/highlight-coding.webp"><img src="docs/assets/readme/highlight-coding.webp" alt="Agent Engineering przekazuje Codexowi błąd eksportu CSV zgłoszony przez Petera Collinsa: zadanie, dwa zmienione pliki, diff i gałąź czekającą na review." width="100%"></a>
+<a href="docs/assets/readme/highlight-coding.webp"><img src="docs/assets/readme/highlight-coding.webp" alt="Agent Engineering przekazuje Codexowi błąd eksportu CSV zgłoszony przez Petera Collinsa: zadanie, dwa zmienione pliki, diff i gałąź czekającą na review. Nad nim subskrypcje, którymi zespół może się zalogować: Claude, ChatGPT, Google Antigravity, Grok, Kimi Code, Devin i Meta AI." width="100%"></a>
 
 ### Zapytaj, jak to działa, i dostań rysunek, którego możesz użyć
 
