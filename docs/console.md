@@ -1168,7 +1168,7 @@ Point at a message to react: the face opens six emoji (**+** offers more). From 
 
 A long answer repeats the row at its end, so you need not scroll back up: copy first, then the reactions, **Reply** and **⋯**, with the time and cost beside them. On a phone, rest a finger on a message for the same reactions and actions, and pull it sideways to reply.
 
-Reactions are social. They sit on the message with the faces of the people who reacted, and anyone who can read the chat can add one. A reaction never counts as a rating. The agent that wrote an answer reads the reactions on it at the start of its next turn, as emoji and the names of the people who reacted. Ratings stay where dashboards, evals and datasets read them: the chat asks **Was this helpful?** under the latest answer while the pointer rests on it, and **Rate this answer** in **⋯** asks under any other.
+Reactions are social. They sit on the message with the faces of the people who reacted, and anyone who can read the chat can add one. A reaction never counts as a rating. The agent that wrote an answer reads the reactions on it at the start of its next turn, as each emoji and how many people added it, never their names. Ratings stay where dashboards, evals and datasets read them: the chat asks **Was this helpful?** under the latest answer while the pointer rests on it, and **Rate this answer** in **⋯** asks under any other.
 
 ### Forking a conversation { #forking }
 

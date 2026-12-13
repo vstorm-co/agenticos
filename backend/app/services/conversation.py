@@ -838,7 +838,12 @@ class ConversationService:
         return f"{reacted}\n\n{text}" if reacted else text
 
     async def _reactions_heard(self, message: Message) -> str | None:
-        """The reactions on the answer before this turn, said in a line, or `None`."""
+        """The reactions on the answer before this turn, said in a line, or `None`.
+
+        Emoji and counts only. The emoji come from a closed set; a reactor's
+        name is free text another reader of the chat chose, and it would reach
+        the model as part of this person's own turn.
+        """
         answer = await conversation_repo.last_answer_before(
             self.db, message.conversation_id, message.ordinal
         )
@@ -847,7 +852,7 @@ class ConversationService:
         groups = (await reactions_by_message(self.db, [answer.id], None)).get(answer.id)
         if not groups:
             return None
-        said = "; ".join(f"{group.emoji} {', '.join(group.people)}" for group in groups)
+        said = "; ".join(f"{group.emoji} {group.count}" for group in groups)
         return f"(Reactions to the last answer in this chat: {said})"
 
     async def _voices(

@@ -193,9 +193,9 @@ class TestWhatFollows:
 
         said = await ConversationService(db).model_text(follow_up, conversation)
 
-        assert said == (
-            "(Reactions to the last answer in this chat: 😕 Marek; 👍 Kacper)\n\nAnd Beta?"
-        )
+        assert said == "(Reactions to the last answer in this chat: 😕 1; 👍 1)\n\nAnd Beta?"
+        # A reactor's name is text somebody else chose: it never reaches the model.
+        assert "Marek" not in said
 
     async def test_a_turn_after_an_unreacted_answer_reads_as_typed(self, db) -> None:
         _, _, conversation, _, _ = await _thread(db)
