@@ -649,7 +649,6 @@
     "specialistDescriptionDetail": "Ce que lit le modèle du parent pour décider s’il délègue ici - la phrase la plus déterminante d’une délégation. « Recherche un sujet et cite ses sources » sera utilisé ; « assistant » non.",
     "specialistInstructions": "Instructions",
     "specialistMaxSteps": "Étapes max",
-    "specialistModel": "Modèle",
     "specialistName": "Nom",
     "specialistNameBlank": "Un spécialiste que le modèle ne peut pas adresser est un spécialiste qu’il ne peut pas utiliser.",
     "specialistNameClash": "Autre chose ici s’appelle aussi {name} ; l’un des deux ne serait donc jamais atteint.",

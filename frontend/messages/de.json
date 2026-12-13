@@ -648,7 +648,6 @@
     "specialistDescriptionDetail": "Was das Modell des Eltern-Agents liest, wenn es entscheidet, ob es hierher delegiert – der wirkungsvollste Satz einer Delegation. „Recherchiert ein Thema und nennt Quellen“ wird genutzt; „Helfer“ nicht.",
     "specialistInstructions": "Instruktionen",
     "specialistMaxSteps": "Max. Schritte",
-    "specialistModel": "Modell",
     "specialistName": "Name",
     "specialistNameBlank": "Einen Spezialisten, den das Modell nicht ansprechen kann, kann es nicht nutzen.",
     "specialistNameClash": "Etwas anderes hier heißt ebenfalls {name}, einer der beiden würde also nie erreicht.",

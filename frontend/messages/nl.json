@@ -646,7 +646,6 @@
     "specialistDescriptionDetail": "Wat het model van de bovenliggende agent leest om te beslissen of het hierheen delegeert - de zin met de meeste hefboomwerking in een delegatie. “Onderzoekt een onderwerp en vermeldt bronnen” wordt gebruikt; “helper” niet.",
     "specialistInstructions": "Instructies",
     "specialistMaxSteps": "Max. stappen",
-    "specialistModel": "Model",
     "specialistName": "Naam",
     "specialistNameBlank": "Een specialist die het model niet kan aanspreken, kan het ook niet gebruiken.",
     "specialistNameClash": "Iets anders hier heet ook {name}, dus een van de twee zou nooit worden bereikt.",

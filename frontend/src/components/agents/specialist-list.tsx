@@ -350,8 +350,8 @@ function SpecialistResources({
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {/* The picker labels its own Provider and Model fields. */}
         <div className="space-y-1.5">
-          <Label>{t("specialistModel")}</Label>
           <ModelProfilePicker
             profiles={profiles}
             profilesStatus={profilesStatus}

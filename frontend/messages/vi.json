@@ -609,7 +609,6 @@
     "specialistDescriptionDetail": "Những gì mô hình của agent cha đọc khi quyết định có uỷ quyền ở đây hay không - câu quan trọng nhất trong một lần uỷ quyền. “Nghiên cứu một chủ đề và trích dẫn nguồn” sẽ được dùng; “trợ giúp” thì không.",
     "specialistInstructions": "Hướng dẫn",
     "specialistMaxSteps": "Số bước tối đa",
-    "specialistModel": "Mô hình",
     "specialistName": "Tên",
     "specialistNameBlank": "Chuyên gia mà mô hình không thể gọi tên thì không thể dùng.",
     "specialistNameClash": "Có thứ khác ở đây cũng tên là {name}, nên một trong hai sẽ không bao giờ được gọi tới.",

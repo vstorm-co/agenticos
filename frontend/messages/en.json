@@ -649,7 +649,6 @@
     "specialistDescriptionDetail": "What the parent's model reads when deciding whether to delegate here - the highest-leverage sentence in a delegation. “Researches a topic and cites sources” gets used; “helper” does not.",
     "specialistInstructions": "Instructions",
     "specialistMaxSteps": "Max steps",
-    "specialistModel": "Model",
     "specialistName": "Name",
     "specialistNameBlank": "A specialist the model cannot address is one it cannot use.",
     "specialistNameClash": "Something else here is also called {name}, so one of the two would never be reached.",

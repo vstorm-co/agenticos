@@ -2,12 +2,13 @@
 
 import { NativeDisclosure } from "@/components/ui/native-disclosure";
 
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Check, KeyRound, RefreshCw, Trash2 } from "lucide-react";
 
 import { AddModel } from "@/components/agents/add-model";
 import { CONTROL_FOCUS, MENU_ROW } from "@/components/ui/control-styles";
 import { ModelIcon } from "@/components/icons/model-icon";
+import { ProviderRow } from "@/components/vault/provider-row";
 import { ErrorState, LoadingState } from "@/components/states";
 import {
   Select,
@@ -342,10 +343,7 @@ export function ModelProfilePicker({
     // the same control wherever a model is chosen, not a stack of cards here.
     return (
       <div className="@container space-y-3">
-        <div className="flex items-center gap-2">
-          <div className="min-w-0 flex-1">{current}</div>
-          {refresh}
-        </div>
+        {current}
         {cachedFailure}
         <SavedModelFields
           offered={offered}
@@ -354,6 +352,9 @@ export function ModelProfilePicker({
           noKey={(profile) => requireOrganizationKey && !hasKey(profile)}
           disabled={disabled || profilesStatus !== "loaded"}
           onSelect={selectProfile}
+          onDefault={() => onChange(null)}
+          defaultLabel={emptyLabel ?? t("useDefaultModel")}
+          refresh={refresh}
         />
       </div>
     );
@@ -431,6 +432,9 @@ export function ModelProfilePicker({
   );
 }
 
+/** The Model field's choice for "no model of its own". */
+const DEFAULT_CHOICE = "default";
+
 /** Provider, then one of its saved models: the Builder's fields, choosing among what exists. */
 function SavedModelFields({
   offered,
@@ -439,6 +443,9 @@ function SavedModelFields({
   noKey,
   disabled,
   onSelect,
+  onDefault,
+  defaultLabel,
+  refresh,
 }: {
   offered: ModelProfile[];
   value: string | null;
@@ -446,6 +453,10 @@ function SavedModelFields({
   noKey: (profile: ModelProfile) => boolean;
   disabled?: boolean;
   onSelect: (profileId: string) => void;
+  /** No model of its own: the organization's default, or what the caller inherits. */
+  onDefault: () => void;
+  defaultLabel: string;
+  refresh: ReactNode;
 }) {
   const t = useTranslations("agents");
   const { purposes } = useSecretPurposes();
@@ -459,9 +470,11 @@ function SavedModelFields({
   return (
     <div className="grid gap-3 @md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
       <div className="space-y-1.5">
-        <label htmlFor={`${fieldId}-provider`} className="text-sm font-medium">
-          {t("provider")}
-        </label>
+        <div className="flex min-h-5 items-center justify-between gap-2">
+          <label htmlFor={`${fieldId}-provider`} className="text-sm font-medium">
+            {t("provider")}
+          </label>
+        </div>
         <Select value={provider} onValueChange={setPicked} disabled={disabled}>
           <SelectTrigger id={`${fieldId}-provider`}>
             <SelectValue />
@@ -469,23 +482,24 @@ function SavedModelFields({
           <SelectContent>
             {providers.map((id) => (
               <SelectItem key={id} value={id}>
-                <span className="flex min-w-0 items-center gap-2">
-                  <ModelIcon model="" provider={id} />
-                  <span className="truncate">{labelOf(id)}</span>
-                </span>
+                <ProviderRow provider={id} name={labelOf(id)} />
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
       </div>
       <div className="space-y-1.5">
-        <label htmlFor={`${fieldId}-model`} className="text-sm font-medium">
-          {t("model")}
-        </label>
+        <div className="flex min-h-5 items-center justify-between gap-2">
+          <label htmlFor={`${fieldId}-model`} className="text-sm font-medium">
+            {t("model")}
+          </label>
+          <span className="-my-1.5">{refresh}</span>
+        </div>
         <Select
           // Another provider's model is not one of these: the field waits for a choice.
-          value={chosen?.provider === provider ? chosen.id : ""}
+          value={value === null ? DEFAULT_CHOICE : chosen?.provider === provider ? chosen.id : ""}
           onValueChange={(id) => {
+            if (id === DEFAULT_CHOICE) return onDefault();
             const profile = models.find((one) => one.id === id);
             if (profile && usable(profile)) onSelect(id);
           }}
@@ -495,6 +509,7 @@ function SavedModelFields({
             <SelectValue placeholder={t("model")} />
           </SelectTrigger>
           <SelectContent>
+            <SelectItem value={DEFAULT_CHOICE}>{defaultLabel}</SelectItem>
             {models.map((profile) => (
               <SelectItem key={profile.id} value={profile.id} disabled={!usable(profile)}>
                 <span className="flex min-w-0 items-center gap-2">

@@ -646,7 +646,6 @@
     "specialistDescriptionDetail": "É o que o modelo do agente principal lê ao decidir se delega a tarefa para cá - a frase de maior impacto em uma delegação. “Pesquisa um tema e cita fontes” será usado; “ajudante” não será.",
     "specialistInstructions": "Instruções",
     "specialistMaxSteps": "Máximo de etapas",
-    "specialistModel": "Modelo",
     "specialistName": "Nome",
     "specialistNameBlank": "Um especialista que o modelo não consegue endereçar é um especialista que ele não consegue usar.",
     "specialistNameClash": "Outra coisa aqui também se chama {name}, então um dos dois nunca seria alcançado.",

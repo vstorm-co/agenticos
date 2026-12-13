@@ -8723,7 +8723,6 @@
     "specialistDescriptionDetail": "Parent modelin buraya delegation yapıp yapmayacağına karar verirken okuduğu metin - delegation'daki en etkili cümle. “Konuyu araştırır ve kaynak gösterir” kullanılır; “yardımcı” kullanılmaz.",
     "specialistInstructions": "Talimatlar",
     "specialistMaxSteps": "En fazla adım",
-    "specialistModel": "Model",
     "specialistName": "Ad",
     "specialistNameBlank": "Modelin adresleyemediği bir uzmanı kullanması mümkün değildir.",
     "specialistNameClash": "Burada başka bir öğenin adı da {name}; bu nedenle ikisinden birine ulaşılamaz.",
