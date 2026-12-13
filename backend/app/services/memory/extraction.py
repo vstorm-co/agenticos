@@ -438,6 +438,24 @@ def transcript_for_extraction(
     return [selected[index] for index in sorted(selected)]
 
 
+async def _within_allowance(
+    db: AsyncSession, *, organization_id: UUID, owner_key: str, chars: int
+) -> bool:
+    """Whether `chars` more still fit in the person's notes, as a manual save is checked.
+
+    Maintenance writes under the person's lock like a save does, and keeps an
+    updated body's old text in its history, so it counts against the same
+    allowance: otherwise it fills the room and the person's own saves are refused
+    (#3959 review).
+    """
+    from app.services.memory import facade
+
+    used = await memory_repo.personal_note_chars(
+        db, organization_id=organization_id, owner_key=owner_key
+    )
+    return used + chars <= facade.MAX_PERSONAL_NOTE_CHARS
+
+
 async def _maintain_note(
     db: AsyncSession,
     *,
@@ -479,6 +497,10 @@ async def _maintain_note(
     if change.action == "create":
         if existing is not None or not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,63}", change.name):
             return
+        if not await _within_allowance(
+            db, organization_id=run.organization_id, owner_key=owner_key, chars=len(content)
+        ):
+            return
         await memory_repo.create(
             db,
             organization_id=run.organization_id,
@@ -512,6 +534,10 @@ async def _maintain_note(
         return
     replacement = existing.content.replace(before, content, 1)
     if replacement == existing.content or len(replacement) > MAX_AUTOMATIC_NOTE_CHARS:
+        return
+    if not await _within_allowance(
+        db, organization_id=run.organization_id, owner_key=owner_key, chars=len(replacement)
+    ):
         return
     await memory_repo.replace_content(
         db,

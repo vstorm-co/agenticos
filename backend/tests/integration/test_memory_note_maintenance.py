@@ -688,3 +688,44 @@ async def test_maintenance_preserves_the_note_when_a_patch_is_ambiguous_or_over_
     await extraction.extract(db, data.owner.organization_id, run)
     assert note.content == body
     assert await db.scalar(select(MemoryNoteRevision.id)) is None
+
+
+async def test_maintenance_stops_at_the_person_s_note_allowance(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """#3959 review: maintenance created and rewrote notes past the allowance that
+    then refused the person's own saves."""
+    from app.services.memory import facade
+
+    data = await world(db)
+    note = data.note
+    note.auto_update = True
+    await db.commit()
+    used = await memory_repo.personal_note_chars(
+        db, organization_id=data.owner.organization_id, owner_key=note.owner_key
+    )
+    monkeypatch.setattr(facade, "MAX_PERSONAL_NOTE_CHARS", used + 3)
+    run, _ = await session(db, data, at=datetime.now(UTC))
+    changes = [
+        {"action": "create", "name": "fresh-note", "content": "New note", "evidence": QUOTE},
+        {
+            "action": "update",
+            "name": note.name,
+            "before": "Initial",
+            "content": "Changed",
+            "evidence": QUOTE,
+        },
+    ]
+
+    for change in changes:
+
+        async def think(_self, _ctx, *, output_type, _change=change, **_kwargs):
+            return output_type.model_validate({"note": _change})
+
+        monkeypatch.setattr(extraction.ProactiveThinker, "think", think)
+        await extraction.extract(db, data.owner.organization_id, run)
+
+    assert (
+        await db.scalar(select(AgentMemoryFile).where(AgentMemoryFile.name == "fresh-note")) is None
+    )
+    assert note.content == "Initial content"
