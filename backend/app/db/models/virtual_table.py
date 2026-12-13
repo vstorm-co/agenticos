@@ -139,8 +139,11 @@ class VirtualTableSchemaVersion(Base):
     created_by: Mapped[uuid.UUID | None] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
+    # When the version was written - after its transaction took the table's lock - not
+    # when that transaction began: a conversion that waited on an edit must read as
+    # later than the edit when an old revision is restored (#3959 review).
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=text("now()"), nullable=False
+        DateTime(timezone=True), server_default=text("clock_timestamp()"), nullable=False
     )
 
     __table_args__ = (
@@ -287,8 +290,10 @@ class VirtualTableRecordHistory(Base):
         comment="Who or what made the change, as `RecordSource.stored()`; empty on rows "
         "written before 0433_record_history_source, which name only their member",
     )
+    # When the row was written, as a schema version is stamped, so an edit and a
+    # conversion that waited on it keep their real order (#3959 review).
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=text("now()"), nullable=False
+        DateTime(timezone=True), server_default=text("clock_timestamp()"), nullable=False
     )
 
     __table_args__ = (

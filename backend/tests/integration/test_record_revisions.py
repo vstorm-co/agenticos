@@ -67,3 +67,22 @@ async def test_history_names_an_agent_and_a_restore_is_a_new_revision(db) -> Non
     after = await service.list_revisions(ctx, table.id, created.record.id)
     assert after.items[0].revision == 3
     assert after.items[0].after == {customer: "Acme", quantity: 3}
+
+
+async def test_a_schema_version_is_stamped_when_written_not_when_its_transaction_began(db) -> None:
+    """#3959 review: a conversion that waited on an edit's lock read as earlier than it."""
+    from sqlalchemy import func, select
+
+    from app.repositories import virtual_table as virtual_table_repo
+
+    owner = await make_user(db)
+    org = await make_org(db, owner=owner)
+    service = VirtualTableService(db)
+    table = await orders_table(service, ctx_for(owner, org))
+    began = await db.scalar(select(func.now()))
+
+    written = await virtual_table_repo.add_schema_version(
+        db, table_id=table.id, version=table.schema_version + 1, columns=[], created_by=None
+    )
+
+    assert began is not None and written.created_at > began

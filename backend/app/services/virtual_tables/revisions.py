@@ -53,13 +53,17 @@ def _as_it_read(
 
     Shown through the column as it is now, a value of the old type reads as empty or
     as an id - "true" in a text column that became a yes/no showed as nothing, when
-    it is the value a person needs to recover (#3959 review). The change's own
-    version is the last one stamped by then; the column as it was is the latest
-    version before it in which the column had another type.
+    it is the value a person needs to recover (#3959 review). Versions and history
+    rows are both stamped when written, and a change writes its rows and then its
+    version under the table's lock, so the change's own version is the first one
+    stamped at or after its rows; the column as it was is the latest version before
+    it in which the column had another type.
     """
-    known = [version for version in versions if version.created_at <= at]
-    if not known:
+    known = [version for version in versions if version.created_at < at]
+    own = next((version for version in versions if version.created_at >= at), None)
+    if own is None:
         return {}
+    known.append(own)
     shown: dict[str, str] = {}
     for key, value in before.items():
         defs = [
@@ -151,9 +155,11 @@ class RevisionOperations(RecordOperations):
     async def _types_since(self, table_id: UUID, at: datetime) -> dict[str, set[str]]:
         """Every type each column has had from the schema in force at `at` on.
 
-        Both timestamps are their transaction's start, so a version stamped the same
-        instant may have come after the write: it counts as later, and the doubt
-        refuses a restore rather than putting a value back in a type it is not.
+        Both are stamped when written, not when their transaction began: a conversion
+        that began before an edit but took the table's lock after it reads as later, as
+        it was (#3959 review). A version stamped the same instant counts as later too,
+        and the doubt refuses a restore rather than putting a value back in a type it
+        is not.
         """
         versions = await virtual_table_repo.list_schema_versions(self.db, table_id=table_id)
         in_force = [version for version in versions if version.created_at < at][-1:]
