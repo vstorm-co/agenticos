@@ -17,7 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Badge, Button } from "@/components/ui";
+import { Badge, Button, Label } from "@/components/ui";
 import { useModelProviders, useSecretPurposes } from "@/hooks";
 import { useChanged } from "@/hooks/use-changed";
 import type { ProfilesStatus } from "@/hooks/use-model-providers";
@@ -464,20 +464,19 @@ function SavedModelFields({
   const providers = [...new Set(offered.map((profile) => profile.provider))];
   const chosen = offered.find((profile) => profile.id === value);
   const [picked, setPicked] = useState<string | null>(null);
-  const provider = picked ?? chosen?.provider ?? providers[0] ?? "";
+  // On the default there is no provider to show - one would claim the default runs
+  // there - unless only one is offered, when there is nothing to choose.
+  const provider = picked ?? chosen?.provider ?? (providers.length === 1 ? providers[0]! : "");
   const models = offered.filter((profile) => profile.provider === provider);
   const labelOf = (id: string) => purposes.find((purpose) => purpose.id === id)?.label ?? id;
   return (
-    <div className="grid gap-3 @md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+    // The Builder's proportions, with refresh after the fields so both labels sit level.
+    <div className="grid items-end gap-3 @md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto]">
       <div className="space-y-1.5">
-        <div className="flex min-h-5 items-center justify-between gap-2">
-          <label htmlFor={`${fieldId}-provider`} className="text-sm font-medium">
-            {t("provider")}
-          </label>
-        </div>
+        <Label htmlFor={`${fieldId}-provider`}>{t("provider")}</Label>
         <Select value={provider} onValueChange={setPicked} disabled={disabled}>
           <SelectTrigger id={`${fieldId}-provider`}>
-            <SelectValue />
+            <SelectValue placeholder={t("chooseProvider")} />
           </SelectTrigger>
           <SelectContent>
             {providers.map((id) => (
@@ -489,17 +488,15 @@ function SavedModelFields({
         </Select>
       </div>
       <div className="space-y-1.5">
-        <div className="flex min-h-5 items-center justify-between gap-2">
-          <label htmlFor={`${fieldId}-model`} className="text-sm font-medium">
-            {t("model")}
-          </label>
-          <span className="-my-1.5">{refresh}</span>
-        </div>
+        <Label htmlFor={`${fieldId}-model`}>{t("model")}</Label>
         <Select
           // Another provider's model is not one of these: the field waits for a choice.
           value={value === null ? DEFAULT_CHOICE : chosen?.provider === provider ? chosen.id : ""}
           onValueChange={(id) => {
-            if (id === DEFAULT_CHOICE) return onDefault();
+            if (id === DEFAULT_CHOICE) {
+              setPicked(null);
+              return onDefault();
+            }
             const profile = models.find((one) => one.id === id);
             if (profile && usable(profile)) onSelect(id);
           }}
@@ -526,6 +523,7 @@ function SavedModelFields({
           </SelectContent>
         </Select>
       </div>
+      <div className="max-@md:hidden flex h-(--field-height) items-center">{refresh}</div>
     </div>
   );
 }
