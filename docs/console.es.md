@@ -1,5 +1,5 @@
 ---
-source_sha: "7b293396beb0"
+source_sha: "25d28775f8ee"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1228,7 +1228,7 @@ Señale un mensaje para reaccionar: la cara abre seis emoji (**+** ofrece más).
 
 Una respuesta larga repite la fila al final, para que no tenga que volver a subir: primero copiar, luego las reacciones, **Responder** y **⋯**, con la hora y el coste al lado. En el teléfono, mantenga un dedo sobre un mensaje para las mismas reacciones y acciones, y deslícelo hacia un lado para responder.
 
-Las reacciones son sociales. Se muestran en el mensaje con las caras de quienes reaccionaron, y cualquiera que pueda leer el chat puede añadir una. Una reacción nunca cuenta como valoración. El agent que escribió una respuesta lee sus reacciones al inicio de su siguiente turno, como emoji y nombres de quienes reaccionaron. Las valoraciones siguen donde las leen los dashboards, las evaluaciones y los datasets: el chat pregunta **¿Te ha ayudado?** bajo la respuesta más reciente mientras el puntero está sobre ella, y **Valorar esta respuesta** en **⋯** pregunta bajo cualquier otra.
+Las reacciones son sociales. Se muestran en el mensaje con las caras de quienes reaccionaron, y cualquiera que pueda leer el chat puede añadir una. Una reacción nunca cuenta como valoración. El agent que escribió una respuesta lee sus reacciones al inicio de su siguiente turno, como cada emoji y cuántas personas lo añadieron, nunca sus nombres. Las valoraciones siguen donde las leen los dashboards, las evaluaciones y los datasets: el chat pregunta **¿Te ha ayudado?** bajo la respuesta más reciente mientras el puntero está sobre ella, y **Valorar esta respuesta** en **⋯** pregunta bajo cualquier otra.
 
 ### Bifurcar una conversación { #forking }
 
