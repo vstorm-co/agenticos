@@ -1,5 +1,5 @@
 ---
-source_sha: "d034407724f4"
+source_sha: "31ebe9bd9d79"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -682,7 +682,9 @@ beiden Fällen. Ein Streifen über der Tabelle zeigt den Fortschritt, die Kosten
 Eine Füllung arbeitet ihre Zellen in Stapeln von höchstens zwanzig ab und beginnt
 Zellen nicht länger als die Hälfte des Zeitlimits des Workers; scheitert jeder Versuch eines
 Stapels, stoppt die Füllung als fehlgeschlagen, behält die geschriebenen Zellen, und der Rest
-wartet auf den nächsten **Start**.
+wartet auf den nächsten **Start**. Die Füllungen einer Organisation laufen untereinander
+Stapel für Stapel, sodass Füllungen vieler Tabellen warten, statt alle gemeinsam genutzten
+Worker zu belegen.
 
 Jede gefüllte Zelle trägt eine Markierung: gefüllt, **Needs review**, wenn der Agent
 unsicher war und die Spalte eine Prüfung verlangt, oder fehlgeschlagen. Geöffnet zeigt sie

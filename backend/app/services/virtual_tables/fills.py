@@ -27,6 +27,7 @@ a cell a person wrote is taken only by a refill somebody asks for. A person who
 changes a cell while the agent works on it keeps their value.
 """
 
+import asyncio
 import enum
 import json
 import logging
@@ -287,6 +288,17 @@ def _read(fill: TableColumnFill) -> FillRead:
     )
 
 
+def _lane(organization_id: UUID) -> str:
+    """The concurrency key an organization's fill batches share.
+
+    One batch of an organization's fills runs at a time, whatever the number of
+    its tables: each batch makes up to `CELLS_PER_JOB` model runs, and fills of
+    many tables would otherwise hold every shared agent worker the deployment has
+    (Codex on #3959). A fill's own dedupe key still keeps one batch queued per fill.
+    """
+    return f"table-fills:{organization_id}"
+
+
 def _end(fill: TableColumnFill, reason: FillStop | None) -> None:
     fill.state = (FillState.DONE if reason is None else FillState.STOPPED).value
     fill.stop_reason = None if reason is None else reason.value
@@ -354,7 +366,7 @@ async def _queue(
         FillColumn(organization_id=organization_id, fill_id=fill.id),
         organization_id=organization_id,
         dedupe_key=key,
-        concurrency_key=key,
+        concurrency_key=_lane(organization_id),
     )
     return fill
 
@@ -1038,7 +1050,7 @@ class ColumnFiller(RecordOperations):
             payload,
             organization_id=payload.organization_id,
             dedupe_key=key,
-            concurrency_key=key,
+            concurrency_key=_lane(payload.organization_id),
         )
 
 
@@ -1072,6 +1084,18 @@ async def _ask(cell: _Cell) -> _Answered:
                 quotes_others=True,
                 started=started,
             )
+    except asyncio.CancelledError:
+        # A fill books cost only as a cell settles, which a cancelled job never
+        # reaches; the cell stays queued for the next job, so its run's spend is
+        # booked here or not at all (Codex on #3959).
+        if opened:
+            try:
+                await asyncio.shield(_book_interrupted(cell, opened[0]))
+            except Exception:
+                logger.exception(
+                    "table_fill_interrupted_cost_lost", extra={"fill_id": str(cell.fill_id)}
+                )
+        raise
     except AppException as refused:
         return await _failed(cell, opened, refused.message)
     except Exception as exc:
@@ -1083,6 +1107,19 @@ async def _ask(cell: _Cell) -> _Answered:
         cost=run.cost_usd,
         answer=structured[-1] if structured else None,
     )
+
+
+async def _book_interrupted(cell: _Cell, run_id: UUID) -> None:
+    """Add what an interrupted run spent to its fill, and mark its cell asked no more."""
+    async with get_worker_db_context() as db:
+        run = await agent_run_repo.get_run(db, run_id, organization_id=cell.ctx.organization_id)
+        fill = await fill_repo.get(
+            db, cell.fill_id, organization_id=cell.ctx.organization_id, for_update=True
+        )
+        if run is None or fill is None:
+            return
+        fill.cost_usd += run.cost_usd
+        fill_repo.answered(fill, cell.record_id)
 
 
 async def _failed(cell: _Cell, opened: list[UUID], failure: str) -> _Answered:

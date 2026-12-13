@@ -611,7 +611,9 @@ changes, or both. A strip above the table shows its progress, what it has cost, 
 
 A fill works through its cells in batches of at most twenty, each started for no
 longer than half the worker's time limit; if every attempt at a batch fails, the fill stops
-as failed, keeps the cells it wrote, and the rest wait for the next **Start**.
+as failed, keeps the cells it wrote, and the rest wait for the next **Start**. An
+organization's fills run one batch at a time between them, so fills of many tables wait
+their turn rather than taking every worker the deployment shares.
 
 Each filled cell carries a mark: filled, **Needs review** when the agent was unsure and the
 column asks for review, or failed. Opening it shows the agent's note, its sources and a

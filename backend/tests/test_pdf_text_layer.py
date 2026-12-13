@@ -657,6 +657,13 @@ class TestReadingOrder:
     def test_lines_on_one_baseline_read_left_to_right(self) -> None:
         assert text(block(line("right", x=200), line("left", x=72))) == ["left\nright"]
 
+    def test_lines_drawn_at_180_degrees_keep_the_order_they_were_drawn_in(self) -> None:
+        # Codex on #3959: upside-down text reads from the higher x to the lower, so
+        # sorting its fragments by where they start would reverse them.
+        first, second = line("first", x=200), line("second", x=72)
+        first["dir"] = second["dir"] = (-1.0, 0.0)
+        assert text(block(first, second)) == ["first\nsecond"]
+
     def test_an_object_placeholder_is_dropped(self) -> None:
         assert text(block(line("see\ufffc the map"))) == ["see the map"]
 

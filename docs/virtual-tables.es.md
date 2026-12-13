@@ -1,5 +1,5 @@
 ---
-source_sha: "d034407724f4"
+source_sha: "31ebe9bd9d79"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -644,6 +644,8 @@ Un relleno recorre
 sus celdas en lotes de veinte como máximo, y empieza celdas durante no más de la mitad del
 límite de tiempo del worker; si todos los intentos de un lote fallan, el relleno se detiene
 como fallido, conserva las celdas que escribió y el resto espera al siguiente **Start**.
+Los rellenos de una organización avanzan de lote en lote entre todos, así que los de muchas
+tablas esperan su turno en lugar de ocupar todos los workers compartidos.
 
 Cada celda rellenada lleva una marca: rellenada, **Needs review** cuando el agente no
 estaba seguro y la columna pide revisión, o fallida. Al abrirla se ven la nota del agente,

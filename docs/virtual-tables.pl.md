@@ -1,5 +1,5 @@
 ---
-source_sha: "d034407724f4"
+source_sha: "31ebe9bd9d79"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -634,7 +634,9 @@ koszt i **Stop**.
 Wypełnienie przechodzi przez komórki partiami po najwyżej dwadzieścia, a każdą
 zaczyna nie dłużej niż przez połowę limitu czasu workera; jeśli każda próba partii się nie
 uda, wypełnienie zatrzymuje się jako nieudane, zachowuje zapisane komórki, a reszta czeka na
-kolejne **Start**.
+kolejne **Start**. Wypełnienia jednej organizacji idą
+między sobą partia po partii, więc wypełnienia wielu tabel czekają na swoją kolej, zamiast
+zajmować wszystkie wspólne workery.
 
 Każda wypełniona komórka ma znacznik: wypełniona, **Needs review**, gdy agent nie był
 pewny, a kolumna prosi o sprawdzenie, albo nieudana. Po otwarciu widać notatkę agenta,

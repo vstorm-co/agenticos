@@ -299,6 +299,33 @@ describe("TableKanbanView rows and archived options", () => {
     expect(within(billing).getByText("Item e").closest("[data-kanban-archived]")).not.toBeNull();
   });
 
+  it("moves nothing new into the row of an archived option, but lets its cards change lane", async () => {
+    // Codex on #3959: the server refuses an archived option on a write, so a move
+    // into its row could only fail.
+    const retired: ColumnDef = {
+      ...EPIC,
+      options: [...EPIC.options, { id: "legacy", label: "Legacy", archived: true }],
+    };
+    const user = userEvent.setup();
+    board(
+      { swimlane_by: "epic" },
+      [...ITEMS, item("f", { status: "todo", epic: "legacy" })],
+      [TITLE, STATUS, retired, POINTS, AGENT],
+    );
+
+    const legacy = await screen.findByRole("region", { name: "Legacy" });
+    expect(within(legacy).getByText("Item f")).toBeInTheDocument();
+    expect(
+      legacy.parentElement?.querySelector('[data-kanban-row="legacy"] [data-kanban-accepts]'),
+    ).toBeNull();
+    const billing = screen.getByRole("region", { name: "Billing" });
+    await user.click(within(billing).getAllByRole("button", { name: /move to/i })[0]!);
+    expect(screen.queryByRole("menuitem", { name: /· Legacy$/ })).toBeNull();
+    await user.keyboard("{Escape}");
+    await user.click(within(legacy).getByRole("button", { name: /move to/i }));
+    expect(screen.getByRole("menuitem", { name: "Doing · Legacy" })).toBeInTheDocument();
+  });
+
   it("shows no archived lane while no card holds an archived option", async () => {
     board({ swimlane_by: "epic" });
     await screen.findByRole("region", { name: "Billing" });

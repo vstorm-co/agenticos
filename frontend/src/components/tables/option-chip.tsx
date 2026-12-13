@@ -50,17 +50,25 @@ export function selectChips(column: ColumnDef, value: unknown): React.ReactNode 
       />
     );
   }
+  if (column.type !== "single_select" && column.type !== "multi_select") return null;
   if (column.type === "single_select" && typeof value === "string") {
     return <OptionChip column={column} optionId={value} />;
   }
-  if (column.type === "multi_select" && Array.isArray(value) && value.length > 0) {
+  // A record's history keeps each value in the shape the column had then: one
+  // option id before a single select became a multi select, a list after the
+  // reverse. The option ids carry over, so either shape still names its options.
+  const ids =
+    typeof value === "string"
+      ? [value]
+      : Array.isArray(value)
+        ? value.filter((entry): entry is string => typeof entry === "string")
+        : [];
+  if (ids.length > 0) {
     return (
       <span className="flex flex-wrap gap-1">
-        {value
-          .filter((entry): entry is string => typeof entry === "string")
-          .map((entry) => (
-            <OptionChip key={entry} column={column} optionId={entry} />
-          ))}
+        {ids.map((entry) => (
+          <OptionChip key={entry} column={column} optionId={entry} />
+        ))}
       </span>
     );
   }
