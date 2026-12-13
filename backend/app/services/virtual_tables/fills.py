@@ -58,6 +58,7 @@ from app.db.models.agent_run import RunStatus, RunSurface
 from app.db.models.table_column_fill import FillState, FillStop, FillTrigger, TableColumnFill
 from app.db.models.virtual_table import VirtualTable, VirtualTableRecord
 from app.db.session import get_worker_db_context
+from app.repositories import background_job as background_job_repo
 from app.repositories import table_column_fill_repo as fill_repo
 from app.repositories import virtual_table_repo
 from app.repositories.table_column_fill import Runner
@@ -1106,5 +1107,11 @@ async def settle_lost_batch(payload: FillColumn) -> None:
         fill = await fill_repo.get(
             db, payload.fill_id, organization_id=payload.organization_id, for_update=True
         )
-        if fill is not None and fill.state == FillState.RUNNING.value:
-            _end(fill, FillStop.FAILED)
+        if fill is None or fill.state != FillState.RUNNING.value:
+            return
+        # A batch replaced by a newer one is cancelled, and settled like a dead one;
+        # the successor still runs the fill's cells, so it must not be stopped
+        # under it (#3959 review). Ending this job, the worker no longer counts it.
+        if await background_job_repo.active_for_dedupe_key(db, f"fill-column:{fill.id}"):
+            return
+        _end(fill, FillStop.FAILED)

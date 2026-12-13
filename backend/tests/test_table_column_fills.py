@@ -1365,6 +1365,8 @@ async def test_a_batch_lost_for_good_stops_its_fill_as_failed(monkeypatch):
     running, done = _fill(), _fill(state="done", stop_reason=None)
     get = AsyncMock(side_effect=[running, done, None])
     monkeypatch.setattr(module.fill_repo, "get", get)
+    successor = AsyncMock(return_value=False)
+    monkeypatch.setattr(module.background_job_repo, "active_for_dedupe_key", successor)
 
     await handlers.settle_ended(FILL_COLUMN.kind, FILL_COLUMN.dump(PAYLOAD), "timed out")
     await module.settle_lost_batch(PAYLOAD)
@@ -1374,6 +1376,21 @@ async def test_a_batch_lost_for_good_stops_its_fill_as_failed(monkeypatch):
     assert running.finished_at is not None
     assert (done.state, done.stop_reason) == ("done", None)
     assert get.await_args.kwargs["for_update"] is True
+
+
+async def test_a_replaced_batch_leaves_its_fill_to_the_successor(monkeypatch):
+    # #3959 review: a superseded batch is cancelled and settled; a newer batch for
+    # the same fill is still queued and must find the fill running.
+    monkeypatch.setattr(module, "get_worker_db_context", _session)
+    running = _fill()
+    monkeypatch.setattr(module.fill_repo, "get", AsyncMock(return_value=running))
+    successor = AsyncMock(return_value=True)
+    monkeypatch.setattr(module.background_job_repo, "active_for_dedupe_key", successor)
+
+    await module.settle_lost_batch(PAYLOAD)
+
+    assert running.state == "running"
+    assert successor.await_args.args[1] == f"fill-column:{running.id}"
 
 
 async def test_queueing_as_someone_else_joins_the_running_fill(monkeypatch):
