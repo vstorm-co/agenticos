@@ -1,5 +1,5 @@
 ---
-source_sha: "8317d706834f"
+source_sha: "c7d03dc89bec"
 ---
 
 # Governance { #governance }
@@ -3107,6 +3107,8 @@ Bereitstellungsweite Meldungen über pausierte Jobs behalten den normalen Gelese
 Vorlagen zur lesenden Überwachung gemeinsam. Ein Trigger bestimmt, _wann_ eine
 Routine läuft; die Überwachungsvorlage begrenzt, _was_ sie tun darf. Für eine
 Verantwortung genügt eine Routine, statt Watch und Zeitplan für dasselbe Postfach.
+
+Wenn Sie mehrere verbundene Konten regelmäßig prüfen, kann AgenticOS eine stündliche Routine während der Arbeitszeit vorschlagen. Der Assistent prüft, welche Quellen Ihre Automatisierungen bereits abdecken, und wartet auf Ihre Zustimmung. Der gemeinsame Chat protokolliert jeden Lauf. Nur Änderungen mit Handlungsbedarf gelangen in die Inbox. Die Morgennachricht enthält Zahlen und einen Link. Die Titel der Ergebnisse bleiben in der Konsole.
 
 Inbox-Ergebnisse werden ausschließlich über das AgenticOS-MCP-Werkzeug `publish_inbox_finding` veröffentlicht. Jede Routine und jeder Monitor erhält es automatisch, auch ohne Plattformbindung. Ein impliziter Berichtsschlüssel hat keine allgemeinen Plattformrechte: Er ist an einen laufenden Run gebunden und veröffentlicht nur für die besitzende Person. Andere Empfänger, private Inbox-Lesezugriffe und Organisationsverwaltung sind damit nicht möglich. Jede Veröffentlichung prüft Mitgliedschaft, Quellenfreigabe, Pause und Ablauf erneut. Monitore müssen ihre Quelle zuerst erfolgreich lesen; ungelöste Lesefehler verhindern die Meldung. Dringlichkeit respektiert die Einstellung der besitzenden Person.
 

@@ -14,7 +14,7 @@ import pytest
 
 from app.repositories.agent_run import Overnight
 from app.services.proactive import _briefing
-from app.services.proactive._briefing import LISTED, Day, _day, _message, brief
+from app.services.proactive._briefing import Day, _day, _message, brief
 from app.services.proactive.facade import ProactiveService
 from app.worker.tasks import proactive_tasks
 
@@ -27,31 +27,16 @@ NOW = datetime(2026, 10, 23, 6, 0, tzinfo=UTC)
 
 
 class TestTheMessage:
-    def test_it_lists_what_is_new_and_where_the_rest_is(self):
-        text = _message("pl", ["Review #12", "ENG-412"], "https://os.example/inbox")
+    def test_even_a_long_list_sends_only_a_count_and_link(self) -> None:
+        text = _message("pl", 53, "https://os.example/inbox")
         assert text.splitlines() == [
-            "Znaleziska z twoich obserwacji (2):",
-            "• Review #12",
-            "• ENG-412",
+            "Znaleziska z twoich obserwacji (53)",
             "Wszystko w twoim inboksie: https://os.example/inbox",
         ]
 
-    def test_a_long_list_is_cut_and_says_how_many_more(self):
-        titles = [f"Item {n}" for n in range(LISTED + 2)]
-        text = _message("de", titles, "u")
-        assert text.count("•") == LISTED
-        assert "…und 2 weitere." in text
-
-    def test_portuguese_uses_the_accounts_language_for_every_line(self):
-        titles = [f"Item {n}" for n in range(LISTED + 2)]
-        text = _message("pt", titles, "https://os.example/inbox")
-        assert text.startswith("7 novas descobertas dos seus monitoramentos:")
-        assert "…e mais 2." in text
-        assert text.endswith("Tudo na sua inbox: https://os.example/inbox")
-
-    def test_a_language_it_was_not_written_in_reads_english(self):
-        assert _message("ja", ["x"], "u").startswith("1 new from your watches:")
-        assert _message(None, ["x"], "u").startswith("1 new from your watches:")
+    @pytest.mark.parametrize("locale", ["ja", None])
+    def test_a_language_it_was_not_written_in_reads_english(self, locale: str | None) -> None:
+        assert _message(locale, 1, "u").startswith("1 new from your watches")
 
 
 class TestSendingIt:
@@ -104,7 +89,8 @@ class TestSendingIt:
         }
         (_db, org, email, text_for) = direct.await_args.args
         assert (org, email) == (ORG, "ada@acme.test")
-        assert "• Finding 0" in text_for(MagicMock()) and "/inbox" in text_for(MagicMock())
+        text = text_for(MagicMock())
+        assert "Finding" not in text and "2 new from your watches" in text and "/inbox" in text
         assert mark.await_args.kwargs == {
             "suggestion_ids": [finding.id for finding in findings],
             "at": NOW,
@@ -154,7 +140,7 @@ class TestTheDaysPart:
             learned=4,
         )
         text = _message(
-            "en", [], "https://os.example/inbox", day, "https://os.example/settings/memory"
+            "en", 0, "https://os.example/inbox", day, "https://os.example/settings/memory"
         )
         assert text.splitlines() == [
             "Overnight - finished: 3, stopped by a budget: 1, skipped a step that needed you: 1",
@@ -165,9 +151,9 @@ class TestTheDaysPart:
 
     def test_it_follows_the_findings_in_the_persons_language(self):
         day = Day(night=_night(failed=1), approvals=0, questions=1, learned=0)
-        lines = _message("pl", ["ENG-412"], "u", day, "m").splitlines()
-        assert lines[:2] == ["Znaleziska z twoich obserwacji (1):", "• ENG-412"]
-        assert lines[2:4] == ["W nocy - nieudane: 1", "Czeka na ciebie - pytania: 1"]
+        lines = _message("pl", 1, "u", day, "m").splitlines()
+        assert lines[0] == "Znaleziska z twoich obserwacji (1)"
+        assert lines[1:3] == ["W nocy - nieudane: 1", "Czeka na ciebie - pytania: 1"]
 
     def test_every_language_has_every_label(self):
         for language in _briefing.HEADING:
@@ -176,7 +162,7 @@ class TestTheDaysPart:
 
     def test_a_missing_model_is_named_with_where_to_choose_one(self):
         day = Day(night=_night(), approvals=0, questions=0, learned=0, needs_model=True)
-        text = _message("en", [], "https://os.example/inbox", day, "", "https://os.example/ai")
+        text = _message("en", 0, "https://os.example/inbox", day, "", "https://os.example/ai")
         assert "no model is chosen yet. Choose one: https://os.example/ai" in text
         assert not day.counted and not day.empty
 

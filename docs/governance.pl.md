@@ -1,5 +1,5 @@
 ---
-source_sha: "8317d706834f"
+source_sha: "c7d03dc89bec"
 ---
 
 # Governance { #governance }
@@ -2921,6 +2921,8 @@ Alerty o wstrzymanych zadaniach całego wdrożenia zachowują zwykły stan odczy
 monitorowania w trybie odczytu. Trigger określa, _kiedy_ uruchomić rutynę;
 wariant monitorujący ogranicza, _co_ może zrobić. Jedna odpowiedzialność powinna
 mieć jedną rutynę, bez dublowania obserwacji i zadania czasowego dla tej samej poczty.
+
+Jeśli często sprawdzasz kilka połączonych kont, AgenticOS może zaproponować jedną rutynę sprawdzającą zmiany co godzinę w czasie pracy. Sprawdza, które źródła już obejmują Twoje automatyzacje, i czeka na zgodę. Wspólny czat zawiera historię uruchomień. Do Inboxu trafiają tylko zmiany wymagające działania. Poranna wiadomość zawiera liczby i odnośnik. Tytuły ustaleń zostają w konsoli.
 
 Ustalenia trafiają do Inboxu wyłącznie przez narzędzie MCP AgenticOS `publish_inbox_finding`. Każda rutyna i monitor dostają je automatycznie, również bez powiązania platformy. Niejawny klucz raportowania nie ma ogólnych uprawnień platformy: jest przypisany do jednego aktywnego przebiegu i publikuje tylko dla właściciela rutyny. Nie może wskazać innego odbiorcy, czytać prywatnego Inboxu ani administrować organizacją. Każdy zapis sprawdza członkostwo, zgodę na źródła, wstrzymanie i wygaśnięcie. Monitor musi najpierw poprawnie odczytać źródło; nierozwiązany błąd odczytu blokuje publikację. Pilność respektuje ustawienie właściciela monitora.
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "8317d706834f"
+source_sha: "c7d03dc89bec"
 ---
 
 # Governance { #governance }
@@ -2943,6 +2943,8 @@ Las alertas de trabajos pausados de todo el despliegue conservan el estado norma
 supervisión de solo lectura. Un trigger determina _cuándo_ se ejecuta la rutina;
 la plantilla de supervisión limita _qué_ puede hacer. Use una rutina por
 responsabilidad, sin duplicar una observación y una tarea programada para el mismo buzón.
+
+Si consultas varias cuentas conectadas con frecuencia, AgenticOS puede proponerte una rutina que revise los cambios cada hora durante la jornada. Comprueba qué fuentes cubren ya tus automatizaciones y espera tu aprobación. El chat compartido registra cada ejecución. Solo los cambios que requieren atención llegan a Inbox. El mensaje de la mañana incluye cifras y un enlace. Los títulos de los hallazgos quedan en la consola.
 
 Los hallazgos llegan a Inbox únicamente mediante la herramienta MCP de AgenticOS `publish_inbox_finding`. Cada rutina y monitor la recibe automáticamente, incluso sin vinculación de plataforma. La credencial implícita no tiene permisos generales de plataforma: está vinculada a una ejecución activa y publica solo para el propietario de la rutina. No puede elegir otro destinatario, leer el Inbox privado ni administrar la organización. Cada publicación comprueba membresía, consentimiento de fuentes, pausa y vencimiento. Los monitores deben leer correctamente su fuente antes de publicar; los errores de lectura pendientes lo impiden. La urgencia respeta la configuración del propietario.
 

@@ -45,30 +45,16 @@ from app.repositories.member import BRIEFING_EVERY
 from app.services.notifications import NotificationService
 from app.services.proactive._welcome import direct_message
 
-LISTED = 5
-"""How many a direct message names before it says how many more."""
-
 HEADING = {
-    "en": "{count} new from your watches:",
-    "pl": "Znaleziska z twoich obserwacji ({count}):",
-    "de": "Neu aus Ihren Beobachtungen ({count}):",
-    "tr": "Watch'larınızdan {count} yeni bulgu:",
-    "fr": "{count} nouveautés de vos veilles :",
-    "nl": "Nieuwe bevindingen van je bewakingen ({count}):",
-    "pt": "{count} novas descobertas dos seus monitoramentos:",
-    "uk": "Нові результати ваших спостережень ({count}):",
-    "vi": "{count} phát hiện mới từ các mục theo dõi của bạn:",
-}
-MORE = {
-    "en": "…and {count} more.",
-    "pl": "…i jeszcze {count}.",
-    "de": "…und {count} weitere.",
-    "tr": "…ve {count} bulgu daha.",
-    "fr": "…et {count} de plus.",
-    "nl": "…en nog {count}.",
-    "pt": "…e mais {count}.",
-    "uk": "…і ще {count}.",  # noqa: RUF001 - Ukrainian Cyrillic
-    "vi": "…và {count} mục nữa.",
+    "en": "{count} new from your watches",
+    "pl": "Znaleziska z twoich obserwacji ({count})",
+    "de": "Neu aus Ihren Beobachtungen ({count})",
+    "tr": "Watch'larınızdan {count} yeni bulgu",
+    "fr": "{count} nouveautés de vos veilles",
+    "nl": "Nieuwe bevindingen van je bewakingen ({count})",
+    "pt": "{count} novas descobertas dos seus monitoramentos",
+    "uk": "Нові результати ваших спостережень ({count})",
+    "vi": "{count} phát hiện mới từ các mục theo dõi của bạn",
 }
 OPEN = {
     "en": "All of it in your inbox: {url}",
@@ -249,7 +235,7 @@ def _counts(heading: str, pairs: list[tuple[str, int]]) -> list[str]:
 
 def _message(
     locale: str | None,
-    titles: list[str],
+    finding_count: int,
     url: str,
     day: Day | None = None,
     memory_url: str = "",
@@ -257,11 +243,8 @@ def _message(
 ) -> str:
     language = locale if locale in HEADING else "en"
     lines: list[str] = []
-    if titles:
-        lines.append(HEADING[language].replace("{count}", str(len(titles))))
-        lines += [f"• {title}" for title in titles[:LISTED]]
-        if len(titles) > LISTED:
-            lines.append(MORE[language].replace("{count}", str(len(titles) - LISTED)))
+    if finding_count:
+        lines.append(HEADING[language].replace("{count}", str(finding_count)))
     if day is not None:
         label = LABELS[language]
         night = day.night
@@ -360,7 +343,7 @@ async def brief(db: AsyncSession, organization_id: UUID, user_id: UUID, *, now: 
         )
     text = _message(
         user.locale,
-        [finding.title for finding in findings],
+        len(findings),
         f"{settings.FRONTEND_URL}/inbox",
         day,
         f"{settings.FRONTEND_URL}/settings/memory",

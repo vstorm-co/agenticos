@@ -3,8 +3,8 @@
 | Request | Start here | Verify |
 | --- | --- | --- |
 | Tell me if a supported personal Notion source changes | Monitor and inform | Matching account, source scope, item relevance and delivery |
-| Every 30 minutes run my agent to compare Notion and release records | Agent routine in Inbox result mode | Published agent and access, both sources, quiet when nothing changes, stable item identity |
-| Every Friday give the decision and three priorities | Agent routine in report mode | Time zone, input sources, audience and actual delivery |
+| Every 30 minutes run my agent to compare Notion and release records | Agent routine with `publish_inbox_finding` | Published agent and access, both sources, quiet when nothing changes, stable item identity |
+| Every Friday give the decision and three priorities | Agent routine with a report in the run log | Time zone, input sources, audience and actual delivery |
 | Transform every incoming supported event into typed rows | Event-triggered workflow | Event schema, mapping, retry and idempotent output |
 | Remind me tomorrow to review the release | Private Task | Start time, owner and existing equivalent task |
 

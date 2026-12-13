@@ -454,13 +454,34 @@ class TestTheShippedAgenticOSAgent:
             "list_tasks",
             "list_inbox_cases",
             "Monitor and inform",
-            'result_mode="inbox"',
+            "publish_inbox_finding",
             "correct_memory",
             "check_workflow_draft",
             "test_workflow_draft",
             "https://github.com/vstorm-co/agenticos/blob/main/CHANGELOG.md",
         ):
             assert text in template.instructions
+
+
+def test_status_offer_checks_existing_coverage_and_keeps_delivery_explicit() -> None:
+    template = agent_templates.get("general/agenticos")
+    from app.services import skill_library
+
+    automation = skill_library.get("platform-automation")
+    assert template is not None and automation is not None
+    instructions = template.instructions
+    assert 'result_mode="inbox"' not in instructions
+    assert instructions.index("list_routines") < instructions.index("hourly status routine")
+    for clause in ("uncovered sources", "Wait for agreement", 'chat_mode="shared"'):
+        assert clause in instructions
+    for clause in (
+        "last successful read for each source",
+        "partial failure",
+        "publish_inbox_finding",
+        "stable account and item key",
+        "Publish nothing for unchanged items",
+    ):
+        assert clause in automation.content
 
 
 def _instruction_texts(value: object) -> list[str]:
