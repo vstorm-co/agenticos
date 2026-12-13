@@ -17,7 +17,11 @@ from app.schemas.virtual_table import (
     TableRead,
 )
 from app.services.virtual_tables import VirtualTableService
-from app.services.virtual_tables.exceptions import InvalidSchemaError, LossesChangedError
+from app.services.virtual_tables.exceptions import (
+    InvalidSchemaError,
+    LossesChangedError,
+    SchemaVersionConflictError,
+)
 from tests.integration.virtual_table_support import cid, ctx_for, make_org, make_user, orders_table
 
 pytestmark = pytest.mark.anyio
@@ -57,6 +61,12 @@ async def test_the_preview_counts_what_the_change_then_writes_and_writes_nothing
         expected_version=table.schema_version, columns=_retyped(table, "Customer", "integer")
     )
 
+    with pytest.raises(SchemaVersionConflictError):
+        await service.preview_schema(
+            ctx,
+            table.id,
+            change.model_copy(update={"expected_version": table.schema_version - 1}),
+        )
     preview = await service.preview_schema(ctx, table.id, change)
 
     (column,) = preview.columns

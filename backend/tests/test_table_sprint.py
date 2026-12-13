@@ -272,3 +272,10 @@ class _Savepoint:
 
     async def __aexit__(self, *exc: object) -> bool:
         return False
+
+
+def test_a_board_with_no_assignee_column_shares_no_work_out() -> None:
+    board = _board()
+    board.sprint.assignee_field = None
+
+    assert module.SprintOperations._assignees(board, [_record(TODO, 3)], set()) == []

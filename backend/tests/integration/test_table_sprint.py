@@ -332,3 +332,57 @@ async def test_the_running_sprint_is_found_past_a_long_history(db, monkeypatch) 
         ),
     )
     assert done.moved == [] and [failure.code for failure in done.failed] == ["not_found"]
+
+
+async def test_a_sprint_whose_dates_are_missing_or_reversed_is_never_the_running_one(db) -> None:
+    _, ctx, _, views, work, board, sprint = await _team(db)
+    await sprint("Reversed", "2026-12-10", "2026-12-01")
+    later = await sprint("Later", "2026-12-11", "2026-12-20")
+
+    read = await views.read_sprint(ctx, work.id, board.id, on=date(2026, 12, 5), time_zone="UTC")
+
+    assert read.sprint is None
+    assert read.next_sprint is not None and str(read.next_sprint.record_id) == later
+
+
+async def test_a_sprint_is_read_only_from_a_sprint_board_whose_sprints_can_be_read(
+    db, monkeypatch
+) -> None:
+    from app.core.exceptions import NotFoundError
+    from app.schemas.virtual_table import ColumnInput, SchemaUpdate
+    from app.services.virtual_tables import sprint as sprint_module
+
+    _, ctx, tables, views, work, board, _ = await _team(db)
+    on = {"on": date(2026, 12, 5), "time_zone": "UTC"}
+    grid = await views.create_view(ctx, work.id, TableViewCreate(name="All", kind="table"))
+    with pytest.raises(InvalidQueryError, match="not a kanban board"):
+        await views.read_sprint(ctx, work.id, grid.id, **on)
+
+    link = next(column for column in work.columns if column.label == "Sprint")
+    real = sprint_module.SprintOperations._load_table
+
+    async def hidden(self, ctx_, table_id, permission):
+        if table_id == link.link_table_id:
+            raise NotFoundError(message="Table not found")
+        return await real(self, ctx_, table_id, permission)
+
+    with monkeypatch.context() as patched:
+        patched.setattr(sprint_module.SprintOperations, "_load_table", hidden)
+        with pytest.raises(InvalidQueryError, match="cannot see the table of sprints"):
+            await views.read_sprint(ctx, work.id, board.id, **on)
+
+    sprints = await tables.describe_table(ctx, link.link_table_id)
+    retyped = [
+        ColumnInput.model_validate(
+            column.model_dump(exclude={"revision"})
+            | ({"type": "text"} if column.label == "Sprint end" else {})
+        )
+        for column in sprints.columns
+    ]
+    await tables.update_schema(
+        ctx,
+        sprints.id,
+        SchemaUpdate(expected_version=sprints.schema_version, columns=retyped),
+    )
+    with pytest.raises(InvalidQueryError, match="live date columns"):
+        await views.read_sprint(ctx, work.id, board.id, **on)

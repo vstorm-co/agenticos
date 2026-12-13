@@ -1642,3 +1642,17 @@ class TestAChangedFillStopsTheRunningOne:
         assert (running.state, running.stop_reason) == ("stopped", "changed")
         assert done.state == "done"
         module.fill_repo.get.assert_awaited_once()
+
+    async def test_a_fill_that_ended_before_its_lock_is_left_as_it_ended(self, monkeypatch):
+        seen, locked = _fill(), _fill(state="done")
+        monkeypatch.setattr(module.fill_repo, "latest", AsyncMock(return_value=seen))
+        monkeypatch.setattr(module.fill_repo, "get", AsyncMock(return_value=locked))
+
+        await module.stop_changed(
+            MagicMock(flush=AsyncMock()),
+            organization_id=ORG,
+            table_id=uuid.uuid4(),
+            column_ids=[SIZE],
+        )
+
+        assert (locked.state, locked.stop_reason) == ("done", None)
