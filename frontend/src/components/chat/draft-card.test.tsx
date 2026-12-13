@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -431,6 +431,22 @@ describe("rewriting a part of the draft (#3959)", () => {
     expect(toast.success).toHaveBeenCalledWith(
       "Saved. The agent will remember how you like these written.",
     );
+  });
+
+  it("holds the editor while the save is in flight, so nothing typed then is lost", async () => {
+    // Codex on #3959: words typed after Save vanished when the editor closed.
+    let finish: (value: { lesson_queued: boolean }) => void = () => undefined;
+    correctDraft.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    const user = userEvent.setup();
+    render(<DraftCardView card={card([field()])} conversationId="c1" />);
+
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(screen.getByRole("textbox", { name: "Your version" })).toHaveAttribute("readonly");
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
+    finish({ lesson_queued: false });
+    await waitFor(() => expect(screen.queryByRole("textbox", { name: "Your version" })).toBeNull());
   });
 
   it("keeps the editor open when the save is refused", async () => {

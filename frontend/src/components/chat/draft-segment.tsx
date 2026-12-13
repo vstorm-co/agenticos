@@ -61,10 +61,20 @@ export function DraftSegment({
           value={editing}
           onChange={(event) => setEditing(event.target.value)}
           rows={Math.min(14, Math.max(4, editing.split("\n").length + 1))}
+          // Held while the save is in flight: what is saved is what was here at
+          // Save, and words typed meanwhile would vanish when the editor closes.
+          readOnly={saving}
+          aria-busy={saving}
           autoFocus
         />
         <div className="flex justify-end gap-2">
-          <Button type="button" variant="ghost" size="sm" onClick={() => setEditing(null)}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={saving}
+            onClick={() => setEditing(null)}
+          >
             {tDrafts("cancel")}
           </Button>
           <Button
