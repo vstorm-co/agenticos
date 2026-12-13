@@ -304,3 +304,31 @@ async def test_a_record_moved_back_by_an_overlapping_write_burns_down_as_unfinis
 
     assert read.done == 0
     assert read.burndown[-1].remaining == 5
+
+
+async def test_the_running_sprint_is_found_past_a_long_history(db, monkeypatch) -> None:
+    """#3959 review: the oldest sprints filled the sample and hid the running one."""
+    from app.services.virtual_tables import sprint as sprint_module
+
+    _, ctx, tables, views, work, board, sprint = await _team(db)
+    for month in ("09", "10", "11"):
+        await sprint(f"Old {month}", f"2026-{month}-01", f"2026-{month}-14")
+    running = await sprint("Now", "2026-12-01", "2026-12-14")
+    following = await sprint("Next", "2026-12-15", "2026-12-28")
+    monkeypatch.setattr(sprint_module, "MAX_SPRINTS", 2)
+
+    read = await views.read_sprint(ctx, work.id, board.id, on=date(2026, 12, 5), time_zone="UTC")
+
+    assert read.sprint is not None and str(read.sprint.record_id) == running
+    assert read.next_sprint is not None and str(read.next_sprint.record_id) == following
+    done = await views.complete_sprint(
+        ctx,
+        work.id,
+        board.id,
+        SprintComplete(
+            sprint_id=uuid.UUID(running),
+            move_to=uuid.UUID(following),
+            records=[SprintMove(record_id=uuid.uuid4(), expected_revision=1)],
+        ),
+    )
+    assert done.moved == [] and [failure.code for failure in done.failed] == ["not_found"]

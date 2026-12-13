@@ -49,7 +49,7 @@ from app.services.virtual_tables.table_views import _live_config, sprint_dates_p
 from app.services.virtual_tables.timeline import TimelineOperations
 
 MAX_SPRINTS = 500
-"""The most sprints one board's sprints table is read for."""
+"""The most running and upcoming sprints one board's sprints table is read for."""
 
 
 @dataclass(frozen=True)
@@ -75,6 +75,17 @@ def _zone(name: str) -> ZoneInfo:
 
 def _date(value: object) -> date | None:
     return date.fromisoformat(value) if isinstance(value, str) else None
+
+
+def _sprint_ref(board: _Board, row: RecordRead) -> SprintRef | None:
+    """`row` as a sprint, or None when either of its dates is missing or out of order."""
+    start = _date(row.values.get(str(board.sprint.start_field)))
+    end = _date(row.values.get(str(board.sprint.end_field)))
+    if start is None or end is None or start > end:
+        return None
+    return SprintRef(
+        record_id=row.id, name=_title(row, board.sprint_columns, None), start=start, end=end
+    )
 
 
 def _running(sprints: list[SprintRef], on: date) -> SprintRef | None:
@@ -166,7 +177,7 @@ class SprintOperations(TimelineOperations):
         """
         zone = _zone(time_zone)
         board = await self._board(ctx, table_id, view_id, Perm.TABLES_VIEW)
-        sprints = await self._sprints(ctx, board)
+        sprints = await self._sprints(ctx, board, ending_from=on)
         current = _running(sprints, on)
         following = _following(sprints, current.end if current is not None else on)
         unit = "points" if board.kanban.card_sum_field is not None else "records"
@@ -244,11 +255,12 @@ class SprintOperations(TimelineOperations):
                 the one to move to is not one of its sprints.
         """
         board = await self._board(ctx, table_id, view_id, Perm.TABLES_EDIT)
-        known = {sprint.record_id for sprint in await self._sprints(ctx, board)}
-        if data.sprint_id not in known:
+        # Each named sprint is read on its own: a list of them stops at MAX_SPRINTS, and
+        # a sprint past it is still one of the board's (#3959 review).
+        if await self._sprint(ctx, board, data.sprint_id) is None:
             raise InvalidQueryError("sprint_id", "That is not a sprint of this board")
         if data.move_to is not None and (
-            data.move_to not in known or data.move_to == data.sprint_id
+            data.move_to == data.sprint_id or await self._sprint(ctx, board, data.move_to) is None
         ):
             raise InvalidQueryError("move_to", "Choose another sprint of this board")
         writer = RecordOperations(self.db)
@@ -348,30 +360,36 @@ class SprintOperations(TimelineOperations):
             sprint_columns=sprint_columns,
         )
 
-    async def _sprints(self, ctx: AuthContext, board: _Board) -> list[SprintRef]:
-        """The board's sprints that have both dates, oldest first."""
+    async def _sprints(
+        self, ctx: AuthContext, board: _Board, *, ending_from: date
+    ) -> list[SprintRef]:
+        """The board's sprints with both dates that end on `ending_from` or later.
+
+        Filtered by date in the query, so the running and the next sprint are found
+        however many past sprints the table keeps (#3959 review).
+        """
+        still_on = RecordFilter(
+            column_id=board.sprint.end_field, op="gte", value=ending_from.isoformat()
+        )
         rows, _ = await self._collect(
             ctx,
             board.sprints_table.id,
-            [[]],
+            [_filters(board.sprint_columns, [still_on])],
             search=None,
             sort=SortClause(direction="asc"),
             cap=MAX_SPRINTS,
         )
-        starts, ends = str(board.sprint.start_field), str(board.sprint.end_field)
-        sprints: list[SprintRef] = []
-        for row in rows:
-            start, end = _date(row.values.get(starts)), _date(row.values.get(ends))
-            if start is not None and end is not None and start <= end:
-                sprints.append(
-                    SprintRef(
-                        record_id=row.id,
-                        name=_title(row, board.sprint_columns, None),
-                        start=start,
-                        end=end,
-                    )
-                )
-        return sprints
+        return [sprint for row in rows if (sprint := _sprint_ref(board, row)) is not None]
+
+    async def _sprint(self, ctx: AuthContext, board: _Board, record_id: UUID) -> SprintRef | None:
+        """One sprint of the board by id, or None when it is not one with both dates."""
+        row = await virtual_table_repo.get_record(
+            self.db,
+            record_id,
+            table_id=board.sprints_table.id,
+            organization_id=ctx.organization_id,
+        )
+        return None if row is None else _sprint_ref(board, RecordRead.model_validate(row))
 
     async def _sprint_records(
         self, ctx: AuthContext, board: _Board, sprint_id: UUID

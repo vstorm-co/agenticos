@@ -187,12 +187,15 @@ async def test_completing_moves_each_record_on_its_own_and_reports_the_rest(monk
     monkeypatch.setattr(module, "RecordOperations", lambda db: writer)
     service = module.SprintOperations(MagicMock(begin_nested=MagicMock(return_value=_Savepoint())))
     service._board = AsyncMock(return_value=board)
-    service._sprints = AsyncMock(
-        return_value=[
-            SprintRef(record_id=leaving, name="A", start=date(2026, 12, 1), end=date(2026, 12, 14)),
-            SprintRef(record_id=next_, name="B", start=date(2026, 12, 15), end=date(2026, 12, 28)),
-        ]
-    )
+    sprints = {
+        leaving: SprintRef(
+            record_id=leaving, name="A", start=date(2026, 12, 1), end=date(2026, 12, 14)
+        ),
+        next_: SprintRef(
+            record_id=next_, name="B", start=date(2026, 12, 15), end=date(2026, 12, 28)
+        ),
+    }
+    service._sprint = AsyncMock(side_effect=lambda _ctx, _board, sprint_id: sprints.get(sprint_id))
 
     result = await service.complete_sprint(
         MagicMock(),
@@ -247,11 +250,8 @@ async def test_completing_refuses_a_sprint_or_destination_the_board_does_not_hav
     named = {"a": a, "other": uuid.uuid4(), None: None}
     service = module.SprintOperations(MagicMock())
     service._board = AsyncMock(return_value=_board())
-    service._sprints = AsyncMock(
-        return_value=[
-            SprintRef(record_id=a, name="A", start=date(2026, 12, 1), end=date(2026, 12, 14))
-        ]
-    )
+    known = {a: SprintRef(record_id=a, name="A", start=date(2026, 12, 1), end=date(2026, 12, 14))}
+    service._sprint = AsyncMock(side_effect=lambda _ctx, _board, sprint_id: known.get(sprint_id))
 
     with pytest.raises(InvalidQueryError):
         await service.complete_sprint(
