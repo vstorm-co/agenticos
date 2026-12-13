@@ -231,6 +231,11 @@ test("an agent goes from a stored key to a run with a cost", async ({ page, brow
   // 5. publishing
   const publish = page.getByRole("button", { name: "Publish" });
   await expect(publish, "the owner must be able to publish agents").toBeVisible();
+  // The toasts sit top right, over the header's actions, and Sonner holds one open
+  // while the pointer rests on it - which a click aimed at Publish beneath does.
+  for (const close of await page.locator(".console-toasts [data-close-button]").all())
+    await close.click().catch(() => undefined);
+  await expect(page.locator(".console-toasts [data-sonner-toast]")).toHaveCount(0);
   await publish.click();
 
   // The first publish creates the production environment, and the dialog says
