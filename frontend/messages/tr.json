@@ -28748,5 +28748,16 @@
     "unexpectedEnd": "Satır {line}, sütun {column}: JSON erken bitiyor. Bir köşeli ayraç, küme parantezi veya tırnak kapatılmamış.",
     "unexpectedCharacter": "Satır {line}, sütun {column}: beklenmeyen karakter.",
     "format": "JSON’u biçimlendir"
+  },
+  "meetings": {
+    "calendar": {
+      "connectDialog": {
+        "title": "Takvim bağla",
+        "body": "Takvimdeki görüşmeler burada listelenir ve bir bot bunlara katılabilir. Yalnızca takvim okunur.",
+        "google": "Google Takvim",
+        "microsoft": "Outlook Takvim",
+        "connect": "Bağla"
+      }
+    }
   }
 }

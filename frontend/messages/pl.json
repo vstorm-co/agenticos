@@ -31909,7 +31909,14 @@
       "openMeeting": "Otwórz spotkanie",
       "skip": "Pomiń",
       "send": "Wyślij bota",
-      "noneRead": "Nie udało się odczytać żadnego kalendarza"
+      "noneRead": "Nie udało się odczytać żadnego kalendarza",
+      "connectDialog": {
+        "title": "Podłącz kalendarz",
+        "body": "Spotkania z niego pojawią się tutaj i bot będzie mógł do nich dołączać. Czytany jest tylko kalendarz.",
+        "google": "Kalendarz Google",
+        "microsoft": "Kalendarz Outlook",
+        "connect": "Podłącz"
+      }
     },
     "summary": {
       "title": "Podsumowanie",

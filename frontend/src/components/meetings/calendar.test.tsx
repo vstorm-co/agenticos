@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -34,10 +34,30 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/meetings",
 }));
 vi.mock("@/hooks/use-console-router", () => ({ useConsoleRouter: () => ({ push }) }));
+const accounts = vi.hoisted(() => ({ connect: vi.fn() }));
+vi.mock("@/hooks/use-connected-accounts", () => ({
+  useConnectedAccounts: () => ({ connect: accounts.connect, isConnecting: false }),
+}));
+// Google signs in through the deployment's own app, Microsoft has none set up.
+vi.mock("@/hooks/use-integration-setup", () => ({
+  useIntegrationSetup: (provider: string) => ({
+    data: {
+      bridge_status: "disabled",
+      oauth_client_status: provider === "google" ? "ready" : "missing",
+    },
+  }),
+}));
+vi.mock("@/components/vault/connected-account-setup", () => ({
+  ConnectedAccountSetup: ({ target }: { target: { provider: string; products: string[] } }) => (
+    <p>{`setup ${target.provider} ${target.products.join(",")}`}</p>
+  ),
+}));
 vi.mock("@/hooks/use-url-state", () => ({ useUrlState: () => [state.tab, state.setTab] }));
 vi.mock("@/hooks", () => ({
   useAgents: () => ({
     agents: [
+      // The starter is the AgenticOS agent a bot is sent as when none is picked.
+      { id: "a0", name: "AgenticOS agent", is_starter: true, current_version_id: null },
       { id: "a1", name: "Sales", current_version_id: "v1" },
       { id: "a2", name: "Draft", current_version_id: null },
     ],
@@ -207,12 +227,25 @@ describe("the calendar tab", () => {
     expect(screen.getByText(/2 calendars hold more calls than one read takes/)).toBeVisible();
   });
 
-  it("sends the person to connect an account when no calendar is connected", () => {
+  it("connects a calendar from the page itself when none is connected", () => {
     state.upcoming = calendar({ calendars: 0, items: [] });
     render(<UpcomingCalls />);
 
     fireEvent.click(screen.getByRole("button", { name: "Connect an account" }));
-    expect(push).toHaveBeenCalledWith("/mcp-servers");
+    const dialog = within(screen.getByRole("dialog", { name: "Connect a calendar" }));
+    const row = (name: string) => within(dialog.getByText(name).closest("li") as HTMLElement);
+    fireEvent.click(row("Google Calendar").getByRole("button", { name: "Connect" }));
+    expect(accounts.connect).toHaveBeenCalledWith("/", {
+      provider: "google",
+      products: ["google_calendar"],
+      write: false,
+    });
+    expect(push).not.toHaveBeenCalled();
+
+    // With no sign-in app for the provider, its setup opens instead.
+    fireEvent.click(row("Outlook Calendar").getByRole("button", { name: "Connect" }));
+    expect(screen.getByText("setup microsoft outlook_calendar")).toBeInTheDocument();
+    expect(accounts.connect).toHaveBeenCalledTimes(1);
   });
 
   it("waits while the calendar is read", () => {

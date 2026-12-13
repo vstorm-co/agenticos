@@ -30056,5 +30056,16 @@
     "unexpectedEnd": "Ligne {line}, colonne {column} : le JSON se termine trop tôt. Un crochet, une accolade ou un guillemet n’est pas fermé.",
     "unexpectedCharacter": "Ligne {line}, colonne {column} : caractère inattendu.",
     "format": "Formater le JSON"
+  },
+  "meetings": {
+    "calendar": {
+      "connectDialog": {
+        "title": "Connecter un agenda",
+        "body": "Ses appels apparaissent ici, et un bot peut les rejoindre. Seul l’agenda est lu.",
+        "google": "Google Agenda",
+        "microsoft": "Calendrier Outlook",
+        "connect": "Connecter"
+      }
+    }
   }
 }

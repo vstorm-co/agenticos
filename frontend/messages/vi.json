@@ -32142,7 +32142,14 @@
       "openMeeting": "Mở cuộc họp",
       "skip": "Bỏ qua",
       "send": "Gửi bot",
-      "noneRead": "Không thể đọc lịch nào của bạn"
+      "noneRead": "Không thể đọc lịch nào của bạn",
+      "connectDialog": {
+        "title": "Kết nối lịch",
+        "body": "Các cuộc gọi trong lịch sẽ hiện ở đây và bot có thể tham gia. Chỉ lịch được đọc.",
+        "google": "Google Lịch",
+        "microsoft": "Lịch Outlook",
+        "connect": "Kết nối"
+      }
     },
     "summary": {
       "title": "Tóm tắt",

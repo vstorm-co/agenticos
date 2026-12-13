@@ -32026,7 +32026,14 @@
       "openMeeting": "Abrir reunião",
       "skip": "Ignorar",
       "send": "Enviar bot",
-      "noneRead": "Nenhum dos seus calendários pôde ser lido"
+      "noneRead": "Nenhum dos seus calendários pôde ser lido",
+      "connectDialog": {
+        "title": "Conectar um calendário",
+        "body": "As chamadas dele aparecem aqui, e um bot pode entrar nelas. Só o calendário é lido.",
+        "google": "Google Agenda",
+        "microsoft": "Calendário do Outlook",
+        "connect": "Conectar"
+      }
     },
     "summary": {
       "title": "Resumo",

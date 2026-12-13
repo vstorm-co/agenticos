@@ -25,7 +25,8 @@ There are three ways to send one:
   the same.
 - **From the calendar.** **Meetings → Calendar** lists the coming week's calls on
   the member's connected Google and Outlook calendars, with **Send bot** and
-  **Skip** for each. A rule sends a bot without being asked: to every call, to
+  **Skip** for each. With none connected, **Connect an account** connects a
+  Google or Outlook calendar from the tab itself, asking only to read it. A rule sends a bot without being asked: to every call, to
   every call with three or more people, or only to the series the member follows.
   A moved call moves its bot, even past the days the rule looks ahead, and one its
   organizer cancelled gets no bot. A call the member declined gets none from the

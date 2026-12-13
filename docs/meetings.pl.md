@@ -1,5 +1,5 @@
 ---
-source_sha: "3cc7ea0cf4a0"
+source_sha: "167affe3cd89"
 ---
 
 # Spotkania { #meetings }
@@ -29,7 +29,9 @@ Bota można wysłać na trzy sposoby:
   `GET /meetings/readiness`.
 - **Z kalendarza.** **Spotkania → Kalendarz** pokazuje spotkania z najbliższego
   tygodnia z połączonych kalendarzy Google i Outlook członka, z przyciskami
-  **Wyślij bota** i **Pomiń** przy każdym. Reguła wysyła bota bez pytania: na każde
+  **Wyślij bota** i **Pomiń** przy każdym. Bez połączonego kalendarza **Połącz
+  konto** podłącza kalendarz Google albo Outlook na samej karcie, prosząc tylko o
+  jego odczyt. Reguła wysyła bota bez pytania: na każde
   spotkanie, na każde spotkanie z co najmniej trzema osobami albo tylko na serie,
   które członek obserwuje. Przeniesione spotkanie przenosi bota, także poza dni, na
   które reguła patrzy naprzód, a spotkanie odwołane przez organizatora nie dostaje

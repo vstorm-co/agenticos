@@ -73,7 +73,12 @@ vi.mock("@/hooks/use-projects", () => ({
   useProjects: () => ({ projects: [{ id: "pr1", name: "Launch" }] }),
 }));
 vi.mock("@/hooks", () => ({
-  useAgents: () => ({ agents: [{ id: "a1", name: "Sales", current_version_id: "v1" }] }),
+  useAgents: () => ({
+    agents: [
+      { id: "a0", name: "AgenticOS", is_starter: true, current_version_id: "v0" },
+      { id: "a1", name: "Sales", current_version_id: "v1" },
+    ],
+  }),
 }));
 vi.mock("@/hooks/use-meetings", () => ({
   useMeetings: () => ({

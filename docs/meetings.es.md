@@ -1,5 +1,5 @@
 ---
-source_sha: "3cc7ea0cf4a0"
+source_sha: "167affe3cd89"
 ---
 
 # Reuniones { #meetings }
@@ -29,7 +29,9 @@ Hay tres maneras:
   responde lo mismo.
 - **Desde el calendario.** **Reuniones → Calendario** muestra las llamadas de la
   próxima semana en los calendarios de Google y Outlook conectados del miembro,
-  con **Enviar bot** y **Omitir** en cada una. Una regla envía un bot sin que
+  con **Enviar bot** y **Omitir** en cada una. Sin ninguno conectado, **Conectar
+  una cuenta** conecta un calendario de Google o de Outlook desde la propia
+  pestaña, pidiendo solo leerlo. Una regla envía un bot sin que
   nadie lo pida: a cada llamada, a cada llamada con tres o más personas, o solo a
   las series que sigue el miembro. Una llamada movida mueve su bot, incluso más
   allá de los días que la regla mira por adelantado, y una que su organizador

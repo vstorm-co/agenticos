@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { CalendarDays } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -12,9 +13,8 @@ import {
   ListCard,
   ListCardEmpty,
 } from "@/components/ui";
-import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 import { useUpcomingMeetings } from "@/hooks/use-meetings";
-import { ROUTES } from "@/lib/constants";
+import { CalendarConnect } from "./calendar-connect";
 import { CalendarRule } from "./calendar-rule";
 import { UpcomingCall } from "./upcoming-call";
 
@@ -25,70 +25,80 @@ import { UpcomingCall } from "./upcoming-call";
 export function UpcomingCalls() {
   const t = useTranslations("meetings.calendar");
   const tc = useTranslations("common");
-  const router = useRouter();
+  const [connecting, setConnecting] = useState(false);
   const { upcoming, isLoading, error, refetch } = useUpcomingMeetings();
   const connected = !!upcoming && upcoming.calendars > 0;
   // Each calendar that could not be read names itself once in `errors`.
   const unread = connected && upcoming.errors.length >= upcoming.calendars;
 
   return (
-    <ListCard
-      fill
-      namedByPage
-      title={t("title")}
-      counted={upcoming ? t("count", { count: upcoming.items.length }) : null}
-      empty={!!upcoming && !connected}
-      contentClassName="p-0"
-    >
-      {error ? (
-        <ErrorState cta={{ label: tc("retry"), onClick: () => void refetch() }} />
-      ) : isLoading || !upcoming ? (
-        <LoadingState variant="skeleton-list" rows={3} className="p-5" />
-      ) : !connected ? (
-        <ListCardEmpty
-          icon={CalendarDays}
-          title={t("noCalendarTitle")}
-          description={t("noCalendarBody")}
-          cta={{ label: t("connect"), onClick: () => router.push(ROUTES.MCP_SERVERS) }}
-        />
-      ) : (
-        <>
-          <CalendarRule />
-          {upcoming.errors.length > 0 && (
-            <Alert variant="warning" className="mx-4 mb-4 w-auto sm:mx-5">
-              <AlertTitle>{unread ? t("noneRead") : t("failedRead")}</AlertTitle>
-              <AlertDescription>
-                <ul>
-                  {upcoming.errors.map((problem) => (
-                    <li key={problem}>{problem}</li>
-                  ))}
-                </ul>
-                <Button size="sm" variant="outline" className="mt-2" onClick={() => void refetch()}>
-                  {tc("retry")}
-                </Button>
-              </AlertDescription>
-            </Alert>
-          )}
-          {upcoming.incomplete > 0 && (
-            <Alert variant="info" className="mx-4 mb-4 w-auto sm:mx-5">
-              <AlertDescription>{t("readPartly", { count: upcoming.incomplete })}</AlertDescription>
-            </Alert>
-          )}
-          {unread ? null : upcoming.items.length === 0 ? (
-            <ListCardEmpty
-              icon={CalendarDays}
-              title={t("emptyTitle")}
-              description={t("emptyBody")}
-            />
-          ) : (
-            <ul className="divide-border border-border divide-y border-t">
-              {upcoming.items.map((call) => (
-                <UpcomingCall key={call.event_key} call={call} />
-              ))}
-            </ul>
-          )}
-        </>
-      )}
-    </ListCard>
+    <>
+      <ListCard
+        fill
+        namedByPage
+        title={t("title")}
+        counted={upcoming ? t("count", { count: upcoming.items.length }) : null}
+        empty={!!upcoming && !connected}
+        contentClassName="p-0"
+      >
+        {error ? (
+          <ErrorState cta={{ label: tc("retry"), onClick: () => void refetch() }} />
+        ) : isLoading || !upcoming ? (
+          <LoadingState variant="skeleton-list" rows={3} className="p-5" />
+        ) : !connected ? (
+          <ListCardEmpty
+            icon={CalendarDays}
+            title={t("noCalendarTitle")}
+            description={t("noCalendarBody")}
+            cta={{ label: t("connect"), onClick: () => setConnecting(true) }}
+          />
+        ) : (
+          <>
+            <CalendarRule />
+            {upcoming.errors.length > 0 && (
+              <Alert variant="warning" className="mx-4 mb-4 w-auto sm:mx-5">
+                <AlertTitle>{unread ? t("noneRead") : t("failedRead")}</AlertTitle>
+                <AlertDescription>
+                  <ul>
+                    {upcoming.errors.map((problem) => (
+                      <li key={problem}>{problem}</li>
+                    ))}
+                  </ul>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="mt-2"
+                    onClick={() => void refetch()}
+                  >
+                    {tc("retry")}
+                  </Button>
+                </AlertDescription>
+              </Alert>
+            )}
+            {upcoming.incomplete > 0 && (
+              <Alert variant="info" className="mx-4 mb-4 w-auto sm:mx-5">
+                <AlertDescription>
+                  {t("readPartly", { count: upcoming.incomplete })}
+                </AlertDescription>
+              </Alert>
+            )}
+            {unread ? null : upcoming.items.length === 0 ? (
+              <ListCardEmpty
+                icon={CalendarDays}
+                title={t("emptyTitle")}
+                description={t("emptyBody")}
+              />
+            ) : (
+              <ul className="divide-border border-border divide-y border-t">
+                {upcoming.items.map((call) => (
+                  <UpcomingCall key={call.event_key} call={call} />
+                ))}
+              </ul>
+            )}
+          </>
+        )}
+      </ListCard>
+      <CalendarConnect open={connecting} onOpenChange={setConnecting} />
+    </>
   );
 }

@@ -32142,7 +32142,14 @@
       "openMeeting": "Open meeting",
       "skip": "Skip",
       "send": "Send bot",
-      "noneRead": "None of your calendars could be read"
+      "noneRead": "None of your calendars could be read",
+      "connectDialog": {
+        "title": "Connect a calendar",
+        "body": "The calls on it are listed here, and a bot can join them. Only the calendar is read.",
+        "google": "Google Calendar",
+        "microsoft": "Outlook Calendar",
+        "connect": "Connect"
+      }
     },
     "summary": {
       "title": "Summary",

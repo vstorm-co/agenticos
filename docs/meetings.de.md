@@ -1,5 +1,5 @@
 ---
-source_sha: "3cc7ea0cf4a0"
+source_sha: "167affe3cd89"
 ---
 
 # Meetings { #meetings }
@@ -31,7 +31,9 @@ Es gibt drei Wege:
   dasselbe.
 - **Aus dem Kalender.** **Meetings → Kalender** zeigt die Anrufe der kommenden
   Woche aus den verbundenen Google- und Outlook-Kalendern des Mitglieds, mit
-  **Bot senden** und **Überspringen** bei jedem. Eine Regel schickt einen Bot,
+  **Bot senden** und **Überspringen** bei jedem. Ist keiner verbunden, verbindet
+  **Konto verbinden** einen Google- oder Outlook-Kalender direkt im Tab und fragt
+  nur nach Lesezugriff. Eine Regel schickt einen Bot,
   ohne dass jemand fragt: zu jedem Anruf, zu jedem Anruf mit drei oder mehr
   Personen oder nur zu den Serien, denen das Mitglied folgt. Ein verschobener
   Anruf verschiebt seinen Bot, auch über die Tage hinaus, die die Regel

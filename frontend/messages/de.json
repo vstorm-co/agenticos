@@ -31456,7 +31456,14 @@
       "openMeeting": "Meeting öffnen",
       "skip": "Überspringen",
       "send": "Bot senden",
-      "noneRead": "Keiner deiner Kalender konnte gelesen werden"
+      "noneRead": "Keiner deiner Kalender konnte gelesen werden",
+      "connectDialog": {
+        "title": "Kalender verbinden",
+        "body": "Seine Termine erscheinen hier, und ein Bot kann ihnen beitreten. Gelesen wird nur der Kalender.",
+        "google": "Google Kalender",
+        "microsoft": "Outlook-Kalender",
+        "connect": "Verbinden"
+      }
     },
     "summary": {
       "title": "Zusammenfassung",

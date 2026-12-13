@@ -32026,7 +32026,14 @@
       "openMeeting": "Vergadering openen",
       "skip": "Overslaan",
       "send": "Bot sturen",
-      "noneRead": "Geen van je agenda's kon worden gelezen"
+      "noneRead": "Geen van je agenda's kon worden gelezen",
+      "connectDialog": {
+        "title": "Agenda koppelen",
+        "body": "De gesprekken erin verschijnen hier, en een bot kan eraan deelnemen. Alleen de agenda wordt gelezen.",
+        "google": "Google Agenda",
+        "microsoft": "Outlook-agenda",
+        "connect": "Koppelen"
+      }
     },
     "summary": {
       "title": "Samenvatting",
