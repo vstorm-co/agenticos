@@ -120,11 +120,16 @@ def _schema(at: datetime, **types: str) -> SimpleNamespace:
     )
 
 
-async def _restore(service, record, later, *, revision: int, expected: int, schemas=None):
+async def _restore(
+    service, record, later, *, revision: int, expected: int, schemas=None, written="update"
+):
     """Restore `revision`, whose own history row is written at `AT` like every later one."""
     with (
         patch(f"{REPO}.get_record", AsyncMock(return_value=record)),
-        patch(f"{REPO}.record_history", AsyncMock(return_value=[*later, _row(revision)])),
+        patch(
+            f"{REPO}.record_history",
+            AsyncMock(return_value=[*later, _row(revision, written)]),
+        ),
         patch(
             f"{REPO}.list_schema_versions",
             AsyncMock(return_value=schemas or [_schema(AT - timedelta(days=1))]),
@@ -185,6 +190,37 @@ async def test_restore_refuses_to_reach_back_across_a_column_s_type_change(servi
         await _restore(service, record, later, revision=1, expected=3, schemas=schemas)
     assert refused.value.details == {"revision": 1, "columns": ["Title"]}
     service.update_record.assert_not_called()
+
+
+async def test_a_revision_a_conversion_wrote_restores_into_the_type_it_made(service):
+    # Codex on #3959: a select made text at revision 2, the text edited at 3; the
+    # conversion's own revision is stamped before the schema it publishes, and
+    # restoring it was refused as if it held the option's id.
+    record = _record(3, {TITLE: "Lead, edited"})
+    later = [_row(3, before={TITLE: "Lead"}, after={TITLE: "Lead, edited"})]
+    schemas = [
+        _schema(AT - timedelta(days=1), title="single_select"),
+        _schema(AT + timedelta(seconds=1)),
+    ]
+    await _restore(
+        service, record, later, revision=2, expected=3, schemas=schemas, written="retype"
+    )
+    sent = service.update_record.await_args
+    assert sent is not None and sent.args[3].values == {TITLE: "Lead"}
+
+
+async def test_a_conversion_s_revision_still_refuses_a_later_type_change(service):
+    record = _record(3, {TITLE: "Lead, edited"})
+    later = [_row(3, before={TITLE: "Lead"}, after={TITLE: "Lead, edited"})]
+    schemas = [
+        _schema(AT - timedelta(days=1), title="single_select"),
+        _schema(AT + timedelta(seconds=1)),
+        _schema(AT + timedelta(hours=1), title="single_select"),
+    ]
+    with pytest.raises(BadRequestError, match="changed type"):
+        await _restore(
+            service, record, later, revision=2, expected=3, schemas=schemas, written="retype"
+        )
 
 
 async def test_a_type_change_before_the_revision_does_not_stop_its_restore(service):

@@ -152,7 +152,9 @@ class RevisionOperations(RecordOperations):
             )
         return RecordRevisionList(items=items, has_more=len(rows) > len(page))
 
-    async def _types_since(self, table_id: UUID, at: datetime) -> dict[str, set[str]]:
+    async def _types_since(
+        self, table_id: UUID, at: datetime, *, converted: bool
+    ) -> dict[str, set[str]]:
         """Every type each column has had from the schema in force at `at` on.
 
         Both are stamped when written, not when their transaction began: a conversion
@@ -160,9 +162,13 @@ class RevisionOperations(RecordOperations):
         it was (#3959 review). A version stamped the same instant counts as later too,
         and the doubt refuses a restore rather than putting a value back in a type it
         is not.
+
+        A revision a conversion wrote (`converted`) already holds the converted value,
+        though it is stamped before the schema the conversion publishes: its types
+        start at that schema, not the one it replaced.
         """
         versions = await virtual_table_repo.list_schema_versions(self.db, table_id=table_id)
-        in_force = [version for version in versions if version.created_at < at][-1:]
+        in_force = [] if converted else [v for v in versions if v.created_at < at][-1:]
         types: dict[str, set[str]] = {}
         for version in [*in_force, *(v for v in versions if v.created_at >= at)]:
             for column in version.columns:
@@ -233,7 +239,9 @@ class RevisionOperations(RecordOperations):
         # option's id put back into a text column reads as the id. The schema says so
         # even where the change rewrote nothing here, the cell then being empty; a
         # retyped column whose cell the restore leaves as it is stops nothing.
-        since = await self._types_since(table.id, written.created_at)
+        since = await self._types_since(
+            table.id, written.created_at, converted=written.operation == "retype"
+        )
         retyped = [restorable[key].label for key in changes if len(since.get(key, ())) > 1]
         if retyped:
             raise BadRequestError(
