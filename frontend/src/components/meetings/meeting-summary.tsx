@@ -23,26 +23,53 @@ import { ROUTES } from "@/lib/constants";
 import type {
   DeliveryEffect,
   DeliverySkip,
+  FollowedUpItem,
   MeetingDetail,
+  SinceLast,
   Summary,
   SummaryDelivery,
   SummaryVersion,
   TaskCandidate,
   TaskCandidateEdit,
+  Transcript,
 } from "@/lib/meetings-api";
-import { cn } from "@/lib/utils";
+import { cn, formatDate } from "@/lib/utils";
+import type { MeetingOwnerActions } from "./meeting-context";
+import { MeetingInstructions } from "./meeting-instructions";
 import { formatDay, sourceLink } from "./meeting-links";
+import { useMeetingName } from "./meeting-status";
 import { SummaryChanges } from "./summary-comparison";
 
-/** The summary read, its decisions, and its action items to add to a task board. */
+/** When a transcript line was said, as the clock read in the call; null for a line not read. */
+type LineTime = (version: number | null, seq: number) => string | null;
+
+function useLineTime(transcript: Transcript | undefined): LineTime {
+  const locale = useLocale();
+  return (version, seq) => {
+    if (!transcript || (version !== null && version !== transcript.version)) return null;
+    const line = transcript.lines.find((candidate) => candidate.seq === seq);
+    return line
+      ? new Date(line.spoken_at).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" })
+      : null;
+  };
+}
+
+/**
+ * The summary read: the owner's instructions it followed, what it says, what the series'
+ * previous meeting left open, its decisions, and its action items to add to a task board.
+ */
 export function MeetingSummary({
   meeting,
   summary,
   live,
+  transcript,
+  owner,
 }: {
   meeting: MeetingDetail;
   summary: Summary | undefined;
   live: boolean;
+  transcript: Transcript | undefined;
+  owner: MeetingOwnerActions | null;
 }) {
   const t = useTranslations("meetings.summary");
   const tErrors = useTranslations("errors");
@@ -79,12 +106,13 @@ export function MeetingSummary({
     }
   };
   const again = () => run(() => resummarize.mutateAsync(), t("requested"));
+  const lineTime = useLineTime(transcript);
 
   return (
     <Card>
       <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
-        <CardTitle>{t("title")}</CardTitle>
-        <div className="flex flex-wrap items-center gap-2">
+        <CardTitle className="sr-only">{t("title")}</CardTitle>
+        <div className="flex flex-1 flex-wrap items-center gap-2">
           {summaries.length > 1 && (
             <NativeSelect
               aria-label={t("version")}
@@ -126,20 +154,17 @@ export function MeetingSummary({
             <Button
               size="sm"
               variant="outline"
+              className="ms-auto"
               disabled={resummarize.isPending}
               onClick={() => void again()}
             >
               {t("again")}
             </Button>
           )}
-          {meeting.owned && looking === null && clear.length > 0 && (
-            <Button size="sm" onClick={() => void addTasks(clear)} disabled={add.isPending}>
-              {t("addClear")}
-            </Button>
-          )}
         </div>
       </CardHeader>
-      <CardContent className="space-y-5">
+      <CardContent className="space-y-6">
+        {owner && <MeetingInstructions owner={owner} />}
         <Transcription
           meeting={meeting}
           busy={transcribe.isPending}
@@ -162,13 +187,13 @@ export function MeetingSummary({
             <div className="grid gap-4 md:grid-cols-2">
               <section className="space-y-2">
                 <h3 className="text-muted-foreground text-xs">{t("compareRead")}</h3>
-                <SummaryBody summary={summary} />
+                <SummaryBody summary={summary} meetingId={meeting.id} lineTime={lineTime} />
               </section>
               <section className="space-y-2">
                 <h3 className="text-muted-foreground text-xs">
                   {versionLabel(t, other.data, meeting.current_summary)}
                 </h3>
-                <SummaryBody summary={other.data} />
+                <SummaryBody summary={other.data} meetingId={meeting.id} lineTime={lineTime} />
               </section>
             </div>
           </>
@@ -184,10 +209,24 @@ export function MeetingSummary({
           <p className="text-muted-foreground text-sm">{t("writing")}</p>
         ) : (
           <>
-            <SummaryBody summary={displayed} />
+            <SummaryBody
+              summary={displayed}
+              meetingId={meeting.id}
+              lineTime={lineTime}
+              sinceLast={looking === null ? displayed.since_last : null}
+            />
             {displayed.tasks.length > 0 && (
               <section className="space-y-2">
-                <h3 className="text-sm font-medium">{t("tasks")}</h3>
+                <div className="flex flex-wrap items-center gap-3">
+                  <h3 className="text-muted-foreground flex-1 text-sm font-semibold">
+                    {t("tasks")}
+                  </h3>
+                  {meeting.owned && looking === null && clear.length > 0 && (
+                    <Button size="sm" onClick={() => void addTasks(clear)} disabled={add.isPending}>
+                      {t("addClear", { count: clear.length })}
+                    </Button>
+                  )}
+                </div>
                 <ul className="divide-border divide-y rounded-lg border">
                   {displayed.tasks.map((task) => (
                     <TaskRow
@@ -195,6 +234,7 @@ export function MeetingSummary({
                       task={task}
                       meetingId={meeting.id}
                       transcriptVersion={displayed.transcript_version}
+                      lineTime={lineTime}
                       // Only the summary read adds tasks; another one is looked at.
                       owned={meeting.owned && looking === null}
                       busy={add.isPending || dismiss.isPending || editTask.isPending}
@@ -280,7 +320,10 @@ function Attempt({
   );
 }
 
-/** Where the first summary went on its own, and a way to try a place that failed again. */
+/**
+ * Where the first summary went on its own: one quiet line for what went, and a row with
+ * a way to try again for each place that failed.
+ */
 function Deliveries({
   deliveries,
   owned,
@@ -293,65 +336,192 @@ function Deliveries({
   onRetry: (effect: DeliveryEffect) => void;
 }) {
   const t = useTranslations("meetings.summary.deliveries");
-  const outcome = (delivery: SummaryDelivery) =>
-    delivery.status === "delivered"
-      ? t(`delivered.${delivery.effect}`)
-      : delivery.status === "failed"
-        ? t("failed", { detail: delivery.detail ?? "" })
-        : t(`skipped.${delivery.detail as DeliverySkip}`);
+  const failed = deliveries.filter((delivery) => delivery.status === "failed");
+  const went = deliveries
+    .filter((delivery) => delivery.status !== "failed")
+    .map((delivery) =>
+      delivery.status === "delivered"
+        ? t(`delivered.${delivery.effect}`)
+        : t(`skipped.${delivery.detail as DeliverySkip}`),
+    );
   return (
-    <section className="space-y-2">
-      <h3 className="text-sm font-medium">{t("title")}</h3>
-      <ul className="divide-border divide-y rounded-lg border">
-        {deliveries.map((delivery) => (
-          <li key={delivery.effect} className="flex flex-wrap items-center gap-3 px-3 py-2">
-            <span className="w-28 shrink-0 text-sm font-medium">
-              {t(`effects.${delivery.effect}`)}
-            </span>
-            <span
-              className={cn(
-                "min-w-0 flex-1 text-sm",
-                delivery.status === "failed" ? "text-destructive-ink" : "text-muted-foreground",
-              )}
+    <section aria-label={t("title")} className="space-y-2 border-t pt-4">
+      {failed.map((delivery) => (
+        <div
+          key={delivery.effect}
+          className="border-destructive/40 flex flex-wrap items-center gap-3 rounded-lg border px-3 py-2"
+        >
+          <span className="text-destructive-ink min-w-0 flex-1 text-sm">
+            {t(`effects.${delivery.effect}`)}: {t("failed", { detail: delivery.detail ?? "" })}
+          </span>
+          {owned && (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={busy}
+              onClick={() => onRetry(delivery.effect)}
             >
-              {outcome(delivery)}
-            </span>
-            {owned && delivery.status === "failed" && (
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={busy}
-                onClick={() => onRetry(delivery.effect)}
-              >
-                {t("retry")}
-              </Button>
-            )}
-          </li>
-        ))}
-      </ul>
+              {t("retry")}
+            </Button>
+          )}
+        </div>
+      ))}
+      {went.length > 0 && <p className="text-muted-foreground text-xs">{went.join(" · ")}</p>}
     </section>
   );
 }
 
-function SummaryBody({ summary }: { summary: Summary }) {
+function SummaryBody({
+  summary,
+  meetingId,
+  lineTime,
+  sinceLast = null,
+}: {
+  summary: Summary;
+  meetingId: string;
+  lineTime: LineTime;
+  sinceLast?: SinceLast | null;
+}) {
   const t = useTranslations("meetings.summary");
   return (
     <>
       {summary.held && (
         <p className="bg-muted rounded-lg px-3 py-2 text-sm">{t(`held.${summary.held}`)}</p>
       )}
-      <p className="text-sm whitespace-pre-wrap">{summary.body}</p>
+      <p className="text-[15px] leading-relaxed whitespace-pre-wrap">{summary.body}</p>
+      {sinceLast && <SinceLastMeeting since={sinceLast} />}
       {summary.decisions.length > 0 && (
         <section className="space-y-2">
-          <h3 className="text-sm font-medium">{t("decisions")}</h3>
-          <ul className="list-disc space-y-1 pl-5 text-sm">
-            {summary.decisions.map((decision) => (
-              <li key={decision}>{decision}</li>
-            ))}
+          <h3 className="text-muted-foreground text-sm font-semibold">{t("decisions")}</h3>
+          <ul className="space-y-1.5 text-sm">
+            {summary.decisions.map((decision, index) => {
+              const seq = summary.decision_lines[index] ?? null;
+              return (
+                <li key={decision} className="flex items-baseline gap-3">
+                  <span className="min-w-0 flex-1">{decision}</span>
+                  {seq !== null && (
+                    <SourceLink
+                      href={sourceLink(meetingId, summary.transcript_version, seq)}
+                      time={lineTime(summary.transcript_version, seq)}
+                    />
+                  )}
+                </li>
+              );
+            })}
           </ul>
         </section>
       )}
     </>
+  );
+}
+
+/** A link to the line something was said in, named by when it was said where that is known. */
+function SourceLink({ href, time }: { href: string; time: string | null }) {
+  const t = useTranslations("meetings.summary");
+  return (
+    <Link
+      href={href}
+      scroll={false}
+      aria-label={time ? t("heardAt", { time }) : t("source")}
+      className="bg-muted text-muted-foreground hover:text-foreground shrink-0 rounded-md px-1.5 py-0.5 text-xs tabular-nums"
+    >
+      {time ?? t("source")}
+    </Link>
+  );
+}
+
+/**
+ * What the series' previous meeting left, as the task board has it now: done, still
+ * open, changed there, or suggested and never added. The assistant read the same.
+ */
+function SinceLastMeeting({ since }: { since: SinceLast }) {
+  const t = useTranslations("meetings.sinceLast");
+  const locale = useLocale();
+  const name = useMeetingName();
+  const items = [...since.open, ...since.closed, ...since.suggested];
+  if (items.length === 0) return null;
+  return (
+    <section className="space-y-2">
+      <div className="flex flex-wrap items-baseline gap-2">
+        <h3 className="text-muted-foreground text-sm font-semibold">{t("title")}</h3>
+        <Link
+          href={`${ROUTES.MEETINGS}/${since.meeting.meeting_id}`}
+          className="text-muted-foreground hover:text-foreground text-xs underline-offset-4 hover:underline"
+          title={name(since.meeting)}
+        >
+          {formatDate(since.meeting.created_at, locale)}
+        </Link>
+      </div>
+      <ul className="space-y-1.5 text-sm">
+        {items.map((item) => (
+          <FollowedUp key={item.candidate_id} item={item} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+const PILL = {
+  open: "bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-200",
+  done: "bg-emerald-100 text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-200",
+  cancelled: "bg-muted text-muted-foreground",
+  changed: "bg-muted text-foreground",
+  suggested: "bg-muted text-muted-foreground",
+} as const;
+
+// The keys a change on the board is said by, listed so the message check counts them read.
+type ChangeMessage = "changed.title" | "changed.assignee" | "changed.due";
+
+/** One item: how it stands on the board, its title there, who has it, and what changed. */
+function FollowedUp({ item }: { item: FollowedUpItem }) {
+  const t = useTranslations("meetings.sinceLast");
+  const locale = useLocale();
+  const state: keyof typeof PILL =
+    item.status === null
+      ? "suggested"
+      : item.status === "done"
+        ? "done"
+        : item.status === "cancelled"
+          ? "cancelled"
+          : item.changed.length > 0
+            ? "changed"
+            : "open";
+  const closed = state === "done" || state === "cancelled";
+  // A promised day is read at its noon, so it is the same day in any reader's zone.
+  const due = item.due_at ?? (item.heard_due_on && `${item.heard_due_on}T12:00:00`);
+  const details = [
+    item.assignee_name,
+    due && !closed && t("due", { date: formatDate(due, locale) }),
+    ...item.changed.map((change) => t(`changed.${change}` as ChangeMessage)),
+  ].filter(Boolean);
+
+  return (
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <span
+        className={cn(
+          "w-24 shrink-0 rounded-full px-2 py-0.5 text-center text-xs font-medium",
+          PILL[state],
+        )}
+      >
+        {t(`states.${state}`)}
+      </span>
+      {item.task_table_id ? (
+        <Link
+          href={ROUTES.TABLE_DETAIL(item.task_table_id)}
+          className={cn(
+            "min-w-0 flex-1 underline-offset-4 hover:underline",
+            closed && "text-muted-foreground",
+          )}
+        >
+          {item.title}
+        </Link>
+      ) : (
+        <span className="text-muted-foreground min-w-0 flex-1">{item.title}</span>
+      )}
+      {details.length > 0 && (
+        <span className="text-muted-foreground text-xs">{details.join(" · ")}</span>
+      )}
+    </li>
   );
 }
 
@@ -466,6 +636,7 @@ function TaskRow({
   task,
   meetingId,
   transcriptVersion,
+  lineTime,
   owned,
   busy,
   onAdd,
@@ -475,6 +646,7 @@ function TaskRow({
   task: TaskCandidate;
   meetingId: string;
   transcriptVersion: number | null;
+  lineTime: LineTime;
   owned: boolean;
   busy: boolean;
   onAdd: () => void;
@@ -488,7 +660,7 @@ function TaskRow({
     return <TaskEditor task={task} onSave={onEdit} onClose={() => setEditing(false)} />;
   }
   return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2">
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2.5">
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium">{task.title}</p>
         <p className="text-muted-foreground text-xs">
@@ -498,11 +670,10 @@ function TaskRow({
         </p>
       </div>
       {task.line_seq !== null && (
-        <Button asChild size="sm" variant="ghost">
-          <Link href={sourceLink(meetingId, transcriptVersion, task.line_seq)} scroll={false}>
-            {t("source")}
-          </Link>
-        </Button>
+        <SourceLink
+          href={sourceLink(meetingId, transcriptVersion, task.line_seq)}
+          time={lineTime(transcriptVersion, task.line_seq)}
+        />
       )}
       {task.state === "proposed" && owned ? (
         <>

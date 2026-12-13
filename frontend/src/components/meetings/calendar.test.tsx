@@ -59,9 +59,15 @@ vi.mock("@/hooks", () => ({
   useAgents: () => ({
     agents: [
       // The starter is the AgenticOS agent a bot is sent as when none is picked.
-      { id: "a0", name: "AgenticOS agent", is_starter: true, current_version_id: "v0" },
-      { id: "a1", name: "Sales", current_version_id: "v1" },
-      { id: "a2", name: "Draft", current_version_id: null },
+      {
+        id: "a0",
+        slug: "agenticos",
+        name: "AgenticOS agent",
+        is_starter: true,
+        current_version_id: "v0",
+      },
+      { id: "a1", slug: "sales", name: "Sales", current_version_id: "v1" },
+      { id: "a2", slug: "draft", name: "Draft", current_version_id: null },
     ],
   }),
 }));

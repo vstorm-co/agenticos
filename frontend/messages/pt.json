@@ -32038,7 +32038,7 @@
     },
     "summary": {
       "title": "Resumo",
-      "addClear": "Adicionar tarefas claras",
+      "addClear": "{count, plural, one {Adicionar a tarefa clara} other {Adicionar as # tarefas claras}}",
       "pendingLive": "O resumo é escrito quando a chamada termina.",
       "none": "Esta reunião não tem resumo.",
       "failed": "Não foi possível escrever o resumo.",
@@ -32153,7 +32153,8 @@
           "final": "Da gravação",
           "edit": "Cópia corrigida"
         }
-      }
+      },
+      "heardAt": "Dito às {time}: abrir a transcrição"
     },
     "transcript": {
       "title": "Transcrição",
@@ -32184,10 +32185,10 @@
       "named": "Orador nomeado."
     },
     "chat": {
-      "title": "Chat da chamada",
       "someone": "Alguém",
       "answering": "O agente está a responder…",
-      "notSent": "Não foi possível publicar a resposta na chamada."
+      "notSent": "Não foi possível publicar a resposta na chamada.",
+      "empty": "Nada foi escrito no chat da chamada."
     },
     "bot": {
       "title": "Bot",
@@ -32199,11 +32200,10 @@
       "off": "Desligado"
     },
     "participants": {
-      "title": "Pessoas",
-      "empty": "Ainda não se conhece ninguém.",
       "invited": "Convidado",
       "invitedHint": "No convite; não se sabe se entrou",
-      "member": "Membro"
+      "member": "Membro",
+      "count": "{count, plural, one {# pessoa} other {# pessoas}}"
     },
     "owner": {
       "project": "Projeto",
@@ -32219,7 +32219,6 @@
       "unshare": "Parar de compartilhar com {name}",
       "recognized": "Reconhecidos na chamada",
       "share": "Compartilhar",
-      "notes": "Notas para o assistente",
       "noNotes": "Ainda sem notas.",
       "noteTitle": "Título",
       "noteText": "Nota",
@@ -32236,14 +32235,32 @@
       "save": "Guardar instruções",
       "saved": "Salvo; o próximo resumo usa isso.",
       "inherited": "Já definidas para o projeto ou a série:",
-      "instructionsHint": "O que o resumo deve procurar, cobrir ou deixar de fora. Aplica-se com as instruções do projeto e da série."
+      "instructionsHint": "O que o resumo deve procurar, cobrir ou deixar de fora. Aplica-se com as instruções do projeto e da série.",
+      "series": "Série",
+      "recurring": "Recorrente",
+      "nobody": "Só você",
+      "people": "{count, plural, one {# pessoa} other {# pessoas}}",
+      "yours": "Suas instruções",
+      "none": "Esta reunião ainda não tem instruções.",
+      "add": "Adicionar instruções",
+      "edit": "Editar",
+      "cancel": "Cancelar",
+      "alsoFollowing": "{count, plural, one {Também segue # instrução do projeto ou da série} other {Também segue # instruções do projeto ou da série}}"
     },
     "page": {
       "openCall": "Abrir chamada",
       "ask": "Perguntar a um agente",
       "leave": "Sair da chamada",
       "left": "O bot está a sair da chamada",
-      "delete": "Eliminar"
+      "delete": "Eliminar",
+      "tabs": {
+        "summary": "Resumo",
+        "transcript": "Transcrição",
+        "chat": "Chat",
+        "files": "Arquivos",
+        "history": "Histórico"
+      },
+      "since": "{day} · desde {time}"
     },
     "erase": {
       "title": "Eliminar desta reunião",
@@ -32302,7 +32319,8 @@
         "summary": "Resumo editado",
         "summary_version": "Resumo escolhido",
         "series": "Retirada da série"
-      }
+      },
+      "empty": "Nenhuma alteração ainda."
     },
     "fileRemoval": {
       "removing": {
@@ -32319,28 +32337,6 @@
       },
       "retry": "Tentar de novo"
     },
-    "preparation": {
-      "title": "Antes da próxima reunião",
-      "from": "Da reunião de {date}",
-      "thisMeeting": "Esta reunião",
-      "editedSummary": "Resumo editado por uma pessoa",
-      "decisions": "Decisões",
-      "open": "Ainda abertas no quadro de tarefas",
-      "noneOpen": "Nada do que foi combinado continua aberto.",
-      "closed": "Fechadas no quadro desde então",
-      "suggested": "Sugeridas, ninguém assumiu",
-      "openTask": "Abrir tarefa",
-      "due": "Prazo {date}",
-      "heard": "Na chamada: {title}",
-      "changed": {
-        "title": "Título alterado",
-        "assignee": "Responsável alterado",
-        "due": "Prazo alterado"
-      },
-      "wrongSeries": "Não faz parte desta série? Retire essa reunião e a próxima não lhe dará seguimento.",
-      "detach": "Retirar da série",
-      "detached": "Retirada da série"
-    },
     "columns": {
       "meeting": "Reunião",
       "status": "Estado",
@@ -32354,6 +32350,22 @@
     },
     "sharedWithYou": "Partilhada consigo",
     "minutes": "{count, plural, one {# min} other {# min}}",
-    "open": "Abrir {name}"
+    "open": "Abrir {name}",
+    "sinceLast": {
+      "title": "Desde a última reunião",
+      "due": "prazo {date}",
+      "changed": {
+        "title": "título alterado",
+        "assignee": "responsável alterado",
+        "due": "prazo alterado"
+      },
+      "states": {
+        "open": "Ainda aberta",
+        "done": "Concluída",
+        "cancelled": "Cancelada",
+        "changed": "Alterada",
+        "suggested": "Não adicionada"
+      }
+    }
   }
 }

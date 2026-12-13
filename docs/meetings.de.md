@@ -1,5 +1,5 @@
 ---
-source_sha: "5935b38230ce"
+source_sha: "ec9e44ceb3d5"
 ---
 
 # Meetings { #meetings }
@@ -136,19 +136,19 @@ wiederkehrenden Kalenderereignisses gehört ab seinem ersten Meeting zur Serie
 dieses Ereignisses, welchen Link jedes Vorkommen auch hat; ein Raum, den andere
 Ereignisse mitbenutzen, verbindet sie also nie. Jeder andere Link wird zur Serie,
 wenn das Mitglied zum zweiten Mal einen Bot dorthin schickt. Der Eigentümer kann ein
-Meeting aus seiner Serie nehmen (**Aus der Serie nehmen** auf seiner Seite oder
+Meeting aus seiner Serie nehmen (**Aus der Serie nehmen** unter **Serie** auf seiner Seite oder
 `leave_series` in `PATCH /meetings/{id}`): spätere
 Meetings lesen es nicht mehr als das vorige, und es kommt nie wieder in eine Serie.
 
-**Vor dem nächsten Meeting** zeigt auf der Seite eines Meetings einer Serie, womit
-das nächste Meeting der Serie beginnt, also das, was der Assistent dafür liest: die
-Entscheidungen des letzten zusammengefassten Meetings, seine Aufgaben, die auf dem
-Aufgabenboard noch offen sind, die seitdem dort geschlossenen und die Vorschläge,
-die niemand hinzugefügt hat (`GET /meetings/{id}/preparation`). Jede Aufgabe wird
-so gelesen, wie das Board sie jetzt hat, und sagt, was dort geändert wurde: Titel,
-zuständige Person oder Fälligkeit. Wurde dieses Meeting irrtümlich der Serie
-zugeordnet, nimmt sein Eigentümer es mit **Aus der Serie nehmen** auf der Karte
-heraus, und sein Material verschwindet aus der Vorbereitung.
+Die gelesene Zusammenfassung beginnt dort, wo die Serie aufgehört hat. **Seit dem
+letzten Meeting** listet die Aufgaben des vorigen zusammengefassten Meetings der
+Serie so, wie das Aufgabenboard sie jetzt hat: erledigt, noch offen, dort geändert
+(Titel, zuständige Person oder Fälligkeit) oder vorgeschlagen und nie hinzugefügt,
+mit einem Link zu jenem Meeting. Der Assistent hat dasselbe für die
+Zusammenfassung gelesen, und die Liste kommt mit der gelesenen Zusammenfassung
+(`since_last` in `GET /meetings/{id}/summary`). Ein Meeting, das irrtümlich der
+Serie zugeordnet wurde, wird auf seiner eigenen Seite herausgenommen, und das
+nächste greift es nicht mehr auf.
 
 Auf der Seite eines Meetings setzt **Assistent** die Einstellungen des Meetings
 selbst und zeigt bei jeder den geltenden Wert und ob er vom Meeting, seiner Serie,
@@ -163,10 +163,10 @@ Eigentümer fügt sie mit einer Schaltfläche einem Aufgabenboard hinzu, einzeln
 die eindeutigen auf einmal. Nichts wird in einem Chat gepostet.
 
 Der Assistent folgt festen Anweisungen: Die eines Projekts, einer Serie und des
-Meetings selbst gelten alle, die weiteste zuerst. **Anweisungen für den
-Assistenten** auf der Seite eines Meetings setzt die des Meetings und zeigt die,
-die Projekt und Serie schon geben; der Dialog **Bot senden** nimmt sie ebenfalls
-an. Die einer Serie und eines Projekts werden über
+Meetings selbst gelten alle, die weiteste zuerst. Auf der Seite eines Meetings
+stehen die Anweisungen des Eigentümers oben in der Zusammenfassung: **Anweisungen
+hinzufügen** oder **Bearbeiten** setzt die des Meetings und zeigt die, die Projekt
+und Serie schon geben. Der Dialog **Bot senden** nimmt sie ebenfalls an. Die einer Serie und eines Projekts werden über
 `PUT /meetings/series/{id}/assistant` und `PUT /meetings/projects/{id}/assistant`
 gesetzt.
 
@@ -176,9 +176,9 @@ wenn sich Projekt, Anweisungen, Anhänge oder Transkript des Meetings während d
 Schreibens geändert haben. Sie ist trotzdem lesbar, und ihr Eigentümer fügt ihre
 Aufgaben von Hand hinzu.
 
-Unter der ersten Zusammenfassung listet die Seite des Meetings, was sie von selbst
-tat: Benachrichtigung und Gedächtnis, jeweils zugestellt, mit Grund übersprungen
-oder mit Fehler fehlgeschlagen. Eine Ablehnung hält das andere nicht auf. Der
+Am Ende der ersten Zusammenfassung sagt die Seite des Meetings, was sie von selbst
+tat: Benachrichtigung und Gedächtnis, jeweils zugestellt oder mit Grund
+übersprungen, und ein fehlgeschlagenes mit seinem Fehler. Eine Ablehnung hält das andere nicht auf. Der
 Eigentümer kann ein fehlgeschlagenes erneut versuchen (**Erneut versuchen** oder
 `POST /meetings/{id}/summaries/{number}/redeliver`): Nur das wird versucht, der
 Assistent läuft nicht erneut, und nichts schon Zugestelltes wird doppelt gesendet.
@@ -212,20 +212,24 @@ eine zweite hinzuzufügen.
 ## Die Seite Meetings { #the-meetings-page }
 
 **Meetings** listet die Anrufe, an denen die Bots des Mitglieds teilgenommen haben,
-und die, die mit ihm geteilt wurden. Die Seite eines Meetings zeigt seinen Status,
-Zusammenfassung und Aufgaben, den Chat des Anrufs mit den Antworten des Agenten,
-das Transkript, die Einstellungen des Bots und die Personen, die bekanntermaßen im
-Anruf waren. Eine eingeladene Person aus dem Kalender, die niemand gehört hat, ist
+und die, die mit ihm geteilt wurden. Die Seite eines Meetings ist eine Spalte.
+Unter dem Titel stehen die Plattform, wann der Anruf war, und die Gesichter der
+Personen, die bekanntermaßen dabei waren, dann Projekt, Serie und Freigabe, dann
+Tabs: **Zusammenfassung** mit den Aufgaben, **Transkript**, **Chat** mit den
+Antworten des Agenten, **Dateien** mit den Notizen des Eigentümers für den
+Assistenten und **Verlauf** mit den Einstellungen des Bots und jeder Korrektur.
+Solange der Bot im Anruf ist, öffnet die Seite das Transkript, und ein Link auf
+eine Zeile öffnet das Transkript an ihr. Eine eingeladene Person aus dem Kalender, die niemand gehört hat, ist
 als **Eingeladen** markiert, und der Meeting-Assistent erfährt, dass nicht bekannt
 ist, ob sie kam. **Anruf verlassen** ruft den Bot ab, solange er im Anruf ist.
 
 Ein Meeting gehört seinem Eigentümer. Nur er korrigiert, teilt oder ergänzt es.
 Andere lesen es, wenn der Eigentümer es mit ihnen teilt oder wenn es in einem
-Projekt liegt, das sie sehen. Auf der Seite des Meetings legt der Eigentümer es in
-ein Projekt oder übernimmt das vom Assistenten vorgeschlagene, auch für spätere
-Meetings der Serie. Er teilt es mit Mitgliedern, zuerst den im Anruf erkannten, und
-fügt Notizen hinzu, die der Assistent liest; Dateien und frühere Meetings werden
-über die API angehängt. Das Dashboard-Widget
+Projekt liegt, das sie sehen. Unter dem Titel legt **Projekt** das Meeting in ein
+Projekt oder übernimmt das vom Assistenten vorgeschlagene, auch für spätere
+Meetings der Serie. **Geteilt mit** teilt es mit Mitgliedern, zuerst den im Anruf
+erkannten. Notizen für den Assistenten kommen unter **Dateien**; Dateien und
+frühere Meetings werden über die API angehängt. Das Dashboard-Widget
 **Anstehende Meetings** zeigt die nächsten Anrufe und welche davon einen Bot
 bekommen.
 

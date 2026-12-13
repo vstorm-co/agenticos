@@ -33,10 +33,10 @@ from app.repositories.meeting import SettingsScope
 from app.schemas.meeting import (
     AssistantSettingsWrite,
     CandidateDecision,
+    EarlierMeeting,
     EffectiveAssistantSettings,
-    MeetingPreparation,
-    PreparationSource,
-    PreparedItem,
+    FollowedUpItem,
+    SinceLast,
     SummaryComparison,
     SummaryEdit,
     SummaryRedelivery,
@@ -58,11 +58,10 @@ from app.services.meetings.summaries import (
 )
 
 
-def _on_board(entry: OnBoard) -> PreparedItem:
-    return PreparedItem(
+def _on_board(entry: OnBoard) -> FollowedUpItem:
+    return FollowedUpItem(
         candidate_id=entry.item.id,
         title=entry.task.title,
-        heard_title=entry.item.title,
         assignee_name=entry.item.assignee_name,
         status=entry.task.status,
         due_at=entry.task.due_at,
@@ -275,40 +274,34 @@ class MeetingAssistantService:
         await self.db.flush()
         return candidate
 
-    async def preparation(self, ctx: AuthContext, meeting: Meeting) -> MeetingPreparation:
-        """What the next meeting of this one's series starts from, as the reader may see it.
+    async def since_last(self, ctx: AuthContext, meeting: Meeting) -> SinceLast | None:
+        """What the series' previous meeting left open, as the reader may see it.
 
-        It is what the assistant is given for that meeting: the series' latest meeting
-        with a summary, its decisions, and its action items read from the task board.
+        It is what the assistant was given for this meeting's summary: the series' latest
+        earlier meeting with a summary, and its action items read from the task board.
         """
-        latest = await meeting_repo.previous_in_series(self.db, meeting, before_it=False)
-        if latest is not None and latest.id != meeting.id:
+        previous = await meeting_repo.previous_in_series(self.db, meeting)
+        if previous is not None:
             try:
-                latest = await self.records.readable(ctx, latest.id)
+                previous = await self.records.readable(ctx, previous.id)
             except NotFoundError:
-                latest = None
-        found = await follow_up(self.db, ctx, latest)
+                previous = None
+        found = await follow_up(self.db, ctx, previous)
         if found is None:
-            return MeetingPreparation(source=None, decisions=[], open=[], closed=[], suggested=[])
-        return MeetingPreparation(
-            source=PreparationSource(
+            return None
+        return SinceLast(
+            meeting=EarlierMeeting(
                 meeting_id=found.meeting.id,
                 title=found.meeting.title,
                 platform=found.meeting.platform,
                 created_at=found.meeting.created_at,
-                summary_number=found.summary.number,
-                revision=found.meeting.revision,
-                by_person=found.summary.origin == SummaryOrigin.EDIT,
-                owned=found.meeting.user_id == ctx.user_id,
             ),
-            decisions=list(found.summary.decisions),
             open=[_on_board(entry) for entry in found.open],
             closed=[_on_board(entry) for entry in found.closed],
             suggested=[
-                PreparedItem(
+                FollowedUpItem(
                     candidate_id=item.id,
                     title=item.title,
-                    heard_title=item.title,
                     assignee_name=item.assignee_name,
                     status=None,
                     due_at=None,

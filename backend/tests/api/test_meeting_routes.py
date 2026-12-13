@@ -26,16 +26,17 @@ from app.schemas.meeting import (
     CalendarSettingsWrite,
     CandidateDecision,
     ComparedSummary,
+    EarlierMeeting,
     EffectiveAssistantSettings,
     LineCorrection,
     MeetingDetail,
     MeetingItem,
     MeetingKept,
-    MeetingPreparation,
     MeetingReadiness,
     MeetingUpdate,
     ReadinessCheck,
     SeriesFollow,
+    SinceLast,
     SummaryComparison,
     SummaryEdit,
     SummaryRedelivery,
@@ -234,20 +235,6 @@ async def test_a_summary_is_compared_with_the_one_read_for_a_reader(services):
     assert response.status_code == 200
     assert (response.json()["other"]["number"], response.json()["same_tasks"]) == (2, 2)
     services.assistant.comparison.assert_awaited_once_with(CTX, row, 2)
-
-
-async def test_the_preparation_is_read_for_a_meeting_the_reader_may_read(services):
-    row = meeting()
-    services.records.readable = AsyncMock(return_value=row)
-    services.assistant.preparation = AsyncMock(
-        return_value=MeetingPreparation(source=None, decisions=[], open=[], closed=[], suggested=[])
-    )
-
-    response = await call("GET", f"/{row.id}/preparation")
-
-    assert response.status_code == 200
-    assert response.json()["source"] is None
-    services.assistant.preparation.assert_awaited_once_with(CTX, row)
 
 
 async def test_the_list_says_which_meetings_are_the_readers_own(services):
@@ -549,6 +536,7 @@ def summary(**overrides: object) -> SimpleNamespace:
         "created_at": NOW,
         "body": "We agreed the date.",
         "decisions": ["Monday"],
+        "decision_lines": [4],
         "proposed_project_id": None,
     }
     values.update(overrides)
@@ -604,6 +592,23 @@ class TestSummaries:
         assert (body["body"], body["decisions"]) == ("We agreed the date.", ["Monday"])
         assert [t["title"] for t in body["tasks"]] == ["Send the brief"]
         assert services.assistant.summary.await_args.kwargs == {"number": 1}
+        assert body["since_last"] is None and body["decision_lines"] == [4]
+
+    async def test_the_summary_read_carries_what_the_previous_meeting_left_open(self, services):
+        row = meeting()
+        services.records.readable = AsyncMock(return_value=row)
+        services.assistant.summary = AsyncMock(return_value=(summary(), []))
+        earlier = EarlierMeeting(
+            meeting_id=uuid.uuid4(), title="Sync", platform="google_meet", created_at=NOW
+        )
+        services.assistant.since_last = AsyncMock(
+            return_value=SinceLast(meeting=earlier, open=[], closed=[], suggested=[])
+        )
+
+        response = await call("GET", f"/{row.id}/summary")
+
+        assert response.json()["since_last"]["meeting"]["title"] == "Sync"
+        services.assistant.since_last.assert_awaited_once_with(CTX, row)
 
     async def test_an_edit_goes_to_the_service_as_sent(self, services):
         meeting_id = uuid.uuid4()

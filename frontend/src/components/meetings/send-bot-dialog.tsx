@@ -24,6 +24,7 @@ import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 import { useProjects } from "@/hooks/use-projects";
 import { useMeetingReadiness, useSendBot } from "@/hooks/use-meetings";
 import { getErrorMessage } from "@/lib/api-error";
+import { clientUuid } from "@/lib/ids";
 import { ROUTES } from "@/lib/constants";
 import { DIALOG_CONFIRM } from "@/lib/dialog-sizes";
 import { platformOf, type MeetingReadiness } from "@/lib/meetings-api";
@@ -49,7 +50,7 @@ export function SendBotDialog({ onClose }: { onClose: () => void }) {
   // the first click made, and another link or agent is a new request with a key of its own.
   const intent = useRef<{ sent: string; key: string } | null>(null);
   const keyFor = (sent: string) => {
-    if (intent.current?.sent !== sent) intent.current = { sent, key: crypto.randomUUID() };
+    if (intent.current?.sent !== sent) intent.current = { sent, key: clientUuid() };
     return intent.current.key;
   };
 

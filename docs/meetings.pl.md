@@ -1,5 +1,5 @@
 ---
-source_sha: "5935b38230ce"
+source_sha: "ec9e44ceb3d5"
 ---
 
 # Spotkania { #meetings }
@@ -122,18 +122,18 @@ Seria to cykliczne spotkanie jednego członka. Wystąpienie cyklicznego wydarzen
 z kalendarza należy do serii tego wydarzenia od pierwszego spotkania, niezależnie
 od linku poszczególnych wystąpień, więc pokój używany też przez inne wydarzenia
 nigdy ich nie łączy. Każdy inny link staje się serią, gdy członek wysyła na niego
-bota drugi raz. Właściciel może wyłączyć spotkanie z serii (**Wyłącz z serii** na
-jego stronie albo `leave_series` w `PATCH /meetings/{id}`): kolejne spotkania nie czytają go już jako poprzedniego, a
+bota drugi raz. Właściciel może wyłączyć spotkanie z serii (**Wyłącz z serii** pod
+**Seria** na jego stronie albo `leave_series` w `PATCH /meetings/{id}`): kolejne spotkania nie czytają go już jako poprzedniego, a
 ono nigdy więcej nie trafia do serii.
 
-**Przed następnym spotkaniem**, na stronie spotkania z serii, pokazuje, od czego
-zacznie się następne spotkanie serii, czyli to, co przeczyta przy nim asystent:
-decyzje ostatniego podsumowanego spotkania, jego zadania wciąż otwarte na tablicy
-zadań, te zamknięte tam od tamtej pory i sugestie, których nikt nie dodał
-(`GET /meetings/{id}/preparation`). Każde zadanie jest czytane z tablicy w obecnym
-stanie i mówi, co ludzie tam zmienili: tytuł, osobę albo termin. Gdy tamto
-spotkanie trafiło do serii omyłkowo, jego właściciel wyłącza je przyciskiem
-**Wyłącz z serii** na tej karcie, a jego materiał znika z przygotowania.
+Czytane podsumowanie zaczyna się tam, gdzie seria skończyła. **Od ostatniego
+spotkania** wymienia zadania poprzedniego podsumowanego spotkania serii w obecnym
+stanie tablicy zadań: zrobione, wciąż otwarte, zmienione tam (tytuł, osoba albo
+termin) albo zasugerowane i nigdy niedodane, z linkiem do tamtego spotkania.
+Asystent przeczytał to samo przy pisaniu podsumowania, a lista przychodzi razem z
+czytanym podsumowaniem (`since_last` w `GET /meetings/{id}/summary`). Spotkanie
+dopasowane do serii omyłkowo wyłącza się na jego własnej stronie i następne
+spotkanie już go nie podejmuje.
 
 Pierwsze podsumowanie powiadamia właściciela, że jest gotowe, i zapamiętuje
 decyzje w pamięci projektu albo w pamięci agenta, który wysłał bota, o jego
@@ -142,9 +142,10 @@ przyciskiem, pojedynczo albo wszystkie jasne naraz. Nic nie jest publikowane w
 czacie.
 
 Asystent stosuje stałe instrukcje: projektu, serii i samego spotkania, wszystkie
-naraz, od najszerszych. **Instrukcje dla asystenta** na stronie spotkania ustawiają
-instrukcje samego spotkania i pokazują te, które dają już projekt i seria; okno
-**Wyślij bota** też je przyjmuje. Instrukcje serii i projektu ustawia się przez
+naraz, od najszerszych. Na stronie spotkania instrukcje właściciela stoją na górze
+podsumowania: **Dodaj instrukcje** albo **Edytuj** ustawia instrukcje samego
+spotkania i pokazuje te, które dają już projekt i seria. Okno **Wyślij bota** też
+je przyjmuje. Instrukcje serii i projektu ustawia się przez
 `PUT /meetings/series/{id}/assistant` i `PUT /meetings/projects/{id}/assistant`.
 
 Pierwsze podsumowanie niczego nie zapamiętuje i mówi dlaczego na stronie spotkania,
@@ -152,8 +153,8 @@ gdy przepisanie nagrania się nie udało albo nie mogło się odbyć, albo gdy p
 instrukcje, załączniki lub transkrypcja spotkania zmieniły się w trakcie pisania.
 Nadal można je czytać, a właściciel dodaje zadania ręcznie.
 
-Pod pierwszym podsumowaniem strona spotkania pokazuje, co zrobiło samo:
-powiadomienie i pamięć, każde dostarczone, pominięte z przyczyną albo nieudane z
+Na dole pierwszego podsumowania strona spotkania mówi, co zrobiło samo:
+powiadomienie i pamięć, każde dostarczone albo pominięte z przyczyną, a nieudane z
 błędem. Odmowa jednego nie zatrzymuje drugiego. Właściciel może ponowić nieudane
 (**Spróbuj ponownie** albo `POST /meetings/{id}/summaries/{number}/redeliver`):
 próbowane jest tylko ono, asystent nie uruchamia się ponownie i nic już
@@ -185,18 +186,23 @@ zamiast dodawać drugie.
 ## Strona Spotkania { #the-meetings-page }
 
 **Spotkania** pokazuje spotkania, na których byli boty członka, oraz te mu
-udostępnione. Strona spotkania pokazuje jego stan, podsumowanie i zadania, czat
-spotkania z odpowiedziami agenta, transkrypcję, ustawienia bota i osoby, o których
-wiadomo, że były obecne. Osoba z zaproszenia w kalendarzu, której nikt nie
+udostępnione. Strona spotkania to jedna kolumna. Pod tytułem są platforma, czas
+rozmowy i twarze osób, o których wiadomo, że były obecne, potem projekt, seria i
+udostępnienie, a dalej zakładki: **Podsumowanie** z zadaniami, **Transkrypcja**,
+**Czat** z odpowiedziami agenta, **Pliki** z notatkami właściciela dla asystenta i
+**Historia** z ustawieniami bota i każdą poprawką. Gdy bot jest na spotkaniu,
+strona otwiera się na transkrypcji, a link do linii otwiera transkrypcję na niej.
+Osoba z zaproszenia w kalendarzu, której nikt nie
 usłyszał, ma oznaczenie **Zaproszony**, a asystent spotkań dowiaduje się, że nie
 wiadomo, czy przyszła. **Opuść rozmowę** odwołuje bota, gdy jest na spotkaniu.
 
 Spotkanie należy do właściciela. Tylko on je poprawia, udostępnia i uzupełnia. Inni
 czytają je, gdy właściciel im je udostępni albo gdy jest w projekcie, który widzą.
-Na stronie spotkania właściciel przypisuje je do projektu albo przyjmuje projekt
-zaproponowany przez asystenta, także dla kolejnych spotkań serii. Udostępnia je
-członkom, w pierwszej kolejności rozpoznanym na spotkaniu, i dodaje notatki, które
-przeczyta asystent; pliki i wcześniejsze spotkania dołącza się przez API. Widżet pulpitu **Nadchodzące spotkania** pokazuje najbliższe
+Pod tytułem **Projekt** przypisuje spotkanie do projektu albo przyjmuje projekt
+zaproponowany przez asystenta, także dla kolejnych spotkań serii. **Udostępnione**
+udostępnia je członkom, w pierwszej kolejności rozpoznanym na spotkaniu. Notatki
+dla asystenta trafiają do **Pliki**; pliki i wcześniejsze spotkania dołącza się
+przez API. Widżet pulpitu **Nadchodzące spotkania** pokazuje najbliższe
 spotkania i to, na które z nich pójdzie bot.
 
 **Zapytaj agenta** otwiera prywatny czat dla każdego, kto czyta spotkanie, w

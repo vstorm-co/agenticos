@@ -27,7 +27,6 @@ import {
   getFileRemoval,
   getMeeting,
   getMeetingAssistant,
-  getPreparation,
   getReadiness,
   getSummary,
   getSummaryComparison,
@@ -487,23 +486,6 @@ export function useMeetingReadiness(agentId: string | null, platform: MeetingPla
     queryKey: qk.meetings.readiness(agentId, platform),
     queryFn: () => getReadiness(agentId, platform),
   });
-}
-
-/** What the next meeting of this one's series starts from, and taking a meeting that
- * was matched to the series by mistake out of it, so its material leaves the preparation. */
-export function useMeetingPreparation(id: string, enabled: boolean) {
-  const client = useQueryClient();
-  const preparation = useQuery({
-    queryKey: qk.meetings.preparation(id),
-    queryFn: () => getPreparation(id),
-    enabled,
-  });
-  const detach = useMutation({
-    mutationFn: ({ meetingId, revision }: { meetingId: string; revision: number }) =>
-      changeMeeting(meetingId, revision, { leave_series: true }),
-    onSettled: () => client.invalidateQueries({ queryKey: qk.meetings.all() }),
-  });
-  return { preparation, detach };
 }
 
 /** The calls on the person's connected calendars, and sending or keeping a bot from one. */

@@ -41,7 +41,6 @@ from app.schemas.meeting import (
     MeetingErase,
     MeetingFileRemovalRead,
     MeetingList,
-    MeetingPreparation,
     MeetingReadiness,
     MeetingSend,
     MeetingShareRead,
@@ -256,16 +255,6 @@ async def ask_about_meeting(meeting_id: UUID, service: MeetingRecordSvc, ctx: Au
     """Open a private chat about the meeting, its summary and transcript given to the agent."""
     conversation, meeting = await service.ask(ctx, meeting_id)
     return MeetingAskRead(conversation_id=conversation.id, agent_id=meeting.agent_id)
-
-
-@router.get("/{meeting_id}/preparation", response_model=MeetingPreparation)
-async def meeting_preparation(
-    meeting_id: UUID, service: MeetingRecordSvc, assistant: MeetingAssistantSvc, ctx: Auth
-) -> Any:
-    """What the next meeting of this one's series starts from: the latest summarized meeting's
-    decisions, its tasks still open or closed on the board with what people changed there,
-    and its suggestions nobody took up. The assistant is given the same for that meeting."""
-    return await assistant.preparation(ctx, await service.readable(ctx, meeting_id))
 
 
 @router.get("/{meeting_id}/versions", response_model=list[TranscriptVersionRead])
@@ -496,9 +485,12 @@ async def get_summary(
         default=None, ge=1, description="Another summary than the one read."
     ),
 ) -> Any:
-    """A summary with its decisions and action items; 404 until one is read."""
-    summary, tasks = await service.summary(await records.readable(ctx, meeting_id), number=number)
-    return SummaryRead.of(summary, tasks)
+    """A summary with its decisions and action items; 404 until one is read. The summary
+    read also carries what the series' previous meeting left open, as the board has it now."""
+    meeting = await records.readable(ctx, meeting_id)
+    summary, tasks = await service.summary(meeting, number=number)
+    since_last = await service.since_last(ctx, meeting) if number is None else None
+    return SummaryRead.of(summary, tasks, since_last)
 
 
 @router.get("/{meeting_id}/summaries/{number}/comparison", response_model=SummaryComparison)

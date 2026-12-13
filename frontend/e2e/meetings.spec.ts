@@ -69,15 +69,16 @@ const FAILED_SUMMARY = {
   number: 1,
   origin: "assistant",
   status: "failed",
-  preset: null,
   transcript_version: 1,
   based_on: null,
   held: null,
   deliveries: [],
   body: "",
   decisions: [],
+  decision_lines: [],
   proposed_project_id: null,
   tasks: [],
+  since_last: null,
   error: "No model is configured for the Meeting assistant.",
   created_at: AT,
 };
@@ -159,23 +160,8 @@ async function stubMeetings(page: Page): Promise<{ unexpected: string[]; sent: u
     "GET /api/meetings/m1/share-proposal": [],
     "GET /api/meetings/m1/attachments": [],
     "GET /api/meetings/m1/assistant": {
-      own: {
-        preset: null,
-        instructions: null,
-        auto_add_tasks: null,
-        post_to_conversation: null,
-        notify: null,
-        remember_decisions: null,
-      },
-      effective: {
-        preset: "general",
-        instructions: [],
-        auto_add_tasks: false,
-        post_to_conversation: true,
-        notify: true,
-        remember_decisions: false,
-        sources: {},
-      },
+      own: { instructions: null },
+      effective: { instructions: [] },
     },
     "GET /api/meetings/calendar": {
       items: [CALL],
@@ -227,14 +213,21 @@ test.describe("Meetings", () => {
     const { unexpected } = await stubMeetings(page);
     await page.goto("/meetings");
 
-    await page.getByRole("link", { name: /Weekly sync/ }).click();
+    await page
+      .getByRole("link", { name: /Weekly sync/ })
+      .first()
+      .click();
     await expect(page).toHaveURL(/\/meetings\/m1$/);
 
     await expect(page.getByText(/No model is configured for the Meeting assistant/)).toBeVisible();
+    await expect(
+      page.getByRole("region", { name: "Instructions for the assistant" }),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: "1 person" })).toBeVisible();
+    await page.getByRole("tab", { name: /^Transcript/ }).click();
     await expect(page.getByText("We ship on Friday.")).toBeVisible();
+    await page.getByRole("tab", { name: /^Chat/ }).click();
     await expect(page.getByText("On Friday.", { exact: true })).toBeVisible();
-    await expect(page.getByText("People", { exact: true })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Save settings" })).toBeVisible();
     expect(unexpected).toEqual([]);
   });
 

@@ -32154,7 +32154,7 @@
     },
     "summary": {
       "title": "Summary",
-      "addClear": "Add clear tasks",
+      "addClear": "{count, plural, one {Add the clear one} other {Add the # clear ones}}",
       "pendingLive": "The summary is written when the call ends.",
       "none": "No summary for this meeting.",
       "failed": "The summary could not be written.",
@@ -32269,7 +32269,8 @@
           "final": "From the recording",
           "edit": "Corrected copy"
         }
-      }
+      },
+      "heardAt": "Heard at {time}: open the transcript"
     },
     "transcript": {
       "title": "Transcript",
@@ -32300,10 +32301,10 @@
       "named": "Speaker named."
     },
     "chat": {
-      "title": "Call chat",
       "someone": "Someone",
       "answering": "The agent is answering…",
-      "notSent": "The reply could not be posted in the call."
+      "notSent": "The reply could not be posted in the call.",
+      "empty": "Nothing was written in the call's chat."
     },
     "bot": {
       "title": "Bot",
@@ -32315,11 +32316,10 @@
       "off": "Off"
     },
     "participants": {
-      "title": "People",
-      "empty": "Nobody is known yet.",
       "invited": "Invited",
       "invitedHint": "On the invitation; not known to have joined",
-      "member": "Member"
+      "member": "Member",
+      "count": "{count, plural, one {# person} other {# people}}"
     },
     "owner": {
       "project": "Project",
@@ -32335,7 +32335,6 @@
       "unshare": "Stop sharing with {name}",
       "recognized": "Recognized in the call",
       "share": "Share",
-      "notes": "Notes for the assistant",
       "noNotes": "No notes yet.",
       "noteTitle": "Title",
       "noteText": "Note",
@@ -32352,14 +32351,32 @@
       "save": "Save instructions",
       "saved": "Saved; the next summary uses it.",
       "inherited": "Already given for the project or series:",
-      "instructionsHint": "What the summary should look for, cover or leave out. Applied with the project's and the series' instructions."
+      "instructionsHint": "What the summary should look for, cover or leave out. Applied with the project's and the series' instructions.",
+      "series": "Series",
+      "recurring": "Recurring",
+      "nobody": "Only you",
+      "people": "{count, plural, one {# person} other {# people}}",
+      "yours": "Your instructions",
+      "none": "No instructions for this meeting yet.",
+      "add": "Add instructions",
+      "edit": "Edit",
+      "cancel": "Cancel",
+      "alsoFollowing": "{count, plural, one {Also following # instruction from the project or series} other {Also following # instructions from the project or series}}"
     },
     "page": {
       "openCall": "Open call",
       "ask": "Ask an agent",
       "leave": "Leave call",
       "left": "The bot is leaving the call",
-      "delete": "Delete"
+      "delete": "Delete",
+      "tabs": {
+        "summary": "Summary",
+        "transcript": "Transcript",
+        "chat": "Chat",
+        "files": "Files",
+        "history": "History"
+      },
+      "since": "{day} · since {time}"
     },
     "erase": {
       "title": "Delete from this meeting",
@@ -32418,7 +32435,8 @@
         "summary": "Summary edited",
         "summary_version": "Summary chosen",
         "series": "Taken out of its series"
-      }
+      },
+      "empty": "No changes yet."
     },
     "fileRemoval": {
       "removing": {
@@ -32435,28 +32453,6 @@
       },
       "retry": "Try again"
     },
-    "preparation": {
-      "title": "Before the next meeting",
-      "from": "From the meeting of {date}",
-      "thisMeeting": "This meeting",
-      "editedSummary": "Summary edited by a person",
-      "decisions": "Decisions",
-      "open": "Still open on the task board",
-      "noneOpen": "Nothing it agreed is still open.",
-      "closed": "Closed on the board since",
-      "suggested": "Suggested, nobody took it up",
-      "openTask": "Open task",
-      "due": "Due {date}",
-      "heard": "The call said: {title}",
-      "changed": {
-        "title": "Title changed",
-        "assignee": "Assignee changed",
-        "due": "Due date changed"
-      },
-      "wrongSeries": "Not part of this series? Take that meeting out, and the next one will not follow it up.",
-      "detach": "Take out of series",
-      "detached": "Taken out of the series"
-    },
     "columns": {
       "meeting": "Meeting",
       "status": "Status",
@@ -32470,6 +32466,22 @@
     },
     "sharedWithYou": "Shared with you",
     "minutes": "{count, plural, one {# min} other {# min}}",
-    "open": "Open {name}"
+    "open": "Open {name}",
+    "sinceLast": {
+      "title": "Since the last meeting",
+      "due": "due {date}",
+      "changed": {
+        "title": "title changed",
+        "assignee": "assignee changed",
+        "due": "due date changed"
+      },
+      "states": {
+        "open": "Still open",
+        "done": "Done",
+        "cancelled": "Cancelled",
+        "changed": "Changed",
+        "suggested": "Not added"
+      }
+    }
   }
 }

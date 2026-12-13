@@ -113,19 +113,17 @@ A series is one member's recurring meeting. An occurrence of a recurring calenda
 event is in that event's series from its first meeting, whatever link each
 occurrence has, so a room shared by other events never joins them. Any other call
 link becomes a series the second time the member sends a bot to it. The owner can
-take a meeting out of its series (**Take out of series** on its page, or
+take a meeting out of its series (**Take out of series** under **Series** on its page, or
 `leave_series` on `PATCH /meetings/{id}`): later
 meetings no longer read it as the previous one, and it never joins a series again.
 
-**Before the next meeting**, on the page of a meeting in a series, shows what the
-series' next meeting starts from, which is what the assistant reads for it: the
-latest summarized meeting's decisions, its items still open on the task board,
-those closed there since, and the suggestions nobody added
-(`GET /meetings/{id}/preparation`). Each item is read from its task as the board
-has it now and says what people changed there: its title, its assignee or its due
-date. When that meeting was matched to the series by mistake, its owner takes it
-out with **Take out of series** on the card, and its material leaves the
-preparation.
+The summary read starts where the series left off. **Since the last meeting** lists
+the action items of the series' previous summarized meeting as the task board has
+them now: done, still open, changed there (its title, its assignee or its due
+date), or suggested and never added, with a link to that meeting. The assistant
+read the same for the summary, and the list comes with the summary read
+(`since_last` on `GET /meetings/{id}/summary`). A meeting matched to the series by
+mistake is taken out on its own page, and the next one no longer follows it up.
 
 The first summary tells its owner it is ready and keeps its decisions in the
 project's memory, or in the sending agent's memory of its owner. Its action items
@@ -133,9 +131,10 @@ are proposals: the owner adds them to a task board with a button, one at a time 
 the clear ones at once. Nothing is posted in a chat.
 
 The assistant follows standing instructions: a project's, a series' and the
-meeting's own all apply, the widest first. **Instructions for the assistant** on a
-meeting's page sets the meeting's own and shows those its project and series
-already give; the **Send bot** dialog takes them too. A series' and a project's are
+meeting's own all apply, the widest first. On a meeting's page the owner's
+instructions stand at the top of the summary: **Add instructions** or **Edit** sets
+the meeting's own and shows those its project and series already give. The
+**Send bot** dialog takes them too. A series' and a project's are
 set through `PUT /meetings/series/{id}/assistant` and
 `PUT /meetings/projects/{id}/assistant`.
 
@@ -144,9 +143,9 @@ the transcription of the recording failed or could not run, or when the meeting'
 project, instructions, attachments or transcript changed while it was written. It
 is still ready to read, and its owner adds its items by hand.
 
-Under the first summary, the meeting's page lists what it did on its own: the
-notification and memory, each delivered, skipped with the reason, or failed with
-the error. One refusing does not stop the other. The owner can try a failed one
+At the foot of the first summary, the meeting's page says what it did on its own:
+the notification and memory, each delivered or skipped with the reason, and a
+failed one with its error. One refusing does not stop the other. The owner can try a failed one
 again (**Try again**, or `POST /meetings/{id}/summaries/{number}/redeliver`): only
 that one is tried, the assistant does not run again, and nothing already
 delivered is sent twice.
@@ -176,18 +175,23 @@ that task instead of adding a second one.
 ## The Meetings page { #the-meetings-page }
 
 **Meetings** lists the calls the member's bots attended, and the ones shared with
-them. A meeting's page shows its status, summary and action items, the call's chat
-with the agent's replies, the transcript, the bot's settings and the people known
-to have been in the call. A calendar invitee nobody heard is marked **Invited**, and
+them. A meeting's page is one column. Under its title are the platform, when the
+call was and the faces of the people known to have been in it, then its project,
+series and sharing, then tabs: **Summary** with the action items, **Transcript**,
+**Chat** with the agent's replies, **Files** with the owner's notes for the
+assistant, and **History** with the bot's settings and every correction. While the
+bot is in the call the page opens on the transcript, and a link to a line opens
+the transcript on it. A calendar invitee nobody heard is marked **Invited**, and
 the Meeting assistant is told they are not known to have come. **Leave call** calls
 the bot out while it is in.
 
 A meeting is its owner's. Only they correct, share or annotate it. Others read it
-when the owner shares it with them, or when it is in a project they can see. On
-the meeting's page the owner puts it in a project, or accepts the one the assistant
-proposes, and can keep that project for the series' later meetings. They share it
-with members, the ones recognized in the call offered first, and add notes for the
-assistant to read; files and earlier meetings are attached through the API. The **Upcoming meetings** dashboard widget shows the next calls and which of
+when the owner shares it with them, or when it is in a project they can see. Under
+the title, **Project** puts the meeting in a project, or accepts the one the
+assistant proposes, and can keep that project for the series' later meetings.
+**Shared with** shares it with members, the ones recognized in the call offered
+first. Notes for the assistant go under **Files**; files and earlier meetings are
+attached through the API. The **Upcoming meetings** dashboard widget shows the next calls and which of
 them get a bot.
 
 **Ask an agent** opens a private chat for whoever reads the meeting, answered by

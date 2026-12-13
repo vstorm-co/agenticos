@@ -973,7 +973,6 @@ export const qk = {
     shares: (id: string) => ["meetings", "detail", id, "shares"] as const,
     attachments: (id: string) => ["meetings", "detail", id, "attachments"] as const,
     assistant: (id: string) => ["meetings", "detail", id, "assistant"] as const,
-    preparation: (id: string) => ["meetings", "detail", id, "preparation"] as const,
     upcoming: () => ["meetings", "calendar"] as const,
     calendarSettings: () => ["meetings", "calendar", "settings"] as const,
     fileRemovals: () => ["meetings", "file-removals"] as const,

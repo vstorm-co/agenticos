@@ -9,9 +9,8 @@ import type {
   MeetingAssistant,
   MeetingDetail,
   MeetingItem,
-  MeetingPreparation,
   MeetingReadiness,
-  PreparedItem,
+  SinceLast,
   Summary,
   SummaryComparison,
   SummaryVersion,
@@ -59,10 +58,8 @@ const state = vi.hoisted(() => ({
   readinessAsked: null as [string | null, string | null] | null,
   followed: undefined as FileRemoval | undefined,
   retryRemoval: undefined as unknown as ReturnType<typeof mutation>,
-  preparation: undefined as MeetingPreparation | undefined,
   comparison: undefined as SummaryComparison | undefined,
   comparisonError: null as Error | null,
-  detach: undefined as unknown as ReturnType<typeof mutation>,
 }));
 
 vi.mock("next/navigation", () => ({
@@ -78,8 +75,14 @@ vi.mock("@/hooks", () => ({
   usePermissions: () => ({ can: () => true }),
   useAgents: () => ({
     agents: [
-      { id: "a0", name: "AgenticOS", is_starter: true, current_version_id: "v0" },
-      { id: "a1", name: "Sales", current_version_id: "v1" },
+      {
+        id: "a0",
+        slug: "agenticos",
+        name: "AgenticOS",
+        is_starter: true,
+        current_version_id: "v0",
+      },
+      { id: "a1", slug: "sales", name: "Sales", current_version_id: "v1" },
     ],
   }),
 }));
@@ -194,7 +197,6 @@ vi.mock("@/hooks/use-meetings", () => ({
   useSendBot: () => state.sendBot,
   useFileRemoval: () => ({ data: state.followed }),
   useRetryFileRemoval: () => state.retryRemoval,
-  useMeetingPreparation: () => ({ preparation: { data: state.preparation }, detach: state.detach }),
   useMeetingReadiness: (agentId: string | null, platform: string | null) => {
     state.readinessAsked = [agentId, platform];
     return { data: state.readiness };
@@ -280,6 +282,7 @@ const summary: Summary = {
   deliveries: [],
   body: "The team agreed the release date.",
   decisions: ["Release on Friday"],
+  decision_lines: [1],
   proposed_project_id: "pr1",
   tasks: [
     {
@@ -309,7 +312,18 @@ const summary: Summary = {
   ],
   error: null,
   created_at: "2026-12-12T09:31:00Z",
+  since_last: null,
 };
+
+/** Opens one of the meeting page's tabs, as a click on it does. */
+function openTab(name: RegExp) {
+  fireEvent.mouseDown(screen.getByRole("tab", { name }), { button: 0 });
+}
+
+/** Opens the meeting page on one of its tabs, as `?tab=` names it. */
+function onTab(tab: string) {
+  state.params = new URLSearchParams({ tab });
+}
 
 function call(changes: Partial<UpcomingMeeting> = {}): UpcomingMeeting {
   return {
@@ -333,10 +347,8 @@ function call(changes: Partial<UpcomingMeeting> = {}): UpcomingMeeting {
 beforeEach(() => {
   push.mockReset();
   useOrgStore.setState({ activeOrgId: null });
-  state.preparation = undefined;
   state.comparison = undefined;
   state.comparisonError = null;
-  state.detach = mutation();
   state.refetch = vi.fn();
   state.listError = null;
   state.listLoading = false;
@@ -409,7 +421,7 @@ describe("the meeting list", () => {
   it("lists each meeting as a row of the console's tables, opening its page", () => {
     state.meetings = [item, { ...item, id: "m2", platform: "teams", owned: false }];
     render(<MeetingList />);
-    expect(screen.getByRole("link", { name: "Open Weekly sync" })).toHaveAttribute(
+    expect(screen.getAllByRole("link", { name: "Open Weekly sync" })[0]).toHaveAttribute(
       "href",
       "/meetings/m1",
     );
@@ -594,12 +606,14 @@ describe("a call on the calendar", () => {
 
 describe("the meeting page", () => {
   it("offers no versions when the call left one", () => {
+    onTab("transcript");
     state.versions = [version(1, "live")];
     render(<MeetingPage id="m1" />);
     expect(screen.queryByLabelText("Transcript version")).not.toBeInTheDocument();
   });
 
   it("shows another version, and lets the owner make it the one read", async () => {
+    onTab("transcript");
     state.versions = [version(1, "live"), version(2, "final")];
     state.actions.choose!.mutateAsync.mockResolvedValue({});
     render(<MeetingPage id="m1" />);
@@ -615,21 +629,106 @@ describe("the meeting page", () => {
 
   it("shows the summary, chat, transcript and people", () => {
     render(<MeetingPage id="m1" />);
+    expect(screen.getByRole("tab", { name: "Summary", selected: true })).toBeVisible();
     expect(screen.getByText("The team agreed the release date.")).toBeVisible();
     expect(screen.getByText("Release on Friday")).toBeVisible();
-    expect(screen.getByText("Friday.")).toBeVisible();
-    expect(screen.getByText("The reply could not be posted in the call.")).toBeVisible();
-    expect(screen.getByText("Ship on Friday")).toBeVisible();
-    expect(screen.getByText("ana@example.com")).toBeVisible();
-    // Heard, Ana is no longer only invited; Cy never was heard.
-    expect(screen.getAllByText("Invited")).toHaveLength(1);
-    expect(screen.getByText("Invited").closest("li")).toHaveTextContent("Cy");
+    // A decision links to the line it was heard in, named by when it was said.
+    expect(
+      screen.getAllByRole("link", { name: /^Heard at .+: open the transcript$/ })[0],
+    ).toHaveAttribute("href", "/meetings/m1?line=1&version=1");
     expect(screen.getByRole("link", { name: "Open on the board" })).toHaveAttribute(
       "href",
       "/tables/tb1",
     );
     // The promised day, whatever the reader's time zone.
     expect(screen.getByText(/Ana · due Dec 20, 2026/)).toBeVisible();
+
+    fireEvent.click(screen.getByRole("button", { name: "2 people" }));
+    expect(screen.getByText("ana@example.com")).toBeVisible();
+    // Heard, Ana is no longer only invited; Cy never was heard.
+    expect(screen.getAllByText("Invited")).toHaveLength(1);
+    expect(screen.getByText("Invited").closest("li")).toHaveTextContent("Cy");
+
+    openTab(/^Chat/);
+    expect(screen.getByText("Friday.")).toBeVisible();
+    expect(screen.getByText("The reply could not be posted in the call.")).toBeVisible();
+    openTab(/^Transcript/);
+    expect(screen.getByText("Ship on Friday")).toBeVisible();
+  });
+
+  it("opens on the transcript while the bot is in the call", () => {
+    state.detail = { ...detail, status: "in_call", ended_at: null };
+    state.live = true;
+    render(<MeetingPage id="m1" />);
+    expect(screen.getByRole("tab", { name: /^Transcript/, selected: true })).toBeVisible();
+    expect(screen.getByText("Ship on Friday")).toBeVisible();
+    expect(screen.getByText(/ · since /)).toBeVisible();
+  });
+
+  it("follows up in the summary what the series' previous meeting left", () => {
+    const board = {
+      assignee_name: "Ana",
+      due_at: null,
+      heard_due_on: null,
+      task_table_id: "t1",
+      changed: [],
+    } as const;
+    const since: SinceLast = {
+      meeting: {
+        meeting_id: "m0",
+        title: "Last week's sync",
+        platform: "google_meet",
+        created_at: "2026-12-05T09:00:00Z",
+      },
+      open: [
+        { ...board, candidate_id: "c1", title: "Pricing copy", status: "planned" },
+        {
+          ...board,
+          candidate_id: "c2",
+          title: "Send the final brief",
+          status: "planned",
+          heard_due_on: "2026-12-20",
+          changed: ["title", "due"],
+        },
+      ],
+      closed: [{ ...board, candidate_id: "c3", title: "Book a room", status: "done" }],
+      suggested: [
+        { ...board, candidate_id: "c4", title: "Invite legal", status: null, task_table_id: null },
+      ],
+    };
+    state.summary = { ...summary, since_last: since };
+    render(<MeetingPage id="m1" />);
+
+    expect(screen.getByText("Since the last meeting")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Dec 5, 2026" })).toHaveAttribute(
+      "href",
+      "/meetings/m0",
+    );
+    const row = (title: string) => screen.getByText(title).closest("li") as HTMLElement;
+    expect(row("Pricing copy")).toHaveTextContent("Still open");
+    expect(row("Send the final brief")).toHaveTextContent("Changed");
+    expect(row("Send the final brief")).toHaveTextContent(
+      "due Dec 20, 2026 · title changed · due date changed",
+    );
+    expect(row("Book a room")).toHaveTextContent("Done");
+    expect(row("Invite legal")).toHaveTextContent("Not added");
+    expect(screen.getByRole("link", { name: "Pricing copy" })).toHaveAttribute(
+      "href",
+      "/tables/t1",
+    );
+    expect(screen.queryByRole("link", { name: "Invite legal" })).not.toBeInTheDocument();
+  });
+
+  it("follows nothing up when the previous meeting left nothing", () => {
+    const since: SinceLast = {
+      meeting: { meeting_id: "m0", title: null, platform: "teams", created_at: summary.created_at },
+      open: [],
+      closed: [],
+      suggested: [],
+    };
+    state.summary = { ...summary, since_last: since };
+    render(<MeetingPage id="m1" />);
+    expect(screen.queryByText("Since the last meeting")).not.toBeInTheDocument();
   });
 
   it("lists where the first summary went and tries a failed place again", async () => {
@@ -644,8 +743,9 @@ describe("the meeting page", () => {
     state.actions.redeliver!.mutateAsync.mockResolvedValue(summary);
     render(<MeetingPage id="m1" />);
 
-    expect(screen.getByText("Delivered on its own")).toBeVisible();
-    expect(screen.getByText("Failed: Notifications are down")).toBeVisible();
+    expect(screen.getByRole("region", { name: "Delivered on its own" })).toBeVisible();
+    expect(screen.getByText(/Failed: Notifications are down/)).toBeVisible();
+    expect(screen.getByText(/Not kept: no agent to remember them/)).toBeVisible();
     const retries = screen.getAllByRole("button", { name: "Try again" });
     expect(retries).toHaveLength(1);
     fireEvent.click(retries[0]!);
@@ -666,7 +766,7 @@ describe("the meeting page", () => {
       ],
     };
     render(<MeetingPage id="m1" />);
-    expect(screen.getByText("Failed: Memory is full")).toBeVisible();
+    expect(screen.getByText(/Failed: Memory is full/)).toBeVisible();
     expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
   });
 
@@ -748,9 +848,7 @@ describe("the meeting page", () => {
     ).toBeVisible();
     expect(screen.getByText("The team agreed the release date.")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-    await waitFor(() =>
-      expect(state.actions.resummarize!.mutateAsync).toHaveBeenCalledWith("sales"),
-    );
+    await waitFor(() => expect(state.actions.resummarize!.mutateAsync).toHaveBeenCalledWith());
   });
 
   it("shows why the first summary failed instead of saying there is none", () => {
@@ -943,7 +1041,9 @@ describe("the meeting page", () => {
     state.actions.editSummary!.mutateAsync.mockRejectedValue(new ApiError(409, "Moved on"));
     render(<MeetingPage id="m1" />);
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
-    fireEvent.change(screen.getByLabelText("Summary"), { target: { value: "Agreed Friday." } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Summary" }), {
+      target: { value: "Agreed Friday." },
+    });
     fireEvent.change(screen.getByLabelText("Decisions, one a line"), {
       target: { value: "Release on Friday\n\n Freeze on Thursday " },
     });
@@ -955,10 +1055,11 @@ describe("the meeting page", () => {
         decisions: ["Release on Friday", "Freeze on Thursday"],
       }),
     );
-    expect(screen.getByLabelText("Summary")).toHaveValue("Agreed Friday.");
+    expect(screen.getByRole("textbox", { name: "Summary" })).toHaveValue("Agreed Friday.");
   });
 
   it("lets the owner correct a line and say who a speaker is", async () => {
+    onTab("transcript");
     state.actions.correct!.mutateAsync.mockResolvedValue({});
     state.actions.nameSpeaker!.mutateAsync.mockResolvedValue({});
     render(<MeetingPage id="m1" />);
@@ -987,6 +1088,7 @@ describe("the meeting page", () => {
   });
 
   it("offers no correction while the transcript is still being written", () => {
+    onTab("transcript");
     state.detail = { ...detail, processing: true };
     render(<MeetingPage id="m1" />);
     expect(screen.queryByRole("button", { name: "Correct this line" })).not.toBeInTheDocument();
@@ -994,16 +1096,23 @@ describe("the meeting page", () => {
 
   it("opens on the line an action item was said in, and links back to it", () => {
     state.params = new URLSearchParams({ version: "1", line: "1" });
-    render(<MeetingPage id="m1" />);
+    const { unmount } = render(<MeetingPage id="m1" />);
+    expect(screen.getByRole("tab", { name: /^Transcript/, selected: true })).toBeVisible();
     const line = screen.getByText("Ship on Friday").closest("li");
     expect(line).toHaveAttribute("aria-current", "true");
-    expect(screen.getByRole("link", { name: "Show in transcript" })).toHaveAttribute(
+    unmount();
+
+    state.params = new URLSearchParams({ tab: "summary", version: "1", line: "1" });
+    render(<MeetingPage id="m1" />);
+    const task = screen.getByText("Write the release notes").closest("li") as HTMLElement;
+    expect(within(task).getByRole("link", { name: /^Heard at / })).toHaveAttribute(
       "href",
       "/meetings/m1?line=1&version=1",
     );
   });
 
   it("says how long the recording a transcript was written from missed", () => {
+    onTab("transcript");
     state.detail = { ...detail, audio_gap_ms: 130_000 };
     state.versions = [version(1, "live"), version(2, "final")];
     render(<MeetingPage id="m1" />);
@@ -1024,6 +1133,7 @@ describe("the meeting page", () => {
   });
 
   it("lists the corrections made to the meeting", () => {
+    onTab("history");
     state.history = [
       {
         revision: 2,
@@ -1043,7 +1153,7 @@ describe("the meeting page", () => {
   it("adds the clear action items to the task board", async () => {
     state.actions.add!.mutateAsync.mockResolvedValue([]);
     render(<MeetingPage id="m1" />);
-    fireEvent.click(screen.getByRole("button", { name: "Add clear tasks" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add the clear one" }));
     await waitFor(() => expect(state.actions.add!.mutateAsync).toHaveBeenCalledWith(["c1"]));
   });
 
@@ -1155,6 +1265,7 @@ describe("the meeting page", () => {
   });
 
   it("shows what was deleted, and offers it no more", async () => {
+    onTab("history");
     state.detail = {
       ...detail,
       audio_deleted_at: "2026-12-12T11:00:00Z",
@@ -1246,12 +1357,14 @@ describe("the edges of the meetings pages", () => {
   it("shows no chat and nobody while neither is read", () => {
     state.chat = null;
     state.participants = null;
+    onTab("chat");
     render(<MeetingPage id="m1" />);
-    expect(screen.queryByText("Call chat")).not.toBeInTheDocument();
-    expect(screen.getByText("Nobody is known yet.")).toBeVisible();
+    expect(screen.getByText("Nothing was written in the call's chat.")).toBeVisible();
+    expect(screen.queryByRole("button", { name: /people|person/ })).not.toBeInTheDocument();
   });
 
   it("names an unknown writer and says when the agent is still answering", () => {
+    onTab("chat");
     const message = {
       said_at: "2026-12-12T10:01:00Z",
       reply: null,
@@ -1281,6 +1394,7 @@ describe("the edges of the meetings pages", () => {
   });
 
   it("states the bot's settings that are off, its error and what was deleted", () => {
+    onTab("history");
     state.detail = {
       ...detail,
       captions_on: false,
@@ -1299,6 +1413,7 @@ describe("the edges of the meetings pages", () => {
   });
 
   it("offers to read the changes again when they failed, and waits while they are read", () => {
+    onTab("history");
     state.historyError = new Error("down");
     state.historyData = false;
     const { unmount } = render(<MeetingPage id="m1" />);
@@ -1314,6 +1429,7 @@ describe("the edges of the meetings pages", () => {
   });
 
   it("shows a change by what it set, by what it cleared, and long values cut", () => {
+    onTab("history");
     state.history = [
       history(null, { title: "Launch" }),
       { ...history({ title: "Old" }, null), revision: 4 },
@@ -1444,6 +1560,7 @@ describe("the edges of the meetings pages", () => {
     state.summaries = [];
     state.live = true;
     state.detail = { ...detail, status: "in_call", current_summary: null };
+    onTab("summary");
     render(<MeetingPage id="m1" />);
     expect(screen.getByText("The summary is written when the call ends.")).toBeVisible();
   });
@@ -1476,9 +1593,19 @@ describe("the edges of the meetings pages", () => {
   it("links an item to its line in the version read when the summary names none", () => {
     state.summary = { ...summary, transcript_version: null };
     render(<MeetingPage id="m1" />);
-    expect(screen.getByRole("link", { name: "Show in transcript" })).toHaveAttribute(
+    const task = screen.getByText("Write the release notes").closest("li") as HTMLElement;
+    expect(within(task).getByRole("link", { name: /^Heard at / })).toHaveAttribute(
       "href",
       "/meetings/m1?line=1",
+    );
+  });
+
+  it("names a link by its line when the transcript read does not hold it", () => {
+    state.summary = { ...summary, transcript_version: 2 };
+    render(<MeetingPage id="m1" />);
+    expect(screen.getAllByRole("link", { name: "Show in transcript" })[0]).toHaveAttribute(
+      "href",
+      "/meetings/m1?line=1&version=2",
     );
   });
 
@@ -1532,12 +1659,14 @@ describe("the edges of the meetings pages", () => {
   });
 
   it("says nothing was transcribed while no transcript is read", () => {
+    onTab("transcript");
     state.noTranscript = true;
     render(<MeetingPage id="m1" />);
     expect(screen.getByText("Nothing has been transcribed yet.")).toBeVisible();
   });
 
   it("keeps another version shown when choosing it failed", async () => {
+    onTab("transcript");
     state.versions = [version(1, "live"), version(2, "final")];
     state.actions.choose!.mutateAsync.mockRejectedValue(new Error("down"));
     render(<MeetingPage id="m1" />);
@@ -1550,6 +1679,7 @@ describe("the edges of the meetings pages", () => {
   });
 
   it("corrects only the speaker, closes an unchanged line, and keeps a refused one", async () => {
+    onTab("transcript");
     state.actions.correct!.mutateAsync.mockRejectedValueOnce(new ApiError(409, "Moved on"));
     render(<MeetingPage id="m1" />);
 
@@ -1570,6 +1700,7 @@ describe("the edges of the meetings pages", () => {
   });
 
   it("names a speaker without an e-mail, and keeps the form when refused", async () => {
+    onTab("transcript");
     state.actions.nameSpeaker!.mutateAsync.mockRejectedValue(new Error("down"));
     render(<MeetingPage id="m1" />);
     fireEvent.click(screen.getByRole("button", { name: "Who is this?" }));
@@ -1591,6 +1722,7 @@ describe("what only the owner decides", () => {
 
   it("accepts the project the assistant suggests", async () => {
     render(<MeetingPage id="m1" />);
+    fireEvent.click(screen.getByRole("button", { name: /^Project/ }));
     expect(screen.getByText("The assistant suggests Launch")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Accept" }));
     await waitFor(() =>
@@ -1604,6 +1736,7 @@ describe("what only the owner decides", () => {
   it("takes a meeting out of its series and remembers a project for the series", async () => {
     state.detail = { ...detail, series_id: "s1" };
     render(<MeetingPage id="m1" />);
+    fireEvent.click(screen.getByRole("button", { name: /^Project/ }));
     fireEvent.click(screen.getByRole("switch", { name: "Also for this series' later meetings" }));
     fireEvent.change(screen.getByRole("combobox", { name: "Project" }), {
       target: { value: "pr1" },
@@ -1614,127 +1747,32 @@ describe("what only the owner decides", () => {
         remember_project_for_series: true,
       }),
     );
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+    fireEvent.click(screen.getByRole("button", { name: /^Series/ }));
     fireEvent.click(screen.getByRole("button", { name: "Take out of series" }));
     await waitFor(() =>
       expect(owner().change!.mutateAsync).toHaveBeenCalledWith({ leave_series: true }),
     );
   });
 
-  it("prepares the next meeting from the latest summary and the board as it is", async () => {
-    const success = vi.spyOn(toast, "success");
-    state.detail = { ...detail, series_id: "s1" };
-    const board = {
-      assignee_name: "Ana",
-      due_at: null,
-      heard_due_on: null,
-      task_table_id: "t1",
-      changed: [],
-    } satisfies Partial<PreparedItem>;
-    state.preparation = {
-      source: {
-        meeting_id: "m0",
-        title: "Last week's sync",
-        platform: "google_meet",
-        created_at: "2026-12-05T09:00:00Z",
-        summary_number: 2,
-        revision: 4,
-        by_person: true,
-        owned: true,
-      },
-      decisions: ["Launch on Monday"],
-      open: [
-        {
-          ...board,
-          candidate_id: "c1",
-          title: "Send the final brief",
-          heard_title: "Send the brief",
-          status: "planned",
-          heard_due_on: "2026-12-20",
-          changed: ["title", "assignee"],
-        },
-      ],
-      closed: [
-        {
-          ...board,
-          candidate_id: "c2",
-          title: "Book a room",
-          heard_title: "Book a room",
-          status: "done",
-        },
-      ],
-      suggested: [
-        {
-          ...board,
-          candidate_id: "c3",
-          title: "Invite legal",
-          heard_title: "Invite legal",
-          status: null,
-          task_table_id: null,
-        },
-      ],
-    };
+  it("names the series and the project to someone who only reads the meeting", () => {
+    state.detail = { ...detail, owned: false, series_id: "s1", project_id: "pr1" };
     render(<MeetingPage id="m1" />);
-
-    const card = within(screen.getByRole("region", { name: "Before the next meeting" }));
-    expect(card.getByRole("link", { name: "Last week's sync" })).toHaveAttribute(
-      "href",
-      "/meetings/m0",
-    );
-    expect(card.getByText("Summary edited by a person")).toBeVisible();
-    expect(card.getByText("Launch on Monday")).toBeVisible();
-    expect(card.getByText("Send the final brief")).toBeVisible();
-    expect(card.getByText("The call said: Send the brief")).toBeVisible();
-    expect(card.getByText("Title changed")).toBeVisible();
-    expect(card.getByText("Assignee changed")).toBeVisible();
-    expect(card.getByText("Book a room")).toHaveClass("line-through");
-    expect(card.getByText("Invite legal")).toBeVisible();
-    expect(card.getAllByRole("link", { name: "Open task" })).toHaveLength(2);
-
-    fireEvent.click(card.getByRole("button", { name: "Take out of series" }));
-    await waitFor(() =>
-      expect(state.detach.mutateAsync).toHaveBeenCalledWith({ meetingId: "m0", revision: 4 }),
-    );
-    expect(success).toHaveBeenCalledWith("Taken out of the series");
-
-    const error = vi.spyOn(toast, "error");
-    state.detach.mutateAsync.mockRejectedValueOnce(new ApiError(409, "Moved on"));
-    fireEvent.click(card.getByRole("button", { name: "Take out of series" }));
-    await waitFor(() => expect(error).toHaveBeenCalled());
-  });
-
-  it("prepares nothing outside a series; this meeting leaves it from its owner card", () => {
-    state.preparation = {
-      source: {
-        meeting_id: "m1",
-        title: null,
-        platform: "google_meet",
-        created_at: "2026-12-12T09:00:00Z",
-        summary_number: 1,
-        revision: 0,
-        by_person: false,
-        owned: true,
-      },
-      decisions: [],
-      open: [],
-      closed: [],
-      suggested: [],
-    };
-    const { unmount } = render(<MeetingPage id="m1" />);
-    expect(screen.queryByText("Before the next meeting")).not.toBeInTheDocument();
-    unmount();
-
-    state.detail = { ...detail, series_id: "s1" };
-    render(<MeetingPage id="m1" />);
-    expect(screen.getByText("This meeting")).toBeVisible();
-    expect(screen.getByText("Nothing it agreed is still open.")).toBeVisible();
-    const card = within(screen.getByRole("region", { name: "Before the next meeting" }));
-    expect(card.queryByRole("button", { name: "Take out of series" })).toBeNull();
+    expect(screen.getByText("Launch")).toBeVisible();
+    expect(screen.getByText("Recurring")).toBeVisible();
+    expect(screen.queryByRole("button", { name: /^Project/ })).not.toBeInTheDocument();
+    expect(screen.queryByText("Shared with")).not.toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: /^Files/ })).not.toBeInTheDocument();
   });
 
   it("shares with someone recognized in the call and adds a note", async () => {
     render(<MeetingPage id="m1" />);
+    fireEvent.click(screen.getByRole("button", { name: /^Shared with/ }));
     fireEvent.click(screen.getByRole("button", { name: "Share" }));
     await waitFor(() => expect(owner().share!.mutateAsync).toHaveBeenCalledWith("u2"));
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+
+    openTab(/^Files/);
 
     fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Agenda" } });
     fireEvent.change(screen.getByLabelText("Note"), { target: { value: "1. Budget" } });
@@ -1749,10 +1787,14 @@ describe("what only the owner decides", () => {
 
   it("shows the project's and series' instructions and saves the meeting's own", async () => {
     render(<MeetingPage id="m1" />);
-    expect(screen.getByText("Mention the budget")).toBeVisible();
+    const box = within(screen.getByRole("region", { name: "Instructions for the assistant" }));
+    expect(box.getByText("No instructions for this meeting yet.")).toBeVisible();
+    expect(box.getByText("Also following 1 instruction from the project or series")).toBeVisible();
     for (const control of ["Preset", "Notify me", "Post the summary in the chat"]) {
       expect(screen.queryByLabelText(control)).not.toBeInTheDocument();
     }
+    fireEvent.click(box.getByRole("button", { name: "Add instructions" }));
+    expect(box.getByText("Mention the budget")).toBeVisible();
     fireEvent.change(screen.getByLabelText("Instructions for this meeting"), {
       target: { value: "  Name owners  " },
     });
@@ -1779,12 +1821,30 @@ describe("what only the owner decides", () => {
   it("is not shown to someone who only reads the meeting", () => {
     state.detail = { ...detail, owned: false };
     render(<MeetingPage id="m1" />);
-    expect(screen.queryByText("Notes for the assistant")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("region", { name: "Instructions for the assistant" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("keeps the instructions as they were when editing is cancelled or saving refused", async () => {
+    owner().configure!.mutateAsync.mockRejectedValueOnce(new ApiError(409, "Moved on"));
+    render(<MeetingPage id="m1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Add instructions" }));
+    fireEvent.change(screen.getByLabelText("Instructions for this meeting"), {
+      target: { value: "Name owners" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save instructions" }));
+    await waitFor(() => expect(owner().configure!.mutateAsync).toHaveBeenCalled());
+    expect(screen.getByLabelText("Instructions for this meeting")).toHaveValue("Name owners");
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByLabelText("Instructions for this meeting")).not.toBeInTheDocument();
+    expect(screen.getByText("No instructions for this meeting yet.")).toBeVisible();
   });
   it("says why the meeting was not moved, and takes it out of every project", async () => {
     owner().change!.mutateAsync.mockRejectedValue(new ApiError(403, "No access"));
     state.detail = { ...detail, project_id: "pr1" };
     render(<MeetingPage id="m1" />);
+    fireEvent.click(screen.getByRole("button", { name: /^Project/ }));
     fireEvent.change(screen.getByRole("combobox", { name: "Project" }), {
       target: { value: "" },
     });
@@ -1799,6 +1859,7 @@ describe("what only the owner decides", () => {
   it("keeps a project the owner cannot list as the current one", () => {
     state.detail = { ...detail, project_id: "gone" };
     render(<MeetingPage id="m1" />);
+    fireEvent.click(screen.getByRole("button", { name: /^Project/ }));
     expect(screen.getByRole("option", { name: "Its current project" })).toBeInTheDocument();
   });
 
@@ -1814,7 +1875,11 @@ describe("what only the owner decides", () => {
       proposal: { data: [{ user_id: "u5", email: "ed@example.com", full_name: null, names: [] }] },
     };
     render(<MeetingPage id="m1" />);
-    expect(screen.getByText("Di")).toBeVisible();
+    expect(screen.getByRole("button", { name: /^Shared with/ })).toHaveTextContent(
+      "cy@example.com, Di",
+    );
+    fireEvent.click(screen.getByRole("button", { name: /^Shared with/ }));
+    expect(screen.getAllByText("Di")[0]).toBeVisible();
     expect(screen.getByText("ed@example.com")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Stop sharing with cy@example.com" }));
     expect(owner().unshare!.mutateAsync).toHaveBeenCalledWith("u3");
@@ -1827,9 +1892,11 @@ describe("what only the owner decides", () => {
       proposal: { data: undefined },
       attachments: { data: undefined },
     };
+    state.params = new URLSearchParams({ tab: "files" });
     const { unmount } = render(<MeetingPage id="m1" />);
-    expect(screen.getByText("Only you read it.")).toBeVisible();
     expect(screen.getByText("No notes yet.")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: /^Shared with/ }));
+    expect(screen.getByText("Only you read it.")).toBeVisible();
     unmount();
 
     state.owner = {
@@ -1850,6 +1917,9 @@ describe("what only the owner decides", () => {
       assistant,
     };
     render(<MeetingPage id="m1" />);
+    const box = within(screen.getByRole("region", { name: "Instructions for the assistant" }));
+    expect(box.getByText("Short.")).toBeVisible();
+    fireEvent.click(box.getByRole("button", { name: "Edit" }));
     expect(screen.queryByText("Already given for the project or series:")).not.toBeInTheDocument();
     const instructions = screen.getByLabelText("Instructions for this meeting");
     expect(instructions).toHaveValue("Short.");

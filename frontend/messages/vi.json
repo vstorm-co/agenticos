@@ -32154,7 +32154,7 @@
     },
     "summary": {
       "title": "Tóm tắt",
-      "addClear": "Thêm các việc rõ ràng",
+      "addClear": "{count, plural, other {Thêm # việc rõ ràng}}",
       "pendingLive": "Bản tóm tắt được viết khi cuộc gọi kết thúc.",
       "none": "Cuộc họp này không có bản tóm tắt.",
       "failed": "Không viết được bản tóm tắt.",
@@ -32269,7 +32269,8 @@
           "final": "Từ bản ghi âm",
           "edit": "Bản sao đã sửa"
         }
-      }
+      },
+      "heardAt": "Được nói lúc {time}: mở bản ghi"
     },
     "transcript": {
       "title": "Bản ghi lời",
@@ -32300,10 +32301,10 @@
       "named": "Đã đặt tên người nói."
     },
     "chat": {
-      "title": "Trò chuyện trong cuộc gọi",
       "someone": "Ai đó",
       "answering": "Tác tử đang trả lời…",
-      "notSent": "Không đăng được câu trả lời trong cuộc gọi."
+      "notSent": "Không đăng được câu trả lời trong cuộc gọi.",
+      "empty": "Không có gì được viết trong khung trò chuyện của cuộc gọi."
     },
     "bot": {
       "title": "Bot",
@@ -32315,11 +32316,10 @@
       "off": "Tắt"
     },
     "participants": {
-      "title": "Người tham gia",
-      "empty": "Chưa biết ai.",
       "invited": "Được mời",
       "invitedHint": "Có trong lời mời; không rõ đã tham gia chưa",
-      "member": "Thành viên"
+      "member": "Thành viên",
+      "count": "{count, plural, other {# người}}"
     },
     "owner": {
       "project": "Dự án",
@@ -32335,7 +32335,6 @@
       "unshare": "Ngừng chia sẻ với {name}",
       "recognized": "Nhận ra trong cuộc gọi",
       "share": "Chia sẻ",
-      "notes": "Ghi chú cho trợ lý",
       "noNotes": "Chưa có ghi chú.",
       "noteTitle": "Tiêu đề",
       "noteText": "Ghi chú",
@@ -32352,14 +32351,32 @@
       "save": "Lưu hướng dẫn",
       "saved": "Đã lưu; bản tóm tắt tiếp theo sẽ dùng.",
       "inherited": "Đã đặt cho dự án hoặc chuỗi:",
-      "instructionsHint": "Bản tóm tắt cần chú ý, bao gồm hoặc bỏ qua điều gì. Áp dụng cùng hướng dẫn của dự án và chuỗi."
+      "instructionsHint": "Bản tóm tắt cần chú ý, bao gồm hoặc bỏ qua điều gì. Áp dụng cùng hướng dẫn của dự án và chuỗi.",
+      "series": "Chuỗi",
+      "recurring": "Định kỳ",
+      "nobody": "Chỉ bạn",
+      "people": "{count, plural, other {# người}}",
+      "yours": "Hướng dẫn của bạn",
+      "none": "Cuộc họp này chưa có hướng dẫn.",
+      "add": "Thêm hướng dẫn",
+      "edit": "Sửa",
+      "cancel": "Hủy",
+      "alsoFollowing": "{count, plural, other {Cũng làm theo # hướng dẫn của dự án hoặc chuỗi}}"
     },
     "page": {
       "openCall": "Mở cuộc gọi",
       "ask": "Hỏi tác tử",
       "leave": "Rời cuộc gọi",
       "left": "Bot đang rời cuộc gọi",
-      "delete": "Xóa"
+      "delete": "Xóa",
+      "tabs": {
+        "summary": "Tóm tắt",
+        "transcript": "Bản ghi",
+        "chat": "Trò chuyện",
+        "files": "Tệp",
+        "history": "Lịch sử"
+      },
+      "since": "{day} · từ {time}"
     },
     "erase": {
       "title": "Xóa khỏi cuộc họp này",
@@ -32418,7 +32435,8 @@
         "summary": "Đã sửa tóm tắt",
         "summary_version": "Đã chọn tóm tắt",
         "series": "Đã tách khỏi chuỗi"
-      }
+      },
+      "empty": "Chưa có thay đổi."
     },
     "fileRemoval": {
       "removing": {
@@ -32435,28 +32453,6 @@
       },
       "retry": "Thử lại"
     },
-    "preparation": {
-      "title": "Trước cuộc họp tiếp theo",
-      "from": "Từ cuộc họp ngày {date}",
-      "thisMeeting": "Cuộc họp này",
-      "editedSummary": "Bản tóm tắt do người chỉnh sửa",
-      "decisions": "Quyết định",
-      "open": "Vẫn mở trên bảng công việc",
-      "noneOpen": "Không còn việc đã thống nhất nào đang mở.",
-      "closed": "Đã đóng trên bảng kể từ đó",
-      "suggested": "Được gợi ý, chưa ai nhận",
-      "openTask": "Mở công việc",
-      "due": "Hạn {date}",
-      "heard": "Trong cuộc gọi: {title}",
-      "changed": {
-        "title": "Đã đổi tiêu đề",
-        "assignee": "Đã đổi người phụ trách",
-        "due": "Đã đổi hạn"
-      },
-      "wrongSeries": "Không thuộc chuỗi này? Đưa cuộc họp đó ra, cuộc họp tiếp theo sẽ không theo dõi nó.",
-      "detach": "Đưa ra khỏi chuỗi",
-      "detached": "Đã đưa ra khỏi chuỗi"
-    },
     "columns": {
       "meeting": "Cuộc họp",
       "status": "Trạng thái",
@@ -32470,6 +32466,22 @@
     },
     "sharedWithYou": "Được chia sẻ với bạn",
     "minutes": "{count, plural, other {# phút}}",
-    "open": "Mở {name}"
+    "open": "Mở {name}",
+    "sinceLast": {
+      "title": "Từ cuộc họp trước",
+      "due": "hạn {date}",
+      "changed": {
+        "title": "đã đổi tiêu đề",
+        "assignee": "đã đổi người phụ trách",
+        "due": "đã đổi hạn"
+      },
+      "states": {
+        "open": "Còn mở",
+        "done": "Đã xong",
+        "cancelled": "Đã hủy",
+        "changed": "Đã thay đổi",
+        "suggested": "Chưa thêm"
+      }
+    }
   }
 }

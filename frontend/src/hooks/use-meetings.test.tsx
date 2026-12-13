@@ -24,7 +24,6 @@ const api = vi.hoisted(() => ({
   getMeeting: vi.fn(),
   getSummary: vi.fn(),
   getReadiness: vi.fn(),
-  getPreparation: vi.fn(),
   getSummaryComparison: vi.fn(),
   getFileRemoval: vi.fn(),
   listFileRemovals: vi.fn(),
@@ -69,7 +68,6 @@ import {
   useMeetingActions,
   useMeetingHistory,
   useMeetingOwner,
-  useMeetingPreparation,
   useMeetingReadiness,
   useMeetings,
   useRetryFileRemoval,
@@ -555,7 +553,13 @@ describe("useSendBot", () => {
   it("sends a bot to a link", async () => {
     api.sendBot.mockResolvedValue(meeting());
     const { result } = renderHook(() => useSendBot(), { wrapper });
-    const body = { url: "https://meet.google.com/abc-defg-hij", agent_id: null, request_key: "k" };
+    const body = {
+      url: "https://meet.google.com/abc-defg-hij",
+      agent_id: null,
+      project_id: null,
+      instructions: null,
+      request_key: "k",
+    };
 
     await result.current.mutateAsync(body);
 
@@ -627,27 +631,6 @@ describe("useSummaryComparison", () => {
     rerender({ number: 2 });
     await waitFor(() => expect(result.current.data).toEqual({ same_tasks: 0 }));
     expect(api.getSummaryComparison).toHaveBeenCalledWith("m1", 2);
-  });
-});
-
-describe("useMeetingPreparation", () => {
-  it("reads what the series' next meeting starts from, and takes a meeting out of it", async () => {
-    const prepared = { source: null, decisions: [], open: [], closed: [], suggested: [] };
-    api.getPreparation.mockResolvedValue(prepared);
-    api.changeMeeting.mockResolvedValue(meeting());
-    const { result } = renderHook(() => useMeetingPreparation("m1", true), { wrapper });
-
-    await waitFor(() => expect(result.current.preparation.data).toEqual(prepared));
-    await result.current.detach.mutateAsync({ meetingId: "m0", revision: 3 });
-
-    expect(api.getPreparation).toHaveBeenCalledWith("m1");
-    expect(api.changeMeeting).toHaveBeenCalledWith("m0", 3, { leave_series: true });
-  });
-
-  it("asks nothing for a meeting outside a series", () => {
-    renderHook(() => useMeetingPreparation("m1", false), { wrapper });
-
-    expect(api.getPreparation).not.toHaveBeenCalled();
   });
 });
 

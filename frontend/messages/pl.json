@@ -31921,7 +31921,7 @@
     },
     "summary": {
       "title": "Podsumowanie",
-      "addClear": "Dodaj jasne zadania",
+      "addClear": "{count, plural, one {Dodaj jasne zadanie} few {Dodaj # jasne zadania} many {Dodaj # jasnych zadań} other {Dodaj # jasnego zadania}}",
       "pendingLive": "Podsumowanie powstaje po zakończeniu rozmowy.",
       "none": "To spotkanie nie ma podsumowania.",
       "failed": "Nie udało się napisać podsumowania.",
@@ -32036,7 +32036,8 @@
           "final": "Z nagrania",
           "edit": "Poprawiona kopia"
         }
-      }
+      },
+      "heardAt": "Padło o {time}: otwórz transkrypcję"
     },
     "transcript": {
       "title": "Transkrypcja",
@@ -32067,10 +32068,10 @@
       "named": "Nazwano mówcę."
     },
     "chat": {
-      "title": "Czat rozmowy",
       "someone": "Ktoś",
       "answering": "Agent odpowiada…",
-      "notSent": "Nie udało się wysłać odpowiedzi na czacie rozmowy."
+      "notSent": "Nie udało się wysłać odpowiedzi na czacie rozmowy.",
+      "empty": "Na czacie rozmowy nic nie napisano."
     },
     "bot": {
       "title": "Bot",
@@ -32082,11 +32083,10 @@
       "off": "Wyłączone"
     },
     "participants": {
-      "title": "Osoby",
-      "empty": "Nikt nie jest jeszcze znany.",
       "invited": "Zaproszony",
       "invitedHint": "Na zaproszeniu; nie wiadomo, czy dołączył",
-      "member": "Członek"
+      "member": "Członek",
+      "count": "{count, plural, one {# osoba} few {# osoby} many {# osób} other {# osoby}}"
     },
     "owner": {
       "project": "Projekt",
@@ -32102,7 +32102,6 @@
       "unshare": "Przestań udostępniać: {name}",
       "recognized": "Rozpoznani na spotkaniu",
       "share": "Udostępnij",
-      "notes": "Notatki dla asystenta",
       "noNotes": "Brak notatek.",
       "noteTitle": "Tytuł",
       "noteText": "Notatka",
@@ -32119,14 +32118,32 @@
       "save": "Zapisz instrukcje",
       "saved": "Zapisano; następne podsumowanie z tego skorzysta.",
       "inherited": "Już ustawione dla projektu lub serii:",
-      "instructionsHint": "Na co podsumowanie ma zwrócić uwagę, co ma objąć, a co pominąć. Działa razem z instrukcjami projektu i serii."
+      "instructionsHint": "Na co podsumowanie ma zwrócić uwagę, co ma objąć, a co pominąć. Działa razem z instrukcjami projektu i serii.",
+      "series": "Seria",
+      "recurring": "Cykliczne",
+      "nobody": "Tylko ty",
+      "people": "{count, plural, one {# osoba} few {# osoby} many {# osób} other {# osoby}}",
+      "yours": "Twoje instrukcje",
+      "none": "To spotkanie nie ma jeszcze instrukcji.",
+      "add": "Dodaj instrukcje",
+      "edit": "Edytuj",
+      "cancel": "Anuluj",
+      "alsoFollowing": "{count, plural, one {Stosuje też # instrukcję projektu lub serii} few {Stosuje też # instrukcje projektu lub serii} many {Stosuje też # instrukcji projektu lub serii} other {Stosuje też # instrukcji projektu lub serii}}"
     },
     "page": {
       "openCall": "Otwórz rozmowę",
       "ask": "Zapytaj agenta",
       "leave": "Opuść rozmowę",
       "left": "Bot opuszcza rozmowę",
-      "delete": "Usuń"
+      "delete": "Usuń",
+      "tabs": {
+        "summary": "Podsumowanie",
+        "transcript": "Transkrypcja",
+        "chat": "Czat",
+        "files": "Pliki",
+        "history": "Historia"
+      },
+      "since": "{day} · od {time}"
     },
     "erase": {
       "title": "Usuń ze spotkania",
@@ -32185,7 +32202,8 @@
         "summary": "Edytowano podsumowanie",
         "summary_version": "Wybrano podsumowanie",
         "series": "Wyłączone z serii"
-      }
+      },
+      "empty": "Na razie bez zmian."
     },
     "fileRemoval": {
       "removing": {
@@ -32202,28 +32220,6 @@
       },
       "retry": "Spróbuj ponownie"
     },
-    "preparation": {
-      "title": "Przed następnym spotkaniem",
-      "from": "Ze spotkania z {date}",
-      "thisMeeting": "To spotkanie",
-      "editedSummary": "Podsumowanie poprawione przez człowieka",
-      "decisions": "Decyzje",
-      "open": "Nadal otwarte na tablicy zadań",
-      "noneOpen": "Nic z ustaleń nie jest już otwarte.",
-      "closed": "Zamknięte na tablicy od tamtej pory",
-      "suggested": "Sugerowane, nikt nie podjął",
-      "openTask": "Otwórz zadanie",
-      "due": "Termin {date}",
-      "heard": "Na rozmowie: {title}",
-      "changed": {
-        "title": "Zmieniony tytuł",
-        "assignee": "Zmieniona osoba",
-        "due": "Zmieniony termin"
-      },
-      "wrongSeries": "To nie ta seria? Wyłącz to spotkanie z serii, a następne nie będzie do niego wracać.",
-      "detach": "Wyłącz z serii",
-      "detached": "Wyłączono z serii"
-    },
     "columns": {
       "meeting": "Spotkanie",
       "status": "Status",
@@ -32237,6 +32233,22 @@
     },
     "sharedWithYou": "Udostępnione tobie",
     "minutes": "{count, plural, one {# min} few {# min} many {# min} other {# min}}",
-    "open": "Otwórz {name}"
+    "open": "Otwórz {name}",
+    "sinceLast": {
+      "title": "Od ostatniego spotkania",
+      "due": "termin {date}",
+      "changed": {
+        "title": "zmieniony tytuł",
+        "assignee": "zmieniona osoba",
+        "due": "zmieniony termin"
+      },
+      "states": {
+        "open": "Nadal otwarte",
+        "done": "Zrobione",
+        "cancelled": "Anulowane",
+        "changed": "Zmienione",
+        "suggested": "Niedodane"
+      }
+    }
   }
 }

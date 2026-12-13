@@ -32038,7 +32038,7 @@
     },
     "summary": {
       "title": "Samenvatting",
-      "addClear": "Duidelijke taken toevoegen",
+      "addClear": "{count, plural, one {De duidelijke taak toevoegen} other {De # duidelijke taken toevoegen}}",
       "pendingLive": "De samenvatting wordt geschreven als het gesprek afloopt.",
       "none": "Geen samenvatting voor deze vergadering.",
       "failed": "De samenvatting kon niet worden geschreven.",
@@ -32153,7 +32153,8 @@
           "final": "Uit de opname",
           "edit": "Gecorrigeerde kopie"
         }
-      }
+      },
+      "heardAt": "Gezegd om {time}: open het transcript"
     },
     "transcript": {
       "title": "Transcript",
@@ -32184,10 +32185,10 @@
       "named": "Spreker benoemd."
     },
     "chat": {
-      "title": "Gesprekschat",
       "someone": "Iemand",
       "answering": "De agent antwoordt…",
-      "notSent": "Het antwoord kon niet in het gesprek worden geplaatst."
+      "notSent": "Het antwoord kon niet in het gesprek worden geplaatst.",
+      "empty": "Er is niets geschreven in de chat van het gesprek."
     },
     "bot": {
       "title": "Bot",
@@ -32199,11 +32200,10 @@
       "off": "Uit"
     },
     "participants": {
-      "title": "Personen",
-      "empty": "Nog niemand bekend.",
       "invited": "Uitgenodigd",
       "invitedHint": "Op de uitnodiging; niet bekend of deze persoon deelnam",
-      "member": "Lid"
+      "member": "Lid",
+      "count": "{count, plural, one {# persoon} other {# personen}}"
     },
     "owner": {
       "project": "Project",
@@ -32219,7 +32219,6 @@
       "unshare": "Stoppen met delen met {name}",
       "recognized": "Herkend in het gesprek",
       "share": "Delen",
-      "notes": "Notities voor de assistent",
       "noNotes": "Nog geen notities.",
       "noteTitle": "Titel",
       "noteText": "Notitie",
@@ -32236,14 +32235,32 @@
       "save": "Instructies opslaan",
       "saved": "Opgeslagen; de volgende samenvatting gebruikt het.",
       "inherited": "Al ingesteld voor het project of de reeks:",
-      "instructionsHint": "Waar de samenvatting op moet letten, wat ze moet behandelen of weglaten. Geldt samen met de instructies van het project en de reeks."
+      "instructionsHint": "Waar de samenvatting op moet letten, wat ze moet behandelen of weglaten. Geldt samen met de instructies van het project en de reeks.",
+      "series": "Reeks",
+      "recurring": "Terugkerend",
+      "nobody": "Alleen jij",
+      "people": "{count, plural, one {# persoon} other {# personen}}",
+      "yours": "Jouw instructies",
+      "none": "Nog geen instructies voor deze vergadering.",
+      "add": "Instructies toevoegen",
+      "edit": "Bewerken",
+      "cancel": "Annuleren",
+      "alsoFollowing": "{count, plural, one {Volgt ook # instructie van het project of de reeks} other {Volgt ook # instructies van het project of de reeks}}"
     },
     "page": {
       "openCall": "Gesprek openen",
       "ask": "Vraag een agent",
       "leave": "Gesprek verlaten",
       "left": "De bot verlaat het gesprek",
-      "delete": "Verwijderen"
+      "delete": "Verwijderen",
+      "tabs": {
+        "summary": "Samenvatting",
+        "transcript": "Transcript",
+        "chat": "Chat",
+        "files": "Bestanden",
+        "history": "Geschiedenis"
+      },
+      "since": "{day} · sinds {time}"
     },
     "erase": {
       "title": "Verwijderen uit deze vergadering",
@@ -32302,7 +32319,8 @@
         "summary": "Samenvatting bewerkt",
         "summary_version": "Samenvatting gekozen",
         "series": "Uit de reeks gehaald"
-      }
+      },
+      "empty": "Nog geen wijzigingen."
     },
     "fileRemoval": {
       "removing": {
@@ -32319,28 +32337,6 @@
       },
       "retry": "Opnieuw proberen"
     },
-    "preparation": {
-      "title": "Voor de volgende vergadering",
-      "from": "Uit de vergadering van {date}",
-      "thisMeeting": "Deze vergadering",
-      "editedSummary": "Samenvatting bewerkt door een persoon",
-      "decisions": "Besluiten",
-      "open": "Nog open op het takenbord",
-      "noneOpen": "Niets van wat is afgesproken staat nog open.",
-      "closed": "Sindsdien gesloten op het bord",
-      "suggested": "Voorgesteld, niemand pakte het op",
-      "openTask": "Taak openen",
-      "due": "Uiterlijk {date}",
-      "heard": "In het gesprek: {title}",
-      "changed": {
-        "title": "Titel gewijzigd",
-        "assignee": "Uitvoerder gewijzigd",
-        "due": "Deadline gewijzigd"
-      },
-      "wrongSeries": "Hoort het niet bij deze reeks? Haal die vergadering eruit, dan volgt de volgende het niet op.",
-      "detach": "Uit de reeks halen",
-      "detached": "Uit de reeks gehaald"
-    },
     "columns": {
       "meeting": "Vergadering",
       "status": "Status",
@@ -32354,6 +32350,22 @@
     },
     "sharedWithYou": "Met jou gedeeld",
     "minutes": "{count, plural, one {# min} other {# min}}",
-    "open": "{name} openen"
+    "open": "{name} openen",
+    "sinceLast": {
+      "title": "Sinds de vorige vergadering",
+      "due": "deadline {date}",
+      "changed": {
+        "title": "titel gewijzigd",
+        "assignee": "toegewezen persoon gewijzigd",
+        "due": "deadline gewijzigd"
+      },
+      "states": {
+        "open": "Nog open",
+        "done": "Klaar",
+        "cancelled": "Geannuleerd",
+        "changed": "Gewijzigd",
+        "suggested": "Niet toegevoegd"
+      }
+    }
   }
 }

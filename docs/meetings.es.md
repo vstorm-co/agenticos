@@ -1,5 +1,5 @@
 ---
-source_sha: "5935b38230ce"
+source_sha: "ec9e44ceb3d5"
 ---
 
 # Reuniones { #meetings }
@@ -127,18 +127,18 @@ recurrente del calendario pertenece a la serie de ese evento desde su primera
 reunión, tenga el enlace que tenga cada ocurrencia, así que una sala que comparten
 otros eventos nunca los une. Cualquier otro enlace se vuelve una serie la segunda
 vez que el miembro envía un bot a él. El propietario puede sacar una reunión de su
-serie (**Sacar de la serie** en su página, o `leave_series` en
+serie (**Sacar de la serie** bajo **Serie** en su página, o `leave_series` en
 `PATCH /meetings/{id}`): las reuniones siguientes ya no la
 leen como la anterior, y nunca vuelve a entrar en una serie.
 
-**Antes de la próxima reunión**, en la página de una reunión de una serie, muestra
-desde dónde empieza la próxima reunión de la serie, que es lo que el asistente lee
-para ella: las decisiones de la última reunión resumida, sus tareas aún abiertas en
-el tablero de tareas, las cerradas allí desde entonces y las sugerencias que nadie
-añadió (`GET /meetings/{id}/preparation`). Cada tarea se lee tal como el tablero la
-tiene ahora y dice qué cambiaron las personas allí: el título, el responsable o la
-fecha límite. Si esa reunión entró en la serie por error, su propietario la saca con
-**Sacar de la serie** en la tarjeta, y su material sale de la preparación.
+El resumen que se lee empieza donde la serie lo dejó. **Desde la última reunión**
+enumera las tareas de la reunión resumida anterior de la serie tal como el tablero
+de tareas las tiene ahora: hechas, aún abiertas, cambiadas allí (el título, el
+responsable o la fecha límite) o sugeridas y nunca añadidas, con un enlace a esa
+reunión. El asistente leyó lo mismo para el resumen, y la lista llega con el
+resumen que se lee (`since_last` en `GET /meetings/{id}/summary`). Una reunión que
+entró en la serie por error se saca en su propia página, y la siguiente ya no le da
+seguimiento.
 
 El primer resumen avisa a su propietario de que está listo y guarda sus decisiones
 en la memoria del proyecto, o en la memoria que el agente que envió el bot tiene de
@@ -148,9 +148,9 @@ chat.
 
 El asistente sigue instrucciones permanentes: las de un proyecto, una serie y la
 propia reunión se aplican todas, de la más amplia a la más concreta.
-**Instrucciones para el asistente** en la página de una reunión fija las de la
-reunión y muestra las que ya dan su proyecto y su serie; el diálogo **Enviar bot**
-también las admite. Las de una serie y un proyecto se fijan con
+En la página de una reunión, las instrucciones del propietario están arriba del
+resumen: **Añadir instrucciones** o **Editar** fija las de la reunión y muestra las
+que ya dan su proyecto y su serie. El diálogo **Enviar bot** también las admite. Las de una serie y un proyecto se fijan con
 `PUT /meetings/series/{id}/assistant` y `PUT /meetings/projects/{id}/assistant`.
 
 El primer resumen no guarda nada en la memoria, y dice por qué en la página de la
@@ -159,9 +159,9 @@ el proyecto, las instrucciones, los adjuntos o la transcripción de la reunión
 cambiaron mientras se escribía. Se puede leer igualmente, y su propietario añade
 sus tareas a mano.
 
-Bajo el primer resumen, la página de la reunión enumera lo que hizo por sí solo: la
-notificación y la memoria, cada una entregada, omitida con su motivo o fallida con
-su error. Que una se rechace no detiene la otra. El propietario puede reintentar
+Al pie del primer resumen, la página de la reunión dice lo que hizo por sí solo: la
+notificación y la memoria, cada una entregada u omitida con su motivo, y una
+fallida con su error. Que una se rechace no detiene la otra. El propietario puede reintentar
 una fallida (**Intentar de nuevo**, o
 `POST /meetings/{id}/summaries/{number}/redeliver`): solo se intenta esa, el
 asistente no vuelve a ejecutarse y nada ya entregado se envía dos veces.
@@ -192,20 +192,24 @@ añadir una segunda.
 ## La página Reuniones { #the-meetings-page }
 
 **Reuniones** lista las llamadas a las que asistieron los bots del miembro y las
-que se compartieron con él. La página de una reunión muestra su estado, el resumen
-y las tareas, el chat de la llamada con las respuestas del agente, la
-transcripción, los ajustes del bot y las personas que se sabe que estuvieron en la
-llamada. Una persona invitada en el calendario a la que nadie oyó aparece como
+que se compartieron con él. La página de una reunión es una sola columna. Bajo su
+título están la plataforma, cuándo fue la llamada y las caras de las personas que
+se sabe que estuvieron, después su proyecto, su serie y con quién se comparte, y
+luego pestañas: **Resumen** con las tareas, **Transcripción**, **Chat** con las
+respuestas del agente, **Archivos** con las notas del propietario para el
+asistente e **Historial** con los ajustes del bot y cada corrección. Mientras el
+bot está en la llamada, la página se abre en la transcripción, y un enlace a una
+línea abre la transcripción en ella. Una persona invitada en el calendario a la que nadie oyó aparece como
 **Invitado**, y al asistente de reuniones se le dice que no se sabe si vino.
 **Salir de la llamada** retira al bot mientras está dentro.
 
 Una reunión es de su propietario. Solo él la corrige, la comparte o la completa.
 Los demás la leen cuando el propietario la comparte con ellos o cuando está en un
-proyecto que pueden ver. En la página de la reunión, el propietario la pone en un
+proyecto que pueden ver. Bajo el título, **Proyecto** pone la reunión en un
 proyecto o acepta el que propone el asistente, también para las siguientes
-reuniones de la serie. La comparte con miembros, primero con los reconocidos en la
-llamada, y añade notas para que las lea el asistente; los archivos y las reuniones
-anteriores se adjuntan por la API. El widget del panel **Próximas
+reuniones de la serie. **Compartida con** la comparte con miembros, primero con los
+reconocidos en la llamada. Las notas para el asistente van en **Archivos**; los
+archivos y las reuniones anteriores se adjuntan por la API. El widget del panel **Próximas
 reuniones** muestra las siguientes llamadas y a cuáles irá un bot.
 
 **Preguntar a un agente** abre un chat privado para quien lea la reunión, en el

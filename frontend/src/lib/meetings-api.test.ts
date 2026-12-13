@@ -28,7 +28,6 @@ import {
   getFileRemoval,
   getMeeting,
   getMeetingAssistant,
-  getPreparation,
   getReadiness,
   getSummary,
   getSummaryComparison,
@@ -92,12 +91,6 @@ describe("the meetings API", () => {
     await getSummaryComparison("m1", 2);
 
     expect(client.get).toHaveBeenCalledWith("/meetings/m1/summaries/2/comparison");
-  });
-
-  it("reads what the series' next meeting starts from", async () => {
-    await getPreparation("m1");
-
-    expect(client.get).toHaveBeenCalledWith("/meetings/m1/preparation");
   });
 
   it("asks whether a bot would join, for the agent and platform known", async () => {
@@ -225,7 +218,13 @@ describe("the meetings API", () => {
     client.post.mockResolvedValue({});
     client.patch.mockResolvedValue({});
     client.delete.mockResolvedValue(undefined);
-    const body = { url: "https://meet.google.com/abc-defg-hij", agent_id: null, request_key: "k" };
+    const body = {
+      url: "https://meet.google.com/abc-defg-hij",
+      agent_id: null,
+      project_id: null,
+      instructions: null,
+      request_key: "k",
+    };
 
     await sendBot(body);
     await leaveMeeting("m1");

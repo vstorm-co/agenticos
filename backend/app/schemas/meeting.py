@@ -155,12 +155,11 @@ class MeetingFileRemovalRead(BaseModel):
     finished_at: datetime | None = Field(description="When the files were removed.")
 
 
-class PreparedItem(BaseModel):
-    """An action item the series' next meeting follows up, as the task board has it now."""
+class FollowedUpItem(BaseModel):
+    """An action item of the series' previous meeting, as the task board has it now."""
 
     candidate_id: UUID
     title: str = Field(description="The task's title on the board; a suggestion's as heard.")
-    heard_title: str = Field(description="What the summary heard.")
     assignee_name: str | None = Field(description="Who took it on, as the call said.")
     status: str | None = Field(description="The task's status on the board; none for a suggestion.")
     due_at: datetime | None = Field(description="When the board has it due.")
@@ -171,32 +170,22 @@ class PreparedItem(BaseModel):
     )
 
 
-class PreparationSource(BaseModel):
-    """The meeting the series' next meeting follows up: its latest one with a summary."""
+class EarlierMeeting(BaseModel):
+    """The series' previous meeting: its latest earlier one with a summary."""
 
     meeting_id: UUID
     title: str | None
     platform: str
     created_at: datetime
-    summary_number: int
-    revision: int = Field(description="Send it back to take the meeting out of the series.")
-    by_person: bool = Field(description="The summary read is a person's edit.")
-    owned: bool = Field(description="The reader sent it, so may take it out of the series.")
 
 
-class MeetingPreparation(BaseModel):
-    """What the series' next meeting starts from: decisions, open tasks, and what changed."""
+class SinceLast(BaseModel):
+    """What the series' previous meeting left open, as the summary's assistant was given it."""
 
-    source: PreparationSource | None = Field(
-        description="None when the meeting has no series, or no meeting of it the reader "
-        "may read has a summary."
-    )
-    decisions: list[str]
-    open: list[PreparedItem] = Field(description="Still open on the task board.")
-    closed: list[PreparedItem] = Field(
-        description="Done or cancelled on the board since: no longer followed up."
-    )
-    suggested: list[PreparedItem] = Field(description="Suggested, and nobody took them up.")
+    meeting: EarlierMeeting
+    open: list[FollowedUpItem] = Field(description="Still open on the task board.")
+    closed: list[FollowedUpItem] = Field(description="Done or cancelled on the board since.")
+    suggested: list[FollowedUpItem] = Field(description="Suggested, and nobody took them up.")
 
 
 class ComparedSummary(BaseModel):
@@ -703,15 +692,31 @@ class TaskCandidateRead(BaseSchema):
 class SummaryRead(SummaryVersionRead):
     body: str
     decisions: list[str]
+    decision_lines: list[int | None] = Field(
+        description="The transcript line each decision was heard in, in the decisions' order"
+    )
     proposed_project_id: UUID | None = Field(
         description="The project the assistant thinks the meeting belongs to, for its owner to accept"
     )
     tasks: list[TaskCandidateRead] = Field(default_factory=list)
+    since_last: SinceLast | None = Field(
+        default=None,
+        description="With the summary read: what the series' previous meeting left open, as "
+        "the board has it now; none without a series or an earlier meeting the reader may read",
+    )
 
     @classmethod
-    def of(cls, summary: MeetingSummary, tasks: list[MeetingTaskCandidate]) -> Self:
+    def of(
+        cls,
+        summary: MeetingSummary,
+        tasks: list[MeetingTaskCandidate],
+        since_last: SinceLast | None = None,
+    ) -> Self:
         return cls.model_validate(summary).model_copy(
-            update={"tasks": [TaskCandidateRead.model_validate(task) for task in tasks]}
+            update={
+                "tasks": [TaskCandidateRead.model_validate(task) for task in tasks],
+                "since_last": since_last,
+            }
         )
 
 

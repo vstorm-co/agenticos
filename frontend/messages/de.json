@@ -31468,7 +31468,7 @@
     },
     "summary": {
       "title": "Zusammenfassung",
-      "addClear": "Klare Aufgaben hinzufügen",
+      "addClear": "{count, plural, one {Die klare Aufgabe hinzufügen} other {Die # klaren Aufgaben hinzufügen}}",
       "pendingLive": "Die Zusammenfassung entsteht, wenn der Anruf endet.",
       "none": "Für dieses Meeting gibt es keine Zusammenfassung.",
       "failed": "Die Zusammenfassung konnte nicht geschrieben werden.",
@@ -31583,7 +31583,8 @@
           "final": "Aus der Aufnahme",
           "edit": "Korrigierte Kopie"
         }
-      }
+      },
+      "heardAt": "Gesagt um {time}: Transkript öffnen"
     },
     "transcript": {
       "title": "Transkript",
@@ -31614,10 +31615,10 @@
       "named": "Sprecher benannt."
     },
     "chat": {
-      "title": "Anruf-Chat",
       "someone": "Jemand",
       "answering": "Der Agent antwortet…",
-      "notSent": "Die Antwort konnte nicht im Anruf gepostet werden."
+      "notSent": "Die Antwort konnte nicht im Anruf gepostet werden.",
+      "empty": "Im Chat des Anrufs wurde nichts geschrieben."
     },
     "bot": {
       "title": "Bot",
@@ -31629,11 +31630,10 @@
       "off": "Aus"
     },
     "participants": {
-      "title": "Personen",
-      "empty": "Noch niemand bekannt.",
       "invited": "Eingeladen",
       "invitedHint": "In der Einladung; nicht bekannt, ob beigetreten",
-      "member": "Mitglied"
+      "member": "Mitglied",
+      "count": "{count, plural, one {# Person} other {# Personen}}"
     },
     "owner": {
       "project": "Projekt",
@@ -31649,7 +31649,6 @@
       "unshare": "Nicht mehr mit {name} teilen",
       "recognized": "Im Anruf erkannt",
       "share": "Teilen",
-      "notes": "Notizen für den Assistenten",
       "noNotes": "Noch keine Notizen.",
       "noteTitle": "Titel",
       "noteText": "Notiz",
@@ -31666,14 +31665,32 @@
       "save": "Anweisungen speichern",
       "saved": "Gespeichert; die nächste Zusammenfassung nutzt es.",
       "inherited": "Bereits für das Projekt oder die Serie festgelegt:",
-      "instructionsHint": "Worauf die Zusammenfassung achten, was sie abdecken oder weglassen soll. Gilt zusammen mit den Anweisungen des Projekts und der Serie."
+      "instructionsHint": "Worauf die Zusammenfassung achten, was sie abdecken oder weglassen soll. Gilt zusammen mit den Anweisungen des Projekts und der Serie.",
+      "series": "Serie",
+      "recurring": "Wiederkehrend",
+      "nobody": "Nur du",
+      "people": "{count, plural, one {# Person} other {# Personen}}",
+      "yours": "Deine Anweisungen",
+      "none": "Für dieses Meeting gibt es noch keine Anweisungen.",
+      "add": "Anweisungen hinzufügen",
+      "edit": "Bearbeiten",
+      "cancel": "Abbrechen",
+      "alsoFollowing": "{count, plural, one {Folgt auch # Anweisung des Projekts oder der Serie} other {Folgt auch # Anweisungen des Projekts oder der Serie}}"
     },
     "page": {
       "openCall": "Anruf öffnen",
       "ask": "Agent fragen",
       "leave": "Anruf verlassen",
       "left": "Der Bot verlässt den Anruf",
-      "delete": "Löschen"
+      "delete": "Löschen",
+      "tabs": {
+        "summary": "Zusammenfassung",
+        "transcript": "Transkript",
+        "chat": "Chat",
+        "files": "Dateien",
+        "history": "Verlauf"
+      },
+      "since": "{day} · seit {time}"
     },
     "erase": {
       "title": "Aus diesem Meeting löschen",
@@ -31732,7 +31749,8 @@
         "summary": "Zusammenfassung bearbeitet",
         "summary_version": "Zusammenfassung gewählt",
         "series": "Aus der Serie genommen"
-      }
+      },
+      "empty": "Noch keine Änderungen."
     },
     "fileRemoval": {
       "removing": {
@@ -31749,28 +31767,6 @@
       },
       "retry": "Erneut versuchen"
     },
-    "preparation": {
-      "title": "Vor dem nächsten Meeting",
-      "from": "Aus dem Meeting vom {date}",
-      "thisMeeting": "Dieses Meeting",
-      "editedSummary": "Zusammenfassung von einer Person bearbeitet",
-      "decisions": "Entscheidungen",
-      "open": "Noch offen auf dem Aufgabenboard",
-      "noneOpen": "Nichts Vereinbartes ist noch offen.",
-      "closed": "Seitdem auf dem Board geschlossen",
-      "suggested": "Vorgeschlagen, niemand hat es übernommen",
-      "openTask": "Aufgabe öffnen",
-      "due": "Fällig {date}",
-      "heard": "Im Gespräch: {title}",
-      "changed": {
-        "title": "Titel geändert",
-        "assignee": "Zuständige Person geändert",
-        "due": "Fälligkeit geändert"
-      },
-      "wrongSeries": "Gehört nicht zu dieser Serie? Nehmen Sie das Meeting heraus, dann greift das nächste es nicht auf.",
-      "detach": "Aus der Serie nehmen",
-      "detached": "Aus der Serie genommen"
-    },
     "columns": {
       "meeting": "Meeting",
       "status": "Status",
@@ -31784,6 +31780,22 @@
     },
     "sharedWithYou": "Mit Ihnen geteilt",
     "minutes": "{count, plural, one {# Min.} other {# Min.}}",
-    "open": "{name} öffnen"
+    "open": "{name} öffnen",
+    "sinceLast": {
+      "title": "Seit dem letzten Meeting",
+      "due": "fällig {date}",
+      "changed": {
+        "title": "Titel geändert",
+        "assignee": "Zuständige Person geändert",
+        "due": "Fälligkeit geändert"
+      },
+      "states": {
+        "open": "Noch offen",
+        "done": "Erledigt",
+        "cancelled": "Abgebrochen",
+        "changed": "Geändert",
+        "suggested": "Nicht hinzugefügt"
+      }
+    }
   }
 }

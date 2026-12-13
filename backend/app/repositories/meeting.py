@@ -1439,20 +1439,16 @@ async def items_on_board(db: AsyncSession, meeting_id: UUID) -> list[MeetingTask
     return list(first.values())
 
 
-async def previous_in_series(
-    db: AsyncSession, meeting: Meeting, *, before_it: bool = True
-) -> Meeting | None:
-    """The series' latest meeting that has a summary: the latest earlier one, or with
-    `before_it` false the latest of all, which the series' next meeting follows up."""
+async def previous_in_series(db: AsyncSession, meeting: Meeting) -> Meeting | None:
+    """The series' latest earlier meeting that has a summary, which this one follows up."""
     if meeting.series_id is None:
         return None
     query = select(Meeting).where(
         Meeting.series_id == meeting.series_id,
         Meeting.organization_id == meeting.organization_id,
         Meeting.current_summary.is_not(None),
+        Meeting.created_at < meeting.created_at,
     )
-    if before_it:
-        query = query.where(Meeting.created_at < meeting.created_at)
     result = await db.execute(query.order_by(Meeting.created_at.desc(), Meeting.id.desc()).limit(1))
     return result.scalar_one_or_none()
 
