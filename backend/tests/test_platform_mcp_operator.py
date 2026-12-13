@@ -1250,6 +1250,32 @@ class TestPreviewingATypeChange:
             (str(VIEW), "text"),
         ]
 
+    async def test_a_select_previewed_as_text_leaves_its_options_behind(
+        self, server: FastMCP, api: MagicMock
+    ) -> None:
+        # #3959 review: a text column with options was refused before any count.
+        stage = {
+            **_LEADS,
+            "columns": [
+                {
+                    "id": str(COLUMN),
+                    "label": "Stage",
+                    "type": "single_select",
+                    "default": str(PERSON),
+                    "options": [{"id": str(PERSON), "label": "Lead"}],
+                }
+            ],
+        }
+        api.request.side_effect = [stage, {"columns": []}]
+
+        await server.call_tool(
+            "preview_column_type_change",
+            {"table_id": str(TABLE), "column_id": str(COLUMN), "to_type": "text"},
+        )
+
+        (column,) = api.request.await_args_list[1].kwargs["json"]["columns"]
+        assert (column["type"], column["options"], column["default"]) == ("text", [], None)
+
     async def test_a_column_the_table_does_not_hold_is_refused_before_any_preview(
         self, server: FastMCP, api: MagicMock
     ) -> None:

@@ -33,9 +33,11 @@ from app.schemas.table_view import (
     ViewVisibility,
 )
 from app.schemas.virtual_table import (
+    FILLABLE_TYPES,
     MAX_BATCH,
     MAX_COMMENT_MENTIONS,
     MAX_IMPORT_COLUMNS,
+    ColumnDef,
     ColumnTypeName,
     ImportRead,
     RecordCreate,
@@ -45,6 +47,7 @@ from app.services.agent_trigger import OCCURRENCE_ID
 from app.services.operator_plan import read_plan
 from app.services.platform_mcp._api import PlatformApi
 from app.services.virtual_tables.presentation import UnknownColumnError, column_keyed
+from app.services.virtual_tables.types import OPTION_TYPES
 
 type OperatorTool = tuple[str, Callable[..., Awaitable[JsonValue]], bool, PlatformToolGroup]
 _OBJECT = TypeAdapter(dict[str, JsonValue])
@@ -405,9 +408,7 @@ def operator_tools(api: PlatformApi) -> tuple[OperatorTool, ...]:
         if not any(column.id == column_id for column in table.columns):
             return api.refuse("No such column in this table; read it with get_virtual_table.")
         columns: list[JsonValue] = [
-            {**column.model_dump(mode="json"), "type": to_type}
-            if column.id == column_id
-            else column.model_dump(mode="json")
+            _retyped(column, to_type) if column.id == column_id else column.model_dump(mode="json")
             for column in table.columns
         ]
         return await call(
@@ -1077,3 +1078,26 @@ def operator_tools(api: PlatformApi) -> tuple[OperatorTool, ...]:
         (get_my_agenda, False, PlatformToolGroup.TASKS),
     )
     return tuple((function.__name__, function, writes, group) for function, writes, group in tools)
+
+
+def _retyped(column: ColumnDef, to_type: ColumnTypeName) -> dict[str, JsonValue]:
+    """`column` as the type it is previewed as, without what that type cannot hold.
+
+    The console's change-type dialog does the same: a select's options, a default,
+    templates, a formula or a prefix would make the schema refuse the proposal before
+    any value is counted (#3959 review).
+    """
+    proposed: dict[str, JsonValue] = {
+        **column.model_dump(mode="json"),
+        "type": to_type,
+        "default": None,
+        "document_templates": [],
+        "default_template_id": None,
+        "formula": None,
+        "prefix": None,
+    }
+    if to_type not in OPTION_TYPES:
+        proposed["options"] = []
+    if to_type not in FILLABLE_TYPES:
+        proposed.pop("fill", None)
+    return proposed
