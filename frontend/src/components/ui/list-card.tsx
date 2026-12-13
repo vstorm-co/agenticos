@@ -4,6 +4,7 @@ import type { HTMLAttributes, ReactNode } from "react";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useReviewVariant } from "@/hooks/use-review-variant";
 import { cn } from "@/lib/utils";
 
 /**
@@ -48,7 +49,39 @@ export function ListCard({
   headerTour,
   children,
   ...rest
-}: {
+}: ListCardProps) {
+  // Design review only: `?variants=card` frames a page's own list again, to compare.
+  const variant = useReviewVariant();
+  const framed = variant === "card" || variant === "rows";
+  return framed && namedByPage ? (
+    <PageList
+      {...{ title, counted, controls, action, layout, fill, empty, contentClassName, headerTour }}
+      className={cn("border-border bg-card overflow-hidden rounded-xl border", className)}
+      {...rest}
+    >
+      {children}
+    </PageList>
+  ) : namedByPage ? (
+    <PageList
+      {...{ title, counted, controls, action, layout, fill, empty, contentClassName, headerTour }}
+      flush
+      className={className}
+      {...rest}
+    >
+      {children}
+    </PageList>
+  ) : (
+    <SectionList
+      {...{ title, counted, controls, action, bare, layout, fill, empty, contentClassName }}
+      {...{ headerTour, className }}
+      {...rest}
+    >
+      {children}
+    </SectionList>
+  );
+}
+
+type ListCardProps = {
   ref?: import("react").Ref<HTMLDivElement>;
   title: string;
   /**
@@ -99,8 +132,28 @@ export function ListCard({
    */
   headerTour?: string;
   children: ReactNode;
-} & HTMLAttributes<HTMLDivElement>) {
-  if (namedByPage) {
+} & HTMLAttributes<HTMLDivElement>;
+
+type ListParts = Omit<ListCardProps, "namedByPage">;
+
+/** A page's own list: a toolbar over the rows, the title for a screen reader. */
+function PageList({
+  title,
+  counted,
+  controls,
+  action,
+  layout = "panel",
+  fill = false,
+  className,
+  empty = false,
+  contentClassName,
+  headerTour,
+  children,
+  flush = false,
+  bare: _bare,
+  ...rest
+}: ListParts & { flush?: boolean }) {
+  {
     const gallery = layout === "grid";
     return (
       <div
@@ -114,12 +167,14 @@ export function ListCard({
           data-tour={headerTour}
           className={cn(
             "shrink-0 flex-col gap-3 space-y-0 py-3 sm:min-h-14 sm:flex-row sm:items-center sm:justify-between",
-            gallery ? "px-0" : "border-b px-4 sm:px-5",
+            // Unframed, the filters start where the rows do, at the page's edge.
+            gallery ? "px-0" : flush ? "border-b px-0" : "border-b px-4 sm:px-5",
           )}
         >
           <CardTitle className="sr-only">{title}</CardTitle>
           {controls && (
-            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 max-sm:[&>div:only-child]:flex-1">
+            // A select beside the search box takes the box's height (#3959 review).
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 md:[&_[role=combobox]]:h-(--field-height) max-sm:[&>div:only-child]:flex-1">
               {controls}
             </div>
           )}
@@ -156,6 +211,24 @@ export function ListCard({
       </div>
     );
   }
+}
+
+/** A list that is one section among others: its card, or none when `bare`. */
+function SectionList({
+  title,
+  counted,
+  controls,
+  action,
+  bare = false,
+  layout = "panel",
+  fill = false,
+  className,
+  empty = false,
+  contentClassName,
+  headerTour,
+  children,
+  ...rest
+}: ListParts) {
   if (bare)
     return (
       <div className={cn("min-w-0", fill && FILL, className)} {...rest}>
@@ -199,7 +272,7 @@ export function ListCard({
           )}
         </div>
         {!empty && (controls || action) && (
-          <div className="flex min-w-0 flex-wrap items-center gap-2 max-sm:w-full max-sm:[&>div:only-child]:flex-1">
+          <div className="flex min-w-0 flex-wrap items-center gap-2 max-sm:w-full md:[&_[role=combobox]]:h-(--field-height) max-sm:[&>div:only-child]:flex-1">
             {controls}
             {action && (
               <div data-slot="list-action" className="flex shrink-0 flex-wrap items-center gap-2">
