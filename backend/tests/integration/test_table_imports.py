@@ -389,6 +389,22 @@ async def test_a_new_import_first_removes_the_parts_a_stopped_one_left(db, stora
     assert row is not None and row.stored is False
 
 
+async def test_a_table_keeps_only_its_newest_ended_imports(db, storage, small, monkeypatch):
+    # Codex on #3959: starting and stopping in a loop left a row for every file.
+    monkeypatch.setattr(imports, "KEPT_ENDED", 2)
+    ctx, service, table = await _orders(db)
+    create = ImportCreate(file_name="o.csv", size_bytes=len(FILE), mapping=_mapping(table))
+    for _ in range(4):
+        started = await service.start_import(ctx, table.id, create)
+        await service.stop_import(ctx, table.id, started.id)
+
+    latest = await service.start_import(ctx, table.id, create)
+
+    kept = await db.scalars(select(TableImport.state).where(TableImport.table_id == table.id))
+    assert sorted(kept.all()) == ["stopped", "stopped", "uploading"]
+    assert latest.state == "uploading"
+
+
 async def test_parts_that_cannot_be_removed_hold_the_next_import(db, storage, small, monkeypatch):
     ctx, service, table = await _orders(db)
     create = ImportCreate(file_name="o.csv", size_bytes=len(FILE), mapping=_mapping(table))
