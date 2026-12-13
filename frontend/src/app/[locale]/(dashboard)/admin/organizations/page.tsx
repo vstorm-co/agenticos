@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useParams } from "next/navigation";
 import { ChevronRight, Search } from "lucide-react";
+import { OrganizationDetailDrawer } from "@/components/admin/organization-detail-drawer";
 
 import { ErrorState } from "@/components/states";
 import { ListFilters } from "@/components/ui/list-filters";
@@ -86,13 +88,21 @@ export default function AdminOrganizationsPage() {
     kind,
   });
 
-  // The tenant's own admin page (#1245) existed with nothing in the list leading
-  // to it; a row opens it the way a user row opens that user.
+  // A row opens the tenant beside the list, as a user row opens that user; its
+  // own address (`/admin/organizations/<id>`, linked from a user's memberships)
+  // shows this list with that tenant open.
   const router = useRouter();
-  const openOrganization = useCallback(
-    (org: AdminOrganization) => router.push(`${ROUTES.ADMIN_ORGANIZATIONS}/${org.id}`),
-    [router],
-  );
+  const linked = useParams<{ id?: string }>()?.id ?? null;
+  const [openId, setOpenId] = useState<string | null>(linked);
+  const [drawerOpen, setDrawerOpen] = useState(linked !== null);
+  const openOrganization = useCallback((org: AdminOrganization) => {
+    setOpenId(org.id);
+    setDrawerOpen(true);
+  }, []);
+  const closeOrganization = (open: boolean) => {
+    setDrawerOpen(open);
+    if (!open && linked !== null) router.replace(ROUTES.ADMIN_ORGANIZATIONS);
+  };
 
   const columns = useMemo<Column<AdminOrganization>[]>(
     () => [
@@ -287,6 +297,11 @@ export default function AdminOrganizationsPage() {
           </ListCardFootRow>
         )}
       </ListCard>
+      <OrganizationDetailDrawer
+        organizationId={openId}
+        open={drawerOpen}
+        onOpenChange={closeOrganization}
+      />
     </div>
   );
 }
