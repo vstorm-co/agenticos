@@ -84,7 +84,9 @@ export function TimelineBar({
     onPointerUp: () => {
       if (!drag) return;
       setDrag(null);
-      if (days !== 0) onEdit(placed, drag.edit, days);
+      // Only a drag writes: a click's jitter on a scale of 3px a day rounds to a
+      // day, and the click then opens the record over a change nobody made.
+      if (dragged.current && days !== 0) onEdit(placed, drag.edit, days);
     },
     onClick: () => {
       if (dragged.current) {
