@@ -1,5 +1,5 @@
 ---
-source_sha: "da65aaf50d7f"
+source_sha: "e779843c7761"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -671,7 +671,9 @@ letzten Läufen des Agenten. **Start** füllt die leeren Zellen; **Fill every ce
 überschreibt auch Zellen, die Personen bearbeitet haben. Das Füllen kann auch von selbst
 laufen, wenn ein Datensatz hinzukommt, wenn sich eine gelesene Spalte ändert, oder in
 beiden Fällen. Ein Streifen über der Tabelle zeigt den Fortschritt, die Kosten und
-**Stop**. Eine Füllung arbeitet ihre Zellen in Stapeln von höchstens zwanzig ab und beginnt
+**Stop**.
+
+Eine Füllung arbeitet ihre Zellen in Stapeln von höchstens zwanzig ab und beginnt
 Zellen nicht länger als die Hälfte des Zeitlimits des Workers; scheitert jeder Versuch eines
 Stapels, stoppt die Füllung als fehlgeschlagen, behält die geschriebenen Zellen, und der Rest
 wartet auf den nächsten **Start**.
