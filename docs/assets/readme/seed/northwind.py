@@ -501,6 +501,163 @@ def workflows(api: Api, state: dict) -> None:
         )
 
 
+PROJECT_FILES = {
+    "Aster service agreement.md": "# Aster - Service agreement\n\nSigned 2025-03-01. Renews March 1, 2027.\n\n"
+    "## §8 Term and termination\n\nEither party must give at least sixty (60) days' written notice.\n\n"
+    "## §14 Notices\n\nWritten notice by email to the other party's legal contact.\n",
+    "Price book.md": "# Price book\n\n| Plan | Per seat, monthly |\n|---|---|\n| Team | $45 |\n| Business | $62 |\n\n"
+    "Discounts over 5% need Finance. Margin floor: 60% on annual commitments.\n",
+    "Renewal plan.md": "# Aster renewal\n\n- [x] Quote 160 seats\n- [x] Finance approval for 10% off\n"
+    "- [ ] Signed 12-month term by Dec 31\n- [ ] Onboarding for 80 new seats in January\n",
+}
+
+
+def project(api: Api, state: dict) -> None:
+    """The Aster renewal room: shared files and instructions for every agent in it."""
+    found = next((p for p in api.get("/projects")["items"] if p["name"] == "Aster renewal"), None)
+    room = found or api.post(
+        "/projects",
+        {
+            "name": "Aster renewal",
+            "description": "160 seats, 12 months, signed by Dec 31",
+            "visibility": "org",
+            "instructions": "Quote from the Price book. Anything over 5% off goes to Jon Lee in "
+            "Finance. Dates and notice periods come from the Aster service agreement.",
+            "default_agent_id": state["agents"]["chief"],
+        },
+    )
+    state["project"] = room["id"]
+    for name, text in PROJECT_FILES.items():
+        api.call("POST", f"/projects/{room['id']}/files", files={"file": (name, text.encode(), "text/markdown")})
+
+
+SKILL = """# Checking a supplier invoice
+
+Use this before an invoice is paid.
+
+1. Find the invoice in the Invoices table and read its supplier, amount and date.
+2. Look for a payment to the same supplier with the same amount in the last 90 days.
+3. If one exists, flag the invoice as a possible duplicate and say which payment it matches.
+4. Otherwise compare each line with the purchase order; a difference over 2% goes to Finance.
+5. Never approve or pay an invoice yourself.
+"""
+GLOSSARY = """# Northwind glossary
+
+- **Yard**: one of our three sites (North, Harbor, Riverside) where loads are weighed and shipped.
+- **Pickup**: a customer collection slot at a yard, booked in 30-minute windows.
+- **Tonnage**: weight shipped from a yard; reported daily at 06:59.
+- **Seat**: one user of the customer portal, billed monthly.
+- **Margin floor**: 60% on annual commitments; a discount below it needs the CFO.
+"""
+HANDBOOK = [
+    ("Yard safety rules.pdf", "pdf", 412_000, 38),
+    ("Pickup windows and slots.md", "md", 9_800, 6),
+    ("Crane maintenance log 2026.xlsx", "xlsx", 88_000, 14),
+    ("Price book.pdf", "pdf", 221_000, 19),
+    ("Supplier agreements - summary.docx", "docx", 64_000, 11),
+]
+
+
+def knowledge(api: Api, state: dict) -> None:
+    """A skill, the glossary every agent reads and the Yard handbook collection."""
+    if not any(s["name"] == "invoice-checks" for s in api.get("/skills")["items"]):
+        api.post(
+            "/skills",
+            {
+                "name": "invoice-checks",
+                "description": "How Finance checks a supplier invoice for duplicates and differences before it is paid.",
+                "content": SKILL,
+                "visibility": "org",
+            },
+        )
+    if not any(c["name"] == "Glossary" for c in api.get("/context")["items"]):
+        api.post(
+            "/context",
+            {"name": "Glossary", "description": "What Northwind's words mean", "content": GLOSSARY, "format": "markdown", "visibility": "org"},
+        )
+    found = next((kb for kb in api.get("/kb")["items"] if kb["name"] == "Yard handbook"), None)
+    kb = found or api.post(
+        "/kb",
+        {
+            "name": "Yard handbook",
+            "description": "Safety, pickups, cranes and prices for the three yards",
+            "scope": "org",
+            "embedding_provider": "openai",
+            "embedding_model": "text-embedding-3-small",
+            "embedding_secret_id": next(x["id"] for x in api.get("/secrets")["items"] if x["purpose"] == "openai"),
+        },
+    )
+    state["collection"] = kb["id"]
+
+
+GROUPS = [
+    ("Finance", "banknote", "Invoices, payments and the price book.", ["jon.lee@northwind.example"]),
+    ("Sales", "briefcase", "Quotes, renewals and the pipeline.", ["mia.chen@northwind.example", "admin@example.com"]),
+    ("Operations", "truck", "The three yards, pickups and carriers.", ["maya.lewis@northwind.example"]),
+    ("Engineering", "code", "The order portal and the customer API.", ["peter.collins@northwind.example"]),
+]
+
+
+def groups(api: Api, state: dict) -> None:
+    """Departments, each with its people."""
+    base = f"/orgs/{state['org']}"
+    users = {m["email"]: m["user_id"] for m in api.get(f"{base}/members")["items"]}
+    existing = {g["name"] for g in api.get(f"{base}/groups")["items"]}
+    for name, icon, description, emails in GROUPS:
+        if name in existing:
+            continue
+        group = api.post(f"{base}/groups", {"name": name, "icon": icon, "description": description})
+        for email in emails:
+            api.post(f"{base}/groups/{group['id']}/members", {"user_id": users[email]})
+
+
+ROUTINES = [
+    ("operations", "Morning yard report", "30 6 * * 1-6", "Write the morning yard report: tonnage by yard, overdue jobs, today's pickups and anything that broke overnight. Publish it to Yard operations."),
+    ("finance", "Evening invoice checks", "0 22 * * *", "Check every invoice that arrived today against the ledger and last month's payments. Flag possible duplicates for Jon."),
+    ("chief", "Monday brief", "0 7 * * 1", "Prepare the Monday brief: renewals due this month, deals that moved, and anything a person has to decide. Ask Sales, Finance and Logistics."),
+]
+
+
+def routines(api: Api, state: dict) -> None:
+    """Schedules three agents run on their own."""
+    for key, name, cron, prompt in ROUTINES:
+        agent = state["agents"][key]
+        if any(t.get("name") == name for t in api.get(f"/agents/{agent}/triggers")["items"]):
+            continue
+        api.post(
+            f"/agents/{agent}/triggers",
+            {"name": name, "prompt": prompt, "schedule_kind": "cron", "cron_expression": cron, "time_zone": "America/New_York"},
+        )
+
+
+WIDGET_ORIGIN = "http://127.0.0.1:8091"
+
+
+def widget(api: Api, state: dict) -> None:
+    """Guest services as the Haven hotel's website widget; `widget.mjs` serves the site."""
+    agent = state["agents"]["guests"]
+    found = next((e for e in api.get(f"/agents/{agent}/embeds")["items"] if e["name"] == "Haven website"), None)
+    embed = found or api.post(
+        "/agents/embeds",
+        {
+            "agent_id": agent,
+            "name": "Haven website",
+            "allowed_origins": [WIDGET_ORIGIN],
+            "config": {
+                "kind": "widget",
+                "title": "Haven front desk",
+                "subtitle": "Usually answers in a few seconds",
+                "greeting": "Good morning! Ask about breakfast, parking, late checkout or the spa.",
+                "accent": "#2f5d50",
+                "launcher_label": "Ask the front desk",
+                "quick_replies": ["Breakfast hours", "Late checkout", "Parking"],
+                "show_sources": True,
+            },
+        },
+    )
+    state["widget"] = embed["public_key"]
+
+
 STAGES = {
     "organization": organization,
     "setup": setup,
@@ -508,6 +665,11 @@ STAGES = {
     "agents": agents,
     "tables": tables,
     "workflows": workflows,
+    "project": project,
+    "widget": widget,
+    "knowledge": knowledge,
+    "routines": routines,
+    "groups": groups,
 }
 
 

@@ -2,10 +2,15 @@
  * Screenshot console pages as the Northwind owner, for checking a seed and for the
  * README's sources.
  *
- *     node docs/assets/readme/seed/shoot.mjs <out-dir> <name>=<path>[@dark] ...
+ *     node docs/assets/readme/seed/shoot.mjs <out-dir> <name>=<path>[@dark][!Button] ...
  *
  * Signs in on the local console (:3059), makes Northwind the active organization,
  * dismisses What's new, and shoots each path at 1440 x 900 at device scale 2.
+ *
+ * `TURN=<file.json>` holding `{prompt, frames}` types `prompt` into the page's last
+ * text box after the presses and answers it with `frames` on the agent socket,
+ * the frames a run streams, so a live chat such as the Builder's test panel is
+ * pictured without a model call. Every other frame still reaches the API.
  */
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -37,6 +42,8 @@ async function saveTheme(theme) {
 }
 
 const browser = await chromium.launch();
+const turn = process.env.TURN ? JSON.parse(readFileSync(process.env.TURN, "utf8")) : null;
+
 async function session(theme) {
   await saveTheme(theme);
   const context = await browser.newContext({
@@ -45,6 +52,16 @@ async function session(theme) {
     colorScheme: theme,
   });
   const page = await context.newPage();
+  if (turn) {
+    await page.routeWebSocket(/\/api\/v1\/ws\/agent/, (socket) => {
+      const server = socket.connectToServer();
+      socket.onMessage((raw) => {
+        const frame = JSON.parse(String(raw));
+        if (frame.message !== turn.prompt) return server.send(raw);
+        turn.frames.forEach((reply, n) => setTimeout(() => socket.send(JSON.stringify(reply)), 120 * (n + 1)));
+      });
+    });
+  }
   await page.goto(`${BASE}/login`, { timeout: 120000 });
   await page.getByLabel(/email/i).fill("admin@example.com");
   await page.getByLabel(/password/i).first().fill("admin123");
@@ -64,7 +81,9 @@ const pages = {};
 for (const shot of shots) {
   const cut = shot.indexOf("=");
   const [name, rest] = [shot.slice(0, cut), shot.slice(cut + 1)];
-  const [path, theme = "light"] = rest.split("@");
+  // `!Label` presses that button before the shot, in order: `!Hide the summary!Fit to view`.
+  const [target, ...presses] = rest.split("!");
+  const [path, theme = "light"] = target.split("@");
   pages[theme] ??= await session(theme);
   const page = pages[theme];
   await saveTheme(theme);
@@ -82,6 +101,19 @@ for (const shot of shots) {
   if (await got.isVisible().catch(() => false)) {
     await got.click();
     await page.waitForTimeout(600);
+  }
+  for (const label of presses) {
+    // `!~words` presses the first button or menu item whose name contains them.
+    const name = label.startsWith("~") ? label.slice(1) : label;
+    const options = { name, exact: !label.startsWith("~") };
+    await page.getByRole("button", options).or(page.getByRole("menuitem", options)).first().click();
+    await page.waitForTimeout(900);
+  }
+  if (turn) {
+    const box = page.getByRole("textbox").last();
+    await box.fill(turn.prompt);
+    await box.press("Enter");
+    await page.waitForTimeout(120 * turn.frames.length + 2500);
   }
   await page.addStyleTag({ content: "nextjs-portal{display:none!important}" });
   await page.screenshot({ path: join(out, `${name}.png`) });

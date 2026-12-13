@@ -60,9 +60,9 @@
 
 </div>
 
-<a href="docs/assets/readme/highlight-hero.webp"><img src="docs/assets/readme/highlight-hero.webp" alt="Prepared Revenue Pulse sales review in the full AgenticOS chat: revenue vs target and team contribution." width="100%"></a>
+<a href="docs/assets/readme/highlight-hero.webp"><img src="docs/assets/readme/highlight-hero.webp" alt="A project chat in the dark theme: the Sales Desk's quote for Aster Retail, Jon Lee's reply asking for the price at 10% off, the Finance Analyst's margin check and App Builder's Client quote app." width="100%"></a>
 
-*Prepared conversation with fictional sales data in the real Visuals renderer. No live CRM or new model-generation run is represented.*
+*Northwind, a demo company with seeded conversations: the Sales Desk prices a renewal, Jon approves a discount and App Builder turns the quote into an app. No live CRM or model run is represented.*
 
 AgenticOS gives every team AI teammates: agents that work with files, run code, browse the web and use your company's tools and knowledge. Your colleagues and your agents work in the same live chat, and any agent can hand code to Claude Code or Codex, on the ChatGPT or Claude subscription you already pay for. It is open source (Apache-2.0) and self-hosted, a layer you run on your own infrastructure. Build and publish agents in the browser, share them with colleagues, and manage their access, cost and results in one place.
 
@@ -83,82 +83,82 @@ AgenticOS gives every team AI teammates: agents that work with files, run code, 
 
 A project gives everyone the same files, instructions and a computer for the agents. Invite colleagues and work the way a team works: see who is here, watch a teammate's agent answer as it is written, and bring in any agent, tool or document with an `@`.
 
-<a href="docs/assets/readme/highlight-projects.webp"><img src="docs/assets/readme/highlight-projects.webp" alt="A shared project chat with a launch brief and channel budget, shown with the complete console navigation." width="100%"></a>
+<a href="docs/assets/readme/highlight-projects.webp"><img src="docs/assets/readme/highlight-projects.webp" alt="The Aster renewal project chat: the Sales Desk has written the email with Jon's approved price and waits for a person to approve sending it through Gmail." width="100%"></a>
 
 ### Reply to anyone, and the agent knows who said what
 
 Reply to a person or an agent's answer, and the agent applies the change and says whose it was. Every message carries a name, so a decision has an owner.
 
-<a href="docs/assets/readme/highlight-reply.webp"><img src="docs/assets/readme/highlight-reply.webp" alt="Tom Brooks replies to the Chief of Staff's launch plan with a budget change; the agent answers Tom, applies his change and Peter's confirmation, and the Finance Analyst rechecks the numbers" width="100%"></a>
+<a href="docs/assets/readme/highlight-reply.webp"><img src="docs/assets/readme/highlight-reply.webp" alt="Jon Lee replies to the Sales Desk's quote and asks for the price at 10% off; the Finance Analyst answers with the margin, Jon approves a 12-month term and App Builder publishes the Client quote app." width="100%"></a>
 
 ### Claude Code and Codex, on your team
 
 Any agent can hand software work to Claude Code or Codex. They build in the agent's own computer, on your ChatGPT or Claude subscription, and report what they changed, what they checked and what they need from you.
 
-<a href="docs/assets/readme/highlight-coding.webp"><img src="docs/assets/readme/highlight-coding.webp" alt="Prepared interface example: Claude Code implements a supplier portal and Codex reviews it in read-only mode. Fictional handoffs; no coding CLI execution is represented." width="100%"></a>
+<a href="docs/assets/readme/highlight-coding.webp"><img src="docs/assets/readme/highlight-coding.webp" alt="The Engineering agent hands Peter Collins's CSV export bug to Codex: the task, the two changed files, the diff and the branch waiting for review." width="100%"></a>
 
-*Prepared interface example: Claude Code implements a supplier portal and Codex reviews it in read-only mode. Fictional handoffs; no coding CLI execution is represented.*
+*Seeded conversation: Codex fixes the order portal's CSV export on Peter's own ChatGPT account. No coding CLI execution is represented.*
 
 ### Ask how it works, get a drawing you can use
 
 An agent draws while it writes: a diagram from your documents, a calculator with sliders, a chart or a 3D scene, live under its message. One click saves it as an app your team opens by link.
 
-<a href="docs/assets/readme/highlight-visuals.webp"><img src="docs/assets/readme/highlight-visuals.webp" alt="A prepared manufacturing Visual inside chat: a supply network, inbound delivery exceptions and assembly windows. Interactive fictional data; no ERP, machine connection or live model call is represented." width="100%"></a>
+<a href="docs/assets/readme/highlight-visuals.webp"><img src="docs/assets/readme/highlight-visuals.webp" alt="A flow diagram the Operations agent drew in chat: where this week's 840 tonnes went from Northwind's three yards to each customer, with the busiest lane and the late yard." width="100%"></a>
 
-*A prepared manufacturing Visual inside chat: a supply network, inbound delivery exceptions and assembly windows. Interactive fictional data; no ERP, machine connection or live model call is represented.*
+*A seeded Visual in the real renderer: interactive, with fictional shipments. No ERP or live model call is represented.*
 
 ### Write to an agent and leave
 
 Ask for research that takes a while and close the tab. The agent keeps working, the answer lands in the conversation, and the bell tells you it is done.
 
-<a href="docs/assets/readme/highlight-research.webp"><img src="docs/assets/readme/highlight-research.webp" alt="A Sales Researcher's table of what five AP automation tools charge a 200-person company, with plan, price, what is included and a source link for every row" width="100%"></a>
+<a href="docs/assets/readme/highlight-research.webp"><img src="docs/assets/readme/highlight-research.webp" alt="The Logistics agent's comparison of four haulage firms for Riverside's bulk loads: price per tonne, minimum load, earliest start and a source link for every row." width="100%"></a>
 
 ### Your day, on one screen
 
 Open the console to what your agents did, the calls waiting on you and the conversations to pick up again - with a tour of what they can do that is easy to miss.
 
-<a href="docs/assets/readme/highlight-dashboard.webp"><img src="docs/assets/readme/highlight-dashboard.webp" alt="The personal Me dashboard with an actionable briefing, team knowledge follow-ups and a carousel of AgenticOS capabilities." width="100%"></a>
+<a href="docs/assets/readme/highlight-dashboard.webp"><img src="docs/assets/readme/highlight-dashboard.webp" alt="Anna's Me dashboard: her runs and spend this period, a briefing with Aster's discount request and the Riverside crane, and a carousel of AgenticOS capabilities." width="100%"></a>
 
 ### Agents that work as a team
 
 A lead agent hands parts of a task to colleagues and writes up what they found - you see who it asked, and what each said.
 
-<a href="docs/assets/readme/highlight-subagents.webp"><img src="docs/assets/readme/highlight-subagents.webp" alt="A Chief of Staff agent's pricing review brief, written from what Sales Researcher and Finance Analyst answered: Ramp and Bill.com pricing in dollars, the margin figure Finance could not give without a P&L, and three bullets for the meeting" width="100%"></a>
+<a href="docs/assets/readme/highlight-subagents.webp"><img src="docs/assets/readme/highlight-subagents.webp" alt="The Chief of Staff's Monday brief on the Aster renewal, written from what Sales Desk, Finance Analyst and Logistics answered: where the deal stands, a duplicate invoice, the next pickup and what to raise in the meeting." width="100%"></a>
 
 ### A real browser, right in the chat
 
 Watch it click through sites, take over when a sign-in needs you, point at a spot to comment.
 
-<a href="docs/assets/readme/highlight-browser.webp"><img src="docs/assets/readme/highlight-browser.webp" alt="The Sales Researcher’s recorded browser steps and sourced answer about Ramp pricing." width="100%"></a>
+<a href="docs/assets/readme/highlight-browser.webp"><img src="docs/assets/readme/highlight-browser.webp" alt="The Logistics agent's recorded browser steps: a web search, three haulage firms' pages opened and read, and a table query, before its sourced answer." width="100%"></a>
 
 ### Build, equip and test in one window
 
 Enable tools and try a real task in the draft test panel before publishing the agent for colleagues.
 
-<a href="docs/assets/readme/highlight-builder-test.webp"><img src="docs/assets/readme/highlight-builder-test.webp" alt="Finance Analyst calculating a sample invoice in the builder’s draft test panel: subtotal €6,180, VAT €1,421.40 and total €7,601.40." width="100%"></a>
+<a href="docs/assets/readme/highlight-builder-test.webp"><img src="docs/assets/readme/highlight-builder-test.webp" alt="Finance Analyst checking invoice INV-0091 in the builder's draft test panel: 48 bearings at $125, $180 delivery, 8% sales tax and a total of $6,674.40." width="100%"></a>
 
 ### Apps, not just answers
 
 An agent publishes a dashboard or a report as a page with a stable link and versions.
 
-<a href="docs/assets/readme/highlight-app.webp"><img src="docs/assets/readme/highlight-app.webp" alt="Northline manufacturing App: supplier routes, delivery exceptions and an assembly plan." width="100%"></a>
+<a href="docs/assets/readme/highlight-app.webp"><img src="docs/assets/readme/highlight-app.webp" alt="Yard operations App: tonnage by month, overdue jobs, the three yards, today's pickups and what happened overnight." width="100%"></a>
 
-*Northline: a prepared supply and production planning App with fictional shipments, local delay simulation and assembly windows.*
+*Yard operations: a prepared morning report with fictional shipments, published by the Operations agent.*
 
 <details>
-<summary>More prepared Apps: motor assembly and sales intelligence</summary>
+<summary>Another prepared App: revenue</summary>
 
-Working local demonstrations with fictional data. Motor Atlas lets you inspect a conceptual assembly and its component records; Revenue Pulse recalculates sales metrics by region and period. No equipment, ERP or CRM is connected.
+A working local demonstration with fictional data: Revenue Pulse shows recurring revenue, the pipeline by stage and the deals to watch. No CRM is connected.
 
-<a href="docs/assets/readme/highlight-revenue.webp"><img src="docs/assets/readme/highlight-revenue.webp" alt="Revenue Pulse App with sales targets, pipeline and team contribution." width="100%"></a>
+<a href="docs/assets/readme/highlight-revenue.webp"><img src="docs/assets/readme/highlight-revenue.webp" alt="Revenue Pulse App: monthly recurring revenue, open pipeline, win rate, a 12-month revenue chart, pipeline by stage and the deals to watch." width="100%"></a>
 
 </details>
 
 ### A website widget, on your own site
 
-The actual AgenticOS widget runs a published, read-only agent on the fictional Trail Supply website. In the recorded local test it answered using the seeded catalog in its instructions. Live inventory, purchases and payments are not connected.
+The actual AgenticOS widget runs a published, read-only agent on the fictional Haven hotel website. The answer shown is seeded, with its sources from the hotel's knowledge base. Bookings and payments are not connected.
 
-<a href="docs/assets/readme/highlight-widget.webp"><img src="docs/assets/readme/highlight-widget.webp" alt="Fictional Trail Supply website with the actual AgenticOS widget answering a daypack question." width="100%"></a>
+<a href="docs/assets/readme/highlight-widget.webp"><img src="docs/assets/readme/highlight-widget.webp" alt="The fictional Haven hotel website with the actual AgenticOS widget answering a late-checkout question from the hotel's knowledge base." width="100%"></a>
 
 [Build and publish a website widget](https://vstorm-co.github.io/agenticos/howto/support-widget/)
 
@@ -166,7 +166,7 @@ The actual AgenticOS widget runs a published, read-only agent on the fictional T
 
 Connect Notion, GitHub, Jira or your own server, and choose which tools each agent may call.
 
-<a href="docs/assets/readme/highlight-mcp-servers.webp"><img src="docs/assets/readme/highlight-mcp-servers.webp" alt="The MCP server gallery with connected servers and their sign-in method" width="100%"></a>
+<a href="docs/assets/readme/highlight-mcp-servers.webp"><img src="docs/assets/readme/highlight-mcp-servers.webp" alt="The integrations gallery: built-in Google, Microsoft, Slack and IMAP accounts beside MCP servers such as GitHub, Linear, Notion and Sentry, each with its Connect button." width="100%"></a>
 
 ### Work in AgenticOS from Claude Code, Codex or Cursor
 
@@ -176,23 +176,23 @@ AgenticOS is an MCP server. Add it with one command and sign in through the brow
 
 ## 📸 See it in action
 
-Browse the [current product gallery](https://vstorm-co.github.io/agenticos/screens/). Motor Atlas below is a prepared, interactive assembly explorer with fictional component records and telemetry; it is not a CAD drawing.
+Browse the [current product gallery](https://vstorm-co.github.io/agenticos/screens/). Client quote below is a prepared App: a seat slider, the monthly total and a button that asks Finance for a 10% discount. Its data is fictional.
 
-<a href="docs/assets/readme/highlight-motor.webp"><img src="docs/assets/readme/highlight-motor.webp" alt="Motor Atlas App with an interactive exploded motor assembly and component register." width="100%"></a>
+<a href="docs/assets/readme/highlight-quote.webp"><img src="docs/assets/readme/highlight-quote.webp" alt="Client quote App: 160 seats on a slider, $7,200 a month and a Request 10% off button." width="100%"></a>
 
 ## 🧩 Build useful work around your agents
 
 Use [Workflows](https://vstorm-co.github.io/agenticos/workflows/) to connect typed steps, agent calls and MCP tools on a visual canvas. Store structured results in [Virtual Tables](https://vstorm-co.github.io/agenticos/virtual-tables/), start work with [Routines](https://vstorm-co.github.io/agenticos/triggers/), and review runs and approvals. [Voice calls](https://vstorm-co.github.io/agenticos/voice/) and the [desktop app](https://vstorm-co.github.io/agenticos/desktop/) provide other ways to work with the same published agents.
 
-**Visual workflows, from lead intake to a human-reviewed handoff.**
+**Visual workflows, from a new record to a human-reviewed decision.**
 
-<a href="docs/assets/readme/highlight-workflows.webp"><img src="docs/assets/readme/highlight-workflows.webp" alt="Illustrative 30-step draft with Google Workspace, Microsoft 365, HubSpot, Salesforce, Notion, Slack, agents and approvals. Connections are demo placeholders; this is not an executed integration." width="100%"></a>
+<a href="docs/assets/readme/highlight-workflows.webp"><img src="docs/assets/readme/highlight-workflows.webp" alt="The Invoice checks workflow: a new invoice in the Invoices table, its payments listed, the Finance Analyst matching them, and a person approving before the record is marked duplicate or matched." width="100%"></a>
 
-Illustrative 30-step draft with Google Workspace, Microsoft 365, HubSpot, Salesforce, Notion, Slack, agents and approvals. Connections are demo placeholders; this is not an executed integration.
+A seeded workflow in Northwind's demo organization. It runs on fictional invoices; no accounting system is connected.
 
 **Structured work your agents and your team can read together.**
 
-<a href="docs/assets/readme/highlight-tables.webp"><img src="docs/assets/readme/highlight-tables.webp" alt="The complete AgenticOS window showing a fictional sales pipeline as a Kanban board." width="100%"></a>
+<a href="docs/assets/readme/highlight-tables.webp"><img src="docs/assets/readme/highlight-tables.webp" alt="Northwind's Sales pipeline table as a Kanban board: deals by stage with seats, monthly value, owner and the agent working on each." width="100%"></a>
 
 Virtual Tables with fictional companies, typed fields, stages and next actions. Switch between a grid and a kanban board.
 

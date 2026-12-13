@@ -23,6 +23,8 @@ from app.db.models.agent_run import AgentRun, ToolApproval
 from app.db.models.artifact import Artifact, ArtifactMediaType
 from app.db.models.conversation import Conversation, Message, ToolCall
 from app.db.models.organization import OrganizationMember
+from app.db.models.knowledge_base import KnowledgeBase
+from app.db.models.rag_document import RAGDocument
 from app.db.models.suggestion import Suggestion
 from app.db.models.user import User
 from app.db.session import get_db_context
@@ -31,6 +33,7 @@ from app.services.artifact import publish_with
 STATE = json.loads(Path(__file__).with_name(".northwind.json").read_text())
 ORG = uuid.UUID(STATE["org"])
 AGENTS = {key: uuid.UUID(value) for key, value in STATE["agents"].items()}
+PROJECT = uuid.UUID(STATE["project"])
 NOW = datetime.now(UTC).replace(second=0, microsecond=0)
 APPS_DIR = Path(__file__).with_name("apps")
 
@@ -102,6 +105,8 @@ class Chat:
     turns: list[Turn]
     agents: list[str] = field(default_factory=list)
     surface: str = "web"
+    in_project: bool = False
+    """Whether it is a chat in the Aster renewal project."""
 
 
 def coding_report(**fields: object) -> str:
@@ -239,8 +244,8 @@ CHATS = [
         [
             Turn("Aster requested a quote for 160 seats. Could we do 10% off?", who="mia"),
             Turn(
-                "160 seats at the list price of **$45** is **$7,200 per month**. A 10% "
-                "discount brings it to **$6,480**, which is over my 5% limit, so it needs "
+                "160 seats at the list price of $45 is $7,200 per month. A 10% "
+                "discount brings it to $6,480, which is over my 5% limit, so it needs "
                 "Finance. I've asked Jon to approve it.",
                 agent="sales",
                 tools=[
@@ -290,6 +295,7 @@ CHATS = [
             ),
         ],
         agents=["sales", "finance", "apps"],
+        in_project=True,
     ),
     Chat(
         "Earlier pickup for order #4821",
@@ -408,6 +414,7 @@ CHATS = [
             ),
         ],
         agents=["chief"],
+        in_project=True,
     ),
     Chat(
         "Where did this week's tonnage go?",
@@ -517,6 +524,57 @@ CHATS = [
         ],
     ),
     Chat(
+        "Haulage rates around Riverside",
+        "anna",
+        timedelta(hours=2),
+        [
+            Turn(
+                "Riverside's crane is down again. What would it cost to send bulk loads "
+                "with someone else this week? Take your time, I'm in meetings until four.",
+                who="anna",
+            ),
+            Turn(
+                "Four firms take bulk loads from Riverside this week. Ridgeway is the cheapest "
+                "that can start tomorrow; Harbor Line is cheaper per tonne but only from Monday.\n\n"
+                "| Firm | Per tonne | Minimum load | Earliest start | Source |\n"
+                "|---|---|---|---|---|\n"
+                "| Ridgeway Haulage | $34 | 20 t | Tomorrow 06:00 | [rates](https://ridgeway-haulage.example/rates) |\n"
+                "| Harbor Line Freight | $31 | 40 t | Monday | [price list](https://harborline.example/bulk) |\n"
+                "| Kestrel Transport | $39 | 10 t | Today 14:00 | [tariff](https://kestrel-transport.example/tariff) |\n"
+                "| Maple & Stone | $42 | 5 t | Tomorrow | [quote form](https://maplestone.example/quote) |\n\n"
+                "Our own cost from Riverside is $36 per tonne, so Ridgeway saves about $2 a tonne "
+                "on the 142 t left this week, roughly $280. Kestrel is the fallback if the two "
+                "pickups at 16:30 cannot wait until tomorrow.",
+                agent="logistics",
+                tools=[
+                    Tool(
+                        "web_search",
+                        {"query": "bulk haulage rates per tonne Riverside this week"},
+                        json.dumps(
+                            {
+                                "kind": "web_search",
+                                "query": "bulk haulage rates per tonne Riverside this week",
+                                "results": [
+                                    {"title": "Bulk rates - Ridgeway Haulage", "url": "https://ridgeway-haulage.example/rates", "content": "Bulk loads from 20 t, $34 per tonne, next-day starts."},
+                                    {"title": "Bulk price list - Harbor Line Freight", "url": "https://harborline.example/bulk", "content": "From $31 per tonne on loads over 40 t, weekly slots."},
+                                    {"title": "Tariff 2026 - Kestrel Transport", "url": "https://kestrel-transport.example/tariff", "content": "Same-day collection, $39 per tonne, 10 t minimum."},
+                                    {"title": "Request a quote - Maple & Stone", "url": "https://maplestone.example/quote", "content": "Small loads from 5 t, priced per job."},
+                                ],
+                            }
+                        ),
+                        3.1,
+                    ),
+                    Tool("browser_open", {"url": "https://ridgeway-haulage.example/rates"}, "PAGE: Bulk rates - Ridgeway Haulage - https://ridgeway-haulage.example/rates", 4.2),
+                    Tool("browser_click", {"target": "Check availability"}, "Clicked Check availability: next free slot tomorrow 06:00", 2.6),
+                    Tool("browser_open", {"url": "https://harborline.example/bulk"}, "PAGE: Bulk price list - Harbor Line Freight - https://harborline.example/bulk", 3.8),
+                    Tool("browser_read", {}, "Weekly slots: Monday and Thursday. Loads over 40 t: $31 per tonne.", 1.9),
+                    Tool("browser_open", {"url": "https://kestrel-transport.example/tariff"}, "PAGE: Tariff 2026 - Kestrel Transport - https://kestrel-transport.example/tariff", 3.4),
+                    Tool("query_table_records", {"table": "Invoices", "search": "Riverside haulage"}, "Riverside own cost: $36 per tonne (last 30 days)", 0.9),
+                ],
+            ),
+        ],
+    ),
+    Chat(
         "Late fee clause for suppliers",
         "anna",
         timedelta(days=4),
@@ -582,6 +640,7 @@ async def seed() -> None:
         write_history(db, people["anna"])
         await write_briefing(db, people["anna"])
         await write_waiting(db, people["anna"])
+        await write_handbook(db, people["anna"])
 
 
 BRIEFING = [
@@ -610,12 +669,47 @@ async def write_briefing(db, owner: uuid.UUID) -> None:
         )
 
 
+HANDBOOK = [
+    ("Yard safety rules.pdf", "pdf", 412_000, 38),
+    ("Pickup windows and slots.md", "md", 9_800, 6),
+    ("Crane maintenance log 2026.xlsx", "xlsx", 88_000, 14),
+    ("Price book.pdf", "pdf", 221_000, 19),
+    ("Supplier agreements - summary.docx", "docx", 64_000, 11),
+]
+
+
+async def write_handbook(db, owner: uuid.UUID) -> None:
+    """The Yard handbook's documents as read: the demo's model keys cannot embed them."""
+    kb = await db.get(KnowledgeBase, uuid.UUID(STATE["collection"]))
+    await db.execute(delete(RAGDocument).where(RAGDocument.knowledge_base_id == kb.id))
+    for n, (name, kind, size, chunks) in enumerate(HANDBOOK):
+        done = NOW - timedelta(days=9 - n, hours=3)
+        db.add(
+            RAGDocument(
+                collection_name=kb.collection_name,
+                filename=name,
+                filesize=size,
+                filetype=kind,
+                status="done",
+                chunk_count=chunks,
+                organization_id=ORG,
+                knowledge_base_id=kb.id,
+                initiated_by_user_id=owner,
+                writer_kind="document",
+                started_at=done - timedelta(seconds=40),
+                completed_at=done,
+                created_at=done - timedelta(seconds=40),
+            )
+        )
+
+
 async def write_waiting(db, owner: uuid.UUID) -> None:
     """One send that waits on Anna's click: what Needs your review counts."""
     conversation = Conversation(
         organization_id=ORG,
         user_id=owner,
         title="Send Aster the signed quote",
+        project_id=PROJECT,
         created_at=NOW - timedelta(minutes=12),
         admitted_agent_ids=[AGENTS["sales"]],
     )
@@ -648,17 +742,42 @@ async def write_waiting(db, owner: uuid.UUID) -> None:
     )
     db.add(run)
     await db.flush()
+    args = {
+        "to": "procurement@aster.example",
+        "subject": "Your quote: 160 seats, 12 months",
+        "body": "Hello, as discussed: 160 seats at $40.50 per seat, $6,480 per month on a 12-month term.",
+    }
+    message = Message(
+        conversation_id=conversation.id,
+        role="assistant",
+        content="I've written the email to Aster's procurement team with Jon's approved price. It goes out when you approve it.",
+        run_id=run.id,
+        model_name=MODELS["sonnet"][0],
+        input_tokens=3100,
+        output_tokens=240,
+        tokens_used=3340,
+        cost_usd=Decimal("0.0129"),
+        created_at=NOW - timedelta(minutes=11),
+    )
+    db.add(message)
+    await db.flush()
+    db.add(
+        ToolCall(
+            message_id=message.id,
+            tool_call_id=f"call_{uuid.uuid4().hex[:24]}",
+            tool_name="gmail_send_message",
+            args=args,
+            status="awaiting_approval",
+            started_at=NOW - timedelta(minutes=11),
+        )
+    )
     db.add(
         ToolApproval(
             organization_id=ORG,
             run_id=run.id,
             agent_id=AGENTS["sales"],
             tool_id="gmail_send_message",
-            tool_args={
-                "to": "procurement@aster.example",
-                "subject": "Your quote: 160 seats, 12 months",
-                "body": "Hello, as discussed: 160 seats at $40.50 per seat, $6,480 per month on a 12-month term.",
-            },
+            tool_args=args,
             status="pending",
             created_at=NOW - timedelta(minutes=11),
         )
@@ -739,6 +858,7 @@ async def write_chat(db, chat: Chat, people: dict[str, uuid.UUID], apps: dict[st
         # A website visitor is nobody's member, so the widget's chat has no owner.
         user_id=None if chat.surface == "embed" else people[chat.owner],
         title=chat.title,
+        project_id=PROJECT if chat.in_project else None,
         created_at=start,
         updated_at=start + timedelta(minutes=len(chat.turns)),
         admitted_agent_ids=[AGENTS[key] for key in (chat.agents or [first_agent])],

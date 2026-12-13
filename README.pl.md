@@ -1,4 +1,4 @@
-<!-- source_sha: 78bfee42a88f -->
+<!-- source_sha: d1f9c3ce470a -->
 
 <div align="center">
 
@@ -62,9 +62,9 @@
 
 </div>
 
-<a href="docs/assets/readme/highlight-hero.webp"><img src="docs/assets/readme/highlight-hero.webp" alt="Przygotowany przegląd Revenue Pulse w pełnym oknie chatu AgenticOS: przychód względem celu i udział zespołu." width="100%"></a>
+<a href="docs/assets/readme/highlight-hero.webp"><img src="docs/assets/readme/highlight-hero.webp" alt="Czat projektu w ciemnym motywie: wycena Sales Desk dla Aster Retail, odpowiedź Jona Lee z prośbą o cenę z rabatem 10%, sprawdzenie marży przez Finance Analyst i aplikacja Client quote od App Buildera." width="100%"></a>
 
-*Przygotowana rozmowa z fikcyjnymi danymi sprzedaży w prawdziwym rendererze Visuals. Bez działającego CRM i nowego wykonania generowania przez model.*
+*Northwind, firma demonstracyjna z przygotowanymi rozmowami: Sales Desk wycenia odnowienie, Jon zatwierdza rabat, a App Builder zamienia wycenę w aplikację. Bez działającego CRM i bez uruchomienia modelu.*
 
 AgenticOS daje każdemu zespołowi kolegów z AI: agentów, którzy pracują z plikami, wykonują kod, przeglądają internet i korzystają z firmowych narzędzi oraz wiedzy. Twoi współpracownicy i agenci pracują na tym samym czacie na żywo, a każdy agent może przekazać kod do Claude Code albo Codexa, w ramach subskrypcji ChatGPT albo Claude, którą już opłacasz. Jest open source (Apache-2.0) i działa na Twojej infrastrukturze jako warstwa, którą uruchamiasz sam. Twórz i publikuj agentów w przeglądarce, udostępniaj ich współpracownikom oraz zarządzaj ich dostępem, kosztami i wynikami w jednym miejscu.
 
@@ -85,82 +85,82 @@ AgenticOS daje każdemu zespołowi kolegów z AI: agentów, którzy pracują z p
 
 Projekt daje wszystkim te same pliki, instrukcje i komputer dla agentów. Zaproś współpracowników i pracujcie jak zespół: widzisz, kto jest obecny, oglądasz odpowiedź agenta kolegi w trakcie pisania i wołasz dowolnego agenta, narzędzie albo dokument przez `@`.
 
-<a href="docs/assets/readme/highlight-projects.webp"><img src="docs/assets/readme/highlight-projects.webp" alt="Wspólny chat projektu z briefem premiery i budżetem kanałów, pokazany z pełną nawigacją konsoli." width="100%"></a>
+<a href="docs/assets/readme/highlight-projects.webp"><img src="docs/assets/readme/highlight-projects.webp" alt="Czat projektu Aster renewal: Sales Desk napisał e-mail z ceną zatwierdzoną przez Jona i czeka, aż człowiek zatwierdzi wysyłkę przez Gmail." width="100%"></a>
 
 ### Odpowiadasz komukolwiek, a agent wie, kto co powiedział
 
 Odpowiedz na wiadomość osoby albo agenta, a agent wprowadzi zmianę i powie, czyja była. Każda wiadomość jest podpisana, więc każda decyzja ma właściciela.
 
-<a href="docs/assets/readme/highlight-reply.webp"><img src="docs/assets/readme/highlight-reply.webp" alt="Tom Brooks odpowiada na plan premiery Chief of Staff zmianą budżetu; agent odpowiada Tomowi, wprowadza jego zmianę i potwierdzenie Petera, a Finance Analyst ponownie sprawdza liczby" width="100%"></a>
+<a href="docs/assets/readme/highlight-reply.webp"><img src="docs/assets/readme/highlight-reply.webp" alt="Jon Lee odpowiada na wycenę Sales Desk i pyta o cenę z rabatem 10%; Finance Analyst podaje marżę, Jon zatwierdza 12-miesięczną umowę, a App Builder publikuje aplikację Client quote." width="100%"></a>
 
 ### Claude Code i Codex w Twoim zespole
 
 Każdy agent może przekazać pracę programistyczną do Claude Code albo Codexa. Budują na własnym komputerze agenta, w ramach Twojej subskrypcji ChatGPT albo Claude, i raportują, co zmienili, co sprawdzili i czego potrzebują od Ciebie.
 
-<a href="docs/assets/readme/highlight-coding.webp"><img src="docs/assets/readme/highlight-coding.webp" alt="Przygotowany przykład interfejsu: Claude Code buduje portal dostawców, a Codex przegląda zmiany w trybie tylko do odczytu. Fikcyjne przekazania pracy; bez uruchomienia CLI." width="100%"></a>
+<a href="docs/assets/readme/highlight-coding.webp"><img src="docs/assets/readme/highlight-coding.webp" alt="Agent Engineering przekazuje Codexowi błąd eksportu CSV zgłoszony przez Petera Collinsa: zadanie, dwa zmienione pliki, diff i gałąź czekającą na review." width="100%"></a>
 
-*Przygotowany przykład interfejsu: Claude Code buduje portal dostawców, a Codex przegląda zmiany w trybie tylko do odczytu. Fikcyjne przekazania pracy; bez uruchomienia CLI.*
+*Przygotowana rozmowa: Codex naprawia eksport CSV w portalu zamówień na własnym koncie ChatGPT Petera. Bez uruchomienia CLI.*
 
 ### Zapytaj, jak to działa, i dostań rysunek, którego możesz użyć
 
 Agent rysuje w trakcie pisania: diagram z Twoich dokumentów, kalkulator z suwakami, wykres albo scenę 3D, na żywo pod wiadomością. Jedno kliknięcie zapisuje go jako aplikację, którą zespół otwiera z linku.
 
-<a href="docs/assets/readme/highlight-visuals.webp"><img src="docs/assets/readme/highlight-visuals.webp" alt="Przygotowany Visual produkcyjny wewnątrz chatu: sieć dostaw, wyjątki w dostawach i okna montażowe. Interaktywne, fikcyjne dane; bez połączenia z ERP, maszynami i bez wywołania modelu." width="100%"></a>
+<a href="docs/assets/readme/highlight-visuals.webp"><img src="docs/assets/readme/highlight-visuals.webp" alt="Diagram przepływu narysowany w czacie przez agenta Operations: dokąd trafiło 840 ton z trzech placów Northwind do każdego klienta, z najbardziej obciążoną trasą i spóźnionym placem." width="100%"></a>
 
-*Przygotowany Visual produkcyjny wewnątrz chatu: sieć dostaw, wyjątki w dostawach i okna montażowe. Interaktywne, fikcyjne dane; bez połączenia z ERP, maszynami i bez wywołania modelu.*
+*Przygotowany Visual w prawdziwym rendererze: interaktywny, z fikcyjnymi przesyłkami. Bez ERP i bez wywołania modelu.*
 
 ### Napisz do agenta i wyjdź
 
 Zleć research, który potrwa, i zamknij kartę. Agent pracuje dalej, odpowiedź trafia do rozmowy, a dzwonek mówi, że skończył.
 
-<a href="docs/assets/readme/highlight-research.webp"><img src="docs/assets/readme/highlight-research.webp" alt="Tabela agenta Sales Researcher: ile pięć narzędzi do automatyzacji faktur kosztuje firmę z 200 osobami, z planem, ceną, zakresem i linkiem do źródła w każdym wierszu" width="100%"></a>
+<a href="docs/assets/readme/highlight-research.webp"><img src="docs/assets/readme/highlight-research.webp" alt="Porównanie czterech firm przewozowych dla ładunków masowych z Riverside od agenta Logistics: cena za tonę, minimalny ładunek, najwcześniejszy start i link do źródła w każdym wierszu." width="100%"></a>
 
 ### Twój dzień na jednym ekranie
 
 Konsola otwiera się na tym, co zrobiły Twoje agenty, decyzjach czekających na Ciebie i rozmowach do podjęcia - z przeglądem funkcji, które łatwo przeoczyć.
 
-<a href="docs/assets/readme/highlight-dashboard.webp"><img src="docs/assets/readme/highlight-dashboard.webp" alt="Osobisty dashboard Me: briefing z zadaniami do przeglądu, firmowa wiedza i karuzela możliwości AgenticOS." width="100%"></a>
+<a href="docs/assets/readme/highlight-dashboard.webp"><img src="docs/assets/readme/highlight-dashboard.webp" alt="Pulpit Me Anny: jej uruchomienia i wydatki w tym okresie, briefing z prośbą Aster o rabat i awarią dźwigu w Riverside oraz karuzela możliwości AgenticOS." width="100%"></a>
 
 ### Agenci, którzy pracują jak zespół
 
 Agent prowadzący przekazuje części zadania kolegom i spisuje, co znaleźli - widzisz, kogo zapytał i co każdy odpowiedział.
 
-<a href="docs/assets/readme/highlight-subagents.webp"><img src="docs/assets/readme/highlight-subagents.webp" alt="Brief Chief of Staff przed przeglądem cen, napisany z odpowiedzi Sales Researchera i Finance Analysta: ceny Ramp i Bill.com w dolarach, marża, której Finance nie mógł podać bez rachunku wyników, i trzy punkty na spotkanie" width="100%"></a>
+<a href="docs/assets/readme/highlight-subagents.webp"><img src="docs/assets/readme/highlight-subagents.webp" alt="Poniedziałkowy brief Chief of Staff o odnowieniu Aster, napisany z odpowiedzi Sales Desk, Finance Analyst i Logistics: stan umowy, zdublowana faktura, najbliższy odbiór i co poruszyć na spotkaniu." width="100%"></a>
 
 ### Prawdziwa przeglądarka, prosto w czacie
 
 Patrz, jak klika po stronach, przejmij ją, gdy logowanie wymaga Ciebie, wskaż miejsce, żeby je skomentować.
 
-<a href="docs/assets/readme/highlight-browser.webp"><img src="docs/assets/readme/highlight-browser.webp" alt="Zapisane kroki przeglądarki agenta Sales Researcher i odpowiedź ze źródłami o cenniku Ramp." width="100%"></a>
+<a href="docs/assets/readme/highlight-browser.webp"><img src="docs/assets/readme/highlight-browser.webp" alt="Zapisane kroki przeglądarki agenta Logistics: wyszukiwanie, strony trzech firm przewozowych otwarte i przeczytane oraz zapytanie do tabeli, przed odpowiedzią ze źródłami." width="100%"></a>
 
 ### Buduj, wyposażaj i testuj w jednym oknie
 
 Włącz narzędzia i wypróbuj rzeczywiste zadanie w panelu testowym szkicu, zanim opublikujesz agenta dla zespołu.
 
-<a href="docs/assets/readme/highlight-builder-test.webp"><img src="docs/assets/readme/highlight-builder-test.webp" alt="Finance Analyst liczy przykładową fakturę w panelu testowym szkicu: subtotal 6 180 €, VAT 1 421,40 € i kwota końcowa 7 601,40 €." width="100%"></a>
+<a href="docs/assets/readme/highlight-builder-test.webp"><img src="docs/assets/readme/highlight-builder-test.webp" alt="Finance Analyst sprawdza fakturę INV-0091 w panelu testu wersji roboczej: 48 łożysk po $125, dostawa $180, podatek 8% i suma $6,674.40." width="100%"></a>
 
 ### Aplikacje, nie tylko odpowiedzi
 
 Agent publikuje dashboard albo raport jako stronę ze stałym linkiem i wersjami.
 
-<a href="docs/assets/readme/highlight-app.webp"><img src="docs/assets/readme/highlight-app.webp" alt="Aplikacja produkcyjna Northline: trasy dostawców, wyjątki dostaw i plan montażu." width="100%"></a>
+<a href="docs/assets/readme/highlight-app.webp"><img src="docs/assets/readme/highlight-app.webp" alt="Aplikacja Yard operations: tonaż według miesięcy, zaległe zlecenia, trzy place, dzisiejsze odbiory i co działo się w nocy." width="100%"></a>
 
-*Northline: przygotowana aplikacja do planowania dostaw i produkcji z fikcyjnymi przesyłkami, lokalną symulacją opóźnienia i oknami montażowymi.*
+*Yard operations: przygotowany poranny raport z fikcyjnymi przesyłkami, publikowany przez agenta Operations.*
 
 <details>
-<summary>Więcej przygotowanych Apps: budowa silnika i analiza sprzedaży</summary>
+<summary>Kolejna przygotowana App: przychody</summary>
 
-Działające lokalne demonstracje z fikcyjnymi danymi. Motor Atlas pozwala sprawdzać koncepcyjny zespół silnika i rekordy części; Revenue Pulse przelicza sprzedaż według regionu i okresu. Bez połączenia z urządzeniami, ERP i CRM.
+Działająca lokalna demonstracja z fikcyjnymi danymi: Revenue Pulse pokazuje przychód powtarzalny, pipeline według etapów i umowy do obserwowania. Bez połączenia z CRM.
 
-<a href="docs/assets/readme/highlight-revenue.webp"><img src="docs/assets/readme/highlight-revenue.webp" alt="Revenue Pulse z celami sprzedaży, pipeline i udziałem zespołu." width="100%"></a>
+<a href="docs/assets/readme/highlight-revenue.webp"><img src="docs/assets/readme/highlight-revenue.webp" alt="Aplikacja Revenue Pulse: miesięczny przychód powtarzalny, otwarty pipeline, win rate, wykres przychodu z 12 miesięcy, pipeline według etapów i umowy do obserwowania." width="100%"></a>
 
 </details>
 
 ### Widget agenta na własnej stronie
 
-Prawdziwy widget AgenticOS uruchamia opublikowanego agenta tylko do odczytu na fikcyjnej stronie Trail Supply. W zapisanym lokalnym teście odpowiadał na podstawie katalogu w instrukcjach. Nie podłączono rzeczywistego magazynu, zakupów ani płatności.
+Prawdziwy widget AgenticOS uruchamia opublikowanego agenta tylko do odczytu na fikcyjnej stronie hotelu Haven. Pokazana odpowiedź jest przygotowana, a jej źródła pochodzą z bazy wiedzy hotelu. Nie podłączono rezerwacji ani płatności.
 
-<a href="docs/assets/readme/highlight-widget.webp"><img src="docs/assets/readme/highlight-widget.webp" alt="Fikcyjny sklep Trail Supply z prawdziwym widgetem AgenticOS odpowiadającym na pytanie o plecak." width="100%"></a>
+<a href="docs/assets/readme/highlight-widget.webp"><img src="docs/assets/readme/highlight-widget.webp" alt="Fikcyjna strona hotelu Haven z prawdziwym widgetem AgenticOS odpowiadającym na pytanie o późne wymeldowanie na podstawie bazy wiedzy hotelu." width="100%"></a>
 
 [Zbuduj i opublikuj widget na stronie](https://vstorm-co.github.io/agenticos/pl/howto/support-widget/)
 
@@ -168,7 +168,7 @@ Prawdziwy widget AgenticOS uruchamia opublikowanego agenta tylko do odczytu na f
 
 Podłącz Notion, GitHub, Jirę albo własny serwer i wybierz, których narzędzi może używać każdy agent.
 
-<a href="docs/assets/readme/highlight-mcp-servers.webp"><img src="docs/assets/readme/highlight-mcp-servers.webp" alt="Galeria serwerów MCP z podłączonymi serwerami i sposobem logowania" width="100%"></a>
+<a href="docs/assets/readme/highlight-mcp-servers.webp"><img src="docs/assets/readme/highlight-mcp-servers.webp" alt="Galeria integracji: wbudowane konta Google, Microsoft, Slack i IMAP obok serwerów MCP, takich jak GitHub, Linear, Notion i Sentry, każdy z przyciskiem Connect." width="100%"></a>
 
 ### Pracuj w AgenticOS z Claude Code, Codex albo Cursora
 
@@ -178,23 +178,23 @@ AgenticOS jest serwerem MCP. Dodajesz go jednym poleceniem i logujesz się przez
 
 ## 📸 Zobacz, jak to działa
 
-Zobacz [aktualną galerię produktu](https://vstorm-co.github.io/agenticos/pl/screens/). Motor Atlas poniżej to przygotowany interaktywny widok zespołu z fikcyjnymi rekordami części i telemetrią; nie jest rysunkiem CAD.
+Zobacz [aktualną galerię produktu](https://vstorm-co.github.io/agenticos/pl/screens/). Client quote poniżej to przygotowana App: suwak liczby miejsc, kwota miesięczna i przycisk, który prosi dział finansów o rabat 10%. Dane są fikcyjne.
 
-<a href="docs/assets/readme/highlight-motor.webp"><img src="docs/assets/readme/highlight-motor.webp" alt="Motor Atlas z interaktywnym widokiem rozstrzelonym silnika i rejestrem komponentów." width="100%"></a>
+<a href="docs/assets/readme/highlight-quote.webp"><img src="docs/assets/readme/highlight-quote.webp" alt="Aplikacja Client quote: 160 miejsc na suwaku, $7,200 miesięcznie i przycisk Request 10% off." width="100%"></a>
 
 ## 🧩 Buduj użyteczne procesy wokół agentów
 
 Połącz typowane kroki, wywołania agentów i narzędzia MCP na wizualnej kanwie [Workflows](https://vstorm-co.github.io/agenticos/pl/workflows/). Zapisuj ustrukturyzowane wyniki w [Virtual Tables](https://vstorm-co.github.io/agenticos/pl/virtual-tables/), uruchamiaj pracę przez [Routines](https://vstorm-co.github.io/agenticos/pl/triggers/) i przeglądaj runy oraz zatwierdzenia. [Rozmowy głosowe](https://vstorm-co.github.io/agenticos/pl/voice/) i [aplikacja desktopowa](https://vstorm-co.github.io/agenticos/pl/desktop/) dają kolejne sposoby pracy z tymi samymi opublikowanymi agentami.
 
-**Wizualne workflowy: od nowego leada po przekazanie pracy po weryfikacji człowieka.**
+**Wizualne workflowy: od nowego rekordu po decyzję zweryfikowaną przez człowieka.**
 
-<a href="docs/assets/readme/highlight-workflows.webp"><img src="docs/assets/readme/highlight-workflows.webp" alt="Przykładowy szkic z 30 krokami: Google Workspace, Microsoft 365, HubSpot, Salesforce, Notion, Slack, agenci i zatwierdzenia. Połączenia to placeholdery demo; integracja nie została uruchomiona." width="100%"></a>
+<a href="docs/assets/readme/highlight-workflows.webp"><img src="docs/assets/readme/highlight-workflows.webp" alt="Workflow Invoice checks: nowa faktura w tabeli Invoices, lista jej płatności, Finance Analyst je dopasowuje, a człowiek zatwierdza, zanim rekord zostanie oznaczony jako duplikat lub dopasowany." width="100%"></a>
 
-Przykładowy szkic z 30 krokami: Google Workspace, Microsoft 365, HubSpot, Salesforce, Notion, Slack, agenci i zatwierdzenia. Połączenia to placeholdery demo; integracja nie została uruchomiona.
+Przygotowany workflow w organizacji demonstracyjnej Northwind. Działa na fikcyjnych fakturach; nie podłączono systemu księgowego.
 
 **Ustrukturyzowana praca dostępna dla agentów i zespołu.**
 
-<a href="docs/assets/readme/highlight-tables.webp"><img src="docs/assets/readme/highlight-tables.webp" alt="Pełne okno AgenticOS z fikcyjnym pipeline sprzedaży w widoku Kanban." width="100%"></a>
+<a href="docs/assets/readme/highlight-tables.webp"><img src="docs/assets/readme/highlight-tables.webp" alt="Tabela Sales pipeline firmy Northwind jako tablica Kanban: umowy według etapów z liczbą miejsc, wartością miesięczną, właścicielem i agentem, który nad nią pracuje." width="100%"></a>
 
 Virtual Tables z fikcyjnymi firmami, typowanymi polami, etapami i następnymi działaniami. Te same rekordy można oglądać w tabeli lub na kanbanie.
 

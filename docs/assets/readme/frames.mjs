@@ -28,38 +28,14 @@ const { chromium } = require("@playwright/test");
  */
 const FRAMES = [
   {
-    name: "manufacturing",
-    source: "app-northline-operations",
-    background: "storm",
-    width: 1450,
-  },
-  {
-    name: "motor",
-    source: "app-motor-atlas",
+    name: "quote",
+    source: "app-client-quote",
     background: "night",
     width: 1450,
   },
   {
     name: "revenue",
     source: "app-revenue-pulse",
-    background: "meadow-bg",
-    width: 1450,
-  },
-  {
-    name: "launch-room",
-    source: "app-launch-room",
-    background: "meadow-bg",
-    width: 1450,
-  },
-  {
-    name: "shopping",
-    source: "app-trail-supply",
-    background: "cta",
-    width: 1450,
-  },
-  {
-    name: "kit",
-    source: "app-trail-kit",
     background: "meadow-bg",
     width: 1450,
   },
@@ -89,13 +65,13 @@ const FRAMES = [
   },
   {
     name: "hero",
-    source: "chat-revenue-dark",
+    source: "chat-quote-dark",
     background: "hero-bg",
     width: 1380,
   },
   {
     name: "projects",
-    source: "room-codex-live",
+    source: "project-approval",
     background: "hero-bg",
     width: 1380,
   },
@@ -118,7 +94,7 @@ const FRAMES = [
   },
   {
     name: "visuals",
-    source: "visual-production",
+    source: "visual-tonnage",
     background: "cta",
     width: 1380,
   },
@@ -142,7 +118,7 @@ const FRAMES = [
   },
   {
     name: "browser",
-    source: "old-browser",
+    source: "browser-steps",
     background: "night",
     width: 1380,
   },
@@ -154,7 +130,7 @@ const FRAMES = [
   },
   {
     name: "app",
-    source: "app-northline-operations",
+    source: "app-yard-operations",
     background: "cta",
     width: 1380,
   },

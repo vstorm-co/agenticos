@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Haven - a small hotel above the valley</title>
+<style>
+  :root { --ink: #1f2a26; --ground: #f6f3ec; --accent: #2f5d50; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 17px/1.55 Georgia, "Times New Roman", serif; color: var(--ink); background: var(--ground); }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 22px 48px; }
+  .mark { font-size: 26px; letter-spacing: -0.02em; }
+  nav a { margin-left: 28px; color: var(--ink); text-decoration: none; font-family: system-ui, sans-serif; font-size: 15px; }
+  .book { background: var(--accent); color: #fff; padding: 10px 18px; border-radius: 999px; }
+  .hero { position: relative; margin: 0 48px; height: 470px; border-radius: 6px; overflow: hidden;
+          background: url("hero.webp") center/cover; }
+  .hero div { position: absolute; left: 48px; bottom: 44px; color: #fff; max-width: 560px; }
+  .hero h1 { font-size: 64px; line-height: 1; letter-spacing: -0.03em; margin: 0 0 14px; font-weight: 400; }
+  .hero p { margin: 0; font-size: 20px; }
+  .hero::before { content: ""; position: absolute; inset: 0; background: rgba(15, 25, 22, 0.35); }
+  main { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 40px; padding: 48px; }
+  h2 { font-weight: 400; font-size: 28px; margin: 0 0 10px; letter-spacing: -0.01em; }
+  dl { margin: 0; font-family: system-ui, sans-serif; font-size: 15px; }
+  dt { font-weight: 600; margin-top: 10px; }
+  dd { margin: 0; }
+</style>
+</head>
+<body>
+<header>
+  <span class="mark">Haven</span>
+  <nav><a href="#rooms">Rooms</a><a href="#breakfast">Breakfast</a><a href="#spa">Spa</a><a class="book" href="#book">Book a room</a></nav>
+</header>
+<section class="hero"><div><h1>Twelve rooms above the valley</h1><p>Breakfast from the market across the road, the spa until ten, and the hills from every window.</p></div></section>
+<main>
+  <section id="rooms"><h2>Rooms</h2><p>Valley rooms face the meadow and the morning sun. Garden rooms are quieter and have a terrace. All twelve have a bath.</p></section>
+  <section id="breakfast"><h2>Breakfast</h2><dl><dt>Weekdays</dt><dd>7:00 - 10:30</dd><dt>Weekends</dt><dd>8:00 - 11:00</dd></dl></section>
+  <section id="spa"><h2>Spa</h2><dl><dt>Sauna and pool</dt><dd>Every day, 7:00 - 22:00</dd><dt>Treatments</dt><dd>Book at the front desk</dd></dl></section>
+</main>
+__WIDGET__
+</body>
+</html>
