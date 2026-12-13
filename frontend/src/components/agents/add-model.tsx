@@ -570,7 +570,10 @@ export function AddModel({
         ? (pickedApi ?? startingApi)
         : apiFromModel
           ? (storedApi ?? modelApi)
-          : null;
+          : // A provider with one API offers no choice, yet its saved model may still
+            // name it ("chat" on OpenRouter): the untouched form keeps what is stored,
+            // or it read as changed and offered Update model with nothing to save.
+            storedApi;
   const derivedLabel =
     provider && model.trim() ? `${provider.label} · ${model.trim()}` : t("howAgentsReferModel");
 
