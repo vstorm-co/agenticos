@@ -78,10 +78,20 @@ def _canonical(arguments: Mapping[str, Any]) -> str:
     return json.dumps(arguments, sort_keys=True, separators=(",", ":"), default=str)
 
 
-def covered_steps(
-    approved_args: Mapping[str, Any], *, tool: str, arguments: Mapping[str, JsonValue]
-) -> int:
-    """How many covered steps of an approved plan are exactly this call.
+def is_next_step(
+    approved_args: Mapping[str, Any],
+    *,
+    used: int,
+    tool: str,
+    arguments: Mapping[str, JsonValue],
+) -> bool:
+    """Whether this call is exactly the approved plan's next covered step.
+
+    `used` is how many of the plan's covered steps already ran. Steps are taken in
+    the order the person approved, each once: a later step called before an earlier
+    one asks again, so it can never land before the earlier one fails and stops
+    the plan (#3959 review). Steps the plan does not cover ask the person anyway
+    and are not counted.
 
     `approved_args` is the plan call's stored arguments, `{"plan": {...}}` as
     `propose_plan` takes them. Ones that no longer parse as a plan cover nothing: a
@@ -90,13 +100,13 @@ def covered_steps(
     try:
         plan = OperatorPlan.model_validate(approved_args.get(PLAN_ARGUMENT))
     except ValidationError:
-        return 0
-    wanted = _canonical(arguments)
-    return sum(
-        1
-        for step in plan.steps
-        if step.tool == tool
+        return False
+    covered = [step for step in plan.steps if _covers(step)]
+    if used >= len(covered):
+        return False
+    step = covered[used]
+    return (
+        step.tool == tool
         and step.arguments is not None
-        and _covers(step)
-        and _canonical(step.arguments) == wanted
+        and _canonical(step.arguments) == _canonical(arguments)
     )

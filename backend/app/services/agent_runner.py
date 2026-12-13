@@ -1670,7 +1670,7 @@ class ApprovalChannel:
             grant = await self._plans.admit(
                 request,
                 eligible=already is None and delegate is None and request.platform_call,
-                uses=partial(self._plan_uses, request),
+                uses=self._plan_uses,
                 record=lambda grant: self._record(
                     request,
                     approval_id,
@@ -1724,14 +1724,9 @@ class ApprovalChannel:
             )
         )
 
-    def _plan_uses(self, request: ApprovalRequest, plan_approval_id: UUID) -> int:
-        return sum(
-            1
-            for entry in self.requested
-            if entry.plan_approval_id == plan_approval_id
-            and entry.tool_name == request.tool_name
-            and entry.tool_args == request.tool_args
-        )
+    def _plan_uses(self, plan_approval_id: UUID) -> int:
+        """The plan's steps this run granted since it last parked, whichever step."""
+        return sum(1 for entry in self.requested if entry.plan_approval_id == plan_approval_id)
 
 
 def _draws_drafts(run: AgentRun, state: PausedRunState) -> bool:

@@ -113,7 +113,13 @@ async def _run(db: AsyncSession, org: Organization, agent: Agent, person: User) 
 
 
 async def _plan(
-    db: AsyncSession, run: AgentRun, person: User, *, via: str = "click", status: str = "approved"
+    db: AsyncSession,
+    run: AgentRun,
+    person: User,
+    *,
+    via: str = "click",
+    status: str = "approved",
+    plan: dict | None = None,
 ) -> ToolApproval:
     row = ToolApproval(
         id=uuid.uuid4(),
@@ -121,7 +127,7 @@ async def _plan(
         run_id=run.id,
         agent_id=run.agent_id,
         tool_id="agenticos_propose_plan",
-        tool_args=PLAN,
+        tool_args=PLAN if plan is None else plan,
         platform_call=True,
         always_asks=True,
         status=status,
@@ -215,3 +221,37 @@ async def test_a_plan_row_must_name_its_plan(db: AsyncSession) -> None:
     )
     with pytest.raises(IntegrityError):
         await db.flush()
+
+
+async def test_a_plan_s_steps_are_granted_in_their_order(db: AsyncSession) -> None:
+    # #3959 review: the second step called first asks again, so it cannot land
+    # before the first fails and stops the plan.
+    org, person, agent = await _chat(db)
+    run = await _run(db, org, agent, person)
+    later = {**ARGS, "prompt": "Weekly close"}
+    first = PLAN["plan"]["steps"][0]
+    plan = await _plan(
+        db,
+        run,
+        person,
+        plan={"plan": {"title": "Vendor review", "steps": [first, {**first, "arguments": later}]}},
+    )
+
+    assert await _consent(db, run, person, later) is None
+    assert await _consent(db, run, person) is not None
+    await agent_run_repo.create_approval(
+        db,
+        approval_id=uuid.uuid4(),
+        organization_id=org.id,
+        run_id=run.id,
+        agent_id=agent.id,
+        tool_id="agenticos_create_routine",
+        tool_args=dict(ARGS),
+        standing_consent_by=person.id,
+        plan_approval_id=plan.id,
+        platform_call=True,
+        always_asks=True,
+    )
+    assert await _consent(db, run, person) is None
+    granted = await _consent(db, run, person, later)
+    assert granted is not None and granted.plan_approval_id == plan.id

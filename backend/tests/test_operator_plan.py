@@ -11,7 +11,7 @@ from app.agents.approval import ApprovalGranted, ApprovalPending, ApprovalReques
 from app.core.platform_tool_policy import ALWAYS_ASKS, plan_may_cover
 from app.schemas.operator_plan import OperatorPlan
 from app.services.agent_runner import ApprovalChannel
-from app.services.operator_plan import PlanGrant, covered_steps, read_plan
+from app.services.operator_plan import PlanGrant, is_next_step, read_plan
 from app.services.platform_mcp._tools import platform_tools
 
 pytestmark = pytest.mark.anyio
@@ -122,29 +122,45 @@ def test_a_write_step_names_its_call_and_a_reuse_none(step: dict, error: str) ->
         _plan(step)
 
 
+def _next(stored: dict, tool: str, arguments: dict, used: int = 0) -> bool:
+    return is_next_step(stored, used=used, tool=tool, arguments=arguments)
+
+
 def test_only_the_exact_call_is_a_covered_step() -> None:
     stored = _stored(_step("create_routine", ROUTINE_ARGS))
 
-    assert covered_steps(stored, tool="create_routine", arguments=dict(ROUTINE_ARGS)) == 1
+    assert _next(stored, "create_routine", dict(ROUTINE_ARGS))
     reordered = dict(reversed(list(ROUTINE_ARGS.items())))
-    assert covered_steps(stored, tool="create_routine", arguments=reordered) == 1
+    assert _next(stored, "create_routine", reordered)
     changed = {**ROUTINE_ARGS, "cron_expression": "0 9 * * *"}
-    assert covered_steps(stored, tool="create_routine", arguments=changed) == 0
+    assert not _next(stored, "create_routine", changed)
     added = {**ROUTINE_ARGS, "runs_as_me": True}
-    assert covered_steps(stored, tool="create_routine", arguments=added) == 0
-    assert covered_steps(stored, tool="create_watch", arguments=dict(ROUTINE_ARGS)) == 0
+    assert not _next(stored, "create_routine", added)
+    assert not _next(stored, "create_watch", dict(ROUTINE_ARGS))
 
 
 def test_a_step_listed_twice_may_run_twice_and_a_broken_plan_covers_nothing() -> None:
     stored = _stored(_step("create_routine", ROUTINE_ARGS), _step("create_routine", ROUTINE_ARGS))
-    assert covered_steps(stored, tool="create_routine", arguments=ROUTINE_ARGS) == 2
+    assert _next(stored, "create_routine", ROUTINE_ARGS, used=1)
+    assert not _next(stored, "create_routine", ROUTINE_ARGS, used=2)
     broken = {"plan": {"steps": "all"}}
-    assert covered_steps(broken, tool="create_routine", arguments=ROUTINE_ARGS) == 0
+    assert not _next(broken, "create_routine", ROUTINE_ARGS)
+
+
+def test_the_steps_run_in_the_approved_order() -> None:
+    # #3959 review: a later step called first would land before an earlier step
+    # failed and stopped the plan, so it asks again until its turn.
+    later = {**ROUTINE_ARGS, "prompt": "Weekly close"}
+    stored = _stored(_step("create_routine", ROUTINE_ARGS), _step("create_routine", later))
+    assert not _next(stored, "create_routine", later)
+    assert _next(stored, "create_routine", ROUTINE_ARGS)
+    assert _next(stored, "create_routine", later, used=1)
+    assert not _next(stored, "create_routine", ROUTINE_ARGS, used=1)
 
 
 def test_a_plan_stored_without_its_argument_name_covers_nothing() -> None:
     bare = _plan(_step("create_routine", ROUTINE_ARGS)).model_dump(mode="json")
-    assert covered_steps(bare, tool="create_routine", arguments=ROUTINE_ARGS) == 0
+    assert not _next(bare, "create_routine", ROUTINE_ARGS)
 
 
 async def test_proposing_a_plan_changes_nothing_and_always_asks() -> None:
@@ -224,9 +240,15 @@ class TestTheChannel:
         person, plan = uuid.uuid4(), uuid.uuid4()
         seen: list[int] = []
 
+        other = {**ROUTINE_ARGS, "prompt": "Other"}
+        steps = [ROUTINE_ARGS, other]
+
+        # Steps in order, as `plan_consent` grants them: the run's grants under the
+        # plan, whichever step, say which step is next (#3959 review).
         async def consent(request: ApprovalRequest, used_in_run) -> PlanGrant | None:
-            seen.append(used_in_run(plan))
-            return PlanGrant(person, plan) if used_in_run(plan) == 0 else None
+            used = used_in_run(plan)
+            seen.append(used)
+            return PlanGrant(person, plan) if request.tool_args == steps[used] else None
 
         channel = ApprovalChannel(
             organization_id=uuid.uuid4(),
@@ -239,9 +261,8 @@ class TestTheChannel:
         assert isinstance(first, ApprovalGranted) and first.on_result is not None
         first.on_result({"id": TABLE})
         assert isinstance(await channel(_request(call="second")), ApprovalPending)
-        other = {**ROUTINE_ARGS, "prompt": "Other"}
         assert isinstance(await channel(_request(call="third", args=other)), ApprovalGranted)
-        assert seen == [0, 1, 0]
+        assert seen == [0, 1, 1]
 
     async def test_two_calls_in_flight_together_take_a_one_use_step_once(self) -> None:
         person, plan = uuid.uuid4(), uuid.uuid4()
@@ -414,7 +435,7 @@ class TestThePlansConsent:
         with (
             patch(f"{repo}.get_run", AsyncMock(return_value=run)),
             patch(f"{repo}.approved_plans", AsyncMock(return_value=plans)) as approved,
-            patch(f"{repo}.plan_step_uses", AsyncMock(return_value=recorded)),
+            patch(f"{repo}.plan_uses", AsyncMock(return_value=recorded)),
             patch(
                 "app.services.access.member_context",
                 AsyncMock(return_value=MagicMock() if member else None),

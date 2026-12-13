@@ -1890,8 +1890,9 @@ A step whose ids come from an earlier step lists the arguments it knows and
 names the rest in `awaits`; it is never covered, so it asks when it runs. A
 reused object names no tool and no arguments, because nothing is called for it.
 
-Covered steps run one at a time, in the plan's order: the next covered call
-waits until the one before it has answered. A call that fails, is refused, or
+Covered steps run one at a time, in the plan's order: a covered call made before
+its turn asks again, and the next covered call waits until the one before it
+has answered. A call that fails, is refused, or
 is an import that left rows out stops the plan, and every remaining step asks
 again rather than running on top of a half-done change.
 

@@ -58,7 +58,7 @@ from app.services.channels.handback import (
     decided_by_a_person,
 )
 from app.services.channels.handback_jobs import queue_notices
-from app.services.operator_plan import PLAN_TOOL, PlanGrant, covered_steps
+from app.services.operator_plan import PLAN_TOOL, PlanGrant, is_next_step
 from app.services.outcome import OutcomeService
 from app.services.transcript import TranscriptService
 from app.services.workflow_execution.approval_wake import wake_after_approval_decision
@@ -717,15 +717,16 @@ class ApprovalService:
 
         A plan stands in for its person's click only in the run that proposed it,
         for that person while they are still a member, and only for a covered step
-        called with exactly the arguments the plan showed. Each step is used once:
-        calls already recorded under the plan and those `used_in_run` counts - made
-        since the run last parked - are taken off what the plan allows.
+        called with exactly the arguments the plan showed, and only when it is the
+        plan's next covered step: steps run in the approved order, each once. The
+        steps used are the calls already recorded under the plan and those
+        `used_in_run` counts - made since the run last parked.
 
         Args:
             tool: The platform tool's own name, which the plan's steps use.
             tool_id: The name the model called it by, as approval rows store it.
-            used_in_run: How many calls with this tool and these arguments the live
-                run has granted under the plan with this approval id.
+            used_in_run: How many calls the live run has granted under the plan
+                with this approval id.
         """
         run = await agent_run_repo.get_run(self.db, run_id, organization_id=ctx.organization_id)
         if (
@@ -751,13 +752,10 @@ class ApprovalService:
         for plan in await agent_run_repo.approved_plans(
             self.db, run=run, user_id=ctx.user_id, tool_id=plan_tool_id
         ):
-            steps = covered_steps(plan.tool_args, tool=tool, arguments=tool_args)
-            if not steps:
-                continue
-            used = used_in_run(plan.id) + await agent_run_repo.plan_step_uses(
-                self.db, plan_approval_id=plan.id, tool_id=tool_id, tool_args=tool_args
+            used = used_in_run(plan.id) + await agent_run_repo.plan_uses(
+                self.db, plan_approval_id=plan.id
             )
-            if used < steps:
+            if is_next_step(plan.tool_args, used=used, tool=tool, arguments=tool_args):
                 return PlanGrant(ctx.user_id, plan.id)
         return None
 
