@@ -1,5 +1,5 @@
 ---
-source_sha: "7c7f27ae37df"
+source_sha: "534e48f20ff9"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1196,7 +1196,7 @@ Najedź na wiadomość, żeby zareagować: buźka otwiera sześć emoji (**+** p
 
 Długa odpowiedź powtarza ten rząd na końcu, więc nie trzeba przewijać do góry: najpierw kopiowanie, potem reakcje, **Odpowiedz** i **⋯**, a obok czas i koszt. Na telefonie przytrzymaj palec na wiadomości, żeby dostać te same reakcje i akcje, a przeciągnij ją w bok, żeby odpowiedzieć.
 
-Reakcje są społeczne. Siedzą na wiadomości z twarzami osób, które zareagowały, a dodać je może każdy, kto może czytać czat. Reakcja nigdy nie liczy się jako ocena. Agent, który napisał odpowiedź, czyta reakcje na nią na początku swojej następnej tury, jako każde emoji i liczbę osób, które je dodały, nigdy ich imiona. Oceny zostają tam, gdzie czytają je dashboardy, ewaluacje i datasety: czat pyta **Czy to pomogło?** pod najnowszą odpowiedzią, gdy wskaźnik na niej spoczywa, a **Oceń tę odpowiedź** w **⋯** pyta pod każdą inną.
+Reakcje są społeczne. Siedzą na wiadomości z twarzami osób, które zareagowały, a dodać je może każdy, kto może czytać czat. Reakcja nigdy nie liczy się jako ocena. Agent, który napisał odpowiedź, czyta reakcje na nią na początku swojej następnej tury, jako każde emoji, liczbę osób, które je dodały, i ich imiona, wydzielone jako dane z konsoli, więc imię nigdy nie czyta się jak słowa tej osoby. Oceny zostają tam, gdzie czytają je dashboardy, ewaluacje i datasety: czat pyta **Czy to pomogło?** pod najnowszą odpowiedzią, gdy wskaźnik na niej spoczywa, a **Oceń tę odpowiedź** w **⋯** pyta pod każdą inną.
 
 ### Rozgałęzianie rozmowy { #forking }
 

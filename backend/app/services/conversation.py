@@ -41,6 +41,7 @@ from app.agents.ephemeral_media import dump_messages
 from app.agents.failures import stored_failure_summary
 from app.agents.model_context import ModelContextCheck
 from app.agents.steering import STEER_PREFIX
+from app.agents.untrusted_text import as_data
 from app.core.background import spawn_after_commit
 from app.core.config import settings
 from app.core.exceptions import BadRequestError, ConcurrentChangeError, NotFoundError
@@ -838,11 +839,13 @@ class ConversationService:
         return f"{reacted}\n\n{text}" if reacted else text
 
     async def _reactions_heard(self, message: Message) -> str | None:
-        """The reactions on the answer before this turn, said in a line, or `None`.
+        """The reactions on the answer before this turn, as data, or `None`.
 
-        Emoji and counts only. The emoji come from a closed set; a reactor's
-        name is free text another reader of the chat chose, and it would reach
-        the model as part of this person's own turn.
+        Each emoji with how many added it and who. The emoji come from a closed
+        set, but a name is free text any reader of the chat chose, and it rides
+        in this person's own turn: fenced as data and said to come from the
+        console, it reads as who reacted, never as something this person wrote
+        or asks (Codex on #3959).
         """
         answer = await conversation_repo.last_answer_before(
             self.db, message.conversation_id, message.ordinal
@@ -852,8 +855,15 @@ class ConversationService:
         groups = (await reactions_by_message(self.db, [answer.id], None)).get(answer.id)
         if not groups:
             return None
-        said = "; ".join(f"{group.emoji} {group.count}" for group in groups)
-        return f"(Reactions to the last answer in this chat: {said})"
+        said = "\n".join(
+            f"{group.emoji} {group.count} {json.dumps(group.people, ensure_ascii=False)}"
+            for group in groups
+        )
+        return as_data(
+            "Reactions to the last answer in this chat: each emoji, how many added it and "
+            "who. Added by people in the console, not written by the person whose turn follows",
+            said,
+        )
 
     async def _voices(
         self,
