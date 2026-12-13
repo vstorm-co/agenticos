@@ -55,6 +55,7 @@ async def _work(
     now: datetime,
     since: datetime,
     zone: ZoneInfo,
+    record_ids: set[UUID] | None = None,
 ) -> None:
     tasks = TaskService(db)
     boards = [board for board in await tasks.boards(ctx) if board.table_id not in muted]
@@ -96,7 +97,7 @@ async def _work(
     if incomplete:
         evidence.incomplete.append("tasks")
     activity = await VirtualTableService(db).briefing_activity(
-        ctx, since=since, muted=muted, as_of=now
+        ctx, since=since, muted=muted, as_of=now, record_ids=record_ids
     )
     if not activity.complete:
         evidence.incomplete.append("tables")
@@ -367,8 +368,8 @@ async def collect(
     now: datetime,
     zone: ZoneInfo,
     delivered_at: datetime | None = None,
+    record_ids: set[UUID] | None = None,
 ) -> Evidence:
-    scope = {"organization_id": ctx.organization_id, "user_id": ctx.subject_id}
     evidence = Evidence()
     await _waiting(db, ctx, evidence)
     finished = await _runs(db, ctx, evidence, since=since, through=delivered_at or now)
@@ -380,6 +381,7 @@ async def collect(
         now=delivered_at or now,
         since=since,
         zone=zone,
+        record_ids=record_ids,
     )
     await _workflows(db, ctx, evidence, since=since)
     await _collaboration(db, ctx, evidence, since=since)
@@ -395,11 +397,17 @@ async def collect(
     )
     evidence.count("dispute", disputed, "/settings/memory")
     findings = await suggestion_repo.unbriefed_findings(
-        db, **scope, delivered_at=delivered_at, limit=51
+        db,
+        organization_id=ctx.organization_id,
+        user_id=ctx.subject_id,
+        delivered_at=delivered_at,
+        limit=51,
     )
     _findings(evidence, findings)
     # A heartbeat from a successful hourly routine is context, never a reason to interrupt.
-    if evidence.items:
+    if all(item.kind == "finished" for item in evidence.items):
+        evidence.items.clear()
+    else:
         evidence.count("finished", finished, "/runs" if ctx.has(Perm.RUNS_VIEW) else "/routines")
     evidence.items.sort(
         key=lambda row: (

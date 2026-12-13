@@ -1,5 +1,5 @@
 ---
-source_sha: "8495d13afa1c"
+source_sha: "7b293396beb0"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -486,11 +486,11 @@ descartaste y recuperar algo descartado. **What they found** en la tarjeta de
 vigilancias de Rutinas la abre filtrada a las vigilancias. Filas más cortas
 encabezan tu dashboard como **Briefing**. La línea de la bandeja en un chat nuevo ofrece los primeros, uno a uno.
 
-**Tu día** aparece al principio de la bandeja cuando hay novedades. Abre un elemento para comprobar su fuente. Los enlaces siguen disponibles si falta el modelo, se agota el presupuesto o falla la generación. Las listas incompletas llevan un aviso. Marcar como leído mantiene abiertas las aprobaciones, tareas y preguntas.
+**Tu día** aparece al principio de la bandeja cuando hay novedades. La vista previa del panel enlaza a la misma edición. Abre un elemento para comprobar su fuente. Los enlaces siguen disponibles si falta el modelo, se agota el presupuesto o falla la generación. Las listas incompletas llevan un aviso. Marcar como leído mantiene abiertas las aprobaciones, tareas y preguntas.
 
 Despliega un grupo de preguntas o ejecuciones fallidas para abrir cada elemento. Una pregunta abre el chat o el paso del flujo donde puedes responder. Si tienes acceso al historial, un fallo abre los detalles de la ejecución. En caso contrario, se abre la rutina visible. El resumen identifica las fuentes con resultados incompletos.
 
-Elige **Ajustes → Asistente → Agente principal** para tratar un elemento en un nuevo chat privado. El agente predeterminado es AgenticOS. Revisa el borrador antes de enviarlo. Las contradicciones abren **Ajustes → Memoria**. El mensaje de chat enlaza a la bandeja. Al desactivar las sugerencias personales también se detiene el resumen.
+Elige **Ajustes → Asistente → Agente principal** para tratar un elemento en un nuevo chat privado. El agente predeterminado es AgenticOS. Revisa el borrador antes de enviarlo. Las contradicciones abren **Ajustes → Memoria**. El mensaje de chat enlaza a la bandeja. Al desactivar las sugerencias personales también se detiene el resumen. Las vigilancias que configuraste por separado siguen enviando su propio resumen.
 
 El selector de organización está debajo del logotipo, en la parte superior de la
 barra lateral, y muestra el nombre y el avatar de la organización activa. Ábrelo

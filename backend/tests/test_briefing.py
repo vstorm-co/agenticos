@@ -84,7 +84,15 @@ def world(monkeypatch):
     )
     agent = Row(id=uuid.uuid4(), current_version_id=uuid.uuid4(), status="published")
     seen = Evidence(
-        [DayItem(key="record:1", kind="today", label="Private item", href="/tables/1", due_at=NOW)]
+        [
+            DayItem(
+                key=f"record:{uuid.uuid4()}",
+                kind="today",
+                label="Private item",
+                href="/tables/1",
+                due_at=NOW,
+            )
+        ]
     )
     written = _briefing._Written(summary="Private item", references=[1])
     fake = Row(db=db, member=member, user=user, org=org, agent=agent, seen=seen)
@@ -155,12 +163,16 @@ async def test_quiet_day_is_stamped_but_costs_nothing(world):
 
 
 async def test_successful_polling_alone_never_creates_a_brief(world, monkeypatch):
+    workflow = uuid.uuid4()
+    success = Row(id=uuid.uuid4(), workflow_id=workflow, status="succeeded", ended_at=NOW)
     for obj, name, result in [
         (sources.agent_run_repo, "overnight", Overnight(8, (), True)),
         (sources, "_waiting", None),
         (sources.claim_repo, "list_for_owner", ([], 0)),
         (sources, "_work", None),
-        (sources, "_workflows", None),
+        (sources.WorkflowExecutionService, "list_waiting_questions", Row(total=0, items=[])),
+        (sources.WorkflowExecutionService, "list", Row(total=1, items=[success])),
+        (sources.workflow_repo, "get_by_ids", [Row(id=workflow, name="Monitor")]),
         (sources, "_collaboration", None),
         (sources, "_conversations", None),
     ]:
@@ -171,6 +183,34 @@ async def test_successful_polling_alone_never_creates_a_brief(world, monkeypatch
     world.think.assert_not_awaited()
     world.direct_message.assert_not_awaited()
     world.briefing.assert_not_awaited()
+
+
+@pytest.mark.parametrize("quiet", [True, False])
+async def test_a_late_monday_edition_leaves_tuesday_available(world, quiet):
+    world.user.time_zone = "UTC"
+    world.org.proactive_hour = 23
+    world.org.proactive_timing = "fixed"
+    world.org.proactive_days = [1, 2]
+    first = datetime(2026, 10, 20, 0, 30, tzinfo=UTC)
+    if quiet:
+        world.collect.return_value = Evidence()
+    assert await brief(world.db, ORG, USER, now=first) == (0 if quiet else 1)
+    if not quiet:
+        assert world.member.your_day["day"] == "2026-10-19"
+    world.collect.return_value = world.seen
+    assert await brief(world.db, ORG, USER, now=first + timedelta(hours=23)) == 1
+    assert world.member.your_day["day"] == "2026-10-20"
+
+
+async def test_moving_the_hour_later_does_not_send_a_second_edition(world):
+    world.user.time_zone = "UTC"
+    world.org.proactive_timing = "fixed"
+    world.org.proactive_hour = 1
+    first = NOW.replace(hour=1)
+    assert await brief(world.db, ORG, USER, now=first) == 1
+    world.org.proactive_hour = 23
+    assert await brief(world.db, ORG, USER, now=first.replace(hour=23)) == 0
+    world.think.assert_awaited_once()
 
 
 async def test_one_private_edition_and_no_external_titles_even_on_retry(world):
@@ -228,7 +268,7 @@ async def test_failure_or_changed_evidence_never_publishes_stale_prose(world, ca
         case "optout":
             world.get_user.side_effect = [
                 world.user,
-                Row(is_active=True, proactive_opt_out=True),
+                Row(**(vars(world.user) | {"proactive_opt_out": True})),
             ]
     count = await brief(world.db, ORG, USER, now=NOW)
     if case in ("optout", "erased"):
@@ -255,6 +295,9 @@ async def test_access_revocation_and_data_changes_hide_generated_text(world):
     assert live is not None
     assert live.state == "changed" and live.summary is None and live.reply_agent_id is None
     assert [row.label for row in live.items] == ["Edited"]
+    assert world.collect.await_args.kwargs["record_ids"] == {
+        uuid.UUID(live.items[0].key.split(":")[1])
+    }
     world.think.assert_awaited_once()
 
 
@@ -281,12 +324,16 @@ async def test_private_settings_require_membership_and_independent_grants(world)
         await service.your_day(CTX)
 
 
-async def test_watches_alone_keep_their_own_digest(world):
-    world.org.proactive_enabled = False
+@pytest.mark.parametrize("opt_out", [True, False])
+async def test_watches_alone_keep_their_own_digest(world, opt_out):
+    world.org.proactive_enabled = opt_out
+    world.user.proactive_opt_out = opt_out
     world.unbriefed_findings.return_value = [Row(id=uuid.uuid4(), title="Secret")]
     assert await brief(world.db, ORG, USER, now=NOW) == 1
     assert world.member.your_day is None
     world.think.assert_not_awaited()
+    world.collect.assert_not_awaited()
+    assert world.unbriefed_findings.await_args.kwargs["watches_only"]
     text = world.direct_message.await_args.args[-1](None)
     assert "Secret" not in text and "obserwacji (1)" in text
 
@@ -716,7 +763,7 @@ async def test_visible_tables_are_filtered_before_sampling_and_only_selected_cel
         revision=1,
     )
     rows = AsyncMock(return_value=[RecentRecord(row, NOW, True, True, False, False)] * 51)
-    where = MagicMock(return_value=[])
+    where = MagicMock(wraps=operations.virtual_table_repo.visible_tables_where)
     monkeypatch.setattr(operations, "visible_resource_ids", AsyncMock(return_value=[key]))
     monkeypatch.setattr(operations, "table_audience", AsyncMock(return_value=([], [denied])))
     monkeypatch.setattr(operations.virtual_table_repo, "visible_tables_where", where)
@@ -745,6 +792,10 @@ async def test_visible_tables_are_filtered_before_sampling_and_only_selected_cel
     assert item.mine and item.mentioned and item.assigned and item.source == "workflow"
     assert item.title == "Check quote" and item.status == "Waiting" and item.date == "2026-12-10"
     assert "Private comment" not in repr(item) and "Hidden" not in repr(item)
+    await VirtualTableService(MagicMock()).briefing_activity(
+        CTX, since=NOW - timedelta(days=1), as_of=NOW, muted={muted}, record_ids={row.id}
+    )
+    assert where.call_args.kwargs["record_ids"] == rows.await_args.kwargs["record_ids"] == {row.id}
 
 
 async def test_activity_query_compiles_for_postgres_and_skips_an_empty_audience():

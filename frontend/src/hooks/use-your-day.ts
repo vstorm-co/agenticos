@@ -41,6 +41,7 @@ export function useYourDay() {
   });
   return {
     entry: enabled && !query.isFetching && !query.error ? query.data : null,
+    isLoading: enabled && query.isFetching,
     error: enabled ? query.error : null,
     refetch: query.refetch,
     read,

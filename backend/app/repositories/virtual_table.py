@@ -299,6 +299,7 @@ def visible_tables_where(
     shared_ids: list[UUID],
     managed_ids: list[UUID] | None = None,
     excluded_ids: list[UUID] | None = None,
+    record_ids: Collection[UUID] | None = None,
     include_archived: bool = False,
     search: str | None = None,
 ) -> list[ColumnElement[bool]]:
@@ -311,6 +312,16 @@ def visible_tables_where(
     where: list[ColumnElement[bool]] = [VirtualTable.organization_id == organization_id]
     if excluded_ids:
         where.append(VirtualTable.id.not_in(excluded_ids))
+    if record_ids is not None:
+        # Apply the edition before pagination so newer tables cannot displace its sources.
+        where.append(
+            VirtualTable.id.in_(
+                select(VirtualTableRecord.table_id).where(
+                    VirtualTableRecord.organization_id == organization_id,
+                    VirtualTableRecord.id.in_(record_ids),
+                )
+            )
+        )
     if not include_archived:
         where.append(VirtualTable.archived_at.is_(None))
     if not see_all:
@@ -1669,6 +1680,7 @@ async def recent_records(
     since: datetime,
     as_of: datetime,
     limit: int,
+    record_ids: Collection[UUID] | None = None,
 ) -> list[RecentRecord]:
     """One current revision per live record, including edits to its discussion."""
     if not table_ids:
@@ -1754,6 +1766,7 @@ async def recent_records(
         .where(
             record.organization_id == organization_id,
             record.table_id.in_(table_ids),
+            record.id.in_(record_ids) if record_ids is not None else true(),
             or_(changed > since, stalled),
             or_(TaskBoard.id.is_(None), discussion, and_(responsible, ~closed)),
         )

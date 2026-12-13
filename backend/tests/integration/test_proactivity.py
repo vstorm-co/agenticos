@@ -1400,8 +1400,9 @@ class TestTheMorningBriefing:
 
         person = await _person(db)
         org = await _organization(db, person)
-        # Findings alone: the day's part has its own test below.
-        org.proactive_enabled = False
+        # Personal opt-out still permits a digest from an explicitly configured watch.
+        person.proactive_opt_out = True
+        org.proactive_enabled = True
         await organization_repo.set_watch_policy(db, org, enabled=True, min_minutes=60)
         connection = await _own_connection(db, person)
         watch = await _watch(db, org, person, connection)
@@ -1427,9 +1428,19 @@ class TestTheMorningBriefing:
         await suggestion_repo.mark_briefed(db, suggestion_ids=[made["briefed"].id], at=_NOW)
         await suggestion_repo.decide(db, suggestion=made["done"], status=SuggestionStatus.ACCEPTED)
         waits_id = made["waits"].id
+        await suggestion_repo.propose(
+            db,
+            organization_id=org.id,
+            user_id=person.id,
+            kind="finding",
+            title="deferred routine",
+            detail=None,
+            payload={},
+            dedupe_key="finding:routine",
+        )
 
         waiting = await suggestion_repo.unbriefed_findings(
-            db, organization_id=org.id, user_id=person.id
+            db, organization_id=org.id, user_id=person.id, watches_only=True
         )
         assert [finding.title for finding in waiting] == ["waits"]
         (reached,) = [

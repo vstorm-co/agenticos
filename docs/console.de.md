@@ -1,5 +1,5 @@
 ---
-source_sha: "8495d13afa1c"
+source_sha: "7b293396beb0"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -477,11 +477,11 @@ gefunden haben** auf der Karte Beobachtungen unter Routinen öffnet ihn auf
 Beobachtungen eingegrenzt. Kürzere Zeilen stehen oben auf Ihrem Dashboard als
 **Briefing**. Die Posteingangszeile im neuen Chat bietet die ersten davon einzeln an.
 
-**Ihr Tag** steht bei Neuigkeiten oben im Posteingang. Öffnen Sie einen Eintrag, um die Quelle zu prüfen. Auch bei erschöpftem Budget, fehlendem Modell oder fehlerhafter Erstellung bleiben die Links verfügbar. Unvollständige Listen sind gekennzeichnet. Als gelesen markieren lässt Aufgaben, Fragen und Freigaben offen.
+**Ihr Tag** steht bei Neuigkeiten oben im Posteingang. Die Vorschau im Dashboard führt zur selben Ausgabe. Öffnen Sie einen Eintrag, um die Quelle zu prüfen. Auch bei erschöpftem Budget, fehlendem Modell oder fehlerhafter Erstellung bleiben die Links verfügbar. Unvollständige Listen sind gekennzeichnet. Als gelesen markieren lässt Aufgaben, Fragen und Freigaben offen.
 
 Klappen Sie eine Gruppe von Fragen oder fehlgeschlagenen Ausführungen auf, um einzelne Einträge zu öffnen. Eine Frage führt zum Chat oder Workflow-Schritt, in dem Sie antworten können. Bei Fehlern öffnen Sie mit Zugriff auf den Verlauf die Ausführung, sonst die sichtbare Routine. Der Überblick nennt Quellen mit unvollständigen Ergebnissen.
 
-Wählen Sie unter **Einstellungen → Assistent → Hauptagent** einen Agenten für einen neuen privaten Chat. Standard ist AgenticOS. Prüfen Sie den Entwurf vor dem Senden. Widersprüche führen zu **Einstellungen → Gedächtnis**. Eine Chatnachricht führt zum Posteingang. Wer persönliche Vorschläge abschaltet, erhält auch kein Briefing.
+Wählen Sie unter **Einstellungen → Assistent → Hauptagent** einen Agenten für einen neuen privaten Chat. Standard ist AgenticOS. Prüfen Sie den Entwurf vor dem Senden. Widersprüche führen zu **Einstellungen → Gedächtnis**. Eine Chatnachricht führt zum Posteingang. Wer persönliche Vorschläge abschaltet, erhält auch kein Briefing. Separat eingerichtete Beobachtungen senden weiterhin eine eigene Zusammenfassung.
 
 Der Organisationswechsler steht unter dem Logo oben in der Seitenleiste und zeigt
 den Namen und Avatar der aktiven Organisation. Öffnen Sie ihn, um die

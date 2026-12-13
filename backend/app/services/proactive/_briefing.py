@@ -132,14 +132,10 @@ async def _morning(
     )
     user = await user_repo.get_by_id(db, user_id)
     org = await organization_repo.get_by_id(db, organization_id)
-    if (
-        member is None
-        or user is None
-        or not user.is_active
-        or user.proactive_opt_out
-        or org is None
-        or not (org.proactive_enabled or org.proactive_watches_enabled)
-    ):
+    if member is None or user is None or not user.is_active or org is None:
+        return None
+    enabled = org.proactive_enabled and not user.proactive_opt_out
+    if not enabled and not org.proactive_watches_enabled:
         return None
     zone = ZoneInfo(user.time_zone or "UTC")
     candidate = SweepCandidate(
@@ -153,11 +149,19 @@ async def _morning(
     )
     day = scheduled_day(candidate, now)
     last = member.briefed_at
-    if day is None or (
-        last and (now - last < BRIEFING_EVERY or last.astimezone(zone).date() >= day)
-    ):
+    if day is None or (last and now - last < BRIEFING_EVERY):
         return None
-    return _Morning(member, user, day, org.proactive_enabled, org.proactive_model_profile_id, zone)
+    if last:
+        # A late edition may reach the person after local midnight. Quiet days
+        # and watch digests only retain the delivery timestamp.
+        previous = (
+            _Entry.model_validate(member.your_day).day
+            if member.your_day
+            else scheduled_day(candidate, last) or last.astimezone(zone).date()
+        )
+        if previous >= day:
+            return None
+    return _Morning(member, user, day, enabled, org.proactive_model_profile_id, zone)
 
 
 async def _write(
@@ -219,7 +223,10 @@ async def _sources(db: AsyncSession, morning: _Morning, since: datetime, now: da
         )
     # Existing watch-only organizations still receive their independent digest.
     findings = await suggestion_repo.unbriefed_findings(
-        db, organization_id=morning.member.organization_id, user_id=morning.user.id
+        db,
+        organization_id=morning.member.organization_id,
+        user_id=morning.user.id,
+        watches_only=True,
     )
     evidence = Evidence(findings=[finding.id for finding in findings])
     evidence.count("finding", len(findings), "/inbox")
@@ -348,6 +355,9 @@ async def open_day(
         now=now,
         zone=ZoneInfo(user.time_zone or "UTC"),
         delivered_at=entry.generated_at,
+        record_ids={
+            UUID(key.removeprefix("record:")) for key in entry.keys if key.startswith("record:")
+        },
     )
     keys = set(entry.keys)
     live.items = [item for item in live.items if item.key in keys]

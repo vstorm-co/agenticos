@@ -1,5 +1,5 @@
 ---
-source_sha: "8495d13afa1c"
+source_sha: "7b293396beb0"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -461,11 +461,11 @@ Każdy wpis podaje nazwę workflow i krok. Wybierz **Odpowiedz**, aby otworzyć
 formularz tego kroku na stronie runu. Wpis pozostaje w Inbox i w licznikach do
 czasu udzielenia odpowiedzi, wygaśnięcia pytania lub zakończenia runu.
 
-**Twój dzień** pojawia się na górze Inboxa, gdy są nowe sprawy. Kliknij pozycję, żeby otworzyć źródło. Gdy zabraknie budżetu, modelu lub odpowiedzi, nadal widzisz odnośniki. Niepełna lista jest oznaczona. Oznaczenie wpisu jako przeczytanego zostawia zgody, zadania i pytania otwarte.
+**Twój dzień** pojawia się na górze Inboxa, gdy są nowe sprawy. Z podglądu na pulpicie przejdziesz do tego samego wydania. Kliknij pozycję, żeby otworzyć źródło. Gdy zabraknie budżetu, modelu lub odpowiedzi, nadal widzisz odnośniki. Niepełna lista jest oznaczona. Oznaczenie wpisu jako przeczytanego zostawia zgody, zadania i pytania otwarte.
 
 Rozwiń grupę pytań lub nieudanych uruchomień, żeby zobaczyć poszczególne sprawy. Pytanie otwiera czat lub krok przepływu pracy, w którym możesz odpowiedzieć. Jeśli masz dostęp do historii uruchomień, otworzysz szczegóły błędu. W przeciwnym razie przejdziesz do dostępnej rutyny. Brief wymienia źródła z niepełnymi wynikami.
 
-W **Ustawienia → Asystent → Główny agent** wybierzesz, z kim omówić sprawę na nowym prywatnym czacie. Domyślnie jest to AgenticOS. Przejrzyj szkic przed wysłaniem. Sprzeczności otwierają **Ustawienia → Pamięć**. Wiadomość w komunikatorze prowadzi do Inboxa. Wyłączenie osobistych sugestii zatrzymuje też briefing.
+W **Ustawienia → Asystent → Główny agent** wybierzesz, z kim omówić sprawę na nowym prywatnym czacie. Domyślnie jest to AgenticOS. Przejrzyj szkic przed wysłaniem. Sprzeczności otwierają **Ustawienia → Pamięć**. Wiadomość w komunikatorze prowadzi do Inboxa. Wyłączenie osobistych sugestii zatrzymuje też briefing. Obserwacje skonfigurowane osobno nadal wysyłają własne podsumowanie.
 
 Przełącznik organizacji znajduje się pod logo u góry paska bocznego i pokazuje
 nazwę oraz awatar aktywnej organizacji. Otwórz go, aby zmienić organizację,

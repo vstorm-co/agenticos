@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import String, cast, func, or_, select, update
+from sqlalchemy import String, cast, func, or_, select, true, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql.elements import ColumnElement
@@ -256,6 +256,7 @@ async def unbriefed_findings(
     organization_id: UUID,
     user_id: UUID,
     delivered_at: datetime | None = None,
+    watches_only: bool = False,
     limit: int | None = None,
 ) -> list[Suggestion]:
     """Open findings still waiting, or belonging to a specific briefing when reopened."""
@@ -268,6 +269,7 @@ async def unbriefed_findings(
             Suggestion.status == SuggestionStatus.OPEN.value,
             Suggestion.urgent.is_(False),
             _mail_visible(),
+            Suggestion.watch_id.is_not(None) if watches_only else true(),
             Suggestion.briefed_at == delivered_at
             if delivered_at
             else Suggestion.briefed_at.is_(None),

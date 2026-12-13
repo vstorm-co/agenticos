@@ -9,6 +9,10 @@ import { SuggestionsWidget } from "./suggestions";
  */
 
 const state = vi.hoisted(() => ({
+  day: null as { summary: string | null; items: { key: string }[] } | null,
+  dayError: null as Error | null,
+  dayLoading: false,
+  refetchDay: vi.fn(),
   isLoading: false,
   error: null as Error | null,
   refetch: vi.fn(),
@@ -21,6 +25,14 @@ const state = vi.hoisted(() => ({
 vi.mock("@/hooks", () => ({
   useOrganizations: () => ({ activeOrg: state.org }),
   usePermissions: () => ({ can: () => state.manages }),
+}));
+vi.mock("@/hooks/use-your-day", () => ({
+  useYourDay: () => ({
+    entry: state.day,
+    isLoading: state.dayLoading,
+    error: state.dayError,
+    refetch: state.refetchDay,
+  }),
 }));
 vi.mock("@/hooks/use-suggestions", () => ({
   useSuggestions: () => ({
@@ -49,6 +61,10 @@ const props = {
 } as unknown as Parameters<typeof SuggestionsWidget>[0];
 
 beforeEach(() => {
+  state.day = null;
+  state.dayError = null;
+  state.dayLoading = false;
+  state.refetchDay.mockReset();
   state.suggestions = [];
   state.isLoading = false;
   state.error = null;
@@ -59,6 +75,33 @@ beforeEach(() => {
 });
 
 describe("SuggestionsWidget", () => {
+  it.each(["Review one decision", null])("links to a day with no proposals (%s)", (summary) => {
+    state.org = { proactive_enabled: true };
+    state.day = { summary, items: [{ key: "approval" }] };
+    render(<SuggestionsWidget {...props} />);
+    const link = screen.getByRole("link", { name: /Your day/ });
+    expect(link).toHaveAttribute("href", "/inbox#your-day");
+    expect(link).toHaveTextContent(summary ?? "Show all (1)");
+    expect(screen.queryByText("Nothing proposed yet")).not.toBeInTheDocument();
+  });
+
+  it("waits for the day before reporting that the briefing is empty", () => {
+    state.dayLoading = true;
+    render(<SuggestionsWidget {...props} />);
+    expect(screen.getByRole("status", { name: "Loading" })).toBeInTheDocument();
+    expect(screen.queryByText("Nothing proposed yet")).not.toBeInTheDocument();
+  });
+
+  it("keeps urgent suggestions available while retrying the day", () => {
+    state.suggestions = [{ id: "urgent", urgent: true }];
+    state.dayError = new Error("offline");
+    render(<SuggestionsWidget {...props} />);
+    expect(state.shown.map((item) => item.id)).toEqual(["urgent"]);
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(state.refetchDay).toHaveBeenCalledOnce();
+    expect(state.refetch).not.toHaveBeenCalled();
+  });
+
   it("waits for the briefing instead of reporting no proposals", () => {
     state.isLoading = true;
     render(<SuggestionsWidget {...props} />);

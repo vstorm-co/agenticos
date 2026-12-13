@@ -259,7 +259,13 @@ class TableOperations(Operations):
         return created
 
     async def briefing_activity(
-        self, ctx: AuthContext, *, since: datetime, muted: set[UUID], as_of: datetime
+        self,
+        ctx: AuthContext,
+        *,
+        since: datetime,
+        muted: set[UUID],
+        as_of: datetime,
+        record_ids: set[UUID] | None = None,
     ) -> TableActivity:
         """Use the catalog's audience, excluding personal mutes before sampling."""
         shared = await visible_resource_ids(
@@ -275,6 +281,7 @@ class TableOperations(Operations):
                 shared_ids=shared or [],
                 managed_ids=managed,
                 excluded_ids=[*excluded, *muted],
+                record_ids=record_ids,
             ),
             sort="last_change",
             limit=100,
@@ -287,6 +294,7 @@ class TableOperations(Operations):
             user_id=ctx.subject_id,
             since=since,
             as_of=as_of,
+            record_ids=record_ids,
             limit=51,
         )
         columns = await virtual_table_repo.current_columns(self.db, tables=tables)

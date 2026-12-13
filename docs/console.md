@@ -454,11 +454,11 @@ a workflow agent needs your answer. Each entry names the workflow and the step.
 Choose **Answer** to open that step's form on the run page. The item stays in
 Inbox and in the waiting counts until you answer, the question expires or the run ends.
 
-**Your day** appears at the top of Inbox when there is news. Open a row to check its source. If the budget is spent, the model is missing or generation fails, the links remain available. A partial list is marked. Marking the edition as read leaves approvals, tasks and questions open.
+**Your day** appears at the top of Inbox when there is news. The dashboard preview links to the same edition. Open a row to check its source. If the budget is spent, the model is missing or generation fails, the links remain available. A partial list is marked. Marking the edition as read leaves approvals, tasks and questions open.
 
 Expand a group of questions or failed runs to open individual items. A question leads to the chat or workflow step where you can answer. A failed run opens its details if you have run history access, otherwise it opens the visible routine. The briefing names sources whose results are incomplete.
 
-Choose **Settings → Assistant → Main agent** to discuss an item in a new private chat. The default is AgenticOS. Check the draft before sending it. Memory disputes open **Settings → Memory**. A chat-app message links to Inbox. Turning off personal suggestions also stops your briefing.
+Choose **Settings → Assistant → Main agent** to discuss an item in a new private chat. The default is AgenticOS. Check the draft before sending it. Memory disputes open **Settings → Memory**. A chat-app message links to Inbox. Turning off personal suggestions also stops your briefing. Watches you configured separately still send their own digest.
 
 The organization switcher sits below the brand at the top of the sidebar and shows
 the active organization's name and avatar. Open it to switch organizations or

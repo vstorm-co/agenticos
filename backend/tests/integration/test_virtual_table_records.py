@@ -1075,6 +1075,14 @@ async def test_briefing_activity_obeys_mutes_grant_revocation_and_tenant(db):
     )
     assert page.complete and [item.id for item in page.items] == [written.record.id]
     assert page.items[0].title == "Private contract"
+    await service.create_record(
+        owner, table.id, RecordCreate(values={cid(table, "Customer"): "Newer activity"})
+    )
+    saved = {written.record.id}
+    reopened = await service.briefing_activity(
+        viewer, as_of=datetime.now(UTC), since=since, muted=set(), record_ids=saved
+    )
+    assert [item.id for item in reopened.items] == [written.record.id]
     assert not (
         await service.briefing_activity(
             viewer, as_of=datetime.now(UTC), since=since, muted={table.id}
@@ -1091,7 +1099,9 @@ async def test_briefing_activity_obeys_mutes_grant_revocation_and_tenant(db):
         resource_id=table.id,
     )
     assert not (
-        await service.briefing_activity(viewer, as_of=datetime.now(UTC), since=since, muted=set())
+        await service.briefing_activity(
+            viewer, as_of=datetime.now(UTC), since=since, muted=set(), record_ids=saved
+        )
     ).items
 
 
