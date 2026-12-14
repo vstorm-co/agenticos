@@ -9,7 +9,7 @@ was done against the review.
 import uuid
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.spec import AgentSpec
@@ -21,6 +21,7 @@ from app.db.models.api_key import ApiKey
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.knowledge_base import KnowledgeBase
 from app.db.models.mcp_connection import McpConnection
+from app.db.models.organization import OrganizationMember
 from app.db.models.skill import Skill
 from app.db.models.workflow import Workflow
 from app.schemas.housekeeping import (
@@ -29,7 +30,7 @@ from app.schemas.housekeeping import (
     HousekeepingWindDownResult,
 )
 from app.services.housekeeping import HousekeepingService
-from tests.integration.test_housekeeping import NOW, Tenant
+from tests.integration.test_housekeeping import NOW, Tenant, _days_ago
 from tests.integration.test_housekeeping_member_estate import (
     _base,
     _connection,
@@ -236,6 +237,33 @@ class TestRefusals:
             "This item cannot be paused from a review",
             "This item cannot be archived from a review",
         ]
+
+    async def test_a_member_who_acted_again_keeps_their_items_but_undo_still_works(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        member = await _gone_quiet(db, tenant)
+        live = await tenant.agent(owner=member)
+        archived = await tenant.agent(owner=member, status=AgentStatus.ARCHIVED, archived_days=1)
+        await HousekeepingService(db).compute(tenant.org.id, now=NOW)
+        await db.execute(
+            update(OrganizationMember)
+            .where(
+                OrganizationMember.organization_id == member.organization_id,
+                OrganizationMember.user_id == member.user_id,
+            )
+            .values(last_active_at=_days_ago(1))
+        )
+
+        result = await _wind_down(
+            db, tenant, member, [(live, "archive"), (archived, "unarchive")], compute=False
+        )
+
+        assert [(outcome.done, outcome.message) for outcome in result.outcomes] == [
+            (False, "The member has acted here again since the review opened"),
+            (True, None),
+        ]
+        await db.refresh(live)
+        assert live.status != AgentStatus.ARCHIVED.value
 
     async def test_a_service_refusal_is_reported_and_the_others_stay_done(
         self, db: AsyncSession, tenant: Tenant

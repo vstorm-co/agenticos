@@ -1625,6 +1625,7 @@ class HousekeepingService:
                 says the member stopped acting here.
         """
         member, review = await self._inactive_member(ctx, membership_id)
+        returned = _acted_since(review, member.last_active_at)
         # Archiving an agent archives its routines too, so agents go last on the way down
         # and first on the way back; the answers keep the order the items came in.
         order = sorted(
@@ -1637,7 +1638,9 @@ class HousekeepingService:
         answered: dict[int, HousekeepingWindDownOutcome] = {}
         with winding_down(review):
             for index in order:
-                answered[index] = await self._wind_down_one(ctx, member, data.items[index])
+                answered[index] = await self._wind_down_one(
+                    ctx, member, data.items[index], returned=returned
+                )
         outcomes = [answered[index] for index in range(len(data.items))]
         done = [outcome for outcome in outcomes if outcome.done]
         await record_audit(
@@ -1657,8 +1660,21 @@ class HousekeepingService:
         return HousekeepingWindDownResult(outcomes=outcomes)
 
     async def _wind_down_one(
-        self, ctx: AuthContext, member: OrganizationMember, item: HousekeepingWindDownItem
+        self,
+        ctx: AuthContext,
+        member: OrganizationMember,
+        item: HousekeepingWindDownItem,
+        *,
+        returned: bool,
     ) -> HousekeepingWindDownOutcome:
+        if returned and item.action not in ("unarchive", "resume"):
+            return HousekeepingWindDownOutcome(
+                resource_type=item.resource_type,
+                resource_id=item.resource_id,
+                action=item.action,
+                done=False,
+                message="The member has acted here again since the review opened",
+            )
         rows = await housekeeping_repo.resources(
             self.db,
             organization_id=ctx.organization_id,
