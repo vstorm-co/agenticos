@@ -35,8 +35,10 @@ describe("where a Review all row leads", () => {
       "org1",
     );
 
-    // A suite is reviewed on its agent's Evals tab, which lists the agent's suites.
-    expect(page(href)).toBe(type === "eval_suite" ? "/agents" : page(typeHref(type, "org1")));
+    // A suite is reviewed on its agent's Evals tab, which lists the agent's suites, and a
+    // member is listed for review on Housekeeping but opens on the Members tab.
+    const expected = { eval_suite: "/agents", member: "/orgs" }[type as string];
+    expect(page(href)).toBe(expected ?? page(typeHref(type, "org1")));
     expect(href).not.toContain("undefined");
   });
 
@@ -50,6 +52,12 @@ describe("where a Review all row leads", () => {
   it("leads a model to its organization's AI & services tab", () => {
     expect(resourceHref(finding("model_profile"), "org1")).toBe("/orgs/org1/members?tab=assistant");
     expect(typeHref("model_profile", "org1")).toBe("/orgs/org1/members?tab=assistant");
+  });
+
+  it("lists members for review on Housekeeping and opens one on the Members tab", () => {
+    expect(typeHref("member", "org1")).toBe("/housekeeping?type=member");
+    expect(resourceHref(finding("member"), "org1")).toBe("/orgs/org1/members");
+    expect(resourceHref(finding("member"), null)).toBe("/orgs");
   });
 
   it("leads a model to the organizations list before one is chosen", () => {

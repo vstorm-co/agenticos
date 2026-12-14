@@ -18,6 +18,8 @@ THRESHOLD_DAYS_MIN = 7
 THRESHOLD_DAYS_MAX = 730
 DELETE_AFTER_DAYS_MIN = 90
 DELETE_AFTER_DAYS_MAX = 1095
+MEMBER_INACTIVE_DAYS_MIN = 14
+MEMBER_INACTIVE_DAYS_MAX = 365
 AUTO_REVOKE_DAYS_MIN = 30
 AUTO_REVOKE_DAYS_MAX = 365
 AUTO_REVOKE_KEY = "key_auto_revoke_policy"
@@ -37,8 +39,20 @@ HousekeepingResourceType = Literal[
     "secret",
     "eval_suite",
     "model_profile",
+    "member",
 ]
-"""The resources the engine can show a finding about and record a Keep on."""
+"""The resources the engine can show a finding about and record a Keep on; a member is
+addressed by their membership's id."""
+
+EstateResourceType = Literal[
+    "agent", "routine", "workflow", "knowledge_base", "skill", "mcp_connection", "api_key"
+]
+"""What a member's review lists: the kinds an administrator may wind down for them."""
+
+EstateAction = Literal["archive", "pause", "revoke"]
+
+WindDownAction = Literal["archive", "unarchive", "pause", "resume", "revoke"]
+"""What a review may do to one item: an estate action, or the inverse that undoes it."""
 
 UsageResourceType = Literal[
     "agent",
@@ -92,6 +106,8 @@ class HousekeepingSettingsRead(BaseModel):
     """A vault key nothing refers to, this long after it was created → suggest deleting."""
     delete_after_archived: HousekeepingRule
     """Archived this long → suggest deleting; its bounds are wider than the others'."""
+    member_inactive: HousekeepingRule
+    """A member who has not acted here themselves this long → suggest reviewing what they own."""
     routine_cadence: HousekeepingSwitch
     """A routine that fires much more often than its output is read."""
     routine_unchanged: HousekeepingSwitch
@@ -124,6 +140,7 @@ DEFAULT_DAYS: dict[str, int] = {
     "api_access_never_used": 30,
     "vault_key": 30,
     "delete_after_archived": 180,
+    "member_inactive": 30,
 }
 
 
@@ -144,6 +161,8 @@ def day_bounds(key: str) -> tuple[int, int]:
         return DELETE_AFTER_DAYS_MIN, DELETE_AFTER_DAYS_MAX
     if key == AUTO_REVOKE_KEY:
         return AUTO_REVOKE_DAYS_MIN, AUTO_REVOKE_DAYS_MAX
+    if key == "member_inactive":
+        return MEMBER_INACTIVE_DAYS_MIN, MEMBER_INACTIVE_DAYS_MAX
     return THRESHOLD_DAYS_MIN, THRESHOLD_DAYS_MAX
 
 
@@ -204,6 +223,13 @@ class _AutoRevokeUpdate(BaseModel):
     days: int | None = Field(default=None, ge=AUTO_REVOKE_DAYS_MIN, le=AUTO_REVOKE_DAYS_MAX)
 
 
+class _MemberInactiveUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool | None = None
+    days: int | None = Field(default=None, ge=MEMBER_INACTIVE_DAYS_MIN, le=MEMBER_INACTIVE_DAYS_MAX)
+
+
 class _SwitchUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -229,6 +255,7 @@ class HousekeepingSettingsUpdate(BaseModel):
     api_access_never_used: _RuleUpdate | None = None
     vault_key: _RuleUpdate | None = None
     delete_after_archived: _DeleteAfterUpdate | None = None
+    member_inactive: _MemberInactiveUpdate | None = None
     routine_cadence: _SwitchUpdate | None = None
     routine_unchanged: _SwitchUpdate | None = None
     kb_sync_cadence: _SwitchUpdate | None = None
@@ -440,6 +467,7 @@ HousekeepingHistoryKind = Literal[
     "unmuted",
     "snoozed",
     "unsnoozed",
+    "wound_down",
 ]
 
 
@@ -879,3 +907,58 @@ class HousekeepingItemRead(BaseModel):
     history_total: int
     usage: ResourceUsageRead | None
     """The resource's Usage card, for the types that have one."""
+
+
+class HousekeepingEstateItem(BaseModel):
+    """One item an inactive member owns, as their review lists it."""
+
+    resource_type: EstateResourceType
+    resource_id: UUID
+    name: str
+    others_use: bool
+    """Somebody else used it inside the rule's window, or another owner's live agent binds it."""
+    actions: list[EstateAction]
+
+
+class HousekeepingMemberEstate(BaseModel):
+    """What an inactive member owns in the organization, for the people who review them."""
+
+    membership_id: UUID
+    user_id: UUID
+    name: str
+    since: datetime
+    """The start of the window "others use it" is judged in."""
+    items: list[HousekeepingEstateItem]
+    personal: int
+    """Watches and personal knowledge bases: only the member can stop them."""
+
+
+class HousekeepingWindDownItem(BaseModel):
+    """One action to take on one of the member's items."""
+
+    resource_type: EstateResourceType
+    resource_id: UUID
+    action: WindDownAction
+
+
+class HousekeepingWindDown(BaseModel):
+    """The items to wind down for an inactive member, or to bring back to undo it."""
+
+    items: list[HousekeepingWindDownItem] = Field(min_length=1, max_length=200)
+
+
+class HousekeepingWindDownOutcome(BaseModel):
+    """What happened to one item: done, or refused with the reason the owning service gave."""
+
+    resource_type: EstateResourceType
+    resource_id: UUID
+    action: WindDownAction
+    done: bool
+    message: str | None
+    """Why the item was refused; null when it was done."""
+
+
+class HousekeepingWindDownResult(BaseModel):
+    """Every item's outcome, in the order they were sent."""
+
+    outcomes: list[HousekeepingWindDownOutcome]

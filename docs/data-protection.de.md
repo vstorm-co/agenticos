@@ -1,5 +1,5 @@
 ---
-source_sha: "5ea5f32529bc"
+source_sha: "1ce73eb776fc"
 ---
 
 # Datenschutz { #data-protection }
@@ -102,6 +102,8 @@ des Elternteils.
 Die Gesamtgrenze wird im Savepoint der Änderung unter einer Organisationssperre vor dem Commit geprüft. Eine Überschreitung rollt den Datensatz und alle Kopien zurück, auch eine Importzeile; übrige Zeilen werden als abgelehnt gemeldet. Quittungswiederholungen, unveränderte Schreibvorgänge, Lesen und Löschen bleiben nach einer Absenkung möglich. Die Aufbewahrungsbereinigung gibt entfernte Bytes frei. Gespeicherte PostgreSQL-JSONB-Nutzdaten je Organisation über Datensätze, Historie, Quittungen und Outbox; Tabellen- und Index-Overhead zählt separat.
 
 Der Onboarding-Fortschritt speichert in `organization_members` nur eine zulässige Schrittkennung und den Aktualisierungszeitpunkt neben dem erfassten Abschluss. Er enthält keine Formularentwürfe oder zusätzlichen persönlichen Felder. Personen mit bestehendem Zugriff auf die Mitgliederliste einer Organisation können dort den Fortschritt dieser Mitgliedschaften lesen. Vorhandene Profilinhalte dienen nicht zur Ableitung des Fortschritts.
+
+`organization_members.last_active_at` hält fest, wann die Person zuletzt in dieser Organisation gehandelt hat: eine angemeldete Anfrage, ein Aufruf mit einem ihrer API-Schlüssel oder eine Nachricht über einen Kanal-Bot. Der Wert wird höchstens einmal pro Stunde aktualisiert und enthält nichts darüber, was sie getan hat. Er ist im Export personenbezogener Daten enthalten. Das Aufräumen liest ihn, um [ein Mitglied, das nicht mehr handelt, zur Prüfung](governance.md#housekeeping-members) vorzuschlagen; dieser Vorschlag und die Benachrichtigung dazu gehen nur an Personen mit `members:manage`, nie an das Mitglied.
 
 | Speicher | Hält | Personenbezogene Daten darin | Zweck |
 | --- | --- | --- | --- |

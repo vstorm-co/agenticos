@@ -2757,6 +2757,7 @@ setting for whoever may change it. The audit log records each switch.
 | API key not used | 90 days | 7–730 |
 | API key never used since it was created | 30 days | 7–730 |
 | Vault key nothing refers to since it was stored | 30 days | 7–730 |
+| Member who stopped acting here | 30 days | 14–365 |
 | Revoke an API key unused this long (off by default) | 90 days | 30–365 |
 | Archived, before suggesting to delete it | 180 days | 90–1095 |
 
@@ -3043,6 +3044,39 @@ as `api_key.revoked` with no actor and the policy's name and days in its
 details; a change to the policy records its values in
 `housekeeping.settings_updated`.
 
+### Members who stopped acting { #housekeeping-members }
+
+**Review** a member who has not acted in the organization for the *Member who
+stopped acting here* threshold. It counts from when they last acted or, with
+nothing on record, from when they joined, so somebody who joined more recently
+is not judged yet. Acting is a signed-in request in the organization, a call with
+one of their API keys, or a message from them through a channel bot. It is
+recorded at most once an hour. A routine running on their behalf does not count.
+
+The suggestion goes to whoever holds `members:manage`, never to the member it is
+about, and each of them is notified once when it opens. It is listed under
+**People** on the Housekeeping page, and the **Members** tab marks the member
+with a link to it.
+
+The member's card lists what they own: agents, routines, workflows, organization
+knowledge bases, skills, organization MCP servers and the API keys they issued.
+Each item says what winding it down does: archive it, pause a running routine,
+or revoke a key. An item somebody else used within the threshold, or that
+another owner's agent binds, is marked and starts unchosen. Give it a new owner
+from its own page, or share it, first. Watches and personal knowledge bases are
+counted but not listed, because only their owner can stop them. Channel bots
+and eval suites have no single owner and are not listed.
+
+**Wind down** applies the chosen steps one at a time, through the same checks as
+each item's own page. An item that is refused is named with the reason, and the
+others are still done. Agents go last, because archiving an agent archives its
+routines, and come back first. **Undo** brings back everything except a revoked
+key. A routine that goes back to running can still be held until its sources
+are reviewed. History records the wind-down once, beside each item's own entry.
+
+Housekeeping never removes the member. That stays a decision on the
+**Members** tab.
+
 ### Who sees a suggestion { #housekeeping-visibility }
 
 A suggestion is shown to whoever may act on its resource: `agents:edit` or an
@@ -3060,7 +3094,8 @@ themselves: not an API key, nor an administrator acting as them, nor anybody
 else in any organization, whatever their role.
 
 For a channel bot it is whoever holds `channels:manage`. For a model profile it
-is whoever holds `connections:manage`. For an eval
+is whoever holds `connections:manage`. For a member it is whoever holds
+`members:manage`, other than the member it is about. For an eval
 suite it is whoever may change the suite: a person signed in, not an API key
 nor an administrator acting as them, with `runs:view` and both `agents:edit`
 and `agents:run` on its agent. Acting on the suggestion saves the suite, which

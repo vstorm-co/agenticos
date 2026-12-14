@@ -21,6 +21,7 @@ from app.schemas.housekeeping import (
     HousekeepingKeepCreate,
     HousekeepingKeepList,
     HousekeepingKeepRead,
+    HousekeepingMemberEstate,
     HousekeepingMuteList,
     HousekeepingPlannedActionList,
     HousekeepingResourceType,
@@ -30,6 +31,8 @@ from app.schemas.housekeeping import (
     HousekeepingSnoozeRead,
     HousekeepingSummary,
     HousekeepingWeeklySeries,
+    HousekeepingWindDown,
+    HousekeepingWindDownResult,
     PlannedActionResourceType,
     ResourceUsageRead,
     UsageResourceType,
@@ -246,3 +249,28 @@ async def get_housekeeping_item(
     Amounts are null for a caller who may not see spending.
     """
     return await service.item(ctx, resource_type, resource_id)
+
+
+@router.get("/members/{membership_id}/estate", response_model=HousekeepingMemberEstate)
+async def get_housekeeping_member_estate(
+    membership_id: UUID, service: HousekeepingSvc, ctx: Auth
+) -> Any:
+    """What an inactive member owns in the organization, and which of it somebody else uses.
+
+    Answers 404 unless the caller may manage members, the member is not the caller, and a
+    suggestion to review the member is open.
+    """
+    return await service.member_estate(ctx, membership_id)
+
+
+@router.post("/members/{membership_id}/wind-down", response_model=HousekeepingWindDownResult)
+async def wind_down_housekeeping_member(
+    membership_id: UUID, data: HousekeepingWindDown, service: HousekeepingSvc, ctx: Auth
+) -> Any:
+    """Archive, pause or revoke an inactive member's items, or bring them back to undo it.
+
+    Each item answers done or refused on its own; an item that is not the member's is
+    refused. Answers 404 unless the caller may review the member and the suggestion to
+    is open.
+    """
+    return await service.wind_down(ctx, membership_id, data)

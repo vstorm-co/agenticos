@@ -4286,7 +4286,8 @@
           "api_key": "Chaves de API",
           "secret": "Chaves do cofre",
           "eval_suite": "Suítes de avaliação",
-          "model_profile": "Modelos"
+          "model_profile": "Modelos",
+          "member": "Pessoas"
         },
         "open": "Abrir",
         "unnamed": "Rotina sem nome",
@@ -7428,6 +7429,10 @@
       "models-review-banner": {
         "title": "Modelos que nada usa",
         "body": "A arrumação lista os modelos que nenhum agente, workflow ou run usou desde que foram criados. Exclua um digitando o nome dele, mantenha-o ou volte a ele depois."
+      },
+      "housekeeping-member-estate": {
+        "title": "Desativar o que um membro deixou",
+        "body": "A revisão de um membro lista o que lhe pertence e assinala o que outros ainda usam. Desative o resto num só passo; Desfazer repõe-no."
       }
     },
     "chooseLanguage": "Idioma",
@@ -9936,7 +9941,9 @@
       "prefMemoryDeadlineChange": "Alterações de prazos na memória",
       "prefMemoryDeadlineChangeTrigger": "Um compromisso partilhado a que tem acesso muda de prazo, é cancelado ou precisa de revisão.",
       "prefApiKeyRevocation": "Chaves de API sem uso",
-      "prefApiKeyRevocationTrigger": "Uma das suas chaves de API vai ser revogada, ou foi revogada, porque ninguém a usava."
+      "prefApiKeyRevocationTrigger": "Uma das suas chaves de API vai ser revogada, ou foi revogada, porque ninguém a usava.",
+      "prefHousekeepingMemberInactive": "Membros que deixaram de agir",
+      "prefHousekeepingMemberInactiveTrigger": "Alguém numa organização cujos membros gere não esteve ativo durante o limiar da arrumação."
     },
     "skills": {
       "allCategories": "Todas as categorias",
@@ -11920,7 +11927,8 @@
         "eval_schedule_unchanged": "Suíte de avaliação agendada cujas execuções não verificam nada que mudou",
         "model_profile": "Modelo nunca usado desde que foi adicionado",
         "agent_expensive_model": "Agent pouco usado em um dos modelos mais caros",
-        "auto_pause": "Pausar automaticamente rotinas não lidas e sincronizações não pesquisadas"
+        "auto_pause": "Pausar automaticamente rotinas não lidas e sincronizações não pesquisadas",
+        "member_inactive": "Membro que deixou de agir aqui"
       },
       "autoPauseHint": "Desligado até alguém o ligar. Quando ninguém leu os resultados de uma rotina, ou pesquisou uma base de conhecimento, durante o seu limite, quem responde por ela é avisado e ela é pausada uma semana depois, a menos que alguém a mantenha ou a use antes. A arrumação nunca arquiva nem apaga nada, e o interruptor habitual retoma-a.",
       "keyAutoRevokeHint": "Desligado até alguém o ligar. Uma chave revogada não pode ser restaurada. Manter impede isto; Lembrar mais tarde não.",
@@ -11961,7 +11969,8 @@
           "api_key": "Chave de API",
           "secret": "Chave do cofre",
           "eval_suite": "Suíte de avaliação",
-          "model_profile": "Modelo"
+          "model_profile": "Modelo",
+          "member": "Membro"
         },
         "calledOff": {
           "kept": "Foi mantido",
@@ -13705,7 +13714,8 @@
       "housekeepingPauseCalledOff": "{kind, select, routine {A arrumação já não vai pausar a rotina “{name}”: {reason, select, kept {alguém a manteve} paused {foi pausada à mão} policy_off {a pausa automática foi desligada} used {os resultados voltaram a ser lidos} gone {foi arquivada ou eliminada} other {a sugestão já não se aplica}}.} other {A arrumação já não vai pausar as sincronizações agendadas de “{name}”: {reason, select, kept {alguém a manteve} paused {foram pausadas à mão} policy_off {a pausa automática foi desligada} used {voltou a ser pesquisada} gone {foi arquivada ou eliminada} other {a sugestão já não se aplica}}.}}",
       "housekeepingPauseFailed": "A arrumação não conseguiu pausar {kind, select, routine {a rotina “{name}”} other {as sincronizações agendadas de “{name}”}}. Tentará de novo na próxima passagem.",
       "apiKeyRevocationCalledOff": "A sua chave de API “{key}” já não vai ser revogada: {reason, select, kept {alguém a manteve} used {voltou a ser usada} policy_off {a revogação automática foi desligada} other {a revogação passou para mais de uma semana depois}}.",
-      "apiKeyRevokeFailed": "A arrumação não conseguiu revogar a chave de API “{key}”. Tentará de novo na próxima passagem."
+      "apiKeyRevokeFailed": "A arrumação não conseguiu revogar a chave de API “{key}”. Tentará de novo na próxima passagem.",
+      "housekeepingMemberInactive": "{name} não está ativo aqui há {days, plural, one {# dia} other {# dias}}. {owned, plural, =0 {Reveja a adesão.} one {Reveja o item que lhe pertence.} other {Reveja os # itens que lhe pertencem.}}"
     },
     "needsAttention": "Requer atenção",
     "repeated": "Repetido {count} vezes"
@@ -32188,7 +32198,8 @@
       "no_run": "Sem execução há {days, plural, one {# dia} other {# dias}}",
       "model_never_used": "Nunca usado",
       "expensive_model": "Modelo caro, {runs, plural, one {# run} other {# runs}} em 30 dias",
-      "archived_bindings": "Usa {count, plural, one {# item arquivado} other {# itens arquivados}}"
+      "archived_bindings": "Usa {count, plural, one {# item arquivado} other {# itens arquivados}}",
+      "member_inactive": "Inativo há {days, plural, one {# dia} other {# dias}}"
     },
     "details": {
       "output_unread": "Ninguém abriu os resultados há {days, plural, one {# dia} other {# dias}}.",
@@ -32214,7 +32225,8 @@
       "no_run": "Nada o iniciou há {days, plural, one {# dia} other {# dias}}. As execuções de teste no editor não contam. Arquivá-lo pausa seus gatilhos.",
       "model_never_used": "Nada usou este modelo nos {days, plural, one {# dia} other {# dias}} desde que foi adicionado: nenhum agent, workflow, base de conhecimento ou run o menciona.",
       "expensive_model": "{runs, plural, one {# run} other {# runs}} em {days} dias em {profile}{perRun, select, none {} other { (cerca de {perRun} por run)}}. {cheaper}{source, select, own {, do mesmo fornecedor,} add {, do mesmo fornecedor e ainda não adicionado,} elsewhere {, de outro fornecedor para o qual sua organização tem uma chave,} other {}} {cheaperPerRun, select, none {custa menos} other {custa cerca de {cheaperPerRun} por run}} com os mesmos números de tokens. Nada muda até você trocar o modelo.",
-      "archived_bindings": "Ainda usa {count, plural, one {# skill, base de conhecimento ou servidor MCP arquivado} other {# skills, bases de conhecimento ou servidores MCP arquivados}}. Remova-os do agente e publique."
+      "archived_bindings": "Ainda usa {count, plural, one {# skill, base de conhecimento ou servidor MCP arquivado} other {# skills, bases de conhecimento ou servidores MCP arquivados}}. Remova-os do agente e publique.",
+      "member_inactive": "Não age nesta organização há {days, plural, one {# dia} other {# dias}}{owned, plural, =0 {.} one { e tem aqui # item.} other { e tem aqui # itens.}}"
     },
     "saving": "Economiza cerca de {amount} por mês",
     "spends": "Custa cerca de {amount} por mês",
@@ -32483,7 +32495,8 @@
         "apiKeys": "Chaves de API",
         "models": "Modelos",
         "evalSuites": "Suítes de avaliação",
-        "vault": "Cofre"
+        "vault": "Cofre",
+        "people": "Pessoas"
       },
       "rules": {
         "archived_long": "Arquivado há muito tempo",
@@ -32508,7 +32521,8 @@
         "api_key_unused": "Chave de API que ninguém usa",
         "secret_unreferenced": "Chave do cofre que nada referencia",
         "eval_schedule_unchanged": "Avaliação agendada repetida sem mudanças",
-        "model_profile_no_history": "Modelo que nada usa"
+        "model_profile_no_history": "Modelo que nada usa",
+        "member_inactive": "Membro que deixou de agir aqui"
       },
       "rail": {
         "couldSave": "Economia possível",
@@ -32559,18 +32573,20 @@
           "snoozed": "<actor>{actor}</actor> · Adiado para mais tarde <resource></resource>",
           "unsnoozed": "<actor>{actor}</actor> · Trazido de volta agora <resource></resource>",
           "switchedOn": "<actor>{actor}</actor> · Arrumação ativada",
-          "switchedOff": "<actor>{actor}</actor> · Arrumação desativada"
+          "switchedOff": "<actor>{actor}</actor> · Arrumação desativada",
+          "wound_down": "<actor>{actor}</actor> desativou o que pertencia a <resource></resource>"
         },
         "actor": "{who, select, you {Você} policy {A arrumação} system {O sistema} former {Um ex-membro} other {{name}}}",
         "caption": "quem decidiu o quê e o que a arrumação fez",
         "today": "Hoje",
         "yesterday": "Ontem"
-      }
+      },
+      "memberToReview": "Inativo · rever"
     },
     "detail": {
       "label": "Detalhes da sugestão",
       "unnamed": "Recurso sem nome",
-      "open": "{type, select, agent {Abrir o agente} workflow {Abrir o workflow} routine {Abrir a rotina} watch {Abrir o monitoramento} knowledge_base {Abrir a base de conhecimento} skill {Abrir o skill} skill_fork {Abrir o skill} mcp_connection {Abrir a integração} channel_bot {Abrir o canal} api_key {Abrir as chaves de API} secret {Abrir o cofre} eval_suite {Abrir a suíte de avaliação} model_profile {Abrir os modelos} other {Abrir o recurso}}",
+      "open": "{type, select, agent {Abrir o agente} workflow {Abrir o workflow} routine {Abrir a rotina} watch {Abrir o monitoramento} knowledge_base {Abrir a base de conhecimento} skill {Abrir o skill} skill_fork {Abrir o skill} mcp_connection {Abrir a integração} channel_bot {Abrir o canal} api_key {Abrir as chaves de API} secret {Abrir o cofre} eval_suite {Abrir a suíte de avaliação} model_profile {Abrir os modelos} member {membros} other {Abrir o recurso}}",
       "noSaving": "sem economia",
       "couldSave": "de economia possível por mês",
       "resize": "Redimensionar os detalhes",
@@ -32601,7 +32617,8 @@
           "api_key": "A arrumação só revoga uma chave por conta própria onde a regra está ativada, depois de um aviso.",
           "secret": "A arrumação nunca exclui uma chave do cofre por conta própria.",
           "eval_suite": "A arrumação nunca pausa uma suíte de avaliação por conta própria.",
-          "model_profile": "A arrumação nunca remove um modelo por conta própria."
+          "model_profile": "A arrumação nunca remove um modelo por conta própria.",
+          "member": "A arrumação nunca remove um membro nem desativa por si o que lhe pertence."
         },
         "kept": "{until, select, never {Mantido até alguém interromper} other {Mantido até {until}}}{who, select, you { · por você} nobody {} other { · por {name}}}",
         "muted": "Você escolheu não receber lembretes sobre isto.",
@@ -32675,7 +32692,8 @@
         "lead": {
           "api_key": "As chaves de API não registram o uso dia a dia, então não há gráfico. Isto é o que está registrado.",
           "secret": "O cofre não registra o uso dia a dia, então não há gráfico. Isto é o que está registrado.",
-          "skill_fork": "O uso de um fork não é registrado dia a dia, então não há gráfico. Isto é o que está registrado."
+          "skill_fork": "O uso de um fork não é registrado dia a dia, então não há gráfico. Isto é o que está registrado.",
+          "member": "A atividade de um membro não é mostrada em gráfico. Isto é o que está registado."
         },
         "kind": {
           "created": "Criação",
@@ -32718,6 +32736,21 @@
         "title": "Histórico",
         "all": "Ver tudo em Histórico ({count})",
         "none": "Ainda não aconteceu nada com este recurso."
+      },
+      "estate": {
+        "title": "O que pertence a esta pessoa",
+        "loadFailed": "Não foi possível carregar o que pertence a este membro.",
+        "empty": "Não há aqui nada desta pessoa que a arrumação possa desativar.",
+        "choose": "Escolher {name}",
+        "line": "{kind} · {action, select, pause {será pausado} revoke {será revogado} other {será arquivado}}",
+        "othersUse": "Outras pessoas ainda usam isto. Dê-lhe um novo proprietário na sua página, ou partilhe-o, antes de o desativar.",
+        "personal": "{count, plural, one {# observação ou base de conhecimento pessoal pertence} other {# observações ou bases de conhecimento pessoais pertencem}} apenas a esta pessoa, e só ela as pode parar.",
+        "refused": "“{name}” não foi alterado: {reason}",
+        "revokeWarning": "Uma chave de API revogada não pode ser restaurada. Desfazer repõe todo o resto.",
+        "windDown": "{count, plural, =0 {Desativar} one {Desativar # item} other {Desativar # itens}}",
+        "done": "{count, plural, =0 {Nada foi desativado} one {# item desativado} other {# itens desativados}}",
+        "restored": "{count, plural, =0 {Nada foi reposto} one {# item reposto} other {# itens repostos}}",
+        "remove": "Remover o membro no separador Membros"
       }
     }
   },

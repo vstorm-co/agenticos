@@ -61,6 +61,49 @@ async def get_with_organization(
     return None if row is None else (row[0], row[1])
 
 
+async def stamp_active(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    user_id: UUID,
+    at: datetime,
+    stale_before: datetime,
+) -> None:
+    """Record that the member acted at `at`, unless a stamp newer than `stale_before` is there."""
+    await db.execute(
+        update(OrganizationMember)
+        .where(
+            OrganizationMember.organization_id == organization_id,
+            OrganizationMember.user_id == user_id,
+            or_(
+                OrganizationMember.last_active_at.is_(None),
+                OrganizationMember.last_active_at < stale_before,
+            ),
+        )
+        .values(last_active_at=at)
+    )
+
+
+async def inactive_since(
+    db: AsyncSession, *, organization_id: UUID, cutoff: datetime
+) -> list[OrganizationMember]:
+    """The members of the organization who joined and last acted here no later than `cutoff`.
+
+    A member nothing has stamped yet is judged from when they joined.
+    """
+    last_seen = func.coalesce(OrganizationMember.last_active_at, OrganizationMember.joined_at)
+    result = await db.execute(
+        select(OrganizationMember)
+        .where(
+            OrganizationMember.organization_id == organization_id,
+            OrganizationMember.joined_at <= cutoff,
+            last_seen <= cutoff,
+        )
+        .order_by(OrganizationMember.id)
+    )
+    return list(result.scalars().all())
+
+
 async def get_active(
     db: AsyncSession,
     *,

@@ -1,5 +1,5 @@
 ---
-source_sha: "5ea5f32529bc"
+source_sha: "1ce73eb776fc"
 ---
 
 # Protección de datos { #data-protection }
@@ -99,6 +99,8 @@ cuelga, y leerla pasa por la comprobación del padre.
 El límite total se comprueba en el savepoint de la modificación, bajo un bloqueo de la organización, antes del commit. Superarlo revierte el registro y todas sus copias, también en una fila de importación; las filas restantes se informan como rechazadas. Repetir un recibo, escribir sin cambios, leer y borrar siguen funcionando tras reducir el límite. La retención libera los bytes eliminados. Bytes JSONB almacenados en PostgreSQL por organización entre registros, historial, recibos y outbox; el espacio de tablas e índices se cuenta aparte.
 
 El progreso de incorporación guarda únicamente un identificador de paso permitido y la fecha de actualización en `organization_members`, junto con la finalización registrada. No contiene borradores de formularios ni campos personales adicionales. Quienes ya pueden listar los miembros de una organización pueden consultar allí el progreso de esas pertenencias. No se deduce progreso del contenido existente del perfil.
+
+`organization_members.last_active_at` registra cuándo la persona actuó por última vez en esa organización: una petición con sesión iniciada, una llamada con una de sus claves de API o un mensaje a través de un bot de canal. Se actualiza como mucho una vez por hora y no guarda nada de lo que hizo. Está en la exportación de datos personales. La limpieza lo lee para sugerir [revisar a un miembro que dejó de actuar](governance.md#housekeeping-members); esa sugerencia y su aviso solo llegan a quienes tienen `members:manage`, nunca al propio miembro.
 
 | Almacén | Guarda | Datos personales que contiene | Finalidad |
 | --- | --- | --- | --- |

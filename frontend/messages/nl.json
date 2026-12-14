@@ -4286,7 +4286,8 @@
           "api_key": "API-sleutels",
           "secret": "Vault-sleutels",
           "eval_suite": "Eval-suites",
-          "model_profile": "Modellen"
+          "model_profile": "Modellen",
+          "member": "Mensen"
         },
         "open": "Openen",
         "unnamed": "Naamloze routine",
@@ -7428,6 +7429,10 @@
       "models-review-banner": {
         "title": "Modellen die niets gebruikt",
         "body": "Opruimen toont de modellen die geen agent, workflow of run heeft gebruikt sinds ze zijn gemaakt. Verwijder er een na het typen van de naam, houd het of kom er later op terug."
+      },
+      "housekeeping-member-estate": {
+        "title": "Afbouwen wat een lid achterliet",
+        "body": "De beoordeling van een lid toont wat van die persoon is en markeert wat anderen nog gebruiken. Bouw de rest in één stap af; Ongedaan maken brengt het terug."
       }
     },
     "chooseLanguage": "Taal",
@@ -9936,7 +9941,9 @@
       "prefMemoryDeadlineChange": "Deadlinewijzigingen in geheugen",
       "prefMemoryDeadlineChangeTrigger": "De deadline van een gedeelde toezegging die je kunt lezen, wijzigt, vervalt of moet worden beoordeeld.",
       "prefApiKeyRevocation": "Ongebruikte API-sleutels",
-      "prefApiKeyRevocationTrigger": "Een API-sleutel van je wordt binnenkort ingetrokken, of is ingetrokken, omdat niemand hem gebruikte."
+      "prefApiKeyRevocationTrigger": "Een API-sleutel van je wordt binnenkort ingetrokken, of is ingetrokken, omdat niemand hem gebruikte.",
+      "prefHousekeepingMemberInactive": "Leden die niets meer doen",
+      "prefHousekeepingMemberInactiveTrigger": "Iemand in een organisatie waarvan je de leden beheert, is langer dan de opruimdrempel niet actief geweest."
     },
     "skills": {
       "allCategories": "Alle categorieën",
@@ -11920,7 +11927,8 @@
         "eval_schedule_unchanged": "Geplande eval-suite waarvan de runs niets gewijzigds controleren",
         "model_profile": "Model nooit gebruikt sinds het werd toegevoegd",
         "agent_expensive_model": "Weinig gebruikte agent op een van de duurste modellen",
-        "auto_pause": "Ongelezen routines en niet-doorzochte synchronisaties automatisch pauzeren"
+        "auto_pause": "Ongelezen routines en niet-doorzochte synchronisaties automatisch pauzeren",
+        "member_inactive": "Lid dat hier niets meer doet"
       },
       "autoPauseHint": "Uit tot iemand het aanzet. Als niemand de uitvoer van een routine heeft gelezen, of een kennisbank heeft doorzocht, gedurende de drempel, krijgt de verantwoordelijke een waarschuwing en wordt het een week later gepauzeerd, tenzij iemand het eerst behoudt of gebruikt. Opruimen archiveert of verwijdert nooit iets, en de gewone schakelaar hervat het.",
       "keyAutoRevokeHint": "Uit tot iemand het aanzet. Een ingetrokken sleutel kan niet worden hersteld. Behouden voorkomt dit; Herinner me later niet.",
@@ -11961,7 +11969,8 @@
           "api_key": "API-sleutel",
           "secret": "Vault-sleutel",
           "eval_suite": "Eval-suite",
-          "model_profile": "Model"
+          "model_profile": "Model",
+          "member": "Lid"
         },
         "calledOff": {
           "kept": "Het werd behouden",
@@ -13705,7 +13714,8 @@
       "housekeepingPauseCalledOff": "{kind, select, routine {Opruimen pauzeert de routine ‘{name}’ niet meer: {reason, select, kept {iemand heeft hem behouden} paused {hij is met de hand gepauzeerd} policy_off {automatisch pauzeren is uitgezet} used {de uitvoer is weer gelezen} gone {hij is gearchiveerd of verwijderd} other {de suggestie geldt niet meer}}.} other {Opruimen pauzeert de geplande synchronisaties van ‘{name}’ niet meer: {reason, select, kept {iemand heeft hem behouden} paused {ze zijn met de hand gepauzeerd} policy_off {automatisch pauzeren is uitgezet} used {hij is weer doorzocht} gone {hij is gearchiveerd of verwijderd} other {de suggestie geldt niet meer}}.}}",
       "housekeepingPauseFailed": "Opruimen kon {kind, select, routine {de routine ‘{name}’} other {de geplande synchronisaties van ‘{name}’}} niet pauzeren. Het probeert het bij de volgende ronde opnieuw.",
       "apiKeyRevocationCalledOff": "Je API-sleutel ‘{key}’ wordt niet meer ingetrokken: {reason, select, kept {iemand heeft hem behouden} used {hij is weer gebruikt} policy_off {automatisch intrekken is uitgezet} other {het intrekken is meer dan een week opgeschoven}}.",
-      "apiKeyRevokeFailed": "Opruimen kon de API-sleutel ‘{key}’ niet intrekken. Het probeert het bij de volgende ronde opnieuw."
+      "apiKeyRevokeFailed": "Opruimen kon de API-sleutel ‘{key}’ niet intrekken. Het probeert het bij de volgende ronde opnieuw.",
+      "housekeepingMemberInactive": "{name} is hier al {days, plural, one {# dag} other {# dagen}} niet actief. {owned, plural, =0 {Beoordeel het lidmaatschap.} one {Beoordeel het item van deze persoon.} other {Beoordeel de # items van deze persoon.}}"
     },
     "needsAttention": "Vraagt aandacht",
     "repeated": "{count} keer herhaald"
@@ -32188,7 +32198,8 @@
       "no_run": "Geen run in {days, plural, one {# dag} other {# dagen}}",
       "model_never_used": "Nooit gebruikt",
       "expensive_model": "Duur model, {runs, plural, one {# run} other {# runs}} in 30 dagen",
-      "archived_bindings": "Gebruikt {count, plural, one {# gearchiveerd item} other {# gearchiveerde items}}"
+      "archived_bindings": "Gebruikt {count, plural, one {# gearchiveerd item} other {# gearchiveerde items}}",
+      "member_inactive": "Al {days, plural, one {# dag} other {# dagen}} inactief"
     },
     "details": {
       "output_unread": "Niemand heeft de resultaten in {days, plural, one {# dag} other {# dagen}} geopend.",
@@ -32214,7 +32225,8 @@
       "no_run": "Niets heeft hem gestart in {days, plural, one {# dag} other {# dagen}}. Testruns uit de editor tellen niet. Archiveren pauzeert zijn triggers.",
       "model_never_used": "Niets heeft dit model gebruikt in de {days, plural, one {# dag} other {# dagen}} sinds het werd toegevoegd: geen agent, workflow, kennisbank of run noemt het.",
       "expensive_model": "{runs, plural, one {# run} other {# runs}} in {days} dagen op {profile}{perRun, select, none {} other { (ongeveer {perRun} per run)}}. {cheaper}{source, select, own {, van dezelfde aanbieder,} add {, van dezelfde aanbieder en nog niet toegevoegd,} elsewhere {, van een andere aanbieder waarvoor je organisatie een sleutel heeft,} other {}} {cheaperPerRun, select, none {kost minder} other {kost ongeveer {cheaperPerRun} per run}} bij dezelfde aantallen tokens. Er verandert niets tot je van model wisselt.",
-      "archived_bindings": "Gebruikt nog {count, plural, one {# gearchiveerde skill, kennisbank of MCP-server} other {# gearchiveerde skills, kennisbanken of MCP-servers}}. Haal ze uit de agent en publiceer."
+      "archived_bindings": "Gebruikt nog {count, plural, one {# gearchiveerde skill, kennisbank of MCP-server} other {# gearchiveerde skills, kennisbanken of MCP-servers}}. Haal ze uit de agent en publiceer.",
+      "member_inactive": "Heeft al {days, plural, one {# dag} other {# dagen}} niets gedaan in deze organisatie{owned, plural, =0 {.} one { en heeft hier # item.} other { en heeft hier # items.}}"
     },
     "saving": "Bespaart ongeveer {amount} per maand",
     "spends": "Kost ongeveer {amount} per maand",
@@ -32483,7 +32495,8 @@
         "apiKeys": "API-sleutels",
         "models": "Modellen",
         "evalSuites": "Eval-suites",
-        "vault": "Vault"
+        "vault": "Vault",
+        "people": "Mensen"
       },
       "rules": {
         "archived_long": "Lang gearchiveerd",
@@ -32508,7 +32521,8 @@
         "api_key_unused": "API-sleutel die niemand gebruikt",
         "secret_unreferenced": "Vault-sleutel waar niets naar verwijst",
         "eval_schedule_unchanged": "Geplande eval herhaald zonder wijziging",
-        "model_profile_no_history": "Model dat door niets wordt gebruikt"
+        "model_profile_no_history": "Model dat door niets wordt gebruikt",
+        "member_inactive": "Lid dat hier niets meer doet"
       },
       "rail": {
         "couldSave": "Mogelijke besparing",
@@ -32559,18 +32573,20 @@
           "snoozed": "<actor>{actor}</actor> · Uitgesteld tot later <resource></resource>",
           "unsnoozed": "<actor>{actor}</actor> · Nu teruggehaald <resource></resource>",
           "switchedOn": "<actor>{actor}</actor> · Opruimen ingeschakeld",
-          "switchedOff": "<actor>{actor}</actor> · Opruimen uitgeschakeld"
+          "switchedOff": "<actor>{actor}</actor> · Opruimen uitgeschakeld",
+          "wound_down": "<actor>{actor}</actor> heeft afgebouwd wat van <resource></resource> was"
         },
         "actor": "{who, select, you {Jij} policy {Opruimen} system {Het systeem} former {Een voormalig lid} other {{name}}}",
         "caption": "wie wat besliste en wat opruimen deed",
         "today": "Vandaag",
         "yesterday": "Gisteren"
-      }
+      },
+      "memberToReview": "Inactief · beoordelen"
     },
     "detail": {
       "label": "Details van de suggestie",
       "unnamed": "Naamloze resource",
-      "open": "{type, select, agent {Agent openen} workflow {Workflow openen} routine {Routine openen} watch {Bewaking openen} knowledge_base {Kennisbank openen} skill {Skill openen} skill_fork {Skill openen} mcp_connection {Integratie openen} channel_bot {Kanaal openen} api_key {API-sleutels openen} secret {Vault openen} eval_suite {Eval-suite openen} model_profile {Modellen openen} other {Resource openen}}",
+      "open": "{type, select, agent {Agent openen} workflow {Workflow openen} routine {Routine openen} watch {Bewaking openen} knowledge_base {Kennisbank openen} skill {Skill openen} skill_fork {Skill openen} mcp_connection {Integratie openen} channel_bot {Kanaal openen} api_key {API-sleutels openen} secret {Vault openen} eval_suite {Eval-suite openen} model_profile {Modellen openen} member {leden} other {Resource openen}}",
       "noSaving": "geen besparing",
       "couldSave": "mogelijke besparing per maand",
       "resize": "Grootte van de details wijzigen",
@@ -32601,7 +32617,8 @@
           "api_key": "Opruimen trekt een sleutel alleen uit zichzelf in waar het beleid is ingeschakeld, en pas na een waarschuwing.",
           "secret": "Opruimen verwijdert nooit uit zichzelf een vault-sleutel.",
           "eval_suite": "Opruimen pauzeert nooit uit zichzelf een eval-suite.",
-          "model_profile": "Opruimen verwijdert nooit uit zichzelf een model."
+          "model_profile": "Opruimen verwijdert nooit uit zichzelf een model.",
+          "member": "Opruimen verwijdert nooit uit zichzelf een lid en bouwt nooit zelf af wat van dat lid is."
         },
         "kept": "{until, select, never {Behouden tot iemand het stopt} other {Behouden tot {until}}}{who, select, you { · door jou} nobody {} other { · door {name}}}",
         "muted": "Je hebt gekozen hier nooit aan herinnerd te worden.",
@@ -32675,7 +32692,8 @@
         "lead": {
           "api_key": "API-sleutels registreren hun gebruik niet per dag, dus er is geen grafiek. Dit is wat er is vastgelegd.",
           "secret": "De vault registreert gebruik niet per dag, dus er is geen grafiek. Dit is wat er is vastgelegd.",
-          "skill_fork": "Het gebruik van een fork wordt niet per dag vastgelegd, dus er is geen grafiek. Dit is wat er is vastgelegd."
+          "skill_fork": "Het gebruik van een fork wordt niet per dag vastgelegd, dus er is geen grafiek. Dit is wat er is vastgelegd.",
+          "member": "De activiteit van een lid wordt niet in een grafiek getoond. Dit is wat is vastgelegd."
         },
         "kind": {
           "created": "Aangemaakt",
@@ -32718,6 +32736,21 @@
         "title": "Geschiedenis",
         "all": "Alles in Geschiedenis ({count})",
         "none": "Er is er nog niets mee gebeurd."
+      },
+      "estate": {
+        "title": "Wat van deze persoon is",
+        "loadFailed": "Wat van dit lid is, kon niet worden geladen.",
+        "empty": "Deze persoon heeft hier niets dat opruimen kan afbouwen.",
+        "choose": "{name} kiezen",
+        "line": "{kind} · {action, select, pause {wordt gepauzeerd} revoke {wordt ingetrokken} other {wordt gearchiveerd}}",
+        "othersUse": "Anderen gebruiken dit nog. Geef het op zijn pagina een nieuwe eigenaar of deel het voordat je het afbouwt.",
+        "personal": "{count, plural, one {# observatie of persoonlijke kennisbank is} other {# observaties of persoonlijke kennisbanken zijn}} alleen van deze persoon, en alleen die kan ze stoppen.",
+        "refused": "‘{name}’ is niet gewijzigd: {reason}",
+        "revokeWarning": "Een ingetrokken API-sleutel kan niet worden hersteld. Ongedaan maken brengt al het andere terug.",
+        "windDown": "{count, plural, =0 {Afbouwen} one {# item afbouwen} other {# items afbouwen}}",
+        "done": "{count, plural, =0 {Niets afgebouwd} one {# item afgebouwd} other {# items afgebouwd}}",
+        "restored": "{count, plural, =0 {Niets teruggebracht} one {# item teruggebracht} other {# items teruggebracht}}",
+        "remove": "Verwijder het lid op het tabblad Leden"
       }
     }
   },

@@ -5,6 +5,7 @@ import {
   LockKeyhole,
   MessagesSquare,
   Plug,
+  UserRound,
   type LucideIcon,
 } from "lucide-react";
 
@@ -44,6 +45,7 @@ export const SECTIONS: readonly Section[] = [
   { key: "models", types: ["model_profile"], icon: Cpu },
   { key: "evalSuites", types: ["eval_suite"], icon: FlaskConical },
   { key: "vault", types: ["secret"], icon: LockKeyhole },
+  { key: "people", types: ["member"], icon: UserRound },
 ];
 
 export const SECTION_OF = Object.fromEntries(

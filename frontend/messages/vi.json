@@ -4247,7 +4247,8 @@
           "api_key": "Khóa API",
           "secret": "Khóa trong vault",
           "eval_suite": "Bộ kiểm thử",
-          "model_profile": "Mô hình"
+          "model_profile": "Mô hình",
+          "member": "Mọi người"
         },
         "open": "Mở",
         "unnamed": "Tác vụ định kỳ chưa đặt tên",
@@ -7505,6 +7506,10 @@
       "models-review-banner": {
         "title": "Mô hình không gì dùng",
         "body": "Dọn dẹp liệt kê các mô hình chưa agent, workflow hay run nào dùng kể từ khi tạo. Xóa một mô hình sau khi gõ tên của nó, giữ lại hoặc quay lại sau."
+      },
+      "housekeeping-member-estate": {
+        "title": "Ngừng những gì thành viên để lại",
+        "body": "Phần xem xét thành viên liệt kê những gì họ sở hữu và đánh dấu những gì người khác vẫn dùng. Ngừng phần còn lại trong một bước; Hoàn tác sẽ đưa trở lại."
       }
     },
     "chooseLanguage": "Ngôn ngữ",
@@ -10013,7 +10018,9 @@
       "prefMemoryDeadlineChange": "Thay đổi hạn chót trong bộ nhớ",
       "prefMemoryDeadlineChangeTrigger": "Một cam kết được chia sẻ mà bạn có quyền xem đã đổi hạn chót, bị huỷ hoặc cần xem xét.",
       "prefApiKeyRevocation": "Khóa API không dùng",
-      "prefApiKeyRevocationTrigger": "Một khóa API của bạn sắp bị thu hồi, hoặc đã bị thu hồi, vì không ai dùng nó."
+      "prefApiKeyRevocationTrigger": "Một khóa API của bạn sắp bị thu hồi, hoặc đã bị thu hồi, vì không ai dùng nó.",
+      "prefHousekeepingMemberInactive": "Thành viên đã ngừng hoạt động",
+      "prefHousekeepingMemberInactiveTrigger": "Một người trong tổ chức mà bạn quản lý thành viên đã không hoạt động quá ngưỡng dọn dẹp."
     },
     "skills": {
       "allCategories": "Tất cả danh mục",
@@ -11997,7 +12004,8 @@
         "eval_schedule_unchanged": "Bộ kiểm thử theo lịch có các run không kiểm tra gì đã thay đổi",
         "model_profile": "Mô hình chưa từng dùng kể từ khi được thêm",
         "agent_expensive_model": "Agent ít dùng trên một trong những mô hình đắt nhất",
-        "auto_pause": "Tự động tạm dừng các tác vụ định kỳ không ai đọc và các lần đồng bộ không ai tìm kiếm"
+        "auto_pause": "Tự động tạm dừng các tác vụ định kỳ không ai đọc và các lần đồng bộ không ai tìm kiếm",
+        "member_inactive": "Thành viên đã ngừng hoạt động ở đây"
       },
       "autoPauseHint": "Tắt cho đến khi được bật. Khi không ai đọc kết quả của một tác vụ định kỳ, hoặc tìm kiếm trong một cơ sở tri thức, trong suốt ngưỡng của nó, người chịu trách nhiệm sẽ được cảnh báo và nó bị tạm dừng một tuần sau đó, trừ khi có người giữ lại hoặc dùng nó trước. Dọn dẹp không bao giờ lưu trữ hay xóa bất cứ thứ gì, và công tắc thông thường sẽ tiếp tục nó.",
       "keyAutoRevokeHint": "Tắt cho đến khi được bật. Khóa đã thu hồi không thể khôi phục. Chọn Giữ lại để ngăn việc này; Nhắc tôi sau thì không.",
@@ -12038,7 +12046,8 @@
           "api_key": "Khóa API",
           "secret": "Khóa trong vault",
           "eval_suite": "Bộ kiểm thử",
-          "model_profile": "Mô hình"
+          "model_profile": "Mô hình",
+          "member": "Thành viên"
         },
         "calledOff": {
           "kept": "Mục đã được giữ lại",
@@ -13782,7 +13791,8 @@
       "housekeepingPauseCalledOff": "{kind, select, routine {Dọn dẹp sẽ không tạm dừng tác vụ định kỳ “{name}” nữa: {reason, select, kept {ai đó đã giữ lại nó} paused {nó đã được tạm dừng thủ công} policy_off {tự động tạm dừng đã bị tắt} used {kết quả của nó đã được đọc lại} gone {nó đã được lưu trữ hoặc xóa} other {gợi ý không còn áp dụng}}.} other {Dọn dẹp sẽ không tạm dừng các lần đồng bộ theo lịch của “{name}” nữa: {reason, select, kept {ai đó đã giữ lại nó} paused {chúng đã được tạm dừng thủ công} policy_off {tự động tạm dừng đã bị tắt} used {nó đã được tìm kiếm lại} gone {nó đã được lưu trữ hoặc xóa} other {gợi ý không còn áp dụng}}.}}",
       "housekeepingPauseFailed": "Dọn dẹp không thể tạm dừng {kind, select, routine {tác vụ định kỳ “{name}”} other {các lần đồng bộ đã lên lịch của “{name}”}}. Sẽ thử lại ở lượt chạy tiếp theo.",
       "apiKeyRevocationCalledOff": "Khóa API “{key}” của bạn sẽ không bị thu hồi nữa: {reason, select, kept {ai đó đã giữ lại nó} used {nó đã được dùng lại} policy_off {tự động thu hồi đã bị tắt} other {việc thu hồi đã lùi hơn một tuần}}.",
-      "apiKeyRevokeFailed": "Dọn dẹp không thể thu hồi khóa API “{key}”. Sẽ thử lại ở lượt chạy tiếp theo."
+      "apiKeyRevokeFailed": "Dọn dẹp không thể thu hồi khóa API “{key}”. Sẽ thử lại ở lượt chạy tiếp theo.",
+      "housekeepingMemberInactive": "{name} đã không hoạt động ở đây {days, plural, other {# ngày}}. {owned, plural, =0 {Hãy xem xét tư cách thành viên.} other {Hãy xem xét # mục họ sở hữu.}}"
     },
     "needsAttention": "Cần chú ý",
     "repeated": "Lặp lại {count} lần"
@@ -32304,7 +32314,8 @@
       "no_run": "Không có run nào trong {days, plural, other {# ngày}}",
       "model_never_used": "Chưa từng dùng",
       "expensive_model": "Mô hình đắt, {runs, plural, other {# run}} trong 30 ngày",
-      "archived_bindings": "Dùng {count, plural, other {# mục đã lưu trữ}}"
+      "archived_bindings": "Dùng {count, plural, other {# mục đã lưu trữ}}",
+      "member_inactive": "Không hoạt động {days, plural, other {# ngày}}"
     },
     "details": {
       "output_unread": "Không ai mở kết quả trong {days, plural, other {# ngày}}.",
@@ -32330,7 +32341,8 @@
       "no_run": "Không có gì khởi chạy nó trong {days, plural, other {# ngày}}. Các run thử từ trình soạn thảo không được tính. Lưu trữ sẽ tạm dừng các trình kích hoạt của nó.",
       "model_never_used": "Không có gì dùng mô hình này trong {days, plural, other {# ngày}} kể từ khi được thêm: không agent, quy trình, cơ sở tri thức hay run nào nhắc đến nó.",
       "expensive_model": "{runs, plural, other {# run}} trong {days} ngày trên {profile}{perRun, select, none {} other { (khoảng {perRun} mỗi run)}}. {cheaper}{source, select, own {, cùng nhà cung cấp,} add {, cùng nhà cung cấp và chưa được thêm,} elsewhere {, của nhà cung cấp khác mà tổ chức bạn có khóa,} other {}} {cheaperPerRun, select, none {rẻ hơn} other {tốn khoảng {cheaperPerRun} mỗi run}} với cùng số token. Không có gì thay đổi cho đến khi bạn đổi mô hình.",
-      "archived_bindings": "Vẫn dùng {count, plural, other {# skill, cơ sở tri thức hoặc server MCP đã lưu trữ}}. Hãy gỡ chúng khỏi agent rồi xuất bản."
+      "archived_bindings": "Vẫn dùng {count, plural, other {# skill, cơ sở tri thức hoặc server MCP đã lưu trữ}}. Hãy gỡ chúng khỏi agent rồi xuất bản.",
+      "member_inactive": "Không hoạt động trong tổ chức này {days, plural, other {# ngày}}{owned, plural, =0 {.} other { và sở hữu # mục ở đây.}}"
     },
     "saving": "Tiết kiệm khoảng {amount} mỗi tháng",
     "spends": "Tốn khoảng {amount} mỗi tháng",
@@ -32599,7 +32611,8 @@
         "apiKeys": "Khóa API",
         "models": "Mô hình",
         "evalSuites": "Bộ kiểm thử",
-        "vault": "Vault"
+        "vault": "Vault",
+        "people": "Mọi người"
       },
       "rules": {
         "archived_long": "Đã lưu trữ từ lâu",
@@ -32624,7 +32637,8 @@
         "api_key_unused": "Khóa API không ai dùng",
         "secret_unreferenced": "Khóa trong vault không được tham chiếu",
         "eval_schedule_unchanged": "Kiểm thử định kỳ chạy lại mà không có thay đổi",
-        "model_profile_no_history": "Mô hình không được dùng"
+        "model_profile_no_history": "Mô hình không được dùng",
+        "member_inactive": "Thành viên đã ngừng hoạt động ở đây"
       },
       "rail": {
         "couldSave": "Có thể tiết kiệm",
@@ -32675,18 +32689,20 @@
           "snoozed": "<actor>{actor}</actor> · Đã hoãn đến sau <resource></resource>",
           "unsnoozed": "<actor>{actor}</actor> · Đã đưa trở lại ngay <resource></resource>",
           "switchedOn": "<actor>{actor}</actor> · Đã bật dọn dẹp",
-          "switchedOff": "<actor>{actor}</actor> · Đã tắt dọn dẹp"
+          "switchedOff": "<actor>{actor}</actor> · Đã tắt dọn dẹp",
+          "wound_down": "<actor>{actor}</actor> đã ngừng những gì <resource></resource> sở hữu"
         },
         "actor": "{who, select, you {Bạn} policy {Dọn dẹp} system {Hệ thống} former {Một cựu thành viên} other {{name}}}",
         "caption": "ai đã quyết định gì và dọn dẹp đã làm gì",
         "today": "Hôm nay",
         "yesterday": "Hôm qua"
-      }
+      },
+      "memberToReview": "Không hoạt động · xem xét"
     },
     "detail": {
       "label": "Chi tiết đề xuất",
       "unnamed": "Tài nguyên chưa đặt tên",
-      "open": "{type, select, agent {Mở agent} workflow {Mở workflow} routine {Mở tác vụ định kỳ} watch {Mở theo dõi} knowledge_base {Mở kho tri thức} skill {Mở skill} skill_fork {Mở skill} mcp_connection {Mở tích hợp} channel_bot {Mở kênh} api_key {Mở khóa API} secret {Mở vault} eval_suite {Mở bộ kiểm thử} model_profile {Mở mô hình} other {Mở tài nguyên}}",
+      "open": "{type, select, agent {Mở agent} workflow {Mở workflow} routine {Mở tác vụ định kỳ} watch {Mở theo dõi} knowledge_base {Mở kho tri thức} skill {Mở skill} skill_fork {Mở skill} mcp_connection {Mở tích hợp} channel_bot {Mở kênh} api_key {Mở khóa API} secret {Mở vault} eval_suite {Mở bộ kiểm thử} model_profile {Mở mô hình} member {thành viên} other {Mở tài nguyên}}",
       "noSaving": "không tiết kiệm",
       "couldSave": "có thể tiết kiệm mỗi tháng",
       "resize": "Đổi kích thước phần chi tiết",
@@ -32717,7 +32733,8 @@
           "api_key": "Dọn dẹp chỉ tự thu hồi một khóa khi quy tắc tương ứng đang bật, và sau một cảnh báo.",
           "secret": "Dọn dẹp không bao giờ tự xóa một khóa trong vault.",
           "eval_suite": "Dọn dẹp không bao giờ tự tạm dừng một bộ kiểm thử.",
-          "model_profile": "Dọn dẹp không bao giờ tự gỡ một mô hình."
+          "model_profile": "Dọn dẹp không bao giờ tự gỡ một mô hình.",
+          "member": "Dọn dẹp không bao giờ tự xóa thành viên hay tự ngừng những gì họ sở hữu."
         },
         "kept": "{until, select, never {Giữ lại cho đến khi có người dừng} other {Giữ lại đến {until}}}{who, select, you { · bởi bạn} nobody {} other { · bởi {name}}}",
         "muted": "Bạn đã chọn không bao giờ được nhắc về mục này.",
@@ -32791,7 +32808,8 @@
         "lead": {
           "api_key": "Khóa API không ghi nhận mức sử dụng theo từng ngày nên không có biểu đồ. Đây là những gì được ghi nhận.",
           "secret": "Vault không ghi nhận mức sử dụng theo từng ngày nên không có biểu đồ. Đây là những gì được ghi nhận.",
-          "skill_fork": "Mức sử dụng của một fork không được ghi nhận theo từng ngày nên không có biểu đồ. Đây là những gì được ghi nhận."
+          "skill_fork": "Mức sử dụng của một fork không được ghi nhận theo từng ngày nên không có biểu đồ. Đây là những gì được ghi nhận.",
+          "member": "Hoạt động của thành viên không được vẽ thành biểu đồ. Đây là những gì được ghi lại."
         },
         "kind": {
           "created": "Được tạo",
@@ -32834,6 +32852,21 @@
         "title": "Lịch sử",
         "all": "Tất cả trong Lịch sử ({count})",
         "none": "Chưa có gì xảy ra với mục này."
+      },
+      "estate": {
+        "title": "Những gì người này sở hữu",
+        "loadFailed": "Không tải được những gì thành viên này sở hữu.",
+        "empty": "Người này không sở hữu thứ gì ở đây mà dọn dẹp có thể ngừng.",
+        "choose": "Chọn {name}",
+        "line": "{kind} · {action, select, pause {sẽ bị tạm dừng} revoke {sẽ bị thu hồi} other {sẽ được lưu trữ}}",
+        "othersUse": "Người khác vẫn đang dùng mục này. Hãy giao cho chủ sở hữu mới trên trang của nó, hoặc chia sẻ nó, trước khi ngừng.",
+        "personal": "{count, plural, other {# mục theo dõi hoặc cơ sở tri thức cá nhân}} chỉ thuộc về người này, và chỉ họ mới dừng được.",
+        "refused": "“{name}” chưa được thay đổi: {reason}",
+        "revokeWarning": "Khóa API đã thu hồi không thể khôi phục. Hoàn tác sẽ đưa mọi thứ khác trở lại.",
+        "windDown": "{count, plural, =0 {Ngừng} other {Ngừng # mục}}",
+        "done": "{count, plural, =0 {Không có mục nào bị ngừng} other {Đã ngừng # mục}}",
+        "restored": "{count, plural, =0 {Không có mục nào được đưa trở lại} other {Đã đưa # mục trở lại}}",
+        "remove": "Xóa thành viên trong thẻ Thành viên"
       }
     }
   },

@@ -4266,7 +4266,8 @@
           "api_key": "API-Schlüssel",
           "secret": "Vault-Schlüssel",
           "eval_suite": "Eval-Suites",
-          "model_profile": "Modelle"
+          "model_profile": "Modelle",
+          "member": "Personen"
         },
         "open": "Öffnen",
         "unnamed": "Unbenannte Routine",
@@ -7352,6 +7353,10 @@
       "models-review-banner": {
         "title": "Modelle, die nichts nutzt",
         "body": "Aufräumen listet die Modelle, die seit ihrer Anlage kein Agent, kein Workflow und kein Run genutzt hat. Lösche eines nach Eingabe seines Namens, behalte es oder schau später wieder rein."
+      },
+      "housekeeping-member-estate": {
+        "title": "Stilllegen, was ein Mitglied hinterlassen hat",
+        "body": "Die Prüfung eines Mitglieds listet auf, was ihm gehört, und markiert, was andere noch nutzen. Den Rest legst du in einem Schritt still, und Rückgängig holt ihn zurück."
       }
     },
     "chooseLanguage": "Sprache",
@@ -9220,7 +9225,9 @@
       "prefMemoryDeadlineChange": "Terminänderungen in Erinnerungen",
       "prefMemoryDeadlineChangeTrigger": "Eine zugängliche gemeinsame Verpflichtung ändert ihren Termin, wird abgesagt oder muss geprüft werden.",
       "prefApiKeyRevocation": "Ungenutzte API-Schlüssel",
-      "prefApiKeyRevocationTrigger": "Einer Ihrer API-Schlüssel wird bald widerrufen oder wurde widerrufen, weil ihn niemand verwendet hat."
+      "prefApiKeyRevocationTrigger": "Einer Ihrer API-Schlüssel wird bald widerrufen oder wurde widerrufen, weil ihn niemand verwendet hat.",
+      "prefHousekeepingMemberInactive": "Mitglieder, die nicht mehr handeln",
+      "prefHousekeepingMemberInactiveTrigger": "Jemand in einer Organisation, deren Mitglieder du verwaltest, war über die Aufräumschwelle hinaus nicht aktiv."
     },
     "skills": {
       "allCategories": "Alle Kategorien",
@@ -11830,7 +11837,8 @@
         "eval_schedule_unchanged": "Geplante Eval-Suite, deren Runs nichts Geändertes prüfen",
         "model_profile": "Modell seit dem Hinzufügen nie genutzt",
         "agent_expensive_model": "Selten genutzter Agent auf einem der teuersten Modelle",
-        "auto_pause": "Ungelesene Routinen und nicht durchsuchte Synchronisierungen automatisch pausieren"
+        "auto_pause": "Ungelesene Routinen und nicht durchsuchte Synchronisierungen automatisch pausieren",
+        "member_inactive": "Mitglied, das hier nicht mehr handelt"
       },
       "autoPauseHint": "Aus, bis es eingeschaltet wird. Hat niemand die Ergebnisse einer Routine gelesen oder eine Wissensdatenbank durchsucht, bis ihr Schwellenwert erreicht ist, wird die verantwortliche Person gewarnt und eine Woche später pausiert, sofern niemand sie vorher behält oder nutzt. Das Aufräumen archiviert oder löscht nie etwas, und der normale Schalter setzt sie fort.",
       "keyAutoRevokeHint": "Aus, bis es eingeschaltet wird. Ein widerrufener Schlüssel kann nicht wiederhergestellt werden. Behalten verhindert das; Später erinnern nicht.",
@@ -11871,7 +11879,8 @@
           "api_key": "API-Schlüssel",
           "secret": "Vault-Schlüssel",
           "eval_suite": "Eval-Suite",
-          "model_profile": "Modell"
+          "model_profile": "Modell",
+          "member": "Mitglied"
         },
         "calledOff": {
           "kept": "Es wurde behalten",
@@ -13427,7 +13436,8 @@
       "housekeepingPauseCalledOff": "{kind, select, routine {Das Aufräumen pausiert die Routine „{name}“ nicht mehr: {reason, select, kept {jemand hat sie behalten} paused {sie wurde von Hand pausiert} policy_off {das automatische Pausieren wurde ausgeschaltet} used {ihre Ergebnisse wurden wieder gelesen} gone {sie wurde archiviert oder gelöscht} other {der Vorschlag gilt nicht mehr}}.} other {Das Aufräumen pausiert die geplanten Synchronisierungen von „{name}“ nicht mehr: {reason, select, kept {jemand hat sie behalten} paused {sie wurden von Hand pausiert} policy_off {das automatische Pausieren wurde ausgeschaltet} used {sie wurde wieder durchsucht} gone {sie wurde archiviert oder gelöscht} other {der Vorschlag gilt nicht mehr}}.}}",
       "housekeepingPauseFailed": "Das Aufräumen konnte {kind, select, routine {die Routine „{name}“} other {die geplanten Synchronisierungen von „{name}“}} nicht pausieren. Es versucht es beim nächsten Durchlauf erneut.",
       "apiKeyRevocationCalledOff": "Ihr API-Schlüssel „{key}“ wird nicht mehr widerrufen: {reason, select, kept {jemand hat ihn behalten} used {er wurde wieder verwendet} policy_off {das automatische Widerrufen wurde ausgeschaltet} other {sein Widerruf rückte mehr als eine Woche nach hinten}}.",
-      "apiKeyRevokeFailed": "Das Aufräumen konnte den API-Schlüssel „{key}“ nicht widerrufen. Es versucht es beim nächsten Durchlauf erneut."
+      "apiKeyRevokeFailed": "Das Aufräumen konnte den API-Schlüssel „{key}“ nicht widerrufen. Es versucht es beim nächsten Durchlauf erneut.",
+      "housekeepingMemberInactive": "{name} war seit {days, plural, one {# Tag} other {# Tagen}} nicht aktiv. {owned, plural, =0 {Prüfe die Mitgliedschaft.} one {Prüfe das Element, das der Person gehört.} other {Prüfe die # Elemente, die der Person gehören.}}"
     },
     "needsAttention": "Aufmerksamkeit erforderlich",
     "repeated": "{count} Mal wiederholt"
@@ -31618,7 +31628,8 @@
       "no_run": "Seit {days, plural, one {# Tag} other {# Tagen}} kein Run",
       "model_never_used": "Nie genutzt",
       "expensive_model": "Teures Modell, {runs, plural, one {# Run} other {# Runs}} in 30 Tagen",
-      "archived_bindings": "Nutzt {count, plural, one {# archiviertes Element} other {# archivierte Elemente}}"
+      "archived_bindings": "Nutzt {count, plural, one {# archiviertes Element} other {# archivierte Elemente}}",
+      "member_inactive": "Seit {days, plural, one {# Tag} other {# Tagen}} inaktiv"
     },
     "details": {
       "output_unread": "Seit {days, plural, one {# Tag} other {# Tagen}} hat niemand die Ergebnisse geöffnet.",
@@ -31644,7 +31655,8 @@
       "no_run": "Seit {days, plural, one {# Tag} other {# Tagen}} hat nichts ihn gestartet. Test-Runs aus dem Editor zählen nicht. Das Archivieren pausiert seine Auslöser.",
       "model_never_used": "Seit dieses Modell vor {days, plural, one {# Tag} other {# Tagen}} hinzugefügt wurde, hat es nichts genutzt: Kein Agent, Workflow, keine Wissensdatenbank und kein Run nennt es.",
       "expensive_model": "{runs, plural, one {# Run} other {# Runs}} in {days} Tagen auf {profile}{perRun, select, none {} other { (etwa {perRun} pro Run)}}. {cheaper}{source, select, own { vom selben Anbieter} add { vom selben Anbieter, noch nicht hinzugefügt,} elsewhere { von einem anderen Anbieter, für den eure Organisation einen Schlüssel hat,} other {}} {cheaperPerRun, select, none {kostet weniger} other {kostet etwa {cheaperPerRun} pro Run}} bei denselben Token-Zahlen. Nichts ändert sich, bis du das Modell wechselst.",
-      "archived_bindings": "Nutzt noch {count, plural, one {# archivierten Skill, eine Wissensdatenbank oder einen MCP-Server} other {# archivierte Skills, Wissensdatenbanken oder MCP-Server}}. Entferne sie aus dem Agent und veröffentliche."
+      "archived_bindings": "Nutzt noch {count, plural, one {# archivierten Skill, eine Wissensdatenbank oder einen MCP-Server} other {# archivierte Skills, Wissensdatenbanken oder MCP-Server}}. Entferne sie aus dem Agent und veröffentliche.",
+      "member_inactive": "Hat in dieser Organisation seit {days, plural, one {# Tag} other {# Tagen}} nichts getan{owned, plural, =0 {.} one { und besitzt hier # Element.} other { und besitzt hier # Elemente.}}"
     },
     "saving": "Spart etwa {amount} im Monat",
     "spends": "Kostet etwa {amount} im Monat",
@@ -31913,7 +31925,8 @@
         "apiKeys": "API-Schlüssel",
         "models": "Modelle",
         "evalSuites": "Eval-Suites",
-        "vault": "Vault"
+        "vault": "Vault",
+        "people": "Personen"
       },
       "rules": {
         "archived_long": "Lange archiviert",
@@ -31938,7 +31951,8 @@
         "api_key_unused": "API-Schlüssel, den niemand nutzt",
         "secret_unreferenced": "Vault-Schlüssel, auf den nichts verweist",
         "eval_schedule_unchanged": "Geplante Evaluation ohne Änderung wiederholt",
-        "model_profile_no_history": "Modell, das nichts nutzt"
+        "model_profile_no_history": "Modell, das nichts nutzt",
+        "member_inactive": "Mitglied, das hier nicht mehr handelt"
       },
       "rail": {
         "couldSave": "Mögliche Ersparnis",
@@ -31989,18 +32003,20 @@
           "snoozed": "<actor>{actor}</actor> · Auf später verschoben <resource></resource>",
           "unsnoozed": "<actor>{actor}</actor> · Jetzt zurückgeholt <resource></resource>",
           "switchedOn": "<actor>{actor}</actor> · Aufräumen eingeschaltet",
-          "switchedOff": "<actor>{actor}</actor> · Aufräumen ausgeschaltet"
+          "switchedOff": "<actor>{actor}</actor> · Aufräumen ausgeschaltet",
+          "wound_down": "<actor>{actor}</actor> hat stillgelegt, was <resource></resource> gehörte"
         },
         "actor": "{who, select, you {Du} policy {Aufräumen} system {Das System} former {Ein ehemaliges Mitglied} other {{name}}}",
         "caption": "wer was entschieden hat und was Aufräumen getan hat",
         "today": "Heute",
         "yesterday": "Gestern"
-      }
+      },
+      "memberToReview": "Inaktiv · prüfen"
     },
     "detail": {
       "label": "Details zum Vorschlag",
       "unnamed": "Unbenannte Ressource",
-      "open": "{type, select, agent {Agent öffnen} workflow {Workflow öffnen} routine {Routine öffnen} watch {Beobachtung öffnen} knowledge_base {Wissensdatenbank öffnen} skill {Skill öffnen} skill_fork {Skill öffnen} mcp_connection {Integration öffnen} channel_bot {Kanal öffnen} api_key {API-Schlüssel öffnen} secret {Vault öffnen} eval_suite {Eval-Suite öffnen} model_profile {Modelle öffnen} other {Ressource öffnen}}",
+      "open": "{type, select, agent {Agent öffnen} workflow {Workflow öffnen} routine {Routine öffnen} watch {Beobachtung öffnen} knowledge_base {Wissensdatenbank öffnen} skill {Skill öffnen} skill_fork {Skill öffnen} mcp_connection {Integration öffnen} channel_bot {Kanal öffnen} api_key {API-Schlüssel öffnen} secret {Vault öffnen} eval_suite {Eval-Suite öffnen} model_profile {Modelle öffnen} member {Mitglieder öffnen} other {Ressource öffnen}}",
       "noSaving": "keine Ersparnis",
       "couldSave": "mögliche Ersparnis pro Monat",
       "resize": "Größe der Details ändern",
@@ -32031,7 +32047,8 @@
           "api_key": "Aufräumen widerruft einen Schlüssel nur dort von selbst, wo die Richtlinie eingeschaltet ist, und erst nach einer Warnung.",
           "secret": "Aufräumen löscht nie von selbst einen Vault-Schlüssel.",
           "eval_suite": "Aufräumen pausiert nie von selbst eine Eval-Suite.",
-          "model_profile": "Aufräumen entfernt nie von selbst ein Modell."
+          "model_profile": "Aufräumen entfernt nie von selbst ein Modell.",
+          "member": "Das Aufräumen entfernt nie von sich aus ein Mitglied und legt nicht still, was ihm gehört."
         },
         "kept": "{until, select, never {Behalten, bis jemand es beendet} other {Behalten bis {until}}}{who, select, you { · von dir} nobody {} other { · von {name}}}",
         "muted": "Du hast gewählt, nie daran erinnert zu werden.",
@@ -32105,7 +32122,8 @@
         "lead": {
           "api_key": "API-Schlüssel erfassen ihre Nutzung nicht Tag für Tag, daher gibt es kein Diagramm. Erfasst ist Folgendes.",
           "secret": "Der Vault erfasst die Nutzung nicht Tag für Tag, daher gibt es kein Diagramm. Erfasst ist Folgendes.",
-          "skill_fork": "Die Nutzung eines Forks wird nicht Tag für Tag erfasst, daher gibt es kein Diagramm. Erfasst ist Folgendes."
+          "skill_fork": "Die Nutzung eines Forks wird nicht Tag für Tag erfasst, daher gibt es kein Diagramm. Erfasst ist Folgendes.",
+          "member": "Die Aktivität eines Mitglieds wird nicht als Diagramm gezeigt. Das hier ist erfasst."
         },
         "kind": {
           "created": "Erstellt",
@@ -32148,6 +32166,21 @@
         "title": "Verlauf",
         "all": "Alles im Verlauf ({count})",
         "none": "Bisher ist damit nichts passiert."
+      },
+      "estate": {
+        "title": "Was der Person gehört",
+        "loadFailed": "Was diesem Mitglied gehört, konnte nicht geladen werden.",
+        "empty": "Hier gehört der Person nichts, was das Aufräumen stilllegen kann.",
+        "choose": "{name} auswählen",
+        "line": "{kind} · {action, select, pause {wird pausiert} revoke {wird widerrufen} other {wird archiviert}}",
+        "othersUse": "Andere nutzen das noch. Gib ihm auf seiner Seite einen neuen Besitzer oder teile es, bevor du es stilllegst.",
+        "personal": "{count, plural, one {# Beobachtung oder persönliche Wissensdatenbank gehört} other {# Beobachtungen oder persönliche Wissensdatenbanken gehören}} nur der Person, und nur sie kann sie stoppen.",
+        "refused": "„{name}“ wurde nicht geändert: {reason}",
+        "revokeWarning": "Ein widerrufener API-Schlüssel lässt sich nicht wiederherstellen. Rückgängig holt alles andere zurück.",
+        "windDown": "{count, plural, =0 {Stilllegen} one {# Element stilllegen} other {# Elemente stilllegen}}",
+        "done": "{count, plural, =0 {Nichts wurde stillgelegt} one {# Element stillgelegt} other {# Elemente stillgelegt}}",
+        "restored": "{count, plural, =0 {Nichts wurde zurückgeholt} one {# Element zurückgeholt} other {# Elemente zurückgeholt}}",
+        "remove": "Mitglied auf dem Tab Mitglieder entfernen"
       }
     }
   },

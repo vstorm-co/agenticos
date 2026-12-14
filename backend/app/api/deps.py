@@ -468,6 +468,7 @@ from app.services.organization import OrganizationService
 from app.services.retention import RetentionService
 from app.services.housekeeping import HousekeepingService
 from app.services.member import MemberService
+from app.services.member_activity import note_member_activity
 from app.services.invitation import InvitationService
 from app.services.invitation_staging import InvitationStagingService
 
@@ -1672,6 +1673,13 @@ async def get_auth_context(
             message="Organization not found or access denied",
             details={"org_id": str(org.id)},
         )
+    if membership is not None:
+        note_member_activity(
+            db,
+            organization_id=org.id,
+            user_id=user.id,
+            last_active_at=membership.last_active_at,
+        )
     ctx = AuthContext(
         user_id=user.id,
         organization_id=org.id,
@@ -1725,6 +1733,10 @@ async def get_path_org_context(
         )
     if hasattr(request.state, "mfa_verified"):
         await require_organization_session(db, org_id, verified=request.state.mfa_verified)
+    if membership is not None:
+        note_member_activity(
+            db, organization_id=org_id, user_id=user.id, last_active_at=membership.last_active_at
+        )
     ctx = AuthContext(
         user_id=user.id,
         organization_id=org_id,
@@ -2544,18 +2556,24 @@ async def get_active_organization_ws(
 
     async with get_db_context() as db:
         if organization_id is None:
-            org = await OrganizationService(db).fallback_for(user.id)
-            if org is None:
+            fallback = await OrganizationService(db).fallback_for(user.id)
+            if fallback is None:
                 raise WebSocketException(code=4001, reason="Name the organization_id")
-        else:
-            # One query, as `get_active_organization` reads it: the foreign key
-            # means a membership always names an organization that exists.
-            found = await _member_repo.get_with_organization(
-                db, organization_id=organization_id, user_id=user.id
-            )
-            if found is None:
-                raise WebSocketException(code=4003, reason="Organization access denied")
-            _membership, org = found
+            organization_id = fallback.id
+        # One query, as `get_active_organization` reads it: the foreign key
+        # means a membership always names an organization that exists.
+        found = await _member_repo.get_with_organization(
+            db, organization_id=organization_id, user_id=user.id
+        )
+        if found is None:
+            raise WebSocketException(code=4003, reason="Organization access denied")
+        membership, org = found
+        note_member_activity(
+            db,
+            organization_id=org.id,
+            user_id=user.id,
+            last_active_at=membership.last_active_at,
+        )
 
         if org.require_mfa is True:
             try:

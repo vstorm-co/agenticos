@@ -24,6 +24,7 @@ import {
   Share2,
   ShieldCheck,
   Wrench,
+  UserX,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
@@ -60,6 +61,7 @@ const KINDS: Record<string, { icon: LucideIcon; attention?: "error" | "warning" 
   mcp_server_recovered: { icon: Plug },
   housekeeping_pause_planned: { icon: CalendarClock, attention: "warning" },
   housekeeping_digest: { icon: Broom },
+  housekeeping_member_inactive: { icon: UserX },
   routine_moved_with_agent: { icon: CalendarClock },
   background_task_paused: { icon: BackgroundIcon, attention: "error" },
   capability_requested: { icon: Wrench, attention: "warning" },

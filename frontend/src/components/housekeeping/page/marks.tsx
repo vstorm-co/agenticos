@@ -12,6 +12,7 @@ import {
   Pause,
   Repeat,
   Timer,
+  UserX,
   type LucideIcon,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -44,6 +45,7 @@ const RULE_ICONS: Record<string, LucideIcon> = {
   bot_unused: Timer,
   api_key_unused: Timer,
   secret_unreferenced: Timer,
+  member_inactive: UserX,
 };
 
 /** A rule's icon, and housekeeping's own for a rule this console does not know yet. */

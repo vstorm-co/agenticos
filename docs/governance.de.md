@@ -1,5 +1,5 @@
 ---
-source_sha: "1c947f1f9c76"
+source_sha: "6d233cd3dfec"
 ---
 
 # Governance { #governance }
@@ -3099,6 +3099,7 @@ für alle, die sie ändern dürfen. Das Audit-Log hält jedes Umschalten fest.
 | Ungenutzter API-Schlüssel | 90 Tage | 7–730 |
 | API-Schlüssel, seit der Erstellung nie genutzt | 30 Tage | 7–730 |
 | Vault-Schlüssel, auf den seit dem Speichern nichts verweist | 30 Tage | 7–730 |
+| Mitglied, das hier nicht mehr handelt | 30 Tage | 14–365 |
 | API-Schlüssel widerrufen, die so lange ungenutzt sind (standardmäßig aus) | 90 Tage | 30–365 |
 | Archiviert, bevor das Löschen vorgeschlagen wird | 180 Tage | 90–1095 |
 
@@ -3438,6 +3439,45 @@ Widerruf wird als `api_key.revoked` ohne Akteur aufgezeichnet, mit dem Namen
 der Regel und den Tagen in den Details; eine Änderung der Regel zeichnet ihre
 Werte in `housekeeping.settings_updated` auf.
 
+### Mitglieder, die nicht mehr handeln { #housekeeping-members }
+
+**Prüfen** schlägt ein Mitglied vor, das in der Organisation über die Schwelle
+*Mitglied, das hier nicht mehr handelt* hinaus nichts getan hat. Gezählt wird ab
+seiner letzten Handlung oder, wenn keine erfasst ist, ab seinem Beitritt. Wer
+später beigetreten ist, wird also noch nicht beurteilt. Eine Handlung ist eine
+angemeldete Anfrage in der Organisation, ein Aufruf mit einem seiner
+API-Schlüssel oder eine Nachricht von ihm über einen Kanal-Bot. Sie wird höchstens
+einmal pro Stunde erfasst. Eine Routine, die in seinem Namen läuft, zählt nicht.
+
+Der Vorschlag geht an alle mit `members:manage`, nie an das Mitglied selbst, und
+jede dieser Personen wird einmal benachrichtigt, wenn er sich öffnet. Er steht
+unter **Personen** auf der Aufräumseite, und der Tab **Mitglieder** markiert das
+Mitglied mit einem Link darauf.
+
+Die Karte des Mitglieds listet auf, was ihm gehört: Agents, Routinen, Workflows,
+Wissensdatenbanken der Organisation, Skills, MCP-Server der Organisation und die
+API-Schlüssel, die es ausgestellt hat. Bei jedem Element steht, was das
+Stilllegen tut: archivieren, eine laufende Routine pausieren oder einen
+Schlüssel widerrufen. Ein Element, das innerhalb der Schwelle jemand anderes
+genutzt hat oder das der Agent eines anderen Besitzers bindet, ist markiert und
+anfangs nicht ausgewählt. Gib ihm zuerst auf seiner eigenen Seite einen neuen
+Besitzer oder teile es. Beobachtungen und persönliche Wissensdatenbanken werden
+gezählt, aber nicht aufgelistet, weil nur ihr Besitzer sie stoppen kann.
+Kanal-Bots und Eval-Suites haben keinen einzelnen Besitzer und stehen nicht in
+der Liste.
+
+**Stilllegen** führt die gewählten Schritte nacheinander aus, mit denselben
+Prüfungen wie die eigene Seite jedes Elements. Ein abgelehntes Element wird mit
+dem Grund genannt, die übrigen werden trotzdem ausgeführt. Agents kommen zuletzt,
+weil das Archivieren eines Agents seine Routinen archiviert, und kommen als
+erste zurück. **Rückgängig** holt alles außer einem widerrufenen Schlüssel
+zurück. Eine Routine, die wieder läuft, kann noch angehalten bleiben, bis ihre
+Quellen geprüft sind. Der Verlauf hält das Stilllegen einmal fest, neben dem
+eigenen Eintrag jedes Elements.
+
+Das Aufräumen entfernt nie das Mitglied. Das bleibt eine Entscheidung im Tab
+**Mitglieder**.
+
 ### Wer einen Vorschlag sieht { #housekeeping-visibility }
 
 Einen Vorschlag sieht, wer mit seiner Ressource etwas tun darf: `agents:edit`
@@ -3458,7 +3498,7 @@ Administrator, der als es handelt, und niemand sonst in irgendeiner
 Organisation, unabhängig von der Rolle.
 
 Für einen Kanal-Bot ist es, wer `channels:manage` hat. Für ein Modellprofil ist es, wer `connections:manage`
-hat. Für eine Eval-Suite ist es, wer die Suite ändern darf:
+hat. Für ein Mitglied ist es, wer `members:manage` hat, außer dem Mitglied selbst. Für eine Eval-Suite ist es, wer die Suite ändern darf:
 eine selbst angemeldete Person, kein API-Schlüssel und kein Administrator, der
 in ihrem Namen handelt, mit `runs:view` sowie `agents:edit` und `agents:run`
 für ihren Agent. Wer auf den Vorschlag reagiert, speichert die Suite und wird

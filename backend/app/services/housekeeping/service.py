@@ -15,7 +15,7 @@ from pydantic import JsonValue
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import record_audit
-from app.core.exceptions import AlreadyExistsError, NotFoundError
+from app.core.exceptions import AlreadyExistsError, AppException, NotFoundError
 from app.core.permissions import AuthContext, Perm
 from app.db.locks import LockScope, hold_subject
 from app.db.models.agent import Agent
@@ -30,6 +30,7 @@ from app.db.models.housekeeping import (
     HousekeepingSnooze,
 )
 from app.db.models.mcp_connection import McpConnection
+from app.db.models.organization import OrganizationMember
 from app.db.models.skill_version import SkillFork
 from app.db.models.watch import Watch
 from app.db.models.workflow import Workflow
@@ -38,6 +39,7 @@ from app.repositories import (
     api_key_repo,
     eval_suite_repo,
     housekeeping_repo,
+    member_estate_repo,
     organization_repo,
     secret_references_repo,
     user_repo,
@@ -51,6 +53,7 @@ from app.schemas.housekeeping import (
     EvalSuiteUsage,
     HousekeepingChange,
     HousekeepingDependant,
+    HousekeepingEstateItem,
     HousekeepingFindingList,
     HousekeepingFindingRead,
     HousekeepingHistoryList,
@@ -58,6 +61,7 @@ from app.schemas.housekeeping import (
     HousekeepingKeepCreate,
     HousekeepingKeepList,
     HousekeepingKeepRead,
+    HousekeepingMemberEstate,
     HousekeepingMuteList,
     HousekeepingMuteRead,
     HousekeepingPlanned,
@@ -70,6 +74,10 @@ from app.schemas.housekeeping import (
     HousekeepingTimelineEvent,
     HousekeepingWeek,
     HousekeepingWeeklySeries,
+    HousekeepingWindDown,
+    HousekeepingWindDownItem,
+    HousekeepingWindDownOutcome,
+    HousekeepingWindDownResult,
     KeepDuration,
     McpServerUsage,
     PlannedActionResourceType,
@@ -99,10 +107,14 @@ from app.services.housekeeping.history import (
     SNOOZED,
     UNMUTED,
     UNSNOOZED,
+    WOUND_DOWN,
     audit_subject,
     read_history,
+    winding_down,
 )
 from app.services.housekeeping.mcp_rules import OUTAGE_WINDOW, checks_per_day
+from app.services.housekeeping.member_estate import act, estate_of, is_theirs
+from app.services.housekeeping.member_rules import MemberInactive
 from app.services.housekeeping.model_rules import AgentExpensiveModel
 from app.services.housekeeping.policy import (
     RULE_TYPES,
@@ -159,6 +171,16 @@ def _not_found(resource_type: str, resource_id: UUID) -> NotFoundError:
     return NotFoundError(
         message="Resource not found",
         details={"resource_type": resource_type, "resource_id": resource_id},
+    )
+
+
+def _acted_since(finding: HousekeepingFinding, last_active_at: datetime | None) -> bool:
+    """Whether a member acted here after the pass that found them inactive."""
+    since = finding.params.get("since")
+    return (
+        last_active_at is not None
+        and isinstance(since, str)
+        and last_active_at > datetime.fromisoformat(since)
     )
 
 
@@ -374,7 +396,7 @@ class HousekeepingService:
             else:
                 refreshed += 1
         for (resource_type, resource_id, rule_key), candidate in wanted.items():
-            await housekeeping_repo.add_finding(
+            finding = await housekeeping_repo.add_finding(
                 self.db,
                 organization_id=organization_id,
                 resource_type=resource_type,
@@ -387,6 +409,8 @@ class HousekeepingService:
                 evidence_as_of=evidence_as_of,
                 now=at,
             )
+            if rule_key == MemberInactive.key:
+                await self._tell_member_inactive(finding)
             opened += 1
         await AutoPause(
             self.db,
@@ -1505,6 +1529,174 @@ class HousekeepingService:
             hidden_dependants=hidden,
         )
 
+    async def member_estate(
+        self, ctx: AuthContext, membership_id: UUID, *, now: datetime | None = None
+    ) -> HousekeepingMemberEstate:
+        """What an inactive member owns here, for somebody who may review them.
+
+        Raises:
+            NotFoundError: The caller may not review the member, or no open suggestion
+                says the member stopped acting here.
+        """
+        member, _review = await self._inactive_member(ctx, membership_id)
+        now = now or datetime.now(UTC)
+        organization = await organization_repo.get_by_id(self.db, ctx.organization_id)
+        days = resolve_settings(
+            organization.housekeeping_settings if organization else None
+        ).member_inactive.days
+        since = now - timedelta(days=days)
+        estate = await estate_of(
+            self.db,
+            organization_id=ctx.organization_id,
+            user_id=member.user_id,
+            since=since,
+            now=now,
+        )
+        return HousekeepingMemberEstate(
+            membership_id=member.id,
+            user_id=member.user_id,
+            name=housekeeping_repo.resource_name(member),
+            since=since,
+            items=[
+                HousekeepingEstateItem(
+                    resource_type=entry.resource_type,
+                    resource_id=entry.resource_id,
+                    name=entry.name,
+                    others_use=entry.others_use,
+                    actions=list(entry.actions),
+                )
+                for entry in estate.entries
+            ],
+            personal=estate.personal,
+        )
+
+    async def _tell_member_inactive(self, finding: HousekeepingFinding) -> None:
+        """Tell those who manage members of a suggestion to review one, as it opens."""
+        days, owned = finding.params.get("days"), finding.params.get("owned")
+        for member in await housekeeping_repo.resources(
+            self.db,
+            organization_id=finding.organization_id,
+            resource_type="member",
+            ids=[finding.resource_id],
+        ):
+            await NotificationService(self.db).housekeeping_member_inactive(
+                organization_id=finding.organization_id,
+                finding_id=finding.id,
+                membership_id=member.id,
+                member_name=housekeeping_repo.resource_name(member),
+                days=days if isinstance(days, int) else 0,
+                owned=owned if isinstance(owned, int) else 0,
+            )
+
+    async def _inactive_member(
+        self, ctx: AuthContext, membership_id: UUID
+    ) -> tuple[OrganizationMember, HousekeepingFinding]:
+        """The member and the open suggestion to review them, when the caller may."""
+        member = await member_estate_repo.member(
+            self.db, organization_id=ctx.organization_id, membership_id=membership_id
+        )
+        if member is None or membership_id not in await actionable_ids(
+            self.db, ctx, "member", [membership_id]
+        ):
+            raise _not_found("member", membership_id)
+        reviews = await housekeeping_repo.open_findings(
+            self.db,
+            organization_id=ctx.organization_id,
+            resource_type="member",
+            resource_id=membership_id,
+            rule="member_inactive",
+        )
+        if not reviews:
+            raise _not_found("member", membership_id)
+        return member, reviews[0]
+
+    async def wind_down(
+        self, ctx: AuthContext, membership_id: UUID, data: HousekeepingWindDown
+    ) -> HousekeepingWindDownResult:
+        """Archive, pause or revoke an inactive member's items, or bring them back to undo it.
+
+        Each item goes through the service that owns it, as the caller, in a savepoint of its
+        own: one refusal leaves the others done. An item that is not the member's, or is
+        personal, is refused here. What is done counts in History against the review, and
+        one entry records the whole step.
+
+        Raises:
+            NotFoundError: The caller may not review the member, or no open suggestion
+                says the member stopped acting here.
+        """
+        member, review = await self._inactive_member(ctx, membership_id)
+        returned = _acted_since(review, member.last_active_at)
+        # Archiving an agent archives its routines too, so agents go last on the way down
+        # and first on the way back; the answers keep the order the items came in.
+        order = sorted(
+            range(len(data.items)),
+            key=lambda index: (
+                (data.items[index].resource_type == "agent")
+                != (data.items[index].action in ("unarchive", "resume"))
+            ),
+        )
+        answered: dict[int, HousekeepingWindDownOutcome] = {}
+        with winding_down(review):
+            for index in order:
+                answered[index] = await self._wind_down_one(
+                    ctx, member, data.items[index], returned=returned
+                )
+        outcomes = [answered[index] for index in range(len(data.items))]
+        done = [outcome for outcome in outcomes if outcome.done]
+        await record_audit(
+            self.db,
+            actor_user_id=ctx.subject_id,
+            organization_id=ctx.organization_id,
+            action=WOUND_DOWN,
+            target_type="member",
+            target_id=str(member.id),
+            details={
+                "finding_id": str(review.id),
+                "done": len(done),
+                "refused": len(outcomes) - len(done),
+                "actions": sorted({outcome.action for outcome in done}),
+            },
+        )
+        return HousekeepingWindDownResult(outcomes=outcomes)
+
+    async def _wind_down_one(
+        self,
+        ctx: AuthContext,
+        member: OrganizationMember,
+        item: HousekeepingWindDownItem,
+        *,
+        returned: bool,
+    ) -> HousekeepingWindDownOutcome:
+        if returned and item.action not in ("unarchive", "resume"):
+            return HousekeepingWindDownOutcome(
+                resource_type=item.resource_type,
+                resource_id=item.resource_id,
+                action=item.action,
+                done=False,
+                message="The member has acted here again since the review opened",
+            )
+        rows = await housekeeping_repo.resources(
+            self.db,
+            organization_id=ctx.organization_id,
+            resource_type=item.resource_type,
+            ids=[item.resource_id],
+        )
+        refused = "This is not one of the member's items in the organization"
+        if rows and is_theirs(rows[0], member.user_id):
+            try:
+                async with self.db.begin_nested():
+                    await act(self.db, ctx, rows[0], item.action)
+                refused = ""
+            except AppException as exc:
+                refused = exc.message
+        return HousekeepingWindDownOutcome(
+            resource_type=item.resource_type,
+            resource_id=item.resource_id,
+            action=item.action,
+            done=not refused,
+            message=refused or None,
+        )
+
     async def item(
         self,
         ctx: AuthContext,
@@ -1579,6 +1771,8 @@ class HousekeepingService:
         )
         if isinstance(row, ApiKey):
             last_used_at = row.last_used_at
+        elif isinstance(row, OrganizationMember):
+            last_used_at = row.last_active_at
         elif isinstance(row, SkillFork):
             last_used_at = await activity_repo.fork_last_used(
                 self.db, organization_id=ctx.organization_id, fork_id=row.id
@@ -1591,7 +1785,7 @@ class HousekeepingService:
                 organization_id=ctx.organization_id,
                 resource_type=resource_type,
                 resource_id=resource_id,
-                created_at=row.created_at,
+                created_at=housekeeping_repo.created_at(row),
                 label=row.label if isinstance(row, ModelProfile) else None,
                 runs_kept_for=_runs_kept_for(row) if isinstance(row, Workflow) else None,
                 flagged_label=next(
@@ -1641,7 +1835,7 @@ class HousekeepingService:
             identity=about.identity,
             owner=about.owner,
             parent_id=about.parent_id,
-            created_at=row.created_at,
+            created_at=housekeeping_repo.created_at(row),
             muted=key in await self._mutes(ctx),
             suggestions=await self._reads(
                 ctx, findings, snoozed=await self._snoozes(ctx, findings)
@@ -1677,7 +1871,7 @@ class HousekeepingService:
         last_used: tuple[datetime | None, UUID | None],
     ) -> list[HousekeepingTimelineEvent]:
         """The dated facts about one resource, oldest first."""
-        events = [HousekeepingTimelineEvent(kind="created", at=row.created_at)]
+        events = [HousekeepingTimelineEvent(kind="created", at=housekeeping_repo.created_at(row))]
         if resource_type in ("agent", "workflow"):
             published = await activity_repo.first_published(
                 self.db,
@@ -2007,7 +2201,8 @@ class HousekeepingService:
         paused, for a key once it is revoked, for a vault secret
         once something refers to it, for a draft never published once it is
         published, and for a model profile once anything names it or runs on
-        it. None applies once its resource is gone. The next pass closes them.
+        it, and for a member once they act here again. None applies once its
+        resource is gone. The next pass closes them.
         """
         by_type: dict[str, list[UUID]] = defaultdict(list)
         for finding in findings:
@@ -2021,6 +2216,7 @@ class HousekeepingService:
         existing: set[tuple[str, UUID]] = set()
         published: set[tuple[str, UUID]] = set()
         paused: set[tuple[str, UUID]] = set()
+        last_seen: dict[UUID, datetime | None] = {}
         for resource_type, ids in by_type.items():
             for row in await housekeeping_repo.resources(
                 self.db, organization_id=organization_id, resource_type=resource_type, ids=ids
@@ -2032,6 +2228,8 @@ class HousekeepingService:
                     published.add((resource_type, row.id))
                 elif isinstance(row, AgentTrigger | Watch) and not row.is_active:
                     paused.add((resource_type, row.id))
+                elif isinstance(row, OrganizationMember):
+                    last_seen[row.id] = row.last_active_at
         unused_profiles = await housekeeping_repo.still_untraced_profiles(
             self.db,
             organization_id=organization_id,
@@ -2051,6 +2249,10 @@ class HousekeepingService:
             and not (
                 finding.rule in ACTIVE_ONLY
                 and (finding.resource_type, finding.resource_id) in paused
+            )
+            and not (
+                finding.resource_type == "member"
+                and _acted_since(finding, last_seen.get(finding.resource_id))
             )
         ]
 

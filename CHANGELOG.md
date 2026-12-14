@@ -45,6 +45,10 @@ Two things are versioned separately from this file and worth knowing about:
   - **History** lists what was archived, paused, revoked, kept or restored, and by whom.
   - **The Architect** lists what can be cleaned up and, when asked, archives, pauses or
     keeps it, each change on its own approval card.
+  - **Members who stopped acting** are suggested for review to whoever manages members,
+    who is also notified. The member's card lists what they own and marks what others
+    still use, and **Wind down** archives, pauses or revokes the rest in one step, with
+    Undo. The Members tab marks the member, and the threshold is set beside the others.
 - **Changing or resetting your password can also revoke everything that acts as
   you.** An unticked **Also revoke everything that acts as me** in both forms ends API
   keys, connected applications, chat accounts and automation secrets in every
@@ -89,6 +93,10 @@ Two things are versioned separately from this file and worth knowing about:
   CREATE INDEX CONCURRENTLY IF NOT EXISTS ix_app_admin_audit_logs_target ON app_admin_audit_logs (organization_id, target_type, target_id, created_at);
   ```
 
+- `0484_member_last_active` records when each member last acted in an organization
+  and backfills it from session, API key and linked chat history. A member with none
+  on record starts from the upgrade, so nobody is suggested for review until the
+  threshold (30 days by default) has passed after it.
 - Automatic pause and automatic revocation of unused API keys are off by default.
   Nothing is paused or revoked until an organization switches them on: pausing under
   **Organization settings → Budget and approvals → Housekeeping**, revocation under

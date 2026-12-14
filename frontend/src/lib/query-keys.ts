@@ -232,6 +232,8 @@ export const qk = {
       ["housekeeping", orgId, "usage", resourceType, resourceId] as const,
     item: (orgId: string | null, resourceType: string, resourceId: string) =>
       ["housekeeping", orgId, "item", resourceType, resourceId] as const,
+    estate: (orgId: string | null, membershipId: string) =>
+      ["housekeeping", orgId, "estate", membershipId] as const,
   },
   agents: {
     all: () => ["agents"] as const,

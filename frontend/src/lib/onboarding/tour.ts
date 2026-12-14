@@ -449,6 +449,14 @@ export const TOUR_STEPS: readonly TourStep[] = [
     target: "housekeeping-detail",
     optional: true,
   },
+  // Only while a member's review is open.
+  {
+    id: "housekeeping-member-estate",
+    page: ROUTES.HOUSEKEEPING,
+    target: "housekeeping-member-estate",
+    permission: Perm.membersManage,
+    optional: true,
+  },
   { id: "chat-start", page: ROUTES.CHAT, target: "chat-start", inTour: true },
   { id: "chat-agent-picker", page: ROUTES.CHAT, target: "chat-agent-picker", inTour: true },
   { id: "chat-composer", page: ROUTES.CHAT, target: "chat-composer" },
