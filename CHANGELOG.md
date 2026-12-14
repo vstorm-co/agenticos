@@ -19,6 +19,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+## [1.123.1] - 2026-12-14
+
 ### Fixed
 
 - Project and chat uploads now continue after a successful session refresh. The console resends only the rejected part and keeps the original destination and progress.
@@ -24924,7 +24926,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.123.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.123.1...HEAD
+[1.123.1]: https://github.com/vstorm-co/agenticos/compare/v1.123.0...v1.123.1
 [1.123.0]: https://github.com/vstorm-co/agenticos/compare/v1.122.0...v1.123.0
 [1.122.0]: https://github.com/vstorm-co/agenticos/compare/v1.121.0...v1.122.0
 [1.121.0]: https://github.com/vstorm-co/agenticos/compare/v1.120.0...v1.121.0
