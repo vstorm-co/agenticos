@@ -1,5 +1,5 @@
 ---
-source_sha: "e8fe70a5fbab"
+source_sha: "115f2cce8a93"
 ---
 
 # Arquitectura { #architecture }
@@ -976,8 +976,8 @@ acceder a sus archivos.
 
 ### Límites de tamaño { #size-limits }
 
-Hay dos, porque hay dos superficies. `MAX_UPLOAD_SIZE_MB` (50MB por defecto) es el
-tope de un documento de la base de conocimiento; `CHAT_MAX_UPLOAD_SIZE_MB` (10MB
+Hay dos, porque hay dos superficies. `MAX_UPLOAD_SIZE_MB` (100 MiB por defecto) es el
+tope de un documento de la base de conocimiento; `CHAT_MAX_UPLOAD_SIZE_MB` (100 MiB
 por defecto) es lo que se puede adjuntar en el chat. Son ajustes separados en lugar
 de uno solo, porque un documento se trocea y se lee de vuelta por recuperación
 mientras que un adjunto a un agent sin workspace se pega entero en el prompt — el

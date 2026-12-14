@@ -10,6 +10,7 @@ open, with the reason written beside them.
 """
 
 from unittest.mock import AsyncMock, MagicMock
+from uuid import uuid4
 
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -35,6 +36,19 @@ def client_and_service(mock_redis: MagicMock):
 async def _get(path: str) -> object:
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         return await client.get(path)
+
+
+async def test_upload_read_stops_one_byte_above_the_public_limit(monkeypatch, client_and_service):
+    from app.api.routes.v1.embed import embed_upload
+
+    monkeypatch.setattr(settings, "EMBED_MAX_UPLOAD_SIZE_MB", 1)
+    upload = MagicMock(filename="a.txt", content_type="text/plain")
+    upload.read = AsyncMock(return_value=b"text")
+
+    client_and_service.find_page.return_value = MagicMock()
+    client_and_service.accept_upload.return_value = MagicMock(id=uuid4(), filename="a.txt")
+    await embed_upload("key", client_and_service, upload, uuid4().hex)
+    upload.read.assert_awaited_once_with(1024**2 + 1)
 
 
 class TestTheHostedConfig:

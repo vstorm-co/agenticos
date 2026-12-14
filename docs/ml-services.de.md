@@ -1,5 +1,5 @@
 ---
-source_sha: "f89f63de9c78"
+source_sha: "1017d37ae720"
 ---
 
 # Die ML-Dienste { #the-ml-services }
@@ -459,7 +459,7 @@ Organisation zeigt es in einer Zeile.
 ## Grenzen { #limits }
 
 Ein einzelner Aufruf nimmt bis zu `ML_MAX_UPLOAD_SIZE_MB` Megabyte an,
-standardmäßig 25, und nur so viele Bytes werden aus dem Body gelesen - eine zu
+standardmäßig 100, und nur so viele Bytes werden aus dem Body gelesen - eine zu
 große Einreichung wird abgelehnt, ohne vorher in den Speicher kopiert worden zu
 sein. Ein Scan liest höchstens 200000 Zeichen, ein Scan mit `phone` höchstens 10.000
 Ziffern: Die Telefonnummernsuche kostet Dutzende Mikrosekunden pro Ziffer, also

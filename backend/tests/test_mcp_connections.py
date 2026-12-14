@@ -4635,8 +4635,9 @@ class TestMcpConnectionService:
         [("me@corp.test", True), ("someone-else@corp.test", False)],
         ids=["same-account", "switched-account"],
     )
+    @pytest.mark.parametrize("renewed", [True, False])
     async def test_a_reconsent_keeps_the_cursor_only_for_the_same_account(
-        self, service, repo, monkeypatch, fresh_account, kept
+        self, service, repo, monkeypatch, fresh_account: str, kept: bool, renewed: bool
     ):
         """Re-authorizing a mailbox already being read must not move its position -
         a snapshot would skip everything between the last poll and now. But the
@@ -4650,6 +4651,12 @@ class TestMcpConnectionService:
         pending.purpose = "portal"
         pending.portal_key = "google"
         pending.poll_cursor = {"history_id": "400", "account": "me@corp.test"}
+        pending.oauth_payload = _seal_into(
+            pending,
+            _base_payload(
+                provider="google", access_token="OLDER", refresh_token="OLD"
+            ).model_dump_json(),
+        )
         pending.oauth_pending_payload = _seal_into(
             pending, _base_payload(provider="google").model_dump_json()
         )
@@ -4660,7 +4667,10 @@ class TestMcpConnectionService:
             "exchange_code",
             AsyncMock(
                 return_value=google_oauth.GoogleToken(
-                    access_token="AT", refresh_token="RT", expires_in=3600, granted_scopes=[]
+                    access_token="AT",
+                    refresh_token="RT" if renewed else None,
+                    expires_in=3600,
+                    granted_scopes=[],
                 )
             ),
         )
@@ -4670,9 +4680,17 @@ class TestMcpConnectionService:
             mcp_connection_service.portals, "get_adapter", MagicMock(return_value=adapter)
         )
 
+        if not renewed and not kept:
+            with pytest.raises(mcp_oauth.OAuthError, match="offline access"):
+                await service.oauth_callback(state="state-google", code="the-code")
+            repo.update.assert_not_awaited()
+            return
         await service.oauth_callback(state="state-google", code="the-code")
 
-        stored = repo.update.call_args.kwargs["update_data"]["poll_cursor"]
+        updates = repo.update.call_args.kwargs["update_data"]
+        grant = McpOAuthPayload.model_validate_json(_open_from(pending, updates["oauth_payload"]))
+        assert grant.refresh_token.get_secret_value() == ("RT" if renewed else "OLD")
+        stored = updates["poll_cursor"]
         assert stored == (pending.poll_cursor if kept else fresh)
 
     @pytest.mark.anyio
@@ -7519,6 +7537,37 @@ async def test_platform_adapter_does_not_reclassify_unexpected_failures(content)
     call = AsyncMock(side_effect=error)
     with pytest.raises(ToolFailed):
         await _platform_domain_result(MagicMock(), call, "test", {})
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("name", ["ensure_task_board", "create_task"])
+async def test_project_task_targets_are_explicit_and_never_change_audience(name: str) -> None:
+    from unittest.mock import AsyncMock, MagicMock
+    from uuid import uuid4
+
+    from app.agents.deps import AgentDeps
+    from app.agents.mcp import _platform_domain_result
+
+    project = uuid4()
+    ctx = MagicMock(deps=AgentDeps(conversation_project_id=project))
+    call = AsyncMock(return_value={"ok": True})
+
+    def args(**fields: str | None) -> dict[str, object]:
+        return fields if name == "ensure_task_board" else {"task": {"title": "Check", **fields}}
+
+    refused = await _platform_domain_result(ctx, call, name, args())
+    assert refused["error"]["code"] == "TASK_SCOPE_REQUIRED"
+    call.assert_not_awaited()
+    original = args(scope="project")
+    await _platform_domain_result(ctx, call, name, original)
+    call.assert_awaited_once_with(name, args(scope="project", scope_id=str(project)))
+    assert original == args(scope="project")
+    for data in (args(scope="private"), args(scope="project", scope_id=str(uuid4()))):
+        await _platform_domain_result(ctx, call, name, data)
+        call.assert_awaited_with(name, data)
+    ctx.deps = AgentDeps()
+    await _platform_domain_result(ctx, call, name, original)
+    call.assert_awaited_with(name, original)
 
 
 @pytest.mark.anyio

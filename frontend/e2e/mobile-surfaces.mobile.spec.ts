@@ -547,8 +547,9 @@ for (const platform of ["ios", "android"] as const) {
       await page.goto(href);
       const row = page.getByRole("row").filter({ hasText: filename });
       await expect(row.getByText(filename, { exact: true })).toBeVisible();
-      await expect(row.getByText("2.0 KB", { exact: true })).toBeVisible();
+      await expect(row.getByText("pdf · 2.0 KB", { exact: true })).toBeVisible();
       await expect(page.getByText("drag files anywhere to add", { exact: true })).toBeHidden();
+      await expectTouchTarget(row.getByRole("button", { name: filename, exact: true }));
       const index = row.getByRole("button", { name: `Index ${filename}` });
       await expectTouchTarget(index);
       const menu = row.getByRole("button", { name: `More actions for ${filename}` });

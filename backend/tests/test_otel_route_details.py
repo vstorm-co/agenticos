@@ -15,9 +15,14 @@ still there - when it is fixed, the last test in this file fails and the module 
 away. What a client actually receives is `tests/api/test_method_not_allowed.py`.
 """
 
+from contextlib import AsyncExitStack
 from typing import Any
 
+import fastapi.routing
 import pytest
+from fastapi.dependencies.models import Dependant
+from logfire._internal.integrations.fastapi import patch_fastapi
+from starlette.requests import Request
 
 from app.core import otel_compat
 
@@ -159,3 +164,92 @@ class TestTheRouteObjectThatHasNoPath:
         ]
 
         assert partial_without_path, "nothing matches PARTIAL without a path any more"
+
+
+async def _solve(request: Request | None) -> object:
+    """Call the installed `solve_dependencies` the way FastAPI does."""
+    async with AsyncExitStack() as stack:
+        return await fastapi.routing.solve_dependencies(
+            request=request, dependant=Dependant(), async_exit_stack=stack, embed_body_fields=False
+        )
+
+
+class TestLifespanDependenciesSkipLogfire:
+    """FastAPI 0.166+ resolves the app's dependencies at startup with no request, and
+    Logfire's replacement of `solve_dependencies` read `request.scope` from it - so
+    no instrumented app started (#4038)."""
+
+    def _install(self, monkeypatch: pytest.MonkeyPatch) -> tuple[list[object], list[object]]:
+        """Patch over a stand-in for Logfire's function, recording who saw each call."""
+        logfire_saw: list[object] = []
+        fastapi_saw: list[object] = []
+
+        async def logfire_solve(*, request: object, **_kwargs: object) -> str:
+            logfire_saw.append(request)
+            return "logfire"
+
+        async def fastapi_solve(*, request: object, **_kwargs: object) -> str:
+            fastapi_saw.append(request)
+            return "fastapi"
+
+        monkeypatch.setattr(fastapi.routing, "solve_dependencies", logfire_solve)
+        monkeypatch.setattr(otel_compat, "_fastapi_solve_dependencies", fastapi_solve)
+        otel_compat.patch_lifespan_dependencies()
+        return logfire_saw, fastapi_saw
+
+    @pytest.mark.anyio
+    async def test_the_startup_call_goes_straight_to_fastapi(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        logfire_saw, fastapi_saw = self._install(monkeypatch)
+
+        result = await _solve(None)
+
+        assert result == "fastapi"
+        assert fastapi_saw == [None]
+        assert logfire_saw == []
+
+    @pytest.mark.anyio
+    async def test_a_request_is_still_recorded_by_logfire(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """The arguments Logfire records are what `redact_secret_arguments` scrubs."""
+        logfire_saw, fastapi_saw = self._install(monkeypatch)
+        request = Request({"type": "http"})
+
+        result = await _solve(request)
+
+        assert result == "logfire"
+        assert logfire_saw == [request]
+        assert fastapi_saw == []
+
+    def test_patching_twice_does_not_wrap_the_wrapper(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        self._install(monkeypatch)
+        first = fastapi.routing.solve_dependencies
+
+        otel_compat.patch_lifespan_dependencies()
+
+        assert fastapi.routing.solve_dependencies is first
+
+    @pytest.mark.anyio
+    async def test_logfire_still_reads_the_request_it_is_not_given(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """The upstream defect, checked rather than assumed. When a Logfire release
+        carries pydantic/logfire#3028 this fails, and the patch goes.
+
+        `__wrapped__` installs a fresh copy of Logfire's patch without touching the
+        cached one the rest of the suite runs on; monkeypatch puts both globals back.
+        Logfire calls what it wraps before it reads the request, so what it wraps is
+        a plain stand-in rather than a coroutine left un-awaited by the failure.
+        """
+        monkeypatch.setattr(fastapi.routing, "solve_dependencies", lambda **_kwargs: None)
+        monkeypatch.setattr(
+            fastapi.routing, "run_endpoint_function", fastapi.routing.run_endpoint_function
+        )
+        patch_fastapi.__wrapped__()
+
+        with pytest.raises(AttributeError, match="scope"):
+            await _solve(None)

@@ -1,5 +1,5 @@
 ---
-source_sha: "f88f0ed4cd88"
+source_sha: "1fa58c568cd5"
 ---
 
 # Konfiguracja źródeł synchronizacji { #configure-sync-sources }
@@ -504,7 +504,7 @@ więc tyle, co dokumentacja, a nie całe drzewo źródeł.
 
 Zanim klon zapisze cokolwiek na dysk workera, connector mierzy każdy plik, który
 by zapisał. Plik większy niż limit dokumentu bazy wiedzy (`MAX_UPLOAD_SIZE_MB`,
-domyślnie 50 MB) albo łącznie ponad 512 MB plików zostaje odrzucony i nic nie
+domyślnie 100 MiB) albo łącznie ponad 512 MB plików zostaje odrzucony i nic nie
 jest zapisywane.
 
 Dowiązania symboliczne i submoduły nie są śledzone, a dowiązanie nie jest
@@ -632,7 +632,7 @@ i zmienione. Plik jest pobierany z samego Microsoft Graph (z `contentStream`
 elementu), z tokenem aplikacji. Wstępnie uwierzytelniony adres pobierania
 SharePoint nie jest używany: tenant może go już odrzucać, a Microsoft wycofuje go
 1 kwietnia 2027. Plik większy niż limit dokumentu bazy wiedzy
-(`MAX_UPLOAD_SIZE_MB`, domyślnie 50 MB) nie jest pobierany i liczy się jako
+(`MAX_UPLOAD_SIZE_MB`, domyślnie 100 MiB) nie jest pobierany i liczy się jako
 nieudany plik.
 
 Graph spowalnia klienta, który czyta szybko. Zapytanie, które Graph dławi
@@ -869,7 +869,7 @@ Ponadto:
 
 - Dowiązania symboliczne nie są śledzone.
 - Plik większy niż limit dokumentu bazy wiedzy (`MAX_UPLOAD_SIZE_MB`, domyślnie
-  50 MB) nie jest pobierany i liczy się jako nieudany plik.
+  100 MiB) nie jest pobierany i liczy się jako nieudany plik.
 - Plik, którego nazwa ma więcej niż 255 bajtów, kończy się błędem osobno. Litera
   spoza ASCII zajmuje od dwóch do czterech bajtów, więc taka nazwa może mieć mniej
   niż 255 liter.

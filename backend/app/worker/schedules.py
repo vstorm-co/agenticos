@@ -148,6 +148,7 @@ SCHEDULES: tuple[Schedule, ...] = (
     Schedule("sweep-refresh-history", jobs.SWEEP_REFRESH_HISTORY, _HOUR),
     # A teardown reservation whose drop failed for good blocks its collection's
     # name with nothing left to reattempt it (#1364).
+    Schedule("sweep-page-uploads", jobs.SWEEP_PAGE_UPLOADS, _HOUR),
     Schedule("sweep-teardown-reservations", jobs.SWEEP_TEARDOWN_RESERVATIONS, _HOUR),
     # A parse scratch copy whose job was lost, or that a deployment from before
     # #2681 never removed: the document's content, on the media volume (#2681).

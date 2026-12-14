@@ -875,6 +875,7 @@ describe("pictures and scans read by a model", () => {
     await show({ modelReading: true });
     await embeddingsShown();
     await userEvent.type(screen.getByLabelText("Name"), "Manuals");
+    await userEvent.click(await screen.findByText(/^Use a saved model/));
     await userEvent.click(
       within(await screen.findByRole("radiogroup", { name: "Model" })).getByRole("radio", {
         name: /Vision/,

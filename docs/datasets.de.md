@@ -1,5 +1,5 @@
 ---
-source_sha: "a1d5ded1026f"
+source_sha: "1476ac6b0e64"
 title: "Datasets"
 description: "Datasets enthalten die Fragen, an denen ein Agent getestet wird: versionierte Fälle, von Hand geschrieben, aus CSV oder JSONL importiert oder aus einer bewerteten Antwort übernommen."
 ---
@@ -160,7 +160,7 @@ Stoppen Sie alte API- und Worker-Prozesse vor Migration `0374_case_from_conversa
 als eine neue Version hinzu. Der Import gilt ganz oder gar nicht: Ist eine Zeile
 ungültig, wird keine hinzugefügt, und die Ablehnung nennt jede ungültige Zeile,
 damit Sie die Datei korrigieren und es erneut versuchen können. Eine Datei ist
-höchstens 10 MB groß und hat höchstens 10.000 Zeilen
+höchstens 100 MiB groß und hat höchstens 10.000 Zeilen
 (`DATASET_IMPORT_MAX_BYTES`, `DATASET_IMPORT_MAX_ROWS`), und ein Dataset enthält
 höchstens 10.000 Fälle. Ein Wert, der zu tief verschachtelt ist, um ihn zu lesen,
 lehnt seine Zeile ab. In der

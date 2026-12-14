@@ -425,7 +425,7 @@ organization's [Voice card](console.md#the-voice-card) shows it in one line.
 
 ## Limits
 
-A single call accepts up to `ML_MAX_UPLOAD_SIZE_MB` megabytes, 25 by default,
+A single call accepts up to `ML_MAX_UPLOAD_SIZE_MB` megabytes, 100 by default,
 and only that many bytes are read out of the body — an over-large submission is
 refused without having been copied into memory first. One scan reads at most
 200000 characters, and a scan that includes `phone` at most 10,000 digits: the

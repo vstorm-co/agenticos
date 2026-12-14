@@ -205,7 +205,7 @@ export function MarkdownInput({
           event.preventDefault();
           setSlash(null);
           setError(false);
-          if (!tableId || images.some((file) => file.size > 5 * 1024 * 1024)) {
+          if (!tableId || images.some((file) => file.size > 100 * 1024 * 1024)) {
             setError(true);
             return;
           }

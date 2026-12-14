@@ -1898,9 +1898,29 @@ function ChatUIContent({
               compact && "bg-background",
             )}
           >
+            {/* Floating decisions must not resize the measured dock or shift the transcript. */}
+            {pendingApproval && onResumeDecisions && (
+              <div
+                data-chat-approval-overlay
+                className="absolute inset-x-0 bottom-full mx-(--chat-scroll-gutter) pb-2"
+              >
+                <div className={contentRail}>
+                  <div className="chat-composer-width pointer-events-auto max-h-[min(50dvh,28rem)] overflow-y-auto overscroll-contain rounded-xl shadow-lg">
+                    <ToolApprovalDialog
+                      savedDecisions={pendingApproval.savedDecisions}
+                      actionRequests={pendingApproval.actionRequests}
+                      reviewConfigs={pendingApproval.reviewConfigs}
+                      onDecisions={onResumeDecisions}
+                      mayRemember={mayRememberApproval}
+                      disabled={readOnly || !isConnected || isStopping}
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
             {/* Back to the newest message, floating over the transcript just
                 above the composer, round as the phone app's own chrome is. */}
-            {behindLatest && onJumpToLatest && (
+            {behindLatest && onJumpToLatest && !(pendingApproval && onResumeDecisions) && (
               <button
                 type="button"
                 onClick={onJumpToLatest}
@@ -1916,7 +1936,7 @@ function ChatUIContent({
               </button>
             )}
             <div data-chat-composer-region className="mx-(--chat-scroll-gutter)">
-              {/* Findings and approval decisions sit beside the composer. */}
+              {/* Findings sit beside the composer. */}
               {conversationId && !compact && (
                 <div className={cn(contentRail, "pointer-events-auto")}>
                   <OutcomeCards
@@ -1930,20 +1950,6 @@ function ChatUIContent({
                   className={cn(contentRail, "chat-composer-suggestions pointer-events-auto pb-2")}
                 >
                   <ConnectServicesCard gaps={personalGaps} />
-                </div>
-              )}
-              {pendingApproval && onResumeDecisions && (
-                <div className={cn(contentRail, "pointer-events-auto pb-2")}>
-                  <div className="chat-composer-width">
-                    <ToolApprovalDialog
-                      savedDecisions={pendingApproval.savedDecisions}
-                      actionRequests={pendingApproval.actionRequests}
-                      reviewConfigs={pendingApproval.reviewConfigs}
-                      onDecisions={onResumeDecisions}
-                      mayRemember={mayRememberApproval}
-                      disabled={readOnly || !isConnected || isStopping}
-                    />
-                  </div>
                 </div>
               )}
               {pendingConnection && onConnectionResponse && (
@@ -2133,6 +2139,16 @@ function ChatUIContent({
                           costs the row a button. */}
                             <AiConsentGate>
                               <ChatInput
+                                containerProjectId={
+                                  chatProject?.backend === "service" ? chatProject.id : null
+                                }
+                                containerConversationId={
+                                  !chatProject &&
+                                  workspace?.backend === "service" &&
+                                  workspace.scope === "conversation"
+                                    ? conversationId
+                                    : null
+                                }
                                 composerDraft={composerDraft}
                                 autoFocus={
                                   !compact && !onCall && !(showDailyBriefing && phoneLayout)

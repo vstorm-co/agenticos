@@ -1,5 +1,5 @@
 ---
-source_sha: "1cca91524260"
+source_sha: "5572fb742ac8"
 ---
 
 # Modele i providery { #models-and-providers }
@@ -176,13 +176,7 @@ endpoint albo drugie API OpenAI, edytuj profil w miejscu:
 `params` lub `label` i zachowuje id. Każdy agent na tym profilu używa zmiany od
 następnego runu. Nikt nie musi niczego ponownie publikować.
 
-W panelu modelu w Builderze i w każdym innym wyborze modelu (bazy wiedzy,
-onboarding, utrzymanie pamięci, czat) wybór z listy zapisuje się sam: inny model
-jest wybrany od razu, a inny klucz, API lub region używanego modelu zmienia go w
-miejscu, za czym idzie każdy agent na tym modelu. To, co wpisujesz, czeka na
-przycisk: endpoint pokazuje **Zaktualizuj model** przy używanym modelu i **Dodaj
-model** przy nowym, tak samo model, któremu nadajesz własną nazwę. Użyj
-**Nazwij to inaczej**, aby dać tylko temu agentowi osobny model.
+W Builderze pole **Klucz** pokazuje dostępne dla Ciebie klucze z Vaulta dla wybranego dostawcy. Otwarcie listy odświeża ją. Jeśli zapisany klucz jest niedostępny, wybierz nowy. Kliknij **Zaktualizuj model**, aby potwierdzić zmianę dla wszystkich agentów korzystających z profilu. Aby zachować dotychczasowy profil, otwórz **Ustawienia profilu**, wypełnij pole **Nazwa** i kliknij **Dodaj model**.
 
 Edycja podlega tym samym regułom co tworzenie i wymaga tego samego uprawnienia
 `connections:manage`. Nowy klucz musi być w vaulcie tej organizacji, musi być dla

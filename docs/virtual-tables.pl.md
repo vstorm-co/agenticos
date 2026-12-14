@@ -1,5 +1,5 @@
 ---
-source_sha: "a50606fec96f"
+source_sha: "21cd00e9f2b7"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -28,7 +28,7 @@ Typowaną **Wartość domyślną** ustawisz w ustawieniach lub przy dodawaniu ko
 
 Szybkie dodawanie jest bezpośrednio za załadowanymi wierszami, w ich obszarze przewijania. Eksport CSV w konsoli zawiera cztery właściwości rekordu. Eksport API zachowuje dotychczasowy format, chyba że podasz `include_metadata: true`. Przy tworzeniu tabeli z eksportowanego CSV pola systemowe są pomijane; importowane rekordy dostają nowe metadane systemowe.
 
-W dokumencie Markdown wpisz `/` na początku wiersza, aby wyszukać blok: zadanie, nagłówek, listę, cytat, kod, separator, tabelę, zdjęcie, wideo lub link. Strzałki i Enter wybierają blok; Escape zamyka menu. Skopiowane zdjęcia można wkleić bezpośrednio do edytora. Zdjęcia PNG, JPEG, GIF i WebP do 5 MiB są przechowywane z tabelą, wliczane do jej limitu miejsca i objęte jej bieżącymi uprawnieniami dostępu. Pozostają dostępne po archiwizacji tabeli, również przez odwołania zachowane w historii rekordów.
+W dokumencie Markdown wpisz `/` na początku wiersza, aby wyszukać blok: zadanie, nagłówek, listę, cytat, kod, separator, tabelę, zdjęcie, wideo lub link. Strzałki i Enter wybierają blok; Escape zamyka menu. Skopiowane zdjęcia można wkleić bezpośrednio do edytora. Zdjęcia PNG, JPEG, GIF i WebP do 100 MiB są przechowywane z tabelą, wliczane do jej limitu miejsca i objęte jej bieżącymi uprawnieniami dostępu. Pozostają dostępne po archiwizacji tabeli, również przez odwołania zachowane w historii rekordów.
 
 Obraz z bazy wiedzy, który agent lub workflow zapisze jako `![podpis](picture:<id>)`, jest przy zapisie kopiowany do tabeli na podstawie dostępu zapisującego do bazy wiedzy, a potem pokazywany czytelnikom tabeli jak wklejone zdjęcie; obraz, którego zapisujący nie może odczytać, odrzuca rekord jako `INVALID_RECORD`. Jeden zapis kopiuje najwyżej 20 obrazów, każdy czytany raz, niezależnie od tego, ile rekordów i komórek go wskazuje. Krok workflow `convert.markdown_to_email` zamienia taką komórkę na treść e-maila z obrazami dołączonymi w treści, do wysłania przez Outlook.
 
@@ -736,7 +736,7 @@ tabeli, tabela zostanie zarchiwizowana albo wiersza nie da się odczytać jako C
 
 `POST /tables/{id}/imports` zaczyna import z nazwą pliku, rozmiarem, separatorem (`,`,
 `;` lub tabulator) i celem każdej kolumny pliku (id kolumny, `external_id` albo
-`null`); jest odrzucany dla klucza agenta i powyżej `TABLES_MAX_IMPORT_BYTES` (5 GiB), a z
+`null`); jest odrzucany dla klucza agenta i powyżej `TABLES_MAX_IMPORT_BYTES` (100 MiB), a z
 `QUOTA_EXCEEDED`, gdy importy organizacji trzymałyby naraz więcej plików niż
 `TABLES_MAX_STAGED_IMPORT_BYTES_PER_ORGANIZATION` (10 GiB).
 Każda część to surowe bajty `PUT /tables/{id}/imports/{import_id}/parts/{index}`, po
@@ -1168,7 +1168,7 @@ przekroczył.
 |---|---|---|
 | `TABLES_MAX_PER_ORGANIZATION` | 200 | Tabele organizacji. Zarchiwizowane się liczą, bo tabela nigdy nie jest usuwana |
 | `TABLES_MAX_RECORDS_PER_TABLE` | 100 000 | Rekordy w jednej tabeli. Aktualizacja rekordu w pełnej tabeli jest dozwolona |
-| `TABLES_MAX_IMPORT_BYTES` | 5 GiB | Jeden plik CSV importowany w tle |
+| `TABLES_MAX_IMPORT_BYTES` | 100 MiB | Jeden plik CSV importowany w tle |
 | `TABLES_MAX_STAGED_IMPORT_BYTES_PER_ORGANIZATION` | 10 GiB | Pliki, które importy w tle jednej organizacji trzymają naraz |
 | `TABLES_MAX_RECORD_BYTES` | 1 000 000 | Zserializowane wartości jednego rekordu, w bajtach |
 | `TABLES_MAX_STORAGE_BYTES_PER_ORGANIZATION` | 1,073,741,824 | Bajty danych JSONB PostgreSQL na organizację łącznie dla rekordów (ich wartości i tego, co wypełnienie agenta zapisało o każdej komórce), historii, potwierdzeń, outboxa i komentarzy do rekordów; narzut tabel i indeksów jest osobny |

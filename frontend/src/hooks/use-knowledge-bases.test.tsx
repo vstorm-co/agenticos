@@ -4,7 +4,12 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { toast } from "sonner";
 
-import { useKBDetail, useKnowledgeBaseFor, useKnowledgeBases } from "./use-knowledge-bases";
+import {
+  useKBDetail,
+  useKnowledgeBaseFor,
+  useKnowledgeBases,
+  useParseDocuments,
+} from "./use-knowledge-bases";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { parseErrorMessage } from "@/lib/api-error";
 import { qk } from "@/lib/query-keys";
@@ -164,6 +169,45 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+});
+
+describe("parsing a selection", () => {
+  it("refreshes only queued originals and continues after one refusal", async () => {
+    const first = qk.kb.documentParsed("kb-1", "first");
+    const refused = qk.kb.documentParsed("kb-1", "refused");
+    const page = [...qk.kb.documents("kb-1"), 1];
+    const other = [...qk.kb.documents("kb-2"), 1];
+    for (const key of [first, refused, page, other]) client.setQueryData(key, "cached");
+    vi.mocked(apiClient.post).mockResolvedValueOnce({}).mockRejectedValueOnce(new Error("busy"));
+    const { result } = renderHook(() => useParseDocuments("kb-1"), { wrapper });
+    expect(await result.current(["first", "refused", "last"])).toEqual(["first", "last"]);
+    expect(toast.error).toHaveBeenCalledOnce();
+    expect(client.getQueryData(first)).toBeUndefined();
+    expect(client.getQueryData(refused)).toBe("cached");
+    expect(client.getQueryState(page)?.isInvalidated).toBe(true);
+    expect(client.getQueryState(other)?.isInvalidated).toBe(false);
+  });
+
+  it.each(["success", "failure"])(
+    "stops the queue on a tenant switch during %s",
+    async (outcome) => {
+      useOrgStore.setState({ activeOrgId: "org-a" });
+      const first = Promise.withResolvers<unknown>();
+      vi.mocked(apiClient.post).mockImplementationOnce(() => first.promise);
+      const { result } = renderHook(() => useParseDocuments("kb-1"), { wrapper });
+      const parse = result.current;
+      const queued = parse(["first", "second"]);
+      await act(async () => {
+        useOrgStore.setState({ activeOrgId: "org-b" });
+      });
+      if (outcome === "success") first.resolve({});
+      else first.reject(new Error("access changed"));
+      expect(await queued).toEqual([]);
+      expect(await parse(["third"])).toEqual([]);
+      expect(apiClient.post).toHaveBeenCalledOnce();
+      expect(toast.error).not.toHaveBeenCalled();
+    },
+  );
 });
 
 describe("the base a citation's collection belongs to", () => {

@@ -243,20 +243,32 @@ export const MarkdownContent = memo(function MarkdownContent({
   const fences = useContext(MarkdownFences);
   const components = useMemo<Components>(
     () => ({
-      pre({ children, node: _node, ...props }) {
+      pre({ children, className, node: _node, ...props }) {
+        // A fence without a language and an inline span both arrive as classless
+        // code. The pre parent identifies a block, including during streaming.
+        const code = isValidElement<{ children?: React.ReactNode; className?: string }>(children)
+          ? children.props
+          : undefined;
+        const body = code ? code.children : children;
+        const codeContent = textOf(body);
+        const lang = languageLabel(code?.className);
+        const diagram = /[\u2500-\u257f]/u.test(codeContent);
         const block = (
-          <pre className="overflow-x-auto p-3.5 text-[12.5px] leading-relaxed" {...props}>
-            {children}
+          <pre
+            {...props}
+            className={cn(
+              "max-w-full overflow-x-auto px-4 py-3.5 font-mono text-[13px] leading-5 font-normal tracking-normal whitespace-pre [font-variant-ligatures:none]",
+              diagram && "markdown-text-diagram",
+              className,
+            )}
+          >
+            <code className={cn("block w-max min-w-full [font:inherit]", code?.className)}>
+              {body}
+            </code>
           </pre>
         );
         if (bareCode) return block;
 
-        const codeElement = children as React.ReactElement<{
-          children?: React.ReactNode;
-          className?: string;
-        }>;
-        const codeContent = textOf(codeElement?.props?.children);
-        const lang = languageLabel(codeElement?.props?.className);
         const fenced = lang ? fences[lang]?.(codeContent) : null;
         if (fenced) return fenced;
         if (lang === "mermaid") {
@@ -278,22 +290,14 @@ export const MarkdownContent = memo(function MarkdownContent({
         );
       },
       code({ className, children, node: _node, ...props }) {
-        const isInline = !className;
-        if (isInline) {
-          return (
-            <code
-              // `box-decoration-clone`: a span that wraps - a package name in a
-              // narrow table cell - keeps its padding and corners on every line
-              // instead of breaking into a pill with its ends cut off.
-              className="bg-foreground/8 text-foreground rounded box-decoration-clone px-1.5 py-0.5 font-mono text-[0.85em]"
-              {...props}
-            >
-              {children}
-            </code>
-          );
-        }
         return (
-          <code className={className} {...props}>
+          <code
+            className={cn(
+              "bg-foreground/8 text-foreground rounded box-decoration-clone px-1.5 py-0.5 font-mono text-[0.85em]",
+              className,
+            )}
+            {...props}
+          >
             {children}
           </code>
         );

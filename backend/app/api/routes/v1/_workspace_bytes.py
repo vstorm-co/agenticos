@@ -13,13 +13,31 @@ player asked for (#2310).
 
 import re
 from pathlib import PurePosixPath
-from typing import Literal
+from typing import Annotated, Literal
+from uuid import UUID
 
-from fastapi import Response
+from fastapi import Depends, File, Form, Response, UploadFile
 from fastapi.responses import StreamingResponse
 
 from app.api.responses import content_disposition
 from app.services.file_storage import get_file_storage
+from app.services.workspace_upload import PART_BYTES, WorkspacePart
+
+
+async def read_workspace_part(
+    upload_id: UUID = Form(...),
+    path: str = Form(...),
+    size: int = Form(...),
+    offset: int = Form(...),
+    file: UploadFile = File(...),
+    cancel: bool = Form(False),
+) -> WorkspacePart:
+    """Bound even a chunked request without Content-Length."""
+    return WorkspacePart(upload_id, path, size, offset, await file.read(PART_BYTES + 1), cancel)
+
+
+UploadPart = Annotated[WorkspacePart, Depends(read_workspace_part)]
+
 
 INLINE_TYPES: dict[str, str] = {
     ".png": "image/png",

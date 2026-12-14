@@ -90,7 +90,7 @@ it("leaves plain clipboard text and read-only fields to the native input", () =>
   ).toBe(true);
   expect(uploadTableImage).not.toHaveBeenCalled();
 });
-it("rejects missing table context and images larger than 5 MiB before upload", async () => {
+it("rejects missing table context and images larger than 100 MiB before upload", async () => {
   const props = {
     id: "body",
     "aria-label": "Body",
@@ -104,7 +104,7 @@ it("rejects missing table context and images larger than 5 MiB before upload", a
   rerender(<MarkdownInput {...props} tableId="table" />);
   fireEvent.paste(screen.getByRole("textbox"), {
     clipboardData: {
-      files: [new File([new Uint8Array(5 * 1024 * 1024 + 1)], "large.png", { type: "image/png" })],
+      files: [Object.defineProperty(image(), "size", { value: 100 * 1024 * 1024 + 1 })],
     },
   });
   expect(uploadTableImage).not.toHaveBeenCalled();

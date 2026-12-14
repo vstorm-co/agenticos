@@ -148,6 +148,19 @@ def _unfiled_of(tenant: UUID | None) -> ColumnElement[bool]:
     return and_(RAGDocument.knowledge_base_id.is_(None), tag)
 
 
+async def uploaded_bytes(db: AsyncSession, scope: CollectionScope) -> int:
+    """Serialize uploads before measuring original files in this base's scope."""
+    await db.execute(
+        select(KnowledgeBase.id)
+        .where(KnowledgeBase.id == scope.knowledge_base_id)
+        .with_for_update(key_share=True)
+    )
+    total = await db.scalar(
+        select(func.sum(RAGDocument.filesize)).where(in_collection_scope(scope))
+    )
+    return total or 0
+
+
 async def get_by_id(db: AsyncSession, doc_id: UUID) -> RAGDocument | None:
     """Get a RAG document by ID."""
     return await db.get(RAGDocument, doc_id)

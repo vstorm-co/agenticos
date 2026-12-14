@@ -26,6 +26,7 @@ from app.services.attachment_reading import (
     AttachmentReadingService,
 )
 from app.services.conversation import ConversationService
+from app.services.file_limits import check_single_upload
 from app.services.file_storage import (
     ALLOWED_MIME_TYPES,
     ARCHIVE_FILE_TYPE,
@@ -1050,6 +1051,7 @@ class FileUploadService(DocumentText):
         is_valid, error = self.validate_upload(content_type, len(file_data), filename)
         if not is_valid:
             raise BadRequestError(message=error or "Invalid file")
+        await check_single_upload(self.db, len(file_data))
         is_valid, error = self.validate_bytes(file_data, content_type, filename)
         if not is_valid:
             raise BadRequestError(message=error or "Invalid file")

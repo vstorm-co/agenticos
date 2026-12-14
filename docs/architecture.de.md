@@ -1,5 +1,5 @@
 ---
-source_sha: "e8fe70a5fbab"
+source_sha: "115f2cce8a93"
 ---
 
 # Architektur { #architecture }
@@ -994,8 +994,8 @@ Datei kann auf seine Dateien zugreifen.
 ### Größenbeschränkungen { #size-limits }
 
 Es gibt zwei, weil es zwei Oberflächen gibt. `MAX_UPLOAD_SIZE_MB` (voreingestellt
-50 MB) ist die Obergrenze für Dokumente der Knowledge Base;
-`CHAT_MAX_UPLOAD_SIZE_MB` (voreingestellt 10 MB) ist das, was im Chat angehängt
+100 MiB) ist die Obergrenze für Dokumente der Knowledge Base;
+`CHAT_MAX_UPLOAD_SIZE_MB` (voreingestellt 100 MiB) ist das, was im Chat angehängt
 werden darf. Es sind getrennte Einstellungen statt einer, denn ein Dokument wird
 gechunkt und über Retrieval zurückgelesen, während ein Anhang an einen Agent ohne
 Workspace ganz in den Prompt eingefügt wird — dieselbe Größe schlägt bei jedem

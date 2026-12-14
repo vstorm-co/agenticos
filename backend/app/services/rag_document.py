@@ -63,6 +63,7 @@ from app.schemas.rag import (
     RAGTrackedDocumentList,
 )
 from app.schemas.sync_source import blank_is_absent
+from app.services.file_limits import check_knowledge_upload
 from app.services.file_storage import get_file_storage, sniff_image_header
 from app.services.background_jobs import enqueue
 from app.services.collection_access import readable_kb
@@ -548,6 +549,7 @@ class RAGDocumentService:
                 details={"collection": collection_name},
             )
 
+        await check_knowledge_upload(self.db, collection, len(file_data))
         storage = get_file_storage()
         storage_path = await storage.save(f"rag/{collection_name}", filename, file_data)
         rag_doc = await self.create_document(

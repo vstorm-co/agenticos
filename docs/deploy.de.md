@@ -1,5 +1,5 @@
 ---
-source_sha: "bea7bc691289"
+source_sha: "dc5347c2b4fb"
 ---
 
 # Auf einem Server deployen { #deploy-to-a-server }
@@ -457,7 +457,7 @@ beispielsweise als `/etc/nginx/conf.d/agenticos.conf`, und führen Sie vor dem
 Neuladen `nginx -t` aus.
 
 Der API-Host und die aufgeführten Multipart-Upload-Routen der Konsole setzen
-`client_max_body_size 55m;`: den größten Wert aus
+`client_max_body_size 105m;`: den größten Wert aus
 `MAX_UPLOAD_SIZE_MB`, `CHAT_MAX_UPLOAD_SIZE_MB`, `EMBED_MAX_UPLOAD_SIZE_MB` und
 `ML_MAX_UPLOAD_SIZE_MB` plus 5 MiB für den Multipart-Rahmen. Erhöhen Sie **beide**
 Proxy-Grenzen, wenn Sie diesen größten Wert erhöhen. Nginx erlaubt sonst nur

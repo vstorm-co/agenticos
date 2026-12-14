@@ -203,3 +203,30 @@ async def test_local_admission_defaults_on_and_partial_writes_preserve_disabled_
     with pytest.raises(AuthorizationError, match="identity provider"):
         await service.require_password_sign_in()
     assert (await service.branding()).password_sign_in_enabled is False
+
+
+async def test_upload_limits_follow_the_deployment_before_and_after_first_save(
+    db: AsyncSession,
+) -> None:
+    repo = deployment_settings_repo
+    assert await repo.file_limit_mb(db, "single") == 100
+    assert await repo.file_limit_mb(db, "project") == 3072
+    assert await repo.file_limit_mb(db, "chat") == 3072
+    assert await repo.file_limit_mb(db, "knowledge_base") == 3072
+
+    await repo.upsert(
+        db, update_data={"max_project_files_mb": 8192, "max_knowledge_base_files_mb": 0}
+    )
+    assert await repo.file_limit_mb(db, "chat") == 8192
+    assert await repo.file_limit_mb(db, "knowledge_base") is None
+    read = await DeploymentSettingsService(db).read()
+    assert read.max_project_files_mb == 8192
+    assert read.max_chat_files_mb is None
+    assert read.max_knowledge_base_files_mb == 0
+
+    await repo.upsert(db, update_data={"max_chat_files_mb": 512, "max_single_file_mb": 50})
+    assert await repo.file_limit_mb(db, "chat") == 512
+    assert await repo.file_limit_mb(db, "single") == 50
+    await repo.upsert(db, update_data={"max_chat_files_mb": None, "max_project_files_mb": 0})
+    assert await repo.file_limit_mb(db, "chat") is None
+    assert await repo.file_limit_mb(db, "project") is None

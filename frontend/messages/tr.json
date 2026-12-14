@@ -683,7 +683,10 @@
       "unavailable": "Kullanılamıyor: kaldırıldı veya artık erişiminiz yok",
       "missing": "Artık {place} içinde değil: silindi veya taşındı",
       "inTask": "Bu görevin dosyaları"
-    }
+    },
+    "selectAll": "Tümünü seç",
+    "selectNamed": "{name} dosyasını seç",
+    "selectedCount": "Seçilenler ({count})"
   },
   "invitations": {
     "acceptSuccess": "Kuruluşa katıldınız!",
@@ -978,7 +981,7 @@
       "description": "SKILL.md içeren bir beceri klasörü veya ZIP seçin. Dosyalar ve üst veriler korunur. İçe aktarma betik, test veya bağımlılık kurulumu çalıştırmaz.",
       "directory": "Klasör seç",
       "zip": "ZIP seç",
-      "limits": "Dosya başına 8 MiB · Paket başına 32 MiB · 1.024 dosya.",
+      "limits": "Dosya başına 100 MiB · Paket başına 100 MiB · 1.024 dosya.",
       "reading": "Paket okunuyor…",
       "summary": "{count} kaynak dosyası · {size}",
       "private": "Tam ilk sürümü olan özel bir beceri oluşturur. Mevcut becerilerin üzerine yazılmaz.",
@@ -1177,6 +1180,10 @@
     "portalAccount": {
       "connect": "Bağlan",
       "reconnect": "Yeniden bağlan",
+      "useAnotherAccount": "Başka bir hesap kullan",
+      "switchTitle": "Başka bir {portal} hesabı bağlansın mı?",
+      "switchDescription": "{portal} üzerindeki her tetikleyici ve adım bundan sonra seçeceğiniz hesap üzerinden çalışır ve mevcut hesap değiştirilir. Okudukları posta kutusuna erişimi olan bir hesap seçin.",
+      "switchConfirm": "Devam et",
       "gmail": {
         "ready": "Kuruluşun posta kutusu bağlı.",
         "connect": "Henüz posta kutusu bağlı değil. Yayımlamak için bir posta kutusu gerekir.",
@@ -2529,7 +2536,7 @@
       "insertBlock": "Blok ekle",
       "noBlocks": "Eşleşen blok yok",
       "uploadingImage": "Görsel yükleniyor…",
-      "imageUploadError": "Görsel yapıştırılamadı. En fazla 5 MiB boyutunda PNG, JPEG, GIF veya WebP kullanıp yeniden deneyin.",
+      "imageUploadError": "Görsel yapıştırılamadı. En fazla 100 MiB boyutunda PNG, JPEG, GIF veya WebP kullanıp yeniden deneyin.",
       "blocks": {
         "todo": "Yapılacaklar listesi",
         "heading": "Başlık",
@@ -3658,10 +3665,8 @@
       "documentCount": "{count, plural, =1 {1 belge} other {# belge}}",
       "documents": "Belgeler",
       "downloadFile": "Dosyayı indir",
-      "downloadFile2": "Dosyayı indir",
       "editSource": "Kaynağı düzenle",
       "dragFilesAnywherePage": "Dosyaları bu sayfanın herhangi bir yerine sürükleyin veya bilgisayarınızdan seçin.",
-      "dragFilesToAdd": "Eklemek için dosyaları istediğiniz yere sürükleyin",
       "dropUpload": "Yüklemek için bırakın",
       "embeddedWith": "{model} ile embedding oluşturuldu",
       "everyMinutes": "her {minutes} dakikada",
@@ -3691,14 +3696,12 @@
       "parsedWith": "Şununla ayrıştırıldı",
       "parsedWithOverrides": "Eklediğiniz sonraki dosyalar ve yeniden denediğiniz başarısız dosyalar, bu koleksiyonun ayarlarından alınan <strong>{count, plural, =1 {1 değişiklik} other {# değişiklik}}</strong> uygulanarak ayrıştırılır ve bu durum belirtilir.",
       "previewFile": "Dosyayı önizle",
-      "previewFile2": "Dosyayı önizle",
       "processing": "İşleniyor…",
       "refresh": "Yenile",
       "refreshFailedDescription": "Aşağıda son yüklenen yanıtı görüyorsunuz; güncel olmayabilir.",
       "refreshFailedTitle": "Bilgi tabanı yenilenemedi",
       "remove": "Kaldır",
       "removeDocument": "Belgeyi kaldır",
-      "removeDocument2": "Belgeyi kaldır",
       "removeDocumentTitle": "{filename} kaldırılsın mı?",
       "removeDocumentWarning": "Dosya ve dosyadan dizine eklenen her şey bu bilgi tabanından kaldırılır.",
       "removeSource": "Kaynağı kaldır",
@@ -3718,15 +3721,9 @@
       "sourcePaused": "Bu kaynak duraklatıldı. Eşitlemek için etkinleştirin.",
       "triggerSyncNow": "Eşitlemeyi şimdi başlat",
       "triggerSyncNow2": "Eşitlemeyi şimdi başlat",
-      "typeSize": "Tür / boyut",
       "upload": "Yükle",
       "uploading": "Yükleniyor…",
       "uploading2": "Yükleniyor…",
-      "vectorCount": "{count, plural, =1 {1 vektör} other {# vektör}}",
-      "vectorCountLoaded": "Yüklenen belgelerde {count, plural, =1 {1 vektör} other {# vektör}}",
-      "indexingInProgress": "{count, plural, =1 {Dizin oluşturuluyor: 1 belge işleniyor} other {Dizin oluşturuluyor: # belge işleniyor}}",
-      "indexingComplete": "Dizin oluşturma tamamlandı",
-      "indexingFailed": "{count, plural, =1 {1 belgenin işlenmesi başarısız oldu} other {# belgenin işlenmesi başarısız oldu}}",
       "moreUploads": "Yükleme kuyruğunda {count, plural, one {# dosya daha} other {# dosya daha}}",
       "indexDocument": "Dizine ekle",
       "retryDocument": "Yeniden dene",
@@ -3989,7 +3986,17 @@
       "passwordSignInForced": "Operatörün kurtarma ayarı şu anda yerel oturum açmayı etkinleştiriyor.",
       "emailConfirmationRequired": "Doğrulanmış e-posta adresleri gerektir",
       "emailConfirmationRequiredHint": "Açık olduğunda, adresi doğrulanmamış bir hesap kendisine gönderilen oturum açma bağlantısını açana kadar oturum açamaz ve API'yi kullanamaz. Uygulama yöneticileri bundan muaftır. Önce tanıdığınız kişileri kullanıcı listesinde doğrulanmış olarak işaretleyin. Bu ayarı etkinleştirdiğinizde dağıtım size bir test e-postası gönderir.",
-      "help": "Üzerindeki tüm kuruluşlarla birlikte dağıtımın tamamı: hesaplar, kuruluşlar, sistem durumu, arka plan işleri ve her yerde geçerli ayarlar. Bunu yalnızca dağıtım yöneticileri görür."
+      "help": "Üzerindeki tüm kuruluşlarla birlikte dağıtımın tamamı: hesaplar, kuruluşlar, sistem durumu, arka plan işleri ve her yerde geçerli ayarlar. Bunu yalnızca dağıtım yöneticileri görür.",
+      "limitsProject": "Proje başına dosyalar (MiB)",
+      "limitsChat": "Sohbet başına ekler (MiB)",
+      "limitsKnowledge": "Bilgi tabanı başına dosyalar (MiB)",
+      "limitsFilesHint": "Toplamlar her proje, sohbet ve bilgi tabanı için ayrıdır. 3072 MiB, 3 GiB eder. Toplam sınırını kaldırmak için 0 girin. Varsayılanı geri yüklemek için alanı temizleyin.",
+      "fileLimitsTitle": "Dosya sınırları",
+      "limitsSingle": "Dosya başına üst sınır (MiB)",
+      "limitsDefault": "Sunucu varsayılanı",
+      "limitsSingleHint": "1–100 MiB girin veya boş bırakın. Sunucu dosya başına projelerde ve bilgi tabanlarında {upload} MiB, sohbetlerde {chat} MiB kabul eder. 100 MiB üzerindeki dosyalar doğrudan bağlı sandboxd konteynerine gider ve proje veya sohbet kotasına dahil edilir.",
+      "limitsStorage": "Dosyalar modu çalışma alanı başına {size} MiB kodlanmış veri saklar. Büyük klasörler için kapsayıcı seçin. Kabuk yazmaları sunucunun disk kotasına bağlıdır.",
+      "limitsLinked": "Proje sınırını kullan"
     },
     "channels": {
       "respondToBroadcasts": "Grup etiketlemelerine yanıt ver",
@@ -4539,9 +4546,6 @@
           }
         },
         "column": {
-          "name": "Ad",
-          "belongsTo": "Ait olduğu",
-          "views": "Görünümler",
           "lastChange": "Son değişiklik"
         },
         "belongs": {
@@ -4846,8 +4850,7 @@
       "rag": "RAG",
       "search": "Ara",
       "sync": "Eşitle",
-      "syncSources": "Kaynakları eşitle",
-      "vectorCount": "{count, plural, =1 {1 vektör} other {# vektör}}"
+      "syncSources": "Kaynakları eşitle"
     },
     "skills": {
       "allCategories": "Tüm kategoriler",
@@ -5962,7 +5965,6 @@
       "widenTheWindowAbove": "Yukarıdaki aralıkta hiçbir şey çalışmadı. Aralığı genişletin veya bir agent çalıştırın.",
       "askAnAgent": "Bir agente sor",
       "testFilter": "Test runları",
-      "testRun": "test",
       "testRunsHidden": "Test runları olmadan",
       "testRunsIncluded": "Test runları dahil",
       "testRunsOnly": "Yalnızca test runları",
@@ -6062,7 +6064,25 @@
       "approveNeedsItsAdminPerson": "Yalnızca bu çalıştırmanın adına işlem yaptığı kişi, dağıtım yöneticisi olarak oturum açtığında onaylayabilir. Reddedebilirsiniz.",
       "spendOverTimeHint": "Aralıktaki her günün maliyeti; UTC günlerine göre.",
       "outcomes": "Sonuçlar",
-      "outcomeVerdict": "{verdict, select, good {iyi} bad {kötü} other {nötr}}"
+      "outcomeVerdict": "{verdict, select, good {iyi} bad {kötü} other {nötr}}",
+      "rag": {
+        "title": "RAG",
+        "operation": "İşlem",
+        "all": "Tüm işlemler",
+        "embedding": "Belge vektörleri",
+        "search_embedding": "Arama vektörleri",
+        "image_description": "Görsel açıklaması",
+        "vision": "Sayfa tanıma",
+        "embedding_probe": "Vektör modeli testi",
+        "query_expansion": "Sorgu genişletme",
+        "query_filters": "Sorgu filtreleri",
+        "topic_embedding": "Konu vektörleri",
+        "success": "Tamamlandı",
+        "empty": "Bu dönemde RAG çağrısı yok",
+        "hint": "Bilgi tabanını dizine eklerken, arama yaparken veya bir vektör modelini test ederken yapılan model çağrıları burada görünür.",
+        "loadError": "RAG etkinliği yüklenemedi",
+        "truncated": "Verilerin bir kısmı 16 MiB kayıt sınırını aştı."
+      }
     },
     "adminSettingsLayout": {
       "title": "Dağıtım ayarları",
@@ -6073,7 +6093,8 @@
       "access": "Erişim ve hesaplar",
       "notices": "Duyurular ve bakım modu",
       "services": "Hizmetler ve maliyetler",
-      "operations": "Güncellemeler ve tanılama"
+      "operations": "Güncellemeler ve tanılama",
+      "files": "Dosya sınırları"
     }
   },
   "mcp": {
@@ -6341,7 +6362,9 @@
       "sandboxdMaxSessionsPer": "SANDBOXD_MAX_SESSIONS_PER_TENANT",
       "sandboxdPersistContainers": "SANDBOXD_PERSIST_CONTAINERS",
       "serviceAllowsNoRuntime": "Bu service hiçbir runtime'a izin vermiyor; burada sandbox başlatılamaz. İzin listesi boş.",
-      "whatConnectionAllows": "{name} neler yapabilir"
+      "whatConnectionAllows": "{name} neler yapabilir",
+      "fileTransfer": "Dosya başına aktarım",
+      "sandboxdMaxReadBytes": "SANDBOXD_MAX_READ_BYTES"
     },
     "readFromServiceItself": "Service'in kendisinden okunur ve yalnızca orada değiştirilebilir. Bunlar bu bağlantıdaki her Agent için geçerli sınırlardır.",
     "readSoManyWorkspaces": "{count} workspace okundu; daha fazlası var. ",
@@ -8496,7 +8519,6 @@
     "name2": "Ad",
     "name4": "Ad",
     "name5": "Ad",
-    "nameSomethingElse": "Başka bir ad verin",
     "namedEnabled": "{name} etkinleştirildi",
     "namedSoOrganizationCan": "Kuruluşun key'i yenileyebilmesi veya tüm Agent'ları aynı anda başka bir yere yönlendirebilmesi için adlandırıldı.",
     "nativeClientOriginNote": "Browser sizin için Origin başlığı gönderir. Kendi client'ınız aşağıdaki izin verilen siteler listesinde bir Origin ayarlamalıdır; aksi halde socket 4003 koduyla kapanır.",
@@ -8781,13 +8803,11 @@
     "use": "Kullan",
     "useCustomModel": "<mono>{name}</mono> kullan",
     "useSavedModelCount": "Kayıtlı modeli kullan ({count})",
-    "modelInUse": "Kullanımda",
     "modelApi": "API",
     "modelApiResponses": "Responses",
     "modelApiChat": "Chat Completions",
     "modelApiHint": "OpenAI'nin kendi API'si her modeli Responses üzerinden, en yeni modellerini ise yalnızca oradan sunar. OpenAI uyumlu sunucuların çoğu (vLLM, LM Studio) yalnızca Chat Completions uygular.",
     "modelApiHintAzure": "Responses için Azure key'inde güncel bir api_version gerekir; Chat Completions her sürümle çalışır.",
-    "usingKey": "<strong>{name}</strong> kullanılıyor",
     "variableDescription": "{index}. değişkenin açıklaması",
     "variableDescriptionPlaceholder": "Ziyaretçinin kullandığı plan",
     "variableName": "{index}. değişkenin adı",
@@ -9227,7 +9247,8 @@
     "attachmentReaderConnection": "{name} · {style}",
     "attachmentReaderMissing": "Artık kullanılamayan bir ayrıştırıcı sunucusu",
     "attachmentReaderOrganization": "Kuruluştaki gibi",
-    "attachmentReaderHint": "Kuruluşun seçimi yerine bu ajanın sohbetlerine eklenen belgeleri okuyan şey. Ayrıştırıcı sunucusu ajan yayımlanırken denetlenir."
+    "attachmentReaderHint": "Kuruluşun seçimi yerine bu ajanın sohbetlerine eklenen belgeleri okuyan şey. Ayrıştırıcı sunucusu ajan yayımlanırken denetlenir.",
+    "profileSettings": "Profil ayarları"
   },
   "dashboard": {
     "edit": {
@@ -11713,7 +11734,9 @@
       "callOff": "Aramaları Voice kartından açın",
       "attachmentReading": "Okunuyor…",
       "attachmentReadFailed": "Okunamadı",
-      "waitingForAttachments": "Eklerin okunması bekleniyor"
+      "waitingForAttachments": "Eklerin okunması bekleniyor",
+      "shareLarge": "Büyük dosyalar {project} projesine kaydedilsin mi? Projeye erişimi olan herkes bu dosyaları okuyabilir.",
+      "containerDrop": "100 MiB üzerindeki dosyalar sandboxd konteynerine gider."
     },
     "knowledgeBase": "Bilgi tabanı",
     "link": "Bağlantı",
@@ -13719,7 +13742,9 @@
     "whereVisionStops": "Modelin durduğu yer. Her sayfa bir model çağrısıdır, bu yüzden bir belgenin maliyetini bu sınırlar.",
     "howLongVisionMay": "Platformun bir belge için modeli ne kadar beklediği.",
     "whereMarkdownStops": "Sunucunun durduğu yer. Bir belgenin maliyetini bu sınırlar.",
-    "howLongMarkdownMay": "Platformun bir belge için sunucuyu ne kadar beklediği."
+    "howLongMarkdownMay": "Platformun bir belge için sunucuyu ne kadar beklediği.",
+    "previewParseSelected": "Seçilenleri ayrıştır ({count})",
+    "selectStored": "Bu sayfadaki tüm kayıtlı orijinalleri seç"
   },
   "rag": {
     "addSyncSource": "Eşitleme kaynağı ekle",
@@ -15384,7 +15409,9 @@
       "save": "Değişiklikleri kaydet",
       "discardTitle": "Değişiklikler atılsın mı?",
       "discardBody": "Düzenlemeleriniz kaydedilmedi. Düzenleyiciyi kapatıp bunları atmak istiyor musunuz?",
-      "discard": "Değişiklikleri at"
+      "discard": "Değişiklikleri at",
+      "moving": "Taşınıyor ({count})",
+      "folderReadFailed": "Klasördeki dosyalar okunamadı. Klasör yükleme seçeneğini deneyin."
     },
     "sandbox": {
       "label": "Proje sandbox’ı",
@@ -15397,15 +15424,13 @@
       "configured": "Yapılandırılmış sandbox",
       "containerHint": "Agent’lar bu konteynerde kod çalıştırabilir.",
       "howItWorks": "Proje dosyaları ve kod çalıştırma nasıl işler?",
-      "locationTitle": "Dosyaların konumu",
-      "locationHelp": "Saklanan dosyalar shell olmadan platform veritabanında kalır. Sandbox bağlantısı altyapınızda veya bulut sandbox’ında bir container sağlar. Otomatik, proje oluşturulurken kuruluşun varsayılanını seçer.",
-      "sharingTitle": "Tüm proje için tek workspace",
-      "sharingHelp": "Dosyalar konuşmalar arasında saklanır ve bu projeye erişebilen herkesle paylaşılır. Projedeki sohbetler agent’ın kendi sandbox bağlantısı yerine projenin workspace’ini kullanır.",
-      "executionTitle": "Agent ne zaman kod çalıştırabilir?",
-      "executionHelp": "Container kullanan projede agent’lara projenin Sandbox araçları verilir ve bu ortamda kod çalıştırabilirler. Mevcut araç onayı gereksinimleri geçerliliğini korur. Saklanan dosyaların shell’i yoktur; agent’lar bunları okuyup yazabilir ancak kod çalıştıramaz.",
+      "locationTitle": "Depolama",
+      "sharingHelp": "Erişimi olan herkes proje dosyalarını paylaşır. Varsayılan sunucu değiştiğinde dosyalar taşınmaz.",
+      "executionTitle": "Kodun çalıştığı yer",
+      "executionHelp": "Aracılar komutları ayrı bir alanda çalıştırabilir. Proje araçları her zaman proje dosyalarını kullanır. Onay kuralları geçerlidir.",
       "change": "Sandbox’ı değiştir",
       "move": "Proje dosyalarını taşı",
-      "transferHint": "Mevcut dosyaları ve boş klasörleri kopyalar, ardından geçişten önce kopyayı doğrular. Taşıma sırasında yeni run’lar ve dosya değişiklikleri duraklatılır. Başarısız olursa geçerli workspace seçili kalır. En fazla 10.000 öğe, dosya başına 64 MiB ve toplam 1 GiB aktarılır; önce sembolik bağlantılar kaldırılmalıdır. Yüklenen paketler ve çalışan süreçler aktarılmaz.",
+      "transferHint": "Mevcut dosyaları ve boş klasörleri kopyalar, ardından geçişten önce kopyayı doğrular. Taşıma sırasında yeni run’lar ve dosya değişiklikleri duraklatılır. Başarısız olursa geçerli workspace seçili kalır. En fazla 10.000 öğe. Önce sembolik bağlantılar kaldırılmalıdır. Yüklenen paketler ve çalışan süreçler aktarılmaz.",
       "moving": "Dosyalar {name} konumuna taşınıyor",
       "progress": "{copied}/{total} dosya kopyalandı",
       "paused": "Mevcut dosyaları okuyabilirsiniz. Taşıma bitince yeni run’lar ve dosya değişiklikleri sürer.",
@@ -15413,7 +15438,43 @@
       "moved": "Dosyalar doğrulandı ve yeni workspace etkinleştirildi.",
       "computer": "Bilgisayar · dosyalarınız",
       "computerHint": "Sohbetleriniz için bu bilgisayardaki bir klasörü kullanın. Bu kişisel seçiminizdir; diğer proje üyeleri paylaşılan proje workspace’ini kullanmaya devam eder.",
-      "sharedWorkspace": "Paylaşılan proje workspace’i"
+      "sharedWorkspace": "Paylaşılan proje workspace’i",
+      "filesDetail": "Veritabanında dosyalar, kabuk yok.",
+      "containerDetail": "Paylaşılan dosyalar ve kod çalıştırma.",
+      "desktopDetail": "Masaüstü uygulamasında kişisel klasör.",
+      "autoHint": "Oluştururken kuruluşun varsayılan bağlantısı veya yerel sandboxd denenir. Yoksa Dosyalar kullanılır. Proje bu seçimi korur.",
+      "connectHost": "Listede etkin bağlantı yok. Korumalı alanlardan bir sunucu yapılandırın.",
+      "restrictedHosts": "Bağlantı listesine erişmek için yöneticinize başvurun.",
+      "connection": "Sandbox bağlantısı",
+      "autoFiles": "Otomatik · Dosyalar",
+      "noHostHint": "Varsayılan veya yerel sandbox yok. Proje Dosyalar modunu kullanacak. Projede kod çalıştırmak için bağlı bir sunucu seçin.",
+      "grid": {
+        "auto": {
+          "label": "Otomatik",
+          "storage": "Varsayılan sunucu, yerel sandboxd veya veritabanı",
+          "code": "Sunucuya göre"
+        },
+        "files": {
+          "label": "Dosyalar",
+          "storage": "Veritabanı",
+          "code": "Proje kabuğu yok"
+        },
+        "docker": {
+          "label": "sandboxd",
+          "storage": "Sunucu klasörü",
+          "code": "Proje kapsayıcısı"
+        },
+        "cloud": {
+          "label": "Daytona",
+          "storage": "Bulut çalışma alanı",
+          "code": "Bulut sandbox"
+        },
+        "computer": {
+          "label": "Bilgisayar",
+          "storage": "Kişisel klasör",
+          "code": "Masaüstü uygulaması"
+        }
+      }
     },
     "tracking": {
       "description": "Onayladığınız kaynaklardan ilerlemeyi kontrol edip bu projenin paylaşılan görev tablosunu güncelleyen bir agent ve zamanlanmış rutin oluşturun. Aynı tabloyu kendiniz de düzenleyebilirsiniz.",

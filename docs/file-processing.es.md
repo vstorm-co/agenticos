@@ -1,5 +1,5 @@
 ---
-source_sha: "4487bc85dcbd"
+source_sha: "4b3905ed0d69"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -165,7 +165,7 @@ guarda nada, cuando:
   descompresión. Los tamaños se miden al leer los miembros, no se toman de las
   cabeceras del archivo, que pueden ser falsas;
 - un archivo dentro se descomprime en más de `WORKSPACE_ARCHIVE_MAX_MEMBER_BYTES`
-  (50 MiB), porque la descompresión mantiene en memoria un archivo cada vez.
+  (100 MiB), porque la descompresión mantiene en memoria un archivo cada vez.
 
 El límite de subida, `CHAT_MAX_UPLOAD_SIZE_MB`, se aplica al archivo en sí.
 
@@ -417,23 +417,27 @@ método `parse_async` que el binding no define.
 
 ### Límites de tamaño { #size-limits }
 
+Un contenedor sandboxd conectado acepta archivos de más de 100 MiB en partes de 8 MiB. Mantén la pestaña abierta. El navegador muestra el progreso y el contenedor publica el archivo tras la última parte. El archivo debe caber en la cuota restante del proyecto o del chat. Si el nombre ya existe, elige otro.
+
+En un chat de proyecto, confirma que quieres compartir el archivo con el proyecto. En un chat independiente, inicia primero una conversación con un espacio sandboxd propio. La ruta aparece en el borrador del mensaje. Quitar la ruta o borrar el archivo desde la consola no devuelve la cuota del chat. Procesa los archivos grandes en el contenedor. Los adjuntos normales, la importación a la base de conocimiento, las vistas previas y las descargas tienen límites independientes.
+
 !!! warning "Dos techos, y el navegador tiene su propia copia de uno"
 
-    Un adjunto de chat lo rechaza `CHAT_MAX_UPLOAD_SIZE_MB` (10 MB); un documento
-    de la base de conocimiento, `MAX_UPLOAD_SIZE_MB` (50 MB). El contenedor del
+    Un adjunto de chat lo rechaza `CHAT_MAX_UPLOAD_SIZE_MB` (100 MiB); un documento
+    de la base de conocimiento, `MAX_UPLOAD_SIZE_MB` (100 MiB). El contenedor del
     frontend lee el mismo `CHAT_MAX_UPLOAD_SIZE_MB` en tiempo de ejecución, así
     que dale un solo valor a los dos contenedores: demasiado alto en el lado del
     navegador y el campo de redacción acepta un archivo que la API rechaza,
     demasiado bajo y rechaza uno que la API aceptaría.
 
-- Tamaño máximo de un adjunto: `CHAT_MAX_UPLOAD_SIZE_MB` (por defecto: **10 MB**).
+- Tamaño máximo de un adjunto: `CHAT_MAX_UPLOAD_SIZE_MB` (por defecto: **100 MiB**).
   Este es el límite propio de esta sección — un adjunto de chat lo rechaza este
-  número, no el `MAX_UPLOAD_SIZE_MB` más grande de la base de conocimiento, y son
+  número, no el `MAX_UPLOAD_SIZE_MB` de la base de conocimiento, y son
   dos ajustes separados porque un adjunto para un agent sin workspace se pega
   entero en el prompt mientras que un documento de la base de conocimiento se
   fragmenta y se convierte en embeddings.
 - Un documento de la base de conocimiento lo acota `MAX_UPLOAD_SIZE_MB` (por
-  defecto: **50 MB**).
+  defecto: **100 MiB**).
 - El cuerpo entero de la petición está acotado por encima de ambos, en el mayor
   de los dos más un margen para multipart, así que subir cualquiera de los dos
   techos sube ese con él.
@@ -547,6 +551,8 @@ El modelo de base de datos `ChatFile` registra los archivos subidos:
   desconocido ni arrancar un adjunto del mensaje del que ya cuelga.
 
 ## Ingesta de documentos RAG { #rag-document-ingestion }
+
+En [Activity → RAG](console.md#activity), cada lote de fragmentos enviado al modelo de embeddings aparece como una solicitud. Cada descripción de imagen y cada página enviada al analizador visual tienen su propia fila. Una descripción en caché no genera una nueva llamada al modelo. La vista muestra el consumo que comunica el proveedor. La facturación sigue usando los registros de ejecución e indexación.
 
 Cuando se ingieren documentos en la base de conocimiento RAG (por CLI o por API),
 una pipeline distinta se encarga del parseo, la fragmentación y los embeddings.
