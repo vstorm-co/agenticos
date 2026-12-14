@@ -23,12 +23,12 @@ dependencies = [
     # is what makes the request's transaction commit before the response is sent
     # (#353), and an older FastAPI answers `TypeError` at import rather than
     # quietly reverting. CI exercises the version recorded in uv.lock.
-    "fastapi>=0.165.1",
+    "fastapi>=0.167.0",
     "uvicorn[standard]>=0.54.0",
     "pydantic[email]>=2.14.4",
     "pydantic-settings>=2.16.3",
     "python-multipart>=0.0.34",
-    "logfire[fastapi,asyncpg,redis,httpx]>=6.1.0",
+    "logfire[fastapi,asyncpg,redis,httpx]>=6.2.0",
     "sqlalchemy[asyncio]>=2.1.9",
     "asyncpg>=0.32.0",
     # Alembic's, not the application's. Every application URL is
