@@ -1,5 +1,5 @@
 ---
-source_sha: "9a7a9e2ec381"
+source_sha: "6f1b41f44fb6"
 ---
 
 # Ochrona danych { #data-protection }
@@ -95,7 +95,7 @@ przez sprawdzenie rodzica.
 
 Postęp onboardingu zapisuje wyłącznie identyfikator dozwolonego kroku i czas aktualizacji w `organization_members`, obok zapisanego ukończenia. Nie zawiera szkiców formularzy ani dodatkowych pól osobistych. Osoby już uprawnione do listowania członków organizacji mogą odczytać postęp tych członkostw na tej liście. Postęp nie jest wywnioskowany z istniejącej zawartości profilu.
 
-`organization_members.last_active_at` zapisuje, kiedy osoba ostatnio działała w tej organizacji: zalogowane żądanie, wywołanie jednym z jej kluczy API albo wiadomość przez bota kanału. Jest aktualizowane najwyżej raz na godzinę i nie zawiera niczego o tym, co zrobiła. Jest w eksporcie danych osobowych. Porządki czytają je, by podpowiedzieć [przegląd członka, który przestał działać](governance.md#housekeeping-members); ta podpowiedź i powiadomienie o niej trafiają tylko do osób z `members:manage`, nigdy do samego członka.
+`organization_members.last_active_at` zapisuje, kiedy osoba ostatnio działała w tej organizacji: zalogowane żądanie, wywołanie jednym z jej kluczy API albo wiadomość przez bota kanału. Jest aktualizowane najwyżej raz na godzinę i nie zawiera niczego o tym, co zrobiła. Jest w eksporcie danych osobowych. Porządki czytają je, by podpowiedzieć [przegląd członka, który przestał działać](governance.md#housekeeping-members); ta podpowiedź i powiadomienie o niej trafiają tylko do osób z `members:manage`, nigdy do samego członka. Po osobnym, dłuższym progu, domyślnie wyłączonym, te same osoby mogą z przeglądu [usunąć członka](governance.md#housekeeping-members); nikt nie jest usuwany automatycznie.
 
 | Magazyn | Trzyma | Dane osobowe w nim | Cel |
 | --- | --- | --- | --- |

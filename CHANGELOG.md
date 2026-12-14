@@ -49,6 +49,11 @@ Two things are versioned separately from this file and worth knowing about:
     who is also notified. The member's card lists what they own and marks what others
     still use, and **Wind down** archives, pauses or revokes the rest in one step, with
     Undo. The Members tab marks the member, and the threshold is set beside the others.
+  - **Removing a long-inactive member** can be offered on their review past a second,
+    longer threshold, off by default. The confirmation counts what removal revokes,
+    says what stays theirs and that it cannot be undone. It is never offered for an
+    Owner or a member the directory or Discord keeps, and nobody is removed
+    automatically.
 - **Changing or resetting your password can also revoke everything that acts as
   you.** An unticked **Also revoke everything that acts as me** in both forms ends API
   keys, connected applications, chat accounts and automation secrets in every

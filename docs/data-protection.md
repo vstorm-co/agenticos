@@ -90,7 +90,7 @@ The aggregate ceiling is checked inside the mutation savepoint, under an organiz
 
 Onboarding progress stores only an allowed step identifier and update timestamp on `organization_members`, alongside the recorded completion. It contains no form drafts or additional personal fields. People already allowed to list an organization’s members can read its membership progress in that list. Progress is not inferred from existing profile contents.
 
-`organization_members.last_active_at` records when the person last acted in that organization: a signed-in request, a call with one of their API keys, or a message through a channel bot. It is updated at most once an hour and holds nothing about what they did. It is in the personal-data export. Housekeeping reads it to suggest [reviewing a member who stopped acting](governance.md#housekeeping-members); that suggestion, and the notice about it, go only to people who hold `members:manage` and never to the member.
+`organization_members.last_active_at` records when the person last acted in that organization: a signed-in request, a call with one of their API keys, or a message through a channel bot. It is updated at most once an hour and holds nothing about what they did. It is in the personal-data export. Housekeeping reads it to suggest [reviewing a member who stopped acting](governance.md#housekeeping-members); that suggestion, and the notice about it, go only to people who hold `members:manage` and never to the member. Past a separate, longer threshold that is off by default, the same people may [remove the member](governance.md#housekeeping-members) from the review; nobody is removed automatically.
 
 | Store | Holds | Personal data in it | Purpose |
 | --- | --- | --- | --- |

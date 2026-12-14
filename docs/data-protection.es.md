@@ -1,5 +1,5 @@
 ---
-source_sha: "9a7a9e2ec381"
+source_sha: "6f1b41f44fb6"
 ---
 
 # Protección de datos { #data-protection }
@@ -100,7 +100,7 @@ El límite total se comprueba en el savepoint de la modificación, bajo un bloqu
 
 El progreso de incorporación guarda únicamente un identificador de paso permitido y la fecha de actualización en `organization_members`, junto con la finalización registrada. No contiene borradores de formularios ni campos personales adicionales. Quienes ya pueden listar los miembros de una organización pueden consultar allí el progreso de esas pertenencias. No se deduce progreso del contenido existente del perfil.
 
-`organization_members.last_active_at` registra cuándo la persona actuó por última vez en esa organización: una petición con sesión iniciada, una llamada con una de sus claves de API o un mensaje a través de un bot de canal. Se actualiza como mucho una vez por hora y no guarda nada de lo que hizo. Está en la exportación de datos personales. La limpieza lo lee para sugerir [revisar a un miembro que dejó de actuar](governance.md#housekeeping-members); esa sugerencia y su aviso solo llegan a quienes tienen `members:manage`, nunca al propio miembro.
+`organization_members.last_active_at` registra cuándo la persona actuó por última vez en esa organización: una petición con sesión iniciada, una llamada con una de sus claves de API o un mensaje a través de un bot de canal. Se actualiza como mucho una vez por hora y no guarda nada de lo que hizo. Está en la exportación de datos personales. La limpieza lo lee para sugerir [revisar a un miembro que dejó de actuar](governance.md#housekeeping-members); esa sugerencia y su aviso solo llegan a quienes tienen `members:manage`, nunca al propio miembro. Pasado un umbral propio y más largo, desactivado por defecto, esas mismas personas pueden [eliminar al miembro](governance.md#housekeeping-members) desde la revisión; nadie se elimina automáticamente.
 
 | Almacén | Guarda | Datos personales que contiene | Finalidad |
 | --- | --- | --- | --- |
