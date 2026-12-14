@@ -7945,6 +7945,8 @@
       "sampleMemoryAndCpu": "Próbka pamięci i CPU",
       "scopeAgent": "cały agent",
       "scopeChannel": "jeden kanał",
+      "projectSandbox": "Sandbox projektu",
+      "scopeProject": "członkowie projektu",
       "scopeConversation": "jedna rozmowa",
       "scopeRun": "pojedynczy run",
       "scopeUser": "jedna osoba",

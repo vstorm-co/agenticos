@@ -1,5 +1,5 @@
 ---
-source_sha: "4b3905ed0d69"
+source_sha: "e1d8c32454b9"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -418,6 +418,8 @@ método `parse_async` que el binding no define.
 ### Límites de tamaño { #size-limits }
 
 Un contenedor sandboxd conectado acepta archivos de más de 100 MiB en partes de 8 MiB. Mantén la pestaña abierta. El navegador muestra el progreso y el contenedor publica el archivo tras la última parte. El archivo debe caber en la cuota restante del proyecto o del chat. Si el nombre ya existe, elige otro.
+
+Si el token de acceso caduca durante la carga, la consola actualiza la sesión y vuelve a enviar solo la parte rechazada una vez. Cerrar la pestaña o la sesión interrumpe la transferencia.
 
 En un chat de proyecto, confirma que quieres compartir el archivo con el proyecto. En un chat independiente, inicia primero una conversación con un espacio sandboxd propio. La ruta aparece en el borrador del mensaje. Quitar la ruta o borrar el archivo desde la consola no devuelve la cuota del chat. Procesa los archivos grandes en el contenedor. Los adjuntos normales, la importación a la base de conocimiento, las vistas previas y las descargas tienen límites independientes.
 

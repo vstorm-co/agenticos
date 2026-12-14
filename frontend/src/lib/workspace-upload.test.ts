@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiError } from "./api-error";
+import { useAuthStore } from "@/stores";
+import { ApiError, SessionChangedError } from "./api-error";
 import { uploadProjectFile } from "./projects-api";
 import { postWithProgress } from "./upload-with-progress";
 import { uploadWorkspaceFile } from "./workspace-upload";
@@ -73,6 +74,24 @@ describe("large workspace transfers", () => {
     ]);
     expect(post.mock.calls.at(-1)?.[1].get("cancel")).toBe("true");
     expect(options.onPercent).not.toHaveBeenCalledWith(100);
+  });
+
+  it("does not continue the next part under a different login", async () => {
+    post.mockImplementationOnce(async () => {
+      useAuthStore.getState().invalidateSessionWork();
+      return { path: "uploads/a", received: partBytes };
+    });
+    await expect(uploadWorkspaceFile("/chat", source(), "a", options)).rejects.toBeInstanceOf(
+      SessionChangedError,
+    );
+    expect(post).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not start another refresh through cleanup after a refused session", async () => {
+    const refusal = new ApiError(401, "Session expired");
+    post.mockRejectedValueOnce(refusal);
+    await expect(uploadWorkspaceFile("/chat", source(), "a", options)).rejects.toBe(refusal);
+    expect(post).toHaveBeenCalledTimes(1);
   });
 
   it("preserves a quota refusal when cleanup also fails", async () => {

@@ -1,5 +1,5 @@
 ---
-source_sha: "50e301610f8e"
+source_sha: "d4b284a854cc"
 ---
 
 # Der Sandbox { #the-sandbox }
@@ -950,10 +950,11 @@ Ein berechtigter Browser-Betrachter passt eine inaktive Seite an die tatsächlic
 
 Ein beibehaltener Sandbox-Desktop benötigt einen containerbasierten Executor im Gesprächs-, Benutzer-, Agenten- oder Projektbereich. Bestehende Desktops mit Laufzeit pro Ausführung und kurzlebigen run/channel-Executoren behalten ihre bisherige Factory pro Ausführung; sie lassen sich zwischen Ausführungen nicht manuell öffnen. End und das Leerlaufende schließen die eigene Ansicht und Steuerungssitzung. Sie zerstören keinen gemeinsam genutzten Daemon oder Workspace-Container, dessen Lebenszyklus einer eigenen Konfiguration folgt. Eigene Browserkontexte und separate E2B-Desktops werden entfernt.
 
-Ein erhaltener privater Docker-Desktop kann nach dem Agentenlauf einen eigenen
-[Projektdateipfad](projects.de.md#what-an-agent-gets-in-a-project) behalten. Das erste
-tatsächliche Projektwerkzeug kann diesen Desktop vorbereiten. Dateizugriffe verlängern
-den Leerlauf nicht; das Beenden der Umgebung widerruft den Pfad.
+Ein privater Docker-Desktop kann nach einem Agentenlauf einen eigenen [Projektdateipfad](projects.de.md#what-an-agent-gets-in-a-project)
+behalten. Ein Befehl im Workspace des Agenten kann den Desktop vorbereiten.
+Die Werkzeuge für Projektdateien funktionieren auch bei geschlossenem Desktop.
+Dateizugriffe verlängern die Leerlauffrist nicht. Mit dem Ende der Desktop-Sitzung
+erlischt der Zugriff auf den Pfad.
 
 ## Zustand nach dem Ruhezustand von Browser und Desktop { #state-after-browser-and-desktop-sleep }
 

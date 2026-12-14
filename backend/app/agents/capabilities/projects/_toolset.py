@@ -4,12 +4,14 @@ from collections.abc import Awaitable, Callable
 from typing import Annotated, Literal, Protocol, runtime_checkable
 from uuid import UUID
 
+from httpx import HTTPStatusError
 from pydantic import Field
 from pydantic_ai.toolsets import FunctionToolset
 from pydantic_ai.workspaces import WorkspaceUnavailableError
 
 from app.agents.capabilities.sandbox._present import FilePresenterPort, presented
 from app.agents.deps import AgentDeps
+from app.agents.tool_errors import tool_error
 from app.core.exceptions import AppException
 
 PROJECT_CONTEXT_RESOURCE = "project_workspace_selector"
@@ -99,8 +101,9 @@ def project_tools(port: ProjectContextPort | None) -> FunctionToolset[AgentDeps]
     async def list_project_files(path: str = ".") -> str:
         """List one directory of the selected project's authoritative shared files.
 
-        This works for stored-file projects without a shell. A service-backed
-        project may attach its configured runtime for this explicit file action.
+        Use this for project files regardless of the command target. No agent
+        desktop is required. Only a successful listing establishes what is in
+        this directory. Report a failed listing without guessing its cause.
 
         Args:
             path: Relative project directory, or '.' for its root.
@@ -109,7 +112,20 @@ def project_tools(port: ProjectContextPort | None) -> FunctionToolset[AgentDeps]
             Up to 100 names, file/directory kinds and known sizes, with an explicit
             truncated flag, or a refusal; never an empty list masking an outage.
         """
-        return await unavailable_or(lambda selected: selected.files(path))
+        try:
+            return await unavailable_or(lambda selected: selected.files(path))
+        except HTTPStatusError as error:
+            return tool_error(
+                tool="list_project_files",
+                code="execution_unknown",
+                execution="unknown",
+                recovery="stop",
+                message=(
+                    f"Project file listing failed (HTTP {error.response.status_code}). "
+                    "Directory contents are unknown. Report the failure without guessing the cause."
+                ),
+                exception_type=type(error).__name__,
+            )
 
     async def inspect_current_project_csv(
         path: str, delimiter: Literal[",", ";", "\t"] | None = None

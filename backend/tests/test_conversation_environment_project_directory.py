@@ -1,16 +1,25 @@
-"""Only actual, matching Project tools may adopt a retained GUI directory."""
+"""Only a command in a matching executor needs a retained GUI directory."""
 
+import json
+import sys
 from dataclasses import replace
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Literal
 from unittest.mock import AsyncMock
 from uuid import uuid4
 
+import httpx
 import pytest
 
+from app.agents.capabilities.projects._toolset import project_tools
+from app.core.exceptions import EnvironmentCapacityError
 from app.db.models.project import Project
 from app.services import conversation_environment_agent as adapter
 from app.services import conversation_environment_project_files as files
 from app.services.conversation_environment_policy import EnvironmentNotReady
 from tests.test_conversation_environment_agent_coordinator import case as case
+from tests.test_run_project_workspace import setup as setup
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -76,22 +85,62 @@ async def test_unavailable_owned_target_never_returns_a_run_path(project_case, m
     lookup.assert_not_awaited()
 
 
-from tests.test_run_project_workspace import setup as setup
+async def test_desktop_mount_waits_for_a_command_in_the_agent_executor(
+    setup: SimpleNamespace, tmp_path: Path
+) -> None:
+    from pydantic_ai.workspaces import LocalWorkspaceBackend, Workspace
 
-
-@pytest.mark.parametrize("mounted", [False, True])
-async def test_explicit_project_file_tool_prepares_gui_only_for_a_mounted_executor(setup, mounted):
     selector = setup.selector
-    selector.filesystem_binding_id = uuid4() if mounted else None
+    selector.original = Workspace(LocalWorkspaceBackend(tmp_path))
+    selector.agent_execution_available = True
+    selector.filesystem_binding_id = uuid4()
+    selector._project_mount = SimpleNamespace(directory=AsyncMock(), close=AsyncMock())
     prepare = AsyncMock(return_value=f"/project/{uuid4()}")
     selector.environment_project_directory = prepare
     await selector.select(setup.guard.return_value.id)
-    await setup.project.write_text("source.txt", "same canonical file")
-    result = await selector.read_file("source.txt")
-    assert "same canonical file" in result
-    if mounted:
-        prepare.assert_awaited_once_with(
-            selector.filesystem_binding_id, selector.project_id, selector.project_generation, None
+    await selector.write_file("source.txt", "same canonical file")
+    assert "same canonical file" in await selector.read_file("source.txt")
+    prepare.assert_not_awaited()
+
+    result = await selector.run(
+        [sys.executable, "-c", "import os; print(os.environ['PROJECT_DIR'])"],
+        timeout=5,
+    )
+    assert result.stdout.strip() == prepare.return_value
+    prepare.assert_awaited_once_with(
+        selector.filesystem_binding_id, selector.project_id, selector.project_generation, None
+    )
+    selector._project_mount.directory.assert_not_awaited()
+    await selector.close_agent(keep_spills=False)
+
+
+@pytest.mark.parametrize("target", ["agent", "project"])
+@pytest.mark.parametrize("failure", ["capacity", "provider"])
+async def test_project_listing_is_independent_of_desktop_availability(
+    setup: SimpleNamespace, target: Literal["agent", "project"], failure: str
+) -> None:
+    selector = setup.selector
+    project = setup.guard.return_value
+    project.backend = "service"
+    selector.filesystem_binding_id = uuid4()
+    await selector.select(project.id)
+    if target == "project":
+        await selector.select_execution("project")
+    prepare = AsyncMock(
+        side_effect=(
+            EnvironmentCapacityError(message="End another environment before opening a new one.")
+            if failure == "capacity"
+            else httpx.HTTPStatusError(
+                "desktop unavailable",
+                request=httpx.Request("GET", "https://example.invalid/desktop"),
+                response=httpx.Response(503),
+            )
         )
-    else:
-        prepare.assert_not_awaited()
+    )
+    selector.environment_project_directory = prepare
+    await setup.project.write_text("demo.md", "synthetic")
+    result = await project_tools(selector).tools["list_project_files"].function(path=".")
+    prepare.assert_not_awaited()
+    assert [entry["name"] for entry in json.loads(result)["items"]] == ["demo.md"]
+    setup.service.open_project.assert_awaited_once()
+    setup.service.close.assert_awaited_once()

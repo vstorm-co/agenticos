@@ -10650,6 +10650,8 @@
       "sampleMemoryAndCpu": "Arbeitsspeicher und CPU messen",
       "scopeAgent": "den ganzen Agent",
       "scopeChannel": "einen Kanal",
+      "projectSandbox": "Projekt-Sandbox",
+      "scopeProject": "Projektmitglieder",
       "scopeConversation": "eine Unterhaltung",
       "scopeRun": "einen einzelnen Run",
       "scopeUser": "eine Person",

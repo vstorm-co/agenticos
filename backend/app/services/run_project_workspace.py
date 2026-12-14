@@ -358,16 +358,8 @@ class RunProjectWorkspace(Workspace):
         self._require_open()
         project_id = self._require_selection()
         await self._initialize_staging()
-        if self.execution_target == "agent" and self.environment_project_directory is not None:
-            async with self._open_agent():
-                binding_id = self._filesystem_binding()
-                if binding_id is not None:
-                    await self.environment_project_directory(
-                        binding_id,
-                        project_id,
-                        self.project_generation,
-                        self._lifecycle_owner.agent_workspace,
-                    )
+        # Direct file tools use the project's own workspace. Only a command in
+        # the agent's executor needs the desktop mount prepared in run().
         async with get_db_context() as db:
             try:
                 ctx, project = await self._project(db, project_id)

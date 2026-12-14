@@ -10809,6 +10809,8 @@
       "sampleMemoryAndCpu": "Lấy mẫu bộ nhớ và CPU",
       "scopeAgent": "toàn bộ agent",
       "scopeChannel": "một kênh",
+      "projectSandbox": "Sandbox dự án",
+      "scopeProject": "thành viên dự án",
       "scopeConversation": "một hội thoại",
       "scopeRun": "một run",
       "scopeUser": "một người",

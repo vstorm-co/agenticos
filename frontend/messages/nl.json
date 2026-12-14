@@ -10732,6 +10732,8 @@
       "sampleMemoryAndCpu": "Geheugen en CPU meten",
       "scopeAgent": "de hele agent",
       "scopeChannel": "één kanaal",
+      "projectSandbox": "Projectsandbox",
+      "scopeProject": "projectleden",
       "scopeConversation": "één gesprek",
       "scopeRun": "één enkele run",
       "scopeUser": "één persoon",

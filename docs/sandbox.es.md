@@ -1,5 +1,5 @@
 ---
-source_sha: "50e301610f8e"
+source_sha: "d4b284a854cc"
 ---
 
 # La sandbox { #the-sandbox }
@@ -925,11 +925,11 @@ Un observador autorizado del navegador adapta una página inactiva al ancho, alt
 
 Un escritorio de sandbox conservado requiere un ejecutor en contenedor con ámbito de conversación, usuario, agente o proyecto. Los escritorios existentes con duración por ejecución que usan ejecutores efímeros run/channel conservan su fábrica original por ejecución y no pueden abrirse manualmente entre ejecuciones. End y el vencimiento por inactividad cierran la vista propia y la sesión de control; no destruyen un daemon compartido ni el contenedor del espacio de trabajo, cuyo ciclo de vida depende de su propia configuración. Los contextos de navegador propios y los escritorios E2B separados se eliminan.
 
-Un escritorio Docker privado conservado puede mantener una [ruta de archivos del
-proyecto](projects.es.md#what-an-agent-gets-in-a-project) después de terminar la
-ejecución del agente. La primera herramienta real del proyecto puede preparar el
-escritorio. El acceso a archivos no amplía la inactividad; terminar el entorno revoca la
-ruta.
+Un escritorio privado de Docker puede conservar su [ruta de archivos del proyecto](projects.es.md#what-an-agent-gets-in-a-project)
+al terminar la ejecución del agente. Un comando en el espacio del agente puede preparar
+el escritorio. Las herramientas de archivos del proyecto funcionan sin abrirlo.
+El acceso a archivos no amplía el plazo de inactividad. Al terminar la sesión del
+escritorio se revoca el acceso a la ruta.
 
 ## Estado tras suspender el navegador y el escritorio { #state-after-browser-and-desktop-sleep }
 
