@@ -243,15 +243,15 @@ def _text(values: Mapping[str, JsonValue], key: str) -> str:
 
 REASONS: dict[str, dict[ConsoleLocale, str]] = {
     "member_inactive": {
-        "en": "No activity here for a long time",
-        "pl": "Od dawna bez aktywności w organizacji",
-        "de": "Seit Langem keine Aktivität hier",
-        "tr": "Uzun süredir burada etkinlik yok",
-        "fr": "Aucune activité ici depuis longtemps",
-        "nl": "Al lang geen activiteit hier",
-        "pt": "Sem atividade aqui há muito tempo",
-        "uk": "Давно немає активності тут",
-        "vi": "Lâu rồi không có hoạt động ở đây",
+        "en": "Inactive for {days, plural, one {# day} other {# days}}",
+        "pl": "Nieaktywny od {days, plural, one {# dnia} few {# dni} many {# dni} other {# dnia}}",
+        "de": "Seit {days, plural, one {# Tag} other {# Tagen}} inaktiv",
+        "tr": "{days, plural, one {# gündür} other {# gündür}} etkin değil",
+        "fr": "Inactif depuis {days, plural, one {# jour} other {# jours}}",
+        "nl": "Al {days, plural, one {# dag} other {# dagen}} inactief",
+        "pt": "Inativo há {days, plural, one {# dia} other {# dias}}",
+        "uk": "Неактивний {days, plural, one {# день} few {# дні} many {# днів} other {# дня}}",
+        "vi": "Không hoạt động {days, plural, other {# ngày}}",
     },
     "output_unread": {
         "en": "Nobody reads the output",
@@ -677,11 +677,11 @@ TYPES: dict[str, dict[ConsoleLocale, str]] = {
     },
     "member": {
         "en": "People",
-        "pl": "Osoby",
+        "pl": "Ludzie",
         "de": "Personen",
         "tr": "Kişiler",
         "fr": "Personnes",
-        "nl": "Personen",
+        "nl": "Mensen",
         "pt": "Pessoas",
         "uk": "Люди",
         "vi": "Mọi người",
