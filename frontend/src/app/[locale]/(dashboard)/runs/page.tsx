@@ -160,7 +160,10 @@ export default function RunsPage() {
   const canOpenApprovals = canDecide || steps.total > 0 || hasPersonalApprovalContext;
   const resolvingPersonalApprovals =
     personalApprovalsLink && !canOpenApprovals && (steps.isLoading || personalHistory.isLoading);
+  // A linked request still owes the reader an explanation if access was withdrawn.
+  // Leave the tab in the URL until the notice is dismissed and its IDs are cleared.
   const emptyPersonalApprovalsLink =
+    !approvalId &&
     permissionsLoaded &&
     personalApprovalsLink &&
     steps.isFetched &&
