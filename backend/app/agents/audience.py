@@ -39,7 +39,7 @@ write marks what it wrote as written for nobody.
 from collections.abc import Generator
 from contextlib import contextmanager
 from contextvars import ContextVar
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Literal
 from uuid import UUID
 
@@ -110,7 +110,7 @@ class RunAudience:
 
     shared_transcript: bool = False
     """Whether people besides the person read this conversation: a project chat, or
-    one shared with somebody to edit.
+    one shared at all - to edit, to view or by a public link.
 
     Read from the conversation at every admission and resume rather than kept, since
     a chat can be shared while a run is parked. The person's own memory stays out of
@@ -172,6 +172,20 @@ def derive_audience(
         searches_conversations=fired_as_creator is None,
         browses_signed_in=(person is not None and room_key is None and fired_as_creator != "event"),
     )
+
+
+def quoting(audience: RunAudience, *, quotes_others: bool) -> RunAudience:
+    """The audience of a run whose input quotes what other people wrote, or `audience`.
+
+    An agent answering a record's comment or filling a table's cell reads what
+    others wrote and answers where they read it, so it is treated as a shared
+    chat: nothing of the person's own - their memory, their personal accounts,
+    their signed-in browser - is offered, whoever the run acts as (Codex Security
+    on #3959).
+    """
+    if not quotes_others:
+        return audience
+    return replace(audience, shared_transcript=True, browses_signed_in=False)
 
 
 def run_person_for(

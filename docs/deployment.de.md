@@ -1,5 +1,5 @@
 ---
-source_sha: "77718165767e"
+source_sha: "15628304971e"
 ---
 
 # Das Deployment selbst { #the-deployment-itself }
@@ -963,7 +963,7 @@ es behoben ist, was der Zeitpunkt ist, an dem das Modul verschwindet.
 
 ## Hintergrund-Jobs { #background-jobs }
 
-**Admin → Background jobs** (`/admin/background-jobs`) ist die Queue, wie der
+**Admin → System → Background jobs** (`/admin/system#jobs`) ist die Queue, wie der
 Eigentümer des Deployments sie sieht, und nur ein App-Admin kann sie öffnen: Die
 Queue gehört dem Deployment, der Eigentümer einer Organisation wird also
 abgewiesen. Der Kopf zählt die Jobs in jedem Zustand, nennt jede pausierte Art

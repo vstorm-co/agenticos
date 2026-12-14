@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { Flag, Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -26,10 +26,9 @@ import {
 import { useReportMessage } from "@/hooks/use-moderation";
 import { getErrorMessage } from "@/lib/api-error";
 import { DIALOG_FORM } from "@/lib/dialog-sizes";
-import { cn } from "@/lib/utils";
 import { REPORT_REASONS, type ReportReason } from "@/types/moderation";
 
-import { TURN_ACTION } from "./turn-action";
+import type { MessageAction } from "./message-action";
 
 const NOTE_LIMIT = 1000;
 
@@ -40,31 +39,21 @@ interface ReportMessageProps {
   author: { id: string; name: string } | null;
 }
 
-/** Report a message to the people who manage members, and block its author if wanted. */
-export function ReportMessage({ conversationId, messageId, author }: ReportMessageProps) {
+/**
+ * Report a message to the people who manage members, and block its author if
+ * wanted - as an action, with its dialog for the caller to keep mounted.
+ */
+export function useReportAction(input: ReportMessageProps | null): {
+  action: MessageAction | null;
+  dialog: ReactNode;
+} {
   const t = useTranslations("chat.moderation");
   const [open, setOpen] = useState(false);
-  return (
-    <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        title={t("report")}
-        aria-label={t("report")}
-        className={cn(TURN_ACTION, "sm:opacity-0 sm:group-hover:opacity-100")}
-      >
-        <Flag />
-      </button>
-      {open && (
-        <ReportDialog
-          conversationId={conversationId}
-          messageId={messageId}
-          author={author}
-          onClose={() => setOpen(false)}
-        />
-      )}
-    </>
-  );
+  if (input === null) return { action: null, dialog: null };
+  return {
+    action: { id: "report", label: t("report"), icon: Flag, onSelect: () => setOpen(true) },
+    dialog: open ? <ReportDialog {...input} onClose={() => setOpen(false)} /> : null,
+  };
 }
 
 function ReportDialog({

@@ -154,7 +154,7 @@ export function SearchInput({
           }
         }}
         className={cn(
-          "h-9 pl-8 md:text-[13px] [&::-webkit-search-cancel-button]:appearance-none",
+          "h-(--field-height) pl-8 md:text-[13px] [&::-webkit-search-cancel-button]:appearance-none",
           value ? "pr-11" : "pr-3",
         )}
       />
@@ -190,7 +190,6 @@ export function Pager({
   onPage,
   counted,
   isLoading,
-  showSinglePage = false,
 }: {
   page: number;
   pageCount: number;
@@ -212,10 +211,9 @@ export function Pager({
    */
   counted: string;
   isLoading?: boolean;
-  showSinglePage?: boolean;
 }) {
   const t = useTranslations("ui");
-  if (!showSinglePage && (matched === 0 || pageCount <= 1)) return null;
+  if (matched === 0 || pageCount <= 1) return null;
 
   return (
     <PaginationFooter

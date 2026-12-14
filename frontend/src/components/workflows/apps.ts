@@ -24,7 +24,7 @@ export interface WorkflowApp {
   /** Catalog name for apps without curated translations. */
   name?: string;
   connectionId?: string;
-  /** The definition ids of the app's native triggers. */
+  /** The definition ids of the app's native steps: its triggers, and any built-in action. */
   triggers: readonly string[];
   /**
    * The server's own group: the one a tool no other app of the server claims falls into,
@@ -120,7 +120,7 @@ export const WORKFLOW_APPS: readonly WorkflowApp[] = [
     id: "outlook",
     brand: "microsoft",
     fallback: false,
-    triggers: ["trigger.outlook"],
+    triggers: ["trigger.outlook", "outlook.message.mark"],
     catalogKeys: ["ms-365"],
     tools: {
       "create-reply-draft": "appTool.createReplyDraft",

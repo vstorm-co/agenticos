@@ -398,9 +398,9 @@ async def test_a_gradient_header_bar_is_rendered_once_with_its_title(
     assert "do not match" not in caplog.text
 
     # The image-mask clips count against the page's picture limit like any draw.
-    from app.services.rag import documents
+    from app.services.rag import _pymupdf_page
 
-    monkeypatch.setattr(documents, "_MAX_PLACEMENTS", 2)
+    monkeypatch.setattr(_pymupdf_page, "MAX_PLACEMENTS", 2)
     with caplog.at_level(logging.WARNING, logger="app.services.rag.documents"):
         capped = await PyMuPDFParser(image_describer=Recording()).parse(path)
     assert capped.pages[0].images == []

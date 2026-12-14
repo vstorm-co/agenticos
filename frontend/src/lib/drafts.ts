@@ -100,7 +100,7 @@ export function copyableText(text: string): string {
  * newline: a label followed by a named field would otherwise run into the
  * field's name as if both were one line of the same part.
  */
-function versionAsText(version: DraftVersion, labelled: boolean): string {
+export function versionAsText(version: DraftVersion, labelled: boolean): string {
   const blocks = version.fields.map((field) =>
     field.name === null ? copyableText(field.text) : `${field.name}\n${copyableText(field.text)}`,
   );

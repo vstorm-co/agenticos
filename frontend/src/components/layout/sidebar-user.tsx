@@ -23,6 +23,7 @@ import { CustomStatusDialog } from "@/components/layout/custom-status-dialog";
 import { StatusMenu } from "@/components/layout/status-menu";
 import { PresenceDot } from "@/components/presence/presence-dot";
 import { usePresence } from "@/hooks/use-presence";
+import { ConsoleVersionLine } from "@/components/layout/console-version";
 import { useAuthStore } from "@/stores";
 import { useUnsavedChangesStore } from "@/stores/unsaved-changes-store";
 import type { User } from "@/types";
@@ -152,6 +153,7 @@ export function SidebarUser({ compact = false }: { compact?: boolean }) {
             <LogOut className="h-4 w-4" />
             {t("logout")}
           </DropdownMenuItem>
+          <ConsoleVersionLine />
         </DropdownMenuContent>
       </DropdownMenu>
       <CustomStatusDialog userId={user.id} open={customStatus} onOpenChange={setCustomStatus} />

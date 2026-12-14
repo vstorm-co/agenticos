@@ -19,7 +19,6 @@ import { usePublishVisual } from "@/hooks/use-publish-visual";
 import { submitFailure } from "@/lib/api-error";
 import { useRouter } from "@/lib/locale-navigation";
 import { DIALOG_CONFIRM } from "@/lib/dialog-sizes";
-import { appName } from "@/lib/visuals";
 import { rememberSavedVisual } from "@/stores/visual-stream-store";
 import { visualToastOptions } from "./visual-actions";
 
@@ -35,12 +34,11 @@ interface VisualSaveDialogProps {
 }
 
 /**
- * Save a visual as an app: its title and its name, both filled in.
+ * Save a visual as an app, asking only for its title.
  *
- * Enter is enough - the dialog exists so the name can be changed, not to make
- * somebody type one. Saved under a name the person already has, it becomes the
- * next version of that app, which is how a revision updates the page it was
- * shared as.
+ * Enter is enough. A new app gets a name the server makes from the title, one
+ * the agent has no app under yet; a visual saved before updates that app under
+ * its own name, which is how a revision updates the page it was shared as.
  */
 export function VisualSaveDialog({
   open,
@@ -56,16 +54,15 @@ export function VisualSaveDialog({
   const publish = usePublishVisual();
   const router = useRouter();
   const [title, setTitle] = useState(initialTitle);
-  const [name, setName] = useState(updates ?? appName(initialTitle));
   const [errors, setErrors] = useState<Readonly<Record<string, string>>>({});
 
   async function save() {
-    if (publish.isPending || name.trim() === "") return;
+    if (publish.isPending || title.trim() === "") return;
     try {
       const app = await publish.mutateAsync({
         conversationId,
         visualId,
-        data: { name: name.trim(), title: title.trim() || undefined },
+        data: { name: updates ?? undefined, title: title.trim() },
       });
       rememberSavedVisual(visualId, {
         artifactId: app.artifact_id,
@@ -82,11 +79,7 @@ export function VisualSaveDialog({
       );
       onOpenChange(false);
     } catch (error) {
-      const failure = submitFailure(
-        error,
-        { fields: ["name", "title"], identifiedBy: "name" },
-        tErrors,
-      );
+      const failure = submitFailure(error, { fields: ["title"] }, tErrors);
       setErrors(failure.fields);
       if (failure.toast) toast.error(failure.toast, visualToastOptions(workspaceRef?.current));
     }
@@ -118,31 +111,14 @@ export function VisualSaveDialog({
               id="visual-app-title"
               value={title}
               maxLength={200}
-              onChange={(event) => setTitle(event.target.value)}
+              autoFocus
+              onChange={(event) => {
+                setTitle(event.target.value);
+                setErrors({});
+              }}
               aria-invalid={Boolean(errors.title)}
             />
             {errors.title && <p className="text-destructive text-xs">{errors.title}</p>}
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="visual-app-name">{t("saveName")}</Label>
-            <Input
-              disabled={publish.isPending}
-              id="visual-app-name"
-              value={name}
-              maxLength={64}
-              autoFocus
-              onChange={(event) => {
-                setName(event.target.value);
-                setErrors(({ name: _removed, ...rest }) => rest);
-              }}
-              aria-invalid={Boolean(errors.name)}
-              className="font-mono"
-            />
-            {errors.name ? (
-              <p className="text-destructive text-xs">{errors.name}</p>
-            ) : (
-              <p className="text-muted-foreground text-xs">{t("saveNameHint")}</p>
-            )}
           </div>
           <DialogFooter>
             <Button
@@ -153,7 +129,7 @@ export function VisualSaveDialog({
             >
               {t("cancel")}
             </Button>
-            <Button type="submit" disabled={publish.isPending || name.trim() === ""}>
+            <Button type="submit" disabled={publish.isPending || title.trim() === ""}>
               {publish.isPending ? t("saving") : t("save")}
             </Button>
           </DialogFooter>

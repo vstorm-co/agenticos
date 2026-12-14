@@ -1,7 +1,24 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
-import { AlertTriangle, ArrowLeft, Download, Folder, Info, Search, Trash2 } from "lucide-react";
+import {
+  Fragment,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type DragEvent,
+  type ReactNode,
+} from "react";
+import {
+  AlertTriangle,
+  ArrowLeft,
+  ChevronRight,
+  Download,
+  Folder,
+  Info,
+  Search,
+  Trash2,
+} from "lucide-react";
 
 import {
   ProjectEntryActions,
@@ -156,6 +173,10 @@ export function FileExplorer({
   // A path rather than the row: the listing is refetched, and a held row would go
   // on rendering a file that has been overwritten since.
   const [selected, setSelected] = useState<string | null>(null);
+  // The folder the reading pane lists while no file is open, "" for the top,
+  // once somebody clicks the top of the tree: a pane saying "pick a file" beside
+  // the folder they had just clicked showed nothing of what they asked to see.
+  const [folder, setFolder] = useState<string | null>(null);
   const [asSource, setAsSource] = useState(false);
   // Every file opens on its preview. Held across a selection, having looked at
   // one page's markup opened every file after it as markup too.
@@ -427,7 +448,10 @@ export function FileExplorer({
             {(onMove || onUpload) && (
               <button
                 type="button"
-                onClick={() => setSelected(null)}
+                onClick={() => {
+                  setSelected(null);
+                  setFolder("");
+                }}
                 onDragOver={(event) => hoverTarget(event, "")}
                 onDragLeave={leaveTarget}
                 onDrop={(event) => dropIn(event, "")}
@@ -591,6 +615,27 @@ export function FileExplorer({
                 <Skeleton className="h-24 w-32 rounded-xl" />
                 <Skeleton className="h-5 w-32" />
               </div>
+            ) : chosen === null && folder !== null ? (
+              <FolderContents
+                path={childrenOf(tree, folder) === null ? "" : folder}
+                nodes={childrenOf(tree, folder) ?? tree}
+                rootLabel={source.kind === "project" ? tc("filesRoot") : t("allFiles")}
+                onOpenFolder={(path) => {
+                  setFolder(path);
+                  // Opened in the tree as well, so the two panes agree on where the reader is.
+                  setOpen(
+                    new Set([
+                      ...opened,
+                      ...segments(path).map((_, index) =>
+                        segments(path)
+                          .slice(0, index + 1)
+                          .join("/"),
+                      ),
+                    ]),
+                  );
+                }}
+                onOpenFile={choose}
+              />
             ) : chosen === null || kind === null ? (
               // An empty page on the desk, waiting - the same paper the file cards
               // draw, so the pane reads as "a document goes here".
@@ -704,6 +749,96 @@ function RemoveButton({ path, onRemove }: { path: string; onRemove: (path: strin
  * selecting a file reads it, and a 50 MB archive is a file somebody wants a copy of
  * without paying to load it first.
  */
+
+/** What a folder of the tree holds, or `null` once it is gone (moved or removed). */
+function childrenOf(nodes: TreeNode[], path: string): TreeNode[] | null {
+  let level = nodes;
+  for (const name of segments(path)) {
+    const next = level.find((node) => node.isDir && node.label === name);
+    if (next === undefined) return null;
+    level = next.children;
+  }
+  return level;
+}
+
+/**
+ * One folder's contents in the reading pane, with the way back up above them:
+ * what a click on a folder, or on the top of the tree, is asking to see.
+ */
+function FolderContents({
+  path,
+  nodes,
+  rootLabel,
+  onOpenFolder,
+  onOpenFile,
+}: {
+  path: string;
+  nodes: TreeNode[];
+  rootLabel: string;
+  onOpenFolder: (path: string) => void;
+  onOpenFile: (path: string) => void;
+}) {
+  const t = useTranslations("sandboxes.workspaces");
+  const crumbs = segments(path);
+  const crumb =
+    "hover:text-foreground min-w-0 truncate rounded-md px-1 py-0.5 aria-[current=location]:text-foreground aria-[current=location]:font-medium";
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="border-border text-muted-foreground flex min-w-0 items-center gap-0.5 border-b px-3 py-2.5 text-[13px]">
+        <button
+          type="button"
+          className={crumb}
+          aria-current={crumbs.length === 0 ? "location" : undefined}
+          onClick={() => onOpenFolder("")}
+        >
+          {rootLabel}
+        </button>
+        {crumbs.map((name, index) => (
+          <Fragment key={crumbs.slice(0, index + 1).join("/")}>
+            <ChevronRight className="size-3.5 shrink-0" aria-hidden />
+            <button
+              type="button"
+              className={crumb}
+              aria-current={index === crumbs.length - 1 ? "location" : undefined}
+              onClick={() => onOpenFolder(crumbs.slice(0, index + 1).join("/"))}
+            >
+              {name}
+            </button>
+          </Fragment>
+        ))}
+      </div>
+      {nodes.length === 0 ? (
+        <p className="text-muted-foreground m-auto p-6 text-sm">{t("folderEmpty")}</p>
+      ) : (
+        <ul className="grid min-h-0 flex-1 auto-rows-min grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-1 overflow-y-auto p-3">
+          {nodes.map((node) => (
+            <li key={node.path}>
+              <button
+                type="button"
+                onClick={() => (node.isDir ? onOpenFolder(node.path) : onOpenFile(node.path))}
+                className="hover:bg-accent/60 flex w-full flex-col items-center gap-1.5 rounded-xl px-2 py-3 text-center"
+              >
+                {node.isDir ? (
+                  <Folder className="text-muted-foreground size-9" strokeWidth={1.4} aria-hidden />
+                ) : (
+                  <FileIcon name={node.label} className="text-muted-foreground size-9" />
+                )}
+                <span className="line-clamp-2 w-full text-xs break-all">{node.label}</span>
+                {node.isDir && " "}
+                {node.isDir && (
+                  <span className="text-muted-foreground text-[11px] tabular-nums">
+                    {t("fileCount", { count: countFiles(node.children) })}
+                  </span>
+                )}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 function FileList({
   source,
   files,

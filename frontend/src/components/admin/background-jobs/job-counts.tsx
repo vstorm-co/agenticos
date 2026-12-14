@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -25,26 +25,42 @@ export function JobCounts({
   onSelect: (status: JobStatus | undefined) => void;
 }) {
   const t = useTranslations("pages.backgroundJobs");
+  const locale = useLocale();
+  const compact = new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 });
+  const exact = new Intl.NumberFormat(locale);
+  // One row of five on a phone too, as one segmented strip: two rows of cards
+  // pushed the jobs themselves below the fold.
   return (
-    <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 sm:gap-3">
+    <div className="border-border bg-card grid grid-cols-5 divide-x overflow-hidden rounded-xl border sm:gap-3 sm:divide-x-0 sm:overflow-visible sm:border-0 sm:bg-transparent">
       {JOB_STATUSES.map((status) => (
         <button
           key={status}
           type="button"
           disabled={counts === undefined}
           aria-pressed={selected === status}
+          title={counts === undefined ? undefined : exact.format(counts[status])}
           onClick={() => onSelect(selected === status ? undefined : status)}
           className={cn(
-            "border-border bg-card hover:bg-muted/60 rounded-xl border p-3 text-left transition-colors sm:p-4",
-            selected === status && "ring-ring ring-2",
+            "hover:bg-muted/60 sm:border-border sm:bg-card min-w-0 px-2 py-2.5 text-left transition-colors sm:rounded-xl sm:border sm:p-4",
+            selected === status && "bg-muted sm:ring-ring sm:ring-2",
           )}
         >
-          <span className="text-muted-foreground flex items-center gap-1.5 text-[11px] sm:gap-2 sm:text-xs">
-            <span aria-hidden className={cn("h-2 w-2 rounded-full", TONE[status])} />
-            {t(`status.${status}`)}
+          <span className="text-muted-foreground flex min-w-0 items-center gap-1 text-[10px] sm:gap-2 sm:text-xs">
+            <span
+              aria-hidden
+              className={cn("size-2 shrink-0 rounded-full max-sm:hidden", TONE[status])}
+            />
+            <span className="truncate">{t(`status.${status}`)}</span>
           </span>
-          <span className="text-foreground mt-1 block text-xl font-semibold tabular-nums sm:text-2xl">
-            {counts === undefined ? <Skeleton className="h-8 w-12" /> : counts[status]}
+          <span className="text-foreground mt-1 block text-base font-semibold tabular-nums sm:text-2xl">
+            {counts === undefined ? (
+              <Skeleton className="h-6 w-10 sm:h-8 sm:w-12" />
+            ) : (
+              <>
+                <span className="sm:hidden">{compact.format(counts[status])}</span>
+                <span className="max-sm:hidden">{counts[status]}</span>
+              </>
+            )}
           </span>
         </button>
       ))}

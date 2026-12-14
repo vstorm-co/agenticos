@@ -238,10 +238,11 @@ describe("what a collection's own page says", () => {
     expect(screen.getByText(new RegExp(`${MARK}12 chunks`))).toBeVisible();
   });
 
-  it("counts the table's own footer through a plural message", async () => {
+  it("counts the table's card through a plural message", async () => {
     await mountDetail();
 
-    expect(screen.getByText(new RegExp(`^${MARK}Showing 1 of 57 documents`))).toBeVisible();
+    // Under the title and on the table's card.
+    expect(screen.getAllByText(`${MARK}57 documents`)).toHaveLength(2);
   });
 
   it("offers the drag hint to a caller who may upload", async () => {
@@ -260,9 +261,9 @@ describe("what a collection's own page says", () => {
 
     await mountDetail();
 
-    const footer = screen.getByText(`${MARK}Showing 1 of 57 documents`);
-    expect(footer).toBeVisible();
-    expect(footer).not.toHaveTextContent("drag files anywhere to add");
+    // The pager's range is the shared `common` message, not this page's.
+    expect(screen.getByText("1–20 of 57")).toBeVisible();
+    expect(screen.queryByText(/drag files anywhere to add/)).toBeNull();
   });
 
   it("takes a sync source's schedule from the catalog", async () => {

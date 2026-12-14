@@ -120,7 +120,7 @@ def _render(template: str, context: Mapping[str, object], *, escape: bool = Fals
 def _built_in_mark_url() -> str:
     """Where an email loads the deployment's mark from: its own touch icon, as a PNG.
 
-    The console's `apple-icon.tsx` draws it - the AgenticOS mark on its violet
+    The console's `apple-icon.tsx` draws it - the AgenticOS app icon on its violet
     tile, or a renamed deployment's initial on that same tile - so a rename
     reaches the email header the way it reaches a phone's home screen. A PNG at
     the origin every email link already uses, because mail clients drop SVG and

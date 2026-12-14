@@ -1,5 +1,5 @@
 ---
-source_sha: "77718165767e"
+source_sha: "15628304971e"
 ---
 
 # Samo wdrożenie { #the-deployment-itself }
@@ -892,7 +892,7 @@ moduł znika.
 
 ## Zadania w tle { #background-jobs }
 
-**Admin → Background jobs** (`/admin/background-jobs`) to kolejka widziana oczami
+**Admin → System → Background jobs** (`/admin/system#jobs`) to kolejka widziana oczami
 właściciela wdrożenia i tylko app admin może ją otworzyć: kolejka należy do
 wdrożenia, więc właściciel organizacji dostaje odmowę. Nagłówek liczy zadania w
 każdym stanie, wskazuje każdy wstrzymany rodzaj i powód, wymienia żyjące workery

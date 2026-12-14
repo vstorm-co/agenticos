@@ -192,41 +192,47 @@ export function VoiceCard({
             onCheckedChange={(on) => write({ dictation: on })}
           />
         </div>
-        <Notes dictation={dictation} hasPair={orgPair !== null || hasPair} />
-        <div className="space-y-2">
-          <p id="agent-voice-pair" className="text-sm font-medium">
-            {t("voicePair")}
-          </p>
-          <ChoiceGroup
-            labelledBy="agent-voice-pair"
-            value={mode}
-            disabled={disabled || providers.length === 0}
-            options={[
-              { value: "inherit", label: t("voicePairInherit") },
-              { value: "choose", label: t("voicePairChoose") },
-            ]}
-            onChange={choose}
-          />
-          {!hasPair && (
-            <p className="text-muted-foreground text-xs">
-              {orgPair
-                ? t(mode === "inherit" ? "voiceInherits" : "voiceInheritsUntilChosen", {
-                    pair: orgPair,
-                  })
-                : t("voiceOrgNoPair")}
-            </p>
-          )}
-        </div>
-        {mode === "choose" && (
-          <PairFields
-            providers={providers}
-            provider={provider}
-            model={model}
-            secretId={secretId}
-            hasKey={hasKey}
-            disabled={disabled}
-            onChange={write}
-          />
+        {/* The provider and model only with the switch on, as a call's model
+            only shows with calls allowed: off, the browser transcribes. */}
+        {dictation && (
+          <>
+            <Notes hasPair={orgPair !== null || hasPair} />
+            <div className="space-y-2">
+              <p id="agent-voice-pair" className="text-sm font-medium">
+                {t("voicePair")}
+              </p>
+              <ChoiceGroup
+                labelledBy="agent-voice-pair"
+                value={mode}
+                disabled={disabled || providers.length === 0}
+                options={[
+                  { value: "inherit", label: t("voicePairInherit") },
+                  { value: "choose", label: t("voicePairChoose") },
+                ]}
+                onChange={choose}
+              />
+              {!hasPair && (
+                <p className="text-muted-foreground text-xs">
+                  {orgPair
+                    ? t(mode === "inherit" ? "voiceInherits" : "voiceInheritsUntilChosen", {
+                        pair: orgPair,
+                      })
+                    : t("voiceOrgNoPair")}
+                </p>
+              )}
+            </div>
+            {mode === "choose" && (
+              <PairFields
+                providers={providers}
+                provider={provider}
+                model={model}
+                secretId={secretId}
+                hasKey={hasKey}
+                disabled={disabled}
+                onChange={write}
+              />
+            )}
+          </>
         )}
         <FormField
           label={t("voiceLanguage")}
@@ -298,30 +304,14 @@ export function VoiceCard({
   );
 }
 
-interface NotesProps {
-  dictation: boolean;
-  /** A pair resolves: the agent's own, or the organization's it inherits. */
-  hasPair: boolean;
-}
-
-/**
- * What the switch and the provider below do together, where that is not the
- * obvious answer: with the switch off they only change channel voice notes, and
- * with it on but nothing to send to, the browser still transcribes.
- */
-function Notes({ dictation, hasPair }: NotesProps) {
+/** With the switch on but no pair to send to, the browser still transcribes. */
+function Notes({ hasPair }: { hasPair: boolean }) {
   const t = useTranslations("agents");
-  let note: string | null = null;
-  if (!dictation) {
-    note = t("voiceNoteChannelsOnly");
-  } else if (!hasPair) {
-    note = t("voiceNoteNoProvider");
-  }
-  if (note === null) return null;
+  if (hasPair) return null;
   return (
     <p className="bg-muted text-muted-foreground flex gap-2 rounded-lg px-3 py-2 text-xs">
       <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
-      {note}
+      {t("voiceNoteNoProvider")}
     </p>
   );
 }

@@ -23,7 +23,7 @@ test("phone knowledge base shows every section without scrolling the tabs", asyn
     has: page.getByRole("tab", { name: "Sync sources", exact: true }),
   });
   const tabs = sections.getByRole("tab");
-  await expect(tabs).toHaveCount(3);
+  await expect(tabs).toHaveCount(4);
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 844 });
     const bounds = await sections.boundingBox();
@@ -80,6 +80,10 @@ test("phone table controls fit, switch formats and persist a default view", asyn
   test.setTimeout(90_000);
   await page.goto("/tables");
   await page.getByRole("button", { name: "New table", exact: true }).first().click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: /^Blank table/ })
+    .click();
   const dialog = page.getByRole("dialog");
   const name = `Phone controls ${Date.now().toString(36)}`;
   await dialog.getByRole("textbox", { name: /^Name/ }).fill(name);
@@ -99,7 +103,8 @@ test("phone table controls fit, switch formats and persist a default view", asyn
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 844 });
     const view = page.getByRole("combobox", { name: "Select a table view", exact: true });
-    const create = page.getByRole("button", { name: "Save as a new view", exact: true });
+    // Saving a new view is one of the views menu's items, behind this button.
+    const create = page.getByRole("button", { name: "Views", exact: true });
     const bounds = await Promise.all([format, view, create].map((item) => item.boundingBox()));
     for (const control of [format, view, create]) await expectTouchTarget(control);
     for (const box of bounds) {

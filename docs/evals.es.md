@@ -1,5 +1,5 @@
 ---
-source_sha: "0fb5738d2707"
+source_sha: "ebfd737abb92"
 title: "Eval runs"
 description: "Un eval run responde a cada caso de un dataset con una versión de un agent o su borrador, puntúa cada respuesta y compara el resultado con un baseline."
 ---
@@ -330,7 +330,7 @@ ocupe todas las peticiones que un provider permite a la organización.
 Cancelar (`POST /api/v1/eval-runs/{id}/cancel`, quien lo inició o cualquiera que
 pueda editar el agent) detiene lo que no ha empezado: los casos que ya se están
 ejecutando terminan y se conservan, y no empieza ningún otro. Cancelar el job de
-un run en **Admin** → **Background jobs** antes de que lo tome un worker cancela
+un run en **Admin** → **System** → **Background jobs** antes de que lo tome un worker cancela
 el run del mismo modo, en segundos.
 
 Un run que su worker no puede terminar - porque pierde la base de datos a mitad,

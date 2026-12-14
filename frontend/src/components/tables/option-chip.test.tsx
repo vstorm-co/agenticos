@@ -50,3 +50,14 @@ it.each(["user", "multi_user", "agent", "multi_agent"] as const)(
     expect(screen.getByText(value === "ada" ? "Ada" : "Writer")).toBeVisible();
   },
 );
+it("reads a select value kept in history in the shape its column had then", () => {
+  // Codex on #3959: after a single select became a multi select (or back), a
+  // record's earlier revisions hold the other shape and read as empty.
+  const { unmount } = render(<>{selectChips({ ...base, type: "multi_select" }, "open")}</>);
+  expect(screen.getByText("Open")).toBeVisible();
+  unmount();
+  render(<>{selectChips(base, ["open"])}</>);
+  expect(screen.getByText("Open")).toBeVisible();
+  expect(selectChips(base, [])).toBeNull();
+  expect(selectChips(base, 4)).toBeNull();
+});

@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { ProjectAvatar } from "./project-avatar";
+import { ProjectAvatar, splitLeadingEmoji } from "./project-avatar";
 
 describe("project identity", () => {
   it("keeps the same initial at sidebar, picker and page sizes", () => {
@@ -25,6 +25,16 @@ describe("project identity", () => {
     );
     expect(screen.getByText("Ł")).toBeInTheDocument();
     expect(screen.getByText("🚀")).toBeInTheDocument();
+  });
+
+  it.each([
+    ["🎯 Sales", { emoji: "🎯", rest: "Sales" }],
+    ["❤️ Support", { emoji: "❤️", rest: "Support" }],
+    ["👩‍💻 Dev", { emoji: "👩‍💻", rest: "Dev" }],
+    ["Sales 🎯", { emoji: null, rest: "Sales 🎯" }],
+    ["🎯", { emoji: null, rest: "🎯" }],
+  ])("reads %s as its emoji and the rest of its name", (name, parts) => {
+    expect(splitLeadingEmoji(name)).toEqual(parts);
   });
 
   it("leaves a neutral placeholder when the name is empty", () => {

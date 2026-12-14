@@ -1046,25 +1046,30 @@ The frame reports its size, its errors and a heartbeat; a drawing that stops
 beating is taken down rather than left to hold the tab.
 
 **In the chat.** A drawing sits in the conversation itself, with no card around
-it, from the left edge of the message's text: an SVG is fitted by its `viewBox`
-and shrunk past 560 pixels, a page is laid out at the column's width and shrunk
-past 900. A quiet line under it names it and says whether it is still being
-drawn; *Show code*, *Download* (`.svg`, `.html`, or the Mermaid source), *Copy
-as image* for an SVG, *Save to Apps* and *Open side panel* appear on that line when
-the pointer is over the drawing, and always on a touch screen. While it streams,
-the drawing keeps the height its call declared, on a faint shade, so the
-conversation does not move under the reader. On a phone, a tap on the preview
-opens it over the conversation. Zoom sits in the
-drawing's bottom right corner while the pointer is on it: an SVG is drawn
-larger, a page is scaled, and the box scrolls once the drawing outgrows it. An
-error the drawing reports comes with *Fix it*, which asks the agent.
+it and no line of text under it, from the left edge of the message's text and at
+most 672 pixels wide: an SVG is fitted by its `viewBox` and shrunk past 480
+pixels, a page is laid out at that width and shrunk past 640. *Show code*,
+*Download* (`.svg`, `.html`, or the Mermaid source), *Copy as image* for an SVG,
+*Save to Apps*, *Open side panel* and the zoom sit in a row under it, shown while
+the pointer is over the drawing or a button in the row has keyboard focus -
+never over the drawing, where they would cover its own buttons. Before any of it
+arrives the drawing's box stands at its starting height with a light passing over
+it, and stays covered until something on the page shows; then it fades in, and
+what streams in after eases into place. While it streams, a line under it says it
+is being drawn, and the drawing keeps the height its call declared, so the
+conversation does not move under the reader. When the agent revises a drawing in
+the same answer - most often to fix what the drawing reported - only the revision
+is shown. On a phone, a tap on the preview opens it over the conversation, where
+the same buttons sit in its header. Zooming draws an SVG larger and scales a
+page, and the box scrolls once the drawing outgrows it. An error the drawing
+reports goes to the agent while the turn runs; *Fix it* in the row asks again.
 
 For a finished SVG, **Download** offers the vector source or a PNG 2000 pixels wide
 with the same proportions. The PNG is prepared in your browser and is also available
 from the side panel. During preparation, downloading is disabled. If export fails,
 a message explains that you can try again.
 
-**Open side panel** keeps a visual beside the conversation and composer on wide screens. Drag its boundary, use the arrow keys to resize it, and switch between **Preview** and **Code**. Narrow chats use the full window. The same live page stays mounted through code and side-panel views and when you close the panel, so form inputs, sliders and 3D camera positions remain intact. Opening another visual selects it without resetting the previous page. Switching conversations ends that workspace.
+**Open side panel** keeps a visual beside the conversation and composer on wide screens. The answer keeps one line in its place, naming the visual, with **Show here** to bring it back. Drag the panel's boundary, use the arrow keys to resize it, and switch between **Preview** and **Code**. Narrow chats use the full window. The same live page stays mounted through code and side-panel views and when you close the panel, so form inputs, sliders and 3D camera positions remain intact. Opening another visual selects it without resetting the previous page. Switching conversations ends that workspace.
 
 The **Visuals**, **Browser** and **Files** tabs share this workspace. Switching tabs keeps the selected visual and file mounted, including their controls and scroll position. The browser session also remains selected; its live feed pauses while its tab is hidden. Automatic browsing does not replace a tab you selected. Opening an attachment selects Files, where **Back to all files** returns to the listing. Closing the workspace preserves its selection until you switch conversations.
 
@@ -1100,7 +1105,10 @@ exact values, `create_chart` for numbers to see - so "now chart it" turns a
 table into a native chart - and a drawing to explain how something moves, to
 make a tool for the moment, or to follow places on a map. Its templates are a
 diagram, an explainer with sliders, a 3D aircraft with pitch, roll and yaw, a
-calculator and an itinerary. An empty chat with an agent that draws opens on
+calculator and an itinerary; they show working wiring, not a look to repeat.
+The skill has the agent pick a direction for each drawing - quiet and exact for a
+diagram or a tool, editorial for an explainer, a lit world of its own for a scene
+or a game, colour and type for a poster - rather than one style for all. An empty chat with an agent that draws opens on
 one starter for each. Switching Visuals on in the Builder binds Charts too.
 
 **Downloading one.** A file opened from disk has no frame around it, so the
@@ -1110,14 +1118,16 @@ reference outside the file. A page opens with the frame's policy ahead of
 everything it wrote, and loads its libraries from this deployment's artifact
 origin.
 
-**Saving one as an app.** *Save to Apps* takes a title and a name, both filled
-in, and publishes the visual as a version of an app under the agent whose turn
+**Saving one as an app.** *Save to Apps* asks only for a title, filled in, and publishes the visual as a version of an app under the agent whose turn
 drew it, in the environment that turn ran in, owned by the person saving it and
 private to them until they share it.
 The server rebuilds the visual from the transcript - revisions applied - rather
 than taking bytes from the browser, so the app is exactly what the agent drew.
-Saving under a name the person already has adds a version to that app, which is
-how a revision of a saved drawing updates the page it was shared as. Saving takes
+A new app's name is made from the title and is never one the agent already has
+an app under (`-2`, `-3` are added), so two drawings with the same title make two
+apps. A drawing saved before - or a revision of it - updates that app with a new
+version, which is how a revision updates the page it was shared as. Over the API,
+`name` on `POST .../visuals/{id}/publish` still picks the app. Saving takes
 `artifacts:edit`.
 
 **From a delegate.** A drawing stays in the run that made it, so an agent
@@ -1543,7 +1553,9 @@ under `artifacts/<organization>/<artifact>/`.
 
 ## Preview loading and sharing { #preview-loading-and-sharing }
 
-Chat previews reserve their space while the visual renderer or App thumbnail loads. They fade in only when rendering or image decoding finishes; reduced-motion preferences disable the animation. App listings use cached, version-specific static thumbnails rather than executing every App again when returning to the list.
+An App a chat run published appears under the answer as a link preview: a small, inert picture of the version that run wrote, drawn by the same sandboxed frame as the App viewer, beside its title, its version and **Open the app**, which opens it in a new tab. The picture loads only once its card comes near the screen, so a long conversation does not run every App it made.
+
+Visual previews reserve their space while the renderer loads and fade in only when rendering finishes; reduced-motion preferences disable the animation. App listings use cached, version-specific static thumbnails rather than executing every App again when returning to the list.
 
 Temporary renderer failures and timeouts receive at most two automatic retries with increasing delays. An unconfigured renderer and refused access are not retried. Returning to a card or changing its visibility does not restart an exhausted retry budget. Successful images remain cached for their authorized version.
 

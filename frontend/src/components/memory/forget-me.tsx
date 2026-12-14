@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { Button, ConfirmDialog } from "@/components/ui";
 import { SectionCard } from "@/components/settings/settings-section";
 import { useForgetPersonMemory } from "@/hooks/use-memory";
+import { useAuth } from "@/hooks";
 
 interface ForgetMeProps {
   userId: string;
@@ -63,4 +64,10 @@ export function ForgetMe({ userId }: ForgetMeProps) {
       />
     </>
   );
+}
+
+/** The signed-in person's own "forget me", under their memory. */
+export function ForgetMyself() {
+  const { user } = useAuth();
+  return user ? <ForgetMe userId={user.id} /> : null;
 }

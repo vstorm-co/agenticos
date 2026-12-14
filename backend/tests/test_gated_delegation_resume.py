@@ -419,6 +419,7 @@ async def test_the_runner_hands_its_channel_the_delegations_it_resumed(
     speech_run: SpeechRun,
 ) -> None:
     state = speech_run
+    stopped = uuid4()
     await state.service._assemble(
         state.ctx,
         agent=state.agent,
@@ -434,10 +435,13 @@ async def test_the_runner_hands_its_channel_the_delegations_it_resumed(
         already_spent={},
         already_started={"task-call-1": None, "task-call-2": None},
         already_continuing={"task-call-1": None, "task-call-2": "delegate-A"},
+        already_stopped_plans=[stopped],
     )
 
     channel = state.factory.call_args.kwargs["request_approval"]
     assert channel.continuing == {"task-call-1": None, "task-call-2": "delegate-A"}
+    # A plan a step of which failed before the park still covers nothing.
+    assert channel.stopped_plans == {stopped}
 
 
 class TestTheChannelContinuesOnlyWhatItWasTold:

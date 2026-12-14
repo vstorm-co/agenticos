@@ -60,7 +60,16 @@ function model(id: string) {
   return { id, name: id, description: "" };
 }
 
-function mount(value: SpeechToTextSpec | null = null) {
+/** Provider dictation on and nothing else chosen: what the pair fields need to show. */
+const ON: SpeechToTextSpec = {
+  provider: null,
+  model: null,
+  language: null,
+  secret_id: null,
+  dictation: true,
+};
+
+function mount(value: SpeechToTextSpec | null = ON) {
   const onChange = vi.fn();
   renderEditor(<VoiceCard value={value} onChange={onChange} />);
   return { onChange };
@@ -86,7 +95,7 @@ beforeEach(() => {
 });
 
 function pair(provider: string, modelId: string, language: string | null = null) {
-  return { provider, model: modelId, language, secret_id: `key-${provider}`, dictation: false };
+  return { provider, model: modelId, language, secret_id: `key-${provider}`, dictation: true };
 }
 
 describe("the agent's Voice card", () => {
@@ -126,7 +135,7 @@ describe("the agent's Voice card", () => {
       model: "whisper-large-v3",
       language: null,
       secret_id: null,
-      dictation: false,
+      dictation: true,
     });
     expect(Object.keys(onChange.mock.calls[0]![0])).toEqual([
       "provider",
@@ -163,7 +172,7 @@ describe("the agent's Voice card", () => {
       model: "whisper-1",
       language: null,
       secret_id: null,
-      dictation: false,
+      dictation: true,
     });
   });
 
@@ -179,7 +188,7 @@ describe("the agent's Voice card", () => {
       model: "whisper-1",
       language: "pl",
       secret_id: null,
-      dictation: false,
+      dictation: true,
     });
   });
 
@@ -203,16 +212,16 @@ describe("the agent's Voice card", () => {
       model: null,
       language: "pl",
       secret_id: null,
-      dictation: false,
+      dictation: true,
     });
   });
 
-  it("returns to inherit as no block at all, key and all", async () => {
+  it("returns to inherit keeping only the switch, key and all dropped", async () => {
     const { onChange } = mount(pair("groq", "whisper-large-v3"));
 
     await userEvent.click(screen.getByRole("radio", { name: "Organization's" }));
 
-    expect(onChange).toHaveBeenCalledWith(null);
+    expect(onChange).toHaveBeenCalledWith(ON);
   });
 
   it("keeps a pinned language when the pair goes back to inherit", async () => {
@@ -225,23 +234,23 @@ describe("the agent's Voice card", () => {
       model: null,
       language: "pl",
       secret_id: null,
-      dictation: false,
+      dictation: true,
     });
   });
 
-  it("inheriting the language back clears the block", async () => {
+  it("inheriting the language back leaves only the switch", async () => {
     const { onChange } = mount({
       provider: null,
       model: null,
       language: "pl",
       secret_id: null,
-      dictation: false,
+      dictation: true,
     });
 
     await userEvent.click(screen.getByLabelText("Language"));
     await userEvent.click(screen.getByRole("option", { name: "Inherit (English)" }));
 
-    expect(onChange).toHaveBeenCalledWith(null);
+    expect(onChange).toHaveBeenCalledWith(ON);
   });
 
   it("says inheriting from an organization with no language is auto-detect", () => {
@@ -251,15 +260,17 @@ describe("the agent's Voice card", () => {
     expect(screen.getByLabelText("Language")).toHaveTextContent("Inherit (auto-detect)");
   });
 
-  it("says the provider reaches only channel bots while the Dictation switch is off", () => {
-    mount();
+  it("shows no provider or model while the Dictation switch is off", () => {
+    mount(null);
 
     expect(screen.getByRole("switch", { name: "Transcribe with a provider" })).not.toBeChecked();
-    expect(screen.getByText(/only changes how voice notes/)).toBeInTheDocument();
+    expect(screen.queryByRole("radio", { name: "This agent's own" })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Provider")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Language")).toBeInTheDocument();
   });
 
   it("switches provider dictation on, written as a block of its own", async () => {
-    const { onChange } = mount();
+    const { onChange } = mount(null);
 
     await userEvent.click(screen.getByRole("switch", { name: "Transcribe with a provider" }));
 
@@ -314,7 +325,7 @@ describe("the agent's Voice card", () => {
       model: "whisper-1",
       language: null,
       secret_id: null,
-      dictation: false,
+      dictation: true,
     });
   });
 
@@ -324,7 +335,7 @@ describe("the agent's Voice card", () => {
       model: "whisper-1",
       language: null,
       secret_id: null,
-      dictation: false,
+      dictation: true,
     });
     expect(screen.getByRole("radio", { name: "This agent's own" })).toHaveAttribute(
       "aria-checked",
@@ -334,7 +345,7 @@ describe("the agent's Voice card", () => {
   });
 
   it("offers the key once a provider is chosen, before its model is", () => {
-    mount({ provider: "groq", model: null, language: null, secret_id: null, dictation: false });
+    mount({ provider: "groq", model: null, language: null, secret_id: null, dictation: true });
     expect(screen.getByRole("button", { name: "choose key" })).toBeInTheDocument();
   });
 
@@ -362,7 +373,7 @@ describe("the agent's Voice card", () => {
   });
 
   it("is read-only for a caller who may not edit the agent", () => {
-    renderEditor(<VoiceCard value={null} onChange={vi.fn()} disabled />);
+    renderEditor(<VoiceCard value={ON} onChange={vi.fn()} disabled />);
 
     expect(screen.getByRole("radio", { name: "This agent's own" })).toBeDisabled();
     expect(screen.getByLabelText("Language")).toBeDisabled();
@@ -397,7 +408,7 @@ describe("the agent's Voice card", () => {
       expect(screen.getByLabelText("Language")).toBeDisabled();
       expect(screen.getByRole("switch", { name: "Transcribe with a provider" })).toBeDisabled();
     });
-    it("keeps transcription settings editable with dictation off for channel voice notes", async () => {
+    it("keeps the language editable with dictation off", async () => {
       const onChange = vi.fn();
       renderEditor(<VoiceCard value={null} onChange={onChange} conversation={conversation} />);
       expect(screen.getByRole("switch", { name: "Transcribe with a provider" })).not.toBeChecked();

@@ -1,8 +1,9 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DraftCardView, TurnDrafts } from "./draft-card";
+import { useDraftCorrectionsStore } from "@/stores/draft-corrections-store";
 import { type DraftCard, type DraftField } from "@/lib/drafts";
 import type { ToolCall } from "@/types";
 
@@ -10,6 +11,7 @@ const writeText = vi.fn().mockResolvedValue(undefined);
 const write = vi.fn().mockResolvedValue(undefined);
 
 beforeEach(() => {
+  useDraftCorrectionsStore.getState().reset();
   writeText.mockClear();
   write.mockClear();
   vi.stubGlobal("navigator", { clipboard: { writeText, write } });
@@ -49,6 +51,27 @@ describe("a draft card", () => {
     expect(write).not.toHaveBeenCalled();
   });
 
+  it("sets a text beside its translation and copies the pair as one", async () => {
+    render(
+      <DraftCardView
+        card={card(
+          [
+            field({ name: "English", text: "Thanks for the deck." }),
+            field({ name: "Polski", text: "Dzięki za prezentację." }),
+          ],
+          { kind: "Translation" },
+        )}
+      />,
+    );
+
+    expect(screen.getByText("Thanks for the deck.")).toBeInTheDocument();
+    expect(screen.getByText("Dzięki za prezentację.")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Copy all" }));
+    expect(writeText).toHaveBeenCalledWith(
+      "English\nThanks for the deck.\n\nPolski\nDzięki za prezentację.",
+    );
+  });
+
   it("keeps an accessible selected version when a streamed update removes versions", async () => {
     const versions = [
       { label: "First", fields: [field()] },
@@ -79,12 +102,28 @@ describe("a draft card", () => {
   it("shows the field names of a multi-field version", () => {
     render(
       <DraftCardView
-        card={card([field({ name: "Subject", text: "a" }), field({ name: "Body", text: "b" })])}
+        card={card([field({ name: "Opening", text: "a" }), field({ name: "Body", text: "b" })])}
       />,
     );
 
-    expect(screen.getByText("Subject")).toBeVisible();
+    expect(screen.getByText("Opening")).toBeVisible();
     expect(screen.getByText("Body")).toBeVisible();
+  });
+
+  it("sets a message's subject as its header, with a copy of its own", () => {
+    render(
+      <DraftCardView
+        card={card([
+          field({ name: "Subject", text: "Re: Q4" }),
+          field({ name: "Body", text: "b" }),
+        ])}
+      />,
+    );
+
+    const header = document.querySelector("dl")!;
+    expect(header).toHaveTextContent("Subject");
+    expect(header).toHaveTextContent("Re: Q4");
+    expect(header.querySelector("button")).not.toBeNull();
   });
 
   it("shows the versions as tabs and one at a time", () => {
@@ -142,6 +181,23 @@ describe("a draft card", () => {
     expect(long).toHaveAttribute("aria-selected", "true");
   });
 
+  it("marks several versions of a text that is not a message as options to choose from", () => {
+    const { container } = render(
+      <DraftCardView
+        card={card([], {
+          kind: "Social post",
+          versions: [
+            { label: "Short", fields: [field({ text: "Shipped." })] },
+            { label: "Long", fields: [field({ text: "Shipped, with the details." })] },
+          ],
+        })}
+      />,
+    );
+
+    expect(container.querySelector(".lucide-list-ordered")).not.toBeNull();
+    expect(container.querySelector(".lucide-mail")).toBeNull();
+  });
+
   it("falls back to a numbered tab for an unlabelled version", () => {
     render(
       <DraftCardView
@@ -196,7 +252,7 @@ describe("a draft card", () => {
   it("copies the brackets as typed", async () => {
     render(<DraftCardView card={card([field({ text: "Thanks,\n[Your Name]" })])} />);
 
-    await userEvent.click(screen.getByRole("button"));
+    await userEvent.click(screen.getByRole("button", { name: "Copy to clipboard" }));
     expect(writeText).toHaveBeenCalledWith("Thanks,\n[Your Name]");
   });
 
@@ -277,14 +333,14 @@ describe("a markdown part", () => {
   it("copies the source in both views, with one copy button in a code fence", async () => {
     render(<DraftCardView card={mdCard("# Title\n\n```\ncode\n```")} />);
     await screen.findByRole("heading", { level: 1 });
-    const copy = screen.getAllByRole("button", { name: /^Cop/ });
+    const copy = screen.getAllByRole("button", { name: /^Cop(y to clipboard|ied)/ });
     expect(copy).toHaveLength(1);
     await userEvent.click(copy[0]!);
     expect(writeText).toHaveBeenLastCalledWith("# Title\n\n```\ncode\n```");
     writeText.mockClear();
 
     await userEvent.click(screen.getByRole("button", { name: "Source" }));
-    await userEvent.click(screen.getByRole("button", { name: /^Cop/ }));
+    await userEvent.click(screen.getByRole("button", { name: /^Cop(y to clipboard|ied)/ }));
     expect(writeText).toHaveBeenCalledWith("# Title\n\n```\ncode\n```");
   });
 
@@ -363,5 +419,120 @@ describe("a markdown part", () => {
 
     await userEvent.click(screen.getByRole("tab", { name: "B" }));
     expect(await screen.findByRole("heading", { level: 1, name: "Two" })).toBeVisible();
+  });
+});
+
+const correctDraft = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/draft-corrections-api", () => ({ correctDraft }));
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+vi.mock("sonner", () => ({ toast }));
+
+describe("rewriting a part of the draft (#3959)", () => {
+  beforeEach(() => {
+    correctDraft.mockReset();
+    toast.success.mockClear();
+    toast.error.mockClear();
+  });
+
+  it("offers no edit outside the person's own chat", () => {
+    render(<DraftCardView card={card([field()])} />);
+    expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+  });
+
+  it("offers no edit for code", () => {
+    render(
+      <DraftCardView
+        card={card([field({ format: "python", text: "x = 1" })])}
+        conversationId="c1"
+      />,
+    );
+    expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+  });
+
+  it("keeps the person's version, copies it, and says the agent will learn", async () => {
+    correctDraft.mockResolvedValue({ lesson_queued: true });
+    const user = userEvent.setup();
+    render(<DraftCardView card={card([field()])} conversationId="c1" />);
+
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+    const box = screen.getByRole("textbox", { name: "Your version" });
+    await user.clear(box);
+    await user.type(box, "Hi Marta!");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(correctDraft).toHaveBeenCalledWith("c1", "tc-1", {
+      version: 0,
+      field: 0,
+      text: "Hi Marta!",
+    });
+    expect(await screen.findByText("Hi Marta!")).toBeVisible();
+    expect(toast.success).toHaveBeenCalledWith(
+      "Saved. The agent will remember how you like these written.",
+    );
+  });
+
+  it("holds the editor while the save is in flight, so nothing typed then is lost", async () => {
+    // Codex on #3959: words typed after Save vanished when the editor closed.
+    let finish: (value: { lesson_queued: boolean }) => void = () => undefined;
+    correctDraft.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    const user = userEvent.setup();
+    render(<DraftCardView card={card([field()])} conversationId="c1" />);
+
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(screen.getByRole("textbox", { name: "Your version" })).toHaveAttribute("readonly");
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
+    finish({ lesson_queued: false });
+    await waitFor(() => expect(screen.queryByRole("textbox", { name: "Your version" })).toBeNull());
+  });
+
+  it("keeps the editor open when the save is refused", async () => {
+    correctDraft.mockRejectedValue(new Error("nope"));
+    const user = userEvent.setup();
+    render(<DraftCardView card={card([field()])} conversationId="c1" />);
+
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+    await user.type(screen.getByRole("textbox", { name: "Your version" }), " there");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(toast.error).toHaveBeenCalled();
+    expect(screen.getByRole("textbox", { name: "Your version" })).toBeVisible();
+  });
+
+  it("cancels back to the agent's text", async () => {
+    const user = userEvent.setup();
+    render(<DraftCardView card={card([field()])} conversationId="c1" />);
+
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(screen.getByText("Hi Marta,")).toBeVisible();
+    expect(correctDraft).not.toHaveBeenCalled();
+  });
+});
+
+describe("the draft sheet", () => {
+  it("draws a mail with its To line as a header and offers Copy all", () => {
+    render(
+      <DraftCardView
+        card={{
+          id: "mail",
+          title: "Launch",
+          kind: "email",
+          versions: [
+            {
+              label: null,
+              fields: [
+                { name: "To", format: "text", text: "anna@acme.example" },
+                { name: "Body", format: "text", text: "Hi Anna" },
+              ],
+            },
+          ],
+        }}
+      />,
+    );
+    expect(document.querySelector("dl")).toHaveTextContent("anna@acme.example");
+    expect(screen.getByRole("button", { name: "Copy all" })).toBeInTheDocument();
   });
 });

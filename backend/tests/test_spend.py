@@ -7,6 +7,7 @@ unpriced rather than silently free.
 
 import asyncio
 import uuid
+from datetime import UTC, datetime
 from decimal import Decimal
 from unittest.mock import AsyncMock, MagicMock
 
@@ -461,6 +462,98 @@ class TestSeveralCapsAtOnce:
             await self._run(guard, _response("gpt-4o-mini"))
 
         assert guard.limits == []
+
+
+class TestAWindowThatMoves:
+    """#3959 review: a run resumed after the hour turned brought its whole cost
+    into the new hour's breaker, against a baseline cached for the old hour."""
+
+    _BEFORE = datetime(2026, 12, 12, 9, 40, tzinfo=UTC)
+    _NOW = datetime(2026, 12, 12, 10, 15, tzinfo=UTC)
+
+    @staticmethod
+    def _carried(at: datetime) -> SpendEntry:
+        return SpendEntry(
+            model_name="m",
+            input_tokens=0,
+            output_tokens=0,
+            cost_usd=Decimal(8),
+            priced=True,
+            booked_at=at,
+        )
+
+    def _guard(self, carried: SpendEntry, *, hour_start) -> BudgetGuard:
+        return BudgetGuard(
+            ledger=SpendLedger(entries=[carried]),
+            limits=[
+                SpendLimit(
+                    scope=BudgetScope.HOUR,
+                    limit_usd=Decimal(10),
+                    period_spend=AsyncMock(return_value=Decimal(3)),
+                    period_start=hour_start,
+                ),
+                SpendLimit(scope=BudgetScope.RUN, limit_usd=Decimal(10)),
+            ],
+        )
+
+    @pytest.mark.anyio
+    async def test_spend_from_the_hour_before_the_pause_is_not_this_hour_s(self):
+        now = self._NOW.replace(minute=0)
+        guard = BudgetGuard(
+            ledger=SpendLedger(entries=[self._carried(self._BEFORE)]),
+            limits=[
+                SpendLimit(
+                    scope=BudgetScope.HOUR,
+                    limit_usd=Decimal(10),
+                    period_spend=AsyncMock(return_value=Decimal(3)),
+                    period_start=lambda: now,
+                )
+            ],
+        )
+
+        assert await guard.can_afford_next_request(Decimal(6)) is True
+        assert await guard.can_afford_next_request(Decimal(8)) is False
+
+    @pytest.mark.anyio
+    async def test_spend_booked_in_this_hour_still_counts(self):
+        now = self._NOW.replace(minute=0)
+        guard = self._guard(self._carried(self._NOW), hour_start=lambda: now)
+
+        # 3 by other runs and 8 by this one: 11 of 10.
+        with pytest.raises(BudgetExceeded) as refused:
+            await guard.assert_within_budget()
+        assert refused.value.scope is BudgetScope.HOUR
+
+    @pytest.mark.anyio
+    async def test_the_run_s_own_cap_keeps_the_whole_cost(self):
+        guard = BudgetGuard(
+            ledger=SpendLedger(entries=[self._carried(self._BEFORE)]),
+            limits=[SpendLimit(scope=BudgetScope.RUN, limit_usd=Decimal(10))],
+        )
+
+        assert await guard.can_afford_next_request(Decimal(3)) is False
+
+    @pytest.mark.anyio
+    async def test_each_hour_reads_its_own_baseline(self):
+        hours = iter([self._NOW.replace(minute=0), self._NOW.replace(hour=11, minute=0)])
+        current = {"start": next(hours)}
+        lookup = AsyncMock(side_effect=[Decimal(9), Decimal(0)])
+        guard = BudgetGuard(
+            ledger=SpendLedger(),
+            limits=[
+                SpendLimit(
+                    scope=BudgetScope.HOUR,
+                    limit_usd=Decimal(10),
+                    period_spend=lookup,
+                    period_start=lambda: current["start"],
+                )
+            ],
+        )
+
+        assert await guard.can_afford_next_request(Decimal(2)) is False
+        current["start"] = next(hours)
+        assert await guard.can_afford_next_request(Decimal(2)) is True
+        assert lookup.await_count == 2
 
 
 class TestAmbientMetering:

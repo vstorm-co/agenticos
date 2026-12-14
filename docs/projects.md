@@ -66,11 +66,12 @@ Two ways in:
   default agent already chosen.
 - The composer's **+** menu offers **Work in a project** before the first
   message, and so does `@`: picking a project there starts the chat in it
-  instead of writing its name into the message. The chip beside the agent picker shows the project; its **×** starts
-  the chat outside it instead.
+  instead of writing its name into the message. Once chosen, the **+** carries a
+  dot and its menu names the project; picking it again changes the project or
+  starts the chat outside it.
 
-A chat stays in the project it was started in. The chip on an existing chat
-links back to the project.
+A chat stays in the project it was started in. In an existing chat the **+**
+menu names the project and opens it.
 
 The **Projects** capability lets an agent search accessible projects, select a
 returned ID and read or write their files. AgenticOS and Architect include it.
@@ -228,6 +229,9 @@ that opens Markdown, PDFs, images, spreadsheets and code in place.
 - Use the **…** menu on a file or folder to rename, move or delete it. Drag an
   entry onto a folder to move it, or onto **Project files** to move it to the root.
   An existing destination is never overwritten.
+- Select **Project files** to list the top folder beside the tree. Open a folder
+  there to see what it holds, a file to read it, and use the path above the
+  listing to go back up.
 - **Edit file** opens a complete UTF-8 text file up to 1 MiB. Save your changes or
   confirm discarding them before closing. Saving refuses a revision that changed
   since the editor opened; reopen the file to review the newer version.
@@ -369,6 +373,11 @@ it last moved or who is at work in it right now, and who has had it open - the
 latest faces, with every name on hover; whoever has it open right now comes
 first, with a green dot. A chat
 outside any project stays its author's own, as everywhere else in the console.
+
+When you continue a chat in the console, the agent can use earlier tool arguments
+and results from its transcript. It can reuse a tool that succeeded earlier if
+that tool is still available. New calls use the current participant's access and
+the current approval rules.
 
 A project's chat is not shared on its own, by link or with a person: it is read
 through the project, so share the project instead.

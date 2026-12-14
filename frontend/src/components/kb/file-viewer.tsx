@@ -5,9 +5,7 @@ import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { CopyButton } from "@/components/chat/copy-button";
-import { BesideOriginal, ParsedCounts, ParsedPreview } from "@/components/kb/beside-original";
 import { NothingReadable, ParseFacts, ParsedPages } from "@/components/kb/parsed-pages";
-import { FileViewer as SharedFileViewer, type ViewerTab } from "@/components/files";
 import { JsonView } from "@/components/ui/json-view";
 import {
   Dialog,
@@ -21,98 +19,29 @@ import {
   TabsContent,
 } from "@/components/ui";
 import { DIALOG_WINDOW } from "@/lib/dialog-sizes";
-import { resolveFileKind } from "@/lib/file-kinds";
 import { qk } from "@/lib/query-keys";
-import { getParsedKBDocument, kbDocumentAccess } from "@/lib/rag-api";
+import { getParsedKBDocument } from "@/lib/rag-api";
 import type { KBParsedContent } from "@/types";
 import { getErrorMessage } from "@/lib/api-error";
 
-interface FileViewerDoc {
+interface SnapshotDoc {
   id: string;
   filename: string;
-  filetype: string | null;
-  filesize?: number | null;
-  created_at?: string;
-  has_file?: boolean;
-  has_parsed_content?: boolean;
-}
-
-interface FileViewerProps {
-  kbId: string;
-  doc: FileViewerDoc | null;
-  open: boolean;
-  onClose: () => void;
 }
 
 /**
- * One knowledge base document, opened.
- *
- * 545 lines of this were a fourth file viewer - its own kind resolver, its own eight
- * render branches, its own blob-URL lifecycle. All of that is now `FileViewer`, which
- * every surface opens, and what is left here is the one thing that is genuinely about
- * a knowledge base: the *parsed* tab.
- *
- * That tab is the comparison this dialog exists for. What a person sees and what the
- * ingestion pipeline extracted are two different documents often enough - a scanned
- * PDF looks fine and parses to nothing - and only this surface knows there is a
- * parser at all. So it arrives as an extra tab rather than as something the shared
- * component was taught about.
+ * A knowledge base document without its original: parsed text imported on its
+ * own, as a snapshot. There is nothing to draw beside it, so its parse and the
+ * records it became are two tabs. A document with its original opens in the upload
+ * window instead (`DocumentPreviewDialog`), the original beside what it became.
  */
-export function FileViewer({ kbId, doc, open, onClose }: FileViewerProps) {
-  const t = useTranslations("kb");
-  if (!open || doc === null) return null;
-
-  if (doc.has_file === false)
-    return <SnapshotViewer key={doc.id} kbId={kbId} doc={doc} onClose={onClose} />;
-
-  return (
-    <SharedFileViewer
-      // Keyed on the document, so opening a second one starts with its own state
-      // rather than inheriting the first one's tab and its fetched parse.
-      key={doc.id}
-      file={{
-        name: doc.filename,
-        mimeType: doc.filetype,
-        size: doc.filesize ?? null,
-        modifiedAt: doc.created_at ?? null,
-      }}
-      access={kbDocumentAccess(kbId, doc)}
-      extraTabs={
-        doc.has_parsed_content === false
-          ? []
-          : [
-              // A PDF reads beside its drawn pages, as in the upload preview, in
-              // place of both the browser's viewer and a parsed tab on its own.
-              resolveFileKind(doc.filename, doc.filetype) === "pdf"
-                ? ({
-                    value: "preview",
-                    label: t("documentSideBySide"),
-                    content: <BesideTab kbId={kbId} doc={doc} />,
-                  } satisfies ViewerTab)
-                : ({
-                    value: "parsed",
-                    label: t("parsed"),
-                    content: <ParsedTab kbId={kbId} docId={doc.id} />,
-                  } satisfies ViewerTab),
-              {
-                value: "json",
-                label: t("json"),
-                content: <StoredJsonTab kbId={kbId} docId={doc.id} />,
-              } satisfies ViewerTab,
-            ]
-      }
-      onClose={onClose}
-    />
-  );
-}
-
-function SnapshotViewer({
+export function SnapshotViewer({
   kbId,
   doc,
   onClose,
 }: {
   kbId: string;
-  doc: FileViewerDoc;
+  doc: SnapshotDoc;
   onClose: () => void;
 }) {
   const t = useTranslations("kb");
@@ -197,29 +126,6 @@ function ParsedTab({ kbId, docId }: { kbId: string; docId: string }) {
   return <ParsedPages parsed={parsed} />;
 }
 
-/** A PDF's drawn pages beside the chunks its index holds, scrolling together. */
-function BesideTab({ kbId, doc }: { kbId: string; doc: FileViewerDoc }) {
-  const { data: parsed, error } = useParsedDocument(kbId, doc.id);
-
-  return (
-    <BesideOriginal
-      kbId={kbId}
-      documentId={doc.id}
-      filename={doc.filename}
-      kind="pdf"
-      pictures={parsed?.pictures ?? []}
-      parsedMeta={parsed === undefined ? undefined : <ParsedCounts parsed={parsed} />}
-      className="h-full"
-    >
-      {parsed === undefined || error !== null ? (
-        <ParseState error={error} parsed={parsed} />
-      ) : (
-        <ParsedPreview kbId={kbId} documentId={doc.id} parsed={parsed} readsPictures={false} />
-      )}
-    </BesideOriginal>
-  );
-}
-
 /**
  * The records this document became, as JSON.
  *
@@ -238,7 +144,11 @@ function StoredJsonTab({ kbId, docId }: { kbId: string; docId: string }) {
   const { data: parsed, error } = useParsedDocument(kbId, docId);
 
   if (parsed === undefined || error !== null) return <ParseState error={error} parsed={parsed} />;
+  return <StoredJson parsed={parsed} />;
+}
 
+/** A parse's records as JSON, with its facts and a copy of the raw text. */
+export function StoredJson({ parsed }: { parsed: KBParsedContent }) {
   const records = {
     id: parsed.id,
     filename: parsed.filename,

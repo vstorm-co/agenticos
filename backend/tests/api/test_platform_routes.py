@@ -77,6 +77,11 @@ def all_but(permission: Perm) -> str:
     return f"test:all-but:{permission.value}"
 
 
+def exactly(permissions: tuple[Perm, ...]) -> str:
+    """Name of a role holding these permissions and nothing else."""
+    return "test:exactly:" + "+".join(permission.value for permission in permissions)
+
+
 @pytest.fixture
 def synthetic_roles(monkeypatch: pytest.MonkeyPatch) -> None:
     """Install the two isolating roles for every permission in the catalog.
@@ -93,6 +98,10 @@ def synthetic_roles(monkeypatch: pytest.MonkeyPatch) -> None:
             all_but(permission),
             {other: Scope.ALL for other in Perm if other is not permission},
         )
+    for call in CALLS:
+        if call.also:
+            held = (call.permission, *call.also)
+            monkeypatch.setitem(ROLE_PERMS, exactly(held), dict.fromkeys(held, Scope.ALL))
 
 
 class _Absent:
@@ -222,6 +231,9 @@ class Call:
     path: str
     permission: Perm
     body: dict[str, Any] | None = None
+    also: tuple[Perm, ...] = ()
+    """Further permissions the route demands together with `permission`."""
+
     query: str = ""
     """Appended verbatim, so it carries its own `?` - there is no route here that
     needs one twice and no reason for this to guess."""
@@ -388,6 +400,15 @@ CALLS: tuple[Call, ...] = (
         query="?started_from=2020-01-01T00:00:00&started_to=2020-01-02T00:00:00",
     ),
     Call("GET", "/runs/{run_id}", Perm.RUNS_VIEW),
+    Call("GET", "/runs/{run_id}/outcomes", Perm.RUNS_VIEW),
+    Call(
+        "POST",
+        "/runs/{run_id}/outcomes",
+        Perm.RUNS_VIEW,
+        body={"label": "deal_won", "verdict": "good"},
+        # A report becomes evidence Improve acts on, so a read-only key may not file one.
+        also=(Perm.AGENTS_RUN,),
+    ),
     Call(
         "GET",
         "/approvals/export",
@@ -441,6 +462,18 @@ CALLS: tuple[Call, ...] = (
         Perm.CONTEXT_EDIT,
         body={"name": "glossary", "description": "What the words mean"},
     ),
+    Call(
+        "POST",
+        "/memory/claims/shared",
+        Perm.CONTEXT_EDIT,
+        body={"statement": "Atlas is a client"},
+    ),
+    Call(
+        "POST",
+        "/memory/notes/shared",
+        Perm.CONTEXT_EDIT,
+        body={"name": "handoff.md", "content": "Atlas handoff"},
+    ),
     Call("GET", "/datasets", Perm.DATASETS_VIEW),
     Call("POST", "/datasets", Perm.DATASETS_EDIT, body={"name": "refund questions"}),
     # A knowledge gap is made of people's questions, so every route reads them
@@ -483,6 +516,8 @@ CALLS: tuple[Call, ...] = (
     ),
     Call("GET", "/tables", Perm.TABLES_VIEW),
     Call("POST", "/tables", Perm.TABLES_CREATE, body={"name": "orders"}),
+    Call("GET", "/tables/templates", Perm.TABLES_VIEW),
+    Call("GET", "/tables/pages", Perm.TABLES_VIEW, query="?search=plan"),
     Call("GET", "/workflows/node-catalog", Perm.WORKFLOWS_VIEW),
     Call("GET", "/workflows/summary", Perm.WORKFLOWS_VIEW, query="?from=2020-01-01&to=2020-01-07"),
     Call("GET", "/workflows", Perm.WORKFLOWS_VIEW),
@@ -904,12 +939,27 @@ class TestEachRouteDemandsItsOwnPermission:
         422 is excluded as well: a request the app rejects as malformed never
         reached the gate, and would make this test pass for the wrong reason.
         """
-        async with as_role(only(call.permission)) as client:
+        role = exactly((call.permission, *call.also)) if call.also else only(call.permission)
+        async with as_role(role) as client:
             response = await _send(client, call)
 
         assert response.status_code not in (403, 422), (
             f"{call} refused a caller holding {call.permission.value}"
         )
+
+    @pytest.mark.security
+    @pytest.mark.parametrize("call", [call for call in CALLS if call.also], ids=str)
+    @pytest.mark.usefixtures("synthetic_roles")
+    async def test_a_caller_missing_a_further_permission_is_refused(
+        self, call: Call, as_role: ClientFactory
+    ) -> None:
+        for permission in call.also:
+            async with as_role(all_but(permission)) as client:
+                response = await _send(client, call)
+
+            assert response.status_code == 403, (
+                f"{call} admitted a caller holding every permission except {permission.value}"
+            )
 
 
 class TestViewersCannotWrite:

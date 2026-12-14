@@ -130,6 +130,8 @@ export interface PlatformMcpTool {
   conditional_approval?: boolean;
   /** Every call requires a fresh human answer, including under standing consent. */
   always_asks?: boolean;
+  /** An always-asking tool a `never` releases, only in a conversation with the person. */
+  waivable?: boolean;
   /** A read held for approval all the same: it releases a whole past conversation. */
   held?: boolean;
 }

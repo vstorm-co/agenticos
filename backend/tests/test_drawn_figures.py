@@ -7,10 +7,12 @@ engine block, `find_tables` with its cells, and the page's raster pictures.
 
 import itertools
 from collections.abc import Callable
+from typing import Any
 
 import pymupdf
 import pytest
 
+from app.services.rag import _figures
 from app.services.rag._figures import (
     Box,
     Figure,
@@ -29,7 +31,7 @@ from app.services.rag._figures import (
     ruling_tables,
     touching,
 )
-from app.services.rag.documents import _figure_paths
+from app.services.rag._pymupdf_page import figure_paths
 
 PAGE: Box = (0.0, 0.0, 600.0, 800.0)
 BODY = 12.0
@@ -320,6 +322,44 @@ def test_two_line_label_in_two_boxes_counts_each_line_as_a_label() -> None:
     assert found[0].labels == (4, 5)
 
 
+def test_labels_one_block_holds_side_by_side_are_each_a_label() -> None:
+    # A schematic's `RS` and `0.1 V` on one row, which the engine put in one block.
+    shape = curve(100, 300, 400, 500)
+    row = [text(130, 450, "0.1 V", 1), text(230, 452, "RS", 1)]
+    found = find(paths=[shape], lines=[*prose(50), *row])
+
+    assert found[0].labels == (4, 5)
+
+
+def test_lines_of_one_block_stacked_in_a_column_stay_a_paragraph() -> None:
+    shape = curve(100, 300, 400, 500)
+    para = [text(130, 400, "a note set", 1), text(140, 412, "on the art", 1)]
+    found = find(paths=[shape], lines=[*prose(50), *para])
+
+    assert found[0].labels == ()
+
+
+def test_a_block_mate_of_a_label_beside_the_drawing_is_a_label() -> None:
+    # `VOUT` inside, and `VLM61` past the arrow that points at it, in one block.
+    shape = curve(100, 300, 400, 500)
+    inside = text(300, 400, "VOUT", 1)
+    beside = text(430, 388, "VLM61", 1)
+    below = text(480, 530, "later", 1)
+    found = find(paths=[shape], lines=[*prose(50), inside, beside, below])
+
+    assert found[0].labels == (4, 5)
+    assert found[0].render[2] == beside.box[2]
+
+
+def test_a_line_beside_the_drawing_in_no_labels_block_stays_text() -> None:
+    shape = curve(100, 300, 400, 500)
+    inside = text(300, 400, "VOUT", 1)
+    beside = text(430, 388, "aside", 2)
+    found = find(paths=[shape], lines=[*prose(50), inside, beside])
+
+    assert found[0].labels == (4,)
+
+
 def test_text_set_next_to_a_figure_is_rendered_and_stays() -> None:
     shape = curve(100, 300, 400, 500)
     caption = text(100, 505, "Figure 1. The plant", 1)
@@ -384,6 +424,19 @@ def test_a_table_with_straight_ruling_is_kept() -> None:
     assert ruling_tables([table], ruling) == [0]
 
 
+def test_a_line_leaving_the_table_makes_it_a_drawing_within_the_pages_work(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    table = Table((100, 100, 300, 200), ((100, 100, 200, 150), (200, 100, 300, 150)))
+    # A connector from inside the table running 50 points out of its right edge.
+    connector = rect(250, 125, 350, 125.5)
+    assert ruling_tables([table], [connector]) == []
+
+    # One table against one line is past a bound of none: the check is not made.
+    monkeypatch.setattr(_figures, "PAGE_WORK", 0)
+    assert ruling_tables([table], [connector]) == [0]
+
+
 def test_curves_inside_one_cell_or_framing_the_table_keep_it() -> None:
     table = Table((100, 100, 300, 200), ((100, 100, 200, 150), (200, 100, 300, 150)))
     tick = curve(140, 110, 160, 130)
@@ -423,6 +476,60 @@ def test_a_figure_beside_a_table_is_found_and_the_table_is_not() -> None:
     assert [f.box for f in found] == [(320, 300, 550, 500)]
 
 
+def test_code_chips_on_neighbouring_lines_of_a_sentence_are_not_a_figure() -> None:
+    # A web page's code chips: one has a sentence run through it, the other holds a
+    # word of its own font with the sentence going on beside it. Each is lower than a
+    # line; together they would be a drawing taller than one.
+    lines = [
+        *prose(50),
+        text(50, 300, "The page calls agenticos.onData(render), which runs", 1),
+        text(50, 316, "with the first data and on every refresh;", 1),
+        text(300, 316, "agenticos.data", 1),
+        text(390, 316, "is a Promise", 1),
+    ]
+    chips = [rect(130, 299, 290, 313, 0.0), rect(298, 315, 386, 329, 0.0)]
+
+    assert find(paths=chips, lines=lines) == []
+
+
+def test_code_chips_past_the_pages_work_bound_are_read_as_drawings(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Matching boxes to the lines around them stops at the page's bound; the chips
+    # not looked at by then are what they would be without the search.
+    lines = [
+        *prose(50),
+        text(50, 300, "The page calls agenticos.onData(render), which runs", 1),
+        text(50, 316, "with the first data and on every refresh;", 1),
+        text(300, 316, "agenticos.data", 1),
+        text(390, 316, "is a Promise", 1),
+    ]
+    chips = [rect(130, 299, 290, 313, 0.0), rect(298, 315, 386, 329, 0.0)]
+    monkeypatch.setattr(_figures, "PAGE_WORK", 0)
+
+    assert [f.box for f in find(paths=chips, lines=lines)] == [(130, 299, 386, 329)]
+
+
+def test_boxes_holding_their_labels_and_a_legend_swatch_stay_a_figure() -> None:
+    # A diagram's box holds its label with no sentence running on beside it; a
+    # legend's swatch has its label beside it but holds no text.
+    lines = [*prose(50), text(105, 301, "Load", 1), text(195, 309, "Store", 2)]
+    lines.append(text(268, 300, "legend", 3))
+    load, store = rect(100, 300, 160, 314, 0.0), rect(190, 300, 250, 330, 0.0)
+    wire, swatch = curve(160, 306, 190, 308), rect(256, 302, 264, 310, 0.0)
+
+    found = find(paths=[load, store, wire, swatch], lines=lines)
+
+    assert [f.box for f in found] == [(100, 300, 264, 330)]
+
+
+def test_a_shape_that_is_not_a_box_is_never_a_text_background() -> None:
+    lines = [*prose(50), text(50, 300, "a sentence that runs through a curve", 1)]
+    marks = [curve(130, 299, 190, 313), curve(130, 315, 190, 329)]
+
+    assert [f.box for f in find(paths=marks, lines=lines)] == [(130, 299, 190, 329)]
+
+
 def test_touching_reports_the_drawings_whose_ink_reaches_a_box() -> None:
     picture = (100.0, 100.0, 300.0, 200.0)
     leader = [curve(300, 150, 360, 150.5), curve(360, 140, 380, 160)]
@@ -437,7 +544,7 @@ def test_touching_reports_the_drawings_whose_ink_reaches_a_box() -> None:
 
 def mupdf_page(page: pymupdf.Page) -> tuple[Box, list[Path], list[Line], list[Table], list[Box]]:
     """The rule's inputs read from a PyMuPDF page."""
-    paths = _figure_paths(page.get_drawings())
+    paths = figure_paths(page.get_drawings())
     lines = []
     for number, block in enumerate(page.get_text("dict")["blocks"]):
         for ln in block.get("lines", ()):
@@ -496,7 +603,7 @@ def test_pdf_rounded_rectangle_is_box_like_and_a_circle_is_not() -> None:
     page.draw_circle((300, 600), 80, color=(0, 0, 0), width=1)
     page.draw_oval((100, 700, 500, 780), color=(0, 0, 0), width=1)
 
-    assert [p.boxlike for p in _figure_paths(page.get_drawings())] == [True, False, False]
+    assert [p.boxlike for p in figure_paths(page.get_drawings())] == [True, False, False]
 
 
 def test_pdf_rounded_frame_round_text_is_not_a_figure() -> None:
@@ -769,8 +876,68 @@ def test_overlapping_parts_join_but_text_in_none_of_them_stays_page_text() -> No
     lines = [text(120, 120, "Inside A", 1), text(320, 110, "Between them", 2)]
 
     groups = _merged(parts)
-    joined = _joined([_labels(box, PAGE, lines, [1, 1]) for box in groups[0]])
+    joined = _joined([_labels(box, PAGE, lines, [True, True]) for box in groups[0]])
 
     assert groups == [parts[:2], [parts[2]]]
     assert joined.box == (100.0, 100.0, 450.0, 300.0)
     assert joined.labels == (0,)
+
+
+def test_pdf_frame_filled_as_a_ring_is_box_like_and_two_boxes_in_one_path_are_not() -> None:
+    doc = pymupdf.open()
+    page = doc.new_page(width=595, height=842)
+    ring = page.new_shape()
+    ring.draw_rect((50, 100, 545, 400), radius=0.02)
+    ring.draw_rect((51, 101, 544, 399), radius=0.02)
+    ring.finish(color=None, fill=(0.8, 0.8, 0.8), even_odd=True)
+    apart = page.new_shape()
+    apart.draw_rect((50, 500, 200, 600))
+    apart.draw_rect((300, 500, 450, 600))
+    apart.finish(color=None, fill=(0.8, 0.8, 0.8))
+    ring.commit()
+    apart.commit()
+
+    assert [p.boxlike for p in figure_paths(page.get_drawings())] == [True, False]
+
+
+def _rounded(x0: float, y0: float, x1: float, y1: float, r: float) -> list[tuple[Any, ...]]:
+    """A rounded rectangle's outline as Chrome writes it: each corner in two curves."""
+
+    def point(x: float, y: float) -> pymupdf.Point:
+        return pymupdf.Point(x, y)
+
+    def corner(
+        a: tuple[float, float], mid: tuple[float, float], b: tuple[float, float]
+    ) -> list[Any]:
+        return [
+            ("c", point(*a), point(*a), point(*mid), point(*mid)),
+            ("c", point(*mid), point(*mid), point(*b), point(*b)),
+        ]
+
+    k = r * 0.3
+    return [
+        ("l", point(x0, y1 - r), point(x0, y0 + r)),
+        *corner((x0, y0 + r), (x0 + k, y0 + k), (x0 + r, y0)),
+        ("l", point(x0 + r, y0), point(x1 - r, y0)),
+        *corner((x1 - r, y0), (x1 - k, y0 + k), (x1, y0 + r)),
+        ("l", point(x1, y0 + r), point(x1, y1 - r)),
+        *corner((x1, y1 - r), (x1 - k, y1 - k), (x1 - r, y1)),
+        ("l", point(x1 - r, y1), point(x0 + r, y1)),
+        *corner((x0 + r, y1), (x0 + k, y1 - k), (x0, y1 - r)),
+    ]
+
+
+def test_pdf_corner_drawn_in_several_curves_is_one_arc() -> None:
+    def path(*items: tuple[Any, ...]) -> dict[str, Any]:
+        return {
+            "type": "f",
+            "fill": (0.9, 0.9, 0.9),
+            "color": None,
+            "rect": pymupdf.Rect(10, 10, 100, 40),
+            "items": list(items),
+        }
+
+    chip = path(*_rounded(10, 10, 100, 40, 2))
+    unknown = path(*_rounded(10, 10, 100, 40, 2), ("x", pymupdf.Point(50, 20)))
+
+    assert [p.boxlike for p in figure_paths([chip, unknown])] == [True, False]

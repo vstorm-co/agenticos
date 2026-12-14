@@ -57,6 +57,24 @@
   transform: translateY(12%) scaleY(0.6);
 }
 
+/* A living face that has stopped - an error page's - blinks from its lowered
+   eyes; the plain blink would lift them back up for the whole cycle. */
+.alive.stopped .eyes {
+  animation-name: avatar-blink-low;
+}
+
+@keyframes avatar-blink-low {
+  0%,
+  44%,
+  50%,
+  100% {
+    transform: translateY(12%) scaleY(0.6);
+  }
+  47% {
+    transform: translateY(12%) scaleY(0.06);
+  }
+}
+
 .done .eyes {
   transform: translateY(8%) scaleY(0.3);
 }

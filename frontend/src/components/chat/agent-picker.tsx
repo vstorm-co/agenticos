@@ -122,7 +122,10 @@ export function AgentPicker() {
   const handedOver = useRef<string | null>(null);
   useEffect(() => {
     if (!wanted || handedOver.current === wanted) return;
-    const named = runnable.find((agent) => agent.id === wanted || agent.slug === wanted);
+    // "agenticos" names the shipped starter, whatever its slug became.
+    const named =
+      runnable.find((agent) => agent.id === wanted || agent.slug === wanted) ??
+      (wanted === "agenticos" ? runnable.find((agent) => agent.is_starter) : undefined);
     if (!named) return;
     handedOver.current = wanted;
     selectAgent(named.id);

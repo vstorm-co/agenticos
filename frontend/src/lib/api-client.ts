@@ -4,6 +4,7 @@
  * This keeps the backend URL hidden from the browser.
  */
 
+import { clientUuid } from "@/lib/ids";
 import { accessTokenIdentity, type AccessTokenIdentity } from "@/lib/access-token-identity";
 import { ApiError, SessionChangedError, parseErrorMessage } from "@/lib/api-error";
 import { markRefreshed, refreshedRecently, withAuthLock } from "@/lib/auth-lock";
@@ -83,7 +84,7 @@ async function postLogout(): Promise<void> {
 export async function forceSignOut(): Promise<void> {
   forcedSignOuts += 1;
   try {
-    window.localStorage.setItem(FORCED_SIGN_OUT_KEY, `${Date.now()}-${crypto.randomUUID()}`);
+    window.localStorage.setItem(FORCED_SIGN_OUT_KEY, `${Date.now()}-${clientUuid()}`);
   } catch {
     // This tab's own count still fences its writers.
   }

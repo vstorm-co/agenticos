@@ -1,5 +1,5 @@
 ---
-source_sha: "53ffcf631f77"
+source_sha: "8eddd0270d18"
 ---
 
 # Słownik { #glossary }
@@ -33,7 +33,7 @@ skrypt napisany pod nie nie przestał działać po zmianie nazwy.
 | Baza wiedzy | Dokumenty, które agent przeszukuje i cytuje | `collection` |
 | Luka w wiedzy | Temat pytań, na które baza wiedzy nie znała odpowiedzi, pogrupowanych według znaczenia; Popraw liczy je jako **Braki w bazie wiedzy** | `knowledge_gap_topic` |
 | Aplikacja | Strona, którą publikuje agent, np. raport albo mały dashboard | `artifact` |
-| Architekt | Asystent w rogu każdej strony, który może budować z tobą agentów | `platform-assistant` |
+| Architekt | Opcjonalny asystent w rogu każdej strony, domyślnie wyłączony, który może budować z tobą agentów | `platform-assistant` |
 | Agent systemowy | Agent, którego uruchamia sama platforma, na przykład sędzia, autor szkiców luk albo klasyfikator luk; wymieniony osobno w sekcji **Agenci systemowi** | `kind` inny niż `agent` |
 | Asystent tworzenia | Sugeruje zmiany w agencie, skillu albo pliku kontekstowym na podstawie negatywnie ocenionych odpowiedzi; o każdej decyduje człowiek | `authoring` |
 | Sugestia | Jedna proponowana zmiana w drafcie, przyjmowana, edytowana albo odrzucana osobno | `spec_proposal_hunk` |

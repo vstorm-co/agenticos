@@ -16,10 +16,8 @@ from app.agents.capabilities import (
     AlwaysAsksWhen,
     ApprovalDescriber,
     BoundDescriber,
-    BoundReleasedWhen,
     CapabilityDef,
     CapabilityToolInfo,
-    ReleasedWhen,
     all_capabilities,
 )
 from app.agents.capabilities import get as get_capability
@@ -113,33 +111,6 @@ def always_asking_checks(spec: AgentSpec) -> dict[str, AlwaysAsksWhen]:
             if (check := definition.always_asks_when.get(tool.id)) is not None:
                 checks[tool.name] = check
     return checks
-
-
-def released_checks(spec: AgentSpec) -> dict[str, BoundReleasedWhen]:
-    """Each tool whose gated calls a capability may let run unasked, by effective name.
-
-    Bound to its own binding's config, like a describer, so the binding decides
-    whether any of its calls can be released.
-    """
-    checks: dict[str, BoundReleasedWhen] = {}
-    for binding in spec.capabilities:
-        if not binding.enabled:
-            continue
-        definition = get_capability(binding.id)
-        if not definition.released_when:
-            continue
-        config = definition.validate_config(binding.config)
-        for tool in definition.effective_tools(binding.tool_overrides):
-            if (check := definition.released_when.get(tool.id)) is not None:
-                checks[tool.name] = _released(check, config)
-    return checks
-
-
-def _released(check: ReleasedWhen, config: BaseModel | None) -> BoundReleasedWhen:
-    async def bound(deps: AgentDeps, args: Mapping[str, Any]) -> bool:
-        return await check(deps, args, config)
-
-    return bound
 
 
 def private_approval_fields(capability_tool_id: str | None) -> frozenset[str]:

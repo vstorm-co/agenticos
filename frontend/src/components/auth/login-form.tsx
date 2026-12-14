@@ -95,7 +95,6 @@ export function LoginForm() {
         setIsLoading(false);
         return;
       }
-      toast.success(t("loginSuccess"));
     } catch (err) {
       setIsLoading(false);
       if (confirmationRequired(err)) {
@@ -123,7 +122,6 @@ export function LoginForm() {
         onBack={() => setChallenge(null)}
         onVerify={async (code) => {
           await completeMfa(challenge, code, search.get("returnTo"));
-          toast.success(t("loginSuccess"));
         }}
       />
     );

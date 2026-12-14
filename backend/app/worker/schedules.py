@@ -68,6 +68,8 @@ SCHEDULES: tuple[Schedule, ...] = (
     Schedule("sweep-conversation-environments", jobs.SWEEP_CONVERSATION_ENVIRONMENTS, _MINUTE),
     Schedule("sweep-portable-transfers", jobs.SWEEP_PORTABLE_TRANSFERS, _HOUR),
     Schedule("expire-app-task-scratch", jobs.EXPIRE_APP_TASK_SCRATCH, _HOUR),
+    # End table imports left uploading or stalled, and remove the parts of ended ones.
+    Schedule("sweep-table-imports", jobs.SWEEP_TABLE_IMPORTS, _HOUR),
     Schedule(
         "reconcile-conversation-tasks", jobs.RECONCILE_CONVERSATION_TASKS, timedelta(seconds=15)
     ),

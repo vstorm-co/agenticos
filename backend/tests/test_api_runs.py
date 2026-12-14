@@ -29,7 +29,7 @@ from app.core.permissions import AuthContext
 from app.schemas.agent import AgentRunRequest
 from app.services import api_runs
 from app.services.api_runs import ApiRunService, digest
-from app.worker.jobs import RUN_AGENT, RunAgent
+from app.worker.jobs import RUN_AGENT, CommentReply, RunAgent
 
 pytestmark = pytest.mark.anyio
 
@@ -266,6 +266,47 @@ def test_explicit_executor_participates_in_idempotency_identity() -> None:
     assert "project_execution_target" not in ordinary.model_dump(mode="json")
 
 
+@pytest.mark.security
+@pytest.mark.parametrize(
+    ("asked_in_a_thread", "drafting", "quoted"),
+    [(True, False, True), (False, True, True), (False, False, False)],
+)
+async def test_a_run_asked_in_a_record_thread_quotes_others(
+    asked_in_a_thread: bool, drafting: bool, quoted: bool
+) -> None:
+    """The prompt of an agent asked from a record comment quotes the thread (#3959),
+    which members with less access may have written, as one drafting into a record
+    quotes its document: the run holds its writes."""
+    run = MagicMock(cost_usd=None, input_tokens=0, output_tokens=0)
+    service = ApiRunService(MagicMock())
+    job = MagicMock(
+        conversation_id=None,
+        file_ids=[],
+        execution_token=None,
+        parks_questions=False,
+        quotes_others=drafting,
+        app_task_id=None,
+        reply=CommentReply(table_id=uuid.uuid4(), record_id=uuid.uuid4(), thread_id=uuid.uuid4())
+        if asked_in_a_thread
+        else None,
+    )
+    runner = MagicMock(
+        execute=AsyncMock(return_value=("Answer", run)),
+        parked_calls=AsyncMock(return_value=[]),
+    )
+    with (
+        patch.object(service, "_context", new=AsyncMock(return_value=MagicMock())),
+        patch("app.services.api_runs.ConversationService") as conversations,
+        patch("app.services.api_runs.load_attached_files", new=AsyncMock(return_value=[])),
+        patch("app.services.api_runs.AgentRunnerService", return_value=runner),
+        patch("app.services.api_runs.AgentRunResult"),
+    ):
+        conversations.return_value.for_api_run = AsyncMock(return_value=(None, []))
+        await service.run(job)
+
+    assert runner.execute.await_args.kwargs["quotes_others"] is quoted
+
+
 async def test_an_app_s_run_is_queued_as_the_app_s_and_parks_its_questions() -> None:
     ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="member")
     artifact_id, task_id, submission_id = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
@@ -314,9 +355,14 @@ async def test_an_app_s_run_is_queued_as_the_app_s_and_parks_its_questions() -> 
             "parks_questions": False,
         }
     )
-    assert {"artifact_id", "app_task_id", "app_submission_id", "parks_questions"}.isdisjoint(
-        plain.model_dump()
-    )
+    assert {
+        "artifact_id",
+        "app_task_id",
+        "app_submission_id",
+        "parks_questions",
+        "quotes_others",
+    }.isdisjoint(plain.model_dump())
+    assert payload.model_copy(update={"quotes_others": True}).model_dump()["quotes_others"] is True
 
 
 @pytest.mark.parametrize("task", [True, False])

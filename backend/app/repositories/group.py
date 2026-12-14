@@ -136,6 +136,16 @@ class CappedGroup(NamedTuple):
     monthly_budget_usd: Decimal
 
 
+async def member_group_ids(db: AsyncSession, *, organization_id: UUID, user_id: UUID) -> set[UUID]:
+    """The organization's groups one person is a member of, in one query."""
+    rows = await db.scalars(
+        select(Group.id)
+        .join(GroupMember, GroupMember.group_id == Group.id)
+        .where(Group.organization_id == organization_id, GroupMember.user_id == user_id)
+    )
+    return set(rows.all())
+
+
 async def capped_groups_for_member(
     db: AsyncSession, *, organization_id: UUID, user_id: UUID
 ) -> list[CappedGroup]:

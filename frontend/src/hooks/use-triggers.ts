@@ -98,10 +98,7 @@ export function useTriggers(agentId: string | null) {
       // sending more - even values read back - would let a pause overwrite an
       // environment somebody rebound in between.
       apiClient.patch<Trigger>(`${base}/${triggerId}`, { is_active: isActive }),
-    onSuccess: async (trigger) => {
-      await invalidateSubscribers(trigger.source_id ?? null);
-      toast.success(trigger.is_active ? t("resumedToast") : t("pausedToast"));
-    },
+    onSuccess: (trigger) => invalidateSubscribers(trigger.source_id ?? null),
     onError: (error) => toast.error(getErrorMessage(error, tErrors)),
   });
 

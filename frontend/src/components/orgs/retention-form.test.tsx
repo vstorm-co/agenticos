@@ -34,29 +34,39 @@ function renderForm(over: Partial<RetentionPolicy> = {}, onSave = vi.fn()) {
   return onSave;
 }
 
+const select = (name: string) => screen.getByRole("combobox", { name: `classes.${name}` });
+const days = (name: string) => screen.getByLabelText(`customDays:classes.${name}`);
+
+async function typeCustom(name: string, value: string) {
+  await userEvent.selectOptions(select(name), "custom");
+  const box = days(name);
+  await userEvent.clear(box);
+  await userEvent.type(box, value);
+  return box;
+}
+
 describe("the retention form", () => {
   it("keeps a refused write editable and blocks navigation until discarded", async () => {
     const onSave = vi.fn().mockRejectedValue(new Error("Refused save"));
     renderForm({}, onSave);
-    const box = screen.getByLabelText("classes.runs");
-    await userEvent.type(box, "30");
+    await userEvent.selectOptions(select("runs"), "30");
     await userEvent.click(screen.getByRole("button", { name: "save" }));
     await waitFor(() => expect(toast.error).toHaveBeenCalled());
-    expect(box).toHaveValue(30);
+    expect(select("runs")).toHaveValue("30");
     const proceed = vi.fn();
     act(() => useUnsavedChangesStore.getState().leave(proceed));
     await act(() => useUnsavedChangesStore.getState().answer("save"));
     expect(proceed).not.toHaveBeenCalled();
-    expect(box).toHaveValue(30);
+    expect(select("runs")).toHaveValue("30");
     act(() => useUnsavedChangesStore.getState().leave(proceed));
     await act(() => useUnsavedChangesStore.getState().answer("discard"));
     expect(proceed).toHaveBeenCalledOnce();
-    expect(box).toHaveValue(null);
+    expect(select("runs")).toHaveValue("default");
   });
 
-  it("validates the period before direct or navigation-guard submission", async () => {
+  it("validates a custom period before direct or navigation-guard submission", async () => {
     const onSave = renderForm();
-    await userEvent.type(screen.getByLabelText("classes.runs"), "0");
+    await typeCustom("runs", "0");
     await userEvent.click(screen.getByRole("button", { name: "save" }));
     expect(onSave).not.toHaveBeenCalled();
     const proceed = vi.fn();
@@ -66,15 +76,18 @@ describe("the retention form", () => {
     expect(proceed).not.toHaveBeenCalled();
   });
 
-  it("shows a row per class", () => {
+  it("shows a period picker per class and a days box only for a custom period", async () => {
     renderForm();
 
-    expect(screen.getAllByRole("spinbutton")).toHaveLength(7);
+    expect(screen.getAllByRole("combobox")).toHaveLength(7);
+    expect(screen.queryByRole("spinbutton")).not.toBeInTheDocument();
+    await userEvent.selectOptions(select("runs"), "custom");
+    expect(screen.getAllByRole("spinbutton")).toHaveLength(1);
   });
 
   it("says what actually sweeps beside what was asked for", () => {
     // A ceiling cuts a longer period, so the number that sweeps is frequently
-    // not the number in the box - and a page showing only one is one somebody
+    // not the number chosen - and a page showing only one is one somebody
     // argues with.
     renderForm({
       requested: { conversations: 3650 },
@@ -84,27 +97,30 @@ describe("the retention form", () => {
 
     expect(screen.getByText("cappedByDeployment:365")).toBeInTheDocument();
     expect(screen.getByText("atLeastDays:2190")).toBeInTheDocument();
+    expect(select("conversations")).toHaveValue("custom");
+    expect(days("conversations")).toHaveValue(3650);
   });
 
   it("says the plain period where nothing bounded it", () => {
     renderForm({ requested: { runs: 90 }, effective: { runs: 90, audit: 2190 } });
 
     expect(screen.getByText("afterDays:90")).toBeInTheDocument();
+    expect(select("runs")).toHaveValue("90");
   });
 
-  it("distinguishes a deployment default from an explicit indefinite period", async () => {
+  it("distinguishes a deployment default from an explicit indefinite period", () => {
     renderForm({
       requested: { runs: null, workspaces: 30 },
       effective: { runs: null, workspaces: 30, audit: 2190 },
     });
 
-    const inherited = screen.getByLabelText("classes.conversations");
-    expect(inherited).toHaveAttribute("placeholder", "deploymentPeriod");
-    expect(inherited).toHaveAccessibleDescription(/emptyPeriodHint/);
-    expect(screen.getByLabelText("classes.runs")).toHaveAttribute("placeholder", "forEver");
-    const workspaces = screen.getByLabelText("classes.workspaces");
-    await userEvent.clear(workspaces);
-    expect(workspaces).toHaveAttribute("placeholder", "forEver");
+    expect(select("conversations")).toHaveValue("default");
+    expect(select("runs")).toHaveValue("forever");
+    // A class with a period of its own cannot go back to "no opinion" on the wire.
+    expect(
+      within(select("runs")).queryByRole("option", { name: "deploymentPeriod" }),
+    ).not.toBeInTheDocument();
+    expect(select("workspaces")).toHaveValue("30");
   });
 
   it("describes a matching period plainly and an indefinite period bounded by the ceiling", () => {
@@ -118,11 +134,9 @@ describe("the retention form", () => {
     expect(screen.getByText("cappedByDeployment:90")).toBeInTheDocument();
   });
 
-  it("sends nothing at all when nothing was typed", async () => {
-    // An empty box means two different things - "nothing has been said about
-    // this class" and "keep for ever, deliberately" - and only the typing tells
-    // them apart. Sending `null` for every empty box turned opening the page and
-    // saving into overriding every deployment default with "for ever".
+  it("sends nothing at all when nothing was chosen", async () => {
+    // A row nobody touched has no opinion; sending `null` for it would turn
+    // opening the page and saving into overriding every deployment default.
     const onSave = renderForm({ requested: { conversations: 30 } });
 
     await userEvent.click(screen.getByRole("button", { name: "save" }));
@@ -131,29 +145,38 @@ describe("the retention form", () => {
     expect(screen.getByRole("button", { name: "save" })).toBeDisabled();
   });
 
-  it("sends null for a box the person cleared, and that alone", async () => {
+  it("sends null for a class set to for ever, and that alone", async () => {
     const onSave = renderForm({ requested: { conversations: 30, runs: 90 } });
 
-    await userEvent.clear(screen.getByLabelText("classes.conversations"));
+    await userEvent.selectOptions(select("conversations"), "forever");
     await userEvent.click(screen.getByRole("button", { name: "save" }));
 
     expect(onSave).toHaveBeenCalledWith({ conversations: null });
   });
 
-  it("sends what was typed, not what was loaded", async () => {
+  it("sends a preset or a custom period, not what was loaded", async () => {
     const onSave = renderForm({ requested: { runs: 30 } });
-    const box = screen.getByLabelText("classes.runs");
 
-    await userEvent.clear(box);
-    await userEvent.type(box, "90");
+    await userEvent.selectOptions(select("runs"), "365");
+    await typeCustom("knowledge_documents", "45");
     await userEvent.click(screen.getByRole("button", { name: "save" }));
 
-    expect(onSave.mock.calls[0]?.[0]).toEqual({ runs: 90 });
+    expect(onSave.mock.calls[0]?.[0]).toEqual({ runs: 365, knowledge_documents: 45 });
   });
 
-  it("follows the policy the server answered with, not what was typed at it", async () => {
-    // A save comes back with what the ceiling made of the period, so the box has
-    // to move to it - otherwise the form keeps showing a number nothing applies.
+  it("returns an untouched class to the deployment default", async () => {
+    const onSave = renderForm({ requested: { runs: 30 } });
+
+    await userEvent.selectOptions(select("knowledge_documents"), "90");
+    await userEvent.selectOptions(select("knowledge_documents"), "default");
+    await userEvent.click(screen.getByRole("button", { name: "save" }));
+
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it("follows the policy the server answered with, not what was chosen", async () => {
+    // A save comes back with what the ceiling made of the period, so the picker
+    // has to move to it - otherwise the form keeps showing a period nothing applies.
     const { rerender } = render(
       <RetentionForm
         policy={policy({ requested: { runs: 30 } })}
@@ -162,9 +185,7 @@ describe("the retention form", () => {
         onSave={vi.fn()}
       />,
     );
-    const box = screen.getByLabelText("classes.runs");
-    await userEvent.clear(box);
-    await userEvent.type(box, "3650");
+    await typeCustom("runs", "3650");
 
     rerender(
       <RetentionForm
@@ -175,7 +196,7 @@ describe("the retention form", () => {
       />,
     );
 
-    expect(screen.getByLabelText("classes.runs")).toHaveValue(365);
+    expect(select("runs")).toHaveValue("365");
   });
 
   it("names the deployment's own contradiction rather than picking one", () => {
@@ -203,12 +224,11 @@ describe("the retention form", () => {
 
 it("disables Save again when the stored period is restored", async () => {
   renderForm({ requested: { runs: 30 } });
-  const box = screen.getByLabelText("classes.runs");
   const save = screen.getByRole("button", { name: "save" });
   expect(save).toBeDisabled();
-  await userEvent.clear(box);
+  await userEvent.selectOptions(select("runs"), "forever");
   expect(save).toBeEnabled();
-  await userEvent.type(box, "30");
+  await userEvent.selectOptions(select("runs"), "30");
   expect(save).toBeDisabled();
 });
 
@@ -219,7 +239,7 @@ it("keeps all seven retention classes while loading without editable values", ()
     expect(screen.getByText(`classes.${name}`)).toBeInTheDocument();
   }
   expect(screen.getAllByText(/^classes\./)).toHaveLength(7);
-  expect(screen.queryByRole("spinbutton")).not.toBeInTheDocument();
+  expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
 });
 
 it("preserves an unsaved period across an identical background policy read", async () => {
@@ -232,9 +252,7 @@ it("preserves an unsaved period across an identical background policy read", asy
       onSave={onSave}
     />,
   );
-  const box = screen.getByLabelText("classes.runs");
-  await userEvent.clear(box);
-  await userEvent.type(box, "90");
+  await userEvent.selectOptions(select("runs"), "90");
   view.rerender(
     <RetentionForm
       policy={policy({ requested: { runs: 30 } })}
@@ -243,7 +261,7 @@ it("preserves an unsaved period across an identical background policy read", asy
       onSave={onSave}
     />,
   );
-  expect(box).toHaveValue(90);
+  expect(select("runs")).toHaveValue("90");
   expect(screen.getByRole("button", { name: "save" })).toBeEnabled();
   await userEvent.click(screen.getByRole("button", { name: "save" }));
   expect(onSave).toHaveBeenCalledWith({ runs: 90 });
@@ -264,9 +282,7 @@ it("saves through the settings page's bar, shown only while a period is changed"
   expect(screen.queryByRole("region", { name: "unsaved" })).not.toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "save" })).not.toBeInTheDocument();
 
-  const box = screen.getByLabelText("classes.runs");
-  await userEvent.clear(box);
-  await userEvent.type(box, "90");
+  await userEvent.selectOptions(select("runs"), "90");
   const bar = screen.getByRole("region", { name: "unsaved" });
   await userEvent.click(within(bar).getByRole("button", { name: "save" }));
 

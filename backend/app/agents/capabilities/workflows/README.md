@@ -2,8 +2,8 @@
 
 Gives an agent the published workflows its binding names as tools:
 `list_workflows` says which it may start and what input each asks for,
-`run_workflow` starts one and waits for its answer, and `get_workflow_run` reads
-a run that was still going when the wait ended.
+`run_workflow` starts one and waits for its answer, and `get_workflow_run` waits
+again for a run that was still going when the wait ended.
 
 Discovery includes the published `version_id` and effective Draft 2020-12
 `input_schema`, alongside the existing simple `input` fields. Nested schemas
@@ -26,7 +26,11 @@ steps. The agent decides when and with what; what happens is the graph.
 - **No calls from inside a workflow.** An agent running as a workflow's step
   starts nothing: `workflow.run` calls another workflow and keeps the chain's
   loop and depth limits, which a tool call would bypass.
-- **Waiting is bounded.** `wait_seconds` (5-300) caps how long a call waits; the
+- **Waiting is bounded.** `wait_seconds` (5-300) caps how long each call waits; the
   run goes on regardless, and its id is handed back.
+- **Waiting is not a loop (#3726).** A working run's answer says how long it has
+  run, so honest waiting never repeats itself and the loop guard leaves it alone. A
+  run held for a person (an approval, an answer, attention) returns at once with no
+  elapsed time, so polling it is still caught.
 
 `run_workflow` is side-effecting, so a spec can require approval before it runs.

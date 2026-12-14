@@ -846,6 +846,15 @@ describe("the collapsed rail", () => {
     );
   });
 
+  it("offers only a new chat over the faces, with search and the board left to the open list", async () => {
+    const rail = await collapse();
+
+    expect(within(rail).getByRole("button", { name: "New chat" })).toBeInTheDocument();
+    expect(within(rail).queryByRole("button", { name: "Search chats" })).toBeNull();
+    expect(within(rail).queryByRole("link", { name: "Board" })).toBeNull();
+    expect(within(rail).queryByRole("button", { name: "Filter and sort" })).toBeNull();
+  });
+
   it("keeps earlier chats visible and reserves status marks for chats that need them", async () => {
     serve([
       { ...conversation("c-1", "Refund policy"), unread: true } as never,
@@ -921,16 +930,6 @@ describe("the collapsed rail", () => {
     const rail = await collapse();
 
     expect(await within(rail).findByRole("button", { name: "New conversation" })).toBeVisible();
-  });
-
-  it("keeps search and the board, and leaves filters to the list", async () => {
-    const rail = await collapse();
-
-    expect(within(rail).getByRole("link", { name: "Board" })).toBeVisible();
-    expect(within(rail).queryByRole("button", { name: "Filter and sort" })).toBeNull();
-    expect(within(rail).queryByRole("button", { name: "New chat" })).toBeNull();
-    await userEvent.click(within(rail).getByRole("button", { name: "Search chats" }));
-    expect(await screen.findByRole("dialog", { name: "Search chats" })).toBeVisible();
   });
 });
 
@@ -1363,22 +1362,22 @@ describe("sidebar layout previews", () => {
 });
 
 describe("the list's default fold", () => {
-  it("opens on the rail until the reader opens the list, and remembers each choice", async () => {
+  it("opens on the list until the reader folds it, and remembers each choice", async () => {
     useChatListPreferencesStore.setState({ expandedByUser: {} });
     const view = mount();
-    const expand = await screen.findByRole("button", { name: "Expand conversations sidebar" });
-    expect(screen.queryByRole("button", { name: "Collapse conversations sidebar" })).toBeNull();
+    const collapse = await screen.findByRole("button", { name: "Collapse conversations sidebar" });
+    expect(screen.queryByRole("button", { name: "Expand conversations sidebar" })).toBeNull();
 
-    await userEvent.click(expand);
+    await userEvent.click(collapse);
     expect(
-      await screen.findByRole("button", { name: "Collapse conversations sidebar" }),
+      await screen.findByRole("button", { name: "Expand conversations sidebar" }),
     ).toBeVisible();
     view.unmount();
     mount();
-    await screen.findByRole("button", { name: "Collapse conversations sidebar" });
+    await screen.findByRole("button", { name: "Expand conversations sidebar" });
 
-    await userEvent.click(screen.getByRole("button", { name: "Collapse conversations sidebar" }));
-    expect(useChatListPreferencesStore.getState().expandedByUser[""]).toBe(false);
+    await userEvent.click(screen.getByRole("button", { name: "Expand conversations sidebar" }));
+    expect(useChatListPreferencesStore.getState().expandedByUser[""]).toBe(true);
   });
 });
 

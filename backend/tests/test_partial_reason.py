@@ -84,6 +84,7 @@ def _run(**overrides: object) -> AgentRun:
         cache_busts=0,
         cache_expiries=0,
         cache_missed_tokens=0,
+        held_back_calls=0,
         cost_usd=Decimal(0),
         cost_is_partial=False,
         modality="text",

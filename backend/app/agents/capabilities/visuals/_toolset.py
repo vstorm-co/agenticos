@@ -229,6 +229,9 @@ class VisualsToolset:
           "three/addons/": "./lib/three-0.186.0/addons/"}}</script>`, then
           `import * as THREE from "three"` and
           `import { OrbitControls } from "three/addons/controls/OrbitControls.js"`.
+          OrbitControls is the only addon served: any other `three/addons/` import
+          fails and the scene never draws, so build rounded boxes, text and other
+          shapes from the core geometries.
         - a world map - countries shaded by a value, pins, routes - with no tile server:
           `lib/topojson-client-3.1.0.min.js`, `lib/world-atlas-2.0.2-110m.js` and
           `lib/agenticos-worldmap-1.js` after d3, then `AOWorldMap.draw(element,
@@ -252,10 +255,13 @@ class VisualsToolset:
         moves.
 
         Make it read in light and dark (`prefers-color-scheme`, or `agenticos-2.css`) and
-        at phone width, on a transparent background - it sits in the conversation, not
-        in a box. Write `<style>` first, then the markup, then the scripts: the drawing
-        shows as it streams. Before a first drawing, load the `visual-design` skill if
-        it is available - it has the house style and a template for each kind of answer.
+        at phone width. It sits in the conversation, not in a box: a quiet diagram or
+        tool keeps a transparent background, while a scene, a game, a poster or a piece
+        of art may paint its own stage. Give each drawing a look chosen for its
+        subject rather than one look for all. Write `<style>` first, then the markup,
+        then the scripts: the drawing shows as it streams. Before a first drawing,
+        load the `visual-design` skill if it is available - it describes the
+        directions a drawing can take and has working examples of each mechanism.
 
         Give the drawing one clear explanatory purpose and make its controls work.
         Label sourced values, units and assumptions; do not fill a template with

@@ -113,6 +113,24 @@ class SchemaVersionConflictError(AppException):
         )
 
 
+class LossesChangedError(AppException):
+    """The values a type change would empty are not the ones its preview showed (409).
+
+    Nothing was written. Someone wrote the column since the preview, so emptying
+    what is there now would take values the person never saw; preview again.
+    """
+
+    message = (
+        "The values this change would empty changed since you previewed it. "
+        "Check the preview again before confirming."
+    )
+    code = "TYPE_CHANGE_LOSSES_CHANGED"
+    status_code = 409
+
+    def __init__(self, column_ids: list[str]) -> None:
+        super().__init__(details={"columns": column_ids})
+
+
 class SchemaDependencyError(AppException):
     """Something still depends on what the change would remove (409)."""
 
@@ -158,7 +176,7 @@ class IdempotencyResultPurgedError(AppException):
         )
 
 
-Quota = Literal["tables", "records", "record_bytes", "storage_bytes"]
+Quota = Literal["tables", "records", "record_bytes", "storage_bytes", "import_bytes"]
 """Which ceiling a write ran into. Stable: a client branches on it."""
 
 
