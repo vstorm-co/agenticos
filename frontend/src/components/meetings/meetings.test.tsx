@@ -672,7 +672,7 @@ describe("the meeting page", () => {
       heard_due_on: null,
       task_table_id: "t1",
       changed: [],
-    } as const;
+    };
     const since: SinceLast = {
       meeting: {
         meeting_id: "m0",

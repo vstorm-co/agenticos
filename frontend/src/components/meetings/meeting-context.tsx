@@ -63,7 +63,6 @@ function Chip({
   label,
   value,
   open,
-  children,
 }: {
   label: string;
   value: ReactNode;
