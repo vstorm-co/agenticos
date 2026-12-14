@@ -46,6 +46,10 @@ Two things are versioned separately from this file and worth knowing about:
   - **The Architect** lists what can be cleaned up and, when asked, archives, pauses or
     keeps it, each change on its own approval card.
 
+### Changed
+
+- The README has a new animated banner, updated screenshots and diagrams, and clearer examples in all five languages. It keeps the original layout and image sizes. The [introduction](https://vstorm-co.github.io/agenticos/presentation/) and [product tour](https://vstorm-co.github.io/agenticos/presentation/tour/) use the same illustrations and refreshed product examples. Existing slide links still open at the same steps.
+
 ### Upgrading
 
 - Housekeeping adds migrations `0463_routine_archive` to
