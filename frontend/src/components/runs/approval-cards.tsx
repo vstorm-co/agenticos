@@ -83,11 +83,14 @@ export function PendingApproval({
   deciding,
   onDecide,
   onOpenRun,
+  review = false,
   className,
 }: {
   className?: string;
   approval: ToolApproval;
   deciding: boolean;
+  /** A direct link opens the arguments and requires a button press to decide. */
+  review?: boolean;
   onDecide: (approved: boolean, note?: string) => void;
   /** Absent where the reader may not open the run's page. */
   onOpenRun?: () => void;
@@ -113,7 +116,7 @@ export function PendingApproval({
   const askedLine = useAskedLine(approval);
   const hiddenFromThem = Boolean(approval.always_asks && approval.content_hidden);
   const mayApprove = approval.may_approve ?? !hiddenFromThem;
-  const [unfolded, setUnfolded] = useState(false);
+  const [unfolded, setUnfolded] = useState(review);
   const request = t.rich("wantsTo", {
     actor,
     tool: lowerFirst(phrase(approval.tool_id)),
@@ -127,7 +130,7 @@ export function PendingApproval({
         onReject={() => onDecide(false)}
         approveLabel={t("approve")}
         rejectLabel={t("reject")}
-        disabled={deciding}
+        disabled={deciding || review}
         rejectOnly={!mayApprove}
         className={cn("flex items-start gap-3 px-5 py-4", className)}
       >

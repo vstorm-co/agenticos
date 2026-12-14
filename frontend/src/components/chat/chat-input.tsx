@@ -961,6 +961,8 @@ export function ChatInput({
   // app, which hands over only what the person tapped.
   const onPhone = isMobileShell(useShell());
   const tShare = useTranslations("mobile.share");
+  const common = useTranslations("common");
+  const [failedPicker, setFailedPicker] = useState<AttachSource | null>(null);
   const takeFromPhone = useCallback(
     (chosen: SharedContent | null) => {
       if (chosen === null) return;
@@ -982,9 +984,13 @@ export function ChatInput({
       input.click();
       return;
     }
+    setFailedPicker(null);
     openAttachSheet(source)
       .then(takeFromPhone)
-      .catch((error: unknown) => reportShellFailure("could not open the attach sheet", error));
+      .catch((error: unknown) => {
+        reportShellFailure("could not open the attach sheet", error);
+        setFailedPicker(source);
+      });
   };
   // The words that came with them, once per hand-off and after whatever is
   // already typed - written during render, as state that follows a prop is.
@@ -1119,6 +1125,31 @@ export function ChatInput({
       <span role="status" aria-live="polite" className="sr-only">
         {announcement}
       </span>
+      {failedPicker && (
+        <div
+          role="alert"
+          className="text-destructive-ink flex flex-wrap items-center gap-2 px-2 text-sm"
+        >
+          <span className="min-w-32 flex-1">{tShare("pickerFailed")}</span>
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-12"
+            disabled={disabled || isUploading || confirmingMentions}
+            onClick={() => attach(failedPicker)}
+          >
+            {common("retry")}
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            className="min-h-12"
+            onClick={() => setFailedPicker(null)}
+          >
+            {common("close")}
+          </Button>
+        </div>
+      )}
       <FileDropOverlay
         active={isDragging}
         title={t("dropFilesAttach")}

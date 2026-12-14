@@ -70,22 +70,3 @@ export async function endActivity(id: string): Promise<void> {
 export async function takeActivityAction(): Promise<ActivityAsk | null> {
   return parseActivityAsk(await invokeShell("take_activity_action"));
 }
-
-/**
- * What to tell the app, given what it was last told (`shown`, an activity's id
- * to its last content): the activities that are new or changed, and the ids of
- * those that are over.
- *
- * Showing an unchanged activity again would be harmless on the lock screen and
- * a nuisance in the battery figures - every poll would redraw every one.
- */
-export function planActivities(
-  shown: ReadonlyMap<string, string>,
-  next: readonly LiveActivity[],
-): { show: LiveActivity[]; end: string[] } {
-  const live = new Set(next.map((activity) => activity.id));
-  return {
-    show: next.filter((activity) => shown.get(activity.id) !== JSON.stringify(activity)),
-    end: [...shown.keys()].filter((id) => !live.has(id)),
-  };
-}

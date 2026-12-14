@@ -1,5 +1,5 @@
 ---
-source_sha: "bafb2615a541"
+source_sha: "76f2a27835c6"
 ---
 
 # Aplikacja na telefon { #the-phone-app }
@@ -177,9 +177,11 @@ na Androidzie - pokazują to, co dla ciebie trwa:
 - pytanie, na którego odpowiedź czeka agent, otwierające jego rozmowę;
 - rozmowę głosową w toku, z zegarem, mówiącą, kiedy agent o coś pyta.
 
-Link aktywności otwiera kolejkę akceptacji. Sam nigdy nie zatwierdza ani nie
-odrzuca narzędzia: sprawdź argumenty i wybierz w aplikacji. Starsze linki
-zatwierdzenia i odrzucenia również otwierają podgląd bez podejmowania decyzji.
+Po odblokowaniu aplikacji przycisk **Sprawdź akceptację** otwiera tę konkretną
+prośbę w kolejce. Aplikacja sprawdza, czy nadal czeka ona na decyzję, i pokazuje
+argumenty. Zatwierdzasz lub odrzucasz prośbę w aplikacji. Jeśli jest już
+niedostępna, zamknij komunikat, żeby wrócić do listy. Starsze linki otwierają
+kolejkę bez podejmowania decyzji.
 
 **Widżety.** Widżet podglądu liczy akceptacje czekające na ciebie i twoje runy w
 toku, z czasem, kiedy je policzono, oraz część miesięcznego budżetu organizacji,
@@ -198,7 +200,8 @@ nie jest dołączane, gdy aplikacja jest zablokowana.
 
 ## W aplikacji { #in-the-app }
 
-- **Czat na telefonie.** Użyj `+`, aby otworzyć Aparat, Zdjęcia lub Pliki. Na iPhonie systemowy selektor zdjęć udostępnia tylko wybrane elementy. Stuknij załącznik, aby obejrzeć podgląd przed wysłaniem. Mikrofon dyktuje tekst do wiadomości. Gdy agent obsługuje rozmowy głosowe, na pustym polu główny przycisk rozpoczyna rozmowę, a po wpisaniu tekstu lub dodaniu załącznika wysyła wiadomość. Przesuwaj palcem w bok, żeby przeglądać po jednej pozycji ze skrzynki odbiorczej. Stuknij w pole wiadomości, żeby zwinąć skrzynkę i podpowiedzi. Po wysłaniu wiadomości klawiatura się chowa.
+- **Czat na telefonie.** Użyj `+`, aby otworzyć Aparat, Zdjęcia lub Pliki. Na iPhonie i Androidzie otwiera się od razu wybrana funkcja. Jeśli wystąpi błąd, możesz ponowić próbę bez utraty szkicu. Stuknij załącznik, aby obejrzeć podgląd przed wysłaniem. Mikrofon dyktuje tekst do wiadomości. Gdy agent obsługuje rozmowy głosowe, na pustym polu główny przycisk rozpoczyna rozmowę, a po wpisaniu tekstu lub dodaniu załącznika wysyła wiadomość. Przesuwaj palcem w bok, żeby przeglądać po jednej pozycji ze skrzynki odbiorczej. Stuknij w pole wiadomości, żeby zwinąć skrzynkę i podpowiedzi. Po wysłaniu wiadomości klawiatura się chowa.
+- **Sterowanie dotykiem.** Na wąskim ekranie wybierz „Uporządkuj” w menu powiększenia grafu workflow. Rączka, zaznaczanie, dopasowanie widoku i przyciski przypadków w zbiorze danych mają osobne pola dotyku.
 - **Gesty.** Przesuń czekającą akceptację w prawo, żeby ją zatwierdzić, albo w
   lewo, żeby odrzucić, i pociągnij stronę w dół, żeby odczytać ją ponownie, z
   wibracją, gdy puszczenie zadziała.
@@ -246,10 +249,12 @@ błędy i rozmowy do podjęcia z dashboardu. Kopia jest zapieczętowana kluczem,
 którego żaden skrypt nie odczyta, i usuwana przy wylogowaniu albo zmianie
 organizacji; zwykła karta przeglądarki nie trzyma niczego.
 
-Bez sieci konsola pokazuje tę kopię pod paskiem mówiącym, kiedy ją zapisano.
-Wiadomość napisana offline czeka nad polem wiadomości, przetrwa zamknięcie
-aplikacji i wysyła się, gdy połączenie wróci; taka, którą serwer odrzuci, wraca
-oznaczona „Nie wysłano” z powodem.
+Bez sieci konsola pokazuje zapisaną kopię i godzinę jej zapisu. Wiadomości
+z kolejki przetrwają zamknięcie aplikacji. Otwarta rozmowa wyśle oczekujące
+wiadomości po odzyskaniu połączenia. Stuknij **Zobacz kolejkę**, żeby sprawdzić
+liczbę wiadomości w pozostałych rozmowach. Otwórz każdą z nich, aby je wysłać.
+Wstrzymaną wysyłkę możesz wznowić w rozmowie. Jeśli serwer odrzucił wiadomość,
+oznaczenie „Nie wysłano” i powód pozostaną widoczne do ponowienia lub usunięcia.
 
 ## Zainstaluj konsolę zamiast tego { #installing-the-console-instead }
 
