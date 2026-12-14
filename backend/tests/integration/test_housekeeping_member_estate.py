@@ -282,6 +282,7 @@ class TestOthersUseIt:
         assert _listed(estate)[own.id][1] is False
 
 
+@pytest.mark.security
 class TestWhoMayReviewIt:
     async def test_somebody_who_may_not_manage_members_is_told_it_does_not_exist(
         self, db: AsyncSession, tenant: Tenant

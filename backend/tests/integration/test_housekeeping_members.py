@@ -141,6 +141,7 @@ class TestTheRule:
         assert await _open(db, tenant.org) == set()
 
 
+@pytest.mark.security
 class TestWhoSeesIt:
     async def test_people_who_manage_members_see_it_and_others_do_not(
         self, db: AsyncSession, tenant: Tenant

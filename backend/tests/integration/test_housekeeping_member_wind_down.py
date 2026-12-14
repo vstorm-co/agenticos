@@ -175,6 +175,7 @@ class TestEveryKind:
         } == {None}
 
 
+@pytest.mark.security
 class TestRefusals:
     async def test_an_item_that_is_not_the_members_is_refused_and_the_rest_done(
         self, db: AsyncSession, tenant: Tenant
@@ -286,6 +287,7 @@ class TestHistory:
         assert ("wound_down", await _membership_id(db, member)) in kinds
 
 
+@pytest.mark.security
 class TestWhoMayDoIt:
     async def test_somebody_who_may_not_manage_members_is_told_it_does_not_exist(
         self, db: AsyncSession, tenant: Tenant
