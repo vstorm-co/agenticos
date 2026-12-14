@@ -11220,7 +11220,7 @@
     "continue": "Continuar",
     "submit": "Transferir propriedade",
     "handedOver": "Novo dono: {name}.",
-    "handedBack": "Devolvido ao dono anterior.",
+    "handedBack": "{kind, select, routine {Devolvido ao dono anterior. Se a transferência a pausou, ela continua pausada até que seu dono a revise novamente.} other {Devolvido ao dono anterior.}}",
     "undo": "Desfazer",
     "consequence": {
       "agent": "{name} passa a ser o dono deste agent e gerencia a configuração, o compartilhamento e as versões dele. As conexões e credenciais dele continuam como estão.",
@@ -32845,7 +32845,7 @@
         "transferSkipped": "{count, plural, one {# item escolhido não pode mudar de dono e continua como está.} other {# itens escolhidos não podem mudar de dono e continuam como estão.}}",
         "transferSubmit": "{count, plural, one {Passar # item para {name}} other {Passar # itens para {name}}}",
         "handedOver": "{count, plural, =0 {Nada mudou de dono} one {# item agora pertence a {name}} other {# itens agora pertencem a {name}}}",
-        "handedBack": "{count, plural, one {# item devolvido} other {# itens devolvidos}}",
+        "handedBack": "{routines, select, yes {{count, plural, one {# item devolvido. Uma rotina pausada pela transferência continua pausada até ser revisada novamente.} other {# itens devolvidos. Uma rotina pausada pela transferência continua pausada até ser revisada novamente.}}} other {{count, plural, one {# item devolvido} other {# itens devolvidos}}}}",
         "done": "{count, plural, =0 {Nada foi desativado} one {# item desativado} other {# itens desativados}}",
         "restored": "{count, plural, =0 {Nada foi reposto} one {# item reposto} other {# itens repostos}}",
         "remove": "Remover o membro no separador Membros"

@@ -73,16 +73,20 @@ export function useHandBack(estate: Pick<MemberEstate, "user_id">) {
 
   async function run(back: readonly OwnerTarget[]) {
     let returned = 0;
+    let routines = false;
     try {
       for (const target of back) {
         await transferOwner(target, estate.user_id, false);
         returned += 1;
+        routines ||= target.kind === "routine";
       }
     } catch (error) {
       toast.error(getErrorMessage(error, tErrors));
     }
     await queryClient.invalidateQueries();
-    if (returned > 0) toast.success(t("handedBack", { count: returned }));
+    if (returned > 0) {
+      toast.success(t("handedBack", { count: returned, routines: routines ? "yes" : "no" }));
+    }
   }
 
   return { targets, run };

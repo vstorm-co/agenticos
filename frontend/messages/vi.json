@@ -11297,7 +11297,7 @@
     "continue": "Tiếp tục",
     "submit": "Chuyển quyền sở hữu",
     "handedOver": "Chủ sở hữu mới: {name}.",
-    "handedBack": "Đã trả lại cho chủ sở hữu trước.",
+    "handedBack": "{kind, select, routine {Đã trả lại cho chủ sở hữu trước. Nếu việc chuyển giao đã tạm dừng nó, nó vẫn tạm dừng cho đến khi chủ sở hữu xem lại.} other {Đã trả lại cho chủ sở hữu trước.}}",
     "undo": "Hoàn tác",
     "consequence": {
       "agent": "Từ giờ {name} là chủ sở hữu agent này và quản lý cấu hình, chia sẻ và phiên bản của nó. Các kết nối và thông tin xác thực của nó giữ nguyên.",
@@ -32961,7 +32961,7 @@
         "transferSkipped": "{count, plural, other {# mục bạn chọn không thể đổi chủ sở hữu và được giữ nguyên.}}",
         "transferSubmit": "{count, plural, other {Giao # mục cho {name}}}",
         "handedOver": "{count, plural, =0 {Không có gì được chuyển giao} other {# mục giờ thuộc về {name}}}",
-        "handedBack": "{count, plural, other {Đã trả lại # mục}}",
+        "handedBack": "{routines, select, yes {{count, plural, other {Đã trả lại # mục. Tác vụ định kỳ bị tạm dừng do chuyển giao vẫn tạm dừng cho đến khi được xem lại.}}} other {{count, plural, other {Đã trả lại # mục}}}}",
         "done": "{count, plural, =0 {Không có mục nào bị ngừng} other {Đã ngừng # mục}}",
         "restored": "{count, plural, =0 {Không có mục nào được đưa trở lại} other {Đã đưa # mục trở lại}}",
         "remove": "Xóa thành viên trong thẻ Thành viên"

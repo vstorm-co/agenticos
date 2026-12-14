@@ -445,7 +445,11 @@ describe("handing a member's items to someone else", () => {
 
     put.mockResolvedValue({});
     options.action.onClick();
-    await waitFor(() => expect(toast.success).toHaveBeenLastCalledWith("2 items handed back"));
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenLastCalledWith(
+        "2 items handed back. A routine the hand-over paused stays paused until it is reviewed again.",
+      ),
+    );
     expect(put).toHaveBeenCalledWith("/agents/a1/triggers/r1/owner", { user_id: "u1" });
     expect(put).toHaveBeenCalledWith("/agents/a1/owner", {
       user_id: "u1",

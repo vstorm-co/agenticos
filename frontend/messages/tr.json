@@ -892,7 +892,7 @@
     "continue": "Devam et",
     "submit": "Sahipliği devret",
     "handedOver": "Yeni sahibi: {name}.",
-    "handedBack": "Önceki sahibine geri devredildi.",
+    "handedBack": "{kind, select, routine {Önceki sahibine geri devredildi. Devir onu duraklattıysa, sahibi yeniden gözden geçirene kadar duraklatılmış kalır.} other {Önceki sahibine geri devredildi.}}",
     "undo": "Geri al",
     "consequence": {
       "agent": "Bundan sonra bu agent'ın sahibi {name}; yapılandırmasını, paylaşımını ve sürümlerini yönetir. Bağlantıları ve kimlik bilgileri olduğu gibi kalır.",
@@ -29739,7 +29739,7 @@
         "transferSkipped": "{count, plural, one {Seçtiğiniz # öğe devredilemez ve olduğu gibi kalır.} other {Seçtiğiniz # öğe devredilemez ve olduğu gibi kalır.}}",
         "transferSubmit": "{count, plural, one {# öğeyi devret: {name}} other {# öğeyi devret: {name}}}",
         "handedOver": "{count, plural, =0 {Hiçbir şey devredilmedi} one {# öğenin yeni sahibi: {name}} other {# öğenin yeni sahibi: {name}}}",
-        "handedBack": "{count, plural, one {# öğe geri devredildi} other {# öğe geri devredildi}}",
+        "handedBack": "{routines, select, yes {{count, plural, one {# öğe geri devredildi. Devirle duraklatılan bir rutin, yeniden gözden geçirilene kadar duraklatılmış kalır.} other {# öğe geri devredildi. Devirle duraklatılan bir rutin, yeniden gözden geçirilene kadar duraklatılmış kalır.}}} other {{count, plural, one {# öğe geri devredildi} other {# öğe geri devredildi}}}}",
         "done": "{count, plural, =0 {Hiçbir şey kapatılmadı} one {# öğe kapatıldı} other {# öğe kapatıldı}}",
         "restored": "{count, plural, =0 {Hiçbir şey geri getirilmedi} one {# öğe geri getirildi} other {# öğe geri getirildi}}",
         "remove": "Üyeyi Üyeler sekmesinden çıkarın"

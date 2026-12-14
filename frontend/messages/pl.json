@@ -10818,7 +10818,7 @@
     "continue": "Dalej",
     "submit": "Przekaż własność",
     "handedOver": "Właściciel: {name}.",
-    "handedBack": "Oddano poprzedniemu właścicielowi.",
+    "handedBack": "{kind, select, routine {Oddano poprzedniemu właścicielowi. Jeśli przekazanie ją wstrzymało, pozostaje wstrzymana, dopóki właściciel ponownie jej nie przejrzy.} other {Oddano poprzedniemu właścicielowi.}}",
     "undo": "Cofnij",
     "consequence": {
       "agent": "Od teraz właścicielem tego agenta jest {name} i zarządza jego konfiguracją, udostępnianiem i wersjami. Jego połączenia i dane uwierzytelniające zostają bez zmian.",
@@ -32728,7 +32728,7 @@
         "transferSkipped": "{count, plural, one {# wybrany element nie może zmienić właściciela i zostaje bez zmian.} few {# wybrane elementy nie mogą zmienić właściciela i zostają bez zmian.} many {# wybranych elementów nie może zmienić właściciela i zostaje bez zmian.} other {# wybranego elementu nie można przekazać; zostaje bez zmian.}}",
         "transferSubmit": "{count, plural, one {Przekaż # element: {name}} few {Przekaż # elementy: {name}} many {Przekaż # elementów: {name}} other {Przekaż # elementu: {name}}}",
         "handedOver": "{count, plural, =0 {Nic nie zmieniło właściciela} one {# element należy teraz do: {name}} few {# elementy należą teraz do: {name}} many {# elementów należy teraz do: {name}} other {# elementu należy teraz do: {name}}}",
-        "handedBack": "{count, plural, one {Oddano # element} few {Oddano # elementy} many {Oddano # elementów} other {Oddano # elementu}}",
+        "handedBack": "{routines, select, yes {{count, plural, one {Oddano # element. Rutyna wstrzymana przez przekazanie pozostaje wstrzymana do ponownego przeglądu.} few {Oddano # elementy. Rutyna wstrzymana przez przekazanie pozostaje wstrzymana do ponownego przeglądu.} many {Oddano # elementów. Rutyna wstrzymana przez przekazanie pozostaje wstrzymana do ponownego przeglądu.} other {Oddano # elementu. Rutyna wstrzymana przez przekazanie pozostaje wstrzymana do ponownego przeglądu.}}} other {{count, plural, one {Oddano # element} few {Oddano # elementy} many {Oddano # elementów} other {Oddano # elementu}}}}",
         "done": "{count, plural, =0 {Niczego nie wygaszono} one {Wygaszono # element} few {Wygaszono # elementy} many {Wygaszono # elementów} other {Wygaszono # elementu}}",
         "restored": "{count, plural, =0 {Niczego nie przywrócono} one {Przywrócono # element} few {Przywrócono # elementy} many {Przywrócono # elementów} other {Przywrócono # elementu}}",
         "remove": "Usuń tę osobę na karcie Członkowie"

@@ -11130,7 +11130,7 @@
     "continue": "Weiter",
     "submit": "Eigentum übertragen",
     "handedOver": "Eigentümer ist jetzt {name}.",
-    "handedBack": "An den bisherigen Eigentümer zurückgegeben.",
+    "handedBack": "{kind, select, routine {An den bisherigen Eigentümer zurückgegeben. Hat die Übergabe sie pausiert, bleibt sie pausiert, bis ihr Eigentümer sie erneut prüft.} other {An den bisherigen Eigentümer zurückgegeben.}}",
     "undo": "Rückgängig",
     "consequence": {
       "agent": "{name} ist ab sofort Eigentümer dieses Agents und verwaltet seine Konfiguration, Freigaben und Versionen. Seine Verbindungen und Zugangsdaten bleiben unverändert.",
@@ -32275,7 +32275,7 @@
         "transferSkipped": "{count, plural, one {# ausgewähltes Element kann nicht übertragen werden und bleibt, wie es ist.} other {# ausgewählte Elemente können nicht übertragen werden und bleiben, wie sie sind.}}",
         "transferSubmit": "{count, plural, one {# Element an {name} übergeben} other {# Elemente an {name} übergeben}}",
         "handedOver": "{count, plural, =0 {Nichts wurde übertragen} one {# Element gehört jetzt {name}} other {# Elemente gehören jetzt {name}}}",
-        "handedBack": "{count, plural, one {# Element zurückgegeben} other {# Elemente zurückgegeben}}",
+        "handedBack": "{routines, select, yes {{count, plural, one {# Element zurückgegeben. Eine Routine, die durch die Übergabe pausiert wurde, bleibt pausiert, bis sie erneut geprüft wird.} other {# Elemente zurückgegeben. Eine Routine, die durch die Übergabe pausiert wurde, bleibt pausiert, bis sie erneut geprüft wird.}}} other {{count, plural, one {# Element zurückgegeben} other {# Elemente zurückgegeben}}}}",
         "done": "{count, plural, =0 {Nichts wurde stillgelegt} one {# Element stillgelegt} other {# Elemente stillgelegt}}",
         "restored": "{count, plural, =0 {Nichts wurde zurückgeholt} one {# Element zurückgeholt} other {# Elemente zurückgeholt}}",
         "remove": "Mitglied auf dem Tab Mitglieder entfernen"

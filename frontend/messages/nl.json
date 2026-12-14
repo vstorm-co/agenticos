@@ -11220,7 +11220,7 @@
     "continue": "Doorgaan",
     "submit": "Eigendom overdragen",
     "handedOver": "Eigenaar is nu {name}.",
-    "handedBack": "Teruggegeven aan de vorige eigenaar.",
+    "handedBack": "{kind, select, routine {Teruggegeven aan de vorige eigenaar. Als de overdracht haar pauzeerde, blijft ze gepauzeerd tot haar eigenaar haar opnieuw controleert.} other {Teruggegeven aan de vorige eigenaar.}}",
     "undo": "Ongedaan maken",
     "consequence": {
       "agent": "{name} is vanaf nu eigenaar van deze agent en beheert de configuratie, het delen en de versies. De verbindingen en inloggegevens blijven ongewijzigd.",
@@ -32845,7 +32845,7 @@
         "transferSkipped": "{count, plural, one {# gekozen item kan niet van eigenaar wisselen en blijft zoals het is.} other {# gekozen items kunnen niet van eigenaar wisselen en blijven zoals ze zijn.}}",
         "transferSubmit": "{count, plural, one {# item aan {name} geven} other {# items aan {name} geven}}",
         "handedOver": "{count, plural, =0 {Er is niets van eigenaar gewisseld} one {# item is nu van {name}} other {# items zijn nu van {name}}}",
-        "handedBack": "{count, plural, one {# item teruggegeven} other {# items teruggegeven}}",
+        "handedBack": "{routines, select, yes {{count, plural, one {# item teruggegeven. Een routine die door de overdracht is gepauzeerd, blijft gepauzeerd tot ze opnieuw is gecontroleerd.} other {# items teruggegeven. Een routine die door de overdracht is gepauzeerd, blijft gepauzeerd tot ze opnieuw is gecontroleerd.}}} other {{count, plural, one {# item teruggegeven} other {# items teruggegeven}}}}",
         "done": "{count, plural, =0 {Niets afgebouwd} one {# item afgebouwd} other {# items afgebouwd}}",
         "restored": "{count, plural, =0 {Niets teruggebracht} one {# item teruggebracht} other {# items teruggebracht}}",
         "remove": "Verwijder het lid op het tabblad Leden"

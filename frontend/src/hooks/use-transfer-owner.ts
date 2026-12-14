@@ -56,7 +56,7 @@ export function useTransferOwner(target: OwnerTarget, ownerId: string | null) {
           transferOwner(target, ownerId, false)
             .then(refresh)
             .then(
-              () => toast.success(t("handedBack")),
+              () => toast.success(t("handedBack", { kind: target.kind })),
               (error: unknown) => toast.error(getErrorMessage(error, tErrors)),
             )
       : null;

@@ -158,20 +158,31 @@ describe("the transfer ownership dialog", () => {
     );
   });
 
-  it("offers no keep choice for a routine and says what it costs the routine", async () => {
+  it("offers no keep choice for a routine, says what it costs, and that Undo keeps a pause", async () => {
     vi.mocked(apiClient.put).mockResolvedValue({});
+    editScope = "all";
+    signIn("u-admin");
     renderWith(
       <TransferOwnerDialog target={ROUTINE} ownerId="u-olga" open onOpenChange={vi.fn()} />,
     );
 
     expect(screen.queryByRole("checkbox")).toBeNull();
     await pickAndContinue("bea@example.com");
-    expect(screen.getByText(/pauses until bea@example.com reviews/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/let a tool run without asking, .* pauses until bea@example.com reviews/),
+    ).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Transfer ownership" }));
     await waitFor(() =>
       expect(apiClient.put).toHaveBeenCalledWith("/agents/a1/triggers/t1/owner", {
         user_id: "u-bea",
       }),
+    );
+    const { action } = toastSuccess.mock.calls[0]![1] as { action: { onClick: () => void } };
+    action.onClick();
+    await waitFor(() =>
+      expect(toastSuccess).toHaveBeenLastCalledWith(
+        "Handed back to its previous owner. If handing it over paused it, it stays paused until its owner reviews it again.",
+      ),
     );
   });
 

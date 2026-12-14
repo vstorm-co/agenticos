@@ -10757,7 +10757,7 @@
     "continue": "Continuer",
     "submit": "Transférer la propriété",
     "handedOver": "Propriétaire : {name}.",
-    "handedBack": "Rendu à son ancien propriétaire.",
+    "handedBack": "{kind, select, routine {Rendu à son ancien propriétaire. Si la transmission l’a mise en pause, elle reste en pause jusqu’à ce que son propriétaire la vérifie à nouveau.} other {Rendu à son ancien propriétaire.}}",
     "undo": "Défaire",
     "consequence": {
       "agent": "{name} devient dès maintenant propriétaire de cet agent et gère sa configuration, son partage et ses versions. Ses connexions et identifiants restent inchangés.",
@@ -31002,7 +31002,7 @@
         "transferSkipped": "{count, plural, one {# élément choisi ne peut pas changer de propriétaire et reste tel quel.} other {# éléments choisis ne peuvent pas changer de propriétaire et restent tels quels.}}",
         "transferSubmit": "{count, plural, one {Confier # élément à {name}} other {Confier # éléments à {name}}}",
         "handedOver": "{count, plural, =0 {Rien n’a changé de propriétaire} one {# élément appartient maintenant à {name}} other {# éléments appartiennent maintenant à {name}}}",
-        "handedBack": "{count, plural, one {# élément rendu} other {# éléments rendus}}",
+        "handedBack": "{routines, select, yes {{count, plural, one {# élément rendu. Une routine mise en pause par la transmission reste en pause jusqu’à une nouvelle vérification.} other {# éléments rendus. Une routine mise en pause par la transmission reste en pause jusqu’à une nouvelle vérification.}}} other {{count, plural, one {# élément rendu} other {# éléments rendus}}}}",
         "done": "{count, plural, =0 {Rien n'a été mis en sommeil} one {# élément mis en sommeil} other {# éléments mis en sommeil}}",
         "restored": "{count, plural, =0 {Rien n'a été rétabli} one {# élément rétabli} other {# éléments rétablis}}",
         "remove": "Retirer le membre dans l'onglet Membres"

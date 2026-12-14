@@ -11336,7 +11336,7 @@
     "continue": "Continue",
     "submit": "Transfer ownership",
     "handedOver": "{name} owns it now.",
-    "handedBack": "Handed back to its previous owner.",
+    "handedBack": "{kind, select, routine {Handed back to its previous owner. If handing it over paused it, it stays paused until its owner reviews it again.} other {Handed back to its previous owner.}}",
     "undo": "Undo",
     "consequence": {
       "agent": "{name} owns this agent from now on and manages its configuration, sharing and versions. Its connections and credentials stay as they are.",
@@ -32961,7 +32961,7 @@
         "transferSkipped": "{count, plural, one {# item you picked can't change hands and stays as it is.} other {# items you picked can't change hands and stay as they are.}}",
         "transferSubmit": "{count, plural, one {Hand # item to {name}} other {Hand # items to {name}}}",
         "handedOver": "{count, plural, =0 {Nothing changed hands} one {# item now belongs to {name}} other {# items now belong to {name}}}",
-        "handedBack": "{count, plural, one {# item handed back} other {# items handed back}}",
+        "handedBack": "{routines, select, yes {{count, plural, one {# item handed back. A routine the hand-over paused stays paused until it is reviewed again.} other {# items handed back. A routine the hand-over paused stays paused until it is reviewed again.}}} other {{count, plural, one {# item handed back} other {# items handed back}}}}",
         "done": "{count, plural, =0 {Nothing was wound down} one {# item wound down} other {# items wound down}}",
         "restored": "{count, plural, =0 {Nothing was brought back} one {# item brought back} other {# items brought back}}",
         "remove": "Remove the member on the Members tab"
