@@ -13986,6 +13986,10 @@
     "portalAccount": {
       "connect": "Koppelen",
       "reconnect": "Opnieuw koppelen",
+      "useAnotherAccount": "Ander account gebruiken",
+      "switchTitle": "Een ander {portal}-account koppelen?",
+      "switchDescription": "Elke trigger en stap op {portal} werkt daarna via het account dat je nu kiest, en het huidige account wordt vervangen. Kies een account dat toegang heeft tot de mailbox die ze lezen.",
+      "switchConfirm": "Doorgaan",
       "gmail": {
         "ready": "De mailbox van de organisatie is gekoppeld.",
         "connect": "Er is nog geen mailbox gekoppeld. Publiceren wacht erop.",

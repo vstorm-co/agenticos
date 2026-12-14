@@ -14913,6 +14913,10 @@
     "portalAccount": {
       "connect": "Podłącz",
       "reconnect": "Podłącz ponownie",
+      "useAnotherAccount": "Użyj innego konta",
+      "switchTitle": "Połączyć inne konto {portal}?",
+      "switchDescription": "Każdy wyzwalacz i krok korzystający z {portal} będzie odtąd działać przez konto, które teraz wybierzesz, a obecne konto zostanie zastąpione. Wybierz konto z dostępem do skrzynki, którą odczytują.",
+      "switchConfirm": "Dalej",
       "gmail": {
         "ready": "Skrzynka organizacji jest podłączona.",
         "connect": "Żadna skrzynka nie jest jeszcze podłączona. Publikacja na nią poczeka.",

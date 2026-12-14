@@ -14126,6 +14126,10 @@
     "portalAccount": {
       "connect": "Connect",
       "reconnect": "Reconnect",
+      "useAnotherAccount": "Use another account",
+      "switchTitle": "Connect another {portal} account?",
+      "switchDescription": "Every trigger and step on {portal} will then work through the account you pick next, and the current account is replaced. Pick an account that can reach the mailbox they read.",
+      "switchConfirm": "Continue",
       "gmail": {
         "ready": "The organization's mailbox is connected.",
         "connect": "No mailbox is connected yet. Publishing waits for one.",

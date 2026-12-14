@@ -13986,6 +13986,10 @@
     "portalAccount": {
       "connect": "Conectar",
       "reconnect": "Reconectar",
+      "useAnotherAccount": "Usar outra conta",
+      "switchTitle": "Ligar outra conta {portal}?",
+      "switchDescription": "Cada gatilho e passo em {portal} passará a funcionar através da conta que escolher a seguir, e a conta atual será substituída. Escolha uma conta com acesso à caixa de correio que eles leem.",
+      "switchConfirm": "Continuar",
       "gmail": {
         "ready": "A caixa de e-mail da organização está conectada.",
         "connect": "Nenhuma caixa de e-mail está conectada ainda. A publicação aguarda uma conexão.",

@@ -14062,6 +14062,10 @@
     "portalAccount": {
       "connect": "Kết nối",
       "reconnect": "Kết nối lại",
+      "useAnotherAccount": "Dùng tài khoản khác",
+      "switchTitle": "Kết nối tài khoản {portal} khác?",
+      "switchDescription": "Mọi trình kích hoạt và bước trên {portal} sẽ hoạt động qua tài khoản bạn chọn tiếp theo, và tài khoản hiện tại sẽ bị thay thế. Hãy chọn tài khoản có quyền truy cập hộp thư mà chúng đọc.",
+      "switchConfirm": "Tiếp tục",
       "gmail": {
         "ready": "Hộp thư của tổ chức đã được kết nối.",
         "connect": "Chưa kết nối hộp thư nào. Việc xuất bản chờ một hộp thư.",

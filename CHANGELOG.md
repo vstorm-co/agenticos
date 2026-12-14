@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- A connected Gmail or Outlook mailbox can be connected again with another account. The step's panel offers **Use another account** after a confirmation, so a grant consented with the wrong account (one that cannot open the mailbox its triggers read) no longer needs an API call to replace. See [workflows](docs/workflows.md#from-an-email).
+
 ### Changed
 
 - The README has a new animated banner, updated screenshots and diagrams, and clearer examples in all five languages. It keeps the original layout and image sizes. The [introduction](https://vstorm-co.github.io/agenticos/presentation/) and [product tour](https://vstorm-co.github.io/agenticos/presentation/tour/) use the same illustrations and refreshed product examples. Existing slide links still open at the same steps.

@@ -13732,6 +13732,10 @@
     "portalAccount": {
       "connect": "Verbinden",
       "reconnect": "Neu verbinden",
+      "useAnotherAccount": "Anderes Konto verwenden",
+      "switchTitle": "Ein anderes {portal}-Konto verbinden?",
+      "switchDescription": "Jeder Trigger und jeder Schritt mit {portal} arbeitet danach über das Konto, das Sie als Nächstes wählen, und das aktuelle Konto wird ersetzt. Wählen Sie ein Konto mit Zugriff auf das Postfach, das sie lesen.",
+      "switchConfirm": "Weiter",
       "gmail": {
         "ready": "Das Postfach der Organisation ist verbunden.",
         "connect": "Noch ist kein Postfach verbunden. Die Veröffentlichung wartet darauf.",

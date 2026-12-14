@@ -1171,6 +1171,10 @@
     "portalAccount": {
       "connect": "Bağlan",
       "reconnect": "Yeniden bağlan",
+      "useAnotherAccount": "Başka bir hesap kullan",
+      "switchTitle": "Başka bir {portal} hesabı bağlansın mı?",
+      "switchDescription": "{portal} üzerindeki her tetikleyici ve adım bundan sonra seçeceğiniz hesap üzerinden çalışır ve mevcut hesap değiştirilir. Okudukları posta kutusuna erişimi olan bir hesap seçin.",
+      "switchConfirm": "Devam et",
       "gmail": {
         "ready": "Kuruluşun posta kutusu bağlı.",
         "connect": "Henüz posta kutusu bağlı değil. Yayımlamak için bir posta kutusu gerekir.",
