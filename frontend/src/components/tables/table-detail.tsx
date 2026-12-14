@@ -24,7 +24,7 @@ import {
   Zap,
 } from "lucide-react";
 
-import { cn } from "@/lib/utils";
+import { TABLE_WORKSPACE, TABLE_TOOLBAR } from "./table-layout";
 import { ResourceIcon, ResourceIconPicker } from "@/components/ui/resource-icon";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { InlineRename } from "@/components/ui/inline-rename";
@@ -906,16 +906,10 @@ export function TableDetail({
         />
       )}
 
-      <div
-        data-table-workspace
-        aria-label={table.name}
-        className={cn(
-          "bg-card border-border flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border",
-        )}
-      >
+      <div data-table-workspace aria-label={table.name} className={TABLE_WORKSPACE}>
         {/* One bar: the format, then search, filter, sort and settings, and the
             saved view at its end - where three stacked bands used to be. */}
-        <div className="bg-background/40 flex shrink-0 flex-wrap items-center gap-2 border-b px-3 py-2.5 sm:px-4">
+        <div className={TABLE_TOOLBAR}>
           <div className="contents">
             {!embedded && (
               <div className="flex flex-col gap-1" data-tour="table-view-tabs">

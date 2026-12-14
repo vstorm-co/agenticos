@@ -64,7 +64,9 @@ describe("LoadingState", () => {
   it("stands in for a board with lanes of cards, not a list", () => {
     // #3959 review: a project's task board loaded under a list skeleton.
     const { container } = render(<LoadingState variant="skeleton-board" rows={3} />);
-    expect(container.querySelectorAll(".w-72")).toHaveLength(3);
+    expect(container.querySelectorAll(".grid-flow-col.gap-4.p-4 .w-80.p-3")).toHaveLength(3);
+    expect(container.querySelectorAll(".w-80 .h-16")).toHaveLength(3);
+    expect(container.querySelector(".border-b .h-9")).toBeInTheDocument();
     expect(container.querySelector("table")).toBeNull();
   });
 

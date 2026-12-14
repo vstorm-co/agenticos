@@ -1,5 +1,13 @@
 import type { ReactNode } from "react";
 
+import {
+  KANBAN_GRID,
+  KANBAN_HEADER,
+  KANBAN_LANE,
+  TABLE_WORKSPACE,
+  TABLE_TOOLBAR,
+} from "@/components/tables/table-layout";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
@@ -29,7 +37,7 @@ const DEFAULT_ROWS: Record<Variant, number> = {
   "skeleton-cards": 6,
   "skeleton-tiles": 6,
   "skeleton-table": 8,
-  "skeleton-board": 4,
+  "skeleton-board": 6,
   pending: 1,
   stats: 4,
 };
@@ -235,21 +243,29 @@ function Table({
 /** Lanes of cards, as a Kanban board draws them. Task boards. */
 function Board({ lanes, className }: { lanes: number; className?: string }) {
   return (
-    <Shell className={cn("flex min-h-0 gap-3 overflow-hidden pt-2", className)}>
-      {keys(lanes).map((lane) => (
-        <div key={lane} className="bg-muted/40 w-72 shrink-0 space-y-2 rounded-xl p-2">
-          <div className="flex items-center justify-between px-1.5 py-1">
-            <Bar className="h-3.5 w-20" />
-            <Bar className="bg-foreground/8 h-4 w-6 rounded-full" />
-          </div>
-          {keys(3 - (lane % 2)).map((card) => (
-            <div key={card} className="border-border bg-card space-y-2 rounded-lg border p-3">
-              <Bar className="h-3.5 w-4/5" />
-              <Bar className="bg-foreground/8 h-3 w-1/2" />
-            </div>
-          ))}
+    <Shell className={cn(TABLE_WORKSPACE, className)}>
+      <div className={TABLE_TOOLBAR}>
+        <div className="order-last ml-auto max-sm:order-none max-sm:flex max-sm:basis-full max-sm:justify-end">
+          <Bar className="h-9 w-28 rounded-lg" />
         </div>
-      ))}
+        <Bar className="h-9 min-w-0 flex-1 rounded-lg max-sm:h-11 sm:w-40 sm:flex-none" />
+        {keys(3).map((button) => (
+          <Bar key={button} className="size-9 rounded-lg" />
+        ))}
+      </div>
+      <div className={cn(KANBAN_GRID, "overflow-hidden")}>
+        {keys(lanes).map((lane) => (
+          <div key={lane} className={KANBAN_LANE}>
+            <div className={KANBAN_HEADER}>
+              <Bar className="h-5 w-20 rounded-full" />
+              <Bar className="bg-foreground/8 h-4 w-6 rounded-full" />
+            </div>
+            <div className="min-h-24 grow">
+              <Skeleton className="h-16 w-full" />
+            </div>
+          </div>
+        ))}
+      </div>
     </Shell>
   );
 }
