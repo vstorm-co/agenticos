@@ -139,6 +139,16 @@ for (const theme of ["light", "dark"] as const) {
               .toBeGreaterThanOrEqual(43.5);
           }
           await expect(composer.locator('[data-tour="chat-workspace-open"]')).toHaveCount(0);
+          // With the buttons in the top bar the answer gets both margins back.
+          const transcript = scroller.locator("[data-main-transcript]");
+          await expect
+            .poll(() =>
+              transcript.evaluate((element) => {
+                const style = getComputedStyle(element);
+                return style.paddingInlineStart === style.paddingInlineEnd;
+              }),
+            )
+            .toBe(true);
           // Approvals stay in sight in the composer's row, never behind the menu.
           await expect(actions.getByRole("button", { name: /^Permission mode:/ })).toBeVisible();
           await controls.click();
@@ -459,8 +469,17 @@ for (const theme of ["light", "dark"] as const) {
     const secondFinding = inbox.getByText("Review useful Inbox finding 2", { exact: true });
     await expect(inbox).toHaveAttribute("aria-busy", "false");
     await expect(inbox.locator("li")).toHaveCount(2);
-    await expect(firstFinding).toBeVisible();
+    const track = inbox.locator("ul");
+    await expect(track).toHaveCSS("overflow-y", "hidden");
+    await expect(track).toHaveCSS("overscroll-behavior-x", "none");
+    await expect(track).toHaveCSS("touch-action", /pan-x/);
+    await expect(firstFinding).toBeInViewport();
     await expect(secondFinding).not.toBeInViewport();
+    await track.evaluate((list) => list.scrollTo({ left: list.clientWidth, behavior: "instant" }));
+    await expect(secondFinding).toBeInViewport();
+    await expect(firstFinding).not.toBeInViewport();
+    await track.evaluate((list) => list.scrollTo({ left: 0, behavior: "instant" }));
+    await expect(firstFinding).toBeInViewport();
     const controls = page
       .locator("[data-phone-chat-bar]")
       .getByRole("button", { name: "Chat controls", exact: true });

@@ -21,7 +21,7 @@ function opensAKeyboard(target: EventTarget | null): boolean {
 }
 
 /** Reveal the field and its controls using an existing internal scroller only. */
-function revealWithinShell(field: HTMLElement, viewport: VisualViewport): void {
+function revealWithinShell(field: HTMLElement, viewportTop: number, height: number): void {
   const anchor = field.closest<HTMLElement>("[data-keyboard-anchor]") ?? field;
   for (
     let parent = anchor.parentElement;
@@ -34,8 +34,8 @@ function revealWithinShell(field: HTMLElement, viewport: VisualViewport): void {
     )
       continue;
     const container = parent.getBoundingClientRect();
-    const top = Math.max(container.top, viewport.offsetTop);
-    const bottom = Math.min(container.bottom, viewport.offsetTop + viewport.height);
+    const top = Math.max(container.top, viewportTop);
+    const bottom = Math.min(container.bottom, viewportTop + height);
     const bounds = anchor.getBoundingClientRect();
     // An oversized editor still owns caret scrolling. Do not drag its enclosing
     // page back and forth trying to fit a rectangle that cannot fit.
@@ -82,7 +82,11 @@ export function useOnScreenKeyboard(): void {
       // Safari can pan only the visual viewport, leaving scrollY at zero.
       // Move the shell into that visible rectangle instead of repeatedly trying
       // to scroll a layout viewport which has not moved. Do not follow pinch zoom.
-      const top = `${touch && viewport.scale === 1 ? viewport.offsetTop : 0}px`;
+      // NativeKeyboardResize already anchors the iOS webview. Its visual viewport
+      // can still report the previous keyboard inset while the frame grows.
+      const offset =
+        touch && viewport.scale === 1 && root.dataset.shell !== "ios" ? viewport.offsetTop : 0;
+      const top = `${offset}px`;
       if (root.style.getPropertyValue(APP_TOP) !== top) root.style.setProperty(APP_TOP, top);
       if (viewport.scale === 1 && window.scrollY !== 0) window.scrollTo(0, 0);
       // A short viewport can also overflow the shell's own scroll containers.
@@ -98,10 +102,10 @@ export function useOnScreenKeyboard(): void {
         if (
           revealed?.field !== active ||
           revealed.height !== viewport.height ||
-          revealed.top !== viewport.offsetTop
+          revealed.top !== offset
         ) {
-          revealed = { field: active, height: viewport.height, top: viewport.offsetTop };
-          revealWithinShell(active, viewport);
+          revealed = { field: active, height: viewport.height, top: offset };
+          revealWithinShell(active, offset, viewport.height);
         }
       } else revealed = null;
     };

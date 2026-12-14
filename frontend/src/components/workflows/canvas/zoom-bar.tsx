@@ -21,6 +21,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { cn } from "@/lib/utils";
 
 /** What a left drag on the empty canvas does: draw a selection box, or move the canvas. */
@@ -46,6 +47,7 @@ const DURATION = 200;
 export function ZoomBar({ fitOptions, tool, onToolChange, onTidy }: ZoomBarProps) {
   const t = useTranslations("workflows");
   const { zoomIn, zoomOut, zoomTo, fitView } = useReactFlow();
+  const phone = usePhoneLayout();
   const percent = useStore((state) => Math.round(state.transform[2] * 100));
   const fit = () => void fitView({ ...fitOptions, duration: DURATION });
 
@@ -61,9 +63,9 @@ export function ZoomBar({ fitOptions, tool, onToolChange, onTidy }: ZoomBarProps
             size="sm"
             variant="ghost"
             aria-label={t("zoomMenu", { percent })}
-            className="h-8 gap-1.5 rounded-lg px-2 tabular-nums"
+            className="touch:h-12 h-8 gap-1.5 rounded-lg px-2 tabular-nums"
           >
-            <Search aria-hidden="true" className="text-muted-foreground size-3.5" />
+            <Search aria-hidden="true" className="text-muted-foreground touch:hidden size-3.5" />
             {t("zoomPercent", { percent })}
             <ChevronDown aria-hidden="true" className="text-muted-foreground size-3.5" />
           </Button>
@@ -85,6 +87,12 @@ export function ZoomBar({ fitOptions, tool, onToolChange, onTidy }: ZoomBarProps
             <Maximize className="size-4" />
             {t("zoomFit")}
           </DropdownMenuItem>
+          {phone && onTidy && (
+            <DropdownMenuItem onSelect={onTidy}>
+              <LayoutGrid className="size-4" />
+              {t("toolbarTidy")}
+            </DropdownMenuItem>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
       {tool !== undefined && onToolChange !== undefined && (
@@ -110,7 +118,7 @@ export function ZoomBar({ fitOptions, tool, onToolChange, onTidy }: ZoomBarProps
       <BarButton label={t("zoomFit")} onClick={fit}>
         <Maximize className="size-4" />
       </BarButton>
-      {onTidy !== undefined && (
+      {!phone && onTidy !== undefined && (
         <BarButton label={t("toolbarTidy")} onClick={onTidy}>
           <LayoutGrid className="size-4" />
         </BarButton>
@@ -143,7 +151,7 @@ function BarButton({
       title={label}
       onClick={onClick}
       className={cn(
-        "size-8 rounded-lg",
+        "touch:size-12 touch:shrink-0 size-8 rounded-lg",
         pressed &&
           "bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground",
       )}

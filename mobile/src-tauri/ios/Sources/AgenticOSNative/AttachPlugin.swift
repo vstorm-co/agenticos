@@ -30,21 +30,28 @@ class AttachPlugin: Plugin, PHPickerViewControllerDelegate, UIImagePickerControl
   @objc public func openSheet(_ invoke: Invoke) throws {
     let args = try invoke.parseArgs(AttachArgs.self)
     DispatchQueue.main.async {
-      self.answer(SharedContent())
+      guard self.pending == nil, let presenter = self.presenter else {
+        invoke.reject("The attachment picker is unavailable.")
+        return
+      }
       self.pending = invoke
       switch args.source {
-      case "camera" where UIImagePickerController.isSourceTypeAvailable(.camera):
+      case "camera":
+        guard UIImagePickerController.isSourceTypeAvailable(.camera) else {
+          self.pending = nil
+          invoke.reject("The camera is unavailable.")
+          return
+        }
         let camera = UIImagePickerController()
         camera.sourceType = .camera
         camera.delegate = self
-        self.presenter?.present(camera, animated: true)
+        presenter.present(camera, animated: true)
       case "files":
         let files = UIDocumentPickerViewController(forOpeningContentTypes: [.item], asCopy: true)
         files.allowsMultipleSelection = true
         files.delegate = self
-        self.presenter?.present(files, animated: true)
+        presenter.present(files, animated: true)
       default:
-        // The photos - and the camera where there is none, as in the simulator.
         var configuration = PHPickerConfiguration()
         configuration.selectionLimit = maxPicked
         configuration.filter = .any(of: [.images, .videos])
@@ -52,7 +59,7 @@ class AttachPlugin: Plugin, PHPickerViewControllerDelegate, UIImagePickerControl
         configuration.preferredAssetRepresentationMode = .compatible
         let picker = PHPickerViewController(configuration: configuration)
         picker.delegate = self
-        self.presenter?.present(picker, animated: true)
+        presenter.present(picker, animated: true)
       }
     }
   }
@@ -145,6 +152,10 @@ class AttachPlugin: Plugin, PHPickerViewControllerDelegate, UIImagePickerControl
     var taken = SharedContent()
     if let photo = info[.originalImage] as? UIImage, let jpeg = photo.jpegData(compressionQuality: 0.85) {
       taken.add(jpeg, name: "photo-\(Self.stamp()).jpg", type: .jpeg)
+    } else {
+      pending?.reject("The camera returned no photo.")
+      pending = nil
+      return
     }
     answer(taken)
   }
@@ -157,10 +168,22 @@ class AttachPlugin: Plugin, PHPickerViewControllerDelegate, UIImagePickerControl
   // MARK: Files
 
   func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+    guard let request = pending else { return }
+    // Reading and encoding up to ten local copies can block the keyboard for several frames.
+    DispatchQueue.global(qos: .userInitiated).async {
+      let content = Self.readDocuments(urls)
+      DispatchQueue.main.async {
+        guard self.pending === request else { return }
+        self.answer(content)
+      }
+    }
+  }
+
+  private static func readDocuments(_ urls: [URL]) -> SharedContent {
     var picked = SharedContent()
     for url in urls.prefix(maxPicked) { picked.add(url) }
     for url in urls.dropFirst(maxPicked) { picked.refused.append(url.lastPathComponent) }
-    answer(picked)
+    return picked
   }
 
   func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {

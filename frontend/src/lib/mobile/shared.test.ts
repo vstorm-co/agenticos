@@ -23,6 +23,46 @@ describe("parseShared", () => {
     expect(await shared?.files[0]?.text()).toBe("hi");
   });
 
+  it.each([true, false])(
+    "preserves binary attachments and rejects invalid data (native decoder %s)",
+    async (native) => {
+      const original = Object.getOwnPropertyDescriptor(Uint8Array, "fromBase64");
+      const direct = vi.fn((data: string) => Uint8Array.from(atob(data), (c) => c.charCodeAt(0)));
+      Object.defineProperty(Uint8Array, "fromBase64", {
+        configurable: true,
+        value: native ? direct : undefined,
+      });
+      try {
+        const samples = [
+          ["a.png", "image/png", "\x89PNG\r\n\x1a\n\x00\xff"],
+          ["b.heic", "image/heic", "\x00\x00\x00\x18ftypheic\xff"],
+          ["c.pdf", "application/pdf", "%PDF-1.7\n%\xe2\xe3\xcf\xd3"],
+        ] as const;
+        const files = samples.map(([name, mimeType, bytes]) => ({
+          name,
+          mimeType,
+          data: btoa(bytes),
+        }));
+        const shared = parseShared({ text: "", refused: [], files });
+        expect(direct).toHaveBeenCalledTimes(native ? 3 : 0);
+        for (const [index, [name, type, bytes]] of samples.entries()) {
+          const file = shared?.files[index];
+          expect(file).toMatchObject({ name, type, size: bytes.length });
+          if (!file) throw new Error(`Missing ${name}`);
+          expect(new Uint8Array(await file.arrayBuffer())).toEqual(
+            Uint8Array.from(bytes, (c) => c.charCodeAt(0)),
+          );
+        }
+        expect(() =>
+          parseShared({ text: "", refused: [], files: [{ ...files[0], data: "!invalid!" }] }),
+        ).toThrow();
+      } finally {
+        if (original) Object.defineProperty(Uint8Array, "fromBase64", original);
+        else Reflect.deleteProperty(Uint8Array, "fromBase64");
+      }
+    },
+  );
+
   it("refuses a shape it does not know", () => {
     for (const value of [
       { text: "x", files: [{ name: "a" }], refused: [] },

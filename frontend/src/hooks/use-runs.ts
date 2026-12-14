@@ -411,6 +411,32 @@ export function useApprovals(options?: {
   };
 }
 
+/** Review a single link against the live pending queue, independent of the visible page. */
+export function useLinkedApproval(runId: string, id: string) {
+  return useQuery({
+    queryKey: qk.runs.linkedApproval(runId, id),
+    queryFn: async ({ signal }): Promise<ToolApproval | null> => {
+      let skip = 0;
+      for (;;) {
+        const page = await apiClient.get<ApprovalList>("/approvals", {
+          params: { run_id: runId, skip: String(skip) },
+          signal,
+        });
+        const match = page.items.find(
+          (item) => item.id === id && item.run_id === runId && item.status === "pending",
+        );
+        if (match) return match;
+        skip += page.items.length;
+        if (!page.items.length || skip >= page.total) return null;
+      }
+    },
+    refetchOnMount: "always",
+    refetchInterval: 15_000,
+    retry: false,
+    networkMode: "always",
+  });
+}
+
 /**
  * The calls the given runs are parked on: a workflow run's waiting agent steps (#3938).
  *
