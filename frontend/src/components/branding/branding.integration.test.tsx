@@ -9,6 +9,7 @@ import { BrandMark } from "./brand-mark";
 import { BrandingProvider } from "./branding-provider";
 import { DeploymentGate, DeploymentNotices } from "./deployment-gate";
 import { MaintenanceScreen } from "./maintenance-screen";
+import { BrandLink } from "@/components/layout/brand-link";
 import { apiClient } from "@/lib/api-client";
 import { BUILT_IN_BRANDING, type Branding, type NoticeResponse } from "@/lib/branding";
 import { qk } from "@/lib/query-keys";
@@ -72,8 +73,28 @@ describe("the deployment's mark", () => {
   it("draws the built-in glyph when nothing was uploaded", () => {
     render(<BrandMark />, { wrapper: branded() });
 
-    expect(screen.getByTestId("brand-glyph")).toBeInTheDocument();
+    // The character for a light surface and for a dark one; the theme shows one.
+    expect(screen.getByTestId("brand-glyph")).toHaveClass("brand-on-light");
+    expect(screen.getByTestId("brand-glyph-dark")).toHaveClass("brand-on-dark");
     expect(screen.queryByTestId("brand-logo")).not.toBeInTheDocument();
+  });
+
+  it("writes the built-in name as the full logo, and a renamed one beside its mark", () => {
+    const { unmount } = render(<BrandLink />, { wrapper: branded() });
+    expect(screen.getByTestId("brand-wordmark")).toHaveAttribute("alt", "AgenticOS");
+    expect(screen.queryByTestId("brand-glyph")).not.toBeInTheDocument();
+    unmount();
+
+    render(<BrandLink />, { wrapper: branded({ appName: "Acme AI" }) });
+    expect(screen.queryByTestId("brand-wordmark")).not.toBeInTheDocument();
+    expect(screen.getByRole("link")).toHaveTextContent("Acme AI");
+  });
+
+  it("keeps only the character in the collapsed rail", () => {
+    render(<BrandLink markOnly />, { wrapper: branded() });
+    expect(screen.getByRole("link", { name: "AgenticOS" })).toBeInTheDocument();
+    expect(screen.getByTestId("brand-glyph")).toBeInTheDocument();
+    expect(screen.queryByTestId("brand-wordmark")).not.toBeInTheDocument();
   });
 
   it("draws the operator's image once there is one", () => {

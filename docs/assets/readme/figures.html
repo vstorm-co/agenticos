@@ -26,7 +26,7 @@
     --ink: #15121f;
     --muted: rgba(21, 18, 31, 0.62);
     --faint: rgba(21, 18, 31, 0.08);
-    --violet: #2b2547;
+    --violet: #201A3D;
     --blob: #bbd1ff;
     --lav: #ddd5fb;
     --mint: #cbeee3;
@@ -123,7 +123,7 @@
   .core { position: absolute; left: 432px; top: 74px; width: 756px; height: 400px; border-radius: 34px; background: var(--violet); color: #fff; padding: 30px 32px; overflow: hidden; }
   .core > *:not(.cast) { position: relative; z-index: 1; }
   .core .brand { display: flex; align-items: center; gap: 14px; font: 400 48px/1 "Instrument Serif", serif; }
-  .core .brand img { width: 50px; height: 50px; }
+  .core .brand img { width: auto; height: 46px; }
   .core .label { color: var(--blob); margin: 24px 0 0; }
   .core .chip, .hubcore .chip { background: rgba(255, 255, 255, 0.08); border-color: rgba(187, 209, 255, 0.2); color: #fff; }
   .core .chip .ico, .hubcore .chip .ico { color: var(--blob); }
@@ -152,7 +152,7 @@
   .hubcore { width: 100%; border-radius: 34px; background: var(--violet); color: #fff; padding: 30px; position: relative; overflow: hidden; }
   .hubcore > *:not(.cast) { position: relative; z-index: 1; }
   .hubcore .brand { display: flex; align-items: center; gap: 14px; font: 400 46px/1 "Instrument Serif", serif; }
-  .hubcore .brand img { width: 48px; height: 48px; }
+  .hubcore .brand img { width: auto; height: 44px; }
   .hubcore p { color: rgba(244, 242, 251, 0.78); font-size: 18px; }
   .hubcore .label { color: var(--blob); margin-top: 20px; }
   .rowhead { display: flex; justify-content: space-between; }
@@ -304,7 +304,7 @@
       <div class="tile butter"><div class="rowhead"><span class="label">What starts it</span><span class="label">routines</span></div>
         <div class="mini"><span class="chip"><i class="mk" data-mark="github"></i>GitHub issues</span><span class="chip"><i class="mk" data-mark="gmail"></i>Gmail</span><span class="chip"><i class="ico" data-icon="Webhook"></i>Signed webhook</span><span class="chip"><i class="ico" data-icon="CalendarClock"></i>Schedules</span></div></div>
     </div>
-    <div class="center"><div class="hubcore"><div class="brand"><img data-logo alt="">AgenticOS</div><p>One place your agents connect from: the same roles, budgets and run record for every connection.</p>
+    <div class="center"><div class="hubcore"><div class="brand"><img data-wordmark alt="AgenticOS"></div><p>One place your agents connect from: the same roles, budgets and run record for every connection.</p>
       <div class="label">Every connection passes</div><div class="chips"><span class="chip"><i class="ico" data-icon="Users"></i>Roles</span><span class="chip"><i class="ico" data-icon="Wallet"></i>Budgets</span><span class="chip"><i class="ico" data-icon="UserCheck"></i>Approvals</span><span class="chip"><i class="ico" data-icon="ScanEye"></i>Guardrails</span><span class="chip"><i class="ico" data-icon="KeyRound"></i>Vault</span><span class="chip"><i class="ico" data-icon="History"></i>Activity</span></div>
       <i class="cast" data-bare="agenticos" style="width:170px;height:170px;right:-40px;bottom:-60px"></i></div></div>
     <div class="tile rose right"><div class="rowhead"><span class="label">Tools it can use · MCP</span><span class="label">per-tool allow-lists</span></div>
@@ -340,7 +340,7 @@
     <div class="who sky" style="top:454px"><i class="ico" data-icon="Network"></i><div><div class="t">Your systems</div><div class="p">CRM, ERP, intranet · API</div></div></div>
     <div class="who sage" style="top:560px"><i class="ico" data-icon="CalendarClock"></i><div><div class="t">Events</div><div class="p">email, GitHub, schedules</div></div></div>
     <div class="core">
-      <div class="brand"><img data-logo alt="">AgenticOS</div>
+      <div class="brand"><img data-wordmark alt="AgenticOS"></div>
       <div class="label">Example agents</div>
       <div class="chips"><span class="chip"><i data-face="invoice"></i>Invoice checker</span><span class="chip"><i data-face="support"></i>Support triage</span><span class="chip"><i data-face="strategy"></i>Strategy · board only</span><span class="chip"><i data-face="report"></i>Monday report</span></div>
       <div class="label">Every request passes</div>
@@ -416,6 +416,8 @@
   }
   fill("[data-bare]", A.bare, "bare");
   for (const el of document.querySelectorAll("img[data-logo]")) el.src = A.logo;
+  // The full logo, for the dark cards it sits on: the character is its first letter.
+  for (const el of document.querySelectorAll("img[data-wordmark]")) el.src = A.wordmark;
   // The numbered outlines over each product screen, from capture.mjs.
   for (const screen of document.querySelectorAll("[data-shot]")) {
     window.SHOTS[screen.dataset.shot].areas.forEach((area, index) => {

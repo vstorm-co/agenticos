@@ -102,13 +102,11 @@ export function useTriggers(agentId: string | null) {
       // sending more - even values read back - would let a pause overwrite an
       // environment somebody rebound in between.
       apiClient.patch<Trigger>(`${base}/${triggerId}`, { is_active: isActive }),
-    onSuccess: async (trigger) => {
-      await Promise.all([
+    onSuccess: (trigger) =>
+      Promise.all([
         invalidateSubscribers(trigger.source_id ?? null),
         queryClient.invalidateQueries({ queryKey: qk.housekeeping.everywhere() }),
-      ]);
-      toast.success(trigger.is_active ? t("resumedToast") : t("pausedToast"));
-    },
+      ]),
     onError: (error) => toast.error(getErrorMessage(error, tErrors)),
   });
 

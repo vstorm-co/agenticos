@@ -115,11 +115,21 @@ Promise.all([invoke("mobile_settings"), invoke("mobile_servers")])
       const row = document.createElement("div");
       const open = document.createElement("button");
       open.className = "saved-server";
+      const initial = document.createElement("span");
+      initial.className = "initial";
+      initial.setAttribute("aria-hidden", "true");
+      initial.textContent = (server.name.trim()[0] ?? "?").toUpperCase();
+      const text = document.createElement("span");
+      text.className = "text";
       const title = document.createElement("strong");
       title.textContent = server.name;
       const address = document.createElement("span");
       address.textContent = server.url;
-      open.append(title, address);
+      text.append(title, address);
+      const chevron = document.createElement("span");
+      chevron.className = "chevron";
+      chevron.setAttribute("aria-hidden", "true");
+      open.append(initial, text, chevron);
       open.addEventListener("click", async () => {
         open.disabled = true;
         try {

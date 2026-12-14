@@ -1,8 +1,6 @@
 """Web fetch capability - read the page behind a URL."""
 
 import re
-from collections.abc import Mapping
-from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel, Field, ValidationInfo, field_validator
 from pydantic_ai.capabilities import AbstractCapability
@@ -20,10 +18,6 @@ from app.agents.capabilities.web_fetch._capability import (
     a_label,
     build_web_fetch,
 )
-from app.agents.named_urls import page_address
-
-if TYPE_CHECKING:
-    from app.agents.deps import AgentDeps
 
 __all__ = ["PROVIDER_EXECUTED_METHODS", "WebFetchConfig"]
 
@@ -84,15 +78,6 @@ class WebFetchConfig(BaseModel):
         default=None,
         description="Bare hostnames the agent may never fetch, matched exactly.",
     )
-    named_pages_without_approval: bool = Field(
-        title="Fetch a page the person wrote without asking",
-        default=False,
-        description=(
-            "When fetching asks for approval, a page whose exact address the person "
-            "wrote in this conversation is fetched without asking. Another page on the "
-            "same site still asks, and so does a redirect to another site."
-        ),
-    )
 
     @field_validator("allowed_domains", "blocked_domains")
     @classmethod
@@ -140,22 +125,6 @@ class WebFetchConfig(BaseModel):
         return cleaned
 
 
-async def _named_page(deps: AgentDeps, args: Mapping[str, Any], config: BaseModel | None) -> bool:
-    """A fetch of a page the run's person wrote, on a binding that releases those.
-
-    Only the person's own words count: what they wrote in this conversation and
-    the corrections they sent while the run worked. Never a page, a file, a tool
-    result or the agent's own text.
-    """
-    if not isinstance(config, WebFetchConfig) or not config.named_pages_without_approval:
-        return False
-    url = args.get("url")
-    pages = deps.named_pages()
-    if pages is None or not isinstance(url, str):
-        return False
-    return page_address(url) in pages
-
-
 @register(
     id="web_fetch",
     read_only=True,
@@ -183,7 +152,6 @@ async def _named_page(deps: AgentDeps, args: Mapping[str, Any], config: BaseMode
         equals=tuple(sorted(PROVIDER_EXECUTED_METHODS)),
         kept_local="local",
     ),
-    released_when={"web_fetch": _named_page},
 )
 def _build(ctx: CapabilityBuildContext) -> AbstractCapability[object]:
     config = ctx.config if isinstance(ctx.config, WebFetchConfig) else WebFetchConfig()

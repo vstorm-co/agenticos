@@ -161,6 +161,8 @@ export interface ChatMessage {
   user_rating?: UserRating;
   /** Aggregate rating counts */
   rating_count?: { likes: number; dislikes: number } | null;
+  /** The emoji people put on this message, grouped, the reader's own marked. */
+  reactions?: ReactionGroup[];
   /** Reasoning trace from extended-thinking models. Rendered dimmed +
    *  collapsible above the final response. */
   thinking?: string;
@@ -187,6 +189,15 @@ export interface ToolCall {
   result?: unknown;
   /** The page its MCP server shows with the result, where the connection shows pages (#3450). */
   mcp_app?: McpAppData | null;
+  /**
+   * The approval that let a gated call run, as the stored transcript reads it; a
+   * live turn's calls have none until it is read back.
+   */
+  approval_id?: string | null;
+  /** How that approval was given: a click on the call, standing consent, or a plan. */
+  decided_via?: "click" | "standing" | "plan" | null;
+  /** The plan's own approval, for a call a plan let run. */
+  plan_approval_id?: string | null;
   status:
     | "pending"
     | "running"
@@ -936,4 +947,14 @@ export interface ConnectionRequest {
   catalog_key: string;
   name: string;
   gap: Exclude<PersonalServiceGapKind, "nobody_to_speak_as">;
+}
+
+/** One emoji on one message, as the reader sees it - `ReactionGroup` on the server. */
+export interface ReactionGroup {
+  emoji: string;
+  count: number;
+  /** Whether the reader is one of those who put it there. */
+  mine: boolean;
+  /** The first few people who reacted, by name, the reader included. */
+  people: string[];
 }

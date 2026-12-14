@@ -7,6 +7,7 @@ import type {
   ChatPerson,
   MessagePart,
   MessageReply,
+  ReactionGroup,
   ToolCall,
   TurnFileSource,
 } from "@/types";
@@ -24,6 +25,9 @@ export interface RawToolCall {
   result?: unknown;
   status: string;
   mcp_app?: McpAppData | null;
+  approval_id?: string | null;
+  decided_via?: ToolCall["decided_via"];
+  plan_approval_id?: string | null;
 }
 
 /** One entry of a stored timeline - see `MessagePart` in the backend schemas. */
@@ -85,6 +89,7 @@ export interface RawMessage {
   parts?: RawMessagePart[] | null;
   user_rating?: number | null;
   rating_count?: { likes: number; dislikes: number } | null;
+  reactions?: ReactionGroup[] | null;
   files?: ChatMessageFile[] | null;
   sender?: ChatPerson | null;
   sender_gone?: boolean;
@@ -237,6 +242,9 @@ export function conversationMessageToChatMessage(msg: RawMessage): ChatMessage {
     result: tc.result,
     status: replayedStatus(tc.status),
     mcp_app: tc.mcp_app ?? null,
+    approval_id: tc.approval_id ?? null,
+    decided_via: tc.decided_via ?? null,
+    plan_approval_id: tc.plan_approval_id ?? null,
   }));
 
   const parts: MessagePart[] | undefined =
@@ -290,6 +298,7 @@ export function conversationMessageToChatMessage(msg: RawMessage): ChatMessage {
     parts,
     user_rating: msg.user_rating ?? undefined,
     rating_count: msg.rating_count ?? undefined,
+    reactions: msg.reactions?.length ? msg.reactions : undefined,
     files,
     fileIds: files?.map((f) => f.id),
     mentions: mentions.length > 0 ? mentions : undefined,

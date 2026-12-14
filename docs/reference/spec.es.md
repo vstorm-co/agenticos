@@ -1,5 +1,5 @@
 ---
-source_sha: "b95a126fde07"
+source_sha: "1327fe03870b"
 ---
 
 # El spec del agent { #the-agent-spec }
@@ -31,6 +31,29 @@ variable del sistema después de que los agentes pudieran definirlo.
 `{{language}}` es el idioma guardado en la cuenta de la persona para la que se ejecuta el run, expresado como nombre de idioma (English, Polish, German, Turkish, French, Dutch, Brazilian Portuguese o Ukrainian). Si el run no tiene una persona o una preferencia admitida, usa English; los runs desatendidos no toman el idioma de quien los publicó.
 
 El contexto de la persona trata este valor como alternativa: los requisitos explícitos del agente y las peticiones del usuario conservan su prioridad de instrucciones. En los demás casos la respuesta sigue el mensaje actual, después el idioma establecido si el mensaje es ambiguo y, solo entonces, la preferencia de la cuenta. Las fuentes citadas y las salidas de herramientas no fijan el idioma. Las instrucciones publicadas no se reescriben: revisa y publica de nuevo una copia antigua de AgenticOS que imponga expresamente el idioma de la cuenta si quieres este criterio basado en la conversación. Mantén los requisitos deliberados de idioma fijo de otros agentes.
+
+Cuatro variables del sistema leen el estado de la plataforma en lugar de la petición, y
+una ejecución lee cada una solo cuando la nombran las instrucciones de su propio agent:
+
+| Variable | Qué contiene |
+|---|---|
+| `{{automations}}` | Las rutinas y watches de este agent que configuró la persona: horario, próxima ejecución, si están activos, en pausa o detenidos, y el error de una última ejecución |
+| `{{waiting_for_user}}` | Las aprobaciones que esperan a la persona, sus tarjetas de Inbox sin leer y sus tareas de hoy o vencidas, en su propia zona horaria |
+| `{{user_connections}}` | Las cuentas y servidores MCP conectados de la persona y los de la organización, y si cada uno está conectado, necesita iniciar sesión o está desactivado |
+| `{{user_role}}` | El rol de la persona en la organización y los permisos que le da, acotados por los scopes de una clave de API |
+
+Se leen como la persona, con sus permisos, y se escriben solo donde la respuesta la lee
+únicamente ella: su propio chat, un mensaje directo o su propia rutina programada. Un chat
+de grupo, un chat compartido con cualquiera o por enlace, un chat de proyecto, un visitante,
+una clave de API, un disparador de eventos y una ejecución que cita lo que otros escribieron,
+como un agente que rellena una columna de tabla, reciben una línea que dice que el estado no
+se muestra ahí.
+
+Una rutina no puede leer el Inbox, así que su `{{waiting_for_user}}` lo dice y
+lista solo tareas. Los delegados leen los mismos valores; una variable de estado que el
+propio agent de la ejecución no nombra queda vacía. Las listas se cortan en diez entradas
+y dicen cuántas quedan. Un agent que define su propia variable con uno de estos nombres
+conserva su valor.
 
 ::: app.agents.spec.PromptVariableSpec
 

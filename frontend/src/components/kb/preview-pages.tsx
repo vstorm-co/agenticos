@@ -252,8 +252,13 @@ function PictureCrop({
   );
 }
 
-/** A description as indexed: `<image_description id="...">...</image_description>`. */
-const TAGGED_LINE = /^<image_description(?: id="([0-9a-f-]+)")?>([\s\S]*)<\/image_description>$/;
+/**
+ * A description as indexed: `<image_description id="..." link="...">...</image_description>`,
+ * the id and the link each written only when there is one. The link is the
+ * address the document gave the picture; the preview draws the picture itself.
+ */
+const TAGGED_LINE =
+  /^<image_description(?: id="([0-9a-f-]+)")?(?: link="[^"]*")?>([\s\S]*)<\/image_description>$/;
 
 /** A description indexed before pictures were kept: `[Image: ...]`, with no picture to show. */
 const LEGACY_LINE = /^\[Image: ([\s\S]*)\]$/;

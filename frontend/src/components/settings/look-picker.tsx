@@ -44,7 +44,7 @@ export function LookPicker({ labelledBy, value, dark, onChange }: LookPickerProp
     <div
       role="radiogroup"
       aria-labelledby={labelledBy}
-      className="grid gap-2 sm:grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] sm:gap-3"
+      className="grid gap-2 sm:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] sm:gap-3"
     >
       {LOOKS.map((look, index) => {
         const checked = look === value;

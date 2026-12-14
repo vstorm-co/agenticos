@@ -21,7 +21,7 @@ from app.db.base import Base, TimestampMixin
 
 
 class TableView(Base, TimestampMixin):
-    """One saved table/kanban/list view, scoped to one table and owned by one member."""
+    """One saved table, kanban, list, calendar or timeline view, scoped to one table and owned by one member."""
 
     __tablename__ = "table_views"
 
@@ -62,7 +62,7 @@ class TableView(Base, TimestampMixin):
         # One member cannot save two views of the same name under one table - matches
         # how a live table's own name is unique per organization.
         UniqueConstraint("table_id", "owner_user_id", "name", name="uq_table_view_owner_name"),
-        CheckConstraint("kind IN ('table', 'kanban', 'list')", name="kind"),
+        CheckConstraint("kind IN ('table', 'kanban', 'list', 'calendar', 'timeline')", name="kind"),
         CheckConstraint("visibility IN ('private', 'shared')", name="visibility"),
     )
 

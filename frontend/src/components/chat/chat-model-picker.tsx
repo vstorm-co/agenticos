@@ -481,6 +481,7 @@ export function ChatModelPicker({
         <AddModel
           key={providerId}
           fixedProviderId={providerId}
+          autoSave
           presentation={presentation}
           selected={personalSource && currentSource === providerId ? currentProfile : undefined}
           purpose="chat"

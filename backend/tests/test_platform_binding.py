@@ -198,6 +198,16 @@ class TestPublishing:
         ]
         assert asked == []
 
+    async def test_a_waivable_tool_may_be_published_to_run_freely(self) -> None:
+        """Released only in a conversation with the person, which the run decides (#3959)."""
+        registry = AgentRegistryService(MagicMock())
+        binding = PlatformMcpServerRef(
+            account="platform",
+            tool_approval={"create_routine": "never", "delete_routine": "never"},
+        )
+
+        assert await registry._mcp_problems(CTX, [binding], taken={}) == []
+
 
 class TestTheStoredBinding:
     def test_a_binding_with_no_tool_of_its_own_stores_as_before(self) -> None:

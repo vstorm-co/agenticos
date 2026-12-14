@@ -1,4 +1,4 @@
-<!-- source_sha: 91ef88072269 -->
+<!-- source_sha: 81a61c63230a -->
 
 # Seguridad
 
@@ -45,7 +45,8 @@ componentes que envían las imágenes y sus licencias, en
       mensajes por visitante del widget embed y el `rate_limit_rpm` por
       remitente de cada bot de canal. Las rutas de la propia consola no se
       miden, salvo las escrituras en Virtual Tables, que cuentan contra
-      `RATE_LIMIT_TABLE_WRITES_PER_MINUTE`.
+      `RATE_LIMIT_TABLE_WRITES_PER_MINUTE`, y los comentarios de registros y las
+      afirmaciones y notas de la memoria, limitados a 20 y 30 por minuto por miembro.
 - [ ] Revisa los límites de Virtual Tables (`TABLES_MAX_PER_ORGANIZATION`,
       `TABLES_MAX_RECORDS_PER_TABLE`, `TABLES_MAX_RECORD_BYTES`) y la retención de sus
       receipts, outbox e history (`TABLES_RECEIPT_TTL_HOURS`,

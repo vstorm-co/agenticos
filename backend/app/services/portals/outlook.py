@@ -19,7 +19,7 @@ event. What the slack lets through twice, the delivery-id claim suppresses.
 """
 
 import logging
-from collections.abc import Collection, Mapping
+from collections.abc import Collection, Mapping, Sequence
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from urllib.parse import quote, unquote
@@ -28,7 +28,11 @@ import httpx
 
 from app.services.portals._api import error_codes
 from app.services.portals.base import NOWHERE, PolledEvent, PolledEvents, PortalAdapter
-from app.services.portals.exceptions import AttachmentTooLarge, PortalUnreachable
+from app.services.portals.exceptions import (
+    AttachmentTooLarge,
+    MailFolderNotFound,
+    PortalUnreachable,
+)
 from app.services.portals.mail_auth import authenticated
 from app.services.portals.mail_thread import thread_headers
 
@@ -79,6 +83,9 @@ _WELL_KNOWN_FOLDERS = frozenset(
 _SYNC_LOST = frozenset({"syncstatenotfound", "syncstateinvalid", "resyncrequired"})
 # Immutable ids, so a message keeps its id - and its delivery id - when it moves.
 _PREFER_IDS = 'IdType="ImmutableId"'
+
+_MERGE_ATTEMPTS = 3
+"""Reads of a message whose categories another writer changed while one merged."""
 _MESSAGE_FIELDS = (
     "id,subject,from,toRecipients,receivedDateTime,hasAttachments,importance,"
     "categories,body,bodyPreview,isDraft,internetMessageHeaders,internetMessageId,conversationId"
@@ -518,6 +525,128 @@ class OutlookPortalAdapter(PortalAdapter):
         body = message.get("body")
         return str(body.get("content") or "") if isinstance(body, dict) else ""
 
+    async def mark_message(
+        self,
+        *,
+        access_token: str,
+        mailbox: str | None,
+        message_id: str,
+        categories: Sequence[str],
+        mark_read: bool,
+        folder: str | None,
+    ) -> tuple[str, list[str]]:
+        """Add `categories` to one message, mark it read, then move it into `folder`.
+
+        The categories are merged into the ones the message has - read first, case
+        ignored - so a category a person set stays and a retry adds nothing twice;
+        the message is patched only when something changes. The patch names the
+        version it merged into (`If-Match`), so a category another writer added
+        meanwhile is read again and kept rather than overwritten (#3959 review).
+
+        The folder is found before anything is written, so a folder that does not
+        exist changes nothing. The move comes last because Graph answers it with
+        the message's id in its new folder. With immutable ids that is normally
+        the same id, but it is the one handed back. `folder` is written as a
+        trigger's folder is: a well-known name or a path of display names, case
+        ignored.
+
+        Returns:
+            The message's id after any move, and its categories now.
+
+        Raises:
+            PortalUnreachable: Graph could not be reached or refused, with its
+                status and error codes and none of its text. A move refused after
+                the patch went through names what was done in `details["applied"]`.
+            MailFolderNotFound: `folder` names no folder the mailbox has, or one
+                the account may not open.
+        """
+        base = f"{_API_BASE}{_mailbox_path(mailbox or self.subject)}/messages/{quote(message_id, safe='')}"
+        async with httpx.AsyncClient(timeout=_TIMEOUT) as client:
+            folder_id: str | None = None
+            if folder:
+                try:
+                    folder_id = await self._folder_id(
+                        client, access_token, mailbox, folder.strip().strip("/").casefold()
+                    )
+                except _PlaceUnreadable as exc:
+                    raise MailFolderNotFound(details={"portal_key": self.portal_key}) from exc
+            now, applied = await self._merge_marks(
+                client, access_token, base, categories=categories, mark_read=mark_read
+            )
+            if folder_id is not None:
+                try:
+                    moved = await self._request(
+                        client,
+                        access_token,
+                        "POST",
+                        f"{base}/move",
+                        body={"destinationId": folder_id},
+                    )
+                except PortalUnreachable as exc:
+                    if applied:
+                        exc.details = {**(exc.details or {}), "applied": applied}
+                    raise
+                message_id = str(moved.get("id") or message_id)
+        return message_id, now
+
+    async def _merge_marks(
+        self,
+        client: httpx.AsyncClient,
+        access_token: str,
+        base: str,
+        *,
+        categories: Sequence[str],
+        mark_read: bool,
+    ) -> tuple[list[str], list[str]]:
+        """Patch the message's categories and read state onto the version just read.
+
+        Returns its categories now, and which of `categories` and `read` this call
+        changed. A version that moved on between the read and the patch (412) is
+        read and merged again, a few times at most.
+        """
+        attempt = 0
+        while True:
+            attempt += 1
+            current = await self._get(
+                client,
+                access_token,
+                base,
+                params={"$select": "categories,isRead"},
+                prefer=_PREFER_IDS,
+            )
+            held = [str(one) for one in current.get("categories") or []]
+            seen = {one.casefold() for one in held}
+            added: list[str] = []
+            for one in categories:
+                if one.casefold() not in seen:
+                    seen.add(one.casefold())
+                    added.append(one)
+            changes: dict[str, Any] = {}
+            if added:
+                changes["categories"] = [*held, *added]
+            if mark_read and not current.get("isRead"):
+                changes["isRead"] = True
+            if not changes:
+                return held, []
+            etag = current.get("@odata.etag")
+            try:
+                await self._request(
+                    client,
+                    access_token,
+                    "PATCH",
+                    base,
+                    body=changes,
+                    if_match=etag if isinstance(etag, str) else None,
+                )
+            except PortalUnreachable as exc:
+                if (exc.details or {}).get("status") != 412 or attempt >= _MERGE_ATTEMPTS:
+                    raise
+                continue
+            return [*held, *added], [
+                *(["categories"] if added else []),
+                *(["read"] if "isRead" in changes else []),
+            ]
+
     async def attachment(
         self,
         *,
@@ -577,7 +706,25 @@ class OutlookPortalAdapter(PortalAdapter):
         params: dict[str, str] | None,
         prefer: str = f"odata.maxpagesize=50, {_PREFER_IDS}",
     ) -> dict[str, Any]:
-        """One authenticated GET against Microsoft Graph.
+        """One authenticated GET against Microsoft Graph; raises as `_request`."""
+        return await self._request(client, access_token, "GET", url, params=params, prefer=prefer)
+
+    async def _request(
+        self,
+        client: httpx.AsyncClient,
+        access_token: str,
+        method: str,
+        url: str,
+        *,
+        params: dict[str, str] | None = None,
+        body: dict[str, Any] | None = None,
+        prefer: str = _PREFER_IDS,
+        if_match: str | None = None,
+    ) -> dict[str, Any]:
+        """One authenticated request against Microsoft Graph.
+
+        `if_match` makes a write conditional on the version read: Graph answers 412
+        when the item changed since.
 
         Raises:
             PortalUnreachable: Anything non-2xx, carrying the status and Graph's
@@ -594,8 +741,10 @@ class OutlookPortalAdapter(PortalAdapter):
             "Content-Type": "application/json",
             "Prefer": prefer,
         }
+        if if_match is not None:
+            headers["If-Match"] = if_match
         try:
-            response = await client.get(url, headers=headers, params=params)
+            response = await client.request(method, url, headers=headers, params=params, json=body)
         except httpx.HTTPError as exc:
             raise PortalUnreachable(
                 message="Microsoft Graph could not be reached",

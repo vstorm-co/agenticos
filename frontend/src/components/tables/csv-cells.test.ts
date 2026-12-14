@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { inferType, readCell, readCsvFile } from "./csv-cells";
+import { BACKGROUND_FROM_BYTES, inferType, readCell, readCsvFile } from "./csv-cells";
 import type { ColumnDef, ColumnTypeName } from "@/types/tables";
 
 const col = (type: ColumnTypeName): ColumnDef => ({
@@ -51,6 +51,11 @@ describe("readCell", () => {
       value: "2026-01-31T10:00:00.000Z",
     });
     expect(readCell(col("datetime"), "soon")).toEqual({ problem: "datetime" });
+    // #3959 review: what the background import refuses is refused here too.
+    expect(readCell(col("datetime"), "12/12/2026 09:30")).toEqual({ problem: "datetime" });
+    expect(readCell(col("datetime"), "2026-12-12")).toEqual({
+      value: "2026-12-12T00:00:00.000Z",
+    });
   });
 
   it("names a live option by label or id, several separated by semicolons", () => {
@@ -59,6 +64,23 @@ describe("readCell", () => {
     expect(readCell(col("single_select"), "Old")).toEqual({ problem: "option" });
     expect(readCell(col("multi_select"), "Rush; gift;")).toEqual({ value: ["o1", "o2"] });
     expect(readCell(col("multi_select"), "Rush; Nope")).toEqual({ problem: "option" });
+  });
+
+  it("reads labels that differ only in case as the background importer does", () => {
+    // #3959 review: small files took the first case-blind match, large ones the exact one.
+    const regions: ColumnDef = {
+      ...col("single_select"),
+      options: [
+        { id: "up", label: "US", archived: false },
+        { id: "low", label: "us", archived: false },
+      ],
+    };
+    expect(readCell(regions, "us")).toEqual({ value: "low" });
+    expect(readCell(regions, "US")).toEqual({ value: "up" });
+    expect(readCell(regions, "Us")).toEqual({ problem: "ambiguousOption" });
+    expect(readCell({ ...regions, type: "multi_select" }, "US; Us")).toEqual({
+      problem: "ambiguousOption",
+    });
   });
 });
 
@@ -126,8 +148,34 @@ describe("readCsvFile", () => {
     expect(await readCsvFile(new File(["A,B\n1,2\n,\n"], "f.csv"))).toEqual({
       headers: ["A", "B"],
       rows: [["1", "2"]],
+      delimiter: ",",
+      whole: true,
     });
     expect(await readCsvFile(new File(["A,B\n"], "f.csv"))).toBeNull();
     expect(await readCsvFile(new File([""], "f.csv"))).toBeNull();
+  });
+
+  it("reads only the first rows of a large file, dropping the one cut short", async () => {
+    const file = new File(["\uFEFFA;B\n1;2\n3;4\n5;"], "big.csv");
+    Object.defineProperty(file, "size", { value: BACKGROUND_FROM_BYTES + 1 });
+    expect(await readCsvFile(file)).toEqual({
+      headers: ["A", "B"],
+      rows: [
+        ["1", "2"],
+        ["3", "4"],
+      ],
+      delimiter: ";",
+      whole: false,
+    });
+  });
+
+  it("reads further into a large file whose first row outruns the first read", async () => {
+    // Codex on #3959: a first row of long cells left only the header, and a
+    // valid file was refused as empty.
+    const long = "x".repeat(300 * 1024);
+    const file = new File([`A,B\n${long},1\n2,3\n4,`], "big.csv");
+    Object.defineProperty(file, "size", { value: BACKGROUND_FROM_BYTES + 1 });
+    const read = await readCsvFile(file);
+    expect(read?.rows[0]).toEqual([long, "1"]);
   });
 });

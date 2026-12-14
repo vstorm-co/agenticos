@@ -63,6 +63,7 @@ class TestContentGate:
             NotificationEventType.HOUSEKEEPING_PAUSE_PLANNED: ContentGate.HOUSEKEEPING_RESOURCE,
             NotificationEventType.HOUSEKEEPING_DIGEST: ContentGate.HOUSEKEEPING_DIGEST,
             NotificationEventType.CONTENT_REPORTED: ContentGate.MEMBERS_MANAGE,
+            NotificationEventType.TABLE_CELLS_REVIEW: ContentGate.TABLES_VIEW,
         }
         for event_type, gate in expected.items():
             assert content_gate_for(event_type) is gate

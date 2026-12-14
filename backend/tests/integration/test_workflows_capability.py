@@ -239,6 +239,57 @@ async def test_a_wait_reads_the_run_again_until_it_ends(world: _World, monkeypat
     assert "note" not in answer
 
 
+async def _set_status(world: _World, status: WorkflowRunStatus, **values: object) -> None:
+    async with world.factory() as db:
+        await db.execute(update(WorkflowRun).values(status=status.value, **values))
+        await db.commit()
+
+
+async def test_reading_a_run_again_waits_for_it_too(world: _World, monkeypatch):
+    import json
+
+    follow_up = await world.workflow("Follow up", _graph("trigger.manual", {}))
+    tools = _tools(follow_up, wait_seconds=30)
+    started = json.loads(await tools["run_workflow"](world.run_ctx(), follow_up.id, wait=False))
+    assert started["running_for_seconds"] >= 0
+
+    async def worker_finishes(_seconds: float) -> None:
+        await _set_status(world, WorkflowRunStatus.SUCCEEDED, output={"sent": True})
+
+    monkeypatch.setattr(_toolset.asyncio, "sleep", worker_finishes)
+
+    answer = json.loads(
+        await tools["get_workflow_run"](world.run_ctx(), uuid.UUID(started["run_id"]))
+    )
+
+    assert answer == {"run_id": started["run_id"], "status": "succeeded", "output": {"sent": True}}
+
+
+async def test_a_run_waiting_for_an_approval_ends_the_wait_at_once(world: _World, monkeypatch):
+    import json
+
+    follow_up = await world.workflow("Follow up", _graph("trigger.manual", {}))
+    tools = _tools(follow_up, wait_seconds=30)
+    slept: list[float] = []
+
+    async def a_step_asks_for_approval(seconds: float) -> None:
+        slept.append(seconds)
+        await _set_status(world, WorkflowRunStatus.WAITING_APPROVAL)
+
+    monkeypatch.setattr(_toolset.asyncio, "sleep", a_step_asks_for_approval)
+
+    started = json.loads(await tools["run_workflow"](world.run_ctx(), follow_up.id))
+    read = json.loads(
+        await tools["get_workflow_run"](world.run_ctx(), uuid.UUID(started["run_id"]))
+    )
+
+    assert len(slept) == 1
+    for answer in (started, read):
+        assert answer["status"] == "waiting_approval"
+        assert "approve a step" in answer["note"]
+        assert "running_for_seconds" not in answer
+
+
 @pytest.mark.security
 @pytest.mark.parametrize("impersonated", [True, False])
 async def test_a_run_started_under_impersonation_starts_its_workflow_that_way(

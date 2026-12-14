@@ -157,6 +157,29 @@ class TestWhatTheProcessorAsksTheCache:
         assert cache.loads == [(KEY, {_sha(b"a"), _sha(b"b")})]
         assert cache.saves[0][1] == {_sha(b"b"): "Fresh."}
 
+    async def test_a_picture_asked_with_its_alt_text_is_another_question(self) -> None:
+        # The hint goes into the prompt, so an answer kept for the bare picture, or
+        # for other alternative text, is not this one's.
+        document = _document(b"a", b"a")
+        first, second = document.pages[0].images
+        first.alt_text, second.alt_text = "Pump wiring", "Valve wiring"
+        cache = _Cache({_sha(b"a"): "Bare."})
+        describer = _Describer("Pump.", "Valve.")
+
+        placed = await _place(document, describer, cache)
+
+        assert describer.calls == 2
+        assert _tag("Pump.") in placed.pages[0].content
+        assert _tag("Valve.") in placed.pages[0].content
+        assert "Bare." not in placed.pages[0].content
+        pump, valve = (
+            hashlib.sha256(f"{_sha(b'a')}\n{alt}".encode()).hexdigest()
+            for alt in ("Pump wiring", "Valve wiring")
+        )
+        assert cache.loads == [(KEY, {pump, valve})]
+        assert [found for _, found, _ in cache.saves[:2]] == [{pump: "Pump."}, {valve: "Valve."}]
+        assert {image.sha256 for image in placed.pages[0].images} == {_sha(b"a")}
+
     async def test_a_picture_is_tried_three_times_before_it_is_left_out(self) -> None:
         cache = _Cache()
         describer = _Describer(

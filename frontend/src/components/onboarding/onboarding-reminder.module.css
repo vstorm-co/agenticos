@@ -1,14 +1,13 @@
+/* A row of the navigation, not a card over it: boxed, it covered the current
+   page on a short screen and read as an advert in the column. */
 .card {
   display: flex;
   flex: none;
   flex-direction: column;
   min-inline-size: 0;
-  margin: 4px 12px 8px;
-  padding: 4px 0 6px;
+  margin: 0 12px 4px;
+  padding: 4px 0;
   overflow: hidden;
-  border: 1px solid var(--color-border);
-  border-radius: 12px;
-  background: var(--color-card);
 }
 
 /* How far the setup has got: a hairline under the row, filled to the steps

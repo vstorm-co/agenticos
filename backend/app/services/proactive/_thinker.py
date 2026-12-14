@@ -195,6 +195,7 @@ class ProactiveThinker:
         erased_since: datetime | None = None,
         erased_snapshot: str | None = None,
         validate_output: Callable[[RunContext[object], OutputT], OutputT] | None = None,
+        keep_messages: bool = True,
     ) -> OutputT | None:
         """Ask the configured model using platform instructions and role attribution.
 
@@ -205,7 +206,9 @@ class ProactiveThinker:
         an erased person's words out of the manifest: an erasure committed after it
         trims the manifest even when it was recorded before `started_at`.
         `erased_snapshot` is the transactions committed when that material was read,
-        so an erasure still committing then trims it too.
+        so an erasure still committing then trims it too. Without `keep_messages`
+        the manifest keeps only what an erased one does - the settings and what each
+        request cost - for material that must not outlive its job.
 
         Maintenance records its originating agent and needs no starter agent.
         Returns `None` - having spent nothing - without its attribution agent or past a
@@ -319,6 +322,7 @@ class ProactiveThinker:
                     transcript,
                     erased_since=erased_since,
                     erased_snapshot=erased_snapshot,
+                    keep_messages=keep_messages,
                 )
             )
             cancelled = False
@@ -453,6 +457,7 @@ class ProactiveThinker:
         *,
         erased_since: datetime | None = None,
         erased_snapshot: str | None = None,
+        keep_messages: bool = True,
     ) -> None:
         # Before the run row is locked: account deletion holds the erasure lock while
         # its SET NULL waits for that row, so the other order deadlocks.
@@ -472,7 +477,7 @@ class ProactiveThinker:
             ended_at=datetime.now(UTC),
             error=error,
         )
-        await self._record(run, recorder, transcript, erased=erased)
+        await self._record(run, recorder, transcript, erased=erased or not keep_messages)
         await self.db.commit()
 
     async def _erased_during(

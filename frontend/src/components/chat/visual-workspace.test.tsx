@@ -193,6 +193,21 @@ describe("a visual workspace", () => {
     expect(inline).toBeVisible();
   });
 
+  it("leaves a line in the answer, not the drawing's height, while it is docked", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    await user.click(screen.getByRole("button", { name: "Open one" }));
+    const workspace = screen.getByRole("region", { name: "Visual: one" });
+    expect(workspace).toHaveAttribute("data-visual-workspace", "docked");
+    const line = document.querySelector("[data-visual-elsewhere]") as HTMLElement;
+    expect(line).toHaveTextContent("Open in the side panel");
+    expect(line.parentElement!.style.height).toBe("");
+
+    await user.click(within(line).getByRole("button", { name: "Show here" }));
+    expect(workspace).not.toHaveAttribute("popover");
+    expect(document.querySelector("[data-visual-elsewhere]")).toBeNull();
+  });
+
   it("keeps one iframe and its browsing context through tabs, close and reopen", async () => {
     const user = userEvent.setup();
     const view = render(<Harness />);
@@ -413,6 +428,11 @@ describe("shared workspace tabs", () => {
     await user.keyboard("{End}");
     await waitFor(() => expect(screen.getByRole("tab", { name: "Files" })).toHaveFocus());
     await user.keyboard("{Home}");
+    await waitFor(() => expect(screen.getByRole("tab", { name: "Visuals" })).toHaveFocus());
+    // The rail runs down the panel, so Up and Down move along it too.
+    await user.keyboard("{ArrowDown}");
+    await waitFor(() => expect(screen.getByRole("tab", { name: "Files" })).toHaveFocus());
+    await user.keyboard("{ArrowUp}");
     await waitFor(() => expect(screen.getByRole("tab", { name: "Visuals" })).toHaveFocus());
     await user.keyboard("x");
     expect(screen.getByRole("tab", { name: "Visuals" })).toHaveAttribute("aria-selected", "true");

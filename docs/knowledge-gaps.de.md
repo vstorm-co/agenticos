@@ -1,5 +1,5 @@
 ---
-source_sha: "95f4a9123a2e"
+source_sha: "47f6cb24e3bf"
 title: "Wissenslücken"
 description: "Wissenslücken zeigen die Fragen, zu denen ein Agent in seiner Wissensbasis nichts Passendes gefunden oder ohne Wissen geantwortet hat, nach Thema gruppiert, damit klar ist, welches Dokument fehlt."
 ---
@@ -102,7 +102,7 @@ hält bei einem Run an, der ohne Antwort endet, etwa einem, den ein
 aufgebrauchtes Budget verweigert, und behält, was sie gelesen hat.
 
 Für eine Wissensbasis läuft immer nur eine Prüfung, als Hintergrund-Job unter
-Admin → Background jobs: Ein Worker, der darunter stehen bleibt, hinterlässt den
+Admin → System → Background jobs: Ein Worker, der darunter stehen bleibt, hinterlässt den
 Job dort beendet, nie spurlos verloren, und was die Prüfung gelesen hat, bleibt
 gelesen.
 

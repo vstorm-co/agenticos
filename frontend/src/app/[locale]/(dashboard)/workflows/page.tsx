@@ -7,7 +7,6 @@ import { CatalogLoading } from "@/components/states/catalog-loading";
 import { useMemo, useState } from "react";
 import { ListFilters } from "@/components/ui/list-filters";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
-import Link from "next/link";
 import { ArrowDownWideNarrow, Activity, Library, Plus, Upload } from "lucide-react";
 import { WorkflowIcon as Workflow } from "@/components/icons/product-icons";
 import { useTranslations } from "next-intl";
@@ -280,32 +279,24 @@ export default function WorkflowsPage() {
       <PageHeader
         title={t("title")}
         description={t("description")}
-        secondaryActions={
-          <>
-            <Button variant="outline" asChild>
-              <Link href={ROUTES.WORKFLOW_ALL_RUNS}>
-                <Activity className="h-4 w-4" />
-                {t("allRuns")}
-              </Link>
-            </Button>
-            {canCreate && (
-              <Button variant="outline" onClick={() => setImportOpen(true)}>
-                <Upload className="h-4 w-4" />
-                {t("importWorkflow")}
-              </Button>
-            )}
-            {canCreate && (
-              <Button
-                variant="outline"
-                onClick={() => setTemplatesOpen(true)}
-                disabled={create.isPending}
-              >
-                <Library className="size-4" />
-                {t("templateLibrary")}
-              </Button>
-            )}
-          </>
-        }
+        // One action in the header; the rest wait behind the page menu, and the
+        // empty list offers a template beside a blank workflow itself.
+        menu={[
+          canCreate && {
+            kind: "item",
+            label: t("templateLibrary"),
+            icon: Library,
+            onSelect: () => setTemplatesOpen(true),
+            disabled: create.isPending,
+          },
+          canCreate && {
+            kind: "item",
+            label: t("importWorkflow"),
+            icon: Upload,
+            onSelect: () => setImportOpen(true),
+          },
+          { kind: "link", label: t("allRuns"), icon: Activity, href: ROUTES.WORKFLOW_ALL_RUNS },
+        ]}
         actions={
           canCreate && (
             <Button
@@ -374,6 +365,35 @@ export default function WorkflowsPage() {
                 : canCreate
                   ? t("createFirst")
                   : t("nobodyHasShared")
+            }
+            alternative={
+              canCreate
+                ? {
+                    label: (
+                      <>
+                        <Library className="size-4" aria-hidden />
+                        {t("startFromTemplate")}
+                      </>
+                    ),
+                    onClick: () => setTemplatesOpen(true),
+                  }
+                : undefined
+            }
+            cta={
+              canCreate
+                ? {
+                    label: (
+                      <>
+                        <Plus className="size-4" aria-hidden />
+                        {t("newWorkflow")}
+                      </>
+                    ),
+                    onClick: () => {
+                      setInitial(undefined);
+                      setCreateOpen(true);
+                    },
+                  }
+                : undefined
             }
           />
         ) : (

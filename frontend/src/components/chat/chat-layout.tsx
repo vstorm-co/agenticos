@@ -263,6 +263,7 @@ export interface ConversationMenu {
  */
 export function ChatComposerControls({
   usageSlot,
+  usageSummary,
   conversation,
   onOpenWorkspace,
   attention = false,
@@ -274,6 +275,8 @@ export function ChatComposerControls({
 }: {
   /** What this chat has used, as readings. */
   usageSlot?: ReactNode;
+  /** The readings in a few characters, beside the closed Usage row. */
+  usageSummary?: ReactNode;
   /** The open conversation, when the reader may act on it. */
   conversation?: ConversationMenu;
   /** Opens the chat's workspace, as a row: for a chat that shows no folder button. */
@@ -288,7 +291,7 @@ export function ChatComposerControls({
 }) {
   const t = useTranslations("chat.controls");
   const chat = useTranslations("chat");
-  const usage = useTranslations("chat.usage");
+  const usageText = useTranslations("chat.usage");
   const common = useTranslations("common");
   const coding = useTranslations("codingAccounts");
   const nav = useTranslations("nav");
@@ -307,7 +310,7 @@ export function ChatComposerControls({
           agentCapabilities?.some(
             (capability) => capability === "sandbox" || capability === "projects",
           ))) && (
-        <NativeDisclosure className="chat-settings-section" open>
+        <NativeDisclosure className="chat-settings-section">
           <summary data-plain>
             <SquareTerminal className="size-4" aria-hidden />
             <span>{t("toolsTab")}</span>
@@ -366,6 +369,26 @@ export function ChatComposerControls({
       <span>{chat("workspace.title")}</span>
     </button>
   );
+  // Closed like the rows above it: the figures are there for the person who asks,
+  // and the line itself says the two that matter.
+  const usage = usageSlot && (
+    <NativeDisclosure className="chat-settings-section">
+      <summary data-plain aria-label={attention ? usageText("labelNearLimit") : undefined}>
+        <Gauge className="size-4" aria-hidden />
+        <span>{usageText("label")}</span>
+        {usageSummary && (
+          <small className="text-muted-foreground shrink-0 text-xs tabular-nums">
+            {usageSummary}
+          </small>
+        )}
+        {attention && <span className="chat-settings-attention" aria-hidden />}
+        <ChevronDown className="chat-settings-chevron size-3.5" aria-hidden />
+      </summary>
+      <section className="chat-settings-section-body" aria-label={usageText("label")}>
+        {usageSlot}
+      </section>
+    </NativeDisclosure>
+  );
   const trigger = (
     <button
       type="button"
@@ -416,22 +439,7 @@ export function ChatComposerControls({
                       {settings}
                     </div>
                   </NativeDisclosure>
-                  {usageSlot && (
-                    <NativeDisclosure className="chat-settings-section">
-                      <summary
-                        data-plain
-                        aria-label={attention ? usage("labelNearLimit") : undefined}
-                      >
-                        <Gauge className="size-4" aria-hidden />
-                        <span>{usage("label")}</span>
-                        {attention && <span className="chat-settings-attention" aria-hidden />}
-                        <ChevronDown className="chat-settings-chevron size-3.5" aria-hidden />
-                      </summary>
-                      <section className="chat-settings-section-body" aria-label={usage("label")}>
-                        {usageSlot}
-                      </section>
-                    </NativeDisclosure>
-                  )}
+                  {usage}
                 </div>
               </div>
             </div>
@@ -485,14 +493,7 @@ export function ChatComposerControls({
           {workspace}
           {conversation?.actions(close, false)}
           {settings}
-          {usageSlot && (
-            <section className="chat-settings-usage" aria-label={usage("label")}>
-              <h3 className="text-muted-foreground px-2 pb-1 text-xs font-medium">
-                {usage("label")}
-              </h3>
-              {usageSlot}
-            </section>
-          )}
+          {usage}
         </div>
       </PopoverContent>
     </Popover>

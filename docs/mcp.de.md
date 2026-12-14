@@ -1,5 +1,5 @@
 ---
-source_sha: "a865bf53d828"
+source_sha: "05e30a3f9a94"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -275,7 +275,8 @@ fragt, sofern seine Werte nicht ausdrücklich Person oder einen End-/Wartestatus
 setzen, da er einen gleichzeitig gelöschten Datensatz neu anlegen kann. Gewöhnliche
 Tabellenschreibzugriffe fragen nicht erneut wegen bereits genehmigter Automationen.
 
-Jede Schemaänderung, Löschung, Veröffentlichung, Änderung aktiver Versionen,
+Jede Schemaänderung, Löschung, Veröffentlichung, Wiederherstellung eines archivierten
+Agenten, einer App oder eines Workflows, Änderung aktiver Versionen,
 Promotion, öffentlicher App-Link, Inbox-Abschluss, Ausführung oder kostenpflichtige
 Operation verlangt eine neue Antwort. Dazu gehören Tests, Evaluationen und
 Verbesserungsschritte, Ingestion/Sync, Verbindungstests, Automationsdefinitionen,
@@ -1631,6 +1632,7 @@ Verbindungsprüfungen aktualisieren erkannte Tools und den Status. Deshalb warte
 | `create_routine`, `run_routine_now` | `agents:run` auf dem Agent; im eigenen Lauf eines Agents darf `create_routine` `agent_id` weglassen und meint dann diesen Agent |
 | `update_routine`, `delete_routine` | wer die Routine angelegt hat, oder `agents:edit` auf ihrem Agent |
 | `list_runs`, `get_run`, `read_run_transcript`, `read_run_tool_call`, `read_conversation`, `read_conversation_tool_call`, `list_conversations`, `get_spend` | `runs:view` |
+| `report_run_outcome` | `runs:view`, `agents:run`; läuft nur in einem Gespräch mit der Person, für die der Agent läuft, ohne Rückfrage und fragt überall sonst bei jedem Aufruf nach, auch in einem Projekt- oder geteilten Chat, da eine Bewertung zum Beleg für Evaluierungen wird |
 | `create_conversation` | `agents:run` |
 | `update_proactivity_settings` | `org:settings`, `budgets:manage` |
 | `list_knowledge_bases`, `search_knowledge` | `collections:view` |
@@ -1653,6 +1655,40 @@ Verbindungsprüfungen aktualisieren erkannte Tools und den Status. Deshalb warte
 | `create_project` | `projects:edit` |
 | `list_members` | `members:view` |
 | `invite_member` | `members:manage` und `roles:manage` |
+| `list_pending_approvals` | — (die eigenen Plattformaufrufe); die Warteschlange der Organisation mit `approvals:decide`. Nicht angeboten in einem Gruppenchat, einem Projektchat, einem geteilten Chat oder einem Datensatz-Thread. |
+| `propose_plan` | — (zeigt einen Plan und ändert nichts; fragt immer, und seine Freigabe deckt die im Plan genannten Aufrufe ab, siehe [Governance](governance.md#plan-approval)) |
+| `decide_approval` | `approvals:decide`, über eine Verbindung, die als Person angemeldet ist; nie im eigenen Lauf eines Agenten |
+| `create_virtual_table_view`, `update_virtual_table_view`, `delete_virtual_table_view` | `tables:edit` auf der Tabelle; für die Ansicht eines anderen Mitglieds zusätzlich `tables:edit` für alle Tabellen |
+| `set_default_virtual_table_view`, `archive_virtual_table`, `restore_virtual_table`, `import_virtual_table_records` | `tables:edit` auf der Tabelle |
+| `estimate_column_fill`, `get_column_fill`, `list_cells_to_review` | `tables:view` auf der Tabelle; eine Schätzung braucht Bearbeitungsrechte an der Tabelle der Spalte. `get_column_fill` nennt, wer das Füllen gestartet hat, was es gekostet hat und warum es angehalten wurde, und wird daher nicht angeboten in einem Gruppenchat, einem Projektchat, einem geteilten Chat oder einem Datensatz-Thread. |
+| `start_column_fill` | Bearbeitungsrechte an der Tabelle und `agents:run` auf dem Agenten der Spalte; fragt immer, und kein freigegebener Plan deckt es ab, da jede Zelle ein bezahlter Agentenlauf ist |
+| `stop_column_fill`, `keep_filled_cell` | Bearbeitungsrechte an der Tabelle |
+| `list_record_revisions` | `tables:view` auf der Tabelle. Nennt, wer einen Datensatz worauf geändert hat, und wird daher nicht angeboten in einem Gruppenchat, einem Projektchat, einem geteilten Chat oder einem Datensatz-Thread. |
+| `restore_record_revision` | Bearbeitungsrechte an der Tabelle und die gelesene Revision; fragt immer |
+| `preview_column_type_change` | Bearbeitungsrechte an den Spalten der Tabelle; ändert nichts, und sein `losses` geht mit `update_virtual_table_schema` zurück, um zu leeren, was sich nicht umwandeln lässt |
+| `import_project_file_into_table`, `get_table_import`, `stop_table_import` | Zugriff auf die Projektdatei und `tables:edit` auf der Tabelle; der Import fragt immer und läuft im Hintergrund. `get_table_import` zitiert die Zeilen, die die Datei abgelehnt hat, und wird daher nicht angeboten in einem Gruppenchat, einem Projektchat, einem geteilten Chat oder einem Datensatz-Thread. |
+| `get_sprint`, `read_calendar_view`, `read_timeline_view` | `tables:view` auf der Tabelle; jede Ebene und jede Verknüpfung mit den eigenen Rechten des Aufrufers gelesen. Die Ebenen eines Kalenders enthalten die eigenen Aufgaben und Agentenläufe des Aufrufers, daher wird `read_calendar_view` nicht angeboten in einem Gruppenchat, einem Projektchat, einem geteilten Chat oder einem Datensatz-Thread. |
+| `complete_sprint` | Bearbeitungsrechte an der Tabelle; fragt immer, und jeder Datensatz wird gegen die gelesene Revision verschoben |
+| `list_record_comments`, `comment_on_record` | `tables:view` auf der Tabelle; Erwähnungen in einem Kommentar benachrichtigen nur Personen, die sie öffnen können. `list_record_comments` wird nicht angeboten in einem Gruppenchat, einem Projektchat, einem geteilten Chat oder einem Datensatz-Thread. |
+| `delete_task` | Bearbeitungsrecht am Board der Aufgabe |
+| `repeat_task` | Zugriff auf die Aufgabe und `agents:run` auf dem Agenten, dessen Routine jede Kopie anlegt; fragt immer. Die Routine nennt die Aufgabe nur über ihre ID und ruft `copy_task` auf, sodass der Text der Aufgabe nie ihr Prompt wird. Jedes Vorkommen legt eine Kopie an, auch ein stündliches, und ein wiederholtes Vorkommen findet die Kopie, die es angelegt hat |
+| `copy_task` | Bearbeitungszugriff auf das Board der Aufgabe; der Server kopiert die Aufgabe und gibt nur die ID der Kopie zurück; fragt, wenn die Kopie einem Agenten Arbeit übergibt |
+| `list_project_files`, `read_project_file` | Zugriff auf das Projekt. Nicht angeboten in einem Gruppenchat, einem Projektchat, einem geteilten Chat oder einem Datensatz-Thread. |
+| `list_project_resources` | Zugriff auf das Projekt. Nicht angeboten in einem Gruppenchat, einem Projektchat, einem geteilten Chat oder einem Datensatz-Thread, da nicht alle Leser dieselben verknüpften Ressourcen sehen. |
+| `update_project`, `write_project_file`, `link_project_resources`, `unlink_project_resource` | Bearbeitungsrecht am Projekt |
+| `get_sharing`, `share_resource`, `unshare_resource`, `set_resource_visibility` | das Recht, die Ressource zu teilen; nie ein Secret, eine MCP-Verbindung oder eine Ereignisquelle. `get_sharing` nennt, wer Zugriff hat, und wird daher nicht in einem Gruppenchat, einem Projektchat, einem geteilten Chat oder einem Datensatz-Thread angeboten. |
+| `list_apps`, `get_app`, `list_app_versions` | Zugriff auf die App. `list_apps` und `get_app` antworten mit dem öffentlichen Link einer App und `list_app_versions` mit ihren Ausführungen und Einwilligungen; keines davon wird daher angeboten in einem Gruppenchat, einem Projektchat, einem geteilten Chat oder einem Datensatz-Thread. |
+| `archive_app`, `restore_app` | Bearbeitungsrecht an der App. Die Antwort lässt den öffentlichen Link weg. |
+| `archive_agent`, `restore_agent`, `set_agent_budget` | `agents:edit` auf dem Agenten |
+| `archive_workflow`, `restore_workflow` | `workflows:edit` auf dem Workflow |
+| `remove_knowledge_document`, `remove_knowledge_source` | Bearbeitungsrecht an der Wissensdatenbank |
+| `list_groups` | `members:view` |
+| `create_group` | `members:manage` |
+| `add_group_member`, `remove_group_member` | `members:manage` oder die Leitung dieser Gruppe |
+| `change_member_role` | `roles:manage`; nie zum Owner |
+| `start_mcp_connection` | `agents:view`; die Anmeldung geschieht in der eigenen Konsolensitzung der Person |
+| `list_chat_apps` | `channels:manage`. Nicht angeboten in einem Gruppenchat, einem Projektchat, einem geteilten Chat oder einem Datensatz-Thread. |
+| `list_my_chat_accounts`, `get_my_agenda` | — (die eigenen Daten des Aufrufers; nicht angeboten in einem Gruppenchat, einem Projektchat oder einem geteilten Chat, auch nicht einem mit einem API-Schlüssel gestarteten Lauf oder für den Besucher eines veröffentlichten Chats, wo keine Person zuhört) |
 | `list_my_connections`, `test_my_connection`, `set_my_language`, `set_my_profile` | — (die eigenen des Aufrufers; ein Schlüssel braucht `agents:run` für `test_my_connection`) |
 | `list_improvements`, `get_improvement` | `runs:view` und Lesezugriff auf den Agenten |
 | `estimate_improvement`, `start_improvement`, `use_attempt`, `accept_improvement`, `estimate_next_improvement_step`, `run_next_improvement_step`, `estimate_improve_again`, `improve_again`, `end_improvement` | Bearbeitungszugriff auf den Agenten und `runs:view`; Starten zusätzlich `datasets:run`, Veröffentlichen `agents:publish` |
@@ -1715,9 +1751,12 @@ arbeitet, was von da an jeder Agent erfährt. `create_skill` speichert ein
 Vorgehen, das funktioniert hat, als [Skill](skills.md) - für „mach daraus einen
 Skill“.
 
-Bewusst fehlt: Zugangsdaten anfassen und etwas löschen außer einem Agent-Entwurf,
-den der Aufrufer selbst angelegt und nie veröffentlicht hat - das Rückgängigmachen
-eines versehentlichen Entwurfs - oder einer Routine.
+Bewusst fehlt: Zugangsdaten anfassen und einen Agenten, eine Tabelle oder ein
+Projekt löschen. Löschen lassen sich ein Agent-Entwurf, den der Aufrufer selbst
+angelegt und nie veröffentlicht hat - das Rückgängigmachen eines versehentlichen
+Entwurfs -, eine Routine, eine gespeicherte Ansicht, eine Aufgabe sowie ein
+Dokument oder eine Quelle einer Wissensdatenbank; Agenten, Workflows, Tabellen und
+Apps werden stattdessen archiviert und wiederhergestellt.
 Verbundene Anwendungen stehen unter **Einstellungen → MCP-Clients**, wo das
 Trennen ihren Zugriff samt jedem Token beendet. Aufrufe, die etwas ändern,
 warten auf eine Freigabe, wie [oben](#which-calls-wait-for-a-person) beschrieben.
@@ -1780,8 +1819,22 @@ einzuschalten bindet ihn als `mcp_servers: [{account: platform, approval: writes
   ausschalten, und das Veröffentlichen lehnt `never` für beide ab. Jeder Aufruf
   wartet auf eine eigene Antwort: Weder **Alles freigeben** noch eine gemerkte
   Entscheidung lässt ihn laufen.
+- **Manche davon dürfen im Gespräch frei laufen.** Ein Werkzeug, das die Person
+  sieht und rückgängig machen kann - ihre eigenen Routinen und Watches, Tests,
+  Projektdateien, Importe, Synchronisierungen, eine Änderung an einem Skill oder
+  einer Context-Datei, das Ausführen eines Agents oder Workflows - lässt sich auf
+  frei laufen stellen, und das Veröffentlichen akzeptiert `never` dafür. Es läuft
+  dann nur in einem Gespräch mit der Person, für die der Agent läuft, ohne
+  Rückfrage: in ihrem eigenen Chat oder einer Direktnachricht. Eine Routine, ein
+  Trigger, ein Workflow-Schritt, ein Gruppenchat, ein Projektchat, ein zum
+  Bearbeiten geteilter Chat, ein API-Key und ein Delegierter fragen weiterhin
+  jedes Mal. Das Löschen einer Routine läuft nur für die eigene
+  Routine der Person ohne Rückfrage; die eines anderen fragt. Veröffentlichen,
+  Teilen, Sichtbarkeit, Rollen, die Organisation, Evaluierungen und Verbesserung
+  gehören nie dazu.
 
-Die Vorlage **AgenticOS** bindet ihn genau so, ebenso jeder von Grund auf
+Die Vorlage **AgenticOS** bindet ihn genau so, mit diesen Werkzeugen auf frei
+laufen gestellt, ebenso jeder von Grund auf
 angelegte Agent, sodass ein Agent die Plattform sofort nachschlagen kann - und eine
 Routine einrichtet oder die Sprache der Konsole umstellt, wenn man ihn darum bittet.
 
@@ -1853,7 +1906,9 @@ Prüfe größere Verträge über den HTTP-Endpunkt außerhalb des Modellkontexts
 
 Für operative Datensätze dienen `list_virtual_tables`, `get_virtual_table`, `create_virtual_table`, `update_virtual_table_schema`, `query_virtual_table`, `add_virtual_table_record` und `update_virtual_table_record`. Schema- und Datensatzänderungen behalten Revisionsprüfungen bei. Alle Werkzeuge nutzen Organisation, Rechte und Ressourcenzugriffe des Aufrufenden; normale Entwurfs- und Datensatzänderungen folgen den vertrauenswürdigen Vorgaben; Schemaänderungen, Ausführung und Veröffentlichung fragen immer. Die Architect-Skills workflow-builder und virtual-tables erklären Triggerauswahl, das Kapseln einer dokumentierten HTTP-API ohne passenden MCP-Katalogeintrag und das Anbinden veröffentlichter aufrufbarer Workflows als Agentenwerkzeuge. Zugangsdaten werden im Tresor eingerichtet, niemals in Graphen oder Modellausgaben.
 
-Workflows und Tables nutzen den AgenticOS-MCP-Server als gemeinsame Werkzeugschnittstelle. Erlaube einem Agenten nur die benötigten Werkzeuge. `run_workflow` startet einen veröffentlichten Workflow und gibt den angenommenen Lauf zurück; frage das Ergebnis über `get_workflow_execution` ab. Tabellen bieten `get_virtual_table_record`, `virtual_table_record_exists`, `upsert_virtual_table_record`, `delete_virtual_table_record` und `list_virtual_table_views`. Änderungen und Löschungen verwenden die gelesene Revision, normale Datensatzänderungen laufen standardmäßig frei; Löschungen fragen immer und Agentenarbeit behält ihre bedingte Freigabe. Gespeicherte Ansichten nutzen dieselbe authentifizierte öffentliche API und Tabellenzugriffsprüfung. Bestehende Workflows-Bindungen bleiben bearbeitbar. Die Tables-Capability entfällt: App-Freigaben wechseln zu `table_bindings`, und Tabellenoperationen benötigen eine ausdrücklich eingerichtete Plattform-MCP-Verbindung.
+Workflows und Tables nutzen den AgenticOS-MCP-Server als gemeinsame Werkzeugschnittstelle. Erlaube einem Agenten nur die benötigten Werkzeuge.
+
+`run_workflow` startet einen veröffentlichten Workflow und gibt den angenommenen Lauf zurück; frage das Ergebnis über `get_workflow_execution` ab oder lass es: Standardmäßig erfährt der Aufrufer in seinen Benachrichtigungen, wenn er endet. Tabellen bieten `get_virtual_table_record`, `virtual_table_record_exists`, `upsert_virtual_table_record`, `delete_virtual_table_record` und `list_virtual_table_views`. Änderungen und Löschungen verwenden die gelesene Revision, normale Datensatzänderungen laufen standardmäßig frei; Löschungen fragen immer und Agentenarbeit behält ihre bedingte Freigabe. Gespeicherte Ansichten nutzen dieselbe authentifizierte öffentliche API und Tabellenzugriffsprüfung. Bestehende Workflows-Bindungen bleiben bearbeitbar. Die Tables-Capability entfällt: App-Freigaben wechseln zu `table_bindings`, und Tabellenoperationen benötigen eine ausdrücklich eingerichtete Plattform-MCP-Verbindung.
 
 Erwartete API-Ablehnungen liefern ein explizites `error`-Objekt mit HTTP-Status, Code, Meldung und sicheren Felddetails. Dies bedeutet eine abgelehnte Operation, keinen erfolgreichen Schreibvorgang. Das Objekt bleibt im Chatverlauf sichtbar; unerwartete Serverfehler bleiben maskiert. `prepare_workflow_draft` bündelt Tabelle und Graph in einer Transaktion; `check_workflow_draft` prüft ohne Aktionen. Beim Aktualisieren eines unveränderten Architect werden auch workflow-builder und virtual-tables installiert und eingebunden. Bestehende Bindungen bleiben erhalten; offene Entwurfsänderungen werden nicht überschrieben.
 

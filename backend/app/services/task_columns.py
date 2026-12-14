@@ -42,8 +42,10 @@ def task_columns() -> list[ColumnInput]:
             label="Next step",
             type="single_select",
             nullable=False,
-            default="Person",
-            options=[OptionInput(label="Person"), OptionInput(label="Agent")],
+            # Named with their field: a card shows a value without its column, and
+            # a bare "Person" pill read as the record's type (#3959 round 3).
+            default="Next: person",
+            options=[OptionInput(label="Next: person"), OptionInput(label="Next: agent")],
         ),
     ]
 

@@ -38,7 +38,7 @@ export function NextSteps({ steps, onPick }: { steps: string[]; onPick: (step: s
           key={step}
           type="button"
           onClick={() => onPick(step)}
-          className="group bg-background border-border hover:bg-muted focus-visible:ring-ring text-foreground shadow-card inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13px] transition-colors outline-none focus-visible:ring-2"
+          className="group bg-background border-border hover:bg-muted focus-visible:ring-ring text-foreground inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13px] transition-colors outline-none focus-visible:ring-2"
         >
           {step}
           <ArrowUpRight
