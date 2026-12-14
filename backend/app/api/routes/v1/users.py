@@ -239,7 +239,7 @@ async def revoke_acting_credentials(
 )
 async def dismiss_credential_review(
     current_user: CurrentUser, credentials: CredentialRevocationSvc
-) -> None:
+) -> Any:
     """Stop showing what a password change or reset left acting as me. It all stays.
 
     An administrator impersonating the person cannot dismiss it for them.
