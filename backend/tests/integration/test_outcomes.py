@@ -839,8 +839,8 @@ async def test_routine_findings_deliver_new_revisions_once_and_respect_shared_se
     notices = list(await db.scalars(select(Notification).where(Notification.outcome_id == case.id)))
     dismissed = {notice.id: notice.dismissed_at is not None for notice in notices}
     assert len(dismissed) == 2
-    assert dismissed.pop(first) is True
-    assert list(dismissed.values()) == [False]
+    assert dismissed[first] is True
+    assert [state for notice_id, state in dismissed.items() if notice_id != first] == [False]
     assert case.status == "open"
 
 
