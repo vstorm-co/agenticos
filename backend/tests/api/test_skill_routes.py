@@ -160,9 +160,13 @@ class TestListing:
         body = await _listed(client)
         by_name = {item["name"]: item for item in body["items"]}
         card = by_name[name]
+        # Derived from the resources, not stored: only the response proves a card has a number.
         assert card["file_count"] == files
+        # The audience line reads this; without it every card said "Private".
         assert card["visibility"] == visibility
+        # Installing copies, so the name is the only trace of a library origin.
         assert card["built_in"] is built_in
+        # No category is a state, not an error.
         assert card["category"] == category
 
     async def test_the_filter_choices_ride_along_with_every_page(

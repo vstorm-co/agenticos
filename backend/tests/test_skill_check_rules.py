@@ -284,16 +284,18 @@ class TestOutcomes:
             CheckOutcome.FORK_FOR_HELPED,
             CheckOutcome.DISCARD,
         ]
-        assert CheckOutcome.FORK_FOR_HELPED not in outcomes(CheckVerdict.NO_BETTER, fork=True)
+
+    @pytest.mark.parametrize("result", list(CheckVerdict))
+    def test_a_change_to_main_may_be_forked_whatever_its_result(self, result: CheckVerdict) -> None:
+        assert CheckOutcome.FORK_FOR_HELPED in outcomes(result, fork=False)
+
+    @pytest.mark.parametrize("result", list(CheckVerdict))
+    def test_a_change_to_a_fork_is_never_forked_again(self, result: CheckVerdict) -> None:
+        assert CheckOutcome.FORK_FOR_HELPED not in outcomes(result, fork=True)
 
     @pytest.mark.parametrize("result", [CheckVerdict.PASSED, CheckVerdict.NEEDS_ACK])
-    def test_a_passing_change_can_be_applied_but_only_main_can_fork(
-        self, result: CheckVerdict
-    ) -> None:
-        assert CheckOutcome.FORK_FOR_HELPED in outcomes(result, fork=False)
-        on_fork = outcomes(result, fork=True)
-        assert on_fork[0] is CheckOutcome.APPLY
-        assert CheckOutcome.FORK_FOR_HELPED not in on_fork
+    def test_a_passing_change_may_be_applied(self, result: CheckVerdict) -> None:
+        assert outcomes(result, fork=True)[0] is CheckOutcome.APPLY
 
 
 class TestSample:
