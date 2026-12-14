@@ -121,6 +121,13 @@ describe("large workspace transfers", () => {
     expect(options.onPercent).not.toHaveBeenCalledWith(100);
   });
 
+  it("cancels instead of retrying before a long Retry-After expires", async () => {
+    const failure = new ApiError(503, "busy", undefined, "120");
+    post.mockRejectedValue(failure);
+    await expect(uploadWorkspaceFile("/chat", source(), "a", options)).rejects.toBe(failure);
+    expect(post.mock.calls.map(([, body]) => body.has("cancel"))).toEqual([false, true]);
+  });
+
   it("never replays a possibly published final part", async () => {
     const failure = new ApiError(500, "unknown outcome");
     post.mockImplementation(async (_endpoint, body) => {
