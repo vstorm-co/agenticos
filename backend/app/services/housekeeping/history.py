@@ -58,6 +58,7 @@ SNOOZED = "housekeeping.snoozed"
 UNSNOOZED = "housekeeping.unsnoozed"
 
 WOUND_DOWN = "housekeeping.member_wound_down"
+MEMBER_REMOVED_ON_REVIEW = "housekeeping.member_removed"
 
 PERSONAL_ACTIONS = (MUTED, UNMUTED, SNOOZED, UNSNOOZED)
 """A person's own choices: listed in their own History, never the organization's."""
@@ -80,6 +81,7 @@ HOUSEKEEPING_ACTIONS: dict[str, HousekeepingHistoryKind] = {
     SNOOZED: "snoozed",
     UNSNOOZED: "unsnoozed",
     WOUND_DOWN: "wound_down",
+    MEMBER_REMOVED_ON_REVIEW: "member_removed",
 }
 
 AUTO_REVOKE = ("policy", "housekeeping.key_auto_revoke_policy")

@@ -21,11 +21,18 @@ from sqlalchemy.orm import selectinload
 
 from app.db.models.agent import Agent, AgentStatus
 from app.db.models.agent_trigger import AgentTrigger
+from app.db.models.agent_workspace import AgentWorkspace
 from app.db.models.api_key import ApiKey
+from app.db.models.artifact import Artifact
+from app.db.models.coding_account import CodingAccount
+from app.db.models.group import Group, GroupMember
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.mcp_connection import McpConnection
+from app.db.models.oauth import OAuthGrant
 from app.db.models.organization import OrganizationMember
+from app.db.models.resource_grant import GrantLevel, ResourceGrant
 from app.db.models.skill import Skill
+from app.db.models.telephony import PhoneContact
 from app.db.models.watch import Watch
 from app.db.models.workflow import Workflow
 from app.repositories import api_key_repo
@@ -253,3 +260,77 @@ async def owners_of(
         )
     )
     return {row.id: row.owner_user_id for row in result.all()}
+
+
+async def removal_counts(
+    db: AsyncSession, *, organization_id: UUID, user_id: UUID
+) -> dict[str, int]:
+    """How many rows each step of ending this membership would touch, by the step's own filter.
+
+    The keys are `HousekeepingRemovalStep.what`; subscription sign-ins live outside the
+    database and are not counted.
+    """
+    statements: dict[str, Select[int]] = {
+        "groups": select(func.count())
+        .select_from(GroupMember)
+        .where(
+            GroupMember.user_id == user_id,
+            GroupMember.group_id.in_(
+                select(Group.id).where(Group.organization_id == organization_id)
+            ),
+        ),
+        "connected_apps": select(func.count())
+        .select_from(OAuthGrant)
+        .where(
+            OAuthGrant.organization_id == organization_id,
+            OAuthGrant.user_id == user_id,
+            OAuthGrant.revoked_at.is_(None),
+        ),
+        "api_keys": select(func.count())
+        .select_from(ApiKey)
+        .where(
+            ApiKey.organization_id == organization_id,
+            ApiKey.user_id == user_id,
+            ApiKey.revoked_at.is_(None),
+        ),
+        "coding_workspaces": select(func.count())
+        .select_from(AgentWorkspace)
+        .join(CodingAccount, CodingAccount.id == AgentWorkspace.coding_account_id)
+        .where(AgentWorkspace.organization_id == organization_id, CodingAccount.user_id == user_id),
+        "coding_accounts": select(func.count())
+        .select_from(CodingAccount)
+        .where(CodingAccount.organization_id == organization_id, CodingAccount.user_id == user_id),
+        "account_connections": select(func.count())
+        .select_from(McpConnection)
+        .where(
+            McpConnection.scope == "user",
+            McpConnection.purpose == "account",
+            McpConnection.user_id == user_id,
+            McpConnection.account_source_organization_id == organization_id,
+        ),
+        "routines": select(func.count())
+        .select_from(AgentTrigger)
+        .where(
+            AgentTrigger.organization_id == organization_id,
+            AgentTrigger.created_by_user_id == user_id,
+        ),
+        "phone_contact": select(func.count())
+        .select_from(PhoneContact)
+        .where(PhoneContact.organization_id == organization_id, PhoneContact.user_id == user_id),
+        "page_edit_consents": select(func.count())
+        .select_from(ResourceGrant)
+        .where(
+            ResourceGrant.organization_id == organization_id,
+            ResourceGrant.resource_type == "artifact",
+            ResourceGrant.level == GrantLevel.EDIT_DATA.value,
+            ResourceGrant.resource_id.in_(
+                select(Artifact.id).where(
+                    Artifact.organization_id == organization_id,
+                    Artifact.owner_user_id == user_id,
+                )
+            ),
+        ),
+    }
+    return {
+        what: (await db.execute(statement)).scalar_one() for what, statement in statements.items()
+    }

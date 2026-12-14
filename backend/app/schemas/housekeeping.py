@@ -20,6 +20,10 @@ DELETE_AFTER_DAYS_MIN = 90
 DELETE_AFTER_DAYS_MAX = 1095
 MEMBER_INACTIVE_DAYS_MIN = 14
 MEMBER_INACTIVE_DAYS_MAX = 365
+MEMBER_REMOVAL_KEY = "member_removal"
+MEMBER_REMOVAL_DAYS_MIN = 30
+MEMBER_REMOVAL_DAYS_MAX = 730
+MEMBER_REMOVAL_DEFAULT = 90
 AUTO_REVOKE_DAYS_MIN = 30
 AUTO_REVOKE_DAYS_MAX = 365
 AUTO_REVOKE_KEY = "key_auto_revoke_policy"
@@ -108,6 +112,8 @@ class HousekeepingSettingsRead(BaseModel):
     """Archived this long → suggest deleting; its bounds are wider than the others'."""
     member_inactive: HousekeepingRule
     """A member who has not acted here themselves this long → suggest reviewing what they own."""
+    member_removal: HousekeepingRule
+    """Off unless switched on: a reviewed member inactive this long may also be removed here."""
     routine_cadence: HousekeepingSwitch
     """A routine that fires much more often than its output is read."""
     routine_unchanged: HousekeepingSwitch
@@ -163,6 +169,8 @@ def day_bounds(key: str) -> tuple[int, int]:
         return AUTO_REVOKE_DAYS_MIN, AUTO_REVOKE_DAYS_MAX
     if key == "member_inactive":
         return MEMBER_INACTIVE_DAYS_MIN, MEMBER_INACTIVE_DAYS_MAX
+    if key == MEMBER_REMOVAL_KEY:
+        return MEMBER_REMOVAL_DAYS_MIN, MEMBER_REMOVAL_DAYS_MAX
     return THRESHOLD_DAYS_MIN, THRESHOLD_DAYS_MAX
 
 
@@ -176,6 +184,7 @@ def resolve_settings(stored: Mapping[str, JsonValue] | None) -> HousekeepingSett
     resolved: dict[str, HousekeepingRule] = {}
     defaults = {key: (True, days) for key, days in DEFAULT_DAYS.items()}
     defaults[AUTO_REVOKE_KEY] = (False, AUTO_REVOKE_DEFAULT)
+    defaults[MEMBER_REMOVAL_KEY] = (False, MEMBER_REMOVAL_DEFAULT)
     for key, (default_enabled, default_days) in defaults.items():
         rule = HousekeepingRule(enabled=default_enabled, days=default_days)
         override = stored.get(key)
@@ -230,6 +239,13 @@ class _MemberInactiveUpdate(BaseModel):
     days: int | None = Field(default=None, ge=MEMBER_INACTIVE_DAYS_MIN, le=MEMBER_INACTIVE_DAYS_MAX)
 
 
+class _MemberRemovalUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool | None = None
+    days: int | None = Field(default=None, ge=MEMBER_REMOVAL_DAYS_MIN, le=MEMBER_REMOVAL_DAYS_MAX)
+
+
 class _SwitchUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -256,6 +272,7 @@ class HousekeepingSettingsUpdate(BaseModel):
     vault_key: _RuleUpdate | None = None
     delete_after_archived: _DeleteAfterUpdate | None = None
     member_inactive: _MemberInactiveUpdate | None = None
+    member_removal: _MemberRemovalUpdate | None = None
     routine_cadence: _SwitchUpdate | None = None
     routine_unchanged: _SwitchUpdate | None = None
     kb_sync_cadence: _SwitchUpdate | None = None
@@ -468,6 +485,7 @@ HousekeepingHistoryKind = Literal[
     "snoozed",
     "unsnoozed",
     "wound_down",
+    "member_removed",
 ]
 
 
@@ -920,6 +938,52 @@ class HousekeepingEstateItem(BaseModel):
     actions: list[EstateAction]
 
 
+RemovalStepKind = Literal[
+    "groups",
+    "connected_apps",
+    "api_keys",
+    "coding_workspaces",
+    "coding_accounts",
+    "account_connections",
+    "routines",
+    "phone_contact",
+    "subscription_sign_ins",
+    "page_edit_consents",
+]
+
+
+class HousekeepingRemovalStep(BaseModel):
+    """One thing removing the member ends, in the order removal does it.
+
+    Attributes:
+        what: Which step: group memberships, connected apps, API keys, personal coding
+            workspaces and accounts, account connections, routines they created (stopped,
+            back to waiting for review), their phone contact, their subscription sign-ins,
+            and the standing consent to editors republishing their pages.
+        count: How many it touches now; `None` where nothing here can count it.
+    """
+
+    what: RemovalStepKind
+    count: int | None
+
+
+class HousekeepingMemberRemoval(BaseModel):
+    """Removal offered on a member's review, with what it ends and what it leaves.
+
+    Attributes:
+        days_inactive: Days since the member last acted here, or joined.
+        threshold_days: The organization's removal threshold.
+        revokes: Every step removal takes, counted where it can be.
+        owned: Items the member owns here, personal ones included. They stay theirs;
+            nothing is reassigned.
+    """
+
+    days_inactive: int
+    threshold_days: int
+    revokes: list[HousekeepingRemovalStep]
+    owned: int
+
+
 class HousekeepingMemberEstate(BaseModel):
     """What an inactive member owns in the organization, for the people who review them."""
 
@@ -931,6 +995,8 @@ class HousekeepingMemberEstate(BaseModel):
     items: list[HousekeepingEstateItem]
     personal: int
     """Watches and personal knowledge bases: only the member can stop them."""
+    removal: HousekeepingMemberRemoval | None = None
+    """Present only when the caller may remove the member from here now."""
 
 
 class HousekeepingWindDownItem(BaseModel):
