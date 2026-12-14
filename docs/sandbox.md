@@ -869,10 +869,10 @@ An authorized browser viewer fits an idle page to the actual panel width, height
 
 A retained sandbox desktop requires a conversation-, user-, agent- or project-scoped container-backed executor. Existing run-lifetime desktops using ephemeral run/channel executors keep their original per-run factory and cannot be opened manually between runs. End and idle expiry close the owned view and control session; they do not destroy a shared daemon or workspace container, whose lifecycle follows its own configuration. Owned browser contexts and separate E2B desktops are disposed.
 
-A retained private Docker desktop can keep a separate [Project files
-path](projects.md#what-an-agent-gets-in-a-project) after its agent run ends. The first
-actual Project tool may prepare that desktop. Its file requests never extend idle
-expiry; ending the environment revokes the path.
+A private Docker desktop can keep its own [project file path](projects.md#what-an-agent-gets-in-a-project)
+after an agent run ends. A command in the agent workspace can prepare this desktop.
+Direct project file tools work without opening it. File access leaves the idle
+deadline unchanged. Ending the desktop revokes the path.
 
 ## State after browser and desktop sleep
 

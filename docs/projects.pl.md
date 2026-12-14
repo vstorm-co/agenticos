@@ -2,7 +2,7 @@
 title: Projekty
 seo_title: Projekty - wspólne pliki i instrukcje czatów
 description: Projekt daje bieżącej pracy jeden kontener plików i jeden zestaw instrukcji, wspólne dla każdego czatu w nim, niezależnie od tego, który agent odpowiada.
-source_sha: "78158e2f9558"
+source_sha: "76e3c655a748"
 ---
 
 # Projekty { #projects }
@@ -134,12 +134,11 @@ są odmawiane. Restart eksportera unieważnia uchwyty NFS: wykonywanie zatrzymuj
 do jawnego odzyskania systemu plików sandboxa, z zachowaniem jego własnego workspace,
 bez podmiany na puste środowisko.
 
-Dla pulpitu Computer use zachowywanego w rozmowie, w prywatnym workspace Docker z
-montowaniem plików, GUI otrzymuje od pierwszego użycia osobną, niezmienną ścieżkę
-środowiska. Pierwsze rzeczywiste narzędzie plików lub poleceń projektu może przygotować
-pulpit; samo oglądanie czatu lub uruchomienie modelu tego nie robi. `PROJECT_DIR`
-wskazuje wtedy tę samą ścieżkę środowiska, zanim otworzy się aplikacja GUI uruchomiona z
-powłoki.
+Agent może wyświetlać listę plików projektu, czytać je i zapisywać bez uruchamiania
+pulpitu. W prywatnym środowisku Docker z montowaniem plików projektu i pulpitem
+zachowywanym między turami pierwsze polecenie w środowisku agenta może przygotować
+pulpit. Powłoka i aplikacje graficzne korzystają wtedy z tej samej stałej ścieżki
+projektu w `PROJECT_DIR`.
 
 Koniec runu cofa jego osobną dzierżawę, ale edytor otwarty w aktywnym pulpicie nadal
 może zapisywać przez ścieżkę środowiska. Każda operacja ponownie sprawdza właściciela,

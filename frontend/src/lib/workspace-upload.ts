@@ -1,5 +1,6 @@
 import { clientUuid } from "./ids";
-import { ApiError } from "./api-error";
+import { useAuthStore } from "@/stores";
+import { ApiError, SessionChangedError } from "./api-error";
 import { postWithProgress } from "./upload-with-progress";
 
 const PART_BYTES = 8 * 1024 * 1024;
@@ -28,6 +29,8 @@ export async function uploadWorkspaceFile(
   progress: Progress,
 ): Promise<string> {
   const id = clientUuid();
+  const generation = useAuthStore.getState().sessionGeneration;
+  const sameSession = () => useAuthStore.getState().sessionGeneration === generation;
   let offset = 0;
   let last = -1;
   let destination = "";
@@ -52,14 +55,16 @@ export async function uploadWorkspaceFile(
     report(0);
     while (offset < file.size) {
       const end = Math.min(file.size, offset + PART_BYTES);
-      const send = () =>
-        postWithProgress(endpoint, body(end), {
+      const send = async () => {
+        if (!sameSession()) throw new SessionChangedError();
+        return postWithProgress(endpoint, body(end), {
           ...progress,
           onPercent: (value) => {
             const sent = offset + ((value ?? 0) * (end - offset)) / 100;
             report(Math.min(99, Math.floor((100 * sent) / file.size)));
           },
         });
+      };
       const result = await send().catch((error: unknown) => {
         if (
           end < file.size &&
@@ -75,6 +80,13 @@ export async function uploadWorkspaceFile(
       offset = end;
     }
   } catch (error) {
+    // A replacement session must never send a part or cancel another user's upload.
+    if (
+      !sameSession() ||
+      error instanceof SessionChangedError ||
+      (error instanceof ApiError && error.status === 401)
+    )
+      throw error;
     // The original failure is the one the user can act on. Abandoned staging
     // also expires on the next transfer if the connection itself went away.
     await postWithProgress(endpoint, body(offset, true), {

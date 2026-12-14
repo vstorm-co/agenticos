@@ -387,6 +387,8 @@ not define.
 
 An attached sandboxd container accepts files above 100 MiB in 8 MiB parts. Keep the tab open. The browser reports progress and the container publishes the file only after the final part. A file must fit within the remaining project or chat quota. Choose a new name if the destination exists.
 
+If the access token expires during an upload, the console refreshes the session and resends only the rejected part once. Closing the tab or signing out interrupts the transfer.
+
 In a project chat, confirm sharing before uploading to the project. In a standalone chat, start a conversation with its own sandboxd workspace first. The composer includes the path in the draft. Removing the path or deleting the file from the shell does not refund the chat quota. To process a large file, read it in the container. Ordinary attachments, knowledge base ingestion, previews and downloads have separate limits.
 
 !!! warning "Two ceilings, and the browser has its own copy of one"

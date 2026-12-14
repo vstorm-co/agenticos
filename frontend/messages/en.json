@@ -10848,6 +10848,8 @@
       "sampleMemoryAndCpu": "Sample memory and CPU",
       "scopeAgent": "the whole agent",
       "scopeChannel": "one channel",
+      "projectSandbox": "Project sandbox",
+      "scopeProject": "project members",
       "scopeConversation": "one conversation",
       "scopeRun": "a single run",
       "scopeUser": "one person",

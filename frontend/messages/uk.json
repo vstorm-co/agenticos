@@ -10590,6 +10590,8 @@
       "sampleMemoryAndCpu": "Пам’ять зразка і CPU",
       "scopeAgent": "увесь агент",
       "scopeChannel": "один канал",
+      "projectSandbox": "Пісочниця проєкту",
+      "scopeProject": "учасники проєкту",
       "scopeConversation": "одна розмова",
       "scopeRun": "окремий запуск",
       "scopeUser": "одна особа",

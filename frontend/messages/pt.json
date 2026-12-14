@@ -10732,6 +10732,8 @@
       "sampleMemoryAndCpu": "Amostrar memória e CPU",
       "scopeAgent": "o agente inteiro",
       "scopeChannel": "um canal",
+      "projectSandbox": "Sandbox do projeto",
+      "scopeProject": "membros do projeto",
       "scopeConversation": "uma conversa",
       "scopeRun": "uma única execução",
       "scopeUser": "uma pessoa",

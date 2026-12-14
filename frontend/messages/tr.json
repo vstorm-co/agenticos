@@ -6423,6 +6423,8 @@
       "sampleMemoryAndCpu": "Bellek ve CPU'yu örnekle",
       "scopeAgent": "Agent'ın tamamı",
       "scopeChannel": "tek kanal",
+      "projectSandbox": "Proje sandbox’ı",
+      "scopeProject": "proje üyeleri",
       "scopeConversation": "tek konuşma",
       "scopeRun": "tek run",
       "scopeUser": "tek kişi",

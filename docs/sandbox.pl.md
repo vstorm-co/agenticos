@@ -1,5 +1,5 @@
 ---
-source_sha: "50e301610f8e"
+source_sha: "d4b284a854cc"
 ---
 
 # Sandbox { #the-sandbox }
@@ -900,10 +900,10 @@ Przejęcie sterowania, faktyczne ręczne wejście i oddanie sterowania są aktyw
 
 Pulpit zachowywany w sandboxie wymaga kontenerowego executora o zakresie konwersacji, użytkownika, agenta lub projektu. Istniejące pulpity o czasie życia jednego uruchomienia, korzystające z efemerycznych executorów run/channel, zachowują dotychczasową fabrykę uruchomienia i nie mogą być otwierane ręcznie między uruchomieniami. End i wygaśnięcie bezczynności zamykają własny widok oraz sesję sterowania; nie niszczą współdzielonego daemona ani kontenera workspace, których cykl życia zależy od osobnej konfiguracji. Własne konteksty przeglądarki i oddzielne pulpity E2B są usuwane.
 
-Zachowany prywatny pulpit Docker może utrzymywać osobną [ścieżkę plików
-projektu](projects.pl.md#what-an-agent-gets-in-a-project) po zakończeniu runu agenta.
-Pierwsze rzeczywiste narzędzie projektu może przygotować pulpit. Operacje na plikach nie
-przedłużają bezczynności; zakończenie środowiska cofa dostęp do ścieżki.
+Prywatny pulpit Docker może zachować własną [ścieżkę do plików projektu](projects.pl.md#what-an-agent-gets-in-a-project)
+po zakończeniu pracy agenta. Polecenie w środowisku agenta może przygotować pulpit.
+Narzędzia do obsługi plików projektu działają bez otwierania pulpitu. Dostęp do plików
+nie wydłuża czasu bezczynności. Zamknięcie sesji pulpitu cofa dostęp do ścieżki.
 
 ## Stan po uśpieniu przeglądarki i pulpitu { #state-after-browser-and-desktop-sleep }
 
