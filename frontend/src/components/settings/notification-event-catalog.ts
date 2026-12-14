@@ -57,17 +57,14 @@ export const PREFERENCE_EVENTS: readonly PreferenceEvent[] = [
   {
     eventType: "housekeeping_pause_planned",
     words: "prefHousekeepingPausePlanned",
-    channels: ["in_app", "email", "push"],
   },
   {
     eventType: "housekeeping_digest",
     words: "prefHousekeepingDigest",
-    channels: ["in_app", "email"],
   },
   {
     eventType: "routine_moved_with_agent",
     words: "prefRoutineMovedWithAgent",
-    channels: ["in_app"],
   },
   {
     eventType: "eval_run_finished",
@@ -164,7 +161,6 @@ export const PREFERENCE_EVENTS: readonly PreferenceEvent[] = [
   {
     eventType: "api_key_revocation",
     words: "prefApiKeyRevocation",
-    channels: ["in_app", "email", "push"],
   },
   {
     eventType: "artifact_share_requested",
