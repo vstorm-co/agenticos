@@ -34,7 +34,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 from secrets import compare_digest
-from typing import TYPE_CHECKING, Literal, cast
+from typing import TYPE_CHECKING, Literal, cast, get_args
 from uuid import UUID, uuid4
 
 from pydantic import SecretStr
@@ -84,9 +84,11 @@ from app.repositories import (
     member_repo,
     organization_secret_repo,
     resource_grant_repo,
+    secret_references_repo,
 )
+from app.repositories.secret_references import SecretReferrer
 from app.schemas.resource_grant import as_visibility
-from app.schemas.secret import SecretSummary, SecretUsage
+from app.schemas.secret import SecretSummary, SecretUsage, SecretUserKind
 from app.services.access import (
     SECRET,
     OwnedResource,
@@ -229,6 +231,11 @@ class OrganizationSecretService:
             organization_id=ctx.organization_id,
             secret_ids=[secret.id for secret in secrets],
         )
+        referred = await secret_references_repo.referrers(
+            self.db,
+            organization_id=ctx.organization_id,
+            secret_ids=[secret.id for secret in secrets],
+        )
         editable = await accessible_ids(
             self.db, ctx, secrets, Perm.SECRETS_EDIT, resource_type=SECRET
         )
@@ -245,7 +252,11 @@ class OrganizationSecretService:
             author = people.get(secret.created_by_user_id) if secret.created_by_user_id else None
             owner = owner or member_repo.MemberIdentity(email=None, avatar_url=None)
             author = author or member_repo.MemberIdentity(email=None, avatar_url=None)
-            used = _used_by(usage.get(secret.id, []), other_users.get(secret.id, []))
+            used = _used_by(
+                usage.get(secret.id, []),
+                other_users.get(secret.id, []),
+                referred.get(secret.id, []),
+            )
             rows.append(
                 SecretSummary(
                     id=secret.id,
@@ -1461,16 +1472,34 @@ def _origins(endpoints: list[str]) -> list[str]:
     return sorted({endpoint_origin(endpoint) for endpoint in endpoints})
 
 
+_USER_ORDER: tuple[SecretUserKind, ...] = get_args(SecretUserKind.__value__)
+
+
 def _used_by(
-    bound: list[tuple[UUID, str]], others: list[organization_secret_repo.SecretUser]
+    bound: list[tuple[UUID, str]],
+    others: list[organization_secret_repo.SecretUser],
+    referred: list[SecretReferrer],
 ) -> list[SecretUsage]:
-    """Agents first, each once and by name, then connections and channel bots."""
-    agents = dict(bound)
-    agents.update((user_id, name) for kind, user_id, name in others if kind == "agent")
-    ordered = sorted(agents.items(), key=lambda agent: agent[1].casefold())
-    return [SecretUsage(kind="agent", id=agent_id, name=name) for agent_id, name in ordered] + [
-        SecretUsage(kind=kind, id=user_id, name=name)
-        for kind in ("mcp_connection", "channel_bot")
-        for user_kind, user_id, name in others
-        if user_kind == kind
-    ]
+    """Agents first, then each other kind in a fixed order; by name, a member's own last.
+
+    One entry per thing, however many ways it refers to the key, and one per kind for
+    what sits in members' own spaces.
+    """
+    found: dict[tuple[str, UUID | None], SecretUsage] = {}
+    for usage in (
+        *(SecretUsage(kind="agent", id=agent_id, name=name) for agent_id, name in bound),
+        *(SecretUsage(kind=kind, id=user_id, name=name) for kind, user_id, name in others),
+        *(
+            SecretUsage(kind=use.kind, id=use.id, name=use.name, parent_id=use.parent_id)
+            for use in referred
+        ),
+    ):
+        found.setdefault((usage.kind, usage.id), usage)
+    return sorted(
+        found.values(),
+        key=lambda usage: (
+            _USER_ORDER.index(usage.kind),
+            usage.name is None,
+            (usage.name or "").casefold(),
+        ),
+    )

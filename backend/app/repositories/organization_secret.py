@@ -312,7 +312,7 @@ async def agents_using_for_secrets(
     return usage
 
 
-type SecretUser = tuple[Literal["agent", "mcp_connection", "channel_bot"], UUID, str]
+type SecretUser = tuple[Literal["agent", "mcp_connection", "channel_bot"], UUID | None, str | None]
 
 
 async def other_users_of_secrets(
@@ -324,7 +324,8 @@ async def other_users_of_secrets(
     - a channel bot that transcribes voice messages with it;
     - an organization MCP connection signing in to the server the key is the
       registered OAuth client of. The connection's own record of which client
-      it used is sealed, so this counts every OAuth connection to that server.
+      it used is sealed, so this counts every OAuth connection to that server;
+      a member's personal connection is counted without its id or name.
 
     Every requested id is a key in the result; each list is in name order.
     """
@@ -381,6 +382,7 @@ async def other_users_of_secrets(
                 McpConnection.id,
                 func.coalesce(McpConnection.label, McpConnection.name),
                 McpConnection.url,
+                McpConnection.scope == "org",
             )
             .where(
                 McpConnection.organization_id == organization_id,
@@ -389,13 +391,17 @@ async def other_users_of_secrets(
             )
             .order_by(McpConnection.name)
         )
-        for connection_id, name, url in connections.all():
+        for connection_id, name, url, shared in connections.all():
             try:
                 secret_id = servers.get(normalized_mcp_server(url))
             except ValueError:
                 continue
             if secret_id is not None:
-                users[secret_id].append(("mcp_connection", connection_id, name))
+                users[secret_id].append(
+                    ("mcp_connection", connection_id, name)
+                    if shared
+                    else ("mcp_connection", None, None)
+                )
     return users
 
 

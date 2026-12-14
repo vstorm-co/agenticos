@@ -268,6 +268,10 @@ async def test_an_oauth_client_counts_the_organization_connections_signing_in_to
             _connection(other, "theirs", "https://linear.example/mcp"),
         ]
     )
+    personal = _connection(
+        org, "my-linear", "https://linear.example/mcp", scope="user", user_id=owner
+    )
+    db.add(personal)
     await db.flush()
 
     users = await organization_secret_repo.other_users_of_secrets(
@@ -277,6 +281,7 @@ async def test_an_oauth_client_counts_the_organization_connections_signing_in_to
     assert users[client.id] == [
         ("mcp_connection", labelled.id, "Linear (eng)"),
         ("mcp_connection", plain.id, "linear-2"),
+        ("mcp_connection", None, None),
     ]
 
 
