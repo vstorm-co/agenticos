@@ -21,6 +21,9 @@ import {
 } from "@/lib/housekeeping-api";
 import { SectionTitle } from "./detail-activity";
 
+/** The most items one wind-down request takes, as the server caps it. */
+const WIND_DOWN_BATCH = 200;
+
 const key = (item: Pick<EstateItem, "resource_type" | "resource_id">) =>
   `${item.resource_type}:${item.resource_id}`;
 
@@ -66,12 +69,7 @@ export function DetailEstate({ membershipId }: { membershipId: string }) {
       <SectionTitle tone="bg-[var(--series-2)]">
         <span id="hk-detail-estate">{t("title")}</span>
       </SectionTitle>
-      <Estate
-        key={read.data.items.map(key).join()}
-        membershipId={membershipId}
-        items={read.data.items}
-        personal={read.data.personal}
-      />
+      <Estate membershipId={membershipId} items={read.data.items} personal={read.data.personal} />
     </section>
   );
 }
@@ -91,24 +89,27 @@ function Estate({
   const tErrors = useTranslations("errors");
   const orgId = useTenantId();
   const windDown = useWindDown(membershipId);
-  const [chosen, setChosen] = useState(
-    () => new Set(items.filter((item) => !item.others_use).map(key)),
-  );
+  // The items whose box differs from its default, so the list can refetch under it.
+  const [flipped, setFlipped] = useState<ReadonlySet<string>>(new Set());
   const [refused, setRefused] = useState<{ key: string; name: string; reason: string }[]>([]);
-  const picked = items.filter((item) => chosen.has(key(item)));
+  const chosen = (item: EstateItem) => !item.others_use !== flipped.has(key(item));
+  const picked = items.filter(chosen);
   const revokes = picked.some((item) => item.actions[0] === "revoke");
 
-  function toggle(item: EstateItem, on: boolean) {
-    const next = new Set(chosen);
-    if (on) next.add(key(item));
-    else next.delete(key(item));
-    setChosen(next);
+  function toggle(item: EstateItem) {
+    const next = new Set(flipped);
+    if (next.has(key(item))) next.delete(key(item));
+    else next.add(key(item));
+    setFlipped(next);
   }
 
-  async function run(steps: WindDownItem[], undoing: boolean) {
+  // Undo runs after the refetch has dropped what it brings back, so it carries the names.
+  async function run(steps: WindDownItem[], named: ReadonlyMap<string, string>, undoing: boolean) {
     try {
-      const outcomes = await windDown.mutateAsync(steps);
-      const named = new Map(items.map((item) => [key(item), item.name]));
+      const outcomes: WindDownOutcome[] = [];
+      for (let start = 0; start < steps.length; start += WIND_DOWN_BATCH)
+        outcomes.push(...(await windDown.mutateAsync(steps.slice(start, start + WIND_DOWN_BATCH))));
+      setFlipped(new Set());
       setRefused(
         outcomes.flatMap((outcome) =>
           outcome.done
@@ -122,7 +123,7 @@ function Estate({
       toast.success(message, {
         action:
           !undoing && back.length > 0
-            ? { label: tHk("undo"), onClick: () => void run(back, true) }
+            ? { label: tHk("undo"), onClick: () => void run(back, named, true) }
             : undefined,
       });
     } catch (error) {
@@ -140,8 +141,8 @@ function Estate({
             <li key={key(item)} className="flex items-start gap-3 p-3 text-sm">
               <Checkbox
                 aria-label={t("choose", { name: item.name || tType(item.resource_type) })}
-                checked={chosen.has(key(item))}
-                onCheckedChange={(on) => toggle(item, on === true)}
+                checked={chosen(item)}
+                onCheckedChange={() => toggle(item)}
                 className="mt-0.5"
               />
               <div className="min-w-0 flex-1">
@@ -178,7 +179,9 @@ function Estate({
           type="button"
           size="sm"
           disabled={picked.length === 0 || windDown.isPending}
-          onClick={() => void run(picked.map(step), false)}
+          onClick={() =>
+            void run(picked.map(step), new Map(items.map((item) => [key(item), item.name])), false)
+          }
         >
           {t("windDown", { count: picked.length })}
         </Button>

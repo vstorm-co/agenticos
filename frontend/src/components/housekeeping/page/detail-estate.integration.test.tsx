@@ -80,18 +80,33 @@ afterEach(cleanup);
 describe("an inactive member's review", () => {
   it("leaves what others use unchosen and winds the rest down with each item's own step", async () => {
     get.mockResolvedValue(estate([AGENT, ROUTINE, KEY, SHARED], 2));
-    post.mockResolvedValue({
-      outcomes: [
-        { resource_type: "agent", resource_id: "a1", action: "archive", done: true, message: null },
-        { resource_type: "routine", resource_id: "r1", action: "pause", done: true, message: null },
-        {
-          resource_type: "api_key",
-          resource_id: "k1",
-          action: "revoke",
-          done: true,
-          message: null,
-        },
-      ],
+    post.mockImplementationOnce(async () => {
+      get.mockResolvedValue(estate([SHARED], 2));
+      return {
+        outcomes: [
+          {
+            resource_type: "agent",
+            resource_id: "a1",
+            action: "archive",
+            done: true,
+            message: null,
+          },
+          {
+            resource_type: "routine",
+            resource_id: "r1",
+            action: "pause",
+            done: true,
+            message: null,
+          },
+          {
+            resource_type: "api_key",
+            resource_id: "k1",
+            action: "revoke",
+            done: true,
+            message: null,
+          },
+        ],
+      };
     });
     render(<DetailEstate membershipId={MEMBER} />, { wrapper });
 
@@ -132,11 +147,14 @@ describe("an inactive member's review", () => {
           resource_type: "routine",
           resource_id: "r1",
           action: "resume",
-          done: true,
-          message: null,
+          done: false,
+          message: "Review this routine's sources before running it again",
         },
       ],
     });
+    await waitFor(() =>
+      expect(screen.queryByRole("checkbox", { name: "Choose Support" })).toBeNull(),
+    );
     options.action.onClick();
 
     await waitFor(() =>
@@ -147,29 +165,46 @@ describe("an inactive member's review", () => {
         ],
       }),
     );
-    await waitFor(() => expect(toast.success).toHaveBeenLastCalledWith("2 items brought back", {}));
+    await waitFor(() => expect(toast.success).toHaveBeenLastCalledWith("1 item brought back", {}));
+    expect(
+      await screen.findByText(
+        "Digest was not changed: Review this routine's sources before running it again",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("says which items were refused, and why, beside the ones that were done", async () => {
     get.mockResolvedValue(estate([AGENT, ROUTINE]));
-    post.mockResolvedValue({
-      outcomes: [
-        { resource_type: "agent", resource_id: "a1", action: "archive", done: true, message: null },
-        {
-          resource_type: "routine",
-          resource_id: "r1",
-          action: "pause",
-          done: false,
-          message: "This routine is already paused",
-        },
-      ],
+    post.mockImplementation(async () => {
+      get.mockResolvedValue(estate([ROUTINE]));
+      return {
+        outcomes: [
+          {
+            resource_type: "agent",
+            resource_id: "a1",
+            action: "archive",
+            done: true,
+            message: null,
+          },
+          {
+            resource_type: "routine",
+            resource_id: "r1",
+            action: "pause",
+            done: false,
+            message: "This routine is already paused",
+          },
+        ],
+      };
     });
     render(<DetailEstate membershipId={MEMBER} />, { wrapper });
 
     await userEvent.click(await screen.findByRole("button", { name: "Wind down 2 items" }));
 
+    await waitFor(() =>
+      expect(screen.queryByRole("checkbox", { name: "Choose Support" })).toBeNull(),
+    );
     expect(
-      await screen.findByText("Digest was not changed: This routine is already paused"),
+      screen.getByText("Digest was not changed: This routine is already paused"),
     ).toBeInTheDocument();
     expect(toast.success).toHaveBeenCalledWith("1 item wound down", expect.anything());
   });
@@ -183,6 +218,31 @@ describe("an inactive member's review", () => {
     expect(screen.getByRole("button", { name: "Wind down" })).toBeDisabled();
     await userEvent.click(screen.getByRole("checkbox", { name: "Choose Handbook" }));
     expect(screen.getByRole("button", { name: "Wind down 1 item" })).toBeEnabled();
+    await userEvent.click(screen.getByRole("checkbox", { name: "Choose Handbook" }));
+    expect(screen.getByRole("button", { name: "Wind down" })).toBeDisabled();
+  });
+
+  it("sends more items than one request takes in batches the server accepts", async () => {
+    const many = Array.from({ length: 201 }, (_, index) =>
+      entry({ resource_id: `a${index}`, name: `Agent ${index}` }),
+    );
+    get.mockResolvedValue(estate(many));
+    post.mockImplementation(async (_path, body) => ({
+      outcomes: (body as { items: { resource_id: string }[] }).items.map((item) => ({
+        ...item,
+        done: true,
+        message: null,
+      })),
+    }));
+    render(<DetailEstate membershipId={MEMBER} />, { wrapper });
+
+    await userEvent.click(await screen.findByRole("button", { name: "Wind down 201 items" }));
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+    expect(post.mock.calls.map(([, body]) => (body as { items: unknown[] }).items.length)).toEqual([
+      200, 1,
+    ]);
+    expect(vi.mocked(toast.success).mock.lastCall?.[0]).toBe("201 items wound down");
   });
 
   it("shows a refused wind-down as an error", async () => {
