@@ -989,6 +989,27 @@ class TestTheEmbed:
         counted.assert_awaited_once()
 
     @pytest.mark.security
+    @pytest.mark.parametrize("declared", [False, True])
+    async def test_a_page_with_a_form_gets_the_send_relay_and_nothing_else_does(
+        self, declared: bool
+    ) -> None:
+        artifact = _artifact(_ctx(), public_key="k", embed_origins=["https://a.example.com"])
+        latest = _version(artifact)
+        if declared:
+            latest.actions = [{"form_workflow_id": str(uuid.uuid4()), "node_id": str(uuid.uuid4())}]
+        with (
+            patch(f"{PATH}.artifact_repo.get_by_public_key", new=AsyncMock(return_value=artifact)),
+            patch(f"{PATH}.artifact_repo.latest_served", new=AsyncMock(return_value=latest)),
+            patch(f"{PATH}.artifact_repo.count_public_view", new=AsyncMock()),
+        ):
+            embed = await _service().embed("k")
+        document = embed.document.decode()
+        assert ("agenticos:submit" in document) is declared
+        assert ("/public/apps/k/form" in document) is declared
+        assert ("connect-src 'self'" in embed.policy) is declared
+        assert ("connect-src 'none'" in embed.policy) is not declared
+
+    @pytest.mark.security
     async def test_a_page_behind_a_password_is_not_framed_and_says_where_to_open_it(
         self,
     ) -> None:
@@ -1142,6 +1163,7 @@ class TestTheLibrarySet:
             "removeFile",
             "run",
             "saveTask",
+            "submit",
         }
 
 
@@ -1212,7 +1234,13 @@ class TestThePlatformScript:
         for raw in ("<", ">", "&", "\u2028", "\u2029"):
             assert raw not in config
         assert "\\u003c/script\\u003e" in config
-        assert json.loads(config) == {"n": "n-0_Q", "live": True, "names": names, "actions": False}
+        assert json.loads(config) == {
+            "n": "n-0_Q",
+            "live": True,
+            "names": names,
+            "actions": False,
+            "form": False,
+        }
         # The link bridge's close and the data bridge's: none from the names.
         assert script.lower().count("</script") == 2
 
@@ -1227,10 +1255,15 @@ class TestPageActionsFlag:
         return json.loads(script[script.rindex(call) + len(call) : script.rindex(");</script>")])
 
     async def _served(
-        self, audience: Literal["member", "public"], *, actions: bool
+        self,
+        audience: Literal["member", "public"],
+        *,
+        actions: bool,
+        actions_of: list[dict[str, str]] | None = None,
     ) -> artifacts.ServedArtifact:
         artifact = _artifact(_ctx(), public_key="k")
         version = _version(artifact)
+        version.actions = actions_of or []
         storage = MagicMock()
         storage.load = AsyncMock(return_value=b"<p>x</p>")
         member = audience == "member"
@@ -1267,6 +1300,23 @@ class TestPageActionsFlag:
     ) -> None:
         served = await self._served(audience, actions=actions)
         assert self._config(served.document)["actions"] is False
+
+    @pytest.mark.security
+    @pytest.mark.parametrize("audience", ["member", "public"])
+    async def test_a_declared_form_turns_on_submit_for_a_stranger_alone(
+        self, audience: Literal["member", "public"]
+    ) -> None:
+        """A member's page runs actions, confirmed; only a public link's sends to the form."""
+        form = {"form_workflow_id": str(uuid.uuid4()), "node_id": str(uuid.uuid4())}
+        served = await self._served(audience, actions=audience == "member", actions_of=[form])
+        config = self._config(served.document)
+        assert config["form"] is (audience == "public")
+        assert config["actions"] is (audience == "member")
+
+    @pytest.mark.security
+    async def test_a_public_page_without_a_form_cannot_submit(self) -> None:
+        served = await self._served("public", actions=False)
+        assert self._config(served.document)["form"] is False
 
     @pytest.mark.security
     async def test_an_address_with_no_nonce_leaves_it_off(self) -> None:

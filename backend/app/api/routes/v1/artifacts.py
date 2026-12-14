@@ -19,7 +19,9 @@ public link.
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Response, status
+from fastapi import APIRouter, Depends, Query, Request, Response, status
+from fastapi.exceptions import RequestValidationError
+from pydantic import ValidationError
 
 from app.api.deps import (
     ArtifactPublicDataSvc,
@@ -65,6 +67,7 @@ from app.schemas.artifact import (
     ArtifactView,
     PublicArtifactRead,
     PublicArtifactUnlock,
+    PublicFormSubmission,
 )
 from app.schemas.artifact_share_request import (
     ArtifactAccessRequestCreate,
@@ -73,9 +76,11 @@ from app.schemas.artifact_share_request import (
     ArtifactShareRequestRead,
     ArtifactVersionReview,
 )
+from app.schemas.workflow_exposure import WorkflowFormSubmitted
 from app.services import tile_proxy
 from app.services.artifact import library_file
 from app.services.visual import frame_document
+from app.services.workflow_execution.resume import read_workflow_body
 
 router = APIRouter(dependencies=[PUBLIC])
 public_router = APIRouter()
@@ -599,6 +604,41 @@ async def unlock_public_artifact(
 ) -> Any:
     """The version behind a public link with a password. Counted against the link's limit."""
     return await service.public_view(public_key, password=data.password)
+
+
+@public_router.post(
+    "/{public_key}/form",
+    response_model=WorkflowFormSubmitted,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(limit_public_artifact)],
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "content": {"application/json": {"schema": PublicFormSubmission.model_json_schema()}},
+        }
+    },
+)
+async def submit_public_artifact_form(
+    public_key: str, request: Request, service: ArtifactSvc
+) -> Any:
+    """Send a public page's values to the form its version declares, as the form's publisher.
+
+    Posted by the public page or the embed document for the page in their frame. Counted
+    against the link's limit, and against the form's own per-minute allowance. Values that
+    do not fit the form's fields are `422` with `details.problems`, as on the form's own
+    page; a link that opens nothing, another version than `version`, or no open form is
+    `404`, whichever it is.
+    """
+    body = await read_workflow_body(request.stream())
+    try:
+        data = PublicFormSubmission.model_validate_json(body)
+    except ValidationError as exc:
+        problems = [
+            {**problem, "loc": ("body", *problem["loc"])}
+            for problem in exc.errors(include_url=False, include_input=False, include_context=False)
+        ]
+        raise RequestValidationError(problems) from exc
+    return await service.submit_public_form(public_key, data)
 
 
 @content_router.get("/lib/{name:path}", response_class=Response)
