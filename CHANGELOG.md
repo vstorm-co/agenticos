@@ -19,6 +19,11 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- A workflow started from a published page reads that page as `source` beside `payload` - `{kind: "page", page_id, version}`, written by the server and never taken from the page's input - so a step can tell which page started the run (`{{Manual.source.page_id}}`).
+- A published page can declare one form with the new `form` argument of `publish_artifact`: a bound workflow that starts from a published Form trigger. On the page's public link and in its embeds, `agenticos.submit(values)` (`AO.submit` in the page kit) sends values to that form through the page around the frame, with the form's own fields, trap field and per-minute limit; the run starts as the form's publisher and records the page. The page's own policy keeps `connect-src 'none'`, and the visitor sees what was sent.
+
 ## [1.123.0] - 2026-12-14
 
 ### Added

@@ -1,5 +1,5 @@
 ---
-source_sha: "bd31f2aec810"
+source_sha: "1667d2076923"
 ---
 
 # Sicherheit { #security }
@@ -331,6 +331,52 @@ die die Seite nicht ändern kann:
   Antwort ohne Dateiverweise und die erste Zeile eines Fehlers, höchstens 200 Zeichen,
   nur für einen Run, den diese Seite für diese Person gestartet hat.
 
+### Eine öffentliche Seite und ihr Formular { #a-public-page-and-its-form }
+
+Auf einem öffentlichen Link oder in einem Embed kann niemand einen Run bestätigen, also
+bekommt eine Seite dort keine Aktionen. Sie darf trotzdem Werte an einen
+[Form-Trigger](artifacts.md#public-form) senden. Ein Formular steht schon jedem offen, der
+seinen Link hat. Das Ziel ist also, dass eine Seite ihm keine Reichweite hinzufügt, nicht zu
+einem Weg wird, anderswohin zu senden, und nicht mehr verbrauchen kann, als das Formular
+zulässt:
+
+- **Deklariert, nicht gewählt.** Das Formular wird beim Veröffentlichen benannt, von einem
+  Run, der für ein Mitglied handelt, aus den Workflows, die in der Workflows-Capability des
+  Agenten gebunden sind, und mit der Version als dieser Workflow und der Schritt seines
+  Form-Triggers gespeichert. Die Sende-Anfrage nennt kein Formular. Der Server findet das
+  eine, das die ausgelieferte Version deklariert, sodass eine Seite kein Formular erreicht,
+  das sie nicht deklariert hat, und eine veraltete Seite, deren Version nicht mehr
+  ausgeliefert wird, keines.
+- **Kein Netz für die Seite.** Die Richtlinie der Seite behält `connect-src 'none'` und
+  `form-action 'none'`. Sie schickt die Werte an ihre übergeordnete Seite, die sie nur von
+  ihrem eigenen Frame unter der Nonce dieses Ladens annimmt und nur an die eigene
+  Formular-Route des Links sendet. Das Embed-Dokument darf sich dann mit seinem eigenen
+  Origin verbinden und mit nichts sonst.
+- **Kein Zugangsmerkmal wird preisgegeben.** Die Route wird mit dem öffentlichen Schlüssel
+  der Seite adressiert, den der Besucher schon hat. Das Link-Token des Formulars erreicht nie
+  die Seite, die öffentliche Seite oder das Embed. Ein Link hinter einem Passwort muss mit dem
+  Passwort gesendet werden, das wie beim Entsperren geprüft und gegen den Link gezählt wird.
+- **Nicht mehr, als das Formular zulässt.** Jedes Senden verbraucht das eigene Kontingent
+  `RATE_LIMIT_FORM_SUBMISSIONS_PER_MINUTE` des Formulars, geteilt mit der Seite des
+  Formulars, und dazu das Kontingent des Links pro Schlüssel. Das versteckte Fallenfeld des
+  Formulars, seine Feldprüfungen und die Admission-Quote der Organisation gelten
+  unverändert, und pro geöffneter Seite ist jeweils ein Senden unterwegs. Ein Skript, das die
+  Route direkt aufruft, unterliegt denselben Grenzen wie eines, das die eigene Route des
+  Formulars aufruft.
+- **Der Besucher sieht es.** Nichts fragt den Besucher vorher, aber die öffentliche Seite und
+  das Embed zeigen jeden gesendeten Wert als Text und ob er angekommen ist. Eine Seite kann
+  Werte senden, die der Besucher nicht eingegeben hat, etwa die in sie geschriebenen
+  Datensätze. Diese gehen nur an den eigenen Workflow der Organisation, deshalb behandeln
+  dessen Schritte `payload` wie jede Formularantwort: als nicht vertrauenswürdige Eingabe.
+- **Der Run gehört dem Formular.** Er läuft als das Mitglied, das das Formular
+  veröffentlicht hat, bei jedem Senden neu geprüft. Er wird abgelehnt, wenn dieses Mitglied
+  gegangen ist oder den Workflow nicht mehr ausführen darf, und hält Seite und Version als
+  `source` fest. Das Formular zu pausieren oder den Link abzuschalten, beendet es sofort. Wie
+  jede Formularantwort steht ein Senden nicht im Audit-Trail. Der Run schon.
+- **Die Seite erfährt einen Code.** `sent`, `invalid_input` mit den Feldern, die das
+  Formular benannt hat, `rate_limited`, `unavailable`, `busy` oder `failed`. Sie erfährt nie
+  die Adresse des Formulars, seinen Titel, den Run oder warum ein Senden abgelehnt wurde.
+
 ## Eine Routine, die unbeaufsichtigt handelt { #unattended-routines }
 
 Eine Routine läuft mit der Befugnis ihres Erstellers, aber ihren Agent kann jemand
@@ -378,6 +424,7 @@ SOC 2 CC6–CC8.
 | Routen pro Ressource autorisieren im Service, nicht auf der Route | Eine Route, die auf einem Agent, Skill oder einer Collection arbeitet, trägt kein `require()`-Gate — ein Rollen-Gate würde einen Grant-Inhaber abweisen, bevor der Grant greift — und ruft stattdessen `resolve_access` (`app/services/access.py`) | `test_platform_routes.py::TestEveryPlatformRouteIsGuarded` (jede Route ist gegated oder wird im Service entschieden) |
 | Ein Grant erweitert den Zugriff, ohne das Mitglied zu befördern | `resolve_access` pro Ressource nimmt `max(Rollen-Scope, Grant)` (`app/services/access.py`) | `test_resource_access.py::TestGrantsWidenAccess`, `::TestPermissionsGrantsCannotWiden` |
 | Eine Seite startet einen Workflow nur als die Person, die ihn bestätigt | Die Allowlist beim Veröffentlichen (`app/services/artifact_actions.py`), die eigene Liste des Betrachters, die Origin- und Nonce-Prüfungen der Konsole und ihr Bestätigungsdialog (`frontend/src/hooks/use-artifact-actions.ts`), der `acts`-Claim, den nur die Adresse des Betrachters trägt (`app/core/security.py`), und eine Start-Route, die den Workflow als den Aufrufer ausführt und eine andere Version oder eine imitierte Session abweist. Siehe [eine Seite, die Workflows startet](#a-page-that-starts-workflows) | `tests/integration/test_artifact_actions.py`, `tests/integration/test_artifact_action_runs.py`, `src/components/artifacts/artifact-actions.test.tsx` |
+| Eine öffentliche Seite sendet nur an das Formular, das sie deklariert hat | Das mit der Version beim Veröffentlichen gespeicherte Formular (`app/services/artifact_actions.py`), eine nach dem Link adressierte Route, die die ausgelieferte Version und das Passwort prüft (`ArtifactService.submit_public_form`), die eigenen Prüfungen und das Kontingent pro Formular (`WorkflowExposureService.submit_from_page`), das Flag `form`, das nur eine öffentliche Adresse bekommt, und die Frame- und Nonce-Prüfungen der übergeordneten Seite (`frontend/src/hooks/use-public-form.ts`, das Embed-Dokument). Siehe [eine öffentliche Seite und ihr Formular](#a-public-page-and-its-form) | `tests/integration/test_artifact_forms.py`, `tests/api/test_artifact_routes.py`, `src/hooks/use-public-form.test.tsx` |
 | Ein Fremder auf einer öffentlichen Leitung läuft als der Agent, nur mit dessen veröffentlichten Berechtigungen | Der Kontext trägt die Berechtigungen des Agenten und keine Rolle; das Veröffentlichen einer Seite und der MCP-Server der Plattform werden abgelehnt, und das Ausgabenlimit wird beim Öffnen, Binden, Umgebungswechsel, Fortsetzen, Reaktivieren, Veröffentlichen und zur Laufzeit geprüft (`app/services/channels/public_line.py`) | `test_public_line.py` |
 | Eine Kanal-Erwähnung läuft als der Absender, nicht als der Bot | Der eigene `AuthContext` eines verknüpften, aktiven Absenders wird verwendet (`app/services/channels/mentions.py`) | `test_channel_mentions.py::TestAnswer::test_the_run_carries_the_senders_own_role` |
 
