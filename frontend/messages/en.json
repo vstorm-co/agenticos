@@ -11344,7 +11344,7 @@
       "collection": "{name} owns this knowledge base from now on and manages its documents and sources.",
       "skill": "{name} owns this skill from now on and manages it and its versions.",
       "dataset": "{name} owns this dataset from now on and manages its cases.",
-      "routine": "{name} owns this routine from now on, and it runs as them. A routine that acted as its creator stops doing so and pauses until {name} reviews what it may reach. The previous owner keeps only the access they already have to the agent.",
+      "routine": "{name} owns this routine from now on, and it runs as them. A routine that acted as its creator, or let a tool run without asking, stops doing so and pauses until {name} reviews what it may reach. The previous owner keeps only the access they already have to the agent.",
       "eval_suite": "{name} owns this eval suite from now on, and its scheduled runs run as them. The previous owner keeps only the access they already have to the agent."
     }
   },

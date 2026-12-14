@@ -1,5 +1,5 @@
 ---
-source_sha: "715b43f07e1f"
+source_sha: "53230f2000dc"
 ---
 
 # Uprawnienia { #permissions }
@@ -348,8 +348,7 @@ Zmiana działa od razu; nikt nie musi jej przyjmować.
 
 Rutyna, która działała jako jej twórca (**Uruchamiaj jako ja**), przestaje tak
 działać, traci dostęp do komputera i czatu twórcy i zostaje wstrzymana, dopóki nowy
-właściciel nie przejrzy, do czego ma dostęp. Rutyna, która tak nie działała,
-działa dalej, teraz jako nowy właściciel. Suita ewaluacji zachowuje harmonogram i
+właściciel nie przejrzy, do czego ma dostęp. Tak samo rutyna, która pozwalała narzędziu działać bez pytania: była to zgoda poprzedniego twórcy, a nowy właściciel daje własną. Każda inna działa dalej, teraz jako nowy właściciel. Suita ewaluacji zachowuje harmonogram i
 działa jako nowy właściciel.
 
 Obaj właściciele dostają powiadomienie, poza osobą, która dokonała zmiany. Dziennik

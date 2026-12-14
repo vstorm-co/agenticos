@@ -900,7 +900,7 @@
       "collection": "Bundan sonra bu bilgi tabanının sahibi {name}; belgelerini ve kaynaklarını yönetir.",
       "skill": "Bundan sonra bu skill'in sahibi {name}; skill'i ve sürümlerini yönetir.",
       "dataset": "Bundan sonra bu dataset'in sahibi {name}; vakalarını yönetir.",
-      "routine": "Bundan sonra bu rutinin sahibi {name} ve rutin onun adına çalışır. Oluşturucusu adına çalışan bir rutin bunu bırakır ve {name} neye erişebileceğini gözden geçirene kadar duraklatılır. Önceki sahip yalnızca agent'a zaten sahip olduğu erişimi korur.",
+      "routine": "Bundan sonra bu rutinin sahibi {name} ve rutin onun adına çalışır. Oluşturucusu adına çalışan ya da bir aracın sormadan çalışmasına izin veren bir rutin bunu bırakır ve {name} neye erişebileceğini gözden geçirene kadar duraklatılır. Önceki sahip yalnızca agent'a zaten sahip olduğu erişimi korur.",
       "eval_suite": "Bundan sonra bu test paketinin sahibi {name} ve zamanlanmış run'ları onun adına çalışır. Önceki sahip yalnızca agent'a zaten sahip olduğu erişimi korur."
     }
   },

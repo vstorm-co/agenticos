@@ -10765,7 +10765,7 @@
       "collection": "{name} devient dès maintenant propriétaire de cette base de connaissances et gère ses documents et ses sources.",
       "skill": "{name} devient dès maintenant propriétaire de ce skill et gère le skill et ses versions.",
       "dataset": "{name} devient dès maintenant propriétaire de ce dataset et gère ses cas.",
-      "routine": "{name} devient dès maintenant propriétaire de cette routine, qui s’exécute en son nom. Une routine qui agissait au nom de son créateur cesse de le faire et est mise en pause jusqu’à ce que {name} vérifie ce à quoi elle peut accéder. L’ancien propriétaire ne garde que l’accès à l’agent qu’il avait déjà.",
+      "routine": "{name} devient dès maintenant propriétaire de cette routine, qui s’exécute en son nom. Une routine qui agissait au nom de son créateur, ou laissait un outil s’exécuter sans demander, cesse de le faire et est mise en pause jusqu’à ce que {name} vérifie ce à quoi elle peut accéder. L’ancien propriétaire ne garde que l’accès à l’agent qu’il avait déjà.",
       "eval_suite": "{name} devient dès maintenant propriétaire de cette suite d’évaluation, dont les runs planifiés s’exécutent en son nom. L’ancien propriétaire ne garde que l’accès à l’agent qu’il avait déjà."
     }
   },

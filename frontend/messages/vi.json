@@ -11305,7 +11305,7 @@
       "collection": "Từ giờ {name} là chủ sở hữu kho tri thức này và quản lý tài liệu cùng nguồn của nó.",
       "skill": "Từ giờ {name} là chủ sở hữu skill này và quản lý skill cùng các phiên bản.",
       "dataset": "Từ giờ {name} là chủ sở hữu dataset này và quản lý các trường hợp của nó.",
-      "routine": "Từ giờ {name} là chủ sở hữu tác vụ định kỳ này và nó chạy dưới danh nghĩa {name}. Một tác vụ từng hành động thay người tạo sẽ thôi làm vậy và tạm dừng cho đến khi {name} xem lại những gì nó được truy cập. Chủ sở hữu trước chỉ giữ quyền truy cập agent mà họ vốn có.",
+      "routine": "Từ giờ {name} là chủ sở hữu tác vụ định kỳ này và nó chạy dưới danh nghĩa {name}. Một tác vụ từng hành động thay người tạo, hoặc cho phép một công cụ chạy mà không cần hỏi, sẽ thôi làm vậy và tạm dừng cho đến khi {name} xem lại những gì nó được truy cập. Chủ sở hữu trước chỉ giữ quyền truy cập agent mà họ vốn có.",
       "eval_suite": "Từ giờ {name} là chủ sở hữu bộ kiểm thử này và các run theo lịch chạy dưới danh nghĩa {name}. Chủ sở hữu trước chỉ giữ quyền truy cập agent mà họ vốn có."
     }
   },

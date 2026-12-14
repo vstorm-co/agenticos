@@ -11138,7 +11138,7 @@
       "collection": "{name} ist ab sofort Eigentümer dieser Wissensdatenbank und verwaltet ihre Dokumente und Quellen.",
       "skill": "{name} ist ab sofort Eigentümer dieses Skills und verwaltet ihn und seine Versionen.",
       "dataset": "{name} ist ab sofort Eigentümer dieses Datasets und verwaltet seine Fälle.",
-      "routine": "{name} ist ab sofort Eigentümer dieser Routine, und sie läuft im Namen von {name}. Eine Routine, die als ihr Ersteller handelte, tut das nicht mehr und wird pausiert, bis {name} prüft, worauf sie zugreifen darf. Der bisherige Eigentümer behält nur den Zugriff auf den Agent, den er schon hat.",
+      "routine": "{name} ist ab sofort Eigentümer dieser Routine, und sie läuft im Namen von {name}. Eine Routine, die als ihr Ersteller handelte oder ein Tool ohne Rückfrage laufen ließ, tut das nicht mehr und wird pausiert, bis {name} prüft, worauf sie zugreifen darf. Der bisherige Eigentümer behält nur den Zugriff auf den Agent, den er schon hat.",
       "eval_suite": "{name} ist ab sofort Eigentümer dieser Eval-Suite, und ihre geplanten Runs laufen im Namen von {name}. Der bisherige Eigentümer behält nur den Zugriff auf den Agent, den er schon hat."
     }
   },

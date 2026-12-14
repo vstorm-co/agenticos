@@ -1,5 +1,5 @@
 ---
-source_sha: "715b43f07e1f"
+source_sha: "53230f2000dc"
 ---
 
 # Berechtigungen { #permissions }
@@ -369,8 +369,7 @@ annehmen.
 
 Eine Routine, die als ihr Ersteller handelte (**Als ich ausführen**), tut das nicht
 mehr, verliert den Computer und Chat des Erstellers und wird pausiert, bis der neue
-Eigentümer prüft, worauf sie zugreifen darf. Eine, die das nicht tat, läuft weiter,
-jetzt als der neue Eigentümer. Eine Eval-Suite behält ihren Zeitplan und läuft als
+Eigentümer prüft, worauf sie zugreifen darf. Ebenso eine, die ein Werkzeug ohne Rückfrage laufen ließ: Das war die Zustimmung des bisherigen Erstellers, und der neue Eigentümer gibt seine eigene. Jede andere läuft weiter, jetzt als der neue Eigentümer. Eine Eval-Suite behält ihren Zeitplan und läuft als
 der neue Eigentümer.
 
 Beide Eigentümer werden benachrichtigt, außer wer die Änderung vornahm. Das

@@ -330,7 +330,7 @@ change is immediate; nobody has to accept it.
 
 A routine that acted as its creator (**Run as me**) stops doing so, leaves the
 creator's computer and chat, and pauses until the new owner reviews what it may
-reach. One that did not keeps running, now as the new owner. An eval suite keeps
+reach. So does one that let a tool run without asking: that was the previous creator's consent, and the new owner gives their own. Any other keeps running, now as the new owner. An eval suite keeps
 its schedule and runs as the new owner.
 
 Both owners are notified, except whoever made the change. The audit log records

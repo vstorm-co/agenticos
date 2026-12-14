@@ -10826,7 +10826,7 @@
       "collection": "Od teraz właścicielem tej bazy wiedzy jest {name} i zarządza jej dokumentami i źródłami.",
       "skill": "Od teraz właścicielem tego skilla jest {name} i zarządza nim oraz jego wersjami.",
       "dataset": "Od teraz właścicielem tego datasetu jest {name} i zarządza jego przypadkami.",
-      "routine": "Od teraz właścicielem tej rutyny jest {name} i rutyna działa w imieniu tej osoby. Rutyna, która działała jako jej twórca, przestaje tak działać i zostaje wstrzymana, dopóki {name} nie przejrzy, do czego ma dostęp. Poprzedni właściciel zachowuje tylko taki dostęp do agenta, jaki już miał.",
+      "routine": "Od teraz właścicielem tej rutyny jest {name} i rutyna działa w imieniu tej osoby. Rutyna, która działała jako jej twórca albo pozwalała narzędziu działać bez pytania, przestaje tak działać i zostaje wstrzymana, dopóki {name} nie przejrzy, do czego ma dostęp. Poprzedni właściciel zachowuje tylko taki dostęp do agenta, jaki już miał.",
       "eval_suite": "Od teraz właścicielem tej suity ewaluacji jest {name}, a jej zaplanowane runy działają w imieniu tej osoby. Poprzedni właściciel zachowuje tylko taki dostęp do agenta, jaki już miał."
     }
   },

@@ -25,9 +25,10 @@ Two things are versioned separately from this file and worth knowing about:
   knowledge base, skill or dataset changes hands from **Transfer** on the owner's row of
   the Share dialog; a routine and an eval suite from their own row. Its owner, or an
   Owner or Admin, picks a member whose role can manage it, and the previous owner keeps
-  an edit grant unless that is turned off. A routine that ran as its creator stops doing
-  so and pauses until the new owner reviews it. Credentials never move. Both owners are
-  notified, and an inactive member's review offers **Transfer to…** for what they own.
+  an edit grant unless that is turned off. A routine that ran as its creator, or let a
+  tool run without asking, pauses until the new owner reviews it. Credentials never move.
+  Both owners are notified, and an inactive member's review offers **Transfer to…** for
+  what they own.
   See [Changing the owner](docs/permissions.md#changing-the-owner).
 - **Housekeeping finds what nobody uses any more, and archiving keeps it instead of
   deleting it.** See [Housekeeping](docs/governance.md#housekeeping).

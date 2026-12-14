@@ -1,5 +1,5 @@
 ---
-source_sha: "715b43f07e1f"
+source_sha: "53230f2000dc"
 ---
 
 # Permisos { #permissions }
@@ -362,8 +362,7 @@ pasan desde su propia fila. El cambio es inmediato; nadie tiene que aceptarlo.
 
 Una rutina que actuaba como su creador (**Ejecutar como yo**) deja de hacerlo,
 pierde el equipo y el chat del creador y queda en pausa hasta que el nuevo
-propietario revise a qué puede acceder. Una que no lo hacía sigue ejecutándose,
-ahora como el nuevo propietario. Una suite de evaluación conserva su programación
+propietario revise a qué puede acceder. Lo mismo ocurre con una que dejaba una herramienta ejecutarse sin preguntar: era el consentimiento del creador anterior, y el nuevo propietario da el suyo. Cualquier otra sigue ejecutándose, ahora como el nuevo propietario. Una suite de evaluación conserva su programación
 y se ejecuta como el nuevo propietario.
 
 Se avisa a ambos propietarios, salvo a quien hizo el cambio. El registro de

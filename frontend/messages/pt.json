@@ -11228,7 +11228,7 @@
       "collection": "{name} passa a ser o dono desta base de conhecimento e gerencia os documentos e as fontes dela.",
       "skill": "{name} passa a ser o dono desta skill e gerencia a skill e as versões dela.",
       "dataset": "{name} passa a ser o dono deste dataset e gerencia os casos dele.",
-      "routine": "{name} passa a ser o dono desta rotina, que roda em nome de {name}. Uma rotina que agia como seu criador deixa de fazê-lo e fica pausada até que {name} revise o que ela pode acessar. O dono anterior mantém apenas o acesso ao agent que já tinha.",
+      "routine": "{name} passa a ser o dono desta rotina, que roda em nome de {name}. Uma rotina que agia como seu criador, ou deixava uma ferramenta rodar sem perguntar, deixa de fazê-lo e fica pausada até que {name} revise o que ela pode acessar. O dono anterior mantém apenas o acesso ao agent que já tinha.",
       "eval_suite": "{name} passa a ser o dono desta suíte de avaliação, e os runs agendados rodam em nome de {name}. O dono anterior mantém apenas o acesso ao agent que já tinha."
     }
   },

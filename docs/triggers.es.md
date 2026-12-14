@@ -1,5 +1,5 @@
 ---
-source_sha: "538d8b250380"
+source_sha: "16492893f5af"
 ---
 
 # Configurar un trigger de evento { #setting-up-an-event-trigger }
@@ -176,7 +176,7 @@ consulta [Archivar un agent](concepts.md#archiving-an-agent).
 Una rutina se puede pasar a otro miembro que pueda ejecutar su agent, con el icono de transferir de su
 fila. Una que actuaba como su creador deja de hacerlo: **Ejecutar como yo** se desactiva, lo que
 alcanzaba en el equipo o el chat del creador se pierde, y queda en pausa hasta que el nuevo propietario
-revise a qué puede acceder. Una que no lo hacía sigue ejecutándose como el nuevo propietario.
+revise a qué puede acceder. Lo mismo ocurre con una que dejaba una herramienta ejecutarse sin preguntar, porque ese consentimiento era del creador anterior. Cualquier otra sigue ejecutándose como el nuevo propietario.
 Devolverla no vuelve a activar **Ejecutar como yo**; consulta
 [Cambiar el propietario](permissions.md#changing-the-owner).
 

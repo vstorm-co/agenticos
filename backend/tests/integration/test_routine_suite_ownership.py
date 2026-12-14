@@ -108,6 +108,39 @@ class TestRoutine:
         assert trigger.is_active is True
         assert trigger.setup_required is False
 
+    async def test_a_tool_the_previous_creator_let_run_freely_asks_the_new_one_again(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        creator = await tenant.person("builder")
+        taker = await tenant.person("builder")
+        agent = await tenant.agent()
+        trigger = await tenant.routine(
+            agent,
+            creator=creator,
+            is_active=True,
+            approved_sources={
+                "mode": "fixed",
+                "tools": [
+                    {"capability_id": "sandbox", "tool_id": "execute", "setting": "allow"},
+                    {"capability_id": "sandbox", "tool_id": "read_file", "setting": "off"},
+                ],
+            },
+        )
+
+        await _hand_routine(db, creator, trigger, taker)
+
+        await db.refresh(trigger)
+        assert trigger.is_active is False
+        assert trigger.setup_required is True
+        assert trigger.approved_sources is not None
+        assert trigger.approved_sources["tools"] == [
+            {"capability_id": "sandbox", "tool_id": "read_file", "setting": "off"}
+        ]
+        entry = await _audit(db, trigger.id)
+        assert entry.details is not None
+        assert entry.details["acted_as_creator"] is False
+        assert entry.details["paused"] is True
+
     async def test_one_answering_in_its_creators_chat_answers_the_new_creator_instead(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:
