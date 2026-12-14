@@ -22,6 +22,9 @@ Two things are versioned separately from this file and worth knowing about:
 ### Fixed
 
 - A temporary network or server error during a large project or chat upload retries the affected part up to three times. The final request still requires confirmation before the console reports success.
+- Python with actions now compresses large checkpoints before the next call.
+  Scripts can resume with up to 4 MiB of state when it fits the 512 KiB storage
+  limit. A script that exceeds either bound stops before dispatching that call.
 
 ## [1.123.1] - 2026-12-14
 

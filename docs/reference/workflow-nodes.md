@@ -1504,7 +1504,9 @@ If you saved **Compare texts** as `compare`, `compare(a=args["expected"], b=args
 
 If you saved an MCP tool binding as `lookup`, call `lookup(arguments={"hostname": "leaf-01"})` and read its `structured` or `text` field. An action failure follows the Python step's workflow error policy, not a Python `except` clause. Use a normal result, such as an approval decision, for branches you expect.
 
-Calls run in order, up to 100 per script. The interpreter saves its place before each call (up to 512 KiB of interpreter state). An approval belongs to that call, not the entire script. A write whose outcome is unknown follows the action's own recovery rules. Retrying a failed run reuses completed calls with matching arguments; it does not silently repeat an unconfirmed write. Triggers, graph routing and both Finish steps stay on the canvas.
+Calls run in order, up to 100 per script. The interpreter saves its place before each call. The interpreter compresses states larger than 512 KiB. It accepts up to 4 MiB before compression and stores up to 512 KiB. In a pagination loop, clear the previous page and loop variables before fetching the next page.
+
+An approval belongs to that call, not the entire script. A write whose outcome is unknown follows the action's own recovery rules. Retrying a failed run reuses completed calls with matching arguments; it does not silently repeat an unconfirmed write. Triggers, graph routing and both Finish steps stay on the canvas.
 
 Replaying a stored result reserves no budget. If a pure action or an HTTP GET receives different arguments on retry, the same bound action runs again with the new values. A failed write can run in a new retry if every prior attempt recorded that it stopped before sending. A timeout after sending, or an older attempt without that evidence, is not safe to repeat automatically.
 
@@ -1520,7 +1522,7 @@ A paused **Python with actions** step can only resume with the Monty version tha
 | Several calls are awaited at once | `PYTHON_ACTION_ASYNC` |
 | The script makes a 101st call | `PYTHON_ACTION_LIMIT` |
 | The call arguments exceed the inline byte limit | `PYTHON_ACTION_INPUT_TOO_LARGE` |
-| The interpreter state at a call exceeds 512 KiB | `PYTHON_CHECKPOINT_TOO_LARGE` |
+| The state exceeds 4 MiB or still exceeds 512 KiB after compression | `PYTHON_CHECKPOINT_TOO_LARGE` |
 | The interpreter cannot restore a saved checkpoint | `PYTHON_CHECKPOINT_INVALID`, never bypassed |
 | A bound action or its resources are no longer available to the run | `SCRIPT_ACTION_UNAVAILABLE`, the run ends |
 | A retry cannot prove an earlier write was not sent | `SCRIPT_ACTION_RETRY_UNSAFE`, the run ends |
