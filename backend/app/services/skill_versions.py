@@ -645,9 +645,10 @@ class SkillVersionService:
             | {fork.latest_version_id for fork in forks if fork.latest_version_id},
             organization_id=ctx.organization_id,
         )
-        now = datetime.now(UTC)
-        served = await skill_version_repo.forks_served_since(
-            self.db, organization_id=ctx.organization_id, fork_ids=ids, since=now - ARCHIVE_AFTER
+        from app.services.skill_agents import SkillAgentService
+
+        unused = await SkillAgentService(self.db).unused_forks(
+            ctx.organization_id, forks, now=datetime.now(UTC)
         )
         people = await self.people(ctx, [fork.created_by_user_id for fork in forks])
         _, by_fork = await self._counts(skill)
@@ -679,12 +680,7 @@ class SkillVersionService:
                     changes=changes[fork.id],
                     behind_main=behind.get(base.number, 0),
                     agents=by_fork[fork.id],
-                    archive_candidate=(
-                        fork.archived_at is None
-                        and fork.created_at < now - ARCHIVE_AFTER
-                        and fork.id not in served
-                        and not by_fork[fork.id]
-                    ),
+                    archive_candidate=fork.id in unused,
                     archived_at=fork.archived_at,
                     created_by=(
                         people.get(fork.created_by_user_id) if fork.created_by_user_id else None

@@ -1,5 +1,5 @@
 ---
-source_sha: "e8bff373bfd2"
+source_sha: "1c947f1f9c76"
 ---
 
 # Governance { #governance }
@@ -3001,7 +3001,10 @@ Dziś pojawiają się te podpowiedzi:
   serwowany w ostatnich 30 dniach i którego nie czyta żaden agent, ani w
   serwowanej wersji, ani w wersji roboczej. Podlega przełącznikowi progu dla
   skilli i ma własne, stałe 30 dni. Fork czeka, dopóki jego skill jest
-  podpowiadany, i nigdy nie jest podpowiadany do usunięcia.
+  podpowiadany, i nigdy nie jest podpowiadany do usunięcia. Fork bez własnej
+  wersji nigdy nie jest podpowiadany: serwuje swoją bazę, a run zapisuje tylko
+  wersję, którą mu serwowano. Lista forków skilla proponuje dokładnie te forki,
+  które podpowiada ta reguła.
 - **Zarchiwizuj** serwer MCP organizacji, którego narzędzi żaden agent nie
   wywołał przez próg dla połączeń MCP. Liczy się tylko wywołanie narzędzia w
   runie, który liczy się dla agenta. Serwer związany z agentem, który działał w

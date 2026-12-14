@@ -2845,7 +2845,10 @@ These suggestions are raised today:
 - **Archive** a skill fork older than 30 days that no run was served in the
   last 30 days and that no agent reads, in a served version or its draft. It
   follows the skill threshold's switch and keeps its own fixed 30 days. A fork
-  waits while its skill is suggested, and is never suggested for deletion.
+  waits while its skill is suggested, and is never suggested for deletion. A
+  fork with no version of its own is never suggested: it serves its base, and a
+  run records only the version it was served. The skill's fork list offers
+  exactly the forks this suggests.
 - **Archive** an organization MCP server no agent has called for the MCP
   connection threshold. Only a tool call in a run that counts for an agent
   counts. A server bound to an agent that ran within the threshold, including

@@ -64,6 +64,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 - Two directory sign-ins at the same moment no longer deadlock when both add or remove memberships in the same organizations: the sync takes each organization's membership in the order of its id.
 
+- A skill's fork list no longer offers to archive a fork that has no version of its own, whose runs are recorded against the base it serves, or one only an agent's draft reads, which archiving refuses. The list and Housekeeping now decide with the same test.
+
 ### Upgrading
 
 - Housekeeping adds migrations `0463_routine_archive` to
