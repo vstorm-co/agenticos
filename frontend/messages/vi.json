@@ -11869,7 +11869,8 @@
     "dropboxPreviousKept": "Quyền Dropbox cũ vẫn có hiệu lực vì một thông tin xác thực khác đang sử dụng quyền này.",
     "dropboxPreviousRevoking": "AgenticOS đang yêu cầu Dropbox thu hồi quyền đã cấp trước đó. Nếu Dropbox không xác nhận, quản trị viên của tổ chức sẽ được yêu cầu thu hồi quyền trên Dropbox.",
     "secretDeletedDropbox": "Đã xóa bí mật. Agent dùng bí mật này sẽ gặp lỗi trong lần chạy kế tiếp. AgenticOS yêu cầu Dropbox thu hồi quyền nếu không còn thông tin xác thực nào khác sử dụng quyền này.",
-    "usedByEntry": "{name} ({kind, select, agent {agent} mcp_connection {kết nối MCP} channel_bot {bot kênh} other {}})",
+    "usedByEntry": "{name} ({kind, select, agent {agent} agent_environment {môi trường} routine {tác vụ định kỳ} workflow {quy trình} knowledge_base {kho tri thức} sync_source {nguồn đồng bộ} model_profile {hồ sơ mô hình} mcp_connection {kết nối MCP} channel_bot {bot kênh} service_connection {kết nối dịch vụ} sandbox_connection {kết nối sandbox} external_agent {agent từ xa} organization {tổ chức} watch {theo dõi} conversation_task {tác vụ} other {}})",
+    "usedByMembers": "{kind, select, knowledge_base {kho tri thức của một thành viên} sync_source {nguồn đồng bộ trong kho của một thành viên} mcp_connection {kết nối MCP của một thành viên} watch {theo dõi của một thành viên} conversation_task {tác vụ trong chat của một thành viên} other {mục của một thành viên}}",
     "usedByMore": "+{count}"
   },
   "context": {

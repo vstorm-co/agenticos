@@ -10454,7 +10454,8 @@
     "dropboxPreviousKept": "Wcześniejsza autoryzacja Dropbox pozostała ważna, ponieważ korzysta z niej inne poświadczenie tutaj.",
     "dropboxPreviousRevoking": "AgenticOS prosi Dropbox o unieważnienie wcześniejszej autoryzacji. Jeśli Dropbox tego nie potwierdzi, administratorzy tej organizacji dostaną powiadomienie, by zakończyć ją w Dropbox.",
     "secretDeletedDropbox": "Sekret usunięty. Każdy agent, który go używa, padnie przy następnym runie. AgenticOS prosi Dropbox o unieważnienie tej autoryzacji, chyba że korzysta z niej inne poświadczenie tutaj.",
-    "usedByEntry": "{name} ({kind, select, agent {agent} mcp_connection {połączenie MCP} channel_bot {bot kanału} other {}})",
+    "usedByEntry": "{name} ({kind, select, agent {agent} agent_environment {środowisko} routine {rutyna} workflow {workflow} knowledge_base {baza wiedzy} sync_source {źródło synchronizacji} model_profile {profil modelu} mcp_connection {połączenie MCP} channel_bot {bot kanału} service_connection {połączenie z usługą} sandbox_connection {połączenie sandboxa} external_agent {zdalny agent} organization {organizacja} watch {obserwacja} conversation_task {zadanie} other {}})",
+    "usedByMembers": "{kind, select, knowledge_base {baza wiedzy członka} sync_source {źródło synchronizacji w bazie wiedzy członka} mcp_connection {połączenie MCP członka} watch {obserwacja członka} conversation_task {zadanie w czacie członka} other {element członka}}",
     "usedByMore": "+{count}"
   },
   "context": {

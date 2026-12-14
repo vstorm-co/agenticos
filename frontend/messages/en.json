@@ -11908,7 +11908,8 @@
     "dropboxPreviousKept": "The earlier Dropbox authorization was left valid because another credential here uses it.",
     "dropboxPreviousRevoking": "AgenticOS is asking Dropbox to revoke the earlier authorization. If Dropbox does not confirm it, this organization's admins are told to end it in Dropbox.",
     "secretDeletedDropbox": "Secret deleted. Any agent using it fails at its next run. AgenticOS asks Dropbox to revoke this authorization unless another credential here uses it.",
-    "usedByEntry": "{name} ({kind, select, agent {agent} mcp_connection {MCP connection} channel_bot {channel bot} other {}})",
+    "usedByEntry": "{name} ({kind, select, agent {agent} agent_environment {environment} routine {routine} workflow {workflow} knowledge_base {knowledge base} sync_source {sync source} model_profile {model profile} mcp_connection {MCP connection} channel_bot {channel bot} service_connection {service connection} sandbox_connection {sandbox connection} external_agent {remote agent} organization {organization} watch {watch} conversation_task {task} other {}})",
+    "usedByMembers": "{kind, select, knowledge_base {a member's knowledge base} sync_source {a sync source in a member's knowledge base} mcp_connection {a member's MCP connection} watch {a member's watch} conversation_task {a task in a member's chat} other {a member's item}}",
     "usedByMore": "+{count}"
   },
   "context": {

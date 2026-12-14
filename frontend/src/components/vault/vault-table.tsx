@@ -3,6 +3,7 @@
 import { isChatGPTSignInKind } from "@/types/secrets";
 
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { LogIn, RotateCw, Trash2, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { ProviderIcon } from "./provider-icon";
@@ -16,6 +17,7 @@ import {
   EntityAvatar,
   type Column,
 } from "@/components/ui";
+import { ROUTES } from "@/lib/constants";
 import type { HousekeepingFinding } from "@/lib/housekeeping-api";
 import type { Secret, SecretPurpose, SecretUsage } from "@/types/secrets";
 import type { ConnectedAccount } from "@/types/mirage";
@@ -68,24 +70,68 @@ function RowAction({
   );
 }
 
+/** Where a user of a key is managed, when it has a page a Vault admin can open. */
+function usageHref(use: SecretUsage): string | null {
+  if (use.id === null) return null;
+  switch (use.kind) {
+    case "agent":
+      return ROUTES.AGENT_DETAIL(use.id);
+    case "agent_environment":
+      return use.parent_id ? ROUTES.AGENT_DETAIL(use.parent_id) : null;
+    case "routine":
+      return ROUTES.ROUTINES;
+    case "workflow":
+      return ROUTES.WORKFLOW_DETAIL(use.id);
+    case "knowledge_base":
+      return ROUTES.RAG_DETAIL(use.id);
+    case "sync_source":
+      return use.parent_id ? ROUTES.RAG_DETAIL(use.parent_id) : null;
+    case "mcp_connection":
+      return ROUTES.MCP_SERVERS;
+    case "channel_bot":
+      return ROUTES.CHANNELS;
+    case "sandbox_connection":
+      return ROUTES.SANDBOXES;
+    case "external_agent":
+      return ROUTES.REMOTE_AGENTS;
+    case "organization":
+      return ROUTES.ORG_SETTINGS(use.id);
+    default:
+      return null;
+  }
+}
+
 /** The first user on one line, the rest counted, and every one of them in the tooltip. */
 function SecretUsers({ first, rest }: { first: SecretUsage; rest: SecretUsage[] }) {
   const t = useTranslations("vault");
+  const label = (use: SecretUsage) =>
+    use.name === null ? t("usedByMembers", { kind: use.kind }) : use.name;
   const all = [first, ...rest]
-    .map((use) => t("usedByEntry", { kind: use.kind, name: use.name }))
+    .map((use) =>
+      use.name === null ? label(use) : t("usedByEntry", { kind: use.kind, name: use.name }),
+    )
     .join(", ");
+  const href = usageHref(first);
+  const content = (
+    <>
+      <span className="truncate">{label(first)}</span>
+      {rest.length > 0 && (
+        <span className="shrink-0">{t("usedByMore", { count: rest.length })}</span>
+      )}
+    </>
+  );
+  const className = "flex max-w-full min-w-0 items-center gap-1 text-left";
   return (
     <ActionTooltip label={all}>
-      <button
-        type="button"
-        aria-label={all}
-        className="flex max-w-full min-w-0 items-center gap-1 text-left"
-      >
-        <span className="truncate">{first.name}</span>
-        {rest.length > 0 && (
-          <span className="shrink-0">{t("usedByMore", { count: rest.length })}</span>
-        )}
-      </button>
+      {href ? (
+        <Link href={href} aria-label={all} className={`${className} hover:underline`}>
+          {content}
+        </Link>
+      ) : (
+        <button type="button" aria-label={all} className={className}>
+          {content}
+        </button>
+      )}
     </ActionTooltip>
   );
 }

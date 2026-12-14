@@ -11650,7 +11650,8 @@
     "dropboxPreviousKept": "Попередню авторизацію Dropbox залишено чинною, бо її використовують інші облікові дані тут.",
     "dropboxPreviousRevoking": "AgenticOS просить Dropbox відкликати попередню авторизацію. Якщо Dropbox цього не підтвердить, адміністраторам цієї організації повідомлять, що її потрібно завершити в Dropbox.",
     "secretDeletedDropbox": "Секрет видалено. Будь-який агент, що його використовує, завершиться помилкою під час наступного запуску. AgenticOS попросить Dropbox відкликати цю авторизацію, якщо її не використовують інші облікові дані тут.",
-    "usedByEntry": "{name} ({kind, select, agent {агент} mcp_connection {з'єднання MCP} channel_bot {бот каналу} other {}})",
+    "usedByEntry": "{name} ({kind, select, agent {агент} agent_environment {середовище} routine {регулярне завдання} workflow {робочий процес} knowledge_base {база знань} sync_source {джерело синхронізації} model_profile {профіль моделі} mcp_connection {з'єднання MCP} channel_bot {бот каналу} service_connection {з'єднання зі службою} sandbox_connection {з'єднання з сендбоксом} external_agent {віддалений агент} organization {організація} watch {спостереження} conversation_task {завдання} other {}})",
+    "usedByMembers": "{kind, select, knowledge_base {база знань учасника} sync_source {джерело синхронізації в базі знань учасника} mcp_connection {з'єднання MCP учасника} watch {спостереження учасника} conversation_task {завдання в чаті учасника} other {елемент учасника}}",
     "usedByMore": "+{count}"
   },
   "context": {

@@ -11792,7 +11792,8 @@
     "dropboxPreviousKept": "De eerdere Dropbox-autorisatie is geldig gelaten omdat een andere inloggegevens hier haar gebruiken.",
     "dropboxPreviousRevoking": "AgenticOS vraagt Dropbox de eerdere autorisatie in te trekken. Bevestigt Dropbox dit niet, dan krijgen de beheerders van deze organisatie bericht om haar in Dropbox te beëindigen.",
     "secretDeletedDropbox": "Geheim verwijderd. Elke agent die het gebruikt, faalt bij zijn volgende run. AgenticOS vraagt Dropbox deze autorisatie in te trekken, tenzij andere inloggegevens hier haar gebruiken.",
-    "usedByEntry": "{name} ({kind, select, agent {agent} mcp_connection {MCP-verbinding} channel_bot {kanaalbot} other {}})",
+    "usedByEntry": "{name} ({kind, select, agent {agent} agent_environment {omgeving} routine {routine} workflow {workflow} knowledge_base {kennisbank} sync_source {synchronisatiebron} model_profile {modelprofiel} mcp_connection {MCP-verbinding} channel_bot {kanaalbot} service_connection {serviceverbinding} sandbox_connection {sandboxverbinding} external_agent {externe agent} organization {organisatie} watch {watch} conversation_task {taak} other {}})",
+    "usedByMembers": "{kind, select, knowledge_base {kennisbank van een lid} sync_source {synchronisatiebron in de kennisbank van een lid} mcp_connection {MCP-verbinding van een lid} watch {watch van een lid} conversation_task {taak in de chat van een lid} other {item van een lid}}",
     "usedByMore": "+{count}"
   },
   "context": {
