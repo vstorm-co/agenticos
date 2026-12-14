@@ -123,6 +123,12 @@ class BackgroundJob(Base, TimestampMixin):
             unique=True,
             postgresql_where=sa_text("status = 'running' AND concurrency_key IS NOT NULL"),
         ),
+        # The runs a person asked from a record's comments, whose answers wait for them.
+        Index(
+            "background_jobs_comment_ask_idx",
+            sa_text("(payload #>> '{reply,record_id}')"),
+            postgresql_where=sa_text("kind = 'run-agent'"),
+        ),
         # The panel's listing, newest first, and the retention sweep's cutoff.
         Index("background_jobs_status_created_idx", "status", sa_text("created_at DESC")),
         Index(

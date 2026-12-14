@@ -604,9 +604,11 @@ class TestWiring:
             text_items=[],
             page_label=None,
             height=800.0,
+            structure_tree=None,
+            vector_graphics=None,
         )
         engine = SimpleNamespace(parse=lambda _path: SimpleNamespace(pages=[page]))
-        monkeypatch.setattr(LiteParseParser, "_build", lambda _self, *, ocr: engine)
+        monkeypatch.setattr(LiteParseParser, "_build", lambda _self, *, ocr, turned=(): engine)
         path = tmp_path / "a.pdf"
         path.write_bytes(b"%PDF")
 

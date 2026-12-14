@@ -100,7 +100,7 @@ button; returning to the app rechecks the permission.
 **Settings → Mobile app → Switch server** opens saved connections. Give a server a
 name, scan another pairing code, or enter another address. Up to 20 servers are
 kept. Existing installations migrate their current address automatically. Returning
-to a saved server opens its dashboard and uses its persistent session. Cookies and
+to a saved server opens its chat and uses its persistent session. Cookies and
 offline storage are not copied between origins; signing out or changing account
 continues to clear that account's device cache. Different saved servers must use
 different hostnames: cookies are not isolated by port. Removing a saved entry does
@@ -148,7 +148,8 @@ permission. No Firebase dependency is added.
 | A browser, or the console added to a home screen | Web Push, with the deployment's own key | Settings → Notifications |
 
 Each event's notifications - email, push - are chosen per event under Settings →
-Notifications. A notification opens its page through the app's lock.
+Notifications, where a channel's column header also turns it on or off for every
+event at once. A notification opens its page through the app's lock.
 
 Push registered by a sign-in stops when that session is revoked or expires. A
 linked token is delivered to only when its session belongs to the same user.

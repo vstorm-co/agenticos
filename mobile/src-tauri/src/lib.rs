@@ -405,7 +405,7 @@ fn connect(app: AppHandle, url: String, name: Option<String>) -> Result<(), Stri
     let mut stored = settings(&app);
     stored.remember(server.clone(), name)?;
     save(&app, &stored)?;
-    let login = server.join("dashboard").map_err(|e| e.to_string())?;
+    let login = server.join("chat").map_err(|e| e.to_string())?;
     navigate_console(&app, login)
 }
 
@@ -875,12 +875,13 @@ pub fn run() {
             }
             app.manage(Managed(policy));
             let start = match stored.server_url {
-                // The dashboard, not the root: the root sends everyone to the
+                // The chat, not the root: the root sends everyone to the
                 // sign-in form, and a session kept in the app's cookies would be
-                // asked to sign in again on every launch.
+                // asked to sign in again on every launch. The chat is where the
+                // console's own sign-in lands too.
                 Some(server) => {
                     grant_console(handle, &server)?;
-                    let destination = server.join("dashboard")?;
+                    let destination = server.join("chat")?;
                     watch_navigation(handle, &destination)?;
                     WebviewUrl::External(destination)
                 }

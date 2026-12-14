@@ -1,5 +1,5 @@
 ---
-source_sha: "14558badafaa"
+source_sha: "0854b9d640ee"
 ---
 
 # Workflows { #workflows }
@@ -20,7 +20,7 @@ sí no tiene recorrido.
 
 ## Crear y duplicar un workflow { #creating-and-duplicating-a-workflow }
 
-**New workflow** solicita un nombre y quién puede usarlo, con el mismo selector que al crear un agente: todos, solo tú o personas y departamentos elegidos. Elige el disparador, añade opcionalmente descripción y etiquetas y pulsa **Create**. Elegir un disparador no crea el flujo. **Workflow templates** abre una galería de categorías separada; elegir una plantilla abre el formulario con su nombre y descripción completos.
+**New workflow** solicita un nombre y quién puede usarlo, con el mismo selector que al crear un agente: todos, solo tú o personas y departamentos elegidos. Elige el disparador, añade opcionalmente descripción y etiquetas y pulsa **Create**. Elegir un disparador no crea el flujo. **Workflow templates**, en el menú **More actions** de la página junto a **Import** y **Runs**, abre una galería de categorías separada; elegir una plantilla abre el formulario con su nombre y descripción completos. Una lista vacía ofrece **Start from a template** junto a **New workflow**.
 
 Para cambiar el acceso a un workflow existente, ábrelo y elige **More → Settings → Access**. En **General access**, selecciona **Only people with access** o **Everyone in the organization**. Si puedes editar el workflow, también puedes conceder o revocar el acceso a personas y grupos desde aquí. Al cambiarlo a privado, se mantienen los permisos explícitos. Los roles limitados a workflows compartidos pueden perder el acceso; los que abarcan todos los workflows lo conservan. El acceso también se aplica a los runs anteriores; no pausa las programaciones ni desactiva los webhooks.
 

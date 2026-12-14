@@ -288,7 +288,9 @@ export function pageHeading(page: Page, name?: string | RegExp): Locator {
  * agent v1"), never the agent's own state.
  */
 export function pageStatus(page: Page): Locator {
-  return page.getByRole("main").locator("div:has(> h1) > [data-status-ring]");
+  // Inside the title row, not its child: an icon with an audience mark is
+  // wrapped so the mark can sit on its corner.
+  return page.getByRole("main").locator("div:has(> h1) [data-status-ring]");
 }
 
 /**
@@ -529,6 +531,12 @@ export async function gotoRoleMatrix(page: Page): Promise<void> {
     .getByRole("navigation", { name: "Organizations", exact: true })
     .getByRole("link", { name: "Roles", exact: true })
     .click();
+  await openPermissionMatrix(page);
+}
+
+/** The roles page leads with what each role means; the matrix is folded under it. */
+export async function openPermissionMatrix(page: Page): Promise<void> {
+  await page.getByRole("button", { name: /^Show permissions/ }).click();
   await expect(page.getByRole("region", { name: "Permission matrix", exact: true })).toBeVisible();
 }
 
@@ -569,6 +577,24 @@ export async function scopeInMatrix(
 }
 
 /** The disclosure listing the organization's existing model profiles. */
+/**
+ * Unfolds the add-model form's connection settings, where its key and endpoint are.
+ *
+ * An agent that already has a model keeps them folded behind a button; one with
+ * none shows them open. Waiting for either before deciding matters: the button
+ * renders a moment after a provider is picked, and checking for it sooner reads
+ * an unfolded form and then waits forever for a field the fold hides.
+ */
+export async function openConnectionSettings(page: Page): Promise<void> {
+  const fold = page.getByRole("button", { name: /^Connection settings ·/ });
+  const endpoint = page.locator('[id$="-add-model-endpoint"]:visible');
+  await expect(fold.or(endpoint).first()).toBeVisible();
+  if ((await fold.isVisible()) && (await fold.getAttribute("aria-expanded")) !== "true") {
+    await fold.click();
+  }
+  await expect(endpoint).toBeVisible();
+}
+
 export function savedModels(page: Page): Locator {
   return page.getByRole("radiogroup", { name: "Model" });
 }
@@ -623,6 +649,20 @@ export async function chooseLlamaParseKey(
   await key.click();
   await page.getByRole("option", { name: new RegExp(name) }).click();
   await expect(key).toHaveText(new RegExp(name));
+}
+
+/**
+ * Turn off what a new knowledge base starts with on - pictures described and
+ * scans read by a model - for a spec that has no image model to choose. Create
+ * waits for one while either is on.
+ */
+export async function readWithoutModel(dialog: Locator): Promise<void> {
+  const describe = dialog.getByRole("switch", { name: "Describe images", exact: true });
+  await describe.click();
+  await expect(describe).not.toBeChecked();
+  const scans = dialog.getByRole("switch", { name: "Read scanned pages (OCR)", exact: true });
+  await scans.click();
+  await expect(scans).not.toBeChecked();
 }
 
 export async function chooseEmbeddingKey(page: Page, dialog: Locator, name: string): Promise<void> {

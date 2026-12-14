@@ -14,8 +14,10 @@ vi.mock("@/lib/rag-api", async () => {
   const actual = await vi.importActual<typeof import("@/lib/rag-api")>("@/lib/rag-api");
   return { ...actual, findKBDocument: vi.fn() };
 });
-vi.mock("./file-viewer", () => ({
-  FileViewer: ({ doc }: { doc: { filename: string } }) => <div>viewer for {doc.filename}</div>,
+vi.mock("./document-viewer", () => ({
+  KBDocumentViewer: ({ doc }: { doc: { filename: string } }) => (
+    <div>viewer for {doc.filename}</div>
+  ),
 }));
 
 function wrap(children: ReactNode) {

@@ -70,6 +70,12 @@ export function SourceManager() {
             icon={Webhook}
             title={t(canView ? "empty" : "noView")}
             description={canView ? t("emptyDescription") : undefined}
+            // An empty list leads to its first source rather than pointing up.
+            cta={
+              canView && can(Perm.eventSourcesEdit)
+                ? { label: t("createNew"), onClick: () => setEditing("new") }
+                : undefined
+            }
           />
         }
       />

@@ -417,12 +417,10 @@ describe("a Project's Workflow runs", () => {
     expect(remove).toHaveBeenCalledWith("/app-tasks/t1");
   });
 
-  it("says when nothing has run, and when nothing matches", async () => {
+  it("says when nothing has run, with no filters over a list that has nothing to narrow", async () => {
     serve({ "/projects/p1/tasks": { items: [], total: 0 } });
     wrapped(<ProjectWorkflowRuns project={project} />);
     expect(await screen.findByText("No workflow runs yet")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("combobox", { name: "Status" }));
-    await userEvent.click(screen.getByRole("option", { name: "Running" }));
-    expect(await screen.findByText("No runs match")).toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Status" })).not.toBeInTheDocument();
   });
 });

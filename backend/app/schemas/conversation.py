@@ -14,6 +14,7 @@ from app.db.models.agent_run import PartialReason
 from app.schemas.base import BaseSchema, TimestampSchema
 from app.schemas.mcp_app import McpAppRead
 from app.schemas.mention import MentionKind
+from app.schemas.message_reaction import ReactionGroup
 
 if TYPE_CHECKING:
     from app.db.models.user import User
@@ -246,6 +247,19 @@ class ToolCallRead(ToolCallBase):
     mcp_app: McpAppRead | None = Field(
         default=None,
         description="The page the call's MCP server shows with it, where its connection shows pages.",
+    )
+    approval_id: UUID | None = Field(
+        default=None, description="The approval that let this gated call run, if one did."
+    )
+    decided_via: Literal["click", "standing", "plan"] | None = Field(
+        default=None,
+        description=(
+            "How that approval was given: a person's click on the call, a conversation's "
+            "standing consent, or a click on a plan listing it. Null for an ungated call"
+        ),
+    )
+    plan_approval_id: UUID | None = Field(
+        default=None, description="The plan's own approval, when `decided_via` is `plan`."
     )
 
 
@@ -550,6 +564,10 @@ class MessageRead(MessageBase, TimestampSchema):
     rating_count: dict[str, int] | None = Field(
         default=None,
         description="Aggregate counts {likes: N, dislikes: N}",
+    )
+    reactions: list[ReactionGroup] = Field(
+        default_factory=list,
+        description="Emoji people put on this message, grouped, as the reader sees them",
     )
     author: MessageAuthor | None = Field(
         default=None,

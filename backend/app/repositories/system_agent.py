@@ -22,14 +22,16 @@ async def get(db: AsyncSession, *, organization_id: UUID, role: str) -> SystemAg
 
 
 async def provision(db: AsyncSession, *, organization_id: UUID, role: str) -> SystemAgentProfile:
-    """The profile for a role, created disabled on first use.
+    """The profile for a role, created on first use, switched on and with no model.
 
-    Choosing a model and enabling the role are explicit operator decisions. Safe to race - the insert is
-    a no-op when another request provisioned it first.
+    Choosing the model stays an explicit operator decision, and nothing runs
+    without one (#3959): the switch is on so that choosing a model is the only
+    step left. Safe to race - the insert is a no-op when another request
+    provisioned it first.
     """
     await db.execute(
         pg_insert(SystemAgentProfile)
-        .values(organization_id=organization_id, role=role, enabled=False)
+        .values(organization_id=organization_id, role=role, enabled=True)
         .on_conflict_do_nothing(index_elements=["organization_id", "role"])
     )
     profile = await get(db, organization_id=organization_id, role=role)

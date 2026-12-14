@@ -54,7 +54,9 @@ router = APIRouter()
 
 
 @router.get(
-    "/bots", response_model=ChannelBotList, dependencies=[Depends(require(Perm.CHANNELS_MANAGE))]
+    "/bots",
+    response_model=ChannelBotList,
+    dependencies=[ASSISTANT, Depends(require(Perm.CHANNELS_MANAGE))],
 )
 async def list_bots(
     service: OrgChannelBotSvc,

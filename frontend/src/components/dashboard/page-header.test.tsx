@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Building2 } from "lucide-react";
 import { createPortal } from "react-dom";
 import { expect, it, vi } from "vitest";
 import { PageHeader } from "./page-header";
@@ -99,4 +100,21 @@ it("refuses a menu nested in the secondary actions, in development", () => {
   );
   expect(error).toHaveBeenCalledWith(expect.stringContaining("pass it as `menu`"));
   error.mockRestore();
+});
+
+it("marks who the page's thing is for on its icon, or after the title without one", () => {
+  const { rerender } = render(
+    <PageHeader
+      title="Sales pipeline"
+      icon={<span data-testid="icon" />}
+      access={{ icon: Building2, label: "Organization" }}
+    />,
+  );
+  const mark = screen.getByRole("img", { name: "Organization" });
+  expect(mark).toHaveAttribute("title", "Organization");
+  expect(mark.parentElement).toContainElement(screen.getByTestId("icon"));
+  expect(mark.closest("h1")).toBeNull();
+
+  rerender(<PageHeader title="Golden set" access={{ icon: Building2, label: "Private" }} />);
+  expect(screen.getByRole("img", { name: "Private" })).toBeVisible();
 });

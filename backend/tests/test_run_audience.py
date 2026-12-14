@@ -22,6 +22,7 @@ from app.agents.audience import (
     acting_impersonated,
     derive_audience,
     for_no_person,
+    quoting,
     run_impersonated,
     run_person_for,
 )
@@ -348,3 +349,16 @@ def test_an_unlinked_direct_message_on_a_public_line_has_no_person():
     assert audience.user_id is None
     assert audience.private is True
     assert audience.browses_signed_in is False
+
+
+@pytest.mark.security
+def test_a_run_quoting_others_reaches_nothing_of_the_person_s_own():
+    """Codex Security on #3959: a comment answer or a column fill answers where others read."""
+    person = uuid4()
+    own = RunAudience(user_id=person, browses_signed_in=True)
+
+    assert quoting(own, quotes_others=False) is own
+    quoted = quoting(own, quotes_others=True)
+    assert (quoted.user_id, quoted.private) == (person, True)
+    assert quoted.shared_transcript is True
+    assert quoted.browses_signed_in is False

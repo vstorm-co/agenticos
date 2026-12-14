@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Client quote</title>
+<style>
+  :root { --ink:#17151f; --dim:#6b6880; --line:#ebe9f2; --violet:#4f3fd9; --deep:#1d1931; --sun:#ff955f; --paper:#f8f7fb; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 Inter, system-ui, sans-serif; color:var(--ink); background:var(--paper); }
+  main { max-width: 980px; margin: 0 auto; padding: 32px 24px; display:grid; gap:24px; grid-template-columns: 1fr 1.2fr; align-items: stretch; }
+  .hero { background: var(--deep); color:#fff; border-radius: 20px; padding: 28px; display:flex; flex-direction:column; gap:20px; }
+  .kicker { font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:#b9b3e8; }
+  .hero h1 { margin:0; font-size:34px; letter-spacing:-.02em; }
+  .seats { display:grid; grid-template-columns: repeat(16, 1fr); gap:5px; }
+  .seats i { aspect-ratio:1; border-radius:4px; background:#3a335a; }
+  .seats i.on { background:#bbd1ff; }
+  .hero button { margin-top:auto; border:0; border-radius:999px; padding:12px 18px; font:600 14px Inter, sans-serif; background:#fff; color:var(--deep); cursor:pointer; }
+  .panel { background:#fff; border:1px solid var(--line); border-radius:20px; padding:28px; display:flex; flex-direction:column; gap:22px; }
+  .row { display:flex; justify-content:space-between; align-items:center; }
+  label { font-weight:600; }
+  output.count { min-width:72px; text-align:center; border:1px solid var(--line); border-radius:10px; padding:6px 10px; font:600 18px Inter; }
+  input[type=range] { width:100%; accent-color: var(--violet); }
+  .muted { color:var(--dim); font-size:14px; }
+  .total { font-size:52px; font-weight:700; letter-spacing:-.03em; }
+  .total small { font-size:18px; color:var(--dim); font-weight:500; }
+  .lines { border-top:1px solid var(--line); padding-top:16px; display:grid; gap:8px; font-size:14px; }
+  .lines div { display:flex; justify-content:space-between; }
+  .tag { display:inline-flex; gap:6px; align-items:center; background:#eef0ff; color:var(--violet); border-radius:999px; padding:4px 10px; font-size:13px; font-weight:600; }
+</style>
+</head>
+<body>
+<main>
+  <section class="hero">
+    <span class="kicker">Team · Monthly</span>
+    <h1>Client quote</h1>
+    <div class="seats" id="seats"></div>
+    <button type="button">Request 10% off</button>
+  </section>
+  <section class="panel">
+    <div class="row"><label for="n">Seats</label><output class="count" id="count">160</output></div>
+    <input id="n" type="range" min="10" max="240" step="1" value="160">
+    <div class="muted">$45 per seat · Team plan · billed monthly</div>
+    <div><span class="total" id="total">$7,200</span> <small>/ month</small></div>
+    <div class="lines">
+      <div><span>Annual commitment</span><span id="year">$86,400</span></div>
+      <div><span>With 10% off (needs Finance)</span><span id="off">$6,480 / month</span></div>
+      <div><span>Customer</span><span class="tag">Aster Retail</span></div>
+    </div>
+  </section>
+</main>
+<script>
+  const fmt = (n) => "$" + Math.round(n).toLocaleString("en-US");
+  const seats = document.getElementById("seats");
+  for (let i = 0; i < 160; i++) seats.appendChild(document.createElement("i"));
+  function draw() {
+    const n = Number(document.getElementById("n").value);
+    document.getElementById("count").textContent = n;
+    document.getElementById("total").textContent = fmt(n * 45);
+    document.getElementById("year").textContent = fmt(n * 45 * 12);
+    document.getElementById("off").textContent = fmt(n * 45 * 0.9) + " / month";
+    [...seats.children].forEach((cell, i) => cell.classList.toggle("on", i < Math.round(n * 160 / 240)));
+  }
+  document.getElementById("n").addEventListener("input", draw);
+  draw();
+</script>
+</body>
+</html>

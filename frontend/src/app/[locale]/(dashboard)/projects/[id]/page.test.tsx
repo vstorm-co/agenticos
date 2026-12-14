@@ -140,7 +140,7 @@ it("opens a project on Chats while keeping explicit Files links", async () => {
   expect(await screen.findByRole("tab", { selected: true })).toHaveTextContent("Files");
 });
 
-it.each([0, 12])("shows %s chats in the tab without a separate count toolbar", async (count) => {
+it.each([0, 12])("counts %s chats in the tab without a separate count toolbar", async (count) => {
   tab = "chats";
   project = {
     id: "p-1",
@@ -169,9 +169,11 @@ it.each([0, 12])("shows %s chats in the tab without a separate count toolbar", a
     expect(trigger.querySelector("svg")).toHaveClass("size-4", "shrink-0");
     expect(trigger.querySelector("svg")).not.toHaveClass("mr-1.5");
   }
-  expect(chatsTab.querySelector("span[aria-hidden]")).not.toHaveClass("ml-1.5");
+  if (count > 0) expect(chatsTab.querySelector("span[aria-hidden]")).not.toHaveClass("ml-1.5");
   expect(chatsTab).toHaveAccessibleName("Chats");
-  expect(chatsTab).toHaveAccessibleDescription(count === 0 ? "No chats yet" : `${count} chats`);
+  // No count over no chats: the tab's empty state says it once.
+  if (count === 0) expect(chatsTab).not.toHaveAccessibleDescription();
+  else expect(chatsTab).toHaveAccessibleDescription(`${count} chats`);
   act(() =>
     client.setQueryData<InfiniteData<ProjectChatList>>(qk.conversations.inProject("p-1"), {
       pages: [{ items: [], total: count + 1 }],

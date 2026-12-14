@@ -1,12 +1,11 @@
 ---
-source_sha: "52e60e446cad"
+source_sha: "540f6186415d"
 ---
 
 <div class="agenticos-hero" markdown>
 
-![AgenticOS](assets/logo-animated.svg){ .agenticos-hero__mark }
-
-<p class="agenticos-hero__name">AgenticOS</p>
+![AgenticOS](assets/logo-light.svg#only-light){ .agenticos-hero__mark }
+![AgenticOS](assets/logo-dark.svg#only-dark){ .agenticos-hero__mark }
 
 <p class="agenticos-hero__tagline">
 Plataforma de agentes de IA de código abierto y autoalojada para los compañeros de IA de tu empresa. Crea, ejecuta y gobierna agentes en tus propios servidores y modelos: chat compartido, RAG, skills, navegador real, MCP, presupuestos, aprobaciones y registro de auditoría.

@@ -15,10 +15,10 @@ Start from `templates/route-atlas.html`: locally bundled geography, an explicit 
 
 ## Three dimensions
 
-Start with `templates/product-studio.html` for an inspectable product, or the module-based `templates/scene.html` for a teaching model, then art-direct the subject. Keep three.js imports behind the documented local import map. Use module scope; unsupported bare imports and CDN dependencies do not work in this surface.
+`templates/product-studio.html` (an inspectable product) and `templates/scene.html` (a teaching model) show the wiring and a level of craft; art-direct your own subject rather than restyling either. Keep three.js imports behind the documented local import map. Use module scope; unsupported bare imports and CDN dependencies do not work in this surface.
 
 1. Establish scale with a floor, contact shadow or reference grid; aim the camera at the subject. The main object should fill a useful part of the viewport, with room for labels. Set near/far planes deliberately.
-2. Build a hierarchy of forms, materials and light: a readable silhouette, a restrained accent for the moving part, soft hemisphere fill and a directional key. Use color management and tone mapping supported by the bundled three.js release. Avoid a black unlit object in a dark scene or chrome/glow on every surface.
+2. Build a hierarchy of forms, materials and light: a readable silhouette, an accent for the moving part, and lighting with a mood - a studio, a sunset, an underwater haze, a night with lit windows - chosen for the subject. Use color management and tone mapping supported by the bundled three.js release. Avoid a black unlit object in a dark scene or chrome/glow on every surface.
 3. Add structure that teaches: exploded components, a cutaway, a labelled force, a trajectory or one selected part. Keep text as accessible HTML/SVG outside WebGL when possible. Offer named camera views and reset; drag-only navigation is insufficient.
 4. Each control must change a visible property and its numerical explanation. Distinguish a stylized illustration from a physically validated simulation. Include units, approximations and ranges where relevant.
 5. Fit the camera after resize, bound pixel ratio and geometry counts, and dispose replaced geometries/materials. Pause continuous animation offscreen and respect reduced motion. A paused scene should remain a good still image.

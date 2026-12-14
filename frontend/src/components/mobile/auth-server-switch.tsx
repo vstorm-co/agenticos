@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Server } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -27,19 +27,23 @@ function ServerButton({ platform }: { platform: ShellPlatform }) {
   const current = settings.servers.find((server) => server.url === settings.active);
 
   return (
+    // A chip naming the server, like an account switcher: the name is what a
+    // person recognises, and the chevron says it can be changed. Two stacked
+    // lines of grey text read as a caption, not a control.
     <Button
       type="button"
-      variant="ghost"
-      className="text-muted-foreground min-h-11 max-w-[55%] gap-1.5 px-2 font-normal"
+      variant="outline"
+      className="h-9 max-w-[55%] gap-1.5 rounded-full px-3 font-medium"
       disabled={change.isPending}
       title={current?.url}
+      aria-label={current ? `${t("servers")}: ${current.name}` : undefined}
       onClick={() => change.mutate()}
     >
-      <Server aria-hidden className="size-4 shrink-0" />
-      <span className="min-w-0 text-start">
-        <span className="block truncate">{t(change.isPending ? "switching" : "servers")}</span>
-        {current && <span className="block truncate text-xs">{current.name}</span>}
+      <span aria-hidden className="size-2 shrink-0 rounded-full bg-emerald-500" />
+      <span className="min-w-0 truncate">
+        {change.isPending ? t("switching") : (current?.name ?? t("servers"))}
       </span>
+      <ChevronDown aria-hidden className="text-muted-foreground size-4 shrink-0" />
     </Button>
   );
 }

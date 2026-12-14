@@ -13,6 +13,7 @@ import {
   AgentDraftProposal,
   draftArgs,
 } from "@/components/chat/agent-draft-proposal";
+import { OperatorPlanProposal } from "@/components/chat/operator-plan";
 import { AccountBadge, ApprovalDetails, ToolMark } from "@/components/runs/approval-request";
 import { ApprovalDelegate } from "@/components/runs/approval-delegate";
 import { RejectionFeedback } from "@/components/runs/rejection-feedback";
@@ -22,6 +23,7 @@ import { useActionPhrase } from "@/hooks/use-approval-action";
 import { approvalSummary } from "@/lib/agent-step-captions";
 import { callSummary } from "@/lib/approval-view";
 import { writtenOut } from "@/lib/hidden-characters";
+import { OPERATOR_PLAN_TOOL, readOperatorPlan } from "@/lib/operator-plan";
 import { cn } from "@/lib/utils";
 import type { ActionRequest, ReviewConfig, Decision, PendingApproval } from "@/types";
 import { Perm } from "@/types/permissions";
@@ -139,6 +141,11 @@ export function ToolApprovalDialog({
           {actionRequests.map((action) => {
             // The Architect's agent draft is decided as a draft, not as a JSON call (#1799).
             const draft = action.tool_name === AGENT_DRAFT_TOOL ? draftArgs(action.args) : null;
+            // An operator's plan is decided as the list of changes it is (#3904).
+            const plan =
+              action.tool_name === OPERATOR_PLAN_TOOL
+                ? readOperatorPlan(action.args, action.context?.covered ?? null)
+                : null;
             const { reason, ...args } = action.args ?? {};
             // What the call will do in names rather than the ids below, resolved when
             // it was parked as the person the run acts for; else the one telling argument.
@@ -194,6 +201,8 @@ export function ToolApprovalDialog({
                   )}
                   {draft !== null ? (
                     <AgentDraftProposal draft={draft} />
+                  ) : plan !== null ? (
+                    <OperatorPlanProposal plan={plan} />
                   ) : (
                     <ApprovalDetails
                       toolName={action.tool_name}

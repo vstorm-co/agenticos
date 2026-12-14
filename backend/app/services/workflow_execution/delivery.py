@@ -64,6 +64,13 @@ async def deliver_result(db: AsyncSession, *, run: WorkflowRun) -> None:
     the status the run ended with.
     """
     await wake_caller(db, run=run)
+    if run.notify_when_done:
+        from app.services.notifications import NotificationService
+
+        workflow = await workflow_repo.get(db, run.workflow_id, organization_id=run.organization_id)
+        await NotificationService(db).workflow_finished(
+            run, workflow_name=workflow.name if workflow is not None else "A workflow"
+        )
     if run.app_task_id is not None:
         # The files a task's run delivered go where the task keeps them, as the run's
         # principal - work that opens a Project workspace, so not in this transaction.

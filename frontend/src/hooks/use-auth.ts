@@ -454,14 +454,11 @@ export function useAuth() {
       queryClient.clear();
       resetSessionState();
       logout();
-      let cleanupFailed = false;
       try {
         await clearNativeAccount();
       } catch {
-        cleanupFailed = true;
         toast.error(t("nativeLogoutFailed"));
       }
-      if (!cleanupFailed) toast.success(t("loggedOut"));
       router.push(
         returnTo ? `${ROUTES.LOGIN}?returnTo=${encodeURIComponent(returnTo)}` : ROUTES.LOGIN,
       );

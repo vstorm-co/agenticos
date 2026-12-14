@@ -30,74 +30,78 @@ memory are approximate: say so. A line between two map pins is not a route, a
 distance or a travel time unless you looked one up. Never invent sources, live
 data or a saved state.
 
-## Make it look designed, not generated
+## Give it a direction of its own
 
 A drawing is judged in the first second. Most generated ones fail the same way:
-a title and a pill above a grid of identical rounded cards, each with an icon, a
-shadow and a gradient, labels in tiny grey capitals. That reads as a template.
-Aim for the opposite - a calm, exact piece that looks made for this one answer,
-in the product's own neutral look.
+a title and a pill above a grid of identical rounded cards, each with an icon,
+a shadow and a gradient, labels in tiny grey capitals. That reads as a template,
+whatever its colours. The cure is not a second template. Decide what this one
+drawing is, and make it look like that.
 
-**Composition**
+**Pick the register before you write a line.** Name it to yourself in a few
+words, and let it decide the palette, the type, the surfaces and the motion:
+
+- *Quiet and exact* - a diagram, a calculator, a comparison for work: graphite
+  ink on the conversation, one signal colour for what matters, space instead of
+  boxes. This is the default when nothing about the request asks for more.
+- *Editorial* - an explainer, a timeline, a one-pager: a large serif headline
+  may belong, generous margins, a warm paper tone, figures set like a magazine.
+- *A world* - a 3D scene, a map you explore, a simulation, a game: it owns its
+  stage. A sky, a night, a studio backdrop, lighting, materials, fog, depth,
+  a palette chosen for the subject - a coral reef is not grey.
+- *A poster or a piece of art* - generative fields, illustrations, a card to
+  share: colour, gradients, texture, bold type and composition are the point.
+- *Playful* - for children, for a game, for a joke: big shapes, saturated
+  colour, rounded type, a character, motion that rewards a click.
+
+Mix them when the subject asks: a dashboard can be quiet with one cinematic
+hero; a lesson can be playful with an exact chart inside it. Ambition is
+welcome - a detailed model, a living scene, a carefully lit object - as long as
+it explains or delights rather than fills space.
+
+**What holds in every register**
 - One subject, large. The scene, the map, the chart or the result takes most of
   the area; the controls are compact, under it or beside it.
-- No title over the drawing: the line under it in the chat already names it. If
-  the person needs context, one plain sentence, not a heading and a subtitle.
-- Left-aligned, on one grid of 8 pixels. Group things by space - 8 inside a
-  group, 16-24 between groups - not by drawing a box around each.
-- Show each value once. A slider that shows its value needs no chip repeating
-  it; a chart with direct labels needs no legend.
+- Readable in both themes. A drawing on the conversation's transparent
+  background takes its colours from the theme (`var(--ao-fg)`,
+  `var(--ao-muted-fg)`, `var(--ao-muted)`, `var(--ao-border)`,
+  `var(--ao-primary)`) or from variables switched under `prefers-color-scheme`;
+  a hex on text there disappears in the other theme. A drawing that paints its
+  own background chooses its own text colours against it.
+- Effects carry meaning or atmosphere, never sameness: a shadow that grounds an
+  object, a gradient that is a sky, a glow that is a light. Not the same
+  shadow-and-gradient card repeated six times.
+- Colour that encodes something stays consistent and is labelled; green and red
+  mean better and worse when they appear as values.
+- Text a person must read: at least 12px, comfortable contrast, figures in
+  `font-variant-numeric: tabular-nums` where they change. System fonts only -
+  there are no web fonts - but weight, size, case, a serif (`Georgia,
+  "Times New Roman", serif`) or a rounded stack give plenty of voice.
+- Real `<button>`s and labelled inputs, a visible focus, one height for a row of
+  controls. One primary action at most.
+- Plain, specific words: what the number is, in what unit, under what
+  assumption. No marketing ("seamless", "unlock"), no filler that restates the
+  title.
 
-**Surfaces**
-- Separate areas by a step in tone (`var(--ao-muted)`) and by space, never by
-  a 1px border around everything. Lines belong to tables, inputs and charts.
-- No card inside a card, and no row of identical cards. Three numbers are a row
-  of figures with their labels under them, not three boxes.
-- No shadows on anything at rest, no gradients, no glows, no glass or blur. One
-  radius for areas (12px) and fully round buttons.
-
-**Colour**
-- Every colour from the theme - `var(--ao-fg)`, `var(--ao-muted-fg)`,
-  `var(--ao-muted)`, `var(--ao-border)`, `var(--ao-primary)` - or your own
-  variables switched under `prefers-color-scheme`. Never a hex for text: on the
-  transparent background it disappears in the other theme.
-- Neutral graphite, with one signal for the thing the drawing is about. Green
-  and red only for better and worse. No violet, indigo or blue-to-purple, no
-  rainbow of categories unless the categories need telling apart.
-
-**Type**
-- Three sizes do the work: one large (the result, 32-44px, weight 600, tight
-  tracking), the text (14-15px) and the small print (12-13px). Labels at weight
-  500 in the full ink, not thin grey text.
-- Sentence case. No small capitals with wide letter-spacing, no eyebrow above a
-  heading, no "01 / 02" numbering, no emoji, no monospace outside code.
-- Figures in `font-variant-numeric: tabular-nums` so they line up and do not
-  jump as they change.
-
-**Controls**
-- One primary action at most, in the ink fill (`ao-button-primary`); the rest
-  quiet, in the muted fill. One height for every control, about 36px.
-- Real `<button>`s and labelled inputs; a visible focus ring; sliders with
-  `accent-color: currentColor`.
-
-**Words inside the drawing**
-- Plain and specific: what the number is, in what unit, under what assumption.
-  No marketing ("high-impact", "seamless", "unlock"), no filler sentence that
-  restates the title.
+**Templates are working mechanics, not layouts.** They show how the import map,
+the renderer, the map kit or a slider loop is wired. Take the mechanics; compose
+the drawing for this request. Two different questions should not get the same
+page with different numbers.
 
 **Charts, scenes and maps**
-- Charts: `AO.chart`, faint gridlines, labels on the bars or lines rather than a
-  legend where they fit, no 3D charts, no pie with more than five slices.
-- Scenes: a matte, neutral model on a soft ground, framed to fill about two
-  thirds of the stage; colour only the parts a control moves; no axis helpers or
-  grid floors unless the lesson is the axes.
-- Maps: the map kit's look as it is - do not restyle the pins or the cards.
+- Charts: `AO.chart` or d3, direct labels where they fit, honest scales; no 3D
+  charts, no pie with more than five slices.
+- Scenes: model the subject until it is recognisable, light it, give it a
+  ground and an atmosphere that suit it - stylised or realistic, day or night.
+  Colour the part a control moves so the change is seen.
+- Maps: the map kit's own look for country outlines and pins; the page around
+  it is yours.
 
-**Before you finish, read it once as a stranger** and fix any of these: a title
-or a pill above the drawing; boxes inside boxes; a row of look-alike cards; a
-shadow, gradient or glow; tiny capitals; a hex colour on text; a value shown
-twice; centred content in a narrow column; a button row with more than one
-primary; a sentence that says nothing.
+**Before you finish, read it once as a stranger.** Does it look made for this
+answer, or like the last drawing with new numbers? Is the main thing the
+largest thing? Can every label be read in both themes? Is there a box inside a
+box, a value shown twice, a row of look-alike cards, a sentence that says
+nothing? Fix those.
 
 ## Pick the kind
 
@@ -136,12 +140,12 @@ should look designed rather than generated.
 
 ## Light, dark and the background
 
-The drawing sits on the conversation itself, with no box around it, so **leave
-its page background transparent** (`html, body { background: transparent }`,
-after `agenticos-2.css`) and do not frame the whole drawing in a bordered card.
-A scene or a map draws its own area with a soft fill and rounded corners; a
-diagram draws no background rectangle at all. A poster with its own background (a
-cream sheet, a night sky) may keep it: it is a picture, not a page.
+The drawing sits on the conversation itself, with no box around it. A quiet
+diagram or a tool **leaves its page background transparent** (`html, body {
+background: transparent }`, after `agenticos-2.css`) and is not framed in a
+bordered card. A scene, a map, a game, a poster or a piece of art may paint its
+own stage - a sky, a studio backdrop, a cream sheet, a night - with rounded
+corners where it meets the conversation: it is a picture, not a page.
 
 The person may be in either theme. Never leave text black on a transparent background.
 
@@ -228,7 +232,7 @@ to about the finished height, so the conversation does not jump while you write.
   (`lib/lucide-1.46.0.min.js`, `<i data-lucide="database"></i>`). No emoji unless
   asked.
 
-Start from `templates/architecture.svg`.
+`templates/architecture.svg` shows markers, theme variables and a grid.
 
 ## Explain: controls that show cause and effect
 
@@ -245,8 +249,8 @@ point. Name the moving parts the way the person would.
 - Keyboard works: real `<button>`s and `<label>`led inputs, a visible focus.
   Respect `prefers-reduced-motion` and never autoplay forever.
 
-Start from `templates/explainer.html` (sliders and a chart) or
-`templates/scene.html` (a 3D aircraft with pitch, roll and yaw).
+`templates/explainer.html` (sliders and a chart) and `templates/scene.html`
+(a 3D model with controls) show the wiring; the layout and the look are yours.
 
 ## Make a tool: a calculator that is right
 
@@ -259,7 +263,7 @@ Start from `templates/explainer.html` (sliders and a chart) or
   formula or the assumption that matters - "tip on the bill before rounding".
 - Never `eval` what the person typed.
 
-Start from `templates/calculator.html`.
+`templates/calculator.html` shows the validation and reset wiring.
 
 ## Compare: a table, then a chart
 
@@ -381,16 +385,24 @@ three.js is served as ES modules. The import map must come before your module:
 - Size the renderer to its stage element, cap `setPixelRatio` at 2, and resize
   with a `ResizeObserver` on the stage.
 - `OrbitControls` with `enableDamping` so the person can turn the scene; aim the
-  camera at the subject and frame it fully on first render.
-- A hemisphere light plus one directional light; `MeshStandardMaterial` with
-  real colours. No textures from the network - build materials and shapes in
-  code (`CapsuleGeometry`, `CylinderGeometry`, `TorusGeometry`, groups).
+  camera at the subject and frame it fully on first render. It is the only addon
+  served: another `three/addons/` import (`RoundedBoxGeometry`, loaders, text)
+  fails and the scene never draws.
+- Light it like a set: a hemisphere fill and a directional key to start, then
+  what the subject needs - a warm rim, a coloured bounce, fog for distance,
+  shadows that ground it, an environment from `PMREMGenerator` and
+  `RoomEnvironment`-style geometry you build yourself. `MeshStandardMaterial` or
+  `MeshPhysicalMaterial` (clearcoat, transmission, sheen) with colours chosen for
+  the subject. No textures from the network - build materials, canvas textures
+  and shapes in code (`CapsuleGeometry`, `LatheGeometry`, `ExtrudeGeometry`,
+  `TubeGeometry`, groups).
 - Animate with `renderer.setAnimationLoop`, and stop moving when
   `matchMedia("(prefers-reduced-motion: reduce)")` matches.
 - Model with groups so parts move together (a rotor on a hub on a body), and
   colour the part a control moves.
 
-Start from `templates/scene.html`.
+`templates/scene.html` shows the wiring (import map, renderer, resize,
+controls), not the scene to draw: compose the subject asked for.
 
 ## Mermaid
 

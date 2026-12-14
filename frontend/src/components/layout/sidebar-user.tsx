@@ -18,6 +18,7 @@ import { useAuth } from "@/hooks";
 import { cn, isAppAdmin } from "@/lib/utils";
 import { ROUTES } from "@/lib/constants";
 import { AppearanceMenu, LanguageMenu } from "@/components/layout/account-preferences";
+import { ConsoleVersionLine } from "@/components/layout/console-version";
 import { useAuthStore } from "@/stores";
 import { useUnsavedChangesStore } from "@/stores/unsaved-changes-store";
 
@@ -147,6 +148,7 @@ export function SidebarUser({ compact = false }: { compact?: boolean }) {
           <LogOut className="h-4 w-4" />
           {t("logout")}
         </DropdownMenuItem>
+        <ConsoleVersionLine />
       </DropdownMenuContent>
     </DropdownMenu>
   );

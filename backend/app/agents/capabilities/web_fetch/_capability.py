@@ -49,7 +49,6 @@ from pydantic_ai.common_tools.web_fetch import WebFetchLocalTool, WebFetchResult
 from pydantic_ai.messages import BinaryContent
 from pydantic_ai.tools import RunContext, Tool
 
-from app.agents.approval import released_call
 from app.agents.capabilities._failures import steer
 from app.agents.capabilities._tool_text import ToolText
 from app.services.file_upload import extract_text
@@ -62,14 +61,6 @@ FetchMethod = Literal["local", "auto", "native"]
 # without republishing the agent, so anything reasoning about who executes the
 # fetch has to read `auto` as "possibly the provider".
 PROVIDER_EXECUTED_METHODS: frozenset[str] = frozenset({"auto", "native"})
-
-# How the library words a host its domain filter refused, on any hop.
-_REFUSED_HOST = "is not in the allowed domains list"
-_OFF_SITE = (
-    "{url} redirects to another site, which the person did not write, so it was not "
-    "followed. Fetch the address it redirects to and the person will be asked first. "
-    "({reason})"
-)
 
 FETCH_TEXT = ToolText(
     summary="Read the content of a URL as Markdown.",
@@ -218,16 +209,9 @@ class _ReadableFetch(WebFetchLocalTool):
             else None
         )
         reader = self if window_end is None else replace(self, max_content_length=window_end + 1)
-        # A fetch released because the person wrote its address stays on that host:
-        # where a redirect leads is not what they wrote.
-        held = released_call.get() == ctx.tool_call_id and self._allows(url)
-        if held:
-            reader = replace(reader, allowed_domains=_aliases(url))
         try:
             fetched = await reader(url)
         except ModelRetry as exc:
-            if held and _REFUSED_HOST in exc.message:
-                return steer(ctx, _OFF_SITE.format(url=url, reason=exc.message))
             return steer(ctx, exc.message)
         if offset is None or window_end is None:
             return fetched
@@ -243,15 +227,6 @@ class _ReadableFetch(WebFetchLocalTool):
             next_offset=window_end if more and window_end < _MAX_PAGED_CHARS else None,
             reached_limit=more and window_end == _MAX_PAGED_CHARS,
         )
-
-    def _allows(self, url: str) -> bool:
-        """Whether this binding's own allowlist lets the URL's host be fetched."""
-        return self.allowed_domains is None or set(_aliases(url)) <= set(self.allowed_domains)
-
-
-def _aliases(url: str) -> list[str]:
-    """Every spelling of the URL's host the domain filter compares against."""
-    return _filter_list([a_label(urlparse(url).hostname or "")]) or []
 
 
 def build_web_fetch(

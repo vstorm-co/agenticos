@@ -54,6 +54,7 @@ from app.agents.spec import (
     ObservabilitySpec,
     OrgMcpServerRef,
     PersonalMcpServerRef,
+    PlatformMcpServerRef,
     SpecialistSpec,
     SubagentRef,
 )
@@ -332,6 +333,7 @@ async def _prepare(
     memory_room_key: str | None = None,
     acts_for_sender: bool = False,
     request_computer_access: ComputerAccessCallback | None = None,
+    quotes_others: bool = False,
 ) -> _Prepared:
     """Prepare a run of `spec` with every database read answered from memory.
 
@@ -444,6 +446,7 @@ async def _prepare(
             acts_for_sender=acts_for_sender,
             request_computer_access=request_computer_access,
             local=local,
+            quotes_others=quotes_others,
         )
 
     return _Prepared(prepared, build, fetch_version, list_profiles, resolved, opened)
@@ -955,6 +958,41 @@ class TestAPublishedDelegate:
             call.kwargs["allow_mcp_apps"] == expected_apps for call in toolsets.await_args_list
         )
 
+    @pytest.mark.parametrize("shared", [False, True])
+    @pytest.mark.parametrize("quotes_others", [False, True])
+    async def test_its_servers_answer_to_the_runs_own_readers(
+        self, shared: bool, quotes_others: bool
+    ) -> None:
+        """A delegate's answer reaches the room its caller's does: it is not handed
+        the person's own reads there, nor spared asking where the input quotes others."""
+        delegate_id = uuid.uuid4()
+        pinned = _version(
+            delegate_id,
+            AgentSpec(name="Linear Bot", mcp_servers=[OrgMcpServerRef(connection_id=uuid.uuid4())]),
+        )
+        spec = _delegating(
+            subagents=[SubagentRef(agent_id=delegate_id, agent_version_id=pinned.id)]
+        )
+
+        with patch(
+            f"{RUNNER}.build_toolsets_for_agent",
+            new=AsyncMock(return_value=ResolvedMcpToolsets([], [])),
+        ) as toolsets:
+            await _prepare(
+                spec,
+                versions={pinned.id: pinned},
+                surface=RunSurface.WEB,
+                memory_room_key="room:web:project" if shared else None,
+                quotes_others=quotes_others,
+            )
+
+        parent, delegate = toolsets.await_args_list
+        terms = ("with_the_person", "read_alone", "quotes_others")
+        assert {k: delegate.kwargs[k] for k in terms} == {k: parent.kwargs[k] for k in terms}
+        # Quoted input answers where its authors read it, as a shared chat does.
+        assert delegate.kwargs["read_alone"] is not (shared or quotes_others)
+        assert delegate.kwargs["quotes_others"] is quotes_others
+
     async def test_it_answers_with_the_environments_test_connections_too(self):
         """Staging means the sandbox CRM at every level of the tree: a delegate
         binding the production CRM must not be the way an eval reaches it."""
@@ -1070,7 +1108,6 @@ class TestAPublishedDelegate:
     async def test_a_delegates_platform_credential_is_the_runs_own_persons(self):
         """Review on #2062: a delegate bound to the platform minted a key from
         `ctx` alone - on a resume, the approver's role."""
-        from app.agents.spec import PlatformMcpServerRef
 
         delegate_id = uuid.uuid4()
         pinned = _version(

@@ -52,6 +52,7 @@ def test_every_declared_type_is_registered():
         "lookup",
         "rollup",
         "formula",
+        "autonumber",
     }
 
 
@@ -346,3 +347,19 @@ def test_multiple_identity_values_are_distinct_bounded_lists(kind):
     for wrong in [value, [value, value], [str(uuid.uuid4()) for _ in range(101)]]:
         with pytest.raises(CellProblem):
             validate_cell(column, wrong)
+
+
+def test_an_automatic_number_is_never_written_but_can_be_filtered_on():
+    numbered = _column("autonumber", prefix="AOS")
+
+    with pytest.raises(CellProblem, match="automatically"):
+        validate_cell(numbered, 7)
+    # An empty write would drop the number for good: nothing numbers the record again.
+    with pytest.raises(CellProblem, match="automatically"):
+        validate_cell(numbered, None)
+    with pytest.raises(CellProblem, match="worked out"):
+        validate_cell(_column("formula"), None)
+    assert validate_filter(numbered, "gte", 7) == 7
+    with pytest.raises(CellProblem):
+        validate_filter(numbered, "eq", "AOS-7")
+    assert COLUMN_TYPES["autonumber"].sortable

@@ -21,13 +21,13 @@ it("restores a user's grouping choice across reloads", async () => {
   await store.persist.rehydrate();
   expect(store.getState().groupedByUser.alice).toBe(false);
 });
-it("folds the list for everybody until they open it, and keeps that per account", async () => {
-  expect(store.getState().expandedByUser.alice ?? false).toBe(false);
-  store.getState().setExpanded("alice", true);
-  expect(store.getState().expandedByUser.bob ?? false).toBe(false);
+it("keeps the list open until somebody folds it, and keeps that per account", async () => {
+  expect(store.getState().expandedByUser.alice ?? true).toBe(true);
+  store.getState().setExpanded("alice", false);
+  expect(store.getState().expandedByUser.bob ?? true).toBe(true);
   const saved = localStorage.getItem("chat-list-preferences");
   store.setState({ expandedByUser: {} });
   localStorage.setItem("chat-list-preferences", saved!);
   await store.persist.rehydrate();
-  expect(store.getState().expandedByUser.alice).toBe(true);
+  expect(store.getState().expandedByUser.alice).toBe(false);
 });

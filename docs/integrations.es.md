@@ -1,5 +1,5 @@
 ---
-source_sha: "20e153fd4dba"
+source_sha: "3eb665eb35d0"
 ---
 
 # Integraciones incorporadas { #built-in-integrations }
@@ -73,7 +73,7 @@ Microsoft: correo Outlook, Calendar, archivos OneDrive/SharePoint, Excel, docume
 
 Los lectores conectados de Drive, SharePoint y Slack vuelven a obtener el token de la cuenta autorizada antes de cada petición al proveedor. Una sincronización larga puede renovar OAuth sin guardar secretos de renovación en la configuración del conector. Revocar el permiso de la cuenta de entrada también detiene el sondeo de triggers nativos antes de abrir el token. Los triggers de archivos Microsoft reconocen cambios propios de cuentas de aplicación por el usuario configurado y el ID de aplicación; el filtro predeterminado los omite.
 
-Seleccione **personal** para usar las cuentas propias de la persona actual. Deje el nombre vacío para disponer de sus cuentas durante la ejecución, o indique un nombre, etiqueta o dirección exactos para limitar la capability a una cuenta coincidente. Las herramientas personales requieren conversación privada y pertenencia actual a la organización. El agente nunca toma la cuenta de otro miembro ni la de su autor.
+Seleccione **personal** para usar las cuentas propias de la persona actual. Deje el nombre vacío para disponer de sus cuentas durante la ejecución, o indique un nombre, etiqueta o dirección exactos para limitar la capability a una cuenta coincidente. Las herramientas personales requieren una conversación privada que nadie más lee y pertenencia actual a la organización: una sala, un chat de proyecto, un chat compartido para editar, la respuesta a un comentario de registro y un agente que rellena una columna de tabla nunca las alcanzan. El agente nunca toma la cuenta de otro miembro ni la de su autor.
 
 Seleccione **organization** y las cuentas permitidas para el agente. Las especificaciones existentes con una `connection_id` siguen siendo válidas; `connection_ids` permite varias cuentas. La publicación comprueba cada cuenta y las operaciones activadas. Cada operación vuelve a comprobar el acceso actual del autor de la configuración.
 

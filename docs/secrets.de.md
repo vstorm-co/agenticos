@@ -1,5 +1,5 @@
 ---
-source_sha: "f94dca291777"
+source_sha: "77d742e8c78d"
 ---
 
 # Secrets und der Vault { #secrets-and-the-vault }
@@ -185,7 +185,7 @@ kurzlebiges Access-Token, das mit `sl.` beginnt, wird abgelehnt.
 
 `microsoft_oauth_app` hat dieselben Felder und wird anders eingesetzt: der
 Verbindungsablauf des Outlook-Triggers meldet eine Person darüber an, mit dem
-delegierten `Mail.Read` dessen, der zustimmt - das eigene Postfach und die
+delegierten `Mail.Read` und `Mail.ReadWrite` dessen, der zustimmt - das eigene Postfach und die
 freigegebenen, die er schon öffnen kann -, wo eine `entra_app` mit den
 Anwendungsberechtigungen handelt, die für den ganzen Tenant erteilt wurden. Wie
 `github_oauth_app` muss es für die Organisation sichtbar sein, und es darf genau

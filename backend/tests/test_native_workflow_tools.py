@@ -119,7 +119,13 @@ async def test_publish_checks_the_account_without_spending_its_credential(monkey
 
 
 @pytest.mark.parametrize(
-    "audience", [None, RunAudience(user_id=uuid4(), room_key="room:slack:shared")]
+    "audience",
+    [
+        None,
+        RunAudience(user_id=uuid4(), room_key="room:slack:shared"),
+        # Codex Security on #3959: a column fill or comment answer quotes others.
+        RunAudience(user_id=uuid4(), shared_transcript=True),
+    ],
 )
 async def test_agent_tools_do_not_read_personal_data_to_a_room(native_calls, audience):
     deps = AgentDeps(organization_id=uuid4(), run_person=uuid4(), audience=audience)

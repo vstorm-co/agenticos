@@ -45,7 +45,8 @@ describe("SharedVisuals", () => {
         visuals={[{ id: "v1", title: "Poster", kind: "svg", content: '<svg viewBox="0 0 2 1"/>' }]}
       />,
     );
-    expect(screen.getByText("Poster")).toBeInTheDocument();
+    // No caption under the drawing: the figure carries its title.
+    expect(screen.getByRole("figure", { name: "Poster" })).toBeInTheDocument();
     expect(document.querySelector("iframe")).toBeNull();
     act(() => reveal());
     expect(document.querySelector("iframe")).not.toBeNull();

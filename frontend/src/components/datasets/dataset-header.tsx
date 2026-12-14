@@ -5,6 +5,7 @@ import { Download, MoreHorizontal, Pencil, Plus, Share2, Trash2, Upload } from "
 import { useTranslations } from "next-intl";
 
 import { PageHeader } from "@/components/dashboard/page-header";
+import { visibilityAccess } from "@/components/sharing/audience-chip";
 import {
   Badge,
   Button,
@@ -61,6 +62,7 @@ export function DatasetHeader({
   return (
     <PageHeader
       title={dataset.name}
+      access={visibilityAccess(dataset.visibility, (key) => t(`visibility.${key}`))}
       description={dataset.description ?? undefined}
       breadcrumbs={[{ label: t("title"), href: ROUTES.DATASETS }, { label: dataset.name }]}
       badges={
