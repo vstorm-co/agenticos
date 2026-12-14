@@ -196,7 +196,7 @@ export function ChatHomeInbox({
     "text-muted-foreground hover:text-foreground hover:bg-muted flex size-6 items-center justify-center rounded-full opacity-0 transition-opacity group-hover/inbox:opacity-100 focus-visible:opacity-100 disabled:pointer-events-none disabled:group-hover/inbox:opacity-40 touch:hidden";
 
   return (
-    <section data-chat-home-inbox aria-label={nav("inbox")} aria-busy={loading}>
+    <section data-chat-home-inbox data-no-edge-swipe aria-label={nav("inbox")} aria-busy={loading}>
       {failed && !count ? (
         <div
           className="text-muted-foreground flex h-9 items-center gap-2 px-1 text-xs"
@@ -218,7 +218,13 @@ export function ChatHomeInbox({
             className="chat-home-inbox-track min-w-0 flex-1"
             onScroll={(event) => {
               const track = event.currentTarget;
-              setPosition(Math.round(Math.abs(track.scrollLeft) / track.clientWidth));
+              if (!track.clientWidth) return;
+              // WebKit can report elastic overscroll past the first item.
+              const rtl = getComputedStyle(track).direction === "rtl";
+              const page = Math.round(
+                (rtl ? -track.scrollLeft : track.scrollLeft) / track.clientWidth,
+              );
+              setPosition(Math.max(0, Math.min(page, entries.length - 1)));
             }}
           >
             {entries.map((entry, index) => (

@@ -74,12 +74,49 @@ describe("useEdgeSwipe", () => {
     expect(state()).toBe("drag");
   });
 
-  it("keeps the drawer's edge under the finger, and the overlay as strong as it is out", () => {
+  it("starts farther in without jumping by the distance to the edge", () => {
+    drawer();
+    const open = vi.fn();
+    renderHook(() => useEdgeSwipe({ isOpen: false, open, close: vi.fn() }));
+    touch("touchstart", 56, 240);
+    touch("touchmove", 58, 240, 16);
+    expect(open).not.toHaveBeenCalled();
+    touch("touchmove", 68, 242, 40);
+    expect(open).toHaveBeenCalledOnce();
+    expect(offset()).toBe("-288px");
+  });
+
+  it("leaves a vertical scroll alone even when the finger later moves sideways", () => {
+    const open = vi.fn();
+    renderHook(() => useEdgeSwipe({ isOpen: false, open, close: vi.fn() }));
+    touch("touchstart", 12, 300);
+    touch("touchmove", 15, 322, 20);
+    touch("touchmove", 150, 334, 100);
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it("ignores an old flick after a pause and restores a cancelled drag", () => {
+    drawer();
+    const close = vi.fn();
+    renderHook(() => useEdgeSwipe({ isOpen: false, open: vi.fn(), close }));
+    touch("touchstart", 4, 300);
+    touch("touchmove", 80, 300, 30);
+    lift(350);
+    expect(offset()).toBe("-300px");
+    vi.runAllTimers();
+    expect(close).toHaveBeenCalledOnce();
+    touch("touchstart", 4, 300, 400);
+    touch("touchmove", 260, 300, 460);
+    fingers("touchcancel", [], 465);
+    expect(offset()).toBe("-300px");
+  });
+
+  it("moves by the distance dragged and dims the page in proportion", () => {
     drawer();
     renderHook(() => useEdgeSwipe({ isOpen: false, open: vi.fn(), close: vi.fn() }));
     touch("touchstart", 4, 300);
     touch("touchmove", 20, 300, 16);
-    touch("touchmove", 150, 300, 300);
+    touch("touchmove", 154, 300, 300);
     expect(offset()).toBe("-150px");
     expect(root.style.getPropertyValue("--edge-drawer-progress")).toBe("0.5");
     touch("touchmove", 500, 300, 600);
@@ -193,7 +230,7 @@ describe("useEdgeSwipe", () => {
     touch("touchmove", 20, 300, 16);
     rerender({ isOpen: true });
     touch("touchmove", 120, 300, 300);
-    expect(offset()).toBe("-180px");
+    expect(offset()).toBe("-184px");
   });
 
   it("lets the canvas and anything scrolled sideways keep their own drag", () => {
@@ -201,10 +238,15 @@ describe("useEdgeSwipe", () => {
     renderHook(() => useEdgeSwipe({ isOpen: false, open, close: vi.fn() }));
     const canvas = document.createElement("div");
     canvas.className = "react-flow";
+    const scroller = document.createElement("div");
+    Object.defineProperty(scroller, "scrollLeft", { value: -40 });
     const code = document.createElement("pre");
-    Object.defineProperty(code, "scrollLeft", { value: 40 });
-    document.body.append(canvas, code);
-    for (const target of [canvas, code]) {
+    const editor = document.createElement("div");
+    editor.setAttribute("contenteditable", "true");
+    const track = document.createElement("ul");
+    track.setAttribute("data-no-edge-swipe", "");
+    document.body.append(canvas, scroller, code, editor, track);
+    for (const target of [canvas, scroller, code, editor, track]) {
       touch("touchstart", 4, 300, 0, target);
       touch("touchmove", 4 + SLOP * 4, 300, 16, target);
     }
@@ -291,10 +333,29 @@ describe("useEdgeSwipe", () => {
 
     touch("touchstart", 200, 300);
     touch("touchmove", 100, 300, 2000);
+    vi.advanceTimersToNextFrame();
     expect(state()).toBe("drag");
     unmount();
     expect(state()).toBeNull();
     expect(offset()).toBe("");
+  });
+
+  it("cancels the pending frame when unmounted just after closing", () => {
+    const { unmount } = renderHook(() =>
+      useEdgeSwipe({ isOpen: true, open: vi.fn(), close: vi.fn() }),
+    );
+    touch("touchstart", 240, 300);
+    touch("touchmove", 10, 300, 800);
+    lift(950);
+    vi.advanceTimersByTime(SETTLE_MS);
+    unmount();
+    root.setAttribute("data-edge-drawer", "drag");
+    try {
+      vi.advanceTimersToNextFrame();
+      expect(state()).toBe("drag");
+    } finally {
+      root.removeAttribute("data-edge-drawer");
+    }
   });
 
   it("listens to nothing without a document, as on the server", () => {

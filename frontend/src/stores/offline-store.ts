@@ -6,6 +6,8 @@ import { create } from "zustand";
 export interface OutboxCount {
   conversationId: string | null;
   count: number;
+  paused: number;
+  refused: number;
 }
 
 export interface OfflineState {

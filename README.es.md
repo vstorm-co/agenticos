@@ -1,12 +1,12 @@
-<!-- source_sha: 620fffb8b6e2 -->
+<!-- source_sha: d4aa722c1242 -->
 
 <div align="center">
 
-<img src="docs/assets/readme-banner.webp" alt="AgenticOS: compañeros de IA de código abierto para tu empresa. Los agentes, dibujados como blobs, trabajan con las capabilities de la Toolbox: búsqueda en el conocimiento, un navegador web, subagentes, un sandbox, gráficos, apps, skills y guardrails." width="100%">
+<img src="docs/assets/readme-banner.webp" alt="AgenticOS | AI agents for your whole company. La mascota en forma de A gira en el centro de cuatro agentes con órbitas que se cruzan." width="100%">
 
 <p>
-  <b>Plataforma de agentes de IA de código abierto y autoalojada para los compañeros de IA de tu empresa.</b><br>
-  Crea, ejecuta y gobierna agentes en tus propios servidores y modelos: chat compartido, RAG, skills, navegador real, MCP, presupuestos, aprobaciones y registro de auditoría.<br>
+  <b>AgenticOS es una plataforma de agentes de IA de código abierto para toda tu empresa.</b><br>
+  Ejecuta agentes en tus servidores para revisar facturas, redactar respuestas y preparar presupuestos con tus herramientas y archivos. Tú decides qué acciones requieren aprobación.<br>
   <sub>Apache-2.0 &middot; construido sobre Pydantic AI</sub>
 </p>
 
@@ -64,7 +64,7 @@
 
 <a href="docs/assets/readme/highlight-hero.webp"><img src="docs/assets/readme/highlight-hero.webp" alt="Un chat de proyecto en tema oscuro: el presupuesto del Sales Desk para Aster Retail, la respuesta de Jon Lee pidiendo el precio con un 10 % de descuento, la comprobación del margen del Finance Analyst y la App Client quote de App Builder." width="100%"></a>
 
-AgenticOS da a cada equipo compañeros de IA: agentes que trabajan con archivos, ejecutan código, navegan por la web y usan las herramientas y el conocimiento de tu empresa. Tus compañeros y tus agentes trabajan en el mismo chat en vivo, y cualquier agente puede pasar código a Claude Code o Codex, con la suscripción de ChatGPT o Claude que ya pagas. Es de código abierto (Apache-2.0) y autoalojado, una capa que ejecutas en tu propia infraestructura. Crea y publica agentes en el navegador, compártelos con tus compañeros y gestiona su acceso, coste y resultados en un solo lugar.
+¿Podemos ofrecer un 10 % de descuento? En el chat del proyecto, un agente de IA calcula el margen, un compañero aprueba las condiciones y otro agente crea una calculadora de presupuestos. Con AgenticOS en tus servidores, tu equipo puede crear y compartir agentes en el navegador, buscar en documentos internos con RAG y conectar herramientas mediante MCP. Elige un modelo por agente, fija presupuestos y consulta el registro de auditoría. Los agentes también pueden delegar tareas de programación en Claude Code o Codex con tu suscripción actual.
 
 **¿Primera vez aquí?** Recorre la [introducción en 17 diapositivas](https://vstorm-co.github.io/agenticos/presentation/) (en inglés): el problema, la idea, el producto en pantallas reales, sus controles y sus límites, y cómo empezar. Para ver cada pantalla en detalle, abre el [recorrido del producto en 47 diapositivas](https://vstorm-co.github.io/agenticos/presentation/tour/). Las flechas avanzan paso a paso en ambas; `O` muestra todas las diapositivas.
 
@@ -105,31 +105,31 @@ Un agente dibuja mientras escribe: un diagrama a partir de tus documentos, una c
 
 ### Escribe a un agente y vete
 
-Pide una investigación que lleva tiempo y cierra la pestaña. El agente sigue trabajando, la respuesta llega a la conversación y la campana te avisa cuando termina.
+Pide a un agente que compare cuatro proveedores y cierra la pestaña. Sigue trabajando en segundo plano y te avisa cuando la comparativa con las fuentes está en el chat.
 
 <a href="docs/assets/readme/highlight-research.webp"><img src="docs/assets/readme/highlight-research.webp" alt="La comparación del agente Logistics de cuatro transportistas para las cargas a granel de Riverside: precio por tonelada, carga mínima, inicio más temprano y un enlace a la fuente en cada fila." width="100%"></a>
 
 ### Tu día, en una pantalla
 
-La consola se abre con lo que hicieron tus agents, las decisiones que te esperan y las conversaciones para retomar - con un recorrido por lo que es fácil pasar por alto.
+En el panel puedes ver qué terminaron tus agentes de IA durante la noche, cuánto gastaron y qué decisiones tienes pendientes. Desde ahí puedes retomar las conversaciones.
 
 <a href="docs/assets/readme/highlight-dashboard.webp"><img src="docs/assets/readme/highlight-dashboard.webp" alt="El panel Me de Anna: sus ejecuciones y gasto en el período, un briefing con la petición de descuento de Aster y la grúa de Riverside, y un carrusel de capacidades de AgenticOS." width="100%"></a>
 
 ### Agentes que trabajan en equipo
 
-Un agente principal reparte partes de una tarea entre compañeros y redacta lo que encontraron - ves a quién preguntó y qué dijo cada uno.
+Un agente reparte el trabajo entre subagentes especializados y reúne los resultados en el mismo chat. Puedes ver qué aportó cada uno.
 
 <a href="docs/assets/readme/highlight-subagents.webp"><img src="docs/assets/readme/highlight-subagents.webp" alt="El briefing del lunes del Chief of Staff sobre la renovación de Aster, escrito a partir de lo que respondieron Sales Desk, Finance Analyst y Logistics: el estado del acuerdo, una factura duplicada, la próxima recogida y qué plantear en la reunión." width="100%"></a>
 
 ### Un navegador real, dentro del chat
 
-Míralo hacer clic por los sitios, toma el control cuando un inicio de sesión te necesita, señala un punto para comentarlo.
+Sigue la navegación del agente en el chat. Toma el control para iniciar sesión o señala una parte de la página y deja un comentario.
 
 <a href="docs/assets/readme/highlight-browser.webp"><img src="docs/assets/readme/highlight-browser.webp" alt="Los pasos de navegador registrados del agente Logistics: una búsqueda web, las páginas de tres transportistas abiertas y leídas y una consulta a una tabla, antes de su respuesta con fuentes." width="100%"></a>
 
 ### Construye, equipa y prueba en una ventana
 
-Activa herramientas y prueba una tarea real en el panel de pruebas del borrador antes de publicar el agente para el equipo.
+Prueba el borrador del agente con una factura de ejemplo. Revisa los cálculos y las herramientas que usó antes de compartirlo con tu equipo.
 
 <a href="docs/assets/readme/highlight-builder-test.webp"><img src="docs/assets/readme/highlight-builder-test.webp" alt="Finance Analyst revisando la factura INV-0091 en el panel de prueba del borrador: 48 rodamientos a $125, $180 de envío, 8 % de impuesto y un total de $6,674.40." width="100%"></a>
 
@@ -139,7 +139,7 @@ Un agente publica un dashboard o un informe como página con enlace estable y ve
 
 <a href="docs/assets/readme/highlight-app.webp"><img src="docs/assets/readme/highlight-app.webp" alt="App Yard operations: toneladas por mes, trabajos atrasados, los tres patios, las recogidas de hoy y lo que pasó durante la noche." width="100%"></a>
 
-*Yard operations: un informe matutino preparado con envíos ficticios, publicado por el agente Operations.*
+*Un agente publica el informe de la mañana como aplicación interactiva. El ejemplo usa datos de envíos ficticios.*
 
 <details>
 <summary>Otra App preparada: ingresos</summary>
@@ -188,7 +188,7 @@ Conecta pasos tipados, llamadas a agentes y herramientas MCP en el editor visual
 
 <a href="docs/assets/readme/highlight-tables.webp"><img src="docs/assets/readme/highlight-tables.webp" alt="La tabla Sales pipeline de Northwind como tablero Kanban: acuerdos por etapa con plazas, valor mensual, responsable y el agente que trabaja en cada uno." width="100%"></a>
 
-Virtual Tables con empresas ficticias, campos tipados, etapas y próximas acciones. Los mismos registros en una tabla o un tablero kanban.
+Alterna entre la tabla y el tablero Kanban para ver responsables y próximos pasos. Las empresas del ejemplo son ficticias.
 
 Empieza por una tarea concreta: una [LLM wiki en un Project](https://vstorm-co.github.io/agenticos/es/projects/), un [widget de agente en una web](https://vstorm-co.github.io/agenticos/es/channels/) o un equipo que comparte archivos e instrucciones del proyecto. El widget ofrece la conversación; las recomendaciones y acciones del carrito necesitan tu catálogo, integración de herramientas y comprobaciones de permisos.
 
@@ -207,9 +207,9 @@ Funciona en tu propia infraestructura con Docker Compose y es compatible con 28 
 - Equipos de TI y seguridad que necesitan **soberanía de datos, inicio de sesión de empresa, budgets, aprobaciones y un registro de auditoría** para los agentes de IA.
 - Ingenieros que quieren **puntos de extensión en Python tipado** y una consola que sus compañeros no técnicos puedan usar.
 
-<a href="docs/assets/readme/company-architecture-diagram.webp"><img src="docs/assets/readme/company-architecture-diagram.webp" alt="AgenticOS dentro de tu empresa: departamentos y sistemas a la izquierda; AgenticOS con agentes de ejemplo y los controles por los que pasa cada solicitud en el centro; tus datos, sandboxes, vault y modelos locales opcionales dentro; modelos alojados, herramientas SaaS y fuentes de documentos fuera, solo si así lo decides." width="100%"></a>
+<a href="docs/assets/readme/company-architecture-diagram.webp"><img src="docs/assets/readme/company-architecture-diagram.webp" alt="AgenticOS conecta el chat, los proyectos y las aplicaciones con agentes en tus servidores. Los equipos comparten reglas de acceso, presupuestos, aprobaciones y registros de auditoría." width="100%"></a>
 
-<p align="center"><sub><b>Cómo encaja en tu empresa.</b> Personas ilustradas; los agentes son ejemplos.</sub></p>
+<p align="center"><sub><b>Cómo encaja en tu empresa.</b> Tú decides qué herramientas, documentos y modelos puede usar cada agente.</sub></p>
 
 **Cómo encaja AgenticOS en una empresa:** departamentos como finanzas, operaciones o la dirección usan agentes compartidos en el chat web, Slack o un workspace privado. Tus sistemas llaman a los agentes mediante la API, y los eventos o las programaciones los inician automáticamente. Cada solicitud pasa por los mismos controles: roles, budgets, aprobaciones, guardrails y un run registrado. Tus datos, vectores, sandboxes de código, el vault de credenciales y los modelos locales opcionales permanecen en tu infraestructura. Los modelos alojados, las herramientas SaaS y las fuentes de documentos externas solo se usan cuando las configuras.
 
@@ -371,7 +371,7 @@ La instalación en un dispositivo puede requerir firma y aprovisionamiento propi
 
 AgenticOS conecta los agentes con los modelos, las herramientas de chat, las aplicaciones de negocio y los almacenes de documentos que la empresa ya usa, de modo que un agente puede leer un brief de Notion, buscar en documentos de SharePoint o responder en Slack con las mismas reglas de acceso y el mismo budget.
 
-<a href="docs/assets/readme/integrations-hub.webp"><img src="docs/assets/readme/integrations-hub.webp" alt="AgenticOS como centro: arriba, los modelos con los que piensa; a la izquierda, dónde lo encuentran las personas y qué lo inicia; a la derecha, las herramientas que puede usar mediante MCP; abajo, los documentos que lee." width="100%"></a>
+<a href="docs/assets/readme/integrations-hub.webp"><img src="docs/assets/readme/integrations-hub.webp" alt="Los agentes se conectan a tus modelos, herramientas, canales y fuentes de documentos. Tú controlas el acceso a cada conexión." width="100%"></a>
 
 | Conectar | Cómo | Más información |
 |---|---|---|
@@ -486,7 +486,7 @@ La seguridad funciona por capas. Las credenciales están en un vault con cifrado
 
 <br>
 
-<img src="docs/assets/readme/first-tasks.webp" alt="30 tutoriales agrupados en documentos, soporte, investigación y análisis, automatización, contenido y productividad, ingeniería y seguridad." width="100%">
+<img src="docs/assets/readme/first-tasks.webp" alt="30 tutoriales de AgenticOS sobre documentos, preguntas y respuestas, investigación, automatización, redacción y ocultación de datos sensibles." width="100%">
 
 [Todos los tutoriales](https://vstorm-co.github.io/agenticos/es/use-cases/). 24 tienen un run de referencia hecho por los mantenedores; son puntos de partida, no resultados de clientes.
 
@@ -513,8 +513,8 @@ Además, cualquier herramienta de un servidor MCP conectado y las capabilities q
 <details>
 <summary>Dónde responden los agentes y qué modelos usan</summary>
 
-<img src="docs/assets/readme/eight-surfaces.webp" alt="Ejemplos de lugares donde puede responder un mismo agente." width="100%">
-<img src="docs/assets/readme/model-providers.webp" alt="28 providers de modelos: alojados, con tu contrato en la nube o en tu hardware." width="100%">
+<img src="docs/assets/readme/eight-surfaces.webp" alt="Usa el mismo agente en el chat web, en una aplicación de mensajería o en una herramienta interna conectada mediante la API." width="100%">
+<img src="docs/assets/readme/model-providers.webp" alt="Modelos de proveedores externos, suscripciones, contratos en la nube y modelos en tus propios equipos." width="100%">
 
 **Dónde responden los agentes:** chat web, un widget para sitios web, una página alojada, la API HTTP, un WebSocket con streaming, Slack, Teams, Discord, Mattermost, Telegram y WhatsApp.
 
