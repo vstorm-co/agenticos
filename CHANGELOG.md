@@ -22,6 +22,7 @@ Two things are versioned separately from this file and worth knowing about:
 ### Changed
 
 - The README has a new animated banner, updated screenshots and diagrams, and clearer examples in all five languages. It keeps the original layout and image sizes. The [introduction](https://vstorm-co.github.io/agenticos/presentation/) and [product tour](https://vstorm-co.github.io/agenticos/presentation/tour/) use the same illustrations and refreshed product examples. Existing slide links still open at the same steps.
+- Update FastAPI to 0.168.0 and Logfire to 6.2.0. FastAPI now resolves an app's dependencies once at startup without a request, which Logfire's FastAPI instrumentation does not handle yet (pydantic/logfire#3027), so an instrumented API would not start. The API sends that startup call around Logfire's instrumentation until a Logfire release includes the fix. Request traces are unchanged.
 
 ## [1.121.0] - 2026-12-13
 
