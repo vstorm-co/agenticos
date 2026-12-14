@@ -1,6 +1,7 @@
 "use client";
 
-import { Building2, Lock } from "lucide-react";
+import { useState } from "react";
+import { Building2, Lock, UserX } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Skeleton } from "@/components/ui/skeleton";
@@ -17,8 +18,10 @@ import { useGroups, useMembers, useSharing } from "@/hooks";
 import { useOrgStore } from "@/stores";
 import type { SharingResourceType, Visibility } from "@/types/sharing";
 import { ApiError, getErrorMessage } from "@/lib/api-error";
+import { isShareableOwnedKind } from "@/lib/ownership";
 import { AddShare } from "./add-share";
 import { GrantRow } from "./grant-row";
+import { TransferOwnerDialog } from "./transfer-owner-dialog";
 
 interface SharingPanelProps {
   resourceType: SharingResourceType;
@@ -106,6 +109,8 @@ export function SharingPanel({
   const ts = useTranslations("states");
   const tc = useTranslations("common");
   const tErrors = useTranslations("errors");
+  const tOwner = useTranslations("ownership");
+  const [transferring, setTransferring] = useState(false);
   const activeOrgId = useOrgStore((state) => state.activeOrgId) ?? "";
   const { members } = useMembers(activeOrgId);
   const { groups } = useGroups(activeOrgId);
@@ -167,6 +172,7 @@ export function SharingPanel({
   const options = [...VISIBILITY_OPTIONS, ...(sharing.visibility === "team" ? [LEGACY_TEAM] : [])];
   const current = options.find((option) => option.value === sharing.visibility) ?? options[0]!;
   const AccessIcon = sharing.visibility === "private" ? Lock : Building2;
+  const transferable = sharing.may_change_owner === true && isShareableOwnedKind(resourceType);
 
   return (
     <div className="space-y-5">
@@ -186,19 +192,36 @@ export function SharingPanel({
       <section className="space-y-2">
         <h3 className="text-sm font-medium">{t("peopleWithAccess")}</h3>
         <ul className="divide-border divide-y rounded-xl border">
-          {owner && (
+          {(owner || transferable) && (
             <li className="flex items-center gap-3 px-3 py-2.5">
-              <EntityAvatar
-                seed={owner.user_id}
-                name={owner.full_name || owner.email}
-                imageSrc={`/api/users/avatar/${owner.user_id}`}
-                className="size-8 shrink-0"
-                ariaHidden
-              />
+              {owner ? (
+                <EntityAvatar
+                  seed={owner.user_id}
+                  name={owner.full_name || owner.email}
+                  imageSrc={`/api/users/avatar/${owner.user_id}`}
+                  className="size-8 shrink-0"
+                  ariaHidden
+                />
+              ) : (
+                <span className="bg-muted flex size-8 shrink-0 items-center justify-center rounded-full">
+                  <UserX className="size-4" aria-hidden />
+                </span>
+              )}
               <span className="min-w-0 flex-1 truncate text-sm">
-                {owner.full_name || owner.email}
+                {owner ? owner.full_name || owner.email : tOwner("noOwner")}
               </span>
               <span className="text-muted-foreground px-2.5 text-sm">{t("owner")}</span>
+              {transferable && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  aria-label={tOwner("transferAria")}
+                  onClick={() => setTransferring(true)}
+                >
+                  {tOwner("transfer")}
+                </Button>
+              )}
             </li>
           )}
           {sharing.grants.map((grant) => (
@@ -217,7 +240,7 @@ export function SharingPanel({
               onRevoke={(subject) => revoke.mutate(subject)}
             />
           ))}
-          {!owner && sharing.grants.length === 0 && (
+          {!owner && !transferable && sharing.grants.length === 0 && (
             <li className="text-muted-foreground px-3 py-2.5 text-sm">
               {t("notSharedWithAnyone")}
             </li>
@@ -261,6 +284,14 @@ export function SharingPanel({
       </section>
 
       {!payloadNotice && audienceNotice}
+      {transferable && transferring && (
+        <TransferOwnerDialog
+          target={{ kind: resourceType, id: resourceId }}
+          ownerId={sharing.owner_user_id}
+          open
+          onOpenChange={setTransferring}
+        />
+      )}
     </div>
   );
 }

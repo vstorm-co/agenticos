@@ -6,6 +6,7 @@ import { ListChecks, Pause, Pencil, Play, Trash2, Zap } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { FindingActions, FindingBadge } from "@/components/housekeeping";
+import { TransferOwnerButton } from "@/components/sharing/transfer-owner-button";
 import { Badge, Button, ConfirmDialog } from "@/components/ui";
 import { useEvalSuites } from "@/hooks/use-eval-suites";
 import type { HousekeepingFinding } from "@/lib/housekeeping-api";
@@ -135,6 +136,10 @@ export function SuiteRow({
           >
             {suite.is_active ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
           </Button>
+          <TransferOwnerButton
+            target={{ kind: "eval_suite", agentId: suite.agent_id, id: suite.id }}
+            ownerId={suite.owner_user_id}
+          />
           <Button
             variant="destructive-ghost"
             size="icon"

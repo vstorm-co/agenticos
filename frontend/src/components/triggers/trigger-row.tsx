@@ -37,6 +37,7 @@ import {
 import { RoutineBlockers } from "@/components/triggers/routine-blockers";
 import { useCanWatch } from "@/components/watches/watches-card";
 import { WatchDialog } from "@/components/watches/watch-dialog";
+import { TransferOwnerButton } from "@/components/sharing/transfer-owner-button";
 import { useAuthStore } from "@/stores";
 import { useTriggers } from "@/hooks/use-triggers";
 import type { HousekeepingFinding, PlannedPause } from "@/lib/housekeeping-api";
@@ -465,6 +466,10 @@ export function TriggerRow({
                     </Button>
                   </ActionTooltip>
                 )}
+                <TransferOwnerButton
+                  target={{ kind: "routine", agentId: trigger.agent_id, id: trigger.id }}
+                  ownerId={trigger.created_by_user_id}
+                />
                 <ActionTooltip label={t("archive")}>
                   <Button
                     variant="ghost"

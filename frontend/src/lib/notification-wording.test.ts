@@ -365,6 +365,35 @@ describe("wordedSummary", () => {
     );
   });
 
+  it("words a handed-over resource for its new owner and its previous one", () => {
+    expect(
+      say({
+        wording: "resource_owner_given",
+        by_name: "Ada",
+        resource_kind: "collection",
+        resource_name: "Handbook",
+      }),
+    ).toBe("Ada made you the owner of the knowledge base “Handbook”.");
+    expect(
+      say({
+        wording: "resource_owner_given",
+        by_name: "Ada",
+        resource_kind: "routine",
+        resource_name: "Digest",
+        paused: "true",
+      }),
+    ).toBe("Ada made you the owner of the routine “Digest”. It is paused until you resume it.");
+    expect(
+      say({
+        wording: "resource_owner_taken",
+        by_name: "Ada",
+        resource_kind: "eval_suite",
+        resource_name: "Smoke",
+        new_owner_name: "Grace",
+      }),
+    ).toBe("Ada made Grace the owner of the eval suite “Smoke”.");
+  });
+
   it("words the weekly housekeeping digest, with an amount only when one was kept", () => {
     expect(
       say({ wording: "housekeeping_digest", org_name: "Acme", count: "4", saving: "12.5" }),
@@ -590,6 +619,20 @@ describe("every locale", () => {
     { wording: "housekeeping_digest", org_name: "Acme", count: "2", saving: "3" },
     { wording: "housekeeping_member_inactive", member_name: "Ada", days: "31", owned: "2" },
     { wording: "housekeeping_digest_org", org_name: "Acme", count: "1" },
+    {
+      wording: "resource_owner_given",
+      by_name: "Ada",
+      resource_kind: "routine",
+      resource_name: "Digest",
+      paused: "true",
+    },
+    {
+      wording: "resource_owner_taken",
+      by_name: "Ada",
+      resource_kind: "dataset",
+      resource_name: "Cases",
+      new_owner_name: "Grace",
+    },
     { wording: "workflow_question", agent_name: "Scorer", workflow_name: "Leads" },
     { wording: "shared_change_applied", kind: "context", name: "FAQ", agent_name: "Clerk" },
     { wording: "background_task_paused", kind: "k", organization_name: "Acme", reason: "r" },

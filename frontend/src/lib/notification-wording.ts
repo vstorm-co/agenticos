@@ -335,6 +335,20 @@ export function wordedSummary(
         days: Number(v("days")),
         owned: Number(v("owned")),
       });
+    case "resource_owner_given":
+      return t("kind.resourceOwnerGiven", {
+        by: v("by_name"),
+        kind: v("resource_kind"),
+        name: v("resource_name"),
+        paused: v("paused") === "true" ? "yes" : "no",
+      });
+    case "resource_owner_taken":
+      return t("kind.resourceOwnerTaken", {
+        by: v("by_name"),
+        kind: v("resource_kind"),
+        name: v("resource_name"),
+        owner: v("new_owner_name"),
+      });
     case "housekeeping_digest":
     case "housekeeping_digest_org":
       return t(

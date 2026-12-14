@@ -9247,6 +9247,7 @@
       "prefApiKeyRevocation": "Ungenutzte API-Schlüssel",
       "prefApiKeyRevocationTrigger": "Einer Ihrer API-Schlüssel wird bald widerrufen oder wurde widerrufen, weil ihn niemand verwendet hat.",
       "prefHousekeepingMemberInactive": "Mitglieder, die nicht mehr handeln",
+      "prefResourceOwnerChanged": "Eigentümerwechsel",
       "prefHousekeepingMemberInactiveTrigger": "Jemand in einer Organisation, deren Mitglieder du verwaltest, war über die Aufräumschwelle hinaus nicht aktiv."
     },
     "skills": {
@@ -11112,6 +11113,34 @@
     "shareNamed": "{name} teilen",
     "requestSent": "Anfrage an {name} gesendet",
     "requestSentNobody": "Anfrage gesendet. Noch niemand kann sie genehmigen."
+  },
+  "ownership": {
+    "transfer": "Übertragen",
+    "transferAria": "Eigentum übertragen",
+    "noOwner": "Kein aktueller Eigentümer",
+    "title": "Eigentum übertragen",
+    "why": "Übergeben Sie dies an ein anderes Mitglied. Es gehört ihm ab Ihrer Bestätigung; verwendete Zugangsdaten bleiben bei dem, der sie gespeichert hat.",
+    "newOwner": "Neuer Eigentümer",
+    "choose": "Mitglied auswählen",
+    "keepMine": "Meinen Bearbeitungszugriff behalten",
+    "keepTheirs": "{name} als Bearbeiter behalten",
+    "noTakingBack": "Danach können nur der neue Eigentümer oder ein Owner oder Admin es zurückgeben.",
+    "back": "Zurück",
+    "cancel": "Abbrechen",
+    "continue": "Weiter",
+    "submit": "Eigentum übertragen",
+    "handedOver": "Eigentümer ist jetzt {name}.",
+    "handedBack": "An den bisherigen Eigentümer zurückgegeben.",
+    "undo": "Rückgängig",
+    "consequence": {
+      "agent": "{name} ist ab sofort Eigentümer dieses Agents und verwaltet seine Konfiguration, Freigaben und Versionen. Seine Verbindungen und Zugangsdaten bleiben unverändert.",
+      "workflow": "{name} ist ab sofort Eigentümer dieses Workflows und verwaltet ihn. Seine Trigger laufen weiter als die Person, die ihn veröffentlicht hat.",
+      "collection": "{name} ist ab sofort Eigentümer dieser Wissensdatenbank und verwaltet ihre Dokumente und Quellen.",
+      "skill": "{name} ist ab sofort Eigentümer dieses Skills und verwaltet ihn und seine Versionen.",
+      "dataset": "{name} ist ab sofort Eigentümer dieses Datasets und verwaltet seine Fälle.",
+      "routine": "{name} ist ab sofort Eigentümer dieser Routine, und sie läuft im Namen von {name}. Eine Routine, die als ihr Ersteller handelte, tut das nicht mehr und wird pausiert, bis {name} prüft, worauf sie zugreifen darf. Der bisherige Eigentümer behält nur den Zugriff auf den Agent, den er schon hat.",
+      "eval_suite": "{name} ist ab sofort Eigentümer dieser Eval-Suite, und ihre geplanten Runs laufen im Namen von {name}. Der bisherige Eigentümer behält nur den Zugriff auf den Agent, den er schon hat."
+    }
   },
   "skills": {
     "addFile": "Datei hinzufügen",
@@ -13457,7 +13486,9 @@
       "housekeepingPauseFailed": "Das Aufräumen konnte {kind, select, routine {die Routine „{name}“} other {die geplanten Synchronisierungen von „{name}“}} nicht pausieren. Es versucht es beim nächsten Durchlauf erneut.",
       "apiKeyRevocationCalledOff": "Ihr API-Schlüssel „{key}“ wird nicht mehr widerrufen: {reason, select, kept {jemand hat ihn behalten} used {er wurde wieder verwendet} policy_off {das automatische Widerrufen wurde ausgeschaltet} other {sein Widerruf rückte mehr als eine Woche nach hinten}}.",
       "apiKeyRevokeFailed": "Das Aufräumen konnte den API-Schlüssel „{key}“ nicht widerrufen. Es versucht es beim nächsten Durchlauf erneut.",
-      "housekeepingMemberInactive": "{name} war seit {days, plural, one {# Tag} other {# Tagen}} nicht aktiv. {owned, plural, =0 {Prüfe die Mitgliedschaft.} one {Prüfe das Element, das der Person gehört.} other {Prüfe die # Elemente, die der Person gehören.}}"
+      "housekeepingMemberInactive": "{name} war seit {days, plural, one {# Tag} other {# Tagen}} nicht aktiv. {owned, plural, =0 {Prüfe die Mitgliedschaft.} one {Prüfe das Element, das der Person gehört.} other {Prüfe die # Elemente, die der Person gehören.}}",
+      "resourceOwnerGiven": "{by} hat Ihnen das Eigentum übertragen: {kind, select, agent {Agent} workflow {Workflow} collection {Wissensdatenbank} skill {Skill} dataset {Dataset} routine {Routine} eval_suite {Eval-Suite} other {Element}} „{name}“.{paused, select, yes { Sie ist pausiert, bis Sie sie fortsetzen.} other {}}",
+      "resourceOwnerTaken": "Neuer Eigentümer für {kind, select, agent {Agent} workflow {Workflow} collection {Wissensdatenbank} skill {Skill} dataset {Dataset} routine {Routine} eval_suite {Eval-Suite} other {Element}} „{name}“: {owner} (geändert von {by})."
     },
     "needsAttention": "Aufmerksamkeit erforderlich",
     "repeated": "{count} Mal wiederholt"

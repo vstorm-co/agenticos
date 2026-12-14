@@ -10079,6 +10079,7 @@
       "prefApiKeyRevocation": "Unused API keys",
       "prefApiKeyRevocationTrigger": "An API key of yours is about to be revoked, or was revoked, because nobody used it.",
       "prefHousekeepingMemberInactive": "Members who stopped acting",
+      "prefResourceOwnerChanged": "Ownership changes",
       "prefHousekeepingMemberInactiveTrigger": "Somebody in an organization where you manage members has not been active for the housekeeping threshold."
     },
     "skills": {
@@ -11318,6 +11319,34 @@
     "shareNamed": "Share {name}",
     "requestSent": "Request sent to {name}",
     "requestSentNobody": "Request sent. Nobody can approve it yet."
+  },
+  "ownership": {
+    "transfer": "Transfer",
+    "transferAria": "Transfer ownership",
+    "noOwner": "No current owner",
+    "title": "Transfer ownership",
+    "why": "Hand this to another member. They own it from the moment you confirm; credentials it uses stay with whoever stored them.",
+    "newOwner": "New owner",
+    "choose": "Choose a member",
+    "keepMine": "Keep my access as an editor",
+    "keepTheirs": "Keep {name} as an editor",
+    "noTakingBack": "Once it's theirs, only they or an Owner or Admin can hand it back.",
+    "back": "Back",
+    "cancel": "Cancel",
+    "continue": "Continue",
+    "submit": "Transfer ownership",
+    "handedOver": "{name} owns it now.",
+    "handedBack": "Handed back to its previous owner.",
+    "undo": "Undo",
+    "consequence": {
+      "agent": "{name} owns this agent from now on and manages its configuration, sharing and versions. Its connections and credentials stay as they are.",
+      "workflow": "{name} owns this workflow from now on and manages it. Its triggers keep running as whoever published it.",
+      "collection": "{name} owns this knowledge base from now on and manages its documents and sources.",
+      "skill": "{name} owns this skill from now on and manages it and its versions.",
+      "dataset": "{name} owns this dataset from now on and manages its cases.",
+      "routine": "{name} owns this routine from now on, and it runs as them. A routine that acted as its creator stops doing so and pauses until {name} reviews what it may reach. The previous owner keeps only the access they already have to the agent.",
+      "eval_suite": "{name} owns this eval suite from now on, and its scheduled runs run as them. The previous owner keeps only the access they already have to the agent."
+    }
   },
   "skills": {
     "addFile": "Add file",
@@ -13851,7 +13880,9 @@
       "housekeepingPauseFailed": "Housekeeping could not pause {kind, select, routine {the routine “{name}”} other {the scheduled syncs of “{name}”}}. It will try again on its next pass.",
       "apiKeyRevocationCalledOff": "Your API key “{key}” will no longer be revoked: {reason, select, kept {somebody kept it} used {it was used again} policy_off {automatic revocation was switched off} other {its revocation moved more than a week away}}.",
       "apiKeyRevokeFailed": "Housekeeping could not revoke the API key “{key}”. It will try again on its next pass.",
-      "housekeepingMemberInactive": "{name} hasn't been active here for {days, plural, one {# day} other {# days}}. {owned, plural, =0 {Review their membership.} one {Review the item they own.} other {Review the # items they own.}}"
+      "housekeepingMemberInactive": "{name} hasn't been active here for {days, plural, one {# day} other {# days}}. {owned, plural, =0 {Review their membership.} one {Review the item they own.} other {Review the # items they own.}}",
+      "resourceOwnerGiven": "{by} made you the owner of the {kind, select, agent {agent} workflow {workflow} collection {knowledge base} skill {skill} dataset {dataset} routine {routine} eval_suite {eval suite} other {item}} “{name}”.{paused, select, yes { It is paused until you resume it.} other {}}",
+      "resourceOwnerTaken": "{by} made {owner} the owner of the {kind, select, agent {agent} workflow {workflow} collection {knowledge base} skill {skill} dataset {dataset} routine {routine} eval_suite {eval suite} other {item}} “{name}”."
     },
     "needsAttention": "Needs attention",
     "repeated": "Repeated {count} times"

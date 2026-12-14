@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { ApiError } from "@/lib/api-error";
@@ -35,6 +35,11 @@ vi.mock("@/hooks", () => ({
   }),
   useMembers: () => ({ members }),
   useGroups: () => ({ groups }),
+}));
+
+vi.mock("./transfer-owner-dialog", () => ({
+  TransferOwnerDialog: ({ open, ownerId }: { open: boolean; ownerId: string | null }) =>
+    open ? <div role="dialog">{`transfer from ${ownerId ?? "nobody"}`}</div> : null,
 }));
 
 function member(userId: string, email: string): OrganizationMember {
@@ -286,6 +291,22 @@ describe("SharingPanel", () => {
     sharing = { ...SHARING, owner_user_id: null, grants: [] };
     renderPanel();
     expect(screen.getByText("Not shared with anyone yet.")).toBeInTheDocument();
+  });
+
+  it("offers Transfer on the owner row only where the server says the caller may", async () => {
+    renderPanel(true);
+    expect(screen.queryByRole("button", { name: "Transfer ownership" })).toBeNull();
+    cleanup();
+
+    renderPanel(true, { may_change_owner: true });
+    await userEvent.click(screen.getByRole("button", { name: "Transfer ownership" }));
+    expect(screen.getByRole("dialog")).toHaveTextContent("transfer from u-owner");
+  });
+
+  it("lists a row whose owner left, so it can be handed to someone", () => {
+    renderPanel(true, { owner_user_id: "u-gone", grants: [], may_change_owner: true });
+    expect(screen.getByText("No current owner")).toBeInTheDocument();
+    expect(screen.queryByText("Not shared with anyone yet.")).toBeNull();
   });
 
   it("draws a group it is shared with by the group's own icon", () => {
