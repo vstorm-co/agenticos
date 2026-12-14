@@ -158,6 +158,12 @@ these stopped it.
 Archiving an agent archives its routines and watches too, and restoring it brings them back paused; see
 [Archiving an agent](concepts.md#archiving-an-agent).
 
+A routine can be handed to another member who can run its agent, from the transfer icon on its row.
+One that acted as its creator stops acting as them: **Run as me** turns off, anything it reached on
+the creator's computer or chat is dropped, and it pauses until the new owner reviews what it may
+reach. One that did not keeps running as the new owner. Handing it back does not turn **Run as me**
+on again; see [Changing the owner](permissions.md#changing-the-owner).
+
 ## Housekeeping for routines { #housekeeping }
 
 [Housekeeping](governance.md#housekeeping) suggests what to do about a routine nobody seems to need:

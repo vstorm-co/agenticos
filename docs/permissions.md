@@ -314,6 +314,32 @@ foreign key to the target - because agents, collections, skills, context files,
 rules. The trade-off is that the database cannot cascade-delete a grant when
 its target goes away, so services delete grants alongside the resource.
 
+### Changing the owner { #changing-the-owner }
+
+An agent, a workflow, an organization knowledge base, a skill or a dataset can be
+handed to another member with **Transfer** on the owner's row of the Share
+dialog. A routine and an eval suite are handed over from their own row. The
+change is immediate; nobody has to accept it.
+
+| | |
+| --- | --- |
+| Who may | its owner, or a holder of the kind's edit permission at scope `ALL` (an Owner or Admin). Never through a grant, and never while impersonating |
+| Who may receive it | an active member of the same organization whose role can edit that kind. A routine also needs a recipient who can run its agent; an eval suite, one who can edit and run the agent and run its dataset |
+| What the previous owner keeps | an `edit` grant, unless whoever made the change turned that off. Routines and eval suites have no grants: the previous owner keeps only the access they already have to the agent |
+| What never moves | credentials. Connections the item uses stay with whoever stored them |
+
+A routine that acted as its creator (**Run as me**) stops doing so, leaves the
+creator's computer and chat, and pauses until the new owner reviews what it may
+reach. One that did not keeps running, now as the new owner. An eval suite keeps
+its schedule and runs as the new owner.
+
+Both owners are notified, except whoever made the change. The audit log records
+`resource.owner_changed`. The API is `PUT /{kind}/{id}/owner` for the five shared
+kinds, and `PUT /agents/{agent_id}/triggers/{id}/owner` and
+`PUT /agents/{agent_id}/eval-suites/{id}/owner` in the console. Personal knowledge
+bases, keys, MCP servers and API keys never change hands, and a page keeps its own
+[change of owner](#a-page-that-reads-data).
+
 ## How the layers combine
 
 One formula, in `app/services/access.py`:

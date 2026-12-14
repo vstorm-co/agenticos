@@ -1,5 +1,5 @@
 ---
-source_sha: "6d233cd3dfec"
+source_sha: "8f33e4330a76"
 ---
 
 # Governance { #governance }
@@ -3460,8 +3460,7 @@ API-Schlüssel, die es ausgestellt hat. Bei jedem Element steht, was das
 Stilllegen tut: archivieren, eine laufende Routine pausieren oder einen
 Schlüssel widerrufen. Ein Element, das innerhalb der Schwelle jemand anderes
 genutzt hat oder das der Agent eines anderen Besitzers bindet, ist markiert und
-anfangs nicht ausgewählt. Gib ihm zuerst auf seiner eigenen Seite einen neuen
-Besitzer oder teile es. Beobachtungen und persönliche Wissensdatenbanken werden
+anfangs nicht ausgewählt. Übergib es zuerst jemand anderem oder teile es. Beobachtungen und persönliche Wissensdatenbanken werden
 gezählt, aber nicht aufgelistet, weil nur ihr Besitzer sie stoppen kann.
 Kanal-Bots und Eval-Suites haben keinen einzelnen Besitzer und stehen nicht in
 der Liste.
@@ -3474,6 +3473,15 @@ erste zurück. **Rückgängig** holt alles außer einem widerrufenen Schlüssel
 zurück. Eine Routine, die wieder läuft, kann noch angehalten bleiben, bis ihre
 Quellen geprüft sind. Der Verlauf hält das Stilllegen einmal fest, neben dem
 eigenen Eintrag jedes Elements.
+
+**Übertragen an…** übergibt die gewählten Agents, Routinen, Workflows,
+Wissensdatenbanken und Skills an ein Mitglied, wie es
+[den Eigentümer ändern](permissions.md#changing-the-owner) tut, nur dass das
+geprüfte Mitglied keinen Zugriff behält. Weder es noch jemand anderes jenseits der
+Schwelle wird als neuer Eigentümer angeboten, und der Server lehnt beide ab.
+Schlüssel und MCP-Server können nicht übertragen werden und bleiben, wie sie sind.
+**Rückgängig** gibt die Elemente zurück, wenn der Prüfende die Elemente anderer
+übergeben darf.
 
 Das Aufräumen entfernt nie das Mitglied. Das bleibt eine Entscheidung im Tab
 **Mitglieder**.

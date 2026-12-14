@@ -1,5 +1,5 @@
 ---
-source_sha: "74e013a04917"
+source_sha: "715b43f07e1f"
 ---
 
 # Berechtigungen { #permissions }
@@ -351,6 +351,35 @@ Fremdschlüssel auf das Ziel -, weil Agents, Collections, Skills, Context-Dateie
 [Tabellen](virtual-tables.md), Workflows und gespeicherte Schlüssel alle denselben Regeln folgen. Der Preis dafür ist,
 dass die Datenbank einen Grant nicht per Cascade löschen kann, wenn sein Ziel
 verschwindet, sodass Services Grants zusammen mit der Ressource löschen.
+
+### Den Eigentümer ändern { #changing-the-owner }
+
+Einen Agent, einen Workflow, eine Wissensdatenbank der Organisation, einen Skill
+oder ein Dataset übergibt man mit **Übertragen** in der Zeile des Eigentümers im
+Freigabedialog an ein anderes Mitglied. Eine Routine und eine Eval-Suite werden
+aus ihrer eigenen Zeile übergeben. Die Änderung gilt sofort; niemand muss sie
+annehmen.
+
+| | |
+| --- | --- |
+| Wer darf | der Eigentümer oder wer die Bearbeitungsberechtigung der Art im Umfang `ALL` hat (ein Owner oder Admin). Nie über einen Grant und nie beim Impersonieren |
+| Wer kann es erhalten | ein aktives Mitglied derselben Organisation, dessen Rolle diese Art bearbeiten darf. Eine Routine braucht außerdem jemanden, der ihren Agent ausführen darf; eine Eval-Suite jemanden, der den Agent bearbeiten und ausführen und ihr Dataset ausführen darf |
+| Was der bisherige Eigentümer behält | einen `edit`-Grant, außer wer die Änderung vornahm, hat ihn abgewählt. Routinen und Eval-Suites haben keine Grants: Der bisherige Eigentümer behält nur den Zugriff auf den Agent, den er schon hat |
+| Was nie mitgeht | Zugangsdaten. Verbindungen, die das Element nutzt, bleiben bei dem, der sie gespeichert hat |
+
+Eine Routine, die als ihr Ersteller handelte (**Als ich ausführen**), tut das nicht
+mehr, verliert den Computer und Chat des Erstellers und wird pausiert, bis der neue
+Eigentümer prüft, worauf sie zugreifen darf. Eine, die das nicht tat, läuft weiter,
+jetzt als der neue Eigentümer. Eine Eval-Suite behält ihren Zeitplan und läuft als
+der neue Eigentümer.
+
+Beide Eigentümer werden benachrichtigt, außer wer die Änderung vornahm. Das
+Audit-Log hält `resource.owner_changed` fest. Die API ist `PUT /{kind}/{id}/owner`
+für die fünf freigebbaren Arten sowie `PUT /agents/{agent_id}/triggers/{id}/owner`
+und `PUT /agents/{agent_id}/eval-suites/{id}/owner` in der Konsole. Persönliche
+Wissensdatenbanken, Schlüssel, MCP-Server und API-Schlüssel wechseln nie den
+Eigentümer, und eine Seite hat ihren eigenen
+[Eigentümerwechsel](#a-page-that-reads-data).
 
 ## Wie die Schichten zusammenwirken { #how-the-layers-combine }
 

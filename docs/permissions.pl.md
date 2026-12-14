@@ -1,5 +1,5 @@
 ---
-source_sha: "74e013a04917"
+source_sha: "715b43f07e1f"
 ---
 
 # Uprawnienia { #permissions }
@@ -331,6 +331,33 @@ do celu — ponieważ agenci, kolekcje, skille, pliki kontekstu,
 [tabele](virtual-tables.md), workflow i przechowywane klucze dzielą te same reguły. Kosztem jest to, że baza danych nie potrafi
 kaskadowo usunąć grantu, kiedy jego cel znika, więc serwisy usuwają granty razem
 z zasobem.
+
+### Zmiana właściciela { #changing-the-owner }
+
+Agenta, workflow, bazę wiedzy organizacji, skill albo dataset można przekazać
+innemu członkowi przyciskiem **Przekaż** w wierszu właściciela w oknie
+udostępniania. Rutynę i suitę ewaluacji przekazuje się z ich własnego wiersza.
+Zmiana działa od razu; nikt nie musi jej przyjmować.
+
+| | |
+| --- | --- |
+| Kto może | właściciel albo osoba z uprawnieniem do edycji danego rodzaju w zakresie `ALL` (Owner lub Admin). Nigdy przez grant i nigdy podczas impersonacji |
+| Kto może przyjąć | aktywny członek tej samej organizacji, którego rola może edytować ten rodzaj. Rutyna wymaga też odbiorcy, który może uruchomić jej agenta; suita ewaluacji — takiego, który może edytować i uruchomić agenta oraz uruchomić jej dataset |
+| Co zachowuje poprzedni właściciel | grant `edit`, chyba że osoba zmieniająca właściciela go wyłączyła. Rutyny i suity ewaluacji nie mają grantów: poprzedni właściciel zachowuje tylko taki dostęp do agenta, jaki już miał |
+| Co nigdy się nie przenosi | dane uwierzytelniające. Połączenia, których element używa, zostają u tego, kto je zapisał |
+
+Rutyna, która działała jako jej twórca (**Uruchamiaj jako ja**), przestaje tak
+działać, traci dostęp do komputera i czatu twórcy i zostaje wstrzymana, dopóki nowy
+właściciel nie przejrzy, do czego ma dostęp. Rutyna, która tak nie działała,
+działa dalej, teraz jako nowy właściciel. Suita ewaluacji zachowuje harmonogram i
+działa jako nowy właściciel.
+
+Obaj właściciele dostają powiadomienie, poza osobą, która dokonała zmiany. Dziennik
+audytu zapisuje `resource.owner_changed`. API to `PUT /{kind}/{id}/owner` dla pięciu
+udostępnianych rodzajów oraz `PUT /agents/{agent_id}/triggers/{id}/owner` i
+`PUT /agents/{agent_id}/eval-suites/{id}/owner` w konsoli. Osobiste bazy wiedzy,
+klucze, serwery MCP i klucze API nigdy nie zmieniają właściciela, a strona ma
+własną [zmianę właściciela](#a-page-that-reads-data).
 
 ## Jak warstwy się składają { #how-the-layers-combine }
 

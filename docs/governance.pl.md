@@ -1,5 +1,5 @@
 ---
-source_sha: "6d233cd3dfec"
+source_sha: "8f33e4330a76"
 ---
 
 # Governance { #governance }
@@ -3231,8 +3231,7 @@ wiedzy organizacji, skille, serwery MCP organizacji i klucze API, które wydał.
 Przy każdym elemencie widać, co zrobi wygaszenie: archiwizację, wstrzymanie
 działającej rutyny albo unieważnienie klucza. Element, którego w czasie progu
 używał ktoś inny albo który wiąże agent innego właściciela, jest oznaczony i na
-początku niewybrany. Najpierw przekaż go nowemu właścicielowi na jego stronie
-albo go udostępnij. Obserwacje i osobiste bazy wiedzy są policzone, ale nie
+początku niewybrany. Najpierw przekaż go komuś innemu albo go udostępnij. Obserwacje i osobiste bazy wiedzy są policzone, ale nie
 wymienione, bo zatrzymać je może tylko właściciel. Boty kanałów i suity
 ewaluacji nie mają jednego właściciela i nie są wymienione.
 
@@ -3242,6 +3241,14 @@ są wykonane. Agenci idą na końcu, bo archiwizacja agenta archiwizuje jego
 rutyny, i wracają pierwsi. **Cofnij** przywraca wszystko poza unieważnionym
 kluczem. Rutyna, która wraca do działania, może jeszcze czekać na przegląd
 swoich źródeł. Historia zapisuje wygaszenie raz, obok wpisu każdego elementu.
+
+**Przekaż…** przekazuje wybrane agenty, rutyny, workflowy, bazy wiedzy i skille
+jednemu członkowi, tak jak [zmiana właściciela](permissions.md#changing-the-owner),
+z tą różnicą, że przeglądany członek nie zachowuje dostępu. Ani on, ani nikt inny
+po przekroczeniu progu nie jest proponowany jako nowy właściciel, a serwer odrzuca
+oba przypadki. Klucze i serwery MCP nie mogą zmienić właściciela i zostają bez
+zmian. **Cofnij** oddaje elementy z powrotem, jeśli przeglądający może przekazywać
+cudze elementy.
 
 Porządki nigdy nie usuwają członka. To pozostaje decyzją na karcie
 **Członkowie**.

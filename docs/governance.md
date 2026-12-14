@@ -3062,8 +3062,8 @@ The member's card lists what they own: agents, routines, workflows, organization
 knowledge bases, skills, organization MCP servers and the API keys they issued.
 Each item says what winding it down does: archive it, pause a running routine,
 or revoke a key. An item somebody else used within the threshold, or that
-another owner's agent binds, is marked and starts unchosen. Give it a new owner
-from its own page, or share it, first. Watches and personal knowledge bases are
+another owner's agent binds, is marked and starts unchosen. Hand it to someone
+else, or share it, first. Watches and personal knowledge bases are
 counted but not listed, because only their owner can stop them. Channel bots
 and eval suites have no single owner and are not listed.
 
@@ -3073,6 +3073,13 @@ others are still done. Agents go last, because archiving an agent archives its
 routines, and come back first. **Undo** brings back everything except a revoked
 key. A routine that goes back to running can still be held until its sources
 are reviewed. History records the wind-down once, beside each item's own entry.
+
+**Transfer to…** hands the chosen agents, routines, workflows, knowledge bases and
+skills to one member, as [changing the owner](permissions.md#changing-the-owner)
+does, except that the member under review keeps no access. Neither they nor anyone
+else past the threshold is offered as the new owner, and the server refuses both.
+Keys and MCP servers cannot change hands and are left as they are. **Undo** hands
+the items back, for a reviewer who may hand over anybody's.
 
 Housekeeping never removes the member. That stays a decision on the
 **Members** tab.
