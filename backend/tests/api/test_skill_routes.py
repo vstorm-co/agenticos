@@ -140,39 +140,30 @@ async def _listed(open_client: OpenClient, query: str = "") -> dict[str, Any]:
 
 
 class TestListing:
-    async def test_each_skill_reports_how_many_files_it_carries(self, client: OpenClient):
-        """The count is derived from the resources, not stored - so only the
-        response can prove a card has a number to show."""
+    @pytest.mark.parametrize(
+        ("name", "files", "visibility", "built_in", "category"),
+        [
+            ("refund-policy", 2, "org", True, "support"),
+            ("quarterly-report", 0, "private", False, None),
+        ],
+        ids=["bundled", "local"],
+    )
+    async def test_listing_cards_show_file_count_audience_origin_and_category(
+        self,
+        client: OpenClient,
+        name: str,
+        files: int,
+        visibility: str,
+        built_in: bool,
+        category: str | None,
+    ) -> None:
         body = await _listed(client)
-
         by_name = {item["name"]: item for item in body["items"]}
-        assert by_name["refund-policy"]["file_count"] == 2
-        assert by_name["quarterly-report"]["file_count"] == 0
-
-    async def test_each_skill_says_who_it_reaches(self, client: OpenClient):
-        """The card's audience line reads this; without it every skill on the
-        page said "Private", including the ones everyone could open."""
-        body = await _listed(client)
-
-        by_name = {item["name"]: item for item in body["items"]}
-        assert by_name["refund-policy"]["visibility"] == "org"
-        assert by_name["quarterly-report"]["visibility"] == "private"
-
-    async def test_a_skill_sharing_a_library_name_is_marked_built_in(self, client: OpenClient):
-        """Installing copies, so the name is the only trace of where a skill
-        came from - and a name the library never shipped must stay unmarked."""
-        body = await _listed(client)
-
-        by_name = {item["name"]: item for item in body["items"]}
-        assert by_name["refund-policy"]["built_in"] is True
-        assert by_name["quarterly-report"]["built_in"] is False
-
-    async def test_each_skill_names_its_category_and_none_is_allowed(self, client: OpenClient):
-        body = await _listed(client)
-
-        by_name = {item["name"]: item for item in body["items"]}
-        assert by_name["refund-policy"]["category"] == "support"
-        assert by_name["quarterly-report"]["category"] is None
+        card = by_name[name]
+        assert card["file_count"] == files
+        assert card["visibility"] == visibility
+        assert card["built_in"] is built_in
+        assert card["category"] == category
 
     async def test_the_filter_choices_ride_along_with_every_page(
         self, client: OpenClient, repo: MagicMock
