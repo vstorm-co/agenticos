@@ -9,8 +9,10 @@ const flow = vi.hoisted(() => ({
   zoomOut: vi.fn(),
   zoomTo: vi.fn(),
   fitView: vi.fn(),
+  phone: false,
   zoom: 1.25,
 }));
+vi.mock("@/hooks/use-phone-layout", () => ({ usePhoneLayout: () => flow.phone }));
 vi.mock("@xyflow/react", () => ({
   useReactFlow: () => flow,
   useStore: (select: (state: { transform: [number, number, number] }) => unknown) =>
@@ -21,6 +23,7 @@ const FIT = { padding: 0.2 };
 
 beforeEach(() => {
   vi.clearAllMocks();
+  flow.phone = false;
   flow.zoom = 1.25;
 });
 
@@ -76,6 +79,18 @@ describe("ZoomBar", () => {
     render(<ZoomBar fitOptions={FIT} />);
     expect(screen.queryByRole("button", { name: /Hand:/ })).toBeNull();
     expect(screen.queryByRole("button", { name: "Tidy up" })).toBeNull();
+  });
+
+  it("keeps the touch targets separate and moves tidy into the phone menu", async () => {
+    flow.phone = true;
+    const onTidy = vi.fn();
+    render(<ZoomBar fitOptions={FIT} tool="pan" onToolChange={vi.fn()} onTidy={onTidy} />);
+    expect(screen.queryByRole("button", { name: "Tidy up" })).toBeNull();
+    for (const button of screen.getAllByRole("button").slice(1)) {
+      expect(button).toHaveClass("touch:size-12");
+    }
+    await zoomStep("Tidy up");
+    expect(onTidy).toHaveBeenCalledOnce();
   });
 
   it("tidies the steps where they may move", async () => {

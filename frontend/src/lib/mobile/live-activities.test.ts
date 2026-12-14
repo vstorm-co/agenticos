@@ -5,7 +5,6 @@ import { ShellError } from "@/lib/desktop/shell";
 import {
   endActivity,
   parseActivityAsk,
-  planActivities,
   showActivity,
   takeActivityAction,
   type LiveActivity,
@@ -75,21 +74,5 @@ describe("the app's commands", () => {
       ["end_activity", { id: "run:r1" }],
       ["take_activity_action", undefined],
     ]);
-  });
-});
-
-describe("planActivities", () => {
-  it("shows what is new or changed and ends what is over", () => {
-    const shown = new Map([
-      ["run:r1", JSON.stringify(run)],
-      ["run:gone", "{}"],
-    ]);
-    const renamed = { ...run, title: "Sales is working" };
-    const fresh = { ...run, id: "run:r2" };
-    expect(planActivities(shown, [run, fresh])).toEqual({ show: [fresh], end: ["run:gone"] });
-    expect(planActivities(shown, [renamed])).toEqual({
-      show: [renamed],
-      end: ["run:gone"],
-    });
   });
 });

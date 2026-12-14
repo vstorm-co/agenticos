@@ -411,9 +411,15 @@
     "retryInvitation": "Tekrar dene",
     "searchJump": "Ara veya git…",
     "offline": {
-      "noNetwork": "Çevrimdışısınız. Yazdığınız mesajlar bağlantı geri geldiğinde gönderilecek.",
+      "noNetwork": "Çevrimdışısınız. Bağlantı geri geldiğinde bekleyen mesajları göndermek için her sohbeti açın.",
       "savedCopy": "Çevrimdışısınız. Bu cihazda {time} tarihinde kaydedilen içerik gösteriliyor.",
-      "outboxWaiting": "{count, plural, =1 {Gönderilmeyi bekleyen 1 mesaj} other {Gönderilmeyi bekleyen # mesaj}}",
+      "outboxWaiting": "{chats, plural, other {# sohbette}} {count, plural, other {# mesaj}}",
+      "viewOutbox": "Kuyruğu göster",
+      "outboxHint": "Çevrimiçi olduğunuzda bekleyen mesajları göndermek için her sohbeti açın. Sohbette gönderime devam edebilir veya reddedilen mesajları yeniden gönderebilirsiniz.",
+      "queuedCount": "Bekleyen {count}",
+      "pausedCount": "Duraklatılan {count}",
+      "refusedCount": "Reddedilen {count}",
+      "untitled": "Sohbet {id}",
       "unreachable": "Sunucuya ulaşılamıyor. Bu cihazda {time} tarihinde kaydedilen içerik gösteriliyor."
     },
     "staleRead": "Bu sayfanın bir bölümü güncellenmeyi durdurdu ve güncel olmayabilir. {reason}",
@@ -15898,9 +15904,11 @@
       "callTitle": "{agent} ile çağrıdasınız",
       "callBody": "Çağrıya dönmek için dokunun.",
       "callAsking": "Size bir şey soruyor - yanıtlamak için dokunun.",
+      "requestUnavailable": "Bu isteğin süresi doldu veya istek artık kullanılamıyor.",
       "reviewApproval": "Onay isteğini incele"
     },
     "share": {
+      "pickerFailed": "Seçici açılamadı. İzinleri kontrol edip tekrar deneyin.",
       "notAttached": "Eklenemedi: {names}"
     },
     "setup": {

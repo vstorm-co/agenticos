@@ -1,5 +1,6 @@
 import { webcrypto } from "node:crypto";
 import { IDBFactory } from "fake-indexeddb";
+import { SealedStore } from "./sealed-store";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useAuthStore } from "@/stores/auth-store";
@@ -327,15 +328,15 @@ describe("the outbox", () => {
   it("keeps a conversation's messages, counts every outbox, and forgets an emptied one", async () => {
     await keepOutbox("c-1", [{ id: "q-1", content: "first" }]);
     await keepOutbox(null, [
-      { id: "q-2", content: "a new chat" },
-      { id: "q-3", content: "and more" },
+      { id: "q-2", content: "a new chat", paused: true },
+      { id: "q-3", content: "and more", paused: true, refused: "not sent" },
     ]);
 
     expect(await keptOutbox("c-1")).toEqual([{ id: "q-1", content: "first" }]);
     expect(useOfflineStore.getState().outbox).toEqual(
       expect.arrayContaining([
-        { conversationId: "c-1", count: 1 },
-        { conversationId: null, count: 2 },
+        { conversationId: "c-1", count: 1, paused: 0, refused: 0 },
+        { conversationId: null, count: 2, paused: 1, refused: 1 },
       ]),
     );
 
@@ -343,7 +344,9 @@ describe("the outbox", () => {
     expect(await keptOutbox("c-1")).toEqual([]);
     useOfflineStore.getState().setOutbox([]);
     await refreshOutboxCounts();
-    expect(useOfflineStore.getState().outbox).toEqual([{ conversationId: null, count: 2 }]);
+    expect(useOfflineStore.getState().outbox).toEqual([
+      { conversationId: null, count: 2, paused: 1, refused: 1 },
+    ]);
   });
 
   it("keeps nothing for a tenant wiped while the write was on its way", async () => {
@@ -352,6 +355,21 @@ describe("the outbox", () => {
     await write;
 
     expect(await keptOutbox("c-1")).toEqual([]);
+  });
+
+  it("never publishes counts back into a new account during an outbox write", async () => {
+    vi.spyOn(SealedStore.prototype, "names").mockImplementationOnce(async () => {
+      signIn("u-2");
+      return ["outbox:c-1"];
+    });
+    await keepOutbox("c-1", [{ id: "q-1", content: "private" }]);
+    expect(useOfflineStore.getState().outbox).toEqual([]);
+  });
+
+  it("skips a queue drained between the list and the read", async () => {
+    vi.spyOn(SealedStore.prototype, "names").mockResolvedValueOnce(["outbox:gone"]);
+    await refreshOutboxCounts();
+    expect(useOfflineStore.getState().outbox).toEqual([]);
   });
 
   it("is read for nobody once somebody else has signed in", async () => {

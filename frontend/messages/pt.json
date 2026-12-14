@@ -5180,9 +5180,15 @@
     "retryInvitation": "Tentar novamente",
     "searchJump": "Pesquisar ou ir para…",
     "offline": {
-      "noNetwork": "Você está offline. As mensagens que você escrever serão enviadas quando a rede voltar.",
+      "noNetwork": "Está offline. Quando voltar a ter ligação, abra cada chat para enviar as mensagens em espera.",
       "savedCopy": "Você está offline. Exibindo o que foi salvo neste dispositivo às {time}.",
-      "outboxWaiting": "{count, plural, =1 {1 mensagem aguardando envio} other {# mensagens aguardando envio}}",
+      "outboxWaiting": "{count, plural, one {# mensagem} other {# mensagens}} em {chats, plural, one {# chat} other {# chats}}",
+      "viewOutbox": "Ver fila",
+      "outboxHint": "Abra cada chat quando tiver ligação para enviar as mensagens em espera. Pode retomar o envio ou reenviar as mensagens recusadas nesse chat.",
+      "queuedCount": "Em espera {count}",
+      "pausedCount": "Em pausa {count}",
+      "refusedCount": "Recusadas {count}",
+      "untitled": "Chat {id}",
       "unreachable": "Não foi possível acessar o servidor. Exibindo o que foi salvo neste dispositivo às {time}."
     },
     "staleRead": "Parte desta página deixou de ser atualizada e pode estar desatualizada. {reason}",
@@ -12932,9 +12938,11 @@
       "callTitle": "Em chamada com {agent}",
       "callBody": "Toque para voltar à chamada.",
       "callAsking": "Ele está perguntando algo - toque para responder.",
+      "requestUnavailable": "Este pedido expirou ou já não está disponível.",
       "reviewApproval": "Revisar aprovação"
     },
     "share": {
+      "pickerFailed": "Não foi possível abrir o seletor. Verifique as permissões e tente novamente.",
       "notAttached": "Não foi possível anexar: {names}"
     },
     "setup": {

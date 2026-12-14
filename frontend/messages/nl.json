@@ -5180,9 +5180,15 @@
     "retryInvitation": "Opnieuw proberen",
     "searchJump": "Zoek of ga naar…",
     "offline": {
-      "noNetwork": "Je bent offline. Berichten die je schrijft, worden verstuurd zodra het netwerk terug is.",
+      "noNetwork": "Je bent offline. Open elke chat zodra je weer online bent om de berichten in de wachtrij te verzenden.",
       "savedCopy": "Je bent offline. Je ziet wat op {time} op dit apparaat is opgeslagen.",
-      "outboxWaiting": "{count, plural, =1 {1 bericht wacht om te worden verstuurd} other {# berichten wachten om te worden verstuurd}}",
+      "outboxWaiting": "{count, plural, one {# bericht} other {# berichten}} in {chats, plural, one {# chat} other {# chats}}",
+      "viewOutbox": "Wachtrij bekijken",
+      "outboxHint": "Open elke chat zodra je online bent om wachtende berichten te versturen. Daar kun je het verzenden hervatten of geweigerde berichten opnieuw versturen.",
+      "queuedCount": "Wachtend {count}",
+      "pausedCount": "Gepauzeerd {count}",
+      "refusedCount": "Geweigerd {count}",
+      "untitled": "Chat {id}",
       "unreachable": "Kan de server niet bereiken. Je ziet wat op {time} op dit apparaat is opgeslagen."
     },
     "staleRead": "Een deel van deze pagina wordt niet meer bijgewerkt en is mogelijk verouderd. {reason}",
@@ -12932,9 +12938,11 @@
       "callTitle": "In gesprek met {agent}",
       "callBody": "Tik om terug te gaan naar het gesprek.",
       "callAsking": "Hij vraagt je iets - tik om te antwoorden.",
+      "requestUnavailable": "Dit verzoek is verlopen of niet meer beschikbaar.",
       "reviewApproval": "Goedkeuring bekijken"
     },
     "share": {
+      "pickerFailed": "Kan de kiezer niet openen. Controleer de machtigingen en probeer het opnieuw.",
       "notAttached": "Kon niet bijvoegen: {names}"
     },
     "setup": {

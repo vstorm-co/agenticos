@@ -5109,9 +5109,15 @@
     "retryInvitation": "Erneut versuchen",
     "searchJump": "Suchen oder springen zu …",
     "offline": {
-      "noNetwork": "Keine Verbindung. Geschriebene Nachrichten werden gesendet, sobald das Netz zurück ist.",
+      "noNetwork": "Du bist offline. Öffne jeden Chat, sobald du wieder online bist, um wartende Nachrichten zu senden.",
       "savedCopy": "Keine Verbindung. Angezeigt wird die auf diesem Gerät um {time} gespeicherte Kopie.",
-      "outboxWaiting": "{count, plural, =1 {1 Nachricht wartet auf den Versand} other {# Nachrichten warten auf den Versand}}",
+      "outboxWaiting": "{count, plural, one {# Nachricht} other {# Nachrichten}} in {chats, plural, one {# Chat} other {# Chats}}",
+      "viewOutbox": "Warteschlange anzeigen",
+      "outboxHint": "Öffne jeden Chat, sobald du online bist. Dort werden wartende Nachrichten gesendet. Du kannst den Versand fortsetzen oder abgelehnte Nachrichten erneut senden.",
+      "queuedCount": "Wartend {count}",
+      "pausedCount": "Pausiert {count}",
+      "refusedCount": "Abgelehnt {count}",
+      "untitled": "Chat {id}",
       "unreachable": "Der Server ist nicht erreichbar. Angezeigt wird die auf diesem Gerät um {time} gespeicherte Kopie."
     },
     "staleRead": "Ein Teil dieser Seite wird nicht mehr aktualisiert und ist möglicherweise veraltet. {reason}",
@@ -12374,9 +12380,11 @@
       "callTitle": "Im Gespräch mit {agent}",
       "callBody": "Tippen Sie, um zum Gespräch zurückzukehren.",
       "callAsking": "Es fragt Sie etwas - tippen Sie, um zu antworten.",
+      "requestUnavailable": "Diese Anfrage ist abgelaufen oder nicht mehr verfügbar.",
       "reviewApproval": "Freigabe prüfen"
     },
     "share": {
+      "pickerFailed": "Die Auswahl konnte nicht geöffnet werden. Prüfe die Berechtigungen und versuche es erneut.",
       "notAttached": "Konnte nicht angehängt werden: {names}"
     },
     "setup": {

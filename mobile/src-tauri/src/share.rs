@@ -107,7 +107,7 @@ pub fn take<R: Runtime>(_app: &AppHandle<R>) -> Result<Option<Shared>, String> {
 }
 
 /// Where the person wants a file from: the tile they tapped in the console's
-/// sheet. iOS opens that picker at once; Android's sheet offers all three.
+/// sheet. Both platforms open that picker directly.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum Source {
