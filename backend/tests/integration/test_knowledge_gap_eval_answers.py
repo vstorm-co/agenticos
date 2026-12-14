@@ -326,3 +326,40 @@ async def test_competing_eval_verdicts_keep_the_miss_consistent_with_the_winner(
         await db.scalars(select(KnowledgeSearch).where(KnowledgeSearch.run_id == candidate.run_id))
     ).all()
     assert bool(misses) == (verdict.signal == "answer")
+
+
+async def test_an_eval_miss_is_recorded_once_under_a_generic_plan(db) -> None:
+    """A long-lived connection plans a repeated insert without its values, so the
+    conflict target must name the eval-answer index without a parameter."""
+    from sqlalchemy import text
+
+    from app.db.models.knowledge_gap import GapSignal
+    from app.repositories import knowledge_gap_repo
+    from app.repositories.knowledge_gap import Verdict
+
+    ctx = await _owner(db)
+    agent, asked = await _answered(db, ctx)
+    kb = await _knowledge_base(db, ctx)
+    classifier = await _classifier_run(db, ctx, agent)
+    [candidate] = await knowledge_gap_repo.eval_answer_candidates(
+        db,
+        kb.id,
+        organization_id=ctx.organization_id,
+        run_ids=[asked["silent"].agent_run_id],
+        limit=1,
+    )
+    await db.execute(text("SET LOCAL plan_cache_mode = force_generic_plan"))
+    miss = Verdict(candidate=candidate, verdict="answer", signal=GapSignal.ANSWER, query="Lead")
+
+    recorded = [
+        await knowledge_gap_repo.record_eval_classifications(
+            db, [miss], kb.id, organization_id=ctx.organization_id, run_id=classifier.id
+        )
+        for _ in range(2)
+    ]
+
+    assert recorded == [(1, 1), (0, 0)]
+    misses = await db.scalars(
+        select(KnowledgeSearch).where(KnowledgeSearch.run_id == candidate.run_id)
+    )
+    assert len(misses.all()) == 1

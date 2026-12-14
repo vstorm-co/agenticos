@@ -1,5 +1,5 @@
 ---
-source_sha: "e8bff373bfd2"
+source_sha: "1c947f1f9c76"
 ---
 
 # Governance { #governance }
@@ -3205,6 +3205,9 @@ Heute entstehen diese Vorschläge:
   einer bedienten Version noch in seinem Entwurf. Er folgt dem Schalter der
   Skill-Schwelle und behält seine eigenen festen 30 Tage. Ein Fork wartet,
   solange sein Skill vorgeschlagen ist, und wird nie zum Löschen vorgeschlagen.
+  Ein Fork ohne eigene Version wird nie vorgeschlagen: Er bedient seine Basis,
+  und ein Run hält nur die Version fest, die ihm bedient wurde. Die Fork-Liste
+  des Skills bietet genau die Forks an, die diese Regel vorschlägt.
 - **Archivieren** eines MCP-Servers der Organisation, dessen Tools kein Agent
   während der Schwelle für MCP-Verbindungen aufgerufen hat. Nur ein Tool-Aufruf
   in einem Run, der für einen Agent zählt, zählt. Ein Server, der an einen

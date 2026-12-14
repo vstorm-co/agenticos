@@ -28,6 +28,7 @@ from sqlalchemy import (
     literal,
     or_,
     select,
+    text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, aggregate_order_by
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
@@ -1413,10 +1414,7 @@ async def record_eval_classifications(
         )
         .on_conflict_do_nothing(
             index_elements=[KnowledgeSearch.run_id, KnowledgeSearch.knowledge_base_ids],
-            index_where=and_(
-                KnowledgeSearch.message_id.is_(None),
-                KnowledgeSearch.signal != GapSignal.RETRIEVAL.value,
-            ),
+            index_where=text("message_id IS NULL AND signal <> 'retrieval'"),
         )
     )
     await db.flush()
