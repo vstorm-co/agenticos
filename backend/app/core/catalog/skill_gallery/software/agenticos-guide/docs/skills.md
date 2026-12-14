@@ -486,7 +486,8 @@ version it started from.
   and that no agent reads in a served version or its draft, is offered for
   archiving, in the fork list and under the library's **To review** filter;
   nothing is archived automatically. A fork with no version of its own is never
-  offered: it serves its base, and a run records only the version it was served. An older version of an agent that still reads
+  offered: it serves its base, and a run records only the version it was served.
+  An older version of an agent that still reads
   an archived fork is not promoted to an environment: move the agent to another
   version, and promote the version that publishes.
 - **Restore** brings an archived fork back under its own name, from **Archived

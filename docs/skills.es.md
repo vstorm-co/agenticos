@@ -1,5 +1,5 @@
 ---
-source_sha: "96d6b8c1ca9a"
+source_sha: "3b9d4ff1edd5"
 ---
 
 # Skills { #skills }
@@ -518,7 +518,8 @@ versión propia, un fork sirve la versión de main de la que partió.
   y que ningún agent lee, ni en una versión servida ni en su borrador, se propone
   para archivar, en la lista de forks y bajo el filtro **To review** de la
   biblioteca; nada se archiva automáticamente. Un fork sin versión propia nunca
-  se propone: sirve su base, y un run registra solo la versión que se le sirvió. Una versión anterior de un agent que
+  se propone: sirve su base, y un run registra solo la versión que se le sirvió.
+  Una versión anterior de un agent que
   aún lee un fork archivado no se promueve a ningún entorno: mueve el agent a otra
   versión y promueve la versión que se publica.
 - **Restaurar** recupera un fork archivado con su propio nombre, desde **Forks

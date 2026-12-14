@@ -1,5 +1,5 @@
 ---
-source_sha: "96d6b8c1ca9a"
+source_sha: "3b9d4ff1edd5"
 ---
 
 # Skills { #skills }
@@ -546,7 +546,8 @@ eigene Version hat, liefert er die Main-Version aus, von der er ausging.
   vorgeschlagen, in der Fork-Liste und unter dem Filter **Zu prüfen** der
   Bibliothek; nichts wird automatisch archiviert. Ein Fork ohne eigene Version
   wird nie vorgeschlagen: Er bedient seine Basis, und ein Run hält nur die
-  Version fest, die ihm bedient wurde. Eine ältere Version eines Agents, die noch einen archivierten Fork
+  Version fest, die ihm bedient wurde.
+  Eine ältere Version eines Agents, die noch einen archivierten Fork
   liest, wird in keine Umgebung befördert: Verschieben Sie den Agent auf eine
   andere Version und befördern Sie die Version, die dabei veröffentlicht wird.
 - **Wiederherstellen** holt einen archivierten Fork unter seinem eigenen Namen
