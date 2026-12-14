@@ -14,8 +14,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import BadRequestError, NotFoundError
 from app.core.permissions import AuthContext
+from app.db.models.artifact import Artifact
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.organization import OrganizationMember
+from app.db.models.resource_grant import GrantLevel, ResourceGrant
+from app.db.models.user import User
 from app.repositories import member_repo
 from app.schemas.housekeeping import HousekeepingSettingsUpdate
 from app.services.housekeeping import HousekeepingService
@@ -102,6 +105,44 @@ class TestWhenItIsOffered:
             ("subscription_sign_ins", None),
             ("page_edit_consents", 0),
         ]
+
+    async def test_pages_are_counted_once_however_many_editors_they_have(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        member = await _gone_quiet(db, tenant)
+        editors = [await tenant.person("builder"), await tenant.person("builder")]
+        pages = [
+            Artifact(
+                organization_id=tenant.org.id,
+                owner_user_id=member.user_id,
+                name=f"page-{index}",
+                title="Report",
+            )
+            for index in range(2)
+        ]
+        db.add_all(pages)
+        await db.flush()
+        db.add_all(
+            ResourceGrant(
+                organization_id=tenant.org.id,
+                subject_user_id=editor.user_id,
+                resource_type="artifact",
+                resource_id=page.id,
+                level=GrantLevel.EDIT_DATA.value,
+            )
+            for page, editor in [
+                (pages[0], editors[0]),
+                (pages[0], editors[1]),
+                (pages[1], editors[0]),
+            ]
+        )
+        await db.flush()
+        await _allow_removal(db, tenant)
+
+        estate = await _estate(db, tenant, member)
+
+        assert estate.removal is not None
+        assert {step.what: step.count for step in estate.removal.revokes}["page_edit_consents"] == 2
 
     async def test_it_waits_for_its_own_threshold(self, db: AsyncSession, tenant: Tenant) -> None:
         member = await _gone_quiet(db, tenant)
@@ -224,12 +265,15 @@ class TestRemoving:
         self, db: AsyncSession, tenant: Tenant
     ) -> None:
         member = await _gone_quiet(db, tenant)
+        user = await db.get(User, member.user_id)
+        assert user is not None
+        user.full_name = "Ada Byron"
         key = await _key(tenant, member)
         agent = await tenant.agent(owner=member)
         await _allow_removal(db, tenant)
         await HousekeepingService(db).compute(tenant.org.id, now=NOW)
         membership_id = await _membership_id(db, member)
-        name = (await _estate(db, tenant, member)).name
+        name = "Ada Byron"
 
         await _remove(db, tenant, member)
 
@@ -255,6 +299,10 @@ class TestRemoving:
         }
         assert actions["member.removed"].target_id == str(member.user_id)
         assert actions["housekeeping.member_removed"].target_id == str(membership_id)
+        assert actions["housekeeping.member_removed"].details == {
+            "finding_id": actions["housekeeping.member_removed"].details["finding_id"],
+            "name": name,
+        }
         findings = await HousekeepingService(db).findings(tenant.owner, resource_type="member")
         assert membership_id not in {finding.resource_id for finding in findings.items}
         history = await HousekeepingService(db).history(tenant.owner, resource_type="member")
@@ -262,6 +310,29 @@ class TestRemoving:
         assert [(item.resource_id, item.resource_name) for item in removed] == [
             (membership_id, name)
         ]
+
+    async def test_a_member_with_no_name_is_not_recorded_by_their_email(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        member = await _gone_quiet(db, tenant)
+        user = await db.get(User, member.user_id)
+        assert user is not None
+        user.full_name = None
+        await _allow_removal(db, tenant)
+        await HousekeepingService(db).compute(tenant.org.id, now=NOW)
+
+        await _remove(db, tenant, member)
+
+        [entry] = (
+            await db.scalars(
+                select(AppAdminAuditLog).where(
+                    AppAdminAuditLog.organization_id == tenant.org.id,
+                    AppAdminAuditLog.action == "housekeeping.member_removed",
+                )
+            )
+        ).all()
+        assert set(entry.details or {}) == {"finding_id"}
+        assert user.email not in str(entry.details)
 
 
 class TestTheThreshold:

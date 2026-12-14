@@ -1648,8 +1648,8 @@ class HousekeepingService:
         refusal = _removal_refusal(ctx, member, review, settings, now or datetime.now(UTC))
         if refusal is not None:
             raise BadRequestError(message=refusal, details={"membership_id": membership_id})
-        name, user_id = housekeeping_repo.resource_name(member), member.user_id
-        await MemberService(self.db).remove(ctx.organization_id, user_id, ctx.subject_id)
+        name = member.user.full_name
+        await MemberService(self.db).remove(ctx.organization_id, member.user_id, ctx.subject_id)
         await record_audit(
             self.db,
             actor_user_id=ctx.subject_id,
@@ -1657,7 +1657,7 @@ class HousekeepingService:
             action=MEMBER_REMOVED_ON_REVIEW,
             target_type="member",
             target_id=str(membership_id),
-            details={"finding_id": str(review.id), "name": name, "user_id": str(user_id)},
+            details={"finding_id": str(review.id), **({"name": name} if name else {})},
         )
 
     async def _tell_member_inactive(self, finding: HousekeepingFinding) -> None:

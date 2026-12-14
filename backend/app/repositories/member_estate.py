@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import Select, bindparam, func, select, text
+from sqlalchemy import Select, bindparam, distinct, func, select, text
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -317,7 +317,7 @@ async def removal_counts(
         "phone_contact": select(func.count())
         .select_from(PhoneContact)
         .where(PhoneContact.organization_id == organization_id, PhoneContact.user_id == user_id),
-        "page_edit_consents": select(func.count())
+        "page_edit_consents": select(func.count(distinct(ResourceGrant.resource_id)))
         .select_from(ResourceGrant)
         .where(
             ResourceGrant.organization_id == organization_id,
