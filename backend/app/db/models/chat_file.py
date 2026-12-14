@@ -2,7 +2,7 @@
 
 import uuid
 
-from sqlalchemy import CheckConstraint, ForeignKey, Integer, String, Text
+from sqlalchemy import CheckConstraint, ForeignKey, Index, Integer, String, Text, text
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -17,6 +17,12 @@ class ChatFile(Base, TimestampMixin):
         CheckConstraint(
             "read_status IN ('ready', 'pending', 'failed', 'unread')",
             name="read_status",
+        ),
+        Index(
+            "ix_chat_files_pending_embed",
+            "source_embed_id",
+            "created_at",
+            postgresql_where=text("source_embed_id IS NOT NULL AND message_id IS NULL"),
         ),
     )
 
@@ -42,6 +48,8 @@ class ChatFile(Base, TimestampMixin):
     )
     """The organization the file was uploaded in, whose document parser reads it. Null
     for an upload with no organization behind it, which the built-in reader reads."""
+    source_embed_id: Mapped[uuid.UUID | None] = mapped_column(PG_UUID(as_uuid=True))
+    """Retain the upload origin after page deletion so abandoned files still expire."""
     filename: Mapped[str] = mapped_column(String(255), nullable=False)
     mime_type: Mapped[str] = mapped_column(String(100), nullable=False)
     size: Mapped[int] = mapped_column(Integer, nullable=False)

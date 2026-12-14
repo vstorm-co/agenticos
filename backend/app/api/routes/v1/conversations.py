@@ -32,7 +32,7 @@ from app.api.deps import (
 from app.api.public_api import INTERNAL, PUBLIC
 from app.api.responses import content_disposition
 from app.api.routes.v1._artifact_bytes import visual_image_response
-from app.api.routes.v1._workspace_bytes import file_response
+from app.api.routes.v1._workspace_bytes import UploadPart, file_response
 from app.core.exceptions import NotFoundError
 from app.core.permissions import Perm
 from app.schemas.coding_task_change import CodingTaskChangeRead
@@ -78,6 +78,7 @@ from app.schemas.workspace import (
     WorkspaceFileContent,
     WorkspaceFileRead,
     WorkspaceListing,
+    WorkspaceUploadProgress,
 )
 from app.services import conversation_search
 from app.services.sandbox_workspace import owner_label, stored_ceiling
@@ -1051,6 +1052,14 @@ async def leave_shared_conversation(
     it stay. `404` when it was not shared with you in the active organization.
     """
     await share_service.leave(conversation_id, current_user.id, organization_id=active_org.id)
+
+
+@router.post("/{conversation_id}/workspace/parts", response_model=WorkspaceUploadProgress)
+async def upload_chat_part(
+    conversation_id: UUID, workspaces: WorkspaceSvc, ctx: Auth, part: UploadPart
+) -> Any:
+    """Upload a large original to this chat's attached sandboxd container in ordered 8 MiB slices."""
+    return await workspaces.add_chat_part(ctx, conversation_id, part)
 
 
 @router.get("/{conversation_id}/workspace", response_model=WorkspaceListing)

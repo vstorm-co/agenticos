@@ -1,5 +1,5 @@
 ---
-source_sha: "be720216b670"
+source_sha: "50e301610f8e"
 ---
 
 # La sandbox { #the-sandbox }
@@ -600,7 +600,7 @@ Lo que se sostiene:
   se distribuyen la piden;
 - 2 CPUs, 512 procesos y un `tmpfs` de 64 MiB en `/tmp` por sandbox, más
   `SANDBOXD_EXECUTE_TIMEOUT` (300 s) en cada comando y `SANDBOXD_MAX_READ_BYTES`
-  (8 MiB) en cada lectura;
+  (100 MiB en Compose) en cada lectura;
 - `SANDBOXD_SANDBOX_UID: 10001` — una sandbox corre como un usuario sin
   privilegios y no como root, y cada archivo que un agent escribe pertenece a ese
   uid en el host. **Tiene que ser el uid del propio servicio**: abrir una sesión
@@ -747,7 +747,7 @@ Un archivo que no se puede leer una vez empezada la descarga se deja fuera y se
 nombra, con el motivo que da el host, en un `NOT-INCLUDED.txt` en la carpeta
 superior del zip (`_NOT-INCLUDED.txt` si la carpeta tiene un archivo con ese
 nombre). Es un archivo borrado después del listado, o uno mayor que el propio límite
-de lectura del host (`SANDBOXD_MAX_READ_BYTES`, 8 MiB por defecto). Si el host deja
+de lectura del host (`SANDBOXD_MAX_READ_BYTES`, 100 MiB en Compose por defecto). Si el host deja
 de responder, o los archivos crecen por encima del límite de bytes después del
 listado, la transmisión se detiene, y la descarga queda incompleta y no se abre.
 

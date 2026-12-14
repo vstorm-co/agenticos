@@ -21,6 +21,7 @@ from app.db.models.rag_document import RAGDocument
 from app.db.models.rag_document_claim import RAGDocumentClaim
 from app.db.models.rag_document_picture import RAGDocumentPicture
 from app.db.models.rag_image_description import RAGImageDescription
+from app.db.models.rag_model_call import RagModelCall
 from app.db.models.sync_log import SyncLog
 from app.db.models.sync_source import SyncSource
 from app.db.models.conversation_favourite import ConversationFavourite
@@ -337,6 +338,7 @@ __all__ = [
     "RAGDocumentClaim",
     "RAGDocumentPicture",
     "RAGImageDescription",
+    "RagModelCall",
     "SyncLog",
     "SyncSource",
     "AgentPin",

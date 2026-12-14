@@ -1320,6 +1320,7 @@ SWEEP_REFRESH_HISTORY = _sweep("sweep-refresh-history")
 EXPIRE_CASE_KEY_DRAFTS = _sweep("expire-case-key-drafts")
 REAP_STALE_RUNS = _sweep("reap-stale-runs")
 SWEEP_TEARDOWN_RESERVATIONS = _sweep("sweep-teardown-reservations")
+SWEEP_PAGE_UPLOADS = _sweep("sweep-page-uploads")
 SWEEP_RAG_SCRATCH = _sweep("sweep-rag-scratch")
 APPLY_RETENTION = _sweep("apply-retention", timeout=timedelta(hours=2))
 SWEEP_NOTIFICATIONS = _sweep("sweep-notifications")
@@ -1639,6 +1640,7 @@ TASKS: dict[str, TaskKind] = {
         EXPIRE_CASE_KEY_DRAFTS,
         REAP_STALE_RUNS,
         SWEEP_TEARDOWN_RESERVATIONS,
+        SWEEP_PAGE_UPLOADS,
         SWEEP_RAG_SCRATCH,
         APPLY_RETENTION,
         SWEEP_NOTIFICATIONS,

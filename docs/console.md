@@ -1254,6 +1254,8 @@ The board button at the top of the list opens the **Chat board**: one column per
 
 ## Activity { #activity }
 
+Open **RAG** to see model calls for indexing, search and embedding tests. Filter by period and operation, then select a row to inspect the input, image, generated text or embedding vectors. Calls from before the upgrade have no individual recording. The list requires `runs:view` and rechecks access to the source knowledge base.
+
 **Activity** lists every run in the organization to a holder of `runs:view`:
 conversations, the organization's agents answering eval cases, and the
 platform's own agents at work. Who may read a run and its transcript does not

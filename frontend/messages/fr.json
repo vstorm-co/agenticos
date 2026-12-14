@@ -415,7 +415,6 @@
     "name2": "Nom",
     "name4": "Nom",
     "name5": "Nom",
-    "nameSomethingElse": "Donnez-lui un autre nom",
     "namedEnabled": "{name} activé",
     "namedSoOrganizationCan": "Nommé, pour qu’une organisation puisse renouveler une clé ou réorienter tous les agents d’un coup.",
     "nativeClientOriginNote": "Un navigateur envoie un en-tête Origin à votre place. Un client que vous développez doit en définir un qui figure dans la liste des sites autorisés ci-dessous, sinon le socket se ferme avec le code 4003.",
@@ -701,13 +700,11 @@
     "use": "Utiliser",
     "useCustomModel": "Utiliser <mono>{name}</mono>",
     "useSavedModelCount": "Utiliser un modèle enregistré ({count})",
-    "modelInUse": "Utilisé",
     "modelApi": "API",
     "modelApiResponses": "Responses",
     "modelApiChat": "Chat Completions",
     "modelApiHint": "L’API propre d’OpenAI sert tous les modèles sur Responses, et ses modèles les plus récents uniquement là. La plupart des serveurs compatibles OpenAI (vLLM, LM Studio) n’implémentent que Chat Completions.",
     "modelApiHintAzure": "Responses nécessite une api_version récente sur la clé Azure ; Chat Completions fonctionne avec n’importe laquelle.",
-    "usingKey": "Utilise <strong>{name}</strong>",
     "variableDescription": "Description de la variable {index}",
     "variableDescriptionPlaceholder": "Quel forfait ce visiteur a",
     "variableName": "Nom de la variable {index}",
@@ -1255,7 +1252,8 @@
     "attachmentReaderConnection": "{name} · {style}",
     "attachmentReaderMissing": "Un serveur d’analyse qui n’est plus disponible",
     "attachmentReaderOrganization": "Comme dans l’organisation",
-    "attachmentReaderHint": "Ce qui lit les documents joints dans les chats de cet agent, au lieu du choix de l’organisation. Un serveur d’analyse est vérifié à la publication de l’agent."
+    "attachmentReaderHint": "Ce qui lit les documents joints dans les chats de cet agent, au lieu du choix de l’organisation. Un serveur d’analyse est vérifié à la publication de l’agent.",
+    "profileSettings": "Paramètres du profil"
   },
   "auth": {
     "mfa": {
@@ -1843,7 +1841,9 @@
       "callOff": "Activez les appels sur sa carte Voice",
       "attachmentReading": "Lecture…",
       "attachmentReadFailed": "Lecture impossible",
-      "waitingForAttachments": "En attente de la lecture des pièces jointes"
+      "waitingForAttachments": "En attente de la lecture des pièces jointes",
+      "shareLarge": "Enregistrer les gros fichiers dans {project} ? Toute personne ayant accès au projet pourra les lire.",
+      "containerDrop": "Les fichiers de plus de 100 Mio vont dans le conteneur sandboxd."
     },
     "knowledgeBase": "Base de connaissances",
     "link": "Lien",
@@ -2856,7 +2856,6 @@
       "needsFullAccess": "{agent} s’exécute en votre nom ; le dossier nécessite donc un accès complet. Modifiez-le sous Contrôles du chat → Travailler sur.",
       "chosen": "{agent} · {folder}"
     },
-    "continuesInTheChat": "Décidé. Une fois que plus rien n’est en attente, l’agent continue dans le chat où cela a été demandé et y répond.",
     "answerAlsoInTheChat": "La réponse est aussi envoyée dans le chat où cela a été demandé.",
     "reasoning": {
       "levels": {
@@ -4432,7 +4431,10 @@
       "unavailable": "Indisponible : supprimé, ou vous n'y avez plus accès",
       "missing": "N'est plus dans {place} : supprimé ou déplacé",
       "inTask": "Fichiers de cette tâche"
-    }
+    },
+    "selectAll": "Tout sélectionner",
+    "selectNamed": "Sélectionner {name}",
+    "selectedCount": "Sélection ({count})"
   },
   "hosted": {
     "placeholder": "Posez une question…",
@@ -4943,7 +4945,9 @@
     "whereVisionStops": "Là où le modèle s’arrête. Chaque page est un appel au modèle : c’est ce qui borne le coût d’un document.",
     "howLongVisionMay": "Combien de temps la plateforme attend le modèle pour un document.",
     "whereMarkdownStops": "Là où le serveur s’arrête. C’est ce qui borne le coût d’un document.",
-    "howLongMarkdownMay": "Combien de temps la plateforme attend le serveur pour un document."
+    "howLongMarkdownMay": "Combien de temps la plateforme attend le serveur pour un document.",
+    "previewParseSelected": "Analyser la sélection ({count})",
+    "selectStored": "Sélectionner tous les originaux enregistrés sur cette page"
   },
   "knowledgeBases": {
     "active": "Active",
@@ -8060,7 +8064,17 @@
       "passwordSignInForced": "Le paramètre de récupération de l’opérateur active actuellement la connexion locale.",
       "emailConfirmationRequired": "Exiger des adresses e-mail confirmées",
       "emailConfirmationRequiredHint": "Une fois activé, un compte dont l’adresse n’est pas confirmée ne peut ni se connecter ni utiliser l’API avant d’ouvrir le lien de connexion qui lui est envoyé. Les administrateurs de l’application en sont exemptés. Marquez d’abord comme confirmées les personnes que vous connaissez dans la liste des utilisateurs. Lorsque vous activez ce réglage, le déploiement vous envoie un e-mail de test.",
-      "help": "Tout le déploiement, toutes organisations confondues : les comptes, les organisations, l'état du système, les tâches en arrière-plan et les réglages qui s'appliquent partout. Seuls les administrateurs du déploiement le voient."
+      "help": "Tout le déploiement, toutes organisations confondues : les comptes, les organisations, l'état du système, les tâches en arrière-plan et les réglages qui s'appliquent partout. Seuls les administrateurs du déploiement le voient.",
+      "limitsProject": "Fichiers par projet (Mio)",
+      "limitsChat": "Pièces jointes par chat (Mio)",
+      "limitsKnowledge": "Fichiers par base de connaissances (Mio)",
+      "limitsFilesHint": "Les totaux s’appliquent séparément à chaque projet, chat et base de connaissances. 3072 Mio correspondent à 3 Gio. Indiquez 0 pour supprimer le plafond total ou videz un champ pour rétablir sa valeur par défaut.",
+      "fileLimitsTitle": "Limites des fichiers",
+      "limitsSingle": "Taille par fichier (Mio)",
+      "limitsDefault": "Défaut du serveur",
+      "limitsSingleHint": "Indiquez 1 à 100 Mio ou laissez vide. Le serveur limite chaque fichier à {upload} Mio pour les projets et les bases de connaissances et à {chat} Mio pour les chats. Les fichiers de plus de 100 Mio vont directement dans le conteneur sandboxd connecté et comptent dans le quota du projet ou de la discussion.",
+      "limitsStorage": "Le mode Fichiers accepte {size} Mio de données encodées par espace. Choisissez un conteneur pour les gros dossiers. Le shell dépend des quotas disque de l’hôte.",
+      "limitsLinked": "Utiliser la limite du projet"
     },
     "agentDetail": {
       "perMonth": "${amount} par mois"
@@ -8490,10 +8504,8 @@
       "documentCount": "{count, plural, =1 {1 document} other {# documents}}",
       "documents": "Documents",
       "downloadFile": "Télécharger le fichier",
-      "downloadFile2": "Télécharger le fichier",
       "editSource": "Modifier la source",
       "dragFilesAnywherePage": "Glissez des fichiers n’importe où sur cette page, ou choisissez-les depuis votre ordinateur.",
-      "dragFilesToAdd": "glissez des fichiers n’importe où pour les ajouter",
       "dropUpload": "Déposez pour téléverser",
       "embeddedWith": "Vectorisé avec {model}",
       "everyMinutes": "toutes les {minutes} min",
@@ -8523,14 +8535,12 @@
       "parsedWith": "Analysé avec",
       "parsedWithOverrides": "Les prochains fichiers que vous ajoutez, et les fichiers en échec que vous réessayez, sont analysés avec <strong>{count, plural, =1 {1 changement} other {# changements}}</strong> par rapport aux paramètres de cette collection, et l’indiqueront.",
       "previewFile": "Aperçu du fichier",
-      "previewFile2": "Aperçu du fichier",
       "processing": "Traitement…",
       "refresh": "Actualiser",
       "refreshFailedDescription": "Ce que vous voyez ci-dessous est la dernière réponse chargée, et peut être périmé.",
       "refreshFailedTitle": "Impossible d’actualiser cette base de connaissances",
       "remove": "Retirer",
       "removeDocument": "Retirer le document",
-      "removeDocument2": "Retirer le document",
       "removeDocumentTitle": "Retirer {filename} ?",
       "removeDocumentWarning": "Le fichier et tout ce qui en a été indexé sont retirés de cette base de connaissances.",
       "removeSource": "Retirer la source",
@@ -8550,15 +8560,9 @@
       "sourcePaused": "Cette source est en pause. Activez-la pour synchroniser.",
       "triggerSyncNow": "Lancer la synchro maintenant",
       "triggerSyncNow2": "Lancer la synchro maintenant",
-      "typeSize": "Type / taille",
       "upload": "Téléverser",
       "uploading": "Téléversement…",
       "uploading2": "Téléversement…",
-      "vectorCount": "{count, plural, =1 {1 vecteur} other {# vecteurs}}",
-      "vectorCountLoaded": "{count, plural, =1 {1 vecteur} other {# vecteurs}} dans les documents chargés",
-      "indexingInProgress": "{count, plural, =1 {Indexation : 1 document en cours} other {Indexation : # documents en cours}}",
-      "indexingComplete": "Indexation terminée",
-      "indexingFailed": "{count, plural, =1 {1 document en échec} other {# documents en échec}}",
       "moreUploads": "{count, plural, one {# fichier de plus dans la file de téléversement} other {# fichiers de plus dans la file de téléversement}}",
       "indexDocument": "Indexer",
       "retryDocument": "Réessayer",
@@ -8699,8 +8703,7 @@
       "rag": "RAG",
       "search": "Rechercher",
       "sync": "Synchro",
-      "syncSources": "Sources de synchronisation",
-      "vectorCount": "{count, plural, =1 {1 vecteur} other {# vecteurs}}"
+      "syncSources": "Sources de synchronisation"
     },
     "root": {
       "completingSignIn": "Finalisation de la connexion…",
@@ -8930,7 +8933,6 @@
       "widenTheWindowAbove": "Rien ne s’est exécuté sur la période ci-dessus. Élargissez-la, ou exécutez un agent.",
       "askAnAgent": "Poser une question à un agent",
       "testFilter": "Runs de test",
-      "testRun": "test",
       "testRunsHidden": "Sans les runs de test",
       "testRunsIncluded": "Avec les runs de test",
       "testRunsOnly": "Runs de test uniquement",
@@ -9074,7 +9076,25 @@
       "inputTokenHint": "Totaux sur les requêtes au modèle consignées. Les tokens de cache sont inclus dans l’entrée, pas ajoutés en plus.",
       "systemRoleChannelDecision": "Décision de participation au canal (système)",
       "approveNeedsItsAdminPerson": "Seule la personne pour laquelle ce run agit, connectée en tant qu’administrateur du déploiement, peut approuver. Vous pouvez refuser.",
-      "spendOverTimeHint": "Ce qu’a coûté chaque jour de la période, en jours UTC."
+      "spendOverTimeHint": "Ce qu’a coûté chaque jour de la période, en jours UTC.",
+      "rag": {
+        "title": "RAG",
+        "operation": "Opération",
+        "all": "Toutes les opérations",
+        "embedding": "Embeddings du document",
+        "search_embedding": "Embeddings de recherche",
+        "image_description": "Description d’image",
+        "vision": "Reconnaissance de page",
+        "embedding_probe": "Test des embeddings",
+        "query_expansion": "Extension de requête",
+        "query_filters": "Filtres de requête",
+        "topic_embedding": "Embeddings des thèmes",
+        "success": "Terminé",
+        "empty": "Aucun appel RAG sur cette période",
+        "hint": "Les appels apparaissent ici lors de l’indexation ou de la recherche dans une base de connaissances et des tests de modèles d’embeddings.",
+        "loadError": "Impossible de charger l’activité RAG",
+        "truncated": "Une partie des données a dépassé la limite d’enregistrement de 16 Mio."
+      }
     },
     "sandboxes": {
       "noAccess": "Aucun accès aux connexions sandbox",
@@ -9762,9 +9782,6 @@
           }
         },
         "column": {
-          "name": "Nom",
-          "belongsTo": "Appartient à",
-          "views": "Vues",
           "lastChange": "Dernière modification"
         },
         "belongs": {
@@ -9998,7 +10015,8 @@
       "access": "Accès et comptes",
       "notices": "Annonces et maintenance",
       "services": "Voix et mobile",
-      "operations": "Mises à jour et diagnostics"
+      "operations": "Mises à jour et diagnostics",
+      "files": "Limites des fichiers"
     }
   },
   "profile": {
@@ -10199,7 +10217,9 @@
       "sandboxdMaxSessionsPer": "SANDBOXD_MAX_SESSIONS_PER_TENANT",
       "sandboxdPersistContainers": "SANDBOXD_PERSIST_CONTAINERS",
       "serviceAllowsNoRuntime": "Ce service n’autorise aucun runtime ; aucune sandbox ne peut donc y démarrer. Sa liste d’autorisation est vide.",
-      "whatConnectionAllows": "Ce qu’autorise {name}"
+      "whatConnectionAllows": "Ce qu’autorise {name}",
+      "fileTransfer": "Transfert par fichier",
+      "sandboxdMaxReadBytes": "SANDBOXD_MAX_READ_BYTES"
     },
     "readFromServiceItself": "Lu depuis le service lui-même, et modifiable uniquement là. Ce sont les plafonds en vigueur pour chaque agent sur cette connexion.",
     "readSoManyWorkspaces": "{count} workspaces lus - il y en a d’autres. ",
@@ -10892,7 +10912,7 @@
       "description": "Choisissez un dossier de compétence ou un ZIP avec SKILL.md. Les fichiers et métadonnées sont conservés. L’import n’exécute ni scripts, ni tests, ni installation.",
       "directory": "Choisir un dossier",
       "zip": "Choisir un ZIP",
-      "limits": "8 MiB par fichier · 32 MiB par paquet · 1 024 fichiers.",
+      "limits": "100 MiB par fichier · 100 MiB par paquet · 1 024 fichiers.",
       "reading": "Lecture du paquet…",
       "summary": "{count} fichiers de ressources · {size}",
       "private": "Crée une compétence privée avec une première version complète. Les compétences existantes ne sont jamais écrasées.",
@@ -13402,6 +13422,10 @@
     "portalAccount": {
       "connect": "Connecter",
       "reconnect": "Reconnecter",
+      "useAnotherAccount": "Utiliser un autre compte",
+      "switchTitle": "Connecter un autre compte {portal} ?",
+      "switchDescription": "Chaque déclencheur et chaque étape sur {portal} passera ensuite par le compte que vous choisissez, et le compte actuel sera remplacé. Choisissez un compte qui a accès à la boîte aux lettres qu'ils lisent.",
+      "switchConfirm": "Continuer",
       "gmail": {
         "ready": "La boîte mail de l’organisation est connectée.",
         "connect": "Aucune boîte mail n’est encore connectée. La publication en attend une.",
@@ -14548,7 +14572,7 @@
       "insertBlock": "Insérer un bloc",
       "noBlocks": "Aucun bloc correspondant",
       "uploadingImage": "Téléversement de l’image…",
-      "imageUploadError": "Impossible de coller l’image. Utilisez du PNG, JPEG, GIF ou WebP jusqu’à 5 Mio et réessayez.",
+      "imageUploadError": "Impossible de coller l’image. Utilisez du PNG, JPEG, GIF ou WebP jusqu’à 100 Mio et réessayez.",
       "blocks": {
         "todo": "Liste de tâches",
         "heading": "Titre",
@@ -16583,7 +16607,9 @@
       "save": "Enregistrer les modifications",
       "discardTitle": "Abandonner les modifications ?",
       "discardBody": "Vos modifications n’ont pas été enregistrées. Fermer l’éditeur et les abandonner ?",
-      "discard": "Abandonner les modifications"
+      "discard": "Abandonner les modifications",
+      "moving": "Déplacement ({count})",
+      "folderReadFailed": "Impossible de lire les fichiers du dossier. Essayez de l’importer avec le sélecteur de dossiers."
     },
     "sandbox": {
       "label": "Sandbox du projet",
@@ -16596,15 +16622,13 @@
       "configured": "Sandbox configurée",
       "containerHint": "Les agents peuvent exécuter du code dans ce conteneur.",
       "howItWorks": "Fonctionnement des fichiers du projet et de l’exécution de code",
-      "locationTitle": "Où vivent les fichiers",
-      "locationHelp": "Les fichiers stockés restent dans la base de données de la plateforme, sans shell. Une connexion sandbox fournit un conteneur sur votre infrastructure ou une sandbox cloud. Automatique sélectionne la valeur par défaut de l’organisation à la création du projet.",
-      "sharingTitle": "Un seul workspace pour tout le projet",
-      "sharingHelp": "Les fichiers persistent d’une conversation à l’autre et sont partagés avec toute personne ayant accès à ce projet. Les chats de ce projet utilisent son workspace plutôt que la connexion sandbox propre à l’agent.",
-      "executionTitle": "Quand un agent peut exécuter du code",
-      "executionHelp": "Dans un projet adossé à un conteneur, les agents reçoivent les outils Sandbox du projet et peuvent exécuter du code dans cet environnement. Les exigences d’approbation d’outils existantes s’appliquent toujours. Les fichiers stockés n’ont pas de shell : les agents peuvent lire et écrire des fichiers mais ne peuvent pas y exécuter de code.",
+      "locationTitle": "Stockage",
+      "sharingHelp": "Tous les membres du projet partagent ses fichiers. Changer d’hôte par défaut ne les déplace pas.",
+      "executionTitle": "Exécution",
+      "executionHelp": "Les agents peuvent exécuter des commandes dans un autre espace. Les outils du projet utilisent toujours ses fichiers. Les règles d’approbation restent en vigueur.",
       "change": "Changer de sandbox",
       "move": "Déplacer les fichiers du projet",
-      "transferHint": "Copie les fichiers existants et les dossiers vides, puis vérifie la copie avant de basculer. Les nouveaux runs et les modifications de fichiers sont suspendus pendant le transfert. En cas d’échec, le workspace actuel reste sélectionné. Jusqu’à 10 000 entrées, 64 Mio par fichier et 1 Gio au total ; les liens symboliques doivent d’abord être supprimés. Les paquets installés et les processus en cours ne sont pas transférés.",
+      "transferHint": "Copie les fichiers existants et les dossiers vides, puis vérifie la copie avant de basculer. Les nouveaux runs et les modifications de fichiers sont suspendus pendant le transfert. En cas d’échec, le workspace actuel reste sélectionné. Jusqu’à 10 000 entrées. Les liens symboliques doivent d’abord être supprimés. Les paquets installés et les processus en cours ne sont pas transférés.",
       "moving": "Déplacement des fichiers vers {name}",
       "progress": "{copied} fichiers sur {total} copiés",
       "paused": "Vous pouvez lire les fichiers existants. Les nouveaux runs et les modifications de fichiers reprennent à la fin du transfert.",
@@ -16612,7 +16636,43 @@
       "moved": "Fichiers vérifiés et nouveau workspace activé.",
       "computer": "Ordinateur · vos fichiers",
       "computerHint": "Utiliser un dossier de cet ordinateur pour vos chats. C’est votre choix personnel ; les autres membres du projet continuent d’utiliser le workspace partagé du projet.",
-      "sharedWorkspace": "Workspace partagé du projet"
+      "sharedWorkspace": "Workspace partagé du projet",
+      "filesDetail": "Fichiers en base de données, sans shell.",
+      "containerDetail": "Fichiers partagés et exécution de code.",
+      "desktopDetail": "Dossier personnel dans l’application de bureau.",
+      "autoHint": "À la création, la connexion par défaut de l’organisation est utilisée, puis le service sandboxd local si nécessaire. À défaut, le projet utilise Fichiers. Ce choix est conservé.",
+      "connectHost": "Aucune connexion active répertoriée. Configurez un hôte dans les bacs à sable.",
+      "restrictedHosts": "Demandez à un administrateur l’accès à la liste des connexions.",
+      "connection": "Connexion au bac à sable",
+      "autoFiles": "Automatique · Fichiers",
+      "noHostHint": "Aucun bac par défaut ou local. Ce projet utilisera Fichiers. Pour exécuter du code dans le projet, sélectionnez un hôte connecté.",
+      "grid": {
+        "auto": {
+          "label": "Automatique",
+          "storage": "Hôte par défaut, sandboxd local ou base",
+          "code": "Selon l’hôte"
+        },
+        "files": {
+          "label": "Fichiers",
+          "storage": "Base de données",
+          "code": "Aucun shell de projet"
+        },
+        "docker": {
+          "label": "sandboxd",
+          "storage": "Dossier de l’hôte",
+          "code": "Conteneur du projet"
+        },
+        "cloud": {
+          "label": "Daytona",
+          "storage": "Espace cloud",
+          "code": "Bac à sable cloud"
+        },
+        "computer": {
+          "label": "Ordinateur",
+          "storage": "Dossier personnel",
+          "code": "Application de bureau"
+        }
+      }
     },
     "tracking": {
       "title": "Automatiser la mise à jour des tâches",

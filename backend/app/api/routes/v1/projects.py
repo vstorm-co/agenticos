@@ -22,7 +22,7 @@ from app.api.deps import (
     require,
 )
 from app.api.public_api import PUBLIC
-from app.api.routes.v1._workspace_bytes import file_response
+from app.api.routes.v1._workspace_bytes import UploadPart, file_response
 from app.core.config import settings
 from app.core.permissions import Perm
 from app.db.models.project_resource import ProjectResourceKind
@@ -52,7 +52,7 @@ from app.schemas.project_tracking import (
     ProjectTrackingRead,
     ProjectTrackingReview,
 )
-from app.schemas.workspace import WorkspaceFileRead, WorkspaceListing
+from app.schemas.workspace import WorkspaceFileRead, WorkspaceListing, WorkspaceUploadProgress
 from app.services.sandbox_workspace import owner_label, stored_ceiling
 
 router = APIRouter(dependencies=[PUBLIC])
@@ -219,6 +219,14 @@ async def upload_project_file(
     return {"path": await service.add_file(ctx, project_id, path=target, data=data)}
 
 
+@router.post("/{project_id}/files/parts", response_model=WorkspaceUploadProgress)
+async def upload_project_part(
+    project_id: UUID, service: ProjectSvc, ctx: Auth, part: UploadPart
+) -> Any:
+    """Upload a large original to a sandboxd project in ordered 8 MiB slices."""
+    return await service.add_file_part(ctx, project_id, part)
+
+
 @router.post("/{project_id}/folders", status_code=status.HTTP_201_CREATED, response_model=None)
 async def create_project_folder(
     project_id: UUID, data: ProjectFolderCreate, service: ProjectSvc, ctx: Auth
@@ -284,7 +292,7 @@ async def move_project_workspace(
     """Queue a verified copy to a different sandbox. Writes and new runs wait until it ends.
 
     Transfers preserve user files and empty folders, with a limit of 10,000 entries,
-    64 MiB per file and 1 GiB total. Symbolic links must be removed first. The old
+    100 MiB per file, subject to the project quota. Symbolic links must be removed first. The old
     workspace remains selected on failure; the target is activated only after verification.
     """
     return await service.queue(ctx, project_id, data)

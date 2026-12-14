@@ -1,5 +1,5 @@
 ---
-source_sha: "a4e4381f50f5"
+source_sha: "11e8756911f8"
 ---
 
 # Poner un agent donde la gente ya está { #putting-an-agent-where-people-already-are }
@@ -586,14 +586,13 @@ decir exactamente qué puede poner un visitante y dónde.
 
 **Puede almacenar un fichero**, y solo si el operador marcó el interruptor. Los
 bytes recorren el mismo camino que la subida de un miembro — la lista de MIME
-permitidos, `CHAT_MAX_UPLOAD_SIZE_MB` (10MB por defecto — el techo propio de la
-superficie de chat, no el mayor `MAX_UPLOAD_SIZE_MB` de la base de conocimiento),
+permitidos, `CHAT_MAX_UPLOAD_SIZE_MB` (100 MiB),
 el parser, el backend de almacenamiento, una fila `ChatFile` — con tres
 estrechamientos por delante:
 
 | | |
 |---|---|
-| **Un tope propio de esta superficie** | `EMBED_MAX_UPLOAD_SIZE_MB`, 5MB por defecto. Un miembro que sube una exportación de cincuenta megabytes es alguien a quien la organización emplea; la misma holgura en un enlace público es una forma de llenar un disco desde una dirección que nadie conoce. Es un techo *encima de* `CHAT_MAX_UPLOAD_SIZE_MB`, nunca una forma de saltárselo |
+| **Un tope propio de esta superficie** | `EMBED_MAX_UPLOAD_SIZE_MB`. Cada página pública acepta archivos de hasta 5 MiB de forma predeterminada. Se aplica también el límite del chat. Entre todos los visitantes de la página puede haber hasta 100 archivos pendientes y un total de 100 MiB. Cada hora se programa la eliminación de los archivos que llevan más de 24 horas sin adjuntarse a un mensaje. |
 | **Un límite por dirección y por visitante** | `RATE_LIMIT_EMBED_UPLOAD_PER_MINUTE`, en el Redis compartido, y **ambos** tienen que permitirlo. Contar solo la clave de continuidad no acota nada: la acuña el navegador y cualquier cadena de 32 caracteres hex es válida, así que un script la varía por fichero. Contar solo la dirección deja que un navegador en una compartida gaste lo de todos |
 | **Tres ficheros por mensaje** | Lo que acota cuánto del prompt de un turno es el documento de otra persona |
 

@@ -53,6 +53,7 @@ function policy(overrides: Partial<SandboxPolicy> = {}): SandboxPolicy {
     max_open_sessions: null,
     max_sessions_per_tenant: 5,
     idle_timeout: 900,
+    max_read_bytes: 104857600,
     workspace_root: null,
     persist_containers: true,
     ...overrides,
@@ -77,6 +78,8 @@ describe("PolicyPanel", () => {
     // An operator whose agents keep hitting a memory limit has somewhere to look.
     render(<PolicyPanel connection={connection()} onOpenChange={vi.fn()} />);
 
+    expect(screen.getByText("100.0 MB")).toBeVisible();
+    expect(screen.getByText("SANDBOXD_MAX_READ_BYTES")).toBeVisible();
     expect(screen.getByText("python")).toBeVisible();
     expect(screen.getByText("python:3.12-slim")).toBeVisible();
     expect(screen.getByText("512m")).toBeVisible();

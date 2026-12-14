@@ -84,6 +84,7 @@ function readingStatus(
 }
 
 export function PendingAttachmentCard({
+  percent,
   name,
   size,
   imageUrl,
@@ -91,6 +92,7 @@ export function PendingAttachmentCard({
   name: string;
   size: number;
   imageUrl?: string;
+  percent?: number;
 }) {
-  return <PendingFileCard name={name} size={size} imageUrl={imageUrl} compact />;
+  return <PendingFileCard percent={percent} name={name} size={size} imageUrl={imageUrl} compact />;
 }

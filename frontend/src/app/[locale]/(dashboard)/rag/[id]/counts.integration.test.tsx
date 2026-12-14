@@ -145,48 +145,33 @@ async function mount() {
   await screen.findByRole("heading", { name: "Handbook", level: 1 });
 }
 
-describe("the counts under a collection's title", () => {
+describe("the Documents tab", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     serve();
   });
 
-  it("states what the collection holds, not what the table fetched", async () => {
+  it("shows a single numeric total beside the tab name across pages", async () => {
     await mount();
-
-    // Under the title and on the table's card, both the collection's count.
-    expect(screen.getAllByText("57 documents")).toHaveLength(2);
-    expect(screen.queryByText("3 documents")).toBeNull();
-  });
-
-  it("stays the collection's on another page", async () => {
-    await mount();
-
+    const tab = screen.getByRole("tab", { name: "Documents" });
+    expect(tab).toHaveAccessibleDescription("57 documents");
+    expect(tab).toHaveTextContent("57");
+    expect(screen.queryByText("57 documents")).toBeNull();
+    expect(screen.queryByText(/vectors/)).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Next page" }));
-
-    // The second page really arrived, in place of the first - without this the
-    // assertion below would pass against a button that did nothing.
     expect(await screen.findByText("handbook-5.pdf")).toBeVisible();
     expect(screen.queryByText("handbook-0.pdf")).toBeNull();
     expect(screen.getByText("2 / 3")).toBeVisible();
-    expect(screen.getAllByText("57 documents")).toHaveLength(2);
+    expect(tab).toHaveTextContent("57");
   });
 
-  it("says a partial vector sum is only of what is loaded", async () => {
-    // Three documents of four chunks, out of fifty-seven documents. Twelve is
-    // the honest number for the three; it is not the collection's, and the page
-    // has nothing that would let it claim otherwise.
-    await mount();
-
-    expect(screen.getByText("12 vectors in the documents loaded")).toBeVisible();
-  });
-
-  it("states the vector sum plainly once every document is loaded", async () => {
-    // Nothing left to page in, so the sum over the table *is* the collection's.
+  it("keeps the count on the tab when every document fits on one page", async () => {
     serve({ total: 3 });
     await mount();
-
-    expect(screen.getByText("12 vectors")).toBeVisible();
+    expect(screen.getByRole("tab", { name: "Documents" })).toHaveAccessibleDescription(
+      "3 documents",
+    );
+    expect(screen.queryByText(/vectors/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Next page" })).toBeNull();
   });
 });

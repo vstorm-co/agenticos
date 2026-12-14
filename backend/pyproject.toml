@@ -1,6 +1,6 @@
 [project]
 name = "agenticos"
-version = "1.122.0"
+version = "1.123.0"
 description = "OS for your agents."
 requires-python = ">=3.15"
 license = { text = "Apache-2.0" }
@@ -23,12 +23,12 @@ dependencies = [
     # is what makes the request's transaction commit before the response is sent
     # (#353), and an older FastAPI answers `TypeError` at import rather than
     # quietly reverting. CI exercises the version recorded in uv.lock.
-    "fastapi>=0.165.1",
+    "fastapi>=0.167.0",
     "uvicorn[standard]>=0.54.0",
     "pydantic[email]>=2.14.4",
     "pydantic-settings>=2.16.3",
     "python-multipart>=0.0.34",
-    "logfire[fastapi,asyncpg,redis,httpx]>=6.1.0",
+    "logfire[fastapi,asyncpg,redis,httpx]>=6.2.0",
     "sqlalchemy[asyncio]>=2.1.9",
     "asyncpg>=0.32.0",
     # Alembic's, not the application's. Every application URL is
@@ -756,6 +756,9 @@ include = [
     # held to rather than reporting it.
     "app/services/rate_limit.py",
     "app/services/agent_chat.py",
+    "app/services/file_limits.py",
+    "app/services/workspace_upload.py",
+    "app/services/rag/activity.py",
     "app/services/follow_ups.py",
     "app/services/mentions.py",
     "app/services/conversation_mentions.py",
@@ -1115,6 +1118,7 @@ include = [
     "app/repositories/customer_erasure.py",
     "app/repositories/agent_trigger.py",
     "app/repositories/ingestion_spend.py",
+    "app/repositories/rag_model_call.py",
     "app/repositories/mcp_connection.py",
     "app/repositories/mcp_server_check.py",
     "app/repositories/organization_secret.py",
@@ -1921,6 +1925,9 @@ include = [
     # held to rather than reporting it.
     "app/services/rate_limit.py",
     "app/services/agent_chat.py",
+    "app/services/file_limits.py",
+    "app/services/workspace_upload.py",
+    "app/services/rag/activity.py",
     "app/services/follow_ups.py",
     "app/services/mentions.py",
     "app/services/conversation_mentions.py",
@@ -2313,6 +2320,7 @@ include = [
     "app/repositories/customer_erasure.py",
     "app/repositories/agent_trigger.py",
     "app/repositories/ingestion_spend.py",
+    "app/repositories/rag_model_call.py",
     "app/repositories/mcp_connection.py",
     "app/repositories/mcp_server_check.py",
     "app/repositories/organization_secret.py",

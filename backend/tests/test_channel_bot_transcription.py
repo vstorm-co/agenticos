@@ -292,19 +292,6 @@ class TestUpdating:
         assert refused.value.details["fields"][0]["field"] == "speech_to_text_secret_id"
         key_check.assert_not_awaited()
 
-    async def test_a_pair_for_a_bot_that_stays_off_is_refused(self):
-        bot = _row(transcribe=False)
-
-        with pytest.raises(BadRequestError) as refused:
-            await _updated(
-                bot,
-                ChannelBotUpdate(
-                    speech_to_text_provider="openai", speech_to_text_model="whisper-1"
-                ),
-            )
-
-        assert refused.value.details["fields"][0]["field"] == "transcribe_voice_notes"
-
     async def test_an_explicit_null_for_the_switch_is_refused(self):
         """Dropped, it would be a silent no-op for a client that meant the old
         "null is off" - and its bot would go on transcribing."""

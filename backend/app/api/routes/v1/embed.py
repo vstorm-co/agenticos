@@ -337,7 +337,7 @@ async def embed_upload(
     try:
         stored = await service.accept_upload(
             embed,
-            data=await file.read(),
+            data=await file.read(settings.EMBED_MAX_UPLOAD_SIZE_MB * 1024 * 1024 + 1),
             filename=file.filename or "attachment",
             content_type=file.content_type,
         )

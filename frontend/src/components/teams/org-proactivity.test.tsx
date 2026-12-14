@@ -70,6 +70,7 @@ vi.mock("@/hooks", () => ({
     ],
   }),
   useSecrets: () => ({
+    refetch: vi.fn(),
     secrets: [
       { id: "key-1", name: "Anthropic", hint: "1234", purpose: "anthropic", kind: "api_key" },
       {
@@ -167,6 +168,7 @@ describe("OrgProactivity", () => {
       expect(state.switchOrg).toHaveBeenCalledWith("o1");
       rerender(<OrgProactivity org={org(ON)} />);
       expect(screen.getByRole("combobox", { name: "Model" })).toBeVisible();
+      await userEvent.click(screen.getByText(/^Use a saved model/));
       expect(screen.getByRole("radio", { name: /Haiku/ })).toHaveAttribute("aria-checked", "true");
     },
   );

@@ -1208,6 +1208,11 @@ export const TOOL_CATALOG: Record<string, ToolEntry> = {
     render: "generic",
     verbs: { now: "listing", done: "listed" },
   },
+  inspect_current_project_csv: {
+    kind: "read",
+    render: "generic",
+    verbs: { now: "reading", done: "read" },
+  },
   read_project_file: {
     kind: "read",
     render: "generic",

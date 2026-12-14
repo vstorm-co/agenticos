@@ -103,7 +103,14 @@ class PlatformApi:
                     "message": error.get("message", "The request was refused"),
                     "details": error.get("details", {}),
                 }
-                if response.status_code in (404, 422):
+                if response.status_code == 422 and path == "/workflows/prepare":
+                    detail["hint"] = (
+                        "Nothing was created. Correct the listed fields. Use get_authoring_schema "
+                        "with workflow_preparation for graph structure and get_workflow_node for "
+                        "node contracts. Resolve nested config types with section=config and schema_ref. "
+                        "Bind a whole field or one open object key, never a nested array element."
+                    )
+                elif response.status_code in (404, 422):
                     detail["hint"] = _NOT_EMPTY
                 return self._on_refusal(error_envelope(_DETAIL.validate_python(detail)))
             return self._on_refusal("The platform request failed; check its server log")

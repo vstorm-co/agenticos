@@ -141,7 +141,7 @@ def test_count_and_byte_limits_are_refused(monkeypatch: pytest.MonkeyPatch) -> N
         read_package_zip(zipped(FILES))
     monkeypatch.setattr(skill_package, "MAX_SKILL_FILE_BYTES", 1000)
     monkeypatch.setattr(skill_package, "MAX_SKILL_PACKAGE_BYTES", len(BODY))
-    with pytest.raises(BadRequestError, match="32 MiB"):
+    with pytest.raises(BadRequestError, match="100 MiB"):
         read_package_files(FILES)
     with pytest.raises(BadRequestError, match="compressed"):
         read_package_zip(zipped(FILES))

@@ -162,7 +162,10 @@ class TestRefusals:
         assert _refusal(HEADER + "\n").details["fields"][0]["message"] == "The file holds no cases"
         assert _refusal("\n\n", "jsonl").details["fields"][0]["field"] == "file"
 
-    def test_a_file_that_is_not_utf8_or_too_large_is_refused(self) -> None:
+    def test_a_file_that_is_not_utf8_or_too_large_is_refused(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(settings, "DATASET_IMPORT_MAX_BYTES", 10 * 1024 * 1024)
         assert "UTF-8" in _refusal(b"input\n\xff\xfe\n").message
         assert "10 MB" in _refusal(b"x" * (settings.DATASET_IMPORT_MAX_BYTES + 1)).message
 

@@ -17,7 +17,7 @@ import type {
   SyncSourceRead,
   SyncSourceUpdate,
 } from "@/lib/rag-api";
-import { retryKBDocument } from "@/lib/rag-api";
+import { parseKBDocument, retryKBDocument } from "@/lib/rag-api";
 import { overrideSize } from "@/lib/ingestion-config";
 import { useTenantGuard, useTenantId } from "@/hooks/use-organizations";
 import { usePermissions } from "./use-permissions";
@@ -141,6 +141,35 @@ function isDocumentsPage(id: string): (query: { queryKey: readonly unknown[] }) 
     queryKey.length === prefix.length + 1 &&
     prefix.every((part, index) => queryKey[index] === part) &&
     typeof queryKey[prefix.length] === "number";
+}
+
+/** Queue only the chosen originals. Leave refused documents selected for retry. */
+export function useParseDocuments(kbId: string) {
+  const queryClient = useQueryClient();
+  const tErrors = useTranslations("errors");
+  const organizationId = useTenantId();
+  const stillSameTenant = useTenantGuard();
+
+  return async (ids: string[]): Promise<string[]> => {
+    const queued: string[] = [];
+    for (const id of ids) {
+      if (!stillSameTenant(organizationId)) break;
+      try {
+        await parseKBDocument(id);
+        if (!stillSameTenant(organizationId)) break;
+        queued.push(id);
+        // Parsed snapshots stay cached until an explicit reparse replaces them.
+        queryClient.removeQueries({ queryKey: qk.kb.documentParsed(kbId, id) });
+        await queryClient.invalidateQueries({ queryKey: qk.kb.documentRow(kbId, id) });
+      } catch (error) {
+        if (stillSameTenant(organizationId)) toast.error(getErrorMessage(error, tErrors));
+      }
+    }
+    if (queued.length && stillSameTenant(organizationId)) {
+      await queryClient.invalidateQueries({ predicate: isDocumentsPage(kbId) });
+    }
+    return queued;
+  };
 }
 
 /** The tracked document an upload answered with (`RAGIngestResponse.id`), if it said. */
@@ -391,7 +420,7 @@ export function useKBDetail(id: string | null) {
   const refreshIngestion = useCallback(async () => {
     if (!id) return;
     await Promise.all([
-      queryClient.invalidateQueries({ queryKey: qk.kb.documents(id) }),
+      queryClient.invalidateQueries({ predicate: isDocumentsPage(id) }),
       queryClient.invalidateQueries({ queryKey: qk.kb.ingestion(id) }),
       queryClient.invalidateQueries({ queryKey: qk.kb.syncSources(id) }),
     ]);
@@ -565,8 +594,13 @@ export function useKBDetail(id: string | null) {
           xhr.onerror = () => reject(new ApiError(0, t("uploadFailed")));
           xhr.send(formData);
         });
-        if (index) toast.success(t("uploaded", { name: file.name }));
-        await refresh();
+        if (index) {
+          toast.success(t("uploaded", { name: file.name }));
+          await refresh();
+        } else {
+          // A sibling upload changes the listing, never the open original or its page images.
+          await queryClient.invalidateQueries({ predicate: isDocumentsPage(id) });
+        }
         return documentId;
       } catch (e) {
         const msg = getErrorMessage(e, tErrors, t("uploadFailed"));
@@ -576,7 +610,7 @@ export function useKBDetail(id: string | null) {
         clear();
       }
     },
-    [id, refresh, activeOrgId, t, tErrors],
+    [id, refresh, activeOrgId, t, tErrors, queryClient],
   );
 
   const retryDocument = useCallback(

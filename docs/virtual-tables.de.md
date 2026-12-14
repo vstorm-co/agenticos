@@ -1,5 +1,5 @@
 ---
-source_sha: "a50606fec96f"
+source_sha: "21cd00e9f2b7"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -29,7 +29,7 @@ Lege einen typisierten **Standardwert** in den Spalteneinstellungen oder beim Hi
 
 Die Schnelleingabe steht direkt hinter den geladenen Zeilen in deren Scrollbereich. Der CSV-Export der Konsole enthält die vier Datensatzeigenschaften. API-Exporte behalten ihr bisheriges Format, sofern nicht `include_metadata: true` angefordert wird. Beim Erstellen einer Tabelle aus einem exportierten CSV werden Systemeigenschaften übersprungen; importierte Datensätze erhalten neue Systemmetadaten.
 
-Geben Sie in einem Markdown-Dokument `/` am Zeilenanfang ein, um einen Block zu suchen: Aufgabe, Überschrift, Liste, Zitat, Code, Trennlinie, Tabelle, Bild, Video oder Link. Pfeiltasten und Eingabe wählen einen Block; Escape schließt das Menü. Kopierte Bilder lassen sich direkt einfügen. PNG-, JPEG-, GIF- und WebP-Bilder bis 5 MiB werden mit der Tabelle gespeichert, zählen zu ihrem Speicherlimit und unterliegen ihren aktuellen Zugriffsrechten. Sie bleiben nach der Archivierung verfügbar, auch über Verweise im Datensatzverlauf.
+Geben Sie in einem Markdown-Dokument `/` am Zeilenanfang ein, um einen Block zu suchen: Aufgabe, Überschrift, Liste, Zitat, Code, Trennlinie, Tabelle, Bild, Video oder Link. Pfeiltasten und Eingabe wählen einen Block; Escape schließt das Menü. Kopierte Bilder lassen sich direkt einfügen. PNG-, JPEG-, GIF- und WebP-Bilder bis 100 MiB werden mit der Tabelle gespeichert, zählen zu ihrem Speicherlimit und unterliegen ihren aktuellen Zugriffsrechten. Sie bleiben nach der Archivierung verfügbar, auch über Verweise im Datensatzverlauf.
 
 Ein Bild aus einer Wissensdatenbank, das ein Agent oder ein Workflow als `![Bildunterschrift](picture:<id>)` schreibt, wird beim Speichern mit dem Zugriff des Schreibenden auf die Wissensdatenbank in die Tabelle kopiert und den Lesern der Tabelle dann wie ein eingefügtes Bild gezeigt; ein Bild, das der Schreibende nicht lesen kann, lehnt den Datensatz als `INVALID_RECORD` ab. Ein Schreibvorgang kopiert höchstens 20 Bilder und liest jedes einmal, wie viele Datensätze und Zellen es auch nennen. Der Workflow-Schritt `convert.markdown_to_email` macht aus einer solchen Zelle einen E-Mail-Text mit inline angehängten Bildern, für einen Versand über Outlook.
 
@@ -792,7 +792,7 @@ kann, die Tabelle archiviert wird oder eine Zeile nicht als CSV lesbar ist.
 
 `POST /tables/{id}/imports` startet einen mit Dateiname, Größe, Trennzeichen (`,`, `;`
 oder Tabulator) und dem Ziel jeder Dateispalte (eine Spalten-ID, `external_id` oder
-`null`); für den Schlüssel eines Agenten und über `TABLES_MAX_IMPORT_BYTES` (5 GiB)
+`null`); für den Schlüssel eines Agenten und über `TABLES_MAX_IMPORT_BYTES` (100 MiB)
 wird er abgelehnt, mit `QUOTA_EXCEEDED` auch dann, wenn die Importe der Organisation
 gleichzeitig mehr Dateien als `TABLES_MAX_STAGED_IMPORT_BYTES_PER_ORGANIZATION` (10 GiB) halten würden. Jeder Teil sind die rohen Bytes von
 `PUT /tables/{id}/imports/{import_id}/parts/{index}`, der Reihe nach, vom Mitglied und
@@ -1263,7 +1263,7 @@ die Nutzung eines Tenants nie auf einen anderen angerechnet wird, und wird mit
 |---|---|---|
 | `TABLES_MAX_PER_ORGANIZATION` | 200 | Tabellen einer Organisation. Archivierte zählen mit, weil eine Tabelle nie gelöscht wird |
 | `TABLES_MAX_RECORDS_PER_TABLE` | 100.000 | Datensätze in einer Tabelle. Ein Update eines Datensatzes in einer vollen Tabelle ist erlaubt |
-| `TABLES_MAX_IMPORT_BYTES` | 5 GiB | Eine im Hintergrund importierte CSV-Datei |
+| `TABLES_MAX_IMPORT_BYTES` | 100 MiB | Eine im Hintergrund importierte CSV-Datei |
 | `TABLES_MAX_STAGED_IMPORT_BYTES_PER_ORGANIZATION` | 10 GiB | Dateien, die die Hintergrundimporte einer Organisation gleichzeitig halten |
 | `TABLES_MAX_RECORD_BYTES` | 1.000.000 | Die serialisierten Werte eines Datensatzes in Bytes |
 | `TABLES_MAX_STORAGE_BYTES_PER_ORGANIZATION` | 1,073,741,824 | Gespeicherte PostgreSQL-JSONB-Nutzdaten je Organisation über Datensätze (ihre Werte und was eine Agentenfüllung zu jeder Zelle festhielt), Historie, Quittungen, Outbox und Datensatzkommentare; Tabellen- und Index-Overhead zählt separat |

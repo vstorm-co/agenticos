@@ -1070,7 +1070,7 @@ async def delete_record(
 async def upload_table_image(
     table_id: UUID, file: UploadFile, ctx: Auth, service: VirtualTableSvc
 ) -> Any:
-    """Paste a raster image (at most 5 MiB), visible only to table readers."""
+    """Paste a raster image (at most 100 MiB), visible only to table readers."""
     try:
         data = await file.read(MAX_IMAGE_BYTES + 1)
     finally:

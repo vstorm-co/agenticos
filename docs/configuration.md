@@ -55,11 +55,12 @@ The config refuses an unset `VAULT_MASTER_KEY` outside `local`/`development`.
 | `TIMEZONE` | `UTC` | IANA timezone (e.g. `UTC`, `Europe/Warsaw`, `America/New_York`) |
 | `MODELS_CACHE_DIR` | `./models_cache` | Directory for cached ML models |
 | `MEDIA_DIR` | `./media` | Directory for uploaded files |
-| `MAX_UPLOAD_SIZE_MB` | `50` | Knowledge-base document cap, and the number the whole-request ceiling below is derived from. A document at this size is chunked and embedded, not held in one piece |
+| `MAX_UPLOAD_SIZE_MB` | `100` | Per original in projects and knowledge bases, in MiB |
 | `APP_TASK_SCRATCH_DAYS` | `0` | Days an [App task](artifacts.md#app-tasks) may sit untouched before its own copies of its input files are removed. `0` keeps them until the task is deleted. Its answers, history and delivered files stay; a Project's files are never touched |
-| `CHAT_MAX_UPLOAD_SIZE_MB` | `10` | What may be attached in chat. Its own setting rather than the one above, because an attachment to an agent with no workspace is pasted whole into the prompt — so the two surfaces fail differently at the same size. Was a hardcoded 10 MiB no operator could raise ([#498](https://github.com/vstorm-co/agenticos/issues/498)); the frontend container reads the same `CHAT_MAX_UPLOAD_SIZE_MB` at runtime, so give both containers one value or the composer refuses a file the server would take |
+| `CHAT_MAX_UPLOAD_SIZE_MB` | `100` | MiB per chat attachment. Set the same value on the API and frontend containers |
 | `EMBED_MAX_UPLOAD_SIZE_MB` | `5` | What a **stranger** may upload to a hosted page. A ceiling on top of `CHAT_MAX_UPLOAD_SIZE_MB`, never a way past it |
-| `ML_MAX_UPLOAD_SIZE_MB` | `25` | What one call to the [ML services](ml-services.md) may submit — a document to parse, a scan to recognise, a recording to transcribe. Its own setting because the bytes are parsed or sent to an engine inside one request rather than written down, so the ceiling is about what a single synchronous call may occupy. It sits at the transcription client's own 25 MB, the smallest engine ceiling behind that surface |
+| `EMBED_MAX_PENDING_UPLOAD_MB` | `100` | Total MiB awaiting a message across all visitors to one hosted page. The page also accepts at most 100 pending files. |
+| `ML_MAX_UPLOAD_SIZE_MB` | `100` | MiB per [ML service](ml-services.md) upload. A processing engine may have a lower limit |
 | `ML_MAX_CONCURRENT_PARSES` | `4` | How many documents one worker parses at once for the [ML services](ml-services.md). A rate limit counts starts and cannot see what is still running, so without this a minute's allowance of OCR calls is that many recognitions in flight. Over it a caller is refused with a `Retry-After` rather than queued |
 | `DOCLING_MAX_RESULT_MB` | `256` | The largest Docling result a worker reads, at least `1`. With image description on, pictures come inside the result and the whole of it is parsed in memory, at about twice its size; a 40-page document with 30 pictures is about 90 MB. A larger result refuses the document and names this setting. See [Image description](file-processing.md#image-description) |
 | `BROWSER_CDP_ALLOWED_HOSTS` | `[]` (empty) | Hostnames a browsing agent may drive a Chromium at. A `cdp_url` comes from an agent spec, which anyone holding `edit` on that agent writes, so the address is tenant-controlled and the request is this deployment's - the reason this is an allowlist rather than the SSRF guard every other tenant-supplied URL goes through. That guard admits only _public_ addresses, so it refuses the isolated browser service on the deployment's own network that [the capability](reference/capabilities.md#browser-automation) tells you to run, and accepts a CDP debugger exposed to the internet, which is worse. Matching is exact and case-folded, with no globs. Empty refuses browser automation outright |
@@ -79,13 +80,13 @@ The config refuses an unset `VAULT_MASTER_KEY` outside `local`/`development`.
 | `CHAT_CONVERT_OUTPUT_MAX_BYTES` | `20971520` (20 MiB) | Ceiling on a conversion's output file, checked before it is read back |
 | `CHAT_TIFF_MAX_INLINE_PAGES` | `10` | How many pages of a multi-page TIFF are converted to PNG and shown to the model |
 | `CHAT_IMAGE_MAX_PIXELS` | `40000000` (~40 MP) | Per-image pixel bound checked before a TIFF page is decoded — a decompression-bomb guard |
-| `CHAT_ARCHIVE_MEMBER_MAX_BYTES` | `52428800` (50 MiB) | Decompressed-size cap per member of a ZIP-backed office file (ODF, PPTX) |
+| `CHAT_ARCHIVE_MEMBER_MAX_BYTES` | `104857600` (100 MiB) | Decompressed-size cap per member of a ZIP-backed office file (ODF, PPTX) |
 | `CHAT_ARCHIVE_TOTAL_MAX_BYTES` | `104857600` (100 MiB) | Total decompressed-size cap across a ZIP-backed office file |
 | `CHAT_ARCHIVE_MAX_MEMBERS` | `2000` | Member-count cap for a ZIP-backed office file |
 | `WORKSPACE_ARCHIVE_MAX_ENTRIES` | `5000` | Most files and folders an attached `.zip`/`.tar.gz` may hold, and most files a workspace folder's zip may hold |
 | `WORKSPACE_ARCHIVE_MAX_BYTES` | `209715200` (200 MiB) | Most an attached archive may unpack to, and most a workspace folder's zip may carry |
 | `WORKSPACE_ARCHIVE_MAX_RATIO` | `100` | Most an attached archive may unpack to, as a multiple of its compressed size — past it, it is refused as a decompression bomb |
-| `WORKSPACE_ARCHIVE_MAX_MEMBER_BYTES` | `52428800` (50 MiB) | Most one file in an attached archive may unpack to — what an unpack holds in memory at once |
+| `WORKSPACE_ARCHIVE_MAX_MEMBER_BYTES` | `104857600` (100 MiB) | Most one file in an attached archive may unpack to — what an unpack holds in memory at once |
 | `CHAT_PARSED_TEXT_MAX_CHARS` | `1000000` | Cap on stored extracted text, so a small ZIP/OLE cannot expand the row |
 | `CHAT_PROMPT_TEXT_MAX_CHARS` | `200000` | Per-file cap on the parsed text pasted into a no-workspace prompt |
 | `CHAT_ATTACHMENT_READ_WAIT_SECONDS` | `120` | How long a turn waits for an attachment a document parser connection is still reading, from 0 to 900. Past it the turn goes on and the agent is told the text is still being read. Kept short because the turn holds its database transaction while it waits; the composer holds Send until the read has finished, so this wait is for the API, channels and widgets |
@@ -128,7 +129,7 @@ The caller supplies `Content-Length`; chunked requests declare none and remain
 subject to the per-route limits, which measure actual bytes. Set a body limit on
 the reverse proxy to bound those too. With Nginx this is also necessary to allow
 uploads above its default 1 MiB: the shipped template sets
-`client_max_body_size 55m;` on the API host and the console's multipart upload
+`client_max_body_size 105m;` on the API host and the console's multipart upload
 locations. Console pages, authentication and ordinary JSON keep a 1 MiB limit.
 Raise both upload allowances when raising
 the largest upload setting. See [Nginx deployment](deploy.md#option-b-nginx).
@@ -956,7 +957,7 @@ The test cases evals run over. See [Datasets](datasets.md).
 | Variable | Default | Description |
 | --- | --- | --- |
 | `DATASET_MAX_VERSION_ROWS_PER_ORG` | `5000000` | Case revisions one organization's datasets may store together. Every case added and every edit is a revision, kept for the versions that hold it; a version stores only what it changed, so a dataset of 10,000 cases edited 500 times stores 10,500, not 5 million. An add or an edit past the limit is refused, naming how many are stored; removing a case stores nothing and is always allowed, and deleting datasets nobody needs frees their revisions. The name is older than this meaning: it counted every case of every version until versions stopped copying their cases. The limit is approximate: each change is checked on its own, so changes made at the same moment to different datasets can pass it by a little. It protects storage; it is not a bill |
-| `DATASET_IMPORT_MAX_BYTES` | `10485760` | The largest file one dataset import reads (10 MB). A larger upload is read only one byte past the limit and refused as too large, naming the file; split it into several imports |
+| `DATASET_IMPORT_MAX_BYTES` | `104857600` | The largest file one dataset import reads (100 MiB). A larger upload is read only one byte past the limit and refused as too large, naming the file; split it into several imports |
 | `DATASET_IMPORT_MAX_ROWS` | `10000` | The rows one dataset import may hold. The file is read row by row and refused at the first row past the limit, so a file of many tiny rows costs no more than one at the limit. The dataset's own ceiling of 10,000 cases still applies to what an import adds |
 
 **With `ARTIFACT_ORIGIN` empty, the frontend's `PUBLIC_API_URL` must equal the
@@ -985,7 +986,8 @@ are only for a container-backed one.
 
 | Variable | Default | Notes |
 | --- | --- | --- |
-| `SANDBOX_STATE_MAX_BYTES` | 32 MiB | Per **stored** workspace. Past it a write is refused with a message the model reads |
+| `SANDBOXD_MAX_READ_BYTES` | `104857600` | Native read or write on a sandboxd host in the supplied Compose files, in bytes. Check remote hosts separately |
+| `SANDBOX_STATE_MAX_BYTES` | 160 MiB | Per **stored** workspace. Past it a write is refused with a message the model reads |
 | `SANDBOX_INLINE_IMAGE_MAX_BYTES` | 5 MiB | Above this an attached image is written to the workspace and not also sent inline |
 
 **The percentage in the chat is two different ceilings, and it says which.** A

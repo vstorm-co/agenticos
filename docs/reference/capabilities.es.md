@@ -1,5 +1,5 @@
 ---
-source_sha: "0596a4556c4b"
+source_sha: "e48c404cf735"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -133,7 +133,7 @@ contabilidad. El modo de código mantiene esas paradas al cruzar el límite del 
 | `knowledge` | Búsqueda de conocimiento | knowledge | `search_documents`, `view_picture` | `knowledge:read` | — | tal cual |
 | `skills` | Skills | knowledge | `read_skill_resource` | `knowledge:read` | — | adaptada |
 | `context` | Contexto | knowledge | `list_context`, `read_context` | — | — | tal cual |
-| `projects` | Projects | knowledge | `search_projects`, `select_project_context`, `list_project_files`, `read_project_file`, `write_project_file`, `present_project_file` | `projects:read`, `projects:write` | — | as-is |
+| `projects` | Projects | knowledge | `search_projects`, `select_project_context`, `list_project_files`, `read_project_file`, `inspect_current_project_csv`, `write_project_file`, `present_project_file` | `projects:read`, `projects:write` | — | as-is |
 | `memory_files` | Memoria | knowledge | `list_memory`, `read_memory`, `write_memory`, `edit_memory`, `delete_memory`, `remember`, `recall`, `correct_memory`, `share_memory` | — | — | tal cual |
 | `conversation_search` | Conversaciones anteriores | knowledge | `search_conversations`, `read_conversation` | `conversations:read` | — | tal cual |
 | `workflows` | Workflows | automation | `list_workflows`, `run_workflow`, `get_workflow_run` | `workflows:run` | — | tal cual |
@@ -958,7 +958,7 @@ como una clave de configuración que reconocer y no como un producto que elegir.
 - **`tavily`** — resultados resumidos para que los lea un modelo.
 - **`brave`** — un índice propio.
 - **`exa`** — búsqueda por significado en vez de por palabra clave.
-- **`keenable`** — sin cuenta; una clave de API opcional de los secretos de la organización activa el endpoint con clave.
+- **`keenable`** — sin cuenta. Una clave de API opcional de los secretos de la organización activa el endpoint con clave. En ambos endpoints, el agente puede usar el parámetro opcional `objective` para describir en una, dos o tres frases qué quiere encontrar. Keenable usa esa descripción para reordenar los resultados.
 
 Los tres métodos de pago necesitan una clave de API de los
 [secretos](../secrets.md) de la organización, nombrada por el `secret_id` de la
@@ -1510,10 +1510,12 @@ que el tiempo y la memoria son los únicos límites que merece la pena fijar.
 
 ## Proyectos { #projects }
 
-`search_projects`, `select_project_context`, `list_project_files`, `read_project_file`,
+`search_projects`, `select_project_context`, `list_project_files`, `read_project_file`, `inspect_current_project_csv`,
 `write_project_file` y `present_project_file` usan proyectos accesibles al miembro actual. La capability
 declara `projects:read` y `projects:write`; la ejecución vuelve a comprobar el scope de escritura. Solo `write_project_file`
 modifica contenido y no se concede ejecución shell.
+
+La herramienta de Projects `inspect_current_project_csv` devuelve los nombres de las columnas, el tamaño en bytes y el hash SHA-256 de un CSV en UTF-8 del proyecto seleccionado. Usa el mismo delimitador y hash con `import_project_csv_batch` para importar filas sin enviar su contenido al modelo.
 
 `present_project_file` muestra un archivo existente del proyecto seleccionado bajo la
 respuesta como una tarjeta con **Open** y **Download**: un libro de cálculo o un PDF que

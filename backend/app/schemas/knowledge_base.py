@@ -14,6 +14,13 @@ KBScopeLiteral = Literal["personal", "org", "app"]
 VisibilityLiteral = Literal["private", "team", "org"]
 
 
+class ProjectDocumentImport(BaseSchema):
+    """One shared project original to copy into a knowledge base."""
+
+    project_id: UUID
+    path: str = Field(min_length=1, max_length=500, description="Relative path within the project")
+
+
 class KnowledgeBaseCreate(AudienceChoice):
     """Schema for creating a Knowledge Base."""
 

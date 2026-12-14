@@ -53,9 +53,9 @@ SEARCH_TEXT = ToolText(
     returns=(
         "The names of the matching tools. Each becomes callable, with its full "
         "description and arguments, on your next step. An empty answer means no "
-        "hidden tool matched those words. If your query named data or a topic "
-        "rather than an action, search once more for the action; otherwise the "
-        "tool is not available here, so do not keep searching for it."
+        "hidden tool matched those words. Check already visible tools first. If "
+        "one operation is missing from a batch, search its exact name alone before "
+        "concluding it is unavailable. Avoid repeating a search that already matched."
     ),
 )
 """What the model reads about `search_tools`.
@@ -167,7 +167,10 @@ def build_tool_search(
     return ConfiguredToolSearch(
         strategy=named,
         max_results=max_results,
-        tool_description=SEARCH_TEXT.render(),
+        tool_description=SEARCH_TEXT.render(
+            f"Local search returns at most {max_results} matches in total across all queries. "
+            "Group only closely related actions."
+        ),
         parameter_description=SEARCH_QUERIES,
         defer_capabilities=defer_capabilities,
         defer_mcp_servers=defer_mcp_servers,

@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, call
 from uuid import uuid4
 
 import pytest
@@ -45,7 +45,7 @@ async def test_missing_notifications_fail_a_claim_instead_of_attempting_delivery
 
 
 @pytest.mark.parametrize("full", [False, True])
-async def test_run_retention_drains_device_wait_batches_under_the_same_cutoff(monkeypatch, full):
+async def test_run_retention_caps_rag_calls_and_device_waits_independently(monkeypatch, full):
     from app.services import retention
 
     db = MagicMock()
@@ -53,10 +53,18 @@ async def test_run_retention_drains_device_wait_batches_under_the_same_cutoff(mo
     service._purge_batch = AsyncMock(return_value=0)
     monkeypatch.setattr(retention, "MAX_BATCHES", 2)
     deleted = AsyncMock(side_effect=[retention.BATCH, retention.BATCH if full else 0])
+    rag_batches = [retention.BATCH, retention.BATCH] if full else [7]
+    calls = AsyncMock(side_effect=rag_batches)
+    monkeypatch.setattr(retention.rag_call_repo, "delete_expired", calls)
     monkeypatch.setattr(retention.retention_repo, "delete_finished_device_waits", deleted)
     result = retention.SweepResult(organization_id=uuid4())
     cutoff = datetime.now(UTC)
     await service._purge("runs", result, cutoff=cutoff)
+    expected = call(
+        db, organization_id=result.organization_id, cutoff=cutoff, limit=retention.BATCH
+    )
+    assert calls.await_args_list == [expected] * len(rag_batches)
+    assert result.removed["rag_model_calls"] == sum(rag_batches)
     assert result.removed["routine_device_waits"] == retention.BATCH * (2 if full else 1)
     assert deleted.await_count == 2
     assert deleted.await_args.kwargs["cutoff"] == cutoff

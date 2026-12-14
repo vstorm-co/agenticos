@@ -513,6 +513,9 @@ class SpendLedger:
         """
         booked = replace(entry, delegation=_booked_to.get(), billed_to=_billed_to.get())
         self.entries.append(booked)
+        observed = _observed.get()
+        if observed is not None:
+            observed.append(booked)
         return booked
 
     def record(
@@ -637,6 +640,31 @@ def booked_to(delegation: str, *, has_own_row: bool) -> Generator[None]:
 
 
 _active_ledger: ContextVar[SpendLedger | None] = ContextVar("active_spend_ledger", default=None)
+
+
+_observed: ContextVar[list[SpendEntry] | None] = ContextVar("observed_spend", default=None)
+
+
+def ambient_run() -> tuple[UUID | None, UUID | None]:
+    """The trusted organization and run paying for the current model request."""
+    ledger = _active_ledger.get()
+    return (ledger.organization_id, ledger.run_id) if ledger else (None, None)
+
+
+@contextmanager
+def observe_spend() -> Generator[list[SpendEntry]]:
+    """Collect just this task's receipts, including calls from a copied thread context.
+
+    A search outside a billable run still needs its usage for Activity. Its temporary
+    ledger is never persisted as spend.
+    """
+    entries: list[SpendEntry] = []
+    token = _observed.set(entries)
+    try:
+        with metered_by(_active_ledger.get() or SpendLedger()):
+            yield entries
+    finally:
+        _observed.reset(token)
 
 
 @contextmanager

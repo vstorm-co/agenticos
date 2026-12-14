@@ -1,5 +1,5 @@
 ---
-source_sha: "0511b4b9d39d"
+source_sha: "e1c3f806bb1b"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1362,6 +1362,8 @@ Ein Statuszeichen steht vor dem Titel des Chats in der Liste. Erledigte Chats ve
 Die Board-Schaltfläche oben in der Liste öffnet das **Chat-Board**: eine Spalte je Status und eine für Chats ohne Status, jeweils mit Ihren eigenen und den mit Ihnen geteilten Chats, die neuesten zuerst. Ziehen Sie eine Karte in eine andere Spalte, um den Status zu ändern, oder nutzen Sie per Tastatur **Verschieben nach** im Menü der Karte. Ein nur zum Ansehen geteilter Chat lässt sich vom Board aus öffnen, aber nicht verschieben. Jede Spalte zeigt ihre 100 neuesten Chats und nennt, wie viele sie insgesamt enthält; archivierte Chats sind ausgenommen.
 
 ## Aktivität { #activity }
+
+Unter **RAG** stehen Modellaufrufe für Indexierung, Suche und Embedding-Tests. Filtern Sie nach Zeitraum und Vorgang. Wählen Sie eine Zeile aus, um Eingaben, Bilder, erzeugten Text oder Embedding-Vektoren zu prüfen. Für Aufrufe vor dem Update gibt es keine Einzelaufzeichnung. Die Liste erfordert `runs:view` und prüft den aktuellen Zugriff auf die Wissensdatenbank.
 
 **Aktivität** (Activity) zeigt Inhabern von `runs:view` jeden Run der
 Organisation: Unterhaltungen, die Agents der Organisation beim Beantworten von

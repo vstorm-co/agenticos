@@ -300,16 +300,12 @@ describe("the three sections are tabs (#939)", () => {
     expect(screen.queryByText("pages.kb.noSourcesConnected")).not.toBeInTheDocument();
   });
 
-  it("keeps the stats strip above them, because it describes the collection", async () => {
-    // Not a tab's content: the document count and the scope are about the
-    // collection, so they stay put whichever section is chosen.
+  it("keeps the count on the Documents tab across sections", async () => {
     mockApi({ documents: [DOC] });
-
     await renderPage();
-    const strip = await screen.findByText("pages.kb.scopeOrg");
     await openTab("pages.kb.syncSources");
-
-    expect(strip).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "pages.kb.documents" })).toHaveTextContent("1");
+    expect(screen.queryByText("pages.kb.scopeOrg")).toBeNull();
   });
 
   it("shows one section at a time", async () => {

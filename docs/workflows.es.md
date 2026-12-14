@@ -1,5 +1,5 @@
 ---
-source_sha: "af3203663738"
+source_sha: "c067079c8b4e"
 ---
 
 # Workflows { #workflows }
@@ -1340,6 +1340,8 @@ mayúsculas, y **Label**, exacto - inicia una ejecución como el miembro que pub
 workflow.
 
 **Check for new mail every**, en el bloque del buzón del paso, cambia ese ritmo (1, 5, 15, 30 o 60 minutos). Es un ajuste del buzón y vale para todos los triggers de ese buzón.
+
+**Use another account**, en el mismo bloque, vuelve a conectar el buzón con otra cuenta, tras una confirmación. Úselo cuando la cuenta conectada no puede abrir el buzón que leen los triggers, por ejemplo una cuenta de invitado. La cuenta nueva sustituye a la anterior para todos los triggers y pasos de ese portal. Requiere el permiso para gestionar conexiones.
 
 **Sender contains** lee la dirección del remitente, nunca el nombre visible:
 `@acme.com` coincide exactamente con ese dominio y no con sus subdominios, una

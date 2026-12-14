@@ -127,6 +127,7 @@ from app.services.embedding_resolution import ResolvedEmbeddings, embeddings_for
 from app.services.improvement_data import input_hash
 from app.services.ml import pii
 from app.services.model_profile import ModelProfileService
+from app.services.rag.activity import capture_calls
 from app.services.rag.vectorstore import BaseVectorStore, embedder_for
 from app.services.rag_document import RAGDocumentService
 from app.services.system_agent_runner import SystemAgentRunner
@@ -2142,7 +2143,10 @@ class KnowledgeGapService:
             )
             return 0
 
-        vectors = await self._embed(kb.collection_name, resolved, misses)
+        async with capture_calls(
+            "topic_embedding", organization_id=organization_id, knowledge_base_id=kb.id
+        ):
+            vectors = await self._embed(kb.collection_name, resolved, misses)
         stored = await knowledge_gap_repo.topics_in_space(
             self.db,
             kb.id,

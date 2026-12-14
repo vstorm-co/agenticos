@@ -8,8 +8,8 @@ somebody who already connected a calendar account with permission to read it.
 
 The downgrade drops the column, which loses only who switched it off.
 
-Revision ID: 0464_user_calendar_presence
-Revises: 0463_user_statuses
+Revision ID: 0469_user_calendar_presence
+Revises: 0468_user_statuses
 Create Date: 2026-12-12
 """
 
@@ -17,8 +17,8 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision: str = "0464_user_calendar_presence"
-down_revision: str = "0463_user_statuses"
+revision: str = "0469_user_calendar_presence"
+down_revision: str = "0468_user_statuses"
 branch_labels: None = None
 depends_on: None = None
 

@@ -57,6 +57,7 @@ from app.repositories import (
     retention_repo,
 )
 from app.repositories import rag_document_picture as document_picture_repo
+from app.repositories import rag_model_call as rag_call_repo
 from app.schemas.retention import RetentionRead, RetentionUpdate
 from app.services.sandbox_workspace import SandboxWorkspaceService
 
@@ -405,6 +406,14 @@ class RetentionService:
                 break
 
         if name == "runs":
+            for _ in range(MAX_BATCHES):
+                async with self.db.begin_nested():
+                    deleted = await rag_call_repo.delete_expired(
+                        self.db, organization_id=result.organization_id, cutoff=cutoff, limit=BATCH
+                    )
+                self._count(result, "rag_model_calls", deleted)
+                if deleted < BATCH:
+                    break
             for _ in range(MAX_BATCHES):
                 async with self.db.begin_nested():
                     took = await retention_repo.delete_finished_device_waits(
