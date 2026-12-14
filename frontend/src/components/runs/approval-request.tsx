@@ -120,6 +120,9 @@ function argumentOrder(name: string): number {
 }
 
 /** Each argument as its name in words and its value as text. */
+/** Arguments that hold a command or code, shown as a code block. */
+const CODE_ARGUMENT = /^(command|cmd|code|script|query|sql|python|bash|shell|patch|diff)$/;
+
 function Fields({
   args,
   nested = false,
@@ -138,12 +141,15 @@ function Fields({
           const object = value !== null && typeof value === "object" && !Array.isArray(value);
           const message = channelMessage && name === "text" && typeof value === "string";
           const prose = message || name === "description" || name === "notes";
+          // A command or a script is read line by line, by its characters: in a
+          // code block of its own width, not wrapped in the value column.
+          const code = typeof value === "string" && CODE_ARGUMENT.test(name);
           return (
             <div
               key={name}
               className={cn(
                 "gap-x-4 gap-y-1.5 py-2.5",
-                object || prose ? "space-y-2" : "grid @sm:grid-cols-[7rem_minmax(0,1fr)]",
+                object || prose || code ? "space-y-2" : "grid @sm:grid-cols-[7rem_minmax(0,1fr)]",
               )}
             >
               <dt className="text-muted-foreground text-xs leading-5 font-medium">
@@ -155,7 +161,15 @@ function Fields({
                   !prose && !object && /(^id$|_id$)/.test(name) && "font-mono text-xs break-all",
                 )}
               >
-                {message ? <ApprovalMessage text={value} /> : <Value value={value} />}
+                {message ? (
+                  <ApprovalMessage text={value} />
+                ) : code ? (
+                  <pre className="bg-muted/60 overflow-x-auto rounded-md px-3 py-2 font-mono text-xs leading-5 wrap-anywhere whitespace-pre-wrap">
+                    {writtenOut(value)}
+                  </pre>
+                ) : (
+                  <Value value={value} />
+                )}
               </dd>
             </div>
           );
@@ -178,6 +192,7 @@ export function ApprovalDetails({
   platformCall,
   channelMessage = false,
   folded = false,
+  open: shownFromOutside,
 }: {
   toolName: string;
   args: Record<string, unknown>;
@@ -189,12 +204,19 @@ export function ApprovalDetails({
   channelMessage?: boolean;
   /** Keep destinations under Details in a decided record. */
   folded?: boolean;
+  /**
+   * Set where something else unfolds the arguments - the inbox's row title -
+   * so the card draws no Details button of its own.
+   */
+  open?: boolean;
 }) {
   const t = useTranslations("pages.runs");
   const locale = useLocale();
   const money = useMoney();
   const id = useId();
-  const [open, setOpen] = useState(false);
+  const [openHere, setOpen] = useState(false);
+  const controlled = shownFromOutside !== undefined;
+  const open = controlled ? shownFromOutside : openHere;
   const fields = spokenArgs(args);
   const destinations = folded || channelMessage ? [] : destinationArgs(fields);
   const price = quotedPrice(toolName, args, platformCall);
@@ -227,6 +249,7 @@ export function ApprovalDetails({
         typeof args.agent_id === "string" && <ArchiveImpactLine agentId={args.agent_id} />}
       <button
         type="button"
+        hidden={controlled}
         onClick={() => setOpen((shown) => !shown)}
         aria-expanded={open}
         aria-controls={id}

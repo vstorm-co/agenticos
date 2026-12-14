@@ -224,6 +224,8 @@ for (const device of [
         await expect(panel.getByRole("switch")).toHaveCount(0);
         await read.remove();
         await panel.getByRole("button", { name: "Retry", exact: true }).click();
+        // Each event's switches are under Custom; the presets set them all at once.
+        await panel.getByRole("radio", { name: "Custom", exact: true }).click();
         await expect(
           panel.getByRole("switch", { name: "Run completed - Email", exact: true }),
         ).toBeEnabled();

@@ -113,15 +113,25 @@ test.describe("Models", () => {
     // is why this read as "Add model not found" in CI and passed on a laptop - the
     // button says "In use" while the fields still match the profile the
     // agent is on, and which provider that is depends on what ran before.
+    const writes: string[] = [];
+    page.on("request", (request) => {
+      if (request.method() !== "GET" && request.url().includes("/api/providers/model-profiles"))
+        writes.push(request.method());
+    });
     await pickProvider(page, "Anthropic");
     await pickProvider(page, "OpenAI");
-    // Refused. A profile with a provider and no model id is one that fails at the
-    // moment a run needs it rather than here.
-    const submit = page.getByRole("button", { name: "Add model" });
-    await expect(submit).toBeDisabled();
+    // Nothing is saved: a profile with a provider and no model id is one that
+    // fails at the moment a run needs it rather than here. The Builder's picker
+    // saves a model as it is picked, so there is no Add model to press either.
+    await expect(page.getByRole("button", { name: "Add model" })).toHaveCount(0);
+    expect(writes).toEqual([]);
 
+    const saved = page.waitForRequest(
+      (request) =>
+        request.method() !== "GET" && request.url().includes("/api/providers/model-profiles"),
+    );
     await pickModel(page, "gpt-4.1-mini");
-    await expect(submit).toBeEnabled();
+    await saved;
   });
 
   test("a self-hosted model needs its endpoint, and then needs no key", async ({ page }) => {

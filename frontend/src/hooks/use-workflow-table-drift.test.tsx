@@ -62,6 +62,7 @@ function serve(before: ColumnDef[], now: ColumnDef[]) {
   vi.mocked(api.listTables).mockResolvedValue({
     items: [{ id: "t1", schema_version: 2 }] as never,
     total: 1,
+    scopes: { mine: 0, organization: 0, agents: 0, projects: 0, shared: 0 },
   });
   vi.mocked(api.getTable).mockResolvedValue({ id: "t1", schema_version: 2, columns: now } as never);
   vi.mocked(api.listSchemaVersions).mockResolvedValue({
@@ -330,6 +331,7 @@ describe("useWorkflowTableDrift", () => {
     vi.mocked(api.listTables).mockResolvedValue({
       items: [{ id: "t1", schema_version: 2 }] as never,
       total: 1,
+      scopes: { mine: 0, organization: 0, agents: 0, projects: 0, shared: 0 },
     });
     vi.mocked(api.getTable).mockResolvedValue({
       id: "t1",

@@ -14,7 +14,8 @@ import { useOrgStore } from "@/stores";
 import type { AssistantState } from "@/types/assistant";
 
 /**
- * Whether this organization has its AI Architect (#2063).
+ * Whether this organization has its AI Architect (#2063). Off by default since
+ * 2026-12-10: switching it on is what installs it.
  *
  * Only what the organization decides about it as its assistant. The Architect is
  * an agent like any other, so its name, model and knowledge are edited in the
@@ -28,7 +29,7 @@ export function OrgAssistant({ orgId }: { orgId: string }) {
   const activeOrgId = useOrgStore((state) => state.activeOrgId);
   const { assistant, isLoading, error, retry } = useAssistant();
   if (orgId !== activeOrgId) return null;
-  if (!isLoading && !error && (!assistant?.can_configure || !assistant.agent_id)) return null;
+  if (!isLoading && !error && !assistant?.can_configure) return null;
   return <AssistantCard assistant={assistant} loading={isLoading} error={error} retry={retry} />;
 }
 

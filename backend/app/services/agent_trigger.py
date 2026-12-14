@@ -72,6 +72,7 @@ from app.core.field_errors import field_details, refused_field
 from app.core.permissions import AuthContext, Perm
 from app.core.secret_kinds import GithubAppSecret, SecretKind
 from app.core.vault import VaultScope, seal, unseal
+from app.db.locks import LockScope, hold_subject
 from app.db.models.agent import Agent, AgentStatus
 from app.db.models.agent_run import AgentRun, PartialReason, RunStatus, RunSurface
 from app.db.models.agent_trigger import (
@@ -204,14 +205,6 @@ def _connection_state(
     return "connected"
 
 
-def _covers_read_scopes(required: Sequence[str], granted: Sequence[str]) -> bool:
-    """Graph may spell delegated scopes either bare or with its resource prefix."""
-    prefix = "https://graph.microsoft.com/"
-    return {
-        scope.removeprefix(prefix).casefold() for scope in required if scope != "offline_access"
-    }.issubset({scope.removeprefix(prefix).casefold() for scope in granted})
-
-
 def _connect_blocked_by(
     portal: portal_catalog.PortalEntry, *, oauth_apps: int
 ) -> Literal["oauth_app_secret", "ambiguous_oauth_app_secret", "oauth_unavailable"] | None:
@@ -297,6 +290,10 @@ class TriggerDispatch:
     trigger: AgentTrigger
     activation_id: UUID
     job_id: UUID | None
+
+
+OCCURRENCE_ID = "{{occurrence_id}}"
+"""Replaced in a routine's prompt, as it fires, by the id of that one occurrence."""
 
 
 def _next_fire_from(trigger: AgentTrigger, *, now: datetime) -> datetime | None:
@@ -1012,7 +1009,7 @@ class AgentTriggerService:
                             "needs_authorization"
                             if portal.delivery is DeliveryMode.POLLING
                             and connection.purpose != "account"
-                            and not _covers_read_scopes(
+                            and not portal_catalog.covers_scopes(
                                 portal.read_scopes, connection.granted_scopes or ()
                             )
                             else _connection_state(connection)
@@ -1036,6 +1033,12 @@ class AgentTriggerService:
                         connection is not None
                         and set(portal.webhook_admin_scopes).issubset(
                             connection.granted_scopes or ()
+                        )
+                    ),
+                    connection_covers_write_scopes=(
+                        connection is not None
+                        and portal_catalog.covers_scopes(
+                            portal.write_scopes, connection.granted_scopes or ()
                         )
                     ),
                     presets=[
@@ -2194,7 +2197,11 @@ class AgentTriggerService:
         return await self._managed_read(trigger)
 
     async def _restore_hook(self, ctx: AuthContext, trigger: AgentTrigger) -> None:
-        """Register the hook an archive took down, when the routine still names where it was."""
+        """Register the hook an archive took down, when the routine still names where it was.
+
+        A connection the restorer cannot reach leaves the routine `manual`, as a refusing
+        provider does: the restore is theirs to make, the credential is not theirs to use.
+        """
         if (
             trigger.provider_webhook_id is not None
             or trigger.portal_key is None
@@ -2205,14 +2212,20 @@ class AgentTriggerService:
         portal = portal_catalog.get_portal(trigger.portal_key)
         if portal is None or portal.delivery is not DeliveryMode.AUTO_WEBHOOK:
             return
-        await self._auto_register_webhook(
-            ctx,
-            trigger,
-            portal=portal,
-            connection_id=trigger.connection_id,
-            target=trigger.provider_target,
-            secret=self._unseal_event_secret(trigger),
-        )
+        try:
+            await self._auto_register_webhook(
+                ctx,
+                trigger,
+                portal=portal,
+                connection_id=trigger.connection_id,
+                target=trigger.provider_target,
+                secret=self._unseal_event_secret(trigger),
+            )
+        except NotFoundError:
+            logger.info(
+                "trigger_webhook_manual_fallback",
+                extra={"trigger_id": str(trigger.id), "portal": portal.key},
+            )
 
     async def _managed_read(self, trigger: AgentTrigger) -> TriggerRead:
         await self.db.refresh(trigger)
@@ -3970,12 +3983,15 @@ class AgentTriggerService:
 
         from app.services.agent_runner import AgentRunnerService
 
-        message = trigger.prompt
+        # The occurrence a fire is, stable across the job's retries of it: what a
+        # repeating task's copy is keyed by, so each occurrence makes one copy.
+        prompt = trigger.prompt.replace(OCCURRENCE_ID, str(activation_id))
+        message = prompt
         if event_context is not None:
             message = (
                 event_context
                 if trigger.event_prompt_template
-                else _with_event(trigger.prompt, event_context)
+                else _with_event(prompt, event_context)
             )
         # This trigger's tail before the fire opens a run of its own. Every fire ends
         # by stamping `last_run_id` against the run it created, so the run named here
@@ -4933,9 +4949,13 @@ class AgentTriggerService:
                 different agent than the one in the path, or created by someone else
                 and the caller lacks `agents:edit`.
         """
-        # Publication locks the agent before withdrawing routine consent. Keep
-        # that order when an edit locks both rows for model-surface admission.
+        # Publication locks the agent, then housekeeping; auto-pause holds housekeeping
+        # while it pauses a routine. A locking read takes all three in that order.
         agent = await self.agents.get(ctx, agent_id, perm=Perm.AGENTS_RUN, for_update=for_update)
+        if for_update:
+            await hold_subject(
+                self.db, LockScope.HOUSEKEEPING_PER_ORGANIZATION, ctx.organization_id
+            )
         trigger = await agent_trigger_repo.get(
             self.db, trigger_id, organization_id=ctx.organization_id, for_update=for_update
         )

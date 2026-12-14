@@ -292,6 +292,30 @@ async def get_run_by_id_for_update(db: AsyncSession, run_id: UUID) -> WorkflowRu
     return result.scalar_one_or_none()
 
 
+async def notify_principal_when_done(
+    db: AsyncSession, *, run_id: UUID, organization_id: UUID, user_id: UUID
+) -> bool:
+    """Mark a run its principal `user_id` is told about when it ends, if it has not.
+
+    `False` when it has ended, or is not theirs. The path that ends a run holds its
+    row lock, so this waits for it and then finds the run ended: the run is never
+    both left unmarked and ended after the caller was told it would be marked.
+    """
+    ended = [status.value for status in WorkflowRunStatus if status.is_terminal]
+    result = await db.execute(
+        sql_update(WorkflowRun)
+        .where(
+            WorkflowRun.id == run_id,
+            WorkflowRun.organization_id == organization_id,
+            WorkflowRun.execution_principal_user_id == user_id,
+            WorkflowRun.status.not_in(ended),
+        )
+        .values(notify_when_done=True)
+        .returning(WorkflowRun.id)
+    )
+    return result.scalar_one_or_none() is not None
+
+
 @dataclass(frozen=True)
 class TaskWorkReader:
     """Which App tasks' runs a reader reads, beyond reaching their workflow (#3712).

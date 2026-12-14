@@ -54,9 +54,11 @@ export const SETTINGS_TABS: readonly PageTab[] = [
   { labelKey: "slashCommands", href: ROUTES.SETTINGS_SLASH_COMMANDS, icon: Slash },
   {
     labelKey: "developerAccess",
-    href: ROUTES.SETTINGS_API_KEYS,
+    // MCP first: connecting Claude, Cursor or ChatGPT is what most people come for;
+    // an API key is the developer's path and keeps its own address.
+    href: ROUTES.SETTINGS_MCP,
     icon: KeyRound,
-    matchHrefs: [ROUTES.SETTINGS_MCP],
+    matchHrefs: [ROUTES.SETTINGS_API_KEYS],
   },
   // The desktop app's own settings, last and only inside the app: a browser has
   // no blobby, no window and no global shortcut to configure.

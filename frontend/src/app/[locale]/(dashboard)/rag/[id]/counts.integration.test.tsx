@@ -154,20 +154,22 @@ describe("the counts under a collection's title", () => {
   it("states what the collection holds, not what the table fetched", async () => {
     await mount();
 
-    expect(screen.getByText("57 documents")).toBeVisible();
+    // Under the title and on the table's card, both the collection's count.
+    expect(screen.getAllByText("57 documents")).toHaveLength(2);
     expect(screen.queryByText("3 documents")).toBeNull();
   });
 
-  it("does not climb when a second page is loaded", async () => {
+  it("stays the collection's on another page", async () => {
     await mount();
 
-    await userEvent.click(screen.getByRole("button", { name: "Load more" }));
+    await userEvent.click(screen.getByRole("button", { name: "Next page" }));
 
-    // The second page really arrived - without this the assertion below would
-    // pass against a button that did nothing.
+    // The second page really arrived, in place of the first - without this the
+    // assertion below would pass against a button that did nothing.
     expect(await screen.findByText("handbook-5.pdf")).toBeVisible();
-    expect(screen.getByText("57 documents")).toBeVisible();
-    expect(screen.queryByText("6 documents")).toBeNull();
+    expect(screen.queryByText("handbook-0.pdf")).toBeNull();
+    expect(screen.getByText("2 / 3")).toBeVisible();
+    expect(screen.getAllByText("57 documents")).toHaveLength(2);
   });
 
   it("says a partial vector sum is only of what is loaded", async () => {
@@ -185,6 +187,6 @@ describe("the counts under a collection's title", () => {
     await mount();
 
     expect(screen.getByText("12 vectors")).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Next page" })).toBeNull();
   });
 });

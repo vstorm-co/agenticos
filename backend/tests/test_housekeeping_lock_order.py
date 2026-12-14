@@ -303,6 +303,73 @@ def test_each_change_calls_off_a_pause_before_its_first_audit_entry() -> None:
                 )
 
 
+def test_a_source_change_holds_housekeeping_before_it_writes_the_source() -> None:
+    """Auto-pause writes a base's sources while it holds the housekeeping lock, so a
+    change that wrote the source row first and then waited for that lock would close
+    the cycle the other way round."""
+    path = APP_ROOT / "services" / "sync_source.py"
+    for name in ("update_source", "delete_source"):
+        [function] = [f for f in _functions(dict(_parsed())[path]) if f.name == name]
+        write = min(
+            call.lineno
+            for call in _calls(function)
+            if isinstance(call.func, ast.Attribute)
+            and isinstance(call.func.value, ast.Name)
+            and call.func.value.id == "sync_source_repo"
+            and call.func.attr in {"update", "delete"}
+        )
+        assert any(line < write for line in _holds(function)), (
+            f"{_where(path, write)} {name}() writes the source before calling {HOLD}()."
+        )
+
+
+TRIGGERS = APP_ROOT / "services" / "agent_trigger.py"
+HOUSEKEEPING_LOCKS = frozenset({"reconsider", "freed", HOLD})
+
+
+def _locks_a_routine(call: ast.Call) -> bool:
+    return _name(call) == "_owned" and any(
+        word.arg == "for_update" and isinstance(word.value, ast.Constant) and word.value.value
+        for word in call.keywords
+    )
+
+
+def _routine_changes() -> list[Function]:
+    """Changes that lock a routine's row and then may take the housekeeping lock."""
+    return [
+        function
+        for function in _functions(dict(_parsed())[TRIGGERS])
+        if any(_locks_a_routine(call) for call in _calls(function))
+        and _calls_to(TRIGGERS, function, HOUSEKEEPING_LOCKS)
+    ]
+
+
+def test_the_sweep_finds_the_routine_changes_that_reach_housekeeping() -> None:
+    assert {"update", "archive"} <= {function.name for function in _routine_changes()}
+
+
+def test_a_routine_change_holds_housekeeping_before_it_locks_the_routine() -> None:
+    """Auto-pause pauses a routine while it holds the housekeeping lock, and publication
+    locks the agent before it, so `_owned`'s locking read takes the agent, then
+    housekeeping, then the routine."""
+    [owned] = [f for f in _functions(dict(_parsed())[TRIGGERS]) if f.name == "_owned"]
+    agent = min(call.lineno for call in _calls(owned) if _name(call) == "get")
+    routine = max(call.lineno for call in _calls(owned) if _name(call) == "get")
+    holds = [
+        call.lineno
+        for call in _calls(owned)
+        if _name(call) == "hold_subject"
+        and any(
+            isinstance(arg, ast.Attribute) and arg.attr == "HOUSEKEEPING_PER_ORGANIZATION"
+            for arg in call.args
+        )
+    ]
+    assert any(agent < line < routine for line in holds), (
+        f"{_where(TRIGGERS, owned.lineno)} _owned() must take the housekeeping lock "
+        "between the agent's row and the routine's."
+    )
+
+
 ARCHIVE = APP_ROOT / "services" / "agent_archive.py"
 
 

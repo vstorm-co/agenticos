@@ -607,6 +607,27 @@ class TestThinking:
         assert responses[-1]["parts"][0]["tool_name"] == "final_result"
         assert payload["requests"][0]["input_tokens"] > 0
 
+    async def test_a_run_told_not_to_keep_its_messages_keeps_only_its_cost(self, recorded_manifest):
+        """Material that must not outlive its job - a person's edited draft - leaves no
+        copy in the run's manifest, which still says what the run cost."""
+        get_slug, limits, version, profiles, create, finish = self._patches(TestModel())
+        with get_slug, limits, version, profiles, create, finish as finish_run:
+            await ProactiveThinker(_session()).think(
+                _ctx(),
+                feature="nightly",
+                output_type=NightlyReading,
+                instructions="Read.",
+                prompt='{"edited": "Hi Anna"}',
+                keep_messages=False,
+            )
+
+        assert finish_run.await_args.kwargs["status"] == RunStatus.COMPLETED.value
+        kwargs = recorded_manifest.await_args.kwargs
+        assert kwargs["truncated"] is True
+        assert "Hi Anna" not in json.dumps(kwargs["payload"])
+        assert "transcript" not in kwargs["payload"]
+        assert "messages" not in kwargs["payload"]
+
     async def test_a_watch_reads_through_the_tools_it_is_given_before_answering(self):
         from pydantic_ai.toolsets import FunctionToolset
 
@@ -872,6 +893,52 @@ def test_memory_extraction_requires_one_verbatim_user_quote(evidence: str) -> No
     else:
         with pytest.raises(ModelRetry, match="Copy evidence exactly"):
             extraction.require_grounded_claims(found, utterances)
+
+
+@pytest.mark.parametrize(
+    ("value", "effective_date", "quote", "error"),
+    [
+        (38, "2026-01-01", "Atlas had 38 employees from 2026-01-01.", None),
+        (38, None, "Atlas had 138 employees.", "exact scalar"),
+        (38, None, "Atlas reported 38.5 FTEs.", "exact scalar"),
+        (True, None, "The normalized flag is true.", None),
+        (False, None, "The normalized flag is true.", "exact scalar"),
+        ("Atlas", None, "This project belongs to Atlas.", None),
+        (38, "2026-01-02", "Atlas had 38 employees from 2026-01-01.", "explicit ISO date"),
+    ],
+)
+def test_memory_extraction_checks_typed_annotations_against_the_evidence(
+    value: str | int | bool,
+    effective_date: str | None,
+    quote: str,
+    error: str | None,
+) -> None:
+    found = extraction._Extraction.model_validate(
+        {
+            "claims": [
+                {
+                    "statement": quote,
+                    "evidence": quote,
+                    "value": value,
+                    "effective_date": effective_date,
+                }
+            ]
+        }
+    )
+    if error is None:
+        assert extraction.require_grounded_claims(found, [quote]) is found
+    else:
+        with pytest.raises(ModelRetry, match=error):
+            extraction.require_grounded_claims(found, [quote])
+
+
+def test_automatic_note_rejects_a_patch_without_an_exact_anchor_or_quote() -> None:
+    note = {"action": "update", "name": "handoff", "content": "New steps", "evidence": "True quote"}
+    with pytest.raises(ValidationError, match="exact previous block"):
+        extraction._Extraction.model_validate({"note": note})
+    patch = extraction._Extraction.model_validate({"note": {**note, "before": "Old steps"}})
+    with pytest.raises(ModelRetry, match="note evidence"):
+        extraction.require_grounded_claims(patch, ["Different source text"])
 
 
 def test_memory_extraction_accepts_an_empty_result() -> None:

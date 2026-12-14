@@ -275,6 +275,23 @@ describe("ChatInput paste", () => {
 
     expect(onSend).toHaveBeenCalledWith("why does this fail?", ["f-1"], [uploaded()], undefined);
   });
+
+  it("sends a paste on its own as the request, not as a file to analyse", async () => {
+    const onSend = vi.fn();
+    render(<ChatInput onSend={onSend} />);
+
+    await userEvent.click(screen.getByRole("textbox"));
+    await userEvent.paste(LONG);
+    await screen.findByText("pasted-2026-08-08.txt");
+    await userEvent.click(screen.getByRole("button", { name: "Send message" }));
+
+    expect(onSend).toHaveBeenCalledWith(
+      "The pasted text is my request - do what it asks.",
+      ["f-1"],
+      [uploaded()],
+      undefined,
+    );
+  });
 });
 
 /**

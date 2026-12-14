@@ -17,7 +17,12 @@ import { ConsoleNavigationSelection } from "@/components/settings/console-naviga
 import { ConsoleNoticeControls } from "@/components/settings/console-notice-controls";
 import { CONFIGURABLE_NAVIGATION_GROUPS } from "@/lib/nav-sections";
 import { ChatHomeControls } from "@/components/settings/chat-home-controls";
-import { SectionCard, SettingsRow } from "@/components/settings/settings-section";
+import {
+  SETTINGS_ROWS,
+  SectionCard,
+  SettingsFold,
+  SettingsRow,
+} from "@/components/settings/settings-section";
 import { BrandingImageField } from "@/components/admin/branding-image-field";
 import { DictationAudioCard } from "@/components/admin/dictation-audio-card";
 import { DomainListField } from "@/components/admin/domain-list-field";
@@ -45,6 +50,10 @@ import {
 } from "@/hooks/use-deployment-settings";
 import { fieldProblems, getErrorMessage } from "@/lib/api-error";
 import { BUILT_IN_BRANDING, type NoticeLevel, type SignupMode } from "@/lib/branding";
+
+const CONFIGURABLE_NAVIGATION_KEYS = CONFIGURABLE_NAVIGATION_GROUPS.flatMap((group) =>
+  group.items.map((item) => item.labelKey),
+);
 
 const SIGNUP_MODES: readonly SignupMode[] = ["open", "invite_only", "closed"];
 const NOTICE_LEVELS: readonly NoticeLevel[] = ["info", "warning", "critical"];
@@ -76,12 +85,16 @@ const NOTICE_TIME_FIELDS: readonly NoticeTimeField[] = [
   "maintenance_planned_end_at",
 ];
 
+/** Stacked fields of several widths zig-zagged down each card; rows keep one rhythm. */
+const ROWS = SETTINGS_ROWS;
+
 export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void } = {}) {
   const t = useTranslations("pages.admin");
   const tc = useTranslations("common");
   const mfa = useTranslations("auth.mfa");
   const verified = useAuthStore((state) => state.user?.mfa_verified === true);
   const experience = useTranslations("consoleExperience");
+  const tf = useTranslations("settingsFold");
   const tErrors = useTranslations("errors");
   const router = useRouter();
   const signInProviders = useSignInProviders();
@@ -185,6 +198,7 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
     const expiry = field === "announcement_expires_at";
     return (
       <FormField
+        layout="row"
         label={experience(expiry ? "announcementExpiry" : "maintenanceEnd")}
         htmlFor={field}
         description={experience(expiry ? "announcementExpiryHint" : "maintenanceEndHint", {
@@ -230,6 +244,19 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
   };
 
   const busy = uploadImage.isPending || clearImage.isPending;
+  const availability = draft.console_availability;
+  // What the folded console card says unopened: how much is switched off for everyone.
+  const switchedOff =
+    (availability?.navigation
+      ? CONFIGURABLE_NAVIGATION_KEYS.filter((key) => !availability.navigation?.includes(key)).length
+      : 0) +
+    [
+      availability?.desktop_install_prompt,
+      availability?.product_notices,
+      draft.chat_costs_available,
+      draft.onboarding_reminders_available,
+      ...Object.values({ ...settings?.chat_home_available, ...edits.chat_home_available }),
+    ].filter((value) => value === false).length;
   const confirmationRefusal = fieldProblems(save.error).find(
     (problem) => problem.field === "email_confirmation_required",
   )?.message;
@@ -255,97 +282,12 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
           <>
             <SectionCard
               framed
-              title={experience("presentation.deploymentTitle")}
-              description={experience("presentation.deploymentHint")}
-              action={
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  disabled={save.isPending || isLoading}
-                  data-tour="deployment-console-navigation"
-                  onClick={() =>
-                    set("console_availability", { ...draft.console_availability, navigation: null })
-                  }
-                >
-                  {experience("presentation.resetNavigation")}
-                </Button>
-              }
-            >
-              <SettingsRow>
-                <ConsoleNavigationSelection
-                  value={draft.console_availability?.navigation}
-                  allowed={CONFIGURABLE_NAVIGATION_GROUPS.flatMap((group) =>
-                    group.items.map((item) => item.labelKey),
-                  )}
-                  disabled={save.isPending || isLoading}
-                  onChange={(navigation) =>
-                    set("console_availability", { ...draft.console_availability, navigation })
-                  }
-                />
-              </SettingsRow>
-              <SettingsRow>
-                <ConsoleNoticeControls
-                  mode="availability"
-                  value={draft.console_availability ?? undefined}
-                  disabled={save.isPending || isLoading}
-                  onChange={(changes) =>
-                    set("console_availability", { ...draft.console_availability, ...changes })
-                  }
-                />
-              </SettingsRow>
-            </SectionCard>
-            <SectionCard
-              framed
-              title={experience("title")}
-              description={experience("deploymentHint")}
-            >
-              <ChatHomeControls
-                mode="availability"
-                value={{ ...settings?.chat_home_available, ...edits.chat_home_available }}
-                disabled={save.isPending || isLoading}
-                onChange={(field, value) =>
-                  set("chat_home_available", { ...edits.chat_home_available, [field]: value })
-                }
-              />
-              {/* One switch each: rows of the chat-home card, not cards of their own. */}
-              <SettingsRow
-                className="mt-4"
-                tour="deployment-chat-costs"
-                htmlFor="deployment-chat-costs"
-                label={experience("costs.available")}
-                description={experience("costs.deploymentHint")}
-                control={
-                  <Switch
-                    id="deployment-chat-costs"
-                    checked={draft.chat_costs_available !== false}
-                    disabled={save.isPending || isLoading}
-                    onCheckedChange={(value) => set("chat_costs_available", value)}
-                  />
-                }
-              />
-              <SettingsRow
-                htmlFor="deployment-reminders"
-                label={experience("remindersEnabled")}
-                description={experience("remindersDeploymentHint")}
-                control={
-                  <Switch
-                    id="deployment-reminders"
-                    checked={draft.onboarding_reminders_available !== false}
-                    disabled={save.isPending || isLoading}
-                    onCheckedChange={(value) => set("onboarding_reminders_available", value)}
-                  />
-                }
-              />
-            </SectionCard>
-            <SectionCard
-              framed
               title={t("brandingIdentity")}
               description={t("brandingIdentityHint")}
-              contentClassName="space-y-5"
+              contentClassName={ROWS}
             >
               <FormField
-                className="max-w-120"
+                layout="row"
                 label={t("brandingName")}
                 htmlFor="app-name"
                 description={t("brandingNameHint")}
@@ -361,7 +303,7 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
                 />
               </FormField>
               <FormField
-                className="max-w-120"
+                layout="row"
                 label={t("brandingTagline")}
                 htmlFor="tagline"
                 description={t("brandingTaglineHint")}
@@ -374,7 +316,7 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
                 />
               </FormField>
               <FormField
-                className="max-w-120"
+                layout="row"
                 label={t("brandingDescription")}
                 htmlFor="description"
                 description={t("brandingDescriptionHint")}
@@ -408,13 +350,13 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
               framed
               title={t("brandingLegal")}
               description={t("brandingLegalHint")}
-              contentClassName="space-y-5"
+              contentClassName={ROWS}
             >
-              <FormField className="max-w-120" label={t("brandingFooter")} htmlFor="footer-text">
+              <FormField layout="row" label={t("brandingFooter")} htmlFor="footer-text">
                 <Input id="footer-text" maxLength={280} {...text("footer_text")} />
               </FormField>
               <FormField
-                className="max-w-120"
+                layout="row"
                 label={t("brandingTerms")}
                 htmlFor="terms-url"
                 description={t("brandingLinkHint")}
@@ -426,7 +368,7 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
                   {...text("terms_url")}
                 />
               </FormField>
-              <FormField className="max-w-120" label={t("brandingPrivacy")} htmlFor="privacy-url">
+              <FormField layout="row" label={t("brandingPrivacy")} htmlFor="privacy-url">
                 <Input
                   id="privacy-url"
                   type="url"
@@ -435,6 +377,98 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
                 />
               </FormField>
             </SectionCard>
+            <SettingsFold
+              tour="deployment-console-expand"
+              title={tf("deploymentConsoleTitle")}
+              summary={tf("deploymentConsoleSummary", { count: switchedOff })}
+            >
+              <SectionCard
+                framed
+                title={experience("presentation.deploymentTitle")}
+                description={experience("presentation.deploymentHint")}
+                action={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={save.isPending || isLoading}
+                    data-tour="deployment-console-navigation"
+                    onClick={() =>
+                      set("console_availability", {
+                        ...draft.console_availability,
+                        navigation: null,
+                      })
+                    }
+                  >
+                    {experience("presentation.resetNavigation")}
+                  </Button>
+                }
+              >
+                <SettingsRow>
+                  <ConsoleNavigationSelection
+                    value={draft.console_availability?.navigation}
+                    allowed={CONFIGURABLE_NAVIGATION_KEYS}
+                    disabled={save.isPending || isLoading}
+                    onChange={(navigation) =>
+                      set("console_availability", { ...draft.console_availability, navigation })
+                    }
+                  />
+                </SettingsRow>
+                <SettingsRow>
+                  <ConsoleNoticeControls
+                    mode="availability"
+                    value={draft.console_availability ?? undefined}
+                    disabled={save.isPending || isLoading}
+                    onChange={(changes) =>
+                      set("console_availability", { ...draft.console_availability, ...changes })
+                    }
+                  />
+                </SettingsRow>
+              </SectionCard>
+              <SectionCard
+                framed
+                title={experience("title")}
+                description={experience("deploymentHint")}
+              >
+                <ChatHomeControls
+                  mode="availability"
+                  value={{ ...settings?.chat_home_available, ...edits.chat_home_available }}
+                  disabled={save.isPending || isLoading}
+                  onChange={(field, value) =>
+                    set("chat_home_available", { ...edits.chat_home_available, [field]: value })
+                  }
+                />
+                {/* One switch each: rows of the chat-home card, not cards of their own. */}
+                <SettingsRow
+                  className="mt-4"
+                  tour="deployment-chat-costs"
+                  htmlFor="deployment-chat-costs"
+                  label={experience("costs.available")}
+                  description={experience("costs.deploymentHint")}
+                  control={
+                    <Switch
+                      id="deployment-chat-costs"
+                      checked={draft.chat_costs_available !== false}
+                      disabled={save.isPending || isLoading}
+                      onCheckedChange={(value) => set("chat_costs_available", value)}
+                    />
+                  }
+                />
+                <SettingsRow
+                  htmlFor="deployment-reminders"
+                  label={experience("remindersEnabled")}
+                  description={experience("remindersDeploymentHint")}
+                  control={
+                    <Switch
+                      id="deployment-reminders"
+                      checked={draft.onboarding_reminders_available !== false}
+                      disabled={save.isPending || isLoading}
+                      onCheckedChange={(value) => set("onboarding_reminders_available", value)}
+                    />
+                  }
+                />
+              </SectionCard>
+            </SettingsFold>
           </>
         }
         access={
@@ -489,10 +523,10 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
               framed
               title={t("accessSignup")}
               description={t("accessSignupHint")}
-              contentClassName="space-y-5"
+              contentClassName={ROWS}
             >
               <FormField
-                className="max-w-120"
+                layout="row"
                 label={t("accessMode")}
                 htmlFor="signup-mode"
                 description={t(`accessMode_${draft.signup_mode ?? "open"}`)}
@@ -515,7 +549,7 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
                 </Select>
               </FormField>
               <FormField
-                className="max-w-120"
+                layout="row"
                 label={t("accessDomains")}
                 htmlFor="allowed-domains"
                 description={t("accessDomainsHint")}
@@ -551,8 +585,9 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
                 }
               />
               <SettingsRow>
-                <div className="grid max-w-2xl gap-5 sm:grid-cols-2">
+                <div className={ROWS}>
                   <FormField
+                    layout="row"
                     label={t("defaultOrganization")}
                     htmlFor="default-organization"
                     description={t("defaultOrganizationHint")}
@@ -579,6 +614,7 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
                   </FormField>
                   {draft.default_organization_id && (
                     <FormField
+                      layout="row"
                       label={t("defaultOrganizationRole")}
                       htmlFor="default-organization-role"
                       description={t("defaultOrganizationRoleHint")}
@@ -611,8 +647,9 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
           use this deployment and how much of it, which is the question the card
           above answers for the door. */}
             <SectionCard framed title={t("limitsTitle")} description={t("limitsHint")}>
-              <div className="grid max-w-2xl gap-5 sm:grid-cols-2">
+              <div className={ROWS}>
                 <FormField
+                  layout="row"
                   label={t("limitsOrganizations")}
                   htmlFor="max-organizations"
                   description={t("limitsOrganizationsHint")}
@@ -624,6 +661,7 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
                   />
                 </FormField>
                 <FormField
+                  layout="row"
                   label={t("limitsAgents")}
                   htmlFor="max-agents"
                   description={t("limitsAgentsHint")}
@@ -662,11 +700,10 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
               framed
               title={t("noticeAnnouncement")}
               description={t("noticeAnnouncementHint")}
-              contentClassName="space-y-5"
+              contentClassName={ROWS}
             >
               <Textarea
                 id="announcement"
-                className="max-w-2xl"
                 rows={2}
                 maxLength={500}
                 // The card's title is the field's name; a second "Announcement" above
@@ -674,33 +711,31 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
                 aria-label={t("noticeAnnouncement")}
                 {...text("announcement")}
               />
-              <div className="grid max-w-2xl gap-5 sm:grid-cols-2">
-                {timingField("announcement_expires_at")}
-                <FormField label={t("noticeLevel")} htmlFor="announcement-level">
-                  <Select
-                    value={draft.announcement_level ?? "info"}
-                    onValueChange={(value) => set("announcement_level", value as NoticeLevel)}
-                    disabled={save.isPending}
-                  >
-                    <SelectTrigger id="announcement-level">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {NOTICE_LEVELS.map((level) => (
-                        <SelectItem key={level} value={level}>
-                          {t(`noticeLevelLabel_${level}`)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </FormField>
-              </div>
+              {timingField("announcement_expires_at")}
+              <FormField layout="row" label={t("noticeLevel")} htmlFor="announcement-level">
+                <Select
+                  value={draft.announcement_level ?? "info"}
+                  onValueChange={(value) => set("announcement_level", value as NoticeLevel)}
+                  disabled={save.isPending}
+                >
+                  <SelectTrigger id="announcement-level">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {NOTICE_LEVELS.map((level) => (
+                      <SelectItem key={level} value={level}>
+                        {t(`noticeLevelLabel_${level}`)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </FormField>
             </SectionCard>
             <SectionCard
               framed
               title={t("maintenanceToggle")}
               description={t("maintenanceToggleHint")}
-              contentClassName="space-y-5"
+              contentClassName={ROWS}
               action={
                 <Switch
                   checked={draft.maintenance_mode ?? false}
@@ -711,7 +746,6 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
               }
             >
               <FormField
-                className="max-w-2xl"
                 label={t("maintenanceMessage")}
                 htmlFor="maintenance-message"
                 description={t("maintenanceMessageHint")}
@@ -723,7 +757,7 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
                   {...text("maintenance_message")}
                 />
               </FormField>
-              <div className="max-w-120">{timingField("maintenance_planned_end_at")}</div>
+              {timingField("maintenance_planned_end_at")}
             </SectionCard>
           </>
         }

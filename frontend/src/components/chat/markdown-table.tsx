@@ -69,7 +69,7 @@ export function MarkdownTable({ children, ...props }: ComponentProps<"table">) {
         <table
           ref={table}
           onClick={sortByHeader}
-          className="w-full border-collapse text-sm [&_th:last-child]:pr-11 [&_thead_th]:cursor-pointer [&_thead_th]:select-none [&_thead_th[aria-sort=ascending]]:after:content-['_↑'] [&_thead_th[aria-sort=descending]]:after:content-['_↓']"
+          className="w-full border-collapse text-sm [&_th:last-child]:pr-10 [&_thead_th]:cursor-pointer [&_thead_th]:select-none [&_thead_th[aria-sort=ascending]]:after:content-['_↑'] [&_thead_th[aria-sort=descending]]:after:content-['_↓']"
           {...props}
         >
           {children}
@@ -85,8 +85,9 @@ export function MarkdownTable({ children, ...props }: ComponentProps<"table">) {
         // Inside the frame: on its corner it was clipped by the message column,
         // which hides what overflows it. The last header keeps room for it. On
         // hover or focus, and always where nothing can hover: a control a phone
-        // can never reveal is a control a phone does not have.
-        className="bg-popover border-foreground/10 enabled:hover:bg-foreground/[0.09] touch:opacity-100 absolute top-1.5 right-1.5 h-7 w-7 border p-0 opacity-0 shadow-sm transition-opacity group-focus-within/table:opacity-100 group-hover/table:opacity-100"
+        // can never reveal is a control a phone does not have. A quiet icon
+        // centred on the header row (1px frame + 32px row), not a chip on it.
+        className="text-muted-foreground enabled:hover:text-foreground enabled:hover:bg-foreground/[0.06] touch:opacity-100 absolute top-[5px] right-1.5 size-6 rounded-md p-0 opacity-0 transition-opacity group-focus-within/table:opacity-100 group-hover/table:opacity-100"
       >
         {copied ? (
           <Check className="text-success h-3.5 w-3.5" aria-hidden />

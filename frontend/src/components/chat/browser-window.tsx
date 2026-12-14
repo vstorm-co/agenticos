@@ -420,42 +420,7 @@ export function BrowserWindow({
           )}
         </div>
         <div className="ml-auto flex shrink-0 items-center gap-1">
-          {controlLabel !== null && (
-            <span role="status" className="sr-only">
-              {controlLabel}
-            </span>
-          )}
           {browse.outcome && <OutcomeBadge outcome={browse.outcome} />}
-          {canDrive &&
-            (hold.holding ? (
-              <button
-                type="button"
-                aria-label={tb("giveBack")}
-                title={tb("giveBack")}
-                onClick={() => {
-                  hold.giveBack(remember);
-                  // Consent to keep a sign-in is for this hand-back only; the next
-                  // take-over asks again rather than inheriting a tick.
-                  setRemember(false);
-                }}
-                aria-pressed
-                className="bg-muted text-foreground hover:bg-muted/80 touch-hit flex size-8 shrink-0 items-center justify-center rounded-lg"
-              >
-                <Undo2 className="size-4" aria-hidden />
-              </button>
-            ) : hold.someoneElse || controlState === "human" ? null : (
-              <button
-                type="button"
-                aria-label={hold.waiting ? tb("takingOver") : tb("takeOver")}
-                onClick={hold.takeOver}
-                disabled={hold.waiting}
-                title={hold.waiting ? tb("takingOverShort") : tb("takeOverHint")}
-                aria-pressed={false}
-                className="text-muted-foreground hover:bg-muted hover:text-foreground touch-hit flex size-8 shrink-0 items-center justify-center rounded-lg disabled:opacity-60"
-              >
-                <Hand className="size-4" aria-hidden />
-              </button>
-            ))}
           {canComment && (
             <ChromeButton
               label={t("browserComment")}
@@ -601,6 +566,51 @@ export function BrowserWindow({
           )}
         </div>
       </div>
+
+      {/* Who drives, and the hand-over, under the page: a bar the eye finds at
+          the foot of the surface rather than one more icon in its toolbar. */}
+      {(controlLabel !== null || canDrive) && (
+        <div
+          data-control-bar
+          className="bg-foreground text-background m-2 flex min-h-11 shrink-0 items-center gap-2 rounded-xl py-1.5 pr-1.5 pl-3"
+        >
+          <span role="status" className="min-w-0 flex-1 truncate text-xs font-medium">
+            {controlLabel}
+          </span>
+          {canDrive &&
+            (hold.holding ? (
+              <button
+                type="button"
+                aria-label={tb("giveBack")}
+                title={tb("giveBack")}
+                onClick={() => {
+                  hold.giveBack(remember);
+                  // Consent to keep a sign-in is for this hand-back only; the next
+                  // take-over asks again rather than inheriting a tick.
+                  setRemember(false);
+                }}
+                aria-pressed
+                className="bg-background text-foreground hover:bg-background/90 touch-hit inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-medium"
+              >
+                <Undo2 className="size-3.5" aria-hidden />
+                {tb("giveBack")}
+              </button>
+            ) : hold.someoneElse || controlState === "human" ? null : (
+              <button
+                type="button"
+                aria-label={hold.waiting ? tb("takingOver") : tb("takeOver")}
+                onClick={hold.takeOver}
+                disabled={hold.waiting}
+                title={hold.waiting ? tb("takingOverShort") : tb("takeOverHint")}
+                aria-pressed={false}
+                className="bg-background text-foreground hover:bg-background/90 touch-hit inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-medium disabled:opacity-60"
+              >
+                <Hand className="size-3.5" aria-hidden />
+                {hold.waiting ? tb("takingOverShort") : tb("takeOver")}
+              </button>
+            ))}
+        </div>
+      )}
 
       {showSteps && (
         <div className="bg-background border-border max-h-[40%] min-h-0 scrollbar-thin space-y-3 overflow-y-auto border-t p-4">

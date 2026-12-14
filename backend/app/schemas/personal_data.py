@@ -272,6 +272,12 @@ class PersonalDataExport(BaseModel):
         description="Which organizations they belong to, as what, and since when."
     )
     ratings: list[dict[str, Any]] = Field(description="Answers they marked good or bad.")
+    reactions: list[dict[str, Any]] = Field(
+        default_factory=list, description="The emoji they put on chat messages."
+    )
+    run_outcomes: list[dict[str, Any]] = Field(
+        default_factory=list, description="Outcomes they reported for runs after the runs ended."
+    )
     case_verdicts: list[dict[str, Any]] = Field(
         description="Eval scores they passed or failed by hand, with the note they left."
     )
@@ -429,4 +435,9 @@ class PersonalDataPurge(BaseModel):
     keep_notes: int = Field(
         default=0,
         description="Notes they wrote when keeping a resource housekeeping flagged, cleared.",
+    )
+    table_authorship: int = Field(
+        default=0,
+        description="Table records, record changes and comments that named them as the writer "
+        "or among the people a comment named, now a former member's.",
     )

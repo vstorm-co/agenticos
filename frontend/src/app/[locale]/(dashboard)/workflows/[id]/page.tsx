@@ -23,6 +23,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ResourceIcon, ResourceIconPicker } from "@/components/ui/resource-icon";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { FindingActions, FindingBadge, UsageCard } from "@/components/housekeeping";
+import { visibilityAccess } from "@/components/sharing/audience-chip";
 import { SharingPanel } from "@/components/sharing/sharing-panel";
 import { LiveRun, LiveRunStop, WorkflowCanvas } from "@/components/workflows/canvas";
 import {
@@ -294,6 +295,7 @@ export default function WorkflowEditorPage({ params }: PageProps) {
           )
         }
         breadcrumbs={[{ label: t("title"), href: ROUTES.WORKFLOWS }, { label: workflow.name }]}
+        access={visibilityAccess(workflow.visibility, (key) => t(`visibility.${key}`))}
         badges={statusBadge}
         actions={
           <div className="flex flex-wrap items-center gap-2">

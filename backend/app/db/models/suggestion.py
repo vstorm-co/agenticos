@@ -39,7 +39,7 @@ class SuggestionKind(enum.StrEnum):
     ROUTINE = "routine"
     """Run a request the person keeps repeating on a schedule; `payload` has its prompt."""
     AGENT = "agent"
-    """Ask the Architect to build an agent for it; `payload` has the request."""
+    """Ask AgenticOS to build an agent for it; `payload` has the request."""
     PROFILE = "profile"
     """Save what the agent learned to the person's profile; `payload` has the fields."""
     ROLE_PACK = "role_pack"

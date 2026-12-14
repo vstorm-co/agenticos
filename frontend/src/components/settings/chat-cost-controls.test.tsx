@@ -18,27 +18,28 @@ it("lets the organization select a restricted audience", async () => {
   await userEvent.click(screen.getByRole("option", { name: "People with access to spend" }));
   expect(onChange).toHaveBeenCalledWith("spend_privileged");
 });
-it("lets a person hide, show and inherit within their ceiling", async () => {
+it("lets a person hide costs within their ceiling and go back to the default", async () => {
   const onChange = vi.fn();
   const view = render(
     <PersonalChatCostControl policy={policy} disabled={false} onChange={onChange} />,
   );
-  for (const [label, value] of [
-    ["Hide", false],
-    ["Show", true],
-    ["Inherit (shown)", null],
-  ] as const) {
-    await userEvent.click(screen.getByRole("combobox", { name: "Show costs in my chats" }));
-    await userEvent.click(screen.getByRole("option", { name: label }));
-    expect(onChange).toHaveBeenLastCalledWith(value);
-    view.rerender(
-      <PersonalChatCostControl
-        policy={{ ...policy, preference: value }}
-        disabled={false}
-        onChange={onChange}
-      />,
-    );
-  }
+  const costs = screen.getByRole("switch", { name: "Show costs in my chats" });
+  expect(costs).toBeChecked();
+  expect(screen.getByText("Default")).toBeVisible();
+  await userEvent.click(costs);
+  expect(onChange).toHaveBeenLastCalledWith(false);
+  view.rerender(
+    <PersonalChatCostControl
+      policy={{ ...policy, preference: false, effective: false }}
+      disabled={false}
+      onChange={onChange}
+    />,
+  );
+  expect(screen.getByRole("switch", { name: "Show costs in my chats" })).not.toBeChecked();
+  await userEvent.click(
+    screen.getByRole("button", { name: "Use the default for Show costs in my chats" }),
+  );
+  expect(onChange).toHaveBeenLastCalledWith(null);
 });
 it("never offers an escape from an organization restriction", () => {
   render(
@@ -48,7 +49,7 @@ it("never offers an escape from an organization restriction", () => {
       onChange={vi.fn()}
     />,
   );
-  expect(screen.getByRole("combobox")).toBeDisabled();
+  expect(screen.getByRole("switch")).toBeDisabled();
   expect(screen.getByText(/hides chat costs for this account/)).toBeVisible();
 });
 

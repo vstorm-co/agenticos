@@ -26,20 +26,18 @@ export function ProjectTrackingControl({ project }: { project: Project }) {
   const canCreate = can(Perm.agentsEdit) && can(Perm.agentsPublish) && can(Perm.tablesCreate);
   if (useChanged(canCreate) && !canCreate) setOpen(false);
   if (!error && !data && !canCreate) return null;
-  // The icon alone on a phone, where the label pushed "New chat" onto a second row.
-  const label = "max-sm:sr-only";
   return (
-    <span data-tour="project-tracking" className="inline-flex">
+    <span data-tour="project-tracking" className="inline-flex max-md:w-full">
       {error ? (
         <Button variant="outline" onClick={() => void refetch()}>
           <ListChecks className="size-4" aria-hidden />
-          <span className={label}>{t("loadFailed")}</span>
+          <span>{t("loadFailed")}</span>
         </Button>
       ) : data ? (
         <Button variant="outline" asChild>
           <Link href={ROUTES.AGENT_DETAIL(data.agent_id)}>
             <ListChecks className="size-4" aria-hidden />
-            <span className={label}>{t("openTracker")}</span>
+            <span>{t("openTracker")}</span>
           </Link>
         </Button>
       ) : (
@@ -50,7 +48,7 @@ export function ProjectTrackingControl({ project }: { project: Project }) {
           data-tour="project-tracking-create"
         >
           <ListChecks className="size-4" aria-hidden />
-          <span className={label}>{t("title")}</span>
+          <span>{t("title")}</span>
         </Button>
       )}
       {open && canCreate && (

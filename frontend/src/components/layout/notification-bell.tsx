@@ -43,6 +43,11 @@ interface NotificationBellProps {
   variant?: "row" | "icon";
   /** Restyles the icon variant's button, such as the phone bar's round one. */
   className?: string;
+  /**
+   * The ring around the icon variant's count, in the colour of the surface the
+   * bell sits on: the sidebar's own by default, the page's in the phone bar.
+   */
+  badgeRing?: string;
 }
 
 /**
@@ -55,7 +60,11 @@ interface NotificationBellProps {
  * corner of a sidebar is a thing nobody sees, and this is the one control in
  * the console whose job is to be noticed without being looked at.
  */
-export function NotificationBell({ variant = "row", className }: NotificationBellProps) {
+export function NotificationBell({
+  variant = "row",
+  className,
+  badgeRing = "ring-sidebar",
+}: NotificationBellProps) {
   const [open, setOpen] = useState(false);
   const phone = useSyncExternalStore(subscribeToViewport, isPhoneViewport, () => false);
   const t = useTranslations("nav");
@@ -91,8 +100,11 @@ export function NotificationBell({ variant = "row", className }: NotificationBel
         label={label}
         size={36}
         // The number, not a dot: "something is waiting" is not enough to
-        // decide whether to look now.
+        // decide whether to look now. In ink like the rest of the chrome, not
+        // the accent: a count is information, not a call to action.
         variant="count"
+        color="primary"
+        badgeClassName={cn("ring-2", badgeRing)}
         className={cn(
           "text-muted-foreground hover:text-foreground touch-hit shrink-0 rounded-lg",
           className,
@@ -317,7 +329,7 @@ function NotificationRow({
   const unreadIds = repeats.filter((entry) => entry.read_at === null).map((entry) => entry.id);
   const unread = unreadIds.length > 0;
   const rowClassName =
-    "hover:bg-foreground/[0.04] focus-visible:ring-ring flex w-full items-start gap-2.5 rounded-lg px-3 py-2.5 pr-9 text-left outline-none focus-visible:ring-2";
+    "focus-visible:ring-ring flex w-full items-start gap-2.5 rounded-lg px-3 py-2.5 pr-9 text-left outline-none focus-visible:ring-2";
 
   // A row's own click is fire-and-forget: nothing here needs to know its
   // outcome, but an unhandled rejection (a row the read-time gate has since
@@ -403,7 +415,10 @@ function NotificationRow({
     // `group` and a sibling, not a button inside the row: the row is itself an
     // anchor or a button, and a nested one is invalid markup that swallows the
     // outer click in whichever direction the browser resolves it.
-    <li className="border-border/50 group relative border-b last:border-b-0">
+    // The whole card lights up under the pointer, its Seen / Done row included:
+    // they are one notification, and a highlight that stops above the buttons
+    // reads as two.
+    <li className="group hover:bg-foreground/[0.04] relative rounded-lg transition-colors">
       {body}
       {item.outcome_id && item.event_type !== "approval_requested" && (
         <OutcomeActions id={item.outcome_id} via="inbox" className="px-3 pb-3 pl-14" />

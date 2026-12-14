@@ -1051,7 +1051,8 @@ class HousekeepingService:
     async def revoke_keep(self, ctx: AuthContext, keep_id: UUID) -> None:
         """Withdraw a keep, and give back at once what recording it closed.
 
-        Its author may withdraw it, and so may anyone who may act on the resource.
+        Anyone who may act on the resource may withdraw it; its author only while they
+        still may.
         The findings it closed reopen with their first-seen dates, unless the rule has
         raised the same one again since, and are judged again at once: one that no
         longer holds closes. A pause it called off returns with its date and its
@@ -1066,7 +1067,7 @@ class HousekeepingService:
         )
         if keep is None or keep.revoked_at is not None:
             raise NotFoundError(message="Keep not found", details={"keep_id": keep_id})
-        if keep.decided_by_user_id != ctx.user_id and keep.resource_id not in await keepable_ids(
+        if keep.resource_id not in await keepable_ids(
             self.db, ctx, keep.resource_type, [keep.resource_id]
         ):
             raise NotFoundError(message="Keep not found", details={"keep_id": keep_id})

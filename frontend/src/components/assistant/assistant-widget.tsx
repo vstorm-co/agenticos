@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
 
@@ -22,7 +22,6 @@ import {
 } from "@/lib/assistant-bubbles";
 import { useRouter } from "@/lib/locale-navigation";
 import { ChatScope, useOrgStore } from "@/stores";
-import { useArchitectAskStore } from "@/stores/architect-ask-store";
 import type { AssistantState } from "@/types/assistant";
 import { Perm } from "@/types/permissions";
 import { useConnectsModel } from "@/components/chat/model-setup-card";
@@ -205,35 +204,10 @@ function ConversationWidget({
     setEverOpened(true);
   };
 
-  const [draft, setDraft] = useState<{ id: number; text: string } | null>(null);
-  const ask = (text: string, asDraft = false) => {
+  const ask = (text: string) => {
     openWindow();
-    if (asDraft) setDraft((last) => ({ id: (last?.id ?? 0) + 1, text }));
-    else setPrompt((last) => ({ id: (last?.id ?? 0) + 1, text }));
+    setPrompt((last) => ({ id: (last?.id ?? 0) + 1, text }));
   };
-
-  // Asked from elsewhere in the console - "Make an agent of this" in a chat. Each
-  // ask once: taken out of the store so a widget mounted later does not repeat
-  // it, and the ref for an effect that runs twice before the store has caught up.
-  const answeredAsk = useRef<number | null>(null);
-  useEffect(() => {
-    let active = true;
-    const receive = () => {
-      const { request, answered } = useArchitectAskStore.getState();
-      if (!active || request === null || request.id === answeredAsk.current) return;
-      answeredAsk.current = request.id;
-      if (request.openOnly) openWindow();
-      else ask(request.text, request.draft);
-      answered(request.id);
-    };
-    const unsubscribe = useArchitectAskStore.subscribe(receive);
-    // A request can precede the widget's first mount. Consume it after subscribing.
-    queueMicrotask(receive);
-    return () => {
-      active = false;
-      unsubscribe();
-    };
-  });
 
   const followLink = (link: ConsoleLink) => {
     // On a phone the full-screen window steps aside so the page can be seen.
@@ -253,7 +227,6 @@ function ConversationWidget({
             agentId={agentId}
             open={open}
             prompt={prompt}
-            draft={draft}
             page={{ path: pageOf(pathname) }}
             tipsOff={preferences.off}
             onTipsOff={(off) => {

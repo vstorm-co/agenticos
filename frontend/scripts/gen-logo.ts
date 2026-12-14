@@ -1,140 +1,155 @@
 /**
- * Write the AgenticOS mark from the one recipe that draws it.
+ * Write the AgenticOS identity's derived files from `brand/`, where it is kept.
  *
- * The mark is the blob the name "agenticos" draws - the same face every agent in
- * the console wears, from the same `blobatar` - lightened, on a deep violet tile.
- * The surfaces that need it cannot share a file: MkDocs and the README want a
- * path, the console draws it inside a `next/og` image where only a data URI
- * survives, a desktop icon sits on the platform's own grid, and the README shows
- * it moving. All four are written here, so none of them is a second drawing.
+ * The identity is "Blobby A": a character that stands in for the first A of the
+ * name. `brand/` holds its drawings as the designer delivered them; the surfaces
+ * that show it cannot all read those files. MkDocs and the README want a path
+ * under `docs/`, the console draws inside a `next/og` image where only a data URI
+ * survives, and a desktop icon sits on the platform's own grid. All of them are
+ * written here, so none of them is a second drawing.
  *
  * `gen-logo.test.ts` fails when a re-run would change any of them. The desktop
  * app's icon set is rasterised from the last:
  *
  *     bun run gen:logo
- *     cd ../desktop && bunx tauri icon src-tauri/app-icon.svg -o src-tauri/icons
+ *     cd ../desktop && bunx @tauri-apps/cli icon src-tauri/app-icon.svg -o src-tauri/icons
+ *     cd ../mobile && bunx @tauri-apps/cli icon src-tauri/app-icon.svg -o src-tauri/icons
  */
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { blobatar } from "blobatar";
-
 const here = dirname(fileURLToPath(import.meta.url));
-export const LOGO_SVG = join(here, "..", "..", "docs", "assets", "logo.svg");
+const BRAND = join(here, "..", "..", "brand");
+const DOCS_ASSETS = join(here, "..", "..", "docs", "assets");
+
+export const MARK_SOURCE = join(BRAND, "mark.svg");
+export const MARK_DARK_SOURCE = join(BRAND, "mark-dark.svg");
+export const LOGO_LIGHT_SOURCE = join(BRAND, "logo-light.svg");
+export const LOGO_DARK_SOURCE = join(BRAND, "logo-dark.svg");
+
+/** MkDocs' header is black in both schemes, so it carries the dark character. */
+export const DOCS_MARK = join(DOCS_ASSETS, "logo.svg");
+export const DOCS_FAVICON = join(DOCS_ASSETS, "favicon.svg");
+export const DOCS_LOGO_LIGHT = join(DOCS_ASSETS, "logo-light.svg");
+export const DOCS_LOGO_DARK = join(DOCS_ASSETS, "logo-dark.svg");
 export const LOGO_TS = join(here, "..", "src", "lib", "logo.generated.ts");
 export const APP_ICON_SVG = join(here, "..", "..", "desktop", "src-tauri", "app-icon.svg");
-export const ANIMATED_SVG = join(here, "..", "..", "docs", "assets", "logo-animated.svg");
+/** The phone app's icon, full-bleed: iOS and Android draw the corner radius themselves. */
+export const MOBILE_ICON_SVG = join(here, "..", "..", "mobile", "src-tauri", "app-icon.svg");
 
-/** The tile: the violet the blob is drawn in, taken down to ink. */
-const TILE = "#2b2547";
-/** The tile's side, and the blob's inset on it, in the mark's own units. */
-const SIDE = 104;
-const INSET = 10;
-/** What `blobatar` draws on: its paths are in a 100-unit box. */
-const BLOB_BOX = 100;
+/** The app icon's ground, sampled from `brand/app-icon-1024.png`. */
+const ICON_GROUND = "#201A3D";
+/** Where the character sits on the 1024 icon, as `brand/app-icon-1024.png` places it. */
+const ICON_OFFSET = 134;
+const ICON_SCALE = 2.99;
 
-/** The blob's paths, with the `<svg>` that wraps them taken off. */
-function blobBody(): string {
-  const svg = blobatar("agenticos", { background: false, hue: 265, tone: 0.1 });
-  const body = /^<svg[^>]*>([\s\S]*)<\/svg>$/.exec(svg)?.[1];
-  if (body === undefined) throw new Error(`blobatar returned an unexpected shape: ${svg}`);
-  return body;
+function read(path: string): string {
+  return readFileSync(path, "utf8");
 }
 
-/** The mark, as a standalone square SVG. */
-export function buildLogo(): string {
-  const scale = (SIDE - 2 * INSET) / BLOB_BOX;
-  return (
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SIDE} ${SIDE}" width="${SIDE}" height="${SIDE}"` +
-    ' role="img" aria-label="AgenticOS">\n' +
-    "  <title>AgenticOS</title>\n" +
-    `  <rect width="${SIDE}" height="${SIDE}" rx="30" fill="${TILE}"/>\n` +
-    `  <g transform="translate(${INSET} ${INSET}) scale(${scale})">${blobBody()}</g>\n` +
-    "</svg>\n"
-  );
+/** A drawing's inner markup, with its `<svg>`, `<title>` and `<desc>` taken off. */
+function body(svg: string): string {
+  const inner = /^<svg[^>]*>([\s\S]*)<\/svg>\s*$/.exec(svg.trim())?.[1];
+  if (inner === undefined) throw new Error("a brand drawing is not a single <svg>");
+  return inner
+    .replace(/<title>[\s\S]*?<\/title>/, "")
+    .replace(/<desc>[\s\S]*?<\/desc>/, "")
+    .trim();
 }
 
 /**
- * The mark, alive: the blob breathes, blinks and glances aside, for the README.
+ * The app icon: the dark character on its own ground, as a square SVG.
  *
- * CSS inside the SVG, which GitHub runs in an `<img>` where it runs no script.
- * Blobatar draws the body and the eyes as one group each, in that order, so
- * those two groups are what move. A reader who asked for reduced motion gets
- * the still mark - the same drawing - because the rules are additive.
+ * Drawn rather than read from the PNG because the console renders it into
+ * favicons with `next/og`, where a 1024px raster would ride in every client bundle
+ * that shows the mark.
  */
-export function buildAnimated(): string {
-  const scale = (SIDE - 2 * INSET) / BLOB_BOX;
-  const groups = blobBody().split("<g ");
-  if (groups.length !== 3)
-    throw new Error("blobatar no longer draws a body group and an eyes group");
-  const body = `<g class="ao-body" ${groups[1]}`;
-  const eyes = `<g class="ao-eyes" ${groups[2]}`;
+export function buildAppIcon(): string {
   return (
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SIDE} ${SIDE}" width="${SIDE}" height="${SIDE}"` +
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024"' +
     ' role="img" aria-label="AgenticOS">\n' +
     "  <title>AgenticOS</title>\n" +
-    "  <style>\n" +
-    "    .ao-float, .ao-body, .ao-eyes, .ao-look { transform-box: fill-box; transform-origin: center; }\n" +
-    "    .ao-float { animation: ao-float 3.6s ease-in-out infinite; }\n" +
-    "    .ao-body { animation: ao-breathe 3.6s ease-in-out infinite; }\n" +
-    "    .ao-look { animation: ao-glance 9s ease-in-out infinite; }\n" +
-    "    .ao-eyes { animation: ao-blink 4.8s ease-in-out infinite; }\n" +
-    "    @keyframes ao-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }\n" +
-    "    @keyframes ao-breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.02, 0.985); } }\n" +
-    "    @keyframes ao-glance { 0%, 30%, 100% { transform: translateX(0); } 38%, 52% { transform: translateX(-3px); } 60%, 74% { transform: translateX(3px); } 82% { transform: translateX(0); } }\n" +
-    "    @keyframes ao-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }\n" +
-    "    @media (prefers-reduced-motion: reduce) { .ao-float, .ao-body, .ao-eyes, .ao-look { animation: none; } }\n" +
-    "  </style>\n" +
-    `  <rect width="${SIDE}" height="${SIDE}" rx="30" fill="${TILE}"/>\n` +
-    `  <g transform="translate(${INSET} ${INSET}) scale(${scale})">${groups[0]}<g class="ao-float">${body}<g class="ao-look">${eyes}</g></g></g>\n` +
+    `  <rect width="1024" height="1024" fill="${ICON_GROUND}"/>\n` +
+    `  <g transform="translate(${ICON_OFFSET} ${ICON_OFFSET}) scale(${ICON_SCALE})">${body(read(MARK_DARK_SOURCE))}</g>\n` +
     "</svg>\n"
   );
 }
 
 /**
- * The mark on the macOS icon grid: a 1024 canvas with the tile at 824.
+ * The desktop icon on the macOS grid: a 1024 canvas with the icon at 824, rounded.
  *
  * A dock draws every icon at one size and expects the margin to be in the
- * artwork, so a tile that fills its canvas reads a size larger than the icons
+ * artwork, so an icon that fills its canvas reads a size larger than the icons
  * beside it.
  */
-export function buildAppIcon(logo: string): string {
-  const inner = logo
-    .replace(/^<svg[^>]*>\n {2}<title>AgenticOS<\/title>\n/, "")
-    .replace(/<\/svg>\n$/, "");
+export function buildDesktopIcon(): string {
+  const scale = 824 / 1024;
   return (
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">\n' +
-    `  <g transform="translate(100 100) scale(${824 / SIDE})">\n${inner}  </g>\n` +
+    `  <rect x="100" y="100" width="824" height="824" rx="185" fill="${ICON_GROUND}"/>\n` +
+    `  <g transform="translate(100 100) scale(${scale}) translate(${ICON_OFFSET} ${ICON_OFFSET}) scale(${ICON_SCALE})">${body(read(MARK_DARK_SOURCE))}</g>\n` +
     "</svg>\n"
   );
 }
 
-/** The same mark as a data URI, for the surfaces that cannot load a file. */
-export function buildModule(logo: string): string {
+/** A drawing as a percent-encoded data URI, for surfaces that cannot load a file. */
+function dataUri(svg: string): string {
   // Percent-encoded rather than base64: a client component and Satori inside
   // `next/og` both read this, and neither `btoa` nor `Buffer` exists in both.
-  const uri = `data:image/svg+xml,${encodeURIComponent(logo.split(/\s+/).join(" ").trim())}`;
-  const version = createHash("sha256").update(logo).digest("hex").slice(0, 8);
+  return `data:image/svg+xml,${encodeURIComponent(svg.split(/\s+/).join(" ").trim())}`;
+}
+
+/** The console's copies: the icon, the character and the full logo, as data URIs. */
+export function buildModule(): string {
+  const icon = buildAppIcon();
+  const marks = [read(MARK_SOURCE), read(MARK_DARK_SOURCE)];
+  const logos = [read(LOGO_LIGHT_SOURCE), read(LOGO_DARK_SOURCE)];
+  const version = createHash("sha256")
+    .update([icon, ...marks, ...logos].join("\n"))
+    .digest("hex")
+    .slice(0, 8);
   return (
-    "// Generated by scripts/gen-logo.ts - do not edit.\n\n" +
-    "/** The AgenticOS mark: the built-in logo, as a data URI. */\n" +
-    `export const LOGO_DATA_URI =\n  "${uri}";\n\n` +
-    "/** Changes with the mark, so a browser holding the old favicon asks again. */\n" +
+    "// Generated by scripts/gen-logo.ts from brand/ - do not edit.\n\n" +
+    "/** The AgenticOS app icon: the character on its own ground, for favicons and tiles. */\n" +
+    `export const LOGO_DATA_URI =\n  "${dataUri(icon)}";\n\n` +
+    "/** The character alone, for a light background. */\n" +
+    `export const MARK_DATA_URI =\n  "${dataUri(marks[0]!)}";\n\n` +
+    "/** The character alone, for a dark background. */\n" +
+    `export const MARK_DARK_DATA_URI =\n  "${dataUri(marks[1]!)}";\n\n` +
+    "/** The full logo, the character as its first letter, for a light background. */\n" +
+    `export const WORDMARK_DATA_URI =\n  "${dataUri(logos[0]!)}";\n\n` +
+    "/** The full logo for a dark background. */\n" +
+    `export const WORDMARK_DARK_DATA_URI =\n  "${dataUri(logos[1]!)}";\n\n` +
+    "/** Width over height of the full logo, so it keeps its proportions at any height. */\n" +
+    `export const WORDMARK_RATIO = ${wordmarkRatio(logos[0]!)};\n\n` +
+    "/** Changes with the identity, so a browser holding the old favicon asks again. */\n" +
     `export const LOGO_VERSION = "${version}";\n`
   );
 }
 
-function main(): number {
-  const logo = buildLogo();
-  const wanted: [string, string][] = [
-    [LOGO_SVG, logo],
-    [LOGO_TS, buildModule(logo)],
-    [APP_ICON_SVG, buildAppIcon(logo)],
-    [ANIMATED_SVG, buildAnimated()],
+function wordmarkRatio(svg: string): number {
+  const box = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(svg);
+  if (box === null) throw new Error("the full logo has no viewBox");
+  return Math.round((Number(box[1]) / Number(box[2])) * 1000) / 1000;
+}
+
+/** Every derived file and the text it should hold. */
+export function wanted(): [string, string][] {
+  return [
+    [DOCS_MARK, read(MARK_DARK_SOURCE)],
+    [DOCS_FAVICON, buildAppIcon()],
+    [DOCS_LOGO_LIGHT, read(LOGO_LIGHT_SOURCE)],
+    [DOCS_LOGO_DARK, read(LOGO_DARK_SOURCE)],
+    [LOGO_TS, buildModule()],
+    [APP_ICON_SVG, buildDesktopIcon()],
+    [MOBILE_ICON_SVG, buildAppIcon()],
   ];
-  for (const [path, text] of wanted) {
+}
+
+function main(): number {
+  for (const [path, text] of wanted()) {
     let current: string | null = null;
     try {
       current = readFileSync(path, "utf8");

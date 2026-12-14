@@ -111,6 +111,11 @@ class WorkflowRunStart(BaseSchema):
         description="Test only this step of the draft, or continue the draft from it "
         "with `onward`; `test` mode only",
     )
+    notify_when_done: bool = Field(
+        default=False,
+        description="Tell the person the run acts for when it ends, in their "
+        "notifications with a link to the run",
+    )
 
     @model_validator(mode="after")
     def _a_step_is_tested_on_the_draft(self) -> WorkflowRunStart:

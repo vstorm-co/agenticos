@@ -39,6 +39,7 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/agents",
   useSearchParams: () => search.params,
 }));
+vi.mock("@/lib/locale-navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/hooks/use-permissions", () => ({ usePermissions: () => ({ can: () => true }) }));
 vi.mock("@/hooks/use-organizations", async () => {
   const actual = await vi.importActual<typeof import("@/hooks/use-organizations")>(

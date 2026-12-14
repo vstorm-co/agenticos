@@ -1562,7 +1562,8 @@ class SkillImprovementService:
         """Cancel the skill's open sessions, as its archive does, whoever started them.
 
         Archiving needs edit access to the skill, and an archived skill takes no
-        session further; what each session already checked stays readable.
+        session further; what each session already checked stays readable. A finished
+        check is set aside on the session's own access, so archiving needs no `runs:view`.
 
         Returns:
             How many were cancelled.
@@ -1577,7 +1578,7 @@ class SkillImprovementService:
             )
             await self._stop_requests(run)
             await self._stop_check(run)
-            await self._discard_checks(ctx, run)
+            await self._set_aside_checks(run)
         return len(runs)
 
     async def discard(

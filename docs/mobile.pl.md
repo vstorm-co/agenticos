@@ -1,5 +1,5 @@
 ---
-source_sha: "13443307b29e"
+source_sha: "639126d3aeb9"
 ---
 
 # Aplikacja na telefon { #the-phone-app }
@@ -104,7 +104,7 @@ ponownie sprawdza zgodę.
 
 **Ustawienia → Aplikacja mobilna → Zmień serwer** otwiera zapisane połączenia.
 Nadaj serwerowi nazwę, zeskanuj kolejny kod lub wpisz adres. Limit wynosi 20
-serwerów. Obecny adres jest migrowany automatycznie. Powrót otwiera dashboard z
+serwerów. Obecny adres jest migrowany automatycznie. Powrót otwiera czat z
 zachowaną sesją. Cookies i dane offline nie są kopiowane między originami;
 wylogowanie lub zmiana konta nadal usuwa jego pamięć urządzenia. Serwery muszą mieć
 różne nazwy hostów: porty nie izolują cookies. Usunięcie wpisu nie usuwa danych
@@ -152,7 +152,8 @@ Nie dodano zależności od Firebase.
 | Przeglądarka albo konsola dodana do ekranu głównego | Web Push, z własnym kluczem wdrożenia | Ustawienia → Powiadomienia |
 
 Powiadomienia każdego zdarzenia - e-mail, push - wybiera się osobno w Ustawienia →
-Powiadomienia. Powiadomienie otwiera swoją stronę przez blokadę aplikacji.
+Powiadomienia, gdzie nagłówek kolumny kanału włącza lub wyłącza go też dla wszystkich
+zdarzeń naraz. Powiadomienie otwiera swoją stronę przez blokadę aplikacji.
 
 Push zarejestrowany przez sesję przestaje być wysyłany po jej odwołaniu lub
 wygaśnięciu. Powiązany token działa tylko wtedy, gdy sesja należy do tego samego

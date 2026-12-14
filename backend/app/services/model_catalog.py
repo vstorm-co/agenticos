@@ -451,6 +451,7 @@ CUSTOM_LISTINGS: dict[str, bool] = {
     "cline": True,
     "martllm": True,
     "requesty": True,
+    "atlara": True,
     "chutes": True,
     "synthetic": True,
     "cliproxyapi": True,
@@ -599,6 +600,9 @@ async def models_for(
             cache_key, spec, api_key, custom=base_url is not None, refresh=refresh
         )
     except Exception:
+        # The catalog's own key, equal to `provider` (it has a listing to be
+        # here), so the line carries nothing a request wrote.
+        listed = next(key for key in LISTINGS if key == provider)
         # What is said has to match what is answered: for a provider with no
         # curated entry there is no list to fall back to, and a log line during
         # an outage claiming there was is the opposite account of the response.
@@ -607,7 +611,7 @@ async def models_for(
         # trust, a refused key or a wrong path can be read nowhere else.
         logger.warning(
             "Could not list models for %s; %s",
-            provider,
+            listed,
             "using the curated list" if curated else "and there is no curated list to fall back to",
             exc_info=True,
         )

@@ -1,5 +1,5 @@
 ---
-source_sha: "d511904b1c59"
+source_sha: "ece416bbd1db"
 ---
 
 # Comandos { #commands }
@@ -169,7 +169,7 @@ El worker se ejecuta en el stack de desarrollo como un contenedor y arranca con
 Los tipos de job se declaran en `app/worker/jobs.py`, sus handlers están en
 `app/worker/tasks/` y se enlazan en `app/worker/handlers.py`, y las
 programaciones en `app/worker/schedules.py`. Observa, reintenta, cancela y
-reanuda en la página **Admin → Background jobs** de la consola, como
+reanuda en la página **Admin → System → Background jobs** de la consola, como
 propietario del despliegue.
 
 ### Docker (desarrollo) { #docker-development }

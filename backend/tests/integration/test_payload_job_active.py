@@ -81,3 +81,25 @@ async def test_another_runs_or_organizations_job_does_not_count(db: AsyncSession
     await _queue(db, other_org, run_id)
 
     assert await _active(db, org_id, run_id) is None
+
+
+async def test_a_dedupe_key_is_active_while_its_job_is_queued_or_running(db: AsyncSession) -> None:
+    org_id = await _organization(db)
+    key = f"fill-column:{uuid4()}"
+    assert not await job_repo.active_for_dedupe_key(db, key)
+    job_id = await job_repo.add(
+        db,
+        kind=KIND,
+        pool="agent",
+        payload={},
+        max_attempts=2,
+        priority=1,
+        organization_id=org_id,
+        dedupe_key=key,
+    )
+    assert job_id is not None
+    assert await job_repo.active_for_dedupe_key(db, key)
+    claimed = await job_repo.claim(db, pool="agent", worker_id="w", lease=timedelta(minutes=5))
+    assert claimed is not None and await job_repo.active_for_dedupe_key(db, key)
+    assert await job_repo.complete(db, job_id, fence=claimed.attempts)
+    assert not await job_repo.active_for_dedupe_key(db, key)

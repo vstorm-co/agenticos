@@ -18,6 +18,7 @@ from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.virtual_table import VirtualTableRecord
 from app.schemas.virtual_table import (
     RecordBatchCreate,
+    RecordCommentCreate,
     RecordCreate,
     RecordUpdate,
     RecordUpsert,
@@ -667,3 +668,44 @@ async def test_concurrent_storage_reservations_do_not_cross_the_ceiling_or_tenan
         assert (
             await virtual_table_repo.storage_bytes(db, organization_id=ctx.organization_id) <= limit
         )
+
+
+async def test_record_comments_count_toward_the_storage_ceiling(
+    engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # #3959 review: a comment is retained text too, so the ceiling bounds it.
+    from app.repositories import virtual_table_repo
+
+    factory = async_sessionmaker(engine, expire_on_commit=False)
+    ctx = await _tenant(factory)
+    table = await _table(factory, ctx)
+    key = str(table.columns[0].id)
+    made = await _call(
+        factory,
+        lambda service: service.create_record(ctx, table.id, RecordCreate(values={key: "x"})),
+    )
+    async with factory() as db:
+        before = await virtual_table_repo.storage_bytes(db, organization_id=ctx.organization_id)
+    await _call(
+        factory,
+        lambda service: service.create_comment(
+            ctx, table.id, made.record.id, RecordCommentCreate(body="c" * 4000)
+        ),
+    )
+    async with factory() as db:
+        used = await virtual_table_repo.storage_bytes(db, organization_id=ctx.organization_id)
+    assert used >= before + 4000
+    monkeypatch.setattr(settings, "TABLES_MAX_STORAGE_BYTES_PER_ORGANIZATION", used)
+    with pytest.raises(QuotaExceededError) as caught:
+        await _call(
+            factory,
+            lambda service: service.create_comment(
+                ctx, table.id, made.record.id, RecordCommentCreate(body=SECRET_TEXT)
+            ),
+        )
+    assert caught.value.details["quota"] == "storage_bytes"
+    async with factory() as db:
+        assert (
+            await virtual_table_repo.storage_bytes(db, organization_id=ctx.organization_id) == used
+        )
+    assert SECRET_TEXT not in str(await _refusals(factory, ctx))
