@@ -10,6 +10,9 @@ was used.
 
 import json
 from collections import defaultdict
+from collections.abc import Generator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from uuid import UUID
@@ -54,6 +57,8 @@ UNMUTED = "housekeeping.unmuted"
 SNOOZED = "housekeeping.snoozed"
 UNSNOOZED = "housekeeping.unsnoozed"
 
+WOUND_DOWN = "housekeeping.member_wound_down"
+
 PERSONAL_ACTIONS = (MUTED, UNMUTED, SNOOZED, UNSNOOZED)
 """A person's own choices: listed in their own History, never the organization's."""
 
@@ -74,6 +79,7 @@ HOUSEKEEPING_ACTIONS: dict[str, HousekeepingHistoryKind] = {
     UNMUTED: "unmuted",
     SNOOZED: "snoozed",
     UNSNOOZED: "unsnoozed",
+    WOUND_DOWN: "wound_down",
 }
 
 AUTO_REVOKE = ("policy", "housekeeping.key_auto_revoke_policy")
@@ -260,10 +266,27 @@ async def counted(
         return {COUNTED: {"finding_id": str(acted_on.id), "rule": acted_on.rule}}
     if isinstance(acted_on, HousekeepingPlannedAction):
         return {COUNTED: {"planned_action_id": str(acted_on.id), "rule": acted_on.rule}}
+    if (review := _winding_down.get()) is not None:
+        return {COUNTED: {"finding_id": str(review.id), "rule": review.rule}}
     return None
 
 
 add_details_hook(counted)
+
+_winding_down: ContextVar[HousekeepingFinding | None] = ContextVar(
+    "housekeeping_winding_down", default=None
+)
+
+
+@contextmanager
+def winding_down(review: HousekeepingFinding) -> Generator[None]:
+    """Count what is done inside against an inactive member's review, where the item has
+    no suggestion of its own open, so it shows in History with the review that asked."""
+    token = _winding_down.set(review)
+    try:
+        yield
+    finally:
+        _winding_down.reset(token)
 
 
 def _planned_then(

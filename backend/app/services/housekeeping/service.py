@@ -15,7 +15,7 @@ from pydantic import JsonValue
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import record_audit
-from app.core.exceptions import AlreadyExistsError, NotFoundError
+from app.core.exceptions import AlreadyExistsError, AppException, NotFoundError
 from app.core.permissions import AuthContext, Perm
 from app.db.locks import LockScope, hold_subject
 from app.db.models.agent import Agent
@@ -74,6 +74,10 @@ from app.schemas.housekeeping import (
     HousekeepingTimelineEvent,
     HousekeepingWeek,
     HousekeepingWeeklySeries,
+    HousekeepingWindDown,
+    HousekeepingWindDownItem,
+    HousekeepingWindDownOutcome,
+    HousekeepingWindDownResult,
     KeepDuration,
     McpServerUsage,
     PlannedActionResourceType,
@@ -103,11 +107,13 @@ from app.services.housekeeping.history import (
     SNOOZED,
     UNMUTED,
     UNSNOOZED,
+    WOUND_DOWN,
     audit_subject,
     read_history,
+    winding_down,
 )
 from app.services.housekeeping.mcp_rules import OUTAGE_WINDOW, checks_per_day
-from app.services.housekeeping.member_estate import estate_of
+from app.services.housekeeping.member_estate import act, estate_of, is_theirs
 from app.services.housekeeping.model_rules import AgentExpensiveModel
 from app.services.housekeeping.policy import (
     RULE_TYPES,
@@ -1529,7 +1535,7 @@ class HousekeepingService:
             NotFoundError: The caller may not review the member, or no open suggestion
                 says the member stopped acting here.
         """
-        member = await self._inactive_member(ctx, membership_id)
+        member, _review = await self._inactive_member(ctx, membership_id)
         now = now or datetime.now(UTC)
         organization = await organization_repo.get_by_id(self.db, ctx.organization_id)
         days = resolve_settings(
@@ -1561,24 +1567,98 @@ class HousekeepingService:
             personal=estate.personal,
         )
 
-    async def _inactive_member(self, ctx: AuthContext, membership_id: UUID) -> OrganizationMember:
-        """The member, when the caller may review them and a suggestion to is open."""
+    async def _inactive_member(
+        self, ctx: AuthContext, membership_id: UUID
+    ) -> tuple[OrganizationMember, HousekeepingFinding]:
+        """The member and the open suggestion to review them, when the caller may."""
         member = await member_estate_repo.member(
             self.db, organization_id=ctx.organization_id, membership_id=membership_id
         )
-        if (
-            member is None
-            or membership_id not in await actionable_ids(self.db, ctx, "member", [membership_id])
-            or not await housekeeping_repo.open_findings(
-                self.db,
-                organization_id=ctx.organization_id,
-                resource_type="member",
-                resource_id=membership_id,
-                rule="member_inactive",
-            )
+        if member is None or membership_id not in await actionable_ids(
+            self.db, ctx, "member", [membership_id]
         ):
             raise _not_found("member", membership_id)
-        return member
+        reviews = await housekeeping_repo.open_findings(
+            self.db,
+            organization_id=ctx.organization_id,
+            resource_type="member",
+            resource_id=membership_id,
+            rule="member_inactive",
+        )
+        if not reviews:
+            raise _not_found("member", membership_id)
+        return member, reviews[0]
+
+    async def wind_down(
+        self, ctx: AuthContext, membership_id: UUID, data: HousekeepingWindDown
+    ) -> HousekeepingWindDownResult:
+        """Archive, pause or revoke an inactive member's items, or bring them back to undo it.
+
+        Each item goes through the service that owns it, as the caller, in a savepoint of its
+        own: one refusal leaves the others done. An item that is not the member's, or is
+        personal, is refused here. What is done counts in History against the review, and
+        one entry records the whole step.
+
+        Raises:
+            NotFoundError: The caller may not review the member, or no open suggestion
+                says the member stopped acting here.
+        """
+        member, review = await self._inactive_member(ctx, membership_id)
+        # Archiving an agent archives its routines too, so agents go last on the way down
+        # and first on the way back; the answers keep the order the items came in.
+        order = sorted(
+            range(len(data.items)),
+            key=lambda index: (
+                (data.items[index].resource_type == "agent")
+                != (data.items[index].action in ("unarchive", "resume"))
+            ),
+        )
+        answered: dict[int, HousekeepingWindDownOutcome] = {}
+        with winding_down(review):
+            for index in order:
+                answered[index] = await self._wind_down_one(ctx, member, data.items[index])
+        outcomes = [answered[index] for index in range(len(data.items))]
+        done = [outcome for outcome in outcomes if outcome.done]
+        await record_audit(
+            self.db,
+            actor_user_id=ctx.subject_id,
+            organization_id=ctx.organization_id,
+            action=WOUND_DOWN,
+            target_type="member",
+            target_id=str(member.id),
+            details={
+                "finding_id": str(review.id),
+                "done": len(done),
+                "refused": len(outcomes) - len(done),
+                "actions": sorted({outcome.action for outcome in done}),
+            },
+        )
+        return HousekeepingWindDownResult(outcomes=outcomes)
+
+    async def _wind_down_one(
+        self, ctx: AuthContext, member: OrganizationMember, item: HousekeepingWindDownItem
+    ) -> HousekeepingWindDownOutcome:
+        rows = await housekeeping_repo.resources(
+            self.db,
+            organization_id=ctx.organization_id,
+            resource_type=item.resource_type,
+            ids=[item.resource_id],
+        )
+        refused = "This is not one of the member's items in the organization"
+        if rows and is_theirs(rows[0], member.user_id):
+            try:
+                async with self.db.begin_nested():
+                    await act(self.db, ctx, rows[0], item.action)
+                refused = ""
+            except AppException as exc:
+                refused = exc.message
+        return HousekeepingWindDownOutcome(
+            resource_type=item.resource_type,
+            resource_id=item.resource_id,
+            action=item.action,
+            done=not refused,
+            message=refused or None,
+        )
 
     async def item(
         self,

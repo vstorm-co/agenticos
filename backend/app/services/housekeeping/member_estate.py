@@ -11,9 +11,18 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.exceptions import BadRequestError
+from app.core.permissions import AuthContext
+from app.db.models.agent import Agent
 from app.db.models.agent_trigger import AgentTrigger
+from app.db.models.api_key import ApiKey
+from app.db.models.knowledge_base import KBScope, KnowledgeBase
+from app.db.models.mcp_connection import McpConnection
+from app.db.models.skill import Skill
+from app.db.models.workflow import Workflow
 from app.repositories import housekeeping_repo, member_estate_repo
-from app.schemas.housekeeping import EstateAction, EstateResourceType
+from app.schemas.agent_trigger import TriggerUpdate
+from app.schemas.housekeeping import EstateAction, EstateResourceType, WindDownAction
 from app.services.resource_usage import live_agents_binding_each, live_agents_binding_mcp_each
 
 ACTIONS: dict[EstateResourceType, tuple[EstateAction, ...]] = {
@@ -136,3 +145,72 @@ async def _bound_by_others(
         for resource_id, agents in binding.items()
         if any(owners.get(agent) != user_id for agent in agents)
     }
+
+
+def is_theirs(row: housekeeping_repo.HousekeepingResource, user_id: UUID) -> bool:
+    """Whether a review may act on the row for the member: theirs, and not personal."""
+    if isinstance(row, KnowledgeBase) and row.scope == KBScope.PERSONAL.value:
+        return False
+    if isinstance(row, McpConnection) and row.scope != "org":
+        return False
+    return housekeeping_repo.resource_owner(row) == user_id
+
+
+async def act(
+    db: AsyncSession,
+    ctx: AuthContext,
+    row: housekeeping_repo.HousekeepingResource,
+    action: WindDownAction,
+) -> None:
+    """Take one review action through the service that owns the item, as the caller, so
+    each service's own permission check and audit entry apply.
+
+    Raises:
+        BadRequestError: The action does not apply to that kind of item.
+        AppException: Whatever the owning service refuses with.
+    """
+    # The owning services import the housekeeping package themselves.
+    from app.services.agent_registry import AgentRegistryService
+    from app.services.agent_trigger import AgentTriggerService
+    from app.services.api_key import ApiKeyService
+    from app.services.knowledge_base import KnowledgeBaseService
+    from app.services.mcp_connection import McpConnectionService
+    from app.services.skills import SkillService
+    from app.services.workflow_registry import WorkflowRegistryService
+
+    match row, action:
+        case Agent(), "archive":
+            await AgentRegistryService(db).archive(ctx, row.id)
+        case Agent(), "unarchive":
+            await AgentRegistryService(db).unarchive(ctx, row.id)
+        case AgentTrigger(), "pause" | "resume":
+            await AgentTriggerService(db).update(
+                ctx, row.agent_id, row.id, TriggerUpdate(is_active=action == "resume")
+            )
+        case AgentTrigger(), "archive":
+            await AgentTriggerService(db).archive(ctx, row.agent_id, row.id)
+        case AgentTrigger(), "unarchive":
+            await AgentTriggerService(db).unarchive(ctx, row.agent_id, row.id)
+        case Workflow(), "archive":
+            await WorkflowRegistryService(db).archive(ctx, row.id)
+        case Workflow(), "unarchive":
+            await WorkflowRegistryService(db).unarchive(ctx, row.id)
+        case KnowledgeBase(), "archive":
+            await KnowledgeBaseService(db).archive(row.id, ctx=ctx)
+        case KnowledgeBase(), "unarchive":
+            await KnowledgeBaseService(db).unarchive(row.id, ctx=ctx)
+        case Skill(), "archive":
+            await SkillService(db).archive(ctx, row.id)
+        case Skill(), "unarchive":
+            await SkillService(db).unarchive(ctx, row.id)
+        case McpConnection(), "archive":
+            await McpConnectionService(db).archive_for_org(ctx, connection_id=row.id)
+        case McpConnection(), "unarchive":
+            await McpConnectionService(db).unarchive_for_org(ctx, connection_id=row.id)
+        case ApiKey(), "revoke":
+            await ApiKeyService(db).revoke(ctx, row.id)
+        case _:
+            raise BadRequestError(
+                message=f"This item cannot be {action}d from a review",
+                details={"action": action},
+            )

@@ -51,6 +51,9 @@ EstateResourceType = Literal[
 
 EstateAction = Literal["archive", "pause", "revoke"]
 
+WindDownAction = Literal["archive", "unarchive", "pause", "resume", "revoke"]
+"""What a review may do to one item: an estate action, or the inverse that undoes it."""
+
 UsageResourceType = Literal[
     "agent",
     "workflow",
@@ -464,6 +467,7 @@ HousekeepingHistoryKind = Literal[
     "unmuted",
     "snoozed",
     "unsnoozed",
+    "wound_down",
 ]
 
 
@@ -927,3 +931,34 @@ class HousekeepingMemberEstate(BaseModel):
     items: list[HousekeepingEstateItem]
     personal: int
     """Watches and personal knowledge bases: only the member can stop them."""
+
+
+class HousekeepingWindDownItem(BaseModel):
+    """One action to take on one of the member's items."""
+
+    resource_type: EstateResourceType
+    resource_id: UUID
+    action: WindDownAction
+
+
+class HousekeepingWindDown(BaseModel):
+    """The items to wind down for an inactive member, or to bring back to undo it."""
+
+    items: list[HousekeepingWindDownItem] = Field(min_length=1, max_length=200)
+
+
+class HousekeepingWindDownOutcome(BaseModel):
+    """What happened to one item: done, or refused with the reason the owning service gave."""
+
+    resource_type: EstateResourceType
+    resource_id: UUID
+    action: WindDownAction
+    done: bool
+    message: str | None
+    """Why the item was refused; null when it was done."""
+
+
+class HousekeepingWindDownResult(BaseModel):
+    """Every item's outcome, in the order they were sent."""
+
+    outcomes: list[HousekeepingWindDownOutcome]
