@@ -520,6 +520,7 @@ export function ChatContainer({
     isProcessing,
     isStopping,
     isFollowingOtherTurn,
+    canSteer,
     canStopParked,
     compacting,
     compactionImpossible,
@@ -1032,7 +1033,7 @@ export function ChatContainer({
         onCancelQueued={cancelQueued}
         onRetryQueued={retryQueued}
         onResumeQueued={resumeQueued}
-        onSendQueuedNow={sendQueuedNow}
+        onSendQueuedNow={canSteer ? sendQueuedNow : undefined}
         onMoveQueued={moveQueued}
         transcriptRef={transcriptRef}
         bindScroller={bindScroller}
@@ -2010,7 +2011,7 @@ function ChatUIContent({
                     onRetry={onRetryQueued}
                     onResume={onResumeQueued}
                     waitingForNetwork={!isConnected}
-                    onSendNow={isProcessing && isConnected ? onSendQueuedNow : undefined}
+                    onSendNow={onSendQueuedNow}
                     onMove={onMoveQueued}
                   />
                 )}

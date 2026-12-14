@@ -6240,6 +6240,7 @@ describe("useChat - adding to a running turn (#2087)", () => {
 
     const id = result.current.queuedMessages[0]!.id;
     act(() => result.current.sendQueuedNow(id));
+    expect(result.current.canSteer).toBe(true);
     expect(frame(1)).toEqual({ type: "steer", text: "use the EU numbers" });
     expect(result.current.steers.map((steer) => steer.text)).toEqual(["use the EU numbers"]);
     expect(result.current.queuedMessages).toEqual([]);
@@ -6648,6 +6649,24 @@ describe("useChat - coming back to a turn still being written", () => {
     act(() => result.current.notifyTyping());
     expect(typed()).toBe(1);
   });
+
+  it.each([undefined, "owned-turn"])(
+    "keeps follow-ups in order on a replay socket (%s)",
+    (turnId) => {
+      const { result } = renderHook(() => useChat({ conversationId: "c-1" }), { wrapper });
+      storedQuestion();
+      receive("turn_attached", { conversation_id: "c-1", turn_id: turnId });
+      act(() => result.current.sendMessage("first follow-up"));
+      act(() => result.current.sendMessage("second follow-up"));
+      const queue = result.current.queuedMessages;
+      expect(queue).toHaveLength(2);
+      sent.mockClear();
+      act(() => result.current.sendQueuedNow(queue[0]!.id));
+      expect(sent).not.toHaveBeenCalled();
+      expect(result.current.queuedMessages).toEqual(queue);
+      expect(result.current.canSteer).toBe(false);
+    },
+  );
 
   it("stops following rather than stopping a turn this socket does not own", () => {
     const { result } = renderHook(() => useChat({ conversationId: "c-1" }), { wrapper });

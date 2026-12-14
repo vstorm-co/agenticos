@@ -620,11 +620,11 @@ export function useChat(options: UseChatOptions = {}) {
   // frames (`turn_attached`), or null. Its end is a re-read, not a `complete`.
   const followingRef = useRef<string | null>(null);
   const followedTurnIdRef = useRef<string | undefined>(undefined);
-  const [followingOtherFor, setFollowingOtherFor] = useState<string | null>(null);
+  const [followed, setFollowed] = useState<{ conversation: string; owned: boolean } | null>(null);
   const setFollowing = useCallback((conversation: string | null, turnId?: string) => {
     followingRef.current = conversation;
     followedTurnIdRef.current = turnId;
-    setFollowingOtherFor(turnId === undefined ? conversation : null);
+    setFollowed(conversation === null ? null : { conversation, owned: turnId !== undefined });
   }, []);
   const streamedResumesRef = useRef(new Set<string>());
   const resumedRunIdRef = useRef<string | undefined>(undefined);
@@ -2518,6 +2518,9 @@ export function useChat(options: UseChatOptions = {}) {
       // carries text alone, so one sent now would lose what it pointed at.
       if (
         !queued ||
+        // Only the writer socket owns the steering inbox. A follower can
+        // sometimes stop the turn, but steering would requeue the text last.
+        followingRef.current !== null ||
         messageQueueRef.current.some((message) => message.paused) ||
         !isProcessing ||
         !isConnected ||
@@ -4308,9 +4311,11 @@ export function useChat(options: UseChatOptions = {}) {
     isStopping,
     isFollowingOtherTurn:
       isProcessing &&
-      followingOtherFor === activeConversationId &&
-      followingOtherFor !== null &&
+      followed !== null &&
+      followed.conversation === activeConversationId &&
+      !followed.owned &&
       !submittingQuestions,
+    canSteer: isProcessing && isConnected && followed === null,
     canStopParked: cancellableParked !== null,
     compacting,
     compactionImpossible,
