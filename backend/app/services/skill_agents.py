@@ -16,6 +16,7 @@ import json
 from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any, Literal
 from uuid import UUID
 
@@ -58,7 +59,12 @@ from app.services.agent_registry import (
     AgentRegistryService,
     delegation_binding,
 )
-from app.services.skill_versions import SkillVersionService, changes_since, refuse_archived_skill
+from app.services.skill_versions import (
+    ARCHIVE_AFTER,
+    SkillVersionService,
+    changes_since,
+    refuse_archived_skill,
+)
 
 
 @dataclass(frozen=True)
@@ -347,6 +353,36 @@ class SkillAgentService:
             if any(line.fork_id == fork_id for _, _, lines in use.served for line in lines)
             or any(line.fork_id == fork_id for line in use.draft)
         ]
+
+    async def unused_forks(
+        self, organization_id: UUID, forks: Sequence[SkillFork], *, now: datetime
+    ) -> set[UUID]:
+        """The forks to offer for archiving, for the skill's fork list and for Clean-up alike.
+
+        A fork is unused when it is not archived, is older than `ARCHIVE_AFTER`, no run
+        was served one of its versions in that time, and no live agent reads it in a
+        served version or its draft, as `archive_fork` refuses while one does. A fork
+        with no version of its own serves its base, a main-line version, and a run
+        records only the version it was served, so whether it was used is not known and
+        it is never offered.
+        """
+        since = now - ARCHIVE_AFTER
+        aged = [
+            fork
+            for fork in forks
+            if fork.archived_at is None
+            and fork.created_at <= since
+            and fork.latest_version_id is not None
+        ]
+        served = await skill_version_repo.forks_served_since(
+            self.db,
+            organization_id=organization_id,
+            fork_ids=[fork.id for fork in aged],
+            since=since,
+        )
+        quiet = [fork for fork in aged if fork.id not in served]
+        read = await self.forks_read(organization_id, sorted({fork.skill_id for fork in quiet}))
+        return {fork.id for fork in quiet if fork.id not in read}
 
     async def forks_read(self, organization_id: UUID, skill_ids: Sequence[UUID]) -> set[UUID]:
         """The forks of these skills that a live agent reads, itself or through a
