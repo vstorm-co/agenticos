@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Changed
+
+- The README has a new animated banner, updated screenshots and diagrams, and clearer examples in all five languages. It keeps the original layout and image sizes. The [introduction](https://vstorm-co.github.io/agenticos/presentation/) and [product tour](https://vstorm-co.github.io/agenticos/presentation/tour/) use the same illustrations and refreshed product examples. Existing slide links still open at the same steps.
+
 ### Fixed
 
 - Eval suite results, column fills in tables and knowledge-gap misses from eval answers no longer fail with "there is no unique or exclusion constraint matching the ON CONFLICT specification" on a long-lived database connection. PostgreSQL could replan a repeated write without its values after its fifth run, and then no longer recognise the waiting, running or eval-answer index the write yields to.
