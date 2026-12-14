@@ -795,7 +795,7 @@ async def test_routine_findings_keep_one_private_chat_and_case_across_revisions(
     )  # Old deliveries never reopen old drafts.
     messages = list(
         await db.scalars(
-            select(Message).where(Message.conversation_id == chat_id).order_by(Message.created_at)
+            select(Message).where(Message.conversation_id == chat_id).order_by(Message.ordinal)
         )
     )
     assert len(messages) == 2
