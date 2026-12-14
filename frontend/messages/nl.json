@@ -2037,7 +2037,7 @@
     "startNewChat": "Start een nieuwe chat om te beginnen",
     "steps": {
       "awaitingApproval": "wacht op goedkeuring",
-      "interrupted": "onderbroken",
+      "noResult": "Geen resultaat vastgelegd",
       "done": "Klaar",
       "earlierSteps": "{count} eerdere stappen",
       "failed": "Mislukt",
@@ -2069,6 +2069,9 @@
     "stopUnconfirmed": "Het stopverzoek is onbevestigd. Controleer de status van de run in de chat.",
     "stopFollowingNotSent": "Het verzoek om te stoppen met volgen kon niet worden verzonden. De verbinding is gesloten.",
     "turnInterrupted": "De verbinding viel weg tijdens het antwoord. Bekijk in deze chat de status van de run en eventuele opgeslagen antwoorden.",
+    "turnRecentSteps": "Recente stappen · resultaten niet beschikbaar",
+    "turnChecked": "Opgeslagen gesprek gecontroleerd.",
+    "turnCheckFailed": "Het gesprek kon niet worden gecontroleerd. Probeer het opnieuw.",
     "turnInterruptedRecheck": "Controleren",
     "turnStillArriving": "Een eerder antwoord kan verschijnen onder de vraag die je zojuist stelde.",
     "turnLeftRunning": "De agent was nog aan het antwoorden toen je wegging. Hij maakt de beurt af en slaat die hier op.",

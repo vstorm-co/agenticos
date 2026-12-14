@@ -2010,7 +2010,7 @@
     "startNewChat": "Bắt đầu cuộc trò chuyện mới để bắt đầu",
     "steps": {
       "awaitingApproval": "đang chờ phê duyệt",
-      "interrupted": "bị gián đoạn",
+      "noResult": "Chưa ghi nhận kết quả",
       "done": "Xong",
       "earlierSteps": "{count} bước trước đó",
       "failed": "Thất bại",
@@ -2042,6 +2042,9 @@
     "stopUnconfirmed": "Yêu cầu dừng chưa được xác nhận. Hãy kiểm tra trạng thái run trong cuộc trò chuyện.",
     "stopFollowingNotSent": "Không thể gửi yêu cầu ngừng theo dõi. Kết nối đã đóng.",
     "turnInterrupted": "Kết nối bị ngắt khi đang trả lời. Hãy xem trạng thái run và phản hồi đã lưu, nếu có, trong cuộc trò chuyện này.",
+    "turnRecentSteps": "Các bước gần đây · chưa có kết quả",
+    "turnChecked": "Đã kiểm tra cuộc trò chuyện đã lưu.",
+    "turnCheckFailed": "Không thể kiểm tra cuộc trò chuyện. Hãy thử lại.",
     "turnInterruptedRecheck": "Kiểm tra",
     "turnStillArriving": "Câu trả lời trước đó có thể xuất hiện bên dưới câu hỏi bạn vừa đặt.",
     "turnLeftRunning": "Agent vẫn đang trả lời khi bạn rời đi. Nó sẽ hoàn tất lượt này và lưu tại đây.",

@@ -47,6 +47,8 @@ interface WorkspaceFilesProps {
   conversationId: string | null;
   /** Bumped when a turn ends, because a turn is what changes the files. */
   revision: number;
+  /** Count only. Never use a default listing to read from a selected location. */
+  defaultItems?: ConversationFile[];
   /**
    * What people attached to this conversation, newest last.
    *
@@ -84,6 +86,7 @@ export function WorkspaceFiles(props: WorkspaceFilesProps) {
 function Files({
   conversationId,
   revision,
+  defaultItems,
   attachments,
   buttonSlot,
   beforeFirstMessage = false,
@@ -98,9 +101,10 @@ function Files({
   const target = useWorkOnStore((state) => state.targetFor(conversationId));
   const localRoot =
     isDesktopShell(shell) && target !== null && !target.computer_grant ? target.folder : null;
+  const visible = host.activePanel === "files" && !beforeFirstMessage;
   const cloud = useConversationWorkspace(
     !beforeFirstMessage && localRoot === null ? conversationId : null,
-    { originPicker: true },
+    { originPicker: true, enabled: visible },
   );
   const local = useLocalWorkspace(
     beforeFirstMessage ? null : localRoot,
@@ -114,7 +118,6 @@ function Files({
   const availableAttachments = useFilePreviewStore((state) => state.available);
   const closeAttachment = useFilePreviewStore((state) => state.close);
   const selectAttachment = useFilePreviewStore((state) => state.select);
-  const visible = host.activePanel === "files" && !beforeFirstMessage;
   const [opened, setOpened] = useState(visible);
   if (visible && !opened) setOpened(true);
   const panelId = `${host.id}-panel-files`;
@@ -197,11 +200,14 @@ function Files({
 
   // Re-read when a turn ends rather than on a timer: the chat knows exactly when
   // the files could have changed, and a poll is wrong almost every time it fires.
-  // In an effect and not during render - a refetch is a side effect, and React is
-  // entitled to render this twice.
+  // Mounting and switching conversations already start the appropriate reads.
+  const previous = useRef({ conversationId, revision });
   useEffect(() => {
-    void refresh();
-  }, [revision, refresh]);
+    const changed =
+      previous.current.conversationId === conversationId && previous.current.revision !== revision;
+    previous.current = { conversationId, revision };
+    if (changed) void refresh();
+  }, [conversationId, revision, refresh]);
 
   // **Always drawn**, a new chat included, where the panel says what will land
   // in it. It used to wait
@@ -220,7 +226,10 @@ function Files({
   // One icon answers "does this agent keep files" the moment somebody wonders. Flicker is solved where it belongs: the
   // count only appears once there is something to count, so the button itself never
   // changes shape.
-  const files = workspace?.items.filter((file) => !file.is_dir) ?? [];
+  const items =
+    !opened && !visible && localRoot === null && !beforeFirstMessage
+      ? defaultItems
+      : workspace?.items;
 
   // An attachment an agent *with* a workspace already holds is one file, not
   // two. `workspace_path` on the server names it from the first eight hex of the
@@ -235,17 +244,29 @@ function Files({
   //
   // Every segment rather than only the last: an archive is unpacked into a folder
   // named the same way, `uploads/<eight hex>-repo/...`, so the folder is the copy.
-  const stored = new Set(
-    (workspace?.items ?? []).flatMap((file) => file.path.split("/").filter(Boolean)),
+  const { stored, fileCount } = useMemo(() => {
+    const stored = new Set<string>();
+    let fileCount = 0;
+    for (const file of items ?? []) {
+      if (!file.is_dir) fileCount++;
+      for (const part of file.path.split("/")) {
+        if (part[8] === "-") stored.add(part.slice(0, 8));
+      }
+    }
+    return { stored, fileCount };
+  }, [items]);
+  const unstored = attachments.filter(
+    (file) => !stored.has(file.id.replaceAll("-", "").slice(0, 8)),
   );
-  const unstored = attachments.filter((file) => {
-    const prefix = file.id.replaceAll("-", "").slice(0, 8);
-    return ![...stored].some((name) => name.startsWith(`${prefix}-`));
-  });
-  const count = files.length + unstored.length;
-  // What the tree will draw: folders count here, where they do not in `count`, and a
-  // listing's own root (`/`, `.`) does not, since the tree has no row for it.
-  const drawn = treeOf(workspace?.items ?? []).length > 0;
+  const count = fileCount + unstored.length;
+  // A root entry alone has no row. Only the list view needs a sorted tree.
+  const drawn = useMemo(
+    () =>
+      workspace?.items.some((file) =>
+        file.path.split("/").some((part) => part !== "" && part !== "."),
+      ) ?? false,
+    [workspace?.items],
+  );
   const empty = !drawn && unstored.length === 0;
   const readIssue = error ?? workspace?.unreadable_reason ?? null;
 
@@ -637,7 +658,7 @@ function WorkspaceTree({
   const t = useTranslations("chat.files");
   const tFiles = useTranslations("files");
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
-  const nodes = treeOf(files);
+  const nodes = useMemo(() => treeOf(files), [files]);
   const open = new Set<string>();
   const visit = (items: WorkspaceTreeNode<ConversationFile>[]) => {
     for (const node of items)

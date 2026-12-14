@@ -2759,6 +2759,19 @@ class TestATurnThatDidNotFinishStillKeepsWhatItSaid:
 
         return AsyncMock(side_effect=interrupted)
 
+    async def test_associates_the_live_trace_with_the_run_before_streaming(self):
+        session = _session()
+        run = self._opened()
+        trace = agent_session_module.live_turn.Turn(_CONVERSATION, "trace")
+        with (
+            _chat(self._interrupted(RuntimeError("connection lost"), run=run)),
+            patch.object(agent_session_module.live_turn, "begin", AsyncMock(return_value=trace)),
+            patch.object(agent_session_module.live_turn, "publish", AsyncMock()),
+            patch.object(agent_session_module.live_turn, "end", AsyncMock()),
+        ):
+            await session.process_message(_message())
+        assert trace.run_id == run.run_id
+
     @staticmethod
     def _opened() -> OpenedRun:
         return OpenedRun(run_id=uuid4(), model_label="gpt-4.1", agent_version_id=uuid4())

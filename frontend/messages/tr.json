@@ -11885,7 +11885,7 @@
     "startNewChat": "Başlamak için yeni chat açın",
     "steps": {
       "awaitingApproval": "onay bekliyor",
-      "interrupted": "yarıda kesildi",
+      "noResult": "Kayıtlı sonuç yok",
       "done": "Tamamlandı",
       "earlierSteps": "Önceki {count} adım",
       "failed": "Başarısız oldu",
@@ -11917,6 +11917,9 @@
     "stopUnconfirmed": "Durdurma isteği onaylanmadı. Run durumunu sohbetten kontrol edin.",
     "stopFollowingNotSent": "Takibi bırakma isteği gönderilemedi. Bağlantı kapalı.",
     "turnInterrupted": "Yanıt sırasında bağlantı kesildi. Run durumunu ve varsa kaydedilen yanıtı bu sohbetten kontrol edin.",
+    "turnRecentSteps": "Son adımlar · sonuçlar mevcut değil",
+    "turnChecked": "Kayıtlı konuşma kontrol edildi.",
+    "turnCheckFailed": "Konuşma kontrol edilemedi. Tekrar deneyin.",
     "turnInterruptedRecheck": "Yanıtı kontrol et",
     "turnStillArriving": "Önceki bir yanıt az önce sorduğunuz sorunun altında görünebilir.",
     "turnLeftRunning": "Siz ayrıldığınızda Agent yanıt vermeyi sürdürüyordu. Turu tamamlayıp yanıtı buraya kaydeder.",

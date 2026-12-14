@@ -258,6 +258,19 @@ describe("rendering an answer", () => {
     expect(container.querySelector("pre")).toHaveTextContent("print(1)");
   });
 
+  it("keeps live text in one node without restarting animations on replay", () => {
+    const text = "A series of tool results. ".repeat(100);
+    const { container, rerender } = render(<MarkdownContent content={text} streaming />);
+    const paragraph = container.querySelector("p")!;
+    expect(paragraph.childNodes).toHaveLength(1);
+    expect(container.querySelector(".stream-word")).toBeNull();
+    rerender(<MarkdownContent content={text + "done"} />);
+    expect(container.querySelector("p")).toBe(paragraph);
+    expect(paragraph).toHaveTextContent("done");
+    rerender(<MarkdownContent content="Setup" streaming="replay" />);
+    expect(container.querySelector(".stream-word")).toHaveTextContent("Setup");
+  });
+
   it("calls an unlabelled block text rather than leaving the header blank", () => {
     markdown("```\nsome output\n```");
 

@@ -1692,8 +1692,8 @@ describe("reading an open conversation again (#54)", () => {
           pending.push(resolve);
         }),
     );
-    let first!: Promise<void>;
-    let second!: Promise<void>;
+    let first!: ReturnType<typeof result.current.rereadConversation>;
+    let second!: ReturnType<typeof result.current.rereadConversation>;
     act(() => {
       first = result.current.rereadConversation("c-1");
       second = result.current.rereadConversation("c-1");

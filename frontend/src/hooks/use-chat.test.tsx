@@ -3946,6 +3946,41 @@ describe("useChat - a socket that went away mid-answer", () => {
     expect(useChatStore.getState().messages.some((m) => m.socketDropped)).toBe(false);
   });
 
+  it("keeps a partial answer with the server failure and pauses follow-ups after recovery", () => {
+    const { result, rerender } = renderHook(() => useChat(), { wrapper });
+    act(() => result.current.sendMessage("a long question"));
+    receive("user_prompt", { message_id: "saved-question" });
+    receive("model_request_start", {});
+    receive("text_delta", { index: 0, content: "Preparing the agenda" });
+    act(() => result.current.sendMessage("then email it"));
+    socket.isConnected = false;
+    rerender();
+    socket.isConnected = true;
+    rerender();
+    expect(result.current.interrupted).toBe(true);
+    const question = useChatStore.getState().messages.find((m) => m.id === "saved-question")!;
+    act(() =>
+      useChatStore.getState().rereadMessages([
+        {
+          ...question,
+          isTemporaryId: false,
+          runId: "lost",
+          runFailed: true,
+          runError: "Lost contact",
+        },
+      ]),
+    );
+    expect(useChatStore.getState().messages.at(-1)).toMatchObject({
+      role: "assistant",
+      runId: "lost",
+      runFailed: true,
+      runError: "Lost contact",
+      isStreaming: false,
+    });
+    expect(result.current.interrupted).toBe(false);
+    expect(result.current.queuedMessages[0]?.paused).toBe(true);
+  });
+
   it("does not mistake a saved question segment for its dropped continuation", () => {
     const { result, rerender } = renderHook(() => useChat(), { wrapper });
     act(() => result.current.sendMessage("a long question"));
@@ -6205,6 +6240,7 @@ describe("useChat - adding to a running turn (#2087)", () => {
 
     const id = result.current.queuedMessages[0]!.id;
     act(() => result.current.sendQueuedNow(id));
+    expect(result.current.canSteer).toBe(true);
     expect(frame(1)).toEqual({ type: "steer", text: "use the EU numbers" });
     expect(result.current.steers.map((steer) => steer.text)).toEqual(["use the EU numbers"]);
     expect(result.current.queuedMessages).toEqual([]);
@@ -6410,6 +6446,23 @@ describe("useChat - coming back to a turn still being written", () => {
     expect(onTurnInterrupted).toHaveBeenCalledTimes(1);
   });
 
+  it("keeps a followed fragment recoverable when the writer vanishes without an outcome", () => {
+    const { result } = renderHook(() => useChat({ conversationId: "c-1" }), { wrapper });
+    storedQuestion();
+    receive("turn_attached", { conversation_id: "c-1" });
+    receive("model_request_start", {});
+    receive("text_delta", { index: 0, content: "Updating..." });
+    act(() => result.current.sendMessage("follow up"));
+    receive("turn_followed_to_end", { conversation_id: "c-1" });
+    expect(result.current.isProcessing).toBe(false);
+    expect(result.current.queuedMessages[0]?.paused).toBe(true);
+    expect(useChatStore.getState().messages.at(-1)).toMatchObject({
+      content: "Updating...",
+      isStreaming: false,
+      socketDropped: true,
+    });
+  });
+
   it("ignores a turn of another conversation, and an end it was not following", () => {
     const onTurnInterrupted = vi.fn();
     const { result } = renderHook(() => useChat({ conversationId: "c-1", onTurnInterrupted }), {
@@ -6596,6 +6649,24 @@ describe("useChat - coming back to a turn still being written", () => {
     act(() => result.current.notifyTyping());
     expect(typed()).toBe(1);
   });
+
+  it.each([undefined, "owned-turn"])(
+    "keeps follow-ups in order on a replay socket (%s)",
+    (turnId) => {
+      const { result } = renderHook(() => useChat({ conversationId: "c-1" }), { wrapper });
+      storedQuestion();
+      receive("turn_attached", { conversation_id: "c-1", turn_id: turnId });
+      act(() => result.current.sendMessage("first follow-up"));
+      act(() => result.current.sendMessage("second follow-up"));
+      const queue = result.current.queuedMessages;
+      expect(queue).toHaveLength(2);
+      sent.mockClear();
+      act(() => result.current.sendQueuedNow(queue[0]!.id));
+      expect(sent).not.toHaveBeenCalled();
+      expect(result.current.queuedMessages).toEqual(queue);
+      expect(result.current.canSteer).toBe(false);
+    },
+  );
 
   it("stops following rather than stopping a turn this socket does not own", () => {
     const { result } = renderHook(() => useChat({ conversationId: "c-1" }), { wrapper });
@@ -8009,6 +8080,14 @@ it.each(["completed", "awaiting_approval"] as const)(
       finish({
         status,
         output: "Approved and done",
+        steps: [
+          {
+            tool_call_id: "next-call",
+            tool_name: "change_record",
+            args: {},
+            result: status === "completed" ? "saved" : null,
+          },
+        ],
         parked:
           status === "awaiting_approval"
             ? [
@@ -8037,6 +8116,11 @@ it.each(["completed", "awaiting_approval"] as const)(
     expect(
       result.current.messages.filter((message) => message.id === "persisted-resume"),
     ).toHaveLength(1);
+    const next = result.current.messages
+      .find((message) => message.id === "persisted-resume")
+      ?.toolCalls?.find((call) => call.id === "next-call");
+    expect(next?.status).toBe(status);
+    if (status === "completed") expect(next?.result).toBe("saved");
     expect(useWorkingStore.getState().since["c-resume"]).toBeUndefined();
     expect(useWorkingStore.getState().handedOff["c-resume"]).toBeUndefined();
     expect(useWorkingStore.getState().finishedRuns["c-resume"]?.["resume-run"]).toBe(
@@ -8085,6 +8169,44 @@ it("dismisses an obsolete approval when a saved continuation confirms it is comp
     review_configs: [],
   });
   expect(result.current.pendingApproval).toBeNull();
+});
+
+it("recovers a worker's next approval without treating all open steps as interrupted", async () => {
+  useConversationStore.getState().setCurrentConversationId("c-worker");
+  get.mockImplementation(async (url: string) =>
+    url.endsWith("/parked")
+      ? [{ id: "next", tool_call_id: "batch2", tool_name: "import_files", tool_args: {} }]
+      : false,
+  );
+  const { result } = renderHook(() => useChat(), { wrapper: decider });
+  receive("turn_attached", { conversation_id: "c-worker" });
+  receive("background_task_turn", {
+    conversation_id: "c-worker",
+    agent_id: "a-1",
+    resumed_run_id: "r-worker",
+  });
+  receive("model_request_start", {});
+  receive("tool_call", { tool_call_id: "batch1", tool_name: "import_files", args: {} });
+  receive("tool_result", { tool_call_id: "batch1", content: "25" });
+  receive("tool_call", { tool_call_id: "batch2", tool_name: "import_files", args: {} });
+  receive("tool_call", { tool_call_id: "other", tool_name: "import_files", args: {} });
+  receive("message_saved", {
+    message_id: "saved-batches",
+    run_id: "r-worker",
+    run_status: "awaiting_approval",
+  });
+  receive("turn_followed_to_end", { conversation_id: "c-worker", parked: true });
+  await waitFor(() => expect(result.current.pendingApproval?.messageId).toBe("saved-batches"));
+  const segment = result.current.messages.find((message) => message.id === "saved-batches");
+  expect(segment?.toolCalls?.map((call) => call.status)).toEqual([
+    "completed",
+    "awaiting_approval",
+    "unfinished",
+  ]);
+  expect(segment?.parts?.find((part) => part.toolCall?.id === "batch2")?.toolCall?.status).toBe(
+    "awaiting_approval",
+  );
+  expect(get.mock.calls.filter(([url]) => url === "/runs/r-worker/parked")).toHaveLength(1);
 });
 
 it("does not reopen a terminal approval from a late parked-call lookup", async () => {
@@ -8837,4 +8959,24 @@ it("does not replace live activity with an older legacy frame replayed after rec
     navigable: true,
   });
   expect(result.current.workspaceActivity).toBe(current);
+});
+
+it("rechecks the selected live turn without resending a prompt or interrupting a writer", () => {
+  const { result, rerender } = renderHook(() => useChat({ conversationId: "c-check" }), {
+    wrapper,
+  });
+  sent.mockClear();
+  act(() => result.current.recheckTurn());
+  expect(lastFrame()).toEqual({ type: "attach", conversation_id: "c-check" });
+  socket.isConnected = false;
+  rerender();
+  connect.mockClear();
+  act(() => result.current.recheckTurn());
+  expect(connect).toHaveBeenCalledTimes(1);
+  socket.isConnected = true;
+  rerender();
+  receive("turn_attached", { conversation_id: "c-check" });
+  sent.mockClear();
+  act(() => result.current.recheckTurn());
+  expect(sent).not.toHaveBeenCalled();
 });

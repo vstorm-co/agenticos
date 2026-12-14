@@ -29,8 +29,10 @@ export function useConsoleExperience() {
         throw new Error(tErrors("sessionExpired"));
       return readConsoleExperience(organizationId);
     },
-    staleTime: 5000,
-    refetchInterval: 10000,
+    // Local writes update the cache directly. Poll only for changes from elsewhere.
+    staleTime: 30_000,
+    refetchInterval: 60_000,
+    refetchOnWindowFocus: true,
   });
   const mutation = useMutation({
     scope: { id: `console-experience-${organizationId}-${userId}` },
