@@ -651,6 +651,16 @@ class UserService:
             user.id, reason=reason, actor_user_id=user.id
         )
 
+    async def _open_credential_review(self, user: User) -> None:
+        """Have the console show the person what still acts as them, if anything does."""
+        # Revoking reaches the change feed, whose socket auth imports this module.
+        from app.services.credential_revocation import CredentialRevocationService
+
+        if (await CredentialRevocationService(self.db).list_for(user.id)).total:
+            await user_repo.update(
+                self.db, db_user=user, update_data={"credential_review_at": datetime.now(UTC)}
+            )
+
     async def _end_earlier_access(self, user: User, *, clear_password: bool) -> None:
         # Revoking reaches the change feed, whose socket auth imports this module.
         from app.services.pre_confirmation import PreConfirmationService
@@ -1005,6 +1015,7 @@ class UserService:
         *,
         current_password: str,
         new_password: str,
+        revoke_credentials: bool = False,
     ) -> User:
         """Change a signed-in user's own password, proving they know the current one.
 
@@ -1016,6 +1027,10 @@ class UserService:
         spared session's stale-version token at its next refresh anyway. The caller
         keeps their access through the fresh session the route opens at the new
         version, while every other device is logged out (#1439).
+
+        What acts as the person without a session is revoked in the same
+        transaction when `revoke_credentials` is set. Otherwise it stays, and the
+        console is asked to show it to them once (`users.credential_review_at`).
 
         Returns the updated user so the route can mint that session at the new
         `credential_version`.
@@ -1040,6 +1055,12 @@ class UserService:
         if not ok:
             raise AuthenticationError(message="Current password is incorrect")
         updated = await self.update(locked.id, UserUpdate(password=new_password))
+        # Before the password's own audit entry: revocation changes rows, and no
+        # row lock is taken while an audit chain lock is held.
+        if revoke_credentials:
+            await self._revoke_credentials(updated, reason="password_changed")
+        else:
+            await self._open_credential_review(updated)
         await record_audit(
             self.db,
             actor_user_id=updated.id,
@@ -1639,11 +1660,15 @@ class UserService:
         )
         return url if delivery == "link" else None
 
-    async def confirm_password_reset(self, token: str, new_password: str) -> User:
+    async def confirm_password_reset(
+        self, token: str, new_password: str, *, revoke_credentials: bool = False
+    ) -> User:
         """Set a new password from a reset link, ending every session.
 
-        What acts as the person without a session stays, unless the reset is the
-        first confirmation of the address (:meth:`prove_address`).
+        What acts as the person without a session is revoked too when
+        `revoke_credentials` is set, or when the reset is the first confirmation
+        of the address (:meth:`prove_address`). Otherwise it stays, and the
+        console is asked to show it to them once they sign in.
         """
         payload = verify_special_token(token, expected_type="password_reset")
         if payload is None or "sub" not in payload:
@@ -1680,9 +1705,15 @@ class UserService:
         # outlive a password reset. The current request returns no tokens - the
         # user must log in again.
         await session_repo.deactivate_all_user_sessions(self.db, user.id)
-        await self.prove_address(
+        # A first confirmation has already revoked everything, and audited it. Any
+        # other proof returns before writing, so no audit chain lock is held yet.
+        if not await self.prove_address(
             user, email=user.email, method="password_reset", keeps_access=False
-        )
+        ):
+            if revoke_credentials:
+                await self._revoke_credentials(user, reason="password_reset")
+            else:
+                await self._open_credential_review(user)
         await record_audit(
             self.db,
             actor_user_id=user.id,

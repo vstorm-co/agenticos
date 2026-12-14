@@ -232,6 +232,25 @@ async def revoke_acting_credentials(
     )
 
 
+@router.post(
+    "/me/credentials/review/dismiss",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_model=None,
+)
+async def dismiss_credential_review(
+    current_user: CurrentUser, credentials: CredentialRevocationSvc
+) -> None:
+    """Stop showing what a password change or reset left acting as me. It all stays.
+
+    An administrator impersonating the person cannot dismiss it for them.
+    """
+    if current_impersonation() is not None:
+        raise AuthorizationError(
+            message="Only the person themselves can do this, not while impersonating them"
+        )
+    await credentials.dismiss_review(current_user.id)
+
+
 @router.get("/me/blocks", response_model=MemberBlockList)
 async def list_blocked_members(ctx: Auth, service: ContentReportSvc) -> Any:
     """The members I blocked in the active organization: their messages are hidden from me."""

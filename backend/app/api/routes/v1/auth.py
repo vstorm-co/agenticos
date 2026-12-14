@@ -20,7 +20,7 @@ from app.api.deps import (
     UserSvc,
     enforce_auth_limit,
 )
-from app.core.exceptions import AuthenticationError
+from app.core.exceptions import AuthenticationError, AuthorizationError
 from app.core.security import (
     create_access_token,
     create_refresh_token,
@@ -52,6 +52,7 @@ from app.schemas.token import (
 )
 from app.schemas.user import MeRead, UserCreate, UserRead
 from app.services.email.service import get_email_service
+from app.services.impersonation import current_impersonation
 from app.services.session import refresh_expiry, successor_refresh_token
 
 logger = logging.getLogger(__name__)
@@ -277,9 +278,16 @@ async def change_password(
     the new version and returned, keeping the one who made the change signed in
     while every other device, an impersonation among them, is logged out (#1439).
 
-    Connected applications, API keys, chat accounts and automations remain configured.
-    Revoking those credentials is a separate, explicit account-settings action.
+    Connected applications, API keys, chat accounts and automations remain configured
+    unless `revoke_credentials` is set, which revokes them in every organization in
+    the same transaction. Left in place, they are shown to the person once
+    (`credential_review_at`). An administrator impersonating the person cannot
+    revoke them for the person.
     """
+    if body.revoke_credentials and current_impersonation() is not None:
+        raise AuthorizationError(
+            message="Only the person themselves can do this, not while impersonating them"
+        )
     # Identified by the account, not only the caller's address: a stolen access
     # token spread across source IPs would otherwise get a fresh guess budget per
     # address against the same account's current password (#1517).
@@ -290,6 +298,7 @@ async def change_password(
         current_user,
         current_password=body.current_password,
         new_password=body.new_password,
+        revoke_credentials=body.revoke_credentials,
     )
     refresh_token = create_refresh_token(
         subject=str(updated.id), credential_version=updated.credential_version
@@ -404,12 +413,16 @@ async def confirm_password_reset(
 ) -> Any:
     """Set a new password using a token from the reset email.
 
-    Existing sessions are revoked, while connected applications, API keys, chat
-    accounts and automations remain configured. Credential revocation is explicit.
+    Existing sessions are revoked. Connected applications, API keys, chat accounts
+    and automations remain configured unless `revoke_credentials` is set, which
+    revokes them in every organization in the same transaction. Left in place, they
+    are shown to the person once they sign in (`credential_review_at`).
     """
     await enforce_auth_limit(request, surface="auth_password_reset_confirm")
     await branding.require_password_sign_in()
-    await user_service.confirm_password_reset(body.token, body.new_password)
+    await user_service.confirm_password_reset(
+        body.token, body.new_password, revoke_credentials=body.revoke_credentials
+    )
     return PasswordResetConfirmResponse()
 
 
