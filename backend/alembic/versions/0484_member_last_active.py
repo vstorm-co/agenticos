@@ -20,7 +20,7 @@ own, which joins the checks on `notifications` and `notification_preferences`; t
 downgrade deletes its rows first.
 
 Revision ID: 0484_member_last_active
-Revises: 0482_housekeeping_detail_indexes
+Revises: 0483_credential_review
 Create Date: 2026-12-14
 """
 
@@ -31,7 +31,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "0484_member_last_active"
-down_revision: str | Sequence[str] | None = "0482_housekeeping_detail_indexes"
+down_revision: str | Sequence[str] | None = "0483_credential_review"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
