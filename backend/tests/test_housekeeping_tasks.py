@@ -1,7 +1,7 @@
 """The housekeeping jobs as the worker runs them: one plan, one job per organization."""
 
 from contextlib import asynccontextmanager
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
 
@@ -76,7 +76,10 @@ async def test_one_pass_computes_its_organization_in_its_own_session(
     assert opened == 2
     built.assert_called_once_with(session)
     service.compute.assert_awaited_once_with(organization_id, now=THROUGH)
-    policy.apply.assert_awaited_once_with(organization_id, now=THROUGH)
+    [call] = policy.apply.await_args_list
+    assert call.args == (organization_id,)
+    assert call.kwargs["as_of"] == THROUGH
+    assert datetime.now(UTC) - call.kwargs["now"] < timedelta(minutes=1)
 
 
 async def test_the_digest_plan_queues_one_job_per_organization_due_keyed_by_the_hour(

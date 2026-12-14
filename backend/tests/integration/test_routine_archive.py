@@ -12,12 +12,13 @@ from decimal import Decimal
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from sqlalchemy import select, update
+from sqlalchemy import event, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import BadRequestError, NotFoundError
 from app.core.permissions import AuthContext, OrgRoleName
+from app.db.locks import LockScope
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_run import RunSurface
 from app.db.models.agent_trigger import AgentTrigger
@@ -214,6 +215,47 @@ async def test_archived_watches_leave_room_under_the_limit_and_paused_ones_do_no
 
 
 class TestArchivingARoutine:
+    @pytest.mark.parametrize("change", ["pause", "archive"])
+    async def test_a_change_takes_the_housekeeping_lock_before_the_routines_row(
+        self, db: AsyncSession, change: str
+    ):
+        """Auto-pause pauses routines while it holds the housekeeping lock, so a change
+        that locked the routine first and reconsidered it after could deadlock with it."""
+        org, user = await _org(db)
+        agent = await _agent(db, org, user)
+        trigger = await _trigger(db, org, agent, user)
+        ctx = _owner(org, user)
+        service = AgentTriggerService(db)
+        statements: list[tuple[str, tuple[object, ...]]] = []
+
+        def record(_conn, _cursor, statement, parameters, _context, _executemany) -> None:
+            values = parameters.values() if isinstance(parameters, dict) else parameters
+            statements.append((statement, tuple(values or ())))
+
+        connection = (await db.connection()).sync_connection
+        assert connection is not None
+        event.listen(connection, "before_cursor_execute", record)
+        try:
+            if change == "pause":
+                await service.update(ctx, agent.id, trigger.id, TriggerUpdate(is_active=False))
+            else:
+                await service.archive(ctx, agent.id, trigger.id)
+        finally:
+            event.remove(connection, "before_cursor_execute", record)
+
+        housekeeping = next(
+            index
+            for index, (statement, values) in enumerate(statements)
+            if "pg_advisory_xact_lock" in statement
+            and LockScope.HOUSEKEEPING_PER_ORGANIZATION.value in values
+        )
+        row = next(
+            index
+            for index, (statement, _) in enumerate(statements)
+            if "agent_triggers" in statement and "FOR UPDATE" in statement
+        )
+        assert housekeeping < row
+
     async def test_archive_hides_it_and_restore_brings_it_back_paused(self, db: AsyncSession):
         org, user = await _org(db)
         agent = await _agent(db, org, user)
@@ -490,6 +532,46 @@ class TestArchivingARoutine:
 
         assert restored.delivery_mode == "manual"
         assert restored.archived_at is None
+
+    async def test_a_connection_the_restorer_cannot_reach_restores_it_manual(
+        self, db: AsyncSession
+    ):
+        org, user = await _org(db)
+        agent = await _agent(db, org, user)
+        connection = await _connection(db, org)
+        trigger = await _trigger(
+            db,
+            org,
+            agent,
+            user,
+            trigger_type="event",
+            interval_seconds=None,
+            next_fire_at=None,
+            event_source="github",
+            event_config={"event": "issues", "ignore_login": "acme-bot"},
+            event_secret_encrypted="sealed",
+            secret_key_version=1,
+            connection_id=connection.id,
+            portal_key="github",
+            delivery_mode="manual",
+            provider_target="acme/repo",
+            is_active=False,
+            archived_at=datetime.now(UTC),
+        )
+        service = AgentTriggerService(db)
+        service.connections = MagicMock(
+            webhook_access_token=AsyncMock(
+                side_effect=NotFoundError(message="MCP connection not found")
+            )
+        )
+
+        with patch.object(service, "_unseal_event_secret", return_value="secret"):
+            restored = await service.unarchive(_owner(org, user), agent.id, trigger.id)
+
+        assert restored.delivery_mode == "manual"
+        assert restored.archived_at is None
+        row = await agent_trigger_repo.get_by_id(db, trigger.id, fresh=True)
+        assert row.provider_webhook_id is None
 
     @pytest.mark.security
     async def test_restoring_restarts_the_months_budget(self, db: AsyncSession):

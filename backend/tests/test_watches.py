@@ -77,6 +77,7 @@ def _connection(
     scope: str = "user",
     purpose: str = "mcp",
     enabled: bool = True,
+    archived: bool = False,
 ) -> MagicMock:
     return MagicMock(
         id=uuid.uuid4(),
@@ -86,7 +87,7 @@ def _connection(
         user_id=owner,
         catalog_key=server,
         is_enabled=enabled,
-        archived_at=None,
+        archived_at=NOW if archived else None,
         usable=enabled,
         label=None,
         url="https://mcp.example/github",
@@ -244,6 +245,7 @@ class TestSettingOneUp:
             (_organization(), _connection(owner=uuid.uuid4()), {}, "connection_id"),
             (_organization(), _connection(scope="org"), {}, "connection_id"),
             (_organization(), _connection(purpose="portal"), {}, "connection_id"),
+            (_organization(), _connection(archived=True), {}, "connection_id"),
             (_organization(), None, {}, "connection_id"),
         ],
         ids=[
@@ -254,6 +256,7 @@ class TestSettingOneUp:
             "somebody-elses-connection",
             "an-organization-connection",
             "a-trigger-grant",
+            "an-archived-connection",
             "no-such-connection",
         ],
     )
