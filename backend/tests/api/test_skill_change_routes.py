@@ -9,8 +9,8 @@ trail.
 """
 
 import uuid
-from collections.abc import AsyncIterator, Iterator
-from contextlib import asynccontextmanager
+from collections.abc import AsyncIterator, Callable, Iterator
+from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from datetime import UTC, datetime
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock
@@ -117,19 +117,20 @@ class TestListing:
 
 
 class TestDeciding:
-    async def test_accepting_reports_the_new_state(self, client) -> None:
+    @pytest.mark.parametrize(
+        ("decision", "status"), [("apply", "applied"), ("discard", "discarded")]
+    )
+    async def test_deciding_a_proposal_returns_its_new_status(
+        self,
+        client: Callable[[], AbstractAsyncContextManager[AsyncClient]],
+        decision: str,
+        status: str,
+    ) -> None:
         async with client() as opened:
-            response = await opened.post(_url(f"/{_PROPOSAL_ID}/apply"), json={"revision": 1})
+            response = await opened.post(_url(f"/{_PROPOSAL_ID}/{decision}"), json={"revision": 1})
 
         assert response.status_code == 200
-        assert response.json()["status"] == "applied"
-
-    async def test_refusing_reports_the_new_state_too(self, client) -> None:
-        async with client() as opened:
-            response = await opened.post(_url(f"/{_PROPOSAL_ID}/discard"), json={"revision": 1})
-
-        assert response.status_code == 200
-        assert response.json()["status"] == "discarded"
+        assert response.json()["status"] == status
 
     async def test_a_second_decision_is_a_conflict_rather_than_a_silent_no_op(
         self, client, service

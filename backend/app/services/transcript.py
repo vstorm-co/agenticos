@@ -582,6 +582,7 @@ class TranscriptService:
             return
         # Function-local: `attachments` reaches this module through `file_upload`.
         from app.services.attachments import STILL_BEING_READ
+        from app.services.file_limits import check_chat_files
 
         waited = briefing is not None and STILL_BEING_READ in briefing
         by_owner: dict[UUID, list[UUID]] = {}
@@ -589,6 +590,7 @@ class TranscriptService:
             by_owner.setdefault(attachment.user_id, []).append(attachment.id)
         try:
             async with self.db.begin_nested():
+                await check_chat_files(self.db, attachments, message_id=message_id)
                 for owner_id, ids in by_owner.items():
                     await chat_file_repo.link_to_message(
                         self.db,

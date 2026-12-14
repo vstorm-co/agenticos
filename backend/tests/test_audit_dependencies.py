@@ -297,3 +297,30 @@ def test_a_stale_report_from_an_earlier_attempt_is_not_reused(tmp_path: Path) ->
     report.write_text(json.dumps(clean_report("anyio")))
     attempt = audit_dependencies.run_pip_audit(["python3", "-c", "raise SystemExit(1)"], report)
     assert attempt.report is None
+
+
+def test_mirage_exception_expires_on_a_dependency_change(tmp_path: Path) -> None:
+    lock = tmp_path / "uv.lock"
+    pair = """[[package]]
+name = "mirage-ai"
+version = "0.1.0"
+dependencies = [{ name = "orjson" }]
+[[package]]
+name = "orjson"
+version = "3.13.0"
+"""
+    lock.write_text(pair)
+    assert audit_dependencies.mirage_exceptions(lock) == [
+        "PYSEC-2026-4403",
+        "PYSEC-2026-4404",
+        "PYSEC-2026-4405",
+        "PYSEC-2026-4406",
+    ]
+    for original, updated in (
+        ("3.13.0", "3.13.1"),
+        ("0.1.0", "0.1.1"),
+        ("mirage-ai", "another-package"),
+        ('{ name = "orjson" }', ""),
+    ):
+        lock.write_text(pair.replace(original, updated))
+        assert not audit_dependencies.mirage_exceptions(lock)

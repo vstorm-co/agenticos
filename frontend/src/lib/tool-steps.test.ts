@@ -74,6 +74,7 @@ describe("the line for one tool call", () => {
     );
     // Project results carry scoped metadata, not the sandbox's command-output contract.
     expect(isWorkspaceTool("read_project_file")).toBe(false);
+    expect(isWorkspaceTool("inspect_current_project_csv")).toBe(false);
     expect(isWorkspaceTool("write_project_file")).toBe(false);
   });
 

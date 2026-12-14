@@ -15,7 +15,7 @@ variable, no rebuild.
     It is the same authority that already administers users and tenants across the
     installation.
 
-The console groups these settings into Identity, Access & accounts, Announcements & maintenance, Services & costs, and Updates & diagnostics. Each section has a shareable `?section=` URL. Following another section link preserves unsaved edits. While anything is unsaved, one save bar at the foot of the settings column offers **Save**, which applies the edited fields across sections, and **Discard**, which restores their saved values. Image uploads and mobile push credentials retain their own immediate save actions; announcements and maintenance are separate cards.
+The console groups these settings into Identity, Access & accounts, File limits, Announcements & maintenance, Services & costs, and Updates & diagnostics. Each section has a shareable `?section=` URL. Following another section link preserves unsaved edits. While anything is unsaved, one save bar at the foot of the settings column offers **Save**, which applies the edited fields across sections, and **Discard**, which restores their saved values. Image uploads and mobile push credentials retain their own immediate save actions; announcements and maintenance are separate cards.
 
 The Services & costs section also holds manual currency rates and the default organization currency preference. Rates are currency units per USD; USD must remain exactly 1. Clearing the currency override restores `DEFAULT_ORG_CURRENCY` and `CURRENCY_RATES`. These settings do not reinterpret stored prices or existing USD limits.
 
@@ -723,6 +723,8 @@ are the only person who can end the window, and a maintenance mode that also hid
 the switch is an outage.
 
 ## How much one account may take up
+
+In **Deployment → File limits** (`/admin/settings?section=files`), set the ordinary file limit from 1 to 100 MiB. The project, chat and knowledge base totals each default to `3072` MiB (3 GiB). A chat follows the project setting until you unlink it. Each resource has its own counter. Enter `0` to remove a total or clear the field to restore its default. Files mode also has a 160 MiB encoded database limit by default. Disk space, provider limits and files created by commands still depend on the host.
 
 Two ceilings, both on the same row and both **null by default — and null is no
 limit rather than "not configured"**. A self-hosted deployment for one company

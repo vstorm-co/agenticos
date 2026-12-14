@@ -32,6 +32,9 @@ from sqlalchemy.sql import text
 
 from app.db.base import Base, TimestampMixin
 
+DEFAULT_FILE_TOTAL_MB = 3072
+DEFAULT_SINGLE_FILE_MB = 100
+
 SIGNUP_CONSTRAINT = "deployment_settings_singleton_key"
 """The unique constraint the singleton upsert conflicts on.
 
@@ -151,6 +154,11 @@ class DeploymentSettings(Base, TimestampMixin):
     decision and cannot be spent by the person invited. The personal organization
     counts, because it is one.
     """
+
+    max_single_file_mb: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    max_project_files_mb: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    max_chat_files_mb: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    max_knowledge_base_files_mb: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
     max_agents_per_organization: Mapped[int | None] = mapped_column(Integer, nullable=True)
     """How many agents one organization may hold, or null for no ceiling.

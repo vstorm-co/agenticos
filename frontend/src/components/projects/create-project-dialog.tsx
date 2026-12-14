@@ -66,7 +66,7 @@ export function CreateProjectDialog({
   const [description, setDescription] = useState("");
   const [instructions, setInstructions] = useState("");
   const [agentId, setAgentId] = useState<string | null>(null);
-  const [sandbox, setSandbox] = useState("state");
+  const [sandbox, setSandbox] = useState("auto");
   const [audience, setAudience] = useState<Audience>(ONLY_ME);
   const [errors, setErrors] = useState<Readonly<Record<string, string>>>({});
 
@@ -82,7 +82,7 @@ export function CreateProjectDialog({
     setDescription("");
     setInstructions("");
     setAgentId(null);
-    setSandbox("state");
+    setSandbox("auto");
     setAudience(ONLY_ME);
     setErrors({});
   }
@@ -93,7 +93,7 @@ export function CreateProjectDialog({
         description !== "" ||
         instructions !== "" ||
         agentId !== null ||
-        sandbox !== "state" ||
+        sandbox !== "auto" ||
         localFolder !== null ||
         audience.mode !== "private"),
     save:

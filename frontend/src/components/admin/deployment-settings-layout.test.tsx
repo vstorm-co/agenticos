@@ -23,6 +23,7 @@ function fixture(overrides: Partial<ComponentProps<typeof DeploymentSettingsLayo
         </>
       }
       access={<p>Access fields</p>}
+      files={<p>File limit fields</p>}
       notices={<p>Notice fields</p>}
       services={<p>Voice fields</p>}
       operations={<p>Maintenance fields</p>}
@@ -34,6 +35,7 @@ function view() {
   return render(fixture());
 }
 it.each([
+  ["files", "File limit fields"],
   ["services", "Voice fields"],
   ["operations", "Maintenance fields"],
   ["notices", "Notice fields"],

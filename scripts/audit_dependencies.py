@@ -61,6 +61,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -243,7 +244,23 @@ def audit(requirements: Path, attempts: int, timeout: int, backoff: int, extra: 
             time.sleep(delay)
 
 
+def mirage_exceptions(lock: Path) -> list[str]:
+    """Expire #4029 on any change to the reviewed Mirage or orjson versions."""
+    with lock.open("rb") as source:
+        packages = tomllib.load(source)["package"]
+    serializers = [package["version"] for package in packages if package["name"] == "orjson"]
+    mirage = [package for package in packages if package["name"] == "mirage-ai"]
+    if serializers != ["3.13.0"] or len(mirage) != 1 or mirage[0]["version"] != "0.1.0":
+        return []
+    if not any(dep["name"] == "orjson" for dep in mirage[0].get("dependencies", [])):
+        return []
+    return ["PYSEC-2026-4403", "PYSEC-2026-4404", "PYSEC-2026-4405", "PYSEC-2026-4406"]
+
+
 def main() -> int:
+    if len(sys.argv) == 3 and sys.argv[1] == "--mirage-exceptions":
+        print(*mirage_exceptions(Path(sys.argv[2])))
+        return 0
     parser = argparse.ArgumentParser(
         description="Audit the locked dependency set for known vulnerabilities."
     )

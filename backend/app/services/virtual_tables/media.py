@@ -24,7 +24,7 @@ from app.services.virtual_tables._base import Operations
 from app.services.virtual_tables.exceptions import InvalidRecordError
 from app.services.virtual_tables.quotas import enforce_storage, lock_storage
 
-MAX_IMAGE_BYTES = 5 * 1024 * 1024
+MAX_IMAGE_BYTES = 100 * 1024 * 1024
 IMAGE_TYPES = frozenset({"image/png", "image/jpeg", "image/gif", "image/webp"})
 
 # `![caption](picture:<id>)`: the id a picture's `<image_description>` tag names.
@@ -155,7 +155,7 @@ class MediaOperations(Operations):
         mime = sniff_image_header(data)
         if not data or len(data) > MAX_IMAGE_BYTES or mime not in IMAGE_TYPES:
             raise BadRequestError(
-                message="Paste a PNG, JPEG, GIF or WebP image up to 5 MiB",
+                message="Paste a PNG, JPEG, GIF or WebP image up to 100 MiB",
                 details={"max_bytes": MAX_IMAGE_BYTES},
             )
         async with self.db.begin_nested():

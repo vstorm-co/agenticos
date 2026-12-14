@@ -3284,7 +3284,6 @@ export function useChat(options: UseChatOptions = {}) {
           // belongs to, and closing by guess would relabel another run's.
           if (decidingApprovalRef.current === decisionToken) {
             onTurnInterrupted?.();
-            toast.info(t("continuesInTheChat"));
           }
           return;
         }
@@ -3403,7 +3402,6 @@ export function useChat(options: UseChatOptions = {}) {
       showContinuation,
       onTurnInterrupted,
       tErrors,
-      t,
     ],
   );
 

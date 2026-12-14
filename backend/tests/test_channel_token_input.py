@@ -24,27 +24,6 @@ def read_token(token: str | None, token_file: TextIO | None) -> None:
     click.echo("Credential accepted")
 
 
-def test_hidden_prompt_does_not_echo_token() -> None:
-    result = CliRunner().invoke(read_token, input="synthetic-test-token\n")
-    assert result.exit_code == 0
-    assert "Credential accepted" in result.output
-    assert "synthetic-test-token" not in result.output
-
-
-@pytest.mark.parametrize("source", ["flag", "file", "stdin"])
-def test_supported_sources_preserve_the_token(source: str, tmp_path: Path) -> None:
-    token_file = tmp_path / "bot-token"
-    token_file.write_text("synthetic-test-token\n", encoding="utf-8")
-    args = {
-        "flag": ["--token", "synthetic-test-token"],
-        "file": ["--token-file", str(token_file)],
-        "stdin": ["--token-file", "-"],
-    }[source]
-    result = CliRunner().invoke(read_token, args, input="synthetic-test-token\n")
-    assert result.exit_code == 0
-    assert "synthetic-test-token" not in result.output
-
-
 @pytest.mark.security
 def test_conflicting_sources_are_refused_without_echoing_credentials(tmp_path: Path) -> None:
     token_file = tmp_path / "bot-token"

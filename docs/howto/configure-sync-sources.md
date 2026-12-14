@@ -495,7 +495,7 @@ documentation therefore costs its documentation, not its source tree.
 
 Before the clone writes anything to the worker's disk, the connector measures
 every file it would write. A file over the knowledge base's document cap
-(`MAX_UPLOAD_SIZE_MB`, 50 MB by default), or more than 512 MB of files in all, is
+(`MAX_UPLOAD_SIZE_MB`, 100 MiB by default), or more than 512 MB of files in all, is
 refused, and nothing is written.
 
 Symbolic links and submodules are not followed, and a link is not ingested as a
@@ -617,7 +617,7 @@ it is embedded, so only new and changed files cost an embedding. A file is
 downloaded from Microsoft Graph itself (the item's `contentStream`), with the
 app's token. The pre-authenticated SharePoint download address is not used: a
 tenant can already refuse it, and Microsoft retires it on 1 April 2027. A file
-over the knowledge base's document cap (`MAX_UPLOAD_SIZE_MB`, 50 MB by default)
+over the knowledge base's document cap (`MAX_UPLOAD_SIZE_MB`, 100 MiB by default)
 is not downloaded and counts as a failed file.
 
 Graph slows down a client that reads quickly. A request that Graph throttles
@@ -840,7 +840,7 @@ pattern.
 Also:
 
 - Symbolic links are not followed.
-- A file over the knowledge base's document cap (`MAX_UPLOAD_SIZE_MB`, 50 MB by
+- A file over the knowledge base's document cap (`MAX_UPLOAD_SIZE_MB`, 100 MiB by
   default) is not downloaded and counts as a failed file.
 - A file whose name is longer than 255 bytes fails on its own. A letter outside
   ASCII takes two to four bytes, so such a name can be shorter than 255 letters.

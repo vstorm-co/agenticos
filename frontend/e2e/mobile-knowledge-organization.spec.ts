@@ -126,7 +126,7 @@ test("phone knowledge forms preserve a refused save, then index and search a fil
     "Done",
   );
   const fileRow = page.getByRole("row").filter({ hasText: "refund-policy.txt" });
-  const preview = fileRow.getByRole("button", { name: "Preview file", exact: true });
+  const preview = fileRow.getByRole("button", { name: "refund-policy.txt", exact: true });
   const more = fileRow.getByRole("button", {
     name: "More actions for refund-policy.txt",
     exact: true,
@@ -149,6 +149,7 @@ test("phone knowledge forms preserve a refused save, then index and search a fil
     route.fulfill({ status: 403, json: { detail: "Controlled download refusal" } }),
   );
   await more.tap();
+  await expectFileActionFits(page.getByRole("menuitem", { name: "Preview file", exact: true }));
   await expectFileActionFits(download);
   await expectFileActionFits(page.getByRole("menuitem", { name: "Remove document", exact: true }));
   await download.click();

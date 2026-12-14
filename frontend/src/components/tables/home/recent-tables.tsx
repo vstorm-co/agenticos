@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import {
   Bot,
   Building2,
-  ChevronRight,
+  ArrowUpRight,
   FolderKanban,
   User,
   Users,
@@ -15,9 +15,7 @@ import {
 import { RecordSourceBadge } from "@/components/tables/record-source-badge";
 import { VIEW_KIND_ICON } from "@/components/tables/view-kind-icon";
 import { ResourceIcon } from "@/components/ui/resource-icon";
-import { Button } from "@/components/ui/button";
-import { DataTable, type Column } from "@/components/ui/data-table";
-import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
+import { ResourceCard, ResourceCardFooter, ResourceCardHeader, Skeleton } from "@/components/ui";
 import { ROUTES } from "@/lib/constants";
 import { timeAgo } from "@/lib/utils";
 import type { TableBelonging, TableListItem } from "@/types/tables";
@@ -62,7 +60,7 @@ function BelongsTo({ belonging }: { belonging: TableBelonging }) {
 function ViewKinds({ table }: { table: TableListItem }) {
   const t = useTranslations("pages.tables.detail.tabs");
   const kinds = [...new Set(table.view_kinds)];
-  if (kinds.length === 0) return <span className="text-muted-foreground">—</span>;
+  if (kinds.length === 0) return null;
   return (
     <span className="text-muted-foreground flex items-center gap-1.5">
       {kinds.map((kind) => {
@@ -77,121 +75,98 @@ function ViewKinds({ table }: { table: TableListItem }) {
   );
 }
 
-function LastChange({ table }: { table: TableListItem }) {
+function LastChange({ change }: { change: NonNullable<TableListItem["last_change"]> }) {
   const tTime = useTranslations("time");
   const locale = useLocale();
-  const change = table.last_change;
-  if (!change) return <span className="text-muted-foreground">—</span>;
   return (
     <span className="flex min-w-0 items-center gap-1.5">
       <span className="min-w-0 truncate">
         <RecordSourceBadge source={change.source} />
       </span>
-      <span className="text-muted-foreground shrink-0">· {timeAgo(change.at, tTime, locale)}</span>
+      <span className="text-muted-foreground min-w-0 truncate">
+        · {timeAgo(change.at, tTime, locale)}
+      </span>
     </span>
   );
 }
 
-/**
- * Everything the person can open in the chosen tab, newest change first: what each
- * table belongs to, the kinds of its views, its size and who last wrote to it -
- * in the console's own list table, a row opening its table.
- */
+const CARD = "min-h-44 min-w-0 gap-4 max-sm:min-h-0 max-sm:p-3.5";
+
 export function RecentTables({
   tables,
   loading = false,
 }: {
   tables: TableListItem[];
-  /** The first page is on its way: the list's own rows stand in, not cards. */
   loading?: boolean;
 }) {
   const t = useTranslations("pages.tables.home");
   const tt = useTranslations("pages.tables");
   const tc = useTranslations("common");
-  const router = useRouter();
-  const columns: Column<TableListItem>[] = [
-    {
-      key: "name",
-      header: t("column.name"),
-      // As the console's other page lists draw a row (members, users): a mark, the
-      // name over one line about it, from the list's own edge.
-      className: "w-full max-w-0 md:w-[38%] pl-3 sm:pl-5",
-      cell: (table) => (
-        <span className="flex min-w-0 items-center gap-3">
-          <ResourceIcon
-            kind="table"
-            icon={table.icon}
-            className="size-8 rounded-lg sm:size-8 [&>svg]:size-4 sm:[&>svg]:size-4"
-          />
-          <span className="min-w-0">
-            <Link
-              href={ROUTES.TABLE_DETAIL(table.id)}
-              onClick={(event) => event.stopPropagation()}
-              className="text-foreground block truncate text-sm font-medium focus-visible:underline focus-visible:outline-none"
-              aria-label={tc("openNamed", { name: table.name })}
-            >
-              {table.name}
-            </Link>
-            <span className="text-muted-foreground block truncate text-xs">
-              {t("records", { count: table.record_count })}
-            </span>
-          </span>
-          {table.archived_at && (
-            <span className="text-muted-foreground shrink-0 text-xs">{tt("archivedBadge")}</span>
-          )}
-        </span>
-      ),
-    },
-    {
-      key: "belongs",
-      header: t("column.belongsTo"),
-      hideBelow: "md",
-      className: "md:w-[16%]",
-      cell: (table) => <BelongsTo belonging={table.belongs_to} />,
-    },
-    {
-      key: "views",
-      header: t("column.views"),
-      hideBelow: "lg",
-      className: "lg:w-[12%]",
-      cell: (table) => <ViewKinds table={table} />,
-    },
-    {
-      key: "last",
-      header: t("column.lastChange"),
-      hideBelow: "sm",
-      cell: (table) => <LastChange table={table} />,
-    },
-    {
-      key: "open",
-      header: "",
-      align: "right",
-      className: "w-0 px-1 sm:pe-5",
-      cell: (table) => (
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={tc("openNamed", { name: table.name })}
-          tabIndex={-1}
-          onClick={(event) => {
-            event.stopPropagation();
-            router.push(ROUTES.TABLE_DETAIL(table.id));
-          }}
-        >
-          <ChevronRight className="rtl:rotate-180" aria-hidden />
-        </Button>
-      ),
-    },
-  ];
   return (
-    <DataTable
-      fillHeight
-      className="rounded-none border-0 bg-transparent"
-      columns={columns}
-      rows={tables}
-      loading={loading}
-      getRowKey={(table) => table.id}
-      onRowClick={(table) => router.push(ROUTES.TABLE_DETAIL(table.id))}
-    />
+    <ul
+      className="grid auto-rows-fr grid-cols-1 gap-4 pb-2 sm:grid-cols-2 md:min-h-0 md:overflow-y-auto lg:grid-cols-3"
+      aria-label={t("recent")}
+      aria-busy={loading}
+    >
+      {loading
+        ? [0, 1, 2].map((key) => (
+            <li key={key} aria-hidden className="min-w-0">
+              <ResourceCard className={CARD}>
+                <ResourceCardHeader>
+                  <Skeleton className="size-10 rounded-xl" />
+                  <div className="flex-1 space-y-2">
+                    <Skeleton className="h-4 w-3/4" />
+                    <Skeleton className="h-3 w-1/2" />
+                  </div>
+                </ResourceCardHeader>
+                <Skeleton className="h-4 w-24" />
+                <ResourceCardFooter className="pt-3">
+                  <Skeleton className="h-6 w-1/2" />
+                </ResourceCardFooter>
+              </ResourceCard>
+            </li>
+          ))
+        : tables.map((table) => (
+            <li key={table.id} className="min-w-0">
+              <ResourceCard className={CARD}>
+                <Link
+                  href={ROUTES.TABLE_DETAIL(table.id)}
+                  aria-label={tc("openNamed", { name: table.name })}
+                  className="focus-visible:ring-ring absolute inset-0 rounded-[inherit] focus-visible:ring-2 focus-visible:outline-none"
+                />
+                <ResourceCardHeader className="pointer-events-none">
+                  <ResourceIcon
+                    kind="table"
+                    icon={table.icon}
+                    className="size-10 rounded-xl sm:size-10"
+                  />
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <h3 className="line-clamp-2 font-semibold wrap-anywhere">{table.name}</h3>
+                    <div className="text-muted-foreground text-xs">
+                      <BelongsTo belonging={table.belongs_to} />
+                    </div>
+                  </div>
+                  <ArrowUpRight aria-hidden className="text-muted-foreground size-4 shrink-0" />
+                </ResourceCardHeader>
+                <p className="text-muted-foreground pointer-events-none line-clamp-2 min-h-[2lh] text-sm wrap-anywhere">
+                  {table.description}
+                </p>
+                <div className="text-muted-foreground pointer-events-none mt-auto flex flex-wrap items-center gap-2 text-xs">
+                  <span className="me-auto">{t("records", { count: table.record_count })}</span>
+                  {table.archived_at && (
+                    <span className="bg-muted rounded-md px-2 py-1">{tt("archivedBadge")}</span>
+                  )}
+                  <ViewKinds table={table} />
+                </div>
+                <ResourceCardFooter className="text-muted-foreground pointer-events-none mt-0 flex-nowrap justify-between pt-3 text-xs">
+                  <span className="shrink-0">{t("column.lastChange")}</span>
+                  <span className="flex min-h-6 min-w-0 items-center">
+                    {table.last_change ? <LastChange change={table.last_change} /> : "—"}
+                  </span>
+                </ResourceCardFooter>
+              </ResourceCard>
+            </li>
+          ))}
+    </ul>
   );
 }

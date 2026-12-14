@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ChatInput } from "./chat-input";
+import { MainChatContext } from "./main-chat-context";
 
 /**
  * The composer opens a phone picker only through the user's attach action.
@@ -56,6 +57,20 @@ beforeEach(() => {
 });
 
 describe("ChatInput in the phone app", () => {
+  it("sizes the context ring from the visible face inside the larger touch target", () => {
+    render(
+      <MainChatContext.Provider value>
+        <ChatInput
+          onSend={vi.fn()}
+          onStop={vi.fn()}
+          canStop
+          primaryRing={<svg data-testid="ring" />}
+        />
+      </MainChatContext.Provider>,
+    );
+    expect(screen.getByTestId("ring").parentElement).toHaveClass("composer-action-face");
+  });
+
   it("uploads what the attach sheet hands back, and names what it could not read", async () => {
     env.sheet.mockImplementation(async () => ({
       text: "",

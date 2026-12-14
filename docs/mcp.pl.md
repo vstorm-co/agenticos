@@ -1,5 +1,5 @@
 ---
-source_sha: "05e30a3f9a94"
+source_sha: "8fdfeb837724"
 ---
 
 # MCP — narzędzia, których nikt tutaj nie musi pisać { #mcp-the-tools-nobody-here-has-to-write }
@@ -1251,6 +1251,7 @@ dostawca wydaje endpoint osobno dla każdego konta.
 | Serwer | Uwierzytelnianie | URL |
 | --- | --- | --- |
 | Sentry | oauth | `https://mcp.sentry.dev/mcp` |
+| [LogBrew](https://docs.logbrew.co/guides/mcp) | oauth | `https://logbrew.co/mcp` |
 | Grafana | token | `https://mcp.grafana.com/mcp` |
 | PagerDuty | oauth | `https://mcp.pagerduty.com/mcp` |
 | Datadog | token | `https://mcp.datadoghq.com/api/unstable/mcp-server/mcp` |
@@ -1564,7 +1565,9 @@ Sprawdzenie połączenia aktualizuje wykryte narzędzia i status. Dlatego `test_
 | `update_proactivity_settings` | `org:settings`, `budgets:manage` |
 | `list_knowledge_bases`, `search_knowledge` | `collections:view` |
 | `list_embedding_models` | — |
-| `create_knowledge_base`, `add_document` | `collections:edit` |
+| `create_knowledge_base`, `add_document` | `collections:edit` Aby utworzyć prywatną bazę wiedzy lub agenta, przekaż `visibility="private"` do `create_knowledge_base` lub `create_agent_draft`. Domyślnie oba zasoby widzi organizacja. |
+| `import_project_files_into_knowledge_base` | Odczyt projektu i edycja bazy. Przekaż do 25 ścieżek do oryginałów. Sprawdź `get_knowledge_ingestion` i status każdego dokumentu pod kątem błędów. |
+| `inspect_project_csv`, `import_project_csv_batch` | Na prywatnym czacie użyj `inspect_project_csv`, a na czacie projektu narzędzia `inspect_current_project_csv` z Projects. Sprawdź nagłówki i skrót, przypisz kolumny i z prawem edycji tabeli dodaj do 200 rekordów na wywołanie. Model dostaje liczniki i numery odrzuconych rekordów. Kontynuuj, aż `next_offset` zwróci null. Inspektor wykrywa średnik jako separator. Aby użyć wymaganej kolumny również jako klucza rekordu, zmapuj jej identyfikator i przekaż ten sam identyfikator w `external_id_from`. |
 | `list_skills` | `skills:view` |
 | `create_skill` | `skills:edit` |
 | `get_skill`, `list_skill_versions`, `get_skill_version` | `skills:view`; agenci, których wywołujący nie widzi, są tylko policzeni |

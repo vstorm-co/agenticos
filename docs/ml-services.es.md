@@ -1,5 +1,5 @@
 ---
-source_sha: "f89f63de9c78"
+source_sha: "1017d37ae720"
 ---
 
 # Los servicios de ML { #the-ml-services }
@@ -448,7 +448,7 @@ línea.
 
 ## Límites { #limits }
 
-Una sola llamada acepta hasta `ML_MAX_UPLOAD_SIZE_MB` megabytes, 25 por defecto,
+Una sola llamada acepta hasta `ML_MAX_UPLOAD_SIZE_MB` megabytes, 100 por defecto,
 y solo esa cantidad de bytes se lee del cuerpo: una entrega demasiado grande se
 rechaza sin haberse copiado antes a memoria. Un escaneo lee como mucho 200000
 caracteres, y un escaneo que incluye `phone` como mucho 10.000 dígitos: buscar

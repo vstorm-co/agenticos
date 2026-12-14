@@ -12,6 +12,7 @@ import {
   Alert,
   AlertDescription,
   AlertTitle,
+  Badge,
   Button,
   ConfirmDialog,
   Tabs,
@@ -23,7 +24,6 @@ import { SyncSourceWizard } from "@/components/rag/sync-source-wizard";
 import { ErrorState } from "@/components/states";
 import { KBDetailSkeleton } from "@/components/rag/kb-detail-skeleton";
 import { KBDetailHeader } from "@/components/rag/kb-detail-header";
-import { KBStatsStrip } from "@/components/rag/kb-stats-strip";
 import { FileDropZone } from "@/components/rag/file-drop-zone";
 import { UploadProgressList } from "@/components/rag/upload-progress-list";
 import { DocumentsTable } from "@/components/rag/documents-table";
@@ -38,6 +38,7 @@ import { ParsePreviewDialog, useStagedUploads } from "@/components/kb/parse-prev
 import { KnowledgeGapsPanel } from "@/components/knowledge-gaps/knowledge-gaps-panel";
 import { gapStatus } from "@/lib/knowledge-gap-status";
 import { useKBDetail, usePermissions, usePollWhileIngesting, useUrlState } from "@/hooks";
+import { useParseDocuments } from "@/hooks/use-knowledge-bases";
 import { useUrlOverlay } from "@/hooks/use-url-state";
 import { overrideSize } from "@/lib/ingestion-config";
 import type { SyncSourceRead } from "@/lib/rag-api";
@@ -86,8 +87,6 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
     kb,
     documents,
     documentsTotal,
-    hasMoreDocuments,
-    ingestion,
     ingestionPending,
     syncSources,
     orgIntegrations,
@@ -187,7 +186,6 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
    * Not the collection's total, and it cannot be: no response this page makes
    * carries one. The strip below says which of the two it is showing.
    */
-  const loadedVectors = documents.reduce((sum, doc) => sum + doc.chunk_count, 0);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -209,7 +207,12 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
 
   // The loaded documents alone stop the poll as soon as their page has settled,
   // which a large batch does long before the rest of it (#2486).
-  usePollWhileIngesting(documents, refreshIngestion, ingestionPending);
+  const parseDocuments = useParseDocuments(id);
+  usePollWhileIngesting(
+    documents,
+    refreshIngestion,
+    ingestionPending || documents.some((doc) => doc.parse_state === "parsing"),
+  );
 
   const handleFiles = (files: FileList | null) => {
     if (!mayEdit || !files || files.length === 0) return;
@@ -233,6 +236,7 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
   return (
     <FileDropZone
       collectionName={kb.name}
+      disabled={!mayEdit}
       onFiles={handleFiles}
       className="flex min-h-0 flex-1 flex-col"
     >
@@ -241,8 +245,11 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
         type="file"
         multiple
         className="hidden"
-        onChange={(e) => handleFiles(e.target.files)}
-        disabled={isUploading}
+        onChange={(e) => {
+          handleFiles(e.target.files);
+          e.target.value = "";
+        }}
+        disabled={!mayEdit || isUploading}
       />
 
       <div data-tour="kb-header">
@@ -260,15 +267,6 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
           onRestore={() => restore.mutate(kb.id)}
         />
       </div>
-
-      <KBStatsStrip
-        scope={kb.scope}
-        isDefault={kb.is_default}
-        documentsTotal={documentsTotal}
-        loadedVectors={loadedVectors}
-        hasMoreDocuments={hasMoreDocuments}
-        ingestion={ingestion}
-      />
 
       {archived && (
         <Alert className="mb-6">
@@ -353,12 +351,9 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
         </div>
       )}
 
-      <UploadProgressList uploads={uploadProgress} />
+      {staged.items.length === 0 && <UploadProgressList uploads={uploadProgress} />}
 
-      {/* Under the stats strip and the override banner, which describe the
-          collection rather than any one section and stay above it (#939).
-
-          One `Tabs` root around the strip *and* the panels: a trigger points at
+      {/* One `Tabs` root around the strip *and* the panels: a trigger points at
           its panel with `aria-controls`, so a root that closed after the list
           left those references dangling and the visible section with no
           `role="tabpanel"` and no relationship to the tab that chose it. */}
@@ -371,9 +366,16 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
           className="max-md:gap-0 max-md:[&_svg]:hidden max-md:[&>button]:min-h-11 max-md:[&>button]:min-w-0 max-md:[&>button]:flex-1 max-md:[&>button]:px-1 max-md:[&>button]:text-xs max-md:[&>button]:leading-tight max-md:[&>button]:whitespace-normal"
           data-tour="kb-tabs"
         >
-          <TabsTrigger value="documents" data-tour="kb-tab-documents">
+          <TabsTrigger
+            aria-description={t("documentCount", { count: documentsTotal })}
+            value="documents"
+            data-tour="kb-tab-documents"
+          >
             <Files className="size-4 shrink-0" aria-hidden />
             {t("documents")}
+            <Badge variant="secondary" aria-hidden className="shrink-0 px-1.5 tabular-nums">
+              {documentsTotal}
+            </Badge>
           </TabsTrigger>
           <TabsTrigger value="search" data-tour="kb-tab-search">
             <Search className="size-4 shrink-0" aria-hidden />
@@ -393,6 +395,8 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
 
         <TabsContent value="documents" className="flex min-h-0 flex-1 flex-col">
           <DocumentsTable
+            key={`${id}:${documentsPage}`}
+            onParse={parseDocuments}
             kbId={id}
             documents={documents}
             documentsTotal={documentsTotal}
@@ -552,11 +556,13 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
           kbId={kb.id}
           kbName={kb.name}
           items={staged.items}
+          progress={uploadProgress}
           onRemove={(item) => {
             staged.remove(item.key);
             if (item.documentId !== undefined) void deleteDocument(item.documentId);
           }}
           onClose={staged.clear}
+          readOnly={!mayEdit}
           onOpenSettings={mayEdit ? () => setEditOpen(true) : undefined}
           onIndexed={(indexed) => {
             for (const { key } of indexed) staged.remove(key);

@@ -90,6 +90,7 @@ from app.schemas.conversation_share import AdminConversationList, AdminConversat
 from app.services import chat_room
 from app.services.access import AGENT, PROJECT, accessible_ids, resolve_access, visible_resource_ids
 from app.services.channels import membership as channel_membership
+from app.services.file_limits import check_chat_files
 from app.services.file_storage import delete_files_best_effort, delete_prefix_best_effort
 from app.services.generated_media import GeneratedMediaService
 from app.services.message_history import (
@@ -2943,6 +2944,7 @@ class ConversationService:
                 message="File is already attached to a message",
                 details={"file_ids": taken},
             )
+        await check_chat_files(self.db, rows, message_id=message_id)
         linked = await chat_file_repo.link_to_message(
             self.db, message_id=message_id, file_ids=ids, user_id=user_id
         )

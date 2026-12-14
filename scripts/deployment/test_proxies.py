@@ -303,7 +303,7 @@ class DeploymentProxies(unittest.TestCase):
     def test_uploads_reach_both_upstreams(self) -> None:
         for proxy in self.ports:
             for host in ("api.example.test", "app.example.test"):
-                for size in (2 * MIB, 50 * MIB):
+                for size in (2 * MIB, 100 * MIB):
                     with self.subTest(proxy=proxy, host=host, size=size):
                         body = b'--file\r\nContent-Disposition: form-data; name="file"; filename="x.txt"\r\n\r\n'
                         body += b"x" * size + b"\r\n--file--\r\n"
@@ -325,9 +325,32 @@ class DeploymentProxies(unittest.TestCase):
                 host,
                 "POST",
                 "/api/kb/KB/documents",
-                headers={"Content-Length": str(55 * MIB + 1)},
+                headers={"Content-Length": str(105 * MIB + 1)},
             )
             self.assertEqual(status, 413)
+
+    def test_nginx_accepts_one_workspace_part_with_framing(self) -> None:
+        body = b"--file\r\n" + b"x" * (8 * MIB) + b"\r\n--file--\r\n"
+        for path in ("/api/projects/ID/files/parts", "/api/conversations/ID/workspace/parts"):
+            with self.subTest(path=path):
+                status, data, _ = self.request(
+                    "nginx",
+                    "app.example.test",
+                    "POST",
+                    path,
+                    body,
+                    {"Content-Type": "multipart/form-data; boundary=file"},
+                )
+                self.assertEqual(status, 200)
+                self.assertEqual(mapping(json.loads(data))["bytes"], len(body))
+                status, _, _ = self.request(
+                    "nginx",
+                    "app.example.test",
+                    "POST",
+                    path,
+                    headers={"Content-Length": str(9 * MIB + 1)},
+                )
+                self.assertEqual(status, 413)
 
     def test_nginx_keeps_a_small_limit_on_authentication_and_json(self) -> None:
         for path in (

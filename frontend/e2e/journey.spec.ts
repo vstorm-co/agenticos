@@ -6,6 +6,7 @@ import {
   agentCard,
   nowListed,
   nowMatching,
+  nameModelProfile,
   openConnectionSettings,
   pageHeading,
   pageStatus,
@@ -166,8 +167,7 @@ test("an agent goes from a stored key to a run with a cost", async ({ page, brow
   // is a faithful stand-in rather than a special case.
   await page.locator('[id$="-add-model-endpoint"]:visible').fill(MODEL_ENDPOINT);
 
-  await page.getByRole("button", { name: "Name it something else" }).click();
-  await page.locator('[id$="-add-model-label"]:visible').fill(modelLabel);
+  await nameModelProfile(page, modelLabel);
 
   // The model last: the picker saves a model chosen from its list at once, so
   // the key, the endpoint and the name are set before it. A typed endpoint and

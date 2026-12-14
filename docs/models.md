@@ -168,14 +168,7 @@ endpoint or the other OpenAI API, edit the profile in place:
 `params` or `label` and keeps the id. Every agent on the profile uses the change
 from its next run. Nobody has to republish anything.
 
-In the Builder's model panel, and in every other model picker (knowledge bases,
-onboarding, memory maintenance, the chat), a choice from a list saves itself:
-picking another model selects it at once, and picking another key, API or region
-for the model in use updates it in place, which every agent on this model
-follows. What you type waits for a button: an endpoint reads **Update model** on
-the model in use and **Add model** on a new one, and so does a model you give a
-name of its own. Use **Name it something else** to give only this agent a
-separate model.
+In the Builder, **Key** lists the vault keys you can use for the selected provider. Opening the list refreshes it. If a saved key is unavailable, choose a replacement. Confirm the change with **Update model** to apply it to everyone using the profile. To keep the current profile intact, open **Profile settings**, enter a new **Name** and choose **Add model**.
 
 An edit has the same rules as creation and needs the same `connections:manage`
 permission. A new key must be in this organization's vault, be visible to you,

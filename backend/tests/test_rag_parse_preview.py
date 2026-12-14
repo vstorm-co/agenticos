@@ -104,6 +104,7 @@ async def test_an_upload_not_to_be_indexed_is_stored_and_queues_nothing(
         archived_at=None,
     )
 
+    monkeypatch.setattr(session, "scalar", AsyncMock(return_value=None))
     accepted = await RAGDocumentService(session).dispatch_upload(
         ctx=AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner"),
         collection=collection,

@@ -26,7 +26,10 @@ export function UploadProgressList({
   const shown = limit === undefined ? uploads : uploads.slice(0, limit);
   const remaining = uploads.length - shown.length;
   return (
-    <section className="border-border bg-card mb-3 space-y-3 rounded-xl border p-4">
+    <section
+      role="status"
+      className="border-border bg-popover pointer-events-none fixed end-4 bottom-5 z-50 w-72 max-w-[calc(100vw-2rem)] space-y-2 rounded-xl border p-3 shadow-lg"
+    >
       {shown.map((up) => (
         <div key={up.uploadId}>
           <div className="mb-1.5 flex items-center justify-between gap-3 text-xs">
@@ -47,14 +50,12 @@ export function UploadProgressList({
           <Progress
             aria-label={up.filename}
             value={up.percent ?? undefined}
-            className={cn(up.percent === null && "animate-pulse")}
+            className={cn("h-1", up.percent === null && "animate-pulse")}
           />
         </div>
       ))}
       {remaining > 0 && (
-        <p className="text-muted-foreground text-xs" role="status">
-          {t("moreUploads", { count: remaining })}
-        </p>
+        <p className="text-muted-foreground text-xs">{t("moreUploads", { count: remaining })}</p>
       )}
     </section>
   );

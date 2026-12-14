@@ -60,9 +60,9 @@ describe("readPublicConfig", () => {
   });
 
   it.each(["abc", "0", "-5", "", "NaN"])(
-    "falls back to 10 MB when the ceiling is %j, rather than refusing every file",
+    "falls back to 100 MB when the ceiling is %j, rather than refusing every file",
     (raw) => {
-      expect(readPublicConfig({ CHAT_MAX_UPLOAD_SIZE_MB: raw }).chatMaxUploadSizeMb).toBe(10);
+      expect(readPublicConfig({ CHAT_MAX_UPLOAD_SIZE_MB: raw }).chatMaxUploadSizeMb).toBe(100);
     },
   );
 

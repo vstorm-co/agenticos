@@ -1,5 +1,5 @@
 ---
-source_sha: "efe139c494b2"
+source_sha: "ea667d967168"
 ---
 
 # Sync-Quellen einrichten { #configure-sync-sources }
@@ -527,7 +527,7 @@ Dokumentation, nicht seinen Quellbaum.
 
 Bevor der Klon etwas auf die Festplatte des Workers schreibt, misst der Connector
 jede Datei, die er schreiben würde. Eine Datei über der Dokumentgrenze der
-Wissensbasis (`MAX_UPLOAD_SIZE_MB`, standardmäßig 50 MB) oder insgesamt mehr als
+Wissensbasis (`MAX_UPLOAD_SIZE_MB`, standardmäßig 100 MiB) oder insgesamt mehr als
 512 MB an Dateien werden abgelehnt, und nichts wird geschrieben.
 
 Symbolischen Links und Submodulen wird nicht gefolgt, und ein Link wird nicht als
@@ -657,7 +657,7 @@ heruntergeladen (dem `contentStream` des Elements), mit dem Token der App. Die
 vorab authentifizierte SharePoint-Downloadadresse wird nicht verwendet: Ein Tenant
 kann sie bereits ablehnen, und Microsoft schaltet sie am 1. April 2027 ab. Eine
 Datei über der Dokumentgrenze der
-Wissensbasis (`MAX_UPLOAD_SIZE_MB`, standardmäßig 50 MB) wird nicht
+Wissensbasis (`MAX_UPLOAD_SIZE_MB`, standardmäßig 100 MiB) wird nicht
 heruntergeladen und zählt als fehlgeschlagene Datei.
 
 Graph bremst einen Client, der schnell liest. Eine Anfrage, die Graph drosselt
@@ -904,7 +904,7 @@ Außerdem:
 
 - Symbolischen Links wird nicht gefolgt.
 - Eine Datei über der Dokumentgrenze der Wissensbasis (`MAX_UPLOAD_SIZE_MB`,
-  standardmäßig 50 MB) wird nicht heruntergeladen und zählt als fehlgeschlagene
+  standardmäßig 100 MiB) wird nicht heruntergeladen und zählt als fehlgeschlagene
   Datei.
 - Eine Datei, deren Name länger als 255 Bytes ist, scheitert für sich allein. Ein
   Buchstabe außerhalb von ASCII belegt zwei bis vier Bytes, daher kann ein solcher

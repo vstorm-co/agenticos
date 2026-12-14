@@ -275,7 +275,7 @@ export function SessionsPanel({ connections, loadingConnections = false }: Sessi
 
   if (connection === null && !loadingConnections)
     return (
-      <Card className="overflow-hidden">
+      <Card className="flex min-h-0 min-w-0 flex-1 flex-col overflow-auto">
         <CardContent className="flex min-h-0 flex-1 flex-col p-0">
           <ListCardEmpty
             icon={Activity}

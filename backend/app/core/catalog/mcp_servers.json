@@ -44,6 +44,17 @@
     "icon": "sentry"
   },
   {
+    "key": "logbrew",
+    "name": "LogBrew",
+    "description": "Look up errors, logs, traces and releases.",
+    "category": "observability",
+    "auth": "oauth",
+    "url": "https://logbrew.co/mcp",
+    "docs_url": "https://docs.logbrew.co/guides/mcp",
+    "token_hint": "",
+    "icon": "logbrew"
+  },
+  {
     "key": "postgres",
     "name": "PostgreSQL",
     "description": "Query your own database over a Postgres MCP server you run. Not hosted by anybody.",

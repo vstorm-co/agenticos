@@ -73,15 +73,15 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Upgrading
 
-- `0483_credential_review` adds a nullable `users.credential_review_at` column. It is
+- `0488_credential_review` adds a nullable `users.credential_review_at` column. It is
   null for every existing account, so nobody is shown the review until their next
   password change or reset.
-- Housekeeping adds migrations `0463_routine_archive` to
-  `0482_housekeeping_detail_indexes`. `0464_resource_last_uses` backfills each
+- Housekeeping adds migrations `0468_routine_archive` to
+  `0487_housekeeping_detail_indexes`. `0469_resource_last_uses` backfills each
   resource's last use by reading the run, search, tool-call and channel history once.
   It adds no index to those tables, so on a large database the upgrade can take a
   while. Plan it outside busy hours.
-- `0482_housekeeping_detail_indexes` builds four indexes with a plain `CREATE INDEX`,
+- `0487_housekeeping_detail_indexes` builds four indexes with a plain `CREATE INDEX`,
   which holds writes to `agent_runs`, `tool_calls` and `app_admin_audit_logs` until
   the upgrade commits. A deployment that cannot pause them builds them online first,
   and the migration then keeps them as they are:
@@ -93,7 +93,7 @@ Two things are versioned separately from this file and worth knowing about:
   CREATE INDEX CONCURRENTLY IF NOT EXISTS ix_app_admin_audit_logs_target ON app_admin_audit_logs (organization_id, target_type, target_id, created_at);
   ```
 
-- `0484_member_last_active` records when each member last acted in an organization
+- `0489_member_last_active` records when each member last acted in an organization
   and backfills it from session, API key and linked chat history. A member with none
   on record starts from the upgrade, so nobody is suggested for review until the
   threshold (30 days by default) has passed after it.
@@ -113,6 +113,36 @@ Two things are versioned separately from this file and worth knowing about:
   record of what its archive turned off, so restoring it offers nothing to turn back on.
 - The nightly pass and the weekly digest run in the existing worker. They need no new
   setting or service.
+
+## [1.123.0] - 2026-12-14
+
+### Added
+
+- Activity now shows RAG model calls. Filter by operation and open a request to inspect text, images, vectors, usage and errors.
+- Agents can import original project files into a knowledge base by path, select a PDF parser when creating the base and check indexing progress. In a private or project chat, an agent can inspect a CSV header and import the file into a table in batches without sending its records to the model. Both imports require approval.
+- **Deployment → File limits** lets administrators set an ordinary per-file limit and separate project, chat and knowledge base totals. Each total defaults to 3072 MiB. Chats follow the project setting until unlinked.
+- Upload files larger than 100 MiB directly to a sandboxd project or conversation in 8 MiB parts. Keep the tab open to track progress. In chat, the draft contains a path. Sharing with a project requires confirmation.
+- The MCP catalog includes LogBrew (#4032). Agents using Keenable can supply an optional search objective (#4037).
+
+### Changed
+
+- New projects automatically select the organization's default sandbox when available. Choose Files for database storage, Container for a specific connection or Computer for a personal desktop folder. Folder uploads retain their paths. Project members can search, select and move several files together.
+- The model picker shows the Vault key below the provider and model. Confirm a key change before it affects other agents. The console uses compact desktop buttons and displays tables as cards. Knowledge bases support selecting documents for parsing and indexing, with a side-by-side preview. The running sandboxes panel fills the available height.
+- AgenticOS uses the current project for project task boards, detects CSV separators and can reuse a mapped column as the record key. Tool search and schema responses now point to the exact workflow fields and dataset checks an agent needs.
+
+### Fixed
+
+- A pending approval stays above the composer without resizing the chat. The decision no longer produces an extra toast. The mobile usage ring stays inside the composer. Inbox approvals have rounded corners, table cards align even without edits, and the Runs list keeps one status badge for test runs.
+- Switch an existing Gmail or Outlook mailbox connection to another account after confirmation (#4047). Personal coding operations record their parent run so a task can return its archive (#4036).
+- The API can start with FastAPI 0.168.0 and Logfire 6.2.0. The dependency check at startup runs outside request instrumentation. Request traces are unchanged (#4038, #4039, #4050).
+
+### Upgrading
+
+- Apply `0467_pending_embed_files.py`. Public pages keep the 5 MiB default. Each page can hold 100 pending files totaling up to 100 MiB (`EMBED_MAX_PENDING_UPLOAD_MB`). Unattached page uploads expire after 24 hours. Visitors should resend files left in a draft across the upgrade.
+- Apply `0465_single_file_limit.py` and `0466_conversation_upload_bytes.py` with the other migrations. Existing files stay in place. Check the new 3072 MiB totals before adding files to larger resources. Set a total to 0 for no application quota. Direct container uploads need Python 3 and enough host disk space. Chat uploads count even if a command later deletes their files.
+- Apply `0464_rag_model_calls.py` before restarting the API and workers. New RAG activity can contain document text and images. Review the Runs retention period and database capacity. An exchange larger than 16 MiB is marked incomplete.
+- Apply `0463_file_storage_limits.py` before starting the API and workers. Existing projects keep their storage. Clients that need database storage for new projects should specify `backend: state`.
+- Review upload settings on public pages and reverse proxies. File uploads now default to 100 MiB, including table CSV imports (previously 5 GiB). The bundled Nginx template allows 105 MiB with framing. Compose sets `SANDBOXD_MAX_READ_BYTES` to 104857600. Check remote sandbox hosts separately. The encoded database workspace defaults to 160 MiB. Use a container for larger projects.
 
 ## [1.122.0] - 2026-12-14
 
@@ -24982,7 +25012,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.122.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.123.0...HEAD
+[1.123.0]: https://github.com/vstorm-co/agenticos/compare/v1.122.0...v1.123.0
 [1.122.0]: https://github.com/vstorm-co/agenticos/compare/v1.121.0...v1.122.0
 [1.121.0]: https://github.com/vstorm-co/agenticos/compare/v1.120.0...v1.121.0
 [1.120.0]: https://github.com/vstorm-co/agenticos/compare/v1.119.0...v1.120.0

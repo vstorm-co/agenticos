@@ -2150,7 +2150,10 @@ describe("the chat container - a conversation shared with the reader", () => {
       ],
       review_configs: [],
     });
-    expect(await screen.findByRole("button", { name: "Approve" })).toBeDisabled();
+    const approve = await screen.findByRole("button", { name: "Approve" });
+    expect(approve).toBeDisabled();
+    expect(approve.closest("[data-chat-approval-overlay]")).toHaveClass("absolute", "bottom-full");
+    expect(approve.closest("[data-chat-composer-region]")).toBeNull();
     expect(screen.getByRole("button", { name: "Reject" })).toBeDisabled();
   });
 

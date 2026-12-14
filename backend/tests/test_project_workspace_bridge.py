@@ -243,7 +243,7 @@ async def test_transfer_detects_destination_changed_after_write(
         await bridge.port.transfer_file("to_agent", "input.bin", "input.bin")
 
 
-async def test_eight_mebibyte_transfer_boundary_is_supported(bridge: Bridge) -> None:
+async def test_transfer_boundary_is_supported(bridge: Bridge) -> None:
     data = b"x" * MAX_TRANSFER_BYTES
     await bridge.project.write_bytes("input.bin", data)
     result = json.loads(await bridge.port.transfer_file("to_agent", "input.bin", "input.bin"))

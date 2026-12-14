@@ -264,8 +264,37 @@ describe("rendering an answer", () => {
     expect(screen.getByText("text")).toBeInTheDocument();
   });
 
+  it.each(["", "text", "plaintext"])("keeps a %s fence on one grid as it streams", (lang) => {
+    const diagram = "  Etap 1 ───┐\n            │\n  Etap 2 ◀──┘";
+    const start = "```" + lang + "\n" + diagram;
+    const { container, rerender } = render(<MarkdownContent content={start} streaming />);
+    const block = container.querySelector("pre");
+    const code = block?.querySelector("code");
+    expect(block).toHaveClass("overflow-x-auto", "whitespace-pre", "markdown-text-diagram");
+    expect(code).toHaveClass("block");
+    expect(code).not.toHaveClass("bg-foreground/8");
+    expect(code).not.toHaveClass("box-decoration-clone");
+    expect(code?.textContent).toBe(diagram + "\n");
+    rerender(<MarkdownContent content={start + "\n```"} />);
+    expect(container.querySelector("pre code")?.textContent).toBe(diagram + "\n");
+  });
+
+  it("keeps indented text unboxed and copies its exact whitespace", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    try {
+      const { container } = markdown("    heading\n      one   two\n\n      three");
+      const block = container.querySelector("pre code");
+      expect(block).not.toHaveClass("rounded");
+      expect(block?.parentElement).not.toHaveClass("markdown-text-diagram");
+      await userEvent.click(screen.getByRole("button", { name: /copy/i }));
+      expect(writeText).toHaveBeenCalledWith("heading\n  one   two\n\n  three\n");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("styles an inline code span differently from a block", () => {
-    // Inline code has no language class; that absence is what tells them apart.
     markdown("Use `npm install` first.");
 
     expect(screen.getByText("npm install")).toHaveClass("bg-foreground/8");

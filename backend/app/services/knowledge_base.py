@@ -1,6 +1,7 @@
 import logging
 import re
 import secrets
+import zlib
 from collections.abc import Sequence
 from datetime import UTC, datetime
 from typing import Literal
@@ -15,6 +16,7 @@ from app.core.permissions import AuthContext, Perm
 from app.core.secret_kinds import NOT_STORED_FOR_ADDRESS, SecretKind, may_send
 from app.db.locks import LockScope, hold_name
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
+from app.db.models.rag_model_call import RagOperation
 from app.db.models.resource_grant import Visibility
 from app.db.models.service_connection import ServiceConnectionKind
 from app.db.vector_tables import MAX_COLLECTION_NAME_LENGTH
@@ -27,6 +29,7 @@ from app.repositories import (
     service_connection_repo,
     sync_log_repo,
 )
+from app.repositories import rag_model_call as rag_call_repo
 from app.repositories.rag_document import CollectionCounts, CollectionScope
 from app.schemas.knowledge_base import (
     KnowledgeBaseArchiveImpact,
@@ -36,6 +39,7 @@ from app.schemas.knowledge_base import (
     KnowledgeBaseRead,
     KnowledgeBaseUpdate,
 )
+from app.schemas.rag_activity import RagCallDetail, RagCallList, RagCallRead, RagExchange
 from app.services.access import COLLECTION, SECRET, resolve_access, visible_resource_ids
 from app.services.collection_access import (
     CollectionAccessService,
@@ -280,6 +284,46 @@ class KnowledgeBaseService:
             shared_org_ids=grant_ids,
             shared_with_me=shared_with_me,
             include_archived=include_archived,
+        )
+
+    async def list_model_calls(
+        self,
+        ctx: AuthContext,
+        *,
+        since: datetime | None,
+        until: datetime | None,
+        operation: RagOperation | None,
+        skip: int,
+        limit: int,
+    ) -> RagCallList:
+        """Scope both counts and rows to the caller's current collection grants."""
+        items, total = await rag_call_repo.list_calls(
+            self.db,
+            organization_id=ctx.organization_id,
+            bases=[kb.id for kb in await self.list_accessible(ctx)],
+            since=since,
+            until=until,
+            operation=operation,
+            skip=skip,
+            limit=limit,
+        )
+        return RagCallList(items=[RagCallRead.model_validate(item) for item in items], total=total)
+
+    async def model_call(self, ctx: AuthContext, call_id: UUID) -> RagCallDetail:
+        """Recheck visibility even when the caller already knows the request id."""
+        row = await rag_call_repo.get_call(
+            self.db,
+            organization_id=ctx.organization_id,
+            call_id=call_id,
+            bases=[kb.id for kb in await self.list_accessible(ctx)],
+        )
+        if row is None:
+            raise NotFoundError(message="RAG call not found", details={"call_id": str(call_id)})
+        exchange = RagExchange.model_validate_json(zlib.decompress(row.payload))
+        return RagCallDetail(
+            **RagCallRead.model_validate(row).model_dump(),
+            request=exchange.request,
+            response=exchange.response,
         )
 
     async def counts_for(self, bases: list[KnowledgeBase]) -> dict[UUID, CollectionCounts]:

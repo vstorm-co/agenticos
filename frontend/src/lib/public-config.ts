@@ -45,9 +45,7 @@ export interface PublicConfig {
    * The chat composer's ceiling, in megabytes.
    *
    * The composer refuses above it before reading the file, so it has to match the
-   * backend's `CHAT_MAX_UPLOAD_SIZE_MB` - the chat surface's own limit, not the
-   * knowledge base's larger `MAX_UPLOAD_SIZE_MB`. It defaulted to 50 once and the
-   * client accepted, read and sent in full a file the server refused at 10 (#498).
+   * backend's `CHAT_MAX_UPLOAD_SIZE_MB` even when the operator changes it (#498).
    */
   chatMaxUploadSizeMb: number;
   /** The identity providers the sign-in page offers, in the order configured. */
@@ -86,7 +84,7 @@ export const DEFAULT_PUBLIC_CONFIG: PublicConfig = {
   wsUrl: "ws://localhost:8000",
   artifactUrl: "http://localhost:8000",
   siteUrl: "http://localhost:3000",
-  chatMaxUploadSizeMb: 10,
+  chatMaxUploadSizeMb: 100,
   oauthProviders: ["google", "oidc", "ldap", "kerberos"],
   oidcDisplayName: "SSO",
   oidcIcon: null,

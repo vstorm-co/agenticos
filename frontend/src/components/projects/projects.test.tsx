@@ -291,7 +291,7 @@ describe("CreateProjectDialog", () => {
       description: "Q3",
       instructions: "Be brief.",
       default_agent_id: "a-1",
-      backend: "state",
+      backend: "auto",
       visibility: "private",
       group_ids: [],
       user_ids: [],
@@ -662,6 +662,81 @@ describe("ProjectFiles", () => {
     expect(files.remove.mutateAsync).toHaveBeenCalledTimes(1);
   });
 
+  it("accepts a folder on an empty project and preserves all batches of nested entries", async () => {
+    files.listing.mockReturnValue({ ...files.listing(), items: [], total: 0 });
+    wrap(<ProjectFiles project={aProject()} />);
+    const first = new File(["a"], "first.txt");
+    const last = new File(["b"], "last.txt");
+    const loose = new File(["c"], "loose.txt");
+    const entry = (file: File) => ({
+      isFile: true,
+      isDirectory: false,
+      name: file.name,
+      file: (done: (value: File) => void) => done(file),
+    });
+    function directory(name: string, ...batches: object[][]) {
+      return {
+        isDirectory: true,
+        name,
+        createReader: () => ({
+          readEntries: (done: (batch: object[]) => void) => done(batches.shift() ?? []),
+        }),
+      };
+    }
+    const root = directory("example", [entry(first)], [directory("nested", [entry(last)])]);
+    const target = screen.getByText("Nothing in this project yet");
+    const drop = (folder: object) =>
+      fireEvent.drop(target, {
+        dataTransfer: {
+          types: ["Files"],
+          files: [],
+          items: [
+            { kind: "file", webkitGetAsEntry: () => folder },
+            { kind: "file", getAsFile: () => loose },
+          ],
+        },
+      });
+    drop(root);
+    await waitFor(() =>
+      expect(files.upload.mutate).toHaveBeenCalledExactlyOnceWith({
+        folder: "",
+        files: [
+          { file: first, relativePath: "example/first.txt" },
+          { file: last, relativePath: "example/nested/last.txt" },
+          loose,
+        ],
+      }),
+    );
+    drop({
+      isDirectory: true,
+      createReader: () => ({
+        readEntries: () => {
+          throw new Error("unreadable");
+        },
+      }),
+    });
+    drop(directory("unsupported", [{ name: "unreadable", isDirectory: false, isFile: false }]));
+    fireEvent.drop(target, {
+      dataTransfer: {
+        types: ["Files"],
+        files: [],
+        items: [
+          { kind: "file", webkitGetAsEntry: () => directory("empty") },
+          { kind: "file", getAsFile: () => null },
+        ],
+      },
+    });
+    fireEvent.drop(target, {
+      dataTransfer: {
+        types: ["Files"],
+        files: [],
+        items: [{ kind: "file", webkitGetAsEntry: () => directory("empty") }],
+      },
+    });
+    await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(4));
+    expect(files.upload.mutate).toHaveBeenCalledTimes(1);
+  });
+
   it("opens an empty project on a place to drop its first files", async () => {
     files.listing.mockReturnValue({ ...files.listing(), items: [], total: 0 });
     wrap(<ProjectFiles project={aProject()} />);
@@ -913,8 +988,7 @@ describe("native project folders", () => {
     const created = vi.fn();
     wrap(<CreateProjectDialog open onOpenChange={vi.fn()} onCreated={created} />);
     await userEvent.type(screen.getByLabelText("Name"), "Local project");
-    await userEvent.click(screen.getByRole("combobox", { name: "Project sandbox" }));
-    await userEvent.click(screen.getByRole("option", { name: "Computer · your files" }));
+    await userEvent.click(screen.getByRole("button", { name: "Computer" }));
     expect(screen.getByRole("button", { name: "Create" })).toBeDisabled();
     await userEvent.click(screen.getByRole("button", { name: "Approve folder" }));
     expect(nativeProject.bind).not.toHaveBeenCalled();
@@ -964,16 +1038,16 @@ it("offers the project editor and wires a rename to the project's mutation", asy
   );
 });
 
-it("defaults new projects to shared stored files without selecting a container", async () => {
+it("defaults new projects to automatic selection, with a files-only fallback", async () => {
   projects.create.mutateAsync.mockResolvedValue(aProject({ backend: "state" }));
   wrap(<CreateProjectDialog open onOpenChange={vi.fn()} onCreated={vi.fn()} />, true);
-  expect(screen.getByRole("combobox", { name: "Project sandbox" })).toHaveTextContent(
-    "Stored files only",
+  expect(screen.getByRole("combobox", { name: "Sandbox connection" })).toHaveTextContent(
+    "Automatic",
   );
   await userEvent.type(screen.getByLabelText("Name"), "Notes");
   await userEvent.click(screen.getByRole("button", { name: "Create" }));
   expect(projects.create.mutateAsync).toHaveBeenCalledWith(
-    expect.objectContaining({ backend: "state", name: "Notes" }),
+    expect.objectContaining({ backend: "auto", name: "Notes" }),
   );
 });
 
@@ -1080,9 +1154,9 @@ it("creates a project without asking for instructions, while keeping optional se
 it.each(["auto", "service"])("retains an explicit %s project sandbox selection", async (choice) => {
   wrap(<CreateProjectDialog open onOpenChange={vi.fn()} onCreated={vi.fn()} />, true);
   await userEvent.type(screen.getByLabelText("Name"), "Build");
-  await userEvent.click(screen.getByRole("combobox", { name: "Project sandbox" }));
+  await userEvent.click(screen.getByRole("combobox", { name: "Sandbox connection" }));
   await userEvent.click(
-    screen.getByRole("option", { name: choice === "auto" ? /Automatic/ : "Build host" }),
+    screen.getByRole("option", { name: choice === "auto" ? /Automatic/ : /^Build host/ }),
   );
   await userEvent.click(screen.getByRole("button", { name: "Create" }));
   expect(projects.create.mutateAsync).toHaveBeenCalledWith(
@@ -1092,7 +1166,7 @@ it.each(["auto", "service"])("retains an explicit %s project sandbox selection",
         : { backend: "service", sandbox_connection_id: "host" },
     ),
   );
-  expect(screen.getByRole("combobox", { name: "Project sandbox" })).toHaveTextContent(
-    "Stored files only",
+  expect(screen.getByRole("combobox", { name: "Sandbox connection" })).toHaveTextContent(
+    "Automatic",
   );
 });

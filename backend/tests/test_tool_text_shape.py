@@ -227,7 +227,8 @@ class TestEveryToolSaysWhatItReturns:
 
         capability = build_tool_search("auto", max_results=10)
 
-        assert capability.tool_description == SEARCH_TEXT.render()
+        assert SEARCH_TEXT.summary in capability.tool_description
+        assert "at most 10 matches in total" in capability.tool_description
         assert "<returns>" in SEARCH_TEXT.render()
 
 

@@ -5,6 +5,7 @@ import posixpath
 import sys
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
+from hashlib import sha256
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Literal
@@ -312,6 +313,26 @@ async def test_selecting_files_does_not_move_the_agent_command_target(
     await setup.selector.select_execution("project")
     second = await setup.selector.workspace.run(["/bin/pwd"], timeout=5)
     assert second.stdout.strip() == str(project_root.resolve())
+
+
+async def test_csv_inspection_uses_only_the_selected_project(
+    setup: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    project_id = uuid4()
+    await setup.selector.select(project_id)
+    data = b"ID;Body\r\n1;Do not send this to the model"
+    await setup.project.write_bytes("mail.csv", data)
+    assert json.loads(await setup.selector.csv_header("mail.csv", None)) == {
+        "delimiter": ";",
+        "project_id": str(project_id),
+        "path": "mail.csv",
+        "sha256": sha256(data).hexdigest(),
+        "size_bytes": len(data),
+        "untrusted": {"columns": ["ID", "Body"]},
+    }
+    monkeypatch.setattr(module.settings, "TABLES_MAX_IMPORT_BYTES", 1)
+    with pytest.raises(BadRequestError, match="within the table import limit"):
+        await setup.selector.csv_header("mail.csv", ";")
 
 
 async def test_files_only_agent_has_real_project_files_without_an_executor(

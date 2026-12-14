@@ -20,6 +20,6 @@ describe("Upload queue", () => {
   it("shows the complete queue when no limit is requested", () => {
     render(<UploadProgressList uploads={uploads} />);
     expect(screen.getAllByRole("progressbar")).toHaveLength(5);
-    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveClass("fixed");
   });
 });

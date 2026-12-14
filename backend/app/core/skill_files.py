@@ -14,8 +14,8 @@ _METADATA = TypeAdapter(dict[str, JsonValue])
 
 ResourceEncoding = Literal["utf8", "base64"]
 type SkillMarkdown = Annotated[str, StringConstraints(strip_whitespace=False)]
-MAX_SKILL_FILE_BYTES = 8 * 1024 * 1024
-MAX_SKILL_PACKAGE_BYTES = 32 * 1024 * 1024
+MAX_SKILL_FILE_BYTES = 100 * 1024 * 1024
+MAX_SKILL_PACKAGE_BYTES = 100 * 1024 * 1024
 MAX_SKILL_PACKAGE_FILES = 1024
 MAX_ENCODED_SKILL_FILE_CHARS = 4 * ((MAX_SKILL_FILE_BYTES + 2) // 3)
 
@@ -34,7 +34,7 @@ def decode_skill_file(content: str, encoding: ResourceEncoding = "utf8") -> byte
         raw = content.encode("utf-8")
     else:
         if len(content) > MAX_ENCODED_SKILL_FILE_CHARS:
-            raise ValueError("A skill file exceeds the 8 MiB limit")
+            raise ValueError("A skill file exceeds the 100 MiB limit")
         try:
             raw = base64.b64decode(content, validate=True)
         except (binascii.Error, ValueError) as exc:
@@ -42,7 +42,7 @@ def decode_skill_file(content: str, encoding: ResourceEncoding = "utf8") -> byte
         if base64.b64encode(raw).decode("ascii") != content:
             raise ValueError("A binary skill file needs canonical base64 content")
     if len(raw) > MAX_SKILL_FILE_BYTES:
-        raise ValueError("A skill file exceeds the 8 MiB limit")
+        raise ValueError("A skill file exceeds the 100 MiB limit")
     return raw
 
 
@@ -53,7 +53,7 @@ def encode_skill_file(raw: bytes) -> EncodedSkillFile:
     cannot disagree about a shared body. Existing text hashes remain unchanged.
     """
     if len(raw) > MAX_SKILL_FILE_BYTES:
-        raise ValueError("A skill file exceeds the 8 MiB limit")
+        raise ValueError("A skill file exceeds the 100 MiB limit")
     try:
         text = raw.decode("utf-8")
     except UnicodeDecodeError:

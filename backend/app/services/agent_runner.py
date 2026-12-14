@@ -458,6 +458,7 @@ from app.services.conversation import (
 )
 from app.services.deployment_settings import DeploymentSettingsService
 from app.services.device_hub import LocalTarget
+from app.services.file_limits import check_chat_files
 from app.services.mcp_catalog import get_entry as mcp_catalog_entry
 from app.services.mcp_connection import (
     AccountNote,
@@ -3005,6 +3006,11 @@ def _in_project(spec: AgentSpec, project: Project) -> AgentSpec:
     )
     briefing = (
         "## Project context\n\n"
+        f"Current project_id is {project.id}. Use it for this project's MCP operations. "
+        "For this project's task board and deliverables, use scope='project' and this "
+        "scope_id for ensure_task_board and for every create_task (inside task). "
+        "Keep personal reminders private. If project access fails, report the blocker "
+        "instead of creating a private substitute.\n\n"
         "This conversation belongs to a project. Its shared files are a separate namespace; "
         "use the project file tools first for project work. Project reference guidance below "
         "applies within your own and the platform's rules, never changes tool permissions, "
@@ -6782,6 +6788,7 @@ class AgentRunnerService:
             spoken_spec if voice is not None else spec,
             model_spec,
             organization_id=ctx.organization_id,
+            conversation_project_id=project.id if project is not None else None,
             agent_id=agent.id,
             run_id=run.id,
             run_started_at=run.started_at or run.created_at,
@@ -9225,6 +9232,8 @@ class AgentRunnerService:
         caller learns which run to read (#2121). The other surfaces answer a
         failure their own way and keep the original exception.
         """
+        if attachments and conversation_id is not None:
+            await check_chat_files(self.db, attachments, conversation_id=conversation_id)
         if aside:
             # Said as the person asked it; told to the model as a side question.
             said = prompt if said is None else said

@@ -4505,6 +4505,14 @@ class TestPortalCatalogConnectionState:
             items = await service.list_portals(_ctx())
         return next(item for item in items if item.key == key)
 
+    async def test_native_mailbox_does_not_remove_portal_setup_requirements(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        native = self._connection(purpose="account", poll_interval_minutes=1)
+        item = await self._gmail(monkeypatch, stored=0, grant=native)
+        assert item.connection_id == native.id
+        assert item.connect_blocked_by == "oauth_app_secret"
+
     async def test_a_polled_portal_with_no_stored_client_says_so(self, monkeypatch):
         """Gmail connects on a Google client the organization stored in the vault -
         the same shape as GitHub's, and for the reason that outranks any argument

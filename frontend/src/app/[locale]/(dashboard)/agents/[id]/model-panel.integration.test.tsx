@@ -297,6 +297,7 @@ describe("the Builder's model panel", () => {
     await mount();
 
     expect(await screen.findByRole("combobox", { name: "Model" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /Use a saved model/ }));
     expect(screen.getByRole("button", { name: "Remove openai default" })).toBeInTheDocument();
   });
 

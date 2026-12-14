@@ -1,7 +1,5 @@
 "use client";
 
-import { NativeDisclosure } from "@/components/ui/native-disclosure";
-
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Check, KeyRound, RefreshCw, Trash2 } from "lucide-react";
 
@@ -19,7 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Badge, Button, Label } from "@/components/ui";
+import { Badge, Button, Label, MoreOptions } from "@/components/ui";
 import { useModelProviders, useSecretPurposes } from "@/hooks";
 import { useChanged } from "@/hooks/use-changed";
 import type { ProfilesStatus } from "@/hooks/use-model-providers";
@@ -374,7 +372,7 @@ export function ModelProfilePicker({
   }
 
   return (
-    <div className="space-y-3">
+    <div className="flex flex-col gap-2">
       {current}
       {cachedFailure}
 
@@ -424,13 +422,12 @@ export function ModelProfilePicker({
       {offered.length === 0 && profilesStatus === "failed" && failed}
 
       {offered.length > 0 && (
-        <NativeDisclosure className="group">
-          <summary className="text-muted-foreground hover:text-foreground flex cursor-pointer items-center gap-1.5 text-xs">
-            {t("useSavedModelCount", {
-              count: offered.filter((profile) => usable(profile) || profile.id === value).length,
-            })}
-          </summary>
-          <div className="mt-2 space-y-2">
+        <MoreOptions
+          label={t("useSavedModelCount", {
+            count: offered.filter((profile) => usable(profile) || profile.id === value).length,
+          })}
+        >
+          <div className="space-y-2">
             {list}
             <div className="flex items-center gap-2">
               <p className="text-muted-foreground min-w-0 flex-1 text-xs">
@@ -439,7 +436,7 @@ export function ModelProfilePicker({
               {refresh}
             </div>
           </div>
-        </NativeDisclosure>
+        </MoreOptions>
       )}
     </div>
   );
