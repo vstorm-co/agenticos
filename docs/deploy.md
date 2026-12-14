@@ -415,7 +415,7 @@ Install the template inside the `http` context, for example as
 `/etc/nginx/conf.d/agenticos.conf`, then run `nginx -t` before reloading.
 
 The API host and the console's listed multipart upload routes set
-`client_max_body_size 55m;`: the largest of
+`client_max_body_size 105m;`: the largest of
 `MAX_UPLOAD_SIZE_MB`, `CHAT_MAX_UPLOAD_SIZE_MB`, `EMBED_MAX_UPLOAD_SIZE_MB` and
 `ML_MAX_UPLOAD_SIZE_MB`, plus 5 MiB for multipart framing. Raise **both** proxy
 limits when raising that largest setting. Nginx otherwise defaults to 1 MiB,

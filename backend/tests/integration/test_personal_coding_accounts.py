@@ -342,7 +342,7 @@ async def test_private_task_lifecycle_copies_results_and_always_closes(
         ) -> OpenWorkspace | None:
             assert scope_override == "user" and identity.project_id is None
             assert identity.namespace is not None
-            assert identity.run_id is not None and identity.run_id != run.deps.run_id
+            assert identity.run_id is not None and identity.run_id == run.deps.run_id
             identifiers.append(identity.run_id)
             if ending == "missing_workspace":
                 return None
@@ -551,6 +551,7 @@ async def test_private_task_lifecycle_copies_results_and_always_closes(
     assert not redis.values and len(identifiers) == 1
     assert (shared / "app.py").read_text() == "old"
     if ending in ("success", "codex", "wait"):
+        assert archive_path != f"coding-results/{run.deps.run_id}.zip"
         with ZipFile(BytesIO(await parent.read_bytes(archive_path))) as archive:
             assert archive.read("app.py") == b"new"
     elif ending != "cleanup":

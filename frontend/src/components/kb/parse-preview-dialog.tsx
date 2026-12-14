@@ -1,6 +1,6 @@
 "use client";
 
-import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import { useCallback, useRef, useState, type ReactNode } from "react";
 import { CheckCircle2, CircleDashed, FileText, Loader2, TriangleAlert, X } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -11,6 +11,7 @@ import { BesideOriginal, ParsedCounts, ParsedPreview } from "@/components/kb/bes
 import { StoredJson } from "@/components/kb/file-viewer";
 import {
   Button,
+  Checkbox,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -18,17 +19,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui";
+import { useParseDocuments, type UploadProgress } from "@/hooks/use-knowledge-bases";
 import { getErrorMessage } from "@/lib/api-error";
 import { DIALOG_WINDOW } from "@/lib/dialog-sizes";
 import { resolveFileKind } from "@/lib/file-kinds";
 import { qk } from "@/lib/query-keys";
 import { ragStatus } from "@/lib/rag-status";
-import {
-  getKBDocument,
-  getParsedKBDocument,
-  indexKBDocument,
-  parseKBDocument,
-} from "@/lib/rag-api";
+import { getKBDocument, getParsedKBDocument, indexKBDocument } from "@/lib/rag-api";
 import { cn } from "@/lib/utils";
 import type { KBDocument } from "@/types";
 
@@ -128,6 +125,7 @@ interface ParsePreviewDialogProps {
   /** Named in the title of a batch; an opened document names it where it is known. */
   kbName?: string;
   items: StagedFile[];
+  progress?: UploadProgress[];
   /** Take one file out of the batch, deleting its stored original if there is one. */
   onRemove: (item: StagedFile) => void;
   onClose: () => void;
@@ -160,6 +158,7 @@ export function ParsePreviewDialog({
   kbId,
   kbName,
   items,
+  progress,
   onRemove,
   onClose,
   onIndexed,
@@ -169,9 +168,12 @@ export function ParsePreviewDialog({
 }: ParsePreviewDialogProps) {
   const t = useTranslations("kb");
   const tErrors = useTranslations("errors");
-  const queryClient = useQueryClient();
+  const parseDocuments = useParseDocuments(kbId);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const tf = useTranslations("files");
+  // Include new arrivals by default, but never undo the user's choice as each upload settles.
+  const [excluded, setExcluded] = useState(new Set<string>());
 
   const rows = useQueries({
     queries: items.filter(isStored).map(({ documentId }) => ({
@@ -193,28 +195,20 @@ export function ParsePreviewDialog({
 
   const states = items.map((item) => ({ item, state: fileState(item, rowOf(item)) }));
   const selected = items.find((item) => item.key === selectedKey) ?? items[0];
+  const included = states.filter(({ item }) => !excluded.has(item.key));
+  const allSelected = included.length === items.length;
   const storedIn = (...wanted: FileState[]) =>
-    states.flatMap(({ item, state }) => (isStored(item) && wanted.includes(state) ? [item] : []));
+    included.flatMap(({ item, state }) => (isStored(item) && wanted.includes(state) ? [item] : []));
   const parsable = storedIn("stored", "parseFailed");
   // A file still parsing counts: the button waits for it rather than leaving it out.
   const indexable = storedIn("stored", "parsed", "parseFailed", "parsing");
-  const settling = states.some(({ state }) => state === "uploading" || state === "parsing");
+  const settling = included.some(({ state }) => state === "uploading" || state === "parsing");
+  const uploading = included.some(({ state }) => state === "uploading");
 
   const parse = async (targets: StoredFile[]) => {
     setBusy(true);
     try {
-      for (const { documentId } of targets) {
-        try {
-          await parseKBDocument(documentId);
-          // A stored parse is cached forever; this one replaces it.
-          queryClient.removeQueries({ queryKey: qk.kb.documentParsed(kbId, documentId) });
-          await queryClient.invalidateQueries({
-            queryKey: qk.kb.documentRow(kbId, documentId),
-          });
-        } catch (error) {
-          toast.error(getErrorMessage(error, tErrors));
-        }
-      }
+      await parseDocuments(targets.map((target) => target.documentId));
     } finally {
       setBusy(false);
     }
@@ -273,49 +267,89 @@ export function ParsePreviewDialog({
         >
           {/* One opened document needs no list beside it: its name is the title. */}
           {!document && (
-            <ul
-              className="max-h-40 scrollbar-thin space-y-1 overflow-y-auto md:max-h-none"
-              aria-label={t("previewFiles")}
-            >
-              {states.map(({ item, state }) => (
-                <li key={item.key} className="group flex items-center gap-1">
-                  <button
-                    type="button"
-                    aria-current={item.key === selected?.key ? "true" : undefined}
-                    onClick={() => setSelectedKey(item.key)}
-                    className={cn(
-                      "hover:bg-muted flex min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2 py-2 text-left",
-                      item.key === selected?.key && "bg-muted",
+            <div className="flex min-h-0 min-w-0 flex-col gap-1">
+              {!readOnly && (items.length > 1 || !allSelected) && (
+                <label className="text-muted-foreground flex min-h-9 items-center gap-2 px-2 text-xs font-medium">
+                  <Checkbox
+                    aria-label={tf("selectAll")}
+                    checked={allSelected || (included.length > 0 && "indeterminate")}
+                    disabled={busy}
+                    onCheckedChange={(checked) =>
+                      setExcluded(new Set(checked ? [] : items.map(({ key }) => key)))
+                    }
+                  />
+                  {tf("selectedCount", { count: included.length })}
+                </label>
+              )}
+              <ul
+                className="max-h-40 min-h-0 scrollbar-thin space-y-1 overflow-y-auto md:max-h-none"
+                aria-label={t("previewFiles")}
+              >
+                {states.map(({ item, state }) => (
+                  <li key={item.key} className="group flex items-center gap-1 ps-2">
+                    {!readOnly && (items.length > 1 || !allSelected) && (
+                      <Checkbox
+                        aria-label={tf("selectNamed", { name: item.filename })}
+                        disabled={busy}
+                        checked={!excluded.has(item.key)}
+                        onCheckedChange={(checked) =>
+                          setExcluded((previous) => {
+                            const next = new Set(previous);
+                            if (checked) next.delete(item.key);
+                            else next.add(item.key);
+                            return next;
+                          })
+                        }
+                      />
                     )}
-                  >
-                    <span className="bg-muted relative flex h-8 w-8 shrink-0 items-center justify-center rounded-md">
-                      <FileIcon name={item.filename} className="text-muted-foreground h-4 w-4" />
-                      <span className="bg-card absolute -right-1 -bottom-1 rounded-full">
-                        <StateIcon state={state} />
-                      </span>
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="text-foreground block truncate text-sm">
-                        {item.filename}
-                      </span>
-                      <StateLabel state={state} row={rowOf(item)} />
-                    </span>
-                  </button>
-                  {!document && state !== "uploading" && state !== "parsing" && (
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-7 w-7 shrink-0"
-                      aria-label={t("previewRemove", { name: item.filename })}
-                      disabled={busy}
-                      onClick={() => onRemove(item)}
+                    <button
+                      type="button"
+                      aria-current={item.key === selected?.key ? "true" : undefined}
+                      onClick={() => setSelectedKey(item.key)}
+                      className={cn(
+                        "hover:bg-muted flex min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2 py-2 text-left",
+                        item.key === selected?.key && "bg-muted",
+                      )}
                     >
-                      <X className="h-3.5 w-3.5" />
-                    </Button>
-                  )}
-                </li>
-              ))}
-            </ul>
+                      <span className="bg-muted relative flex h-8 w-8 shrink-0 items-center justify-center rounded-md">
+                        <FileIcon name={item.filename} className="text-muted-foreground h-4 w-4" />
+                        <span className="bg-card absolute -right-1 -bottom-1 rounded-full">
+                          <StateIcon state={state} />
+                        </span>
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="text-foreground block truncate text-sm">
+                          {item.filename}
+                        </span>
+                        <StateLabel
+                          state={state}
+                          row={rowOf(item)}
+                          percent={
+                            state === "uploading"
+                              ? progress?.find((entry) => entry.filename === item.filename)?.percent
+                              : undefined
+                          }
+                        />
+                      </span>
+                    </button>
+                    {!readOnly && state !== "uploading" && state !== "parsing" ? (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7 shrink-0"
+                        aria-label={t("previewRemove", { name: item.filename })}
+                        disabled={busy}
+                        onClick={() => onRemove(item)}
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </Button>
+                    ) : (
+                      <span aria-hidden className="size-7 shrink-0" />
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
 
           {selected !== undefined && (
@@ -347,16 +381,18 @@ export function ParsePreviewDialog({
               {t("previewClose")}
             </Button>
             {/* One document parses from its own pane; a batch has a button for all. */}
-            {!document && (
+            {!document && !readOnly && (
               <Button
                 variant="outline"
-                disabled={busy || parsable.length === 0}
+                disabled={busy || uploading || parsable.length === 0}
                 onClick={() => void parse(parsable)}
               >
-                {t("previewParseAll")}
+                {allSelected
+                  ? t("previewParseAll")
+                  : t("previewParseSelected", { count: parsable.length })}
               </Button>
             )}
-            {(!document || (!readOnly && indexable.length > 0)) && (
+            {!readOnly && (!document || indexable.length > 0) && (
               <Button
                 disabled={busy || settling || indexable.length === 0}
                 onClick={() => void index()}
@@ -372,7 +408,15 @@ export function ParsePreviewDialog({
   );
 }
 
-function StateLabel({ state, row }: { state: FileState; row: KBDocument | undefined }) {
+function StateLabel({
+  state,
+  row,
+  percent,
+}: {
+  state: FileState;
+  row: KBDocument | undefined;
+  percent?: number | null;
+}) {
   const t = useTranslations("kb");
   const tStatus = useTranslations("ragStatus");
   const withParser = (label: string) => (row?.parser ? `${label} · ${row.parser}` : label);
@@ -387,7 +431,12 @@ function StateLabel({ state, row }: { state: FileState; row: KBDocument | undefi
     indexed: withParser(tStatus("done")),
     indexFailed: tStatus("error"),
   }[state];
-  return <span className="text-muted-foreground block text-xs">{label}</span>;
+  return (
+    <span className="text-muted-foreground block truncate text-xs tabular-nums" title={label}>
+      {label}
+      {percent != null && ` ${percent}%`}
+    </span>
+  );
 }
 
 function StateIcon({ state }: { state: FileState }) {

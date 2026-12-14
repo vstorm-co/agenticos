@@ -1,6 +1,8 @@
 # Web research
 
 Exposes `web_search` over the deployment's configured search backend.
+Only Keenable exposes the optional `objective` argument because its API uses it
+to rerank results for what the agent wants to find.
 
 Scoped by `web:read`, so an organization that must not let agents reach the
 public internet simply does not grant it - no per-agent discipline required.

@@ -96,6 +96,8 @@ class AgentDeps:
     # The thread the run answers in, where it has one. What a tool keeps between
     # turns is the conversation's, even in a sandbox several conversations share.
     conversation_id: UUID | None = None
+    # The conversation's admitted project, independent of temporary file selections.
+    conversation_project_id: UUID | None = None
     # A durable delegation or its result, assigned by the runner and restored on resume.
     conversation_task_id: UUID | None = None
 
@@ -287,6 +289,7 @@ class AgentDeps:
             run_id=self.run_id,
             run_started_at=self.run_started_at,
             conversation_id=self.conversation_id,
+            conversation_project_id=self.conversation_project_id,
             ask_user=self.ask_user,
             ask_questions=None if self.parks_questions else self.ask_questions,
             redacts_question_secrets=self.redacts_question_secrets,

@@ -1,5 +1,5 @@
 ---
-source_sha: "1cca91524260"
+source_sha: "5572fb742ac8"
 ---
 
 # Modelle und Provider { #models-and-providers }
@@ -193,15 +193,7 @@ bearbeiten Sie das Profil an Ort und Stelle: `PATCH /providers/model-profiles/{i
 Jeder Agent auf dem Profil nutzt die Änderung ab seinem nächsten Run. Niemand
 muss etwas neu veröffentlichen.
 
-Im Modellbereich des Builders und in jeder anderen Modellauswahl (Wissensbasen,
-Onboarding, Gedächtnispflege, Chat) speichert sich eine Wahl aus einer Liste
-selbst: ein anderes Modell ist sofort gewählt, und ein anderer Schlüssel, eine
-andere API oder Region des verwendeten Modells ändert es an Ort und Stelle, und
-jeder Agent auf diesem Modell folgt. Was Sie eintippen, wartet auf eine
-Schaltfläche: ein Endpunkt zeigt **Modell aktualisieren** beim verwendeten Modell
-und **Modell hinzufügen** bei einem neuen, ebenso ein Modell, dem Sie einen
-eigenen Namen geben. Mit **Nennen Sie ihn anders** erhält nur dieser Agent ein
-eigenes Modell.
+Im Builder zeigt das Feld **Schlüssel** die verfügbaren Vault-Schlüssel für den gewählten Anbieter. Beim Öffnen wird die Liste aktualisiert. Ist der gespeicherte Schlüssel nicht verfügbar, wählen Sie einen Ersatz. Mit **Modell aktualisieren** bestätigen Sie die Änderung für alle Agents mit diesem Profil. Um das bisherige Profil zu behalten, öffnen Sie **Profileinstellungen**, geben Sie einen neuen **Namen** ein und wählen Sie **Modell hinzufügen**.
 
 Eine Bearbeitung folgt denselben Regeln wie das Anlegen und braucht dieselbe
 Berechtigung `connections:manage`. Ein neuer Schlüssel muss im Vault dieser

@@ -1,5 +1,5 @@
 ---
-source_sha: "0304d800145c"
+source_sha: "2782e98a54d7"
 ---
 
 # Skille { #skills }
@@ -58,7 +58,7 @@ W kreatorze agenta wybierz **Skills → New skill**, aby napisać skill bez opus
 
 W **Skills → Importuj pakiet** wybierz folder lub ZIP z głównym `SKILL.md`, opcjonalnie w jednym folderze nadrzędnym. Podgląd pokazuje nazwę, opis, ścieżki zasobów, formaty binarne/tekstowe i liczbę bajtów. Import tworzy prywatny skill z kompletną, niezmienną pierwszą wersją. Zajęta nazwa powoduje odmowę, bez nadpisywania. Podgląd nie tworzy rekordów; zapis ponownie sprawdza bajty i odcisk podglądu.
 
-Pakiet może zawierać skrypty, dokumenty, obrazy i szablony binarne. Import wyłącznie zapisuje pliki: nie uruchamia skryptów ani testów i nie pobiera ani nie instaluje zależności. Limity: 8 MiB na plik, 32 MiB na pakiet i 1024 elementy; ZIP sprawdzamy również po dekompresji. Odrzucamy traversal, ścieżki absolutne, linki, pliki specjalne, duplikaty oraz archiwa szyfrowane lub niewspierane.
+Pakiet może zawierać skrypty, dokumenty, obrazy i szablony binarne. Import wyłącznie zapisuje pliki: nie uruchamia skryptów ani testów i nie pobiera ani nie instaluje zależności. Limity: 100 MiB na plik, 100 MiB na pakiet i 1024 elementy; ZIP sprawdzamy również po dekompresji. Odrzucamy traversal, ścieżki absolutne, linki, pliki specjalne, duplikaty oraz archiwa szyfrowane lub niewspierane.
 
 `name`, `description` i instrukcje trafiają do pól skilla. Pozostały frontmatter to wersjonowane, nieaktywne metadane JSON. `SKILL.md` renderujemy jako bezpieczny kanoniczny YAML bez zachowywania komentarzy i formatowania. Niebezpieczne tagi, aliasy, duplikaty, nietekstowe klucze, wartości spoza JSON i nadmierna głębokość powodują odmowę. `allowed-tools` nie przyznaje narzędzi ani wyjątków od Approval.
 

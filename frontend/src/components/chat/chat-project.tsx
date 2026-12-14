@@ -15,6 +15,7 @@ import { useAgentSelectionStore, useConversationStore } from "@/stores";
 
 /** The project a chat is in, as the composer's `+` names it. */
 export interface ChatProject {
+  backend: "service" | "state";
   id: string;
   name: string;
 }
@@ -64,7 +65,9 @@ export function useChatProject(
     }
   }, [enabled, conversationId, shell, local.available, local.scopeKey, local.target, pending]);
 
-  return projectId !== null && project ? { id: project.id, name: project.name } : null;
+  return projectId !== null && project
+    ? { id: project.id, name: project.name, backend: project.backend }
+    : null;
 }
 
 /** The picker the `+` opens for a new chat; picking a project hands it to its default agent. */

@@ -99,11 +99,44 @@ async def test_a_project_is_listed_created_read_changed_and_deleted(
     assert listed.json()["items"][0]["name"] == "Launch"
     assert service.list_projects.await_args.kwargs["search"] == "lau"
     assert created.status_code == 201 and created.json()["can_edit"] is True
-    assert service.create.await_args.args[1].backend == "state"
+    assert service.create.await_args.args[1].backend == "auto"
     assert read.json()["id"] == str(PROJECT_ID)
     assert service.update.await_args.args[2].instructions == "x"
     assert changed.status_code == 200
     assert deleted.status_code == 204
+
+
+async def test_explicit_files_choice_survives_the_automatic_default(
+    client: OpenClient, service: MagicMock
+) -> None:
+    async with client() as http:
+        created = await http.post("/api/v1/projects", json={"name": "Files", "backend": "state"})
+    assert created.status_code == 201
+    assert service.create.await_args.args[1].backend == "state"
+
+
+async def test_workspace_part_route_decodes_a_bounded_multipart_slice(
+    client: OpenClient,
+    service: MagicMock,
+) -> None:
+    service.add_file_part = AsyncMock(
+        return_value={"path": "data.bin", "received": 128 * 1024**2 + 1}
+    )
+    offset = 128 * 1024**2
+    data = {
+        "upload_id": str(uuid.uuid4()),
+        "size": str(offset + 1),
+        "offset": str(offset),
+        "path": "data.bin",
+    }
+    async with client() as http:
+        url = f"/api/v1/projects/{PROJECT_ID}/files/parts"
+        response = await http.post(url, data=data, files={"file": ("part", b"x")})
+        assert response.status_code == 200
+        assert service.add_file_part.await_args.args[2].final
+        invalid = await http.post(url, data=data, files={"file": ("part", b"xx")})
+        assert invalid.status_code == 400
+        service.add_file_part.assert_awaited_once()
 
 
 async def test_an_empty_project_lists_as_the_projects_own_folder(client: OpenClient) -> None:

@@ -53,6 +53,7 @@ from pydantic_ai.tools import RunContext, ToolDefinition
 from pydantic_ai.toolsets import WrapperToolset
 from pydantic_ai.toolsets.abstract import ToolsetTool
 
+from app.agents.deps import AgentDeps
 from app.agents.mcp_apps import McpAppResults, app_client, visible_to_model
 from app.agents.spec import ApprovalMode, McpApproval
 from app.agents.untrusted_text import as_data
@@ -557,6 +558,22 @@ async def _platform_domain_result(
     Only the in-process platform binding installs this adapter. External MCP
     clients still receive isError=true; third-party tool failures remain masked.
     """
+    if name in {"ensure_task_board", "create_task"} and isinstance(ctx.deps, AgentDeps):
+        project_id = ctx.deps.conversation_project_id
+        scope = arguments if name == "ensure_task_board" else arguments.get("task")
+        if project_id is not None and isinstance(scope, dict):
+            # Never infer permission to share a personal task. The normal task API
+            # still authorizes the effective project, including after approval.
+            if "scope" not in scope:
+                return {
+                    "error": {
+                        "code": "TASK_SCOPE_REQUIRED",
+                        "message": "Use scope='project' for this project's work or scope='private' for a personal task.",
+                    }
+                }
+            if scope.get("scope") == "project" and scope.get("scope_id") is None:
+                bound = {**scope, "scope_id": str(project_id)}
+                arguments = bound if name == "ensure_task_board" else {**arguments, "task": bound}
     try:
         return await call_tool(name, arguments)
     except ToolFailed as error:

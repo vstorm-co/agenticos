@@ -196,7 +196,8 @@ class TestWhatTheModelReads:
         await agent.run("What is our refund policy?")
 
         (search,) = [tool for tool in seen[0].function_tools if tool.name == "search_tools"]
-        assert search.description == SEARCH_TEXT.render()
+        assert SEARCH_TEXT.summary in search.description
+        assert "at most 10 matches in total" in search.description
         assert (
             search.parameters_json_schema["properties"]["queries"]["description"] == SEARCH_QUERIES
         )

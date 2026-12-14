@@ -49,6 +49,7 @@ from app.services.ingestion_config import (
     deployment_defaults,
 )
 from app.services.notifications import NotificationService
+from app.services.rag.activity import document_source
 from app.services.rag.config import DocumentExtensions
 from app.services.rag.connectors import (
     CONNECTOR_REGISTRY,
@@ -413,7 +414,7 @@ async def _run_preview(job: ParseDocument) -> dict[str, Any]:
         async with rag_scratch.parse_source(
             Path(job.filepath), storage_path=storage_path
         ) as file_path:
-            with metered_by(ledger):
+            with metered_by(ledger), document_source(organization_id, job.rag_document_id):
                 document = await processor.process_file(file_path)
     finally:
         await _record_embedding_spend(
@@ -760,7 +761,7 @@ async def _run_ingestion(
         # S3 copies have a worker-local mtime; the trusted tenant comes off the row.
         upload_mtime = file_path.stat().st_mtime if file_path.exists() else None
         try:
-            with metered_by(ledger):
+            with metered_by(ledger), document_source(organization_id, UUID(rag_document_id)):
                 result = await ingester.ingest_file(
                     filepath=file_path,
                     rag_document_id=UUID(rag_document_id),
@@ -1044,7 +1045,7 @@ async def _run_sync(
                     description_cache=_DocumentDescriptionCache(row_id),
                     picture_store=_DocumentPictures(row_id),
                 )
-                with metered_by(ledger):
+                with metered_by(ledger), document_source(organization_id, UUID(row_id)):
                     result = await ingester.ingest_file(
                         filepath=filepath,
                         rag_document_id=UUID(row_id),
@@ -2178,7 +2179,7 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
                             description_cache=_DocumentDescriptionCache(row_id),
                             picture_store=_DocumentPictures(row_id),
                         )
-                        with metered_by(ledger):
+                        with metered_by(ledger), document_source(organization_id, UUID(row_id)):
                             result = await ingester.ingest_file(
                                 filepath=local_path,
                                 rag_document_id=UUID(row_id),

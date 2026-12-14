@@ -282,22 +282,13 @@ class TestCollectingWhatTheAgentChanged:
 
         assert await collect_changes(_Unmeasured(workspace), state) == []
 
-    async def test_frontmatter_the_model_mangled_is_refused_rather_than_guessed_at(self):
-        """The description is what other agents read first; a guess at it is a
-        guess at what this skill claims to be."""
+    @pytest.mark.parametrize(
+        "header", [": : :\nnot: [yaml", "- refunds"], ids=["invalid-yaml", "not-a-mapping"]
+    )
+    async def test_invalid_frontmatter_is_refused_instead_of_guessed(self, header: str) -> None:
         document, workspace = _document()
         state = await materialise(workspace, [_Skill()])
-
-        _write(document, f"{SKILLS_ROOT}/refunds/SKILL.md", "---\n: : :\nnot: [yaml\n---\n\nbody")
-
-        assert await collect_changes(workspace, state) == []
-
-    async def test_frontmatter_that_is_not_a_mapping_is_refused_the_same_way(self):
-        """Valid YAML, wrong shape - a list or a sentence where keys were expected."""
-        document, workspace = _document()
-        state = await materialise(workspace, [_Skill()])
-
-        _write(document, f"{SKILLS_ROOT}/refunds/SKILL.md", "---\n- refunds\n---\n\nbody")
+        _write(document, f"{SKILLS_ROOT}/refunds/SKILL.md", f"---\n{header}\n---\n\nbody")
 
         assert await collect_changes(workspace, state) == []
 

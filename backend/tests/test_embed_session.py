@@ -255,8 +255,18 @@ class TestWhichFilesAVisitorMayAttach:
     async def test_files_that_are_all_usable_are_passed_through_silently(self):
         session = _session()
         rows = [
-            MagicMock(user_id=session.embed.owner_user_id, message_id=None),
-            MagicMock(user_id=session.embed.owner_user_id, message_id=None),
+            MagicMock(
+                user_id=session.embed.owner_user_id,
+                message_id=None,
+                source_embed_id=session.embed.id,
+                organization_id=session.embed.organization_id,
+            ),
+            MagicMock(
+                user_id=session.embed.owner_user_id,
+                message_id=None,
+                source_embed_id=session.embed.id,
+                organization_id=session.embed.organization_id,
+            ),
         ]
         attached = [uuid.uuid4(), uuid.uuid4()]
 
@@ -266,17 +276,38 @@ class TestWhichFilesAVisitorMayAttach:
         assert usable == rows
         # The ownership half of the rule lives in the query itself (#706), so a
         # stranger's id never resolves to a row for this Python to keep.
+        assert get_many.await_args is not None
         assert get_many.await_args.kwargs["user_id"] == session.embed.owner_user_id
 
     async def test_an_id_that_resolves_to_nothing_usable_is_dropped_not_refused(self):
         """Refusing somebody their answer over a stale id in a composer is the
         worse trade, so the turn goes ahead without it."""
         session = _session()
-        mine = MagicMock(user_id=session.embed.owner_user_id, message_id=None)
+        mine = MagicMock(
+            user_id=session.embed.owner_user_id,
+            message_id=None,
+            source_embed_id=session.embed.id,
+            organization_id=session.embed.organization_id,
+        )
         spent = MagicMock(user_id=session.embed.owner_user_id, message_id=uuid.uuid4())
 
-        with patch(f"{MODULE}.chat_file_repo.get_many", AsyncMock(return_value=[mine, spent])):
-            usable = await session._files(MagicMock(), [uuid.uuid4(), uuid.uuid4()])
+        other_page = MagicMock(
+            user_id=session.embed.owner_user_id,
+            message_id=None,
+            source_embed_id=uuid.uuid4(),
+            organization_id=session.embed.organization_id,
+        )
+        member = MagicMock(
+            user_id=session.embed.owner_user_id,
+            message_id=None,
+            source_embed_id=None,
+            organization_id=session.embed.organization_id,
+        )
+        with patch(
+            f"{MODULE}.chat_file_repo.get_many",
+            AsyncMock(return_value=[mine, spent, other_page, member]),
+        ):
+            usable = await session._files(MagicMock(), [uuid.uuid4() for _ in range(4)])
 
         assert usable == [mine]
 

@@ -42,6 +42,12 @@ PROJECTS_CAPABILITY_ID = "projects"
             read_only=True,
         ),
         CapabilityToolInfo(
+            id="inspect_current_project_csv",
+            description="Read only the column names, size and digest of a CSV in the selected project.",
+            side_effecting=False,
+            read_only=True,
+        ),
+        CapabilityToolInfo(
             id="write_project_file",
             description="Save agreed UTF-8 text in the selected project's shared files.",
             side_effecting=True,

@@ -922,8 +922,12 @@ class AgentTriggerService:
                         and portal.key in portal_catalog.MAILBOX_PORTAL_KEYS
                         else None
                     ),
+                    # A native mailbox can back a trigger, but a workflow may
+                    # still need to connect the organization's polling grant.
                     connect_blocked_by=None
-                    if connection is not None and connection.purpose == "account"
+                    if connection is not None
+                    and connection.purpose == "account"
+                    and portal.key not in portal_catalog.MAILBOX_PORTAL_KEYS
                     else _connect_blocked_by(
                         portal, oauth_apps=stored.get(portal.oauth_app_kind or "", 0)
                     ),

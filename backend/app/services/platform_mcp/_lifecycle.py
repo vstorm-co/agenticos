@@ -268,7 +268,7 @@ def lifecycle_operations(api: PlatformApi) -> tuple[Operation, ...]:
         )
 
     async def create_dataset(dataset: DatasetCreate) -> dict[str, JsonValue]:
-        """Create a test dataset. Needs `datasets:edit`; private visibility is recommended.
+        """Create an eval dataset for agent evaluation. Needs `datasets:edit`; private visibility is recommended.
 
         Adds no cases and calls no model. Add scored expectations before running.
         """
@@ -279,8 +279,12 @@ def lifecycle_operations(api: PlatformApi) -> tuple[Operation, ...]:
         return await call("GET", f"/datasets/{dataset_id}")
 
     async def add_dataset_case(dataset_id: UUID, case: DatasetCaseCreate) -> dict[str, JsonValue]:
-        """Add a question with expectations; creates a new dataset version. Needs edit access.
+        """Add an eval case with expectations. Creates a new dataset version. Needs edit access.
 
+        For text checks use one entry per expected phrase, for example
+        checks=[{"type": "contains", "value": "example"}]. For exclusions use
+        not_contains with value. Discover the contract with get_authoring_schema
+        using dataset_case for the case or text_check for a single text check.
         Read existing cases before retrying an uncertain write; each add is a new case.
         """
         result = await call(

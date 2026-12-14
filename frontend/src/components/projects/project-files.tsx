@@ -12,6 +12,8 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { toast } from "sonner";
+import { readProjectDrop } from "@/lib/project-drop";
 import { ProjectFileEditor } from "./project-file-editor";
 import { FileDropZone } from "@/components/rag/file-drop-zone";
 import { UploadProgressList } from "@/components/rag/upload-progress-list";
@@ -259,6 +261,7 @@ function SharedProjectFiles({ project }: { project: Project }) {
   ) : (
     <div className="flex min-h-0 flex-1 flex-col">
       <FileExplorer
+        key={project.id}
         source={source}
         files={files}
         isLoading={isLoading}
@@ -282,7 +285,7 @@ function SharedProjectFiles({ project }: { project: Project }) {
 
   const content = (
     <>
-      <UploadProgressList uploads={uploads} limit={3} />
+      <UploadProgressList uploads={uploads} limit={1} />
       {explorer}
     </>
   );
@@ -305,6 +308,14 @@ function SharedProjectFiles({ project }: { project: Project }) {
         <FileDropZone
           collectionName={project.name}
           onFiles={picked}
+          onTransfer={(transfer) =>
+            void readProjectDrop(
+              transfer,
+              (files) => upload.mutate({ files, folder: "" }),
+              () => toast.error(t("fileManager.folderReadFailed")),
+            )
+          }
+
           className="flex min-h-0 flex-1 flex-col"
         >
           {content}

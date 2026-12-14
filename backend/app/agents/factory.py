@@ -248,6 +248,7 @@ def build_agent(
     run_id: UUID | None = None,
     run_started_at: datetime | None = None,
     conversation_id: UUID | None = None,
+    conversation_project_id: UUID | None = None,
     provider_session_scope: tuple[str, ...] | None = None,
     user_id: str | None = None,
     user_name: str | None = None,
@@ -302,6 +303,7 @@ def build_agent(
             parked run resumes.
         granted_scopes: Scopes the organization allows. Passing `None` skips
             the check and is for internal runs only.
+        conversation_project_id: The project of the admitted chat, for project-scoped tasks.
         gate_every_tool: Ask about every tool the agent can reach, not only the
             ones the spec gated - `ApprovalMode.ASK_ALL` on a chat session
             (#925). It only ever tightens, so nothing checks a permission for
@@ -495,6 +497,7 @@ def build_agent(
 
     deps = AgentDeps(
         draft_tool_names=draft_tool_names(spec),
+        conversation_project_id=conversation_project_id,
         organization_id=organization_id,
         agent_id=agent_id,
         run_id=run_id,

@@ -1,5 +1,5 @@
 ---
-source_sha: "af3203663738"
+source_sha: "c067079c8b4e"
 ---
 
 # Workflows { #workflows }
@@ -1409,6 +1409,8 @@ contains** ohne Groß- und Kleinschreibung, **Label** genau -, startet einen Lau
 das Mitglied, das den Workflow veröffentlicht hat.
 
 **Check for new mail every** im Postfachblock des Schritts ändert diesen Takt (1, 5, 15, 30 oder 60 Minuten). Es ist eine Einstellung des Postfachs und gilt für jeden Trigger darauf.
+
+**Use another account** im selben Block verbindet das Postfach nach einer Bestätigung erneut mit einem anderen Konto. Verwenden Sie es, wenn das verbundene Konto das Postfach, das die Trigger lesen, nicht öffnen kann, zum Beispiel ein Gastkonto. Das neue Konto ersetzt das alte für jeden Trigger und Schritt auf diesem Portal. Es erfordert die Berechtigung, Verbindungen zu verwalten.
 
 **Sender contains** liest die Adresse des Absenders, nie den Anzeigenamen:
 `@acme.com` passt genau auf diese Domain und nicht auf ihre Subdomains, eine

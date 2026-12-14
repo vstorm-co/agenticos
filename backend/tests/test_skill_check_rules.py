@@ -62,7 +62,9 @@ class TestStage:
         assert stage_state(_stage(fixed=3, broken=1, candidate=0.8)) is AgentState.WORSE
 
     def test_confirmed_fixes_with_a_pass_rate_that_held_are_better(self) -> None:
-        assert stage_state(_stage(fixed=2, candidate=0.7)) is AgentState.BETTER
+        stage = _stage(fixed=2, candidate=0.7)
+        assert stage_state(stage) is AgentState.BETTER
+        assert not noisy(stage)
 
     def test_nothing_moved_is_no_change(self) -> None:
         assert stage_state(_stage()) is AgentState.NO_CHANGE
@@ -76,9 +78,6 @@ class TestStage:
 
     def test_an_unconfirmed_regression_without_fixes_is_within_noise(self) -> None:
         assert stage_state(_stage(broken_unconfirmed=1)) is AgentState.WITHIN_NOISE
-
-    def test_a_stage_with_nothing_unconfirmed_is_not_noisy(self) -> None:
-        assert not noisy(_stage(fixed=2, candidate=0.7))
 
     def test_unconfirmed_fixes_alone_are_within_noise(self) -> None:
         assert stage_state(_stage(fixed_unconfirmed=2)) is AgentState.WITHIN_NOISE
@@ -234,29 +233,31 @@ class TestPooled:
         assert stage_state(result) is AgentState.UNKNOWN
 
 
-class TestVerdict:
-    def test_one_agent_worse_blocks_whatever_the_others(self) -> None:
-        result = verdict([AgentState.BETTER, AgentState.BETTER, AgentState.WORSE])
-        assert result is CheckVerdict.BLOCKED
-
-    def test_no_agent_better_is_no_better(self) -> None:
-        result = verdict([AgentState.NO_CHANGE, AgentState.WITHIN_NOISE])
-        assert result is CheckVerdict.NO_BETTER
-
-    def test_an_unknown_agent_beside_a_better_one_needs_an_acknowledgement(self) -> None:
-        result = verdict([AgentState.BETTER, AgentState.UNKNOWN])
-        assert result is CheckVerdict.NEEDS_ACK
-
-    def test_no_agent_measured_needs_an_acknowledgement(self) -> None:
-        assert verdict([AgentState.UNKNOWN, AgentState.UNKNOWN]) is CheckVerdict.NEEDS_ACK
-        assert verdict([AgentState.NO_CHANGE, AgentState.UNKNOWN]) is CheckVerdict.NO_BETTER
-
-    def test_no_agent_at_all_is_no_better(self) -> None:
-        assert verdict([]) is CheckVerdict.NO_BETTER
-
-    def test_within_noise_is_a_warning_not_a_block(self) -> None:
-        result = verdict([AgentState.BETTER, AgentState.WITHIN_NOISE])
-        assert result is CheckVerdict.PASSED
+@pytest.mark.parametrize(
+    ("states", "expected"),
+    [
+        ([AgentState.BETTER, AgentState.BETTER, AgentState.WORSE], CheckVerdict.BLOCKED),
+        ([AgentState.NO_CHANGE, AgentState.WITHIN_NOISE], CheckVerdict.NO_BETTER),
+        ([AgentState.BETTER, AgentState.UNKNOWN], CheckVerdict.NEEDS_ACK),
+        ([AgentState.UNKNOWN, AgentState.UNKNOWN], CheckVerdict.NEEDS_ACK),
+        ([AgentState.NO_CHANGE, AgentState.UNKNOWN], CheckVerdict.NO_BETTER),
+        ([], CheckVerdict.NO_BETTER),
+        ([AgentState.BETTER, AgentState.WITHIN_NOISE], CheckVerdict.PASSED),
+    ],
+    ids=[
+        "one-worse",
+        "no-improvement",
+        "better-and-unknown",
+        "all-unknown",
+        "unchanged-and-unknown",
+        "no-agents",
+        "better-with-noise",
+    ],
+)
+def test_agent_states_determine_the_verdict(
+    states: list[AgentState], expected: CheckVerdict
+) -> None:
+    assert verdict(states) is expected
 
 
 @pytest.mark.parametrize(("skill_set", "size"), [(10, 4), (2, 4), (1, 4), (0, 5)])
@@ -265,23 +266,13 @@ def test_a_quick_sample_reaches_the_minimum_beside_the_skill_set(skill_set: int,
 
 
 class TestOutcomes:
-    def test_a_blocked_change_to_main_offers_the_four(self) -> None:
+    def test_a_blocked_change_allows_pinning_and_forking_only_on_main(self) -> None:
         assert outcomes(CheckVerdict.BLOCKED, fork=False) == [
             CheckOutcome.IMPROVE_FURTHER,
             CheckOutcome.APPLY_AND_PIN,
             CheckOutcome.FORK_FOR_HELPED,
             CheckOutcome.DISCARD,
         ]
-
-    @pytest.mark.parametrize("result", list(CheckVerdict))
-    def test_a_change_to_main_may_be_forked_whatever_its_result(self, result: CheckVerdict):
-        assert CheckOutcome.FORK_FOR_HELPED in outcomes(result, fork=False)
-
-    @pytest.mark.parametrize("result", list(CheckVerdict))
-    def test_a_change_to_a_fork_is_never_forked_again(self, result: CheckVerdict) -> None:
-        assert CheckOutcome.FORK_FOR_HELPED not in outcomes(result, fork=True)
-
-    def test_a_blocked_change_to_a_fork_has_no_pin_and_no_fork(self) -> None:
         assert outcomes(CheckVerdict.BLOCKED, fork=True) == [
             CheckOutcome.IMPROVE_FURTHER,
             CheckOutcome.DISCARD,
@@ -293,6 +284,14 @@ class TestOutcomes:
             CheckOutcome.FORK_FOR_HELPED,
             CheckOutcome.DISCARD,
         ]
+
+    @pytest.mark.parametrize("result", list(CheckVerdict))
+    def test_a_change_to_main_may_be_forked_whatever_its_result(self, result: CheckVerdict) -> None:
+        assert CheckOutcome.FORK_FOR_HELPED in outcomes(result, fork=False)
+
+    @pytest.mark.parametrize("result", list(CheckVerdict))
+    def test_a_change_to_a_fork_is_never_forked_again(self, result: CheckVerdict) -> None:
+        assert CheckOutcome.FORK_FOR_HELPED not in outcomes(result, fork=True)
 
     @pytest.mark.parametrize("result", [CheckVerdict.PASSED, CheckVerdict.NEEDS_ACK])
     def test_a_passing_change_may_be_applied(self, result: CheckVerdict) -> None:

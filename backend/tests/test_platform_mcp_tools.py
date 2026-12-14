@@ -1571,6 +1571,16 @@ class TestTheInProcessCall:
         assert "it is not an empty result, so never report it as none" in error["hint"]
         assert "matching listing tool" in error["hint"]
 
+    async def test_graph_errors_give_authoring_guidance_instead_of_a_resource_lookup(self) -> None:
+        def handler(request: httpx.Request) -> httpx.Response:
+            return httpx.Response(422, json={"error": {"code": "GRAPH_INVALID"}})
+
+        with pytest.raises(ToolError) as refused:
+            await _api(handler).request("POST", "/workflows/prepare")
+        hint = json.loads(str(refused.value))["error"]["hint"]
+        assert "get_workflow_node" in hint and "schema_ref" in hint
+        assert "listing tool" not in hint
+
     async def test_an_unexpected_error_body_still_says_something(self) -> None:
         def handler(request: httpx.Request) -> httpx.Response:
             return httpx.Response(502, json=["not", "an", "envelope"])
@@ -1711,6 +1721,7 @@ class TestConfiguredDrafts:
         assert spec["capabilities"] == [
             {"id": "ask_user"},
             {"id": "drafts"},
+            {"id": "knowledge", "approval": "required"},
             {
                 "id": "sandbox",
                 "config": {

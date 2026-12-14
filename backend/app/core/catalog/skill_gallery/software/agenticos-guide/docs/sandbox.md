@@ -566,7 +566,7 @@ What holds:
 - no network at all unless the runtime asks for one, and both shipped runtimes do;
 - 2 CPUs, 512 processes and a 64 MiB `tmpfs` at `/tmp` per sandbox, plus
   `SANDBOXD_EXECUTE_TIMEOUT` (300 s) on every command and
-  `SANDBOXD_MAX_READ_BYTES` (8 MiB) on every read;
+  `SANDBOXD_MAX_READ_BYTES` (100 MiB in Compose) on every read;
 - `SANDBOXD_SANDBOX_UID: 10001` — a sandbox runs as an unprivileged user rather
   than as root, and every file an agent writes is owned by that uid on the host. It
   **has to be the service's own uid**: opening a session `chown`s the workspace to
@@ -705,7 +705,7 @@ A file that cannot be read after the download has started is left out and named,
 with the host's reason, in a `NOT-INCLUDED.txt` in the zip's top folder
 (`_NOT-INCLUDED.txt` if the folder has a file of that name). That is a file deleted
 since the listing, or one larger than the host's own read limit
-(`SANDBOXD_MAX_READ_BYTES`, 8 MiB by default). If the host stops answering, or the
+(`SANDBOXD_MAX_READ_BYTES`, 100 MiB in Compose by default). If the host stops answering, or the
 files grow past the byte limit after the listing, the stream stops, and the download
 is incomplete and will not open.
 

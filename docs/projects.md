@@ -154,7 +154,7 @@ desktop provider journal remains. Reopen the desktop after an upgrade or rollbac
 than reviving its old path.
 
 `transfer_project_file` remains an optional explicit byte copy for a separate result
-or another supported storage target. It accepts binary files up to 8 MiB and returns
+or another supported storage target. It accepts binary files up to 100 MiB and returns
 paths, size and a SHA-256 receipt. An existing destination requires its current
 `expected_sha256`. Unlike live mounted access, this copy does not propagate later
 edits; the digest check does not transactionally lock ordinary shell writes.
@@ -180,10 +180,11 @@ records file origins. New file/command operations are refused after root cleanup
 Already admitted remote operations retain the existing cancellation-grace and
 provider lifetime limits; cleanup does not promise they have stopped.
 
-New projects default to **Stored files only**: shared files and instructions need
-no running container, even when the organization has an available sandbox. Under
-**Project sandbox**, explicitly choose a registered connection or automatic selection
-when the project needs its own execution environment.
+New projects start with **Container → Automatic**. Choose a specific active connection to use a particular sandbox host, or **Files** to store files without a shell. **Computer** is for a personal folder in the desktop app. Shared projects keep their existing storage until an editor moves them.
+
+To upload a multi-gigabyte file, select a sandboxd connection with sufficient disk space. [Upload limits](file-processing.md#size-limits) apply to the shared project. A different execution target does not move its files. The browser can continue uploading as you work in the tab.
+
+In a project chat, use `ensure_task_board` with `scope` set to `project`. AgenticOS supplies the active project ID when omitted. If that fails, resolve access or ask the user before choosing a private board.
 
 Automatic selection pins the connection chosen at creation; if none is available, it uses stored files.
 Choosing a named connection requires `connections:view` and an active connection
@@ -198,7 +199,7 @@ queued or running. Existing files remain readable. A failed transfer keeps the
 source selected. Progress appears in the project's settings. Only a verified
 activation retires the source, with durable cleanup of its remote container.
 
-Transfers support 10,000 entries, 64 MiB per file and 1 GiB total; remove symbolic
+Transfers support 10,000 entries, 100 MiB per file; remove symbolic
 links first. Installed packages and running processes are not copied. Moving to
 stored files also has to fit the platform's stored-workspace size limit.
 

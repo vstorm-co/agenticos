@@ -97,22 +97,28 @@ from app.db.models.project import Project
 from app.db.session import get_db_context, get_worker_db_context
 from app.repositories import agent as agent_repo
 from app.repositories import agent_workspace as workspace_repo
+from app.repositories import chat_file_repo, deployment_settings_repo, project_repo
 from app.repositories import conversation as conversation_repo
 from app.repositories import member as member_repo
 from app.repositories import pending_sandbox_destroy as pending_destroy_repo
 from app.repositories import project_filesystem_bindings as filesystem_binding_repo
-from app.repositories import project_repo
 from app.schemas.project_context import ProjectExecutionTarget
 from app.schemas.project_filesystem_authority import ProjectFilesystemCredential
-from app.schemas.workspace import ConversationWorkspaceOrigins, WorkspaceOriginRead
+from app.schemas.workspace import (
+    ConversationWorkspaceOrigins,
+    WorkspaceOriginRead,
+    WorkspaceUploadProgress,
+)
 from app.services import device_hub
 from app.services.access import PROJECT, accessible_ids, resolve_access
 from app.services.device_hub import DeviceWorkspace, LocalTarget
+from app.services.file_limits import check_capacity
 from app.services.sandbox_connection import ResolvedConnection, SandboxConnectionService
 from app.services.sandbox_runtimes import CATALOG, runtime_briefing, runtime_parses_documents
 from app.services.sandboxd_compat import explain_unavailable
 from app.services.skill_workspace import LEGACY_SKILLS_ROOT, RESERVED_SKILL_PREFIXES
 from app.services.workspace_archive import stream_zip, zip_folder, zip_members
+from app.services.workspace_upload import WorkspacePart, write_workspace_part
 
 ServiceSandbox = (
     SandboxdWorkspace | DaytonaWorkspace | E2BWorkspace | OpenSandboxWorkspace | BoxdWorkspace
@@ -787,6 +793,49 @@ class SandboxWorkspaceService:
         if not allowed:
             raise NotFoundError(message="The task's original workspace is unavailable", details={})
         return allowed
+
+    async def add_chat_part(
+        self, ctx: AuthContext, conversation_id: UUID, part: WorkspacePart
+    ) -> WorkspaceUploadProgress:
+        """Only write into the chat's own recorded, writable sandboxd session."""
+        from app.services.attachments import safe_name
+
+        row = await self._conversation_workspace(ctx, conversation_id)
+        if (
+            row is None
+            or row.backend != "service"
+            or row.scope != "conversation"
+            or row.project_id is not None
+            or not row.session_id
+            or not row.connection_id
+        ):
+            raise BadRequestError(
+                message="Large files require this chat's own sandboxd container", details={}
+            )
+        ref = WorkspaceRef(provider=f"sandboxd:{row.connection_id}", id=row.session_id)
+        target = f"uploads/{part.upload_id.hex}_{safe_name(part.path)}"
+        async with self.open_recorded(ctx, conversation_id=conversation_id, ref=ref) as workspace:
+            chat = None
+            if part.check_quota:
+                chat = await chat_file_repo.lock_upload(
+                    self.db, conversation_id=conversation_id, organization_id=ctx.organization_id
+                )
+                limit = await deployment_settings_repo.file_limit_mb(self.db, "chat")
+                if limit is not None:
+                    used = await chat_file_repo.attachment_bytes(
+                        self.db, message_id=None, conversation_id=conversation_id
+                    )
+                    check_capacity("chat", limit, used, part.size)
+            progress = await write_workspace_part(
+                workspace,
+                ctx,
+                binding=f"{conversation_id}:{row.id}:{row.session_id}",
+                target=target,
+                part=part,
+            )
+            if chat is not None and part.final:
+                chat.container_upload_bytes += part.size
+            return progress
 
     @asynccontextmanager
     async def open_recorded(

@@ -2,7 +2,7 @@
 title: Projekty
 seo_title: Projekty - wspólne pliki i instrukcje czatów
 description: Projekt daje bieżącej pracy jeden kontener plików i jeden zestaw instrukcji, wspólne dla każdego czatu w nim, niezależnie od tego, który agent odpowiada.
-source_sha: "749d831db7a6"
+source_sha: "78158e2f9558"
 ---
 
 # Projekty { #projects }
@@ -158,7 +158,7 @@ dziennik zasobu pulpitu. Po aktualizacji lub rollbacku otwórz pulpit ponownie z
 przywracać starą ścieżkę.
 
 `transfer_project_file` pozostaje opcjonalną jawną kopią bajtów dla osobnego wyniku
-lub innego obsługiwanego magazynu. Obsługuje pliki binarne do 8 MiB i zwraca ścieżki,
+lub innego obsługiwanego magazynu. Obsługuje pliki binarne do 100 MiB i zwraca ścieżki,
 rozmiar oraz potwierdzenie SHA-256. Istniejący cel wymaga aktualnego `expected_sha256`.
 W przeciwieństwie do dostępu przez montowanie kopia nie przenosi późniejszych zmian;
 kontrola skrótu nie blokuje transakcyjnie zwykłych zapisów powłoki.
@@ -184,10 +184,11 @@ mutowalnego portu wyboru. Każde ma własną ochronę konfliktów odczytu, a roo
 są odmawiane. Wcześniej dopuszczone operacje zdalne zachowują dotychczasowy okres
 oczekiwania na anulowanie i czas życia dostawcy; sprzątanie nie gwarantuje ich końca.
 
-Nowe projekty domyślnie używają **Tylko przechowywanie plików**: wspólne pliki
-i instrukcje nie wymagają uruchomionego kontenera, nawet gdy organizacja ma dostępny
-sandbox. Gdy projekt potrzebuje własnego środowiska wykonawczego, w polu
-**Sandbox projektu** wybierz konkretne połączenie lub tryb automatyczny.
+Nowy projekt domyślnie korzysta z trybu **Kontener → Automatycznie**. Możesz wskazać konkretne aktywne połączenie lub wybrać **Pliki**, aby przechowywać pliki bez powłoki. **Komputer** pozwala wybrać prywatny folder w aplikacji desktopowej. Istniejące projekty zachowują swój magazyn do czasu przeniesienia.
+
+Aby przesłać plik o wielkości kilku gigabajtów, wybierz połączenie sandboxd z odpowiednią ilością miejsca na dysku. [Limity przesyłania](file-processing.md#size-limits) dotyczą wspólnego projektu. Zmiana miejsca wykonania poleceń nie przenosi plików. Podczas wysyłania możesz dalej pracować w karcie.
+
+Na czacie projektu wywołaj `ensure_task_board` z parametrem `scope` ustawionym na `project`. AgenticOS uzupełni brakujący identyfikator bieżącego projektu. Jeśli operacja się nie uda, sprawdź dostęp lub zapytaj użytkownika przed wybraniem prywatnej tablicy.
 
 Tryb ten zapamiętuje połączenie wybrane przy tworzeniu; gdy żadnego nie ma, przechowuje pliki.
 Wybór konkretnego połączenia wymaga `connections:view` i aktywnego połączenia w
@@ -200,7 +201,7 @@ nowe runy, zapisy plików i edycja projektu czekają. Obecne pliki pozostają cz
 Po błędzie pozostaje wybrane źródło. Postęp widać w ustawieniach projektu. Dopiero
 sprawdzona aktywacja usuwa źródłowy warsztat; zdalny kontener usuwa trwałe zadanie.
 
-Limity: 10 000 wpisów, 64 MiB na plik, 1 GiB łącznie; wcześniej usuń dowiązania
+Limity: 10 000 wpisów, 100 MiB na plik; wcześniej usuń dowiązania
 symboliczne. Zainstalowane pakiety i działające procesy nie są kopiowane. Przeniesienie
 do samych plików musi też zmieścić się w limicie dokumentu przechowywanego przez platformę.
 
