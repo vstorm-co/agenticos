@@ -1,5 +1,5 @@
 ---
-source_sha: "0e6923fe51c0"
+source_sha: "2ce8569397ae"
 ---
 
 # Die HTTP-API { #the-http-api }
@@ -204,7 +204,15 @@ Organisationen auf, und `POST /api/v1/users/me/credentials/revoke` beendet sie
 zusammen, nur wenn Sie dies ausdrücklich anfordern. Eine Passwortänderung
 (`POST /auth/password/change`) oder ein Zurücksetzen
 (`POST /auth/password-reset/confirm`) beendet bestehende Sessions und erhält
-diese Integrationen.
+diese Integrationen, es sei denn, die Anfrage setzt `"revoke_credentials": true` -
+dann werden sie in derselben Transaktion widerrufen.
+
+Bleiben sie bei einer Änderung oder einem Zurücksetzen erhalten, wird
+`credential_review_at` am Konto gesetzt, und die Konsole zeigt der Person einmal,
+was weiterhin als sie handelt, mit **Alles widerrufen**.
+`POST /api/v1/users/me/credentials/review/dismiss` behält sie und löscht den Wert.
+Ein Widerruf löscht ihn ebenfalls. Ein Administrator, der als die Person handelt,
+kann sie weder über eine Passwortänderung widerrufen noch die Übersicht schließen.
 
 Das ersetzte Geheimnis
 einer Routine wird niemandem gezeigt: Rotieren Sie es erneut, um eines zum

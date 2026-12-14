@@ -178,7 +178,14 @@ of event routines that run as them keep working. `GET /api/v1/users/me/credentia
 lists them across every organization, and `POST /api/v1/users/me/credentials/revoke`
 ends them together only when you explicitly request it. Changing the password
 (`POST /auth/password/change`) or resetting it (`POST /auth/password-reset/confirm`)
-ends existing sessions while preserving these integrations.
+ends existing sessions while preserving these integrations, unless the request sets
+`"revoke_credentials": true`, which revokes them in the same transaction.
+
+When a change or reset leaves them in place, the account's `credential_review_at`
+is set, and the console shows the person what still acts as them, once, with
+**Revoke all**. `POST /api/v1/users/me/credentials/review/dismiss` keeps them and
+clears it. Revoking them clears it too. An administrator acting as the person can
+neither revoke them through a password change nor dismiss the review.
 
 A routine's replaced secret is shown to
 nobody: rotate it again to read one to paste into the sender. Workflow webhooks

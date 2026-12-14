@@ -106,6 +106,9 @@ class User(Base, TimestampMixin):
     pre_confirmation_cutoff: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    credential_review_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     hashed_password: Mapped[str | None] = mapped_column(String(255), nullable=True)
     # Bumped on every password change; a refresh token carries the version it was
     # minted with, and the refresh path refuses one that is behind. That is what

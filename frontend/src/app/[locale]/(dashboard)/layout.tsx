@@ -1,5 +1,6 @@
 import { DiagnosticsPresence } from "@/components/layout/diagnostics-presence";
 import { ReleaseNotes } from "@/components/layout/release-notes";
+import { CredentialReviewPrompt } from "@/components/settings/acting-credentials";
 import { Suspense } from "react";
 
 import { AddToAgentPrompt } from "@/components/agents/add-to-agent";
@@ -66,6 +67,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <CurrencyProvider>
           <ConsoleExperienceProvider>
             <ReleaseNotes />
+            <CredentialReviewPrompt />
             <OnScreenKeyboard />
             {/* As tall as what can be seen, keyboard and address bar included -
             see `useOnScreenKeyboard`; `100dvh` until it has measured. */}

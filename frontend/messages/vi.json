@@ -31979,7 +31979,15 @@
     "cancel": "Hủy",
     "revoked": "{count, plural, =0 {Không có gì để thu hồi} =1 {Đã thu hồi 1 thông tin xác thực} other {Đã thu hồi # thông tin xác thực}}",
     "failedRevoke": "Không thể thu hồi. Hãy thử lại.",
-    "failedLoad": "Không thể tải danh sách những gì hoạt động thay bạn."
+    "failedLoad": "Không thể tải danh sách những gì hoạt động thay bạn.",
+    "alsoRevoke": "Đồng thời thu hồi mọi thứ đang hành động thay tôi",
+    "alsoRevokeHint": "Khóa API, ứng dụng đã kết nối, tài khoản trò chuyện đã liên kết và khóa ký của các quy trình định kỳ và webhook quy trình làm việc sẽ ngừng hoạt động ở mọi tổ chức.",
+    "passwordChangedAndRevoked": "Đã cập nhật mật khẩu. Mọi thứ hành động thay bạn đã bị thu hồi.",
+    "passwordResetAndRevoked": "Đã đặt lại mật khẩu. Mọi thứ hành động thay bạn đã bị thu hồi.",
+    "reviewTitle": "Mật khẩu của bạn đã thay đổi. Những mục này vẫn có thể hành động thay bạn",
+    "reviewDescription": "Đổi mật khẩu đã kết thúc các phiên của bạn, nhưng không kết thúc những mục này. Nếu bạn không nhận ra mục nào, hãy thu hồi tất cả.",
+    "keep": "Giữ lại",
+    "failedDismiss": "Không thể đóng. Hãy thử lại."
   },
   "subscriptionAccounts": {
     "title": "Tài khoản đăng ký thuê bao",

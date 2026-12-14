@@ -32144,7 +32144,15 @@
     "cancel": "Annuleren",
     "revoked": "{count, plural, =0 {Niets in te trekken} =1 {1 referentie ingetrokken} other {# referenties ingetrokken}}",
     "failedRevoke": "Intrekken mislukt. Probeer het opnieuw.",
-    "failedLoad": "Kon niet laden wat namens jou handelt."
+    "failedLoad": "Kon niet laden wat namens jou handelt.",
+    "alsoRevoke": "Ook alles intrekken wat namens mij handelt",
+    "alsoRevokeHint": "API-sleutels, gekoppelde applicaties, gekoppelde chataccounts en de ondertekeningsgeheimen van routines en workflow-webhooks werken niet meer, in elke organisatie.",
+    "passwordChangedAndRevoked": "Wachtwoord bijgewerkt. Alles wat namens jou handelde is ingetrokken.",
+    "passwordResetAndRevoked": "Wachtwoord opnieuw ingesteld. Alles wat namens jou handelde is ingetrokken.",
+    "reviewTitle": "Je wachtwoord is gewijzigd. Deze kunnen nog namens jou handelen",
+    "reviewDescription": "Het wijzigen van het wachtwoord beëindigde je sessies, niet deze. Herken je er een niet, trek ze dan allemaal in.",
+    "keep": "Behouden",
+    "failedDismiss": "Kon dit niet sluiten. Probeer het opnieuw."
   },
   "housekeeping": {
     "reasons": {
