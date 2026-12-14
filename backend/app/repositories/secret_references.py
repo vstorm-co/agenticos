@@ -217,8 +217,8 @@ class SecretReferrer:
         kind: What refers to the secret.
         id: The referrer, for its link; None for a member's own.
         name: What the console calls it; None for a member's own.
-        parent_id: The resource whose page shows it - a sync source's knowledge base,
-            an environment's agent - when it has no page of its own.
+        parent_id: The resource it belongs to, whose access decides who sees it: a
+            sync source's knowledge base, an environment's or a routine's agent.
     """
 
     kind: SecretUserKind
@@ -241,7 +241,8 @@ class _Referrer:
         organization: That table's organization column.
         id: The referrer's id - the table's own row, or the resource it belongs to.
         name: What the console calls it.
-        parent: The resource whose page shows it, when it has none of its own.
+        parent: The resource it belongs to - a sync source's knowledge base, an
+            environment's or a routine's agent.
         own: Whether the row is in one member's own space.
         joins: The tables `id`, `name`, `parent` and `own` read from, besides `table`.
         outer: Whether those joins keep a row with nothing to join.
@@ -371,6 +372,7 @@ DOCUMENT_REFERRERS: dict[type[Base], _Referrer] = {
         AgentTrigger.organization_id,
         AgentTrigger.id,
         func.coalesce(AgentTrigger.name, Agent.name),
+        parent=Agent.id,
         joins=((Agent, Agent.id == AgentTrigger.agent_id),),
     ),
     Watch: _own("watch", Watch),

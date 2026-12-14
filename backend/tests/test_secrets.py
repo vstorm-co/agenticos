@@ -429,7 +429,7 @@ class TestStoringASecret:
         assert rows[0].can_rotate is (not managed)
 
     @pytest.mark.anyio
-    async def test_used_by_lists_each_user_once_agents_first_and_a_members_own_unnamed(
+    async def test_used_by_lists_each_user_once_agents_first_and_the_unreachable_unnamed(
         self,
     ) -> None:
         ctx = _ctx()
@@ -494,13 +494,27 @@ class TestStoringASecret:
                     }
                 ),
             ),
+            patch.object(
+                OrganizationSecretService,
+                "_reachable",
+                new=AsyncMock(
+                    return_value={
+                        ("agent", profiled),
+                        ("agent", both),
+                        ("knowledge_base", base),
+                        ("sync_source", source),
+                        ("mcp_connection", server),
+                        ("channel_bot", bot),
+                    }
+                ),
+            ),
         ):
             rows = await OrganizationSecretService(_db()).list_secrets(ctx)
 
         assert [(use.kind, use.id, use.name, use.parent_id) for use in rows[0].used_by] == [
             ("agent", profiled, "Analyst", None),
-            ("agent", bound, "billing", None),
             ("agent", both, "Support", None),
+            ("agent", None, None, None),
             ("knowledge_base", base, "Handbook", None),
             ("knowledge_base", None, None, None),
             ("sync_source", source, "Wiki", base),

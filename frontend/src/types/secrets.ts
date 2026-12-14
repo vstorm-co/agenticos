@@ -199,7 +199,7 @@ export interface SecretUsage {
     | "conversation_task";
   id: string | null;
   name: string | null;
-  /** The page that shows it when it has none of its own: a sync source's knowledge base, an environment's agent. */
+  /** What it belongs to: a sync source's knowledge base, an environment's or a routine's agent. */
   parent_id?: string | null;
 }
 

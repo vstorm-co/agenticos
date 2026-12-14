@@ -10,13 +10,17 @@ import uuid
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.permissions import AuthContext
 from app.db.models.agent import AgentStatus, AgentVersion
 from app.db.models.agent_environment import AgentEnvironment
 from app.db.models.knowledge_base import KnowledgeBase
 from app.db.models.organization_secret import OrganizationSecret
+from app.db.models.resource_grant import GrantLevel, ResourceGrant
 from app.db.models.sync_source import SyncSource
 from app.repositories import secret_references_repo
 from app.repositories.secret_references import SecretReferrer
+from app.schemas.secret import SecretUsage
+from app.services.organization_secret import OrganizationSecretService
 from tests.integration.test_housekeeping import Tenant
 from tests.integration.test_housekeeping_access import _paid_run, _secret
 
@@ -96,7 +100,7 @@ class TestSecretReferrers:
         assert found[secret.id] == {
             SecretReferrer("agent", agent.id, agent.name),
             SecretReferrer("workflow", workflow.id, workflow.name),
-            SecretReferrer("routine", routine.id, "Morning digest"),
+            SecretReferrer("routine", routine.id, "Morning digest", routine.agent_id),
             SecretReferrer("knowledge_base", base.id, "Handbook"),
             SecretReferrer(
                 "agent_environment", environment.id, f"{agent.name} · staging", agent.id
@@ -151,3 +155,76 @@ class TestSecretReferrers:
 
     async def test_no_secret_ids_asks_nothing(self, tenant: Tenant) -> None:
         assert await _referrers(tenant) == {}
+
+
+class TestWhatTheCallerMayName:
+    async def _shared(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> tuple[OrganizationSecret, KnowledgeBase]:
+        secret = await _secret(tenant)
+        workflow = await tenant.workflow()
+        workflow.visibility = "private"
+        workflow.draft_graph = {"nodes": [{"config": {"smtp_secret_id": str(secret.id)}}]}
+        base = _base(tenant, secret)
+        base.visibility = "private"
+        db.add(base)
+        tenant.org.speech_to_text_provider = "openai"
+        tenant.org.speech_to_text_model = "whisper-1"
+        tenant.org.speech_to_text_secret_id = secret.id
+        await db.flush()
+        return secret, base
+
+    async def _used_by(
+        self, db: AsyncSession, ctx: AuthContext, secret: OrganizationSecret
+    ) -> list[SecretUsage]:
+        rows = await OrganizationSecretService(db).list_secrets(ctx)
+        return next(row.used_by for row in rows if row.id == secret.id)
+
+    async def test_a_member_sees_a_private_workflow_a_base_and_the_settings_by_kind_alone(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        secret, _ = await self._shared(db, tenant)
+        member = await tenant.person("member")
+
+        used = await self._used_by(db, member, secret)
+
+        assert used == [
+            SecretUsage(kind="workflow"),
+            SecretUsage(kind="knowledge_base"),
+            SecretUsage(kind="organization"),
+        ]
+
+    async def test_a_grant_on_the_base_names_it_and_nothing_else(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        secret, base = await self._shared(db, tenant)
+        member = await tenant.person("member")
+        db.add(
+            ResourceGrant(
+                organization_id=tenant.org.id,
+                subject_user_id=member.user_id,
+                resource_type="collection",
+                resource_id=base.id,
+                level=GrantLevel.READ.value,
+            )
+        )
+        await db.flush()
+
+        used = await self._used_by(db, member, secret)
+
+        assert used == [
+            SecretUsage(kind="workflow"),
+            SecretUsage(kind="knowledge_base", id=base.id, name="Handbook"),
+            SecretUsage(kind="organization"),
+        ]
+
+    async def test_the_owner_sees_every_one_by_name(self, db: AsyncSession, tenant: Tenant) -> None:
+        secret, base = await self._shared(db, tenant)
+
+        used = await self._used_by(db, tenant.owner, secret)
+
+        assert [(use.kind, use.name) for use in used] == [
+            ("workflow", "Invoices"),
+            ("knowledge_base", "Handbook"),
+            ("organization", tenant.org.name),
+        ]

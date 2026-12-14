@@ -219,8 +219,8 @@ class SecretUsage(BaseSchema):
     parent_id: UUID | None = Field(
         default=None,
         description=(
-            "The resource whose page shows it when it has none of its own: a sync source's "
-            "knowledge base, an environment's agent"
+            "The resource it belongs to, whose access decides who sees it: a sync source's "
+            "knowledge base, an environment's or a routine's agent"
         ),
     )
 
