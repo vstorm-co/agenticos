@@ -53,8 +53,8 @@ Two things are versioned separately from this file and worth knowing about:
   sync source, environment, routine, workflow, model profile, connection or the
   organization's speech-to-text settings read as "not used yet". It now reads the
   same references Housekeeping counts and links the first one to its page. What the
-  viewer may not open, and anything in a member's own space, shows as its kind
-  alone, such as "a member's watch".
+  viewer may not open shows as its kind alone, such as "a hidden workflow", and
+  anything in a member's own space as, for example, "a member's watch".
 
 ### Upgrading
 

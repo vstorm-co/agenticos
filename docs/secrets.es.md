@@ -1,5 +1,5 @@
 ---
-source_sha: "189c1a8a43ce"
+source_sha: "e99c2a442e1a"
 ---
 
 # Secretos y el vault { #secrets-and-the-vault }
@@ -473,8 +473,8 @@ ahora: agentes, entornos, rutinas, workflows, bases de conocimiento y sus fuente
 de sincronización, perfiles de modelo, conexiones, bots de canal y la
 configuración de la propia organización. Algo en el espacio propio de un miembro,
 como su seguimiento o una tarea en su chat, aparece solo como «el seguimiento de un
-miembro», sin nombre ni enlace. Lo mismo ocurre con todo lo que no puedes abrir
-tú, como el workflow privado de otro miembro. Las ejecuciones anteriores pagadas con una clave no
+miembro», sin nombre ni enlace. Todo lo demás que no puedes abrir tú, como el
+workflow privado de otro miembro, aparece como «un workflow oculto». Las ejecuciones anteriores pagadas con una clave no
 cuentan como uso.
 
 Una clave a la que nada hace referencia se sugiere para eliminar una vez
