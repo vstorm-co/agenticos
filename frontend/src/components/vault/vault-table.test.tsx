@@ -437,6 +437,33 @@ it("names a user in a member's own space by its kind alone, with no link", async
   expect(await screen.findByRole("tooltip")).toHaveTextContent(everyone);
 });
 
+it("names a user the viewer may not open by its kind alone, without claiming an owner", async () => {
+  render(
+    <VaultTable
+      secrets={[
+        secret({
+          name: "Mail key",
+          used_by: [
+            { kind: "workflow", id: null, name: null },
+            { kind: "organization", id: null, name: null },
+          ],
+        }),
+      ]}
+      purposes={[]}
+      onShare={noop}
+      onRotate={noop}
+      onDelete={noop}
+    />,
+  );
+  const everyone = "a hidden workflow, the organization's settings";
+
+  expect(screen.getByText("a hidden workflow")).toBeVisible();
+  expect(screen.queryByText(/a member's/)).toBeNull();
+  expect(screen.queryByRole("link")).toBeNull();
+  await userEvent.hover(screen.getByRole("button", { name: everyone }));
+  expect(await screen.findByRole("tooltip")).toHaveTextContent(everyone);
+});
+
 describe("authorizing a Dropbox credential again", () => {
   function renderWith(secrets: Secret[], onAuthorizeAgain?: (secret: Secret) => void) {
     return render(

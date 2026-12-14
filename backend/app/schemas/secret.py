@@ -210,12 +210,17 @@ class SecretUsage(BaseSchema):
     """One place a stored key is used. Named so the answer is readable.
 
     Something in one member's own space - their watch, a task in their chat, their
-    personal knowledge base or MCP connection - comes with its kind alone.
+    personal knowledge base or MCP connection - comes with its kind alone, and so
+    does anything the caller's own access does not reach.
     """
 
     kind: SecretUserKind
-    id: UUID | None = Field(default=None, description="Null for something in a member's own space")
-    name: str | None = Field(default=None, description="Null for something in a member's own space")
+    id: UUID | None = Field(
+        default=None, description="Null for something hidden or in a member's own space"
+    )
+    name: str | None = Field(
+        default=None, description="Null for something hidden or in a member's own space"
+    )
     parent_id: UUID | None = Field(
         default=None,
         description=(

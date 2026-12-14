@@ -105,7 +105,7 @@ function usageHref(use: SecretUsage): string | null {
 function SecretUsers({ first, rest }: { first: SecretUsage; rest: SecretUsage[] }) {
   const t = useTranslations("vault");
   const label = (use: SecretUsage) =>
-    use.name === null ? t("usedByMembers", { kind: use.kind }) : use.name;
+    use.name === null ? t("usedByHidden", { kind: use.kind }) : use.name;
   const all = [first, ...rest]
     .map((use) =>
       use.name === null ? label(use) : t("usedByEntry", { kind: use.kind, name: use.name }),

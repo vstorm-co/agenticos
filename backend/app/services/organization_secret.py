@@ -1558,7 +1558,7 @@ def _origins(endpoints: list[str]) -> list[str]:
 
 _USER_ORDER: tuple[SecretUserKind, ...] = get_args(SecretUserKind.__value__)
 
-_LISTED_BY: dict[str, Perm] = {
+_LISTED_BY: dict[SecretUserKind, Perm] = {
     "channel_bot": Perm.CHANNELS_MANAGE,
     "service_connection": Perm.CONNECTIONS_VIEW,
     "sandbox_connection": Perm.CONNECTIONS_VIEW,
