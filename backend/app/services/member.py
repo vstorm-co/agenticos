@@ -91,6 +91,7 @@ class MemberService:
         skip: int = 0,
         limit: int = 100,
         include_mfa: bool = False,
+        include_activity: bool = False,
     ) -> tuple[
         list[
             tuple[
@@ -110,7 +111,12 @@ class MemberService:
         int,
     ]:
         """List members with their joined user info and whether the caller may
-        change each one's role. Any org member may list."""
+        change each one's role. Any org member may list.
+
+        Each member's last audited action is read only with `include_activity`,
+        which the caller sets for someone who may read the audit log; otherwise
+        it is `None` for every row.
+        """
         membership = await member_repo.get(
             self.db, organization_id=organization_id, user_id=requester_id
         )
@@ -130,8 +136,12 @@ class MemberService:
         # one. An Owner target is excluded because no role assigns `owner`.
         may_manage = role_has(membership.role, Perm.ROLES_MANAGE)
         assignable = assignable_roles(membership.role)
-        activity = await audit_log_repo.latest_member_actions(
-            self.db, organization_id=organization_id, user_ids=[row[0].user_id for row in rows]
+        activity = (
+            await audit_log_repo.latest_member_actions(
+                self.db, organization_id=organization_id, user_ids=[row[0].user_id for row in rows]
+            )
+            if include_activity
+            else {}
         )
         accounts = {
             user.id: user

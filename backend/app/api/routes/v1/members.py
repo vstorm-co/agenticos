@@ -37,13 +37,18 @@ async def list_members(
     skip: int = Query(0, ge=0, description="Items to skip"),
     limit: int = Query(50, ge=1, le=100, description="Max items to return"),
 ) -> Any:
-    """List members of an organization. Any member may; a key needs `members:view`."""
+    """List members of an organization. Any member may; a key needs `members:view`.
+
+    `last_action_at` is filled only for a caller holding `audit:read`, and is
+    null for everyone else.
+    """
     rows, total = await service.list_for_org(
         org_id,
         ctx.subject_id,
         skip=skip,
         limit=limit,
         include_mfa=ctx.key_scopes is None and ctx.has(Perm.ORG_SETTINGS),
+        include_activity=ctx.has(Perm.AUDIT_READ),
     )
     items = [
         OrganizationMemberRead(
