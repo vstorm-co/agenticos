@@ -1,6 +1,7 @@
 """Exercise the actual container assembly script with disposable, synthetic data."""
 
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from io import BytesIO
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
@@ -116,6 +117,7 @@ async def test_only_complete_files_visible_and_replays_do_not_append_twice(tmp_p
     other = AuthContext(user_id=uuid4(), organization_id=actor.organization_id, role="owner")
     for item, caller in [
         (part(4, b"efgh"), other),
+        (part(4, b"efgh"), replace(actor, api_key_id=uuid4())),
         (part(8, b"i"), actor),
         (part(0, b"xxxx"), actor),
     ]:

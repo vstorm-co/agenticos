@@ -58,7 +58,8 @@ The config refuses an unset `VAULT_MASTER_KEY` outside `local`/`development`.
 | `MAX_UPLOAD_SIZE_MB` | `100` | Per original in projects and knowledge bases, in MiB |
 | `APP_TASK_SCRATCH_DAYS` | `0` | Days an [App task](artifacts.md#app-tasks) may sit untouched before its own copies of its input files are removed. `0` keeps them until the task is deleted. Its answers, history and delivered files stay; a Project's files are never touched |
 | `CHAT_MAX_UPLOAD_SIZE_MB` | `100` | MiB per chat attachment. Set the same value on the API and frontend containers |
-| `EMBED_MAX_UPLOAD_SIZE_MB` | `100` | What a **stranger** may upload to a hosted page. A ceiling on top of `CHAT_MAX_UPLOAD_SIZE_MB`, never a way past it |
+| `EMBED_MAX_UPLOAD_SIZE_MB` | `5` | What a **stranger** may upload to a hosted page. A ceiling on top of `CHAT_MAX_UPLOAD_SIZE_MB`, never a way past it |
+| `EMBED_MAX_PENDING_UPLOAD_MB` | `100` | Total MiB awaiting a message across all visitors to one hosted page. The page also accepts at most 100 pending files. |
 | `ML_MAX_UPLOAD_SIZE_MB` | `100` | MiB per [ML service](ml-services.md) upload. A processing engine may have a lower limit |
 | `ML_MAX_CONCURRENT_PARSES` | `4` | How many documents one worker parses at once for the [ML services](ml-services.md). A rate limit counts starts and cannot see what is still running, so without this a minute's allowance of OCR calls is that many recognitions in flight. Over it a caller is refused with a `Retry-After` rather than queued |
 | `DOCLING_MAX_RESULT_MB` | `256` | The largest Docling result a worker reads, at least `1`. With image description on, pictures come inside the result and the whole of it is parsed in memory, at about twice its size; a 40-page document with 30 pictures is about 90 MB. A larger result refuses the document and names this setting. See [Image description](file-processing.md#image-description) |

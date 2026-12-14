@@ -1,5 +1,5 @@
 ---
-source_sha: "d4bf6ca2c1e4"
+source_sha: "b11cc14d965f"
 ---
 
 # Konfiguracja { #configuration }
@@ -62,7 +62,8 @@ Konfiguracja odrzuca nieustawiony `VAULT_MASTER_KEY` poza `local`/`development`.
 | `MAX_UPLOAD_SIZE_MB` | `100` | Limit pojedynczego pliku projektu lub bazy wiedzy w MiB |
 | `APP_TASK_SCRATCH_DAYS` | `0` | Ile dni [zadanie aplikacji](artifacts.md#app-tasks) może leżeć nieruszone, zanim jego własne kopie plików wejściowych zostaną usunięte. `0` zachowuje je do usunięcia zadania. Odpowiedzi, historia i dostarczone pliki zostają; pliki projektu nigdy nie są ruszane |
 | `CHAT_MAX_UPLOAD_SIZE_MB` | `100` | MiB na załącznik w czacie. Ustaw tę samą wartość dla kontenerów API i frontendu |
-| `EMBED_MAX_UPLOAD_SIZE_MB` | `100` | Co **obcy** może przesłać na hostowaną stronę. Sufit nałożony na `CHAT_MAX_UPLOAD_SIZE_MB`, nigdy sposób na jego obejście |
+| `EMBED_MAX_UPLOAD_SIZE_MB` | `5` | Co **obcy** może przesłać na hostowaną stronę. Sufit nałożony na `CHAT_MAX_UPLOAD_SIZE_MB`, nigdy sposób na jego obejście |
+| `EMBED_MAX_PENDING_UPLOAD_MB` | `100` | Łączny rozmiar w MiB plików oczekujących na wiadomość od wszystkich gości jednej strony. Jedna strona przyjmuje do 100 takich plików. |
 | `ML_MAX_UPLOAD_SIZE_MB` | `100` | MiB na plik dla [usługi ML](ml-services.md). Silnik może narzucać niższy limit |
 | `ML_MAX_CONCURRENT_PARSES` | `4` | Ile dokumentów jeden worker parsuje naraz na potrzeby [usług ML](ml-services.md). Limit tempa liczy starty i nie widzi tego, co wciąż trwa, więc bez tego minutowy przydział wywołań OCR to tyle samo rozpoznawań w locie. Powyżej tej liczby wywołujący dostaje odmowę z `Retry-After`, a nie miejsce w kolejce |
 | `DOCLING_MAX_RESULT_MB` | `256` | Największy wynik Doclinga, jaki worker czyta, co najmniej `1`. Przy włączonym opisie obrazów obrazy przychodzą w wyniku, a cały wynik jest parsowany w pamięci, przy około dwukrotności jego rozmiaru; 40-stronicowy dokument z 30 obrazami to około 90 MB. Większy wynik odrzuca dokument i podaje nazwę tego ustawienia. Zobacz [Opis obrazów](file-processing.md#image-description) |

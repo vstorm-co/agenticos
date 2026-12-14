@@ -1,5 +1,5 @@
 ---
-source_sha: "13b398356c6c"
+source_sha: "11e8756911f8"
 ---
 
 # Einen Agent dorthin bringen, wo die Menschen schon sind { #putting-an-agent-where-people-already-are }
@@ -616,7 +616,7 @@ drei Verengungen davor:
 
 | | |
 |---|---|
-| **Eine eigene Obergrenze dieser Oberfläche** | `EMBED_MAX_UPLOAD_SIZE_MB`. Standardmäßig 100 MiB pro Datei. Senke diesen Wert für öffentliche Seiten. Die Chatgrenze gilt weiterhin. |
+| **Eine eigene Obergrenze dieser Oberfläche** | `EMBED_MAX_UPLOAD_SIZE_MB`. Auf einer öffentlichen Seite gilt standardmäßig ein Limit von 5 MiB pro Datei. Das Chatlimit gilt ebenfalls. Alle Besucher einer Seite zusammen können bis zu 100 ausstehende Dateien mit insgesamt höchstens 100 MiB hochladen. Ein stündlicher Auftrag veranlasst die Löschung von Dateien, die nach 24 Stunden noch keiner Nachricht zugeordnet sind. |
 | **Ein Limit pro Adresse und pro Besucher** | `RATE_LIMIT_EMBED_UPLOAD_PER_MINUTE`, im gemeinsamen Redis, und **beide** müssen es erlauben. Nur den Kontinuitätsschlüssel zu zählen begrenzt nichts: der Browser prägt ihn, und beliebige 32 Hex-Zeichen sind ein gültiger, sodass ein Skript ihn pro Datei variiert. Nur die Adresse zu zählen lässt einen Browser auf einer geteilten Adresse das Kontingent aller verbrauchen |
 | **Drei Dateien pro Nachricht** | Was begrenzt, wie viel vom Prompt einer Runde das Dokument eines anderen ist |
 

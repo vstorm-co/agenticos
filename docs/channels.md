@@ -568,7 +568,7 @@ backend, a `ChatFile` row — with three narrowings in front of it:
 
 | | |
 |---|---|
-| **A cap of this surface's own** | `EMBED_MAX_UPLOAD_SIZE_MB`. The default is 100 MiB per file. Set a lower value to restrict uploads on public pages. The chat limit still applies. |
+| **A cap of this surface's own** | `EMBED_MAX_UPLOAD_SIZE_MB`. Hosted pages accept files up to 5 MiB by default, subject to the chat limit. Each page can have up to 100 pending files and 100 MiB of pending uploads across all visitors. An hourly job queues deletion of files that remain unattached for more than 24 hours. |
 | **A limit per address and per visitor** | `RATE_LIMIT_EMBED_UPLOAD_PER_MINUTE`, in the shared Redis, and **both** have to allow it. Counting only the continuity key bounds nothing: the browser mints it and any 32 hex characters is a valid one, so a script varies it per file. Counting only the address lets one browser on a shared one spend everybody's |
 | **Three files to a message** | Which bounds how much of one turn's prompt is somebody else's document |
 

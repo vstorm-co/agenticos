@@ -52,7 +52,7 @@ from app.db.models.agent import Agent, AgentStatus
 from app.db.models.agent_embed import AgentEmbed
 from app.db.models.chat_file import ChatFile
 from app.db.updates import cleared, writable
-from app.repositories import agent_embed_repo, agent_repo, organization_repo
+from app.repositories import agent_embed_repo, agent_repo, chat_file_repo, organization_repo
 from app.schemas.agent_embed import (
     DictationMode,
     EmbedConfig,
@@ -534,7 +534,16 @@ class AgentEmbedService:
             reader = await AttachmentReadingService(self.db).reader_for(ctx, embed.agent_id)
         except NotFoundError, AuthorizationError:
             raise EmbedDenied("nothing published here reads files") from None
-        return await FileUploadService(self.db).upload(
+        pending = await chat_file_repo.pending_page_uploads(self.db, embed)
+        if pending is None:
+            raise EmbedDenied("this page is no longer available")
+        count, used = pending
+        if count >= 100 or used + len(data) > settings.EMBED_MAX_PENDING_UPLOAD_MB * 1024**2:
+            raise BadRequestError(
+                message="This page has too many pending uploads. Try again later.",
+                details={},
+            )
+        stored = await FileUploadService(self.db).upload(
             user_id=embed.owner_user_id,
             file_data=data,
             filename=filename,
@@ -542,6 +551,8 @@ class AgentEmbedService:
             organization_id=embed.organization_id,
             reader=reader,
         )
+        stored.source_embed_id = embed.id
+        return stored
 
     async def page_logo_path(self, public_key: str) -> str | None:
         """The storage path a hosted page's logo is served from, or `None`.

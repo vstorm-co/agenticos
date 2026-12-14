@@ -1,5 +1,5 @@
 ---
-source_sha: "d4bf6ca2c1e4"
+source_sha: "b11cc14d965f"
 ---
 
 # Konfiguration { #configuration }
@@ -64,7 +64,8 @@ Die Konfiguration lehnt einen nicht gesetzten `VAULT_MASTER_KEY` außerhalb von 
 | `MAX_UPLOAD_SIZE_MB` | `100` | Je Datei in Projekten und Wissensdatenbanken in MiB |
 | `APP_TASK_SCRATCH_DAYS` | `0` | Tage, die eine [App-Aufgabe](artifacts.md#app-tasks) unberührt bleiben darf, bevor ihre eigenen Kopien der Eingabedateien entfernt werden. `0` behält sie, bis die Aufgabe gelöscht wird. Antworten, Verlauf und gelieferte Dateien bleiben; die Dateien eines Projekts werden nie angefasst |
 | `CHAT_MAX_UPLOAD_SIZE_MB` | `100` | MiB pro Chat-Anhang. Verwende für API und Frontend denselben Wert |
-| `EMBED_MAX_UPLOAD_SIZE_MB` | `100` | Was eine **fremde Person** auf eine Hosted Page hochladen darf. Eine Obergrenze über `CHAT_MAX_UPLOAD_SIZE_MB`, nie ein Weg daran vorbei |
+| `EMBED_MAX_UPLOAD_SIZE_MB` | `5` | Was eine **fremde Person** auf eine Hosted Page hochladen darf. Eine Obergrenze über `CHAT_MAX_UPLOAD_SIZE_MB`, nie ein Weg daran vorbei |
+| `EMBED_MAX_PENDING_UPLOAD_MB` | `100` | Gesamtgröße in MiB der ausstehenden Dateien aller Besucher einer öffentlichen Seite. Pro Seite sind höchstens 100 solcher Dateien erlaubt. |
 | `ML_MAX_UPLOAD_SIZE_MB` | `100` | MiB pro Upload an einen [ML-Dienst](ml-services.md). Die Engine kann eine niedrigere Grenze haben |
 | `ML_MAX_CONCURRENT_PARSES` | `4` | Wie viele Dokumente ein Worker für die [ML-Dienste](ml-services.md) gleichzeitig parst. Ein Ratenlimit zählt Starts und sieht nicht, was noch läuft - ohne dies wäre das Minutenkontingent an OCR-Aufrufen ebenso viele Erkennungen gleichzeitig. Darüber wird ein Aufrufer mit `Retry-After` abgelehnt statt eingereiht |
 | `DOCLING_MAX_RESULT_MB` | `256` | Das größte Docling-Ergebnis, das ein Worker liest, mindestens `1`. Bei eingeschalteter Bildbeschreibung kommen Bilder im Ergebnis mit, und es wird ganz im Speicher geparst, mit etwa der doppelten Größe; ein 40-seitiges Dokument mit 30 Bildern sind etwa 90 MB. Ein größeres Ergebnis lehnt das Dokument ab und nennt diese Einstellung. Siehe [Bildbeschreibung](file-processing.md#image-description) |

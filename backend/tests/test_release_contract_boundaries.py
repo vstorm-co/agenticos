@@ -53,10 +53,15 @@ async def test_run_retention_drains_device_wait_batches_under_the_same_cutoff(mo
     service._purge_batch = AsyncMock(return_value=0)
     monkeypatch.setattr(retention, "MAX_BATCHES", 2)
     deleted = AsyncMock(side_effect=[retention.BATCH, retention.BATCH if full else 0])
+    calls = AsyncMock(return_value=0)
+    monkeypatch.setattr(retention.rag_call_repo, "delete_expired", calls)
     monkeypatch.setattr(retention.retention_repo, "delete_finished_device_waits", deleted)
     result = retention.SweepResult(organization_id=uuid4())
     cutoff = datetime.now(UTC)
     await service._purge("runs", result, cutoff=cutoff)
+    calls.assert_awaited_once_with(
+        db, organization_id=result.organization_id, cutoff=cutoff, limit=retention.BATCH
+    )
     assert result.removed["routine_device_waits"] == retention.BATCH * (2 if full else 1)
     assert deleted.await_count == 2
     assert deleted.await_args.kwargs["cutoff"] == cutoff

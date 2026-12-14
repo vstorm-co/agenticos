@@ -478,9 +478,9 @@ export const qk = {
       ["runs", "consents", org, user] as const,
     all: () => ["runs"] as const,
     rag: (org: string | null, user: string | undefined, params: Readonly<Record<string, string>>) =>
-      ["runs", "rag", org, user, params] as const,
+      ["runs", "rag", org, user, "list", params] as const,
     ragDetail: (org: string | null, user: string | undefined, id: string) =>
-      ["runs", "rag", org, user, id] as const,
+      ["runs", "rag", org, user, "detail", id] as const,
     canStop: (orgId: string | null, accountId: string | null, runId: string) =>
       ["runs", "can-stop", orgId, accountId, runId] as const,
     // The AI Architect's bubble: approvals waiting, no agents yet, the reader's

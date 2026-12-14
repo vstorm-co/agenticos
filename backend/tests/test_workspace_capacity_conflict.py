@@ -156,7 +156,7 @@ async def test_run_completion_records_the_conflict_and_preserves_primary_failure
 async def test_project_mutations_report_the_recovery_conflict(operation):
     from app.services.project import ProjectService
 
-    project_service = ProjectService(MagicMock())
+    project_service = ProjectService(MagicMock(scalar=AsyncMock(return_value=None)))
     project = MagicMock()
     project_service.get = AsyncMock(return_value=project)
     opened = MagicMock(kind="state")

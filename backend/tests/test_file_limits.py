@@ -29,9 +29,10 @@ def test_standard_upload_defaults() -> None:
         "MAX_UPLOAD_SIZE_MB",
         "CHAT_MAX_UPLOAD_SIZE_MB",
         "ML_MAX_UPLOAD_SIZE_MB",
-        "EMBED_MAX_UPLOAD_SIZE_MB",
     ):
         assert Settings.model_fields[field].default == 100
+    assert Settings.model_fields["EMBED_MAX_UPLOAD_SIZE_MB"].default == 5
+    assert Settings.model_fields["EMBED_MAX_PENDING_UPLOAD_MB"].default == 100
     for field in ("TABLES_MAX_IMPORT_BYTES", "DATASET_IMPORT_MAX_BYTES"):
         assert Settings.model_fields[field].default == 100 * MIB
 
@@ -82,6 +83,7 @@ async def test_project_uses_metadata_counts_only_the_delta_and_allows_shrinking(
     await _check_project_upload(db, ws, "docs/end.pdf", 72 * MIB)
     with pytest.raises(BadRequestError, match="3072 MiB") as error:
         await _check_project_upload(db, ws, "next.txt", 1)
+    assert error.value.details is not None
     assert error.value.details["used_bytes"] == 3 * 1024**3
     with pytest.raises(BadRequestError, match="3072 MiB"):
         await _check_project_upload(db, ws, "docs/end.pdf", 72 * MIB + 1)

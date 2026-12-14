@@ -48,7 +48,7 @@ def test_an_exact_operation_is_not_outvoted_by_a_broad_second_query() -> None:
     assert rank_tools(ctx, ["docs_fetch", "search document"], tools)[0] == "docs_fetch"
 
 
-def test_qualified_platform_operations_survive_a_shared_search_budget() -> None:
+def test_each_query_surfaces_its_qualified_platform_operation_within_the_top_three() -> None:
     ctx = RunContext(deps=None, model=TestModel(), usage=RunUsage())
     tools = [
         ToolDefinition(name=f"agenticos_{name}", description=description)

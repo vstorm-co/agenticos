@@ -52,8 +52,10 @@ async def write_workspace_part(
     workspace: Workspace, ctx: AuthContext, *, binding: str, target: str, part: WorkspacePart
 ) -> WorkspaceUploadProgress:
     """Bind the staging name to the actor, resource, destination and total size."""
+    # Distinguish the member's web session from each API key by its public row UUID.
+    principal = ctx.api_key_id.hex if ctx.api_key_id is not None else "web"
     owner = hashlib.sha256(
-        f"{ctx.organization_id}:{ctx.user_id}:{ctx.api_key_id}:{binding}".encode()
+        f"{ctx.organization_id}:{ctx.user_id}:{principal}:{binding}".encode()
     ).hexdigest()
     digest = hashlib.sha256(f"{part.upload_id}:{part.size}:{target}".encode()).hexdigest()
     name = f"{owner}-{digest}"

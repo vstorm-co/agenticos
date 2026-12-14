@@ -1,5 +1,5 @@
 ---
-source_sha: "d4bf6ca2c1e4"
+source_sha: "b11cc14d965f"
 ---
 
 # Configuración { #configuration }
@@ -65,7 +65,8 @@ La configuración rechaza un `VAULT_MASTER_KEY` sin fijar fuera de
 | `MAX_UPLOAD_SIZE_MB` | `100` | Por archivo de proyecto o base de conocimiento en MiB |
 | `APP_TASK_SCRATCH_DAYS` | `0` | Días que una [tarea de App](artifacts.md#app-tasks) puede quedar sin tocar antes de que se eliminen sus propias copias de los archivos de entrada. `0` las conserva hasta que se borra la tarea. Las respuestas, el historial y los archivos entregados se conservan; los archivos de un proyecto nunca se tocan |
 | `CHAT_MAX_UPLOAD_SIZE_MB` | `100` | MiB por adjunto de chat. Usa el mismo valor en la API y en la interfaz |
-| `EMBED_MAX_UPLOAD_SIZE_MB` | `100` | Lo que un **desconocido** puede subir a una página alojada. Un techo por encima de `CHAT_MAX_UPLOAD_SIZE_MB`, nunca una forma de saltárselo |
+| `EMBED_MAX_UPLOAD_SIZE_MB` | `5` | Lo que un **desconocido** puede subir a una página alojada. Un techo por encima de `CHAT_MAX_UPLOAD_SIZE_MB`, nunca una forma de saltárselo |
+| `EMBED_MAX_PENDING_UPLOAD_MB` | `100` | Tamaño total en MiB de los archivos pendientes de todos los visitantes de una página pública. Cada página admite hasta 100 archivos pendientes. |
 | `ML_MAX_UPLOAD_SIZE_MB` | `100` | MiB por subida a un [servicio ML](ml-services.md). El motor puede imponer un límite inferior |
 | `ML_MAX_CONCURRENT_PARSES` | `4` | Cuántos documentos parsea a la vez un worker para los [servicios de ML](ml-services.md). Un límite de tasa cuenta arranques y no ve lo que sigue en marcha, así que sin esto la asignación de un minuto de llamadas OCR son otros tantos reconocimientos en vuelo. Por encima, el llamante recibe un rechazo con `Retry-After` en lugar de una cola |
 | `DOCLING_MAX_RESULT_MB` | `256` | El mayor resultado de Docling que lee un worker, al menos `1`. Con la descripción de imágenes activada, las imágenes llegan dentro del resultado y este se analiza entero en memoria, a unas dos veces su tamaño; un documento de 40 páginas con 30 imágenes son unos 90 MB. Un resultado mayor rechaza el documento y nombra este ajuste. Consulta [Descripción de imágenes](file-processing.md#image-description) |

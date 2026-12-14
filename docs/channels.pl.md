@@ -1,5 +1,5 @@
 ---
-source_sha: "13b398356c6c"
+source_sha: "11e8756911f8"
 ---
 
 # Postawić agenta tam, gdzie ludzie już są { #putting-an-agent-where-people-already-are }
@@ -580,7 +580,7 @@ idą tą samą ścieżką co upload członka — lista dozwolonych typów MIME,
 
 | | |
 |---|---|
-| **Własny limit tej powierzchni** | `EMBED_MAX_UPLOAD_SIZE_MB`. Domyślnie 100 MiB na plik. Obniż tę wartość, aby ograniczyć przesyłanie plików na stronach publicznych. Obowiązuje również limit czatu. |
+| **Własny limit tej powierzchni** | `EMBED_MAX_UPLOAD_SIZE_MB`. Domyślny limit na publicznej stronie wynosi 5 MiB na plik. Obowiązuje również limit czatu. Łącznie wszyscy goście jednej strony mogą mieć do 100 oczekujących plików o łącznym rozmiarze do 100 MiB. Co godzinę system zleca usunięcie plików, których przez ponad 24 godziny nie dołączono do wiadomości. |
 | **Limit na adres i na odwiedzającego** | `RATE_LIMIT_EMBED_UPLOAD_PER_MINUTE`, we wspólnym Redisie, i **oba** muszą na to pozwolić. Liczenie samego klucza ciągłości nie ogranicza niczego: wybija go przeglądarka, a poprawne jest dowolne 32 znaki szesnastkowe, więc skrypt zmienia go przy każdym pliku. Liczenie samego adresu pozwala jednej przeglądarce na adresie współdzielonym wydać limit wszystkich |
 | **Trzy pliki do jednej wiadomości** | Co ogranicza, jak duża część promptu jednej tury to cudzy dokument |
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "13b398356c6c"
+source_sha: "11e8756911f8"
 ---
 
 # Poner un agent donde la gente ya está { #putting-an-agent-where-people-already-are }
@@ -592,7 +592,7 @@ estrechamientos por delante:
 
 | | |
 |---|---|
-| **Un tope propio de esta superficie** | `EMBED_MAX_UPLOAD_SIZE_MB`. El valor predeterminado es 100 MiB por archivo. Redúcelo para limitar las subidas públicas. También se aplica el límite del chat. |
+| **Un tope propio de esta superficie** | `EMBED_MAX_UPLOAD_SIZE_MB`. Cada página pública acepta archivos de hasta 5 MiB de forma predeterminada. Se aplica también el límite del chat. Entre todos los visitantes de la página puede haber hasta 100 archivos pendientes y un total de 100 MiB. Cada hora se programa la eliminación de los archivos que llevan más de 24 horas sin adjuntarse a un mensaje. |
 | **Un límite por dirección y por visitante** | `RATE_LIMIT_EMBED_UPLOAD_PER_MINUTE`, en el Redis compartido, y **ambos** tienen que permitirlo. Contar solo la clave de continuidad no acota nada: la acuña el navegador y cualquier cadena de 32 caracteres hex es válida, así que un script la varía por fichero. Contar solo la dirección deja que un navegador en una compartida gaste lo de todos |
 | **Tres ficheros por mensaje** | Lo que acota cuánto del prompt de un turno es el documento de otra persona |
 

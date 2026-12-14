@@ -159,7 +159,7 @@ export function DocumentsTable({
             {doc.has_file || doc.has_parsed_content ? (
               <button
                 type="button"
-                className="block max-w-full truncate rounded-sm text-start font-medium hover:underline"
+                className="touch:min-h-11 touch:min-w-11 block max-w-full truncate rounded-sm text-start font-medium hover:underline"
                 title={doc.filename}
                 onClick={() => onPreview(doc)}
               >

@@ -227,6 +227,7 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
   return (
     <FileDropZone
       collectionName={kb.name}
+      disabled={!mayEdit}
       onFiles={handleFiles}
       className="flex min-h-0 flex-1 flex-col"
     >
@@ -239,7 +240,7 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
           handleFiles(e.target.files);
           e.target.value = "";
         }}
-        disabled={isUploading}
+        disabled={!mayEdit || isUploading}
       />
 
       <div data-tour="kb-header">

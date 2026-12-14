@@ -1,14 +1,17 @@
 """Chat file repository."""
 
 from collections.abc import Iterable
+from datetime import datetime
 from typing import NamedTuple
 from uuid import UUID
 
 from sqlalchemy import Select, and_, func, or_, select
+from sqlalchemy import delete as sql_delete
 from sqlalchemy import update as sql_update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
+from app.db.models.agent_embed import AgentEmbed
 from app.db.models.agent_run import AgentRun, ApprovalDecidedVia, RunStatus, ToolApproval
 from app.db.models.chat_file import ChatFile
 from app.db.models.conversation import Conversation, Message
@@ -313,6 +316,54 @@ async def lock_upload(
         .execution_options(populate_existing=True)
     )
     return result.scalar_one()
+
+
+async def pending_page_uploads(db: AsyncSession, page: AgentEmbed) -> tuple[int, int] | None:
+    """Serialize admission on the page before counting all its visitors' pending files."""
+    locked = await db.scalar(
+        select(AgentEmbed.id)
+        .where(
+            AgentEmbed.id == page.id,
+            AgentEmbed.organization_id == page.organization_id,
+            AgentEmbed.owner_user_id == page.owner_user_id,
+            AgentEmbed.is_active.is_(True),
+        )
+        .with_for_update()
+    )
+    if locked is None:
+        return None
+    count, size = (
+        await db.execute(
+            select(func.count(), func.coalesce(func.sum(ChatFile.size), 0)).where(
+                ChatFile.organization_id == page.organization_id,
+                ChatFile.source_embed_id == page.id,
+                ChatFile.message_id.is_(None),
+            )
+        )
+    ).one()
+    return count, size
+
+
+async def expire_page_uploads(db: AsyncSession, *, cutoff: datetime, limit: int) -> list[str]:
+    """Claim abandoned public uploads across tenants, skipping rows being attached."""
+    expired = (
+        select(ChatFile.id)
+        .where(
+            ChatFile.source_embed_id.is_not(None),
+            ChatFile.message_id.is_(None),
+            ChatFile.created_at < cutoff,
+        )
+        .order_by(ChatFile.created_at, ChatFile.id)
+        .limit(limit)
+        .with_for_update(skip_locked=True)
+    )
+    paths = await db.scalars(
+        sql_delete(ChatFile)
+        .where(ChatFile.id.in_(expired), ChatFile.message_id.is_(None))
+        .returning(ChatFile.storage_path)
+        .execution_options(synchronize_session=False)
+    )
+    return list(paths)
 
 
 async def link_to_message(

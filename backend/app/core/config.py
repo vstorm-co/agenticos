@@ -339,8 +339,10 @@ class Settings(BaseSettings):
     # browsing agents drive: every byte a render needs comes from this API.
     ARTIFACT_RENDER_CDP_URL: str | None = None
 
-    # Hosted pages also apply the chat ceiling and the file type allowlist.
-    EMBED_MAX_UPLOAD_SIZE_MB: int = Field(default=100, gt=0)
+    # Public pages and unlinked channel senders have no member account.
+    EMBED_MAX_UPLOAD_SIZE_MB: int = Field(default=5, gt=0)
+    # Visitors can abandon a file without sending a message. Bound that pool per page.
+    EMBED_MAX_PENDING_UPLOAD_MB: int = Field(default=100, gt=0)
     # Individual processing engines can impose lower limits.
     ML_MAX_UPLOAD_SIZE_MB: int = Field(default=100, gt=0)
     # The most of one Docling result a worker reads when pictures are described:
