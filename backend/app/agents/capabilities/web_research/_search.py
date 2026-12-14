@@ -122,8 +122,9 @@ async def search(
     provider: SearchProvider,
     api_key: str | None,
     max_results: int,
+    objective: str | None = None,
 ) -> WebSearchResults:
-    """Run one search and normalise it.
+    """Run one search and normalise it. Keenable can rerank by objective.
 
     Raises:
         SearchUnavailable: If the provider needs a key it does not have, its
@@ -137,7 +138,7 @@ async def search(
     elif provider == "brave":
         results = await _brave(query, capped, _require_key(api_key, "Brave Search"))
     elif provider == "keenable":
-        results = await _keenable(query, capped, api_key)
+        results = await _keenable(query, capped, api_key, objective=objective)
     else:
         results = await _exa(query, capped, _require_key(api_key, "Exa"))
     return WebSearchResults(query=query, provider=provider, results=results)
@@ -279,17 +280,26 @@ class _KeenableResponse(BaseModel):
     results: list[_KeenableHit]
 
 
-async def _keenable(query: str, max_results: int, api_key: str | None) -> list[WebSearchResult]:
+async def _keenable(
+    query: str, max_results: int, api_key: str | None, *, objective: str | None
+) -> list[WebSearchResult]:
     """Use query-relevant snippets, with the deprecated description as a fallback."""
     headers = {"Content-Type": "application/json", "X-Keenable-Title": "AgenticOS"}
     url = "https://api.keenable.ai/v1/search/public"
     if api_key:
         headers["X-API-Key"] = api_key
         url = "https://api.keenable.ai/v1/search"
+    body: dict[str, str | int] = {
+        "query": query,
+        "max_results": max_results,
+        "snippet_max_length": _SNIPPET_CHARS,
+    }
+    if objective is not None and (trimmed_objective := objective.strip()):
+        body["objective"] = trimmed_objective
     try:
         response = await _http().post(
             url,
-            json={"query": query, "max_results": max_results, "snippet_max_length": _SNIPPET_CHARS},
+            json=body,
             headers=headers,
             timeout=_TIMEOUT_SECONDS,
         )

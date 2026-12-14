@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Agents using Keenable web search can supply a short objective to help rank results.
+
 ## [1.121.0] - 2026-12-13
 
 ### Added

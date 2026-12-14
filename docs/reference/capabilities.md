@@ -904,7 +904,7 @@ to recognise rather than a product to choose.
 - **`tavily`** — results summarised for a model to read.
 - **`brave`** — an index of its own.
 - **`exa`** — search by meaning rather than by keyword.
-- **`keenable`** — no account needed; an optional API key from the organization's secrets switches it to the keyed endpoint.
+- **`keenable`** — no account needed. An optional API key from the organization's secrets switches it to the keyed endpoint. With either endpoint, the agent can pass an optional `objective` of one to three sentences describing what it wants to find, which Keenable uses to rerank results.
 
 The three paid methods need an API key from the organization's
 [secrets](../secrets.md), named by the binding's `secret_id`. The requirement is

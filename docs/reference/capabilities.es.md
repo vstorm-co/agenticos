@@ -1,5 +1,5 @@
 ---
-source_sha: "0596a4556c4b"
+source_sha: "410ea6a9df1b"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -958,7 +958,7 @@ como una clave de configuración que reconocer y no como un producto que elegir.
 - **`tavily`** — resultados resumidos para que los lea un modelo.
 - **`brave`** — un índice propio.
 - **`exa`** — búsqueda por significado en vez de por palabra clave.
-- **`keenable`** — sin cuenta; una clave de API opcional de los secretos de la organización activa el endpoint con clave.
+- **`keenable`** — sin cuenta. Una clave de API opcional de los secretos de la organización activa el endpoint con clave. En ambos endpoints, el agente puede usar el parámetro opcional `objective` para describir en una, dos o tres frases qué quiere encontrar. Keenable usa esa descripción para reordenar los resultados.
 
 Los tres métodos de pago necesitan una clave de API de los
 [secretos](../secrets.md) de la organización, nombrada por el `secret_id` de la
