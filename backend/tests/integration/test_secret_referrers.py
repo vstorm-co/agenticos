@@ -20,7 +20,7 @@ from app.repositories.secret_references import SecretReferrer
 from tests.integration.test_housekeeping import Tenant
 from tests.integration.test_housekeeping_access import _paid_run, _secret
 
-pytestmark = pytest.mark.anyio
+pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 
 @pytest.fixture
