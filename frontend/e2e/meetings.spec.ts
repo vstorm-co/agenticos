@@ -161,7 +161,7 @@ async function stubMeetings(page: Page): Promise<{ unexpected: string[]; sent: u
     "GET /api/meetings/m1/attachments": [],
     "GET /api/meetings/m1/assistant": {
       own: { instructions: null },
-      effective: { instructions: [] },
+      effective: { instructions: ["List the release dates."] },
     },
     "GET /api/meetings/calendar": {
       items: [CALL],
@@ -220,9 +220,12 @@ test.describe("Meetings", () => {
     await expect(page).toHaveURL(/\/meetings\/m1$/);
 
     await expect(page.getByText(/No model is configured for the Meeting assistant/)).toBeVisible();
-    await expect(
-      page.getByRole("region", { name: "Instructions for the assistant" }),
-    ).toBeVisible();
+    await page.getByRole("button", { name: "Add instructions" }).click();
+    const instructions = page.getByRole("dialog", { name: "Instructions for the assistant" });
+    await expect(instructions.getByText("List the release dates.")).toBeVisible();
+    await expect(instructions.getByLabel("Instructions for this meeting")).toHaveValue("");
+    await instructions.getByRole("button", { name: "Cancel" }).click();
+    await expect(instructions).toBeHidden();
     await expect(page.getByRole("button", { name: "1 person" })).toBeVisible();
     await page.getByRole("tab", { name: /^Transcript/ }).click();
     await expect(page.getByText("We ship on Friday.")).toBeVisible();
