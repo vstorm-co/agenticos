@@ -5,10 +5,11 @@
 import { fileURLToPath } from "node:url";
 import { renderPage, writeWebp } from "./page.mjs";
 
+const width = 2400;
 const selected = new Set(process.argv.slice(2));
 await renderPage(
   new URL("figures.html", import.meta.url),
-  { width: 1600, height: 1280 },
+  { width, height: 1400 },
   async (page) => {
     const sections = await page.locator("section[data-figure]").all();
     const names = await Promise.all(sections.map((section) => section.getAttribute("data-figure")));
@@ -18,8 +19,12 @@ await renderPage(
     for (const [index, section] of sections.entries()) {
       const name = names[index];
       if (selected.size && !selected.has(name)) continue;
-      const clipped = await section.evaluate((board) => {
+      const clipped = await section.evaluate((board, expectedWidth) => {
         const bounds = board.getBoundingClientRect();
+        const height = parseFloat(board.style.getPropertyValue("--height"));
+        if (bounds.width !== expectedWidth || bounds.height !== height) {
+          throw new Error(String(board.dataset.figure) + " has unexpected dimensions");
+        }
         return [...board.querySelectorAll("h2, h3, p, li, img")].some((item) => {
           const rect = item.getBoundingClientRect();
           return (
@@ -29,10 +34,10 @@ await renderPage(
             rect.bottom > bounds.bottom
           );
         });
-      });
+      }, width);
       if (clipped) throw new Error(`Content outside the ${name} artboard`);
       const png = await section.screenshot({ omitBackground: true });
-      writeWebp(png, fileURLToPath(new URL(`${name}.webp`, import.meta.url)), 2400);
+      writeWebp(png, fileURLToPath(new URL(`${name}.webp`, import.meta.url)), width);
     }
   },
 );

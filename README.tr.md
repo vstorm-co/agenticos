@@ -1,12 +1,12 @@
-<!-- source_sha: 28cd94b02918 -->
+<!-- source_sha: d4aa722c1242 -->
 
 <div align="center">
 
 <img src="docs/assets/readme-banner.webp" alt="AgenticOS | AI agents for your whole company. A şeklindeki maskot, kesişen yörüngelerdeki dört ajanın ortasında döner." width="100%">
 
 <p>
-  <b>Tüm şirketiniz için açık kaynaklı yapay zekâ ajan platformu.</b><br>
-  Yapay zekâ ajanlarını kendi sunucularınızda çalıştırın. Araçlarınızı ve dosyalarınızı bağlayın, iş akışlarını otomatikleştirin ve hangi işlemlerin onay gerektirdiğini belirleyin.<br>
+  <b>AgenticOS, tüm şirketiniz için açık kaynaklı bir yapay zekâ ajanı platformudur.</b><br>
+  Ajanlar kendi sunucularınızda çalışır. Şirketinizin araçlarını ve dosyalarını kullanarak faturaları kontrol eder, yanıt taslakları ve teklifler hazırlar. Hangi işlemlerin onay gerektirdiğine siz karar verirsiniz.<br>
   <sub>Apache-2.0 &middot; Pydantic AI üzerine inşa edildi</sub>
 </p>
 
@@ -25,7 +25,7 @@
   <a href="#-yolunuzu-bulun">Yolunuzu bulun</a> &middot;
   <a href="#-bugün-neler-sunuluyor">Neler sunuluyor</a> &middot;
   <a href="#-sıkça-sorulan-sorular">SSS</a> &middot;
-  <a href="https://agenticos.co/">Web sitesi</a> &middot;
+  <a href="https://vstorm-co.github.io/vstormos-landing/">Web sitesi</a> &middot;
   <a href="https://vstorm-co.github.io/agenticos/presentation/">Tanıtım sunumu</a> &middot;
   <a href="https://vstorm-co.github.io/agenticos/">Dokümantasyon</a>
 </p>
@@ -64,17 +64,14 @@
 
 </div>
 
-<a href="docs/assets/readme/highlight-hero.webp"><img src="docs/assets/readme/highlight-hero.webp" alt="Teklif, takip sorusu, kâr marjı kontrolü ve etkileşimli uygulama içeren ortak proje sohbeti." width="100%"></a>
+<a href="docs/assets/readme/highlight-hero.webp"><img src="docs/assets/readme/highlight-hero.webp" alt="Koyu temada bir proje sohbeti: Sales Desk'in Aster Retail için teklifi, Jon Lee'nin %10 indirimli fiyatı soran yanıtı, Finance Analyst'in marj kontrolü ve App Builder'ın Client quote App'i." width="100%"></a>
 
-<p align="center"><em>AgenticOS ortak sohbetinde birden fazla yapay zekâ ajanı aynı talebi inceleyebilir ve sonuçlarını tek bir konuşmada paylaşabilir.</em></p>
-
-AgenticOS, ekiplerin kendi sunucularında çalıştırabileceği açık kaynaklı bir yapay zekâ ajan platformudur. Şirket bilgilerinizi RAG ile, iş araçlarınızı MCP ile bağlayın. Her ajan için bir model seçin, iş akışlarını zamanlayın, bütçeleri belirleyin ve denetim kaydını inceleyin. Mevcut aboneliğinizle kodlama görevlerini Claude Code veya Codex’e de devredebilirsiniz.
+%10 indirim sunabilir miyiz? Ortak proje sohbetinde bir yapay zekâ ajanı kâr marjını hesaplar, ekipten biri koşulları onaylar ve başka bir ajan teklif hesaplama aracı oluşturur. Kendi sunucularınızda çalışan AgenticOS ile ekibiniz tarayıcıda ajan oluşturup paylaşabilir, RAG ile şirket belgelerinde arama yapabilir ve MCP üzerinden araçları bağlayabilir. Her ajan için bir model seçin, bütçeleri belirleyin ve denetim kaydını inceleyin. Ajanlar mevcut aboneliğinizle programlama işlerini Claude Code veya Codex’e de devredebilir.
 
 **Burada yeni misiniz?** [17 slaytlık tanıtıma](https://vstorm-co.github.io/agenticos/presentation/) göz atın: sorun, fikir, gerçek ekranlarda ürün, kontrolleri ve sınırları ile nasıl başlanacağı. Her ekranı ayrıntılı görmek için [47 slaytlık ürün turunu](https://vstorm-co.github.io/agenticos/presentation/tour/) açın. Ok tuşlarıyla her iki sunumda da gezinebilirsiniz; `O` tuşu tüm slaytları listeler.
 
 ## Son sürümlerdeki yenilikler
 
-- **Tablolara takvim ve zaman çizelgesi görünümleri eklendi.** Teslimatları tarihe göre planlayın, bağımlılıkları görün ve kayıtları sürükleyerek tarihleri değiştirin. [Tabloları keşfedin](https://vstorm-co.github.io/agenticos/virtual-tables/).
 - **Masaüstü sohbetinin içinde yerel Claude Code veya Codex'iniz.** Sohbet başına bir kodlama agentı seçin, onaylı bir yerel klasörde çalışın, oturumunu sürdürün ve o çalışırken düzeltmeler uygulayın. Kodlama agentının kendi terminal akışı üzerinden oturum açın.
 - **Skillleriniz ve proje talimatlarınız.** Bir masaüstü sohbetini, bilgisayarınızdan okunan yerel skilllere ve `AGENTS.md` / `CLAUDE.md` dosyalarına dahil edin. Her yeni sohbet bu paylaşım kapalı olarak başlar.
 - **Discord; Slack, Teams, Telegram ve Mattermost'a katıldı.** Bahsetmeleri, doğrudan mesajları ve `/ask` komutlarını yanıtlayın; onayları ve soruları kanal içinde inceleyin. [Bir kanal kurun](https://vstorm-co.github.io/agenticos/channels/).
@@ -90,23 +87,17 @@ Bir proje herkese aynı dosyaları, talimatları ve agentlar için bir bilgisaya
 
 <a href="docs/assets/readme/highlight-projects.webp"><img src="docs/assets/readme/highlight-projects.webp" alt="Aster renewal proje sohbeti: Sales Desk, Jon'un onayladığı fiyatla e-postayı yazdı ve Gmail üzerinden gönderimi bir kişinin onaylamasını bekliyor." width="100%"></a>
 
-<p align="center"><em>Kaynak dosyalar, e-posta taslağı ve gönderim onayı aynı projede yer alır.</em></p>
-
 ### Herkese yanıt verin, agent kimin ne dediğini bilsin
 
 Bir kişiye veya bir agentın yanıtına yanıt verin; agent değişikliği uygular ve kime ait olduğunu belirtir. Her mesaj bir ad taşır, böylece bir kararın sahibi belli olur.
 
 <a href="docs/assets/readme/highlight-reply.webp"><img src="docs/assets/readme/highlight-reply.webp" alt="Jon Lee, Sales Desk'in teklifine yanıt verip %10 indirimli fiyatı soruyor; Finance Analyst marjı bildiriyor, Jon 12 aylık süreyi onaylıyor ve App Builder Client quote App'ini yayınlıyor." width="100%"></a>
 
-<p align="center"><em>Belirli bir mesajı yanıtlayarak ajanın konuşmanın hangi bölümüne dönmesi gerektiğini gösterin.</em></p>
-
 ### Ekibinizde Claude Code ve Codex
 
 Herhangi bir agent, yazılım işlerini Claude Code veya Codex'e devredebilir. Agentın kendi bilgisayarında, ChatGPT veya Claude aboneliğiniz üzerinden geliştirme yaparlar ve neyi değiştirdiklerini, neyi kontrol ettiklerini ve sizden neye ihtiyaç duyduklarını raporlarlar.
 
-<a href="docs/assets/readme/highlight-coding.webp"><img src="docs/assets/readme/highlight-coding.webp" alt="Engineering agentı, Peter Collins'in CSV dışa aktarma hatasını Codex'e devrediyor: görev, değişen iki dosya, diff ve incelemeyi bekleyen dal. Altında, bir ekibin oturum açabileceği abonelikler: Claude, ChatGPT, Google Antigravity, Grok, Kimi Code, Devin ve Meta AI." width="100%"></a>
-
-<p align="center"><em>Claude Code veya Codex’in her dosyada yaptığı değişiklikleri sohbetten çıkmadan inceleyin.</em></p>
+<a href="docs/assets/readme/highlight-coding.webp"><img src="docs/assets/readme/highlight-coding.webp" alt="Engineering agentı, Peter Collins'in CSV dışa aktarma hatasını Codex'e devrediyor: görev, değişen iki dosya, diff ve incelemeyi bekleyen dal. Üstünde, bir ekibin oturum açabileceği abonelikler: Claude, ChatGPT, Google Antigravity, Grok, Kimi Code, Devin ve Meta AI." width="100%"></a>
 
 ### Nasıl çalıştığını sorun, kullanabileceğiniz bir çizim alın
 
@@ -114,47 +105,35 @@ Bir agent yazarken çizer: belgelerinizden bir diyagram, kaydırıcılı bir hes
 
 <a href="docs/assets/readme/highlight-visuals.webp"><img src="docs/assets/readme/highlight-visuals.webp" alt="Operations agentının sohbette çizdiği akış diyagramı: bu haftanın 840 tonunun Northwind'in üç sahasından her müşteriye nasıl gittiği, en yoğun hat ve geciken saha ile." width="100%"></a>
 
-<p align="center"><em>Bir yapay zekâ ajanından sürecin adımlarını sohbette akış şeması olarak çizmesini isteyin.</em></p>
-
 ### Bir agenta yazın ve çıkın
 
-Biraz zaman alan bir araştırma isteyin ve sekmeyi kapatın. Agent çalışmaya devam eder, yanıt sohbete düşer ve zil simgesi işin bittiğini haber verir.
+Bir ajandan dört tedarikçiyi karşılaştırmasını isteyip sekmeyi kapatın. Ajan arka planda çalışır ve kaynak bağlantılarıyla birlikte karşılaştırmayı sohbete eklediğinde size haber verir.
 
 <a href="docs/assets/readme/highlight-research.webp"><img src="docs/assets/readme/highlight-research.webp" alt="Logistics agentının Riverside'ın dökme yükleri için dört nakliye firmasını karşılaştırması: ton başına fiyat, asgari yük, en erken başlangıç ve her satırda bir kaynak bağlantısı." width="100%"></a>
 
-<p align="center"><em>Dört sağlayıcıyı yan yana karşılaştırın ve her bulgunun kaynağını açın.</em></p>
-
 ### Gününüz, tek ekranda
 
-Agentlarınızın ne yaptığını, sizden onay bekleyen çağrıları ve devam edilecek sohbetleri görmek için konsolu açın — gözden kaçırması kolay yeteneklerin bir turuyla birlikte.
+Panoda yapay zekâ ajanlarının gece boyunca tamamladığı işleri, toplam maliyeti ve bekleyen kararları görebilirsiniz. Sohbetlere kaldığınız yerden devam edebilirsiniz.
 
 <a href="docs/assets/readme/highlight-dashboard.webp"><img src="docs/assets/readme/highlight-dashboard.webp" alt="Anna'nın Me paneli: bu dönemdeki çalıştırmaları ve harcaması, Aster'in indirim talebi ile Riverside vincini içeren bir brifing ve AgenticOS yeteneklerinden oluşan bir karusel." width="100%"></a>
 
-<p align="center"><em>Güne ajan etkinliklerini, harcamaları ve karar bekleyen işleri özetleyen bir raporla başlayın.</em></p>
-
 ### Ekip olarak çalışan agentlar
 
-Bir lider agent, görevin parçalarını iş arkadaşlarına devreder ve bulduklarını özetler — kime sorduğunu ve her birinin ne dediğini görürsünüz.
+Bir ajan işi uzman alt ajanlara dağıtır ve sonuçları aynı sohbette toplar. Her birinin katkısını görebilirsiniz.
 
 <a href="docs/assets/readme/highlight-subagents.webp"><img src="docs/assets/readme/highlight-subagents.webp" alt="Chief of Staff'ın Aster yenilemesi hakkındaki pazartesi brifingi; Sales Desk, Finance Analyst ve Logistics'in yanıtlarından yazıldı: anlaşmanın durumu, mükerrer bir fatura, bir sonraki teslim alma ve toplantıda gündeme getirilecekler." width="100%"></a>
 
-<p align="center"><em>Bir ajan, görevi uzman alt ajanlara dağıtıp sonuçlarını tek yanıtta birleştirebilir.</em></p>
-
 ### Doğrudan sohbetin içinde gerçek bir tarayıcı
 
-Sitelerde tıklayarak gezinmesini izleyin, oturum açma gerektiğinde kontrolü devralın, yorum yapmak için bir noktayı işaretleyin.
+Ajanın gezdiği sayfaları sohbetten izleyin. Oturum açmak için tarayıcıyı devralın veya sayfanın bir bölümünü işaretleyip yorum bırakın.
 
 <a href="docs/assets/readme/highlight-browser.webp"><img src="docs/assets/readme/highlight-browser.webp" alt="Logistics agentının kaydedilen tarayıcı adımları: bir web araması, açılıp okunan üç nakliye firmasının sayfaları ve bir tablo sorgusu; ardından kaynaklı yanıtı." width="100%"></a>
 
-<p align="center"><em>Yapay zekâ ajanının açtığı sayfaları ve yaptığı işlemleri tarayıcı oturumunda izleyin.</em></p>
-
 ### Tek pencerede oluşturun, donatın ve test edin
 
-Agentı iş arkadaşlarınız için yayınlamadan önce araçları etkinleştirin ve taslak test panelinde gerçek bir görevi deneyin.
+Taslak ajanı örnek bir faturayla deneyin. Ekibinizle paylaşmadan önce hesaplamalarını ve kullandığı araçları kontrol edin.
 
 <a href="docs/assets/readme/highlight-builder-test.webp"><img src="docs/assets/readme/highlight-builder-test.webp" alt="Finance Analyst, oluşturucunun taslak test panelinde INV-0091 faturasını kontrol ediyor: 125 $'dan 48 rulman, 180 $ teslimat, %8 satış vergisi ve 6.674,40 $ toplam." width="100%"></a>
-
-<p align="center"><em>Agent taslağını ekibinize sunmadan önce gerçek bir soruyla deneyin.</em></p>
 
 ### Yalnızca yanıtlar değil, uygulamalar (Apps)
 
@@ -162,7 +141,7 @@ Bir agent bir panoyu veya raporu kararlı bir bağlantıya ve sürümlere sahip 
 
 <a href="docs/assets/readme/highlight-app.webp"><img src="docs/assets/readme/highlight-app.webp" alt="Yard operations App'i: aylara göre tonaj, geciken işler, üç saha, bugünkü teslim almalar ve gece olanlar." width="100%"></a>
 
-<p align="center"><em>Bir ajan sabah raporunu etkileşimli bir uygulama olarak yayınlar. Bu örnekteki sevkiyat verileri kurgusaldır.</em></p>
+*Bir ajan sabah raporunu etkileşimli bir uygulama olarak yayınlar. Bu örnekteki sevkiyat verileri kurgusaldır.*
 
 <details>
 <summary>Hazırlanmış bir App daha: gelir</summary>
@@ -170,8 +149,6 @@ Bir agent bir panoyu veya raporu kararlı bir bağlantıya ve sürümlere sahip 
 Kurgusal verilerle çalışan yerel bir gösterim: Revenue Pulse yinelenen geliri, aşamaya göre pipeline'ı ve izlenecek anlaşmaları gösterir. Hiçbir CRM bağlı değildir.
 
 <a href="docs/assets/readme/highlight-revenue.webp"><img src="docs/assets/readme/highlight-revenue.webp" alt="Revenue Pulse App'i: aylık yinelenen gelir, açık pipeline, kazanma oranı, 12 aylık gelir grafiği, aşamaya göre pipeline ve izlenecek anlaşmalar." width="100%"></a>
-
-<p align="center"><em>AgenticOS ile oluşturulan panelde düzenli gelirleri ve açık satış fırsatlarını inceleyin.</em></p>
 
 </details>
 
@@ -181,8 +158,6 @@ Gerçek AgenticOS widget'ı, kurgusal Haven oteli web sitesinde yayınlanmış, 
 
 <a href="docs/assets/readme/highlight-widget.webp"><img src="docs/assets/readme/highlight-widget.webp" alt="Otelin bilgi tabanından geç çıkış sorusunu yanıtlayan gerçek AgenticOS widget'ına sahip kurgusal Haven oteli web sitesi." width="100%"></a>
 
-<p align="center"><em>Ziyaretçilerin belgeleriniz hakkında soru sorabilmesi için web sitenize bir yapay zekâ sohbet bileşeni ekleyin.</em></p>
-
 [Bir web sitesi widget'ı oluşturun ve yayınlayın](https://vstorm-co.github.io/agenticos/howto/support-widget/)
 
 ### 4.700+ MCP sunucusu
@@ -191,23 +166,17 @@ Notion, GitHub, Jira veya kendi sunucunuzu bağlayın ve her agentın hangi ara�
 
 <a href="docs/assets/readme/highlight-mcp-servers.webp"><img src="docs/assets/readme/highlight-mcp-servers.webp" alt="Entegrasyon galerisi: GitHub, Linear, Notion ve Sentry gibi MCP sunucularının yanında yerleşik Google, Microsoft, Slack ve IMAP hesapları; her birinin Connect düğmesi var." width="100%"></a>
 
-<p align="center"><em>MCP sunucu galerisinden ajana bağlamak istediğiniz araçları seçin.</em></p>
-
 ### Claude Code, Codex veya Cursor'dan AgenticOS içinde çalışın
 
 AgenticOS bir MCP sunucusudur. Tek komutla ekleyin ve tarayıcı üzerinden oturum açın: kodlama asistanınız izin verdiğiniz sınırlar dahilinde agentları listeleyebilir ve çalıştırabilir, çalıştırmaları ve maliyetlerini okuyabilir, bilgi tabanlarında arama yapabilir ve bilgi ekleyebilir.
 
 <a href="docs/assets/readme/highlight-mcp-server.webp"><img src="docs/assets/readme/highlight-mcp-server.webp" alt="MCP istemcileri ayarları: AgenticOS sunucu URL'si, tarayıcı veya API anahtarı üzerinden oturum açma ve Codex, Claude Desktop, Cursor ve VS Code sekmeleriyle birlikte Claude Code'a ekleyen tek satırlık komut" width="100%"></a>
 
-<p align="center"><em>AgenticOS MCP sunucusuyla uyumlu bir kodlama asistanından ajanlarınıza erişin.</em></p>
-
 ## 📸 İş başında görün
 
 [Güncel ürün galerisine](https://vstorm-co.github.io/agenticos/screens/) göz atın. Aşağıdaki Client quote hazırlanmış bir App'tir: bir koltuk kaydırıcısı, aylık toplam ve Finans'tan %10 indirim isteyen bir düğme. Verileri kurgusaldır.
 
 <a href="docs/assets/readme/highlight-quote.webp"><img src="docs/assets/readme/highlight-quote.webp" alt="Client quote App'i: kaydırıcıda 160 koltuk, aylık 7.200 $ ve bir Request 10% off düğmesi." width="100%"></a>
-
-<p align="center"><em>Teklif uygulamasında indirimi değiştirin ve onay istemeden önce yeni fiyatı kontrol edin.</em></p>
 
 ## 🧩 Agentlarınızın etrafında faydalı işler kurun
 
@@ -217,13 +186,11 @@ Görsel bir tuval üzerinde tipli adımları, agent çağrılarını ve MCP ara�
 
 <a href="docs/assets/readme/highlight-workflows.webp"><img src="docs/assets/readme/highlight-workflows.webp" alt="Invoice checks iş akışı: Invoices tablosunda yeni bir fatura, ödemelerinin listelenmesi, Finance Analyst'in bunları eşleştirmesi ve kayıt mükerrer ya da eşleşmiş olarak işaretlenmeden önce bir kişinin onayı." width="100%"></a>
 
-<p align="center"><em>Otomatik iş akışında faturanın hangi adımda bir kişi tarafından incelenmesi gerektiğini görün.</em></p>
-
 **Agentlarınızın ve ekibinizin birlikte okuyabileceği yapılandırılmış işler.**
 
 <a href="docs/assets/readme/highlight-tables.webp"><img src="docs/assets/readme/highlight-tables.webp" alt="Northwind'in Sales pipeline tablosu bir Kanban panosu olarak: aşamaya göre anlaşmalar; koltuk sayısı, aylık değer, sorumlu kişi ve üzerinde çalışan agent ile." width="100%"></a>
 
-<p align="center"><em>Sorumluları ve sonraki adımları görmek için tablo ile Kanban panosu arasında geçiş yapın. Örnekteki şirketler kurgusaldır.</em></p>
+Sorumluları ve sonraki adımları görmek için tablo ile Kanban panosu arasında geçiş yapın. Örnekteki şirketler kurgusaldır.
 
 Tanıdık bir görevle başlayın: bir [Projede LLM wiki'si](https://vstorm-co.github.io/agenticos/projects/), bir [web sitesi agent widget'ı](https://vstorm-co.github.io/agenticos/channels/) veya paylaşımlı proje dosyalarından ve talimatlarından çalışan bir ekip. Widget konuşma yüzeyini sağlar; öneriler ve sepet işlemleri için yine kataloğunuza, araç entegrasyonunuza ve izin kontrollerinize ihtiyaç vardır.
 
@@ -242,9 +209,9 @@ Docker Compose ile kendi altyapınızda çalışır ve ChatGPT aboneliğiniz ile
 - Yapay zeka agentları için **veri egemenliği, şirket oturum açma, budgetler, onaylar ve denetim kaydı** gerektiren BT ve güvenlik ekipleri.
 - **Tipli Python genişletme noktaları** ve teknik olmayan iş arkadaşlarının kullanabileceği bir konsol isteyen mühendisler.
 
-<a href="docs/assets/readme/company-architecture-diagram.webp"><img src="docs/assets/readme/company-architecture-diagram.webp" alt="AgenticOS’u kendi altyapınızda çalıştırın ve her ajanın erişebileceği ekipleri, sistemleri, araçları ve model sağlayıcılarını seçin." width="100%"></a>
+<a href="docs/assets/readme/company-architecture-diagram.webp"><img src="docs/assets/readme/company-architecture-diagram.webp" alt="AgenticOS sohbeti, projeleri ve uygulamaları sunucularınızdaki ajanlara bağlar. Ekipler erişim kurallarını, bütçeleri, onayları ve denetim kayıtlarını birlikte yönetir." width="100%"></a>
 
-<p align="center"><em>Bir mesaj, proje veya olay kendi altyapınızda bir ajan görevi başlatabilir.</em></p>
+<p align="center"><sub><b>Şirketinize nasıl uyum sağlar.</b> Her ajanın kullanabileceği araçları, belgeleri ve modelleri siz belirlersiniz.</sub></p>
 
 **AgenticOS bir şirkete nasıl uyum sağlar:** finans, operasyonlar veya yönetim kurulu gibi departmanlar web sohbeti, Slack veya özel bir çalışma alanında paylaşımlı agentları kullanır. Sistemleriniz agentları API üzerinden çağırır ve olaylar veya zamanlamalar onları otomatik olarak başlatır. Her istek aynı kontrollerden geçer: roller, budgetler, onaylar, guardrails ve kaydedilmiş bir çalıştırma. Verileriniz, vektörler, kod korumalı alanları, kimlik bilgisi vault ve isteğe bağlı yerel modeller kendi altyapınızda kalır. Barındırılan modeller, SaaS araçları ve dışarıdaki belge kaynakları yalnızca siz yapılandırdığınızda kullanılır.
 
@@ -408,8 +375,6 @@ AgenticOS agentları bir şirketin halihazırda kullandığı modellere, sohbet 
 
 <a href="docs/assets/readme/integrations-hub.webp"><img src="docs/assets/readme/integrations-hub.webp" alt="Ajanlar modellerinize, araçlarınıza, kanallarınıza ve belge kaynaklarınıza bağlanır. Her bağlantının erişim izinlerini siz belirlersiniz." width="100%"></a>
 
-<p align="center"><em>Şirket dosyalarını, yapay zekâ modellerini ve iş araçlarını ekibinizin kullandığı kanallara bağlayın.</em></p>
-
 | Bağlan | Nasıl | Oku |
 |---|---|---|
 | **Sohbet araçları** | Bir agentı Slack, Mattermost, Telegram veya WhatsApp'a, bir web sitesi widget'ına, barındırılan bir sayfaya, API'ye veya bir WebSocket'e yayınlayın | [Kanallar](https://vstorm-co.github.io/agenticos/channels/) |
@@ -427,8 +392,6 @@ AgenticOS agentları bir şirketin halihazırda kullandığı modellere, sohbet 
 Tarayıcıda bir agentın modelini, talimatlarını ve araçlarını seçin. İş arkadaşlarınızın kullanması için bir sürüm yayınlayın; önceki sürümleri inceleyin ve gerektiğinde geri alın. Araştırma, raporlama, kodlama veya operasyonlar için uzmanlaşmış agentları tek bir katalogda tutun.
 
 <img src="docs/assets/readme/builder-annotated.webp" alt="Dört numaralı alana sahip agent oluşturucu: ad ve durum, sekmeler, talimatlar ve model." width="100%">
-
-<p align="center"><em>Bir model seçin, talimatları yazın ve her ajana görevi için gereken araçları verin.</em></p>
 
 Agent oluşturucunun dört alanı vardır: **(1)** bir taslağın siz bir sürüm yayınlayana kadar gizli kaldığı ad ve yayınlama durumu; **(2)** araç kutusu, MCP sunucuları, sınırlar, kullanılabilirlik ve sürüm geçmişi sekmeleri; **(3)** yeni bir iş arkadaşı için bir brifing gibi sade bir dille yazılmış talimatlar; ve **(4)** yapılandırılmış sağlayıcılarınızdan agent başına seçilen model.
 
@@ -448,8 +411,6 @@ Bir agentdan bir elektronik tabloyu analiz etmesini, bir grafik üretmesini, bir
 
 <img src="docs/assets/readme/rag-pipeline.webp" alt="Bir dosyadan alıntılı yanıta: kaynaklar, okuma, bölme, gömme, yanıt." width="100%">
 
-<p align="center"><em>Yapay zekâ yanıtındaki kaynak bağlantısından belgenin ilgili bölümüne gidin.</em></p>
-
 **AgenticOS'ta getirme-destekli üretimin (RAG) çalışma şekli:** belgeler Google Drive, S3/MinIO, Git, web siteleri, SharePoint, OneDrive veya Dropbox'tan yüklenir veya senkronize edilir. Bir ayrıştırıcı tarafından okunurlar: PyMuPDF ve LiteParse taramalar için OCR ile yerel olarak çalışırken, LlamaParse bir bulut servisidir. Belgeler daha sonra parçalara bölünür, bir OpenAI, OpenRouter veya yerel Ollama modeliyle gömülür (embedded) ve pgvector ile PostgreSQL'de saklanır. Soru zamanında agent vektörleri filtrelerle arar ve alıntılarla yanıt verir.
 
 [Skilller](https://vstorm-co.github.io/agenticos/skills/) · [Bağlam](https://vstorm-co.github.io/agenticos/context/) · [Belge işleme](https://vstorm-co.github.io/agenticos/file-processing/) · [Senkronizasyon kaynakları](https://vstorm-co.github.io/agenticos/howto/configure-sync-sources/)
@@ -461,8 +422,6 @@ Agentlar raporları, etkileşimli karşılaştırmaları ve küçük panoları *
 ### 📊 Çalıştırmaları, maliyetleri ve onayları takip edin
 
 <img src="docs/assets/readme/dashboard-annotated.webp" alt="Altı numaralı bölüme sahip pano: zaman aralığı, bir bakışta, zaman içinde çalıştırmalar, sonuçlar, bekleyen kararlar ve son hatalar." width="100%">
-
-<p align="center"><em>Agentların ne sıklıkta çalıştığını, maliyetlerini ve hangi çalıştırmaların başarısız olduğunu inceleyin.</em></p>
 
 Pano, seçilen bir dönem için altı soruyu yanıtlar: kaç çalıştırma olduğu, kaçının tamamlandığı, maliyetlerinin ne olduğu ve kaç kişinin agentları kullandığı; çalıştırmaların zaman içinde nasıl değiştiği; nelerin başarısız olduğu, onay beklediği veya bir budget tarafından durdurulduğu; çalıştırmaların nereden geldiği; ve insanların gerçekte hangi agentları kullandığı.
 
@@ -503,8 +462,6 @@ Pano, seçilen bir dönem için altı soruyu yanıtlar: kaç çalıştırma oldu
 
 <img src="docs/assets/readme/security-layers.webp" alt="Altı güvenlik katmanı: vault, korumalı alanlar, uygulamalar, denetim günlüğü, oturumlar ve trafik, veri hijyeni." width="100%">
 
-<p align="center"><em>Erişim kurallarını belirleyin, seçtiğiniz işlemler için onay isteyin ve denetim kayıtlarını inceleyin.</em></p>
-
 Güvenlik katmanlıdır. Kimlik bilgileri zarf şifreli bir vault içinde saklanır. Kod yalıtılmış korumalı alanlarda (sandbox) çalışır. Yayınlanan sayfalar korumalı alandadır. Her kuruluşun karma zincirli (hash-chained) bir denetim günlüğü vardır. Oturumlar kısa ömürlüdür ve iptal edilebilir; hız sınırları uygulanır. Günlükler sansürlenir ve veriler bir saklama takvimine göre temizlenir.
 
 | Giden hedef | Ne zaman kullanılır | Yerel alternatif |
@@ -531,9 +488,7 @@ Güvenlik katmanlıdır. Kimlik bilgileri zarf şifreli bir vault içinde saklan
 
 <br>
 
-<img src="docs/assets/readme/first-tasks.webp" alt="Belgeler, destek, araştırma ve analiz, otomasyon, içerik ve üretkenlik, mühendislik ve güvenlik gruplarında 30 öğretici." width="100%">
-
-<p align="center"><em>30 rehberden ilk görevinizi seçin ve kurulumdan çalışan bir örneğe kadar adımları izleyin.</em></p>
+<img src="docs/assets/readme/first-tasks.webp" alt="Belgeler, sorular ve yanıtlar, araştırma, otomasyon, yazım ve hassas verileri maskeleme konularında 30 AgenticOS rehberi." width="100%">
 
 [Tüm öğreticiler](https://vstorm-co.github.io/agenticos/use-cases/). 24 tanesinde geliştiriciler tarafından yapılmış bir referans çalıştırması bulunur; bunlar başlangıç noktalarıdır, müşteri sonuçları değildir.
 
@@ -542,8 +497,6 @@ Güvenlik katmanlıdır. Kimlik bilgileri zarf şifreli bir vault içinde saklan
 ## 📦 Bugün neler sunuluyor
 
 <img src="docs/assets/readme/capabilities.webp" alt="Altı grupta seçili yerleşik yetenekler: bilgi ve bellek, web, dosyalar kod ve çıktı, nasıl çalışır, güvenlik ve sınırlar, sohbet kanalları." width="100%">
-
-<p align="center"><em>Her yapay zekâ ajanı için dosya arama, web’de gezinme ve kod çalıştırma araçlarını ayrı ayrı etkinleştirin.</em></p>
 
 <details>
 <summary>Metin olarak tüm 37 yerleşik yetenek</summary>
@@ -562,12 +515,8 @@ Ayrıca bağlı bir MCP sunucusundan herhangi bir araç ve mühendislerinizin ti
 <details>
 <summary>Agentların nerede yanıt verdiği ve hangi modelleri kullandığı</summary>
 
-<img src="docs/assets/readme/eight-surfaces.webp" alt="Tek bir agentın yanıt verebileceği yerlere örnekler." width="100%">
-
-<p align="center"><em>Aynı ajanı web sohbetinde, mesajlaşma uygulamasında veya API ile bağladığınız bir şirket aracında kullanın.</em></p>
+<img src="docs/assets/readme/eight-surfaces.webp" alt="Aynı agentı web sohbetinde, mesajlaşma uygulamasında veya API ile bağladığınız bir şirket aracında kullanın." width="100%">
 <img src="docs/assets/readme/model-providers.webp" alt="Harici sağlayıcılar, abonelikler, bulut sözleşmeleri ve kendi donanımınızdaki modeller." width="100%">
-
-<p align="center"><em>Bulutta barındırılan bir model, desteklenen bir abonelik veya kendi donanımınızda çalışan bir model seçin.</em></p>
 
 **Agentların yanıt verdiği yerler:** web sohbeti, bir web sitesi widget'ı, barındırılan bir sayfa, HTTP API, akışlı WebSocket, Slack, Teams, Discord, Mattermost, Telegram ve WhatsApp.
 
@@ -602,8 +551,6 @@ Kaynak sistem izinleri otomatik olarak yansıtılmaz; bir agent bağlı bilgisin
 **Egemenlik; dağıtım, model sağlayıcıları, veri akışları ve agent erişimi üzerinde kontrol anlamına gelir.** AgenticOS inceleyebileceğiniz, değiştirebileceğiniz ve işletebileceğiniz Apache-2.0 lisanslı bir yazılımdır.
 
 <img src="docs/assets/readme/sovereignty.webp" alt="İki dağıtım seçeneği: kendi sözleşmeniz altında barındırılan modellerle kendi sunucunuzda AgenticOS veya Ollama ya da vLLM aracılığıyla açık modellerle tamamen yerel." width="100%">
-
-<p align="center"><em>AgenticOS’u kendi sunucularınızda barındırın ve model isteklerinin ağınızda kalmasına veya bir sağlayıcıya gönderilmesine karar verin.</em></p>
 
 İki yaygın kurulum vardır. **Barındırılan modellerle kendi sunucunuzda:** AgenticOS, belgeler, vektörler ve günlükler sunucularınızda çalışır ve modeller kendi sözleşmeniz ve anahtarlarınız altında bir sağlayıcıdan gelir. **Tamamen yerel:** donanımınızda Ollama veya vLLM aracılığıyla açık modeller, ayrıca yerel ayrıştırıcılar ve araçlarla aynı katman. Konsolu kendi sunucunuzda barındırmak her modeli, ayrıştırıcıyı veya aracı yerel yapmaz; bu nedenle yapılandırdığınız her hedefi inceleyin. [Modelleri yapılandırın](https://vstorm-co.github.io/agenticos/models/) · [Güvenlik ve veri akışları](https://vstorm-co.github.io/agenticos/security/)
 

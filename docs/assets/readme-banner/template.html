@@ -11,8 +11,8 @@
       align-items: center;
       position: relative;
       width: 1200px;
-      height: 480px;
-      padding-inline: 76px;
+      height: 400px;
+      padding-inline: 66px;
       overflow: hidden;
       border-radius: 48px;
       color: var(--paper);
@@ -27,31 +27,31 @@
       position: absolute;
       inset: 0;
       background:
-        radial-gradient(ellipse 151px 10px at 884px 424px, #ffffed 8%, #ffb67788 52%, transparent),
-        radial-gradient(ellipse 169px 39px at 884px 424px, #ffedba, #ff7849a6 43%, transparent),
-        radial-gradient(ellipse 1100px 570px at 884px 994px, #110f28 92%, #20133c 96%, transparent 100%),
-        radial-gradient(ellipse 317px 91px at 884px 426px, #ff9a54, #ff7749a6 39%, transparent),
-        radial-gradient(ellipse 1100px 570px at 884px 994px,
+        radial-gradient(ellipse 151px 10px at 884px 355px, #ffffed 8%, #ffb67788 52%, transparent),
+        radial-gradient(ellipse 169px 39px at 884px 355px, #ffedba, #ff7849a6 43%, transparent),
+        radial-gradient(ellipse 1100px 570px at 884px 925px, #110f28 92%, #20133c 96%, transparent 100%),
+        radial-gradient(ellipse 317px 91px at 884px 357px, #ff9a54, #ff7749a6 39%, transparent),
+        radial-gradient(ellipse 1100px 570px at 884px 925px,
           #110f28 90%, #302658 98.5%, #8163ca 99.6%, #e6dfff 99.96%, #9876ff99 100.4%, transparent 104%);
       mask-image: linear-gradient(90deg, transparent 34%, black 57%);
     }
-    header { position: relative; display: grid; gap: 29px }
-    h1 { font-size: 86px; line-height: .988; letter-spacing: -.072em; margin-inline-start: -.047em }
+    header { position: relative; display: grid; gap: 24px }
+    h1 { font-size: 72px; line-height: .988; letter-spacing: -.072em; margin-inline-start: -.047em }
     h1 span { display: block; color: var(--lavender) }
     .sky { position: absolute; inset: 0 }
     .stars { fill: #fff; opacity: .75 }
     .orbits { fill: none; stroke: #e4d7ff70; stroke-width: 1.15 }
-    .crew { position: absolute; width: 500px; height: 500px; top: -20px; left: 634px }
+    .crew { position: absolute; width: 500px; height: 400px; top: -12px; left: 634px }
     .crew > * { position: absolute; translate: -50% -50% }
     .crew > img { filter: drop-shadow(0 11px 11px #1a144c77) }
-    .lumi { width: 104px; left: 8%; top: 21%; rotate: -11deg }
-    .nova { width: 111px; left: 92%; top: 21%; rotate: 16deg }
-    .milo { width: 109px; left: 8%; top: 79%; rotate: 12deg }
-    .pip { width: 105px; left: 92%; top: 79%; rotate: 7deg }
+    .lumi { width: 104px; left: 4.5%; top: 21.5%; rotate: -11deg }
+    .nova { width: 111px; left: 95.5%; top: 21.5%; rotate: 16deg }
+    .milo { width: 109px; left: 4.5%; top: 78.5%; rotate: 12deg }
+    .pip { width: 105px; left: 95.5%; top: 78.5%; rotate: 7deg }
     .actor {
       left: 50%;
       top: 50%;
-      width: 280px;
+      width: 250px;
       aspect-ratio: 1;
       overflow: hidden;
       rotate: -9deg;
@@ -64,35 +64,35 @@
 <body>
   <main>
     <header>
-      <img src="../logo-dark.svg" alt="AgenticOS" width="249" height="51">
+      <img src="../logo-dark.svg" alt="AgenticOS" width="270" height="55">
       <h1>AI agents for<br>your whole <span>company.</span></h1>
     </header>
-    <svg class="sky" viewBox="0 0 1200 480" aria-hidden="true">
+    <svg class="sky" viewBox="0 0 1200 400" aria-hidden="true">
       <g class="stars">
-        <circle cx="477" cy="69" r="1"/>
+        <circle cx="438" cy="67" r="1"/>
         <circle cx="592" cy="188" r="1.5"/>
         <circle cx="764" cy="36" r="1.6"/>
         <circle cx="802" cy="113" r="1"/>
         <circle cx="1051" cy="17" r="1"/>
         <circle cx="1160" cy="172" r="1.6"/>
-        <circle cx="1110" cy="241" r="1"/>
-        <circle cx="1176" cy="407" r="1.4"/>
-        <circle cx="1026" cy="304" r="1.5"/>
-        <circle cx="801" cy="380" r="1"/>
-        <circle cx="737" cy="290" r="1.2"/>
-        <circle cx="579" cy="397" r="1.5"/>
-        <circle cx="503" cy="330" r="1"/>
+        <circle cx="1110" cy="201" r="1"/>
+        <circle cx="1176" cy="354" r="1.4"/>
+        <circle cx="1026" cy="245" r="1.5"/>
+        <circle cx="801" cy="306" r="1"/>
+        <circle cx="737" cy="259" r="1.2"/>
+        <circle cx="579" cy="314" r="1.5"/>
+        <circle cx="503" cy="305" r="1"/>
         <defs>
           <path id="spark" d="M0 -7 Q.6 -.7 5 0 Q.6 .7 0 7 Q-.6 .7 -5 0 Q-.6 -.7 0 -7"/>
         </defs>
         <use href="#spark" x="577" y="52"/>
-        <use href="#spark" x="628" y="271"/>
+        <use href="#spark" x="608" y="234"/>
         <use href="#spark" x="986" y="62"/>
-        <use href="#spark" x="1139" y="296"/>
+        <use href="#spark" x="1160" y="224"/>
       </g>
-      <g class="orbits" transform="translate(884 230)">
-        <ellipse rx="255" ry="126" transform="rotate(35)"/>
-        <ellipse rx="255" ry="126" transform="rotate(-35)"/>
+      <g class="orbits" transform="translate(884 188)">
+        <ellipse rx="255" ry="105" transform="rotate(26.5)"/>
+        <ellipse rx="255" ry="105" transform="rotate(-26.5)"/>
       </g>
     </svg>
     <div class="crew" aria-hidden="true">

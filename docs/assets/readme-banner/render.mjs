@@ -24,7 +24,7 @@ const files = Array.from({ length: count }, (_, i) => join(scratch, `frame-${i}.
 
 try {
   const template = new URL("template.html", import.meta.url);
-  await renderPage(template, { width: 1200, height: 480 }, async (page) => {
+  await renderPage(template, { width: 1200, height: 400 }, async (page) => {
     for (const [i, file] of files.entries()) {
       // Frame 9 is the resting pose. The turn and the vertical drift share a
       // four-second cycle, so the first frame also works as the static preview.

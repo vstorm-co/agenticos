@@ -9,66 +9,104 @@
   <script src="marks.js" defer></script>
   <style>
     main {
-      width: 1600px;
-      padding: 0 80px 72px;
-      background: var(--stage);
+      height: 100vh;
+      padding-block-start: 69px;
+      background:
+        radial-gradient(ellipse at 98% 20%, #c4bdffb3, transparent 56%),
+        radial-gradient(ellipse at 0 84%, #fad9cf, transparent 47%),
+        var(--stage);
       border-radius: 52px;
       overflow: hidden;
     }
-    header { height: 118px; display: flex; align-items: center; justify-content: space-between }
-    h1.label { font: 625 35px/1.2 var(--display); letter-spacing: -.042em; gap: .47em }
-    h1 strong { font-weight: inherit }
-    h1 span { display: flex; align-items: center; gap: .48em }
-    h1 span::before { content: ""; height: .88em; width: 2px; background: #c9c4e0 }
-    .crew { display: flex; align-self: end; align-items: end; padding-inline-end: 50px }
-    .crew img {
-      width: 138px;
-      height: 138px;
-      object-fit: contain;
-      transform: translateY(21%) rotate(-7deg);
+    .wide { padding-block-start: 60px }
+    figure { position: relative; width: 1380px; margin-inline: auto }
+    .wide figure { width: 1408px }
+    .crew {
+      position: absolute;
+      bottom: 100%;
+      right: 3%;
+      display: flex;
+      translate: 0 31%;
     }
-    .crew img + img { width: 115px; height: 115px; transform: translateY(19%) rotate(9deg) }
-    .crew img:nth-child(3) { transform: translateY(19%) rotate(-5deg) }
+    .crew img {
+      width: 92px;
+      height: 92px;
+      object-fit: contain;
+      rotate: -9deg;
+    }
+    .crew img:nth-child(even) { rotate: 10deg }
+    .wide .crew img { width: 80px; height: 80px }
     .capture {
       position: relative;
       width: 100%;
-      border-radius: 22px;
+      border-radius: 18px;
       box-shadow: var(--glass-shadow);
     }
-    .plans:not([hidden]), .plans ul, .plans li { display: flex; align-items: center }
-    .plans { padding-block-start: 48px; gap: 30px }
-    .plans h2 { font-size: 30px; letter-spacing: -.04em }
-    .plans ul { padding: 0; gap: 12px; list-style: none }
-    .plans li {
-      font: 550 21px/1.25 var(--display);
+    /* Only the coding example reserves a strip above the app for the sign-in options. */
+    main:has(header:not([hidden])) {
+      padding-block-start: 0;
+      background:
+        radial-gradient(ellipse at 0 100%, #ed864a5c, transparent 35%),
+        radial-gradient(ellipse at 92% 70%, #7862d58c, transparent 54%),
+        var(--dark-stage);
+    }
+    header:not([hidden]) {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      height: 262px;
+      padding-inline: 80px 248px;
+      color: var(--paper);
+    }
+    header:not([hidden]) + figure { width: 1104px }
+    h1 { font-size: 51px }
+    h1 span { color: var(--lavender) }
+    h2 { font-size: 22px; font-weight: 525; letter-spacing: -.025em; color: #edeaff; text-align: right }
+    ul {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      width: 724px;
+      padding: 18px 0 0;
+      gap: 12px;
+      list-style: none;
+    }
+    li {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 17px;
+      font: 560 20px/1.2 var(--display);
       letter-spacing: -.03em;
+      color: var(--ink);
       background: var(--paper);
-      padding: 13px 16px;
-      gap: 9px;
       border-radius: 100px;
     }
-    .plans svg { width: 29px; height: 29px }
+    li svg { width: 26px; height: 26px }
   </style>
 </head>
 <body>
   <main>
-    <header>
-      <h1 class="label"><strong></strong><span></span></h1>
-      <div class="crew"></div>
+    <header hidden>
+      <h1>Delegate the code.<br><span>Keep the context.</span></h1>
+      <div>
+        <h2>Sign in with a subscription your team already has</h2>
+        <ul>
+          <li data-mark="claude">Claude</li>
+          <li data-mark="openai">ChatGPT</li>
+          <li data-mark="google">Google Antigravity</li>
+          <li data-mark="xai">Grok</li>
+          <li data-mark="moonshotai">Kimi Code</li>
+          <li data-mark="devin">Devin</li>
+          <li data-mark="meta">Meta AI</li>
+        </ul>
+      </div>
     </header>
-    <img class="capture" src="sources/chat-quote-dark.webp" width="2880" height="1800" alt="">
-    <aside class="plans" hidden>
-      <h2>Subscriptions</h2>
-      <ul>
-        <li data-mark="claude">Claude</li>
-        <li data-mark="openai">ChatGPT</li>
-        <li data-mark="google">Google Antigravity</li>
-        <li data-mark="xai">Grok</li>
-        <li data-mark="moonshotai">Kimi Code</li>
-        <li data-mark="devin">Devin</li>
-        <li data-mark="meta">Meta AI</li>
-      </ul>
-    </aside>
+    <figure>
+      <div class="crew"></div>
+      <img class="capture" src="sources/chat-quote-dark.webp" width="2880" height="1800" alt="">
+    </figure>
   </main>
 </body>
 </html>

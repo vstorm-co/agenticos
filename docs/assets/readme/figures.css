@@ -1,8 +1,12 @@
-/* Each section is a separate image in the README. */
-main { width: 1600px; display: grid; gap: 48px }
+/* Set each board to its original output height. Zoom the 1600px design to 2400px
+   before capture so even odd image heights land on a whole pixel. */
+main { --scale: 1.5; zoom: var(--scale); width: 1600px; display: grid; gap: 48px }
 section {
   --gutter: 22px;
-  padding: 48px;
+  display: grid;
+  align-content: center;
+  height: calc(var(--height) / var(--scale));
+  padding-inline: 48px;
   border-radius: 52px;
   background: var(--stage);
 }
@@ -18,7 +22,7 @@ section > h2 { margin-block-end: 35px }
 .dark p { color: #e3e1f4 }
 .dark h2 span { color: var(--lavender) }
 .columns { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gutter) }
-.tile { display: grid; align-content: start; gap: 14px }
+.tile { display: grid; align-content: start; gap: 12px; padding-block: 25px }
 .tile header {
   display: flex;
   align-items: center;
@@ -28,7 +32,7 @@ section > h2 { margin-block-end: 35px }
 .tile header img {
   flex: none;
   width: 106px;
-  height: 92px;
+  height: 76px;
   object-fit: contain;
 }
 .tile p, .tile li { font-size: 24px; letter-spacing: -.012em; text-wrap: pretty }
@@ -48,14 +52,14 @@ section > h2 { margin-block-end: 35px }
 
 /* Identity, access policies and the deployment boundary. */
 .arch { display: grid; grid-template-columns: 1fr 345px; gap: 32px }
-.inside { padding: 34px; border: 2px dashed #bab4e3; border-radius: 35px }
+.inside { padding: 25px 31px; border: 2px dashed #bab4e3; border-radius: 35px }
 .inside h2, .outside h2 { font-size: 42px }
-.route { display: grid; grid-template-columns: 295px 1fr; gap: 65px; margin-block: 29px }
-.origins, .outside ul { display: grid; align-content: space-evenly; gap: 21px }
+.route { display: grid; grid-template-columns: 295px 1fr; gap: 65px; margin-block: 19px }
+.origins, .outside ul { display: grid; align-content: space-evenly; gap: 13px }
 .origins li, .outside li { display: grid; gap: 4px }
 .route h3, .arch strong { font: 620 27px/1.16 var(--display); letter-spacing: -.035em }
 .arch p { font-size: 23px; text-wrap: pretty }
-.agents { position: relative; display: grid; gap: 28px }
+.agents { position: relative; display: grid; gap: 18px; padding-block: 24px }
 .agents::before, .agents::after {
   content: "→";
   position: absolute;
@@ -70,17 +74,18 @@ section > h2 { margin-block-end: 35px }
 .agent-list img { height: 104px; width: 104px; object-fit: contain }
 .policies { display: grid; gap: 12px; border-top: 1px solid var(--line); padding-block-start: 20px }
 .infrastructure { display: grid; grid-template-columns: repeat(4,1fr); gap: 17px }
-.infrastructure li { display: grid; gap: 10px; align-content: start; border-top: 2px solid var(--line); padding-block-start: 12px }
-.infrastructure img { width: 115px }
-.outside { display: flex; flex-direction: column; gap: 25px; padding-block: 36px }
+.infrastructure li { display: grid; gap: 6px; align-content: start; border-top: 2px solid var(--line); padding-block-start: 12px }
+.infrastructure img { width: 99px }
+.outside { display: flex; flex-direction: column; gap: 18px; padding-block: 28px }
 .outside ul { flex: 1 }
-.outside img { align-self: center; width: 220px }
+.outside img { align-self: center; width: 185px }
 
 /* Model and document providers flank the shared connection controls. */
 .hub { display: grid; grid-template-columns: 1fr 1.02fr 1fr; gap: var(--gutter) }
-.hub .bar { grid-column: 1 / -1; display: flex; gap: 28px; align-items: center }
+.hub .bar { grid-column: 1 / -1; display: flex; padding-block: 40px; gap: 28px; align-items: center }
 .bar h2 { font-size: 32px; letter-spacing: -.04em; min-width: 177px }
 .hub-stack { display: grid; gap: var(--gutter) }
+.hub-stack .panel { padding-block: 46px }
 .hub-stack p { margin-block-start: 16px; font-size: 24px }
 .hub-core { display: grid; justify-items: center; align-content: center; gap: 17px; text-align: center; padding-inline: 8px }
 .hub-core .art { width: 237px }
@@ -95,7 +100,6 @@ section > h2 { margin-block-end: 35px }
   align-items: center;
   grid-template-columns: 433px 1fr;
   gap: 38px;
-  padding-block: 62px;
 }
 .annotated h2 { margin-block: 18px 34px; font-size: 53px }
 .annotated ol { display: grid; gap: 22px; counter-reset: step }
@@ -125,8 +129,9 @@ section > h2 { margin-block-end: 35px }
 .box span { position: absolute; left: -21px; top: -18px; box-shadow: 0 0 0 3px var(--paper) }
 
 /* Document ingestion follows the same sequence as the text under the image. */
+[data-figure="rag-pipeline"] h2 { margin-block-end: 24px }
 .pipeline { display: grid; grid-template-columns: repeat(5, 1fr); gap: 34px; counter-reset: step }
-.pipeline li { position: relative; counter-increment: step; display: grid; gap: 16px; align-content: start }
+.pipeline li { position: relative; counter-increment: step; display: grid; gap: 12px; align-content: start }
 .pipeline li::before { content: counter(step); width: 45px; height: 45px }
 .pipeline li:not(:last-child)::after {
   content: "";
@@ -137,11 +142,22 @@ section > h2 { margin-block-end: 35px }
   height: 3px;
   background: var(--lavender);
 }
-.pipeline .art { width: 220px; margin-block: 8px }
+.pipeline .art { width: 183px; margin-block: 4px }
 .pipeline p { text-wrap: pretty }
 
+[data-figure="security-layers"] { --gutter: 16px }
+[data-figure="security-layers"] h2 { margin-block-end: 22px }
+[data-figure="security-layers"] .note { margin-block-start: 18px }
+[data-figure="security-layers"] .tile { gap: 6px; padding: 18px 24px }
+[data-figure="security-layers"] .tile img { width: 72px; height: 53px }
+[data-figure="security-layers"] .tile p { font-size: 23px }
+
 /* The status of each tutorial matches docs/use-cases.md. */
-.tasks ul { display: grid; gap: 8px }
+.tasks h2 { margin-block-end: 25px }
+.tasks .tile { padding: 22px 24px; gap: 9px }
+.tasks .tile img { width: 90px; height: 72px }
+.tasks ul { display: grid; gap: 5px }
+.tasks li { font-size: 23px }
 .tasks li, .key { display: flex; gap: 13px }
 .tasks li::before, .key::before {
   content: "";
@@ -153,17 +169,19 @@ section > h2 { margin-block-end: 35px }
   background: var(--accent);
 }
 .tasks .open::before { background: transparent; box-shadow: inset 0 0 0 2px #78718f }
-.tasks footer { display: flex; gap: 40px }
+.tasks footer { display: flex; gap: 40px; margin-block-start: 22px }
 
 /* The three ways to reach an agent and four ways to route a model call. */
-.routes article { display: grid; align-content: start; justify-items: center; gap: 18px; text-align: center }
-.routes .art { width: 230px }
+.routes article { display: grid; align-content: start; justify-items: center; gap: 14px; padding-block: 25px; text-align: center }
+.routes .art { width: 183px }
 .routes p { text-wrap: balance }
+[data-figure="model-providers"] h2 { margin-block-end: 22px }
+.providers article { padding: 20px 24px; gap: 11px }
 .providers { grid-template-columns: repeat(4, 1fr) }
-.providers h3 { font-size: 31px; margin-block-end: 13px }
-.providers .art { width: 190px }
-.providers ul { width: 100%; display: grid; gap: 16px; text-align: start; font-size: 24px }
-.providers li { min-height: 38px }
+.providers h3 { font-size: 31px; margin-block-end: 4px }
+.providers .art { width: 118px }
+.providers ul { width: 100%; display: grid; gap: 8px; text-align: start; font-size: 23px }
+.providers li { min-height: 32px }
 
 /* Platform location and model location are separate decisions. */
 .deployment { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--gutter) }
@@ -172,7 +190,7 @@ section > h2 { margin-block-end: 35px }
   grid-template-columns: 1fr 265px;
   gap: 18px;
   align-items: center;
-  padding: 40px;
+  padding: 37px 40px;
 }
 .deployment h3 { margin-block-end: 18px; font-size: 39px }
 .deployment p { text-wrap: pretty }
