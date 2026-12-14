@@ -7,6 +7,29 @@ const PART_BYTES = 8 * 1024 * 1024;
 export const DIRECT_UPLOAD_BYTES = 100 * 1024 * 1024;
 type Progress = Parameters<typeof postWithProgress>[2];
 
+const RETRY_DELAYS_MS = [500, 1500, 4000];
+
+/** Staging accepts an exact replay. Publication can succeed even when its response is lost. */
+async function sendPart(send: () => Promise<unknown>, final: boolean): Promise<unknown> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await send();
+    } catch (error) {
+      const delay = RETRY_DELAYS_MS[attempt];
+      if (
+        final ||
+        delay === undefined ||
+        !(error instanceof ApiError) ||
+        ![0, 408, 429, 500, 502, 503, 504].includes(error.status)
+      )
+        throw error;
+      const wait = Math.max(delay, (error.retryAt ?? 0) - Date.now());
+      if (wait > 60_000) throw error;
+      await new Promise((resolve) => setTimeout(resolve, wait));
+    }
+  }
+}
+
 function acknowledgement(value: unknown, expected: number): string | null {
   if (
     typeof value !== "object" ||
@@ -55,25 +78,17 @@ export async function uploadWorkspaceFile(
     report(0);
     while (offset < file.size) {
       const end = Math.min(file.size, offset + PART_BYTES);
-      const send = async () => {
+      const form = body(end);
+      const result = await sendPart(async () => {
         if (!sameSession()) throw new SessionChangedError();
-        return postWithProgress(endpoint, body(end), {
+        return postWithProgress(endpoint, form, {
           ...progress,
           onPercent: (value) => {
             const sent = offset + ((value ?? 0) * (end - offset)) / 100;
             report(Math.min(99, Math.floor((100 * sent) / file.size)));
           },
         });
-      };
-      const result = await send().catch((error: unknown) => {
-        if (
-          end < file.size &&
-          error instanceof ApiError &&
-          [0, 502, 503, 504].includes(error.status)
-        )
-          return send();
-        throw error;
-      });
+      }, end === file.size);
       const saved = acknowledgement(result, end);
       if (!saved || (destination && destination !== saved)) throw new Error(progress.failed);
       destination = saved;

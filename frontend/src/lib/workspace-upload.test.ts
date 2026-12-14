@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useAuthStore } from "@/stores";
 import { ApiError, SessionChangedError } from "./api-error";
 import { uploadProjectFile } from "./projects-api";
@@ -21,6 +21,10 @@ const options = { organizationId: "tenant", failed: "failed", onPercent: vi.fn()
 beforeEach(() => {
   post.mockReset();
   options.onPercent.mockClear();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe("large workspace transfers", () => {
@@ -54,6 +58,93 @@ describe("large workspace transfers", () => {
     expect(options.onPercent.mock.calls.flat()).toEqual(
       Array.from({ length: 101 }, (_, index) => index),
     );
+  });
+
+  it("replays the same part at 8% of a 3 GiB upload after a 500 and a lost acknowledgement", async () => {
+    vi.useFakeTimers();
+    const file = source();
+    const offset = 31 * partBytes;
+    const attempts: FormData[] = [];
+    let received = 0;
+    post.mockImplementation(async (_endpoint, body, progress) => {
+      expect(body.has("cancel")).toBe(false);
+      expect(progress.organizationId).toBe("tenant");
+      const start = Number(body.get("offset"));
+      progress.onPercent(100);
+      if (start === offset) {
+        attempts.push(body);
+        if (attempts.length === 1) throw new ApiError(500, "server error");
+        if (attempts.length === 2) {
+          received += partBytes;
+          throw new ApiError(0, "offline");
+        }
+        expect(received).toBe(start + partBytes);
+      } else {
+        expect(start).toBe(received);
+        received += partBytes;
+      }
+      return { path: "data/source.bin", received };
+    });
+    const done = uploadProjectFile("p", file, "data/source.bin", options);
+    await vi.runAllTimersAsync();
+    await done;
+    expect(attempts).toHaveLength(3);
+    expect(attempts.every((body) => body === attempts[0])).toBe(true);
+    expect(new Set(post.mock.calls.map(([, body]) => body.get("upload_id"))).size).toBe(1);
+    expect(file.slice).toHaveBeenCalledTimes(384);
+    expect(received).toBe(size);
+    expect(options.onPercent.mock.calls.flat()).toEqual(
+      Array.from({ length: 101 }, (_, index) => index),
+    );
+  });
+
+  it("honours Retry-After, bounds retries and cancels once on a persistent server failure", async () => {
+    vi.useFakeTimers();
+    const failure = new ApiError(503, "busy", undefined, "2");
+    post.mockRejectedValue(failure);
+    const failed = expect(uploadWorkspaceFile("/chat", source(), "a", options)).rejects.toBe(
+      failure,
+    );
+    await vi.advanceTimersByTimeAsync(1999);
+    expect(post).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(post).toHaveBeenCalledTimes(2);
+    await vi.runAllTimersAsync();
+    await failed;
+    expect(post.mock.calls.map(([, body]) => body.has("cancel"))).toEqual([
+      false,
+      false,
+      false,
+      false,
+      true,
+    ]);
+    expect(options.onPercent).not.toHaveBeenCalledWith(100);
+  });
+
+  it("never replays a possibly published final part", async () => {
+    const failure = new ApiError(500, "unknown outcome");
+    post.mockImplementation(async (_endpoint, body) => {
+      const received = Number(body.get("offset")) + partBytes;
+      if (received === size) throw failure;
+      return { path: "a", received };
+    });
+    await expect(uploadWorkspaceFile("/chat", source(), "a", options)).rejects.toBe(failure);
+    expect(post).toHaveBeenCalledTimes(385);
+    expect(post.mock.calls.at(-1)?.[1].get("cancel")).toBe("true");
+    expect(options.onPercent).not.toHaveBeenCalledWith(100);
+  });
+
+  it("stops without retry or cleanup if the login changes during backoff", async () => {
+    vi.useFakeTimers();
+    post.mockRejectedValueOnce(new ApiError(500, "server error"));
+    const failed = expect(
+      uploadWorkspaceFile("/chat", source(), "a", options),
+    ).rejects.toBeInstanceOf(SessionChangedError);
+    await vi.advanceTimersByTimeAsync(1);
+    useAuthStore.getState().invalidateSessionWork();
+    await vi.runAllTimersAsync();
+    await failed;
+    expect(post).toHaveBeenCalledTimes(1);
   });
 
   it("replays a lost part once and cancels staging on a bad acknowledgement", async () => {
