@@ -32841,7 +32841,7 @@
         "windDown": "{count, plural, =0 {Afbouwen} one {# item afbouwen} other {# items afbouwen}}",
         "transferTo": "Overdragen aan…",
         "transferTitle": "{count, plural, one {# item aan een ander lid geven} other {# items aan een ander lid geven}}",
-        "transferWhy": "Wat u koos, is vanaf nu van de nieuwe eigenaar, en {name} houdt er geen toegang toe. Een routine die namens {name} handelde, wordt gepauzeerd tot de nieuwe eigenaar haar controleert.",
+        "transferWhy": "Wat u koos, is vanaf nu van de nieuwe eigenaar, en {name} houdt er geen toegang toe. Een routine die namens {name} handelde of een tool zonder te vragen liet draaien, wordt gepauzeerd tot de nieuwe eigenaar haar controleert.",
         "transferSkipped": "{count, plural, one {# gekozen item kan niet van eigenaar wisselen en blijft zoals het is.} other {# gekozen items kunnen niet van eigenaar wisselen en blijven zoals ze zijn.}}",
         "transferSubmit": "{count, plural, one {# item aan {name} geven} other {# items aan {name} geven}}",
         "handedOver": "{count, plural, =0 {Er is niets van eigenaar gewisseld} one {# item is nu van {name}} other {# items zijn nu van {name}}}",

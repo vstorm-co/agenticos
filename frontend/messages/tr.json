@@ -29735,7 +29735,7 @@
         "windDown": "{count, plural, =0 {Kapat} one {# öğeyi kapat} other {# öğeyi kapat}}",
         "transferTo": "Şuna devret…",
         "transferTitle": "{count, plural, one {# öğeyi başka bir üyeye devret} other {# öğeyi başka bir üyeye devret}}",
-        "transferWhy": "Seçtikleriniz bundan sonra yeni sahibine ait olur ve {name} bunlara erişimini kaybeder. {name} adına çalışan bir rutin, yeni sahibi gözden geçirene kadar duraklatılır.",
+        "transferWhy": "Seçtikleriniz bundan sonra yeni sahibine ait olur ve {name} bunlara erişimini kaybeder. {name} adına çalışan ya da bir aracın sormadan çalışmasına izin veren bir rutin, yeni sahibi gözden geçirene kadar duraklatılır.",
         "transferSkipped": "{count, plural, one {Seçtiğiniz # öğe devredilemez ve olduğu gibi kalır.} other {Seçtiğiniz # öğe devredilemez ve olduğu gibi kalır.}}",
         "transferSubmit": "{count, plural, one {# öğeyi devret: {name}} other {# öğeyi devret: {name}}}",
         "handedOver": "{count, plural, =0 {Hiçbir şey devredilmedi} one {# öğenin yeni sahibi: {name}} other {# öğenin yeni sahibi: {name}}}",

@@ -30998,7 +30998,7 @@
         "windDown": "{count, plural, =0 {Mettre en sommeil} one {Mettre en sommeil # élément} other {Mettre en sommeil # éléments}}",
         "transferTo": "Transférer à…",
         "transferTitle": "{count, plural, one {Confier # élément à un autre membre} other {Confier # éléments à un autre membre}}",
-        "transferWhy": "Ce que vous avez choisi appartient désormais au nouveau propriétaire, et {name} n’y a plus accès. Une routine qui agissait au nom de {name} est mise en pause jusqu’à ce que son nouveau propriétaire la vérifie.",
+        "transferWhy": "Ce que vous avez choisi appartient désormais au nouveau propriétaire, et {name} n’y a plus accès. Une routine qui agissait au nom de {name}, ou laissait un outil s’exécuter sans demander, est mise en pause jusqu’à ce que son nouveau propriétaire la vérifie.",
         "transferSkipped": "{count, plural, one {# élément choisi ne peut pas changer de propriétaire et reste tel quel.} other {# éléments choisis ne peuvent pas changer de propriétaire et restent tels quels.}}",
         "transferSubmit": "{count, plural, one {Confier # élément à {name}} other {Confier # éléments à {name}}}",
         "handedOver": "{count, plural, =0 {Rien n’a changé de propriétaire} one {# élément appartient maintenant à {name}} other {# éléments appartiennent maintenant à {name}}}",
