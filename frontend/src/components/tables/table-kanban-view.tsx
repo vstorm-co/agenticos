@@ -155,7 +155,7 @@ function KanbanLane({
 
   return (
     <div
-      className="bg-foreground/[0.025] data-[drag-over=true]:bg-accent/70 data-[drag-over=true]:ring-ring/40 flex min-h-full w-80 shrink-0 flex-col gap-3 rounded-2xl p-3 transition-colors data-[drag-over=true]:ring-2 data-[drag-over=true]:ring-inset"
+      className="bg-foreground/[0.025] data-[drag-over=true]:bg-accent/70 data-[drag-over=true]:ring-ring/40 flex w-80 flex-col gap-3 rounded-2xl p-3 transition-colors data-[drag-over=true]:ring-2 data-[drag-over=true]:ring-inset"
       {...laneDropProps}
     >
       <div className="flex items-center justify-between gap-3 px-1 py-1.5">
@@ -179,7 +179,7 @@ function KanbanLane({
           />
         </span>
       </div>
-      <div className="min-h-24 flex-1 space-y-2.5">
+      <div className="min-h-24 grow space-y-2.5">
         {isLoading && records.length === 0 && <Skeleton className="h-16 w-full" />}
         {!isLoading && !error && records.length === 0 && (
           <p className="text-muted-foreground border-border/60 flex min-h-24 items-center justify-center rounded-xl border border-dashed px-3 text-xs">
@@ -488,9 +488,11 @@ export function TableKanbanView({
             noValueLabel={t("noValue")}
           />
         ) : (
+          // A single auto-sized grid row stretches every drop target to the tallest
+          // stack of cards, even when it extends below the board viewport.
           <div
             data-kanban-board
-            className="flex min-h-0 flex-1 items-stretch gap-4 overflow-auto p-4"
+            className="grid min-h-0 flex-1 auto-cols-max grid-flow-col items-stretch gap-4 overflow-auto p-4"
           >
             {lanes.map((lane) => (
               <KanbanLane

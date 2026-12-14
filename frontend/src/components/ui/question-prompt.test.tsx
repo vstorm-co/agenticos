@@ -207,6 +207,18 @@ describe("QuestionPrompt", () => {
       screen.getByRole("button", { name: "Send answers" }).parentElement?.parentElement,
     ).toHaveFocus();
   });
+  it("keeps the focus outline inside both edges of the scrollable choices", async () => {
+    render(<QuestionPrompt questions={[CHANNELS, FREE]} onComplete={vi.fn()} autoFocus={false} />);
+    const list = screen.getByRole("list");
+    expect(list).toHaveClass("overflow-y-auto");
+    screen.getByRole("group").focus();
+    for (const option of screen.getAllByRole("button", { pressed: false })) {
+      await userEvent.tab();
+      expect(option).toHaveFocus();
+      expect(option).toHaveClass("focus-visible:-outline-offset-2");
+    }
+  });
+
   it("does not restart inline-question focus when tabbing between options", async () => {
     render(<QuestionPrompt questions={[AUDIENCE]} onComplete={vi.fn()} autoFocus={false} />);
     const first = screen.getByRole("button", { name: /Everyone/ });
