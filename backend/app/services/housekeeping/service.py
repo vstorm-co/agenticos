@@ -40,6 +40,7 @@ from app.repositories import (
     eval_suite_repo,
     housekeeping_repo,
     member_estate_repo,
+    member_repo,
     organization_repo,
     secret_references_repo,
     user_repo,
@@ -1540,11 +1541,7 @@ class HousekeepingService:
         """
         member, _review = await self._inactive_member(ctx, membership_id)
         now = now or datetime.now(UTC)
-        organization = await organization_repo.get_by_id(self.db, ctx.organization_id)
-        days = resolve_settings(
-            organization.housekeeping_settings if organization else None
-        ).member_inactive.days
-        since = now - timedelta(days=days)
+        since = await self._inactive_cutoff(ctx, now)
         estate = await estate_of(
             self.db,
             organization_id=ctx.organization_id,
@@ -1557,6 +1554,7 @@ class HousekeepingService:
             user_id=member.user_id,
             name=housekeeping_repo.resource_name(member),
             since=since,
+            inactive_user_ids=sorted(await self._inactive_user_ids(ctx, since)),
             items=[
                 HousekeepingEstateItem(
                     resource_type=entry.resource_type,
@@ -1564,6 +1562,7 @@ class HousekeepingService:
                     name=entry.name,
                     others_use=entry.others_use,
                     actions=list(entry.actions),
+                    agent_id=entry.agent_id,
                 )
                 for entry in estate.entries
             ],
@@ -1587,6 +1586,20 @@ class HousekeepingService:
                 days=days if isinstance(days, int) else 0,
                 owned=owned if isinstance(owned, int) else 0,
             )
+
+    async def _inactive_cutoff(self, ctx: AuthContext, now: datetime) -> datetime:
+        """Members who last acted here before this have stopped acting, by the org's threshold."""
+        organization = await organization_repo.get_by_id(self.db, ctx.organization_id)
+        days = resolve_settings(
+            organization.housekeeping_settings if organization else None
+        ).member_inactive.days
+        return now - timedelta(days=days)
+
+    async def _inactive_user_ids(self, ctx: AuthContext, cutoff: datetime) -> set[UUID]:
+        members = await member_repo.inactive_since(
+            self.db, organization_id=ctx.organization_id, cutoff=cutoff
+        )
+        return {member.user_id for member in members}
 
     async def _inactive_member(
         self, ctx: AuthContext, membership_id: UUID
@@ -1613,11 +1626,12 @@ class HousekeepingService:
     async def wind_down(
         self, ctx: AuthContext, membership_id: UUID, data: HousekeepingWindDown
     ) -> HousekeepingWindDownResult:
-        """Archive, pause or revoke an inactive member's items, or bring them back to undo it.
+        """Archive, pause, revoke or hand over an inactive member's items, or undo a wind-down.
 
         Each item goes through the service that owns it, as the caller, in a savepoint of its
         own: one refusal leaves the others done. An item that is not the member's, or is
-        personal, is refused here. What is done counts in History against the review, and
+        personal, is refused here, and so is a hand-over to the member or to anyone else who
+        stopped acting here; a hand-over leaves the member no grant on it. What is done counts in History against the review, and
         one entry records the whole step.
 
         Raises:
@@ -1626,6 +1640,12 @@ class HousekeepingService:
         """
         member, review = await self._inactive_member(ctx, membership_id)
         returned = _acted_since(review, member.last_active_at)
+        # Handing an item to the member under review, or to someone who stopped acting too,
+        # only moves the review on to them.
+        unfit = {member.user_id}
+        if any(item.action == "transfer" for item in data.items):
+            cutoff = await self._inactive_cutoff(ctx, datetime.now(UTC))
+            unfit |= await self._inactive_user_ids(ctx, cutoff)
         # Archiving an agent archives its routines too, so agents go last on the way down
         # and first on the way back; the answers keep the order the items came in.
         order = sorted(
@@ -1639,7 +1659,7 @@ class HousekeepingService:
         with winding_down(review):
             for index in order:
                 answered[index] = await self._wind_down_one(
-                    ctx, member, data.items[index], returned=returned
+                    ctx, member, data.items[index], returned=returned, unfit=unfit
                 )
         outcomes = [answered[index] for index in range(len(data.items))]
         done = [outcome for outcome in outcomes if outcome.done]
@@ -1666,14 +1686,22 @@ class HousekeepingService:
         item: HousekeepingWindDownItem,
         *,
         returned: bool,
+        unfit: set[UUID],
     ) -> HousekeepingWindDownOutcome:
+        early = None
         if returned and item.action not in ("unarchive", "resume"):
+            early = "The member has acted here again since the review opened"
+        elif item.to_user_id == member.user_id:
+            early = "The new owner can't be the member under review"
+        elif item.to_user_id in unfit:
+            early = "The new owner has stopped acting here too"
+        if early is not None:
             return HousekeepingWindDownOutcome(
                 resource_type=item.resource_type,
                 resource_id=item.resource_id,
                 action=item.action,
                 done=False,
-                message="The member has acted here again since the review opened",
+                message=early,
             )
         rows = await housekeeping_repo.resources(
             self.db,
@@ -1685,7 +1713,7 @@ class HousekeepingService:
         if rows and is_theirs(rows[0], member.user_id):
             try:
                 async with self.db.begin_nested():
-                    await act(self.db, ctx, rows[0], item.action)
+                    await act(self.db, ctx, rows[0], item.action, to_user_id=item.to_user_id)
                 refused = ""
             except AppException as exc:
                 refused = exc.message

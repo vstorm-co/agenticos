@@ -32955,6 +32955,13 @@
         "refused": "“{name}” chưa được thay đổi: {reason}",
         "revokeWarning": "Khóa API đã thu hồi không thể khôi phục. Hoàn tác sẽ đưa mọi thứ khác trở lại.",
         "windDown": "{count, plural, =0 {Ngừng} other {Ngừng # mục}}",
+        "transferTo": "Chuyển giao cho…",
+        "transferTitle": "{count, plural, other {Giao # mục cho một thành viên khác}}",
+        "transferWhy": "Từ giờ những gì bạn chọn thuộc về chủ sở hữu mới, và {name} không còn quyền truy cập. Tác vụ định kỳ từng chạy dưới danh nghĩa {name} sẽ tạm dừng cho đến khi chủ sở hữu mới xem lại.",
+        "transferSkipped": "{count, plural, other {# mục bạn chọn không thể đổi chủ sở hữu và được giữ nguyên.}}",
+        "transferSubmit": "{count, plural, other {Giao # mục cho {name}}}",
+        "handedOver": "{count, plural, =0 {Không có gì được chuyển giao} other {# mục giờ thuộc về {name}}}",
+        "handedBack": "{count, plural, other {Đã trả lại # mục}}",
         "done": "{count, plural, =0 {Không có mục nào bị ngừng} other {Đã ngừng # mục}}",
         "restored": "{count, plural, =0 {Không có mục nào được đưa trở lại} other {Đã đưa # mục trở lại}}",
         "remove": "Xóa thành viên trong thẻ Thành viên"

@@ -32955,6 +32955,13 @@
         "refused": "{name} was not changed: {reason}",
         "revokeWarning": "A revoked API key cannot be restored. Undo brings back everything else.",
         "windDown": "{count, plural, =0 {Wind down} one {Wind down # item} other {Wind down # items}}",
+        "transferTo": "Transfer to…",
+        "transferTitle": "{count, plural, one {Hand # item to another member} other {Hand # items to another member}}",
+        "transferWhy": "They own what you picked from now on, and {name} keeps no access to it. A routine that acted as {name} pauses until its new owner reviews it.",
+        "transferSkipped": "{count, plural, one {# item you picked can't change hands and stays as it is.} other {# items you picked can't change hands and stay as they are.}}",
+        "transferSubmit": "{count, plural, one {Hand # item to {name}} other {Hand # items to {name}}}",
+        "handedOver": "{count, plural, =0 {Nothing changed hands} one {# item now belongs to {name}} other {# items now belong to {name}}}",
+        "handedBack": "{count, plural, one {# item handed back} other {# items handed back}}",
         "done": "{count, plural, =0 {Nothing was wound down} one {# item wound down} other {# items wound down}}",
         "restored": "{count, plural, =0 {Nothing was brought back} one {# item brought back} other {# items brought back}}",
         "remove": "Remove the member on the Members tab"

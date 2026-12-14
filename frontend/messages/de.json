@@ -32269,6 +32269,13 @@
         "refused": "„{name}“ wurde nicht geändert: {reason}",
         "revokeWarning": "Ein widerrufener API-Schlüssel lässt sich nicht wiederherstellen. Rückgängig holt alles andere zurück.",
         "windDown": "{count, plural, =0 {Stilllegen} one {# Element stilllegen} other {# Elemente stilllegen}}",
+        "transferTo": "Übertragen an…",
+        "transferTitle": "{count, plural, one {# Element an ein anderes Mitglied übergeben} other {# Elemente an ein anderes Mitglied übergeben}}",
+        "transferWhy": "Das Ausgewählte gehört ab sofort dem neuen Eigentümer, und {name} behält keinen Zugriff darauf. Eine Routine, die als {name} handelte, wird pausiert, bis ihr neuer Eigentümer sie prüft.",
+        "transferSkipped": "{count, plural, one {# ausgewähltes Element kann nicht übertragen werden und bleibt, wie es ist.} other {# ausgewählte Elemente können nicht übertragen werden und bleiben, wie sie sind.}}",
+        "transferSubmit": "{count, plural, one {# Element an {name} übergeben} other {# Elemente an {name} übergeben}}",
+        "handedOver": "{count, plural, =0 {Nichts wurde übertragen} one {# Element gehört jetzt {name}} other {# Elemente gehören jetzt {name}}}",
+        "handedBack": "{count, plural, one {# Element zurückgegeben} other {# Elemente zurückgegeben}}",
         "done": "{count, plural, =0 {Nichts wurde stillgelegt} one {# Element stillgelegt} other {# Elemente stillgelegt}}",
         "restored": "{count, plural, =0 {Nichts wurde zurückgeholt} one {# Element zurückgeholt} other {# Elemente zurückgeholt}}",
         "remove": "Mitglied auf dem Tab Mitglieder entfernen"

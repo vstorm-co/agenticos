@@ -480,6 +480,7 @@ async def test_an_inactive_members_estate_is_returned_as_the_service_built_it() 
         user_id=uuid4(),
         name="Ada",
         since=NOW,
+        inactive_user_ids=[],
         items=[
             HousekeepingEstateItem(
                 resource_type="agent",
@@ -546,6 +547,19 @@ async def test_a_wind_down_hands_the_items_to_the_service_and_returns_each_outco
     assert wind_down.await_args.args[2].items[0].resource_id == key_id
     assert unknown.status_code == 422
     wind_down.assert_awaited_once()
+
+
+async def test_a_transfer_names_its_new_owner_or_is_refused_before_the_service() -> None:
+    wind_down = AsyncMock()
+    item = {"resource_type": "agent", "resource_id": str(uuid4()), "action": "transfer"}
+    with patch(f"{SERVICE}.wind_down", new=wind_down):
+        async with _client() as client:
+            response = await client.post(
+                f"{BASE}/members/{uuid4()}/wind-down", json={"items": [item]}
+            )
+
+    assert response.status_code == 422
+    wind_down.assert_not_awaited()
 
 
 async def test_a_wind_down_the_caller_may_not_make_is_a_404() -> None:

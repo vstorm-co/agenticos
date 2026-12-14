@@ -32839,6 +32839,13 @@
         "refused": "‘{name}’ is niet gewijzigd: {reason}",
         "revokeWarning": "Een ingetrokken API-sleutel kan niet worden hersteld. Ongedaan maken brengt al het andere terug.",
         "windDown": "{count, plural, =0 {Afbouwen} one {# item afbouwen} other {# items afbouwen}}",
+        "transferTo": "Overdragen aan…",
+        "transferTitle": "{count, plural, one {# item aan een ander lid geven} other {# items aan een ander lid geven}}",
+        "transferWhy": "Wat u koos, is vanaf nu van de nieuwe eigenaar, en {name} houdt er geen toegang toe. Een routine die namens {name} handelde, wordt gepauzeerd tot de nieuwe eigenaar haar controleert.",
+        "transferSkipped": "{count, plural, one {# gekozen item kan niet van eigenaar wisselen en blijft zoals het is.} other {# gekozen items kunnen niet van eigenaar wisselen en blijven zoals ze zijn.}}",
+        "transferSubmit": "{count, plural, one {# item aan {name} geven} other {# items aan {name} geven}}",
+        "handedOver": "{count, plural, =0 {Er is niets van eigenaar gewisseld} one {# item is nu van {name}} other {# items zijn nu van {name}}}",
+        "handedBack": "{count, plural, one {# item teruggegeven} other {# items teruggegeven}}",
         "done": "{count, plural, =0 {Niets afgebouwd} one {# item afgebouwd} other {# items afgebouwd}}",
         "restored": "{count, plural, =0 {Niets teruggebracht} one {# item teruggebracht} other {# items teruggebracht}}",
         "remove": "Verwijder het lid op het tabblad Leden"

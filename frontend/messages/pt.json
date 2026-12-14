@@ -32839,6 +32839,13 @@
         "refused": "“{name}” não foi alterado: {reason}",
         "revokeWarning": "Uma chave de API revogada não pode ser restaurada. Desfazer repõe todo o resto.",
         "windDown": "{count, plural, =0 {Desativar} one {Desativar # item} other {Desativar # itens}}",
+        "transferTo": "Transferir para…",
+        "transferTitle": "{count, plural, one {Passar # item para outro membro} other {Passar # itens para outro membro}}",
+        "transferWhy": "O que você escolheu passa a pertencer ao novo dono, e {name} perde o acesso. Uma rotina que agia como {name} fica pausada até que o novo dono a revise.",
+        "transferSkipped": "{count, plural, one {# item escolhido não pode mudar de dono e continua como está.} other {# itens escolhidos não podem mudar de dono e continuam como estão.}}",
+        "transferSubmit": "{count, plural, one {Passar # item para {name}} other {Passar # itens para {name}}}",
+        "handedOver": "{count, plural, =0 {Nada mudou de dono} one {# item agora pertence a {name}} other {# itens agora pertencem a {name}}}",
+        "handedBack": "{count, plural, one {# item devolvido} other {# itens devolvidos}}",
         "done": "{count, plural, =0 {Nada foi desativado} one {# item desativado} other {# itens desativados}}",
         "restored": "{count, plural, =0 {Nada foi reposto} one {# item reposto} other {# itens repostos}}",
         "remove": "Remover o membro no separador Membros"

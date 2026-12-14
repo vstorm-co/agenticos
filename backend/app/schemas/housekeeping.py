@@ -9,10 +9,10 @@ defaults as they move.
 from collections.abc import Mapping
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Literal
+from typing import Literal, Self
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, JsonValue
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, model_validator
 
 THRESHOLD_DAYS_MIN = 7
 THRESHOLD_DAYS_MAX = 730
@@ -49,9 +49,9 @@ EstateResourceType = Literal[
 ]
 """What a member's review lists: the kinds an administrator may wind down for them."""
 
-EstateAction = Literal["archive", "pause", "revoke"]
+EstateAction = Literal["archive", "pause", "revoke", "transfer"]
 
-WindDownAction = Literal["archive", "unarchive", "pause", "resume", "revoke"]
+WindDownAction = Literal["archive", "unarchive", "pause", "resume", "revoke", "transfer"]
 """What a review may do to one item: an estate action, or the inverse that undoes it."""
 
 UsageResourceType = Literal[
@@ -918,6 +918,8 @@ class HousekeepingEstateItem(BaseModel):
     others_use: bool
     """Somebody else used it inside the rule's window, or another owner's live agent binds it."""
     actions: list[EstateAction]
+    agent_id: UUID | None = None
+    """A routine's agent, which addresses it; null for every other kind."""
 
 
 class HousekeepingMemberEstate(BaseModel):
@@ -928,6 +930,8 @@ class HousekeepingMemberEstate(BaseModel):
     name: str
     since: datetime
     """The start of the window "others use it" is judged in."""
+    inactive_user_ids: list[UUID]
+    """Members who stopped acting here too, by the same threshold: none can receive an item."""
     items: list[HousekeepingEstateItem]
     personal: int
     """Watches and personal knowledge bases: only the member can stop them."""
@@ -939,6 +943,14 @@ class HousekeepingWindDownItem(BaseModel):
     resource_type: EstateResourceType
     resource_id: UUID
     action: WindDownAction
+    to_user_id: UUID | None = None
+    """The new owner, for `transfer` and only for it."""
+
+    @model_validator(mode="after")
+    def _recipient_only_for_transfer(self) -> Self:
+        if (self.action == "transfer") != (self.to_user_id is not None):
+            raise ValueError("to_user_id names the new owner of a transfer, and only of one")
+        return self
 
 
 class HousekeepingWindDown(BaseModel):

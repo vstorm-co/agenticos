@@ -184,12 +184,12 @@ class TestWhatIsListed:
         estate = await _estate(db, tenant, member)
 
         assert _listed(estate) == {
-            agent.id: ("agent", False, ["archive"]),
-            running.id: ("routine", False, ["pause", "archive"]),
-            paused.id: ("routine", False, ["archive"]),
-            workflow.id: ("workflow", False, ["archive"]),
-            base.id: ("knowledge_base", False, ["archive"]),
-            skill.id: ("skill", False, ["archive"]),
+            agent.id: ("agent", False, ["archive", "transfer"]),
+            running.id: ("routine", False, ["pause", "archive", "transfer"]),
+            paused.id: ("routine", False, ["archive", "transfer"]),
+            workflow.id: ("workflow", False, ["archive", "transfer"]),
+            base.id: ("knowledge_base", False, ["archive", "transfer"]),
+            skill.id: ("skill", False, ["archive", "transfer"]),
             connection.id: ("mcp_connection", False, ["archive"]),
             key.id: ("api_key", False, ["revoke"]),
         }

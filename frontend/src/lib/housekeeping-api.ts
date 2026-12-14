@@ -714,10 +714,10 @@ export function stillApplies(
 export type EstateResourceType =
   "agent" | "routine" | "workflow" | "knowledge_base" | "skill" | "mcp_connection" | "api_key";
 
-export type EstateAction = "archive" | "pause" | "revoke";
+export type EstateAction = "archive" | "pause" | "revoke" | "transfer";
 
 /** What a review may do to one item: an estate action, or the inverse that undoes it. */
-export type WindDownAction = "archive" | "unarchive" | "pause" | "resume" | "revoke";
+export type WindDownAction = "archive" | "unarchive" | "pause" | "resume" | "revoke" | "transfer";
 
 /** One item an inactive member owns. */
 export interface EstateItem {
@@ -728,6 +728,8 @@ export interface EstateItem {
   others_use: boolean;
   /** What winding it down does first, then any alternative: a running routine pauses. */
   actions: [EstateAction, ...EstateAction[]];
+  /** A routine's agent, which addresses it; null for every other kind. */
+  agent_id?: string | null;
 }
 
 /** What an inactive member owns in the organization, for the people who review them. */
@@ -736,6 +738,8 @@ export interface MemberEstate {
   user_id: string;
   name: string;
   since: string;
+  /** Members who stopped acting here too: none of them can receive an item. */
+  inactive_user_ids: string[];
   items: EstateItem[];
   /** Watches and personal knowledge bases, which only the member can stop. */
   personal: number;
@@ -745,17 +749,23 @@ export interface WindDownItem {
   resource_type: EstateResourceType;
   resource_id: string;
   action: WindDownAction;
+  /** The new owner, for `transfer` only. */
+  to_user_id?: string;
 }
 
 /** What became of one item: done, or refused with the reason. */
 export type WindDownOutcome = WindDownItem &
   ({ done: true; message: null } | { done: false; message: string });
 
-/** The inverse that brings an item back; none for a revoked key. */
+/**
+ * The inverse that brings an item back; none for a revoked key, and none here for a
+ * transfer, which is handed back through the item's own owner route.
+ */
 export const UNDO_ACTION: Record<WindDownAction, WindDownAction | null> = {
   archive: "unarchive",
   pause: "resume",
   revoke: null,
+  transfer: null,
   unarchive: "archive",
   resume: "pause",
 };
