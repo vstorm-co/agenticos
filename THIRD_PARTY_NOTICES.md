@@ -115,7 +115,7 @@ names no author is in the evidence column below.
 | eval-type-backport | 0.4.0 | MIT | https://github.com/alexmojaki/eval_type_backport | License field |
 | exceptiongroup | 1.3.2 | MIT | https://github.com/agronholm/exceptiongroup | classifier |
 | executing | 2.3.0 | MIT | https://github.com/alexmojaki/executing | License field |
-| fastapi | 0.165.1 | MIT | https://github.com/fastapi/fastapi | License-Expression; no licence file, attributed to Sebastián Ramírez |
+| fastapi | 0.168.0 | MIT | https://github.com/fastapi/fastapi | License-Expression; no licence file, attributed to Sebastián Ramírez |
 | fastavro | 1.13.1 | MIT | https://github.com/fastavro/fastavro | License field |
 | fastmcp | 4.2.6 | Apache-2.0 | https://github.com/PrefectHQ/fastmcp | License-Expression |
 | fastmcp-slim | 4.2.6 | Apache-2.0 | https://github.com/PrefectHQ/fastmcp | License-Expression; no licence file, attributed to Jeremiah Lowin, Nate Nowack |
@@ -159,10 +159,10 @@ names no author is in the evidence column below.
 | limits | 5.8.0 | MIT | https://github.com/alisaifee/limits | License-Expression |
 | liteparse | 2.23.3 | Apache-2.0 | https://github.com/run-llama/liteparse | License-Expression; no licence file, attributed to Logan Markewich |
 | llama-cloud | 2.20.0 | MIT | https://github.com/run-llama/llama-parse-py | License field |
-| logfire | 6.1.0 | MIT | https://github.com/pydantic/logfire | License-Expression; no licence file, attributed to Pydantic Team, Samuel Colvin, Hasan Ramezani, Adrian Garcia Badaracco, David Montague, Marcelo Trylesinski, David Hewitt, Alex Hall, Jiri Kuncar |
-| logfire-api | 6.0.1 | MIT | https://pypi.org/project/logfire-api/6.0.1/ | License-Expression |
-| logfire-cli | 0.1.21 | MIT | https://github.com/pydantic/logfire-cli | License-Expression |
-| logfire-sdk | 6.1.0 | MIT | https://github.com/pydantic/logfire | License-Expression; no licence file, attributed to Pydantic Team, Samuel Colvin, Hasan Ramezani, Adrian Garcia Badaracco, David Montague, Marcelo Trylesinski, David Hewitt, Alex Hall, Jiri Kuncar |
+| logfire | 6.2.0 | MIT | https://github.com/pydantic/logfire | License-Expression; no licence file, attributed to Pydantic Team, Samuel Colvin, Hasan Ramezani, Adrian Garcia Badaracco, David Montague, Marcelo Trylesinski, David Hewitt, Alex Hall, Jiri Kuncar |
+| logfire-api | 6.2.0 | MIT | https://pypi.org/project/logfire-api/6.2.0/ | License-Expression |
+| logfire-cli | 0.1.22 | MIT | https://github.com/pydantic/logfire-cli | License-Expression |
+| logfire-sdk | 6.2.0 | MIT | https://github.com/pydantic/logfire | License-Expression; no licence file, attributed to Pydantic Team, Samuel Colvin, Hasan Ramezani, Adrian Garcia Badaracco, David Montague, Marcelo Trylesinski, David Hewitt, Alex Hall, Jiri Kuncar |
 | lxml | 6.1.3 | BSD-3-Clause | https://github.com/lxml/lxml | License field |
 | magic-filter | 1.0.12 | MIT | https://github.com/aiogram/magic-filter | License-Expression |
 | mako | 1.4.3 | MIT | https://www.makotemplates.org/ | License-Expression |
