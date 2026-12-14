@@ -795,7 +795,7 @@ async def test_routine_findings_keep_one_private_chat_and_case_across_revisions(
     )  # Old deliveries never reopen old drafts.
     messages = list(
         await db.scalars(
-            select(Message).where(Message.conversation_id == chat_id).order_by(Message.created_at)
+            select(Message).where(Message.conversation_id == chat_id).order_by(Message.ordinal)
         )
     )
     assert len(messages) == 2
@@ -833,18 +833,14 @@ async def test_routine_findings_deliver_new_revisions_once_and_respect_shared_se
     await service.publish(**args, item=item)
     notices = list(await db.scalars(select(Notification).where(Notification.outcome_id == case.id)))
     assert len(notices) == 1
+    first = notices[0].id
     await OutcomeService(db).settle(contexts[0], case.id, "resolve", via="chat")
     await service.publish(**args, item=item.model_copy(update={"revision": "mail-2"}))
-    notices = list(
-        await db.scalars(
-            select(Notification)
-            .where(Notification.outcome_id == case.id)
-            .order_by(Notification.created_at)
-        )
-    )
-    assert len(notices) == 2
-    assert notices[0].dismissed_at is not None
-    assert notices[1].dismissed_at is None
+    notices = list(await db.scalars(select(Notification).where(Notification.outcome_id == case.id)))
+    dismissed = {notice.id: notice.dismissed_at is not None for notice in notices}
+    assert len(dismissed) == 2
+    assert dismissed[first] is True
+    assert [state for notice_id, state in dismissed.items() if notice_id != first] == [False]
     assert case.status == "open"
 
 
