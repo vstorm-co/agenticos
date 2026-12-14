@@ -50,6 +50,7 @@ from app.schemas.api_key import (
 )
 from app.schemas.change_event import ChangeSurface
 from app.services.email_confirmation import require_confirmed_address
+from app.services.member_activity import note_member_activity
 from app.services.security_notice import queue_security_notice
 
 logger = logging.getLogger(__name__)
@@ -159,6 +160,8 @@ class KeyCaller:
 
     name: str = ""
     deployment_admin_granted: bool = False
+    member_last_active_at: datetime | None = None
+    """When the issuer's membership last recorded their own activity."""
 
 
 class ApiKeyService:
@@ -501,6 +504,14 @@ class ApiKeyService:
         now = datetime.now(UTC)
         caller = await self._caller(key, now)
         await api_key_repo.touch(self.db, key.id, at=now, stale_before=now - _TOUCH_EVERY)
+        if not key.internal:
+            # A platform-minted key acts for a run or the in-app assistant, not the person.
+            note_member_activity(
+                self.db,
+                organization_id=key.organization_id,
+                user_id=key.user_id,
+                last_active_at=caller.member_last_active_at,
+            )
         return caller
 
     async def context_for_key(self, api_key_id: UUID, *, organization_id: UUID) -> AuthContext:
@@ -571,6 +582,7 @@ class ApiKeyService:
             name=key.name,
             surface="mcp" if key.oauth_grant_id else "assistant" if key.internal else "api_key",
             deployment_admin_granted=deployment_admin_granted,
+            member_last_active_at=membership.last_active_at,
             context=AuthContext(
                 user_id=key.user_id,
                 organization_id=key.organization_id,

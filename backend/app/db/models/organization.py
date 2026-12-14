@@ -426,6 +426,9 @@ class OrganizationMember(Base):
     )
     briefed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     """When the person's last morning briefing went out here; the next one covers what came after."""
+    last_active_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    """When the person last acted here themselves: a console request, a key they issued, or a
+    linked chat account. Recorded at most once an hour; read only by housekeeping."""
     onboarding_completed_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )

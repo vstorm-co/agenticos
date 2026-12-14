@@ -108,6 +108,7 @@ from app.services.channels.public_line import (
 )
 from app.services.channels.steering import InFlight, answering_aside, aside_question, steerable
 from app.services.conversation import ConversationService
+from app.services.member_activity import note_member_activity
 from app.services.message_history import ModelHistory
 from app.services.mfa import organization_requires_mfa
 from app.services.ml import measure_audio_seconds
@@ -744,6 +745,7 @@ class ChannelMessageRouter:
             return
 
         admit_unlinked = self._admits_unlinked(incoming, bot)
+        self._note_sender_activity(db, bot, identity)
         # A private chat on a line that answers people with no account. Handed to the
         # agent router as it is, which gives a sender who is a member their own
         # standing whatever this says, so a membership that ends between this read
@@ -1912,6 +1914,22 @@ class ChannelMessageRouter:
                 )
         # "open" and "jwt_linked" pass through here; jwt_linked is `_admits_unlinked`'s to enforce.
         return server_unknown
+
+    def _note_sender_activity(
+        self, db: AsyncSession, bot: ChannelBot, identity: ChannelIdentity
+    ) -> None:
+        """Count a linked member's message as their own activity in the bot's organization.
+
+        No membership is read for it: the write is conditional, so it changes nothing
+        for somebody who is not a member here or was stamped within the hour.
+        """
+        if identity.user_id is not None:
+            note_member_activity(
+                db,
+                organization_id=bot.organization_id,
+                user_id=identity.user_id,
+                last_active_at=None,
+            )
 
     async def _sender_is_active_member(
         self, db: AsyncSession, bot: ChannelBot, identity: ChannelIdentity

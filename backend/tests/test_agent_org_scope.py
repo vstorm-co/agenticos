@@ -8,6 +8,7 @@ Covers the two halves of the WebSocket org boundary:
 
 import uuid
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, create_autospec, patch
 
@@ -160,7 +161,9 @@ class TestActiveOrganizationWS:
             patch("app.api.deps.get_db_context", _fake_db_context),
             patch(
                 "app.api.deps._member_repo.get_with_organization",
-                new=AsyncMock(return_value=(MagicMock(), requested)),
+                new=AsyncMock(
+                    return_value=(MagicMock(last_active_at=datetime.now(UTC)), requested)
+                ),
             ),
         ):
             org = await get_active_organization_ws(

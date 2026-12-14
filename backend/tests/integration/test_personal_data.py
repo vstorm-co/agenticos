@@ -196,6 +196,9 @@ async def _identity_for(db, user_id: UUID | None, *, platform_user_id: str) -> C
     return identity
 
 
+_SEEN = datetime(2026, 11, 2, 9, 30, tzinfo=UTC)
+
+
 class TestTheExport:
     async def test_it_carries_the_threads_they_started_with_their_turns(self, db):
         user = await _person(db, "export-threads@example.com")
@@ -270,6 +273,7 @@ class TestTheExport:
                 user_id=user_id,
                 role="member",
                 personal_starters=["Plan my week"],
+                last_active_at=_SEEN,
             )
         )
         await db.flush()
@@ -281,6 +285,7 @@ class TestTheExport:
         ]
         # The first messages written for them there, drawn from their own requests.
         assert export.memberships[0]["personal_starters"] == ["Plan my week"]
+        assert export.memberships[0]["last_active_at"] == _SEEN
 
     async def test_the_archive_flag_and_the_layout_are_the_values_on_the_row(self, db):
         """Both were exported as `null` for every person: the model's attributes
