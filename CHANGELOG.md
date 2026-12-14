@@ -23,6 +23,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 - The README has a new animated banner, updated screenshots and diagrams, and clearer examples in all five languages. It keeps the original layout and image sizes. The [introduction](https://vstorm-co.github.io/agenticos/presentation/) and [product tour](https://vstorm-co.github.io/agenticos/presentation/tour/) use the same illustrations and refreshed product examples. Existing slide links still open at the same steps.
 
+### Fixed
+
+- On phones, chat gives answers the full width between the margins. Inbox scrolls one item at a time and folds away as the keyboard opens. Sending a message dismisses the keyboard. On iPhone the header stays in place during both transitions. A swipe to open the menu can start farther from the left edge without triggering a reply.
+
 ## [1.121.0] - 2026-12-13
 
 ### Added

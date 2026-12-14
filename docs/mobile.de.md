@@ -1,5 +1,5 @@
 ---
-source_sha: "639126d3aeb9"
+source_sha: "bafb2615a541"
 ---
 
 # Die Telefon-App { #the-phone-app }
@@ -208,7 +208,7 @@ Solange die App gesperrt ist, wird nichts angehängt.
 
 ## In der App { #in-the-app }
 
-- **Chat auf dem Telefon.** Über `+` öffnen Sie Kamera, Fotos oder Dateien. Auf dem iPhone gibt die systemeigene Fotoauswahl nur die ausgewählten Elemente frei. Tippen Sie auf einen Anhang, um ihn vor dem Senden anzusehen. Das Mikrofon diktiert in den Entwurf. Wenn der Agent Anrufe unterstützt, startet die Haupttaste bei einem leeren Entwurf einen Anruf. Sobald Sie Text oder einen Anhang hinzufügen, sendet dieselbe Taste die Nachricht. Posteingang und Vorschläge weichen beim Fokussieren des Eingabefelds.
+- **Chat auf dem Telefon.** Über `+` öffnen Sie Kamera, Fotos oder Dateien. Auf dem iPhone gibt die systemeigene Fotoauswahl nur die ausgewählten Elemente frei. Tippen Sie auf einen Anhang, um ihn vor dem Senden anzusehen. Das Mikrofon diktiert in den Entwurf. Wenn der Agent Anrufe unterstützt, startet die Haupttaste bei einem leeren Entwurf einen Anruf. Sobald Sie Text oder einen Anhang hinzufügen, sendet dieselbe Taste die Nachricht. Wischen Sie im Posteingang seitwärts von einem Eintrag zum nächsten. Tippen Sie auf das Eingabefeld, um den Posteingang und die Vorschläge auszublenden. Nach dem Senden der Nachricht schließt sich die Tastatur.
 - **Gesten.** Wischen Sie eine wartende Freigabe nach rechts, um sie zu erteilen,
   oder nach links, um sie abzulehnen, und ziehen Sie eine Seite nach unten, um sie
   neu zu laden, mit einem haptischen Tippen, wenn das Loslassen etwas auslöst.
@@ -223,11 +223,12 @@ Solange die App gesperrt ist, wird nichts angehängt.
 - **Ein Titel, der sichtbar bleibt.** Sobald der Titel einer Seite unter die obere
   Leiste scrollt, zeigt die Leiste ihn an. Ein Schalter gibt beim Umlegen ein
   haptisches Tippen.
-- **Menü per Wischen.** Wische vom linken Rand herein, um die Navigation zu
-  öffnen, und zurück, um sie zu schließen. Das Menü folgt dem Finger; lass es
-  nach der Hälfte los oder wische schnell, und es führt die Bewegung zu Ende.
-  Der Workflow-Canvas und alles, was seitlich gescrollt ist, behalten ihr
-  eigenes Ziehen.
+- **Menü per Wischen.** Wischen Sie in der Nähe des linken Rands nach rechts,
+  um das Menü zu öffnen, und nach links, um es zu schließen. Das Menü folgt
+  Ihrem Finger und bewegt sich von selbst weiter, wenn Sie schnell wischen oder
+  nach der Hälfte loslassen. Im Posteingang, bei Freigaben, auf dem
+  Workflow-Canvas und in seitlich gescrollten Inhalten gelten die jeweiligen
+  Gesten.
 - **Zustimmung vor der ersten Nachricht.** Die Telefon-App fragt einmal pro
   Konto, bevor etwas an ein Modell geht. Die Frage nennt die KI-Provider und
   Modelle, die in Ihrer Organisation eingerichtet sind. Das Eingabefeld öffnet

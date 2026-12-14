@@ -42,6 +42,21 @@ describe("useMessageTouch", () => {
     expect(onReply).toHaveBeenCalledOnce();
   });
 
+  it("leaves a swipe taken by the navigation drawer out of the reply gesture", () => {
+    const { handlers, onReply, onLongPress } = setup();
+    act(() => handlers().onTouchStart(touches(1, 16)));
+    document.documentElement.setAttribute("data-edge-drawer", "drag");
+    try {
+      act(() => handlers().onTouchMove(touches(1, 120)));
+      act(() => vi.advanceTimersByTime(LONG_PRESS_MS));
+      act(() => handlers().onTouchEnd(touches(0)));
+      expect(onReply).not.toHaveBeenCalled();
+      expect(onLongPress).not.toHaveBeenCalled();
+    } finally {
+      document.documentElement.removeAttribute("data-edge-drawer");
+    }
+  });
+
   it("opens nothing once a second finger lands on a resting one", () => {
     const { handlers, onLongPress } = setup();
     act(() => handlers().onTouchStart(touches(1)));

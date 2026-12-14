@@ -1,5 +1,5 @@
 ---
-source_sha: "639126d3aeb9"
+source_sha: "bafb2615a541"
 ---
 
 # Aplikacja na telefon { #the-phone-app }
@@ -198,7 +198,7 @@ nie jest dołączane, gdy aplikacja jest zablokowana.
 
 ## W aplikacji { #in-the-app }
 
-- **Czat na telefonie.** Użyj `+`, aby otworzyć Aparat, Zdjęcia lub Pliki. Na iPhonie systemowy selektor zdjęć udostępnia tylko wybrane elementy. Stuknij załącznik, aby obejrzeć podgląd przed wysłaniem. Mikrofon dyktuje tekst do wiadomości. Gdy agent obsługuje rozmowy głosowe, na pustym polu główny przycisk rozpoczyna rozmowę, a po wpisaniu tekstu lub dodaniu załącznika wysyła wiadomość. Po wybraniu pola edycji skrzynka odbiorcza i podpowiedzi ustępują miejsca.
+- **Czat na telefonie.** Użyj `+`, aby otworzyć Aparat, Zdjęcia lub Pliki. Na iPhonie systemowy selektor zdjęć udostępnia tylko wybrane elementy. Stuknij załącznik, aby obejrzeć podgląd przed wysłaniem. Mikrofon dyktuje tekst do wiadomości. Gdy agent obsługuje rozmowy głosowe, na pustym polu główny przycisk rozpoczyna rozmowę, a po wpisaniu tekstu lub dodaniu załącznika wysyła wiadomość. Przesuwaj palcem w bok, żeby przeglądać po jednej pozycji ze skrzynki odbiorczej. Stuknij w pole wiadomości, żeby zwinąć skrzynkę i podpowiedzi. Po wysłaniu wiadomości klawiatura się chowa.
 - **Gesty.** Przesuń czekającą akceptację w prawo, żeby ją zatwierdzić, albo w
   lewo, żeby odrzucić, i pociągnij stronę w dół, żeby odczytać ją ponownie, z
   wibracją, gdy puszczenie zadziała.
@@ -212,10 +212,11 @@ nie jest dołączane, gdy aplikacja jest zablokowana.
   schować.
 - **Tytuł zawsze widoczny.** Gdy tytuł strony zjedzie pod górny pasek, pasek go
   pokazuje. Przełącznik daje wibrację pod palcem, gdy się przestawia.
-- **Menu przesunięciem palca.** Przesuń palcem od lewej krawędzi, żeby otworzyć
-  nawigację, i z powrotem, żeby ją zamknąć. Menu idzie za palcem; puść je za
-  połową drogi albo szybko machnij, a dokończy ruch. Kanwa workflow i wszystko,
-  co jest przewinięte w bok, zachowują własne przeciąganie.
+- **Menu przesunięciem palca.** Przesuń palcem w prawo w pobliżu lewej krawędzi,
+  żeby otworzyć menu. Przesuń w lewo, żeby je zamknąć. Menu podąża za palcem
+  i kończy ruch, gdy przesuniesz palcem szybko lub puścisz za połową drogi.
+  Skrzynka odbiorcza, prośby o zatwierdzenie, kanwa workflow i treści
+  przewinięte w bok zachowują własne gesty.
 - **Zgoda przed pierwszą wiadomością.** Aplikacja na telefon pyta raz na
   konto, zanim cokolwiek trafi do modelu. Pytanie wymienia dostawców AI i modele
   skonfigurowane w organizacji. Pole wiadomości otwiera się po wyrażeniu zgody,

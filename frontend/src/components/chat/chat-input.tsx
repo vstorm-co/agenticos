@@ -638,6 +638,13 @@ export function ChatInput({
       editorRef.current?.focus({ preventScroll: true });
   }, [isProcessing, isUploading]);
 
+  const clearSentDraft = useCallback(() => {
+    // The dock keeps focus through a tap. Release it only once the draft is sent.
+    if (touchKeyboard()) editorRef.current?.blur();
+    setMessage("");
+    setAttachedFiles([]);
+  }, []);
+
   const runSlashCommand = useCallback(
     (cmd: SlashCommand) => {
       if (cmd.action.kind === "client") {
@@ -653,10 +660,9 @@ export function ChatInput({
         files?.map((f) => f.id),
         files,
       );
-      setMessage("");
-      setAttachedFiles([]);
+      clearSentDraft();
     },
-    [attachedFiles, onSend, slashContext],
+    [attachedFiles, clearSentDraft, onSend, slashContext],
   );
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -683,8 +689,7 @@ export function ChatInput({
         files,
         sent.length > 0 ? sent : undefined,
       );
-      setMessage("");
-      setAttachedFiles([]);
+      clearSentDraft();
       setPicked([]);
       setMentionQuery(null);
     };

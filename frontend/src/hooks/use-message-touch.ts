@@ -85,7 +85,8 @@ export function useMessageTouch({ onLongPress, onReply, towards }: MessageTouchI
     (event: TouchEvent) => {
       const began = start.current;
       if (began === null) return;
-      if (event.touches.length > 1) {
+      // The drawer claims an edge drag in document capture, before this row.
+      if (event.touches.length > 1 || document.documentElement.dataset.edgeDrawer === "drag") {
         reset();
         return;
       }

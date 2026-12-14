@@ -1,5 +1,5 @@
 ---
-source_sha: "639126d3aeb9"
+source_sha: "bafb2615a541"
 ---
 
 # La app del móvil { #the-phone-app }
@@ -205,7 +205,7 @@ mensaje nuevo. Con la app bloqueada no se adjunta nada.
 
 ## Dentro de la app { #in-the-app }
 
-- **Chat en el móvil.** Usa `+` para abrir Cámara, Fotos o Archivos. En el iPhone, el selector de fotos del sistema solo comparte los elementos que elijas. Toca un adjunto para ver su vista previa. El micrófono dicta en el borrador. Si el agente admite llamadas, el botón principal inicia una llamada con el borrador vacío y cambia a Enviar cuando añades texto o un adjunto. La bandeja de entrada y las sugerencias se ocultan al enfocar el editor.
+- **Chat en el móvil.** Usa `+` para abrir Cámara, Fotos o Archivos. En el iPhone, el selector de fotos del sistema solo comparte los elementos que elijas. Toca un adjunto para ver su vista previa. El micrófono dicta en el borrador. Si el agente admite llamadas, el botón principal inicia una llamada con el borrador vacío y cambia a Enviar cuando añades texto o un adjunto. Desliza el dedo en horizontal para ver los elementos de la bandeja de entrada de uno en uno. Toca el campo de mensaje para ocultar la bandeja y las sugerencias. Al enviar el mensaje, el teclado se cierra.
 - **Gestos.** Desliza una aprobación pendiente a la derecha para aprobarla o a la
   izquierda para rechazarla, y tira de una página hacia abajo para volver a leerla,
   con una vibración cuando soltar va a actuar.
@@ -220,10 +220,11 @@ mensaje nuevo. Con la app bloqueada no se adjunta nada.
 - **Un título que sigue a la vista.** Cuando el título de una página sube por
   debajo de la barra superior, la barra lo muestra. Un interruptor da una vibración
   bajo el dedo al cambiar.
-- **Menú deslizando.** Desliza desde el borde izquierdo para abrir la
-  navegación y de vuelta para cerrarla. El menú sigue al dedo; suéltalo pasada
-  la mitad, o deslízalo rápido, y termina el movimiento. El lienzo de workflows
-  y todo lo que está desplazado hacia un lado conservan su propio arrastre.
+- **Menú deslizando.** Desliza el dedo hacia la derecha desde cerca del borde
+  izquierdo para abrir el menú y hacia la izquierda para cerrarlo. El menú
+  sigue al dedo y completa el movimiento si deslizas rápido o lo sueltas pasada
+  la mitad del recorrido. La bandeja de entrada, las aprobaciones, el lienzo de
+  workflows y el contenido desplazado en horizontal conservan sus propios gestos.
 - **Consentimiento antes del primer mensaje.** La app del móvil pregunta una
   vez por cuenta, antes de enviar nada a un modelo. La pregunta nombra los
   proveedores de IA y los modelos configurados en tu organización. El campo de

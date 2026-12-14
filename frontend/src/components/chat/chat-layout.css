@@ -444,7 +444,7 @@
 /* A column narrowed by a side panel brings the transcript to its right edge, under
    the floating files button: keep the button's width clear there. */
 @container chat (max-width: 60rem) {
-  .chat-layout .chat-floating-controls ~ [data-chat-scroller] [data-transcript] {
+  .chat-layout .chat-floating-controls:not([data-in-bar]) ~ [data-chat-scroller] [data-transcript] {
     padding-inline-end: 3rem;
   }
 }
@@ -905,7 +905,9 @@
   grid-auto-columns: 100%;
   grid-auto-flow: column;
   overflow-x: auto;
-  overscroll-behavior-x: contain;
+  overflow-y: hidden;
+  overscroll-behavior: none;
+  touch-action: pan-x pinch-zoom;
   scroll-snap-type: x mandatory;
   scroll-behavior: smooth;
   scrollbar-width: none;
@@ -933,11 +935,40 @@
   .chat-layout {
     --chat-home-inbox-lead: 0.625rem;
   }
-  :root[data-typing] .chat-layout :is([data-chat-home-inbox], [data-chat-home-secondary]) {
-    display: none;
+  /* Fold the strip behind the editor without unmounting its scroll position.
+     The starter row has a fixed height, plus the padding on its slot. */
+  .chat-layout [data-chat-home-secondary] {
+    max-block-size: 3.5rem;
+    overflow: clip;
   }
-  :root[data-typing] .chat-layout .composer-box {
-    margin-block-start: 0;
+  .chat-layout [data-chat-home-secondary] .chat-welcome-suggestions:not([data-suggestions-hidden]) {
+    visibility: inherit;
+  }
+  :root[data-typing] .chat-layout :is([data-chat-home-inbox], [data-chat-home-secondary]) {
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+  }
+  :root[data-typing] .chat-layout [data-chat-home-inbox] {
+    margin-block-end: calc(-1 * var(--chat-home-inbox-block));
+  }
+  :root[data-typing] .chat-layout [data-chat-home-secondary] {
+    max-block-size: 0;
+    padding-block: 0;
+    margin-block-end: 0;
+  }
+  :root:not([data-motion="reduce"])
+    .chat-layout
+    :is([data-chat-home-inbox], [data-chat-home-secondary]) {
+    transition:
+      opacity var(--duration-fast) var(--ease-out),
+      margin-block-end var(--duration-base) var(--ease-out),
+      max-block-size var(--duration-base) var(--ease-out),
+      padding-block var(--duration-base) var(--ease-out),
+      visibility var(--duration-base);
+  }
+  :root:not([data-motion="reduce"]) .chat-layout [data-chat-composer-region] {
+    transition: padding-block-end var(--duration-base) var(--ease-out);
   }
   .chat-layout:has([data-chat-home-inbox]:not([data-empty]))
     [data-chat-home-secondary]
