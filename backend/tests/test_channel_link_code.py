@@ -105,9 +105,21 @@ class TestConfirmingIssuesACode:
         resolved.assert_not_awaited()
         updated.assert_not_awaited()
 
-    async def test_a_lost_claim_gives_no_code(self):
+    @pytest.mark.parametrize(
+        "reread",
+        [
+            pytest.param(_request(), id="still-unclaimed"),
+            pytest.param(
+                _request(confirmed_user_id=uuid.uuid4(), confirm_code="654321"),
+                id="claimed-by-another-user",
+            ),
+            # The chat side can delete the request while the confirm waits on the row lock.
+            pytest.param(None, id="request-gone"),
+        ],
+    )
+    async def test_a_lost_claim_not_won_by_this_user_gives_nothing(self, reread):
         with (
-            patch(f"{REPO}.get_valid", new=AsyncMock(return_value=_request())),
+            patch(f"{REPO}.get_valid", new=AsyncMock(side_effect=[_request(), reread])),
             patch(f"{REPO}.claim_for_code", new=AsyncMock(return_value=False)),
         ):
             assert await ChannelLinkService(_db()).confirm("tok", USER_ID) is None
@@ -126,22 +138,6 @@ class TestConfirmingIssuesACode:
         assert result.confirm_code == "654321"
         db.expire.assert_called_once_with(request)
         db.refresh.assert_not_awaited()
-
-    async def test_a_lost_claim_to_another_user_still_gives_nothing(self):
-        other = _request(confirmed_user_id=uuid.uuid4(), confirm_code="654321")
-        with (
-            patch(f"{REPO}.get_valid", new=AsyncMock(side_effect=[_request(), other])),
-            patch(f"{REPO}.claim_for_code", new=AsyncMock(return_value=False)),
-        ):
-            assert await ChannelLinkService(_db()).confirm("tok", USER_ID) is None
-
-    async def test_a_lost_claim_whose_request_is_gone_gives_nothing(self):
-        """The chat side can delete the request while the confirm waits on the row lock."""
-        with (
-            patch(f"{REPO}.get_valid", new=AsyncMock(side_effect=[_request(), None])),
-            patch(f"{REPO}.claim_for_code", new=AsyncMock(return_value=False)),
-        ):
-            assert await ChannelLinkService(_db()).confirm("tok", USER_ID) is None
 
     async def test_an_unknown_token_issues_nothing(self):
         with (

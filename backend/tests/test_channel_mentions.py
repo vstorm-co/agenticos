@@ -193,9 +193,10 @@ class TestWhatTheBotSaysAboutWhatItCost:
         assert answered == "here you go"
         for_run.assert_awaited_once()
 
-    @pytest.mark.parametrize("fallback", [False, True])
-    async def test_a_member_run_still_hears_its_cost(self, fallback: bool):
-        """Linked, or an unlinked room sender under the publisher's standing."""
+    async def test_an_unlinked_room_sender_under_the_publishers_standing_still_hears_its_cost(
+        self,
+    ):
+        """A linked member's run is `test_always_puts_the_line_under_the_answer`."""
         from dataclasses import replace
 
         router = ChannelAgentRouter(MagicMock())
@@ -210,7 +211,7 @@ class TestWhatTheBotSaysAboutWhatItCost:
         router._budget = AsyncMock(return_value=None)
 
         answered = await router._with_usage(
-            replace(_ctx(), subject_is_publisher_fallback=fallback),
+            replace(_ctx(), subject_is_publisher_fallback=True),
             "here you go",
             MagicMock(id=uuid.uuid4()),
             usage_reporting={"mode": "always"},

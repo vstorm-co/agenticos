@@ -99,14 +99,6 @@ class TestDrawing:
             _spec(data=[{"x": "Jan", "revenue": 7}, {"x": "Feb", "revenue": 7}])
         ).startswith(b"\x89PNG")
 
-    def test_a_stacked_bar_chart_draws(self):
-        spec = _spec(
-            data=[{"x": "Jan", "a": 3, "b": 4}],
-            series=[{"key": "a"}, {"key": "b"}],
-            style={"stacked": True},
-        )
-        assert render_chart_png(spec).startswith(b"\x89PNG")
-
     def test_a_stacked_bars_axis_reaches_the_stack_not_the_tallest_bar(self):
         """The bug: `_bounds` took the max of individual values, so a two-series
         stack climbed to `a + b` while the axis read `max(a, b)` and the bar drew
