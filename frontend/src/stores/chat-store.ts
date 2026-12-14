@@ -300,6 +300,9 @@ const chatState: StateCreator<ChatState> = (set) => ({
       // The run of the question each dropped bubble answers: its own when it has
       // one, the saved question's before it otherwise - wherever another turn's
       // answer has landed between them since.
+      const failedRuns = new Map(
+        history.filter((m) => m.role === "user" && m.runFailed && m.runId).map((m) => [m.runId, m]),
+      );
       const droppedRuns = new Map<string, string | undefined>();
       let questionRun: string | undefined;
       for (const message of state.messages) {
@@ -350,7 +353,22 @@ const chatState: StateCreator<ChatState> = (set) => ({
           index > anchor
         ) {
           const group = before.get(nextPersisted) ?? [];
-          group.push(message);
+          // A worker can die before saving a reply. Keep the local partial
+          // bubble and surface the outcome of that exact run below it.
+          const failure = message.socketDropped
+            ? failedRuns.get(droppedRuns.get(message.id))
+            : undefined;
+          group.push(
+            failure
+              ? {
+                  ...message,
+                  runId: failure.runId,
+                  runFailed: true,
+                  runError: failure.runError,
+                  isStreaming: false,
+                }
+              : message,
+          );
           before.set(nextPersisted, group);
         }
       }

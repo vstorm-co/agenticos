@@ -1112,9 +1112,18 @@ export function useChat(options: UseChatOptions = {}) {
           setFollowing(null);
           resumedRunIdRef.current = undefined;
           if (currentMessageIdRef.current) {
+            // The follower also ends when its writer vanishes. No terminal
+            // run or saved row means the fragment still needs reconciliation.
+            const partial = chatApi
+              .getState()
+              .messages.find((m) => m.id === currentMessageIdRef.current);
+            const lost =
+              !run_id && !parked && !stopped && partial?.isTemporaryId && !partial.runFailed;
+            if (lost) pauseQueued();
             updateMessage(currentMessageIdRef.current, (msg) => ({
               ...msg,
               isStreaming: false,
+              ...(lost ? { socketDropped: true } : {}),
               ...(confirmed ? { wasStopped: true } : {}),
             }));
             abandonOpenCalls(currentMessageIdRef.current);
@@ -3907,6 +3916,14 @@ export function useChat(options: UseChatOptions = {}) {
     setFollowing,
   ]);
 
+  // A transcript read cannot restore unsaved steps. Ask for the live trace again,
+  // or bring the socket back now so the normal attach effect can do it.
+  const recheckTurn = useCallback(() => {
+    if (!activeConversationId || processingRef.current || !hasAccessToken) return;
+    if (!isConnected) connect();
+    else sendMessage({ type: "attach", conversation_id: activeConversationId });
+  }, [activeConversationId, hasAccessToken, isConnected, connect, sendMessage]);
+
   const acknowledgeDetachedTurn = useCallback(() => {
     setDetachedThreads((threads) => {
       if (!threads.has(activeConversationId)) return threads;
@@ -4210,24 +4227,27 @@ export function useChat(options: UseChatOptions = {}) {
     // Only for the thread it happened in: `messages` is replaced wholesale on a
     // switch, so a busier thread would otherwise read as this one's answer.
     if (thread === null || thread.id !== activeConversationId) return;
-    if (finishedTurns <= finishedWhenInterrupted.current) return;
-    const run = messages.find((message) => message.id === droppedPromptRef.current)?.runId;
-    if (
-      run &&
-      !messages.some(
-        (message) =>
-          message.role === "assistant" &&
-          !message.isStreaming &&
-          !message.isTemporaryId &&
-          message.runId === run &&
-          !savedBeforeDropRef.current.has(message.id),
-      )
+    const prompt = messages.find((message) => message.id === droppedPromptRef.current);
+    const run = prompt?.runId;
+    if (prompt?.runFailed) {
+      pauseQueued();
+    } else if (
+      finishedTurns <= finishedWhenInterrupted.current ||
+      (run &&
+        !messages.some(
+          (message) =>
+            message.role === "assistant" &&
+            !message.isStreaming &&
+            !message.isTemporaryId &&
+            message.runId === run &&
+            !savedBeforeDropRef.current.has(message.id),
+        ))
     )
       return;
     interruptedForRef.current = null;
     droppedPromptRef.current = null;
     setInterruptedFor(null);
-  }, [finishedTurns, activeConversationId, messages]);
+  }, [finishedTurns, activeConversationId, messages, pauseQueued]);
 
   const displayedDelegations = useMemo(
     () =>
@@ -4309,6 +4329,7 @@ export function useChat(options: UseChatOptions = {}) {
     leftTurnPending,
     /** The reader has gone to look for that answer; stop saying it is coming. */
     acknowledgeDetachedTurn,
+    recheckTurn,
     /** The agent's personal MCP services this person cannot reach, for the turn on screen. */
     personalGaps,
     lastUsage: onThisConversation ? liveUsage.usage : null,

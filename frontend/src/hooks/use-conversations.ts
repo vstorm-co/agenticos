@@ -581,9 +581,8 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
           apiClient.get<ConversationMessagesResponse>(transcriptPath(id)),
         );
       } catch {
-        // The turn is saved whatever this read did; the transcript keeps what it
-        // shows, and the next saved turn reads it again.
-        return;
+        // Keep the transcript. A manual check reports the failure and offers another try.
+        return false;
       }
       if (
         ticket !== rereadRef.current ||
@@ -609,6 +608,7 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
         response.cost,
         keepsEarlier ? previous.hasEarlierMessages : page.hasEarlier,
       );
+      return true;
     },
     [setCurrentMessages, conversationApi, tenant, stillSameTenant],
   );

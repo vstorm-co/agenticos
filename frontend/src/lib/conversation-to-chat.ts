@@ -71,6 +71,7 @@ export interface RawMessage {
   agent_id?: string | null;
   /** The run that produced this turn. Null for a turn written outside one. */
   run_id?: string | null;
+  run_step_names?: string[];
   run_status?: string | null;
   run_error?: string | null;
   run_duration_ms?: number | null;
@@ -286,6 +287,7 @@ export function conversationMessageToChatMessage(msg: RawMessage): ChatMessage {
     runFailed: ["failed", "budget_exceeded", "guardrail_blocked", "loop_stopped"].includes(
       msg.run_status ?? "",
     ),
+    runStepNames: msg.run_step_names?.length ? msg.run_step_names : undefined,
     runError: msg.run_status === "failed" ? (msg.run_error ?? undefined) : undefined,
     turnId: msg.turn_id ?? undefined,
     interrupted: msg.interrupted === true || undefined,

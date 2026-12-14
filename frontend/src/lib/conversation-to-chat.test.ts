@@ -20,6 +20,12 @@ function raw(overrides: Partial<RawMessage> = {}): RawMessage {
   };
 }
 
+it("retains names for a missing answer without inventing calls or results", () => {
+  const item = conversationMessageToChatMessage(raw({ role: "user", run_step_names: ["lookup"] }));
+  expect(item.runStepNames).toEqual(["lookup"]);
+  expect(item.toolCalls ?? []).toEqual([]);
+});
+
 function toolCall(overrides: Partial<ToolCall> = {}): ToolCall {
   return { id: "tc-1", name: "search_documents", args: {}, status: "completed", ...overrides };
 }

@@ -22,7 +22,7 @@ export function ModelSetupReply({ text, agentId }: { text: string; agentId?: str
           typing && "stream-in",
         )}
       >
-        <MarkdownContent content={reduced ? text : visible} streaming={typing} />
+        <MarkdownContent content={reduced ? text : visible} streaming={typing ? "replay" : false} />
         {typing && (
           <span
             aria-hidden

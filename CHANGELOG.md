@@ -30,6 +30,15 @@ Two things are versioned separately from this file and worth knowing about:
 - Chat keeps tool results when a partial history arrives and shows a new approval
   request when a resumed run pauses again. A step with no recorded result no
   longer says it was interrupted.
+- Reopening a chat shows the available text immediately. Checking a missing
+  reply reconnects to the live turn and reads the saved chat without sending
+  the question twice. If the server loses a turn before saving its reply, the
+  chat can show recent step names and marks their results as unavailable.
+- Your reactions now use your profile avatar color. The project Files tab
+  starts with the uploads folder collapsed and remembers which folders you
+  opened when you switch project tabs.
+- Browser tabs warn before a reload would discard a queued follow-up.
+  Queued messages pause if a recovered stream ends without an outcome.
 
 ## [1.123.1] - 2026-12-14
 

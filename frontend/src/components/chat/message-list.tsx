@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useAgents } from "@/hooks";
 import { appLinkFromChat } from "@/lib/app-return";
 import { consoleLink, pointAt } from "@/lib/assistant-highlight";
+import { toolLabel } from "@/lib/tool-catalog";
 import { canonicalParts, mergeToolCall } from "@/lib/turn-timeline";
 import { buildAssistantParts } from "@/lib/conversation-to-chat";
 import { dayLabel, startsAStretch } from "@/lib/day-separator";
@@ -218,6 +219,8 @@ export function MessageList({
   forkingMessageId = null,
   pins,
 }: MessageListProps) {
+  const t = useTranslations("chat");
+  const tTools = useTranslations("chat.tools");
   const messages = useMemo(() => coalesceActivity(sourceMessages), [sourceMessages]);
   // Agents are resolved here rather than stamped onto the message, so a renamed
   // agent is labelled by its current name and a new picture appears on old
@@ -298,6 +301,18 @@ export function MessageList({
                 : undefined
             }
           />
+          {index === messages.length - 1 &&
+            message.role === "user" &&
+            !!message.runStepNames?.length && (
+              <details className="text-muted-foreground max-w-2xl pb-3 text-xs">
+                <summary className="cursor-pointer">{t("turnRecentSteps")}</summary>
+                <ol className="mt-2 max-h-56 list-decimal space-y-1 overflow-y-auto pl-6">
+                  {message.runStepNames.map((name, step) => (
+                    <li key={step}>{toolLabel(name, tTools)}</li>
+                  ))}
+                </ol>
+              </details>
+            )}
           {failedUnanswered(messages, index) && (
             <div className="pb-3">
               <RunFailedNotice

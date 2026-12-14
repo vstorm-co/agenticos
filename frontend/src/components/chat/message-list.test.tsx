@@ -661,12 +661,13 @@ describe("chronological run segments", () => {
   });
   it("retains intermediate prose inside its run and separates different runs", () => {
     const messages = [
-      message({ runId: "r1", content: "Checking the project." }),
-      message({ id: "m2", runId: "r1", content: "" }),
+      message({ runId: "r1", content: "Checking the project.", thinking: "First" }),
+      message({ id: "m2", runId: "r1", content: "", thinking: "Second" }),
       message({ id: "m3", runId: "r2", content: "Next turn" }),
     ];
     const result = coalesceActivity(messages);
     expect(result).toHaveLength(2);
+    expect(result[0]?.thinking).toBe("First\n\nSecond");
     expect(result[0]?.parts?.map((part) => part.content)).toContain("Checking the project.");
     expect(result[1]).toBe(messages[2]);
   });
@@ -730,6 +731,19 @@ it("retains acknowledged tool results while coalescing a delayed opening segment
 });
 
 describe("a question whose run failed before it answered", () => {
+  it("shows recorded step names until the real reply replaces them", () => {
+    const question = message({
+      id: "q",
+      role: "user",
+      runStepNames: ["sample_call_xyz", "sample_call_xyz"],
+    });
+    const { rerender } = render(<MessageList messages={[question]} />);
+    expect(screen.getByText("Recent steps · results unavailable")).toBeVisible();
+    expect(screen.getAllByText("Sample call xyz")).toHaveLength(2);
+    rerender(<MessageList messages={[question, message({ id: "reply" })]} />);
+    expect(screen.queryByText("Recent steps · results unavailable")).toBeNull();
+  });
+
   it("says so under the question and sends the question again on Retry", async () => {
     const onRegenerate = vi.fn();
     render(

@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { avatarPalette } from "@/lib/avatar-color";
 import { MessageItem } from "./message-item";
 import { MainChatContext } from "./main-chat-context";
 import { draftsAsText, draftsOf } from "@/lib/drafts";
@@ -1356,6 +1357,25 @@ describe("reactions", () => {
     useAuthStore.setState({
       user: { id: "u-1", email: "k@example.com", full_name: "Kacper" } as never,
     });
+  });
+
+  it("uses the same profile colour beside my reaction and my message", () => {
+    const reader = useAuthStore.getState().user!;
+    useAuthStore.setState({ user: { ...reader, avatar_color: 4 } });
+    item({
+      reactions: [
+        { emoji: "👍", count: 1, mine: true, people: ["Kacper"] },
+        { emoji: "🎉", count: 2, mine: true, people: ["Anna Kowal", "Kacper"] },
+        { emoji: "🔥", count: 1, mine: false, people: ["Kacper"] },
+      ],
+      conversationId: "c-1",
+    });
+    for (const emoji of ["👍", "🎉"]) {
+      const chip = screen.getByRole("button", { name: new RegExp(emoji) });
+      expect(within(chip).getByText("K")).toHaveClass(avatarPalette("u-1", 4).bg);
+    }
+    const other = screen.getByRole("button", { name: /🔥/ });
+    expect(within(other).getByText("K")).toHaveClass(avatarPalette("Kacper").bg);
   });
 
   it("sits on the message: who reacted by face while there are two, a number past that", () => {
