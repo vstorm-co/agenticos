@@ -674,6 +674,7 @@ LISTED_COLUMNS = (
     Conversation.work_status,
     Conversation.project_id,
     Conversation.origin,
+    Conversation.kind,
     Conversation.created_at,
     Conversation.updated_at,
     Conversation.forked_from_conversation_id,

@@ -1,0 +1,492 @@
+"""Rooms against real rows: who creates, joins, manages and leaves them (#3902).
+
+Membership is the whole of a room's access, so each test here is a statement
+about who ends up in `conversation_members` and who is refused on the way. The
+refusals answer as missing wherever the room is not the caller's to see: an open
+room is visible to the whole organization, a private one to its members only.
+"""
+
+import uuid
+from unittest.mock import AsyncMock
+
+import pytest
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.exceptions import (
+    AlreadyExistsError,
+    AuthorizationError,
+    BadRequestError,
+    NotFoundError,
+)
+from app.core.permissions import AuthContext
+from app.db.models.conversation import Conversation
+from app.db.models.conversation_member import ConversationMember
+from app.db.models.organization import Organization, OrganizationMember
+from app.db.models.user import User
+from app.repositories import room_repo
+from app.schemas.room import RoomCreate, RoomMembersAdd, RoomUpdate
+from app.services.room import RoomService
+
+pytestmark = [pytest.mark.anyio, pytest.mark.security]
+
+
+async def _user(db: AsyncSession, name: str) -> User:
+    user = User(
+        email=f"{uuid.uuid4().hex}@example.com",
+        full_name=name,
+        hashed_password="x",
+        is_active=True,
+    )
+    db.add(user)
+    await db.flush()
+    return user
+
+
+class _Org:
+    def __init__(self, organization: Organization, people: dict[str, User]) -> None:
+        self.organization = organization
+        self.people = people
+
+    def ctx(self, name: str, role: str = "member") -> AuthContext:
+        return AuthContext(
+            user_id=self.people[name].id, organization_id=self.organization.id, role=role
+        )
+
+    def id(self, name: str) -> uuid.UUID:
+        return self.people[name].id
+
+
+async def _org(db: AsyncSession, *names: str) -> _Org:
+    people = {name: await _user(db, name) for name in names}
+    first = next(iter(people.values()))
+    organization = Organization(
+        name="Acme", slug=f"acme-{uuid.uuid4().hex[:8]}", created_by_user_id=first.id
+    )
+    db.add(organization)
+    await db.flush()
+    for person in people.values():
+        db.add(
+            OrganizationMember(organization_id=organization.id, user_id=person.id, role="member")
+        )
+    await db.flush()
+    return _Org(organization, people)
+
+
+async def _members(db: AsyncSession, room_id: uuid.UUID) -> dict[uuid.UUID, str]:
+    rows = await db.execute(
+        select(ConversationMember.user_id, ConversationMember.role).where(
+            ConversationMember.conversation_id == room_id
+        )
+    )
+    return dict(rows.all())
+
+
+async def test_the_creator_owns_a_new_room_and_the_people_named_are_in_it(
+    db: AsyncSession,
+) -> None:
+    org = await _org(db, "ada", "grace", "linus")
+    service = RoomService(db)
+
+    room = await service.create(
+        org.ctx("ada"),
+        RoomCreate(
+            name="Launch",
+            description="Everything about the launch",
+            visibility="private",
+            member_ids=[org.id("grace"), org.id("ada"), org.id("grace")],
+        ),
+    )
+
+    assert (room.name, room.visibility, room.my_role, room.member_count) == (
+        "Launch",
+        "private",
+        "owner",
+        2,
+    )
+    assert await _members(db, room.id) == {org.id("ada"): "owner", org.id("grace"): "member"}
+    stored = await db.get(Conversation, room.id)
+    assert stored is not None
+    assert (stored.kind, stored.user_id) == ("room", None)
+
+
+async def test_nobody_outside_the_organization_can_be_put_in_a_room(db: AsyncSession) -> None:
+    org = await _org(db, "ada")
+    elsewhere = await _org(db, "eve")
+    service = RoomService(db)
+
+    with pytest.raises(BadRequestError) as refused:
+        await service.create(
+            org.ctx("ada"), RoomCreate(name="Launch", member_ids=[elsewhere.id("eve")])
+        )
+    assert refused.value.details["fields"][0]["field"] == "member_ids"
+    assert await db.scalar(select(Conversation.id).where(Conversation.kind == "room")) is None
+
+
+async def test_a_room_name_is_refused_when_another_room_has_it_in_any_case(
+    db: AsyncSession,
+) -> None:
+    org = await _org(db, "ada", "grace")
+    service = RoomService(db)
+    await service.create(org.ctx("ada"), RoomCreate(name="Launch"))
+    other = await service.create(org.ctx("grace"), RoomCreate(name="Board"))
+
+    with pytest.raises(AlreadyExistsError):
+        await service.create(org.ctx("grace"), RoomCreate(name="LAUNCH"))
+    with pytest.raises(AlreadyExistsError):
+        await service.update(org.ctx("grace"), other.id, RoomUpdate(name="launch"))
+    # Renaming a room to its own name in another case is not a clash with itself.
+    renamed = await service.update(org.ctx("grace"), other.id, RoomUpdate(name="BOARD"))
+    assert renamed.name == "BOARD"
+
+
+async def test_the_list_holds_my_rooms_and_the_open_ones_i_may_join(db: AsyncSession) -> None:
+    org = await _org(db, "ada", "grace")
+    service = RoomService(db)
+    await service.create(org.ctx("ada"), RoomCreate(name="Open", visibility="open"))
+    await service.create(org.ctx("ada"), RoomCreate(name="Secret", visibility="private"))
+    shared = await service.create(
+        org.ctx("ada"),
+        RoomCreate(name="Shared", visibility="private", member_ids=[org.id("grace")]),
+    )
+
+    listed = await service.list_rooms(org.ctx("grace"))
+
+    assert [(room.name, room.my_role) for room in listed.items] == [
+        ("Open", None),
+        ("Shared", "member"),
+    ]
+    assert listed.items[1].id == shared.id
+
+
+async def test_a_private_room_is_missing_to_whoever_is_not_in_it(db: AsyncSession) -> None:
+    org = await _org(db, "ada", "grace")
+    service = RoomService(db)
+    room = await service.create(org.ctx("ada"), RoomCreate(name="Secret", visibility="private"))
+
+    for call in (
+        service.get(org.ctx("grace"), room.id),
+        service.members(org.ctx("grace"), room.id),
+        service.join(org.ctx("grace"), room.id),
+        service.leave(org.ctx("grace"), room.id),
+        service.update(org.ctx("grace"), room.id, RoomUpdate(name="Mine")),
+        service.add_members(org.ctx("grace"), room.id, RoomMembersAdd(user_ids=[org.id("grace")])),
+    ):
+        with pytest.raises(NotFoundError):
+            await call
+    assert await _members(db, room.id) == {org.id("ada"): "owner"}
+
+
+async def test_another_organizations_room_is_missing_even_to_its_owner(db: AsyncSession) -> None:
+    org = await _org(db, "ada")
+    elsewhere = await _org(db, "eve")
+    room = await RoomService(db).create(org.ctx("ada"), RoomCreate(name="Launch"))
+    db.add(
+        OrganizationMember(
+            organization_id=elsewhere.organization.id, user_id=org.id("ada"), role="owner"
+        )
+    )
+    await db.flush()
+    in_the_other = AuthContext(
+        user_id=org.id("ada"), organization_id=elsewhere.organization.id, role="owner"
+    )
+
+    with pytest.raises(NotFoundError):
+        await RoomService(db).get(in_the_other, room.id)
+
+
+async def test_an_open_room_is_joined_and_its_members_listed_only_after_joining(
+    db: AsyncSession,
+) -> None:
+    org = await _org(db, "ada", "grace")
+    service = RoomService(db)
+    room = await service.create(org.ctx("ada"), RoomCreate(name="Open"))
+
+    seen = await service.get(org.ctx("grace"), room.id)
+    assert (seen.my_role, seen.member_count) == (None, 1)
+    with pytest.raises(NotFoundError):
+        await service.members(org.ctx("grace"), room.id)
+
+    joined = await service.join(org.ctx("grace"), room.id)
+    again = await service.join(org.ctx("grace"), room.id)
+
+    assert (joined.my_role, again.member_count) == ("member", 2)
+    members = await service.members(org.ctx("grace"), room.id)
+    assert [(item.person.name, item.role) for item in members.items] == [
+        ("ada", "owner"),
+        ("grace", "member"),
+    ]
+
+
+async def test_an_archived_open_room_cannot_be_joined(db: AsyncSession) -> None:
+    org = await _org(db, "ada", "grace")
+    service = RoomService(db)
+    room = await service.create(org.ctx("ada"), RoomCreate(name="Open"))
+    await service.update(org.ctx("ada"), room.id, RoomUpdate(is_archived=True))
+
+    with pytest.raises(NotFoundError):
+        await service.join(org.ctx("grace"), room.id)
+    assert (await service.list_rooms(org.ctx("grace"))).items == []
+    archived = await service.list_rooms(org.ctx("ada"), include_archived=True)
+    assert [room.name for room in archived.items] == ["Open"]
+
+
+async def test_a_member_who_is_not_an_owner_manages_nothing(db: AsyncSession) -> None:
+    org = await _org(db, "ada", "grace", "linus")
+    service = RoomService(db)
+    room = await service.create(
+        org.ctx("ada"), RoomCreate(name="Launch", member_ids=[org.id("grace")])
+    )
+
+    for call in (
+        service.update(org.ctx("grace"), room.id, RoomUpdate(name="Mine")),
+        service.update(org.ctx("grace"), room.id, RoomUpdate(is_archived=True)),
+        service.add_members(org.ctx("grace"), room.id, RoomMembersAdd(user_ids=[org.id("linus")])),
+        service.remove_member(org.ctx("grace"), room.id, org.id("ada")),
+    ):
+        with pytest.raises(AuthorizationError):
+            await call
+    assert await _members(db, room.id) == {org.id("ada"): "owner", org.id("grace"): "member"}
+
+
+async def test_an_owner_adds_and_removes_people_but_not_themselves(db: AsyncSession) -> None:
+    org = await _org(db, "ada", "grace", "linus")
+    service = RoomService(db)
+    room = await service.create(org.ctx("ada"), RoomCreate(name="Launch", visibility="private"))
+
+    added = await service.add_members(
+        org.ctx("ada"), room.id, RoomMembersAdd(user_ids=[org.id("grace"), org.id("linus")])
+    )
+    assert added.total == 3
+    await service.remove_member(org.ctx("ada"), room.id, org.id("linus"))
+    with pytest.raises(BadRequestError):
+        await service.remove_member(org.ctx("ada"), room.id, org.id("ada"))
+    with pytest.raises(NotFoundError):
+        await service.remove_member(org.ctx("ada"), room.id, org.id("linus"))
+
+    assert await _members(db, room.id) == {org.id("ada"): "owner", org.id("grace"): "member"}
+
+
+async def test_an_administrator_archives_a_room_they_are_not_in_and_changes_nothing_else(
+    db: AsyncSession,
+) -> None:
+    org = await _org(db, "ada", "boss")
+    service = RoomService(db)
+    room = await service.create(org.ctx("ada"), RoomCreate(name="Open"))
+    admin = org.ctx("boss", role="admin")
+
+    archived = await service.update(admin, room.id, RoomUpdate(is_archived=True))
+    assert archived.is_archived
+    with pytest.raises(NotFoundError):
+        await service.update(admin, room.id, RoomUpdate(name="Renamed"))
+
+
+async def test_the_owner_leaving_hands_the_room_to_whoever_joined_first(
+    db: AsyncSession,
+) -> None:
+    org = await _org(db, "ada", "grace", "linus")
+    service = RoomService(db)
+    room = await service.create(org.ctx("ada"), RoomCreate(name="Open"))
+    await service.join(org.ctx("grace"), room.id)
+    await service.join(org.ctx("linus"), room.id)
+
+    await service.leave(org.ctx("ada"), room.id)
+
+    assert await _members(db, room.id) == {org.id("grace"): "owner", org.id("linus"): "member"}
+
+
+async def test_the_last_person_leaving_archives_the_room_rather_than_deleting_it(
+    db: AsyncSession,
+) -> None:
+    org = await _org(db, "ada")
+    service = RoomService(db)
+    room = await service.create(org.ctx("ada"), RoomCreate(name="Open"))
+
+    await service.leave(org.ctx("ada"), room.id)
+
+    stored = await db.get(Conversation, room.id)
+    assert stored is not None
+    assert stored.is_archived
+    assert await _members(db, room.id) == {}
+
+
+async def test_a_member_leaving_changes_no_ones_role(db: AsyncSession) -> None:
+    org = await _org(db, "ada", "grace")
+    service = RoomService(db)
+    room = await service.create(
+        org.ctx("ada"), RoomCreate(name="Launch", member_ids=[org.id("grace")])
+    )
+
+    await service.leave(org.ctx("grace"), room.id)
+
+    assert await _members(db, room.id) == {org.id("ada"): "owner"}
+
+
+async def test_a_chat_is_not_a_room_to_the_room_routes(db: AsyncSession) -> None:
+    org = await _org(db, "ada")
+    chat = Conversation(organization_id=org.organization.id, user_id=org.id("ada"), title="Mine")
+    db.add(chat)
+    await db.flush()
+
+    with pytest.raises(NotFoundError):
+        await RoomService(db).get(org.ctx("ada"), chat.id)
+
+
+async def test_a_context_with_nobody_behind_it_opens_no_room(db: AsyncSession) -> None:
+    org = await _org(db, "ada")
+    nobody = AuthContext(user_id=None, organization_id=org.organization.id, role="member")
+
+    with pytest.raises(AuthorizationError):
+        await RoomService(db).create(nobody, RoomCreate(name="Launch"))
+
+
+async def test_somebody_who_never_joined_an_open_room_cannot_leave_it(db: AsyncSession) -> None:
+    org = await _org(db, "ada", "grace")
+    service = RoomService(db)
+    room = await service.create(org.ctx("ada"), RoomCreate(name="Open"))
+
+    with pytest.raises(NotFoundError):
+        await service.leave(org.ctx("grace"), room.id)
+
+
+@pytest.mark.parametrize(
+    ("change", "field"),
+    [
+        ({"name": None}, "name"),
+        ({"visibility": None}, "visibility"),
+        ({"is_archived": None}, "is_archived"),
+    ],
+)
+async def test_a_room_cannot_be_left_without_a_name_a_visibility_or_an_archive_state(
+    db: AsyncSession, change: dict[str, None], field: str
+) -> None:
+    """Each may be left out of a change, never sent empty."""
+    org = await _org(db, "ada")
+    service = RoomService(db)
+    room = await service.create(org.ctx("ada"), RoomCreate(name="Launch"))
+
+    with pytest.raises(BadRequestError) as refused:
+        await service.update(org.ctx("ada"), room.id, RoomUpdate.model_validate(change))
+    assert refused.value.details["fields"][0]["field"] == field
+
+
+async def test_an_empty_change_answers_with_the_room_as_it_is(db: AsyncSession) -> None:
+    org = await _org(db, "ada")
+    service = RoomService(db)
+    room = await service.create(org.ctx("ada"), RoomCreate(name="Launch"))
+
+    assert await service.update(org.ctx("ada"), room.id, RoomUpdate()) == room
+
+
+async def test_adding_somebody_already_in_a_room_keeps_their_role(db: AsyncSession) -> None:
+    org = await _org(db, "ada", "grace")
+    service = RoomService(db)
+    room = await service.create(
+        org.ctx("ada"), RoomCreate(name="Launch", member_ids=[org.id("grace")])
+    )
+
+    members = await service.add_members(
+        org.ctx("ada"), room.id, RoomMembersAdd(user_ids=[org.id("ada"), org.id("grace")])
+    )
+
+    assert [(item.person.name, item.role) for item in members.items] == [
+        ("ada", "owner"),
+        ("grace", "member"),
+    ]
+
+
+async def test_a_name_taken_between_the_check_and_the_write_is_still_refused(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Two people naming a room at once: the index decides, and says so as a 409."""
+    org = await _org(db, "ada", "grace")
+    service = RoomService(db)
+    await service.create(org.ctx("ada"), RoomCreate(name="Launch"))
+    other = await service.create(org.ctx("grace"), RoomCreate(name="Board"))
+    monkeypatch.setattr(room_repo, "name_taken", AsyncMock(return_value=False))
+
+    with pytest.raises(AlreadyExistsError):
+        await service.create(org.ctx("grace"), RoomCreate(name="launch"))
+    with pytest.raises(AlreadyExistsError):
+        await service.update(org.ctx("grace"), other.id, RoomUpdate(name="LAUNCH"))
+    # The savepoint kept the request's transaction usable for what follows.
+    assert (await service.get(org.ctx("grace"), other.id)).name == "Board"
+
+
+async def test_a_member_row_names_its_room_person_and_role(db: AsyncSession) -> None:
+    org = await _org(db, "ada")
+    room = await RoomService(db).create(org.ctx("ada"), RoomCreate(name="Launch"))
+    member = await db.get(ConversationMember, (room.id, org.id("ada")))
+
+    assert repr(member) == f"<ConversationMember(room={room.id}, user={org.id('ada')}, role=owner)>"
+
+
+async def test_leaving_the_organization_takes_somebody_out_of_its_rooms(db: AsyncSession) -> None:
+    """A room keeps no one the organization has let go, and is never left with an
+    owner nobody can act as: whoever joined first takes it over, and a room with
+    nobody left in it is archived, as when its last member leaves it."""
+    from app.services.member import end_membership
+
+    org = await _org(db, "ada", "grace", "linus")
+    elsewhere = await _org(db, "eve")
+    service = RoomService(db)
+    shared = await service.create(org.ctx("ada"), RoomCreate(name="Launch", visibility="private"))
+    await service.add_members(
+        org.ctx("ada"), shared.id, RoomMembersAdd(user_ids=[org.id("grace"), org.id("linus")])
+    )
+    alone = await service.create(org.ctx("ada"), RoomCreate(name="Notes"))
+    joined = await service.create(org.ctx("grace"), RoomCreate(name="Board"))
+    await service.join(org.ctx("ada"), joined.id)
+    # The same person in another organization keeps their place there.
+    db.add(
+        OrganizationMember(
+            organization_id=elsewhere.organization.id, user_id=org.id("ada"), role="member"
+        )
+    )
+    await db.flush()
+    theirs = await service.create(
+        AuthContext(
+            user_id=org.id("ada"), organization_id=elsewhere.organization.id, role="member"
+        ),
+        RoomCreate(name="Elsewhere"),
+    )
+    membership = await db.scalar(
+        select(OrganizationMember).where(
+            OrganizationMember.organization_id == org.organization.id,
+            OrganizationMember.user_id == org.id("ada"),
+        )
+    )
+    assert membership is not None
+
+    await end_membership(db, membership)
+
+    assert await _members(db, shared.id) == {
+        org.id("grace"): "owner",
+        org.id("linus"): "member",
+    }
+    assert await _members(db, joined.id) == {org.id("grace"): "owner"}
+    assert await _members(db, alone.id) == {}
+    archived = await db.get(Conversation, alone.id)
+    assert archived is not None
+    assert archived.is_archived
+    assert await _members(db, theirs.id) == {org.id("ada"): "owner"}
+
+
+async def test_joining_twice_at_once_answers_with_the_room_both_times(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A double click sends two joins; the second finds the row the first wrote
+    only when it inserts, and must answer with the room, not a server error."""
+    from app.repositories import conversation_member_repo
+
+    org = await _org(db, "ada", "grace")
+    service = RoomService(db)
+    room = await service.create(org.ctx("ada"), RoomCreate(name="Open"))
+    await service.join(org.ctx("grace"), room.id)
+    # The other request's check ran before this one's insert landed.
+    monkeypatch.setattr(conversation_member_repo, "get", AsyncMock(return_value=None))
+
+    again = await service.join(org.ctx("grace"), room.id)
+
+    assert again.id == room.id
+    assert await _members(db, room.id) == {org.id("ada"): "owner", org.id("grace"): "member"}

@@ -170,6 +170,7 @@ _SERVICE_DEPS = (
     deps.get_workflow_registry_service,
     deps.get_voice_usage_service,
     deps.get_solution_service,
+    deps.get_room_service,
 )
 
 
@@ -518,6 +519,9 @@ CALLS: tuple[Call, ...] = (
     ),
     Call("GET", "/tables", Perm.TABLES_VIEW),
     Call("POST", "/tables", Perm.TABLES_CREATE, body={"name": "orders"}),
+    # Rooms (#3902): opening one is the gated act; every other room route is the
+    # caller's own list or one room, which membership decides in the service.
+    Call("POST", "/rooms", Perm.ROOMS_CREATE, body={"name": "Launch"}),
     Call("GET", "/tables/templates", Perm.TABLES_VIEW),
     Call("GET", "/tables/pages", Perm.TABLES_VIEW, query="?search=plan"),
     Call("GET", "/workflows/node-catalog", Perm.WORKFLOWS_VIEW),
@@ -1196,6 +1200,9 @@ _PLATFORM_PREFIXES = (
     # Call minutes (#54). The call socket itself is `/ws/voice`, outside this
     # prefix, and an agent's readiness lives under `/agents`.
     "/voice",
+    # Rooms (#3902). Only creating one is gated; who reaches a room that exists
+    # is its membership, which the service decides.
+    "/rooms",
 )
 
 
@@ -1269,6 +1276,10 @@ def _required_permissions(route: RouteContext) -> frozenset[Perm]:
 # acting on a single resource.
 RESOURCE_AWARE_SERVICES = (
     deps.get_sharing_service,
+    # A room's access is its membership: every room route but `POST /rooms`
+    # acts on one room, or on the caller's own list, and the service decides by
+    # who is in it - a viewer put in a room must reach it past any role gate.
+    deps.get_room_service,
     # Listing and revoking API keys act on the caller's own unless they hold
     # `api_keys:manage`; the service decides per key, and answers a key that is
     # somebody else's as missing.

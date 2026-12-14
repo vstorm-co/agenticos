@@ -1749,6 +1749,13 @@ include = [
     "app/services/mcp_app_approval.py",
     "app/services/mcp_app_policy.py",
     "app/schemas/mcp_app.py",
+    # Rooms (#3902): who is in a room is the whole of who reads it.
+    "app/db/models/conversation_member.py",
+    "app/repositories/conversation_member.py",
+    "app/repositories/room.py",
+    "app/schemas/room.py",
+    "app/services/room.py",
+    "app/api/routes/v1/rooms.py",
 ]
 # Mirrors `[tool.coverage.run] omit` - one definition of "ours", asserted equal
 # by tests/test_coverage_gate.py.
@@ -2938,6 +2945,13 @@ include = [
     "app/services/mcp_app_approval.py",
     "app/services/mcp_app_policy.py",
     "app/schemas/mcp_app.py",
+    # Rooms (#3902): who is in a room is the whole of who reads it.
+    "app/db/models/conversation_member.py",
+    "app/repositories/conversation_member.py",
+    "app/repositories/room.py",
+    "app/schemas/room.py",
+    "app/services/room.py",
+    "app/api/routes/v1/rooms.py",
 ]
 branch = true
 omit = [

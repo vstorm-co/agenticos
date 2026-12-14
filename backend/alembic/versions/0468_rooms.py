@@ -1,0 +1,110 @@
+"""Rooms: conversations people share by membership (#3902).
+
+A room is a row in `conversations` with `kind = 'room'`, not a table of its own,
+because everything a conversation already has - messages, attachments, search,
+read state, mentions, agent runs - is what a room needs too; a second table
+would have meant teaching each of those a second kind of parent. `kind` has a
+constant default, so Postgres adds it without rewriting the table and every
+existing row is an ordinary `chat` from the start, with no backfill.
+
+`description` and `visibility` are null on every chat. The CHECK ties a
+visibility to rooms alone, and a room to a name and to no project: every path
+that reads a project's chats would otherwise show the room to the project's
+members, and the project's own room is a later change (#3901). The partial
+unique index holds only rooms, so a room's name is taken once per organization
+whatever its case while chats keep sharing titles.
+
+`conversation_members` is who is in a room. Its key to the room includes the
+organization, as `fk_conversation_source` does, so a member row cannot point at
+another organization's room. A room has no `user_id`; its `owner` members manage
+it, so deleting the account that created it leaves the room to the others.
+`joined_at` is `clock_timestamp()` rather than `now()`, as `0462_fill_write_time`
+explains: a creator and the people named with them join in one transaction, and
+who joined first decides who inherits a room its last owner leaves.
+
+The downgrade deletes every room first: without `kind` they would read as
+ownerless chats, and without their members nobody could reach them.
+
+Revision ID: 0468_rooms
+Revises: 0467_pending_embed_files
+"""
+
+from collections.abc import Sequence
+
+import sqlalchemy as sa
+from sqlalchemy.dialects import postgresql
+
+from alembic import op
+
+revision: str = "0468_rooms"
+down_revision: str = "0467_pending_embed_files"
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
+
+
+def upgrade() -> None:
+    op.add_column(
+        "conversations",
+        sa.Column("kind", sa.String(length=16), server_default="chat", nullable=False),
+    )
+    op.add_column("conversations", sa.Column("description", sa.Text(), nullable=True))
+    op.add_column("conversations", sa.Column("visibility", sa.String(length=16), nullable=True))
+    op.create_check_constraint(
+        "ck_conversation_kind", "conversations", "kind IN ('chat', 'room', 'direct')"
+    )
+    op.create_check_constraint(
+        "ck_conversation_room_shape",
+        "conversations",
+        "(kind = 'room') = (visibility IS NOT NULL)"
+        " AND (kind <> 'room' OR (title IS NOT NULL AND project_id IS NULL))"
+        " AND (visibility IS NULL OR visibility IN ('open', 'private'))",
+    )
+    op.create_index(
+        "uq_conversation_room_name",
+        "conversations",
+        ["organization_id", sa.text("lower(title)")],
+        unique=True,
+        postgresql_where=sa.text("kind = 'room'"),
+    )
+
+    op.create_table(
+        "conversation_members",
+        sa.Column("conversation_id", postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column("user_id", postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column("organization_id", postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column("role", sa.String(length=16), nullable=False),
+        sa.Column("muted", sa.Boolean(), server_default="false", nullable=False),
+        sa.Column(
+            "joined_at",
+            sa.DateTime(timezone=True),
+            server_default=sa.text("clock_timestamp()"),
+            nullable=False,
+        ),
+        sa.CheckConstraint("role IN ('owner', 'member')", name="ck_conversation_member_role"),
+        sa.ForeignKeyConstraint(
+            ["organization_id", "conversation_id"],
+            ["conversations.organization_id", "conversations.id"],
+            name="fk_conversation_member_room",
+            ondelete="CASCADE",
+        ),
+        sa.ForeignKeyConstraint(["organization_id"], ["organizations.id"], ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(["user_id"], ["users.id"], ondelete="CASCADE"),
+        sa.PrimaryKeyConstraint("conversation_id", "user_id"),
+    )
+    op.create_index(
+        "ix_conversation_members_user_org",
+        "conversation_members",
+        ["user_id", "organization_id"],
+    )
+
+
+def downgrade() -> None:
+    op.drop_index("ix_conversation_members_user_org", table_name="conversation_members")
+    op.drop_table("conversation_members")
+    op.execute("DELETE FROM conversations WHERE kind <> 'chat'")
+    op.drop_index("uq_conversation_room_name", table_name="conversations")
+    op.drop_constraint("ck_conversation_room_shape", "conversations", type_="check")
+    op.drop_constraint("ck_conversation_kind", "conversations", type_="check")
+    op.drop_column("conversations", "visibility")
+    op.drop_column("conversations", "description")
+    op.drop_column("conversations", "kind")

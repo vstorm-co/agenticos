@@ -58,6 +58,7 @@ from app.repositories import (
     agent_repo,
     agent_trigger_repo,
     chat_file_repo,
+    conversation_member_repo,
     conversation_repo,
     conversation_share_repo,
     member_repo,
@@ -1254,9 +1255,18 @@ class ConversationService:
             if any(row.project_id is not None for row in rows)
             else set()
         )
+        rooms = await conversation_member_repo.roles_of(
+            self.db,
+            user_id=ctx.user_id,
+            conversation_ids=[row.id for row in rows if row.kind == "room"],
+        )
         visible: set[UUID] = set()
         remaining: list[Conversation] = []
         for row in rows:
+            if row.kind == "room":
+                if row.id in rooms:
+                    visible.add(row.id)
+                continue
             if row.origin == "workflow":
                 continue
             if row.project_id is not None:
@@ -1332,7 +1342,13 @@ class ConversationService:
         starter as much as anybody. Ownership answered first, so a member who
         lost the project kept reading the chats they had started in it, and
         through them its files; the project as it stands decides, for everyone.
+
+        **A room is read by its members alone** (#3902), open or private, and
+        before any other way in: it has no owner, share or project to consult,
+        and an open room is one anybody may join, not one anybody may read.
         """
+        if getattr(conversation, "kind", "chat") == "room":
+            return await self._in_room(conversation, user_id)
         if conversation.origin == "workflow":
             return False
         if getattr(conversation, "project_id", None) is not None:
@@ -1349,6 +1365,15 @@ class ConversationService:
         ):
             return True
         return await self._may_read_trigger_log(conversation, ctx)
+
+    async def _in_room(self, conversation: Conversation, user_id: UUID) -> bool:
+        """Whether this person is a member of this room."""
+        return (
+            await conversation_member_repo.get(
+                self.db, conversation_id=conversation.id, user_id=user_id
+            )
+            is not None
+        )
 
     async def _member_ctx(self, organization_id: UUID, user_id: UUID) -> AuthContext | None:
         """The context a member acts with in an organization; `None` for a non-member."""
@@ -1530,6 +1555,11 @@ class ConversationService:
         someone who may edit the project.
         """
         if conversation.origin in ("workflow", "routine"):
+            return False
+        if getattr(conversation, "kind", "chat") == "room":
+            # Nobody's, through these routes: a person's message in a room is not
+            # an agent turn, and a room is renamed, archived and deleted through
+            # `RoomService`, which knows its owners and its name's uniqueness.
             return False
 
         owner = getattr(conversation, "user_id", None)

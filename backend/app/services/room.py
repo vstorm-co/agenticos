@@ -1,0 +1,354 @@
+"""Rooms: conversations people share by membership (#3902).
+
+A room is a `Conversation` with `kind = 'room'`. Membership is the whole of its
+access: members read it (and, from the next stage, write in it), and its
+`owner` members manage it. An open room differs from a private one only in that
+anybody in the organization may find it and join it themselves; reading still
+waits for joining.
+
+A room nobody may see answers as missing, in every call here: "you may not see
+this" would tell somebody outside a private room that it exists.
+"""
+
+from uuid import UUID
+
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.exceptions import AlreadyExistsError, AuthorizationError, NotFoundError
+from app.core.field_errors import refused_field
+from app.core.permissions import AuthContext, Perm
+from app.db.models.conversation import Conversation
+from app.db.models.conversation_member import ConversationMember
+from app.repositories import conversation_member_repo, member_repo, room_repo
+from app.schemas.conversation import ChatPerson
+from app.schemas.room import (
+    RoomCreate,
+    RoomList,
+    RoomMemberList,
+    RoomMemberRead,
+    RoomMembersAdd,
+    RoomRead,
+    RoomUpdate,
+)
+
+OWNER = "owner"
+MEMBER = "member"
+
+
+class RoomService:
+    """Create rooms, decide who is in them, and say which a person may see."""
+
+    def __init__(self, db: AsyncSession) -> None:
+        self.db = db
+
+    async def create(self, ctx: AuthContext, data: RoomCreate) -> RoomRead:
+        """Open a room with its creator as its owner and the people named in it.
+
+        The gate on `rooms:create` is the route's; who may be put in the room is
+        decided here: active members of the organization, and nobody else.
+
+        Raises:
+            AlreadyExistsError: Another room in the organization has this name.
+            BadRequestError: Somebody named is not in the organization.
+        """
+        creator = ctx.subject_id
+        invited = [user_id for user_id in dict.fromkeys(data.member_ids) if user_id != creator]
+        await self._require_colleagues(ctx, invited, field="member_ids")
+        await self._require_free_name(ctx.organization_id, data.name)
+        try:
+            async with self.db.begin_nested():
+                room = await room_repo.create(
+                    self.db,
+                    organization_id=ctx.organization_id,
+                    name=data.name,
+                    description=data.description,
+                    visibility=data.visibility,
+                )
+        except IntegrityError as exc:
+            # Another request took the name between the check and the insert.
+            raise _name_taken(data.name) from exc
+        await conversation_member_repo.add(
+            self.db,
+            organization_id=ctx.organization_id,
+            conversation_id=room.id,
+            user_id=creator,
+            role=OWNER,
+        )
+        for user_id in invited:
+            await conversation_member_repo.add(
+                self.db,
+                organization_id=ctx.organization_id,
+                conversation_id=room.id,
+                user_id=user_id,
+                role=MEMBER,
+            )
+        return await self._read(ctx, room)
+
+    async def list_rooms(self, ctx: AuthContext, *, include_archived: bool = False) -> RoomList:
+        """The rooms this person is in, and the open ones they may join."""
+        rooms = await room_repo.listing(
+            self.db,
+            organization_id=ctx.organization_id,
+            user_id=ctx.subject_id,
+            include_archived=include_archived,
+        )
+        items = await self._read_many(ctx, rooms)
+        return RoomList(items=items, total=len(items))
+
+    async def get(self, ctx: AuthContext, room_id: UUID) -> RoomRead:
+        """One room, for a member or, while it is open, for anybody who may join it.
+
+        Raises:
+            NotFoundError: No such room, or one this person may not see.
+        """
+        room, _ = await self._visible(ctx, room_id)
+        return await self._read(ctx, room)
+
+    async def update(self, ctx: AuthContext, room_id: UUID, data: RoomUpdate) -> RoomRead:
+        """Rename, describe, open, close or archive a room.
+
+        Its owners change all of it. An administrator (`org:settings`) may
+        archive or restore a room they are not in, as the issue asks, and change
+        nothing else about it.
+
+        Raises:
+            NotFoundError: No such room, or one this person may not see.
+            AuthorizationError: They see it and may not change this.
+            AlreadyExistsError: Another room already has the new name.
+        """
+        values = data.model_dump(exclude_unset=True)
+        if not values:
+            return await self.get(ctx, room_id)
+        administers = ctx.has(Perm.ORG_SETTINGS) and set(values) == {"is_archived"}
+        if administers:
+            room = await self._room(ctx, room_id)
+        else:
+            room, member = await self._visible(ctx, room_id)
+            _require_owner(member, room)
+        if "name" in values:
+            if values["name"] is None:
+                raise refused_field("name", "A room needs a name")
+            await self._require_free_name(ctx.organization_id, values["name"], excluding=room.id)
+            values["title"] = values.pop("name")
+        if values.get("visibility", "") is None:
+            raise refused_field("visibility", "A room is open or private")
+        if values.get("is_archived", False) is None:
+            raise refused_field("is_archived", "A room is archived or it is not")
+        try:
+            async with self.db.begin_nested():
+                room = await room_repo.update(self.db, room, values=values)
+        except IntegrityError as exc:
+            raise _name_taken(str(values.get("title"))) from exc
+        return await self._read(ctx, room)
+
+    async def members(self, ctx: AuthContext, room_id: UUID) -> RoomMemberList:
+        """Who is in a room. Its members' to read, as everything said in it is.
+
+        Raises:
+            NotFoundError: No such room, or this person is not in it.
+        """
+        room, member = await self._visible(ctx, room_id)
+        if member is None:
+            raise _missing(room_id)
+        return await self._members(room)
+
+    async def add_members(
+        self, ctx: AuthContext, room_id: UUID, data: RoomMembersAdd
+    ) -> RoomMemberList:
+        """Put colleagues in a room. Its owners do; somebody already in it stays as they are.
+
+        Raises:
+            NotFoundError: No such room, or one this person may not see.
+            AuthorizationError: They are not one of its owners.
+            BadRequestError: Somebody named is not in the organization.
+        """
+        room, member = await self._visible(ctx, room_id)
+        _require_owner(member, room)
+        wanted = list(dict.fromkeys(data.user_ids))
+        await self._require_colleagues(ctx, wanted, field="user_ids")
+        for user_id in wanted:
+            await conversation_member_repo.add(
+                self.db,
+                organization_id=ctx.organization_id,
+                conversation_id=room.id,
+                user_id=user_id,
+                role=MEMBER,
+            )
+        return await self._members(room)
+
+    async def remove_member(self, ctx: AuthContext, room_id: UUID, user_id: UUID) -> None:
+        """Take somebody out of a room. Its owners do; leaving yourself is `leave`.
+
+        Raises:
+            NotFoundError: No such room, one this person may not see, or nobody
+                by that id in it.
+            AuthorizationError: They are not one of its owners.
+            BadRequestError: They named themselves.
+        """
+        room, member = await self._visible(ctx, room_id)
+        _require_owner(member, room)
+        if user_id == ctx.subject_id:
+            raise refused_field("user_id", "Leave the room instead of removing yourself")
+        target = await conversation_member_repo.get(
+            self.db, conversation_id=room.id, user_id=user_id
+        )
+        if target is None:
+            raise NotFoundError(
+                message="Not in this room", details={"room_id": room.id, "user_id": user_id}
+            )
+        await conversation_member_repo.remove(self.db, target)
+
+    async def join(self, ctx: AuthContext, room_id: UUID) -> RoomRead:
+        """Join an open room. Somebody already in it is answered with the room.
+
+        Raises:
+            NotFoundError: No such room, a private one, or one that is archived.
+        """
+        room, _ = await self._visible(ctx, room_id)
+        await conversation_member_repo.add(
+            self.db,
+            organization_id=ctx.organization_id,
+            conversation_id=room.id,
+            user_id=ctx.subject_id,
+            role=MEMBER,
+        )
+        return await self._read(ctx, room)
+
+    async def leave(self, ctx: AuthContext, room_id: UUID) -> None:
+        """Leave a room.
+
+        A room is never left without an owner while anybody is in it: when its
+        owner leaves, whoever joined first takes over. When nobody is left the
+        room is archived, so it stays for whoever must read it later rather than
+        vanishing with its last member.
+
+        Raises:
+            NotFoundError: No such room, or this person is not in it.
+        """
+        room, member = await self._visible(ctx, room_id)
+        if member is None:
+            raise _missing(room_id)
+        await self._step_out(room, member)
+
+    async def leave_organization(self, organization_id: UUID, user_id: UUID) -> None:
+        """Take somebody the organization lets go out of every room in it.
+
+        Called by `end_membership`, so it holds for removal, leaving, a directory
+        sync and a lost role alike. Each room is left as `leave` leaves it, so
+        none keeps an owner nobody can act as any more.
+        """
+        rooms = await conversation_member_repo.in_organization(
+            self.db, organization_id=organization_id, user_id=user_id
+        )
+        for member, room in rooms:
+            await self._step_out(room, member)
+
+    async def _step_out(self, room: Conversation, member: ConversationMember) -> None:
+        await conversation_member_repo.remove(self.db, member)
+        if member.role != OWNER:
+            return
+        heir = await conversation_member_repo.longest_present(self.db, conversation_id=room.id)
+        if heir is not None:
+            await conversation_member_repo.set_role(self.db, heir, role=OWNER)
+        else:
+            await room_repo.update(self.db, room, values={"is_archived": True})
+
+    async def _room(self, ctx: AuthContext, room_id: UUID) -> Conversation:
+        room = await room_repo.get(self.db, organization_id=ctx.organization_id, room_id=room_id)
+        if room is None:
+            raise _missing(room_id)
+        return room
+
+    async def _visible(
+        self, ctx: AuthContext, room_id: UUID
+    ) -> tuple[Conversation, ConversationMember | None]:
+        """The room and the caller's place in it, if they may see it at all.
+
+        A member sees their room, archived or not. Anybody else sees it only
+        while it is open and not archived, which is when they may join it.
+        """
+        room = await self._room(ctx, room_id)
+        member = await conversation_member_repo.get(
+            self.db, conversation_id=room.id, user_id=ctx.subject_id
+        )
+        if member is None and (room.visibility != "open" or room.is_archived):
+            raise _missing(room_id)
+        return room, member
+
+    async def _require_colleagues(
+        self, ctx: AuthContext, user_ids: list[UUID], *, field: str
+    ) -> None:
+        if not user_ids:
+            return
+        colleagues = await member_repo.list_member_ids_for(
+            self.db, organization_id=ctx.organization_id, user_ids=user_ids
+        )
+        strangers = [user_id for user_id in user_ids if user_id not in colleagues]
+        if strangers:
+            raise refused_field(
+                field, "Only people in this organization can be in its rooms", user_ids=strangers
+            )
+
+    async def _require_free_name(
+        self, organization_id: UUID, name: str, *, excluding: UUID | None = None
+    ) -> None:
+        if await room_repo.name_taken(
+            self.db, organization_id=organization_id, name=name, excluding=excluding
+        ):
+            raise _name_taken(name)
+
+    async def _members(self, room: Conversation) -> RoomMemberList:
+        rows = await conversation_member_repo.list_with_people(self.db, conversation_id=room.id)
+        items = [
+            RoomMemberRead.model_validate(
+                {"person": ChatPerson.of(user), "role": member.role, "joined_at": member.joined_at}
+            )
+            for member, user in rows
+        ]
+        return RoomMemberList(items=items, total=len(items))
+
+    async def _read(self, ctx: AuthContext, room: Conversation) -> RoomRead:
+        return (await self._read_many(ctx, [room]))[0]
+
+    async def _read_many(self, ctx: AuthContext, rooms: list[Conversation]) -> list[RoomRead]:
+        ids = [room.id for room in rooms]
+        counts = await conversation_member_repo.counts(self.db, conversation_ids=ids)
+        roles = await conversation_member_repo.roles_of(
+            self.db, user_id=ctx.subject_id, conversation_ids=ids
+        )
+        # Validated rather than constructed: the columns are plain strings, and
+        # the CHECKs that keep them to the schema's literals are the database's.
+        return [
+            RoomRead.model_validate(
+                {
+                    "id": room.id,
+                    "name": room.title,
+                    "description": room.description,
+                    "visibility": room.visibility,
+                    "is_archived": room.is_archived,
+                    "member_count": counts.get(room.id, 0),
+                    "my_role": roles.get(room.id),
+                    "created_at": room.created_at,
+                    "updated_at": room.updated_at,
+                }
+            )
+            for room in rooms
+        ]
+
+
+def _require_owner(member: ConversationMember | None, room: Conversation) -> None:
+    if member is None or member.role != OWNER:
+        raise AuthorizationError(
+            message="Only the room's owners can do this", details={"room_id": room.id}
+        )
+
+
+def _missing(room_id: UUID) -> NotFoundError:
+    return NotFoundError(message="Room not found", details={"room_id": room_id})
+
+
+def _name_taken(name: str) -> AlreadyExistsError:
+    return AlreadyExistsError(
+        message="A room with this name already exists", details={"name": name}
+    )

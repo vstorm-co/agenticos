@@ -71,6 +71,22 @@ class TestCatalogInvariants:
         assert Perm.COLLECTIONS_EDIT not in viewer
         assert Perm.SKILLS_EDIT not in viewer
 
+    def test_everyone_who_chats_may_open_a_room_and_a_viewer_may_not(self):
+        """A room is a conversation people start among themselves (#3902).
+
+        Opening one is everyday work for whoever chats, operators included, so it
+        is not a builder's authority. A viewer reads and does not start things.
+        """
+        holders = {role for role, perms in ROLE_PERMS.items() if Perm.ROOMS_CREATE in perms}
+        assert holders == {
+            OrgRoleName.OWNER,
+            OrgRoleName.ADMIN,
+            OrgRoleName.BUILDER,
+            OrgRoleName.OPERATOR,
+            OrgRoleName.MEMBER,
+        }
+        assert Perm.ROOMS_CREATE not in RESOURCE_PERMS
+
 
 class TestScopeOrdering:
     def test_scopes_are_ordered(self):

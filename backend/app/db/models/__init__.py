@@ -11,6 +11,7 @@ from app.db.models.user import User
 from app.db.models.oidc_username import OidcUsername
 from app.db.models.session import Session, SessionRefreshHistory
 from app.db.models.conversation import Conversation, Message, ToolCall
+from app.db.models.conversation_member import ConversationMember
 from app.db.models.conversation_task import ConversationTask, ConversationTurnClaim
 from app.db.models.coding_task_change import CodingTaskChange
 from app.db.models.chat_file import ChatFile
@@ -324,6 +325,7 @@ __all__ = [
     "Session",
     "SessionRefreshHistory",
     "Conversation",
+    "ConversationMember",
     "CodingTaskChange",
     "ConversationTask",
     "ConversationTurnClaim",
