@@ -95,7 +95,7 @@ function usageHref(use: SecretUsage): string | null {
     case "external_agent":
       return ROUTES.REMOTE_AGENTS;
     case "organization":
-      return ROUTES.ORG_SETTINGS(use.id);
+      return `${ROUTES.ORG_MEMBERS(use.id)}?tab=voice`;
     default:
       return null;
   }

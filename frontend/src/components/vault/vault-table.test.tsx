@@ -378,7 +378,7 @@ it.each([
   [{ kind: "channel_bot", id: "b-1", name: "Helpdesk" }, "/channels"],
   [{ kind: "sandbox_connection", id: "sb-1", name: "Builder" }, "/sandboxes"],
   [{ kind: "external_agent", id: "x-1", name: "Partner" }, "/remote-agents"],
-  [{ kind: "organization", id: "o-1", name: "Acme" }, "/orgs/o-1/settings"],
+  [{ kind: "organization", id: "o-1", name: "Acme" }, "/orgs/o-1/members?tab=voice"],
 ] satisfies [SecretUsage, string][])("links a %o user to %s", (use, href) => {
   render(
     <VaultTable
