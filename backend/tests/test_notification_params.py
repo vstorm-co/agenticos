@@ -283,6 +283,23 @@ def test_a_workflow_approval_hands_over_its_title_and_a_step_s_own_notice_nothin
             },
         ),
         (
+            NotificationEventType.HOUSEKEEPING_MEMBER_INACTIVE,
+            {
+                "wording": "housekeeping_member_inactive",
+                "resource_kind": "member",
+                "resource_id": "6f1c1f0e-1d7a-4f55-9a43-0c1c4b1c2a10",
+                "member_name": "Ada",
+                "days": 45,
+                "owned": 3,
+            },
+            {
+                "wording": "housekeeping_member_inactive",
+                "member_name": "Ada",
+                "days": "45",
+                "owned": "3",
+            },
+        ),
+        (
             NotificationEventType.FINDING,
             {"wording": "morning", "findings": 0, "finished": 4, "learned": True, "url": "/x"},
             {"wording": "morning", "findings": "0", "finished": "4"},

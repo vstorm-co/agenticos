@@ -356,6 +356,15 @@ describe("wordedSummary", () => {
     );
   });
 
+  it("words an inactive member, counting what they own only when they own something", () => {
+    expect(
+      say({ wording: "housekeeping_member_inactive", member_name: "Ada", days: "45", owned: "3" }),
+    ).toBe("Ada hasn't been active here for 45 days. Review the 3 items they own.");
+    expect(say({ wording: "housekeeping_member_inactive", member_name: "Ada", days: "31" })).toBe(
+      "Ada hasn't been active here for 31 days. Review their membership.",
+    );
+  });
+
   it("words the weekly housekeeping digest, with an amount only when one was kept", () => {
     expect(
       say({ wording: "housekeeping_digest", org_name: "Acme", count: "4", saving: "12.5" }),
@@ -579,6 +588,7 @@ describe("every locale", () => {
     { wording: "api_key_revoke_failed", key_name: "CI" },
     { wording: "housekeeping_pause_failed", resource_kind: "routine", resource_name: "Digest" },
     { wording: "housekeeping_digest", org_name: "Acme", count: "2", saving: "3" },
+    { wording: "housekeeping_member_inactive", member_name: "Ada", days: "31", owned: "2" },
     { wording: "housekeeping_digest_org", org_name: "Acme", count: "1" },
     { wording: "workflow_question", agent_name: "Scorer", workflow_name: "Leads" },
     { wording: "shared_change_applied", kind: "context", name: "FAQ", agent_name: "Clerk" },

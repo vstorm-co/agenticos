@@ -26,6 +26,7 @@ export const HOUSEKEEPING_RULES = [
   "mcp_connection",
   "channel_bot",
   "model_profile",
+  "member_inactive",
   "api_access_unused",
   "api_access_never_used",
   "vault_key",
@@ -81,6 +82,7 @@ export type HousekeepingSettingsUpdate = Partial<
 export function dayBounds(key: HousekeepingRuleKey): { min: number; max: number } {
   if (key === "delete_after_archived") return { min: 90, max: 1095 };
   if (key === "key_auto_revoke_policy") return { min: 30, max: 365 };
+  if (key === "member_inactive") return { min: 14, max: 365 };
   return { min: 7, max: 730 };
 }
 
@@ -109,7 +111,8 @@ export type HousekeepingResourceType =
   | "api_key"
   | "secret"
   | "eval_suite"
-  | "model_profile";
+  | "model_profile"
+  | "member";
 export type KeepReason = "seasonal" | "used_outside_platform" | "other";
 export type KeepDuration = "3m" | "6m" | "never";
 export type SnoozeDuration = "1w" | "1m";
@@ -385,7 +388,8 @@ export type HousekeepingHistoryKind =
   | "muted"
   | "unmuted"
   | "snoozed"
-  | "unsnoozed";
+  | "unsnoozed"
+  | "wound_down";
 
 /** An API key (its prefix), an in-app assistant, an AI client, a routine (its name), or an
  * environment's automatic promotion. */
@@ -704,4 +708,69 @@ export function stillApplies(
   if (state.archived) return false;
   if (finding.reason_key === "never_published" && state.published) return false;
   return finding.reason_key === "paused_long" ? !state.active : state.active;
+}
+
+/** What a member's review lists: the kinds an administrator may wind down for them. */
+export type EstateResourceType =
+  "agent" | "routine" | "workflow" | "knowledge_base" | "skill" | "mcp_connection" | "api_key";
+
+export type EstateAction = "archive" | "pause" | "revoke";
+
+/** What a review may do to one item: an estate action, or the inverse that undoes it. */
+export type WindDownAction = "archive" | "unarchive" | "pause" | "resume" | "revoke";
+
+/** One item an inactive member owns. */
+export interface EstateItem {
+  resource_type: EstateResourceType;
+  resource_id: string;
+  name: string;
+  /** Somebody else used it inside the rule's window, or another owner's agent binds it. */
+  others_use: boolean;
+  /** What winding it down does first, then any alternative: a running routine pauses. */
+  actions: [EstateAction, ...EstateAction[]];
+}
+
+/** What an inactive member owns in the organization, for the people who review them. */
+export interface MemberEstate {
+  membership_id: string;
+  user_id: string;
+  name: string;
+  since: string;
+  items: EstateItem[];
+  /** Watches and personal knowledge bases, which only the member can stop. */
+  personal: number;
+}
+
+export interface WindDownItem {
+  resource_type: EstateResourceType;
+  resource_id: string;
+  action: WindDownAction;
+}
+
+/** What became of one item: done, or refused with the reason. */
+export type WindDownOutcome = WindDownItem &
+  ({ done: true; message: null } | { done: false; message: string });
+
+/** The inverse that brings an item back; none for a revoked key. */
+export const UNDO_ACTION: Record<WindDownAction, WindDownAction | null> = {
+  archive: "unarchive",
+  pause: "resume",
+  revoke: null,
+  unarchive: "archive",
+  resume: "pause",
+};
+
+export async function getMemberEstate(membershipId: string): Promise<MemberEstate> {
+  return apiClient.get<MemberEstate>(`/housekeeping/members/${membershipId}/estate`);
+}
+
+export async function windDownMember(
+  membershipId: string,
+  items: WindDownItem[],
+): Promise<WindDownOutcome[]> {
+  const result = await apiClient.post<{ outcomes: WindDownOutcome[] }>(
+    `/housekeeping/members/${membershipId}/wind-down`,
+    { items },
+  );
+  return result.outcomes;
 }

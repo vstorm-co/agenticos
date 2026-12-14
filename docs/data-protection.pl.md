@@ -1,5 +1,5 @@
 ---
-source_sha: "5ea5f32529bc"
+source_sha: "1ce73eb776fc"
 ---
 
 # Ochrona danych { #data-protection }
@@ -94,6 +94,8 @@ przez sprawdzenie rodzica.
 Łączny limit jest sprawdzany w savepoincie zmiany, pod blokadą organizacji, przed commitem. Przekroczenie cofa rekord i wszystkie zachowane kopie, także dla wiersza importu; pozostałe wiersze są raportowane jako odrzucone. Ponowienie z potwierdzenia, zapis bez zmian, odczyt i usuwanie nadal działają po obniżeniu limitu. Retencja zwalnia usuwane bajty. Bajty danych JSONB PostgreSQL na organizację łącznie dla rekordów, historii, potwierdzeń i outboxa; narzut tabel i indeksów jest osobny.
 
 Postęp onboardingu zapisuje wyłącznie identyfikator dozwolonego kroku i czas aktualizacji w `organization_members`, obok zapisanego ukończenia. Nie zawiera szkiców formularzy ani dodatkowych pól osobistych. Osoby już uprawnione do listowania członków organizacji mogą odczytać postęp tych członkostw na tej liście. Postęp nie jest wywnioskowany z istniejącej zawartości profilu.
+
+`organization_members.last_active_at` zapisuje, kiedy osoba ostatnio działała w tej organizacji: zalogowane żądanie, wywołanie jednym z jej kluczy API albo wiadomość przez bota kanału. Jest aktualizowane najwyżej raz na godzinę i nie zawiera niczego o tym, co zrobiła. Jest w eksporcie danych osobowych. Porządki czytają je, by podpowiedzieć [przegląd członka, który przestał działać](governance.md#housekeeping-members); ta podpowiedź i powiadomienie o niej trafiają tylko do osób z `members:manage`, nigdy do samego członka.
 
 | Magazyn | Trzyma | Dane osobowe w nim | Cel |
 | --- | --- | --- | --- |

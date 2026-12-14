@@ -109,6 +109,7 @@ from app.schemas.housekeeping import (
     HousekeepingSettingsUpdate,
     _AutoRevokeUpdate,
     _DeleteAfterUpdate,
+    _MemberInactiveUpdate,
     _RuleUpdate,
     _SwitchUpdate,
 )
@@ -215,6 +216,7 @@ UPDATE_TARGETS: dict[type[BaseModel], type[DeclarativeBase] | None] = {
     _RuleUpdate: None,
     _DeleteAfterUpdate: None,
     _AutoRevokeUpdate: None,
+    _MemberInactiveUpdate: None,
     _SwitchUpdate: None,
     ConversationUpdate: Conversation,
     # Sets `permission` on one share (`conversation_share.change_permission`).
@@ -404,6 +406,7 @@ class TestEveryUpdateSchemaIsAccountedFor:
             "_RuleUpdate",
             "_DeleteAfterUpdate",
             "_AutoRevokeUpdate",
+            "_MemberInactiveUpdate",
             "_SwitchUpdate",
             "RoutineAccessUpdate",
         }

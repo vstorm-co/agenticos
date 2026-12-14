@@ -91,6 +91,9 @@ CONTENT_GATE: dict[NotificationEventType, ContentGate] = {
     # Names resources, and for owners and admins the organization's part and amounts:
     # shown only while the reader still holds the standing it was written for.
     NotificationEventType.HOUSEKEEPING_DIGEST: ContentGate.HOUSEKEEPING_DIGEST,
+    # Names a member and how long they have been away: only someone who may still review
+    # them, by housekeeping's own rule, is shown the row.
+    NotificationEventType.HOUSEKEEPING_MEMBER_INACTIVE: ContentGate.HOUSEKEEPING_RESOURCE,
     # Names who reported what kind of message, never the message: only someone who may
     # still decide reports is shown the row.
     NotificationEventType.CONTENT_REPORTED: ContentGate.MEMBERS_MANAGE,

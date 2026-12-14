@@ -20,6 +20,7 @@ from app.core.exceptions import NotFoundError
 from app.core.permissions import AuthContext, OrgRoleName
 from app.main import app
 from app.schemas.housekeeping import (
+    HousekeepingEstateItem,
     HousekeepingFindingList,
     HousekeepingHistoryItem,
     HousekeepingHistoryList,
@@ -27,6 +28,7 @@ from app.schemas.housekeeping import (
     HousekeepingItemRead,
     HousekeepingKeepList,
     HousekeepingKeepRead,
+    HousekeepingMemberEstate,
     HousekeepingMuteList,
     HousekeepingPlannedActionList,
     HousekeepingPlannedActionRead,
@@ -34,6 +36,8 @@ from app.schemas.housekeeping import (
     HousekeepingSummary,
     HousekeepingWeek,
     HousekeepingWeeklySeries,
+    HousekeepingWindDownOutcome,
+    HousekeepingWindDownResult,
     ResourceUsageRead,
     resolve_settings,
 )
@@ -465,5 +469,98 @@ async def test_an_item_the_caller_cannot_reach_is_a_404() -> None:
     with patch(f"{SERVICE}.item", new=missing):
         async with _client(OrgRoleName.VIEWER) as client:
             response = await client.get(f"{BASE}/items/agent/{uuid4()}")
+
+    assert response.status_code == 404
+
+
+async def test_an_inactive_members_estate_is_returned_as_the_service_built_it() -> None:
+    membership_id, agent_id = uuid4(), uuid4()
+    estate = HousekeepingMemberEstate(
+        membership_id=membership_id,
+        user_id=uuid4(),
+        name="Ada",
+        since=NOW,
+        items=[
+            HousekeepingEstateItem(
+                resource_type="agent",
+                resource_id=agent_id,
+                name="Support",
+                others_use=True,
+                actions=["archive"],
+            )
+        ],
+        personal=2,
+    )
+    read = AsyncMock(return_value=estate)
+    with patch(f"{SERVICE}.member_estate", new=read):
+        async with _client() as client:
+            response = await client.get(f"{BASE}/members/{membership_id}/estate")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert (body["personal"], UUID(body["items"][0]["resource_id"])) == (2, agent_id)
+    assert body["items"][0]["others_use"] is True
+    assert read.await_args is not None and read.await_args.args[1] == membership_id
+
+
+async def test_an_estate_the_caller_may_not_review_is_a_404() -> None:
+    missing = AsyncMock(
+        side_effect=NotFoundError(message="Resource not found", details={"resource_id": "x"})
+    )
+    with patch(f"{SERVICE}.member_estate", new=missing):
+        async with _client(OrgRoleName.VIEWER) as client:
+            response = await client.get(f"{BASE}/members/{uuid4()}/estate")
+
+    assert response.status_code == 404
+
+
+async def test_a_wind_down_hands_the_items_to_the_service_and_returns_each_outcome() -> None:
+    membership_id, key_id = uuid4(), uuid4()
+    outcome = HousekeepingWindDownOutcome(
+        resource_type="api_key", resource_id=key_id, action="revoke", done=True, message=None
+    )
+    wind_down = AsyncMock(return_value=HousekeepingWindDownResult(outcomes=[outcome]))
+    with patch(f"{SERVICE}.wind_down", new=wind_down):
+        async with _client() as client:
+            response = await client.post(
+                f"{BASE}/members/{membership_id}/wind-down",
+                json={
+                    "items": [
+                        {"resource_type": "api_key", "resource_id": str(key_id), "action": "revoke"}
+                    ]
+                },
+            )
+            unknown = await client.post(
+                f"{BASE}/members/{membership_id}/wind-down",
+                json={
+                    "items": [
+                        {"resource_type": "api_key", "resource_id": str(key_id), "action": "delete"}
+                    ]
+                },
+            )
+
+    assert response.status_code == 200
+    assert response.json()["outcomes"][0]["done"] is True
+    assert wind_down.await_args is not None
+    assert wind_down.await_args.args[1] == membership_id
+    assert wind_down.await_args.args[2].items[0].resource_id == key_id
+    assert unknown.status_code == 422
+    wind_down.assert_awaited_once()
+
+
+async def test_a_wind_down_the_caller_may_not_make_is_a_404() -> None:
+    missing = AsyncMock(
+        side_effect=NotFoundError(message="Resource not found", details={"resource_id": "x"})
+    )
+    with patch(f"{SERVICE}.wind_down", new=missing):
+        async with _client(OrgRoleName.VIEWER) as client:
+            response = await client.post(
+                f"{BASE}/members/{uuid4()}/wind-down",
+                json={
+                    "items": [
+                        {"resource_type": "agent", "resource_id": str(uuid4()), "action": "archive"}
+                    ]
+                },
+            )
 
     assert response.status_code == 404

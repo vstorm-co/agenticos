@@ -65,7 +65,7 @@ from app.agents.spec import AgentSpec, AlertAudience, AlertSpec
 from app.core.background import spawn_after_commit
 from app.core.config import settings
 from app.core.currency import sum_usd
-from app.core.permissions import OrgRoleName
+from app.core.permissions import ROLE_PERMS, OrgRoleName, Perm
 from app.core.redaction import scrubbed
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_run import AgentRun, PartialReason, RunStatus, RunSurface, ToolApproval
@@ -2410,6 +2410,54 @@ class NotificationService:
         )
         await notification_repo.dismiss_ids(
             self.db, ids=[note.id for note in notes], dismissed_at=datetime.now(UTC)
+        )
+
+    async def housekeeping_member_inactive(
+        self,
+        *,
+        organization_id: UUID,
+        finding_id: UUID,
+        membership_id: UUID,
+        member_name: str,
+        days: int,
+        owned: int,
+    ) -> None:
+        """Housekeeping suggests reviewing a member who has not acted here for `days` days.
+
+        Sent once per suggestion, to the members whose role manages members and who may
+        review this one; never to the member it is about. Names the person and how much
+        they own, never what they did.
+        """
+        roles = [role for role, perms in ROLE_PERMS.items() if Perm.MEMBERS_MANAGE in perms]
+        recipients = await self._may_act(
+            organization_id,
+            "member",
+            membership_id,
+            await member_repo.list_member_ids_by_role(
+                self.db, organization_id=organization_id, roles=roles
+            ),
+        )
+        if not recipients:
+            return
+        summary = f"{member_name} has not been active here for {days} days."
+        if owned:
+            summary += f" Review the {owned} {'item' if owned == 1 else 'items'} they own."
+        await self._center.write(
+            recipients=sorted(recipients),
+            event_type=NotificationEventType.HOUSEKEEPING_MEMBER_INACTIVE,
+            occurrence_id=f"housekeeping_member_inactive:{finding_id}",
+            summary=summary,
+            context_url=self._link(f"/housekeeping?item=member:{membership_id}", organization_id),
+            render_context={
+                "wording": "housekeeping_member_inactive",
+                "resource_kind": "member",
+                "resource_id": str(membership_id),
+                "member_name": member_name,
+                "days": days,
+                "owned": owned,
+            },
+            organization_id=organization_id,
+            use_savepoint=True,
         )
 
     async def _may_act(

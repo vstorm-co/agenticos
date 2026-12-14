@@ -63,6 +63,7 @@ from app.repositories import api_key as api_key_repo
 from app.repositories import resource_last_use as resource_last_use_repo
 from app.repositories import agent_archive_stop as agent_archive_stop_repo
 from app.repositories import housekeeping as housekeeping_repo
+from app.repositories import member_estate as member_estate_repo
 from app.repositories import oauth as oauth_repo
 from app.repositories import artifact as artifact_repo
 from app.repositories import artifact_share_request as artifact_share_request_repo
@@ -190,6 +191,7 @@ __all__ = [
     "resource_last_use_repo",
     "agent_archive_stop_repo",
     "housekeeping_repo",
+    "member_estate_repo",
     "oauth_repo",
     "artifact_repo",
     "context_proposal_repo",

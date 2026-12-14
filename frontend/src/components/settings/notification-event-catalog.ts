@@ -63,6 +63,10 @@ export const PREFERENCE_EVENTS: readonly PreferenceEvent[] = [
     words: "prefHousekeepingDigest",
   },
   {
+    eventType: "housekeeping_member_inactive",
+    words: "prefHousekeepingMemberInactive",
+  },
+  {
     eventType: "routine_moved_with_agent",
     words: "prefRoutineMovedWithAgent",
   },

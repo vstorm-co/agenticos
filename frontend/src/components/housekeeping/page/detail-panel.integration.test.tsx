@@ -48,6 +48,7 @@ const A2 = "33333333-3333-4333-8333-333333333333";
 const K1 = "44444444-4444-4444-8444-444444444444";
 const A3 = "55555555-5555-4555-8555-555555555555";
 const B1 = "66666666-6666-4666-8666-666666666666";
+const M1 = "77777777-7777-4777-8777-777777777777";
 
 function finding(overrides: Partial<HousekeepingFinding> = {}): HousekeepingFinding {
   return {
@@ -190,6 +191,23 @@ function serve() {
       if (found instanceof Error) throw found;
       return found;
     }
+    if (read.endsWith("/estate"))
+      return {
+        membership_id: M1,
+        user_id: "u9",
+        name: "Grace Hopper",
+        since: "2026-10-01T00:00:00Z",
+        items: [
+          {
+            resource_type: "workflow",
+            resource_id: "w1",
+            name: "Onboarding",
+            others_use: false,
+            actions: ["archive"],
+          },
+        ],
+        personal: 0,
+      };
     switch (read) {
       case "/housekeeping/summary":
         return {
@@ -739,6 +757,36 @@ describe("the Housekeeping detail panel", () => {
     await heading("Old token");
     expect(panel().getByText("Expires")).toBeVisible();
     expect(panel().getByText("No use on record")).toBeVisible();
+  });
+
+  it("reviews an inactive member's items in place of a chart, and opens the Members tab", async () => {
+    const quiet = finding({
+      id: "f9",
+      resource_type: "member",
+      resource_id: M1,
+      resource_name: "Grace Hopper",
+      parent_id: null,
+      rule: "member_inactive",
+      reason_key: "member_inactive",
+      params: { days: 45, owned: 1 },
+      estimated_monthly_usd: null,
+    });
+    items[`member:${M1}`] = item(quiet, {
+      activity: null,
+      monthly_costs: null,
+      monthly_cost_usd: null,
+      timeline: [{ kind: "created", at: "2025-03-01T00:00:00Z", actor_user_id: null }],
+    });
+    show(`item=member:${M1}`);
+    await heading("Grace Hopper");
+    expect(await panel().findByRole("checkbox", { name: "Choose Onboarding" })).toBeChecked();
+    expect(
+      panel().getByText("Hasn't acted in this organization for 45 days and owns 1 item here."),
+    ).toBeVisible();
+    expect(panel().getByRole("link", { name: "Open members" })).toHaveAttribute(
+      "href",
+      "/orgs/org-1/members",
+    );
   });
 
   it("names who keeps a resource set aside, and stops keeping it", async () => {

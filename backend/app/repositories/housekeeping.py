@@ -28,7 +28,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import JSONB, JSONPATH, array, insert
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import aliased
+from sqlalchemy.orm import aliased, selectinload
 
 from app.db.models.agent import Agent, AgentKind, AgentStatus, AgentVersion
 from app.db.models.agent_exposure import AgentExposure
@@ -88,6 +88,7 @@ type HousekeepingResource = (
     | OrganizationSecret
     | EvalSuite
     | ModelProfile
+    | OrganizationMember
 )
 
 RESOURCE_MODELS: dict[str, type[HousekeepingResource]] = {
@@ -104,6 +105,7 @@ RESOURCE_MODELS: dict[str, type[HousekeepingResource]] = {
     "secret": OrganizationSecret,
     "eval_suite": EvalSuite,
     "model_profile": ModelProfile,
+    "member": OrganizationMember,
 }
 
 
@@ -610,7 +612,10 @@ async def resources(
         # A person's own connection belongs to no organization; who may act on it is
         # decided by its owner, not by this filter.
         belongs = or_(belongs, _personal_server())
-    result = await db.execute(select(model).where(belongs, model.id.in_(ids)))
+    statement = select(model).where(belongs, model.id.in_(ids))
+    if model is OrganizationMember:
+        statement = statement.options(selectinload(OrganizationMember.user))
+    result = await db.execute(statement)
     return list(result.scalars().all())
 
 
@@ -626,9 +631,14 @@ def put_away(row: HousekeepingResource) -> bool:
         return row.revoked_at is not None
     if isinstance(row, EvalSuite):
         return not row.is_active or row.schedule_cron is None
-    if isinstance(row, ModelProfile):
+    if isinstance(row, ModelProfile | OrganizationMember):
         return False
     return not isinstance(row, OrganizationSecret) and row.archived_at is not None
+
+
+def created_at(row: HousekeepingResource) -> datetime:
+    """When the resource came to be; for a member, when they joined."""
+    return row.joined_at if isinstance(row, OrganizationMember) else row.created_at
 
 
 def published(row: HousekeepingResource) -> bool:
@@ -689,6 +699,8 @@ def resource_name(row: HousekeepingResource) -> str:
         return row.label or row.name
     if isinstance(row, ModelProfile):
         return row.label
+    if isinstance(row, OrganizationMember):
+        return row.user.full_name or row.user.email
     return row.name or ""
 
 
@@ -696,7 +708,7 @@ def resource_owner(row: HousekeepingResource) -> UUID | None:
     """The person a flagged resource belongs to; none for a bot, a model or a skill fork."""
     if isinstance(row, AgentTrigger | McpConnection):
         return row.created_by_user_id
-    if isinstance(row, Watch | ApiKey):
+    if isinstance(row, Watch | ApiKey | OrganizationMember):
         return row.user_id
     if isinstance(row, Agent | Workflow | KnowledgeBase | Skill | EvalSuite | OrganizationSecret):
         return row.owner_user_id

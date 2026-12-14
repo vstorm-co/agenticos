@@ -48,6 +48,7 @@ function settings(overrides: Partial<HousekeepingSettings> = {}): HousekeepingSe
     mcp_connection: rule(60),
     channel_bot: rule(60),
     model_profile: rule(30),
+    member_inactive: rule(30),
     api_access_unused: rule(90),
     api_access_never_used: rule(30),
     vault_key: rule(30),
@@ -86,10 +87,13 @@ describe("the housekeeping thresholds card", () => {
     expect(
       await screen.findByRole("spinbutton", { name: "Agent with no real runs days" }),
     ).toHaveValue(60);
-    expect(screen.getAllByRole("switch")).toHaveLength(21);
+    expect(screen.getAllByRole("switch")).toHaveLength(22);
     expect(
       within(row("Archived, before suggesting to delete it")).getByRole("spinbutton"),
     ).toHaveValue(180);
+    expect(
+      screen.getByRole("spinbutton", { name: "Member who stopped acting here days" }),
+    ).toHaveValue(30);
     expect(screen.queryByText(/Revoke an API key unused this long/)).toBeNull();
     expect(apiClient.get).toHaveBeenCalledWith("/housekeeping/settings");
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
@@ -373,7 +377,7 @@ describe("the housekeeping thresholds card", () => {
     ).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Retry" }));
 
-    expect(await screen.findAllByRole("switch")).toHaveLength(21);
+    expect(await screen.findAllByRole("switch")).toHaveLength(22);
   });
 
   it("puts the Housekeeping switch in the card header and the rules behind a closed Customise rules", async () => {

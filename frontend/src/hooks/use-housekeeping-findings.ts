@@ -13,6 +13,7 @@ import { useTenantId } from "@/hooks/use-organizations";
 import { removeFromDraft, type BoundResource } from "@/lib/agent-unbind";
 import {
   getHousekeepingItem,
+  getMemberEstate,
   getHousekeepingSummary,
   getHousekeepingWeekly,
   getResourceUsage,
@@ -31,12 +32,14 @@ import {
   stillApplies,
   unmuteResource,
   unsnoozeFinding,
+  windDownMember,
   type HousekeepingFinding,
   type HousekeepingKeepCreate,
   type HousekeepingMute,
   type HousekeepingResourceType,
   type PlannedPause,
   type SnoozeDuration,
+  type WindDownItem,
 } from "@/lib/housekeeping-api";
 import { qk } from "@/lib/query-keys";
 
@@ -442,4 +445,26 @@ export function usePrefetchHousekeepingItems(refs: readonly (string | null)[]) {
       });
     }
   }, [orgId, key, queryClient]);
+}
+
+/** What an inactive member owns, for their review; only those who may review them get it. */
+export function useMemberEstate(membershipId: string) {
+  const orgId = useTenantId();
+  return useQuery({
+    queryKey: qk.housekeeping.estate(orgId, membershipId),
+    queryFn: () => getMemberEstate(membershipId),
+    enabled: orgId !== null,
+  });
+}
+
+/**
+ * Wind an inactive member's items down, or bring them back. Every list the items appear on
+ * may change, so every read is refreshed.
+ */
+export function useWindDown(membershipId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (items: WindDownItem[]) => windDownMember(membershipId, items),
+    onSuccess: () => queryClient.invalidateQueries(),
+  });
 }

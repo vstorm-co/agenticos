@@ -53,6 +53,7 @@ TYPE_PATHS: dict[str, str] = {
     "api_key": "/settings/api-keys?show=review",
     "secret": "/vault?show=review",
     "eval_suite": "/evals/suites",
+    "member": "/housekeeping?type=member",
 }
 """The tab whose To review filter lists a type, as the dashboard's Housekeeping card links it."""
 

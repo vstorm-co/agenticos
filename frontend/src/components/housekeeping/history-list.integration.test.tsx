@@ -632,6 +632,15 @@ describe("the housekeeping history", () => {
     expect(said(entry("Back key"))).toMatch(/brought back Back key$/);
   });
 
+  it("names the wind-down of an inactive member's items after the member", async () => {
+    answer([item({ kind: "wound_down", resource_type: "member", resource_name: "Ada Lovelace" })]);
+
+    render(<HousekeepingHistoryList />, { wrapper });
+
+    await screen.findByText("Ada Lovelace");
+    expect(said(entry("Ada Lovelace"))).toMatch(/wound down items Ada Lovelace owned$/);
+  });
+
   it("breaks the feed by day, Today and Yesterday by name", async () => {
     const DAY = 24 * 3600 * 1000;
     const midday = new Date();

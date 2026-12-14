@@ -12,6 +12,7 @@ from app.services.housekeeping.knowledge_rules import (
     KnowledgeUnsearched,
 )
 from app.services.housekeeping.mcp_rules import McpPersonalUnused, McpUnused
+from app.services.housekeeping.member_rules import MemberInactive
 from app.services.housekeeping.model_rules import AgentExpensiveModel, ModelProfileUnused
 from app.services.housekeeping.routine_rules import (
     RoutineCadence,
@@ -47,5 +48,6 @@ RULES: Sequence[Rule] = (
     SecretUnreferenced(),
     EvalScheduleUnchanged(),
     ModelProfileUnused(),
+    MemberInactive(),
 )
 RULES_BY_KEY: dict[str, Rule] = {rule.key: rule for rule in RULES}

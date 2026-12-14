@@ -4286,7 +4286,8 @@
           "api_key": "API keys",
           "secret": "Vault keys",
           "eval_suite": "Eval suites",
-          "model_profile": "Models"
+          "model_profile": "Models",
+          "member": "People"
         },
         "open": "Open",
         "unnamed": "Unnamed routine",
@@ -7538,6 +7539,10 @@
       "models-review-banner": {
         "title": "Models nothing uses",
         "body": "Housekeeping lists the models no agent, workflow or run has used since they were created. Delete one behind its typed name, keep it, or come back later."
+      },
+      "housekeeping-member-estate": {
+        "title": "Wind down what a member left behind",
+        "body": "A member's review lists what they own and marks what others still use. Wind the rest down in one step, and Undo brings it back."
       }
     },
     "chooseLanguage": "Language",
@@ -10046,7 +10051,9 @@
       "prefMemoryDeadlineChange": "Memory deadline changes",
       "prefMemoryDeadlineChangeTrigger": "A shared commitment you can read changes deadline, is cancelled or needs review.",
       "prefApiKeyRevocation": "Unused API keys",
-      "prefApiKeyRevocationTrigger": "An API key of yours is about to be revoked, or was revoked, because nobody used it."
+      "prefApiKeyRevocationTrigger": "An API key of yours is about to be revoked, or was revoked, because nobody used it.",
+      "prefHousekeepingMemberInactive": "Members who stopped acting",
+      "prefHousekeepingMemberInactiveTrigger": "Somebody in an organization where you manage members has not been active for the housekeeping threshold."
     },
     "skills": {
       "allCategories": "All categories",
@@ -12030,7 +12037,8 @@
         "eval_schedule_unchanged": "Scheduled eval suite whose runs check nothing that changed",
         "model_profile": "Model never used since it was added",
         "agent_expensive_model": "Rarely used agent on one of the costliest models",
-        "auto_pause": "Pause unread routines and unsearched syncs automatically"
+        "auto_pause": "Pause unread routines and unsearched syncs automatically",
+        "member_inactive": "Member who stopped acting here"
       },
       "autoPauseHint": "Off unless switched on. When nobody has read a routine's output, or searched a knowledge base, for its threshold, whoever answers for it is warned and it is paused a week later, unless somebody keeps it or uses it first. Housekeeping never archives or deletes anything, and the ordinary switch resumes it.",
       "keyAutoRevokeHint": "Off unless switched on. A revoked key cannot be restored. Keep it to stop this; Remind me later doesn't.",
@@ -12071,7 +12079,8 @@
           "api_key": "API key",
           "secret": "Vault key",
           "eval_suite": "Eval suite",
-          "model_profile": "Model"
+          "model_profile": "Model",
+          "member": "Member"
         },
         "calledOff": {
           "kept": "It was kept",
@@ -13813,7 +13822,8 @@
       "housekeepingPauseCalledOff": "{kind, select, routine {Housekeeping will no longer pause the routine “{name}”: {reason, select, kept {somebody kept it} paused {it was paused by hand} policy_off {automatic pausing was switched off} used {its output was read again} gone {it was archived or deleted} other {its suggestion no longer applies}}.} other {Housekeeping will no longer pause the scheduled syncs of “{name}”: {reason, select, kept {somebody kept it} paused {they were paused by hand} policy_off {automatic pausing was switched off} used {it was searched again} gone {it was archived or deleted} other {its suggestion no longer applies}}.}}",
       "housekeepingPauseFailed": "Housekeeping could not pause {kind, select, routine {the routine “{name}”} other {the scheduled syncs of “{name}”}}. It will try again on its next pass.",
       "apiKeyRevocationCalledOff": "Your API key “{key}” will no longer be revoked: {reason, select, kept {somebody kept it} used {it was used again} policy_off {automatic revocation was switched off} other {its revocation moved more than a week away}}.",
-      "apiKeyRevokeFailed": "Housekeeping could not revoke the API key “{key}”. It will try again on its next pass."
+      "apiKeyRevokeFailed": "Housekeeping could not revoke the API key “{key}”. It will try again on its next pass.",
+      "housekeepingMemberInactive": "{name} hasn't been active here for {days, plural, one {# day} other {# days}}. {owned, plural, =0 {Review their membership.} one {Review the item they own.} other {Review the # items they own.}}"
     },
     "needsAttention": "Needs attention",
     "repeated": "Repeated {count} times"
@@ -32296,7 +32306,8 @@
       "no_run": "No run in {days, plural, one {# day} other {# days}}",
       "model_never_used": "Never used",
       "expensive_model": "Costly model, {runs, plural, one {# run} other {# runs}} in 30 days",
-      "archived_bindings": "Uses {count, plural, one {# archived item} other {# archived items}}"
+      "archived_bindings": "Uses {count, plural, one {# archived item} other {# archived items}}",
+      "member_inactive": "Inactive for {days, plural, one {# day} other {# days}}"
     },
     "details": {
       "output_unread": "Nobody has opened its results for {days, plural, one {# day} other {# days}}.",
@@ -32322,7 +32333,8 @@
       "no_run": "Nothing has started it for {days, plural, one {# day} other {# days}}. Test runs from the editor do not count. Archiving it pauses its triggers.",
       "model_never_used": "Nothing has used this model in the {days, plural, one {# day} other {# days}} since it was added: no agent, workflow, knowledge base or run names it.",
       "expensive_model": "{runs, plural, one {# run} other {# runs}} in {days} days on {profile}{perRun, select, none {} other { (about {perRun} per run)}}. {cheaper}{source, select, own {, from the same provider,} add {, from the same provider and not added yet,} elsewhere {, from another provider your organization has a key for,} other {}} {cheaperPerRun, select, none {costs less} other {costs about {cheaperPerRun} per run}} at the same token counts. Nothing changes until you switch the model.",
-      "archived_bindings": "It still uses {count, plural, one {# archived skill, knowledge base or MCP server} other {# archived skills, knowledge bases or MCP servers}}. Remove them from the agent and publish."
+      "archived_bindings": "It still uses {count, plural, one {# archived skill, knowledge base or MCP server} other {# archived skills, knowledge bases or MCP servers}}. Remove them from the agent and publish.",
+      "member_inactive": "Hasn't acted in this organization for {days, plural, one {# day} other {# days}}{owned, plural, =0 {.} one { and owns # item here.} other { and owns # items here.}}"
     },
     "saving": "Saves about {amount} a month",
     "spends": "Costs about {amount} a month",
@@ -32591,7 +32603,8 @@
         "apiKeys": "API keys",
         "models": "Models",
         "evalSuites": "Eval suites",
-        "vault": "Vault"
+        "vault": "Vault",
+        "people": "People"
       },
       "rules": {
         "archived_long": "Archived for a long time",
@@ -32616,7 +32629,8 @@
         "api_key_unused": "API key nobody uses",
         "secret_unreferenced": "Vault key nothing references",
         "eval_schedule_unchanged": "Scheduled eval rerun with nothing changed",
-        "model_profile_no_history": "Model nothing uses"
+        "model_profile_no_history": "Model nothing uses",
+        "member_inactive": "Member who stopped acting here"
       },
       "rail": {
         "couldSave": "Could save",
@@ -32667,18 +32681,20 @@
           "snoozed": "<actor>{actor}</actor> put off <resource></resource> for later",
           "unsnoozed": "<actor>{actor}</actor> brought back <resource></resource>",
           "switchedOn": "<actor>{actor}</actor> turned housekeeping on",
-          "switchedOff": "<actor>{actor}</actor> turned housekeeping off"
+          "switchedOff": "<actor>{actor}</actor> turned housekeeping off",
+          "wound_down": "<actor>{actor}</actor> wound down items <resource></resource> owned"
         },
         "actor": "{who, select, you {You} policy {Housekeeping} system {The system} former {A former member} other {{name}}}",
         "caption": "who decided what, and what housekeeping did",
         "today": "Today",
         "yesterday": "Yesterday"
-      }
+      },
+      "memberToReview": "Inactive · review"
     },
     "detail": {
       "label": "Suggestion details",
       "unnamed": "Unnamed resource",
-      "open": "Open {type, select, agent {agent} workflow {workflow} routine {routine} watch {watch} knowledge_base {knowledge base} skill {skill} skill_fork {skill} mcp_connection {integration} channel_bot {channel} api_key {API keys} secret {vault} eval_suite {eval suite} model_profile {models} other {resource}}",
+      "open": "Open {type, select, agent {agent} workflow {workflow} routine {routine} watch {watch} knowledge_base {knowledge base} skill {skill} skill_fork {skill} mcp_connection {integration} channel_bot {channel} api_key {API keys} secret {vault} eval_suite {eval suite} model_profile {models} member {members} other {resource}}",
       "noSaving": "no saving",
       "couldSave": "could save a month",
       "resize": "Resize the details",
@@ -32709,7 +32725,8 @@
           "api_key": "Housekeeping revokes a key by itself only where the policy is switched on, after a warning.",
           "secret": "Housekeeping never deletes a vault key by itself.",
           "eval_suite": "Housekeeping never pauses an eval suite by itself.",
-          "model_profile": "Housekeeping never removes a model by itself."
+          "model_profile": "Housekeeping never removes a model by itself.",
+          "member": "Housekeeping never removes a member or winds down what they own by itself."
         },
         "kept": "{until, select, never {Kept until somebody stops it} other {Kept until {until}}}{who, select, you { · by you} nobody {} other { · by {name}}}",
         "muted": "You chose never to be reminded about it.",
@@ -32783,7 +32800,8 @@
         "lead": {
           "api_key": "API keys don't record use day by day, so there is no chart. This is what is recorded.",
           "secret": "The vault doesn't record use day by day, so there is no chart. This is what is recorded.",
-          "skill_fork": "A fork's use isn't recorded day by day, so there is no chart. This is what is recorded."
+          "skill_fork": "A fork's use isn't recorded day by day, so there is no chart. This is what is recorded.",
+          "member": "A member's activity isn't charted. This is what is recorded."
         },
         "kind": {
           "created": "Created",
@@ -32826,6 +32844,21 @@
         "title": "History",
         "all": "All in History ({count})",
         "none": "Nothing has happened to it yet."
+      },
+      "estate": {
+        "title": "What they own",
+        "loadFailed": "What this member owns could not be loaded.",
+        "empty": "They own nothing here that housekeeping can wind down.",
+        "choose": "Choose {name}",
+        "line": "{kind} · {action, select, pause {will be paused} revoke {will be revoked} other {will be archived}}",
+        "othersUse": "Others still use this. Give it a new owner from its page, or share it, before you wind it down.",
+        "personal": "{count, plural, one {# watch or personal knowledge base is} other {# watches or personal knowledge bases are}} theirs alone, and only they can stop them.",
+        "refused": "{name} was not changed: {reason}",
+        "revokeWarning": "A revoked API key cannot be restored. Undo brings back everything else.",
+        "windDown": "{count, plural, =0 {Wind down} one {Wind down # item} other {Wind down # items}}",
+        "done": "{count, plural, =0 {Nothing was wound down} one {# item wound down} other {# items wound down}}",
+        "restored": "{count, plural, =0 {Nothing was brought back} one {# item brought back} other {# items brought back}}",
+        "remove": "Remove the member on the Members tab"
       }
     }
   },

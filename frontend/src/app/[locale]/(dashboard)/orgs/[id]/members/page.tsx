@@ -62,6 +62,7 @@ import { OrgAttachmentReader } from "@/components/teams/org-attachment-reader";
 import { OrgChatHomeSettings } from "@/components/teams/org-chat-home-settings";
 import { OrgCurrency } from "@/components/teams/org-currency";
 import { MfaStatusBadge } from "@/components/settings/mfa-status-badge";
+import { MemberReviewBadge } from "@/components/housekeeping/member-review-badge";
 import { OrgMfaPolicy } from "@/components/teams/org-mfa-policy";
 import { MemberAccountActivitySection } from "@/components/settings/account-activity";
 import { ContentReportsSection } from "@/components/orgs/content-reports-section";
@@ -114,6 +115,7 @@ export default function OrgMembersPage({ params }: PageProps) {
   const canSettings = can(Perm.orgSettings);
   const tenantId = useTenantId();
   const canSeeMemberActivity = tenantId === id && can(Perm.auditRead);
+  const reviewsMembers = tenantId === id && canManage;
   const { org, tab, tabParam, canConfigureAssistant, canSystemServices, canAssistantSettings } =
     useOrganizationSettings();
   const visibleMembers = members.filter((member) => {
@@ -189,16 +191,19 @@ export default function OrgMembersPage({ params }: PageProps) {
         key: "lastAction",
         header: <span title={t("lastActionHint")}>{t("lastAction")}</span>,
         cell: (member) => (
-          <span
-            className="text-muted-foreground text-sm"
-            title={
-              member.last_action_at
-                ? new Date(member.last_action_at).toLocaleString(locale)
-                : t("noRecordedAction")
-            }
-          >
-            {member.last_action_at ? formatDate(member.last_action_at, locale) : "—"}
-          </span>
+          <div>
+            <span
+              className="text-muted-foreground text-sm"
+              title={
+                member.last_action_at
+                  ? new Date(member.last_action_at).toLocaleString(locale)
+                  : t("noRecordedAction")
+              }
+            >
+              {member.last_action_at ? formatDate(member.last_action_at, locale) : "—"}
+            </span>
+            {reviewsMembers && <MemberReviewBadge membershipId={member.id} />}
+          </div>
         ),
       },
     ];
@@ -230,7 +235,7 @@ export default function OrgMembersPage({ params }: PageProps) {
     });
 
     return cols;
-  }, [showMfaStatus, mfa, user?.id, t, tAdmin, locale, onboarding]);
+  }, [showMfaStatus, mfa, user?.id, t, tAdmin, locale, onboarding, reviewsMembers]);
 
   return (
     <div className="flex flex-1 flex-col space-y-4">

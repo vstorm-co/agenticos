@@ -17,6 +17,7 @@ from app.db.models.api_key import ApiKey
 from app.db.models.eval_suite import EvalSuite
 from app.db.models.knowledge_base import KnowledgeBase
 from app.db.models.mcp_connection import McpConnection
+from app.db.models.organization import OrganizationMember
 from app.db.models.organization_secret import OrganizationSecret
 from app.db.models.resource_grant import Visibility
 from app.db.models.skill import Skill
@@ -69,6 +70,10 @@ async def actionable_ids(
         return {row.id for row in rows} if ctx.has(Perm.CHANNELS_MANAGE) else set()
     if resource_type == "model_profile":
         return {row.id for row in rows} if ctx.has(Perm.CONNECTIONS_MANAGE) else set()
+    if resource_type == "member":
+        return _reviewable_members(
+            ctx, [row for row in rows if isinstance(row, OrganizationMember)]
+        )
     if resource_type == "eval_suite":
         return await _editable_suites(db, ctx, [row for row in rows if isinstance(row, EvalSuite)])
     if resource_type == "mcp_connection":
@@ -92,6 +97,13 @@ async def keepable_ids(
         db, organization_id=ctx.organization_id, resource_type=resource_type, ids=ids
     )
     return {row.id for row in rows}
+
+
+def _reviewable_members(ctx: AuthContext, members: list[OrganizationMember]) -> set[UUID]:
+    """The members page's own rule, `members:manage`, and never the member about themselves."""
+    if not ctx.has(Perm.MEMBERS_MANAGE):
+        return set()
+    return {member.id for member in members if member.user_id != ctx.user_id}
 
 
 def _manages_keys(ctx: AuthContext) -> bool:
