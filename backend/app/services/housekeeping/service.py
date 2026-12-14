@@ -30,6 +30,7 @@ from app.db.models.housekeeping import (
     HousekeepingSnooze,
 )
 from app.db.models.mcp_connection import McpConnection
+from app.db.models.organization import OrganizationMember
 from app.db.models.skill_version import SkillFork
 from app.db.models.watch import Watch
 from app.db.models.workflow import Workflow
@@ -159,6 +160,16 @@ def _not_found(resource_type: str, resource_id: UUID) -> NotFoundError:
     return NotFoundError(
         message="Resource not found",
         details={"resource_type": resource_type, "resource_id": resource_id},
+    )
+
+
+def _acted_since(finding: HousekeepingFinding, last_active_at: datetime | None) -> bool:
+    """Whether a member acted here after the pass that found them inactive."""
+    since = finding.params.get("since")
+    return (
+        last_active_at is not None
+        and isinstance(since, str)
+        and last_active_at > datetime.fromisoformat(since)
     )
 
 
@@ -1579,6 +1590,8 @@ class HousekeepingService:
         )
         if isinstance(row, ApiKey):
             last_used_at = row.last_used_at
+        elif isinstance(row, OrganizationMember):
+            last_used_at = row.last_active_at
         elif isinstance(row, SkillFork):
             last_used_at = await activity_repo.fork_last_used(
                 self.db, organization_id=ctx.organization_id, fork_id=row.id
@@ -1591,7 +1604,7 @@ class HousekeepingService:
                 organization_id=ctx.organization_id,
                 resource_type=resource_type,
                 resource_id=resource_id,
-                created_at=row.created_at,
+                created_at=housekeeping_repo.created_at(row),
                 label=row.label if isinstance(row, ModelProfile) else None,
                 runs_kept_for=_runs_kept_for(row) if isinstance(row, Workflow) else None,
                 flagged_label=next(
@@ -1641,7 +1654,7 @@ class HousekeepingService:
             identity=about.identity,
             owner=about.owner,
             parent_id=about.parent_id,
-            created_at=row.created_at,
+            created_at=housekeeping_repo.created_at(row),
             muted=key in await self._mutes(ctx),
             suggestions=await self._reads(
                 ctx, findings, snoozed=await self._snoozes(ctx, findings)
@@ -1677,7 +1690,7 @@ class HousekeepingService:
         last_used: tuple[datetime | None, UUID | None],
     ) -> list[HousekeepingTimelineEvent]:
         """The dated facts about one resource, oldest first."""
-        events = [HousekeepingTimelineEvent(kind="created", at=row.created_at)]
+        events = [HousekeepingTimelineEvent(kind="created", at=housekeeping_repo.created_at(row))]
         if resource_type in ("agent", "workflow"):
             published = await activity_repo.first_published(
                 self.db,
@@ -2007,7 +2020,8 @@ class HousekeepingService:
         paused, for a key once it is revoked, for a vault secret
         once something refers to it, for a draft never published once it is
         published, and for a model profile once anything names it or runs on
-        it. None applies once its resource is gone. The next pass closes them.
+        it, and for a member once they act here again. None applies once its
+        resource is gone. The next pass closes them.
         """
         by_type: dict[str, list[UUID]] = defaultdict(list)
         for finding in findings:
@@ -2021,6 +2035,7 @@ class HousekeepingService:
         existing: set[tuple[str, UUID]] = set()
         published: set[tuple[str, UUID]] = set()
         paused: set[tuple[str, UUID]] = set()
+        last_seen: dict[UUID, datetime | None] = {}
         for resource_type, ids in by_type.items():
             for row in await housekeeping_repo.resources(
                 self.db, organization_id=organization_id, resource_type=resource_type, ids=ids
@@ -2032,6 +2047,8 @@ class HousekeepingService:
                     published.add((resource_type, row.id))
                 elif isinstance(row, AgentTrigger | Watch) and not row.is_active:
                     paused.add((resource_type, row.id))
+                elif isinstance(row, OrganizationMember):
+                    last_seen[row.id] = row.last_active_at
         unused_profiles = await housekeeping_repo.still_untraced_profiles(
             self.db,
             organization_id=organization_id,
@@ -2051,6 +2068,10 @@ class HousekeepingService:
             and not (
                 finding.rule in ACTIVE_ONLY
                 and (finding.resource_type, finding.resource_id) in paused
+            )
+            and not (
+                finding.resource_type == "member"
+                and _acted_since(finding, last_seen.get(finding.resource_id))
             )
         ]
 

@@ -49,6 +49,10 @@ REASONS: dict[str, str] = {
     "never_used": "Nobody has used this key since it was issued.",
     "unused": "Nobody has used this key for a long time.",
     "unreferenced": "Nothing refers to this secret.",
+    "member_inactive": (
+        "This member has not acted in the organization since params.since; what they own"
+        " is reviewed and wound down in the console."
+    ),
 }
 """What each finding's `reason_key` means, for a reader with only the tool's answer."""
 
@@ -89,6 +93,7 @@ ACTIONS: dict[str, tuple[str, ...]] = {
     "secret": ("keep_resource",),
     "eval_suite": ("update_eval_suite", "keep_resource"),
     "model_profile": ("keep_resource",),
+    "member": ("keep_resource",),
 }
 """The tools that act on a suggestion of each resource type."""
 

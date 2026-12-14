@@ -242,6 +242,17 @@ def _text(values: Mapping[str, JsonValue], key: str) -> str:
 
 
 REASONS: dict[str, dict[ConsoleLocale, str]] = {
+    "member_inactive": {
+        "en": "No activity here for a long time",
+        "pl": "Od dawna bez aktywności w organizacji",
+        "de": "Seit Langem keine Aktivität hier",
+        "tr": "Uzun süredir burada etkinlik yok",
+        "fr": "Aucune activité ici depuis longtemps",
+        "nl": "Al lang geen activiteit hier",
+        "pt": "Sem atividade aqui há muito tempo",
+        "uk": "Давно немає активності тут",
+        "vi": "Lâu rồi không có hoạt động ở đây",
+    },
     "output_unread": {
         "en": "Nobody reads the output",
         "pl": "Nikt nie czyta wyników",
@@ -663,6 +674,17 @@ TYPES: dict[str, dict[ConsoleLocale, str]] = {
         "pt": "Modelos",
         "uk": "Моделі",
         "vi": "Mô hình",
+    },
+    "member": {
+        "en": "People",
+        "pl": "Osoby",
+        "de": "Personen",
+        "tr": "Kişiler",
+        "fr": "Personnes",
+        "nl": "Personen",
+        "pt": "Pessoas",
+        "uk": "Люди",
+        "vi": "Mọi người",
     },
 }
 """What the dashboard's Housekeeping card calls each type; the digest adds how many."""

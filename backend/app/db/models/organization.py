@@ -4,7 +4,7 @@ import enum
 import uuid
 from datetime import datetime
 from decimal import Decimal
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from pydantic import JsonValue
 from sqlalchemy import (
@@ -26,6 +26,9 @@ from sqlalchemy.sql import func, text
 
 from app.core.permissions import OrgRoleName
 from app.db.base import Base, TimestampMixin
+
+if TYPE_CHECKING:
+    from app.db.models.user import User
 
 # Roles live in the permission catalog, which is what actually decides what a
 # role can do; re-declaring them here would let the two lists drift.
@@ -463,6 +466,8 @@ class OrganizationMember(Base):
     )
 
     organization: Mapped[Organization] = relationship("Organization", back_populates="members")
+    user: Mapped[User] = relationship("User", foreign_keys=[user_id], lazy="raise")
+    """Loaded only where asked for: housekeeping names a member it suggests reviewing."""
 
     __table_args__ = (
         UniqueConstraint("organization_id", "user_id", name="uq_org_member"),

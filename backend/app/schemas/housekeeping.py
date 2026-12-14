@@ -18,6 +18,8 @@ THRESHOLD_DAYS_MIN = 7
 THRESHOLD_DAYS_MAX = 730
 DELETE_AFTER_DAYS_MIN = 90
 DELETE_AFTER_DAYS_MAX = 1095
+MEMBER_INACTIVE_DAYS_MIN = 14
+MEMBER_INACTIVE_DAYS_MAX = 365
 AUTO_REVOKE_DAYS_MIN = 30
 AUTO_REVOKE_DAYS_MAX = 365
 AUTO_REVOKE_KEY = "key_auto_revoke_policy"
@@ -37,8 +39,10 @@ HousekeepingResourceType = Literal[
     "secret",
     "eval_suite",
     "model_profile",
+    "member",
 ]
-"""The resources the engine can show a finding about and record a Keep on."""
+"""The resources the engine can show a finding about and record a Keep on; a member is
+addressed by their membership's id."""
 
 UsageResourceType = Literal[
     "agent",
@@ -92,6 +96,8 @@ class HousekeepingSettingsRead(BaseModel):
     """A vault key nothing refers to, this long after it was created → suggest deleting."""
     delete_after_archived: HousekeepingRule
     """Archived this long → suggest deleting; its bounds are wider than the others'."""
+    member_inactive: HousekeepingRule
+    """A member who has not acted here themselves this long → suggest reviewing what they own."""
     routine_cadence: HousekeepingSwitch
     """A routine that fires much more often than its output is read."""
     routine_unchanged: HousekeepingSwitch
@@ -124,6 +130,7 @@ DEFAULT_DAYS: dict[str, int] = {
     "api_access_never_used": 30,
     "vault_key": 30,
     "delete_after_archived": 180,
+    "member_inactive": 30,
 }
 
 
@@ -144,6 +151,8 @@ def day_bounds(key: str) -> tuple[int, int]:
         return DELETE_AFTER_DAYS_MIN, DELETE_AFTER_DAYS_MAX
     if key == AUTO_REVOKE_KEY:
         return AUTO_REVOKE_DAYS_MIN, AUTO_REVOKE_DAYS_MAX
+    if key == "member_inactive":
+        return MEMBER_INACTIVE_DAYS_MIN, MEMBER_INACTIVE_DAYS_MAX
     return THRESHOLD_DAYS_MIN, THRESHOLD_DAYS_MAX
 
 
@@ -204,6 +213,13 @@ class _AutoRevokeUpdate(BaseModel):
     days: int | None = Field(default=None, ge=AUTO_REVOKE_DAYS_MIN, le=AUTO_REVOKE_DAYS_MAX)
 
 
+class _MemberInactiveUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool | None = None
+    days: int | None = Field(default=None, ge=MEMBER_INACTIVE_DAYS_MIN, le=MEMBER_INACTIVE_DAYS_MAX)
+
+
 class _SwitchUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -229,6 +245,7 @@ class HousekeepingSettingsUpdate(BaseModel):
     api_access_never_used: _RuleUpdate | None = None
     vault_key: _RuleUpdate | None = None
     delete_after_archived: _DeleteAfterUpdate | None = None
+    member_inactive: _MemberInactiveUpdate | None = None
     routine_cadence: _SwitchUpdate | None = None
     routine_unchanged: _SwitchUpdate | None = None
     kb_sync_cadence: _SwitchUpdate | None = None

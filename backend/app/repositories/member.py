@@ -84,6 +84,26 @@ async def stamp_active(
     )
 
 
+async def inactive_since(
+    db: AsyncSession, *, organization_id: UUID, cutoff: datetime
+) -> list[OrganizationMember]:
+    """The members of the organization who joined and last acted here no later than `cutoff`.
+
+    A member nothing has stamped yet is judged from when they joined.
+    """
+    last_seen = func.coalesce(OrganizationMember.last_active_at, OrganizationMember.joined_at)
+    result = await db.execute(
+        select(OrganizationMember)
+        .where(
+            OrganizationMember.organization_id == organization_id,
+            OrganizationMember.joined_at <= cutoff,
+            last_seen <= cutoff,
+        )
+        .order_by(OrganizationMember.id)
+    )
+    return list(result.scalars().all())
+
+
 async def get_active(
     db: AsyncSession,
     *,
