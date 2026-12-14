@@ -1,20 +1,33 @@
-Graphics in docs/assets/readme/, shown by README.md and its translations
+AgenticOS README artwork
+========================
 
-The figures are rendered from figures.html beside this file (render.mjs); the
-product screens inside the annotated ones are captured from a test deployment
-by capture.mjs. Figures are test records, not benchmarks.
+The Studio illustrations in studio/ come from the AgenticOS landing page
+(vstorm-co/vstormos-landing, public/crew). atlas-turn.webp is turn/atlas.webp,
+a six-column sheet of Blender views. The wordmark is docs/assets/logo-light.svg.
+Inter and Nunito come from the landing page's src/app/fonts directory.
+Their SIL Open Font License 1.1 notices are in studio/OFL.txt and studio/Nunito-OFL.txt.
 
-Agent faces in every figure:
-  Drawn by blobatar (https://www.npmjs.com/package/blobatar), the library the
-  console draws agent avatars with; MIT. Illustrations, not real people.
+The frames use the test deployment captures under sources/ and shots/ without
+redrawing the interface. The seed/ scripts provide demonstration records and
+example responses for these illustrations.
+capture.mjs records the annotated screens and their measured areas in shots/.
 
-Icons:
-  Lucide (https://lucide.dev), ISC.
+Service and provider marks are generated from the console's
+frontend/src/lib/brand-glyphs.generated.ts (Simple Icons and SVG Logos, CC0 1.0,
+@lobehub/icons and theSVG, MIT). They identify connection options and belong
+to their owners. Their presence does not imply a partnership or endorsement.
 
-Type, rendered into the images:
-  Instrument Serif, Inter and Geist Mono, from Google Fonts; SIL Open Font License 1.1.
+Rebuild from the repository root
+--------------------------------
 
-Brand marks in figures.webp, eight-surfaces.webp, model-providers.webp and integrations-hub.webp:
-  Reused from frontend/src/lib/brand-glyphs.generated.ts (Simple Icons CC0 1.0,
-  Font Awesome Free CC BY 4.0, @lobehub/icons MIT). The marks belong to their owners
-  and identify connection options; they do not imply a partnership or endorsement.
+Use the Playwright version in frontend/bun.lock, its Chromium browser, ImageMagick
+and img2webp from libwebp. The artboards only load local files. When the marks
+change, refresh them first with the Bun command below.
+
+  (cd frontend && bun run scripts/gen-readme-figure-assets.ts)
+  node docs/assets/readme-banner/render.mjs
+  node docs/assets/readme/frames.mjs
+  node docs/assets/readme/render.mjs
+
+Pass highlight names to frames.mjs or figure names to render.mjs for a subset.
+The banner accepts --still preview.png for a first-frame check.
