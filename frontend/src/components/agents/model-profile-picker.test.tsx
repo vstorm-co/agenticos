@@ -662,6 +662,7 @@ describe("a model nothing used", () => {
   it("is badged where models are managed and deleted after a plain confirmation", async () => {
     mount({ allowAdd: true, allowRemove: true, findings: [unused] });
 
+    await userEvent.click(screen.getByRole("button", { name: "Use a saved model (1)" }));
     expect(await screen.findByText("Never used")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Review" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Delete…" }));
@@ -684,6 +685,7 @@ describe("a model nothing used", () => {
   it("closes the dialog without deleting when it is cancelled", async () => {
     mount({ allowAdd: true, allowRemove: true, findings: [unused] });
 
+    await userEvent.click(screen.getByRole("button", { name: "Use a saved model (1)" }));
     await userEvent.click(await screen.findByRole("button", { name: "Review" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Delete…" }));
     await userEvent.click(
