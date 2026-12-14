@@ -2,7 +2,6 @@
 
 from contextlib import asynccontextmanager
 from dataclasses import replace
-from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
 
@@ -14,6 +13,7 @@ from app.commands.vault_rotate import SEALED_TABLES
 from app.core.exceptions import AuthorizationError, ConflictError
 from app.core.permissions import AuthContext
 from app.core.vault import VaultScope, unseal
+from app.db.models.meeting import MeetingGoogleAccount
 from app.repositories import meeting_repo
 from app.services import browser_sign_in_session
 from app.services.meetings import accounts
@@ -130,8 +130,9 @@ async def test_only_meet_state_is_sealed_for_the_organization_and_rotation(monke
     )
     assert await save_account(db, organization_id=ORG, sign_in=state)
     assert write.await_args is not None
-    row = SimpleNamespace(**write.await_args.kwargs)
+    row = MeetingGoogleAccount(id=account_id, **write.await_args.kwargs)
     assert "synthetic" not in row.sealed_state
+    assert repr(row) == f"<MeetingGoogleAccount(id={account_id}, organization_id={ORG})>"
     table = next(table for table in SEALED_TABLES if table.label == "meeting_google_accounts")
     assert table.scope(row) == VaultScope.organization(ORG)
     assert (
