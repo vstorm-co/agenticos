@@ -35,6 +35,8 @@ from app.api.public_api import ASSISTANT
 from app.core.permissions import AuthContext
 from app.db.models.resource_grant import GrantLevel, Visibility
 from app.schemas.resource_grant import (
+    OwnerTransfer,
+    OwnerTransferRead,
     ResourceGrantRead,
     ResourceGrantUpsert,
     ResourceSharing,
@@ -64,6 +66,7 @@ def build_sharing_router(
     resource_type: ResourceType,
     load: ResourceLoader,
     platform_tools: bool = False,
+    transferable: bool = False,
 ) -> APIRouter:
     """Five sharing endpoints for one resource type.
 
@@ -92,6 +95,7 @@ def build_sharing_router(
             grants=state.grants,
             emails=state.emails,
             group_names=state.group_names,
+            may_change_owner=service.may_change_owner(ctx, resource, resource_type=resource_type),
         )
 
     @router.get("/{resource_id}/sharing", response_model=ResourceSharing)
@@ -205,5 +209,41 @@ def build_sharing_router(
         if isinstance(changed, Deferred):
             return _requested(changed)
         return await _sharing_of(service, ctx, resource)
+
+    if transferable:
+
+        @router.put("/{resource_id}/owner", response_model=OwnerTransferRead)
+        async def transfer_owner(
+            resource_id: UUID,
+            data: OwnerTransfer,
+            db: DBSession,
+            service: SharingSvc,
+            ctx: Auth,
+        ) -> Any:
+            """Hand it to another active member of the organization.
+
+            Its owner may, or an Owner or Admin for any row - never a grant to edit it, and
+            never while impersonating. The new owner's role must be able to edit this kind of
+            thing. Their own grant on it is removed; the previous owner keeps an edit grant
+            when `keep_previous_owner` is set. Audited `resource.owner_changed`.
+
+            Answers with what changed rather than the sharing state: an owner who gave a
+            private row away keeping nothing can no longer read it.
+            """
+            resource = await _resolve(db, resource_id, ctx)
+            change = await service.transfer_owner(
+                ctx,
+                resource,
+                resource_type=resource_type,
+                to_user_id=data.user_id,
+                keep_previous_owner=data.keep_previous_owner,
+            )
+            return OwnerTransferRead(
+                resource_type=resource_type.key,
+                resource_id=resource.id,
+                owner_user_id=change.new_owner_id,
+                previous_owner_user_id=change.previous_owner_id,
+                kept_previous_owner=change.kept_previous_owner,
+            )
 
     return router

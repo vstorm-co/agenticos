@@ -119,6 +119,13 @@ class ResourceSharing(BaseSchema):
     owner_user_id: UUID | None
     visibility: VisibilityLiteral
     grants: list[ResourceGrantRead]
+    may_change_owner: bool = Field(
+        default=False,
+        description=(
+            "Whether the caller may hand it to another member: its owner, or an Owner or "
+            "Admin, signed in as themselves. Always false for a kind that cannot change hands"
+        ),
+    )
 
     @classmethod
     def of(
@@ -129,6 +136,7 @@ class ResourceSharing(BaseSchema):
         grants: Sequence[Any],
         emails: Mapping[UUID, str | None],
         group_names: Mapping[UUID, str],
+        may_change_owner: bool = False,
     ) -> ResourceSharing:
         """Assemble the response from a row, its grants and the looked-up names.
 
@@ -151,7 +159,33 @@ class ResourceSharing(BaseSchema):
                 ResourceGrantRead.of(grant, emails=emails, group_names=group_names)
                 for grant in grants
             ],
+            may_change_owner=may_change_owner,
         )
+
+
+class OwnerTransfer(BaseSchema):
+    """Hand something to another active member of its organization."""
+
+    user_id: UUID = Field(description="The member who becomes its owner")
+    keep_previous_owner: bool = Field(
+        default=True,
+        description=(
+            "Leave the previous owner an edit grant, while they are still a member. False "
+            "leaves them whatever else their role and grants give them"
+        ),
+    )
+
+
+class OwnerTransferRead(BaseSchema):
+    """What a transfer did. The caller may no longer see the row, so it carries no grants."""
+
+    resource_type: str
+    resource_id: UUID
+    owner_user_id: UUID
+    previous_owner_user_id: UUID | None
+    kept_previous_owner: bool = Field(
+        description="Whether the previous owner was left an edit grant"
+    )
 
 
 class VisibilityUpdate(BaseSchema):
