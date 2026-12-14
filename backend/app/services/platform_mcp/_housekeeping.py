@@ -184,15 +184,6 @@ def housekeeping_operations(api: PlatformApi) -> tuple[Operation, ...]:
             answer["next_skip"] = skip + len(items)
         return answer
 
-    async def archive_agent(agent_id: UUID) -> dict[str, JsonValue]:
-        """Archive an agent nobody uses, on its person's request. Needs `agents:edit` on it.
-
-        Its routines and watches are archived, its eval suites paused and its
-        channel bindings and embeds turned off; the card lists them. Restoring
-        brings back the agent alone.
-        """
-        return await call("POST", f"/agents/{agent_id}/archive")
-
     async def archive_routine(agent_id: UUID, routine_id: UUID) -> dict[str, JsonValue]:
         """Archive a routine that is no longer needed, on its person's request.
 
@@ -250,13 +241,6 @@ def housekeeping_operations(api: PlatformApi) -> tuple[Operation, ...]:
         """
         return await call("POST", f"/me/watches/{watch_id}/archive")
 
-    async def archive_workflow(workflow_id: UUID) -> dict[str, JsonValue]:
-        """Archive a workflow, on its person's request; its triggers pause.
-
-        Needs `workflows:edit` on it.
-        """
-        return await call("POST", f"/workflows/{workflow_id}/archive")
-
     async def update_knowledge_source(
         kb_id: UUID,
         source_id: UUID,
@@ -301,12 +285,10 @@ def housekeeping_operations(api: PlatformApi) -> tuple[Operation, ...]:
 
     operations = (
         (list_housekeeping_suggestions, False),
-        (archive_agent, True),
         (archive_routine, True),
         (archive_knowledge_base, True),
         (archive_skill, True),
         (archive_mcp_connection, True),
-        (archive_workflow, True),
         (archive_skill_fork, True),
         (deactivate_channel_bot, True),
         (archive_watch, True),

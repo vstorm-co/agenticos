@@ -69,7 +69,6 @@ def server(api: MagicMock) -> FastMCP:
 
 
 CALLS: list[tuple[str, dict[str, Any], tuple[str, str, dict[str, Any] | None]]] = [
-    ("archive_agent", {"agent_id": str(AGENT)}, ("POST", f"/agents/{AGENT}/archive", None)),
     (
         "archive_routine",
         {"agent_id": str(AGENT), "routine_id": str(ITEM)},
@@ -87,7 +86,6 @@ CALLS: list[tuple[str, dict[str, Any], tuple[str, str, dict[str, Any] | None]]] 
         {"connection_id": str(ITEM), "personal": False},
         ("POST", f"/mcp-connections/{ITEM}/archive", None),
     ),
-    ("archive_workflow", {"workflow_id": str(ITEM)}, ("POST", f"/workflows/{ITEM}/archive", None)),
     (
         "archive_skill_fork",
         {"skill_id": str(AGENT), "fork_id": str(ITEM)},
@@ -518,9 +516,11 @@ class TestNothingHereActsUnasked:
         assert not catalog["list_housekeeping_suggestions"].writes
 
     def test_no_housekeeping_tool_deletes(self) -> None:
-        assert {name for name, _, _ in housekeeping_operations(MagicMock())} == WRITES | {
-            "list_housekeeping_suggestions"
-        }
+        # Archiving an agent or a workflow is the operator's tool, which housekeeping offers.
+        assert {name for name, _, _ in housekeeping_operations(MagicMock())} | {
+            "archive_agent",
+            "archive_workflow",
+        } == WRITES | {"list_housekeeping_suggestions"}
         assert WRITES <= ALWAYS_ASKS
         assert not any(name.startswith(("delete_", "discard_", "end_")) for name in WRITES)
 
