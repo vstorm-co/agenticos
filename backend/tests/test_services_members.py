@@ -20,7 +20,7 @@ from app.core.exceptions import (
     BadRequestError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext
+from app.core.permissions import AuthContext, Perm
 from app.db.models.organization import OrganizationMember
 from app.db.models.user import User
 from app.schemas.organization import OrganizationMemberUpdate
@@ -189,13 +189,95 @@ class TestMemberService:
                 new=AsyncMock(return_value={requester_id: at}),
             ) as activity,
         ):
-            rows, total = await service.list_for_org(organization_id, requester_id)
+            rows, total = await service.list_for_org(
+                organization_id, requester_id, include_activity=True
+            )
         activity.assert_awaited_once_with(
             service.db, organization_id=organization_id, user_ids=[requester_id, quiet_id]
         )
         assert total == 2
         assert rows[0][7] == at
         assert rows[1][7] is None
+
+    @pytest.mark.anyio
+    @pytest.mark.security
+    async def test_list_reads_no_activity_unless_asked(self, service):
+        requester = MagicMock(role="viewer", user_id=uuid.uuid4())
+        with (
+            patch("app.services.member.member_repo.get", new=AsyncMock(return_value=requester)),
+            patch(
+                "app.services.member.member_repo.list_for_org",
+                new=AsyncMock(return_value=[(requester, "viewer@example.com", None, None, None)]),
+            ),
+            patch("app.services.member.member_repo.count_for_org", new=AsyncMock(return_value=1)),
+            patch(
+                "app.services.member.audit_log_repo.latest_member_actions",
+                new=AsyncMock(return_value={requester.user_id: datetime(2026, 11, 15, tzinfo=UTC)}),
+            ) as activity,
+        ):
+            rows, _ = await service.list_for_org(uuid.uuid4(), requester.user_id)
+        activity.assert_not_awaited()
+        assert rows[0][7] is None
+
+    @pytest.mark.anyio
+    @pytest.mark.security
+    @pytest.mark.parametrize(
+        ("role", "key_scopes", "sees_activity"),
+        [
+            ("viewer", None, False),
+            ("member", None, False),
+            ("owner", frozenset({Perm.MEMBERS_VIEW}), False),
+            ("admin", None, True),
+            ("owner", frozenset({Perm.MEMBERS_VIEW, Perm.AUDIT_READ}), True),
+        ],
+        ids=["viewer", "member", "members-view-key", "admin", "audit-read-key"],
+    )
+    async def test_members_last_action_is_listed_only_to_audit_readers(
+        self,
+        service: MemberService,
+        member_client: Callable[[AuthContext], AsyncClient],
+        role: str,
+        key_scopes: frozenset[Perm] | None,
+        sees_activity: bool,
+    ) -> None:
+        """Without `audit:read` nobody, session or key, learns when a colleague last acted."""
+        org_id, requester_id = uuid.uuid4(), uuid.uuid4()
+        colleague = OrganizationMember(
+            id=uuid.uuid4(),
+            organization_id=org_id,
+            user_id=uuid.uuid4(),
+            role="member",
+            joined_at=datetime(2026, 1, 1, tzinfo=UTC),
+            source="manual",
+        )
+        at = datetime(2026, 11, 15, 9, 30, tzinfo=UTC)
+        requester = AuthContext(
+            user_id=requester_id, organization_id=org_id, role=role, key_scopes=key_scopes
+        )
+        with (
+            patch(
+                "app.services.member.member_repo.get",
+                new=AsyncMock(return_value=MagicMock(role=role, user_id=requester_id)),
+            ),
+            patch(
+                "app.services.member.member_repo.list_for_org",
+                new=AsyncMock(
+                    return_value=[(colleague, "colleague@example.com", None, None, None)]
+                ),
+            ),
+            patch("app.services.member.user_repo.get_by_ids", new=AsyncMock(return_value=[])),
+            patch("app.services.member.member_repo.count_for_org", new=AsyncMock(return_value=1)),
+            patch(
+                "app.services.member.audit_log_repo.latest_member_actions",
+                new=AsyncMock(return_value={colleague.user_id: at}),
+            ),
+        ):
+            async with member_client(requester) as client:
+                response = await client.get(f"/api/v1/orgs/{org_id}/members")
+
+        assert response.status_code == 200
+        [item] = response.json()["items"]
+        assert item["last_action_at"] == (at.isoformat() if sees_activity else None)
 
     @pytest.mark.anyio
     async def test_change_role_raises_if_requester_not_admin_or_owner(self, service):

@@ -71,6 +71,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 - A skill's fork list no longer offers to archive a fork that has no version of its own, whose runs are recorded against the base it serves, or one only an agent's draft reads, which archiving refuses. The list and Housekeeping now decide with the same test.
 
+- The members list returns each member's last action time only to a caller who may read the audit log (`audit:read`). For any other member, or an API key without `audit:read`, `last_action_at` is null.
+
 ### Upgrading
 
 - `0488_credential_review` adds a nullable `users.credential_review_at` column. It is
