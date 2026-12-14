@@ -35,6 +35,7 @@ import type { UploadProgress } from "@/hooks/use-knowledge-bases";
 import type { ProjectUpload } from "@/lib/project-drop";
 import { useTenantId } from "@/hooks/use-organizations";
 import { qk } from "@/lib/query-keys";
+import { toastDone } from "@/lib/toast";
 import type { ProjectCreate, ProjectUpdate } from "@/types/projects";
 
 export interface ProjectsQuery {
@@ -71,7 +72,7 @@ export function useProjects({
     mutationFn: (input: ProjectCreate) => createProject(input),
     onSuccess: async (project) => {
       await queryClient.invalidateQueries({ queryKey: qk.projects.all() });
-      toast.success(t("created", { name: project.name }));
+      toastDone(t("created", { name: project.name }));
     },
   });
 
@@ -103,7 +104,7 @@ export function useProject(projectId: string) {
     mutationFn: (changes: ProjectUpdate) => updateProject(projectId, changes),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: qk.projects.all() });
-      toast.success(t("saved"));
+      toastDone(t("saved"));
     },
     onError: (failure) => toast.error(getErrorMessage(failure, tErrors)),
   });
@@ -114,7 +115,7 @@ export function useProject(projectId: string) {
       await queryClient.invalidateQueries({ queryKey: qk.projects.all() });
       // Its chats stay, as ordinary ones, so the chat list has changed too.
       await queryClient.invalidateQueries({ queryKey: qk.conversations.all() });
-      toast.success(t("deleted"));
+      toastDone(t("deleted"));
     },
     onError: (failure) => toast.error(getErrorMessage(failure, tErrors)),
   });
@@ -212,7 +213,7 @@ export function useProjectFiles(projectId: string) {
       }
       return files.length;
     },
-    onSuccess: (count) => toast.success(t("uploaded", { count })),
+    onSuccess: (count) => toastDone(t("uploaded", { count })),
     onError: (failure) => toast.error(getErrorMessage(failure, tErrors)),
     onSettled: refresh,
   });
@@ -236,7 +237,7 @@ export function useProjectFiles(projectId: string) {
   const remove = useMutation({
     scope,
     mutationFn: (path: string) => removeProjectPath(projectId, path),
-    onSuccess: () => toast.success(t("removed")),
+    onSuccess: () => toastDone(t("removed")),
     onError: (failure) => toast.error(getErrorMessage(failure, tErrors)),
     onSettled: refresh,
   });

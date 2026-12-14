@@ -36,7 +36,8 @@ Two things are versioned separately from this file and worth knowing about:
   chat can show recent step names and marks their results as unavailable.
 - Your reactions now use your profile avatar color. The project Files tab
   starts with the uploads folder collapsed and remembers which folders you
-  opened when you switch project tabs.
+  opened when you switch project tabs. Project confirmations now appear
+  near the bottom of the screen so they leave the New chat button accessible.
 - Browser tabs warn before a reload would discard a queued follow-up.
   Queued messages pause if a recovered stream ends without an outcome.
   After reconnecting, chat keeps follow-ups in order and offers Send now
