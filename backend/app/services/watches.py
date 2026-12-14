@@ -132,7 +132,7 @@ class WatchService:
 
         reads = []
         for row in connections:
-            if not row.is_enabled:
+            if not row.is_enabled or row.archived_at is not None:
                 continue
             read = WatchConnectionRead.model_validate(row)
             read.products = (
@@ -316,6 +316,8 @@ class WatchService:
         stopped = stopped_by(organization, connection)
         if stopped == "watches_off":
             raise BadRequestError(message="Your organization has not turned watches on")
+        if stopped == "connection_archived":
+            raise refused_field("connection_id", "That connection is archived; restore it first")
         self._often_enough(organization, data.interval_minutes)
         if data.preset_key is not None:
             preset = watch_presets.BY_KEY.get(data.preset_key)

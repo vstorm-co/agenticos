@@ -734,6 +734,26 @@ class TestKeeps:
         )
         assert len(list(revoked)) == 2
 
+    @pytest.mark.security
+    async def test_an_author_who_lost_access_cannot_withdraw_their_keep(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        author = await tenant.person("member")
+        agent = await tenant.agent(owner=author)
+        service = HousekeepingService(db)
+        keep = await service.record_keep(
+            author,
+            HousekeepingKeepCreate(
+                resource_type="agent", resource_id=agent.id, reason="other", duration="never"
+            ),
+        )
+        agent.owner_user_id = agent.created_by_user_id = tenant.owner.user_id
+        await db.flush()
+
+        with pytest.raises(NotFoundError):
+            await service.revoke_keep(author, keep.id)
+        await service.revoke_keep(tenant.owner, keep.id)
+
     async def test_erasing_the_author_clears_the_note_and_keeps_the_decision(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:

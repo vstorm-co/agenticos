@@ -7,6 +7,7 @@ organizations with a member whose Monday morning has come.
 """
 
 import logging
+from datetime import UTC, datetime
 
 from app.db.session import get_worker_db_context
 from app.repositories import organization_repo
@@ -63,14 +64,15 @@ async def compute_housekeeping(payload: ComputeHousekeeping) -> int:
     on from the same pass, and a key it revokes has none.
 
     Thresholds are measured at `as_of` rather than when the job runs, so a queue
-    delay cannot raise a finding the stated usage snapshot does not support.
+    delay cannot raise a finding the stated usage snapshot does not support. A key's
+    warning is dated when the job runs, so the same delay cannot shorten its week.
 
     Returns:
         How many findings were opened.
     """
     async with get_worker_db_context() as db:
         revocation = await ApiKeyRevocationPolicy(db).apply(
-            payload.organization_id, now=payload.as_of
+            payload.organization_id, as_of=payload.as_of, now=datetime.now(UTC)
         )
         result = await HousekeepingService(db).compute(payload.organization_id, now=payload.as_of)
     logger.info(
