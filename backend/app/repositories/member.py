@@ -621,12 +621,18 @@ async def create(
 async def list_for_user_by_source(
     db: AsyncSession, *, user_id: UUID, source: MembershipSource
 ) -> list[OrganizationMember]:
-    """Every membership of one person that one writer maintains."""
+    """Every membership of one person that one writer maintains, by organization id.
+
+    The order is the order a caller locking each membership takes its locks in, so
+    two writers ending the same memberships cannot wait on each other.
+    """
     result = await db.execute(
-        select(OrganizationMember).where(
+        select(OrganizationMember)
+        .where(
             OrganizationMember.user_id == user_id,
             OrganizationMember.source == source.value,
         )
+        .order_by(OrganizationMember.organization_id)
     )
     return list(result.scalars().all())
 

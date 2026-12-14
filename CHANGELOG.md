@@ -62,6 +62,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 - Eval suite results, column fills in tables and knowledge-gap misses from eval answers no longer fail with "there is no unique or exclusion constraint matching the ON CONFLICT specification" on a long-lived database connection. PostgreSQL could replan a repeated write without its values after its fifth run, and then no longer recognise the waiting, running or eval-answer index the write yields to.
 
+- Two directory sign-ins at the same moment no longer deadlock when both add or remove memberships in the same organizations: the sync takes each organization's membership in the order of its id.
+
 ### Upgrading
 
 - Housekeeping adds migrations `0463_routine_archive` to

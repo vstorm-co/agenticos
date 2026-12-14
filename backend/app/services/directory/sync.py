@@ -125,7 +125,7 @@ class DirectorySyncService:
         for mapping in matched:
             by_organization[mapping.organization_id].append(mapping)
 
-        for organization_id, mappings in by_organization.items():
+        for organization_id, mappings in sorted(by_organization.items()):
             await self._place(
                 user_id,
                 organization_id,
