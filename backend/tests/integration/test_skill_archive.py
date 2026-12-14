@@ -29,7 +29,9 @@ from tests.integration.test_authoring import _member, _owner
 from tests.integration.test_skill_bindings import _skill
 from tests.integration.test_skill_improvement import (
     _at_understand,
+    _narrowed,
     _skill_on_main,
+    _with_result,
     fixed_evidence,
 )
 
@@ -145,6 +147,25 @@ class TestWhatItReaches:
         (entry,) = (row for row in await _audit(db, skill.id) if row.action == "skill.archived")
         assert entry.details is not None
         assert (entry.details["sessions_cancelled"], entry.details["checks_cancelled"]) == (1, 1)
+
+    async def test_an_editor_who_may_not_read_runs_archives_past_a_finished_check(
+        self, db, evidence, monkeypatch
+    ):
+        ctx = await _owner(db)
+        real_checks = SkillImprovementService.__init__
+        _, run = await _with_result(db, ctx, monkeypatch)
+        monkeypatch.setattr(SkillImprovementService, "__init__", real_checks)
+        check = await db.scalar(select(SkillCheck).where(SkillCheck.skill_id == run.skill_id))
+        assert check is not None and check.status == CheckStatus.DONE.value
+
+        await SkillService(db).archive(
+            _narrowed(ctx, Perm.SKILLS_VIEW, Perm.SKILLS_EDIT), run.skill_id
+        )
+
+        await db.refresh(run)
+        await db.refresh(check)
+        assert run.status == "cancelled"
+        assert check.status == CheckStatus.DISCARDED.value
 
     async def test_no_new_session_starts_on_an_archived_skill(self, db, evidence):
         ctx = await _owner(db)

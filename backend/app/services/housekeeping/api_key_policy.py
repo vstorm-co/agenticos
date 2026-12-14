@@ -81,8 +81,14 @@ class ApiKeyRevocationPolicy:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
-    async def apply(self, organization_id: UUID, *, now: datetime) -> RevocationResult:
+    async def apply(
+        self, organization_id: UUID, *, now: datetime, as_of: datetime | None = None
+    ) -> RevocationResult:
         """Warn and revoke as the policy says, once per key however often it runs.
+
+        Whether a key is due a warning is judged at `as_of`, the pass's evidence time,
+        defaulting to `now`. A warning is stamped, and its week counted, at `now`: the
+        owner is told when the pass runs, and a queued pass must not shorten their week.
 
         The organization's housekeeping lock comes first, as for a Keep, so a Keep
         recorded during the pass is either read here or waits for it. The owners'
@@ -99,18 +105,19 @@ class ApiKeyRevocationPolicy:
         if not settings.enabled:
             return RevocationResult(warned=0, revoked=0)
         await hold_subject(self.db, LockScope.HOUSEKEEPING_PER_ORGANIZATION, organization_id)
+        evidence = now if as_of is None else as_of
         policy = settings.key_auto_revoke_policy
         kept = {
             keep.resource_id
             for keep in await housekeeping_repo.active_keeps(
-                self.db, organization_id=organization_id, now=now
+                self.db, organization_id=organization_id, now=evidence
             )
             if keep.resource_type == "api_key"
         }
         listed = [
             key
             for key in await api_key_repo.live_issued(
-                self.db, organization_id=organization_id, now=now
+                self.db, organization_id=organization_id, now=evidence
             )
             if (policy.enabled and key.id not in kept) or key.auto_revoke_warned_at is not None
         ]
@@ -130,7 +137,7 @@ class ApiKeyRevocationPolicy:
             if warned_at is not None and (
                 not policy.enabled
                 or not warning_stands(key, kept=kept)
-                or now < revoke_at - WARNING
+                or evidence < revoke_at - WARNING
             ):
                 key = await api_key_repo.update(
                     self.db, key=key, update_data={"auto_revoke_warned_at": None}
@@ -142,7 +149,7 @@ class ApiKeyRevocationPolicy:
             if not applies:
                 continue
             if warned_at is None:
-                if now >= revoke_at - WARNING:
+                if evidence >= revoke_at - WARNING:
                     key = await api_key_repo.update(
                         self.db, key=key, update_data={"auto_revoke_warned_at": now}
                     )
