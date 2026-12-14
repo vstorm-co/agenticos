@@ -11,6 +11,10 @@ an agent calls and their configuration are in the
 
 ## Sending a bot { #sending-a-bot }
 
+You need permission to run the selected agent, including the default AgenticOS
+agent. If no default agent is installed, a transcription-only bot still requires
+`agents:run`. Calendar sends check access again when the bot is due.
+
 There are three ways to send one:
 
 - **From a chat.** An agent with the _Meeting notetaker_ capability (`google_meet`)
@@ -67,14 +71,12 @@ the bot then leaves before it keeps anything.
 what the bot is doing: waiting to be let in, listening, thinking or answering. No
 real camera or microphone is used. `show_avatar` turns the camera off.
 
-**It answers in the chat.** Anyone in the call can write `@<bot name>` in the chat
-to ask the agent something, and the answer is written there for everyone. Each
-answer is a full run of the agent as the member who sent the bot, charged to them,
-with the agent's tools and approval rules. A step that needs approval waits for
-that member. Because anyone in the call can ask, turn `answer_in_chat` off for an
-agent whose tools reach what the call should not hear. A meeting answers at most
-`MEETING_CHAT_QUESTIONS_MAX` questions, in the order they were asked, and keeps each
-answer as the chat showed it.
+**It answers in the chat.** Anyone can ask a question by writing `@<bot name>`
+in the call's chat. Everyone in the call sees the reply. The agent receives
+recent captions and chat messages and answers without tools or personal accounts.
+The member who sent the bot pays for each reply. Turn off `answer_in_chat` to
+disable replies. The bot answers up to `MEETING_CHAT_QUESTIONS_MAX` questions
+in order and saves each reply as it appeared in the chat.
 
 **It leaves on its own.** The bot leaves when the call ends, when it is removed,
 when the member calls it out, after its longest stay, two minutes after everyone
@@ -209,6 +211,10 @@ assistant proposes, and can keep that project for the series' later meetings.
 **Share** lets the owner pick a member, choose a recognized participant or revoke
 direct read access. Copying the link grants no access. Project access is
 independent.
+
+Only the owner sees the link to join the call. Sharing the meeting or its
+project gives readers access to the record without handing them a reusable
+Google Meet or Teams link.
 
 Notes for the assistant go under **Files**. Files and earlier meetings are attached
 through the API. The **Upcoming meetings** dashboard widget shows the next calls and

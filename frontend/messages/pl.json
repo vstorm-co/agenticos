@@ -13610,7 +13610,7 @@
       },
       "answer_in_chat": {
         "title": "Odpowiadaj na pytania na czacie rozmowy",
-        "description": "Każdy uczestnik może wspomnieć bota na czacie, żeby o coś zapytać agenta, a bot odpisuje tam z odpowiedzią. Odpowiedź to pełne uruchomienie agenta jako członek, który wysłał bota, na jego koszt, z narzędziami i regułami zatwierdzania agenta: krok wymagający zatwierdzenia czeka na tego członka. Pytać może każdy w rozmowie, więc wyłącz to dla agenta, którego narzędzia sięgają do tego, czego rozmowa nie powinna usłyszeć."
+        "description": "Każdy uczestnik może wspomnieć bota na czacie. Wszyscy widzą odpowiedź. Agent korzysta z napisów i czatu spotkania bez dostępu do narzędzi ani kont osobistych. Koszt każdej odpowiedzi ponosi osoba, która wysłała bota."
       },
       "show_avatar": {
         "title": "Pokazuj awatar agenta",

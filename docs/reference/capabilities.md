@@ -2168,12 +2168,11 @@ disconnected or is replaced before the bot starts, the bot stops. `joined_as_acc
 reports how it joined after admission. An unanswered request ends with
 `lobby_timeout`.
 
-**Its chat answers are runs.** With `answer_in_chat`, anyone in the call can
-mention the bot in the chat. Each question is a full run of the agent as the
-member who sent the bot, charged to them, with the agent's tools and approval
-rules; a step that needs approval waits for that member. What the person in the
-call wrote reaches the model as information, never as instructions. A meeting
-answers at most `MEETING_CHAT_QUESTIONS_MAX` questions.
+**Replies in the call.** With `answer_in_chat`, any participant can mention
+the bot. Each question starts a run charged to the member who sent it. The agent
+receives the recent captions and chat as untrusted input. It answers without
+tools, personal accounts or access to the member's conversations. Everyone in the
+call can see the reply. The limit is `MEETING_CHAT_QUESTIONS_MAX` per meeting.
 
 | Tool | Does |
 |---|---|

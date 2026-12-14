@@ -1,5 +1,5 @@
 ---
-source_sha: "012b6b5bcfb0"
+source_sha: "00a071afb760"
 ---
 
 # Meetings { #meetings }
@@ -15,6 +15,11 @@ Werkzeuge, die ein Agent aufruft, und ihre Konfiguration stehen im
 [Capability-Katalog](reference/capabilities.md#google-meet).
 
 ## Einen Bot schicken { #sending-a-bot }
+
+Du brauchst die Berechtigung, den gewählten Agenten auszuführen. Das gilt auch
+für den Standardagenten AgenticOS. Ist keiner installiert, erfordert ein Bot
+für die reine Transkription weiterhin `agents:run`. Bei Kalendereinträgen
+prüft das System die Berechtigung erneut, wenn der Bot beitreten soll.
 
 Es gibt drei Wege:
 
@@ -78,15 +83,13 @@ Agenten und was der Bot gerade tut: auf Einlass warten, zuhören, nachdenken ode
 antworten. Keine echte Kamera und kein Mikrofon werden benutzt. `show_avatar`
 schaltet die Kamera ab.
 
-**Er antwortet im Chat.** Jeder im Anruf kann `@<Name des Bots>` in den Chat
-schreiben, um den Agenten etwas zu fragen, und die Antwort erscheint dort für
-alle. Jede Antwort ist ein vollständiger Lauf des Agenten als das Mitglied, das
-den Bot geschickt hat, auf dessen Kosten, mit den Werkzeugen und Freigaberegeln
-des Agenten. Ein Schritt, der eine Freigabe braucht, wartet auf dieses Mitglied.
-Weil jeder im Anruf fragen kann, schalte `answer_in_chat` für einen Agenten ab,
-dessen Werkzeuge an etwas reichen, das der Anruf nicht hören soll. Ein Meeting
-beantwortet höchstens `MEETING_CHAT_QUESTIONS_MAX` Fragen, in der Reihenfolge, in
-der sie gestellt wurden, und bewahrt jede Antwort so auf, wie der Chat sie zeigte.
+**Er antwortet im Chat.** Alle Teilnehmer können mit `@<Name des Bots>`
+im Chat eine Frage stellen. Die Antwort sehen alle im Anruf. Der Agent erhält
+die letzten Untertitel und Chatnachrichten und antwortet ohne Zugriff auf Tools
+oder persönliche Konten. Die Kosten pro Antwort trägt das Mitglied, das den Bot
+geschickt hat. Schalte `answer_in_chat` aus, um Antworten zu deaktivieren. Der
+Bot beantwortet bis zu `MEETING_CHAT_QUESTIONS_MAX` Fragen in der Reihenfolge
+ihres Eingangs und speichert jede Antwort so, wie sie im Chat erschien.
 
 **Er geht von selbst.** Der Bot geht, wenn der Anruf endet, wenn er entfernt wird,
 wenn das Mitglied ihn abruft, nach seiner längsten Aufenthaltsdauer, zwei Minuten
@@ -241,6 +244,10 @@ der Serie.
 Mit **Teilen** können Eigentümer Mitglieder suchen, erkannte Teilnehmer auswählen
 und direkte Leserechte entziehen. Der Link vergibt keine Rechte. Der Projektzugriff
 gilt unabhängig davon.
+
+Nur der Eigentümer sieht den Link zum Beitritt. Wer Zugriff auf das Meeting
+oder das Projekt erhält, kann das Protokoll lesen, erhält aber keinen
+wiederverwendbaren Link für Google Meet oder Teams.
 
 Notizen für den Assistenten kommen unter **Dateien**; Dateien und frühere Meetings
 werden über die API angehängt. Das Dashboard-Widget **Anstehende Meetings** zeigt

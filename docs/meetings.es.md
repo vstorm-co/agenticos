@@ -1,5 +1,5 @@
 ---
-source_sha: "012b6b5bcfb0"
+source_sha: "00a071afb760"
 ---
 
 # Reuniones { #meetings }
@@ -14,6 +14,11 @@ herramientas que llama un agente y su configuración están en el
 [catálogo de capabilities](reference/capabilities.md#google-meet).
 
 ## Enviar un bot { #sending-a-bot }
+
+Necesitas permiso para ejecutar el agente elegido, incluido el agente
+predeterminado de AgenticOS. Si no hay ninguno instalado, enviar un bot solo
+para transcribir también requiere `agents:run`. En los envíos desde el calendario
+se vuelven a comprobar los permisos cuando llega el momento de unirse.
 
 Hay tres maneras:
 
@@ -74,15 +79,13 @@ y lo que está haciendo el bot: esperar a que lo admitan, escuchar, pensar o
 responder. No se usa ninguna cámara ni micrófono reales. `show_avatar` apaga la
 cámara.
 
-**Responde en el chat.** Cualquiera en la llamada puede escribir `@<nombre del
-bot>` en el chat para preguntar algo al agente, y la respuesta aparece ahí para
-todos. Cada respuesta es una ejecución completa del agente como el miembro que
-envió el bot, a su cargo, con las herramientas y reglas de aprobación del agente.
-Un paso que necesita aprobación espera a ese miembro. Como cualquiera en la
-llamada puede preguntar, desactiva `answer_in_chat` en un agente cuyas
-herramientas alcanzan lo que la llamada no debería oír. Una reunión responde como
-mucho `MEETING_CHAT_QUESTIONS_MAX` preguntas, en el orden en que se hicieron, y
-guarda cada respuesta tal como la mostró el chat.
+**Responde en el chat.** Cualquier participante puede escribir
+`@<nombre del bot>` en el chat para preguntar. Todos ven la respuesta. El agente
+recibe los últimos subtítulos y mensajes del chat y responde sin acceso a
+herramientas ni a cuentas personales. El miembro que envió el bot paga cada
+respuesta. Desactiva `answer_in_chat` para dejar de responder. El bot responde
+hasta `MEETING_CHAT_QUESTIONS_MAX` preguntas en orden de llegada y guarda cada
+respuesta tal como apareció en el chat.
 
 **Sale por su cuenta.** El bot sale cuando termina la llamada, cuando lo expulsan,
 cuando el miembro lo retira, tras su estancia más larga, dos minutos después de
@@ -228,6 +231,10 @@ serie.
 **Compartir** permite al propietario buscar un miembro, elegir un participante
 reconocido o retirar el acceso directo de lectura. El enlace por sí solo no da
 acceso. El acceso por proyecto es independiente.
+
+Solo el propietario ve el enlace para unirse a la llamada. Compartir la reunión
+o el proyecto permite leer el registro sin entregar a los lectores un enlace
+reutilizable de Google Meet o Teams.
 
 Las notas para el asistente van en **Archivos**; los archivos y las reuniones
 anteriores se adjuntan por la API. El widget del panel **Próximas reuniones**

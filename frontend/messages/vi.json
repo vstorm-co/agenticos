@@ -17793,7 +17793,7 @@
       },
       "answer_in_chat": {
         "title": "Trả lời câu hỏi trong trò chuyện của cuộc gọi",
-        "description": "Bất kỳ ai trong cuộc gọi đều có thể nhắc tới bot trong trò chuyện để hỏi tác tử, và bot viết câu trả lời ở đó. Câu trả lời là một lần chạy đầy đủ của tác tử với tư cách thành viên đã gửi bot, tính phí cho người đó, với công cụ và quy tắc phê duyệt của tác tử: bước cần phê duyệt sẽ chờ thành viên đó. Ai trong cuộc gọi cũng có thể hỏi, nên hãy tắt tính năng này với tác tử có công cụ chạm tới những gì cuộc gọi không nên nghe."
+        "description": "Bất kỳ ai trong cuộc gọi cũng có thể nhắc đến bot trong cuộc trò chuyện. Mọi người đều thấy câu trả lời. Tác nhân dùng phụ đề và nội dung trò chuyện của cuộc gọi mà không truy cập công cụ hay tài khoản cá nhân. Thành viên đã gửi bot chịu phí cho mỗi câu trả lời."
       },
       "show_avatar": {
         "title": "Hiện ảnh đại diện của tác tử",

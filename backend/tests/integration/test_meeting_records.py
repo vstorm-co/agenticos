@@ -292,6 +292,11 @@ class TestReading:
         assert (await records(db).readable(shared_with, mine.id)).id == mine.id
         # An organization-wide project is every member's to see, and so are its meetings.
         assert (await records(db).readable(colleague, projected.id)).id == projected.id
+        assert (await records(db).detail(world.ctx, mine)).url == mine.url
+        for reader, meeting in ((shared_with, mine), (colleague, projected)):
+            detail = await records(db).detail(reader, meeting)
+            assert detail.url is None
+            assert meeting.url not in detail.model_dump_json()
         with pytest.raises(NotFoundError):
             await records(db).readable(colleague, mine.id)
 

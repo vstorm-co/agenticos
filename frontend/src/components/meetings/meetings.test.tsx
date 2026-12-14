@@ -809,7 +809,7 @@ describe("the meeting page", () => {
   });
 
   it("shows a reader where the summary went without a way to try it again", () => {
-    state.detail = { ...detail, owned: false };
+    state.detail = { ...detail, owned: false, url: null };
     state.summary = {
       ...summary,
       deliveries: [
@@ -1232,6 +1232,7 @@ describe("the meeting page", () => {
     };
     render(<MeetingPage id="m1" />);
     expect(screen.getByText("The bot could not join")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Open call" })).toHaveAttribute("href", detail.url);
     fireEvent.click(screen.getByRole("button", { name: "Send another bot" }));
     expect(screen.getByLabelText(/Call link/)).toHaveValue(detail.url);
     expect(screen.getByLabelText("Project")).toHaveValue("pr1");
@@ -1252,6 +1253,7 @@ describe("the meeting page", () => {
     };
     render(<MeetingPage id="m1" />);
     expect(screen.getByText(/Nobody answered/)).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Open call" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Send another bot" })).toBeNull();
   });
 

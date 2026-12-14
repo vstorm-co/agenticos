@@ -1,5 +1,5 @@
 ---
-source_sha: "826900da8f18"
+source_sha: "7abce1e9fb5a"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -2285,13 +2285,12 @@ caduca o si se desconecta o sustituye la cuenta antes de arrancar. Una vez admit
 `joined_as_account` indica cómo entró. Una solicitud sin respuesta termina con
 `lobby_timeout`.
 
-**Sus respuestas en el chat son ejecuciones.** Con `answer_in_chat`, cualquiera en
-la llamada puede mencionar al bot en el chat. Cada pregunta es una ejecución
-completa del agente como el miembro que envió el bot, a su cargo, con las
-herramientas y reglas de aprobación del agente; un paso que necesita aprobación
-espera a ese miembro. Lo que escribió la persona en la llamada llega al modelo
-como información, nunca como instrucciones. Una reunión responde como mucho
-`MEETING_CHAT_QUESTIONS_MAX` preguntas.
+**Respuestas en el chat de la llamada.** Con `answer_in_chat`, cualquier
+participante puede mencionar al bot. Cada pregunta inicia una ejecución a cargo
+del miembro que envió el bot. El agente trata los últimos subtítulos y mensajes
+del chat como datos no fiables. Responde sin acceso a herramientas, cuentas
+personales ni conversaciones de ese miembro. Todos los participantes ven la
+respuesta. El límite es de `MEETING_CHAT_QUESTIONS_MAX` preguntas por reunión.
 
 | Herramienta | Hace |
 |---|---|

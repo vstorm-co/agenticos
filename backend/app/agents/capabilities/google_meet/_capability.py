@@ -48,8 +48,8 @@ class GoogleMeet(AbstractCapability[AgentDeps]):
             + ", so names and words can be wrong; say so when it matters. "
             + (
                 "While it is in the call, anyone there can mention it in the chat to ask you "
-                "something, and it writes your answer there; you answer those in runs of their "
-                "own, as the member who sent it, and a step that needs approval waits for them. "
+                "something. Everyone in the call can read your answer. You answer without tools "
+                "using the call's captions and chat. "
                 if self.config.answer_in_chat
                 else ""
             )

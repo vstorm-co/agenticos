@@ -17832,7 +17832,7 @@
       },
       "answer_in_chat": {
         "title": "Answer questions in the call's chat",
-        "description": "Anyone in the call can mention the bot in the chat to ask the agent something, and the bot writes its answer there. The answer is a full run of the agent as the member who sent the bot, charged to them, with the agent's tools and approval rules: a step that needs approval waits for that member. Anyone in the call can ask, so turn this off for an agent whose tools reach what the call should not hear."
+        "description": "Anyone in the call can mention the bot in chat. Everyone sees the reply. The agent uses the call's captions and chat without access to tools or personal accounts. Each reply is charged to the member who sent the bot."
       },
       "show_avatar": {
         "title": "Show the agent's avatar",

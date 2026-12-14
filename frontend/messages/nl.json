@@ -17716,7 +17716,7 @@
       },
       "answer_in_chat": {
         "title": "Vragen beantwoorden in de chat van het gesprek",
-        "description": "Iedereen in het gesprek kan de bot in de chat noemen om de agent iets te vragen, en de bot schrijft daar het antwoord. Het antwoord is een volledige run van de agent als het lid dat de bot stuurde, op diens kosten, met de tools en goedkeuringsregels van de agent: een stap die goedkeuring nodig heeft, wacht op dat lid. Iedereen in het gesprek kan vragen, dus zet dit uit voor een agent wiens tools bereiken wat het gesprek niet mag horen."
+        "description": "Iedereen in het gesprek kan de bot in de chat noemen en het antwoord zien. De agent gebruikt de ondertiteling en de chat van het gesprek zonder toegang tot tools of persoonlijke accounts. De kosten per antwoord zijn voor het lid dat de bot heeft gestuurd."
       },
       "show_avatar": {
         "title": "De avatar van de agent tonen",

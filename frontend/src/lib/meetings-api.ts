@@ -25,7 +25,8 @@ export interface MeetingItem {
 }
 
 export interface MeetingDetail extends MeetingItem {
-  url: string;
+  /** Only the owner receives the reusable call link. */
+  url: string | null;
   guest_name: string;
   captions_on: boolean;
   chat_notice_sent: boolean | null;

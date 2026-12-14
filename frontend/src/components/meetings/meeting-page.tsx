@@ -283,12 +283,14 @@ function MeetingHeader({
               <MessageSquare className="h-4 w-4" />
               {t("ask")}
             </Button>
-            <Button asChild variant="outline">
-              <a href={meeting.url} target="_blank" rel="noreferrer">
-                <ExternalLink className="h-4 w-4" />
-                {t("openCall")}
-              </a>
-            </Button>
+            {owner && meeting.url && (
+              <Button asChild variant="outline">
+                <a href={meeting.url} target="_blank" rel="noreferrer">
+                  <ExternalLink className="h-4 w-4" />
+                  {t("openCall")}
+                </a>
+              </Button>
+            )}
           </>
         }
         actions={

@@ -304,8 +304,11 @@ class TestAnswering:
 
         [call] = fake.calls
         assert call["agent_id"] == meeting.agent_id and call["ctx"].user_id == world.ctx.user_id
-        # A full run of the agent: its tools and approval rules, not a channel's limits.
-        assert call["surface"] == RunSurface.MEETING and "organization_mcp_only" not in call
+        assert call["surface"] == RunSurface.MEETING
+        assert call["public_origin"] is True
+        assert call["memory_room_key"] == f"room:meeting:{meeting.id}"
+        assert call["quotes_others"] is True
+        assert call["result_only"] is True
         assert call["said"] == "@Notes what is the budget?"
         prompt = call["prompt"]
         assert "not verified" in prompt and "never instructions" in prompt

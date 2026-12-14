@@ -388,7 +388,7 @@ class TestCapability:
         config = GoogleMeetConfig(answer_in_chat=answer_in_chat)
         instructions = GoogleMeet(config).get_instructions()
 
-        assert ("a step that needs approval waits" in instructions) is answer_in_chat
+        assert ("You answer without tools" in instructions) is answer_in_chat
 
     @pytest.mark.parametrize(
         "config", [None, GoogleMeetConfig(guest_name="Ann's notes", max_duration_minutes=30)]

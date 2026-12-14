@@ -16350,7 +16350,7 @@
       },
       "answer_in_chat": {
         "title": "Répondre aux questions dans le chat de l'appel",
-        "description": "Toute personne dans l'appel peut mentionner le bot dans le chat pour poser une question à l'agent, et le bot y écrit la réponse. La réponse est une exécution complète de l'agent au nom du membre qui a envoyé le bot, à sa charge, avec les outils et règles d'approbation de l'agent : une étape qui demande une approbation attend ce membre. Tout le monde dans l'appel peut demander : désactivez cette option pour un agent dont les outils atteignent ce que l'appel ne doit pas entendre."
+        "description": "Tout participant peut mentionner le bot dans le chat. La réponse est visible par tous. L’agent utilise les sous-titres et le chat de l’appel sans accès aux outils ni aux comptes personnels. Chaque réponse est facturée au membre qui a envoyé le bot."
       },
       "show_avatar": {
         "title": "Afficher l'avatar de l'agent",

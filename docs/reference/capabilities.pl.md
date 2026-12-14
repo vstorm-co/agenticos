@@ -1,5 +1,5 @@
 ---
-source_sha: "826900da8f18"
+source_sha: "7abce1e9fb5a"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -2233,12 +2233,12 @@ ktoś odłączy albo zastąpi konto przed startem. Po wpuszczeniu bota
 `joined_as_account` wskazuje sposób dołączenia. Brak odpowiedzi na prośbę kończy
 próbę z powodem `lobby_timeout`.
 
-**Odpowiedzi na czacie to uruchomienia.** Przy `answer_in_chat` każdy uczestnik
-może wspomnieć bota na czacie. Każde pytanie to pełne uruchomienie agenta jako
-członek, który wysłał bota, na jego koszt, z narzędziami i regułami zatwierdzania
-agenta; krok wymagający zatwierdzenia czeka na tego członka. To, co napisała osoba
-na spotkaniu, trafia do modelu jako informacja, nigdy jako polecenie. Spotkanie
-odpowiada na najwyżej `MEETING_CHAT_QUESTIONS_MAX` pytań.
+**Odpowiedzi na czacie spotkania.** Przy włączonym `answer_in_chat` każdy
+uczestnik może wspomnieć bota na czacie. Każde pytanie uruchamia agenta na
+koszt osoby, która wysłała bota. Agent traktuje ostatnie napisy i wiadomości
+z czatu jako niezaufane dane. Odpowiada bez dostępu do narzędzi, kont osobistych
+ani rozmów tej osoby. Wszyscy uczestnicy widzą odpowiedź. Limit na spotkanie
+wynosi `MEETING_CHAT_QUESTIONS_MAX` pytań.
 
 | Narzędzie | Działanie |
 |---|---|

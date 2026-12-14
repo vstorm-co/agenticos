@@ -41,7 +41,7 @@ from app.db.models.meeting import (
     MeetingCalendarSettings,
 )
 from app.db.session import get_worker_db_context
-from app.repositories import agent_repo, meeting_repo
+from app.repositories import meeting_repo
 from app.schemas.meeting import (
     CalendarJoinRead,
     CalendarSettingsRead,
@@ -57,6 +57,7 @@ from app.services.integrations.service import AccountSelection, IntegrationServi
 from app.services.meetings.service import (
     MeetingService,
     agent_meeting_config,
+    default_meeting_agent,
     meeting_link,
     member_of,
     require_published,
@@ -729,7 +730,8 @@ async def _bot_agent(db: AsyncSession, ctx: AuthContext, join: MeetingCalendarJo
     console is: access lost since the rule was saved refuses the bot.
 
     Raises:
-        NotFoundError: The member may no longer run the agent their rule names.
+        NotFoundError: The member may no longer run the selected or default agent.
+        AuthorizationError: The member cannot send a transcription-only bot.
     """
     settings = await meeting_repo.calendar_settings(
         db, organization_id=join.organization_id, user_id=join.user_id
@@ -746,7 +748,7 @@ async def _bot_agent(db: AsyncSession, ctx: AuthContext, join: MeetingCalendarJo
             ) from error
         require_published(agent)
         return agent
-    return await agent_repo.get_shipped_starter(db, organization_id=join.organization_id)
+    return await default_meeting_agent(db, ctx)
 
 
 async def start_join(db: AsyncSession, join: MeetingCalendarJoin, *, now: datetime) -> None:

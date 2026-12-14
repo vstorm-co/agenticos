@@ -1,5 +1,5 @@
 ---
-source_sha: "012b6b5bcfb0"
+source_sha: "00a071afb760"
 ---
 
 # Spotkania { #meetings }
@@ -14,6 +14,11 @@ wywołuje agent, i ich konfiguracja są w
 [katalogu capability](reference/capabilities.md#google-meet).
 
 ## Wysyłanie bota { #sending-a-bot }
+
+Potrzebujesz uprawnienia do uruchomienia wybranego agenta. Dotyczy to też
+domyślnego agenta AgenticOS. Jeśli organizacja go nie ma, wysłanie bota do samej
+transkrypcji wymaga `agents:run`. Przy wysyłaniu bota z kalendarza system ponownie
+sprawdza uprawnienia w chwili dołączenia.
 
 Bota można wysłać na trzy sposoby:
 
@@ -73,15 +78,13 @@ zanim cokolwiek zachowa.
 bot robi: czeka na wpuszczenie, słucha, myśli albo odpowiada. Nie jest używana
 żadna prawdziwa kamera ani mikrofon. `show_avatar` wyłącza kamerę.
 
-**Odpowiada na czacie.** Każdy uczestnik może napisać na czacie `@<nazwa bota>`,
-żeby zapytać o coś agenta, a odpowiedź pojawia się tam dla wszystkich. Każda
-odpowiedź to pełne uruchomienie agenta jako członek, który wysłał bota, na jego
-koszt, z narzędziami i regułami zatwierdzania agenta. Krok wymagający zatwierdzenia
-czeka na tego członka. Ponieważ pytać może każdy uczestnik, wyłącz
-`answer_in_chat` dla agenta, którego narzędzia sięgają tego, czego spotkanie nie
-powinno usłyszeć. Spotkanie odpowiada na najwyżej `MEETING_CHAT_QUESTIONS_MAX`
-pytań, w kolejności, w jakiej padły, i zachowuje każdą odpowiedź tak, jak pokazał
-ją czat.
+**Odpowiada na czacie.** Każdy uczestnik może zadać pytanie, wpisując
+`@<nazwa bota>` na czacie spotkania. Wszyscy widzą odpowiedź. Agent dostaje
+ostatnie napisy i wiadomości z czatu. Odpowiada bez dostępu do narzędzi ani
+kont osobistych. Koszt każdej odpowiedzi ponosi osoba, która wysłała bota.
+Aby wyłączyć odpowiedzi, wyłącz `answer_in_chat`. Bot odpowiada na maksymalnie
+`MEETING_CHAT_QUESTIONS_MAX` pytań w kolejności ich zadawania i zapisuje każdą
+odpowiedź w takiej postaci, w jakiej pojawiła się na czacie.
 
 **Wychodzi sam.** Bot wychodzi, gdy spotkanie się kończy, gdy zostaje usunięty, gdy
 członek go odwoła, po swoim najdłuższym pobycie, dwie minuty po wyjściu wszystkich
@@ -220,6 +223,10 @@ zaproponowany przez asystenta, także dla kolejnych spotkań serii.
 **Udostępnij** pozwala właścicielowi wyszukać członka organizacji, wybrać
 rozpoznanego uczestnika lub odebrać bezpośredni dostęp do odczytu. Sam link nie
 nadaje uprawnień. Dostęp z projektu działa niezależnie.
+
+Tylko właściciel widzi link do dołączenia do rozmowy. Udostępnienie spotkania
+lub projektu pozwala przeczytać zapis spotkania, ale nie przekazuje linku do
+Google Meet ani Teams, którego można użyć ponownie.
 
 Notatki dla asystenta trafiają do zakładki **Pliki**. Pliki i wcześniejsze spotkania
 dołącza się przez API. Widżet pulpitu **Nadchodzące spotkania** pokazuje najbliższe

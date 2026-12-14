@@ -39,7 +39,7 @@ export function SendBotDialog({
   initial,
 }: {
   onClose: () => void;
-  initial?: { url: string; project_id: string | null };
+  initial?: { url: string | null; project_id: string | null };
 }) {
   const t = useTranslations("meetings.send");
   const tc = useTranslations("common");

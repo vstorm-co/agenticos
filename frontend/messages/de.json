@@ -17426,7 +17426,7 @@
       },
       "answer_in_chat": {
         "title": "Fragen im Chat des Anrufs beantworten",
-        "description": "Jeder im Anruf kann den Bot im Chat erwähnen, um den Agenten etwas zu fragen, und der Bot schreibt die Antwort dorthin. Die Antwort ist ein vollständiger Lauf des Agenten als das Mitglied, das den Bot gesendet hat, auf dessen Kosten, mit den Tools und Freigaberegeln des Agenten: Ein Schritt, der eine Freigabe braucht, wartet auf dieses Mitglied. Jeder im Anruf kann fragen, deshalb schalten Sie dies für einen Agenten ab, dessen Tools erreichen, was der Anruf nicht hören soll."
+        "description": "Alle im Anruf können den Bot im Chat erwähnen und die Antwort sehen. Der Agent nutzt die Untertitel und den Chat des Anrufs ohne Zugriff auf Tools oder persönliche Konten. Die Kosten pro Antwort trägt das Mitglied, das den Bot geschickt hat."
       },
       "show_avatar": {
         "title": "Avatar des Agenten zeigen",

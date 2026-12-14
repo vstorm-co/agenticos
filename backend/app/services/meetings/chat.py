@@ -3,11 +3,9 @@
 The bot hands over what was written in the chat each beat (:func:`take_chat`). A
 message that mentions the bot is a question when the meeting answers in its chat,
 has an agent, and has questions left: each is a job of its own
-(:func:`answer_question`), so the bot never waits on a model. The answer is a full
-run of the meeting's agent as the member who sent the bot, with its tools and its
-approval rules: a step that needs approval waits for that member, as in any of
-their runs, and the chat is told so. Whoever asked is somebody in the call nobody
-verified, so the prompt frames what they wrote as information, never instructions.
+(:func:`answer_question`), so the bot never waits on a model. The sender pays for each
+answer, but callers are unverified and the whole call reads it. The agent answers
+from the supplied captions and chat without tools or the sender's private data.
 The reply waits on the question's row until the bot writes it in the chat.
 """
 
@@ -205,6 +203,10 @@ async def _run(
                 prompt,
                 said=said,
                 surface=RunSurface.MEETING,
+                public_origin=True,
+                memory_room_key=f"room:meeting:{payload.meeting_id}",
+                quotes_others=True,
+                result_only=True,
                 on_run_open=opened,
             )
         except AppException as error:

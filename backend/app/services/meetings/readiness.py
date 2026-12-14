@@ -17,13 +17,14 @@ from app.core.config import settings
 from app.core.exceptions import BadRequestError
 from app.core.permissions import AuthContext, Perm
 from app.db.models.agent import Agent
-from app.repositories import agent_repo, meeting_repo
 from app.repositories import background_worker as worker_repo
+from app.repositories import meeting_repo
 from app.schemas.meeting import GoogleMeetConfig, MeetingReadiness, ReadinessCheck
 from app.services.meetings.service import (
     SandboxProblem,
     agent_meeting_config,
     answers_chat,
+    default_meeting_agent,
     meeting_sandbox,
     member_of,
 )
@@ -46,7 +47,7 @@ class MeetingReadinessService:
         """What a console send as the agent picked, or the AgenticOS agent, depends on now.
 
         Raises:
-            AuthorizationError: The caller is not a person.
+            AuthorizationError: The caller is not a person or cannot send a transcription-only bot.
             NotFoundError: The agent is not one the member may run.
         """
         member_of(ctx)
@@ -55,9 +56,7 @@ class MeetingReadinessService:
 
             agent = await AgentRegistryService(self.db).get(ctx, agent_id, perm=Perm.AGENTS_RUN)
         else:
-            agent = await agent_repo.get_shipped_starter(
-                self.db, organization_id=ctx.organization_id
-            )
+            agent = await default_meeting_agent(self.db, ctx)
         agent_check, config = await self._agent(agent, picked=agent_id is not None)
         checks = [
             await self._sandbox(ctx),

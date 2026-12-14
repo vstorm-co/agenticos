@@ -17716,7 +17716,7 @@
       },
       "answer_in_chat": {
         "title": "Responder a perguntas no chat da chamada",
-        "description": "Qualquer pessoa na chamada pode mencionar o bot no chat para perguntar algo ao agente, e o bot escreve lá a resposta. A resposta é uma execução completa do agente como o membro que enviou o bot, cobrada a esse membro, com as ferramentas e regras de aprovação do agente: um passo que precisa de aprovação espera por esse membro. Qualquer pessoa na chamada pode perguntar, por isso desligue isto num agente cujas ferramentas chegam ao que a chamada não deve ouvir."
+        "description": "Qualquer participante pode mencionar o bot no chat. Todos veem a resposta. O agente usa as legendas e o chat da chamada sem acesso a ferramentas ou contas pessoais. O custo de cada resposta é cobrado do membro que enviou o bot."
       },
       "show_avatar": {
         "title": "Mostrar o avatar do agente",

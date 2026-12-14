@@ -199,6 +199,27 @@ async def published_agent(
 
 
 class TestSendingFromTheConsole:
+    async def test_transcription_without_a_starter_requires_run_permission(self, db, world):
+        viewer = replace(world.ctx, role="viewer")
+        with pytest.raises(AuthorizationError, match="permission to run agents"):
+            await MeetingService(db).send(viewer, url=LINK, agent_id=None, request_key=uuid.uuid4())
+        assert world.resolved == []
+
+    async def test_the_default_agent_requires_the_same_access_as_an_explicit_pick(self, db, world):
+        agent = await published_agent(db, world.ctx)
+        agent.shipped_template = {"key": "general/agenticos"}
+        await db.flush()
+        viewer = replace(world.ctx, role="viewer")
+        for choice in (None, agent.id):
+            with pytest.raises(NotFoundError):
+                await MeetingService(db).send(
+                    viewer, url=LINK, agent_id=choice, request_key=uuid.uuid4()
+                )
+        meeting = await MeetingService(db).send(
+            world.ctx, url=LINK, agent_id=None, request_key=uuid.uuid4()
+        )
+        assert meeting.agent_id == agent.id
+
     async def test_shared_account_for_two_members_but_never_for_a_guest(self, db, world):
         ctx = world.ctx
         service = MeetingService(db)

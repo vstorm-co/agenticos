@@ -90,6 +90,19 @@ def require_published(agent: Agent) -> None:
         )
 
 
+async def default_meeting_agent(db: AsyncSession, ctx: AuthContext) -> Agent | None:
+    """Check run access to the starter, or to transcription alone if none is installed."""
+    starter = await agent_repo.get_shipped_starter(db, organization_id=ctx.organization_id)
+    if starter is not None:
+        from app.services.agent_registry import AgentRegistryService
+
+        return await AgentRegistryService(db).get(ctx, starter.id, perm=Perm.AGENTS_RUN)
+    # A bot without an agent still occupies a worker and can use paid transcription.
+    if not ctx.has(Perm.AGENTS_RUN):
+        raise AuthorizationError(message="Sending a meeting bot requires permission to run agents")
+    return None
+
+
 async def agent_meeting_config(db: AsyncSession, agent: Agent | None) -> GoogleMeetConfig:
     """How the agent's published version sends a bot, or the defaults without one.
 
@@ -195,6 +208,7 @@ class MeetingService:
         meeting preserves any edits its owner has made since the first send.
 
         Raises:
+            AuthorizationError: No agent is installed and the member cannot run agents.
             NotFoundError: The agent is not one the member may run, or the project not
                 one they may work in.
             BadRequestError, ConflictError: As `join` refuses.
@@ -216,9 +230,7 @@ class MeetingService:
             agent = await AgentRegistryService(self.db).get(ctx, agent_id, perm=Perm.AGENTS_RUN)
             require_published(agent)
         else:
-            agent = await agent_repo.get_shipped_starter(
-                self.db, organization_id=ctx.organization_id
-            )
+            agent = await default_meeting_agent(self.db, ctx)
         return await self.join(
             ctx,
             url=url,

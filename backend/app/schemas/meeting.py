@@ -59,7 +59,7 @@ class GoogleMeetConfig(BaseModel):
     answer_in_chat: bool = Field(
         default=True,
         title="Answer questions in the call's chat",
-        description="Anyone in the call can mention the bot in the chat to ask the agent something, and the bot writes its answer there. The answer is a full run of the agent as the member who sent the bot, charged to them, with the agent's tools and approval rules: a step that needs approval waits for that member. Anyone in the call can ask, so turn this off for an agent whose tools reach what the call should not hear.",
+        description="Anyone in the call can mention the bot in chat. Everyone sees the reply. The agent uses the call's captions and chat without access to tools or personal accounts. Each reply is charged to the member who sent the bot.",
     )
     show_avatar: bool = Field(
         default=True,
@@ -68,12 +68,11 @@ class GoogleMeetConfig(BaseModel):
     )
 
 
-class MeetingRead(BaseSchema):
-    """One capture as a tool reports it: no sandbox, run or member identifiers."""
+class _MeetingState(BaseSchema):
+    """Bot state visible to every reader of this capture."""
 
     id: UUID
     platform: str
-    url: str
     status: str
     guest_name: str
     captions_on: bool
@@ -94,6 +93,12 @@ class MeetingRead(BaseSchema):
     last_caption_at: datetime | None
     stop_requested_at: datetime | None
     ended_at: datetime | None
+
+
+class MeetingRead(_MeetingState):
+    """The owner's tool result, including the link it joined."""
+
+    url: str
 
 
 class MeetingItem(BaseSchema):
@@ -277,9 +282,10 @@ class SummaryComparison(BaseModel):
     same_tasks: int = Field(description="Items both hear alike")
 
 
-class MeetingDetail(MeetingRead):
+class MeetingDetail(_MeetingState):
     """One meeting with what its page shows beside the bot's state."""
 
+    url: str | None = Field(description="The call link for the owner. Null for other readers.")
     title: str | None
     project_id: UUID | None
     series_id: UUID | None
@@ -343,11 +349,13 @@ class MeetingDetail(MeetingRead):
         file_removal: MeetingFileRemovalRead | None = None,
     ) -> Self:
         """`lines` is how many lines the version read holds, not the live count."""
-        given = {"owned", "processing", "kept", "transcript_lines", "file_removal"}
+        owned = reader is not None and meeting.user_id == reader
+        given = {"owned", "url", "processing", "kept", "transcript_lines", "file_removal"}
         return cls.model_validate(
             {name: getattr(meeting, name) for name in cls.model_fields.keys() - given}
             | {
-                "owned": meeting.user_id == reader,
+                "owned": owned,
+                "url": meeting.url if owned else None,
                 "processing": processing,
                 "kept": kept,
                 "transcript_lines": lines,

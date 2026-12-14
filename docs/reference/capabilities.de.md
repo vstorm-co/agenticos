@@ -1,5 +1,5 @@
 ---
-source_sha: "826900da8f18"
+source_sha: "7abce1e9fb5a"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -2374,13 +2374,12 @@ oder vor dem Start getrenntem oder ausgetauschtem Konto stoppt der Bot. Nach dem
 Einlass zeigt `joined_as_account` die Art des Beitritts. Eine unbeantwortete Anfrage
 endet mit `lobby_timeout`.
 
-**Seine Chat-Antworten sind Läufe.** Mit `answer_in_chat` kann jeder im Anruf den
-Bot im Chat erwähnen. Jede Frage ist ein vollständiger Lauf des Agenten als das
-Mitglied, das den Bot geschickt hat, auf dessen Kosten, mit den Werkzeugen und
-Freigaberegeln des Agenten; ein Schritt, der eine Freigabe braucht, wartet auf
-dieses Mitglied. Was die Person im Anruf geschrieben hat, erreicht das Modell als
-Information, nie als Anweisung. Ein Meeting beantwortet höchstens
-`MEETING_CHAT_QUESTIONS_MAX` Fragen.
+**Antworten im Chat des Anrufs.** Mit `answer_in_chat` können alle Teilnehmer
+den Bot erwähnen. Jede Frage startet einen Lauf auf Kosten des Mitglieds, das
+den Bot geschickt hat. Der Agent behandelt die letzten Untertitel und
+Chatnachrichten als nicht vertrauenswürdige Eingaben. Er antwortet ohne Zugriff
+auf Tools, persönliche Konten oder Gespräche des Mitglieds. Alle im Anruf sehen
+die Antwort. Pro Meeting gilt ein Limit von `MEETING_CHAT_QUESTIONS_MAX` Fragen.
 
 | Werkzeug | Tut |
 |---|---|

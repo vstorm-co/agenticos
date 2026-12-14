@@ -943,6 +943,26 @@ class TestTheSweep:
         # The calendar hour, the overrun and a minute's rounding at most.
         assert 75 * 60 <= meeting.max_seconds <= 76 * 60
 
+    async def test_the_default_bot_rechecks_run_permission_when_due(self, db, world, calendars):
+        calendars.events = [event(starts_in=timedelta(seconds=30))]
+        await rule(db, world, AutoJoin.ALL)
+        await db.execute(
+            update(OrganizationMember)
+            .where(
+                OrganizationMember.organization_id == world.ctx.organization_id,
+                OrganizationMember.user_id == world.ctx.user_id,
+            )
+            .values(role="viewer")
+        )
+        await db.commit()
+
+        await sweep(db)
+
+        join = (await joins(db))["evt1"]
+        assert (join.status, join.meeting_id) == ("failed", None)
+        assert join.error == "Sending a meeting bot requires permission to run agents"
+        assert (await db.scalars(select(Meeting))).all() == []
+
     async def test_an_agent_the_member_may_no_longer_run_sends_no_bot(self, db, world, calendars):
         agent = await published_agent(db, world.ctx, config={"guest_name": "Deal notes"})
         calendars.events = [event(starts_in=timedelta(seconds=30))]

@@ -209,5 +209,10 @@ class TestReadiness:
 
         with pytest.raises(AuthorizationError):
             await check(db, nobody)
+        viewer = AuthContext(
+            user_id=world.ctx.user_id, organization_id=world.ctx.organization_id, role="viewer"
+        )
+        with pytest.raises(AuthorizationError):
+            await check(db, viewer)
         with pytest.raises(NotFoundError):
             await check(db, world.ctx, agent_id=uuid.uuid4())
