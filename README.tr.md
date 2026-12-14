@@ -1,4 +1,4 @@
-<!-- source_sha: d4aa722c1242 -->
+<!-- source_sha: c01553f08604 -->
 
 <div align="center">
 
@@ -275,8 +275,11 @@ Elle Docker Compose kurulumu, sabitlenmiş sürümler ve sorun giderme için [ku
 
 <a href="https://repocloud.io/details/Agenticos/"><img src="https://d16t0pc4846x52.cloudfront.net/deploylobe.svg" alt="RepoCloud'da Dağıt" height="42"></a>
 <a href="https://railway.com/deploy/agenticos"><img src="https://railway.com/button.svg" alt="Railway'de Dağıt" height="42"></a>
+<a href="https://www.simafri.com/en/guides/self-host-agenticos/"><img src="https://www.simafri.com/assets/img/self-host-on-simafri.svg" alt="Simafri'de kendi sunucunuzda barındırın" height="42"></a>
 
 Dağıtımdan önce sağlayıcının talimatlarını, imaj sürümlerini ve dahil edilen servisleri inceleyin. Bu barındırma şablonları bu depodan ayrı olarak sürdürülmektedir. Railway şablonu şu anda daha eski bir AgenticOS sürümünü sabitlemektedir ve yerel kod korumalı alanını (sandbox) içermez.
+
+Simafri düğmesi bir şablon yerine İngilizce, adım adım bir kılavuz açar: bu deponun üretim Compose dosyaları sabitlenmiş bir sürümle, Caddy arkasında 2 vCPU'lu yönetilen bir VPS üzerinde; bir override dosyasında daha düşük bellek limitleri, site herkese açılmadan önce yalnızca davetle kayıt ve veritabanının `backend/.env` ile birlikte yedeklenmesi.
 
 ## Sunucunuzda çalıştırın. Her yerden açın.
 

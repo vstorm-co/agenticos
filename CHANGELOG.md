@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Documentation
+
+- README links to a Simafri self-hosting guide beside the RepoCloud and Railway templates in all five languages, noting that it is a written guide rather than a template.
+
 ## [1.122.0] - 2026-12-14
 
 ### Changed

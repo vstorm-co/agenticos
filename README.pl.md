@@ -1,4 +1,4 @@
-<!-- source_sha: d4aa722c1242 -->
+<!-- source_sha: c01553f08604 -->
 
 <div align="center">
 
@@ -273,8 +273,11 @@ Ręczną konfigurację Docker Compose, przypięte wersje i rozwiązywanie proble
 
 <a href="https://repocloud.io/details/Agenticos/"><img src="https://d16t0pc4846x52.cloudfront.net/deploylobe.svg" alt="Wdróż na RepoCloud" height="42"></a>
 <a href="https://railway.com/deploy/agenticos"><img src="https://railway.com/button.svg" alt="Wdróż na Railway" height="42"></a>
+<a href="https://www.simafri.com/en/guides/self-host-agenticos/"><img src="https://www.simafri.com/assets/img/self-host-on-simafri.svg" alt="Hostuj samodzielnie na Simafri" height="42"></a>
 
 Przed wdrożeniem sprawdź instrukcje dostawcy, wersje obrazów i dostępne usługi. Te szablony hostingowe są utrzymywane niezależnie od tego repozytorium. Szablon Railway obecnie przypina starsze wydanie AgenticOS i nie zawiera lokalnego sandboxa do wykonywania kodu.
+
+Przycisk Simafri otwiera przewodnik krok po kroku po angielsku zamiast szablonu: produkcyjne pliki Compose z tego repozytorium w przypiętej wersji, na zarządzanym VPS z 2 vCPU za Caddy, z niższymi limitami pamięci w pliku override, rejestracją tylko na zaproszenie, zanim strona stanie się publiczna, oraz kopiami zapasowymi bazy danych razem z `backend/.env`.
 
 ## Uruchom na swoim serwerze. Korzystaj z dowolnego urządzenia.
 

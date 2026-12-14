@@ -1,4 +1,4 @@
-<!-- source_sha: d4aa722c1242 -->
+<!-- source_sha: c01553f08604 -->
 
 <div align="center">
 
@@ -273,8 +273,11 @@ Manuelle Einrichtung mit Docker Compose, festgelegte Versionen und Fehlerbehebun
 
 <a href="https://repocloud.io/details/Agenticos/"><img src="https://d16t0pc4846x52.cloudfront.net/deploylobe.svg" alt="Auf RepoCloud bereitstellen" height="42"></a>
 <a href="https://railway.com/deploy/agenticos"><img src="https://railway.com/button.svg" alt="Auf Railway bereitstellen" height="42"></a>
+<a href="https://www.simafri.com/en/guides/self-host-agenticos/"><img src="https://www.simafri.com/assets/img/self-host-on-simafri.svg" alt="Auf Simafri selbst hosten" height="42"></a>
 
 Prüfe vor der Bereitstellung die Anweisungen des Anbieters, die Image-Versionen und die enthaltenen Dienste. Diese Hosting-Vorlagen werden unabhängig von diesem Repository gepflegt. Die Railway-Vorlage verwendet derzeit eine ältere AgenticOS-Version und enthält keine lokale Sandbox zur Codeausführung.
+
+Der Simafri-Button öffnet statt einer Vorlage eine Schritt-für-Schritt-Anleitung auf Englisch: die Produktions-Compose-Dateien dieses Repositorys in einer festgelegten Version auf einem verwalteten VPS mit 2 vCPU hinter Caddy, mit niedrigeren Speicherlimits in einer Override-Datei, Registrierung nur auf Einladung, bevor die Seite öffentlich ist, und Backups der Datenbank zusammen mit `backend/.env`.
 
 ## Auf deinem Server. Auf jedem Gerät.
 

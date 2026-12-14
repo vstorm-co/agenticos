@@ -271,8 +271,11 @@ For manual Docker Compose setup, pinned versions and troubleshooting, follow the
 
 <a href="https://repocloud.io/details/Agenticos/"><img src="https://d16t0pc4846x52.cloudfront.net/deploylobe.svg" alt="Deploy on RepoCloud" height="42"></a>
 <a href="https://railway.com/deploy/agenticos"><img src="https://railway.com/button.svg" alt="Deploy on Railway" height="42"></a>
+<a href="https://www.simafri.com/en/guides/self-host-agenticos/"><img src="https://www.simafri.com/assets/img/self-host-on-simafri.svg" alt="Self-host on Simafri" height="42"></a>
 
 Review the provider's instructions, image versions and included services before deploying. These hosting templates are maintained separately from this repository. The Railway template currently pins an older AgenticOS release and does not include the local code sandbox.
+
+The Simafri button opens a step-by-step guide rather than a template: this repository's production Compose files at a pinned release on a 2 vCPU managed VPS behind Caddy, with lower memory limits in an override file, invite-only sign-up before the site goes public, and backups of the database with `backend/.env`.
 
 ## Run on your server. Open it anywhere.
 

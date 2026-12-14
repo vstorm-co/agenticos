@@ -1,4 +1,4 @@
-<!-- source_sha: d4aa722c1242 -->
+<!-- source_sha: c01553f08604 -->
 
 <div align="center">
 
@@ -273,8 +273,11 @@ La [guía de instalación](https://vstorm-co.github.io/agenticos/es/install/) ex
 
 <a href="https://repocloud.io/details/Agenticos/"><img src="https://d16t0pc4846x52.cloudfront.net/deploylobe.svg" alt="Desplegar en RepoCloud" height="42"></a>
 <a href="https://railway.com/deploy/agenticos"><img src="https://railway.com/button.svg" alt="Desplegar en Railway" height="42"></a>
+<a href="https://www.simafri.com/en/guides/self-host-agenticos/"><img src="https://www.simafri.com/assets/img/self-host-on-simafri.svg" alt="Autoalojar en Simafri" height="42"></a>
 
 Antes de desplegar, revisa las instrucciones del proveedor, las versiones de las imágenes y los servicios incluidos. Estas plantillas de alojamiento se mantienen por separado de este repositorio. La plantilla de Railway utiliza actualmente una versión anterior de AgenticOS y no incluye el sandbox local para ejecutar código.
+
+El botón de Simafri abre una guía paso a paso en inglés en lugar de una plantilla: los archivos Compose de producción de este repositorio en una versión fijada, en un VPS gestionado de 2 vCPU detrás de Caddy, con límites de memoria más bajos en un archivo override, registro solo por invitación antes de que el sitio sea público y copias de seguridad de la base de datos junto con `backend/.env`.
 
 ## En tu servidor. En cualquier dispositivo.
 
