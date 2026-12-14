@@ -84,6 +84,25 @@ describe("useOnScreenKeyboard", () => {
     expect(window.scrollTo).not.toHaveBeenCalled();
   });
 
+  it("keeps the iOS app anchored while WebKit reports the old keyboard offset", () => {
+    root.dataset.shell = "ios";
+    try {
+      renderHook(() => useOnScreenKeyboard());
+      viewport.height = 471;
+      viewport.dispatchEvent(new Event("resize"));
+      vi.advanceTimersByTime(16);
+      expect(root.style.getPropertyValue(APP_HEIGHT)).toBe("471px");
+      viewport.height = 874;
+      viewport.offsetTop = 403;
+      viewport.dispatchEvent(new Event("resize"));
+      vi.advanceTimersByTime(16);
+      expect(root.style.getPropertyValue(APP_HEIGHT)).toBe("874px");
+      expect(root.style.getPropertyValue(APP_TOP)).toBe("0px");
+    } finally {
+      delete root.dataset.shell;
+    }
+  });
+
   it("uses offsetTop independently of document scrolling", () => {
     renderHook(() => useOnScreenKeyboard());
     viewport.offsetTop = 70;

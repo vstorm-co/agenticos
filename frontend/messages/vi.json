@@ -5167,9 +5167,15 @@
     "retryInvitation": "Thử lại",
     "searchJump": "Tìm kiếm hoặc chuyển nhanh đến…",
     "offline": {
-      "noNetwork": "Bạn đang ngoại tuyến. Tin nhắn bạn viết sẽ được gửi khi có mạng trở lại.",
+      "noNetwork": "Bạn đang ngoại tuyến. Khi có mạng, hãy mở từng cuộc trò chuyện để gửi các tin nhắn đang chờ.",
       "savedCopy": "Bạn đang ngoại tuyến. Đang hiển thị dữ liệu đã lưu trên thiết bị này lúc {time}.",
-      "outboxWaiting": "{count, plural, =1 {1 tin nhắn đang chờ gửi} other {# tin nhắn đang chờ gửi}}",
+      "outboxWaiting": "{count, plural, other {# tin nhắn}} trong {chats, plural, other {# cuộc trò chuyện}}",
+      "viewOutbox": "Xem hàng đợi",
+      "outboxHint": "Khi có mạng, hãy mở từng cuộc trò chuyện để gửi tin nhắn đang chờ. Bạn có thể tiếp tục gửi hoặc gửi lại tin nhắn bị từ chối trong cuộc trò chuyện đó.",
+      "queuedCount": "Đang chờ {count}",
+      "pausedCount": "Tạm dừng {count}",
+      "refusedCount": "Bị từ chối {count}",
+      "untitled": "Cuộc trò chuyện {id}",
       "unreachable": "Không kết nối được máy chủ. Đang hiển thị dữ liệu đã lưu trên thiết bị này lúc {time}."
     },
     "install": {
@@ -13053,9 +13059,11 @@
       "callTitle": "Đang gọi với {agent}",
       "callBody": "Chạm để quay lại cuộc gọi.",
       "callAsking": "Nó đang hỏi bạn điều gì đó - chạm để trả lời.",
+      "requestUnavailable": "Yêu cầu này đã hết hạn hoặc không còn khả dụng.",
       "reviewApproval": "Xem xét phê duyệt"
     },
     "share": {
+      "pickerFailed": "Không thể mở trình chọn. Hãy kiểm tra quyền rồi thử lại.",
       "notAttached": "Không đính kèm được: {names}"
     },
     "setup": {

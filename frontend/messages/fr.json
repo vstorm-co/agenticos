@@ -5005,9 +5005,15 @@
     "retryInvitation": "Réessayer",
     "searchJump": "Rechercher ou accéder à…",
     "offline": {
-      "noNetwork": "Vous êtes hors ligne. Les messages que vous écrivez seront envoyés au retour du réseau.",
+      "noNetwork": "Vous êtes hors ligne. Une fois en ligne, ouvrez chaque conversation pour envoyer les messages en attente.",
       "savedCopy": "Vous êtes hors ligne. Affichage de ce qui a été enregistré sur cet appareil à {time}.",
-      "outboxWaiting": "{count, plural, =1 {1 message en attente d’envoi} other {# messages en attente d’envoi}}",
+      "outboxWaiting": "{count, plural, one {# message} other {# messages}} dans {chats, plural, one {# conversation} other {# conversations}}",
+      "viewOutbox": "Voir la file",
+      "outboxHint": "Une fois en ligne, ouvrez chaque conversation pour envoyer les messages en attente. Vous pouvez y reprendre les envois en pause ou renvoyer les messages refusés.",
+      "queuedCount": "En attente {count}",
+      "pausedCount": "En pause {count}",
+      "refusedCount": "Refusés {count}",
+      "untitled": "Conversation {id}",
       "unreachable": "Impossible de joindre le serveur. Affichage de ce qui a été enregistré sur cet appareil à {time}."
     },
     "staleRead": "Une partie de cette page a cessé de se mettre à jour et peut être obsolète. {reason}",
@@ -12375,9 +12381,11 @@
       "callTitle": "En appel avec {agent}",
       "callBody": "Touchez pour revenir à l’appel.",
       "callAsking": "Il vous pose une question - touchez pour répondre.",
+      "requestUnavailable": "Cette demande a expiré ou n’est plus disponible.",
       "reviewApproval": "Examiner l’approbation"
     },
     "share": {
+      "pickerFailed": "Impossible d’ouvrir le sélecteur. Vérifiez les autorisations et réessayez.",
       "notAttached": "Impossible de joindre : {names}"
     },
     "setup": {

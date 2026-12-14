@@ -87,6 +87,7 @@ export function PullToRefresh() {
 
     const onStart = (event: TouchEvent) => {
       if (busy || event.touches.length !== 1 || !atTop(event.target, scroller)) return;
+      if (event.target instanceof Element && event.target.closest("[data-chat-home-inbox]")) return;
       distance.stop();
       start = { x: event.touches[0]!.clientX, y: event.touches[0]!.clientY };
       pulling = false;

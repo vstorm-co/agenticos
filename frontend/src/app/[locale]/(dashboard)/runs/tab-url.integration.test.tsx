@@ -204,6 +204,27 @@ describe("the open tab in the URL", () => {
     expect(url().searchParams.get("tab")).toBeNull();
   });
 
+  it("keeps a revoked approval link visible until the reader dismisses the notice", async () => {
+    serve(["runs:view"]);
+    arriveAt("tab=approvals&approval=ap-1&approvalRun=run-1&agent=a-1");
+
+    render(<RunsPage />, { wrapper });
+
+    const dialog = await screen.findByRole("dialog", { name: "Review approval" });
+    expect(dialog).toHaveTextContent("This request has expired or is no longer available.");
+    expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Reject" })).toBeNull();
+    expect(vi.mocked(apiClient.get).mock.calls.some(([route]) => route === "/approvals")).toBe(
+      false,
+    );
+
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(url().search).toBe("?agent=a-1"));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(tab(/^Runs/)).toHaveAttribute("aria-selected", "true");
+    expect(apiClient.post).not.toHaveBeenCalled();
+  });
+
   it("opens a workflow approval directly assigned to a reader without the tool queue permission", async () => {
     serve(["runs:view"], { requested: [ASSIGNED_STEP] });
     arriveAt("tab=approvals");

@@ -39,6 +39,9 @@ it("opens cases by question and restricts delete to editors", async () => {
 it("opens a case once from its side-panel control or Edit menu without triggering the row", async () => {
   const open = vi.fn();
   render(<CasesTable cases={[item]} onOpen={open} onRemove={vi.fn()} />);
+  for (const name of ["Open case", "Case actions"]) {
+    expect(screen.getByRole("button", { name })).toHaveClass("touch:size-12");
+  }
   await userEvent.click(screen.getByRole("button", { name: "Open case" }));
   expect(open).toHaveBeenCalledExactlyOnceWith(item);
   await userEvent.click(screen.getByRole("button", { name: "Case actions" }));
