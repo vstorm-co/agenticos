@@ -4,6 +4,8 @@ import { toast } from "sonner";
 
 import AccountSettingsPage from "./page";
 import { apiClient } from "@/lib/api-client";
+import { useAuthStore } from "@/stores/auth-store";
+import type { User } from "@/types";
 
 vi.mock("@/components/dashboard/active-sessions", () => ({
   ActiveSessions: () => <div>Session list</div>,
@@ -29,16 +31,34 @@ vi.mock("@/components/memory/forget-me", () => ({
 }));
 vi.mock("@/components/settings/acting-credentials", () => ({
   ActingCredentialsSection: () => <div>What acts as you</div>,
+  RevokeCredentialsChoice: ({
+    checked,
+    onCheckedChange,
+    disabled,
+  }: {
+    checked: boolean;
+    onCheckedChange: (checked: boolean) => void;
+    disabled?: boolean;
+  }) => (
+    <input
+      type="checkbox"
+      aria-label="Also revoke"
+      checked={checked}
+      disabled={disabled}
+      onChange={(event) => onCheckedChange(event.target.checked)}
+    />
+  ),
 }));
 vi.mock("@/lib/api-client", async () => ({
   ...(await vi.importActual<typeof import("@/lib/api-client")>("@/lib/api-client")),
-  apiClient: { post: vi.fn(), delete: vi.fn() },
+  apiClient: { post: vi.fn(), delete: vi.fn(), get: vi.fn() },
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 beforeEach(() => {
   vi.clearAllMocks();
   auth.impersonation = false;
+  useAuthStore.setState({ user: null });
 });
 
 /** The password form stays a one-line row until somebody asks to change it. */
@@ -110,6 +130,7 @@ describe("account security form", () => {
       expect(apiClient.post).toHaveBeenCalledWith("/auth/password/change", {
         current_password: "old-secret",
         new_password: "new-secret",
+        revoke_credentials: false,
       }),
     );
     await waitFor(() => expect(screen.queryByLabelText("New password")).toBeNull());
@@ -129,9 +150,51 @@ describe("account security form", () => {
     expect(screen.getByLabelText("New password")).toHaveValue("new-secret");
   });
 
-  it("keeps integration management separate from changing the password", () => {
+  it("keeps integrations unless the person ticks the choice, and then asks to review them", async () => {
+    const user = { id: "u1", email: "ada@example.com" } as User;
+    useAuthStore.setState({ user });
+    vi.mocked(apiClient.post).mockResolvedValue({});
+    vi.mocked(apiClient.get).mockResolvedValue({ credential_review_at: "2026-12-14T10:00:00Z" });
     render(<AccountSettingsPage />);
-    expect(screen.queryByRole("checkbox")).toBeNull();
-    expect(screen.getByText("What acts as you")).toBeInTheDocument();
+    openPasswordForm();
+    expect(screen.getByRole("checkbox", { name: "Also revoke" })).not.toBeChecked();
+    fill("new-secret");
+    fireEvent.click(screen.getByRole("button", { name: "Update password" }));
+
+    await waitFor(() =>
+      expect(useAuthStore.getState().user?.credential_review_at).toBe("2026-12-14T10:00:00Z"),
+    );
+    expect(apiClient.get).toHaveBeenCalledWith("/users/me");
+    expect(toast.success).toHaveBeenCalledWith("Password updated");
+  });
+
+  it("revokes what acts as the person in the same change when they choose it", async () => {
+    vi.mocked(apiClient.post).mockResolvedValue({});
+    render(<AccountSettingsPage />);
+    openPasswordForm();
+    fill("new-secret");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Also revoke" }));
+    fireEvent.click(screen.getByRole("button", { name: "Update password" }));
+
+    await waitFor(() =>
+      expect(apiClient.post).toHaveBeenCalledWith("/auth/password/change", {
+        current_password: "old-secret",
+        new_password: "new-secret",
+        revoke_credentials: true,
+      }),
+    );
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith(
+        "Password updated. Everything that acted as you was revoked.",
+      ),
+    );
+    expect(apiClient.get).not.toHaveBeenCalled();
+  });
+
+  it("does not offer the choice to an administrator acting as the person", () => {
+    auth.impersonation = true;
+    render(<AccountSettingsPage />);
+    openPasswordForm();
+    expect(screen.getByRole("checkbox", { name: "Also revoke" })).toBeDisabled();
   });
 });

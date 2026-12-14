@@ -30301,7 +30301,15 @@
     "cancel": "Annuler",
     "revoked": "{count, plural, =0 {Rien à révoquer} =1 {1 identifiant révoqué} other {# identifiants révoqués}}",
     "failedRevoke": "Impossible de les révoquer. Réessayez.",
-    "failedLoad": "Impossible de charger ce qui agit en votre nom."
+    "failedLoad": "Impossible de charger ce qui agit en votre nom.",
+    "alsoRevoke": "Révoquer aussi tout ce qui agit en mon nom",
+    "alsoRevokeHint": "Les clés API, les applications connectées, les comptes de chat associés et les secrets de signature des routines et des webhooks de workflow cessent de fonctionner, dans toutes les organisations.",
+    "passwordChangedAndRevoked": "Mot de passe modifié. Tout ce qui agissait en votre nom a été révoqué.",
+    "passwordResetAndRevoked": "Mot de passe réinitialisé. Tout ce qui agissait en votre nom a été révoqué.",
+    "reviewTitle": "Votre mot de passe a changé. Ces éléments peuvent encore agir en votre nom",
+    "reviewDescription": "Le changement de mot de passe a mis fin à vos sessions, pas à ceci. Si vous n'en reconnaissez pas un, révoquez tout.",
+    "keep": "Les conserver",
+    "failedDismiss": "Impossible de fermer. Réessayez."
   },
   "housekeeping": {
     "reasons": {

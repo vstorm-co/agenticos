@@ -3,7 +3,13 @@ import { renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { useActingCredentials, useRevokeActingCredentials } from "./use-acting-credentials";
+import {
+  useActingCredentials,
+  useDismissCredentialReview,
+  useRevokeActingCredentials,
+} from "./use-acting-credentials";
+import { useAuthStore } from "@/stores/auth-store";
+import type { User } from "@/types";
 
 const get = vi.fn();
 const post = vi.fn();
@@ -21,7 +27,16 @@ function wrapper(client: QueryClient) {
   };
 }
 
-beforeEach(() => vi.clearAllMocks());
+const REVIEWING = {
+  id: "u1",
+  email: "ada@example.com",
+  credential_review_at: "2026-12-14T10:00:00Z",
+} as User;
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  useAuthStore.setState({ user: null });
+});
 
 describe("what acts as the signed-in person", () => {
   it("is read across every organization, from one address", async () => {
@@ -57,5 +72,43 @@ describe("what acts as the signed-in person", () => {
 
     expect(post).toHaveBeenCalledWith("/users/me/credentials/revoke");
     expect(invalidate).toHaveBeenCalledWith();
+  });
+});
+
+describe("the review a password change left open", () => {
+  it("closes when the person keeps what acts as them", async () => {
+    useAuthStore.setState({ user: REVIEWING });
+    post.mockResolvedValue(undefined);
+
+    const { result } = renderHook(() => useDismissCredentialReview(), {
+      wrapper: wrapper(new QueryClient()),
+    });
+    await result.current.mutateAsync();
+
+    expect(post).toHaveBeenCalledWith("/users/me/credentials/review/dismiss");
+    expect(useAuthStore.getState().user?.credential_review_at).toBeNull();
+  });
+
+  it("closes when everything is revoked", async () => {
+    useAuthStore.setState({ user: REVIEWING });
+    post.mockResolvedValue({ api_keys: 1 });
+
+    const { result } = renderHook(() => useRevokeActingCredentials(), {
+      wrapper: wrapper(new QueryClient()),
+    });
+    await result.current.mutateAsync();
+
+    expect(useAuthStore.getState().user?.credential_review_at).toBeNull();
+  });
+
+  it("leaves a signed-out store as it is", async () => {
+    post.mockResolvedValue(undefined);
+
+    const { result } = renderHook(() => useDismissCredentialReview(), {
+      wrapper: wrapper(new QueryClient()),
+    });
+    await result.current.mutateAsync();
+
+    expect(useAuthStore.getState().user).toBeNull();
   });
 });

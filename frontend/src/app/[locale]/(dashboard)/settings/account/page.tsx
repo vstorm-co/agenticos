@@ -26,13 +26,18 @@ import {
 import { getErrorMessage } from "@/lib/api-error";
 import { ActiveSessions } from "@/components/dashboard/active-sessions";
 import { ForgetMyself } from "@/components/memory/forget-me";
-import { ActingCredentialsSection } from "@/components/settings/acting-credentials";
+import {
+  ActingCredentialsSection,
+  RevokeCredentialsChoice,
+} from "@/components/settings/acting-credentials";
 import { BlockedMembersSection } from "@/components/settings/blocked-members";
 import { SecurityActivitySection } from "@/components/settings/account-activity";
 import { PreConfirmationReview } from "@/components/settings/pre-confirmation-review";
 import { TotpSettings } from "@/components/settings/totp-settings";
 import { SectionCard, SettingsFold } from "@/components/settings/settings-section";
 import { useAuth } from "@/hooks";
+import { useAuthStore } from "@/stores/auth-store";
+import type { User } from "@/types";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { useTranslations } from "next-intl";
 
@@ -42,12 +47,14 @@ export default function AccountSettingsPage() {
   const t = useTranslations("pages.settings");
   const nav = useTranslations("nav");
   const tf = useTranslations("settingsFold");
+  const tc = useTranslations("actingCredentials");
   // Changing a password is rare: one row with a button until somebody means to.
   const [changingPassword, setChangingPassword] = useState(false);
   const { user, logout } = useAuth();
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [revokeCredentials, setRevokeCredentials] = useState(false);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
@@ -65,12 +72,24 @@ export default function AccountSettingsPage() {
       await apiClient.post("/auth/password/change", {
         current_password: currentPassword,
         new_password: newPassword,
+        revoke_credentials: revokeCredentials,
       });
-      toast.success(t("passwordUpdated"));
+      toast.success(revokeCredentials ? tc("passwordChangedAndRevoked") : t("passwordUpdated"));
       setCurrentPassword("");
       setChangingPassword(false);
       setNewPassword("");
       setConfirmPassword("");
+      setRevokeCredentials(false);
+      if (!revokeCredentials) {
+        // What the change left acting as the person is shown by the console's layout.
+        const me = await apiClient.get<User>("/users/me");
+        const current = useAuthStore.getState().user;
+        if (current) {
+          useAuthStore
+            .getState()
+            .setUser({ ...current, credential_review_at: me.credential_review_at ?? null });
+        }
+      }
     } catch (err) {
       toast.error(
         err instanceof ApiError ? getErrorMessage(err, tErrors) : t("failedUpdatePassword"),
@@ -149,6 +168,13 @@ export default function AccountSettingsPage() {
                   autoComplete="new-password"
                 />
               </FormField>
+              <div className="sm:col-span-2">
+                <RevokeCredentialsChoice
+                  checked={revokeCredentials}
+                  onCheckedChange={setRevokeCredentials}
+                  disabled={saving || Boolean(user?.impersonation)}
+                />
+              </div>
             </div>
             <div className="mt-5 flex gap-2">
               <Button

@@ -29037,7 +29037,15 @@
     "cancel": "İptal",
     "revoked": "{count, plural, =0 {İptal edilecek bir şey yok} =1 {1 kimlik bilgisi iptal edildi} other {# kimlik bilgisi iptal edildi}}",
     "failedRevoke": "İptal edilemedi. Yeniden deneyin.",
-    "failedLoad": "Sizin adınıza işlem yapanlar yüklenemedi."
+    "failedLoad": "Sizin adınıza işlem yapanlar yüklenemedi.",
+    "alsoRevoke": "Benim adıma hareket eden her şeyi de iptal et",
+    "alsoRevokeHint": "API anahtarları, bağlı uygulamalar, bağlı sohbet hesapları ve rutinlerle iş akışı webhook'larının imzalama sırları tüm organizasyonlarda çalışmayı durdurur.",
+    "passwordChangedAndRevoked": "Parola güncellendi. Sizin adınıza hareket eden her şey iptal edildi.",
+    "passwordResetAndRevoked": "Parola sıfırlandı. Sizin adınıza hareket eden her şey iptal edildi.",
+    "reviewTitle": "Parolanız değişti. Bunlar hâlâ sizin adınıza hareket edebilir",
+    "reviewDescription": "Parolayı değiştirmek oturumlarınızı sonlandırdı, bunları değil. Birini tanımıyorsanız hepsini iptal edin.",
+    "keep": "Koru",
+    "failedDismiss": "Kapatılamadı. Yeniden deneyin."
   },
   "housekeeping": {
     "reasons": {
