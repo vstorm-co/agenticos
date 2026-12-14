@@ -62,6 +62,20 @@ async def _issue(w: World, principal: str, *scopes: Perm) -> tuple[str, UUID]:
     return created.key, created.id
 
 
+async def _issue_forced(w: World, principal: str, *scopes: Perm) -> tuple[str, UUID]:
+    """Mint a key for use-side cases even when issuance policy would refuse (F-901)."""
+    ctx = await w.setup_ctx(principal)
+    raw, row = await ApiKeyService(w.db)._mint(
+        organization_id=ctx.organization_id,
+        user_id=ctx.subject_id,
+        name=f"{principal} forced",
+        scopes=[perm.value for perm in scopes],
+        expires_at=None,
+        oauth_grant_id=None,
+    )
+    return raw, row.id
+
+
 async def _row(w: World, raw: str) -> ApiKey:
     found = await w.db.execute(select(ApiKey).where(ApiKey.prefix == api_key_prefix(raw)))
     return found.scalar_one()
@@ -234,12 +248,16 @@ async def _(w: World) -> Outcome:
 @case("M-KEY-008")
 async def _(w: World) -> Outcome:
     body = {"name": "script", "scopes": [Perm.RUNS_VIEW.value]}
-    return await outcome(lambda: w.call("P-APP-ADMIN-MEMBER", "POST", "/api-keys", json=body))
+    return await outcome(
+        lambda: w.call("P-APP-ADMIN-MEMBER", "POST", "/api-keys", json=body),
+        refused_by="You cannot grant what you do not hold",
+    )
 
 
 @case("M-KEY-009")
 async def _(w: World) -> Outcome:
-    raw, _ = await _issue(w, "P-APP-ADMIN-MEMBER", Perm.RUNS_VIEW)
+    # Issuance refuses this scope (M-KEY-008); mint directly to pin use-time refusal.
+    raw, _ = await _issue_forced(w, "P-APP-ADMIN-MEMBER", Perm.RUNS_VIEW)
     return await outcome(lambda: w.present("P-KEY-APP-ADMIN", raw, "GET", "/runs", org=None))
 
 
@@ -469,7 +487,7 @@ async def _(w: World) -> Outcome:
 @case("M-KEY-041")
 async def _(w: World) -> Outcome:
     agent = await w.agent("P-MEMBER", PRIVATE)
-    raw, _ = await _issue(w, "P-APP-ADMIN-MEMBER", Perm.AGENTS_RUN)
+    raw, _ = await _issue_forced(w, "P-APP-ADMIN-MEMBER", Perm.AGENTS_RUN)
     ctx = await _key_ctx(w, "P-KEY-APP-ADMIN", raw)
     return await _delegate_check(w, ctx, agent.id)
 
@@ -497,7 +515,7 @@ async def _(w: World) -> Outcome:
 @case("M-KEY-045")
 async def _(w: World) -> Outcome:
     project = await _project(w, "P-MEMBER")
-    raw, _ = await _issue(w, "P-APP-ADMIN-MEMBER", Perm.PROJECTS_USE)
+    raw, _ = await _issue_forced(w, "P-APP-ADMIN-MEMBER", Perm.PROJECTS_USE)
     ctx = await _key_ctx(w, "P-KEY-APP-ADMIN", raw)
     return await _project_access(w, ctx, project)
 
@@ -603,8 +621,8 @@ async def _(w: World) -> Outcome:
     async def catalog() -> object:
         response = await w.call("P-APP-ADMIN-MEMBER", "GET", "/api-keys/scopes")
         if response.is_success:
-            assert Perm.RUNS_VIEW.value in response.json()["scopes"], (
-                "the catalog no longer offers an app admin what their role lacks"
+            assert Perm.RUNS_VIEW.value not in response.json()["scopes"], (
+                "F-901: catalog must not offer an app admin what their Viewer role lacks"
             )
         return response
 
@@ -613,7 +631,7 @@ async def _(w: World) -> Outcome:
 
 @case("M-KEY-060")
 async def _(w: World) -> Outcome:
-    raw, _ = await _issue(w, "P-APP-ADMIN-MEMBER", Perm.RUNS_VIEW)
+    raw, _ = await _issue_forced(w, "P-APP-ADMIN-MEMBER", Perm.RUNS_VIEW)
     return await outcome(
         lambda: w.present("P-KEY-APP-ADMIN", raw, "GET", "/users/me/preferences", org=None)
     )
@@ -633,7 +651,7 @@ async def _(w: World) -> Outcome:
 
 @case("M-KEY-063")
 async def _(w: World) -> Outcome:
-    raw, _ = await _issue(w, "P-APP-ADMIN-MEMBER", Perm.RUNS_VIEW)
+    raw, _ = await _issue_forced(w, "P-APP-ADMIN-MEMBER", Perm.RUNS_VIEW)
     return await outcome(
         lambda: w.present(
             "P-KEY-APP-ADMIN",

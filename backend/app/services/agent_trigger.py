@@ -49,7 +49,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.system_agents import refuse_system_agent
 from app.core import event_prompt
-from app.core.audit import current_impersonator, record_audit, set_acting_trigger
+from app.core.audit import record_audit, set_acting_trigger
 from app.core.background import spawn_after_commit, spawn_after_rollback
 from app.core.cron import cron_has_next
 from app.core.cron import schedule_next as _next_fire
@@ -369,17 +369,13 @@ def _refuse_past_end(ends_at: datetime | None) -> None:
 def _acts_as_themselves(ctx: AuthContext, person: UUID | None) -> bool:
     """Whether this caller is `person`, in person, and so may let a trigger act as them (#2027).
 
-    A key or MCP token the person issued is them acting, as their session is.
-    Not an administrator acting as them through impersonation - the #1438 rule for
-    every identity binding - and not an agent's run credential outside their
-    private chat, which could be following a prompt nobody vetted.
+    Owned by :mod:`app.services.personal_policy` (M5). A key or MCP token the person
+    issued is them acting, as their session is. Not an administrator impersonating
+    them, and not an agent's run credential outside their private chat.
     """
-    return (
-        person is not None
-        and ctx.user_id == person
-        and ctx.acts_in_person
-        and current_impersonator() is None
-    )
+    from app.services.personal_policy import is_person_for
+
+    return is_person_for(ctx, person)
 
 
 _WHAT_IT_DOES = (

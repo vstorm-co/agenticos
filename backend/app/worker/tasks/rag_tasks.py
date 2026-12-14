@@ -1238,6 +1238,7 @@ async def _refreshable_source_account(
     organization_id: UUID,
     connection_id: UUID,
     provider: Literal["google", "microsoft", "slack", "odoo"],
+    person_id: UUID | None = None,
 ) -> AccountToken:
     from pydantic import SecretStr
 
@@ -1246,7 +1247,10 @@ async def _refreshable_source_account(
     async def grant() -> AccountToken:
         async with get_worker_db_context() as token_db:
             return await IntegrationService(token_db).source_token(
-                organization_id=organization_id, connection_id=connection_id, provider=provider
+                organization_id=organization_id,
+                connection_id=connection_id,
+                provider=provider,
+                person_id=person_id,
             )
 
     async def renew() -> SecretStr:
@@ -1893,6 +1897,7 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
                     "slack": "slack",
                     "odoo": "odoo",
                 }[source.connector_type],
+                person_id=source.created_by_user_id,
             )
         else:
             # Read the credential and its generation from the same row.

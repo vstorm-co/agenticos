@@ -196,27 +196,20 @@ entries:
     resource: org-visible published agent owned by P-OWNER, with one widget
     action: list the agent's widgets
     entry_point: AgentEmbedService.list_for_agent
-    expected: not_found
+    expected: allowed
     source:
       - plan §M0 characterization tests (widgets/channels)
-    pinned_as: suspicious
+    pinned_as: current
     finding_ids:
       - F-924
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-009]
+    note: F-924 fixed in M5 - list_for_agent passes agents:view, matching the docstring.
     filled_by: agent:channels_widgets-matrix-filler
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_embed.py:177
-        shows: The docstring says listing needs only agents:view.
-      - ref: backend/app/services/agent_embed.py:181
-        shows: The code calls get with no perm.
-      - ref: backend/app/services/agent_registry.py:1332
-        shows: The default permission of AgentRegistryService.get is agents:configuration.
-      - ref: backend/app/core/permissions.py:423
-        shows: Member holds agents:configuration at OWN only (agents:view at SHARED would reach this org-visible agent).
-      - ref: backend/app/services/agent_registry.py:1350
-        shows: A refusal by resolve_access is raised as NotFoundError (Agent not found).
+      - ref: backend/app/services/agent_embed.py:list_for_agent
+        shows: get is called with perm=agents:view.
   - id: M-CHN-010
     principal: P-KEY-READONLY
     resource: private published agent owned by P-OWNER; edit grant to P-MEMBER (the key's issuer)
@@ -555,27 +548,20 @@ entries:
     resource: org-visible published agent owned by P-OWNER, bound to a bot
     action: list where the agent is available
     entry_point: AgentExposureService.list_for_agent
-    expected: not_found
+    expected: allowed
     source:
       - plan §M0 characterization tests (widgets/channels)
-    pinned_as: suspicious
+    pinned_as: current
     finding_ids:
       - F-924
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-023]
+    note: F-924 fixed in M5 - list_for_agent passes agents:view, matching the docstring.
     filled_by: agent:channels_widgets-matrix-filler
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_exposure.py:223
-        shows: The docstring says listing requires only agents:view.
-      - ref: backend/app/services/agent_exposure.py:227
-        shows: The code calls get with no perm.
-      - ref: backend/app/services/agent_registry.py:1332
-        shows: The default permission of AgentRegistryService.get is agents:configuration.
-      - ref: backend/app/core/permissions.py:423
-        shows: Member holds agents:configuration at OWN only.
-      - ref: backend/app/services/agent_registry.py:1350
-        shows: A refusal by resolve_access is raised as NotFoundError (Agent not found).
+      - ref: backend/app/services/agent_exposure.py:list_for_agent
+        shows: get is called with perm=agents:view.
   - id: M-CHN-024
     principal: P-BUILDER
     resource: a Slack bot in org A

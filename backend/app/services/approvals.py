@@ -25,7 +25,7 @@ from app.agents.capabilities.approval import private_approval_fields
 from app.agents.capabilities.channel_tools._directory import ChannelDestination
 from app.agents.factory import redacts_question_secrets
 from app.agents.spec import AgentSpec
-from app.core.audit import current_impersonator, record_audit
+from app.core.audit import record_audit
 from app.core.background import spawn_after_commit
 from app.core.config import settings
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
@@ -50,6 +50,20 @@ from app.repositories import background_job as job_repo
 from app.repositories import workflow_run as workflow_run_repo
 from app.repositories.agent_run import ApprovalFilters, ApprovalRow
 from app.schemas.agent_run import ToolConsentRead
+from app.services.approval_policy import (
+    answers_for,
+    described_for,
+    may_approve,
+    may_decide,
+    runs_as_its_person,
+)
+from app.services.approval_policy import (
+    own_run as _own_run_facts,
+)
+
+# Re-export for callers that still import from this module (ty needs the bind).
+may_decide = may_decide
+may_approve = may_approve
 from app.services.channels.handback import (
     EXPIRED_NOTICE,
     STRANDED_NOTICE,
@@ -107,74 +121,11 @@ def _parked_tool_call_ids(run: AgentRun) -> list[str]:
 
 
 def _own_run(ctx: AuthContext, run_user_id: UUID | None) -> bool:
-    return ctx.user_id is not None and ctx.api_key_id is None and run_user_id == ctx.user_id
-
-
-def described_for(ctx: AuthContext, person_id: UUID | None, *, platform_call: bool) -> bool:
-    """Whether `ctx` may read the stored description of a parked call.
-
-    A platform call is described with the names its run's person may read - an
-    agent, a skill, a dataset - so only that person reads them; everyone else
-    decides from its arguments. Any other call's description has its own rule.
-    """
-    return not platform_call or _own_run(ctx, person_id)
-
-
-def runs_as_its_person(*, always_asks: bool, platform_call: bool) -> bool:
-    """Whether this is a call of the platform's own tools that always asks.
-
-    Such a call runs with the platform authority of the person its run acts for,
-    so only that person's answer may release it. `platform_call` is the mark the
-    platform binding put on the tool and the call recorded when it parked, never
-    a reading of its name, which a binding may rename to anything.
-    """
-    return always_asks and platform_call
-
-
-def answers_for(ctx: AuthContext, person_id: UUID | None) -> bool:
-    """Whether `ctx` is `person_id`, signed in as themselves.
-
-    Neither a key, the person's own included, nor an administrator impersonating
-    them gives the fresh answer a call that always asks waits for.
-    """
-    return (
-        _own_run(ctx, person_id)
-        and not ctx.subject_is_publisher_fallback
-        and current_impersonator() is None
+    return _own_run_facts(
+        user_id=ctx.user_id,
+        person_id=run_user_id,
+        credential_is_key=ctx.api_key_id is not None,
     )
-
-
-def may_decide(
-    ctx: AuthContext, *, always_asks: bool, platform_call: bool, person_id: UUID | None
-) -> bool:
-    """Whether `ctx` may answer this parked call at all.
-
-    `approvals:decide`, or the call's own person answering their own platform call
-    that always asks, which needs no permission beyond being that person.
-    """
-    return ctx.has(Perm.APPROVALS_DECIDE) or (
-        runs_as_its_person(always_asks=always_asks, platform_call=platform_call)
-        and answers_for(ctx, person_id)
-    )
-
-
-def may_approve(
-    ctx: AuthContext,
-    *,
-    tool_id: str,
-    always_asks: bool,
-    platform_call: bool,
-    person_id: UUID | None,
-    content_hidden: bool,
-) -> bool:
-    """Whether an approval from `ctx` would be accepted, so a surface offers Approve."""
-    if always_asks and content_hidden:
-        return False
-    if tool_id == "agenticos_change_deployment" and not ctx.is_app_admin:
-        return False
-    if runs_as_its_person(always_asks=always_asks, platform_call=platform_call):
-        return answers_for(ctx, person_id)
-    return ctx.has(Perm.APPROVALS_DECIDE)
 
 
 async def past_own_platform_call(db: AsyncSession, ctx: AuthContext, run: AgentRun) -> bool:
@@ -480,6 +431,67 @@ class ApprovalService:
             or not await resolve_access(self.db, ctx, agent, Perm.AGENTS_VIEW, resource_type=AGENT)
         }
 
+    async def _enforce_parked_decision(
+        self,
+        ctx: AuthContext,
+        *,
+        approved: bool,
+        approval_id: UUID,
+        tool_id: str,
+        always_asks: bool,
+        platform_call: bool,
+        person_id: UUID | None,
+        content_hidden: bool,
+    ) -> None:
+        """Refuse unless the engine allows this approve or reject."""
+        from app.services.authz import (
+            Action,
+            AuthorizationService,
+            ParkedCallTarget,
+            PrincipalService,
+        )
+        from app.services.authz.types import Reason
+
+        decision = await AuthorizationService(self.db).authorize(
+            PrincipalService.context_facts(ctx),
+            Action.APPROVALS_APPROVE if approved else Action.APPROVALS_REJECT,
+            ParkedCallTarget(
+                organization_id=ctx.organization_id,
+                acts_for_user_id=person_id,
+                tool_id=tool_id,
+                always_asks=always_asks,
+                platform_call=platform_call,
+                content_hidden=content_hidden,
+                subject_is_publisher_fallback=ctx.subject_is_publisher_fallback,
+            ),
+        )
+        if decision.allowed:
+            return
+        if decision.reason is Reason.DEPLOYMENT_ADMIN:
+            raise AuthorizationError(
+                message="An application administrator must approve this deployment change"
+            )
+        if decision.reason is Reason.PERSON_ONLY:
+            raise AuthorizationError(
+                message=(
+                    "Only the person this run acts for may approve this platform call, "
+                    "signed in as themselves; you may reject it"
+                ),
+                details={"approval_id": approval_id},
+            )
+        if decision.reason is Reason.CONTENT_HIDDEN:
+            raise AuthorizationError(
+                message=(
+                    "Only somebody who can see the run this call came from may approve it; "
+                    "you may reject it"
+                ),
+                details={"approval_id": approval_id},
+            )
+        raise AuthorizationError(
+            message="Deciding this tool call needs approvals:decide",
+            details={"permission": Perm.APPROVALS_DECIDE.value},
+        )
+
     async def decide(
         self,
         ctx: AuthContext,
@@ -548,44 +560,19 @@ class ApprovalService:
             and await run_redacts_question_secrets(self.db, run)
         ):
             note = scrubbed(note)
-        if not may_decide(
+        content_hidden = bool(
+            approved and approval.always_asks and await self.hidden_fields(ctx, approval)
+        )
+        await self._enforce_parked_decision(
             ctx,
+            approved=approved,
+            approval_id=approval_id,
+            tool_id=approval.tool_id,
             always_asks=approval.always_asks,
             platform_call=approval.platform_call,
             person_id=person_id,
-        ):
-            raise AuthorizationError(
-                message="Deciding this tool call needs approvals:decide",
-                details={"permission": Perm.APPROVALS_DECIDE.value},
-            )
-
-        # This namespace is reserved for the platform; MCP tools are not capability aliases.
-        if approved and approval.tool_id == "agenticos_change_deployment" and not ctx.is_app_admin:
-            raise AuthorizationError(
-                message="An application administrator must approve this deployment change"
-            )
-        if (
-            approved
-            and runs_as_its_person(
-                always_asks=approval.always_asks, platform_call=approval.platform_call
-            )
-            and not answers_for(ctx, person_id)
-        ):
-            raise AuthorizationError(
-                message=(
-                    "Only the person this run acts for may approve this platform call, "
-                    "signed in as themselves; you may reject it"
-                ),
-                details={"approval_id": approval_id},
-            )
-        if approved and approval.always_asks and await self.hidden_fields(ctx, approval):
-            raise AuthorizationError(
-                message=(
-                    "Only somebody who can see the run this call came from may approve it; "
-                    "you may reject it"
-                ),
-                details={"approval_id": approval_id},
-            )
+            content_hidden=content_hidden,
+        )
         if remember_scope is not None:
             if approval.mcp_app_tool_call_id is not None:
                 raise BadRequestError(message="A page action must be approved separately each time")
@@ -630,18 +617,18 @@ class ApprovalService:
 
     @staticmethod
     def can_remember_in_run(ctx: AuthContext, run: AgentRun | None) -> bool:
-        return (
-            run is not None
-            and run.surface == RunSurface.WEB.value
-            and run.user_id == ctx.user_id
-            and ctx.user_id is not None
-            and ctx.api_key_id is None
-            and not ctx.subject_is_publisher_fallback
-            and current_impersonator() is None
-            and run.parent_run_id is None
-            and run.conversation_id is not None
-            and run.agent_version_id is not None
-            and run.test_spec is None
+        from app.services.approval_policy import can_remember_in_run as policy_can_remember
+
+        if run is None:
+            return False
+        return policy_can_remember(
+            ctx,
+            run_user_id=run.user_id,
+            run_surface=run.surface,
+            parent_run_id=run.parent_run_id,
+            conversation_id=run.conversation_id,
+            agent_version_id=run.agent_version_id,
+            test_spec=run.test_spec,
         )
 
     async def _may_remember(self, ctx: AuthContext) -> bool:

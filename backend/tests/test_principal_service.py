@@ -16,13 +16,15 @@ from uuid import UUID, uuid4
 import pytest
 
 from app.core.exceptions import AuthenticationError, NotFoundError
-from app.core.permissions import OrgRoleName, Perm
+from app.core.permissions import AuthContext, OrgRoleName, Perm
 from app.db.models.resource_grant import GrantLevel
 from app.repositories import member as member_repo
 from app.repositories import user as user_repo
 from app.services.access import AGENT, TABLE
 from app.services.api_key import KEY_GONE, ApiKeyService
 from app.services.authz import PrincipalService
+from app.services.authz.policies import app_admin_bypass
+from app.services.authz.types import Credential
 from app.services.workflow_execution.exceptions import PrincipalRevokedError
 
 pytestmark = pytest.mark.anyio
@@ -179,9 +181,7 @@ class TestForDeferredMember:
 
     async def test_a_removed_member_is_nobody(self) -> None:
         with _rows(active=None):
-            assert (
-                await _service().for_deferred_member(organization_id=_ORG, user_id=_USER) is None
-            )
+            assert await _service().for_deferred_member(organization_id=_ORG, user_id=_USER) is None
 
 
 class TestForAgentTool:
@@ -468,3 +468,53 @@ class TestForAgentIdentity:
             asker,
             True,
         )
+
+
+def test_context_facts_session_uses_context_admin_flag() -> None:
+    ctx = AuthContext(
+        user_id=_USER,
+        organization_id=_ORG,
+        role=OrgRoleName.OWNER.value,
+        is_app_admin=True,
+    )
+    principal = PrincipalService.context_facts(ctx, impersonator_id=None)
+    assert principal.account_is_app_admin is True
+    assert principal.credential is Credential.SESSION
+    assert not principal.deployment_admin_granted
+
+
+def test_context_facts_key_effective_bypass_without_explicit_account_fact() -> None:
+    ctx = AuthContext(
+        user_id=_USER,
+        organization_id=_ORG,
+        role=OrgRoleName.OPERATOR.value,
+        is_app_admin=True,
+        api_key_id=uuid4(),
+        key_scopes=frozenset({Perm.APPROVALS_DECIDE}),
+    )
+    principal = PrincipalService.context_facts(ctx, impersonator_id=None)
+    assert principal.account_is_app_admin is True
+    assert principal.deployment_admin_granted is True
+    assert app_admin_bypass(principal)
+
+
+def test_context_facts_optional_account_admin_separate_from_key_bypass() -> None:
+    ctx = AuthContext(
+        user_id=_USER,
+        organization_id=_ORG,
+        role=OrgRoleName.OPERATOR.value,
+        is_app_admin=False,
+        api_key_id=uuid4(),
+        key_scopes=frozenset({Perm.APPROVALS_DECIDE}),
+    )
+    default = PrincipalService.context_facts(ctx, impersonator_id=None)
+    assert default.account_is_app_admin is False
+    assert not default.deployment_admin_granted
+    assert not app_admin_bypass(default)
+
+    with_account = PrincipalService.context_facts(
+        ctx, impersonator_id=None, account_is_app_admin=True
+    )
+    assert with_account.account_is_app_admin is True
+    assert not with_account.deployment_admin_granted
+    assert not app_admin_bypass(with_account)

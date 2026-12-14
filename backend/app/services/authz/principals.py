@@ -499,6 +499,45 @@ class PrincipalService:
             deployment_admin_granted=deployment_admin_granted,
         )
 
+    @staticmethod
+    def context_facts(
+        ctx: AuthContext,
+        *,
+        impersonator_id: UUID | None = None,
+        execution: Execution = Execution.REQUEST,
+        account_is_app_admin: bool | None = None,
+    ) -> Principal:
+        """Facts already carried on a live `AuthContext` (decide paths that still hold one).
+
+        When `impersonator_id` is omitted, the request-scoped impersonator is read.
+
+        `AuthContext.is_app_admin` is the *effective* app-admin bypass flag (on API keys,
+        True only when `deployment:admin` was granted). `Principal.account_is_app_admin`
+        is the *account* fact whether bypass applies. Prefer :meth:`request_facts` when a
+        `User` is available, or pass `account_is_app_admin=user.is_app_admin` when the
+        context only carries the effective flag.
+
+        When `account_is_app_admin` is omitted, it defaults to `ctx.is_app_admin` (correct
+        for sessions; for keys without `deployment:admin` the account fact is unknown).
+        `deployment_admin_granted` is derived from the effective flag and a presented key.
+        """
+        from app.core.audit import current_impersonator
+
+        if impersonator_id is None:
+            impersonator_id = current_impersonator()
+        account_admin = ctx.is_app_admin if account_is_app_admin is None else account_is_app_admin
+        return Principal(
+            subject_id=ctx.subject_id,
+            organization_id=ctx.organization_id,
+            active_member_role=ctx.role or None,
+            account_is_app_admin=account_admin,
+            execution=execution,
+            credential=(Credential.API_KEY if ctx.api_key_id is not None else Credential.SESSION),
+            impersonator_id=impersonator_id,
+            key_scopes=ctx.key_scopes,
+            deployment_admin_granted=bool(ctx.is_app_admin and ctx.api_key_id is not None),
+        )
+
     async def direct_job_facts(self, *, organization_id: UUID, user_id: UUID) -> Principal:
         """Current standing for work started by a session, without a presented credential.
 

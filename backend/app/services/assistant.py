@@ -45,7 +45,7 @@ from app.repositories import (
     organization_repo,
     skill_repo,
 )
-from app.repositories.agent_run import RunFilters
+from app.repositories.agent_run import ApprovalFilters, RunFilters
 from app.schemas.assistant import (
     AssistantConfigurationRead,
     AssistantRead,
@@ -54,6 +54,7 @@ from app.schemas.assistant import (
 )
 from app.services import agent_templates, skill_library
 from app.services.agent_registry import AgentRegistryService, slugify
+from app.services.approvals import ApprovalService
 from app.services.model_profile import choosable_for_others
 from app.services.sandbox_connection import SandboxConnectionService
 from app.services.skills import LibraryRefresh, SkillService
@@ -208,11 +209,10 @@ class AssistantService:
         Each is asked through the same scope its own page uses, so the bubble never
         speaks to something its page would not show.
         """
-        pending = 0
-        if ctx.has(Perm.APPROVALS_DECIDE):
-            _rows, pending = await agent_run_repo.list_approvals(
-                self.db, organization_id=ctx.organization_id, limit=1
-            )
+        # Same reach as GET /approvals and the Inbox count (F-851).
+        _, pending = await ApprovalService(self.db).list_approvals(
+            ctx, filters=ApprovalFilters(outside_live_calls=True), limit=1
+        )
         failed_run_id = None
         if ctx.has(Perm.RUNS_VIEW) and ctx.user_id is not None:
             runs, _total = await agent_run_repo.list_runs(

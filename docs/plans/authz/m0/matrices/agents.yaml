@@ -847,30 +847,24 @@ entries:
   - id: M-AGT-038
     principal: P-BUILDER
     resource: org-visible agent owned by P-OWNER that is the organization's assistant
-    action: view the card (offered can_edit and can_publish)
+    action: view the card (can_edit and can_publish false without org:settings)
     entry_point: AgentRegistryService.card
     expected: allowed
     source:
       - R-079
-    pinned_as: suspicious
+    pinned_as: current
     finding_ids:
       - F-211
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-038]
-    note: The test also asserts the card's can_edit and can_publish are true, which M-AGT-039 and M-AGT-040 then refuse.
+    note: >-
+      F-211 fixed in M5: card still loads (agents:view); can_edit/can_publish are false
+      so they match M-AGT-039/040 refusals.
     filled_by: agent:agents-matrix-filler
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_registry.py:1421
-        shows: card fetches the agent through get with agents:view.
-      - ref: backend/app/services/agent_registry.py:1450
-        shows: card reports can_edit from may_edit (and can_publish from may_publish on the next line).
-      - ref: backend/app/services/agent_registry.py:1470
-        shows: may_edit checks only the system-agent kind and resolve_access, not the assistant row.
-      - ref: backend/app/services/agent_registry.py:1476
-        shows: may_publish checks only the system-agent kind and resolve_access, not the assistant row.
-      - ref: backend/app/core/permissions.py:339
-        shows: Builder holds agents:edit at SHARED.
+      - ref: backend/app/services/agent_registry.py:may_edit
+        shows: may_edit requires _may_change_assistant (org:settings or not the assistant).
   - id: M-AGT-039
     principal: P-BUILDER
     resource: org-visible agent owned by P-OWNER that is the organization's assistant
@@ -879,20 +873,17 @@ entries:
     expected: authorization_error
     source:
       - R-079
-    pinned_as: suspicious
+    pinned_as: current
     finding_ids:
       - F-211
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-039]
+    note: Control - get still refuses edit without org:settings.
     filled_by: agent:agents-matrix-filler
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_registry.py:4548
-        shows: set_metadata fetches the agent through get with agents:edit.
-      - ref: backend/app/services/agent_registry.py:1359
-        shows: get, for anything but view, configuration or run, without org:settings, refuses the assistant and system agents.
-      - ref: backend/app/services/agent_registry.py:1404
-        shows: _refuse_the_assistant raises AuthorizationError for the organization's assistant.
+      - ref: backend/app/services/agent_registry.py:_refuse_the_assistant
+        shows: AuthorizationError for the organization's assistant.
   - id: M-AGT-040
     principal: P-BUILDER
     resource: org-visible draft agent owned by P-OWNER that is the organization's assistant
@@ -901,20 +892,17 @@ entries:
     expected: authorization_error
     source:
       - R-079
-    pinned_as: suspicious
+    pinned_as: current
     finding_ids:
       - F-211
     test: backend/tests/integration/test_authz_matrix_agents.py::test_agents_matrix[M-AGT-040]
+    note: Control - get still refuses publish without org:settings.
     filled_by: agent:agents-matrix-filler
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_registry.py:4070
-        shows: publish fetches the agent through get with agents:publish before validating the draft.
-      - ref: backend/app/services/agent_registry.py:1359
-        shows: get, for anything but view, configuration or run, without org:settings, refuses the assistant and system agents.
-      - ref: backend/app/services/agent_registry.py:1404
-        shows: _refuse_the_assistant raises AuthorizationError for the organization's assistant.
+      - ref: backend/app/services/agent_registry.py:_refuse_the_assistant
+        shows: AuthorizationError for the organization's assistant.
   - id: M-AGT-041
     principal: P-BUILDER
     resource: org-visible judge (system agent) owned by P-OWNER
@@ -1269,16 +1257,16 @@ entries:
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/assistant.py:181
-        shows: Operator holds approvals:decide, so the organization's pending approvals are counted.
+      - ref: backend/app/services/assistant.py:signals
+        shows: Pending count uses ApprovalService.list_approvals; operator sees the org queue.
       - ref: backend/app/core/permissions.py:391
         shows: Operator holds approvals:decide at ALL.
   - id: M-AGT-058
     principal: P-MEMBER
-    resource: one pending approval in the organization, from P-MEMBER's own run
+    resource: pending platform call that always asks on P-MEMBER's own web run
     action: read the assistant widget's signals (pending approvals)
     entry_point: AssistantService.signals
-    expected: filtered_out
+    expected: allowed
     source:
       - R-094
     pinned_as: current
@@ -1287,8 +1275,10 @@ entries:
     status: verified
     verified_by: agent:agents-matrix-verifier
     evidence:
-      - ref: backend/app/services/assistant.py:181
-        shows: Member lacks approvals:decide, so pending stays 0 although an approval is waiting.
+      - ref: backend/app/services/assistant.py:signals
+        shows: Same list reach as GET /approvals; member sees their own person-only platform call.
+      - ref: backend/app/services/approvals.py:list_approvals
+        shows: Without approvals:decide the queue narrows to answerable platform calls.
       - ref: backend/app/core/permissions.py:421
         shows: Member's role holds no approvals:decide.
   - id: M-AGT-059

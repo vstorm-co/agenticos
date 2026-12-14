@@ -81,7 +81,7 @@ from app.agents.system_agents import (
     unusable_parts,
 )
 from app.agents.tool_names import PLATFORM_TOOL_NAMES, taken_tool_names
-from app.core.audit import current_impersonator, record_audit
+from app.core.audit import record_audit
 from app.core.config import settings
 from app.core.exceptions import (
     AlreadyExistsError,
@@ -1596,16 +1596,30 @@ class AgentRegistryService:
         """
         return await resolve_access(self.db, ctx, agent, Perm.AGENTS_RUN, resource_type=AGENT)
 
+    async def _may_change_assistant(self, ctx: AuthContext, agent: Agent) -> bool:
+        """Whether the caller may change the org assistant (needs `org:settings`).
+
+        Same rule as `_refuse_the_assistant` on write paths (F-211): affordances
+        must not offer edit/publish the API then refuses.
+        """
+        if ctx.has(Perm.ORG_SETTINGS):
+            return True
+        return await organization_assistant_repo.for_agent(self.db, agent.id) is None
+
     async def may_edit(self, ctx: AuthContext, agent: Agent) -> bool:
         """Whether this caller may edit this agent - `may_run`'s counterpart for edit."""
-        return _may_change_system_agent(ctx, agent) and await resolve_access(
-            self.db, ctx, agent, Perm.AGENTS_EDIT, resource_type=AGENT
+        return (
+            _may_change_system_agent(ctx, agent)
+            and await self._may_change_assistant(ctx, agent)
+            and await resolve_access(self.db, ctx, agent, Perm.AGENTS_EDIT, resource_type=AGENT)
         )
 
     async def may_publish(self, ctx: AuthContext, agent: Agent) -> bool:
         """Whether this caller may publish this agent - `may_run`'s counterpart for publish."""
-        return _may_change_system_agent(ctx, agent) and await resolve_access(
-            self.db, ctx, agent, Perm.AGENTS_PUBLISH, resource_type=AGENT
+        return (
+            _may_change_system_agent(ctx, agent)
+            and await self._may_change_assistant(ctx, agent)
+            and await resolve_access(self.db, ctx, agent, Perm.AGENTS_PUBLISH, resource_type=AGENT)
         )
 
     async def detail_for(self, ctx: AuthContext, agent: Agent) -> AgentDetail:
@@ -1874,8 +1888,13 @@ class AgentRegistryService:
                 agent.shipped_template and agent.shipped_template.get("key") == ARCHITECT
                 for agent in agents
             )
+            or not ctx.has(Perm.ORG_SETTINGS)
             else None
         )
+        if assistant is not None and not ctx.has(Perm.ORG_SETTINGS):
+            # F-211: listing affordances match the assistant refusal on get.
+            editable.discard(assistant.agent_id)
+            publishable.discard(assistant.agent_id)
         rows = [
             AgentRead(
                 id=agent.id,
@@ -4620,8 +4639,10 @@ class AgentRegistryService:
         """
         if not environment_ids:
             return
+        from app.services.personal_policy import consenting_for
+
         default = await agent_environment_repo.get_default_for_agent(self.db, agent_id=agent.id)
-        in_person = ctx.acts_in_person and current_impersonator() is None
+        in_person = consenting_for(ctx)
         withdrawn = await agent_trigger_repo.withdraw_creator_consent(
             self.db,
             agent_id=agent.id,

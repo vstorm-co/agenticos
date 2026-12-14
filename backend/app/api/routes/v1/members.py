@@ -41,8 +41,7 @@ async def list_members(
 ) -> Any:
     """List members of an organization. Any member may; a key needs `members:view`."""
     rows, total = await service.list_for_org(
-        org_id,
-        ctx.subject_id,
+        ctx,
         skip=skip,
         limit=limit,
         include_mfa=ctx.key_scopes is None and ctx.has(Perm.ORG_SETTINGS),
@@ -109,7 +108,7 @@ async def update_member_role(
         avatar_color,
         is_app_admin,
         completed_at,
-    ) = await service.change_role(org_id, target_user_id, data.role, requester_id=ctx.subject_id)
+    ) = await service.change_role(org_id, target_user_id, data.role, ctx)
     return OrganizationMemberRead(
         id=member.id,
         organization_id=member.organization_id,
@@ -141,7 +140,7 @@ async def remove_member(
     ctx: PathOrgAuth,
 ) -> None:
     """Remove a member from the organization. Requires Owner or Admin."""
-    await service.remove(org_id, target_user_id, requester_id=ctx.subject_id)
+    await service.remove(org_id, target_user_id, ctx)
 
 
 # A person leaving, or handing over ownership, is a decision about themselves and
@@ -180,10 +179,10 @@ async def transfer_ownership(
     org_id: UUID,
     data: TransferOwnershipRequest,
     service: MemberSvc,
-    user: CurrentUser,
+    ctx: PathOrgAuth,
 ) -> None:
     """Transfer Owner role to another member. Caller becomes Admin.
 
     Needs a recent sign-in, or the password typed again (`POST /auth/step-up`).
     """
-    await service.transfer_ownership(org_id, data.new_owner_user_id, requester_id=user.id)
+    await service.transfer_ownership(org_id, data.new_owner_user_id, ctx)

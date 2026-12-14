@@ -19,11 +19,16 @@ import pytest
 from pydantic import ValidationError
 
 from app.core.exceptions import AuthorizationError, BadRequestError
+from app.core.permissions import AuthContext
 from app.db.models.organization import InvitationStatus, OrgRole
 from app.schemas.organization import InvitationCreate, InviteLinkCreate
 from app.services.invitation import InvitationService
 
 MODULE = "app.services.invitation"
+
+
+def _ctx(*, role: str = OrgRole.OWNER.value) -> AuthContext:
+    return AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=role)
 
 
 @pytest.fixture(autouse=True)
@@ -72,7 +77,7 @@ class TestMinting:
             ) as create,
         ):
             await InvitationService(MagicMock()).create_link(
-                uuid.uuid4(), OrgRole.MEMBER.value, uuid.uuid4(), max_uses=10
+                uuid.uuid4(), OrgRole.MEMBER.value, _ctx(), max_uses=10
             )
 
         # No address: that is what makes the row a link rather than an invitation.
@@ -89,7 +94,7 @@ class TestMinting:
             pytest.raises(AuthorizationError),
         ):
             await InvitationService(MagicMock()).create_link(
-                uuid.uuid4(), OrgRole.MEMBER.value, uuid.uuid4()
+                uuid.uuid4(), OrgRole.MEMBER.value, _ctx(role=OrgRole.MEMBER.value)
             )
 
     @pytest.mark.anyio
@@ -104,7 +109,7 @@ class TestMinting:
             pytest.raises(AuthorizationError),
         ):
             await InvitationService(MagicMock()).create_link(
-                uuid.uuid4(), OrgRole.OWNER.value, uuid.uuid4()
+                uuid.uuid4(), OrgRole.OWNER.value, _ctx(role=OrgRole.ADMIN.value)
             )
 
     @pytest.mark.anyio
@@ -120,7 +125,7 @@ class TestMinting:
             await InvitationService(MagicMock()).create_link(
                 uuid.uuid4(),
                 OrgRole.MEMBER.value,
-                uuid.uuid4(),
+                _ctx(),
                 email_domain="@Acme.COM",
             )
 

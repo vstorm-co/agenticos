@@ -278,7 +278,11 @@ class TestMembershipEnds:
         member = await _join(db, organization, OrgRoleName.MEMBER)
         key = await _issue(db, organization, member, Perm.AGENTS_VIEW, role="member")
 
-        await MemberService(db).remove(organization.id, member.id, owner.id)
+        await MemberService(db).remove(
+            organization.id,
+            member.id,
+            AuthContext(user_id=owner.id, organization_id=organization.id, role="owner"),
+        )
         db.add(
             OrganizationMember(
                 organization_id=organization.id, user_id=member.id, role=OrgRoleName.ADMIN

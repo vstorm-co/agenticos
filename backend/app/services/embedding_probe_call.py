@@ -56,7 +56,7 @@ async def current_probe_context(db: AsyncSession, admitted: AuthContext) -> Auth
             key_internal=admitted.key_internal or current.key_internal,
         )
     principals = PrincipalService(db)
-    context = principals.for_continuation if admitted.is_app_admin else principals.for_member
+    context = principals.for_deferred_member if admitted.is_app_admin else principals.for_member
     current = await context(organization_id=admitted.organization_id, user_id=admitted.user_id)
     if current is None:
         raise AuthorizationError(

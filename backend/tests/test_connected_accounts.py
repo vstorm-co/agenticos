@@ -2315,7 +2315,7 @@ async def test_bridge_source_still_requires_the_original_tenant_and_owner_member
         account_source_generation=None,
     )
     if change == "left_org":
-        monkeypatch.setattr(PrincipalService, "for_continuation", AsyncMock(return_value=None))
+        monkeypatch.setattr(PrincipalService, "for_deferred_member", AsyncMock(return_value=None))
     assert await McpConnectionService(AsyncMock())._account_source_current(
         row, payload, uuid4() if change == "wrong_org" else SOURCE_ORG
     ) is (change == "valid")

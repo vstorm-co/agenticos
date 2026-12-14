@@ -178,7 +178,7 @@ class AgentEmbedService:
         and hiding it from somebody who can already read the agent would make
         the Builder lie by omission.
         """
-        agent = await self.agents.get(ctx, agent_id)
+        agent = await self.agents.get(ctx, agent_id, perm=Perm.AGENTS_VIEW)
         rows = await agent_embed_repo.list_for_agent(
             self.db, agent_id=agent.id, organization_id=ctx.organization_id
         )

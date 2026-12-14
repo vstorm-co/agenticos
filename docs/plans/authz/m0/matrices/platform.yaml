@@ -194,86 +194,78 @@ entries:
     resource: org A group
     action: delete group
     entry_point: DELETE /api/v1/orgs/{org_id}/groups/{group_id}
-    expected: not_found
+    expected: allowed
     source:
       - R-065
       - R-064
-    pinned_as: suspicious
+    pinned_as: current
     finding_ids:
       - F-208
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-011]
-    note: The route admits the app admin and the service answers Organization not found.
+    note: F-208 fixed in M5 - GroupService.delete uses ctx.has(members:manage); non-member app admin proceeds.
     filled_by: agent:platform-matrix-filler-2
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/api/deps.py:1608
-        shows: get_path_org_context admits a non-member app admin with the app admin flag set.
-      - ref: backend/app/api/routes/v1/groups.py:45
-        shows: The route gate require_in_path_org(members:manage) reads the context, where app admin holds everything.
-      - ref: backend/app/services/group.py:74
-        shows: _membership raises NotFound for a caller with no membership row, app admin or not.
+      - ref: backend/app/services/group.py:_require_manage
+        shows: Manage checks read the path-org context, where app admin holds members:manage.
   - id: M-PLT-012
     principal: P-APP-ADMIN-MEMBER
     resource: org A group (viewer role, app admin flag)
     action: delete group
     entry_point: DELETE /api/v1/orgs/{org_id}/groups/{group_id}
-    expected: authorization_error
+    expected: allowed
     source:
       - R-065
-    pinned_as: suspicious
+    pinned_as: current
     finding_ids:
       - F-208
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-012]
-    note: The route gate admits the app admin; the service reads the stored viewer role and refuses.
+    note: F-208 fixed in M5 - app admin Viewer deletes via ctx.has, not the stored viewer role.
     filled_by: agent:platform-matrix-filler-2
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/api/routes/v1/groups.py:45
-        shows: The route gate require_in_path_org(members:manage) reads the context, where app admin holds everything.
-      - ref: backend/app/services/group.py:283
-        shows: delete reads members:manage from the stored membership role.
+      - ref: backend/app/services/group.py:_require_manage
+        shows: delete gates on ctx.has(members:manage), which app admin holds.
   - id: M-PLT-013
     principal: P-APP-ADMIN-MEMBER
     resource: org A group creation (viewer role, app admin flag)
     action: create group
     entry_point: POST /api/v1/orgs/{org_id}/groups
-    expected: authorization_error
+    expected: allowed
     source:
       - R-064
-    pinned_as: suspicious
+    pinned_as: current
     finding_ids:
       - F-208
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-013]
+    note: F-208 fixed in M5 - create uses ctx.has(members:manage).
     filled_by: agent:platform-matrix-filler-2
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/api/routes/v1/groups.py:45
-        shows: The route gate require_in_path_org(members:manage) reads the context, where app admin holds everything.
-      - ref: backend/app/services/group.py:99
-        shows: _require_manage reads members:manage from the stored role.
+      - ref: backend/app/services/group.py:_require_manage
+        shows: create gates on the path-org context.
   - id: M-PLT-014
     principal: P-APP-ADMIN-NON-MEMBER
     resource: org A group creation
     action: create group
     entry_point: POST /api/v1/orgs/{org_id}/groups
-    expected: not_found
+    expected: allowed
     source:
       - R-064
-    pinned_as: suspicious
+    pinned_as: current
     finding_ids:
       - F-208
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-014]
+    note: F-208 fixed in M5 - non-member app admin creates without a membership row.
     filled_by: agent:platform-matrix-filler-2
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/api/deps.py:1608
-        shows: get_path_org_context admits a non-member app admin with the app admin flag set.
-      - ref: backend/app/services/group.py:74
-        shows: _membership raises NotFound for a caller with no membership row, app admin or not.
+      - ref: backend/app/services/group.py:create
+        shows: create no longer requires a membership row when ctx.has(members:manage).
   - id: M-PLT-015
     principal: P-OWNER
     resource: org A public_live_data false to true
@@ -1209,21 +1201,22 @@ entries:
     resource: workspace of a private conversation of P-MEMBER
     action: list sandbox workspaces
     entry_point: SandboxWorkspaceService.visible_to
-    expected: allowed
+    expected: filtered_out
     source:
       - R-010
-    pinned_as: suspicious
+    pinned_as: current
     finding_ids:
       - F-203
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-070]
+    note: >-
+      F-203 fixed in M5: see_all listing excludes colleagues' conversation workspaces
+      so it matches _may_read / ConversationService (control M-PLT-071 stays not_found).
     filled_by: agent:platform-matrix-filler-2
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/sandbox_workspace.py:2328
-        shows: connections:manage lists every non-project workspace in the organization.
-      - ref: backend/app/services/sandbox_workspace.py:2199
-        shows: The listing passes see_all to the query.
+      - ref: backend/app/repositories/agent_workspace.py:list_for_reader
+        shows: see_all still requires the caller to be in a conversation-scoped workspace.
   - id: M-PLT-071
     principal: P-BUILDER
     resource: same workspace, read by id
@@ -1232,18 +1225,17 @@ entries:
     expected: not_found
     source:
       - R-010
-    pinned_as: suspicious
+    pinned_as: current
     finding_ids:
       - F-203
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-071]
+    note: Control for M-PLT-070 - conversation read has no connections:manage branch.
     filled_by: agent:platform-matrix-filler-2
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/sandbox_workspace.py:2790
+      - ref: backend/app/services/sandbox_workspace.py:_may_read
         shows: A conversation-scoped workspace goes to ConversationService before the connections:manage check.
-      - ref: backend/app/services/sandbox_workspace.py:2676
-        shows: A false answer from _may_read is NotFound.
   - id: M-PLT-072
     principal: P-APP-ADMIN-MEMBER
     resource: knowledge base of P-OWNER, check requested by the app admin member (viewer role)
@@ -1256,7 +1248,7 @@ entries:
     finding_ids:
       - F-102
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-072]
-    note: Direct classification now preflights as the prospective job; the coding-revert half of F-102 remains open.
+    note: Direct classification preflights as the prospective job (M2); coding revert does the same via for_job (M5).
     filled_by: agent:platform-matrix-filler-2
     status: verified
     verified_by: agent:platform-matrix-verifier

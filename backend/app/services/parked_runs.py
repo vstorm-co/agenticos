@@ -295,9 +295,12 @@ class ParkedRunService:
         Raises:
             AuthorizationError: The caller is neither.
         """
+        from app.services.approval_policy import may_resume_parked
+
         run = await self.runner.get_run(ctx, run_id)
-        if not ctx.has(Perm.APPROVALS_DECIDE) and not await past_own_platform_call(
-            self.db, ctx, run
+        if not may_resume_parked(
+            holds_approvals_decide=ctx.has(Perm.APPROVALS_DECIDE),
+            past_own_platform_call=await past_own_platform_call(self.db, ctx, run),
         ):
             raise AuthorizationError(
                 message="Continuing a parked run needs approvals:decide",

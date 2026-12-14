@@ -892,44 +892,42 @@ entries:
     expected: filtered_out
     source:
       - R-227
-    pinned_as: suspicious
+    pinned_as: current
     finding_ids:
       - F-239
     test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-042]
-    note: 'The page read downgrades a key that reads every table but not every workflow to the consented version; M-ART-043 shows the listing disagreeing. Control: the owner is served version 2 in the same case; the caller is served version 1.'
+    note: >-
+      F-239 fixed in M5: page and listing both downgrade a tables:view-only key
+      on a log-reading page to the consented version. M-ART-043 is the listing twin.
     filled_by: agent:artifacts-matrix-filler-2
     status: verified
     verified_by: agent:artifacts-matrix-verifier
     evidence:
-      - ref: backend/app/services/artifact_consent.py:236
-        shows: 'served: the owner, an editor or a reader of every table (and workflow, for a log) gets the latest version.'
-      - ref: backend/app/services/artifact_consent.py:261
-        shows: 'served_many: the listing form decides on reads_every_table alone.'
-      - ref: backend/app/services/artifact.py:2664
-        shows: list_readable reads each page's version through served_many.
+      - ref: backend/app/services/artifact_consent.py:served
+        shows: 'served: log pages need workflows:view ALL for the latest version.'
+      - ref: backend/app/services/artifact_consent.py:served_many
+        shows: 'served_many applies the same log downgrade.'
   - id: M-ART-043
     principal: P-KEY-OPERATOR-NARROW
     resource: the same page; the listing reports its current version
     action: 'list pages over GET /artifacts: whether the caller is served version 2 (latest, unconsented) rather than version 1'
     entry_point: GET /api/v1/artifacts
-    expected: allowed
+    expected: filtered_out
     source:
       - R-227
-    pinned_as: suspicious
+    pinned_as: current
     finding_ids:
       - F-239
     test: backend/tests/integration/test_authz_matrix_artifacts.py::test_artifacts_matrix[M-ART-043]
-    note: served_many checks tables:view at ALL only, so the listing reports version 2 (metadata of the unconsented version) where the page read serves version 1.
+    note: >-
+      F-239 fixed in M5: served_many matches served — listing reports version 1
+      for a tables:view key without workflows:view on a log-reading page.
     filled_by: agent:artifacts-matrix-filler-2
     status: verified
     verified_by: agent:artifacts-matrix-verifier
     evidence:
-      - ref: backend/app/services/artifact_consent.py:236
-        shows: 'served: the owner, an editor or a reader of every table (and workflow, for a log) gets the latest version.'
-      - ref: backend/app/services/artifact_consent.py:261
-        shows: 'served_many: the listing form decides on reads_every_table alone.'
-      - ref: backend/app/services/artifact.py:2664
-        shows: list_readable reads each page's version through served_many.
+      - ref: backend/app/services/artifact_consent.py:served_many
+        shows: 'listing demotes log pages without workflows:view ALL.'
   - id: M-ART-044
     principal: P-REMOVED-MIDRUN
     resource: private page owned by P-REMOVED-MIDRUN, who was removed from the organization after publishing

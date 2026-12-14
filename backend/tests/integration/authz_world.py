@@ -477,15 +477,15 @@ class World:
 
     async def set_role(self, principal: str, role: OrgRoleName) -> None:
         """P-OWNER changes `principal`'s role in org A through `MemberService.change_role`."""
+        owner_ctx = await self.setup_ctx("P-OWNER")
         await MemberService(self.db).change_role(
-            self.org_a.id, self.users[principal].id, role.value, self.users["P-OWNER"].id
+            self.org_a.id, self.users[principal].id, role.value, owner_ctx
         )
 
     async def remove(self, principal: str) -> None:
         """P-OWNER removes `principal` from org A through `MemberService.remove`."""
-        await MemberService(self.db).remove(
-            self.org_a.id, self.users[principal].id, self.users["P-OWNER"].id
-        )
+        owner_ctx = await self.setup_ctx("P-OWNER")
+        await MemberService(self.db).remove(self.org_a.id, self.users[principal].id, owner_ctx)
 
     async def deactivate(self, principal: str) -> None:
         """P-APP-ADMIN-MEMBER deactivates `principal`'s account through `UserService.admin_update`.

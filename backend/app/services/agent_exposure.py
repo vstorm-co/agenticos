@@ -238,7 +238,7 @@ class AgentExposureService:
         understanding what it is, and hiding it from someone who can already read
         the agent would only make the Builder lie by omission.
         """
-        agent = await self.agents.get(ctx, agent_id)
+        agent = await self.agents.get(ctx, agent_id, perm=Perm.AGENTS_VIEW)
         exposures = await agent_exposure_repo.list_for_agent(
             self.db, agent_id=agent.id, organization_id=ctx.organization_id
         )

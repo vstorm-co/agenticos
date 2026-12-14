@@ -686,29 +686,13 @@ class AuthContext:
     def acts_in_person(self) -> bool:
         """Whether this caller is the person themselves, deciding for themselves.
 
-        A signed-in session, a key or MCP token explicitly issued for
-        `personal:consent`, or the run credential of their own private chat (the
-        agent there acts on what the person just asked). Not a background turn - a fired routine, a publisher
-        fallback, a resumed run carrying only a key's scopes - and not an agent's
-        run credential outside a private chat. Impersonation lives in the request
-        context, so callers check `current_impersonator()` beside this.
+        Owned by :mod:`app.services.personal_policy` (M5). Impersonation lives in
+        the request context, so callers check `current_impersonator()` beside this
+        - or use :func:`~app.services.personal_policy.consenting_for`.
         """
-        if (
-            self.user_id is None
-            or self.subject_is_publisher_fallback
-            or self.fired_as_creator is not None
-            or self.routine_id is not None
-        ):
-            return False
-        if self.source_conversation_id is not None:
-            return True
-        if self.api_key_id is None:
-            return self.key_scopes is None
-        return (
-            not self.key_internal
-            and self.key_scopes is not None
-            and self.has(Perm.PERSONAL_CONSENT)
-        )
+        from app.services.personal_policy import in_person_for
+
+        return in_person_for(self)
 
     @property
     def acts_as_agent(self) -> bool:
@@ -723,21 +707,11 @@ class AuthContext:
     def may_delegate_personal_mcp(self) -> bool:
         """An external credential explicitly delegated its issuer's MCP accounts.
 
-        This opens no other personal state and is never inherited by a platform
-        run credential, publisher fallback, routine or private-chat hint.
+        Owned by :mod:`app.services.personal_policy` (M5).
         """
-        return (
-            self.user_id is not None
-            and self.api_key_id is not None
-            and self.key_scopes is not None
-            and not self.key_internal
-            and not self.subject_is_publisher_fallback
-            and self.fired_as_creator is None
-            and self.routine_id is None
-            and self.source_conversation_id is None
-            and self.has(Perm.MCP_PERSONAL_USE)
-            and self.key_allows(Perm.AGENTS_RUN)
-        )
+        from app.services.personal_policy import delegates_personal_mcp_for
+
+        return delegates_personal_mcp_for(self)
 
     @property
     def is_anonymous(self) -> bool:
@@ -775,25 +749,19 @@ class AuthContext:
     def permissions(self) -> dict[Perm, Scope]:
         """Effective permissions from the role alone, before resource grants.
 
-        A context with no subject holds nothing, whatever its role says. The
-        check is on the subject rather than on the role string because a role is
-        just a string: a subject-less context built with `"owner"` would
-        otherwise reach every row in the organization, and nothing structural
-        would have stopped it.
-
-        A platform superadmin gets everything: they administer the deployment
-        and already have database access - pretending otherwise would be
-        security theatre, and the audit log is what actually holds them to it.
+        Owned by :mod:`app.services.authz.policies` (M5). `is_app_admin` on this
+        context is the effective bypass flag constructors set; unmigrated readers
+        may use it here. Migrated `Decision` paths must not use this property for
+        policy — use :func:`~app.services.authz.policies.app_admin_bypass` on
+        :class:`~app.services.authz.types.Principal` facts instead.
         """
         if self.is_anonymous:
             return {}
-        if self.is_app_admin:
-            held = dict.fromkeys(Perm, Scope.ALL)
-        else:
-            held = dict(ROLE_PERMS.get(self.role, {}))
-        if self.key_scopes is not None:
-            return {perm: scope for perm, scope in held.items() if perm in self.key_scopes}
-        return held
+        from app.services.authz.policies import effective_permissions
+
+        return effective_permissions(
+            role=self.role, key_scopes=self.key_scopes, bypass=self.is_app_admin
+        )
 
     def key_allows(self, perm: Perm) -> bool:
         """Whether the credential behind this request was issued for `perm` at all.
@@ -803,7 +771,9 @@ class AuthContext:
         person do to this row", and a read-only key held by somebody with an edit
         grant must still not edit.
         """
-        return self.key_scopes is None or perm in self.key_scopes
+        from app.services.authz.policies import key_allows as _key_allows
+
+        return _key_allows(self.key_scopes, perm)
 
     def scope_for(self, perm: Perm) -> Scope:
         """How far this permission reaches, or `Scope.NONE` if not held."""

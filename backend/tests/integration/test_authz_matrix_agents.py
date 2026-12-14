@@ -358,8 +358,8 @@ async def _(w: World) -> Outcome:
     await w.make_assistant(agent)
     ctx = await w.ctx("P-BUILDER")
     card = await AgentRegistryService(w.db).card(ctx, agent.id)
-    # F-211: the card offers what M-AGT-039 and M-AGT-040 then refuse.
-    assert (card.can_edit, card.can_publish) == (True, True)
+    # F-211 fixed: affordances match the refusal on edit/publish (M-AGT-039/040).
+    assert (card.can_edit, card.can_publish) == (False, False)
     return "allowed"
 
 
@@ -618,7 +618,7 @@ async def _(w: World) -> Outcome:
 
 async def _approval_count(w: World, principal: str) -> Outcome:
     """The pending approvals the bubble counts for `principal`, with one waiting in the organization."""
-    await w.parked("P-MEMBER", "ordinary")
+    await w.parked("P-MEMBER", "platform")
     ctx = await w.ctx(principal)
 
     async def counted() -> object:

@@ -1217,8 +1217,8 @@ class ConversationService:
         too: a run acting for someone deactivated mid-conversation reads no one else's
         project chats.
 
-        ``live`` is for signed-in surfaces (the chat socket) that carry ``is_app_admin``.
-        Agent tools such as ``conversation_search`` pass ``live=False``: no person is acting.
+        `live` is for signed-in surfaces (the chat socket) that carry `is_app_admin`.
+        Agent tools such as `conversation_search` pass `live=False`: no person is acting.
         """
         membership = await member_repo.get_active(
             self.db, organization_id=organization_id, user_id=user_id

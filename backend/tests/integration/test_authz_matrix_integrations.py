@@ -1033,9 +1033,13 @@ async def _(w: World) -> Outcome:
     with patch.object(
         McpConnectionService, "integration_access_token", new=AsyncMock(return_value=token)
     ):
+        # F-971: sync acts as the source's creator and re-asks authorize.
         return await outcome(
             lambda: IntegrationService(w.db).source_token(
-                organization_id=w.org_a.id, connection_id=row.id, provider="google"
+                organization_id=w.org_a.id,
+                connection_id=row.id,
+                provider="google",
+                person_id=w.users["P-BUILDER"].id,
             )
         )
 

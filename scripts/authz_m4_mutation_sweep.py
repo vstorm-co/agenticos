@@ -118,9 +118,7 @@ def m4_mutation(request, monkeypatch):
             return replace(auth, is_app_admin=key_ctx.is_app_admin)
 
         monkeypatch.setattr(api_key.ApiKeyService, "_caller", live_bypass_on_rebuild)
-        monkeypatch.setattr(
-            principals.PrincipalService, "for_workflow_dispatch", keep_key_bypass
-        )
+        monkeypatch.setattr(principals.PrincipalService, "for_workflow_dispatch", keep_key_bypass)
 
 
 def measure(mutation):
@@ -152,19 +150,11 @@ def measure(mutation):
         cases = {}
         for case in ElementTree.parse(report).getroot().iter("testcase"):
             name = case.attrib["name"]
-            if (
-                name in cases
-                or case.find("error") is not None
-                or case.find("skipped") is not None
-            ):
-                raise SystemExit(
-                    f"{mutation or 'baseline'}: duplicate, error or skip: {name}"
-                )
+            if name in cases or case.find("error") is not None or case.find("skipped") is not None:
+                raise SystemExit(f"{mutation or 'baseline'}: duplicate, error or skip: {name}")
             cases[name] = case.find("failure") is not None
         if run.returncode != int(any(cases.values())):
-            raise SystemExit(
-                f"{mutation or 'baseline'}: pytest exit disagrees with report"
-            )
+            raise SystemExit(f"{mutation or 'baseline'}: pytest exit disagrees with report")
         return cases
 
 
@@ -188,9 +178,7 @@ def main():
         if cases.keys() != baseline.keys():
             raise SystemExit(f"{mutation}: collected tests differ from baseline")
         failed = sorted(name for name, failure in cases.items() if failure)
-        outcome = (
-            "caught" if required_failures <= set(failed) else "missing_expected_catch"
-        )
+        outcome = "caught" if required_failures <= set(failed) else "missing_expected_catch"
         results.append({"name": mutation, "outcome": outcome, "failed": failed})
     record = {
         "suite": "m4-live-vs-deferred",

@@ -22,4 +22,4 @@ cause (F-103 and F-616 share one). F-501 duplicates #2239 and is left to it.
 | F-941 (#3870) | A personal knowledge base stays usable after its owner leaves the org | |
 | F-942 (#3871) | `/rag` write routes refuse a Viewer holding an edit grant | |
 | F-951 (#3872) | A routine whose creator lost run access is never disabled | |
-| F-981 (#3941) | A web run whose last call a key approved is never continued or ended | |
+| F-981 (#3941) | A web run whose last call a key approved is never continued or ended | fixed (key_decided mark + stranded sweep) |

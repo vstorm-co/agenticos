@@ -20,8 +20,8 @@ unless one becomes urgent.
 | F-206 (#3879) | channels/voice | Auto participation enabled through the bypass, analysis refused |
 | F-210 (#3880) | routines/triggers | Keyed run compares key vs user-row is_app_admin |
 | F-646 (#3881) | all | Deferred sites without the flag have no comment saying why |
-| F-901 (#3882) | any (API keys) | Key issued with scopes only the bypass grants; never usable |
+| F-901 (#3882) | any (API keys) | Key issued with scopes only the bypass grants; never usable | fixed (M5) |
 | F-922 (#3883) | channels/voice | A stranger runs as the binding creator, a linked member as themselves |
 | F-923 (#3884) | channels/voice | Widget published through the bypass, visitor turns refused |
 | F-952 (#3885) | routines/triggers | Routine created through the bypass, every fire refused |
-| F-972 (#3942) | integrations | Binding an application credential does not re-read the membership |
+| F-972 (#3942) | integrations | Binding an application credential does not re-read the membership | fixed (M5) |

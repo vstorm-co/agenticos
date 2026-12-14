@@ -156,17 +156,41 @@ def reads_a_log(version: ArtifactVersion) -> bool:
 def as_themselves(ctx: AuthContext) -> bool:
     """Whether a person is acting in their own name: signed in, and nobody impersonating them.
 
-    A key carries its issuer for access and audit, but cannot give a person's consent.
+    Owned by :mod:`app.services.personal_policy` (M5). A key carries its issuer for
+    access and audit, but cannot give a person's page-data consent. Impersonation is
+    read here so callers (and tests) that patch this module's
+    `current_impersonator` keep working.
     """
-    return ctx.user_id is not None and ctx.api_key_id is None and current_impersonator() is None
+    from app.services.personal_policy import session_as_themselves
+
+    return session_as_themselves(
+        user_id=ctx.user_id,
+        api_key_id=ctx.api_key_id,
+        impersonator_id=current_impersonator(),
+    )
 
 
 def may_confirm(ctx: AuthContext, artifact: Artifact) -> bool:
     """Whether `ctx` may confirm a version's data: the owner, or `artifacts:edit` at scope
     `ALL` for them - each as themselves. A grant to edit the page is not enough."""
-    if not as_themselves(ctx):
-        return False
-    return ctx.user_id == artifact.owner_user_id or ctx.scope_for(Perm.ARTIFACTS_EDIT) is Scope.ALL
+    from app.services.authz import (
+        Action,
+        ArtifactConsentTarget,
+        AuthorizationService,
+        PrincipalService,
+    )
+
+    principal = PrincipalService.context_facts(ctx, impersonator_id=current_impersonator())
+    decision = AuthorizationService().decide(
+        principal,
+        Action.ARTIFACT_CONFIRM_DATA,
+        ArtifactConsentTarget(
+            organization_id=ctx.organization_id,
+            owner_user_id=artifact.owner_user_id,
+            artifacts_edit_scope=ctx.scope_for(Perm.ARTIFACTS_EDIT),
+        ),
+    )
+    return decision.allowed
 
 
 def may_grant_edit_data(ctx: AuthContext, artifact: Artifact) -> bool:
@@ -253,6 +277,8 @@ async def served_many(
 
     The pages it sees the latest of are decided in one grant query rather than one
     `resolve_access` per page; a page with nothing available to `ctx` is left out.
+    Same log downgrade as :func:`served` (F-239): `tables:view` ALL alone is not
+    enough for a page whose latest version reads a workflow log.
     """
     if not artifacts:
         return {}
@@ -267,6 +293,46 @@ async def served_many(
             latest_for = editable | {
                 artifact.id for artifact in artifacts if artifact.owner_user_id == ctx.user_id
             }
+
+    # Match served: a log-reading page needs workflows:view ALL unless owner/editor.
+    if (
+        ctx is not None
+        and ctx.user_id is not None
+        and latest_for
+        and reads_every_table(ctx)
+        and not reads_every_workflow(ctx)
+    ):
+        newest = await artifact_repo.latest_versions(db, sorted(latest_for))
+        demoted = {artifact_id for artifact_id, version in newest.items() if reads_a_log(version)}
+        if demoted:
+            owned = {
+                artifact.id
+                for artifact in artifacts
+                if artifact.id in demoted and artifact.owner_user_id == ctx.user_id
+            }
+            maybe_edit = demoted - owned
+            editable: set[UUID] = set()
+            if maybe_edit:
+                editable = await accessible_ids(
+                    db,
+                    ctx,
+                    [artifact for artifact in artifacts if artifact.id in maybe_edit],
+                    Perm.ARTIFACTS_EDIT,
+                    resource_type=ARTIFACT,
+                )
+            demoted -= owned | editable
+            latest_for -= demoted
+            rest = [artifact.id for artifact in artifacts if artifact.id not in latest_for]
+            found = {
+                artifact_id: newest[artifact_id]
+                for artifact_id in latest_for
+                if artifact_id in newest
+            }
+            if rest:
+                found |= await artifact_repo.latest_served_versions(db, rest)
+            return found
+        return newest
+
     rest = [artifact.id for artifact in artifacts if artifact.id not in latest_for]
     found = await artifact_repo.latest_versions(db, sorted(latest_for)) if latest_for else {}
     if rest:

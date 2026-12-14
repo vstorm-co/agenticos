@@ -53,7 +53,9 @@ async def run_author(
         else:
             author = workflow_run.execution_principal_user_id
     context = (
-        await PrincipalService(db).for_continuation(organization_id=organization_id, user_id=author)
+        await PrincipalService(db).for_deferred_member(
+            organization_id=organization_id, user_id=author
+        )
         if author
         else None
     )

@@ -143,31 +143,24 @@ entries:
     resource: a new key scoped to runs:view, which the issuer's Viewer role does not hold
     action: issue a key
     entry_point: POST /api/v1/api-keys
-    expected: allowed
+    expected: invalid_input
     source:
       - R-072
       - CS-006
-    pinned_as: suspicious
+    pinned_as: current
     finding_ids:
       - F-901
     test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-008]
-    note: The scope is admitted from the app admin flag, which the key itself never carries (M-KEY-009), so the issued key can never use it.
+    note: >-
+      F-901 fixed in M5: grantable scopes come from the member role only, never
+      the app-admin bypass. Issuing runs:view as a Viewer app admin is refused
+      on the scopes field (invalid_input).
     filled_by: agent:api_keys-matrix-filler
     status: verified
     verified_by: agent:api_keys-matrix-verifier
     evidence:
-      - ref: backend/app/api/routes/v1/api_keys.py:39
-        shows: POST /api-keys requires api_keys:create and a recent sign-in.
-      - ref: backend/app/core/permissions.py:761
-        shows: An app admin's session context holds every permission at Scope.ALL.
-      - ref: backend/app/services/api_key.py:144
-        shows: Grantable permissions are the caller's context permissions minus api_keys:create and api_keys:manage.
-      - ref: backend/app/services/api_key.py:180
-        shows: create refuses only scopes outside the caller's grantable permissions.
-      - ref: backend/app/services/api_key.py:482
-        shows: A key context carries is_app_admin only when the issuer is an app admin and the key is an OAuth grant carrying deployment:admin.
-      - ref: backend/app/core/permissions.py:458
-        shows: The Viewer role holds no api_keys:create, runs:view or agents:edit.
+      - ref: backend/app/services/api_key_policy.py:grantable_scopes
+        shows: Issuance uses ROLE_PERMS[role] without bypass.
   - id: M-KEY-009
     principal: P-KEY-APP-ADMIN
     resource: GET /runs, with the key scoped to runs:view
@@ -1146,21 +1139,19 @@ entries:
     expected: allowed
     source:
       - plan §M0 characterization tests (API keys)
-    pinned_as: suspicious
+    pinned_as: current
     finding_ids:
       - F-901
     test: backend/tests/integration/test_authz_matrix_api_keys.py::test_api_keys_matrix[M-KEY-059]
-    note: The test asserts the catalog lists runs:view, a permission the Viewer role lacks (the scope-catalog side of F-901; M-KEY-008 and M-KEY-009 show the issue and use sides).
+    note: >-
+      F-901 fixed in M5: catalog opens (route bypass) but does not list runs:view
+      — only Viewer role scopes. Positive control for the grantable ceiling.
     filled_by: agent:api_keys-matrix-filler-2
     status: verified
     verified_by: agent:api_keys-matrix-verifier
     evidence:
-      - ref: backend/app/api/routes/v1/api_keys.py:22
-        shows: require(api_keys:create) lets the app admin through although the Viewer role lacks it.
-      - ref: backend/app/services/api_key.py:144
-        shows: The catalog is built from ctx.permissions, which for an app admin is every permission.
-      - ref: backend/app/core/permissions.py:761
-        shows: An app admin's session context holds every permission.
+      - ref: backend/app/services/api_key_policy.py:grantable_scopes
+        shows: Catalog scopes follow the member role, not bypass.
   - id: M-KEY-060
     principal: P-KEY-APP-ADMIN
     resource: "GET /users/me/preferences, key issued by the app admin member for runs:view only"

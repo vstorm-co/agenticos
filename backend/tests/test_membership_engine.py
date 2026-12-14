@@ -1,0 +1,82 @@
+"""Membership invite / leave policy via AuthorizationService.decide (M5)."""
+
+from unittest.mock import MagicMock
+from uuid import uuid4
+
+import pytest
+
+from app.core.permissions import OrgRoleName
+from app.db.models.organization import OrgRole
+from app.services.authz import Action, AuthorizationService, MembershipTarget
+from app.services.authz.types import Credential, Execution, Principal, Reason
+
+pytestmark = pytest.mark.anyio
+
+_ORG = uuid4()
+_PERSON = uuid4()
+
+
+def _principal(*, role: str | None = OrgRoleName.ADMIN.value) -> Principal:
+    return Principal(
+        subject_id=_PERSON,
+        organization_id=_ORG,
+        active_member_role=role,
+        account_is_app_admin=False,
+        execution=Execution.REQUEST,
+        credential=Credential.SESSION,
+        impersonator_id=None,
+        key_scopes=None,
+        deployment_admin_granted=False,
+    )
+
+
+def _engine() -> AuthorizationService:
+    return AuthorizationService(MagicMock())
+
+
+async def test_admin_can_invite_member_role() -> None:
+    decision = _engine().decide(
+        _principal(role=OrgRoleName.ADMIN.value),
+        Action.MEMBER_INVITE,
+        MembershipTarget(organization_id=_ORG, offered_role=OrgRoleName.MEMBER.value),
+    )
+    assert decision.allowed
+
+
+async def test_viewer_cannot_invite() -> None:
+    decision = _engine().decide(
+        _principal(role=OrgRoleName.VIEWER.value),
+        Action.MEMBER_INVITE,
+        MembershipTarget(organization_id=_ORG, offered_role=OrgRoleName.MEMBER.value),
+    )
+    assert not decision.allowed
+    assert decision.reason is Reason.MISSING_PERMISSION
+
+
+async def test_admin_cannot_invite_owner_role() -> None:
+    decision = _engine().decide(
+        _principal(role=OrgRoleName.ADMIN.value),
+        Action.MEMBER_INVITE,
+        MembershipTarget(organization_id=_ORG, offered_role=OrgRole.OWNER.value),
+    )
+    assert not decision.allowed
+    assert decision.reason is Reason.ROLE_CEILING
+
+
+async def test_owner_may_leave_when_last_member() -> None:
+    decision = _engine().decide(
+        _principal(role=OrgRoleName.OWNER.value),
+        Action.MEMBER_LEAVE,
+        MembershipTarget(organization_id=_ORG, member_count=1),
+    )
+    assert decision.allowed
+
+
+async def test_owner_must_transfer_before_leave_when_others_remain() -> None:
+    decision = _engine().decide(
+        _principal(role=OrgRoleName.OWNER.value),
+        Action.MEMBER_LEAVE,
+        MembershipTarget(organization_id=_ORG, member_count=3),
+    )
+    assert not decision.allowed
+    assert decision.reason is Reason.MUST_TRANSFER

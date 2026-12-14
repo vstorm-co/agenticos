@@ -2411,6 +2411,19 @@ class McpConnectionService:
     ) -> McpConnection:
         """Bind a permitted vault credential as a named personal or organization account."""
         refuse_binding_while_impersonating("Connecting an account")
+        from app.repositories import member_repo
+        from app.services.integrations import PRODUCTS, application_scopes
+
+        # Same stale-context refuse as account_start / IMAP / Odoo / Slack (F-972).
+        if (
+            await member_repo.get_active(
+                self.db, organization_id=ctx.organization_id, user_id=ctx.subject_id
+            )
+            is None
+        ):
+            raise AuthorizationError(
+                message="Connecting an account requires current organization membership"
+            )
         existing = await self._reconnect_account(
             ctx,
             connection_id,
@@ -2418,7 +2431,6 @@ class McpConnectionService:
             auth_type="application",
             for_organization=for_organization,
         )
-        from app.services.integrations import PRODUCTS, application_scopes
 
         expected = SecretKind.GCP_SERVICE_ACCOUNT if provider == "google" else SecretKind.ENTRA_APP
         # Choosing an application subject can impersonate any provider user.
@@ -3115,7 +3127,7 @@ class McpConnectionService:
             return False
         if account.scope == "user":
             membership = (
-                await PrincipalService(self.db).for_continuation(
+                await PrincipalService(self.db).for_deferred_member(
                     organization_id=organization_id, user_id=account.user_id
                 )
                 if account.user_id is not None

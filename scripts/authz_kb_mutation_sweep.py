@@ -48,14 +48,8 @@ def kb_mutation(request, monkeypatch):
     original = collection_policy.allows_kb
 
     async def broken(db, ctx, kb, *, edit):
-        if (
-            name == "drop_personal_owner_forbid"
-            and kb.scope == KBScope.PERSONAL.value
-            and edit
-        ):
-            return collection_policy.owns(ctx, kb) and ctx.key_allows(
-                Perm.COLLECTIONS_EDIT
-            )
+        if name == "drop_personal_owner_forbid" and kb.scope == KBScope.PERSONAL.value and edit:
+            return collection_policy.owns(ctx, kb) and ctx.key_allows(Perm.COLLECTIONS_EDIT)
         if name == "ignore_key_ceiling":
             return await original(db, replace(ctx, key_scopes=None), kb, edit=edit)
         if name == "skip_grant" and kb.scope == KBScope.ORG.value:
@@ -103,19 +97,11 @@ def measure(mutation):
         cases = {}
         for case in ElementTree.parse(report).getroot().iter("testcase"):
             name = case.attrib["name"]
-            if (
-                name in cases
-                or case.find("error") is not None
-                or case.find("skipped") is not None
-            ):
-                raise SystemExit(
-                    f"{mutation or 'baseline'}: duplicate, error or skip: {name}"
-                )
+            if name in cases or case.find("error") is not None or case.find("skipped") is not None:
+                raise SystemExit(f"{mutation or 'baseline'}: duplicate, error or skip: {name}")
             cases[name] = case.find("failure") is not None
         if run.returncode != int(any(cases.values())):
-            raise SystemExit(
-                f"{mutation or 'baseline'}: pytest exit disagrees with report"
-            )
+            raise SystemExit(f"{mutation or 'baseline'}: pytest exit disagrees with report")
         return cases
 
 
@@ -138,9 +124,7 @@ def main():
         if cases.keys() != baseline.keys():
             raise SystemExit(f"{mutation}: collected tests differ from baseline")
         failed = sorted(name for name, failure in cases.items() if failure)
-        outcome = (
-            "caught" if required_failures <= set(failed) else "missing_expected_catch"
-        )
+        outcome = "caught" if required_failures <= set(failed) else "missing_expected_catch"
         results.append({"name": mutation, "outcome": outcome, "failed": failed})
     record = {
         "suite": "m3-knowledge-base-policy",

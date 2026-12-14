@@ -269,7 +269,7 @@ async def test_current_membership_rechecked(monkeypatch, actor, app_admin, remov
     current = replace(actor, role=OrgRoleName.MEMBER.value, is_app_admin=False)
     refreshed = AsyncMock(return_value=None if removed else current)
     monkeypatch.setattr(
-        PrincipalService, "for_continuation" if app_admin else "for_member", refreshed
+        PrincipalService, "for_deferred_member" if app_admin else "for_member", refreshed
     )
     if removed:
         with pytest.raises(AuthorizationError):

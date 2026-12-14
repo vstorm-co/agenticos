@@ -1,12 +1,13 @@
 # AgenticOS – Centralizing Access Control: Analysis and Migration Plan
 
-Status: in progress · Date: 2026-12-03 · Updated: 2026-12-11 (M3 done; M4
-in progress on `worktree-authz-principals-m4`) · Target repo: `agenticos`
-(backend: `backend/app`)
+Status: in progress · Date: 2026-12-03 · Updated: 2026-12-14 (M5 domain
+backlog complete on `worktree-authz-principals-m5`; M6 sequenced as reader /
+bypass unification then AuthContext↔Principal collapse) · Target repo:
+`agenticos` (backend: `backend/app`)
 
-M0–M3 are done. M2 proved the target boundary on one live-to-worker path;
-M3 put KB row/list under one engine policy. M4 migrates execution identities
-and `org:act`, and lands F-106/F-107/F-108.
+M0–M3 are done. M4 (execution identities / `org:act` / F-106–F-108) is
+snapshotted as the m5 base; remaining M4 exit items stay on the m4 worktree.
+M5 domain backlog is complete; M6 is next (not cleanup-only — see §6 M6).
 
 All numbers below are approximate `grep` counts over `backend/app` (tests excluded),
 taken on 2026-12-03. They indicate scale, not exact totals. Re-check them before
@@ -178,7 +179,8 @@ The end state (§1) moves all three into the decision engine:
   admission / deferred origins); the bypass rule lives in the engine from the
   first migrated path (M2), not as an effective flag set at construction;
 - place 3: M3–M5, by action or resource;
-- place 2: moved as readers migrate (M5), thin leftovers removed in M6.
+- place 2: helpers moved in M5; remaining thin readers + dual-path bypass
+  removed in M6 (unify onto engine / `Principal`, then collapse `AuthContext`).
 
 ---
 
@@ -410,7 +412,7 @@ How this lands per milestone:
 | M3 | KB read/write policies use the same engine helpers; reasons name the bypass when it was why a check passed. |
 | M4 | Migrating origins stop setting an effective bypass on deferred work (F-106, F-107, F-108). Facts stay on the principal; the rule stays in the engine. |
 | M5 | Remaining actions use the same rule; `AuthContext.permissions` stops applying the bypass for migrated readers. |
-| M6 | Remove the effective-admin compatibility flag once nothing reads it. |
+| M6 | Migrate remaining thin readers off construction-time bypass; stop setting effective `is_app_admin`; then drop the flag. |
 
 Boundaries: `from_request` takes the already-resolved user and membership, so request
 state, attribution and MFA stay in `api/deps.py` and the service stays HTTP-free.
@@ -466,7 +468,8 @@ constructor of the type (no database, no rule about whose authority applies), an
 Invariant for all methods: **evaluate against current state** (active account, active
 membership, current role); `for_agent_identity` is the one exception: it carries
 no person's authority, so it reads nothing. The output stays today's `AuthContext`, so the ~279 files
-that *read* it do not change in M1–M5. M6 reshapes it in place into facts only (§1).
+that *read* it do not change in M1–M5. M6 collapses it toward the existing
+`Principal` facts shape (§1 / §6 M6), not a third nested type.
 
 ### [B] Decision engine
 
@@ -813,24 +816,70 @@ proactive/jobs → console sockets → commands/provisioning. One PR per flow.
 **Done when:** migrated flows resolve facts through `PrincipalService` and ask
 the engine; remaining hand-built contexts are an explicit allowlist; M0 green.
 
-### M5: Remaining decisions by domain
+### M5: Remaining decisions by domain — **complete** (domain backlog)
 
-Use `docs/plans/authz/m0/rules.yaml` as the backlog. Migrate by action, moving
-every enforcement point that answers the same question.
+Shipped so far on `worktree-authz-principals-m5` (branched from the m4 WIP):
 
-- Start with approve versus reject (`approval:approve` / `approval:reject`) to
-  prove a rule roles and grants alone cannot express. Then remaining shareable
-  resources, consents / in-person personal data, membership changes, API-key
-  issuance, disclosure / notification gates, and the coding-revert half of F-102.
-- Introduce a light policy registry only when a second domain needs the same
-  dispatch shape M2/M3 already use. Forbid wins over permit. List policies must
-  stay expressible as SQL predicates where listings use them.
-- Move decisions still computed on `AuthContext` (`permissions`, `has`,
-  `scope_for`, `key_allows`, `acts_in_person`, `may_delegate_personal_mcp`) into
-  engine helpers used by those policies. Leave thin compatibility methods for
-  unmigrated readers until M6.
-- Make credential type and impersonator explicit decision inputs on migrated
-  paths instead of a side read of `current_impersonator()` alone.
+- `approval_policy.py` owns parked-call decide/approve (person-only, key,
+  impersonation, hidden content, deployment admin) and `personal_session`.
+- Engine actions `approvals:approve` / `approvals:reject` + `ParkedCallTarget`;
+  `ApprovalService.decide` enforces `Decision` via `PrincipalService.context_facts`.
+- F-851: Inbox `pending_approvals` uses the same list reach as the queues;
+  `M-APPR-046` → `allowed`.
+- F-208: `GroupService` create/update/delete use `ctx.has`; app admin ceiling;
+  `M-PLT-011`–`014` → `allowed`.
+- Workflow queue/eligibility helpers live in `approval_policy`
+  (`may_read_workflow_approvals`, `may_decide_workflow_step`, `personal_session`).
+- Remember/resume: `can_remember_run`, `may_resume_parked` (R-305 / R-333).
+- F-102 coding revert: `CodingTaskChangeService.revert`/`read` preflight
+  `for_job` (no app-admin bypass) before enqueue / `can_revert`.
+- F-924: widget/channel listings use `agents:view` (`M-CHN-009`/`023` → allowed).
+- F-203: sandbox `see_all` listing excludes others' conversation workspaces
+  (`M-PLT-070` → filtered_out).
+- F-211: assistant `may_edit`/`may_publish` + listing sets need `org:settings`.
+- F-961: personal App tasks need `artifacts:view` on the key (`M-ATK-017` → not_found).
+- F-239: `served_many` matches `served` on log-reading pages (`M-ART-043` → filtered_out).
+- F-971: knowledge sync re-asks `authorize` as the source creator (`M-INT-060` → refused).
+- F-972: `connect_application_account` re-reads active membership (`M-INT-061` → refused).
+- `personal_policy.py`: `in_person`, `session_as_themselves`, `consenting`, `is_person`,
+  `delegates_personal_mcp`, page-data confirm; `AuthContext.acts_in_person` /
+  `may_delegate_personal_mcp` are thin adapters; artifact consent, routines,
+  watches, and creator-consent withdraw call it.
+- `notification_content_policy.py`: inbox `ContentGate` permission branches
+  (`DEGRADE`, `ORG_ADMIN_OR_APP_ADMIN`, `APP_ADMIN`, `RUNS_VIEW`,
+  `CHANNELS_MANAGE`, `MEMBERS_MANAGE`); F-207 (`org:settings` via `ctx.has`).
+- `authz/policies.py`: named `app_admin_bypass`, `effective_permissions`,
+  `current_scope` / `holds_permission`, `key_allows`, `grantable_for_issuance`;
+  `AuthContext.permissions` / `key_allows` are thin adapters.
+- `membership_policy.py`: role change / remove / leave / transfer / invite
+  ceilings; engine Actions `member:*`; `MemberService` + `InvitationService`
+  enforce `Decision`.
+- `api_key_policy.py` + F-901: issuance grantable from member role only
+  (`M-KEY-008` → refused); `ApiKeyService` create/catalog enforce `Decision`.
+
+**M5 domain migration complete** for the plan backlog (approvals, shareables,
+consents/in-person, membership, API-key issuance, disclosure/notification,
+coding-revert, `app_admin_bypass`). Remaining `ctx.has` call sites stay as thin
+readers until M6; place-2 helpers live in `authz/policies.py`.
+
+**Exit hardening (hygiene, not new domain scope):**
+
+- Migrated domains register engine **Actions** and callers enforce **`Decision`**
+  (membership / invite / leave / transfer, API-key issuance scopes, notification
+  inbox content gates incl. org-admin branch, artifact consent confirm, approvals
+  parked decide, etc.).
+- Dual-path bypass: engine policies use `app_admin_bypass(principal)`; thin
+  `AuthContext.permissions` / `ctx.has` keep construction-time `is_app_admin` for
+  unmigrated readers (re-count before M6 — on the order of ~200 `ctx.has` /
+  `is_app_admin` sites). M5 also *added* thin `ctx.has` on purpose (e.g. F-208
+  groups / directory mappings); those are M6 migration targets, not leftovers
+  from an unfinished domain move.
+- `PrincipalService.context_facts` accepts optional `account_is_app_admin` so
+  decide-on-context paths can separate account fact from key effective bypass when a
+  `User` is available; prefer `request_facts` at admission.
+
+Use `docs/plans/authz/m0/rules.yaml` as the backlog for any residual pins.
+Leave thin compatibility methods for unmigrated readers until M6.
 
 **Tests and sweep:**
 
@@ -841,29 +890,70 @@ every enforcement point that answers the same question.
   still say the old M4/M5 split.
 - Grep of manual checks declining is progress, not the exit criterion.
 
-**Done when:** each migrated action has one named policy; callers only enforce
-`Decision`; M0 green for those domains.
+**Done when (progress on `worktree-authz-principals-m5`):**
 
-### M6: Remove the compatibility layer
+- [x] Each M5 backlog domain has a named policy module; callers enforce `Decision`.
+- [x] `app_admin_bypass` is the single bypass rule for migrated engine paths.
+- [x] Registration Actions + enforcement wired for membership, api_key issuance,
+  notification org-admin, artifact consent confirm, approvals decide.
+- [ ] M0 matrices green at milestone exit (re-run full sweep before merge; not
+  claimed here).
+- [ ] Hand off remaining thin readers + dual-path bypass to M6 (see §6 M6).
 
-Complete the end state in §1. Cleanup only; the architecture is already true for
-migrated paths.
+### M6: Unify readers and collapse the dual principal
 
-- Reshape `AuthContext` in place into facts (subject, actor, credential,
-  execution/delegation markers, membership/role, account admin). Keep
-  compatibility properties only while readers remain.
-- Remove thin decision methods once nothing reads them. Keep `subject_id` as a
-  fact accessor with a guard (attribution / audit), not as a policy.
-- Delete remaining hand-built authorization contexts outside
-  `services/authz/` (plus the explicit allowlist of non-principal sites).
-- Guard tests: no new policy decisions outside `services/authz`; no new
-  effective-admin flag set at construction. Repository `organization_id`
-  filters stay; they enforce tenant isolation and are not a second engine.
-- Matrix harness: rebuild variant contexts through the principal service; assert
-  outcomes through the engine.
+Complete the end state in §1. **Not cleanup-only:** M5 left a large dual path
+(engine `Principal` + `app_admin_bypass` vs construction-time
+`AuthContext.is_app_admin` / `ctx.has`). `Principal` already carries the facts
+shape (`subject_id`, `active_member_role`, `account_is_app_admin`, `execution`,
+`credential`, `impersonator_id`, `key_scopes`, `deployment_admin_granted`). Do
+**not** invent a third nested `subject` / `actor` / `credential` layout on
+`AuthContext`; make the request-scoped bag map 1:1 onto those facts (or become
+them), with `context_facts` as the bridge while both exist.
 
-**Done when:** `AuthContext` has no decision methods; only justified sites
-construct it; M0 green; inventory `--final` passes for the migrated surface.
+**Sequence (required order):**
+
+1. **Migrate remaining thin readers.** Move `ctx.has` / `permissions` /
+   `scope_for` / `acts_in_person` / `may_delegate_personal_mcp` / `key_allows`
+   call sites onto the engine: named `Action` + `Decision` where the check is a
+   policy, or `holds_permission(principal, …)` / domain helpers where it is a
+   pure permission look-up. Include paths M5 deliberately left on thin readers
+   (F-208-class role gates). Behaviour changes only in finding-fix PRs with
+   matrix updates.
+2. **End the dual-path bypass.** Stop constructors / `_context` from setting an
+   *effective* admin flag. Account admin stays a fact
+   (`account_is_app_admin`); only `app_admin_bypass(principal)` decides. Prefer
+   `request_facts` / explicit facts methods over reconstructing facts from a
+   legacy context.
+3. **Collapse `AuthContext` ↔ `Principal`.** Keep thin compatibility methods
+   only while step 1 unfinished. Then remove decision methods from
+   `AuthContext`. Keep `subject_id` as a guarded fact accessor (attribution /
+   audit), not a policy. Field rename / nesting is last and optional if the
+   bag already mirrors `Principal`.
+4. **Construction allowlist.** Delete remaining hand-built authorization
+   contexts outside `services/authz/` (plus the explicit allowlist of
+   non-principal sites). Guard tests: no new policy decisions outside
+   `services/authz`; no new effective-admin flag at construction. Repository
+   `organization_id` filters stay (tenant isolation, not a second engine).
+
+**Carve-outs (do not claim full §1 purity without them):**
+
+- §9 question 5: early `org:act` / every data access through the engine.
+- §9 question 7: agent-tool live vs deferred bypass.
+- §9 question 2 limits: what deployment admin may read / modify / act-as.
+
+Until those land, holding an `AuthContext` may still mean "admitted", and some
+origins may still reconstruct authority the old way — document each carve-out
+in the inventory.
+
+**Harness:** rebuild variant contexts through the principal service; assert
+outcomes through the engine (not via `ctx.has`). Mutation sweep breaks
+`app_admin_bypass` / named policies, not construction-time flags.
+
+**Done when:** no decision methods on `AuthContext`; constructors do not set an
+effective-admin flag; only justified sites construct contexts; thin-reader
+grep is empty (or allowlisted with reason); M0 green; inventory `--final`
+passes for the migrated surface; open carve-outs listed or closed.
 
 ### The M0 matrices and mutation sweep across milestones
 
@@ -882,8 +972,8 @@ services, sockets or workers — not the engine's private helpers.
   constructor or service `if`.
 - Harness touch points: M1 (constructor imports — done), M2 (PLT-072/073 and
   direct-batch entry — done), M3 (KB list/row equivalence), M4 (live vs deferred
-  credential cases), M5 (decision-on-context assertions → engine), M6 (variant
-  contexts and renamed fields).
+  credential cases), M5 (decision-on-context assertions → engine), M6 (thin
+  readers → engine; dual-path bypass gone; AuthContext↔Principal collapse).
 - Facts need their own unit tests per origin method; matrices keep covering the
   user-visible path.
 
@@ -930,10 +1020,12 @@ services, sockets or workers — not the engine's private helpers.
 - SQL filtering becomes harder once forbid rules exist;
 - some rules (approvals, page consent) will move but not become simpler.
 
-**Recommendation:** M0–M3 are done. Finish M4 (execution identities / admission),
-then M5 (remaining domains). M6 is cleanup. The target remains the end state in
-§1: a facts-only principal and every rule in the engine (decided 2026-12-09;
-sequencing revised 2026-12-11).
+**Recommendation:** M0–M3 are done. M4 is snapshotted; finish its remaining exit
+on the m4 worktree. M5 domain backlog is complete. M6 is a real migration
+(reader + bypass unification, then AuthContext↔Principal collapse) — not a
+rename pass. The target remains the end state in §1: a facts-only principal
+and every rule in the engine (decided 2026-12-09; M6 sizing revised
+2026-12-14).
 
 ## 9. Open questions
 

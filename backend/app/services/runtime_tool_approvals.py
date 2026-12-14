@@ -20,10 +20,10 @@ from app.agents.runtime_questions import (
     RuntimeQuestionsCallback,
 )
 from app.core.exceptions import AuthorizationError
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import AuthContext
 from app.db.session import get_db_context
 from app.repositories import agent_run_repo
-from app.services.approvals import ApprovalService, answers_for, runs_as_its_person
+from app.services.approvals import ApprovalService, may_decide
 from app.services.authz import PrincipalService
 
 if TYPE_CHECKING:
@@ -43,21 +43,18 @@ of that window is left for the approved action itself to run and answer.
 async def _decider(
     db: AsyncSession, channel: ApprovalChannel, user_id: UUID, request: ApprovalRequest
 ) -> AuthContext:
-    """The member deciding this action: `approvals:decide`, or the run's own person
-    answering their own platform call, as the approvals queue decides it."""
+    """The member deciding this action: same rule as `ApprovalService.decide`."""
     ctx = await PrincipalService(db).for_member(
         organization_id=channel.organization_id, user_id=user_id
     )
-    if ctx is not None and ctx.has(Perm.APPROVALS_DECIDE):
-        return ctx
-    if ctx is not None and runs_as_its_person(
-        always_asks=request.always_asks, platform_call=request.platform_call
+    run = await agent_run_repo.get_run(db, channel.run_id, organization_id=channel.organization_id)
+    if ctx is not None and may_decide(
+        ctx,
+        always_asks=request.always_asks,
+        platform_call=request.platform_call,
+        person_id=None if run is None else run.user_id,
     ):
-        run = await agent_run_repo.get_run(
-            db, channel.run_id, organization_id=channel.organization_id
-        )
-        if run is not None and answers_for(ctx, run.user_id):
-            return ctx
+        return ctx
     raise AuthorizationError(message="This member may no longer decide tool approvals")
 
 

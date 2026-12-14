@@ -143,7 +143,7 @@ async def test_grant_source_checks_current_org_membership_and_generation(ctx, mo
         payload.account_source_secret_id = None
     monkeypatch.setattr(
         PrincipalService,
-        "for_continuation",
+        "for_deferred_member",
         AsyncMock(return_value=None if state == "former-member" else ctx),
     )
     monkeypatch.setattr(
@@ -174,7 +174,7 @@ async def test_even_fresh_access_token_is_refused_after_source_revocation(ctx, m
         yield AsyncMock()
 
     monkeypatch.setattr(module, "get_worker_db_context", transaction)
-    monkeypatch.setattr(PrincipalService, "for_continuation", AsyncMock(return_value=ctx))
+    monkeypatch.setattr(PrincipalService, "for_deferred_member", AsyncMock(return_value=ctx))
     revoked_client = AsyncMock(return_value=None)
     monkeypatch.setattr(organization_secret_repo, "mcp_oauth_client", revoked_client)
     assert await resolve_auth_headers(conn) is None

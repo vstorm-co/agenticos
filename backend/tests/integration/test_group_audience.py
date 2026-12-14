@@ -160,14 +160,10 @@ async def test_a_group_keeps_its_icon_and_can_lose_it(db: AsyncSession) -> None:
     assert owner.user_id is not None
     service = GroupService(db)
 
-    group = await service.create(
-        organization.id, owner.user_id, GroupCreate(name="Finance", icon="banknote")
-    )
+    group = await service.create(owner, GroupCreate(name="Finance", icon="banknote"))
     assert group.icon == "banknote"
 
-    updated, _ = await service.update(
-        organization.id, group.id, owner.user_id, GroupUpdate(icon=None)
-    )
+    updated, _ = await service.update(owner, group.id, GroupUpdate(icon=None))
     assert updated.icon is None
 
 

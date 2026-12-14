@@ -46,7 +46,13 @@ from app.schemas.api_key import (
     ApiKeyStatus,
 )
 from app.schemas.change_event import ChangeSurface
-from app.services.authz import PrincipalService
+from app.services.authz import (
+    Action,
+    ApiKeyIssuanceTarget,
+    AuthorizationService,
+    PrincipalService,
+)
+from app.services.authz.types import Reason
 from app.services.email_confirmation import require_confirmed_address
 from app.services.security_notice import queue_security_notice
 
@@ -63,9 +69,6 @@ _RUN_CREDENTIAL_LIFETIME = timedelta(hours=2)
 """Long enough for a run that waits on an approval for a while; a run parked
 longer than this asks the platform again for a fresh one when it resumes."""
 _REFUSED = "Invalid, expired or revoked API key"
-
-# Keys never manage keys: a leaked one must not be able to mint its successors.
-_NOT_GRANTABLE = frozenset({Perm.API_KEYS_CREATE, Perm.API_KEYS_MANAGE})
 
 _READ_ONLY = frozenset(
     {
@@ -141,9 +144,59 @@ class ApiKeyService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
+    def _refuse_api_key_decision(
+        self,
+        ctx: AuthContext,
+        action: Action,
+        *,
+        requested_scopes: frozenset[Perm] = frozenset(),
+    ) -> None:
+        decision = AuthorizationService(self.db).decide(
+            PrincipalService.context_facts(ctx),
+            action,
+            ApiKeyIssuanceTarget(
+                organization_id=ctx.organization_id,
+                requested_scopes=requested_scopes,
+            ),
+        )
+        if decision.allowed:
+            return
+        match decision.reason:
+            case Reason.SCOPE_NOT_HELD:
+                from app.services.api_key_policy import refused_scopes
+
+                refused = refused_scopes(
+                    role=ctx.role,
+                    requested=requested_scopes,
+                    key_scopes=ctx.key_scopes,
+                )
+                raise refused_field(
+                    "scopes", f"You cannot grant what you do not hold: {', '.join(refused)}"
+                )
+            case Reason.IMPERSONATION:
+                raise AuthorizationError(
+                    message="Personal MCP delegation requires your own session"
+                )
+            case Reason.MISSING_PERMISSION | Reason.NOT_ADMITTED | Reason.NO_ACTIVE_MEMBER:
+                raise AuthorizationError(
+                    message="Insufficient permissions",
+                    details={
+                        "reason": decision.reason.value,
+                        "org_id": str(ctx.organization_id),
+                    },
+                )
+            case _:
+                raise AuthorizationError(
+                    message="Insufficient permissions",
+                    details={"reason": decision.reason.value},
+                )
+
     @staticmethod
     def _grantable(ctx: AuthContext) -> list[Perm]:
-        return sorted(perm for perm in ctx.permissions if perm not in _NOT_GRANTABLE)
+        """Scopes grantable on a key — member role only, never app-admin bypass (F-901)."""
+        from app.services.api_key_policy import grantable_scopes
+
+        return sorted(grantable_scopes(role=ctx.role, key_scopes=ctx.key_scopes))
 
     def scope_catalog(self, ctx: AuthContext) -> ApiKeyScopeCatalog:
         """The permissions the caller may put on a key, and the presets over them.
@@ -152,7 +205,9 @@ class ApiKeyService:
         Member's full access is a Member's. "Knowledge ingest" is a task rather than
         a ceiling - read a collection and add to it - so it is offered only to a
         caller who can do both; half of it would be a key that cannot ingest.
+        An app admin's catalog follows their **member role**, not the bypass (F-901).
         """
+        self._refuse_api_key_decision(ctx, Action.API_KEY_SCOPE_CATALOG)
         held = self._grantable(ctx)
         presets: list[ApiKeyPreset] = []
         read_only = [perm.value for perm in held if perm in _READ_ONLY]
@@ -178,14 +233,11 @@ class ApiKeyService:
             BadRequestError: A scope the caller does not hold, or cannot grant, or an
                 expiry already in the past - named on the field.
         """
-        held = set(self._grantable(ctx))
-        refused = sorted(perm.value for perm in data.scopes if perm not in held)
-        if refused:
-            raise refused_field(
-                "scopes", f"You cannot grant what you do not hold: {', '.join(refused)}"
-            )
-        if Perm.MCP_PERSONAL_USE in data.scopes and current_impersonator() is not None:
-            raise AuthorizationError(message="Personal MCP delegation requires your own session")
+        self._refuse_api_key_decision(
+            ctx,
+            Action.API_KEY_ISSUE,
+            requested_scopes=frozenset(data.scopes),
+        )
         now = datetime.now(UTC)
         if data.expires_at is not None and data.expires_at <= now:
             raise refused_field("expires_at", "The expiry has to be in the future")
@@ -343,7 +395,13 @@ class ApiKeyService:
 
     async def list_keys(self, ctx: AuthContext) -> ApiKeyList:
         """Every key in the organization for `api_keys:manage`, otherwise the caller's own."""
-        mine_only = None if ctx.has(Perm.API_KEYS_MANAGE) else ctx.subject_id
+        from app.services.api_key_policy import may_list_all_org_keys
+
+        mine_only = (
+            None
+            if may_list_all_org_keys(holds_api_keys_manage=ctx.has(Perm.API_KEYS_MANAGE))
+            else ctx.subject_id
+        )
         rows = await api_key_repo.list_for_organization(
             self.db, organization_id=ctx.organization_id, user_id=mine_only
         )
@@ -359,8 +417,14 @@ class ApiKeyService:
                 caller without `api_keys:manage` - the same answer, so an id cannot
                 be used to learn which keys exist.
         """
+        from app.services.api_key_policy import may_revoke_key
+
         key = await api_key_repo.get(self.db, key_id, organization_id=ctx.organization_id)
-        if key is None or (key.user_id != ctx.subject_id and not ctx.has(Perm.API_KEYS_MANAGE)):
+        if key is None or not may_revoke_key(
+            holds_api_keys_manage=ctx.has(Perm.API_KEYS_MANAGE),
+            caller_user_id=ctx.subject_id,
+            key_user_id=key.user_id,
+        ):
             raise NotFoundError(message="API key not found", details={"api_key_id": key_id})
         now = datetime.now(UTC)
         if key.revoked_at is None:

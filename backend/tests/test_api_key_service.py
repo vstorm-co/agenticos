@@ -10,7 +10,11 @@ import pytest
 from fastapi.routing import APIRoute
 
 from app.api.public_api import INTERNAL, PUBLIC, is_public_route
-from app.core.exceptions import AuthenticationError, BadRequestError, NotFoundError
+from app.core.exceptions import (
+    AuthenticationError,
+    BadRequestError,
+    NotFoundError,
+)
 from app.core.permissions import AuthContext, OrgRoleName, Perm
 from app.db.models.api_key import ApiKey
 from app.db.models.user import User
@@ -44,6 +48,17 @@ def _key(ctx: AuthContext, **overrides: Any) -> ApiKey:
     return ApiKey(**values)
 
 
+class TestGrantable:
+    def test_key_scopes_narrow_role_grantable_for_run_credentials(self) -> None:
+        ctx = replace(
+            _ctx(OrgRoleName.OWNER),
+            key_scopes=frozenset({Perm.AGENTS_VIEW}),
+        )
+        grantable = ApiKeyService._grantable(ctx)
+        assert Perm.AGENTS_VIEW.value in grantable
+        assert Perm.RUNS_VIEW.value not in grantable
+
+
 class TestPresets:
     def test_a_member_s_presets_hold_only_what_a_member_holds(self) -> None:
         catalog = ApiKeyService(MagicMock()).scope_catalog(_ctx(OrgRoleName.MEMBER))
@@ -63,13 +78,18 @@ class TestPresets:
         assert "api_keys:create" not in catalog.scopes
 
     def test_a_preset_left_with_nothing_is_not_offered(self) -> None:
-        catalog = ApiKeyService(MagicMock()).scope_catalog(_ctx(OrgRoleName.VIEWER))
+        catalog = ApiKeyService(MagicMock()).scope_catalog(_ctx(OrgRoleName.OPERATOR))
 
         assert "knowledge_ingest" not in {preset.id for preset in catalog.presets}
 
-    def test_a_role_that_holds_nothing_is_offered_nothing(self) -> None:
-        catalog = ApiKeyService(MagicMock()).scope_catalog(_ctx("departed"))
+    def test_a_viewer_catalog_lists_only_viewer_role_scopes(self) -> None:
+        """Admission is the route; F-901 keeps grantable scopes on the member role."""
+        catalog = ApiKeyService(MagicMock()).scope_catalog(_ctx(OrgRoleName.VIEWER))
+        assert "runs:view" not in catalog.scopes
+        assert "api_keys:create" not in catalog.scopes
 
+    def test_a_role_that_holds_nothing_gets_an_empty_catalog(self) -> None:
+        catalog = ApiKeyService(MagicMock()).scope_catalog(_ctx("departed"))
         assert catalog.scopes == []
         assert catalog.presets == []
 

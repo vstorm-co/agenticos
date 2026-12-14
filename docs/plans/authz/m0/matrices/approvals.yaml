@@ -1021,36 +1021,32 @@ entries:
     status: verified
     verified_by: agent:approvals-matrix-verifier
     evidence:
-      - ref: backend/app/services/outcome.py:286
-        shows: The pending count is computed only when the caller holds approvals:decide.
-      - ref: backend/app/services/outcome.py:297
-        shows: Otherwise pending_approvals stays None.
+      - ref: backend/app/services/outcome.py:287
+        shows: The pending count is computed for every inbox reader; holders of approvals:decide see the org queues.
   - id: M-APPR-046
     principal: P-MEMBER
     resource: pending platform call that always asks (agenticos_publish_agent) on P-MEMBER's own web run
     action: read the personal Inbox's pending approvals count
     entry_point: OutcomeService.inbox_items
-    expected: filtered_out
+    expected: allowed
     source:
       - R-332
       - R-304
-    pinned_as: suspicious
+    pinned_as: current
     finding_ids:
       - F-851
     test: backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-046]
-    note: No count for P-MEMBER, although GET /approvals lists this very call to them and only they may approve it (see M-APPR-031).
+    note: >-
+      F-851 fixed in M5: pending_approvals uses the same list reach as GET /approvals,
+      so P-MEMBER sees a count for their own person-only call (control M-APPR-045 unchanged).
     filled_by: agent:approvals-matrix-filler-2
     status: verified
     verified_by: agent:approvals-matrix-verifier
     evidence:
-      - ref: backend/app/services/outcome.py:286
-        shows: The pending count is computed only when the caller holds approvals:decide.
-      - ref: backend/app/services/outcome.py:297
-        shows: Otherwise pending_approvals stays None.
-      - ref: backend/app/services/approvals.py:363
+      - ref: backend/app/services/outcome.py:287
+        shows: The pending count is computed for every inbox reader, not only approvals:decide.
+      - ref: backend/app/services/approvals.py:list_approvals
         shows: The queue without approvals:decide still shows the caller's own platform calls.
-      - ref: backend/app/services/approvals.py:359
-        shows: The docstring says nobody else may approve those calls.
   - id: M-APPR-047
     principal: P-OPERATOR
     resource: pending share_memory call that always asks, on P-MEMBER's run of P-MEMBER's private agent

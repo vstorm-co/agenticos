@@ -529,7 +529,11 @@ class TestItDropsWhenTheOwnerGoes:
             )
         boss = world.org.created_by_user_id
 
-        await MemberService(db).remove(world.org.id, world.olga.user_id, boss)  # type: ignore[arg-type]
+        await MemberService(db).remove(
+            world.org.id,
+            world.olga.user_id,
+            AuthContext(user_id=boss, organization_id=world.org.id, role="owner"),  # type: ignore[arg-type]
+        )
 
         async def level_on_other(subject: object) -> GrantLevel | None:
             return await resource_grant_repo.get_level(

@@ -2585,25 +2585,28 @@ entries:
     name: GroupService.delete (mapping guard)
     location:
       file: backend/app/services/group.py
-      line: 301
+      line: 0
       symbol: GroupService.delete
-      anchor: "if not ctx.has(Perm.CHANNELS_MANAGE):"
+      anchor: "await self._require_manage(ctx)"
     area: request
     kind: composite
     resource: group
     action: delete
     inputs: [role_perm, credential_type, resource_state, app_admin]
     monotonic: false
-    forbid_condition: "The caller's membership row is missing, or its stored role lacks members:manage or does not outrank a mapping's role: a deployment app admin is judged by that row, not by the app admin flag in the context."
+    forbid_condition: "ctx lacks members:manage, or a mapping's role is outside the caller's ceiling (app admin outranks every role)."
     on_refusal: authorization_error
     target_milestone: M5
     description: >-
-      Deleting a group needs members:manage in the caller's stored role. If a
+      Deleting a group needs members:manage on the request context (F-208). If a
       directory mapping names the group with a role the caller cannot assign, it is
       refused; a Discord mapping on the group needs channels:manage, and one that
-      names a role also needs roles:manage and a role the caller can assign.
+      names a role also needs roles:manage and a role the caller can assign. An
+      app admin's ceiling is every role in ROLE_PERMS.
     finding_ids: [F-208]
-    existing_tests: []
+    existing_tests:
+      - backend/tests/test_group_service.py::TestGroupServiceRefusals::test_an_app_admin_viewer_may_create_and_delete
+      - backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-011]
     filled_by: agent:request-filler
     status: verified
     verified_by: agent:request-verifier
@@ -4004,10 +4007,10 @@ entries:
   - id: R-302
     name: may_decide
     location:
-      file: backend/app/services/approvals.py
-      line: 155
+      file: backend/app/services/approval_policy.py
+      line: 147
       symbol: may_decide
-      anchor: "return ctx.has(Perm.APPROVALS_DECIDE) or ("
+      anchor: "return may_decide_call("
     area: other
     kind: composite
     resource: parked_call
@@ -4019,28 +4022,30 @@ entries:
     description: >-
       A parked call may be decided by anyone holding approvals:decide, or by the run's
       own person signed in as themselves (no key, no publisher fallback, no
-      impersonation) when it is a platform call that always asks.
+      impersonation) when it is a platform call that always asks. Engine action
+      approvals:reject shares this rule via may_decide_call.
     finding_ids: []
-    existing_tests: []
+    existing_tests:
+      - backend/tests/test_approval_policy.py
     filled_by: agent:other-filler
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/approvals.py:155"
+      - ref: "backend/app/services/approval_policy.py:may_decide_call"
         shows: "approvals:decide at any scope passes; otherwise only the person branch can."
-      - ref: "backend/app/services/approvals.py:134"
+      - ref: "backend/app/services/approval_policy.py:answers_as_person"
         shows: "answers_for requires the run's person, not a publisher fallback, and no impersonator."
-      - ref: "backend/app/services/approvals.py:109"
-        shows: "_own_run refuses any API key, even the person's own."
-      - ref: "backend/app/services/approvals.py:551"
+      - ref: "backend/app/services/approval_policy.py:own_run"
+        shows: "own_run refuses any API key, even the person's own."
+      - ref: "backend/app/services/approvals.py:ApprovalService.decide"
         shows: "ApprovalService.decide raises AuthorizationError when may_decide is false."
   - id: R-303
     name: may_approve
     location:
-      file: backend/app/services/approvals.py
-      line: 177
+      file: backend/app/services/approval_policy.py
+      line: 168
       symbol: may_approve
-      anchor: "return ctx.has(Perm.APPROVALS_DECIDE)"
+      anchor: "return may_approve_call("
     area: other
     kind: composite
     resource: parked_call
@@ -4058,18 +4063,20 @@ entries:
       Whether a surface offers Approve: never for an always-asking call with hidden
       content, the deployment-change tool only for an app admin, a person-only
       platform call only for its run's person, otherwise approvals:decide.
-      ApprovalService.decide enforces the same branches with AuthorizationError.
+      Engine action approvals:approve and ApprovalService.decide enforce the same
+      branches (AuthorizationError / Decision reasons).
     finding_ids: []
-    existing_tests: []
+    existing_tests:
+      - backend/tests/test_approval_policy.py
     filled_by: agent:other-filler
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/approvals.py:171"
+      - ref: "backend/app/services/approval_policy.py:may_approve_call"
         shows: "An always-asking call with hidden content returns False for every caller."
-      - ref: "backend/app/services/approvals.py:173"
+      - ref: "backend/app/services/approval_policy.py:may_approve_call"
         shows: "The deployment-change tool needs is_app_admin."
-      - ref: "backend/app/services/approvals.py:176"
+      - ref: "backend/app/services/approval_policy.py:may_approve_call"
         shows: "A person-only platform call is decided by answers_for, not by approvals:decide."
       - ref: "backend/app/services/approvals.py:572"
         shows: "decide refuses an approval of a person-only platform call by anyone else."
@@ -4105,12 +4112,12 @@ entries:
       - ref: "backend/app/api/routes/v1/runs.py:634"
         shows: "The approvals listing route takes Auth with no require(...), so this is the whole gate."
   - id: R-305
-    name: ApprovalService._may_remember
+    name: ApprovalService._may_remember / can_remember_run
     location:
-      file: backend/app/services/approvals.py
-      line: 658
-      symbol: ApprovalService._may_remember
-      anchor: "and current.has(Perm.APPROVALS_DECIDE)"
+      file: backend/app/services/approval_policy.py
+      line: 0
+      symbol: can_remember_run
+      anchor: "run_surface == \"web\""
     area: other
     kind: composite
     resource: parked_call
@@ -6775,38 +6782,39 @@ entries:
     name: OutcomeService.inbox_items.pending_approvals
     location:
       file: backend/app/services/outcome.py
-      line: 286
+      line: 287
       symbol: OutcomeService.inbox_items
-      anchor: "if item_id is None and ctx.has(Perm.APPROVALS_DECIDE):"
+      anchor: "if item_id is None:"
     area: other
-    kind: perm_check
+    kind: composite
     resource: parked_call
     action: count_pending
-    inputs: [role_perm]
+    inputs: [role_perm, other_relation, credential_type, impersonation]
     monotonic: true
     on_refusal: filtered_out
     target_milestone: M5
     description: >-
-      The personal Inbox counts pending tool and workflow approvals only for a holder of
-      approvals:decide; anyone else gets no count, even for their own person-only
-      platform calls that the approval queue would show them.
+      The personal Inbox counts pending tool and workflow approvals with the same
+      reach as ApprovalService.list_approvals and the workflow queue: holders of
+      approvals:decide see the org queues; anyone else sees only what those services
+      already narrow to them (including their own person-only platform calls).
     finding_ids: [F-851]
-    existing_tests: []
+    existing_tests:
+      - backend/tests/integration/test_authz_matrix_approvals.py::test_approvals_matrix[M-APPR-046]
     filled_by: agent:other-filler
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/outcome.py:286"
-        shows: "The count is computed only with approvals:decide."
-      - ref: "backend/app/services/outcome.py:297"
-        shows: "Otherwise pending_approvals stays None."
+      - ref: "backend/app/services/outcome.py:287"
+        shows: "The count is computed for every inbox reader (item_id is None)."
+      - ref: "backend/app/services/outcome.py:295"
+        shows: "Tool total comes from list_approvals, which narrows for non-deciders."
     disagreements:
       - by: agent:other-verifier
         field: finding_ids
         note: >-
-          My value: [F-851]. I agree with every judgment field, but the behaviour the
-          description records is an unexplained inconsistency: backend/app/services/outcome.py:286
-          skips the count without approvals:decide, while ApprovalService.list_approvals
+          Historical: before M5 the count skipped without approvals:decide while
+          ApprovalService.list_approvals
           (backend/app/services/approvals.py:369, answerable_by=ctx.user_id) shows that same caller their own
           pending person-only platform calls, and inbox_items' docstring
           (backend/app/services/outcome.py:257) says it counts "approvals they may see".
@@ -6816,10 +6824,10 @@ entries:
   - id: R-333
     name: ParkedRunService.resume
     location:
-      file: backend/app/services/parked_runs.py
-      line: 299
-      symbol: ParkedRunService.resume
-      anchor: "if not ctx.has(Perm.APPROVALS_DECIDE) and not await past_own_platform_call("
+      file: backend/app/services/approval_policy.py
+      line: 0
+      symbol: may_resume_parked
+      anchor: "return holds_approvals_decide or past_own_platform_call"
     area: other
     kind: composite
     resource: agent_run
@@ -7686,10 +7694,10 @@ entries:
   - id: R-244
     name: WorkflowApprovalService queue, _eligible and decide
     location:
-      file: backend/app/services/workflow_execution/approvals.py
-      line: 174
-      symbol: WorkflowApprovalService._eligible
-      anchor: 'if not ctx.has(Perm.APPROVALS_DECIDE):'
+      file: backend/app/services/approval_policy.py
+      line: 0
+      symbol: may_decide_workflow_step
+      anchor: 'if not holds_approvals_decide:'
     area: workflows
     kind: composite
     resource: workflow_approval
@@ -7728,11 +7736,11 @@ entries:
       - ref: backend/app/workflows/nodes/human_approval/_handler.py:296
         shows: A step that names nobody is given the starter or the owner before the queue rule applies.
   - id: R-245
-    name: _is_personal_session (workflow approvals)
+    name: personal_session (workflow approvals)
     location:
-      file: backend/app/services/workflow_execution/approvals.py
-      line: 59
-      symbol: _is_personal_session
+      file: backend/app/services/approval_policy.py
+      line: 0
+      symbol: personal_session
       anchor: ctx.acts_in_person
     area: workflows
     kind: auth_fact_check

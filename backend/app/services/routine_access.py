@@ -375,12 +375,10 @@ class RoutineAccessService:
     @staticmethod
     def _human(ctx: AuthContext, trigger: AgentTrigger) -> None:
         """The creator in person: a session, or a key they issued for `personal:consent`."""
-        if (
-            ctx.organization_id != trigger.organization_id
-            or ctx.user_id is None
-            or ctx.user_id != trigger.created_by_user_id
-            or not ctx.acts_in_person
-            or current_impersonator() is not None
+        from app.services.personal_policy import is_person_for
+
+        if ctx.organization_id != trigger.organization_id or not is_person_for(
+            ctx, trigger.created_by_user_id
         ):
             raise AuthorizationError(message="Only the routine's owner can review its access")
 
