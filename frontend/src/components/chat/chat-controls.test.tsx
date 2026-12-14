@@ -590,6 +590,8 @@ describe("main chat composition", () => {
     );
     expect(screen.queryByText("Current context usage")).toBeNull();
     await userEvent.click(trigger());
+    // A closed row until asked, like the menu's other sections.
+    await userEvent.click(screen.getByText("Usage"));
     expect(screen.getByText("Current context usage")).toBeVisible();
   });
 

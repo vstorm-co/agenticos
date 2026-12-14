@@ -436,6 +436,17 @@ class TestCodingTaskRevertAdmission:
             == f"ratelimit:coding_revert:org:{_ORGANIZATION}"
         )
 
+    async def test_draft_corrections_are_bounded_per_member_without_a_cache(self, signed_in):
+        # #3959 review: each saved correction may queue a model-read lesson.
+        from app.core.exceptions import RateLimitError
+
+        context = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+        rate_limit.configure(None)
+        for _ in range(10):
+            await deps.limit_draft_correction(context)
+        with pytest.raises(RateLimitError):
+            await deps.limit_draft_correction(context)
+
     async def test_a_cache_outage_keeps_a_local_admission_ceiling(self, signed_in):
         from app.core.exceptions import RateLimitError
 

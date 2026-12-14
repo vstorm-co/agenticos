@@ -209,6 +209,24 @@ def test_a_processor_that_describes_nothing_is_not_bound() -> None:
     assert shared.for_document(description_cache=_NoCache(), picture_store=_Store()) is shared
 
 
+async def test_a_description_reaches_the_index_up_to_the_chunk_size() -> None:
+    # The whole chunk's worth, not a smaller fixed cut: the details a model wrote
+    # at the end of a long description are still searchable.
+    settings = RAGSettings(chunk_size=2500, chunk_overlap=0)
+    said = "detail " * 500  # 3500 characters
+
+    document = await process(DocumentProcessor(settings, _Says(said)), _document(b"a"))
+
+    [holding] = [c for c in document.chunked_pages if "<image_description" in c.chunk_content]
+    body = holding.chunk_content[
+        holding.chunk_content.index("<image_description") : holding.chunk_content.index(
+            "</image_description>"
+        )
+    ].split(">", 1)[1]
+    assert 2400 < len(body) <= 2500
+    assert body.endswith("…")
+
+
 async def test_long_descriptions_split_their_chunk_between_them() -> None:
     """Each description is cut to the chunk size, and a chunk they overfill is cut between them."""
     settings = RAGSettings(chunk_size=300, chunk_overlap=0)

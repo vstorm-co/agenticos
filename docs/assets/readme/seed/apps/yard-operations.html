@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yard operations</title>
+<style>
+  :root { --ink:#17151f; --dim:#6b6880; --line:#ebe9f2; --violet:#4f3fd9; --mint:#5fc4a8; --sun:#ff955f; --deep:#1d1931; --paper:#f8f7fb; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.45 Inter, system-ui, sans-serif; color:var(--ink); background:var(--paper); }
+  main { max-width:1180px; margin:0 auto; padding:28px 24px; display:grid; gap:18px; }
+  .top { background:var(--deep); color:#fff; border-radius:18px; padding:22px 24px; display:flex; justify-content:space-between; align-items:center; }
+  .top h1 { margin:0; font-size:26px; } .top .dim { color:#b9b3e8; }
+  .kpis { display:flex; gap:28px; } .kpis b { display:block; font-size:26px; }
+  .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:16px; padding:18px; }
+  h2 { margin:0 0 10px; font-size:15px; }
+  .dim { color:var(--dim); }
+  .yard { display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--line); }
+  .ok { color:#16825d; font-weight:600; } .late { color:#c2410c; font-weight:600; }
+  .chip { display:inline-block; border-radius:999px; padding:2px 9px; font-size:12px; font-weight:600; background:#fff1e8; color:#b4501a; }
+  .wide { grid-column: span 2; }
+</style>
+</head>
+<body>
+<main>
+  <section class="top">
+    <div><h1>Yard operations</h1><div class="dim">Morning report · Saturday, December 13 · ready at 06:59</div></div>
+    <div class="kpis"><div><b>840 t</b><span class="dim">shipped this week</span></div><div><b>96%</b><span class="dim">on-time pickups</span></div><div><b>2</b><span class="dim">jobs overdue</span></div></div>
+  </section>
+  <section class="grid">
+    <div class="card wide">
+      <h2>Tonnage by month</h2>
+      <svg viewBox="0 0 640 200" width="100%" role="img" aria-label="Tonnage rising to 840 tonnes in December">
+        <g fill="#c7b8ff"><rect x="40" y="120" width="60" height="60" rx="6"/><rect x="130" y="104" width="60" height="76" rx="6"/><rect x="220" y="96" width="60" height="84" rx="6"/><rect x="310" y="88" width="60" height="92" rx="6"/><rect x="400" y="66" width="60" height="114" rx="6"/></g>
+        <rect x="490" y="30" width="60" height="150" rx="6" fill="#4f3fd9"/>
+        <g fill="#6b6880" font-size="11"><text x="56" y="196">Jul</text><text x="146" y="196">Aug</text><text x="236" y="196">Sep</text><text x="326" y="196">Oct</text><text x="416" y="196">Nov</text><text x="506" y="196">Dec</text></g>
+        <text x="492" y="22" font-size="12" font-weight="600" fill="#17151f">840 t</text>
+      </svg>
+    </div>
+    <div class="card">
+      <h2>Overdue</h2>
+      <div class="yard"><span>Site survey · Harbor St.</span><span class="late">3 days late</span></div>
+      <div class="yard"><span>Roof inspection · Unit 7</span><span class="late">1 day late</span></div>
+      <p class="dim">Construction asked both crews for a new date; answers due by 10:00.</p>
+    </div>
+    <div class="card">
+      <h2>Yards</h2>
+      <div class="yard"><span>North yard</span><span class="ok">412 t · on plan</span></div>
+      <div class="yard"><span>Harbor yard</span><span class="ok">286 t · on plan</span></div>
+      <div class="yard"><span>Riverside</span><span>142 t · <span class="chip">crane down 2h</span></span></div>
+    </div>
+    <div class="card">
+      <h2>Pickups today</h2>
+      <div class="yard"><span>#4821 · Kestrel Foods</span><span class="ok">moved to 12:30</span></div>
+      <div class="yard"><span>#4826 · Polar Outfitters</span><span>14:00</span></div>
+      <div class="yard"><span>#4830 · Maple &amp; Stone</span><span>16:30</span></div>
+    </div>
+    <div class="card">
+      <h2>Overnight</h2>
+      <div class="yard"><span>22:00</span><span>12 invoices checked</span></div>
+      <div class="yard"><span>02:04</span><span>Aster's discount request flagged</span></div>
+      <div class="yard"><span>06:59</span><span>Morning reports ready</span></div>
+    </div>
+  </section>
+</main>
+</body>
+</html>

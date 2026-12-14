@@ -65,10 +65,7 @@ export function useEvalSuites(agentId: string) {
     // Only `is_active`, so a pause cannot overwrite what somebody changed meanwhile.
     mutationFn: ({ suiteId, isActive }: { suiteId: string; isActive: boolean }) =>
       apiClient.patch<EvalSuite>(`${base}/${suiteId}`, { is_active: isActive }),
-    onSuccess: async (suite) => {
-      await invalidate();
-      toast.success(suite.is_active ? t("resumedToast") : t("pausedToast"));
-    },
+    onSuccess: invalidate,
     onError: failed,
   });
   const runNow = useMutation({

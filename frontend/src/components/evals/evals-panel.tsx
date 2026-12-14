@@ -106,7 +106,6 @@ export function EvalsPanel({
               <RunsTable runs={runs} />
             </div>
             <Pager
-              showSinglePage
               page={page}
               pageCount={Math.ceil(total / TREND_RUNS)}
               matched={total}

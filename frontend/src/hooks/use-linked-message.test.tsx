@@ -35,6 +35,29 @@ describe("useLinkedMessage", () => {
     expect(window.location.search).toBe("?id=c-1");
   });
 
+  it("loads older pages until the linked message is drawn", async () => {
+    const loadEarlierMessages = vi.fn(async () => {});
+    const { rerender } = renderHook(
+      ({ first, canLoad }) =>
+        useLinkedMessage("m-2", first, canLoad ? loadEarlierMessages : undefined),
+      { initialProps: { first: "m-20", canLoad: true } },
+    );
+    expect(loadEarlierMessages).toHaveBeenCalledTimes(1);
+
+    rerender({ first: "m-20", canLoad: false });
+    rerender({ first: "m-20", canLoad: true });
+    expect(loadEarlierMessages).toHaveBeenCalledTimes(1);
+
+    rerender({ first: "m-10", canLoad: true });
+    expect(loadEarlierMessages).toHaveBeenCalledTimes(2);
+    document.body.append(message("m-2"));
+    rerender({ first: "m-2", canLoad: false });
+
+    await vi.waitFor(() => expect(scrolled).toHaveBeenCalledTimes(1));
+    expect(window.location.search).toBe("?id=c-1");
+    expect(loadEarlierMessages).toHaveBeenCalledTimes(2);
+  });
+
   it("goes at once to a message already on the page", () => {
     document.body.append(message("m-2"));
     renderHook(() => useLinkedMessage("m-2"));

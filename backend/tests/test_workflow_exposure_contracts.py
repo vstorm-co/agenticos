@@ -60,6 +60,7 @@ async def test_a_chat_run_with_a_text_answer_says_it_in_the_message():
         parent_node_run_id=None,
         app_task_id=None,
         status="failed",
+        notify_when_done=False,
         output={"text": "Three leads are ready."},
         error={"code": "X", "message": "The last step failed"},
     )

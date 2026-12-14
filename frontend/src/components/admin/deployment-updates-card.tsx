@@ -5,17 +5,20 @@ import {
   ArrowUpRight,
   Check,
   Clock,
+  Copy,
   Download,
   Loader2,
   RefreshCw,
-  Server,
   ShieldCheck,
 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { toast } from "sonner";
+import { SETTINGS_ROWS, SettingsRow } from "@/components/settings/settings-section";
 import { ServiceCard } from "@/components/settings/service-card";
 import { ContextHelp } from "@/components/ui/context-help";
 import { version } from "../../../package.json";
 import {
+  Badge,
   Button,
   Dialog,
   DialogContent,
@@ -25,15 +28,78 @@ import {
   DialogTitle,
   Input,
 } from "@/components/ui";
+import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 import { useDeploymentUpdates } from "@/hooks/use-deployment-updates";
 import { useReleaseUpdate } from "@/hooks/use-release-update";
+import { ApiError } from "@/lib/api-error";
 import { isNewerRelease } from "@/lib/releases";
+import { cn } from "@/lib/utils";
 
 const STEPS = ["prepare", "backup", "apply", "check"] as const;
 const RUNNING = new Set(["preparing", "draining", "backing_up", "applying", "checking"]);
+/** The updater's refusal codes with their own sentence; any other code is shown as is. */
+const REASONS = new Set([
+  "insufficient_disk",
+  "checkout_modified",
+  "checkout_changed",
+  "not_newer",
+  "invalid_release",
+  "unsupported_release",
+  "unsupported_docker_version",
+  "unsupported_configuration",
+  "proxy_mismatch",
+  "multi_host_requires_pipeline",
+  "custom_media_requires_pipeline",
+  "external_storage_requires_pipeline",
+  "infrastructure_change_requires_pipeline",
+  "removed_services_require_pipeline",
+  "drain_timeout",
+  "backup_failed",
+  "health_failed",
+  "interrupted",
+  "manual_recovery_required",
+  "operation_active",
+  "cannot_cancel",
+  "invalid_schedule",
+  "command_failed",
+  "operation_failed",
+]);
+/* i18n-exempt: shell commands and an environment line, identical in every locale */
+const INSTALL_COMMAND =
+  "sudo /usr/bin/python3 deploy/updater/install.py \\\n  --app-dir /opt/agenticos --backend-project agenticos --proxy nginx";
+const CHECK_COMMANDS = "systemctl status agenticos-updater\njournalctl -u agenticos-updater -n 50";
+const ENV_LINE = "UPDATE_STATE_DIR=/run/agenticos-updater";
+const GUIDE = "https://github.com/vstorm-co/agenticos/tree/main/deploy/updater";
+
+type Method = "updater" | "offline" | "desktop" | "pipeline" | "none";
+
+function Command({ value }: { value: string }) {
+  const common = useTranslations("common");
+  const { copy, copied } = useCopyToClipboard();
+  return (
+    <div className="bg-muted/50 relative rounded-md">
+      <pre className="overflow-x-auto py-2.5 pr-11 pl-3 font-mono text-xs leading-5 whitespace-pre select-all">
+        {value}
+      </pre>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        className="absolute top-1 right-1 size-8"
+        aria-label={copied ? common("copied") : common("copy")}
+        onClick={async () => {
+          if (!(await copy(value))) toast.error(common("copyFailed"));
+        }}
+      >
+        {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+      </Button>
+    </div>
+  );
+}
 
 export function DeploymentUpdatesCard() {
   const t = useTranslations("pages.adminUpdates");
+  const locale = useLocale();
   const { status, action } = useDeploymentUpdates();
   const release = useReleaseUpdate();
   const [schedule, setSchedule] = useState("");
@@ -52,6 +118,17 @@ export function DeploymentUpdatesCard() {
     running || action.isPending || operation?.phase === "scheduled" || operation?.phase === "ready";
   const when = new Date(schedule).getTime() / 1000;
   const validSchedule = Number.isFinite(when) && when > now && when < now + 7 * 86400;
+  const method: Method | null = !state
+    ? null
+    : state.configured
+      ? state.reachable
+        ? "updater"
+        : "offline"
+      : state.managed_by === "desktop"
+        ? "desktop"
+        : state.pipeline_url
+          ? "pipeline"
+          : "none";
   const stage =
     operation?.phase === "succeeded"
       ? 4
@@ -62,6 +139,19 @@ export function DeploymentUpdatesCard() {
             )
           ? 2
           : 0;
+  const reason = (code: string) => (REASONS.has(code) ? t(`reasons.${code}`) : code);
+  const refusal =
+    action.error instanceof ApiError && typeof action.error.details?.reason === "string"
+      ? action.error.details.reason
+      : null;
+  const pipelineLink = state?.pipeline_url ? (
+    <Button type="button" variant="outline" size="sm" asChild>
+      <a href={state.pipeline_url} target="_blank" rel="noreferrer">
+        {t("pipeline")}
+        <ArrowUpRight className="size-3.5" />
+      </a>
+    </Button>
+  ) : null;
   return (
     <ServiceCard
       title={t("title")}
@@ -76,173 +166,217 @@ export function DeploymentUpdatesCard() {
         </ContextHelp>
       }
     >
-      <div className="space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <p className="flex items-center gap-2 font-medium">
-              <Server className="size-4" />
-              {t("installed", { version })}
-            </p>
-            <p className="text-muted-foreground mt-1 text-sm">
-              {available
-                ? t("available", { version: available.version })
-                : release.isPending
-                  ? t("loading")
-                  : release.isError
-                    ? t("releaseUnavailable")
-                    : t("latestInstalled")}
-            </p>
-          </div>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label={t("refresh")}
-            onClick={() => {
-              void status.refetch();
-              void release.refetch();
-            }}
-          >
-            <RefreshCw className="size-4" />
-          </Button>
-        </div>
-        {available ? (
-          <a
-            className="inline-flex items-center gap-1 text-sm underline underline-offset-4"
-            href={available.url}
-            target="_blank"
-            rel="noreferrer"
-          >
-            {t("changelog")}
-            <ArrowUpRight className="size-3.5" />
-          </a>
-        ) : null}
-        <ol className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {STEPS.map((step, index) => (
-            <li key={step} className="flex items-center gap-2 text-sm">
-              <span className="bg-muted flex size-6 shrink-0 items-center justify-center rounded-full text-xs">
-                {stage > index ? <Check className="size-3.5" /> : index + 1}
+      <div className={SETTINGS_ROWS}>
+        <SettingsRow
+          label={t("installedLabel")}
+          description={
+            available ? (
+              <span className="text-foreground">
+                {t("available", { version: available.version })}
+                {" · "}
+                <a
+                  className="inline-flex items-center gap-0.5 underline underline-offset-4"
+                  href={available.url}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {t("changelog")}
+                  <ArrowUpRight className="size-3" />
+                </a>
               </span>
-              {t(`steps.${step}`)}
-            </li>
-          ))}
-        </ol>
+            ) : release.isPending ? (
+              t("loading")
+            ) : release.isError ? (
+              t("releaseUnavailable")
+            ) : (
+              t("latestInstalled")
+            )
+          }
+          control={
+            <>
+              <span className="font-mono text-sm tabular-nums">{version}</span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="size-8"
+                aria-label={t("refresh")}
+                onClick={() => {
+                  void status.refetch();
+                  void release.refetch();
+                }}
+              >
+                <RefreshCw className={cn("size-4", status.isFetching && "animate-spin")} />
+              </Button>
+            </>
+          }
+        />
         {status.isError ? (
           <p role="status" className="text-sm">
             {running ? t("reconnecting") : t("statusUnavailable")}
           </p>
         ) : null}
-        {state && (!state.configured || !state.reachable) ? (
-          <div className="bg-muted/40 space-y-2 rounded-lg p-3 text-sm">
-            <p className="font-medium">{state.configured ? t("agentOffline") : t("setupTitle")}</p>
-            <p className="text-muted-foreground">{t("setupHint")}</p>
-            <a
-              className="inline-flex items-center gap-1 underline underline-offset-4"
-              target="_blank"
-              rel="noreferrer"
-              href="https://github.com/vstorm-co/agenticos/tree/main/deploy/updater"
-            >
-              {t("setupGuide")}
-              <ArrowUpRight className="size-3.5" />
-            </a>
-          </div>
+        {method ? (
+          <SettingsRow
+            label={t(`methods.${method}.title`)}
+            description={t(`methods.${method}.hint`)}
+            control={
+              method === "updater" ? (
+                <Badge variant="success">{t("connected")}</Badge>
+              ) : method === "offline" ? (
+                <Badge variant="destructive">{t("notResponding")}</Badge>
+              ) : method === "pipeline" ? (
+                pipelineLink
+              ) : method === "none" ? (
+                <Badge variant="secondary">{t("notConnected")}</Badge>
+              ) : null
+            }
+          >
+            {method === "offline" ? (
+              <Command value={CHECK_COMMANDS} />
+            ) : method === "none" ? (
+              <div className="space-y-3 text-[13px]">
+                <p className="text-muted-foreground">{t("setupInstall")}</p>
+                <Command value={INSTALL_COMMAND} />
+                <p className="text-muted-foreground">{t("setupConnect")}</p>
+                <Command value={ENV_LINE} />
+                <a
+                  className="inline-flex items-center gap-1 underline underline-offset-4"
+                  target="_blank"
+                  rel="noreferrer"
+                  href={GUIDE}
+                >
+                  {t("setupGuide")}
+                  <ArrowUpRight className="size-3.5" />
+                </a>
+              </div>
+            ) : null}
+          </SettingsRow>
         ) : null}
         {operation ? (
-          <div className="border-border space-y-2 rounded-lg border p-3 text-sm" aria-live="polite">
-            <div className="flex items-center gap-2 font-medium">
-              {running ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : operation.phase === "succeeded" ? (
-                <ShieldCheck className="size-4" />
-              ) : (
-                <Clock className="size-4" />
-              )}
-              {operation.version} · {t(`phases.${operation.phase}`)}
+          <SettingsRow
+            label={
+              <span className="flex items-center gap-2">
+                {running ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : operation.phase === "succeeded" ? (
+                  <ShieldCheck className="size-4" />
+                ) : (
+                  <Clock className="size-4" />
+                )}
+                {operation.version} · {t(`phases.${operation.phase}`)}
+              </span>
+            }
+            description={
+              operation.scheduled_for && operation.phase === "scheduled"
+                ? t("scheduledFor", {
+                    time: new Date(operation.scheduled_for * 1000).toLocaleString(locale, {
+                      dateStyle: "medium",
+                      timeStyle: "short",
+                    }),
+                  })
+                : undefined
+            }
+          >
+            <div className="space-y-3 text-sm" aria-live="polite">
+              <ol className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                {STEPS.map((step, index) => (
+                  <li key={step} className="flex items-center gap-2">
+                    <span
+                      className={cn(
+                        "flex size-6 shrink-0 items-center justify-center rounded-full text-xs",
+                        stage > index ? "bg-foreground text-background" : "bg-muted",
+                      )}
+                    >
+                      {stage > index ? <Check className="size-3.5" /> : index + 1}
+                    </span>
+                    {t(`steps.${step}`)}
+                  </li>
+                ))}
+              </ol>
+              {operation.reason ? (
+                <p role="alert" className="text-destructive">
+                  {t("failure", { reason: reason(operation.reason) })}
+                </p>
+              ) : null}
+              {operation.phase === "failed" ? (
+                <p className="text-muted-foreground">{t("recovery")}</p>
+              ) : null}
+              {operation.backup_id ? (
+                <p className="text-muted-foreground">
+                  {t("backupSaved")} <code className="text-xs">{operation.backup_id}</code>
+                </p>
+              ) : null}
             </div>
-            {operation.scheduled_for && operation.phase === "scheduled" ? (
-              <p>{new Date(operation.scheduled_for * 1000).toLocaleString()}</p>
-            ) : null}
-            {operation.backup_id ? (
-              <p className="text-muted-foreground">
-                {t("backupSaved")} <code>{operation.backup_id}</code>
+          </SettingsRow>
+        ) : null}
+        {method === "updater" && (available || operation) ? (
+          <div className="space-y-3">
+            {action.isError ? (
+              <p role="alert" className="text-destructive text-sm">
+                {refusal ? t("refused", { reason: reason(refusal) }) : t("actionFailed")}
               </p>
             ) : null}
-            {operation.reason ? (
-              <p role="alert">{t("failure", { reason: operation.reason })}</p>
-            ) : null}
-            {operation.phase === "failed" ? (
-              <p className="text-muted-foreground">{t("recovery")}</p>
-            ) : null}
-          </div>
-        ) : null}
-        {action.isError ? (
-          <p role="alert" className="text-destructive text-sm">
-            {t("actionFailed")}
-          </p>
-        ) : null}
-        <div className="flex flex-wrap items-center gap-2">
-          {available && !busy ? (
-            <Button
-              type="button"
-              disabled={!state?.reachable || action.isPending}
-              onClick={() =>
-                action.mutate({
-                  kind: "prepare",
-                  payload: { version: available.version.replace(/^v/, "") },
-                })
-              }
-            >
-              <Download className="size-4" />
-              {t("prepare")}
-            </Button>
-          ) : null}
-          {operation?.phase === "ready" ? (
-            <>
-              <Button type="button" disabled={action.isPending} onClick={() => setConfirm("now")}>
-                {t("updateNow")}
-              </Button>
-              <div className="flex flex-wrap items-center gap-2">
-                <Input
-                  type="datetime-local"
-                  aria-label={t("scheduleTime")}
-                  value={schedule}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") event.preventDefault();
-                  }}
-                  onChange={(event) => setSchedule(event.target.value)}
-                  className="w-auto"
-                />
+            <div className="flex flex-wrap items-center gap-2">
+              {available && !busy ? (
                 <Button
                   type="button"
-                  variant="outline"
-                  disabled={!validSchedule || action.isPending}
-                  onClick={() => setConfirm("schedule")}
+                  disabled={action.isPending}
+                  onClick={() =>
+                    action.mutate({
+                      kind: "prepare",
+                      payload: { version: available.version.replace(/^v/, "") },
+                    })
+                  }
                 >
-                  <Clock className="size-4" />
-                  {t("schedule")}
+                  <Download className="size-4" />
+                  {t("prepare")}
                 </Button>
-              </div>
-            </>
-          ) : null}
-          {operation && ["ready", "scheduled"].includes(operation.phase) ? (
-            <Button
-              type="button"
-              variant="ghost"
-              disabled={action.isPending}
-              onClick={() => action.mutate({ kind: "cancel", payload: { id: operation.id } })}
-            >
-              {t("cancel")}
-            </Button>
-          ) : null}
-          {state?.pipeline_url ? (
-            <Button type="button" variant="outline" asChild>
-              <a href={state.pipeline_url} target="_blank" rel="noreferrer">
-                {t("pipeline")}
-                <ArrowUpRight className="size-4" />
-              </a>
-            </Button>
-          ) : null}
-        </div>
+              ) : null}
+              {operation?.phase === "ready" ? (
+                <>
+                  <Button
+                    type="button"
+                    disabled={action.isPending}
+                    onClick={() => setConfirm("now")}
+                  >
+                    {t("updateNow")}
+                  </Button>
+                  <Input
+                    type="datetime-local"
+                    aria-label={t("scheduleTime")}
+                    value={schedule}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") event.preventDefault();
+                    }}
+                    onChange={(event) => setSchedule(event.target.value)}
+                    className="w-auto"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={!validSchedule || action.isPending}
+                    onClick={() => setConfirm("schedule")}
+                  >
+                    <Clock className="size-4" />
+                    {t("schedule")}
+                  </Button>
+                </>
+              ) : null}
+              {operation && ["ready", "scheduled"].includes(operation.phase) ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  disabled={action.isPending}
+                  onClick={() => action.mutate({ kind: "cancel", payload: { id: operation.id } })}
+                >
+                  {t("cancel")}
+                </Button>
+              ) : null}
+              {pipelineLink}
+            </div>
+          </div>
+        ) : null}
         <Dialog
           open={confirm !== null}
           onOpenChange={(open) => {

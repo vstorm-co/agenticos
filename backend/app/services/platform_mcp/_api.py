@@ -59,11 +59,16 @@ class PlatformApi:
         json: Any = None,
         params: dict[str, Any] | None = None,
         files: dict[str, tuple[str, bytes, str]] | None = None,
+        data: dict[str, str] | None = None,
+        content: bytes | None = None,
+        raw: bool = False,
     ) -> Any:
         """One public API call as the caller; a refusal goes to `on_refusal`.
 
         The refusal carries the API's own message - written in this repository,
-        for whoever made the request - and its status and code.
+        for whoever made the request - and its status and code. `content` sends
+        bytes as the body, and `raw` answers with the response's bytes, for a
+        file read or a part of one sent.
         """
         token = self._token()
         if token is None:
@@ -74,9 +79,20 @@ class PlatformApi:
             headers={"Authorization": f"Bearer {token}"},
             timeout=_TIMEOUT,
         ) as client:
-            response = await client.request(method, path, json=json, params=params, files=files)
+            response = await client.request(
+                method,
+                path,
+                json=json,
+                params=params,
+                files=files,
+                data=data,
+                content=content,
+                headers=None if content is None else {"Content-Type": "application/octet-stream"},
+            )
         if response.status_code == 204:
             return None
+        if raw and not response.is_error:
+            return response.content
         body = response.json()
         if response.is_error:
             error = body.get("error", {}) if isinstance(body, dict) else {}

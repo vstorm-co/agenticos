@@ -24,6 +24,7 @@ vi.mock("@/hooks", () => ({
   useModelProviders: () => ({
     catalog: [],
     profiles: state.profiles,
+    profilesStatus: "loaded",
     isLoading: false,
     createProfile: { mutateAsync: vi.fn(), isPending: false },
     deleteProfile: { mutate: vi.fn(), isPending: false },
@@ -487,7 +488,9 @@ describe("the rest of a specialist's own settings", () => {
   it("stores the model it runs on", async () => {
     const onChange = mount({ specialists: [specialist()] });
 
-    await userEvent.click(screen.getByRole("radio", { name: /Sonnet/ }));
+    // The Builder's two fields: the provider, then one of its saved models.
+    await userEvent.click(screen.getByRole("combobox", { name: "Model" }));
+    await userEvent.click(screen.getByRole("option", { name: /Sonnet/ }));
 
     expect(onChange).toHaveBeenCalledWith([expect.objectContaining({ model_profile_id: "m1" })]);
   });

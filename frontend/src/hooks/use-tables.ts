@@ -13,6 +13,7 @@ import {
   getTable,
   listTables,
   listAllTables,
+  listTableTemplates,
   unarchiveTable,
   updateSchema,
   updateTable,
@@ -33,6 +34,7 @@ export function useTables(query: TableListQuery = {}) {
     search: query.search ?? "",
     includeArchived: query.includeArchived ?? false,
     sort: query.sort ?? "name",
+    scope: query.scope ?? null,
     skip: query.skip ?? 0,
     limit: query.limit ?? 50,
   };
@@ -61,12 +63,23 @@ export function useTables(query: TableListQuery = {}) {
   return {
     tables: data?.items ?? [],
     total: data?.total ?? 0,
+    scopes: data?.scopes ?? null,
     isLoading,
     isFetching,
     error,
     refetch,
     create,
   };
+}
+
+/** What each table template makes. They change only with a release. */
+export function useTableTemplates() {
+  const { data, error } = useQuery({
+    queryKey: qk.tables.templates(),
+    queryFn: listTableTemplates,
+    staleTime: Infinity,
+  });
+  return { templates: data?.items ?? [], error };
 }
 
 /** Complete catalog used where a partial page would misclassify valid references. */
@@ -139,7 +152,8 @@ export function useTable(tableId: string | null) {
   // No `onError`: the confirm dialog shows the refusal in place - what still uses
   // the table, when that is why - rather than a toast behind it.
   const archive = useMutation({
-    mutationFn: () => archiveTable(tableId as string),
+    // `unchangedSince`: archive only if nothing changed the table after it (an undo).
+    mutationFn: (unchangedSince?: string) => archiveTable(tableId as string, unchangedSince),
     onSuccess: async () => {
       await invalidate();
       toast.success(t("archived"));
@@ -174,10 +188,10 @@ export function useTable(tableId: string | null) {
  * Disabled until both ids are known.
  */
 export function useTableRecord(tableId: string | null, recordId: string | null) {
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: qk.tables.record(tableId ?? "", recordId ?? ""),
     queryFn: () => getRecord(tableId as string, recordId as string),
     enabled: !!tableId && !!recordId,
   });
-  return { record: data, isLoading, error };
+  return { record: data, isLoading, error, refetch };
 }

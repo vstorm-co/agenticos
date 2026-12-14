@@ -117,9 +117,15 @@ it("marks a workflow as main and searches the linked list", async () => {
 it("switches resource type, preserves existing links and can cancel or dismiss", async () => {
   render(<ProjectResources project={project} />);
   await userEvent.click(screen.getByRole("button", { name: "Add existing resources" }));
-  await userEvent.click(screen.getByRole("combobox"));
-  await userEvent.click(screen.getByRole("option", { name: "Workflow" }));
-  expect(screen.getByRole("checkbox", { name: "Main flow" })).toBeDisabled();
+  const list = document.querySelector("[data-resource-candidates]")!;
+  const height = list.className.match(/(?:^| )h-\[[^\] ]+\]/)?.[0];
+  await userEvent.click(screen.getByRole("tab", { name: "Workflows" }));
+  // #3959 review: the list keeps one height across kinds, so the dialog stays put.
+  expect(height).toBeDefined();
+  expect(document.querySelector("[data-resource-candidates]")!.className).toContain(height!.trim());
+  // Already linked: marked as added, with no box to untick.
+  expect(screen.queryByRole("checkbox", { name: "Main flow" })).toBeNull();
+  expect(within(screen.getByRole("dialog")).getByText("Added")).toBeVisible();
   const another = screen.getByRole("checkbox", { name: "Another flow" });
   await userEvent.click(another);
   await userEvent.click(another);
@@ -195,7 +201,7 @@ it("does not load an unauthorized catalog or enable linking while candidate data
   expect(screen.queryByRole("checkbox")).toBeNull();
 });
 
-it("keeps long picker descriptions to two visual lines without losing their accessible text", async () => {
+it("keeps long picker descriptions to one line without losing their accessible text", async () => {
   const description = "Evidence and assumptions for the quarterly research project. "
     .repeat(12)
     .trim();
@@ -207,7 +213,7 @@ it("keeps long picker descriptions to two visual lines without losing their acce
   const text = screen.getByText(description);
   expect(text).toHaveAttribute("title", description);
   // Tailwind line-clamp requires display:-webkit-box; block cancels it on phones.
-  expect(text).toHaveClass("line-clamp-2");
+  expect(text).toHaveClass("line-clamp-1");
   expect(text).not.toHaveClass("block");
 });
 

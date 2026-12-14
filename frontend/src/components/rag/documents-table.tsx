@@ -28,6 +28,7 @@ import {
   type Column,
 } from "@/components/ui";
 import { FileIcon } from "@/components/files/file-icon";
+import { PageNavigation, PaginationFooter } from "@/components/ui/pagination-bar";
 import { DocumentProvenance } from "@/components/rag/document-cells";
 import { PictureWarning, RagStatusBadge } from "@/components/rag/rag-status-badge";
 import { kbDocumentAccess } from "@/lib/rag-api";
@@ -38,8 +39,7 @@ import type { KBDocument } from "@/types";
  * What a collection holds, one page at a time.
  *
  * `documentsTotal` is the collection's count and `documents` is the page in
- * hand, which is why the line under the table names both: without it, Load more
- * reads as documents appearing rather than as the table catching up.
+ * hand, numbered under the table like every other list the server pages.
  *
  * Preview and removal are asked for rather than done here - the viewer and the
  * confirmation both live on the page, because a dialog rendered inside a table
@@ -49,11 +49,11 @@ export function DocumentsTable({
   kbId,
   documents,
   documentsTotal,
-  hasMoreDocuments,
+  page,
+  pageSize,
   isLoading,
-  isLoadingMoreDocs,
   mayEdit,
-  onLoadMore,
+  onPage,
   onPreview,
   onRemove,
   onRetry,
@@ -63,11 +63,12 @@ export function DocumentsTable({
   documents: KBDocument[];
   /** The collection's count, not the table's. */
   documentsTotal: number;
-  hasMoreDocuments: boolean;
+  /** The page on screen, from 0. */
+  page: number;
+  pageSize: number;
   isLoading: boolean;
-  isLoadingMoreDocs: boolean;
   mayEdit: boolean;
-  onLoadMore: () => void;
+  onPage: (page: number) => void;
   onPreview: (doc: KBDocument) => void;
   onRemove: (doc: KBDocument) => void;
   /** Index an imported original or retry a failed file with the pending upload settings. */
@@ -295,7 +296,7 @@ export function DocumentsTable({
         // Nothing to count yet, or nothing at all: the empty state says so.
         (isLoading && documents.length === 0) || documentsTotal === 0
           ? null
-          : t("showingOfTotal", { loaded: documents.length, total: documentsTotal })
+          : t("documentCount", { count: documentsTotal })
       }
       contentClassName="p-0"
     >
@@ -316,29 +317,33 @@ export function DocumentsTable({
         }
         className="rounded-none border-0 bg-transparent"
       />
-      {documents.length > 0 && (hasMoreDocuments || mayEdit) && (
-        <ListCardFootRow
-          className={hasMoreDocuments ? "flex flex-col items-center gap-2" : "touch:hidden"}
-        >
-          {hasMoreDocuments && (
-            <Button
-              variant="outline"
-              size="sm"
-              className="touch:min-h-11"
-              onClick={onLoadMore}
-              disabled={isLoadingMoreDocs}
+      {documents.length > 0 && (documentsTotal > pageSize || mayEdit) && (
+        <ListCardFootRow className={documentsTotal > pageSize ? undefined : "touch:hidden"}>
+          {documentsTotal > pageSize ? (
+            <PaginationFooter
+              count={tc("rangeOfTotal", {
+                start: page * pageSize + 1,
+                end: Math.min(documentsTotal, (page + 1) * pageSize),
+                total: documentsTotal,
+              })}
             >
-              {isLoadingMoreDocs && <Loader2 className="h-4 w-4 animate-spin" />}
-              {isLoadingMoreDocs ? t("loading") : t("loadMore")}
-            </Button>
-          )}
-          {/* An instruction to do something a Viewer cannot, so it is gated
-              like every other write affordance on this page rather than
-              rendered and refused. The count itself moved to the card's line. */}
-          {mayEdit && (
-            <p className="text-muted-foreground touch:hidden text-center text-xs">
-              {t("dragFilesToAdd")}
-            </p>
+              <PageNavigation
+                page={page}
+                pageCount={Math.ceil(documentsTotal / pageSize)}
+                hasNext={(page + 1) * pageSize < documentsTotal}
+                isLoading={isLoading}
+                onPage={onPage}
+              />
+              {/* An instruction to do something a Viewer cannot, so it is gated
+                  like every other write affordance on this page. */}
+              {mayEdit && (
+                <p className="text-muted-foreground touch:hidden hidden text-end text-xs sm:block sm:justify-self-end">
+                  {t("dragFilesToAdd")}
+                </p>
+              )}
+            </PaginationFooter>
+          ) : (
+            <p className="text-muted-foreground text-center text-xs">{t("dragFilesToAdd")}</p>
           )}
         </ListCardFootRow>
       )}

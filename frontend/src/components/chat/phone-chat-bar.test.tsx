@@ -5,7 +5,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import messages from "../../../messages/en.json";
 import { useChatSidebarStore, useSidebarStore } from "@/stores";
 import { createPortal } from "react-dom";
-import { PhoneChatBar, PhoneChatBarProvider, usePhoneChatBarSlot } from "./phone-chat-bar";
+import {
+  PhoneChatBar,
+  PhoneChatBarProvider,
+  usePhoneChatBarSlot,
+  usePhoneChatBarTitle,
+} from "./phone-chat-bar";
 
 const env = vi.hoisted(() => ({ unread: 0 }));
 vi.mock("@/hooks/use-notifications", () => ({
@@ -48,6 +53,28 @@ describe("PhoneChatBar", () => {
     expect(pill).toContainElement(screen.getByRole("button", { name: "Fixture chat menu" }));
     // A new chat is the list's own first action; the bar does not repeat it.
     expect(screen.queryByRole("button", { name: "New chat" })).not.toBeInTheDocument();
+  });
+
+  it("names the open chat on its own background, and forgets it when the chat goes", () => {
+    // #3959 round 3: floating buttons over a fading transcript named no chat.
+    function Titled({ title }: { title: string }) {
+      usePhoneChatBarTitle(title);
+      return null;
+    }
+    const tree = (open: boolean) => (
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <PhoneChatBarProvider>
+          <PhoneChatBar />
+          {open && <Titled title="Q1 launch plan" />}
+        </PhoneChatBarProvider>
+      </NextIntlClientProvider>
+    );
+    const { rerender } = render(tree(true));
+    expect(screen.getByText("Q1 launch plan")).toBeInTheDocument();
+    expect(document.querySelector("[data-phone-chat-top]")).toHaveClass("bg-background");
+
+    rerender(tree(false));
+    expect(screen.queryByText("Q1 launch plan")).toBeNull();
   });
 
   it("marks the menu while something in the inbox is unread", () => {

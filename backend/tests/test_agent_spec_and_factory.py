@@ -1982,3 +1982,77 @@ async def test_routine_tool_policy_is_bound_to_the_exact_agent_and_published_spe
     tool = ToolDefinition(name="send", parameters_json_schema={})
     assert (await gate.routine_policy(tool)).required
     policy.assert_awaited_once_with(agent_id, spec, tool, namespace="root")
+
+
+class TestUnattendedApproval:
+    """What a gated call does when nobody follows the run (#3959). Optional, so free."""
+
+    def test_a_spec_stored_before_the_field_existed_keeps_waiting(self):
+        stored = {
+            "spec_version": 16,
+            "name": "Support",
+            "instructions": "Be brief.",
+            "capabilities": [],
+            "mcp_servers": [],
+            "budget": None,
+        }
+
+        assert AgentSpec.model_validate(stored).unattended_approval == "wait"
+
+    def test_carrying_on_survives_a_yaml_round_trip(self):
+        spec = AgentSpec(name="Support", unattended_approval="continue")
+
+        assert AgentSpec.from_yaml(spec.to_yaml()) == spec
+
+    def test_anything_else_is_refused(self):
+        with pytest.raises(ValidationError):
+            AgentSpec(name="Support", unattended_approval="sometimes")
+
+
+class TestTheHourlyBreaker:
+    """A share of the agent's month per clock hour, for runs nobody follows (#3959)."""
+
+    @staticmethod
+    def _limits(spec: AgentSpec, *, hourly: bool):
+        from app.agents.factory import _spend_limits
+
+        async def spent() -> Decimal:
+            return Decimal(0)
+
+        return _spend_limits(
+            spec,
+            agent_period_spend=spent,
+            org_period_spend=None,
+            org_monthly_budget_usd=None,
+            agent_hour_spend=spent if hourly else None,
+        )
+
+    def test_it_is_ten_percent_of_the_month_and_narrower_than_it(self):
+        from app.agents.capabilities.budget import BudgetScope
+
+        hour, month = self._limits(AgentSpec(name="Ops", budget={"monthly_usd": 100}), hourly=True)
+
+        assert (hour.scope, hour.limit_usd) == (BudgetScope.HOUR, Decimal(10))
+        assert month.scope is BudgetScope.AGENT
+
+    def test_the_share_is_the_spec_s_to_change(self):
+        [hour, _] = self._limits(
+            AgentSpec(name="Ops", budget={"monthly_usd": 50, "hourly_percent": 25}), hourly=True
+        )
+
+        assert hour.limit_usd == Decimal("12.5")
+
+    def test_a_followed_run_or_an_uncapped_agent_has_none(self):
+        from app.agents.capabilities.budget import BudgetScope
+
+        followed = self._limits(AgentSpec(name="Ops", budget={"monthly_usd": 100}), hourly=False)
+        uncapped = self._limits(AgentSpec(name="Ops"), hourly=True)
+
+        assert [limit.scope for limit in followed] == [BudgetScope.AGENT]
+        assert uncapped == []
+
+    def test_a_share_outside_one_to_a_hundred_percent_is_refused(self):
+        with pytest.raises(ValidationError):
+            AgentSpec(name="Ops", budget={"monthly_usd": 50, "hourly_percent": 0})
+        with pytest.raises(ValidationError):
+            AgentSpec(name="Ops", budget={"monthly_usd": 50, "hourly_percent": 101})

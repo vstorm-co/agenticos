@@ -401,6 +401,7 @@ class ShippedAgentService:
             mcp_servers=list(template.mcp_servers),
             skill_ids=[skill.id for skill in skills],
             context_ids=[context.id] if context is not None else [],
+            unattended_approval=template.unattended_approval,
             starters=list(template.starters),
         )
 

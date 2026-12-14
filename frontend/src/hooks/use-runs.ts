@@ -481,7 +481,6 @@ export function useDecideApproval({ resumesRun = true }: { resumesRun?: boolean 
         toast.success(t(approved ? "decisionApprovedInChat" : "decisionRejectedInChat"));
         return;
       }
-      toast.success(approved ? t("decisionApproved") : t("decisionRejected"));
       if (!resumesRun) return;
       // A cached page can still include a just-decided row, or omit a pending
       // row on another page. Let the server check the full run after every

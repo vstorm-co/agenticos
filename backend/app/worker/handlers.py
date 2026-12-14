@@ -83,6 +83,8 @@ def production() -> Handlers:
         run_tasks,
         session_tasks,
         skill_check_tasks,
+        table_fill_tasks,
+        table_import_tasks,
         task_tasks,
         teardown_tasks,
         trigger_tasks,
@@ -132,6 +134,9 @@ def production() -> Handlers:
                 _each_tick(conversation_environment_tasks.sweep_environments),
             ),
             Handler(jobs.RUN_AGENT, run_tasks.run_agent),
+            Handler(jobs.FILL_COLUMN, table_fill_tasks.fill_column),
+            Handler(jobs.IMPORT_TABLE_FILE, table_import_tasks.import_table_file),
+            Handler(jobs.SWEEP_TABLE_IMPORTS, _each_tick(table_import_tasks.sweep_table_imports)),
             Handler(jobs.CONTINUE_WEB_CHAT, run_tasks.continue_web_chat),
             Handler(jobs.NOTIFY_WEB_CHAT_COMPLETION, run_tasks.notify_web_chat_completion),
             Handler(jobs.REVERT_CODING_TASK, coding_tasks.revert_coding_task),
@@ -209,6 +214,10 @@ def production() -> Handlers:
             Handler(jobs.SWEEP_BACKGROUND_JOBS, _each_tick(sweep_background_jobs)),
             Handler(jobs.CONSOLIDATE_MEMORY, _each_tick(memory_tasks.consolidate_memory)),
             Handler(jobs.EXTRACT_MEMORY, memory_tasks.extract_memory),
+            Handler(jobs.LEARN_FROM_CORRECTION, memory_tasks.learn_from_correction),
+            Handler(jobs.DELIVER_MEMORY_INBOX, memory_tasks.notify_memory_change),
+            Handler(jobs.SHADOW_MEMORY_INBOX, memory_tasks.shadow_memory_change),
+            Handler(jobs.BACKFILL_MEMORY_OBJECTS, memory_tasks.backfill_memory_objects),
             Handler(jobs.DIAL_PHONE, voice_tasks.dial_phone),
             Handler(jobs.END_PHONE, voice_tasks.end_phone),
             Handler(jobs.REAP_VOICE_CALLS, _each_tick(voice_tasks.reap_voice_calls)),
@@ -273,6 +282,7 @@ def _settlers() -> dict[str, Settler]:
         project_tasks,
         rag_tasks,
         run_tasks,
+        table_fill_tasks,
     )
 
     return {
@@ -322,6 +332,7 @@ def _settlers() -> dict[str, Settler]:
             jobs.COLLECT_APP_TASK_RUN, app_task_tasks.settle_lost_collect
         ),
         jobs.RUN_AGENT.kind: _settler(jobs.RUN_AGENT, run_tasks.settle_lost_run),
+        jobs.FILL_COLUMN.kind: _settler(jobs.FILL_COLUMN, table_fill_tasks.settle_lost_fill),
     }
 
 

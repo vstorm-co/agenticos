@@ -1,4 +1,4 @@
-<!-- source_sha: 91ef88072269 -->
+<!-- source_sha: 81a61c63230a -->
 
 # Bezpieczeństwo
 
@@ -41,7 +41,9 @@ obrazy, i ich licencje — [Licencje](docs/licenses.pl.md).
 - [ ] Przejrzyj limity zapytań na każdej publicznej powierzchni — limit
       wiadomości na odwiedzającego w widgecie embed oraz `rate_limit_rpm` na
       nadawcę w każdym bocie kanału. Własne route'y konsoli nie są mierzone, z wyjątkiem
-      zapisów do Virtual Tables, które liczą się do `RATE_LIMIT_TABLE_WRITES_PER_MINUTE`.
+      zapisów do Virtual Tables, które liczą się do `RATE_LIMIT_TABLE_WRITES_PER_MINUTE`,
+      oraz komentarzy do rekordów i twierdzeń oraz notatek w pamięci, ograniczonych do
+      20 i 30 na minutę na członka.
 - [ ] Przejrzyj limity Virtual Tables (`TABLES_MAX_PER_ORGANIZATION`,
       `TABLES_MAX_RECORDS_PER_TABLE`, `TABLES_MAX_RECORD_BYTES`) oraz retencję ich
       receipts, outboxa i history (`TABLES_RECEIPT_TTL_HOURS`,

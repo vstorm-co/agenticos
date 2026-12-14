@@ -1,4 +1,5 @@
 "use client";
+import { clientUuid } from "@/lib/ids";
 import { MENU_BUTTON_HOVER } from "@/components/ui/control-styles";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
@@ -30,7 +31,7 @@ function Workspace() {
   const tHarness = useTranslations("chat.localAgent");
   const defaultAgent = useAgentSelectionStore((s) => s.selectedAgentId);
   const makeTab = (conversation?: Conversation): Tab => ({
-    key: crypto.randomUUID(),
+    key: clientUuid(),
     initialId: conversation?.id ?? null,
     conversationId: conversation?.id ?? null,
     title: conversation?.title || t("newConversation"),

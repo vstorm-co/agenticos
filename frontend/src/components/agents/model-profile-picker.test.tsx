@@ -20,7 +20,10 @@ vi.mock("@/lib/api-client", async () => {
 
 const deleteProfile = vi.hoisted(() => ({ mutate: vi.fn() }));
 const refetchProfiles = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
-vi.mock("@/hooks", () => ({ useModelProviders: () => ({ deleteProfile, refetchProfiles }) }));
+vi.mock("@/hooks", () => ({
+  useModelProviders: () => ({ deleteProfile, refetchProfiles }),
+  useSecretPurposes: () => ({ purposes: [{ id: "openai", label: "OpenAI" }] }),
+}));
 
 // The real form is a provider, a model id and a key from the vault, tested in
 // `add-model.integration.test.tsx`. What this panel owes it is the callback: a
@@ -89,6 +92,11 @@ function mount(props: Partial<Parameters<typeof ModelProfilePicker>[0]> = {}) {
     />,
     { wrapper },
   );
+}
+
+/** Opens the Model field of a picker that only chooses, and its options. */
+async function openModels() {
+  await userEvent.click(screen.getByRole("combobox", { name: "Model" }));
 }
 
 describe("ModelProfilePicker", () => {
@@ -193,10 +201,13 @@ describe("ModelProfilePicker", () => {
     expect(screen.getByRole("radio", { name: "openai default" })).toBeDisabled();
   });
 
-  it("shows the saved label without a second technical line", () => {
+  it("chooses as the Builder does: a provider, then one of its saved models", async () => {
     mount();
 
-    expect(screen.getByRole("radio", { name: "openai default" })).toBeVisible();
+    expect(screen.getByRole("combobox", { name: "Provider" })).toHaveTextContent("OpenAI");
+    await openModels();
+    // The model id, with the name somebody saved it under beside it, once.
+    expect(screen.getByRole("option", { name: /gpt-4\.1.*openai default/ })).toBeVisible();
     expect(screen.queryByText("openai · gpt-4.1")).not.toBeInTheDocument();
   });
 
@@ -290,7 +301,8 @@ describe("ModelProfilePicker", () => {
     const onChange = vi.fn();
     mount({ onChange });
 
-    await userEvent.click(screen.getByRole("radio", { name: "openai default" }));
+    await openModels();
+    await userEvent.click(screen.getByRole("option", { name: /openai default/ }));
 
     expect(onChange).toHaveBeenCalledWith("p1");
   });
@@ -298,7 +310,7 @@ describe("ModelProfilePicker", () => {
   it("marks which saved model the agent is on", () => {
     mount({ value: "p1" });
 
-    expect(screen.getByRole("radio", { name: "openai default" })).toBeChecked();
+    expect(screen.getByRole("combobox", { name: "Model" })).toHaveTextContent("gpt-4.1");
   });
 
   it("deletes a saved model only where models are managed", async () => {
@@ -346,8 +358,7 @@ describe("ModelProfilePicker", () => {
     const onChange = vi.fn();
     mount({ onChange, disabled: true });
 
-    await userEvent.click(screen.getByRole("radio", { name: "openai default" }));
-
+    expect(screen.getByRole("combobox", { name: "Model" })).toBeDisabled();
     expect(onChange).not.toHaveBeenCalled();
   });
 
@@ -357,7 +368,7 @@ describe("ModelProfilePicker", () => {
     expect(screen.queryByText("no key")).toBeNull();
   });
 
-  it("does not call a self-hosted model keyless", () => {
+  it("does not call a self-hosted model keyless", async () => {
     // An Ollama at an endpoint has no `secret_id` and needs none. The server's
     // `missing_key` says so; reading the column badged every one (#2478).
     mount({
@@ -366,15 +377,20 @@ describe("ModelProfilePicker", () => {
       ],
     });
 
+    await openModels();
     expect(screen.queryByText("no key")).toBeNull();
-    expect(screen.getByRole("radio", { name: "openai default" })).toBeEnabled();
+    expect(screen.getByRole("option", { name: /openai default/ })).not.toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
   });
 
-  it("leaves a model whose key was deleted out of a picker that only chooses", () => {
+  it("leaves a model whose key was deleted out of a picker that only chooses", async () => {
     mount({ profiles: [keyless, profile({ id: "p2", label: "Keyed" })] });
 
-    expect(screen.queryByRole("radio", { name: "openai default" })).toBeNull();
-    expect(screen.getByRole("radio", { name: "Keyed" })).toBeEnabled();
+    await openModels();
+    expect(screen.queryByRole("option", { name: /openai default/ })).toBeNull();
+    expect(screen.getByRole("option", { name: /Keyed/ })).toBeInTheDocument();
   });
 
   it("says why the model in use cannot run when its key was deleted", () => {
@@ -423,11 +439,12 @@ describe("a model an agent cannot run on (#2487)", () => {
     chat_capable: false,
   });
 
-  it("is not offered as an agent's model", () => {
+  it("is not offered as an agent's model", async () => {
     mount({ profiles: [profile(), speech] });
 
-    expect(screen.getByRole("radio", { name: "openai default" })).toBeInTheDocument();
-    expect(screen.queryByRole("radio", { name: "OpenAI · gpt-4o-mini-tts" })).toBeNull();
+    await openModels();
+    expect(screen.getByRole("option", { name: /openai default/ })).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: /gpt-4o-mini-tts/ })).toBeNull();
   });
 
   it("is not counted among the saved models", () => {
@@ -448,13 +465,13 @@ describe("a model an agent cannot run on (#2487)", () => {
     // it, says it cannot run, and is one click from a model that can.
     mount({ value: "tts", profiles: [profile(), speech] });
 
-    expect(screen.getByRole("radio", { name: "OpenAI · gpt-4o-mini-tts" })).toBeChecked();
+    expect(screen.getByRole("combobox", { name: "Model" })).toHaveTextContent("gpt-4o-mini-tts");
     const current = screen.getByRole("group", { name: "Current model" });
     expect(within(current).getByText("not a chat model")).toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent(
       "gpt-4o-mini-tts is not a chat model - it is for text to speech, transcription, images or embeddings, and an agent cannot run on it. Choose a chat model before publishing.",
     );
-    expect(screen.getAllByText("not a chat model")).toHaveLength(2);
+    expect(screen.getAllByText("not a chat model")).toHaveLength(1);
   });
 
   it("stays listed where models are managed, so it can be removed but not chosen", async () => {
@@ -502,6 +519,14 @@ it("lets the compact selector restore the assistant's default model", async () =
   expect(onChange).toHaveBeenCalledWith(null);
 });
 
+it("puts the default model back from the two fields, under the caller's own name for it", async () => {
+  const onChange = vi.fn();
+  mount({ value: "p1", onChange, emptyLabel: "The agent's own model" });
+  await openModels();
+  await userEvent.click(screen.getByRole("option", { name: "The agent's own model" }));
+  expect(onChange).toHaveBeenCalledWith(null);
+});
+
 it("labels a required independent model without promising the default model", () => {
   mount({ compact: true, emptyLabel: "Choose a decision model" });
   expect(screen.getByRole("combobox", { name: "Model" })).toHaveTextContent(
@@ -531,7 +556,8 @@ it("offers a keyless chat destination only when the agent uses a personal key", 
       requireOrganizationKey={false}
     />,
   );
-  await userEvent.click(screen.getByRole("radio", { name: /openai default/ }));
+  await openModels();
+  await userEvent.click(screen.getByRole("option", { name: /openai default/ }));
   expect(changed).toHaveBeenCalledWith("p1");
   rerender(
     <ModelProfilePicker

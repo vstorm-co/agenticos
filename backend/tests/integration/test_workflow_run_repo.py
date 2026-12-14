@@ -180,6 +180,48 @@ class TestCreateRun:
             await _run(db, org, workflow, workflow_version_id=None, draft_graph_snapshot=None)
 
 
+class TestNotifyPrincipalWhenDone:
+    """#3959 review: a run an agent stopped waiting on tells its person when it ends."""
+
+    async def test_a_live_run_of_the_caller_is_marked_and_no_other(self, db: AsyncSession):
+        org = await _org(db)
+        workflow = await _workflow(db, org)
+        person, stranger = await _user(db), await _user(db)
+        run = await _run(db, org, workflow, execution_principal_user_id=person.id)
+        other_org = await _org(db)
+
+        assert not await workflow_run_repo.notify_principal_when_done(
+            db, run_id=run.id, organization_id=org.id, user_id=stranger.id
+        )
+        assert not await workflow_run_repo.notify_principal_when_done(
+            db, run_id=run.id, organization_id=other_org.id, user_id=person.id
+        )
+        assert await workflow_run_repo.notify_principal_when_done(
+            db, run_id=run.id, organization_id=org.id, user_id=person.id
+        )
+        await db.refresh(run)
+        assert run.notify_when_done is True
+
+    @pytest.mark.parametrize(
+        "status", [status for status in WorkflowRunStatus if status.is_terminal]
+    )
+    async def test_an_ended_run_is_left_as_it_ended(
+        self, db: AsyncSession, status: WorkflowRunStatus
+    ):
+        org = await _org(db)
+        workflow = await _workflow(db, org)
+        person = await _user(db)
+        run = await _run(
+            db, org, workflow, execution_principal_user_id=person.id, status=status.value
+        )
+
+        assert not await workflow_run_repo.notify_principal_when_done(
+            db, run_id=run.id, organization_id=org.id, user_id=person.id
+        )
+        await db.refresh(run)
+        assert run.notify_when_done is False
+
+
 class TestGetRunIsScoped:
     async def test_get_run_is_scoped_to_the_organization(self, db: AsyncSession):
         org_a = await _org(db)

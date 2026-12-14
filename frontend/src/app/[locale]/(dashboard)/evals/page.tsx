@@ -137,7 +137,6 @@ export default function EvalRunsPage() {
               ))}
             </ul>
             <Pager
-              showSinglePage
               page={page}
               pageCount={Math.max(1, Math.ceil(total / PAGE))}
               matched={total}

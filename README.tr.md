@@ -1,4 +1,4 @@
-<!-- source_sha: 78bfee42a88f -->
+<!-- source_sha: 620fffb8b6e2 -->
 
 <div align="center">
 
@@ -64,9 +64,7 @@
 
 </div>
 
-<a href="docs/assets/readme/highlight-hero.webp"><img src="docs/assets/readme/highlight-hero.webp" alt="Tam AgenticOS sohbetinde hazırlanmış Revenue Pulse satış değerlendirmesi: hedefe karşı gelir ve ekip katkısı." width="100%"></a>
-
-*Gerçek Visuals oluşturucusunda kurgusal satış verileriyle hazırlanmış sohbet. Canlı bir CRM veya yeni bir model çalıştırması temsil edilmemektedir.*
+<a href="docs/assets/readme/highlight-hero.webp"><img src="docs/assets/readme/highlight-hero.webp" alt="Koyu temada bir proje sohbeti: Sales Desk'in Aster Retail için teklifi, Jon Lee'nin %10 indirimli fiyatı soran yanıtı, Finance Analyst'in marj kontrolü ve App Builder'ın Client quote App'i." width="100%"></a>
 
 AgenticOS her ekibe yapay zeka ekip arkadaşları kazandırır: dosyalarla çalışan, kod çalıştıran, web'de gezinen ve şirketinizin araçlarını ve bilgisini kullanan agentlar. İş arkadaşlarınız ve agentlarınız aynı canlı sohbette çalışır ve herhangi bir agent, halihazırda ödediğiniz ChatGPT veya Claude aboneliğiniz üzerinden kodu Claude Code'a veya Codex'e devredebilir. Açık kaynaklıdır (Apache-2.0) ve kendi altyapınızda çalıştırdığınız bir katman olarak kendi sunucunuzda barındırılır (self-hosted). Tarayıcıda agentlar oluşturup yayınlayın, iş arkadaşlarınızla paylaşın ve erişimlerini, maliyetlerini ve sonuçlarını tek bir yerden yönetin.
 
@@ -87,82 +85,78 @@ AgenticOS her ekibe yapay zeka ekip arkadaşları kazandırır: dosyalarla çal�
 
 Bir proje herkese aynı dosyaları, talimatları ve agentlar için bir bilgisayarı sunar. İş arkadaşlarınızı davet edin ve bir ekibin çalıştığı gibi çalışın: kimin burada olduğunu görün, bir ekip arkadaşınızın agentının yazılırken yanıt vermesini izleyin ve `@` ile herhangi bir agentı, aracı veya belgeyi dahil edin.
 
-<a href="docs/assets/readme/highlight-projects.webp"><img src="docs/assets/readme/highlight-projects.webp" alt="Tam konsol gezinmesiyle gösterilen, lansman özeti ve kanal budgetsi içeren paylaşımlı bir proje sohbeti." width="100%"></a>
+<a href="docs/assets/readme/highlight-projects.webp"><img src="docs/assets/readme/highlight-projects.webp" alt="Aster renewal proje sohbeti: Sales Desk, Jon'un onayladığı fiyatla e-postayı yazdı ve Gmail üzerinden gönderimi bir kişinin onaylamasını bekliyor." width="100%"></a>
 
 ### Herkese yanıt verin, agent kimin ne dediğini bilsin
 
 Bir kişiye veya bir agentın yanıtına yanıt verin; agent değişikliği uygular ve kime ait olduğunu belirtir. Her mesaj bir ad taşır, böylece bir kararın sahibi belli olur.
 
-<a href="docs/assets/readme/highlight-reply.webp"><img src="docs/assets/readme/highlight-reply.webp" alt="Tom Brooks, Chief of Staff'ın lansman planına bir budget değişikliğiyle yanıt verir; agent Tom'a yanıt verir, onun değişikliğini ve Peter'ın onayını uygular ve Finance Analyst rakamları yeniden kontrol eder" width="100%"></a>
+<a href="docs/assets/readme/highlight-reply.webp"><img src="docs/assets/readme/highlight-reply.webp" alt="Jon Lee, Sales Desk'in teklifine yanıt verip %10 indirimli fiyatı soruyor; Finance Analyst marjı bildiriyor, Jon 12 aylık süreyi onaylıyor ve App Builder Client quote App'ini yayınlıyor." width="100%"></a>
 
 ### Ekibinizde Claude Code ve Codex
 
 Herhangi bir agent, yazılım işlerini Claude Code veya Codex'e devredebilir. Agentın kendi bilgisayarında, ChatGPT veya Claude aboneliğiniz üzerinden geliştirme yaparlar ve neyi değiştirdiklerini, neyi kontrol ettiklerini ve sizden neye ihtiyaç duyduklarını raporlarlar.
 
-<a href="docs/assets/readme/highlight-coding.webp"><img src="docs/assets/readme/highlight-coding.webp" alt="Hazırlanmış arayüz örneği: Claude Code bir tedarikçi portalı uygular ve Codex bunu salt okunur modda inceler. Kurgusal devirler; gerçek bir kodlama CLI yürütmesi temsil edilmemektedir." width="100%"></a>
-
-*Hazırlanmış arayüz örneği: Claude Code bir tedarikçi portalı uygular ve Codex bunu salt okunur modda inceler. Kurgusal devirler; gerçek bir kodlama CLI yürütmesi temsil edilmemektedir.*
+<a href="docs/assets/readme/highlight-coding.webp"><img src="docs/assets/readme/highlight-coding.webp" alt="Engineering agentı, Peter Collins'in CSV dışa aktarma hatasını Codex'e devrediyor: görev, değişen iki dosya, diff ve incelemeyi bekleyen dal. Üstünde, bir ekibin oturum açabileceği abonelikler: Claude, ChatGPT, Google Antigravity, Grok, Kimi Code, Devin ve Meta AI." width="100%"></a>
 
 ### Nasıl çalıştığını sorun, kullanabileceğiniz bir çizim alın
 
 Bir agent yazarken çizer: belgelerinizden bir diyagram, kaydırıcılı bir hesap makinesi, bir grafik veya 3B bir sahne, doğrudan mesajının altında canlı olarak görünür. Tek tıklamayla bunu ekibinizin bağlantıyla açabileceği bir uygulama (app) olarak kaydedebilirsiniz.
 
-<a href="docs/assets/readme/highlight-visuals.webp"><img src="docs/assets/readme/highlight-visuals.webp" alt="Sohbet içinde hazırlanmış bir üretim Visual'ı: tedarik ağı, gelen teslimat istisnaları ve montaj pencereleri. Etkileşimli kurgusal veriler; ERP, makine bağlantısı veya canlı model çağrısı temsil edilmemektedir." width="100%"></a>
-
-*Sohbet içinde hazırlanmış bir üretim Visual'ı: tedarik ağı, gelen teslimat istisnaları ve montaj pencereleri. Etkileşimli kurgusal veriler; ERP, makine bağlantısı veya canlı model çağrısı temsil edilmemektedir.*
+<a href="docs/assets/readme/highlight-visuals.webp"><img src="docs/assets/readme/highlight-visuals.webp" alt="Operations agentının sohbette çizdiği akış diyagramı: bu haftanın 840 tonunun Northwind'in üç sahasından her müşteriye nasıl gittiği, en yoğun hat ve geciken saha ile." width="100%"></a>
 
 ### Bir agenta yazın ve çıkın
 
 Biraz zaman alan bir araştırma isteyin ve sekmeyi kapatın. Agent çalışmaya devam eder, yanıt sohbete düşer ve zil simgesi işin bittiğini haber verir.
 
-<a href="docs/assets/readme/highlight-research.webp"><img src="docs/assets/readme/highlight-research.webp" alt="Bir Sales Researcher'ın, beş borç hesapları otomasyon aracının 200 kişilik bir şirkete maliyetini plan, fiyat, nelerin dahil olduğu ve her satır için kaynak bağlantısıyla gösteren tablosu" width="100%"></a>
+<a href="docs/assets/readme/highlight-research.webp"><img src="docs/assets/readme/highlight-research.webp" alt="Logistics agentının Riverside'ın dökme yükleri için dört nakliye firmasını karşılaştırması: ton başına fiyat, asgari yük, en erken başlangıç ve her satırda bir kaynak bağlantısı." width="100%"></a>
 
 ### Gününüz, tek ekranda
 
 Agentlarınızın ne yaptığını, sizden onay bekleyen çağrıları ve devam edilecek sohbetleri görmek için konsolu açın — gözden kaçırması kolay yeteneklerin bir turuyla birlikte.
 
-<a href="docs/assets/readme/highlight-dashboard.webp"><img src="docs/assets/readme/highlight-dashboard.webp" alt="Eyleme geçirilebilir bir brifing, ekip bilgisi takipleri ve AgenticOS yeteneklerinin bir döngüsünü içeren kişisel Me panosu." width="100%"></a>
+<a href="docs/assets/readme/highlight-dashboard.webp"><img src="docs/assets/readme/highlight-dashboard.webp" alt="Anna'nın Me paneli: bu dönemdeki çalıştırmaları ve harcaması, Aster'in indirim talebi ile Riverside vincini içeren bir brifing ve AgenticOS yeteneklerinden oluşan bir karusel." width="100%"></a>
 
 ### Ekip olarak çalışan agentlar
 
 Bir lider agent, görevin parçalarını iş arkadaşlarına devreder ve bulduklarını özetler — kime sorduğunu ve her birinin ne dediğini görürsünüz.
 
-<a href="docs/assets/readme/highlight-subagents.webp"><img src="docs/assets/readme/highlight-subagents.webp" alt="Chief of Staff agentının, Sales Researcher ve Finance Analyst'in yanıtlarından yazdığı fiyatlandırma değerlendirme özeti: dolar cinsinden Ramp ve Bill.com fiyatlandırması, Finans'ın Kâr/Zarar tablosu olmadan veremediği marj rakamı ve toplantı için üç madde" width="100%"></a>
+<a href="docs/assets/readme/highlight-subagents.webp"><img src="docs/assets/readme/highlight-subagents.webp" alt="Chief of Staff'ın Aster yenilemesi hakkındaki pazartesi brifingi; Sales Desk, Finance Analyst ve Logistics'in yanıtlarından yazıldı: anlaşmanın durumu, mükerrer bir fatura, bir sonraki teslim alma ve toplantıda gündeme getirilecekler." width="100%"></a>
 
 ### Doğrudan sohbetin içinde gerçek bir tarayıcı
 
 Sitelerde tıklayarak gezinmesini izleyin, oturum açma gerektiğinde kontrolü devralın, yorum yapmak için bir noktayı işaretleyin.
 
-<a href="docs/assets/readme/highlight-browser.webp"><img src="docs/assets/readme/highlight-browser.webp" alt="Sales Researcher'ın kaydedilmiş tarayıcı adımları ve Ramp fiyatlandırması hakkındaki kaynaklı yanıtı." width="100%"></a>
+<a href="docs/assets/readme/highlight-browser.webp"><img src="docs/assets/readme/highlight-browser.webp" alt="Logistics agentının kaydedilen tarayıcı adımları: bir web araması, açılıp okunan üç nakliye firmasının sayfaları ve bir tablo sorgusu; ardından kaynaklı yanıtı." width="100%"></a>
 
 ### Tek pencerede oluşturun, donatın ve test edin
 
 Agentı iş arkadaşlarınız için yayınlamadan önce araçları etkinleştirin ve taslak test panelinde gerçek bir görevi deneyin.
 
-<a href="docs/assets/readme/highlight-builder-test.webp"><img src="docs/assets/readme/highlight-builder-test.webp" alt="Finance Analyst oluşturucunun taslak test panelinde örnek bir faturayı hesaplıyor: ara toplam 6.180 €, KDV 1.421,40 € ve toplam 7.601,40 €." width="100%"></a>
+<a href="docs/assets/readme/highlight-builder-test.webp"><img src="docs/assets/readme/highlight-builder-test.webp" alt="Finance Analyst, oluşturucunun taslak test panelinde INV-0091 faturasını kontrol ediyor: 125 $'dan 48 rulman, 180 $ teslimat, %8 satış vergisi ve 6.674,40 $ toplam." width="100%"></a>
 
 ### Yalnızca yanıtlar değil, uygulamalar (Apps)
 
 Bir agent bir panoyu veya raporu kararlı bir bağlantıya ve sürümlere sahip bir sayfa olarak yayınlar.
 
-<a href="docs/assets/readme/highlight-app.webp"><img src="docs/assets/readme/highlight-app.webp" alt="Northline üretim App'i: tedarikçi rotaları, teslimat istisnaları ve bir montaj planı." width="100%"></a>
+<a href="docs/assets/readme/highlight-app.webp"><img src="docs/assets/readme/highlight-app.webp" alt="Yard operations App'i: aylara göre tonaj, geciken işler, üç saha, bugünkü teslim almalar ve gece olanlar." width="100%"></a>
 
-*Northline: kurgusal sevkiyatlar, yerel gecikme simülasyonu ve montaj pencereleriyle hazırlanmış bir tedarik ve üretim planlama App'i.*
+*Yard operations: Operations agentının yayınladığı, kurgusal sevkiyatlarla hazırlanmış bir sabah raporu.*
 
 <details>
-<summary>Daha fazla hazırlanmış App: motor montajı ve satış zekası</summary>
+<summary>Hazırlanmış bir App daha: gelir</summary>
 
-Kurgusal verilerle çalışan yerel gösterimler. Motor Atlas kavramsal bir montajı ve bileşen kayıtlarını incelemenizi sağlar; Revenue Pulse satış metriklerini bölgeye ve döneme göre yeniden hesaplar. Hiçbir ekipman, ERP veya CRM bağlı değildir.
+Kurgusal verilerle çalışan yerel bir gösterim: Revenue Pulse yinelenen geliri, aşamaya göre pipeline'ı ve izlenecek anlaşmaları gösterir. Hiçbir CRM bağlı değildir.
 
-<a href="docs/assets/readme/highlight-revenue.webp"><img src="docs/assets/readme/highlight-revenue.webp" alt="Satış hedefleri, satış hattı ve ekip katkısı içeren Revenue Pulse App'i." width="100%"></a>
+<a href="docs/assets/readme/highlight-revenue.webp"><img src="docs/assets/readme/highlight-revenue.webp" alt="Revenue Pulse App'i: aylık yinelenen gelir, açık pipeline, kazanma oranı, 12 aylık gelir grafiği, aşamaya göre pipeline ve izlenecek anlaşmalar." width="100%"></a>
 
 </details>
 
 ### Kendi sitenizde bir web sitesi widget'ı
 
-Gerçek AgenticOS widget'ı, kurgusal Trail Supply web sitesinde yayınlanmış, salt okunur bir agentı çalıştırır. Kaydedilen yerel testte, talimatlarındaki başlangıç kataloğunu kullanarak yanıt vermiştir. Canlı envanter, satın alma ve ödemeler bağlı değildir.
+Gerçek AgenticOS widget'ı, kurgusal Haven oteli web sitesinde yayınlanmış, salt okunur bir agentı çalıştırır. Otelin bilgi tabanına dayanarak yanıt verir. Rezervasyon ve ödemeler bağlı değildir.
 
-<a href="docs/assets/readme/highlight-widget.webp"><img src="docs/assets/readme/highlight-widget.webp" alt="Bir sırt çantası sorusunu yanıtlayan gerçek AgenticOS widget'ına sahip kurgusal Trail Supply web sitesi." width="100%"></a>
+<a href="docs/assets/readme/highlight-widget.webp"><img src="docs/assets/readme/highlight-widget.webp" alt="Otelin bilgi tabanından geç çıkış sorusunu yanıtlayan gerçek AgenticOS widget'ına sahip kurgusal Haven oteli web sitesi." width="100%"></a>
 
 [Bir web sitesi widget'ı oluşturun ve yayınlayın](https://vstorm-co.github.io/agenticos/howto/support-widget/)
 
@@ -170,7 +164,7 @@ Gerçek AgenticOS widget'ı, kurgusal Trail Supply web sitesinde yayınlanmış,
 
 Notion, GitHub, Jira veya kendi sunucunuzu bağlayın ve her agentın hangi araçları çağırabileceğini seçin.
 
-<a href="docs/assets/readme/highlight-mcp-servers.webp"><img src="docs/assets/readme/highlight-mcp-servers.webp" alt="Bağlı sunucular ve oturum açma yöntemleriyle MCP sunucu galerisi" width="100%"></a>
+<a href="docs/assets/readme/highlight-mcp-servers.webp"><img src="docs/assets/readme/highlight-mcp-servers.webp" alt="Entegrasyon galerisi: GitHub, Linear, Notion ve Sentry gibi MCP sunucularının yanında yerleşik Google, Microsoft, Slack ve IMAP hesapları; her birinin Connect düğmesi var." width="100%"></a>
 
 ### Claude Code, Codex veya Cursor'dan AgenticOS içinde çalışın
 
@@ -180,23 +174,21 @@ AgenticOS bir MCP sunucusudur. Tek komutla ekleyin ve tarayıcı üzerinden otur
 
 ## 📸 İş başında görün
 
-[Güncel ürün galerisine](https://vstorm-co.github.io/agenticos/screens/) göz atın. Aşağıdaki Motor Atlas, kurgusal bileşen kayıtları ve telemetri ile hazırlanmış etkileşimli bir montaj gezginidir; bir CAD çizimi değildir.
+[Güncel ürün galerisine](https://vstorm-co.github.io/agenticos/screens/) göz atın. Aşağıdaki Client quote hazırlanmış bir App'tir: bir koltuk kaydırıcısı, aylık toplam ve Finans'tan %10 indirim isteyen bir düğme. Verileri kurgusaldır.
 
-<a href="docs/assets/readme/highlight-motor.webp"><img src="docs/assets/readme/highlight-motor.webp" alt="Etkileşimli patlatılmış motor montajı ve bileşen kaydına sahip Motor Atlas App'i." width="100%"></a>
+<a href="docs/assets/readme/highlight-quote.webp"><img src="docs/assets/readme/highlight-quote.webp" alt="Client quote App'i: kaydırıcıda 160 koltuk, aylık 7.200 $ ve bir Request 10% off düğmesi." width="100%"></a>
 
 ## 🧩 Agentlarınızın etrafında faydalı işler kurun
 
 Görsel bir tuval üzerinde tipli adımları, agent çağrılarını ve MCP araçlarını bağlamak için [İş Akışlarını (Workflows)](https://vstorm-co.github.io/agenticos/workflows/) kullanın. Yapılandırılmış sonuçları [Sanal Tablolarda (Virtual Tables)](https://vstorm-co.github.io/agenticos/virtual-tables/) saklayın, işleri [Rutinlerle (Routines)](https://vstorm-co.github.io/agenticos/triggers/) başlatın ve çalıştırmalarla onayları inceleyin. [Sesli aramalar](https://vstorm-co.github.io/agenticos/voice/) ve [masaüstü uygulaması](https://vstorm-co.github.io/agenticos/desktop/), aynı yayınlanmış agentlarla çalışmanın diğer yollarını sunar.
 
-**Potansiyel müşteri alımından insan onaylı devire kadar görsel iş akışları.**
+**Yeni bir kayıttan insan onaylı bir karara kadar görsel iş akışları.**
 
-<a href="docs/assets/readme/highlight-workflows.webp"><img src="docs/assets/readme/highlight-workflows.webp" alt="Google Workspace, Microsoft 365, HubSpot, Salesforce, Notion, Slack, agentlar ve onaylar içeren örnek 30 adımlı taslak. Bağlantılar demo yer tutucularıdır; yürütülmüş bir entegrasyon değildir." width="100%"></a>
-
-Google Workspace, Microsoft 365, HubSpot, Salesforce, Notion, Slack, agentlar ve onaylar içeren örnek 30 adımlı taslak. Bağlantılar demo yer tutucularıdır; yürütülmüş bir entegrasyon değildir.
+<a href="docs/assets/readme/highlight-workflows.webp"><img src="docs/assets/readme/highlight-workflows.webp" alt="Invoice checks iş akışı: Invoices tablosunda yeni bir fatura, ödemelerinin listelenmesi, Finance Analyst'in bunları eşleştirmesi ve kayıt mükerrer ya da eşleşmiş olarak işaretlenmeden önce bir kişinin onayı." width="100%"></a>
 
 **Agentlarınızın ve ekibinizin birlikte okuyabileceği yapılandırılmış işler.**
 
-<a href="docs/assets/readme/highlight-tables.webp"><img src="docs/assets/readme/highlight-tables.webp" alt="Kurgusal bir satış hattını Kanban panosu olarak gösteren tam AgenticOS penceresi." width="100%"></a>
+<a href="docs/assets/readme/highlight-tables.webp"><img src="docs/assets/readme/highlight-tables.webp" alt="Northwind'in Sales pipeline tablosu bir Kanban panosu olarak: aşamaya göre anlaşmalar; koltuk sayısı, aylık değer, sorumlu kişi ve üzerinde çalışan agent ile." width="100%"></a>
 
 Kurgusal şirketler, tipli alanlar, aşamalar ve sonraki eylemler içeren Sanal Tablolar. Izgara (grid) ve kanban panosu arasında geçiş yapın.
 

@@ -10,6 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui";
+import { InheritedSwitch } from "./inherited-switch";
 import { SettingsRow } from "./settings-section";
 import type { ChatCostPolicy, ChatCostVisibility } from "@/lib/console-experience-api";
 
@@ -69,33 +70,21 @@ export function PersonalChatCostControl({
   const id = useId();
   return (
     <SettingsRow
-      className="mt-4"
       tour="personal-chat-costs"
       label={t("costs.personalLabel")}
       htmlFor={id}
       description={policy.permitted ? undefined : t("costs.restricted")}
       descriptionId={`${id}-hint`}
       control={
-        <Select
-          value={policy.preference == null ? "inherit" : policy.preference ? "show" : "hide"}
+        <InheritedSwitch
+          id={id}
+          label={t("costs.personalLabel")}
+          override={policy.preference}
+          inherited={policy.permitted && policy.effective}
           disabled={disabled || !policy.permitted}
-          onValueChange={(next) => onChange(next === "inherit" ? null : next === "show")}
-        >
-          <SelectTrigger
-            id={id}
-            className="w-56 max-w-full"
-            aria-describedby={policy.permitted ? undefined : `${id}-hint`}
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="inherit">
-              {t(policy.permitted ? "inheritShown" : "inheritHidden")}
-            </SelectItem>
-            <SelectItem value="show">{t("show")}</SelectItem>
-            <SelectItem value="hide">{t("hide")}</SelectItem>
-          </SelectContent>
-        </Select>
+          describedBy={policy.permitted ? undefined : `${id}-hint`}
+          onChange={onChange}
+        />
       }
     />
   );

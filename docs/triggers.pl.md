@@ -1,5 +1,5 @@
 ---
-source_sha: "f4faed3e1eef"
+source_sha: "14ce7ff2cea7"
 ---
 
 # Konfigurowanie triggera zdarzeniowego { #setting-up-an-event-trigger }
@@ -488,8 +488,12 @@ Gmail, więc konfiguracja to znowu ekran zgody.
 1. **Zarejestruj aplikację** w centrum administracyjnym Microsoft Entra: webowy
    redirect URI `{FRONTEND_URL}/api/me/mcp-connections/oauth/callback`, sekret
    klienta i delegowane uprawnienia Microsoft Graph `Mail.Read`,
-   `Mail.Read.Shared` oraz `offline_access`. Żadne z nich nie wymaga zgody
-   administratora.
+   `Mail.Read.Shared`, `Mail.ReadWrite`, `Mail.ReadWrite.Shared` oraz
+   `offline_access`. Żadne z nich nie wymaga zgody administratora. Dwa uprawnienia
+   `ReadWrite` są dla kroku workflow [Oznacz
+   wiadomość](reference/workflow-nodes.md#outlook-message-mark). Połączenie
+   utworzone, zanim o nie proszono, nadal czyta i trzeba je podłączyć ponownie, by
+   pozwolić na zapis.
 2. **Zapisz ją w Vault** jako sekret **Microsoft OAuth app**
    (`microsoft_oauth_app`): identyfikator albo domena tenanta, client id i wartość
    sekretu. `organizations` jako tenanta użyj tylko dla aplikacji zarejestrowanej

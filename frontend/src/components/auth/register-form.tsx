@@ -96,7 +96,6 @@ export function RegisterForm() {
         },
         invitationFlow,
       );
-      toast.success(t("registerSuccess"));
       // Setup is the first screen for every new account; one created from an
       // invitation joins its organization first, on the pending landing.
       const destination = postRegistrationDestination(returnTo);

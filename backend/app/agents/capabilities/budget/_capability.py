@@ -33,6 +33,7 @@ from contextlib import asynccontextmanager, contextmanager
 from contextvars import ContextVar
 from copy import copy
 from dataclasses import dataclass, field, replace
+from datetime import UTC, datetime
 from decimal import Decimal
 from enum import StrEnum
 from typing import Any
@@ -68,6 +69,8 @@ class BudgetScope(StrEnum):
     """
 
     AGENT = "agent"
+    HOUR = "hour"
+    """The agent's share of its month in one clock hour, binding unattended runs (#3959)."""
     GROUP = "group"
     """A department's month, across every agent its members run (#2072)."""
     ORGANIZATION = "organization"
@@ -83,6 +86,7 @@ class BudgetScope(StrEnum):
 
 _SCOPE_LABELS = {
     BudgetScope.AGENT: "Agent monthly",
+    BudgetScope.HOUR: "Agent hourly",
     BudgetScope.GROUP: "Department monthly",
     BudgetScope.ORGANIZATION: "Organization monthly",
     BudgetScope.RUN: "This run's",
@@ -268,7 +272,7 @@ def _price_lookups(model_name: str, provider: str | None) -> list[tuple[str, str
     priced as OpenAI's own; without a vendor the snapshot cannot place an
     embedding model at all, and every knowledge search was booked at $0.
     """
-    if provider in {"martllm", "requesty"}:
+    if provider in {"martllm", "requesty", "atlara"}:
         # A gateway can charge a markup or choose a route at a different rate.
         # The model maker's price does not establish the rate the gateway bills.
         return []
@@ -352,6 +356,11 @@ class SpendEntry:
     custom_pricing: bool = False
     """Whether a profile override supplied this entry, including invalid usage."""
 
+    booked_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+    """When the request was booked: what puts it inside or outside a period cap's
+    window, such as the hourly breaker's (#3959 review). A resumed run's opening
+    balance carries the moment it parked."""
+
 
 @dataclass(frozen=True)
 class SpendShare:
@@ -399,6 +408,10 @@ class SpendLedger:
     @property
     def total_usd(self) -> Decimal:
         return sum_usd(entry.cost_usd for entry in self.entries)
+
+    def total_since(self, moment: datetime) -> Decimal:
+        """What the entries booked at or after `moment` cost."""
+        return sum_usd(entry.cost_usd for entry in self.entries if entry.booked_at >= moment)
 
     @property
     def input_tokens(self) -> int:
@@ -940,11 +953,25 @@ class SpendLimit:
     subject_id: UUID | None = None
     """Which department a `GROUP` limit is; a person can be under several."""
     subject_name: str | None = None
+    period_start: Callable[[], datetime] | None = None
+    """Where the cap's window starts now, for a window that moves while a run
+    lasts - the hourly breaker's. The run's own spend counts from it, not from
+    the run's start, and its baseline is read again for each new window."""
 
     @property
     def key(self) -> str:
-        """What its baseline is cached under: two departments are two quantities."""
-        return f"{self.scope}:{self.subject_id}" if self.subject_id else str(self.scope)
+        """What its baseline is cached under: two departments, or two hours, are
+        two quantities."""
+        key = f"{self.scope}:{self.subject_id}" if self.subject_id else str(self.scope)
+        if self.period_start is not None:
+            key = f"{key}@{self.period_start().isoformat()}"
+        return key
+
+    def run_spend(self, ledger: SpendLedger) -> Decimal:
+        """What this run has spent inside this cap's window."""
+        if self.period_start is None:
+            return ledger.total_usd
+        return ledger.total_since(self.period_start())
 
 
 @dataclass
@@ -1128,9 +1155,8 @@ class BudgetGuard(AbstractCapability[Any]):
         released before the model request itself - see :class:`RunSpendState`.
         """
         async with self.run_state.check:
-            run_total = self.ledger.total_usd
             for limit in self.limits:
-                spent = sum_usd((await self._baseline_for(limit), run_total))
+                spent = sum_usd((await self._baseline_for(limit), limit.run_spend(self.ledger)))
                 if spent >= limit.limit_usd or sum_usd((spent, cost_usd)) > limit.limit_usd:
                     return limit
         return None
@@ -1157,7 +1183,7 @@ class BudgetGuard(AbstractCapability[Any]):
             )
         limit = await self._first_exceeded()
         if limit is not None:
-            spent = sum_usd((await self._baseline_for(limit), self.ledger.total_usd))
+            spent = sum_usd((await self._baseline_for(limit), limit.run_spend(self.ledger)))
             raise BudgetExceeded(
                 limit_usd=limit.limit_usd,
                 spent_usd=spent,
@@ -1193,7 +1219,7 @@ class BudgetGuard(AbstractCapability[Any]):
             for limit in self.limits:
                 left = difference_usd(
                     limit.limit_usd,
-                    sum_usd((await self._baseline_for(limit), self.ledger.total_usd)),
+                    sum_usd((await self._baseline_for(limit), limit.run_spend(self.ledger))),
                 )
                 remaining = left if remaining is None else min(remaining, left)
         return None if remaining is None else max(remaining, Decimal(0))
@@ -1254,7 +1280,7 @@ class BudgetGuard(AbstractCapability[Any]):
         if usage is not None:
             provider = self.provider
             if (
-                (provider in UNMETERED_PROVIDERS or provider in {"martllm", "requesty"})
+                (provider in UNMETERED_PROVIDERS or provider in {"martllm", "requesty", "atlara"})
                 and response.provider_name is not None
                 and response.provider_name not in UNMETERED_PROVIDERS
             ):

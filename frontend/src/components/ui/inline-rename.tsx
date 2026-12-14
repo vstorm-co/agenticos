@@ -116,12 +116,15 @@ export function InlineRename({
     // the name alone; what the button does is its description.
     return (
       <>
+        {/* The negative margin lets the hover wash bleed past the text, so the
+            box is 0.5rem wider than the room it is laid out in; capped at
+            `max-w-full` it ellipsised a title that fitted. */}
         <button
           type="button"
           aria-describedby={hint}
           title={common("rename")}
           className={cn(
-            "group/rename hover:bg-foreground/5 focus-visible:outline-ring -mx-1 inline-flex max-w-full min-w-0 cursor-text items-center gap-1.5 rounded-md px-1 text-left focus-visible:outline-2",
+            "group/rename hover:bg-foreground/5 focus-visible:outline-ring -mx-1 inline-flex max-w-[calc(100%+0.5rem)] min-w-0 cursor-text items-center gap-1.5 rounded-md px-1 text-left focus-visible:outline-2",
             className,
           )}
           onClick={() => {

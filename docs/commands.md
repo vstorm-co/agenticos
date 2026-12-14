@@ -157,7 +157,7 @@ The worker runs as one container in the dev stack and starts with `make dev`:
 Job kinds are declared in `app/worker/jobs.py`, their handlers live in
 `app/worker/tasks/` and are bound in `app/worker/handlers.py`, and the
 schedules are in `app/worker/schedules.py`. Watch, retry, cancel and resume on
-the console's **Admin → Background jobs** page, as the deployment's owner.
+the console's **Admin → System → Background jobs** page, as the deployment's owner.
 
 ### Docker (development)
 

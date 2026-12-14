@@ -271,6 +271,13 @@ def _link(value: object, column: ColumnDef, writing: bool) -> CellValue:
     return linked
 
 
+def _autonumber(value: object, column: ColumnDef, writing: bool) -> CellValue:
+    """A filter may compare a record's number; nothing may write one, the table gives it."""
+    if writing:
+        raise CellProblem("This number is given to each record automatically")
+    return _integer(value, column, writing)
+
+
 def _computed(value: object, column: ColumnDef, writing: bool) -> CellValue:
     raise CellProblem("This column is worked out from others and cannot be written")
 
@@ -333,6 +340,7 @@ COLUMN_TYPES: dict[ColumnTypeName, ColumnType] = {
         ColumnType("lookup", SqlKind.TEXT, frozenset(), False, _computed, computed=True),
         ColumnType("rollup", SqlKind.TEXT, frozenset(), False, _computed, computed=True),
         ColumnType("formula", SqlKind.TEXT, frozenset(), False, _computed, computed=True),
+        ColumnType("autonumber", SqlKind.INTEGER, _ORDERED, True, _autonumber),
     )
 }
 
@@ -340,6 +348,10 @@ OPTION_TYPES: frozenset[ColumnTypeName] = frozenset({"single_select", "multi_sel
 COMPUTED_TYPES: frozenset[ColumnTypeName] = frozenset(
     name for name, column_type in COLUMN_TYPES.items() if column_type.computed
 )
+READ_ONLY_TYPES: frozenset[ColumnTypeName] = COMPUTED_TYPES | frozenset[ColumnTypeName](
+    {"autonumber"}
+)
+"""The types no write names: worked out when read, or numbered by the table on insert."""
 READ_THROUGH_LINK: frozenset[ColumnTypeName] = frozenset({"lookup", "rollup"})
 """The computed types that read the records a link column of the same table names."""
 SEARCHED_TYPES: frozenset[ColumnTypeName] = frozenset(
@@ -350,6 +362,10 @@ SEARCHED_TYPES: frozenset[ColumnTypeName] = frozenset(
 
 def validate_cell(column: ColumnDef, value: object) -> CellValue:
     """The value as it will be stored, or :class:`CellProblem`. `None` clears the cell."""
+    if column.type in READ_ONLY_TYPES:
+        # Before the empty fast path: a `null` would otherwise drop a record's
+        # number, or a worked-out cell, that no later write gives back.
+        return COLUMN_TYPES[column.type].validate(value, column, True)
     if value is None:
         if not column.nullable:
             raise CellProblem("This column cannot be empty")

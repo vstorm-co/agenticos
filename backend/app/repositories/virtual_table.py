@@ -16,12 +16,12 @@ of a duplicate) and :func:`claim_receipt` (a retried operation key claims the sa
 row). A caller that loses the race gets `None` and reads the winner.
 """
 
-from collections.abc import AsyncGenerator, Collection, Sequence
+from collections.abc import AsyncGenerator, Collection, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
 from enum import StrEnum
-from typing import Any, Literal, NamedTuple
+from typing import Any, NamedTuple
 from uuid import UUID, uuid4
 
 from sqlalchemy import (
@@ -34,6 +34,7 @@ from sqlalchemy import (
     Text,
     and_,
     any_,
+    case,
     cast,
     delete,
     false,
@@ -56,9 +57,11 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.resource_icons import ResourceIconName
+from app.db.models.record_comment import RecordComment
 from app.db.models.resource_grant import Visibility
 from app.db.models.virtual_table import (
     VirtualTable,
+    VirtualTableCounter,
     VirtualTableMedia,
     VirtualTableOutbox,
     VirtualTableReceipt,
@@ -67,11 +70,11 @@ from app.db.models.virtual_table import (
     VirtualTableSchemaVersion,
 )
 from app.repositories._search import contains_ci
-from app.schemas.virtual_table import CellValue, FilterOp, FilterValue, SortDirection
+from app.schemas.virtual_table import CellValue, FilterOp, FilterValue, SortDirection, TableSort
 
 
 async def storage_bytes(db: AsyncSession, *, organization_id: UUID) -> int:
-    """Stored JSONB payload bytes, including retained copies, scoped to one tenant.
+    """Stored payload bytes, including retained copies and record comments, for one tenant.
 
     pg_column_size reads TOAST sizes without decompressing the complete values.
     Callers serialize checks and writes with the organization's storage lock.
@@ -81,9 +84,13 @@ async def storage_bytes(db: AsyncSession, *, organization_id: UUID) -> int:
             func.coalesce(func.sum(func.octet_length(VirtualTableMedia.data)), 0).label("bytes")
         ).where(VirtualTableMedia.organization_id == organization_id),
         select(
-            func.coalesce(func.sum(func.pg_column_size(VirtualTableRecord.values)), 0).label(
-                "bytes"
-            )
+            func.coalesce(
+                func.sum(
+                    func.pg_column_size(VirtualTableRecord.values)
+                    + func.coalesce(func.pg_column_size(VirtualTableRecord.cell_meta), 0)
+                ),
+                0,
+            ).label("bytes")
         ).where(VirtualTableRecord.organization_id == organization_id),
         select(
             func.coalesce(
@@ -104,6 +111,16 @@ async def storage_bytes(db: AsyncSession, *, organization_id: UUID) -> int:
                 "bytes"
             )
         ).where(VirtualTableOutbox.organization_id == organization_id),
+        select(
+            func.coalesce(
+                func.sum(
+                    func.octet_length(RecordComment.body)
+                    + func.pg_column_size(RecordComment.mentions)
+                    + func.pg_column_size(RecordComment.source)
+                ),
+                0,
+            ).label("bytes")
+        ).where(RecordComment.organization_id == organization_id),
     ).subquery()
     held = await db.scalar(select(func.sum(totals.c.bytes)))
     return int(held or 0)
@@ -163,6 +180,76 @@ class SortClause:
 # -- tables ------------------------------------------------------------------
 
 
+async def tables_linking_to(
+    db: AsyncSession, *, organization_id: UUID, table_id: UUID
+) -> list[tuple[VirtualTable, list[dict[str, Any]]]]:
+    """Each table whose current schema has a link column to `table_id`, with its columns."""
+    rows = await db.execute(
+        select(VirtualTable, VirtualTableSchemaVersion.columns)
+        .join(
+            VirtualTableSchemaVersion,
+            and_(
+                VirtualTableSchemaVersion.table_id == VirtualTable.id,
+                VirtualTableSchemaVersion.version == VirtualTable.schema_version,
+            ),
+        )
+        .where(
+            VirtualTable.organization_id == organization_id,
+            VirtualTableSchemaVersion.columns.contains(
+                [{"type": "link", "link_table_id": str(table_id)}]
+            ),
+        )
+        .order_by(VirtualTable.name, VirtualTable.id)
+    )
+    return [(table, columns) for table, columns in rows.tuples().all()]
+
+
+async def records_linking(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    table_id: UUID,
+    column_ids: Sequence[UUID],
+    record_id: UUID,
+    limit: int,
+) -> list[VirtualTableRecord]:
+    """Records of `table_id` whose cell in any of `column_ids` names `record_id`, newest first."""
+    named = [str(record_id)]
+    return list(
+        (
+            await db.scalars(
+                select(VirtualTableRecord)
+                .where(
+                    VirtualTableRecord.organization_id == organization_id,
+                    VirtualTableRecord.table_id == table_id,
+                    or_(
+                        *(
+                            VirtualTableRecord.values[str(column_id)].contains(named)
+                            for column_id in column_ids
+                        )
+                    ),
+                )
+                .order_by(VirtualTableRecord.created_at.desc(), VirtualTableRecord.id)
+                .limit(limit)
+            )
+        ).all()
+    )
+
+
+async def get_tables_by_ids(
+    db: AsyncSession, table_ids: Sequence[UUID], *, organization_id: UUID
+) -> list[VirtualTable]:
+    """The organization's tables among `table_ids`; another organization's are left out."""
+    if not table_ids:
+        return []
+    rows = await db.scalars(
+        select(VirtualTable).where(
+            VirtualTable.id.in_(table_ids), VirtualTable.organization_id == organization_id
+        )
+    )
+    return list(rows.all())
+
+
 async def get_table(
     db: AsyncSession,
     table_id: UUID,
@@ -203,8 +290,7 @@ async def get_live_table_by_name(
     return result.scalar_one_or_none()
 
 
-async def list_tables_visible(
-    db: AsyncSession,
+def visible_tables_where(
     *,
     organization_id: UUID,
     user_id: UUID,
@@ -214,17 +300,14 @@ async def list_tables_visible(
     excluded_ids: list[UUID] | None = None,
     include_archived: bool = False,
     search: str | None = None,
-    sort: Literal["name", "updated_at"] = "name",
-    skip: int = 0,
-    limit: int = 50,
-) -> tuple[list[VirtualTable], int]:
-    """The tables one member may see, by name or by most recently changed, with the unpaged total.
+) -> list[ColumnElement[bool]]:
+    """The predicates that admit the tables one member may see.
 
     `see_all` is true when the caller's role reaches the whole organization; the
     ownership predicate is then skipped. Otherwise a member sees their own, the
     org-visible ones and those explicitly shared with them (`shared_ids`).
     """
-    where = [VirtualTable.organization_id == organization_id]
+    where: list[ColumnElement[bool]] = [VirtualTable.organization_id == organization_id]
     if excluded_ids:
         where.append(VirtualTable.id.not_in(excluded_ids))
     if not include_archived:
@@ -244,7 +327,40 @@ async def list_tables_visible(
                 contains_ci(VirtualTable.description, search),
             )
         )
-    if sort == "updated_at":
+    return where
+
+
+async def list_tables_visible(
+    db: AsyncSession,
+    *,
+    where: Sequence[ColumnElement[bool]],
+    sort: TableSort = "name",
+    skip: int = 0,
+    limit: int = 50,
+) -> tuple[list[VirtualTable], int]:
+    """The tables `where` admits, by name or by most recently changed, with the unpaged total.
+
+    `last_change` also counts the latest write to one of a table's records, the
+    change the Tables home shows; `updated_at` counts only the table's own.
+    """
+    if sort == "last_change":
+        touched = func.coalesce(VirtualTable.updated_at, VirtualTable.created_at)
+        # One probe of `virtual_table_records_table_changed_idx` per table.
+        written = (
+            select(
+                func.max(
+                    func.coalesce(VirtualTableRecord.updated_at, VirtualTableRecord.created_at)
+                )
+            )
+            .where(VirtualTableRecord.table_id == VirtualTable.id)
+            .correlate(VirtualTable)
+            .scalar_subquery()
+        )
+        order_by = (
+            func.greatest(touched, func.coalesce(written, touched)).desc(),
+            VirtualTable.id.asc(),
+        )
+    elif sort == "updated_at":
         # `updated_at` is set only by `onupdate`, so a table never touched since
         # creation has it `NULL` - falling back to `created_at` is what keeps
         # such a table ranked by when it actually last changed, rather than
@@ -398,6 +514,42 @@ async def record_counts(
     return dict(rows.all())
 
 
+async def search_titles(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    titles: Mapping[UUID, str],
+    search: str,
+    limit: int,
+) -> list[tuple[UUID, UUID, str]]:
+    """Records whose title contains `search`, newest change first: table, record, title.
+
+    `titles` names each searched table's title column; no other table is searched.
+    """
+    if not titles:
+        return []
+    title = case(
+        *(
+            (VirtualTableRecord.table_id == table_id, VirtualTableRecord.values[column].astext)
+            for table_id, column in titles.items()
+        )
+    )
+    rows = await db.execute(
+        select(VirtualTableRecord.table_id, VirtualTableRecord.id, title)
+        .where(
+            VirtualTableRecord.organization_id == organization_id,
+            VirtualTableRecord.table_id.in_(list(titles)),
+            title.icontains(search, autoescape=True),
+        )
+        .order_by(
+            func.coalesce(VirtualTableRecord.updated_at, VirtualTableRecord.created_at).desc(),
+            VirtualTableRecord.id.desc(),
+        )
+        .limit(limit)
+    )
+    return [(table_id, record_id, str(found)) for table_id, record_id, found in rows.all()]
+
+
 async def current_columns(
     db: AsyncSession, *, tables: Sequence[VirtualTable]
 ) -> dict[UUID, list[dict[str, Any]]]:
@@ -427,6 +579,38 @@ async def column_values(
     return [(record_id, value) for record_id, value in rows.all()]
 
 
+async def records_without(db: AsyncSession, *, table_id: UUID, column_id: UUID) -> list[UUID]:
+    """The ids of the records holding no value for one column, oldest first."""
+    rows = await db.execute(
+        select(VirtualTableRecord.id)
+        .where(
+            VirtualTableRecord.table_id == table_id,
+            ~VirtualTableRecord.values.has_key(str(column_id)),
+        )
+        .order_by(VirtualTableRecord.created_at, VirtualTableRecord.id)
+    )
+    return list(rows.scalars().all())
+
+
+async def take_numbers(db: AsyncSession, *, table_id: UUID, column_id: UUID, count: int) -> int:
+    """Reserve the next `count` numbers of an automatic number column; the first of them.
+
+    The upsert locks the column's counter row until the transaction ends, so
+    concurrent inserts into one table take their numbers one after the other.
+    """
+    statement = (
+        pg_insert(VirtualTableCounter)
+        .values(table_id=table_id, column_id=column_id, last_value=count)
+        .on_conflict_do_update(
+            index_elements=[VirtualTableCounter.table_id, VirtualTableCounter.column_id],
+            set_={"last_value": VirtualTableCounter.last_value + count},
+        )
+        .returning(VirtualTableCounter.last_value)
+    )
+    last = (await db.execute(statement)).scalar_one()
+    return last - count + 1
+
+
 _REWRITE_BATCH = 1_000
 """Records rewritten per statement: one round trip each, not one per record."""
 
@@ -434,6 +618,27 @@ _REWRITE_BATCH = 1_000
 async def database_time(db: AsyncSession) -> datetime:
     """The database's clock now - the one a record's `created_at` and `updated_at` read."""
     return (await db.execute(select(func.clock_timestamp()))).scalar_one()
+
+
+async def oversized(
+    db: AsyncSession, *, table_id: UUID, record_ids: Sequence[UUID], limit: int
+) -> list[tuple[UUID, dict[str, Any]]]:
+    """The records named whose values may be over `limit` bytes, with their values.
+
+    Postgres prints JSONB with spaces, never shorter than the compact JSON the limit
+    measures, so this keeps every record over it and the caller measures exactly.
+    """
+    found: list[tuple[UUID, dict[str, Any]]] = []
+    for start in range(0, len(record_ids), _REWRITE_BATCH):
+        rows = await db.execute(
+            select(VirtualTableRecord.id, VirtualTableRecord.values).where(
+                VirtualTableRecord.table_id == table_id,
+                VirtualTableRecord.id.in_(record_ids[start : start + _REWRITE_BATCH]),
+                func.octet_length(cast(VirtualTableRecord.values, Text)) > limit,
+            )
+        )
+        found.extend(rows.tuples().all())
+    return found
 
 
 async def rewrite_column(
@@ -449,7 +654,9 @@ async def rewrite_column(
 
     A value of None takes the key out, as an empty cell is stored. The bumped
     revision makes an edit made against the old value a conflict, not a write of a
-    value its column no longer accepts. Returns each rewritten record's new revision.
+    value its column no longer accepts. The cell's fill meta goes with the old value,
+    as a person's edit takes it: an agent's answer and sources describe a value that
+    is no longer there (#3959 review). Returns each rewritten record's new revision.
     """
     key = str(column_id)
     kept = [(record_id, value) for record_id, value in values if value is not None]
@@ -458,6 +665,9 @@ async def rewrite_column(
         "revision": VirtualTableRecord.revision + 1,
         "updated_by": updated_by,
         "updated_source": source,
+        "cell_meta": func.nullif(
+            VirtualTableRecord.cell_meta.op("-")(key), func.jsonb_build_object()
+        ),
     }
     revisions: dict[UUID, int] = {}
     for start in range(0, len(kept), _REWRITE_BATCH):
@@ -876,6 +1086,7 @@ class RecordCells(NamedTuple):
     created_by: UUID | None
     updated_by: UUID | None
     values: dict[str, Any]
+    cell_meta: dict[str, Any] | None
 
 
 def _projected(keys: Sequence[str]) -> ColumnElement[dict[str, Any]]:
@@ -982,6 +1193,7 @@ async def get_record_cells_by_ids(
             record.created_by,
             record.updated_by,
             _projected(keys),
+            record.cell_meta,
         ).where(_among(record_ids, table_id, organization_id))
     )
     return [RecordCells(*row) for row in result.all()]
@@ -1020,6 +1232,7 @@ async def add_history(
     revision: int,
     operation: str,
     actor_user_id: UUID | None,
+    source: dict[str, Any],
     before: dict[str, Any] | None,
     after: dict[str, Any] | None,
 ) -> VirtualTableRecordHistory:
@@ -1030,12 +1243,116 @@ async def add_history(
         revision=revision,
         operation=operation,
         actor_user_id=actor_user_id,
+        source=source,
         before=before,
         after=after,
     )
     db.add(row)
     await db.flush()
     return row
+
+
+async def record_history(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    table_id: UUID,
+    record_id: UUID,
+    after_revision: int = 0,
+    skip: int = 0,
+    limit: int | None = None,
+) -> list[VirtualTableRecordHistory]:
+    """A record's history rows past `after_revision`, newest first."""
+    query = (
+        select(VirtualTableRecordHistory)
+        .where(
+            VirtualTableRecordHistory.organization_id == organization_id,
+            VirtualTableRecordHistory.table_id == table_id,
+            VirtualTableRecordHistory.record_id == record_id,
+            VirtualTableRecordHistory.revision > after_revision,
+        )
+        .order_by(VirtualTableRecordHistory.revision.desc())
+        .offset(skip)
+        .limit(limit)
+    )
+    return list((await db.scalars(query)).all())
+
+
+async def conversion_revisions(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    table_id: UUID,
+    record_id: UUID,
+    before_revision: int,
+    since: datetime,
+) -> list[VirtualTableRecordHistory]:
+    """The record's type-change rows below `before_revision` stamped after `since`.
+
+    With `since` the schema in force when the row at `before_revision` was written,
+    these are the columns the same conversion rewrote before it: an earlier one
+    published its schema, and so sits before `since`.
+    """
+    query = select(VirtualTableRecordHistory).where(
+        VirtualTableRecordHistory.organization_id == organization_id,
+        VirtualTableRecordHistory.table_id == table_id,
+        VirtualTableRecordHistory.record_id == record_id,
+        VirtualTableRecordHistory.revision < before_revision,
+        VirtualTableRecordHistory.operation == "retype",
+        VirtualTableRecordHistory.created_at > since,
+    )
+    return list((await db.scalars(query)).all())
+
+
+@dataclass(frozen=True)
+class CellChange:
+    """One history row's view of one cell: what it held before and after, `None` when empty."""
+
+    record_id: UUID
+    at: datetime
+    before: str | None
+    after: str | None
+
+
+async def cell_history(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    table_id: UUID,
+    record_ids: Sequence[UUID],
+    column_key: str,
+) -> list[CellChange]:
+    """Every create or update of these records that set the cell, each record's in
+    revision order.
+
+    An update names only the cells it changed, and one absent from a side was empty
+    there; a create holds the whole record. `created_at` is its transaction's start,
+    so two overlapping writes to one record can carry times in the opposite order
+    to their revisions: the revision is the order they happened in (#3959 review).
+    """
+    if not record_ids:
+        return []
+    history = VirtualTableRecordHistory
+    query = (
+        select(
+            history.record_id,
+            history.created_at,
+            history.before[column_key].astext,
+            history.after[column_key].astext,
+        )
+        .where(
+            history.organization_id == organization_id,
+            history.table_id == table_id,
+            history.record_id.in_(record_ids),
+            history.operation.in_(("create", "update", "retype")),
+            or_(history.after.has_key(column_key), history.before.has_key(column_key)),
+        )
+        .order_by(history.record_id, history.revision)
+    )
+    return [
+        CellChange(record_id=record_id, at=at, before=before, after=after)
+        for record_id, at, before, after in (await db.execute(query)).all()
+    ]
 
 
 async def add_history_rows(
@@ -1045,6 +1362,7 @@ async def add_history_rows(
     table_id: UUID,
     operation: str,
     actor_user_id: UUID | None,
+    source: dict[str, Any],
     rows: Sequence[tuple[UUID, int, dict[str, Any] | None, dict[str, Any] | None]],
 ) -> None:
     """One history row per `(record_id, revision, before, after)`, a batch per statement."""
@@ -1059,6 +1377,7 @@ async def add_history_rows(
                     "revision": revision,
                     "operation": operation,
                     "actor_user_id": actor_user_id,
+                    "source": source,
                     "before": before,
                     "after": after,
                 }
@@ -1305,3 +1624,53 @@ async def delete_unused_media(
         )
     )
     await db.flush()
+
+
+class TableChange(NamedTuple):
+    """The latest change to a table after a moment: what changed, and who changed it."""
+
+    kind: str
+    actor_user_id: UUID | None
+
+
+async def change_since(
+    db: AsyncSession, table: VirtualTable, since: datetime
+) -> TableChange | None:
+    """Whether anything changed `table` after `since`: its records, its views or its schema.
+
+    Records are read from their history, so a record written and deleted since counts.
+    A view's owner is who changed it; a schema or settings change names nobody here.
+    """
+    from app.db.models.table_view import TableView
+
+    record = (
+        await db.execute(
+            select(VirtualTableRecordHistory.actor_user_id)
+            .where(
+                VirtualTableRecordHistory.organization_id == table.organization_id,
+                VirtualTableRecordHistory.table_id == table.id,
+                VirtualTableRecordHistory.created_at > since,
+            )
+            .order_by(VirtualTableRecordHistory.created_at.desc())
+            .limit(1)
+        )
+    ).first()
+    if record is not None:
+        return TableChange("records", record.actor_user_id)
+    view = (
+        await db.execute(
+            select(TableView.owner_user_id)
+            .where(
+                TableView.organization_id == table.organization_id,
+                TableView.table_id == table.id,
+                or_(TableView.created_at > since, TableView.updated_at > since),
+            )
+            .order_by(TableView.updated_at.desc())
+            .limit(1)
+        )
+    ).first()
+    if view is not None:
+        return TableChange("views", view.owner_user_id)
+    if table.updated_at is not None and table.updated_at > since:
+        return TableChange("table", None)
+    return None

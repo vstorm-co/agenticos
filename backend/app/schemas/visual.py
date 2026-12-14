@@ -12,10 +12,14 @@ from app.schemas.base import BaseSchema
 class VisualPublish(BaseSchema):
     """The app a visual is saved as. The same name again adds a version to that app."""
 
-    name: str = Field(
+    name: str | None = Field(
+        default=None,
         min_length=1,
         max_length=64,
-        description="The app's handle: lower-case letters, digits and hyphens",
+        description=(
+            "The app's handle: lower-case letters, digits and hyphens. Omitted, a new "
+            "app is made with a name from the title that the agent has no app under yet"
+        ),
     )
     title: str | None = Field(
         default=None,

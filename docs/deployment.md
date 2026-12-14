@@ -855,7 +855,7 @@ which is when the module goes away.
 
 ## Background jobs
 
-**Admin → Background jobs** (`/admin/background-jobs`) is the queue as the
+**Admin → System → Background jobs** (`/admin/system#jobs`) is the queue as the
 deployment's owner sees it, and only an app admin can open it: the queue is the
 deployment's, so an organization's own owner is refused. The header counts the
 jobs in each state, names any kind that is paused and why, lists the workers

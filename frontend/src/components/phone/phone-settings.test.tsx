@@ -117,7 +117,7 @@ it("offers retry after settings or call reads fail", async () => {
   state.error = null;
   state.callsError = new Error("Calls unavailable");
   rerender(<PhoneSettings />);
-  await userEvent.click(screen.getAllByRole("button", { name: "Refresh" })[0]!);
+  await userEvent.click(screen.getByRole("button", { name: "Refresh" }));
   expect(state.refreshCalls).toHaveBeenCalled();
 });
 it("keeps loading and missing-settings states distinct", () => {
@@ -155,7 +155,10 @@ it("keeps report text until a call is accepted, then clears it", async () => {
   expect(screen.getByRole("textbox", { name: "report" })).toHaveValue("");
   await userEvent.click(screen.getByRole("button", { name: "save consent" }));
   expect(state.save).toHaveBeenCalledWith(phoneContact);
-  await userEvent.click(screen.getByRole("button", { name: "Refresh" }));
-  expect(state.refresh).toHaveBeenCalled();
-  expect(state.refreshCalls).toHaveBeenCalled();
+  expect(screen.queryByRole("button", { name: "Refresh" })).toBeNull();
+});
+it("leaves out recent calls until there is one", () => {
+  render(<PhoneSettings />);
+  expect(screen.queryByText("Recent calls")).toBeNull();
+  expect(screen.queryByText("No calls yet.")).toBeNull();
 });
