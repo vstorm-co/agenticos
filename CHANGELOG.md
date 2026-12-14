@@ -60,6 +60,8 @@ Two things are versioned separately from this file and worth knowing about:
   viewer may not open shows as its kind alone, such as "a hidden workflow", and
   anything in a member's own space as, for example, "a member's watch".
 
+- Eval suite results, column fills in tables and knowledge-gap misses from eval answers no longer fail with "there is no unique or exclusion constraint matching the ON CONFLICT specification" on a long-lived database connection. PostgreSQL could replan a repeated write without its values after its fifth run, and then no longer recognise the waiting, running or eval-answer index the write yields to.
+
 ### Upgrading
 
 - Housekeeping adds migrations `0463_routine_archive` to
