@@ -90,6 +90,8 @@ The aggregate ceiling is checked inside the mutation savepoint, under an organiz
 
 Onboarding progress stores only an allowed step identifier and update timestamp on `organization_members`, alongside the recorded completion. It contains no form drafts or additional personal fields. People already allowed to list an organization’s members can read its membership progress in that list. Progress is not inferred from existing profile contents.
 
+`organization_members.last_active_at` records when the person last acted in that organization: a signed-in request, a call with one of their API keys, or a message through a channel bot. It is updated at most once an hour and holds nothing about what they did. It is in the personal-data export. Housekeeping reads it to suggest [reviewing a member who stopped acting](governance.md#housekeeping-members); that suggestion, and the notice about it, go only to people who hold `members:manage` and never to the member.
+
 | Store | Holds | Personal data in it | Purpose |
 | --- | --- | --- | --- |
 | `users`, `sessions`, `organization_members` | Accounts and sign-ins | Email, name, avatar, hashed password or the Google account id, refresh-token hash, IP address and user agent per session; what the person told agents about themselves - console language, time zone, role, what they work on, working hours - and the first messages written for their empty chat | Authentication and authorization; what every agent is told about the person |

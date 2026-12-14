@@ -1,5 +1,5 @@
 ---
-source_sha: "e8bff373bfd2"
+source_sha: "d8b109ca0977"
 ---
 
 # Governance { #governance }
@@ -2910,6 +2910,7 @@ audytu.
 | Nieużywany klucz API | 90 dni | 7–730 |
 | Klucz API nieużyty od utworzenia | 30 dni | 7–730 |
 | Klucz w vaulcie, do którego nic się nie odwołuje od zapisania | 30 dni | 7–730 |
+| Członek, który przestał tu działać | 30 dni | 14–365 |
 | Unieważnij klucz API nieużywany tak długo (domyślnie wyłączone) | 90 dni | 30–365 |
 | W archiwum, zanim pojawi się podpowiedź usunięcia | 180 dni | 90–1095 |
 
@@ -3208,6 +3209,40 @@ ta praca się nie skończy. Unieważnienie zapisuje `api_key.revoked` bez wykona
 zasady i liczbą dni w szczegółach; zmiana zasady zapisuje jej wartości w
 `housekeeping.settings_updated`.
 
+### Członkowie, którzy przestali działać { #housekeeping-members }
+
+**Przejrzyj** członka, który nie działał w organizacji przez próg *Członek, który
+przestał tu działać*. Próg liczy się od jego ostatniego działania, a gdy nic nie
+jest zapisane, od dołączenia, więc ktoś, kto dołączył później, nie jest jeszcze
+oceniany. Działanie to zalogowane żądanie w organizacji, wywołanie jednym z jego
+kluczy API albo wiadomość od niego przez bota kanału. Jest zapisywane najwyżej
+raz na godzinę. Rutyna działająca w jego imieniu się nie liczy.
+
+Podpowiedź trafia do każdego, kto ma `members:manage`, nigdy do członka, którego
+dotyczy, a każda z tych osób dostaje jedno powiadomienie, gdy podpowiedź się
+otwiera. Jest na liście **Ludzie** na stronie Porządków, a karta **Członkowie**
+oznacza członka linkiem do niej.
+
+Karta członka wymienia, co do niego należy: agentów, rutyny, workflowy, bazy
+wiedzy organizacji, skille, serwery MCP organizacji i klucze API, które wydał.
+Przy każdym elemencie widać, co zrobi wygaszenie: archiwizację, wstrzymanie
+działającej rutyny albo unieważnienie klucza. Element, którego w czasie progu
+używał ktoś inny albo który wiąże agent innego właściciela, jest oznaczony i na
+początku niewybrany. Najpierw przekaż go nowemu właścicielowi na jego stronie
+albo go udostępnij. Obserwacje i osobiste bazy wiedzy są policzone, ale nie
+wymienione, bo zatrzymać je może tylko właściciel. Boty kanałów i suity
+ewaluacji nie mają jednego właściciela i nie są wymienione.
+
+**Wygaś** wykonuje wybrane kroki po kolei, z tymi samymi sprawdzeniami co strona
+każdego elementu. Odrzucony element jest wymieniony z powodem, a pozostałe i tak
+są wykonane. Agenci idą na końcu, bo archiwizacja agenta archiwizuje jego
+rutyny, i wracają pierwsi. **Cofnij** przywraca wszystko poza unieważnionym
+kluczem. Rutyna, która wraca do działania, może jeszcze czekać na przegląd
+swoich źródeł. Historia zapisuje wygaszenie raz, obok wpisu każdego elementu.
+
+Porządki nigdy nie usuwają członka. To pozostaje decyzją na karcie
+**Członkowie**.
+
 ### Kto widzi podpowiedź { #housekeeping-visibility }
 
 Podpowiedź widzi ten, kto może coś zrobić z jej zasobem: `agents:edit` albo
@@ -3226,7 +3261,8 @@ API, nie administrator działający w jego imieniu ani nikt inny w żadnej
 organizacji, niezależnie od roli.
 
 Dla bota kanału jest to ten, kto ma `channels:manage`. Dla profilu modelu jest to ten,
-kto ma `connections:manage`. Dla suity ewaluacji jest to ten,
+kto ma `connections:manage`. Dla członka jest to ten, kto ma `members:manage`,
+poza członkiem, którego dotyczy. Dla suity ewaluacji jest to ten,
 kto może zmienić suitę: osoba zalogowana osobiście, nie klucz API ani
 administrator działający w jej imieniu, z `runs:view` oraz `agents:edit` i
 `agents:run` dla jej agenta. Działanie na podpowiedzi zapisuje suitę, a to

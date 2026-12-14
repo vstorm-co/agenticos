@@ -1,5 +1,5 @@
 ---
-source_sha: "e8bff373bfd2"
+source_sha: "d8b109ca0977"
 ---
 
 # Governance { #governance }
@@ -2934,6 +2934,7 @@ pueda cambiarlo. El registro de auditoría anota cada cambio.
 | Clave de API sin uso | 90 días | 7–730 |
 | Clave de API nunca usada desde su creación | 30 días | 7–730 |
 | Clave del vault a la que nada hace referencia desde que se guardó | 30 días | 7–730 |
+| Miembro que dejó de actuar aquí | 30 días | 14–365 |
 | Revocar una clave de API sin uso durante este tiempo (desactivado por defecto) | 90 días | 30–365 |
 | Archivado, antes de sugerir borrarlo | 180 días | 90–1095 |
 
@@ -3242,6 +3243,45 @@ intacta hasta que ese trabajo termina. La revocación se registra como
 detalles; un cambio en la política registra sus valores en
 `housekeeping.settings_updated`.
 
+### Miembros que dejaron de actuar { #housekeeping-members }
+
+**Revisar** se sugiere para un miembro que no ha actuado en la organización
+durante el umbral *Miembro que dejó de actuar aquí*. Se cuenta desde su última
+acción o, si no hay ninguna registrada, desde que se unió, así que quien se unió
+más tarde todavía no se juzga. Actuar es una petición con sesión iniciada en la
+organización, una llamada con una de sus claves de API o un mensaje suyo a
+través de un bot de canal. Se registra como mucho una vez por hora. Una rutina
+que se ejecuta en su nombre no cuenta.
+
+La sugerencia va a quien tiene `members:manage`, nunca al miembro al que se
+refiere, y cada una de esas personas recibe un aviso cuando se abre. Aparece en
+**Personas** en la página de Limpieza, y la pestaña **Miembros** marca al
+miembro con un enlace a ella.
+
+La tarjeta del miembro lista lo que le pertenece: agents, rutinas, workflows,
+bases de conocimiento de la organización, skills, servidores MCP de la
+organización y las claves de API que emitió. Cada elemento dice qué hará
+desactivarlo: archivarlo, pausar una rutina en marcha o revocar una clave. Un
+elemento que otra persona usó dentro del umbral, o que vincula el agent de otro
+propietario, está marcado y empieza sin elegir. Primero dale un nuevo propietario
+desde su propia página o compártelo.
+
+Las vigilancias y las bases de conocimiento
+personales se cuentan pero no se listan, porque solo su propietario puede
+detenerlas. Los bots de canal y las suites de evaluación no tienen un único
+propietario y no se listan.
+
+**Desactivar** aplica los pasos elegidos uno a uno, con las mismas
+comprobaciones que la página de cada elemento. Un elemento rechazado se nombra
+con el motivo, y los demás se aplican igualmente. Los agents van al final,
+porque archivar un agent archiva sus rutinas, y vuelven primero. **Deshacer**
+recupera todo salvo una clave revocada. Una rutina que vuelve a ejecutarse puede
+quedar retenida hasta que se revisen sus fuentes. El historial registra la
+desactivación una vez, junto a la entrada propia de cada elemento.
+
+La limpieza nunca elimina al miembro. Eso sigue siendo una decisión en la
+pestaña **Miembros**.
+
 ### Quién ve una sugerencia { #housekeeping-visibility }
 
 Una sugerencia la ve quien puede actuar sobre su recurso: `agents:edit` o un
@@ -3260,7 +3300,8 @@ de API, ni un administrador que actúa como él, ni nadie más en ninguna
 organización, sea cual sea su rol.
 
 Para un bot de canal es quien tiene `channels:manage`. Para un perfil de modelo es quien tiene
-`connections:manage`. Para una suite de evaluación es quien
+`connections:manage`. Para un miembro es quien tiene `members:manage`, salvo el propio
+miembro. Para una suite de evaluación es quien
 puede cambiar la suite: una persona con sesión propia, no una clave de API ni
 un administrador que actúa en su nombre, con `runs:view` y además
 `agents:edit` y `agents:run` sobre su agent. Actuar sobre la sugerencia guarda
