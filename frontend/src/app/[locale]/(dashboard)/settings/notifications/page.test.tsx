@@ -222,8 +222,9 @@ describe("the notifications settings page", () => {
     }
     for (const channel of ["In-app", "Email", "Push", "Slack"]) {
       expect(available.has(`Members who stopped acting - ${channel}`)).toBe(true);
+      expect(available.has(`Ownership changes - ${channel}`)).toBe(true);
     }
-    expect(available.size).toBe(153);
+    expect(available.size).toBe(157);
   });
 
   it("renders the stored preference, not a hardcoded on", () => {
