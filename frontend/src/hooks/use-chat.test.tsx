@@ -8009,6 +8009,14 @@ it.each(["completed", "awaiting_approval"] as const)(
       finish({
         status,
         output: "Approved and done",
+        steps: [
+          {
+            tool_call_id: "next-call",
+            tool_name: "change_record",
+            args: {},
+            result: status === "completed" ? "saved" : null,
+          },
+        ],
         parked:
           status === "awaiting_approval"
             ? [
@@ -8037,6 +8045,11 @@ it.each(["completed", "awaiting_approval"] as const)(
     expect(
       result.current.messages.filter((message) => message.id === "persisted-resume"),
     ).toHaveLength(1);
+    const next = result.current.messages
+      .find((message) => message.id === "persisted-resume")
+      ?.toolCalls?.find((call) => call.id === "next-call");
+    expect(next?.status).toBe(status);
+    if (status === "completed") expect(next?.result).toBe("saved");
     expect(useWorkingStore.getState().since["c-resume"]).toBeUndefined();
     expect(useWorkingStore.getState().handedOff["c-resume"]).toBeUndefined();
     expect(useWorkingStore.getState().finishedRuns["c-resume"]?.["resume-run"]).toBe(
@@ -8085,6 +8098,44 @@ it("dismisses an obsolete approval when a saved continuation confirms it is comp
     review_configs: [],
   });
   expect(result.current.pendingApproval).toBeNull();
+});
+
+it("recovers a worker's next approval without treating all open steps as interrupted", async () => {
+  useConversationStore.getState().setCurrentConversationId("c-worker");
+  get.mockImplementation(async (url: string) =>
+    url.endsWith("/parked")
+      ? [{ id: "next", tool_call_id: "batch2", tool_name: "import_files", tool_args: {} }]
+      : false,
+  );
+  const { result } = renderHook(() => useChat(), { wrapper: decider });
+  receive("turn_attached", { conversation_id: "c-worker" });
+  receive("background_task_turn", {
+    conversation_id: "c-worker",
+    agent_id: "a-1",
+    resumed_run_id: "r-worker",
+  });
+  receive("model_request_start", {});
+  receive("tool_call", { tool_call_id: "batch1", tool_name: "import_files", args: {} });
+  receive("tool_result", { tool_call_id: "batch1", content: "25" });
+  receive("tool_call", { tool_call_id: "batch2", tool_name: "import_files", args: {} });
+  receive("tool_call", { tool_call_id: "other", tool_name: "import_files", args: {} });
+  receive("message_saved", {
+    message_id: "saved-batches",
+    run_id: "r-worker",
+    run_status: "awaiting_approval",
+  });
+  receive("turn_followed_to_end", { conversation_id: "c-worker", parked: true });
+  await waitFor(() => expect(result.current.pendingApproval?.messageId).toBe("saved-batches"));
+  const segment = result.current.messages.find((message) => message.id === "saved-batches");
+  expect(segment?.toolCalls?.map((call) => call.status)).toEqual([
+    "completed",
+    "awaiting_approval",
+    "unfinished",
+  ]);
+  expect(segment?.parts?.find((part) => part.toolCall?.id === "batch2")?.toolCall?.status).toBe(
+    "awaiting_approval",
+  );
+  expect(get.mock.calls.filter(([url]) => url === "/runs/r-worker/parked")).toHaveLength(1);
 });
 
 it("does not reopen a terminal approval from a late parked-call lookup", async () => {

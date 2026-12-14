@@ -2037,7 +2037,7 @@
     "startNewChat": "Start een nieuwe chat om te beginnen",
     "steps": {
       "awaitingApproval": "wacht op goedkeuring",
-      "interrupted": "onderbroken",
+      "noResult": "Geen resultaat vastgelegd",
       "done": "Klaar",
       "earlierSteps": "{count} eerdere stappen",
       "failed": "Mislukt",

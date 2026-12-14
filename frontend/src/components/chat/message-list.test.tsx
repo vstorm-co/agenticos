@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   MessageList,
-  askedBefore,
   coalesceActivity,
   continuesTurn,
   endsTurn,
@@ -35,44 +34,47 @@ vi.mock("@/lib/assistant-highlight", async (importOriginal) => ({
 // The extras are tested on their own; the list decides which agent they name.
 // The item is tested on its own; what this asserts is what the list decides to
 // hand it - which agent, where in a group, and whether it may be regenerated.
-vi.mock("./message-item", () => ({
-  MessageItem: ({
-    message,
-    agent,
-    groupPosition,
-    continuesTurn,
-    openLastStep,
-    onRegenerate,
-    request,
-  }: {
-    message: ChatMessage;
-    agent?: { name: string };
-    groupPosition?: string;
-    continuesTurn?: boolean;
-    openLastStep?: boolean;
-    onRegenerate?: () => void;
-    request?: string;
-  }) => {
-    state.rendered.push({
-      id: message.id,
-      agent: agent?.name,
+vi.mock("./message-item", async () => {
+  const { memo } = await import("react");
+  return {
+    MessageItem: memo(function TestItem({
+      message,
+      agent,
       groupPosition,
-      continuesTurn: continuesTurn === true,
-      canRegenerate: onRegenerate !== undefined,
-      openLastStep: openLastStep === true,
+      continuesTurn,
+      openLastStep,
+      onRegenerate,
       request,
-    });
-    return (
-      <div data-testid={`message-${message.id}`}>
-        {onRegenerate ? (
-          <button type="button" onClick={onRegenerate}>
-            regenerate {message.id}
-          </button>
-        ) : null}
-      </div>
-    );
-  },
-}));
+    }: {
+      message: ChatMessage;
+      agent?: { name: string };
+      groupPosition?: string;
+      continuesTurn?: boolean;
+      openLastStep?: boolean;
+      onRegenerate?: () => void;
+      request?: string;
+    }) {
+      state.rendered.push({
+        id: message.id,
+        agent: agent?.name,
+        groupPosition,
+        continuesTurn: continuesTurn === true,
+        canRegenerate: onRegenerate !== undefined,
+        openLastStep: openLastStep === true,
+        request,
+      });
+      return (
+        <div data-testid={`message-${message.id}`}>
+          {onRegenerate ? (
+            <button type="button" onClick={onRegenerate}>
+              regenerate {message.id}
+            </button>
+          ) : null}
+        </div>
+      );
+    }),
+  };
+});
 
 function message(overrides: Partial<ChatMessage> = {}): ChatMessage {
   return {
@@ -488,7 +490,7 @@ describe("where the transcript crosses into another day", () => {
   });
 });
 
-describe("askedBefore", () => {
+describe("questions in the transcript layout", () => {
   it("finds the question an answer replied to, and whether a conversation came before it", () => {
     const messages = [
       message({ id: "u1", role: "user", content: "Do you gift wrap?" }),
@@ -498,13 +500,14 @@ describe("askedBefore", () => {
       message({ id: "a3" }),
     ];
 
-    expect(askedBefore(messages, 1)).toEqual({ question: "Do you gift wrap?", earlier: false });
-    expect(askedBefore(messages, 4)).toEqual({
+    const layout = layoutMessages(messages);
+    expect(layout[1]?.asked).toEqual({ question: "Do you gift wrap?", earlier: false });
+    expect(layout[4]?.asked).toEqual({
       question: "How long do refunds take?",
       earlier: true,
     });
-    expect(askedBefore(messages, 2)).toBeUndefined();
-    expect(askedBefore([message()], 0)).toBeUndefined();
+    expect(layout[2]?.asked).toBeUndefined();
+    expect(layoutMessages([message()])[0]?.asked).toBeUndefined();
   });
 });
 
@@ -584,6 +587,37 @@ describe("the request a skill can be made of", () => {
     rerender(<MessageList messages={messages} pins={{ pinned: [], toggle: vi.fn() }} />);
     expect(rendered("a")?.request).toBeUndefined();
   });
+});
+
+it("only redraws the streaming row when the end of a conversation changes", () => {
+  const previous = [
+    message({ id: "q", role: "user" }),
+    message({ id: "answer" }),
+    message({ id: "followup", role: "user" }),
+  ];
+  const live = message({ id: "live", content: "", isStreaming: true });
+  const { rerender } = render(<MessageList messages={[...previous, live]} />);
+  state.rendered = [];
+  rerender(<MessageList messages={[...previous, { ...live, content: "More" }]} />);
+  expect(state.rendered.map((entry) => entry.id)).toEqual(["live"]);
+});
+
+it("visits tool calls linearly when joining many segments of a single run", () => {
+  const reads = vi.fn();
+  const messages = Array.from({ length: 100 }, (_, index) => {
+    const id = String(index);
+    const call = {
+      ...TOOL,
+      get id() {
+        reads();
+        return id;
+      },
+    };
+    return message({ id, runId: "run", toolCalls: [call] });
+  });
+  const [combined] = coalesceActivity(messages);
+  expect(combined?.toolCalls).toHaveLength(100);
+  expect(reads.mock.calls.length).toBeLessThan(1500);
 });
 
 it("reads group identities linearly even for one long segmented turn", () => {

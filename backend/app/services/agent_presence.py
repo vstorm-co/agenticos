@@ -10,7 +10,8 @@ An ended run stays in the list while its conversation holds an answer this perso
 has not opened, by the same rule the chat list marks a conversation unread
 (`conversation_repo.unread_ids`), so opening the result settles both at once. A
 stopped run may have written no answer at all - a provider that failed before
-its first token - so it stays until its conversation is opened after it stopped.
+its first token - so it stays until the person opens the chat or the agent
+takes another turn there.
 
 Each shown run carries what it asks of the person or what came of it, so the
 sidebar can say it in the row and settle it from there: the calls a waiting run
@@ -236,7 +237,16 @@ class AgentPresenceService:
         )
         runs: defaultdict[UUID, list[PresenceRun]] = defaultdict(list)
         shown: dict[UUID, AgentRun] = {}
+        # presence_runs returns active runs first and ended runs newest first.
+        # Keep all live decisions for ranking. Only the newest outcome per chat
+        # can speak for this agent, even when that outcome has already been read.
+        seen: set[tuple[UUID, UUID]] = set()
         for row in rows:
+            if row.run.conversation_id is not None:
+                key = (row.run.agent_id, row.run.conversation_id)
+                if key in seen and row.run.status not in ACTIVE:
+                    continue
+                seen.add(key)
             if _unsettled(row.run, unread, read_at):
                 runs[row.run.agent_id].append(_presence_run(row))
                 shown[row.run.id] = row.run

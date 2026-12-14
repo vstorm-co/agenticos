@@ -39,7 +39,10 @@ export function useAccountAppearance(): void {
     queryKey: key,
     queryFn: readAccountPreferences,
     enabled: userId !== null,
-    refetchInterval: 10000,
+    // Local writes update the cache directly. Poll only for changes from elsewhere.
+    staleTime: 30_000,
+    refetchInterval: 60_000,
+    refetchOnWindowFocus: true,
   });
   const mutation = useMutation({
     // Rapid choices must reach the server in the order the person made them.

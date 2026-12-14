@@ -379,6 +379,19 @@ describe("how long a replayed turn's run took", () => {
 });
 
 describe("a stored tool call that never finished", () => {
+  it("keeps a live run's tool active until it has an outcome", () => {
+    const message = conversationMessageToChatMessage(
+      raw({
+        run_status: "running",
+        tool_calls: [
+          { tool_call_id: "one", tool_name: "execute", args: {}, status: "running" },
+          { tool_call_id: "two", tool_name: "execute", args: {}, status: "completed" },
+        ],
+      }),
+    );
+    expect(message.toolCalls?.map((call) => call.status)).toEqual(["running", "completed"]);
+  });
+
   it("stops looking like it is running", () => {
     // Nothing on this screen can finish it: the frames that would have are long
     // gone, and some rows never get an outcome at all - an expired approval, a run

@@ -2033,7 +2033,7 @@
     "startNewChat": "Starten Sie einen neuen Chat, um zu beginnen",
     "steps": {
       "awaitingApproval": "wartet auf Freigabe",
-      "interrupted": "unterbrochen",
+      "noResult": "Kein Ergebnis erfasst",
       "done": "Erledigt",
       "earlierSteps": "{count} frühere Schritte",
       "failed": "Fehlgeschlagen",

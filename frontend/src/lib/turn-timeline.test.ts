@@ -28,6 +28,8 @@ describe("one timeline for live frames and stored turns", () => {
     const completed = { ...tool("a", "completed"), result: "done" };
     expect(mergeToolCall(completed, tool("a", "pending"))).toEqual(completed);
     expect(mergeToolCall(completed, { status: "running" })).toEqual(completed);
+    expect(mergeToolCall(completed, { status: "unfinished" })).toEqual(completed);
+    expect(mergeToolCall(tool("b", "error"), { status: "unfinished" }).status).toBe("error");
     expect(mergeToolCall(completed, { name: "renamed" }).name).toBe("renamed");
     expect(mergeToolCall(completed, { status: "completed", result: undefined }).result).toBe(
       "done",

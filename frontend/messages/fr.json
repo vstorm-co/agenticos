@@ -1989,7 +1989,7 @@
     "startNewChat": "Démarrez un nouveau chat pour commencer",
     "steps": {
       "awaitingApproval": "en attente d’approbation",
-      "interrupted": "interrompu",
+      "noResult": "Aucun résultat enregistré",
       "done": "Terminé",
       "earlierSteps": "{count} étapes précédentes",
       "failed": "Échec",

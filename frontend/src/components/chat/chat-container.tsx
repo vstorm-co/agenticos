@@ -1549,9 +1549,8 @@ function ChatUIContent({
       })),
     [messages, agentNames, authUser, t],
   );
-  // The same query the file panel beside the transcript makes, so the fill under the
-  // input costs nothing extra - and appears when a conversation is *opened* rather than
-  // after the next turn reports one.
+  // The usage meter and closed Files button share the default listing. Only
+  // the open panel needs to resolve and read a specific file location.
   const { workspace } = useConversationWorkspace(conversationId);
   const usageReadings = useUsageReadings({
     usage: lastUsage,
@@ -2393,6 +2392,7 @@ function ChatUIContent({
           overlay={compact}
           conversationId={conversationId}
           revision={turns}
+          defaultItems={workspace?.items}
           attachments={attachments}
           buttonSlot={environmentControls ? null : filesSlot}
         />

@@ -11,7 +11,7 @@ import { canonicalParts, mergeToolCall } from "@/lib/turn-timeline";
 import { buildAssistantParts } from "@/lib/conversation-to-chat";
 import { dayLabel, startsAStretch } from "@/lib/day-separator";
 import type { AskedBefore } from "@/components/datasets/follows-on";
-import type { ChatMessage, TurnUsage, Delegation, ToolCall } from "@/types";
+import type { ChatMessage, TurnUsage, Delegation, ToolCall, MessagePart } from "@/types";
 import type { PinnedPrompts } from "./chat-container";
 import { MessageItem } from "./message-item";
 import { RunFailedNotice } from "./run-failed-notice";
@@ -81,20 +81,6 @@ export function failedUnanswered(messages: ChatMessage[], index: number): boolea
   );
 }
 
-/**
- * The question an assistant message replied to, and whether anything came before it.
- *
- * Undefined for a user message, or an answer with no question above it.
- */
-export function askedBefore(messages: ChatMessage[], index: number): AskedBefore | undefined {
-  if (messages[index]?.role !== "assistant") return undefined;
-  for (let at = index - 1; at >= 0; at--) {
-    const message = messages[at];
-    if (message?.role === "user") return { question: message.content, earlier: at > 0 };
-  }
-  return undefined;
-}
-
 /** Whether the turn ends here, so the time and the cost belong under this message. */
 export function endsTurn(messages: ChatMessage[], index: number): boolean {
   return !continuesTurn(messages, index + 1);
@@ -105,68 +91,66 @@ export function endsTurn(messages: ChatMessage[], index: number): boolean {
  */
 export function coalesceActivity(messages: ChatMessage[]): ChatMessage[] {
   const result: ChatMessage[] = [];
-  for (const message of messages) {
-    const previous = result.at(-1);
-    const sameRun =
-      previous?.runId && message.runId
-        ? previous.runId === message.runId
-        : previous?.groupId && message.groupId && previous.groupId === message.groupId;
+  let start = 0;
+  for (const [index, message] of messages.entries()) {
     if (
-      !previous ||
-      previous.role !== "assistant" ||
-      message.role !== "assistant" ||
-      !sameRun ||
-      previous.files?.length ||
-      previous.fileIds?.length ||
-      previous.replyTo ||
-      previous.agentId !== message.agentId
-    ) {
-      result.push(message);
+      !message.files?.length &&
+      !message.fileIds?.length &&
+      !message.replyTo &&
+      message.agentId === messages[index + 1]?.agentId &&
+      continuesTurn(messages, index + 1)
+    )
       continue;
-    }
-    const calls = new Map<string, ToolCall>();
-    for (const call of [...(previous.toolCalls ?? []), ...(message.toolCalls ?? [])]) {
+    result.push(
+      start === index ? message : joinSegments(messages.slice(start, index + 1), message),
+    );
+    start = index + 1;
+  }
+  return result;
+}
+
+// Merge each invocation once. Rebuilding the entire prefix at every approval
+// made rendering a streaming answer quadratic in its number of segments.
+function joinSegments(segments: ChatMessage[], last: ChatMessage): ChatMessage {
+  const calls = new Map<string, ToolCall>();
+  const parts = new Map<string, MessagePart>();
+  const thinking: string[] = [];
+  const first = segments[0] ?? last;
+  let runStartedAt: ChatMessage["runStartedAt"];
+  let runDurationMs: ChatMessage["runDurationMs"];
+  let usage: ChatMessage["usage"];
+  let fileSource: ChatMessage["fileSource"];
+  for (const message of segments) {
+    for (const call of message.toolCalls ?? []) {
       const existing = calls.get(call.id);
       calls.set(call.id, existing ? mergeToolCall(existing, call) : call);
     }
-    const parts = new Map(
-      [
-        ...(previous.parts ??
-          buildAssistantParts(
-            previous.toolCalls ?? [],
-            previous.content,
-            previous.id,
-            previous.thinking,
-          )),
-        ...(message.parts ??
-          buildAssistantParts(
-            message.toolCalls ?? [],
-            message.content,
-            message.id,
-            message.thinking,
-          )),
-      ].map((part) => [part.id, part]),
-    );
-    result[result.length - 1] = {
-      ...message,
-      renderKey: previous.renderKey ?? previous.id,
-      timestamp: previous.timestamp,
-      fileSource: message.fileSource ?? previous.fileSource,
-      runStartedAt: previous.runStartedAt ?? message.runStartedAt,
-      runDurationMs: message.runDurationMs ?? previous.runDurationMs,
-      toolCalls: [...calls.values()],
-      parts: canonicalParts(
-        [...parts.values()].map((part) =>
-          part.toolCall
-            ? { ...part, toolCall: calls.get(part.toolCall.id) ?? part.toolCall }
-            : part,
-        ),
-      ),
-      thinking: [previous.thinking, message.thinking].filter(Boolean).join("\n\n") || undefined,
-      usage: message.usage ?? previous.usage,
-    };
+    const ordered =
+      message.parts ??
+      buildAssistantParts(message.toolCalls ?? [], message.content, message.id, message.thinking);
+    for (const part of ordered) parts.set(part.id, part);
+    if (message.thinking) thinking.push(message.thinking);
+    runStartedAt ??= message.runStartedAt;
+    runDurationMs = message.runDurationMs ?? runDurationMs;
+    usage = message.usage ?? usage;
+    fileSource = message.fileSource ?? fileSource;
   }
-  return result;
+  return {
+    ...last,
+    renderKey: first.renderKey ?? first.id,
+    timestamp: first.timestamp,
+    fileSource,
+    runStartedAt,
+    runDurationMs,
+    usage,
+    toolCalls: [...calls.values()],
+    parts: canonicalParts(
+      [...parts.values()].map((part) =>
+        part.toolCall ? { ...part, toolCall: calls.get(part.toolCall.id) ?? part.toolCall } : part,
+      ),
+    ),
+    thinking: thinking.join("\n\n") || undefined,
+  };
 }
 
 interface MessageLayout {
@@ -176,6 +160,7 @@ interface MessageLayout {
   endsTurn: boolean;
   turnUsage?: TurnUsage;
   request?: string;
+  asked?: AskedBefore;
 }
 
 /** Prepare transcript-wide relationships once per update, in linear time.
@@ -207,19 +192,20 @@ export function layoutMessages(messages: ChatMessage[]): MessageLayout[] {
     });
   });
   let usage: TurnUsage | undefined;
-  let request: string | undefined;
+  let asked: AskedBefore | undefined;
   return messages.map((message, index) => {
     const continues = continuesTurn(messages, index);
     const ends = endsTurn(messages, index);
     usage = message.usage ?? (continues ? usage : undefined);
-    if (message.role === "user") request = message.content || undefined;
+    if (message.role === "user") asked = { question: message.content, earlier: index > 0 };
     return {
       message,
       groupPosition: positions.get(index),
       continuesTurn: continues,
       endsTurn: ends,
       turnUsage: usage,
-      request: message.role === "assistant" && ends ? request : undefined,
+      request: message.role === "assistant" && ends ? asked?.question || undefined : undefined,
+      asked: message.role === "assistant" ? asked : undefined,
     };
   });
 }
@@ -300,7 +286,8 @@ export function MessageList({
             turnUsage={row.turnUsage}
             pins={pins}
             agents={agents}
-            asked={askedBefore(messages, index)}
+            question={row.asked?.question}
+            earlier={row.asked?.earlier}
             request={pins ? undefined : row.request}
             onFork={onFork}
             forkingMessageId={forkingMessageId}

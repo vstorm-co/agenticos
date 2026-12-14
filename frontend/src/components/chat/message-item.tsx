@@ -118,7 +118,8 @@ interface MessageItemProps {
   /** The agents the reader can see, which name the one a delegation asked. */
   agents?: readonly DelegateRef[];
   /** The question an answer replied to, when `MessageList` can see it. */
-  asked?: AskedBefore;
+  question?: string;
+  earlier?: boolean;
   /** What the person asked for, on the answer that ends the turn: a skill can be made of it. */
   request?: string;
 }
@@ -155,9 +156,12 @@ export const MessageItem = memo(function MessageItem({
   forkingMessageId = null,
   pins,
   agents = [],
-  asked,
+  question,
+  earlier = false,
   request,
 }: MessageItemProps) {
+  // Passing a new object for every answer on each text delta defeated memo.
+  const asked: AskedBefore | undefined = question === undefined ? undefined : { question, earlier };
   const t = useTranslations("chat");
   const tInput = useTranslations("chat.input");
   const [sheetOpen, setSheetOpen] = useState(false);

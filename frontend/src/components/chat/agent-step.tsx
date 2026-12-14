@@ -105,7 +105,7 @@ interface AgentStepProps {
   detail?: string | null;
   kind: StepKind;
   icon?: LucideIcon;
-  /** `stopped`: the run ended while this call was still going, so it has no result. */
+  /** `stopped`: the transcript has no outcome for this call. */
   state: "running" | "done" | "error" | "parked" | "stopped";
   /**
    * What a parked step waits for. A question's own label already says it waits
@@ -198,7 +198,7 @@ export function AgentStep({
       </span>
       {state === "stopped" && (
         <span className="text-muted-foreground shrink-0 text-[11px] leading-4">
-          {t("interrupted")}
+          {t("noResult")}
         </span>
       )}
       {state === "parked" && parkedOn === "approval" && (

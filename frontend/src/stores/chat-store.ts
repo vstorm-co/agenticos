@@ -83,13 +83,24 @@ function persistedAliases(local: ChatMessage[], history: ChatMessage[]): Map<str
 }
 
 /** Replayed partial receipts retain choices by invocation id, never by question wording. */
-function retainQuestionReceipts(saved: ChatMessage, previous: ChatMessage): ChatMessage {
+function retainToolOutcomes(saved: ChatMessage, previous: ChatMessage): ChatMessage {
   const known = new Map((previous.toolCalls ?? []).map((call) => [call.id, call]));
   const retain = (call: ToolCall): ToolCall => {
     const before = known.get(call.id);
-    return before && toolLookupName(call) === "ask_user_question"
-      ? { ...call, result: retainQuestionAnswerResult(call.args, before.result, call.result) }
-      : call;
+    if (!before || before.name !== call.name) return call;
+    // A partial transcript must not undo an observed result. Keep only the
+    // status here: output omitted from history may no longer be visible.
+    const status =
+      call.status === "unfinished" && (before.status === "completed" || before.status === "error")
+        ? before.status
+        : call.status;
+    if (toolLookupName(call) === "ask_user_question")
+      return {
+        ...call,
+        status,
+        result: retainQuestionAnswerResult(call.args, before.result, call.result),
+      };
+    return status === call.status ? call : { ...call, status };
   };
   return {
     ...saved,
@@ -323,7 +334,7 @@ const chatState: StateCreator<ChatState> = (set) => ({
             message.isStreaming || awaitingSave
               ? { ...message, persistedId: id }
               : {
-                  ...retainNextSteps(retainQuestionReceipts(persisted, message), message),
+                  ...retainNextSteps(retainToolOutcomes(persisted, message), message),
                   renderKey: message.renderKey ?? message.id,
                 },
           );
