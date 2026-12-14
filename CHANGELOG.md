@@ -29,6 +29,13 @@ Two things are versioned separately from this file and worth knowing about:
 - `GET /api/v1/tables/{table_id}/viewers` says who has a table open in the console, and the record and column each person is on, for members who may open the table; an API key is refused. The console's live-update socket says which table, record and cell a person is on, and the table page and an open record show the colleagues there in one line, naming whoever is editing a cell first (#3902).
 - People in the console can show as **In a meeting**, with a red dot and the time the meeting ends, while the Google Calendar or Outlook Calendar they connected as their own account says they are busy. Only the end time is kept, never the title, place or attendees. A status set by hand outranks it. **Show meetings from my calendar** under **Status** turns it off, and `PATCH /api/v1/users/me` takes `calendar_presence`; `GET /api/v1/presence` answers the `meeting` state (#3902).
 
+### Upgrading
+
+- Migration `backend/alembic/versions/0463_user_statuses.py` adds the `user_statuses` table, which holds the Focus or Away a person sets. It starts empty.
+- Migration `backend/alembic/versions/0464_user_calendar_presence.py` adds `users.calendar_presence`, on for everybody. A worker job, `read-calendar-presence`, runs every five minutes and reads the free/busy times of each personal Google Calendar or Outlook Calendar account connected with calendar permission.
+
+## [1.122.0] - 2026-12-14
+
 ### Changed
 
 - The README has a new animated banner, updated screenshots and diagrams, and clearer examples in all five languages. It keeps the original layout and image sizes. The [introduction](https://vstorm-co.github.io/agenticos/presentation/) and [product tour](https://vstorm-co.github.io/agenticos/presentation/tour/) use the same illustrations and refreshed product examples. Existing slide links still open at the same steps.
@@ -39,11 +46,6 @@ Two things are versioned separately from this file and worth knowing about:
 - The mobile outbox lists each chat with waiting, paused or refused messages. Open a chat online to send its waiting messages.
 - Approval activities open the matching request for review after unlock. The app retries failed lock-screen updates. Android opens the selected attachment picker directly, and a picker error leaves the draft available for another try.
 - Adjacent workflow and dataset controls have separate touch targets. On narrow screens, Tidy up is in the zoom menu. WebViews with a native Base64 decoder use it for attachments.
-
-### Upgrading
-
-- Migration `backend/alembic/versions/0463_user_statuses.py` adds the `user_statuses` table, which holds the Focus or Away a person sets. It starts empty.
-- Migration `backend/alembic/versions/0464_user_calendar_presence.py` adds `users.calendar_presence`, on for everybody. A worker job, `read-calendar-presence`, runs every five minutes and reads the free/busy times of each personal Google Calendar or Outlook Calendar account connected with calendar permission.
 
 ## [1.121.0] - 2026-12-13
 
@@ -24900,7 +24902,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.121.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.122.0...HEAD
+[1.122.0]: https://github.com/vstorm-co/agenticos/compare/v1.121.0...v1.122.0
 [1.121.0]: https://github.com/vstorm-co/agenticos/compare/v1.120.0...v1.121.0
 [1.120.0]: https://github.com/vstorm-co/agenticos/compare/v1.119.0...v1.120.0
 [1.119.0]: https://github.com/vstorm-co/agenticos/compare/v1.118.1...v1.119.0
