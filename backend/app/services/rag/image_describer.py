@@ -1,5 +1,6 @@
 """LLM-based image description for RAG document processing."""
 
+import base64
 import hashlib
 import json
 import logging
@@ -26,8 +27,10 @@ from pydantic_ai.models import Model
 from pydantic_ai.settings import ModelSettings
 
 from app.agents.capabilities.budget import record_ambient_usage
+from app.agents.manifest import _settings as recorded_settings
 from app.core.exceptions import ExternalServiceError
 from app.services.rag._structure import alt_hint
+from app.services.rag.activity import single_call
 from app.services.rag.models import DESCRIPTION_MAX_CHARS
 
 logger = logging.getLogger(__name__)
@@ -274,20 +277,31 @@ class PydanticAIImageDescriber(BaseImageDescriber):
         from pydantic_ai.messages import BinaryContent
 
         agent = Agent(self.model, model_settings=self.model_settings)
-        try:
-            result = await agent.run(
-                [
-                    BinaryContent(data=image_bytes, media_type=mime_type),
-                    prompt,
-                ]
-            )
-        except (ModelAPIError, UnexpectedModelBehavior, FallbackExceptionGroup) as exc:
-            # Only the model's own failures are sorted; anything else - a budget
-            # refusal, a bug of ours - is not a picture failure and fails the document.
-            raise _classify(exc) from exc
-        # Vision tokens are spend like any other: booked to the ingestion
-        # job that is metering. This agent carries no BudgetGuard - it is
-        # not a run - so its usage is reported here or nowhere, and a
-        # scanned deck of a hundred slides is not a rounding error.
-        record_ambient_usage(self.model.model_name, result.usage, provider=self.model.system)
+        async with single_call(
+            "image_description",
+            self.model.model_name,
+            self.model.system,
+            {
+                "prompt": prompt,
+                "settings": recorded_settings(self.model_settings),
+                "image": f"data:{mime_type};base64,{base64.b64encode(image_bytes).decode('ascii')}",
+            },
+        ) as call:
+            try:
+                result = await agent.run(
+                    [
+                        BinaryContent(data=image_bytes, media_type=mime_type),
+                        prompt,
+                    ]
+                )
+            except (ModelAPIError, UnexpectedModelBehavior, FallbackExceptionGroup) as exc:
+                # Only the model's own failures are sorted; anything else - a budget
+                # refusal, a bug of ours - is not a picture failure and fails the document.
+                raise _classify(exc) from exc
+            # Vision tokens are spend like any other: booked to the ingestion
+            # job that is metering. This agent carries no BudgetGuard - it is
+            # not a run - so its usage is reported here or nowhere, and a
+            # scanned deck of a hundred slides is not a rounding error.
+            record_ambient_usage(self.model.model_name, result.usage, provider=self.model.system)
+            call.response = str(result.output)
         return str(result.output)

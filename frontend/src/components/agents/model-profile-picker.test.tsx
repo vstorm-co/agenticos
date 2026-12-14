@@ -316,6 +316,10 @@ describe("ModelProfilePicker", () => {
   it("deletes a saved model only where models are managed", async () => {
     mount({ allowAdd: true, allowRemove: true });
 
+    const saved = screen.getByRole("button", { name: "Use a saved model (1)" });
+    expect(saved).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(saved);
+    expect(saved).toHaveAttribute("aria-expanded", "true");
     await userEvent.click(screen.getByRole("button", { name: "Remove openai default" }));
 
     expect(deleteProfile.mutate).toHaveBeenCalledWith("p1");
@@ -480,6 +484,7 @@ describe("a model an agent cannot run on (#2487)", () => {
     const onChange = vi.fn();
     mount({ allowAdd: true, allowRemove: true, onChange, profiles: [profile(), speech] });
 
+    await userEvent.click(screen.getByRole("button", { name: "Use a saved model (1)" }));
     const row = screen.getByRole("radio", { name: "OpenAI · gpt-4o-mini-tts" });
     expect(row).toBeDisabled();
     // Counted as what can be chosen, though it is listed for removal.
@@ -657,6 +662,7 @@ describe("a model nothing used", () => {
   it("is badged where models are managed and deleted after a plain confirmation", async () => {
     mount({ allowAdd: true, allowRemove: true, findings: [unused] });
 
+    await userEvent.click(screen.getByRole("button", { name: "Use a saved model (1)" }));
     expect(await screen.findByText("Never used")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Review" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Delete…" }));
@@ -679,6 +685,7 @@ describe("a model nothing used", () => {
   it("closes the dialog without deleting when it is cancelled", async () => {
     mount({ allowAdd: true, allowRemove: true, findings: [unused] });
 
+    await userEvent.click(screen.getByRole("button", { name: "Use a saved model (1)" }));
     await userEvent.click(await screen.findByRole("button", { name: "Review" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Delete…" }));
     await userEvent.click(

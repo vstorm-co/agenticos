@@ -213,7 +213,19 @@ it("moves the counter as the track is scrolled to the next item", () => {
   render(<ChatHomeInbox agentId={null} onDiscuss={vi.fn()} />);
   const list = track();
   Object.defineProperty(list, "clientWidth", { value: 300 });
+  expect(list.closest("[data-no-edge-swipe]")).not.toBeNull();
   list.scrollLeft = 300;
+  fireEvent.scroll(list);
+  expect(screen.getByText("2 / 2")).toBeVisible();
+  // WebKit can report positions outside the track during elastic scrolling.
+  list.scrollLeft = 480;
+  fireEvent.scroll(list);
+  expect(screen.getByText("2 / 2")).toBeVisible();
+  list.scrollLeft = -180;
+  fireEvent.scroll(list);
+  expect(screen.getByText("1 / 2")).toBeVisible();
+  list.style.direction = "rtl";
+  list.scrollLeft = -300;
   fireEvent.scroll(list);
   expect(screen.getByText("2 / 2")).toBeVisible();
 });

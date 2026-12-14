@@ -1,5 +1,5 @@
 ---
-source_sha: "bea7bc691289"
+source_sha: "dc5347c2b4fb"
 ---
 
 # Despliega en un servidor { #deploy-to-a-server }
@@ -440,7 +440,7 @@ IPv6. Instala la plantilla dentro del contexto `http`, por ejemplo como
 `/etc/nginx/conf.d/agenticos.conf`, y ejecuta `nginx -t` antes de recargar.
 
 El host de la API y las rutas multipart enumeradas de la consola fijan
-`client_max_body_size 55m;`: el mayor de
+`client_max_body_size 105m;`: el mayor de
 `MAX_UPLOAD_SIZE_MB`, `CHAT_MAX_UPLOAD_SIZE_MB`, `EMBED_MAX_UPLOAD_SIZE_MB` y
 `ML_MAX_UPLOAD_SIZE_MB`, más 5 MiB para el formato multipart. Aumenta los límites
 del proxy en **ambos** hosts cuando subas el mayor ajuste. Nginx permite solo

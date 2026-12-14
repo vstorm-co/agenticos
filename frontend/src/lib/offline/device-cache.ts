@@ -272,7 +272,18 @@ async function countOutboxes(store: SealedStore<OfflineRecords>): Promise<Outbox
     const kept = await store.get(`outbox:${id}`);
     // An emptied outbox is deleted, never kept empty.
     if (kept) {
-      counts.push({ conversationId: id === "new" ? null : id, count: kept.value.length });
+      let paused = 0;
+      let refused = 0;
+      for (const message of kept.value) {
+        if (message.refused) refused++;
+        else if (message.paused) paused++;
+      }
+      counts.push({
+        conversationId: id === "new" ? null : id,
+        count: kept.value.length,
+        paused,
+        refused,
+      });
     }
   }
   return counts;
@@ -304,7 +315,8 @@ export async function keepOutbox(
     if (!current(asked)) return;
     if (messages.length > 0) await store.put(outboxName(conversationId), [...messages]);
     else await store.delete(outboxName(conversationId));
-    useOfflineStore.getState().setOutbox(await countOutboxes(store));
+    const counts = await countOutboxes(store);
+    if (current(asked)) useOfflineStore.getState().setOutbox(counts);
   } catch (error) {
     report("keep outbox", error);
   }

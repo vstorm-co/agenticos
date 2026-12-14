@@ -61,8 +61,10 @@ from app.services.platform_mcp._details import detail_operations
 from app.services.platform_mcp._disclosure import (
     Operation,
     disclosure_operations,
+    error_envelope,
     fingerprint,
     listing,
+    node_contract,
     page,
     protect,
 )
@@ -1434,9 +1436,12 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
         skill_ids: list[UUID] | None = None,
         collection_ids: list[UUID] | None = None,
         context_ids: list[UUID] | None = None,
+        visibility: Literal["private", "org"] | None = None,
     ) -> dict[str, Any]:
         """Create an agent draft from a name and instructions. Needs `agents:edit`.
 
+        For private project work set visibility="private". Omitting it makes
+        this agent visible to the organization.
         `capabilities` accepts ids from `list_capabilities` or objects with `id`,
         `config`, approval settings and secret references. Read get_authoring_schema(contract="agent") and the selected capability's
         config_schema before choosing settings. For code execution use sandbox
@@ -1446,7 +1451,9 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
         never a personal connection id. `skill_ids` and `collection_ids` bind
         existing skills and knowledge bases; an agent binds only bases whose
         `organization_id` is this organization's (its org bases and personal bases
-        made in it), and publish refuses any other. `context_ids` binds
+        made in it), and publish refuses any other. Binding collections includes
+        knowledge search by default. Explicit knowledge settings take precedence.
+        `context_ids` binds
         standing Context files;
         inspect inject/link mode and audience before binding. `model_profile_id` is
         one of `list_models`; a draft needs one before it can be tested or
@@ -1464,7 +1471,12 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
             "instructions": instructions,
             "capabilities": _merge_capabilities(
                 [],
-                ["ask_user", "drafts", *_input(_CAPABILITY_BINDINGS, capabilities or [])],
+                [
+                    "ask_user",
+                    "drafts",
+                    *(["knowledge"] if collection_ids else []),
+                    *_input(_CAPABILITY_BINDINGS, capabilities or []),
+                ],
             ),
         }
         if description:
@@ -1483,7 +1495,10 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
             spec["collection_ids"] = [str(collection_id) for collection_id in collection_ids]
         if context_ids is not None:
             spec["context_ids"] = [str(context_id) for context_id in context_ids]
-        return await api.request("POST", "/agents", json={"spec": spec})
+        body: dict[str, JsonValue] = {"spec": spec}
+        if visibility is not None:
+            body["visibility"] = visibility
+        return await api.request("POST", "/agents", json=body)
 
     async def update_agent_draft(
         agent_id: UUID,
@@ -1996,8 +2011,16 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
         embedding_endpoint_id: UUID | None = None,
         embedding_model: str | None = None,
         description: str | None = None,
+        ingestion_config: dict[str, JsonValue] | None = None,
+        visibility: Literal["private", "org"] | None = None,
     ) -> dict[str, Any]:
         """Create an organization knowledge base. Needs `collections:edit`.
+
+        For private project work set visibility="private". Omitting it makes
+        this base visible to the organization.
+        For local PDF parsing, use ingestion_config={"pdf_parser": "pymupdf"}
+        (the default) or {"pdf_parser": "liteparse"}. Use
+        import_project_files_into_knowledge_base for original project files.
 
         There is no deployment-wide embedding default: name the provider, and the
         vault key that pays for it (`embedding_secret_id`) - or, for a keyless
@@ -2022,12 +2045,18 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
             "description": description,
         }
         body.update({key: str(value) for key, value in optional.items() if value})
+        if ingestion_config is not None:
+            body["ingestion_config"] = ingestion_config
+        if visibility is not None:
+            body["visibility"] = visibility
         return await api.request("POST", "/kb", json=body)
 
     async def add_document(kb_id: UUID, filename: str, content: str) -> dict[str, Any]:
         """Add a text document to a knowledge base; it is parsed and indexed in the background.
 
         `filename` decides the format by its extension - `.md` or `.txt` for text.
+        For existing project files use import_project_files_into_knowledge_base
+        with their paths instead of reading and retyping them here.
         Needs `collections:edit` on that knowledge base.
         """
         return await api.request(
@@ -2152,8 +2181,9 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
     ) -> dict[str, object]:
         """Get or create the one task table for a scope. Needs tables:create on first use.
 
-        Private is the default for personal mail and drafts. Sharing is explicit:
-        supply a project/group id only when the user wants the task shared there.
+        For a project's task board use scope="project", scope_id=the project UUID.
+        Repeat this pair inside task for each create_task. Never switch to a private
+        board after a project refusal. A personal reminder uses scope="private".
         Agent scope is a shared backlog for a named agent, not its private identity.
         Use project scope for project deliverables, private for personal follow-ups,
         organization for explicitly company-wide work, and agent for an explicitly
@@ -2189,7 +2219,9 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
         Inbox reminder without a model call. For an agent it schedules one run,
         immediately when start_at is absent, with normal budgets and approvals.
         due_at is only a deadline. Agent results wait for user review in a working
-        chat; a draft is not sent. Private is the default. Use external_id for a
+        chat; a draft is not sent. For project work pass task.scope="project" and
+        task.scope_id=the project UUID (not the board ID). For personal tasks set
+        task.scope="private". Use external_id for a
         stable source item so retries do not create duplicate tasks. An existing
         external_id returns its current task unchanged; use update_task for changes.
         Do not turn brainstorming or the run's scratch plan into durable tasks without intent.
@@ -4424,25 +4456,48 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
     async def get_workflow_node(
         definition_id: str,
         section: Literal["summary", "config", "input", "output", "ports", "full"] = "summary",
+        schema_ref: str | None = None,
     ) -> dict[str, JsonValue]:
-        """Read one workflow step's summary or selected complete schema section. Needs workflows:view.
+        """Read a workflow node type from the catalog by definition_id. Needs workflows:view.
 
-        Discover IDs with list_workflow_nodes(q=...). Before configuring, request
-        config/input/output/ports. Large contracts expose read_platform_details;
-        assemble its JSON fragments and resolve $refs before using the contract.
+        Summary lists ports, field names and required fields together. For a nested
+        reference like #/$defs/AgentVersionPin, use section="config" and
+        schema_ref="AgentVersionPin" on this same type. With read_platform_details
+        the corresponding pointer is /config_schema/$defs/AgentVersionPin.
+        Bind whole fields or one key of an open object such as values/key.
+        Array indexes and nested paths such as filters/0/value are invalid.
         """
         catalog = NodeCatalog.model_validate(await api.request("GET", "/workflows/node-catalog"))
         for node in catalog.items:
             if node.id == definition_id:
                 result = node.model_dump(mode="json")
+                if schema_ref is not None:
+                    schema = result.get(f"{section}_schema")
+                    definitions = schema.get("$defs") if isinstance(schema, dict) else None
+                    if not isinstance(definitions, dict) or schema_ref not in definitions:
+                        return api.refuse(
+                            error_envelope(
+                                {
+                                    "code": "UNKNOWN_SCHEMA_REF",
+                                    "message": "Read the node summary and choose a definition from config, input or output. Pass only the name in schema_ref.",
+                                }
+                            )
+                        )
+                    return {
+                        "id": node.id,
+                        "version": node.version,
+                        "schema_ref": schema_ref,
+                        "schema": definitions[schema_ref],
+                    }
                 if section == "full":
                     return result
                 if section == "summary":
-                    return {
+                    summary = {
                         key: value
                         for key, value in result.items()
                         if key not in {"config_schema", "input_schema", "output_schema", "ports"}
                     }
+                    return {**summary, "contract": node_contract(result)}
                 key = "ports" if section == "ports" else section + "_schema"
                 return {"id": node.id, "version": node.version, key: result[key]}
         return api.refuse(f"No workflow step named {definition_id}; search list_workflow_nodes")
@@ -4467,6 +4522,11 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
         """Create a complete private draft and optional table in one transaction.
 
         Needs workflows:create/edit and table permissions when a table is included.
+        Start with get_authoring_schema(contract="workflow_preparation"). Pass name
+        and graph with entry_node_id, nodes, edges and bindings. Use UUIDs for node
+        and edge IDs. Each node needs id, definition_id, definition_version and
+        layout with numeric x and y. For agent.run set config.agent with agent_id
+        and exactly one of version_id or follow_live=true. Bind prompt as an input.
         Show the complete proposed graph and schema before this call. Use one local
         UUID as table_placeholder_id in node config.table and TableIORef sources;
         leave column_ids unset and bind record values by column labels. The server

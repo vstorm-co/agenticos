@@ -515,6 +515,10 @@ export const qk = {
     consents: (org: string | null, user: string | undefined) =>
       ["runs", "consents", org, user] as const,
     all: () => ["runs"] as const,
+    rag: (org: string | null, user: string | undefined, params: Readonly<Record<string, string>>) =>
+      ["runs", "rag", org, user, "list", params] as const,
+    ragDetail: (org: string | null, user: string | undefined, id: string) =>
+      ["runs", "rag", org, user, "detail", id] as const,
     canStop: (orgId: string | null, accountId: string | null, runId: string) =>
       ["runs", "can-stop", orgId, accountId, runId] as const,
     // The AI Architect's bubble: approvals waiting, no agents yet, the reader's
@@ -590,6 +594,8 @@ export const qk = {
     approvals: (skip = 0) => ["runs", "approvals", skip] as const,
     // The calls the console may decide, without those a live voice call is deciding.
     approvalsWaitingOnMe: () => ["runs", "approvals", "waiting-on-me"] as const,
+    linkedApproval: (runId: string, id: string) =>
+      ["runs", "approvals", "review", runId, id] as const,
     // The calls some runs are parked on - a workflow run's agent steps.
     approvalsOf: (runIds: readonly string[]) => ["runs", "approvals", "of", ...runIds] as const,
     // The decided record over a window - a different question from the queue,

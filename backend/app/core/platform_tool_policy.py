@@ -28,6 +28,7 @@ PERSONAL_READERS: frozenset[str] = frozenset(
         "list_groups",
         "list_my_chat_accounts",
         "list_pending_approvals",
+        "inspect_project_csv",
         "list_project_files",
         "list_project_resources",
         "list_record_comments",
@@ -65,6 +66,8 @@ ALWAYS_ASKS: frozenset[str] = frozenset(
         "archive_app",
         "archive_virtual_table",
         "import_project_file_into_table",
+        "import_project_files_into_knowledge_base",
+        "import_project_csv_batch",
         "start_column_fill",
         # A record's older cells, or a sprint's every unfinished record, written over
         # what people hold now: shown to the person before each one.

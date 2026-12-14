@@ -20,6 +20,27 @@ function bare(kind: "dragEnter" | "dragOver" | "drop", target: HTMLElement) {
 }
 
 describe("the file drop zone", () => {
+  it("suppresses drops and the invitation to upload for read-only access", () => {
+    const onFiles = vi.fn();
+    const { getByText, queryByTestId } = render(
+      <FileDropZone collectionName="Contracts" onFiles={onFiles} disabled>
+        <span>Viewer</span>
+      </FileDropZone>,
+    );
+    const target = getByText("Viewer");
+    const dataTransfer = {
+      types: ["Files"],
+      files: [new File(["x"], "a.txt")],
+      dropEffect: "copy",
+    };
+    fireEvent.dragEnter(target, { dataTransfer });
+    fireEvent.dragOver(target, { dataTransfer });
+    expect(dataTransfer.dropEffect).toBe("none");
+    expect(queryByTestId("project-file-drop-overlay")).toBeNull();
+    fireEvent.drop(target, { dataTransfer });
+    expect(onFiles).not.toHaveBeenCalled();
+  });
+
   it("uploads what is dropped", () => {
     const { target, onFiles } = zone();
     const file = new File(["x"], "nda.pdf");

@@ -415,7 +415,6 @@
     "name2": "Name",
     "name4": "Name",
     "name5": "Name",
-    "nameSomethingElse": "Name it something else",
     "namedEnabled": "{name} enabled",
     "namedSoOrganizationCan": "Named, so an organization can rotate a key or repoint every agent at once.",
     "nativeClientOriginNote": "A browser sends an Origin header for you. A client of your own must set one that is on the allowed-sites list below, or the socket closes with 4003.",
@@ -701,13 +700,11 @@
     "use": "Use",
     "useCustomModel": "Use <mono>{name}</mono>",
     "useSavedModelCount": "Use a saved model ({count})",
-    "modelInUse": "In use",
     "modelApi": "API",
     "modelApiResponses": "Responses",
     "modelApiChat": "Chat Completions",
     "modelApiHint": "OpenAI's own API serves every model on Responses, and its newest models on nothing else. Most OpenAI-compatible servers (vLLM, LM Studio) implement only Chat Completions.",
     "modelApiHintAzure": "Responses needs a recent api_version on the Azure key; Chat Completions works with any.",
-    "usingKey": "Using <strong>{name}</strong>",
     "variableDescription": "Variable {index} description",
     "variableDescriptionPlaceholder": "Which plan this visitor is on",
     "variableName": "Variable {index} name",
@@ -1310,7 +1307,8 @@
     "attachmentReaderConnection": "{name} · {style}",
     "attachmentReaderMissing": "A parser server that is no longer available",
     "attachmentReaderOrganization": "As the organization reads them",
-    "attachmentReaderHint": "What reads documents attached in this agent's chats, instead of the organization's choice. A parser server is checked when the agent is published."
+    "attachmentReaderHint": "What reads documents attached in this agent's chats, instead of the organization's choice. A parser server is checked when the agent is published.",
+    "profileSettings": "Profile settings"
   },
   "auth": {
     "mfa": {
@@ -1928,7 +1926,9 @@
       "callOff": "Turn on calls on its Voice card",
       "attachmentReading": "Reading…",
       "attachmentReadFailed": "Could not be read",
-      "waitingForAttachments": "Waiting for attachments to be read"
+      "waitingForAttachments": "Waiting for attachments to be read",
+      "shareLarge": "Save large files in {project}? Everyone with access to the project can read them.",
+      "containerDrop": "Files above 100 MiB go to the sandboxd container."
     },
     "knowledgeBase": "Knowledge base",
     "link": "Link",
@@ -2978,7 +2978,6 @@
       "needsFullAccess": "{agent} runs as you, so the folder needs full access. Change it under Chat controls → Work on.",
       "chosen": "{agent} · {folder}"
     },
-    "continuesInTheChat": "Decided. Once nothing else is waiting, the agent goes on in the chat this was asked in and answers there.",
     "answerAlsoInTheChat": "The answer is also sent to the chat this was asked in.",
     "reasoning": {
       "levels": {
@@ -4686,7 +4685,10 @@
       "unavailable": "Unavailable: it was removed, or you no longer have access",
       "missing": "No longer in {place}: deleted or moved",
       "inTask": "This task's files"
-    }
+    },
+    "selectAll": "Select all",
+    "selectNamed": "Select {name}",
+    "selectedCount": "Selected ({count})"
   },
   "hosted": {
     "placeholder": "Ask a question…",
@@ -5232,7 +5234,9 @@
     "whereVisionStops": "Where the model stops. Every page is one model call, so this is what bounds the cost of one document.",
     "howLongVisionMay": "How long the platform waits for the model on one document.",
     "whereMarkdownStops": "Where the server stops. This is what bounds the cost of one document.",
-    "howLongMarkdownMay": "How long the platform waits for the server on one document."
+    "howLongMarkdownMay": "How long the platform waits for the server on one document.",
+    "previewParseSelected": "Parse selected ({count})",
+    "selectStored": "Select all stored originals on this page"
   },
   "knowledgeBases": {
     "active": "Active",
@@ -5295,9 +5299,15 @@
     "retryInvitation": "Try again",
     "searchJump": "Search or jump to…",
     "offline": {
-      "noNetwork": "You're offline. Messages you write will send when the network is back.",
+      "noNetwork": "You're offline. Open each chat when back online to send queued messages.",
       "savedCopy": "You're offline. Showing what was saved on this device at {time}.",
-      "outboxWaiting": "{count, plural, =1 {1 message waiting to send} other {# messages waiting to send}}",
+      "outboxWaiting": "{count, plural, one {# message} other {# messages}} in {chats, plural, one {# chat} other {# chats}}",
+      "viewOutbox": "View queue",
+      "outboxHint": "Open each chat when online to send waiting messages. Resume paused messages or retry refused ones in that chat.",
+      "queuedCount": "Waiting {count}",
+      "pausedCount": "Paused {count}",
+      "refusedCount": "Refused {count}",
+      "untitled": "Chat {id}",
       "unreachable": "Can't reach the server. Showing what was saved on this device at {time}."
     },
     "staleRead": "Part of this page stopped updating and may be out of date. {reason}",
@@ -8642,7 +8652,17 @@
       "passwordSignInForced": "The operator recovery override currently enables local sign-in.",
       "emailConfirmationRequired": "Require confirmed email addresses",
       "emailConfirmationRequiredHint": "When on, an account whose address is not confirmed cannot sign in or use the API until it opens the sign-in link mailed to it. Application administrators are exempt. Mark the people you know as confirmed in the users list first. When you enable this setting, the deployment sends you a test email.",
-      "help": "The whole deployment, across every organization on it: its accounts, its organizations, system health, background jobs and the settings that apply everywhere. Only deployment administrators see this."
+      "help": "The whole deployment, across every organization on it: its accounts, its organizations, system health, background jobs and the settings that apply everywhere. Only deployment administrators see this.",
+      "limitsProject": "Files per project (MiB)",
+      "limitsChat": "Attachments per chat (MiB)",
+      "limitsKnowledge": "Files per knowledge base (MiB)",
+      "limitsFilesHint": "Totals apply separately to each project, chat and knowledge base. 3072 MiB equals 3 GiB. Set a total to 0 for no quota. Clear a field to restore its default.",
+      "fileLimitsTitle": "File limits",
+      "limitsSingle": "Maximum per file (MiB)",
+      "limitsDefault": "Server default",
+      "limitsSingleHint": "Set 1–100 MiB or leave empty. Server ceilings still apply. Projects and knowledge bases allow {upload} MiB per file, chat allows {chat} MiB. Files above 100 MiB go directly to a connected sandboxd container and count toward the project or chat total.",
+      "limitsStorage": "Files mode stores up to {size} MiB of encoded data per workspace. For large folders choose a container. Shell writes depend on host disk quotas.",
+      "limitsLinked": "Use the project limit"
     },
     "agentDetail": {
       "perMonth": "${amount} per month"
@@ -9187,10 +9207,8 @@
       "documentCount": "{count, plural, =1 {1 document} other {# documents}}",
       "documents": "Documents",
       "downloadFile": "Download file",
-      "downloadFile2": "Download file",
       "editSource": "Edit source",
       "dragFilesAnywherePage": "Drag files anywhere on this page, or pick from your computer.",
-      "dragFilesToAdd": "drag files anywhere to add",
       "dropUpload": "Drop to upload",
       "embeddedWith": "Embedded with {model}",
       "everyMinutes": "every {minutes}m",
@@ -9220,14 +9238,12 @@
       "parsedWith": "Parsed with",
       "parsedWithOverrides": "The next files you add, and failed files you retry, are parsed with <strong>{count, plural, =1 {1 change} other {# changes}}</strong> from this collection's settings, and will say so.",
       "previewFile": "Preview file",
-      "previewFile2": "Preview file",
       "processing": "Processing…",
       "refresh": "Refresh",
       "refreshFailedDescription": "What you see below is the last answer that loaded, and may be out of date.",
       "refreshFailedTitle": "Couldn't refresh this knowledge base",
       "remove": "Remove",
       "removeDocument": "Remove document",
-      "removeDocument2": "Remove document",
       "removeDocumentTitle": "Remove {filename}?",
       "removeDocumentWarning": "The file and everything indexed from it are removed from this knowledge base.",
       "removeSource": "Remove source",
@@ -9247,15 +9263,9 @@
       "sourcePaused": "This source is paused. Resume it to sync.",
       "triggerSyncNow": "Trigger sync now",
       "triggerSyncNow2": "Trigger sync now",
-      "typeSize": "Type / size",
       "upload": "Upload",
       "uploading": "Uploading…",
       "uploading2": "Uploading…",
-      "vectorCount": "{count, plural, =1 {1 vector} other {# vectors}}",
-      "vectorCountLoaded": "{count, plural, =1 {1 vector} other {# vectors}} in the documents loaded",
-      "indexingInProgress": "{count, plural, =1 {Indexing: 1 document in progress} other {Indexing: # documents in progress}}",
-      "indexingComplete": "Indexing complete",
-      "indexingFailed": "{count, plural, =1 {1 document failed} other {# documents failed}}",
       "moreUploads": "{count, plural, one {# more file in the upload queue} other {# more files in the upload queue}}",
       "indexDocument": "Index",
       "retryDocument": "Retry",
@@ -9413,8 +9423,7 @@
       "rag": "RAG",
       "search": "Search",
       "sync": "Sync",
-      "syncSources": "Sync sources",
-      "vectorCount": "{count, plural, =1 {1 vector} other {# vectors}}"
+      "syncSources": "Sync sources"
     },
     "root": {
       "completingSignIn": "Completing sign-in…",
@@ -9646,7 +9655,6 @@
       "widenTheWindowAbove": "Nothing ran in the window above. Widen it, or run an agent.",
       "askAnAgent": "Ask an agent",
       "testFilter": "Test runs",
-      "testRun": "test",
       "testRunsHidden": "Without test runs",
       "testRunsIncluded": "With test runs",
       "testRunsOnly": "Only test runs",
@@ -9796,7 +9804,25 @@
       "undeliveredWindowNoTemplate": "Not delivered: outside WhatsApp's 24-hour window and no late-answer template is set.",
       "undeliveredWindowTemplateFailed": "Not delivered: outside WhatsApp's 24-hour window and the late-answer template could not be sent.",
       "undeliveredOther": "This answer was not delivered.",
-      "surfaceWhatsapp": "WhatsApp"
+      "surfaceWhatsapp": "WhatsApp",
+      "rag": {
+        "title": "RAG",
+        "operation": "Operation",
+        "all": "All operations",
+        "embedding": "Document embeddings",
+        "search_embedding": "Search embeddings",
+        "image_description": "Image description",
+        "vision": "Page recognition",
+        "embedding_probe": "Embedding test",
+        "query_expansion": "Query expansion",
+        "query_filters": "Query filters",
+        "topic_embedding": "Topic embeddings",
+        "success": "Completed",
+        "empty": "No RAG calls in this period",
+        "hint": "Model calls appear here when you index or search a knowledge base, or test an embedding model.",
+        "loadError": "Could not load RAG activity",
+        "truncated": "Part of this exchange exceeded the recording limit of 16 MiB."
+      }
     },
     "sandboxes": {
       "noAccess": "No access to sandbox connections",
@@ -10609,9 +10635,6 @@
           }
         },
         "column": {
-          "name": "Name",
-          "belongsTo": "Belongs to",
-          "views": "Views",
           "lastChange": "Last change"
         },
         "belongs": {
@@ -10845,7 +10868,8 @@
       "access": "Access & accounts",
       "notices": "Announcements & maintenance",
       "services": "Services & costs",
-      "operations": "Updates & diagnostics"
+      "operations": "Updates & diagnostics",
+      "files": "File limits"
     }
   },
   "profile": {
@@ -11053,7 +11077,9 @@
       "sandboxdMaxSessionsPer": "SANDBOXD_MAX_SESSIONS_PER_TENANT",
       "sandboxdPersistContainers": "SANDBOXD_PERSIST_CONTAINERS",
       "serviceAllowsNoRuntime": "This service allows no runtime, so no sandbox can start on it. Its allowlist is empty.",
-      "whatConnectionAllows": "What {name} allows"
+      "whatConnectionAllows": "What {name} allows",
+      "fileTransfer": "Native transfer per file",
+      "sandboxdMaxReadBytes": "SANDBOXD_MAX_READ_BYTES"
     },
     "readFromServiceItself": "Read from the service itself, and only changeable there. These are the ceilings in force for every agent on this connection.",
     "readSoManyWorkspaces": "Read {count} workspaces - there are more. ",
@@ -11759,7 +11785,7 @@
       "description": "Choose a skill folder or ZIP with SKILL.md. Files and frontmatter are preserved. Import never runs scripts, tests or dependency installation.",
       "directory": "Choose folder",
       "zip": "Choose ZIP",
-      "limits": "8 MiB per file · 32 MiB per package · 1,024 files.",
+      "limits": "100 MiB per file · 100 MiB per package · 1,024 files.",
       "reading": "Reading package…",
       "summary": "{count} resource files · {size}",
       "private": "Creates a private skill with a complete first version. Existing skills are never overwritten.",
@@ -13500,9 +13526,11 @@
       "callTitle": "On a call with {agent}",
       "callBody": "Tap to go back to the call.",
       "callAsking": "It is asking you something - tap to answer.",
+      "requestUnavailable": "This request has expired or is no longer available.",
       "reviewApproval": "Review approval"
     },
     "share": {
+      "pickerFailed": "Couldn’t open the picker. Check permissions and try again.",
       "notAttached": "Could not attach: {names}"
     },
     "setup": {
@@ -14612,6 +14640,10 @@
     "portalAccount": {
       "connect": "Connect",
       "reconnect": "Reconnect",
+      "useAnotherAccount": "Use another account",
+      "switchTitle": "Connect another {portal} account?",
+      "switchDescription": "Every trigger and step on {portal} will then work through the account you pick next, and the current account is replaced. Pick an account that can reach the mailbox they read.",
+      "switchConfirm": "Continue",
       "gmail": {
         "ready": "The organization's mailbox is connected.",
         "connect": "No mailbox is connected yet. Publishing waits for one.",
@@ -15712,7 +15744,7 @@
       "insertBlock": "Insert a block",
       "noBlocks": "No matching blocks",
       "uploadingImage": "Uploading image…",
-      "imageUploadError": "Could not paste the image. Use PNG, JPEG, GIF or WebP up to 5 MiB and try again.",
+      "imageUploadError": "Could not paste the image. Use PNG, JPEG, GIF or WebP up to 100 MiB and try again.",
       "blocks": {
         "todo": "To-do list",
         "heading": "Heading",
@@ -18490,7 +18522,9 @@
       "save": "Save changes",
       "discardTitle": "Discard changes?",
       "discardBody": "Your edits have not been saved. Close the editor and discard them?",
-      "discard": "Discard changes"
+      "discard": "Discard changes",
+      "moving": "Moving ({count})",
+      "folderReadFailed": "No files could be read from this folder. Try Upload folder."
     },
     "sandbox": {
       "label": "Project sandbox",
@@ -18504,14 +18538,12 @@
       "containerHint": "Agents can run code in this container.",
       "howItWorks": "How project files and code execution work",
       "locationTitle": "Where files live",
-      "locationHelp": "Stored files stay in the platform database, without a shell. A sandbox connection provides a container on your infrastructure or a cloud sandbox. Automatic selects the organization’s default when the project is created.",
-      "sharingTitle": "One workspace for the whole project",
-      "sharingHelp": "Files persist across conversations and are shared with everyone who can access this project. Chats in this project use its workspace instead of the agent’s own sandbox connection.",
-      "executionTitle": "When an agent can run code",
-      "executionHelp": "In a container-backed project, agents receive the project’s Sandbox tools and can execute code in that environment. Existing tool approval requirements still apply. Stored files have no shell, so agents can read and write files but cannot run code there.",
+      "sharingHelp": "Project files are shared with everyone who can access this project. Changing the default host does not move them.",
+      "executionTitle": "Code runs in",
+      "executionHelp": "Agents can run commands in a separate workspace. Project tools always use project files. Existing tool approval requirements still apply.",
       "change": "Change sandbox",
       "move": "Move project files",
-      "transferHint": "Copies existing files and empty folders, then verifies the copy before switching. New runs and file changes pause during the transfer. On failure, the current workspace remains selected. Up to 10,000 entries, 64 MiB per file and 1 GiB total; symbolic links must be removed first. Installed packages and running processes are not transferred.",
+      "transferHint": "Copies existing files and empty folders, then verifies the copy before switching. New runs and file changes pause during the transfer. On failure, the current workspace remains selected. Up to 10,000 entries. Symbolic links must be removed first. Installed packages and running processes are not transferred.",
       "moving": "Moving files to {name}",
       "progress": "{copied} of {total} files copied",
       "paused": "You can read existing files. New runs and file changes resume when the transfer finishes.",
@@ -18519,7 +18551,43 @@
       "moved": "Files verified and the new workspace activated.",
       "computer": "Computer · your files",
       "computerHint": "Use a folder on this computer for your chats. This is your personal choice; other project members keep using the shared project workspace.",
-      "sharedWorkspace": "Shared project workspace"
+      "sharedWorkspace": "Shared project workspace",
+      "filesDetail": "Stored in the database, without a shell.",
+      "containerDetail": "Shared files and code execution.",
+      "desktopDetail": "Personal folder in the desktop app.",
+      "autoHint": "At creation, use the organization’s default connection or try the local sandboxd. Otherwise use Files. The choice stays with this project.",
+      "connectHost": "No active connection listed. Set up a host in Sandboxes.",
+      "restrictedHosts": "Ask an administrator for access to named connections.",
+      "connection": "Sandbox connection",
+      "autoFiles": "Automatic · Files",
+      "noHostHint": "No default or local sandbox is available. This project will use Files. Choose a connected host to run code in the project.",
+      "grid": {
+        "auto": {
+          "label": "Automatic",
+          "storage": "Default host, local sandboxd or database",
+          "code": "Depends on the chosen host"
+        },
+        "files": {
+          "label": "Files",
+          "storage": "Database",
+          "code": "No project shell"
+        },
+        "docker": {
+          "label": "sandboxd",
+          "storage": "Host directory",
+          "code": "Project container"
+        },
+        "cloud": {
+          "label": "Daytona",
+          "storage": "Cloud workspace",
+          "code": "Cloud sandbox"
+        },
+        "computer": {
+          "label": "Computer",
+          "storage": "Personal folder",
+          "code": "Desktop app"
+        }
+      }
     },
     "tracking": {
       "title": "Automate task updates",

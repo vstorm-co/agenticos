@@ -1,5 +1,5 @@
 ---
-source_sha: "123f3adf21d0"
+source_sha: "3a13dd908e4a"
 ---
 
 # Modelos y providers { #models-and-providers }
@@ -183,14 +183,7 @@ endpoint u otra API de OpenAI, edita el perfil en su sitio:
 `params` o `label` y conserva el id. Cada agent sobre el perfil usa el cambio
 desde su siguiente run. Nadie tiene que volver a publicar nada.
 
-En el panel de modelo del Builder y en cualquier otro selector de modelo (bases
-de conocimiento, onboarding, mantenimiento de la memoria, el chat), una elección
-de una lista se guarda sola: otro modelo queda elegido al momento, y otra clave,
-API o región del modelo en uso lo cambia en su sitio, y cada agent sobre este
-modelo lo sigue. Lo que escribes espera a un botón: un endpoint muestra **Update
-model** en el modelo en uso y **Add model** en uno nuevo, igual que un modelo al
-que das un nombre propio. Usa **Name it something else** para dar solo a este
-agent un modelo aparte.
+En el Builder, **Key** muestra las claves del Vault que puedes usar para el proveedor elegido. La lista se actualiza al abrirla. Si la clave guardada ya no está disponible, elige otra. Con **Update model** confirmas el cambio para todos los agents que usan ese perfil. Para conservar el perfil actual, abre **Profile settings**, escribe un nuevo **Name** y selecciona **Add model**.
 
 Una edición sigue las mismas reglas que la creación y necesita el mismo permiso
 `connections:manage`. Una clave nueva debe estar en el vault de esta

@@ -48,6 +48,7 @@ function show(overrides: Partial<ComponentProps<typeof DocumentsTable>> = {}) {
     onPage: vi.fn(),
     onPreview: vi.fn(),
     onRemove: vi.fn(),
+    onParse: vi.fn().mockResolvedValue([]),
     onRetry: vi.fn().mockResolvedValue(undefined),
     onChooseFiles: vi.fn(),
     ...overrides,
@@ -57,6 +58,29 @@ function show(overrides: Partial<ComponentProps<typeof DocumentsTable>> = {}) {
 }
 
 describe("stored knowledge content", () => {
+  it("queues only selected stored originals and keeps failures checked", async () => {
+    const onParse = vi.fn().mockResolvedValue(["doc-1"]);
+    show({
+      onParse,
+      documents: [
+        stored,
+        { ...stored, id: "b", filename: "b.txt" },
+        { ...stored, id: "c", filename: "c.txt", parse_state: "parsing" },
+        { ...stored, id: "d", filename: "d.txt", status: "done" },
+      ],
+    });
+    expect(screen.getAllByRole("checkbox")).toHaveLength(3);
+    await userEvent.click(screen.getByRole("checkbox", { name: /Select all stored/ }));
+    const second = screen.getByRole("checkbox", { name: "Select b.txt" });
+    await userEvent.click(second);
+    expect(screen.getByRole("button", { name: "Parse selected (1)" })).toBeEnabled();
+    await userEvent.click(second);
+    await userEvent.click(screen.getByRole("button", { name: "Parse selected (2)" }));
+    expect(onParse).toHaveBeenCalledExactlyOnceWith(["doc-1", "b"]);
+    expect(second).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Select handbook.pdf" })).not.toBeChecked();
+  });
+
   it("labels the file as unindexed and runs indexing only after an explicit click", async () => {
     let finish: () => void = () => {};
     const onRetry = vi.fn(
@@ -79,7 +103,7 @@ describe("stored knowledge content", () => {
 
   it("previews a parsed-only snapshot without offering a missing original or indexing", async () => {
     const props = show({ documents: [{ ...stored, has_file: false }] });
-    await userEvent.click(screen.getByRole("button", { name: "Preview file" }));
+    await userEvent.click(screen.getByRole("button", { name: "handbook.pdf" }));
     expect(props.onPreview).toHaveBeenCalledWith({ ...stored, has_file: false });
     expect(screen.queryByRole("button", { name: "Download file" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Index / })).not.toBeInTheDocument();
@@ -88,7 +112,8 @@ describe("stored knowledge content", () => {
   it("downloads the original independently of the vector index", async () => {
     download.mockClear();
     show();
-    await userEvent.click(screen.getByRole("button", { name: "Download file" }));
+    await userEvent.click(screen.getByRole("button", { name: "More actions for handbook.pdf" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Download file" }));
     expect(download).toHaveBeenCalledOnce();
   });
 
@@ -124,6 +149,7 @@ describe("stored knowledge content", () => {
         onPage={vi.fn()}
         onPreview={vi.fn()}
         onRemove={vi.fn()}
+        onParse={vi.fn()}
         onRetry={vi.fn()}
         onChooseFiles={vi.fn()}
       />,
@@ -139,7 +165,7 @@ describe("stored knowledge content", () => {
     show({
       documents: [{ ...stored, status: "processing", has_file: false, has_parsed_content: false }],
     });
-    expect(screen.queryByRole("button", { name: "Preview file" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "handbook.pdf" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Index / })).not.toBeInTheDocument();
   });
 });
@@ -235,7 +261,7 @@ describe("paging", () => {
 
     expect(screen.getByText("21–40 of 45")).toBeVisible();
     expect(screen.getByText("2 / 3")).toBeVisible();
-    expect(screen.getByText("45 documents")).toBeVisible();
+    expect(screen.queryByText("45 documents")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Next page" }));
     expect(props.onPage).toHaveBeenCalledWith(2);
     await userEvent.click(screen.getByRole("button", { name: "Previous page" }));

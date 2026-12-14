@@ -1197,6 +1197,7 @@ per-account endpoint.
 | Server | Auth | URL |
 | --- | --- | --- |
 | Sentry | oauth | `https://mcp.sentry.dev/mcp` |
+| [LogBrew](https://docs.logbrew.co/guides/mcp) | oauth | `https://logbrew.co/mcp` |
 | Grafana | token | `https://mcp.grafana.com/mcp` |
 | PagerDuty | oauth | `https://mcp.pagerduty.com/mcp` |
 | Datadog | token | `https://mcp.datadoghq.com/api/unstable/mcp-server/mcp` |
@@ -1506,7 +1507,9 @@ Connection checks update discovered tools and status. `test_my_connection` there
 | `update_proactivity_settings` | `org:settings`, `budgets:manage` |
 | `list_knowledge_bases`, `search_knowledge` | `collections:view` |
 | `list_embedding_models` | — |
-| `create_knowledge_base`, `add_document` | `collections:edit` |
+| `create_knowledge_base`, `add_document` | `collections:edit` For a private knowledge base or agent, pass `visibility="private"` to `create_knowledge_base` or `create_agent_draft`. Both default to organization visibility. |
+| `import_project_files_into_knowledge_base` | Read the project and edit the base. Pass up to 25 paths to copy the originals. Check `get_knowledge_ingestion` and individual document states for failures. |
+| `inspect_project_csv`, `import_project_csv_batch` | Use `inspect_project_csv` in a private chat or the Projects tool `inspect_current_project_csv` in a project chat. Inspect the header and digest, then map columns and create up to 200 rows per call with table edit access. The model receives counts and rejected row numbers. Follow `next_offset` until null. The inspector detects a semicolon delimiter. To also use a required column as the record key, map its ID and pass the same ID as `external_id_from`. |
 | `list_skills` | `skills:view` |
 | `create_skill` | `skills:edit` |
 | `get_skill`, `list_skill_versions`, `get_skill_version` | `skills:view`; agents the caller cannot see are only counted |

@@ -33,10 +33,12 @@ from app.agents.capabilities.knowledge._self_query import (
     infer_filters_from_query,
 )
 from app.agents.deps import AgentDeps
+from app.agents.manifest import _settings as recorded_settings
 from app.agents.observability import inherited_instrumentation
 from app.core.exceptions import NotFoundError
 from app.db.session import get_db_context
 from app.services.file_storage import get_file_storage
+from app.services.rag.activity import single_call
 from app.services.rag.filters import DocumentType, RetrievalFilters, Source
 from app.services.rag.models import ParentContextMode
 from app.services.rag.query_analysis import GenerateText, QueryAnalysisMode, QueryExpansionFailed
@@ -129,12 +131,19 @@ def _model_generate(ctx: RunContext[AgentDeps]) -> GenerateText | None:
     model_settings = run_model_settings(ctx)
 
     async def generate(prompt: str) -> str:
-        try:
-            result = await agent.run(
-                prompt, usage_limits=_EXPANSION_LIMITS, model_settings=model_settings
-            )
-        except _EXPECTED_EXPANSION_FAILURES as exc:
-            raise QueryExpansionFailed(type(exc).__name__) from exc
+        async with single_call(
+            "query_expansion",
+            model.model_name,
+            model.system,
+            {"prompt": prompt, "settings": recorded_settings(model_settings)},
+        ) as call:
+            try:
+                result = await agent.run(
+                    prompt, usage_limits=_EXPANSION_LIMITS, model_settings=model_settings
+                )
+            except _EXPECTED_EXPANSION_FAILURES as exc:
+                raise QueryExpansionFailed(type(exc).__name__) from exc
+            call.response = result.output
         return result.output
 
     return generate

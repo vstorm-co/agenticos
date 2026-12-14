@@ -415,7 +415,6 @@
     "name2": "Name",
     "name4": "Name",
     "name5": "Name",
-    "nameSomethingElse": "Nennen Sie ihn anders",
     "namedEnabled": "{name} aktiviert",
     "namedSoOrganizationCan": "Benannt, damit eine Organisation einen Schlüssel rotieren oder jeden Agent auf einmal umlenken kann.",
     "nativeClientOriginNote": "Ein Browser sendet den Origin-Header für Sie. Ein eigener Client muss einen setzen, der auf der Liste erlaubter Sites unten steht, sonst schließt der Socket mit 4003.",
@@ -700,13 +699,11 @@
     "use": "Verwenden",
     "useCustomModel": "<mono>{name}</mono> verwenden",
     "useSavedModelCount": "Ein gespeichertes Modell verwenden ({count})",
-    "modelInUse": "In Verwendung",
     "modelApi": "API",
     "modelApiResponses": "Responses",
     "modelApiChat": "Chat Completions",
     "modelApiHint": "Die eigene API von OpenAI bedient jedes Modell über Responses und die neuesten Modelle ausschließlich darüber. Die meisten OpenAI-kompatiblen Server (vLLM, LM Studio) implementieren nur Chat Completions.",
     "modelApiHintAzure": "Responses braucht eine aktuelle api_version am Azure-Schlüssel; Chat Completions funktioniert mit jeder.",
-    "usingKey": "Verwendet <strong>{name}</strong>",
     "variableDescription": "Beschreibung von Variable {index}",
     "variableDescriptionPlaceholder": "In welchem Tarif dieser Besucher ist",
     "variableName": "Name von Variable {index}",
@@ -1309,7 +1306,8 @@
     "attachmentReaderConnection": "{name} · {style}",
     "attachmentReaderMissing": "Ein Parser-Server, der nicht mehr verfügbar ist",
     "attachmentReaderOrganization": "Wie in der Organisation",
-    "attachmentReaderHint": "Was die in den Chats dieses Agenten angehängten Dokumente liest, statt der Wahl der Organisation. Ein Parser-Server wird beim Veröffentlichen geprüft."
+    "attachmentReaderHint": "Was die in den Chats dieses Agenten angehängten Dokumente liest, statt der Wahl der Organisation. Ein Parser-Server wird beim Veröffentlichen geprüft.",
+    "profileSettings": "Profileinstellungen"
   },
   "auth": {
     "mfa": {
@@ -1924,7 +1922,9 @@
       "callOff": "Anrufe auf seiner Voice-Karte einschalten",
       "attachmentReading": "Wird gelesen…",
       "attachmentReadFailed": "Konnte nicht gelesen werden",
-      "waitingForAttachments": "Warten, bis die Anhänge gelesen sind"
+      "waitingForAttachments": "Warten, bis die Anhänge gelesen sind",
+      "shareLarge": "Große Dateien in {project} speichern? Alle mit Projektzugriff können sie lesen.",
+      "containerDrop": "Dateien über 100 MiB kommen in den sandboxd-Container."
     },
     "knowledgeBase": "Wissensdatenbank",
     "link": "Link",
@@ -2974,7 +2974,6 @@
       "needsFullAccess": "{agent} läuft als du, deshalb braucht der Ordner Vollzugriff. Ändere das unter Chat-Steuerung → Arbeiten auf.",
       "chosen": "{agent} · {folder}"
     },
-    "continuesInTheChat": "Entschieden. Sobald nichts anderes mehr wartet, macht der Agent in dem Chat weiter, in dem gefragt wurde, und antwortet dort.",
     "answerAlsoInTheChat": "Die Antwort geht auch an den Chat, in dem gefragt wurde.",
     "reasoning": {
       "levels": {
@@ -4650,7 +4649,10 @@
       "unavailable": "Nicht verfügbar: entfernt, oder Sie haben keinen Zugriff mehr",
       "missing": "Nicht mehr in {place}: gelöscht oder verschoben",
       "inTask": "Dateien dieser Aufgabe"
-    }
+    },
+    "selectAll": "Alle auswählen",
+    "selectNamed": "{name} auswählen",
+    "selectedCount": "Ausgewählt ({count})"
   },
   "hosted": {
     "placeholder": "Stellen Sie eine Frage …",
@@ -5161,7 +5163,9 @@
     "whereVisionStops": "Wo das Modell aufhört. Jede Seite ist ein Modellaufruf, daher begrenzt das die Kosten eines Dokuments.",
     "howLongVisionMay": "Wie lange die Plattform bei einem Dokument auf das Modell wartet.",
     "whereMarkdownStops": "Wo der Server aufhört. Das begrenzt die Kosten eines Dokuments.",
-    "howLongMarkdownMay": "Wie lange die Plattform bei einem Dokument auf den Server wartet."
+    "howLongMarkdownMay": "Wie lange die Plattform bei einem Dokument auf den Server wartet.",
+    "previewParseSelected": "Auswahl parsen ({count})",
+    "selectStored": "Alle gespeicherten Originale auf dieser Seite auswählen"
   },
   "knowledgeBases": {
     "active": "Aktiv",
@@ -5224,9 +5228,15 @@
     "retryInvitation": "Erneut versuchen",
     "searchJump": "Suchen oder springen zu …",
     "offline": {
-      "noNetwork": "Keine Verbindung. Geschriebene Nachrichten werden gesendet, sobald das Netz zurück ist.",
+      "noNetwork": "Du bist offline. Öffne jeden Chat, sobald du wieder online bist, um wartende Nachrichten zu senden.",
       "savedCopy": "Keine Verbindung. Angezeigt wird die auf diesem Gerät um {time} gespeicherte Kopie.",
-      "outboxWaiting": "{count, plural, =1 {1 Nachricht wartet auf den Versand} other {# Nachrichten warten auf den Versand}}",
+      "outboxWaiting": "{count, plural, one {# Nachricht} other {# Nachrichten}} in {chats, plural, one {# Chat} other {# Chats}}",
+      "viewOutbox": "Warteschlange anzeigen",
+      "outboxHint": "Öffne jeden Chat, sobald du online bist. Dort werden wartende Nachrichten gesendet. Du kannst den Versand fortsetzen oder abgelehnte Nachrichten erneut senden.",
+      "queuedCount": "Wartend {count}",
+      "pausedCount": "Pausiert {count}",
+      "refusedCount": "Abgelehnt {count}",
+      "untitled": "Chat {id}",
       "unreachable": "Der Server ist nicht erreichbar. Angezeigt wird die auf diesem Gerät um {time} gespeicherte Kopie."
     },
     "staleRead": "Ein Teil dieser Seite wird nicht mehr aktualisiert und ist möglicherweise veraltet. {reason}",
@@ -7812,7 +7822,17 @@
       "passwordSignInForced": "Die Wiederherstellungsoption des Betreibers aktiviert derzeit die lokale Anmeldung.",
       "emailConfirmationRequired": "Bestätigte E-Mail-Adressen verlangen",
       "emailConfirmationRequiredHint": "Ist dies aktiv, kann sich ein Konto mit unbestätigter Adresse weder anmelden noch die API nutzen, bis es den zugesandten Anmeldelink öffnet. App-Admins sind ausgenommen. Markieren Sie Personen, die Sie kennen, vorher in der Benutzerliste als bestätigt. Beim Speichern sendet das Deployment eine Testnachricht an Sie.",
-      "help": "Das ganze Deployment, über alle Organisationen darauf: Konten, Organisationen, Systemzustand, Hintergrundjobs und die Einstellungen, die überall gelten. Nur Deployment-Administratoren sehen das."
+      "help": "Das ganze Deployment, über alle Organisationen darauf: Konten, Organisationen, Systemzustand, Hintergrundjobs und die Einstellungen, die überall gelten. Nur Deployment-Administratoren sehen das.",
+      "limitsProject": "Dateien pro Projekt (MiB)",
+      "limitsChat": "Anhänge pro Chat (MiB)",
+      "limitsKnowledge": "Dateien pro Wissensbasis (MiB)",
+      "limitsFilesHint": "Die Summe gilt pro Projekt, Chat und Wissensdatenbank. 3072 MiB entsprechen 3 GiB. 0 hebt ein Gesamtlimit auf. Ein leeres Feld stellt den Standard wieder her.",
+      "fileLimitsTitle": "Dateilimits",
+      "limitsSingle": "Maximalgröße pro Datei (MiB)",
+      "limitsDefault": "Serverstandard",
+      "limitsSingleHint": "1–100 MiB oder leer lassen. Der Server erlaubt pro Datei {upload} MiB für Projekte und Wissensdatenbanken und {chat} MiB für Chats. Dateien über 100 MiB gehen direkt in den verbundenen sandboxd-Container und zählen zum Projekt- oder Chatlimit.",
+      "limitsStorage": "Der Dateimodus speichert pro Arbeitsbereich bis zu {size} MiB kodierter Daten. Für große Ordner einen Container wählen. Für Shell-Befehle gelten die Speicherquoten des Hosts.",
+      "limitsLinked": "Projektlimit übernehmen"
     },
     "agentDetail": {
       "perMonth": "${amount} pro Monat"
@@ -8358,10 +8378,8 @@
       "documentCount": "{count, plural, =1 {1 Dokument} other {# Dokumente}}",
       "documents": "Dokumente",
       "downloadFile": "Datei herunterladen",
-      "downloadFile2": "Datei herunterladen",
       "editSource": "Quelle bearbeiten",
       "dragFilesAnywherePage": "Ziehen Sie Dateien irgendwohin auf diese Seite, oder wählen Sie sie von Ihrem Rechner.",
-      "dragFilesToAdd": "Dateien zum Hinzufügen irgendwohin ziehen",
       "dropUpload": "Zum Hochladen ablegen",
       "embeddedWith": "Eingebettet mit {model}",
       "everyMinutes": "alle {minutes} Min.",
@@ -8391,14 +8409,12 @@
       "parsedWith": "Geparst mit",
       "parsedWithOverrides": "Die nächsten Dateien, die Sie hinzufügen, und gescheiterte Dateien, die Sie erneut versuchen, werden mit <strong>{count, plural, =1 {1 Abweichung} other {# Abweichungen}}</strong> von den Einstellungen dieser Collection geparst und sagen das auch.",
       "previewFile": "Datei ansehen",
-      "previewFile2": "Datei ansehen",
       "processing": "Wird verarbeitet …",
       "refresh": "Aktualisieren",
       "refreshFailedDescription": "Was Sie unten sehen, ist die letzte geladene Antwort und ist möglicherweise veraltet.",
       "refreshFailedTitle": "Diese Wissensdatenbank konnte nicht aktualisiert werden",
       "remove": "Entfernen",
       "removeDocument": "Dokument entfernen",
-      "removeDocument2": "Dokument entfernen",
       "removeDocumentTitle": "{filename} entfernen?",
       "removeDocumentWarning": "Die Datei und alles, was daraus indexiert wurde, werden aus dieser Wissensdatenbank entfernt.",
       "removeSource": "Quelle entfernen",
@@ -8418,15 +8434,9 @@
       "sourcePaused": "Diese Quelle ist pausiert. Setzen Sie sie fort, um zu synchronisieren.",
       "triggerSyncNow": "Sync jetzt auslösen",
       "triggerSyncNow2": "Sync jetzt auslösen",
-      "typeSize": "Typ / Größe",
       "upload": "Hochladen",
       "uploading": "Wird hochgeladen …",
       "uploading2": "Wird hochgeladen …",
-      "vectorCount": "{count, plural, =1 {1 Vektor} other {# Vektoren}}",
-      "vectorCountLoaded": "{count, plural, =1 {1 Vektor} other {# Vektoren}} in den geladenen Dokumenten",
-      "indexingInProgress": "{count, plural, =1 {Indexierung: 1 Dokument in Bearbeitung} other {Indexierung: # Dokumente in Bearbeitung}}",
-      "indexingComplete": "Indexierung abgeschlossen",
-      "indexingFailed": "{count, plural, =1 {1 Dokument fehlgeschlagen} other {# Dokumente fehlgeschlagen}}",
       "moreUploads": "{count, plural, one {# weitere Datei in der Upload-Warteschlange} other {# weitere Dateien in der Upload-Warteschlange}}",
       "indexDocument": "Indexieren",
       "retryDocument": "Wiederholen",
@@ -8581,8 +8591,7 @@
       "rag": "RAG",
       "search": "Suchen",
       "sync": "Sync",
-      "syncSources": "Sync-Quellen",
-      "vectorCount": "{count, plural, =1 {1 Vektor} other {# Vektoren}}"
+      "syncSources": "Sync-Quellen"
     },
     "root": {
       "completingSignIn": "Anmeldung wird abgeschlossen …",
@@ -8814,7 +8823,6 @@
       "widenTheWindowAbove": "Im Zeitraum oben lief nichts. Weiten Sie ihn, oder führen Sie einen Agent aus.",
       "askAnAgent": "Einen Agent fragen",
       "testFilter": "Test-Runs",
-      "testRun": "Test",
       "testRunsHidden": "Ohne Test-Runs",
       "testRunsIncluded": "Mit Test-Runs",
       "testRunsOnly": "Nur Test-Runs",
@@ -8964,7 +8972,25 @@
       "undeliveredWindowNoTemplate": "Nicht zugestellt: außerhalb des 24-Stunden-Fensters von WhatsApp und keine Vorlage für späte Antworten gesetzt.",
       "undeliveredWindowTemplateFailed": "Nicht zugestellt: außerhalb des 24-Stunden-Fensters von WhatsApp, und die Vorlage für späte Antworten konnte nicht gesendet werden.",
       "undeliveredOther": "Diese Antwort wurde nicht zugestellt.",
-      "surfaceWhatsapp": "WhatsApp"
+      "surfaceWhatsapp": "WhatsApp",
+      "rag": {
+        "title": "RAG",
+        "operation": "Vorgang",
+        "all": "Alle Vorgänge",
+        "embedding": "Dokument-Embeddings",
+        "search_embedding": "Such-Embeddings",
+        "image_description": "Bildbeschreibung",
+        "vision": "Seitenerkennung",
+        "embedding_probe": "Embedding-Test",
+        "query_expansion": "Suchanfrage erweitern",
+        "query_filters": "Suchfilter",
+        "topic_embedding": "Themen-Embeddings",
+        "success": "Abgeschlossen",
+        "empty": "Keine RAG-Aufrufe in diesem Zeitraum",
+        "hint": "Hier erscheinen Modellaufrufe beim Indexieren und Durchsuchen einer Wissensdatenbank oder beim Testen eines Embedding-Modells.",
+        "loadError": "RAG-Aktivität konnte nicht geladen werden",
+        "truncated": "Ein Teil der Daten überschritt das Aufzeichnungslimit von 16 MiB."
+      }
     },
     "sandboxes": {
       "noAccess": "Kein Zugriff auf Sandbox-Verbindungen",
@@ -9777,9 +9803,6 @@
           }
         },
         "column": {
-          "name": "Name",
-          "belongsTo": "Gehört zu",
-          "views": "Ansichten",
           "lastChange": "Letzte Änderung"
         },
         "belongs": {
@@ -10651,7 +10674,8 @@
       "access": "Zugang und Konten",
       "notices": "Mitteilungen & Wartungsmodus",
       "services": "Dienste und Kosten",
-      "operations": "Updates & Diagnose"
+      "operations": "Updates & Diagnose",
+      "files": "Dateilimits"
     }
   },
   "profile": {
@@ -10855,7 +10879,9 @@
       "sandboxdMaxSessionsPer": "SANDBOXD_MAX_SESSIONS_PER_TENANT",
       "sandboxdPersistContainers": "SANDBOXD_PERSIST_CONTAINERS",
       "serviceAllowsNoRuntime": "Dieser Dienst erlaubt keine Runtime, es kann also keine Sandbox darauf starten. Seine Erlaubnisliste ist leer.",
-      "whatConnectionAllows": "Was {name} erlaubt"
+      "whatConnectionAllows": "Was {name} erlaubt",
+      "fileTransfer": "Übertragung pro Datei",
+      "sandboxdMaxReadBytes": "SANDBOXD_MAX_READ_BYTES"
     },
     "readFromServiceItself": "Wird aus dem Dienst selbst gelesen und ist nur dort änderbar. Das sind die Obergrenzen, die für jeden Agent auf dieser Verbindung gelten.",
     "readSoManyWorkspaces": "{count} Workspaces gelesen - es gibt mehr. ",
@@ -11553,7 +11579,7 @@
       "description": "Wähle einen Skill-Ordner oder ein ZIP mit SKILL.md. Dateien und Metadaten bleiben erhalten. Der Import führt keine Skripte, Tests oder Installationen aus.",
       "directory": "Ordner wählen",
       "zip": "ZIP wählen",
-      "limits": "8 MiB pro Datei · 32 MiB pro Paket · 1.024 Dateien.",
+      "limits": "100 MiB pro Datei · 100 MiB pro Paket · 1.024 Dateien.",
       "reading": "Paket wird gelesen…",
       "summary": "{count} Ressourcendateien · {size}",
       "private": "Erstellt einen privaten Skill mit einer vollständigen ersten Version. Vorhandene Skills werden nicht überschrieben.",
@@ -12826,9 +12852,11 @@
       "callTitle": "Im Gespräch mit {agent}",
       "callBody": "Tippen Sie, um zum Gespräch zurückzukehren.",
       "callAsking": "Es fragt Sie etwas - tippen Sie, um zu antworten.",
+      "requestUnavailable": "Diese Anfrage ist abgelaufen oder nicht mehr verfügbar.",
       "reviewApproval": "Freigabe prüfen"
     },
     "share": {
+      "pickerFailed": "Die Auswahl konnte nicht geöffnet werden. Prüfe die Berechtigungen und versuche es erneut.",
       "notAttached": "Konnte nicht angehängt werden: {names}"
     },
     "setup": {
@@ -14218,6 +14246,10 @@
     "portalAccount": {
       "connect": "Verbinden",
       "reconnect": "Neu verbinden",
+      "useAnotherAccount": "Anderes Konto verwenden",
+      "switchTitle": "Ein anderes {portal}-Konto verbinden?",
+      "switchDescription": "Jeder Trigger und jeder Schritt mit {portal} arbeitet danach über das Konto, das Sie als Nächstes wählen, und das aktuelle Konto wird ersetzt. Wählen Sie ein Konto mit Zugriff auf das Postfach, das sie lesen.",
+      "switchConfirm": "Weiter",
       "gmail": {
         "ready": "Das Postfach der Organisation ist verbunden.",
         "connect": "Noch ist kein Postfach verbunden. Die Veröffentlichung wartet darauf.",
@@ -15318,7 +15350,7 @@
       "insertBlock": "Block einfügen",
       "noBlocks": "Keine passenden Blöcke",
       "uploadingImage": "Bild wird hochgeladen…",
-      "imageUploadError": "Das Bild konnte nicht eingefügt werden. Verwenden Sie PNG, JPEG, GIF oder WebP bis 5 MiB und versuchen Sie es erneut.",
+      "imageUploadError": "Das Bild konnte nicht eingefügt werden. Verwenden Sie PNG, JPEG, GIF oder WebP bis 100 MiB und versuchen Sie es erneut.",
       "blocks": {
         "todo": "Aufgabenliste",
         "heading": "Überschrift",
@@ -18084,7 +18116,9 @@
       "save": "Änderungen speichern",
       "discardTitle": "Änderungen verwerfen?",
       "discardBody": "Die Änderungen wurden nicht gespeichert. Editor schließen und Änderungen verwerfen?",
-      "discard": "Änderungen verwerfen"
+      "discard": "Änderungen verwerfen",
+      "moving": "Verschieben ({count})",
+      "folderReadFailed": "Keine Dateien aus diesem Ordner lesbar. Versuche es über „Ordner hochladen“."
     },
     "sandbox": {
       "label": "Projekt-Sandbox",
@@ -18097,15 +18131,13 @@
       "configured": "Konfigurierte Sandbox",
       "containerHint": "Agenten können in diesem Container Code ausführen.",
       "howItWorks": "Dateien und Codeausführung im Projekt",
-      "locationTitle": "Wo Dateien liegen",
-      "locationHelp": "Gespeicherte Dateien liegen ohne Shell in der Plattformdatenbank. Eine Sandbox-Verbindung stellt einen Container auf Ihrer Infrastruktur oder eine Cloud-Sandbox bereit. Automatisch wählt beim Erstellen den Organisationsstandard.",
-      "sharingTitle": "Ein gemeinsamer Arbeitsbereich",
-      "sharingHelp": "Dateien bleiben über Gespräche hinweg erhalten und sind für Personen mit Projektzugriff gemeinsam verfügbar. Projektchats verwenden diesen Arbeitsbereich statt der Sandbox-Verbindung des Agenten.",
-      "executionTitle": "Wann ein Agent Code ausführen kann",
-      "executionHelp": "In einem Projekt mit Container erhalten Agenten die Sandbox-Werkzeuge des Projekts und können dort Code ausführen. Bestehende Werkzeugfreigaben gelten weiterhin. Gespeicherte Dateien haben keine Shell: Agenten können Dateien lesen und schreiben, aber keinen Code ausführen.",
+      "locationTitle": "Speicherort",
+      "sharingHelp": "Alle mit Projektzugriff teilen die Dateien. Ein neuer Standardhost verschiebt sie nicht.",
+      "executionTitle": "Ausführung",
+      "executionHelp": "Agenten können Befehle in einem eigenen Arbeitsbereich ausführen. Projektwerkzeuge verwenden immer die Projektdateien. Die Freigaberegeln gelten weiterhin.",
       "change": "Sandbox ändern",
       "move": "Projektdateien übertragen",
-      "transferHint": "Kopiert Dateien und leere Ordner und prüft die Kopie vor dem Wechsel. Neue Läufe und Dateiänderungen pausieren währenddessen. Bei Fehlern bleibt der bisherige Arbeitsbereich ausgewählt. Bis 10.000 Einträge, 64 MiB pro Datei und 1 GiB insgesamt; symbolische Links vorher entfernen. Installierte Pakete und laufende Prozesse werden nicht übertragen.",
+      "transferHint": "Kopiert Dateien und leere Ordner und prüft die Kopie vor dem Wechsel. Neue Läufe und Dateiänderungen pausieren währenddessen. Bei Fehlern bleibt der bisherige Arbeitsbereich ausgewählt. Bis 10.000 Einträge. Symbolische Links vorher entfernen. Installierte Pakete und laufende Prozesse werden nicht übertragen.",
       "moving": "Dateien nach {name} übertragen",
       "progress": "{copied} von {total} Dateien kopiert",
       "paused": "Vorhandene Dateien bleiben lesbar. Neue Läufe und Änderungen sind nach Abschluss wieder möglich.",
@@ -18113,7 +18145,43 @@
       "moved": "Dateien geprüft und neuer Arbeitsbereich aktiviert.",
       "computer": "Computer · Ihre Dateien",
       "computerHint": "Einen Ordner auf diesem Computer für Ihre Chats verwenden. Das ist Ihre persönliche Wahl; andere Projektmitglieder nutzen weiter den gemeinsamen Workspace.",
-      "sharedWorkspace": "Gemeinsame Projektumgebung"
+      "sharedWorkspace": "Gemeinsame Projektumgebung",
+      "filesDetail": "Dateien in der Datenbank ohne Shell.",
+      "containerDetail": "Gemeinsame Dateien und Codeausführung.",
+      "desktopDetail": "Persönlicher Ordner in der Desktop-App.",
+      "autoHint": "Bei der Erstellung wird die Standardverbindung der Organisation oder der lokale sandboxd versucht. Sonst werden Dateien verwendet. Die Auswahl bleibt dem Projekt zugeordnet.",
+      "connectHost": "Keine aktive Verbindung gelistet. Richte einen Host unter Sandboxes ein.",
+      "restrictedHosts": "Bitte einen Administrator um Zugriff auf die Verbindungsliste.",
+      "connection": "Sandbox-Verbindung",
+      "autoFiles": "Automatisch · Dateien",
+      "noHostHint": "Keine lokale oder Standard-Sandbox verfügbar. Das Projekt verwendet Dateien. Für Code im Projekt einen verbundenen Host wählen.",
+      "grid": {
+        "auto": {
+          "label": "Automatisch",
+          "storage": "Standardhost, lokaler sandboxd oder Datenbank",
+          "code": "Je nach Host"
+        },
+        "files": {
+          "label": "Dateien",
+          "storage": "Datenbank",
+          "code": "Keine Projekt-Shell"
+        },
+        "docker": {
+          "label": "sandboxd",
+          "storage": "Hostverzeichnis",
+          "code": "Projektcontainer"
+        },
+        "cloud": {
+          "label": "Daytona",
+          "storage": "Cloud-Arbeitsbereich",
+          "code": "Cloud-Sandbox"
+        },
+        "computer": {
+          "label": "Computer",
+          "storage": "Persönlicher Ordner",
+          "code": "Desktop-App"
+        }
+      }
     },
     "tracking": {
       "title": "Aufgaben automatisch aktualisieren",

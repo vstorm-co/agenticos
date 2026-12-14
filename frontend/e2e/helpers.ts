@@ -576,9 +576,16 @@ export async function scopeInMatrix(
   return null;
 }
 
-/** The disclosure listing the organization's existing model profiles. */
+/** Expand the profile section only if its name field is still hidden. */
+export async function nameModelProfile(page: Page, label: string): Promise<void> {
+  const section = page.getByRole("button", { name: "Profile settings", exact: true });
+  await expect(section).toBeVisible();
+  if ((await section.getAttribute("aria-expanded")) !== "true") await section.click();
+  await page.locator('[id$="-add-model-label"]:visible').fill(label);
+}
+
 /**
- * Unfolds the add-model form's connection settings, where its key and endpoint are.
+ * Unfolds the add-model form's endpoint settings. The key stays visible.
  *
  * An agent that already has a model keeps them folded behind a button; one with
  * none shows them open. Waiting for either before deciding matters: the button
@@ -604,9 +611,8 @@ export function savedModels(page: Page): Locator {
  *
  * Behind a disclosure on purpose — the panel leads with the form, because
  * choosing a model *is* choosing a provider, a model id and a key, and a list of
- * profiles somebody else created is not where that decision starts. `<details>`
- * has no ARIA role to aim at, so the summary is clicked by its own text, and
- * only when it is still shut: clicking it twice closes it again.
+ * profiles somebody else created is not where that decision starts. Open the list
+ * only when the target row is hidden.
  *
  * Shared rather than private to `models.spec.ts` because a model is what a spec
  * needs before it can publish anything at all: a draft created where the

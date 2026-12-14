@@ -29,6 +29,8 @@ from pydantic_ai_backends import FileInfo
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.audience import RunAudience
+from app.core.blocking import run_blocking
+from app.core.config import settings
 from app.core.exceptions import (
     AppException,
     AuthorizationError,
@@ -52,8 +54,9 @@ from app.services.sandbox_workspace import (
     browsable,
     hidden_from_browser,
 )
+from app.services.virtual_tables.imports import project_csv_metadata
 
-MAX_TRANSFER_BYTES = 8 * 1024 * 1024
+MAX_TRANSFER_BYTES = 100 * 1024 * 1024
 
 
 @dataclass(frozen=True)
@@ -605,6 +608,25 @@ class RunProjectWorkspace(Workspace):
             }
         )
 
+    async def csv_header(self, path: str, delimiter: str | None) -> str:
+        """Inspect only the active project's export under the run's live authority."""
+        project_id = self._require_selection()
+        async with self._open() as workspace:
+            relative = await self._file_path(workspace, path)
+            metadata = await workspace.stat(relative)
+            if (
+                metadata.is_dir
+                or metadata.size is None
+                or metadata.size > settings.TABLES_MAX_IMPORT_BYTES
+            ):
+                raise BadRequestError(
+                    message="Choose a CSV file with a known size within the table import limit.",
+                    details={"path": path},
+                )
+            data = await workspace.read_bytes(relative)
+        summary = await run_blocking(project_csv_metadata, data, delimiter)
+        return json.dumps({"project_id": str(project_id), "path": relative, **summary})
+
     async def read_file(self, path: str) -> str:
         project_id = self._require_selection()
         async with self._open() as workspace:
@@ -863,12 +885,12 @@ class RunProjectWorkspace(Workspace):
         metadata = await workspace.stat(path)
         if metadata.is_dir or metadata.size is None or not 0 <= metadata.size <= MAX_TRANSFER_BYTES:
             raise BadRequestError(
-                message="Transfer one file of known size, at most 8 MiB.", details={}
+                message="Transfer one file of known size, at most 100 MiB.", details={}
             )
         data = await workspace.read_bytes(path)
         if len(data) > MAX_TRANSFER_BYTES:
             raise BadRequestError(
-                message="The file grew beyond the 8 MiB transfer limit.", details={}
+                message="The file grew beyond the 100 MiB transfer limit.", details={}
             )
         return data
 

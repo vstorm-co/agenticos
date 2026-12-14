@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { useUrlState } from "@/hooks/use-url-state";
-import { Bell, Loader2, Palette, Save, Server, ShieldCheck, Smartphone } from "lucide-react";
+import { Bell, Files, Loader2, Palette, Save, Server, ShieldCheck, Smartphone } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,7 @@ import { SectionPicker } from "@/components/ui/section-picker";
 const SECTIONS = [
   { id: "identity", icon: Palette },
   { id: "access", icon: ShieldCheck },
+  { id: "files", icon: Files },
   { id: "notices", icon: Bell },
   { id: "services", icon: Smartphone },
   { id: "operations", icon: Server },
@@ -36,7 +37,7 @@ type Props = Record<Section, ReactNode> & {
 /**
  * Keep drafts mounted across sections, including independently saved credentials.
  *
- * On the administration page the five sections share one draft and one save bar at
+ * On the administration page the sections share one draft and one save bar at
  * the foot of the column. The guided setup keeps its own header instead, because
  * its button continues the setup even when nothing was changed.
  */

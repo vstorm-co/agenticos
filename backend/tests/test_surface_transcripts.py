@@ -79,6 +79,7 @@ def _db() -> MagicMock:
     db.flush = AsyncMock()
     db.refresh = AsyncMock()
     db.commit = AsyncMock()
+    db.scalar = AsyncMock(return_value=None)
     db.get = AsyncMock(return_value=MagicMock(monthly_budget_usd=None))
     db.begin_nested = MagicMock(side_effect=_noop_savepoint)
     return db

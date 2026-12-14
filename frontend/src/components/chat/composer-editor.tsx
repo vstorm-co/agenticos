@@ -22,6 +22,7 @@ import { MentionMark } from "./mention-chip";
 /** What the composer can ask of the editor it types into. */
 export interface ComposerEditorHandle {
   focus: (options?: FocusOptions) => void;
+  blur: () => void;
   /** Put the caret `offset` characters into the message, after a chip that spans it. */
   setCaret: (offset: number) => void;
   /**
@@ -243,6 +244,7 @@ export function ComposerEditor({
     focus: (options) => {
       if (!disabled) rootRef.current?.focus(options ?? { preventScroll: true });
     },
+    blur: () => rootRef.current?.blur(),
     setCaret: (offset: number) => {
       const root = rootRef.current;
       if (root === null) return;

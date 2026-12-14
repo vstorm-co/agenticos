@@ -1,5 +1,5 @@
 ---
-source_sha: "6a2e8bba0fec"
+source_sha: "9b5328e2c2a3"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -168,7 +168,7 @@ abgelehnt und nichts gespeichert, wenn:
   `WORKSPACE_ARCHIVE_MAX_RATIO`-mal seine eigene Größe (100) — eine
   Dekompressionsbombe. Größen werden beim Lesen der Members gemessen, nicht aus
   den Kopfdaten des Archivs übernommen, die falsch sein können;
-- eine Datei darin auf mehr als `WORKSPACE_ARCHIVE_MAX_MEMBER_BYTES` (50 MiB)
+- eine Datei darin auf mehr als `WORKSPACE_ARCHIVE_MAX_MEMBER_BYTES` (100 MiB)
   entpackt, denn beim Entpacken liegt immer eine Datei auf einmal im Speicher.
 
 Die Upload-Grenze `CHAT_MAX_UPLOAD_SIZE_MB` gilt für das Archiv selbst.
@@ -435,23 +435,27 @@ Methode `parse_async` auf, die die Anbindung nicht definiert.
 
 ### Größengrenzen { #size-limits }
 
+Ein verbundener sandboxd-Container nimmt Dateien über 100 MiB in Teilen von 8 MiB an. Lassen Sie den Tab geöffnet. Der Browser zeigt den Fortschritt an. Der Container gibt die Datei nach dem letzten Teil frei. Die Datei muss in das verbleibende Projekt- oder Chatkontingent passen. Vergeben Sie bei einer Namenskollision einen neuen Namen.
+
+Bestätigen Sie im Projektchat die Freigabe für das Projekt. Starten Sie für einen separaten Chat zuerst eine Unterhaltung mit eigenem sandboxd-Arbeitsbereich. Der Pfad erscheint im Nachrichtenentwurf. Das Entfernen des Pfads oder das Löschen der Datei in der Shell gibt das Chatkontingent nicht wieder frei. Verarbeiten Sie große Dateien im Container. Für reguläre Anhänge, Wissensimport, Vorschau und Downloads gelten separate Limits.
+
 !!! warning "Zwei Obergrenzen, und der Browser hat seine eigene Kopie der einen"
 
-    Ein Chat-Anhang wird von `CHAT_MAX_UPLOAD_SIZE_MB` (10 MB) abgelehnt, ein
-    Dokument der Wissensdatenbank von `MAX_UPLOAD_SIZE_MB` (50 MB). Der
+    Ein Chat-Anhang wird von `CHAT_MAX_UPLOAD_SIZE_MB` (100 MiB) abgelehnt, ein
+    Dokument der Wissensdatenbank von `MAX_UPLOAD_SIZE_MB` (100 MiB). Der
     Frontend-Container liest dasselbe `CHAT_MAX_UPLOAD_SIZE_MB` zur Laufzeit,
     geben Sie also beiden Containern einen Wert: zu hoch auf der Browser-Seite und
     das Eingabefeld nimmt eine Datei an, die die API ablehnt, zu niedrig und es
     lehnt eine ab, die die API genommen hätte.
 
-- Maximale Anhangsgröße: `CHAT_MAX_UPLOAD_SIZE_MB` (Vorgabe: **10 MB**). Das ist
+- Maximale Anhangsgröße: `CHAT_MAX_UPLOAD_SIZE_MB` (Vorgabe: **100 MiB**). Das ist
   die eigene Grenze dieses Abschnitts — ein Chat-Anhang wird von dieser Zahl
-  abgelehnt, nicht vom größeren `MAX_UPLOAD_SIZE_MB` der Wissensdatenbank, und die
+  abgelehnt, nicht vom `MAX_UPLOAD_SIZE_MB` der Wissensdatenbank, und die
   beiden sind getrennte Einstellungen, weil ein Anhang an einen Agent ohne
   Workspace ganz in den Prompt eingefügt wird, während ein Dokument der
   Wissensdatenbank gechunkt und eingebettet wird.
 - Ein Dokument der Wissensdatenbank ist stattdessen durch `MAX_UPLOAD_SIZE_MB`
-  gedeckelt (Vorgabe: **50 MB**).
+  gedeckelt (Vorgabe: **100 MiB**).
 - Der ganze Anfragekörper ist über beiden gedeckelt, beim größeren der beiden plus
   einem Zuschlag für Multipart, das Anheben einer der Obergrenzen hebt also diese
   mit an.
@@ -569,6 +573,8 @@ Das Datenbankmodell `ChatFile` verfolgt hochgeladene Dateien:
   ziehen, an der er schon hängt.
 
 ## Ingestion von RAG-Dokumenten { #rag-document-ingestion }
+
+Unter [Aktivität → RAG](console.md#activity) erscheint jeder Stapel von Textabschnitten, den das Embedding-Modell erhält, als eine Anfrage. Jede Bildbeschreibung und jede an den visuellen Parser gesendete Seite hat eine eigene Zeile. Eine gespeicherte Beschreibung löst keinen neuen Modellaufruf aus. Die Ansicht zeigt die vom Anbieter gemeldete Nutzung. Die Abrechnung verwendet weiterhin die Daten der Läufe und der Indexierung.
 
 Wenn Dokumente in die RAG-Wissensdatenbank eingelesen werden (über CLI oder API),
 übernimmt eine andere Pipeline das Parsen, Chunken und Einbetten.

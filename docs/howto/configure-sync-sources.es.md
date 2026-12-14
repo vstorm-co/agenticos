@@ -1,5 +1,5 @@
 ---
-source_sha: "efe139c494b2"
+source_sha: "ea667d967168"
 ---
 
 # Configura las fuentes de sincronización { #configure-sync-sources }
@@ -525,7 +525,7 @@ la documentación de un monorepo cuesta lo que su documentación, no lo que su
 
 Antes de que el clonado escriba nada en el disco del worker, el connector mide
 cada archivo que escribiría. Un archivo que supera el límite de documento de la
-base de conocimiento (`MAX_UPLOAD_SIZE_MB`, 50 MB por defecto), o más de 512 MB
+base de conocimiento (`MAX_UPLOAD_SIZE_MB`, 100 MiB por defecto), o más de 512 MB
 de archivos en total, se rechaza, y no se escribe nada.
 
 Los enlaces simbólicos y los submódulos no se siguen, y un enlace no se ingiere
@@ -652,7 +652,7 @@ cuestan un embedding. Un archivo se descarga desde el propio Microsoft Graph (el
 `contentStream` del elemento), con el token de la app. No se usa la dirección de
 descarga preautenticada de SharePoint: un tenant ya puede rechazarla, y Microsoft
 la retira el 1 de abril de 2027. Un archivo que supera el límite de documento de la
-base de conocimiento (`MAX_UPLOAD_SIZE_MB`, 50 MB por defecto) no se descarga y
+base de conocimiento (`MAX_UPLOAD_SIZE_MB`, 100 MiB por defecto) no se descarga y
 cuenta como archivo fallido.
 
 Graph frena a un cliente que lee deprisa. Una petición que Graph limita (HTTP
@@ -891,7 +891,7 @@ Además:
 
 - Los enlaces simbólicos no se siguen.
 - Un archivo que supera el límite de documento de la base de conocimiento
-  (`MAX_UPLOAD_SIZE_MB`, 50 MB por defecto) no se descarga y cuenta como archivo
+  (`MAX_UPLOAD_SIZE_MB`, 100 MiB por defecto) no se descarga y cuenta como archivo
   fallido.
 - Un archivo cuyo nombre ocupa más de 255 bytes falla por su cuenta. Una letra
   fuera de ASCII ocupa de dos a cuatro bytes, así que ese nombre puede tener menos

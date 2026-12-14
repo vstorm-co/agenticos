@@ -1,5 +1,5 @@
 ---
-source_sha: "05e30a3f9a94"
+source_sha: "8fdfeb837724"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -1315,6 +1315,7 @@ Anbieter einen Endpunkt je Konto ausgibt.
 | Server | Auth | URL |
 | --- | --- | --- |
 | Sentry | oauth | `https://mcp.sentry.dev/mcp` |
+| [LogBrew](https://docs.logbrew.co/guides/mcp) | oauth | `https://logbrew.co/mcp` |
 | Grafana | token | `https://mcp.grafana.com/mcp` |
 | PagerDuty | oauth | `https://mcp.pagerduty.com/mcp` |
 | Datadog | token | `https://mcp.datadoghq.com/api/unstable/mcp-server/mcp` |
@@ -1637,7 +1638,9 @@ Verbindungsprüfungen aktualisieren erkannte Tools und den Status. Deshalb warte
 | `update_proactivity_settings` | `org:settings`, `budgets:manage` |
 | `list_knowledge_bases`, `search_knowledge` | `collections:view` |
 | `list_embedding_models` | — |
-| `create_knowledge_base`, `add_document` | `collections:edit` |
+| `create_knowledge_base`, `add_document` | `collections:edit` Für eine private Wissensbasis oder einen privaten Agenten übergib `visibility="private"` an `create_knowledge_base` oder `create_agent_draft`. Standardmäßig sind beide für die Organisation sichtbar. |
+| `import_project_files_into_knowledge_base` | Lesezugriff auf das Projekt und Schreibzugriff auf die Wissensdatenbank. Bis zu 25 Pfade pro Aufruf. Prüfe `get_knowledge_ingestion` und den Status jedes Dokuments auf Fehler. |
+| `inspect_project_csv`, `import_project_csv_batch` | Verwende im privaten Chat `inspect_project_csv` und im Projektchat das Projects-Tool `inspect_current_project_csv`. Prüfe Kopfzeile und Prüfsumme, ordne Spalten zu und erstelle mit Schreibzugriff bis zu 200 Datensätze pro Aufruf. Das Modell erhält Anzahlen und abgelehnte Zeilennummern. Wiederhole, bis `next_offset` null ist. Die Prüfung erkennt das Semikolon als Trennzeichen. Soll eine Pflichtspalte auch als Datensatzschlüssel dienen, ordnen Sie ihre ID zu und setzen Sie `external_id_from` auf dieselbe ID. |
 | `list_skills` | `skills:view` |
 | `create_skill` | `skills:edit` |
 | `get_skill`, `list_skill_versions`, `get_skill_version` | `skills:view`; Agents, die der Aufrufer nicht sieht, werden nur gezählt |

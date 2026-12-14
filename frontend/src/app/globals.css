@@ -28,12 +28,17 @@
 
 :root {
   interpolate-size: allow-keywords;
-  /* One control height per surface. A dialog, a form and a phone keep 40px;
-     a console page sets 32px from a tablet up (`MainViewport`), where a
-     header's button, search box and filters were 40, 36 and 36px side by side. */
   --control-height: 2.5rem;
   --field-height: 2.25rem;
   --control-text: 0.875rem;
+}
+
+/* Portalled dialogs and page actions share the same button size. */
+@media (width >= 48rem) {
+  :root {
+    --control-height: 2rem;
+    --control-text: 13px;
+  }
 }
 
 /* A compact control keeps a 44px touch target without drawing one. On a phone
@@ -1604,6 +1609,13 @@ html:lang(uk) {
 /* =========================================================================
    Code syntax highlighting (preserved from original)
    ========================================================================= */
+
+/* The console's subset of Geist Mono leaves box-drawing characters to a
+   proportional fallback. Keep the letters, arrows and rules on one grid. */
+pre.markdown-text-diagram {
+  font-family: Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  line-height: 1.2;
+}
 
 @layer base {
   pre code.hljs {

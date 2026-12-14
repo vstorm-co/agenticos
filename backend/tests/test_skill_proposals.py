@@ -258,7 +258,9 @@ class TestRecordingWhatARunWrote:
 
 
 class TestApplying:
-    async def test_an_edit_rewrites_the_skill_and_bumps_it(self, monkeypatch):
+    async def test_a_proposal_at_the_current_version_updates_the_skill_once(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
         service = _service(monkeypatch)
         proposal = _proposal()
         monkeypatch.setattr(skill_proposal_repo, "get", AsyncMock(return_value=proposal))
@@ -277,17 +279,6 @@ class TestApplying:
 
         service.skills.create.assert_awaited_once()
         service.skills.update.assert_not_called()
-
-    async def test_a_proposal_applies_while_the_skill_is_at_its_version(self, monkeypatch):
-        service = _service(monkeypatch)
-        proposal = _proposal(base_version=3)
-        monkeypatch.setattr(skill_proposal_repo, "get", AsyncMock(return_value=proposal))
-        service.skills.get = AsyncMock(return_value=MagicMock(version=3, latest_version_id=_V3))
-        monkeypatch.setattr(skill_repo, "lock", AsyncMock())
-
-        decided = await service.apply(_ctx(), proposal.id, _DECISION)
-
-        assert decided.status == ProposalStatus.APPLIED.value
 
     async def test_a_proposal_for_an_older_version_refuses_to_overwrite(self, monkeypatch):
         """A body reviewed against v3 must not silently replace the v4 somebody wrote."""
@@ -401,6 +392,7 @@ class TestApplying:
         await service.apply(_ctx(), proposal.id, _DECISION)
 
         assert service.skills.update.await_args.kwargs["source"] is None
+        assert service.skills.put_resources.await_args.args[2] == [("reconcile.py", b"print(1)")]
         assert service.skills.put_resources.await_args.kwargs == {
             "source": SkillVersionSource.WORKSPACE,
             "proposal_id": proposal.id,
@@ -452,18 +444,6 @@ class TestApplying:
             await service.apply(_ctx(), proposal.id, _DECISION)
 
         assert proposal.status == ProposalStatus.PENDING.value
-
-    async def test_the_resources_are_written_too(self, monkeypatch):
-        """A skill whose script did not come with it is a skill that no longer
-        works, and the agent's change was to the pair."""
-        service = _service(monkeypatch)
-        proposal = _proposal(resources={"reconcile.py": "print(1)"})
-        monkeypatch.setattr(skill_proposal_repo, "get", AsyncMock(return_value=proposal))
-
-        await service.apply(_ctx(), proposal.id, _DECISION)
-
-        files = service.skills.put_resources.await_args.args[2]
-        assert files == [("reconcile.py", b"print(1)")]
 
     async def test_a_skill_write_that_fails_fails_the_decision_with_it(self, monkeypatch):
         """The decision and the write are one transaction: a write that fails

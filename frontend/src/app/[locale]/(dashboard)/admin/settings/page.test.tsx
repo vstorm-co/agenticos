@@ -102,6 +102,13 @@ const SAVED: DeploymentSettings = {
   announcement_level: "info",
   max_organizations_per_user: null,
   max_agents_per_organization: null,
+  max_single_file_mb: 100,
+  upload_ceiling_mb: 100,
+  chat_upload_ceiling_mb: 100,
+  stored_workspace_bytes: 160 * 1024 * 1024,
+  max_project_files_mb: 3072,
+  max_chat_files_mb: null,
+  max_knowledge_base_files_mb: 3072,
   notify_impersonated_users: false,
   personal_organizations: true,
   default_organization_id: null,
@@ -149,6 +156,41 @@ describe("deployment settings loading", () => {
     fireEvent.change(name, { target: { value: "Updated" } });
     fireEvent.click(screen.getByRole("button", { name: /save/i }));
     expect(save).toHaveBeenCalledWith({ app_name: "Updated" }, expect.any(Object));
+  });
+
+  it("shows numeric defaults and keeps chat and project totals linked until explicitly separated", async () => {
+    settings = SAVED;
+    loading = false;
+    render(<DeploymentSettingsPage />, { wrapper: queryWrapper() });
+    await userEvent.click(screen.getByRole("tab", { name: "File limits" }));
+    const perFile = screen.getByLabelText("Maximum per file (MiB)");
+    expect(perFile).toBeVisible();
+    expect(screen.getByText(/160 MiB/)).toBeVisible();
+    expect(perFile).toHaveValue(100);
+    expect(screen.getByLabelText("Files per knowledge base (MiB)")).toHaveValue(3072);
+    expect(screen.getByLabelText("Files per project (MiB)")).toHaveValue(3072);
+    const chat = screen.getByLabelText("Attachments per chat (MiB)");
+    expect(chat).toHaveValue(3072);
+    expect(chat).toBeDisabled();
+    fireEvent.change(perFile, { target: { value: "101" } });
+    expect(screen.getByRole("button", { name: /^Save$/ })).toBeDisabled();
+    fireEvent.change(perFile, { target: { value: "80" } });
+    fireEvent.change(screen.getByLabelText("Files per project (MiB)"), {
+      target: { value: "5120" },
+    });
+    expect(chat).toHaveValue(5120);
+    const linked = screen.getByRole("switch", { name: "Use the project limit" });
+    await userEvent.click(linked);
+    expect(chat).toBeEnabled();
+    fireEvent.change(chat, { target: { value: "1024" } });
+    expect(chat).toHaveValue(1024);
+    await userEvent.click(linked);
+    expect(chat).toHaveValue(5120);
+    fireEvent.click(screen.getByRole("button", { name: /^Save$/ }));
+    expect(save).toHaveBeenCalledWith(
+      { max_single_file_mb: 80, max_project_files_mb: 5120, max_chat_files_mb: null },
+      expect.any(Object),
+    );
   });
 
   it("keeps drafts across sections and discards them without saving", async () => {

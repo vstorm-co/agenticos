@@ -16,6 +16,7 @@ from app.api.deps import (
     EmbeddingProbeSvc,
     IngestionSvc,
     KnowledgeBaseSvc,
+    ProjectSvc,
     RAGDocumentSvc,
     SyncSourceSvc,
     VectorStoreSvc,
@@ -38,6 +39,7 @@ from app.schemas.knowledge_base import (
     KnowledgeBaseDetailRead,
     KnowledgeBaseList,
     KnowledgeBaseUpdate,
+    ProjectDocumentImport,
 )
 from app.schemas.rag import (
     RAGDocumentPages,
@@ -60,6 +62,7 @@ from app.schemas.sync_source import (
     SyncSourceUpdate,
 )
 from app.services.ingestion_config import parse_override
+from app.services.project import project_path
 
 router = APIRouter(dependencies=[PUBLIC])
 
@@ -285,6 +288,42 @@ async def get_kb_ingestion(
     """
     await service.get(kb_id, ctx=ctx)
     return await rag_doc_service.ingestion_for_kb(kb_id)
+
+
+@router.post(
+    "/{kb_id}/documents/from-project",
+    response_model=RAGIngestResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+)
+async def import_project_document(
+    kb_id: UUID,
+    data: ProjectDocumentImport,
+    service: KnowledgeBaseSvc,
+    projects: ProjectSvc,
+    rag_doc_service: RAGDocumentSvc,
+    vector_store: VectorStoreSvc,
+    ctx: Auth,
+) -> Any:
+    """Copy one original into the base and queue normal parsing and indexing.
+
+    Requires write access to this base and read access to the shared project.
+    The original remains in place. The copy has the knowledge base's audience
+    and lifecycle. The response identifies the queued document, not its contents.
+    """
+    kb = await service.get_for_write(kb_id, ctx=ctx)
+    path = project_path(data.path)
+    content = await projects.file_bytes(ctx, data.project_id, path=path)
+    return await rag_doc_service.dispatch_upload(
+        ctx=ctx,
+        collection=kb,
+        file_data=content,
+        filename=path.rsplit("/", 1)[-1],
+        replace=False,
+        vector_store=vector_store,
+        organization_id=ctx.organization_id,
+        knowledge_base_id=kb.id,
+        index=True,
+    )
 
 
 @router.post(

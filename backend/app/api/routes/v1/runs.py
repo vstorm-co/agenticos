@@ -17,6 +17,7 @@ from app.api.deps import (
     ChatCostVisibilitySvc,
     ConversationSvc,
     EvalRunSvc,
+    KnowledgeBaseSvc,
     ParkedRunSvc,
     RunExportSvc,
     RunOutcomeSvc,
@@ -36,6 +37,7 @@ from app.db.models.agent_run import (
     RunStatus,
     RunSurface,
 )
+from app.db.models.rag_model_call import RagOperation
 from app.repositories.agent_run import ApprovalFilters, RunFilters
 from app.schemas.agent import AgentRunResult, ParkedCall, ParkedQuestion, QuestionAnswers
 from app.schemas.agent_run import (
@@ -55,6 +57,7 @@ from app.schemas.agent_run import (
     ToolConsentRead,
 )
 from app.schemas.conversation import MessageList, MessageRead
+from app.schemas.rag_activity import RagCallDetail, RagCallList
 from app.schemas.run_manifest import RunManifestRead
 from app.schemas.run_outcome import RunOutcomeCreate, RunOutcomeList, RunOutcomeRead
 from app.services.approvals import withhold
@@ -299,6 +302,38 @@ async def export_runs(
         ),
     )
     return csv_response(result)
+
+
+@router.get(
+    "/runs/rag",
+    response_model=RagCallList,
+    openapi_extra=INTERNAL,
+    dependencies=[Depends(require(Perm.RUNS_VIEW))],
+)
+async def list_rag_calls(
+    service: KnowledgeBaseSvc,
+    ctx: Auth,
+    started_from: datetime | None = None,
+    started_to: datetime | None = None,
+    operation: RagOperation | None = None,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=100),
+) -> Any:
+    """List RAG model calls in Activity without loading prompts, pictures or vectors."""
+    return await service.list_model_calls(
+        ctx, since=started_from, until=started_to, operation=operation, skip=skip, limit=limit
+    )
+
+
+@router.get(
+    "/runs/rag/{call_id}",
+    response_model=RagCallDetail,
+    openapi_extra=INTERNAL,
+    dependencies=[Depends(require(Perm.RUNS_VIEW))],
+)
+async def get_rag_call(call_id: UUID, service: KnowledgeBaseSvc, ctx: Auth) -> Any:
+    """Read the recorded exchange under current organization and collection access."""
+    return await service.model_call(ctx, call_id)
 
 
 @router.get(

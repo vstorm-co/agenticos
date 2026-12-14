@@ -91,7 +91,7 @@ class TestWhatAnUploadRecords:
 
     async def _dispatch(self, unit: str | None) -> dict[str, object]:
         collection, created = self._dispatching()
-        service = RAGDocumentService(MagicMock())
+        service = RAGDocumentService(MagicMock(scalar=AsyncMock(return_value=None)))
         service.create_document = created  # type: ignore[method-assign]
         service._queue_parse = AsyncMock()  # type: ignore[method-assign]
 

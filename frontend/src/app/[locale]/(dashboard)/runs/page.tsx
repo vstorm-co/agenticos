@@ -1,15 +1,17 @@
 "use client";
 
-import { Activity, ShieldCheck, Wallet } from "lucide-react";
+import { Activity, Database, ShieldCheck, Wallet } from "lucide-react";
 
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 
 import { PageHeader } from "@/components/dashboard/page-header";
 import { PeriodControl } from "@/components/dashboard/period-control";
+import { LinkedApproval } from "@/components/runs/linked-approval";
 import { ApprovalsTab } from "@/components/runs/approvals-tab";
 import { WorkflowApprovalsCard } from "@/components/runs/workflow-approvals-card";
 import { RunDetailPanel } from "@/components/runs/run-detail-panel";
+import { RagActivityTab } from "@/components/runs/rag-activity-tab";
 import { RunHistoryTab } from "@/components/runs/run-history-tab";
 import { SpendTab } from "@/components/runs/spend-tab";
 import { ErrorState, LoadingState } from "@/components/states";
@@ -75,7 +77,7 @@ export default function RunsPage() {
   // window - the number and the runs behind it, one click apart. The sort
   // arrives as `?sort=`, the window as `?period=` below.
   const sortParam = searchParams.get("sort");
-  // The page's one window, shared by the figures, all three tabs and the
+  // The page's one window, shared by the figures, all tabs and the
   // exports - the same `?period=` vocabulary the dashboard round-trips, so a
   // narrowed view survives a reload and travels in a pasted link.
   const [period, setPeriod] = useState<Period>(() => parsePeriodParam(searchParams.get("period")));
@@ -103,6 +105,7 @@ export default function RunsPage() {
   // (#935). Resolved against the permission below rather than trusted, so a
   // link naming a tab the reader may not open lands on one they may.
   const [tabParam, changeTab] = useUrlState("tab");
+  const [approvalId, changeApproval] = useUrlState("approval");
   const {
     can,
     isLoaded: permissionsLoaded,
@@ -141,7 +144,10 @@ export default function RunsPage() {
   const canOpenApprovals = canDecide || steps.total > 0 || hasPersonalApprovalContext;
   const resolvingPersonalApprovals =
     personalApprovalsLink && !canOpenApprovals && (steps.isLoading || personalHistory.isLoading);
+  // A linked request still owes the reader an explanation if access was withdrawn.
+  // Leave the tab in the URL until the notice is dismissed and its IDs are cleared.
   const emptyPersonalApprovalsLink =
+    !approvalId &&
     permissionsLoaded &&
     personalApprovalsLink &&
     steps.isFetched &&
@@ -198,8 +204,19 @@ export default function RunsPage() {
         />
       ) : (
         <>
+          {tabParam === "approvals" && approvalId && (
+            <LinkedApproval
+              key={approvalId}
+              id={approvalId}
+              runId={permissionsLoaded && canDecide ? searchParams.get("approvalRun") : null}
+              onClose={() => {
+                changeApproval(null);
+                setUrlParam("approvalRun", null);
+              }}
+            />
+          )}
           <Tabs
-            value={parseRunsTab(tabParam, canOpenApprovals)}
+            value={parseRunsTab(tabParam, canOpenApprovals, canView)}
             className="flex min-h-0 flex-1 flex-col"
             onValueChange={(next) => {
               // `null` for the default, so switching back to Runs leaves no
@@ -229,6 +246,12 @@ export default function RunsPage() {
                   <ShieldCheck className="size-4 shrink-0" aria-hidden />
                   {t("approvals")}
                   {waiting > 0 && <TabCount>{waiting}</TabCount>}
+                </TabsTrigger>
+              )}
+              {canView && (
+                <TabsTrigger value="rag">
+                  <Database className="size-4 shrink-0" aria-hidden />
+                  {t("rag.title")}
                 </TabsTrigger>
               )}
               <TabsTrigger value="spend" data-tour="activity-tab-spend">
@@ -285,6 +308,20 @@ export default function RunsPage() {
                     initialDurationSort={sortParam === "duration"}
                   />
                 </TabsContent>
+
+                {canView && (
+                  <TabsContent
+                    value="rag"
+                    className="mt-0 min-h-0 flex-1 flex-col data-[state=active]:flex"
+                  >
+                    <RagActivityTab
+                      key={JSON.stringify(range)}
+                      periodControl={periodControl}
+                      from={range.from}
+                      to={range.to}
+                    />
+                  </TabsContent>
+                )}
 
                 <TabsContent value="spend" data-tour="activity-spend" className="mt-0">
                   <SpendTab period={period} periodControl={periodControl} />

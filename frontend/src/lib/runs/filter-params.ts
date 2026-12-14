@@ -79,7 +79,7 @@ const TESTS = new Set(["only", "hide"]);
 const SOURCES = new Set(["conversation", "evaluation", "system"]);
 
 /** Activity's three tabs, in the order the strip draws them. */
-export const RUNS_TABS = ["runs", "approvals", "spend"] as const;
+export const RUNS_TABS = ["runs", "approvals", "rag", "spend"] as const;
 
 export type RunsTab = (typeof RUNS_TABS)[number];
 
@@ -93,8 +93,9 @@ export type RunsTab = (typeof RUNS_TABS)[number];
  * the reason {@link parseRunFilters} does: a pasted link naming a tab this build
  * renamed should still open the page.
  */
-export function parseRunsTab(param: string | null, canDecide: boolean): RunsTab {
+export function parseRunsTab(param: string | null, canDecide: boolean, canView = true): RunsTab {
   const tab = RUNS_TABS.find((name) => name === param?.trim()) ?? "runs";
+  if (tab === "rag" && !canView) return "runs";
   return tab === "approvals" && !canDecide ? "runs" : tab;
 }
 

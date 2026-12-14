@@ -6,23 +6,26 @@ import { PHONE_QUERY } from "@/hooks/use-phone-layout";
 import { haptic } from "@/lib/mobile/haptics";
 
 /** How close to the left edge a drag has to start to pull the drawer out. */
-export const EDGE = 24;
+export const EDGE = 64;
 /** How far a finger travels sideways before the drawer takes the drag. */
 export const SLOP = 8;
 /** A release this fast (px/ms) finishes the gesture whichever way it was heading. */
 export const FLING = 0.4;
+/** A finger held still before release is no longer flinging the drawer. */
+const FLING_WINDOW_MS = 80;
 /** How long the drawer takes to settle after the finger lifts. */
 export const SETTLE_MS = 220;
 /** The drawer's width when it cannot be measured yet: `w-72`. */
 const FALLBACK_WIDTH = 288;
 
 /** Surfaces that own a horizontal drag of their own: the canvas pans, a code block scrolls. */
-const OWNS_DRAG = ".react-flow, [data-no-edge-swipe]";
+const OWNS_DRAG =
+  ".react-flow, [data-no-edge-swipe], pre, table, input, textarea, [contenteditable='true']";
 
 /** Whether something under the finger is scrolled sideways, so a swipe right scrolls it back first. */
 function scrolledSideways(element: Element | null): boolean {
   for (let node = element; node !== null; node = node.parentElement) {
-    if (node.scrollLeft > 0) return true;
+    if (node.scrollLeft !== 0) return true;
   }
   return false;
 }
@@ -65,31 +68,43 @@ export function useEdgeSwipe({
     let opening = false;
     let engaged = false;
     let offset = 0;
+    let releaseFrame: number | null = null;
     let last = { x: 0, t: 0 };
     let velocity = 0;
     let settling: ReturnType<typeof setTimeout> | null = null;
 
-    const width = () =>
-      target.querySelector("[data-edge-drawer-panel]")?.getBoundingClientRect().width ||
-      FALLBACK_WIDTH;
+    // Opening mounts the panel mid-gesture. Measure it once it exists, before
+    // writing the next transform, without forcing a layout on every move.
+    let measuredWidth: number | undefined;
+    const width = () => {
+      measuredWidth ??= target
+        .querySelector("[data-edge-drawer-panel]")
+        ?.getBoundingClientRect().width;
+      return measuredWidth || FALLBACK_WIDTH;
+    };
     const paint = (next: number, drawer: number) => {
       offset = Math.min(0, Math.max(-drawer, next));
       root.style.setProperty("--edge-drawer-offset", `${offset}px`);
       root.style.setProperty("--edge-drawer-progress", String(1 + offset / drawer));
     };
     const release = () => {
+      releaseFrame = null;
       root.removeAttribute("data-edge-drawer");
       root.style.removeProperty("--edge-drawer-offset");
       root.style.removeProperty("--edge-drawer-progress");
     };
 
-    const onEnd = () => {
+    const onEnd = (event: TouchEvent) => {
       const was = engaged;
       start = null;
       engaged = false;
       if (!was) return;
       const drawer = width();
-      const shut = velocity < -FLING || (velocity <= FLING && offset < -drawer / 2);
+      const speed = event.timeStamp - last.t <= FLING_WINDOW_MS ? velocity : 0;
+      const shut =
+        event.type === "touchend"
+          ? speed < -FLING || (speed <= FLING && offset < -drawer / 2)
+          : opening;
       const still = root.getAttribute("data-motion") === "reduce";
       root.setAttribute("data-edge-drawer", "settle");
       paint(shut ? -drawer : 0, drawer);
@@ -101,7 +116,7 @@ export function useEdgeSwipe({
             // so the sheet leaves at once rather than sliding out again; the
             // root is let go once it has.
             latest.current.close();
-            if (view) view.requestAnimationFrame(release);
+            if (view) releaseFrame = view.requestAnimationFrame(release);
             else release();
             return;
           }
@@ -118,10 +133,9 @@ export function useEdgeSwipe({
     };
 
     const onStart = (event: TouchEvent) => {
-      // A second finger ends the drag where it is: left engaged, no later
-      // touchend would settle the drawer, and it would hang half out.
+      // A pinch cancels the drag just like a system interruption.
       if (engaged) {
-        onEnd();
+        onEnd(event);
         return;
       }
       const touch = event.touches[0];
@@ -130,9 +144,15 @@ export function useEdgeSwipe({
       if (touch === undefined || event.touches.length > 1 || settling !== null) return;
       if (view !== null && !view.matchMedia(PHONE_QUERY).matches) return;
       const under = event.target instanceof Element ? event.target : null;
-      const owned = under?.closest(OWNS_DRAG) != null || scrolledSideways(under);
       opening = !latest.current.isOpen;
-      if (opening && (touch.clientX > EDGE || owned)) return;
+      if (opening && (touch.clientX > EDGE || under?.closest(OWNS_DRAG) || scrolledSideways(under)))
+        return;
+      if (releaseFrame !== null) {
+        view?.cancelAnimationFrame(releaseFrame);
+        release();
+      }
+      measuredWidth = undefined;
+      velocity = 0;
       start = { x: touch.clientX, y: touch.clientY };
       last = { x: touch.clientX, t: event.timeStamp };
     };
@@ -142,10 +162,9 @@ export function useEdgeSwipe({
       const dx = touch.clientX - start.x;
       if (!engaged) {
         const dy = Math.abs(touch.clientY - start.y);
-        if (Math.abs(dx) < SLOP || Math.abs(dx) < dy * 2) return;
-        // Opening pulls rightwards and closing pushes leftwards; the other
-        // direction is somebody else's drag.
-        if (opening ? dx < 0 : dx > 0) {
+        if (Math.abs(dx) < SLOP && dy < SLOP) return;
+        // Decide once. A scroll that later curves towards the edge stays a scroll.
+        if (Math.abs(dx) < dy * 2 || (opening ? dx < 0 : dx > 0)) {
           start = null;
           return;
         }
@@ -160,9 +179,8 @@ export function useEdgeSwipe({
       if (elapsed > 0) velocity = (touch.clientX - last.x) / elapsed;
       last = { x: touch.clientX, t: event.timeStamp };
       const drawer = width();
-      // Opening, the drawer's edge rides under the finger; closing, it moves
-      // as far as the finger has.
-      paint(opening ? touch.clientX - drawer : dx, drawer);
+      // A thumb can start well inside the screen. Only its travel moves the panel.
+      paint(opening ? dx - drawer : dx, drawer);
     };
     const options = { capture: true, passive: true };
     target.addEventListener("touchstart", onStart, options);
@@ -175,6 +193,7 @@ export function useEdgeSwipe({
       target.removeEventListener("touchend", onEnd, options);
       target.removeEventListener("touchcancel", onEnd, options);
       if (settling !== null) clearTimeout(settling);
+      if (releaseFrame !== null) view?.cancelAnimationFrame(releaseFrame);
       release();
     };
   }, [target]);

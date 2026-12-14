@@ -414,7 +414,6 @@
     "name2": "Naam",
     "name4": "Naam",
     "name5": "Naam",
-    "nameSomethingElse": "Geef het een andere naam",
     "namedEnabled": "{name} ingeschakeld",
     "namedSoOrganizationCan": "Met een naam, zodat een organisatie in één keer een sleutel kan roteren of elke agent kan omleiden.",
     "nativeClientOriginNote": "Een browser stuurt een Origin-header voor je mee. Een eigen client moet er een instellen die op de lijst met toegestane sites hieronder staat, anders sluit de socket met 4003.",
@@ -698,13 +697,11 @@
     "use": "Gebruiken",
     "useCustomModel": "<mono>{name}</mono> gebruiken",
     "useSavedModelCount": "Een opgeslagen model gebruiken ({count})",
-    "modelInUse": "In gebruik",
     "modelApi": "API",
     "modelApiResponses": "Responses",
     "modelApiChat": "Chat Completions",
     "modelApiHint": "De eigen API van OpenAI biedt elk model aan via Responses, en de nieuwste modellen via niets anders. De meeste OpenAI-compatibele servers (vLLM, LM Studio) implementeren alleen Chat Completions.",
     "modelApiHintAzure": "Responses vereist een recente api_version op de Azure-sleutel; Chat Completions werkt met elke versie.",
-    "usingKey": "<strong>{name}</strong> wordt gebruikt",
     "variableDescription": "Beschrijving van variabele {index}",
     "variableDescriptionPlaceholder": "Welk abonnement deze bezoeker heeft",
     "variableName": "Naam van variabele {index}",
@@ -1310,7 +1307,8 @@
     "attachmentReaderConnection": "{name} · {style}",
     "attachmentReaderMissing": "Een parserserver die niet meer beschikbaar is",
     "attachmentReaderOrganization": "Zoals in de organisatie",
-    "attachmentReaderHint": "Wat documenten leest die in de chats van deze agent zijn bijgevoegd, in plaats van de keuze van de organisatie. Een parserserver wordt gecontroleerd bij het publiceren."
+    "attachmentReaderHint": "Wat documenten leest die in de chats van deze agent zijn bijgevoegd, in plaats van de keuze van de organisatie. Een parserserver wordt gecontroleerd bij het publiceren.",
+    "profileSettings": "Profielinstellingen"
   },
   "auth": {
     "mfa": {
@@ -1928,7 +1926,9 @@
       "callOff": "Zet gesprekken aan op de Voice-kaart",
       "attachmentReading": "Wordt gelezen…",
       "attachmentReadFailed": "Kon niet worden gelezen",
-      "waitingForAttachments": "Wachten tot de bijlagen gelezen zijn"
+      "waitingForAttachments": "Wachten tot de bijlagen gelezen zijn",
+      "shareLarge": "Grote bestanden opslaan in {project}? Iedereen met toegang tot dit project kan ze lezen.",
+      "containerDrop": "Bestanden boven 100 MiB gaan naar de sandboxd-container."
     },
     "knowledgeBase": "Kennisbank",
     "link": "Link",
@@ -2967,7 +2967,6 @@
       "needsFullAccess": "{agent} draait onder jouw account, dus de map heeft volledige toegang nodig. Wijzig dat onder Chatbediening → Werken op.",
       "chosen": "{agent} · {folder}"
     },
-    "continuesInTheChat": "Beslist. Zodra er niets anders meer wacht, gaat de agent verder in de chat waarin dit werd gevraagd en antwoordt hij daar.",
     "answerAlsoInTheChat": "Het antwoord wordt ook naar de chat gestuurd waarin dit werd gevraagd.",
     "reasoning": {
       "levels": {
@@ -4686,7 +4685,10 @@
       "unavailable": "Niet beschikbaar: verwijderd, of je hebt geen toegang meer",
       "missing": "Niet meer in {place}: verwijderd of verplaatst",
       "inTask": "Bestanden van deze taak"
-    }
+    },
+    "selectAll": "Alles selecteren",
+    "selectNamed": "{name} selecteren",
+    "selectedCount": "Geselecteerd ({count})"
   },
   "hosted": {
     "placeholder": "Stel een vraag…",
@@ -5232,7 +5234,9 @@
     "whereVisionStops": "Waar het model stopt. Elke pagina is één modelaanroep, dus dit begrenst de kosten van één document.",
     "howLongVisionMay": "Hoe lang het platform per document op het model wacht.",
     "whereMarkdownStops": "Waar de server stopt. Dit begrenst de kosten van één document.",
-    "howLongMarkdownMay": "Hoe lang het platform per document op de server wacht."
+    "howLongMarkdownMay": "Hoe lang het platform per document op de server wacht.",
+    "previewParseSelected": "Selectie verwerken ({count})",
+    "selectStored": "Alle opgeslagen originelen op deze pagina selecteren"
   },
   "knowledgeBases": {
     "active": "Actief",
@@ -5295,9 +5299,15 @@
     "retryInvitation": "Opnieuw proberen",
     "searchJump": "Zoek of ga naar…",
     "offline": {
-      "noNetwork": "Je bent offline. Berichten die je schrijft, worden verstuurd zodra het netwerk terug is.",
+      "noNetwork": "Je bent offline. Open elke chat zodra je weer online bent om de berichten in de wachtrij te verzenden.",
       "savedCopy": "Je bent offline. Je ziet wat op {time} op dit apparaat is opgeslagen.",
-      "outboxWaiting": "{count, plural, =1 {1 bericht wacht om te worden verstuurd} other {# berichten wachten om te worden verstuurd}}",
+      "outboxWaiting": "{count, plural, one {# bericht} other {# berichten}} in {chats, plural, one {# chat} other {# chats}}",
+      "viewOutbox": "Wachtrij bekijken",
+      "outboxHint": "Open elke chat zodra je online bent om wachtende berichten te versturen. Daar kun je het verzenden hervatten of geweigerde berichten opnieuw versturen.",
+      "queuedCount": "Wachtend {count}",
+      "pausedCount": "Gepauzeerd {count}",
+      "refusedCount": "Geweigerd {count}",
+      "untitled": "Chat {id}",
       "unreachable": "Kan de server niet bereiken. Je ziet wat op {time} op dit apparaat is opgeslagen."
     },
     "staleRead": "Een deel van deze pagina wordt niet meer bijgewerkt en is mogelijk verouderd. {reason}",
@@ -8526,7 +8536,17 @@
       "passwordSignInForced": "De herstelinstelling van de beheerder schakelt lokale aanmelding momenteel in.",
       "emailConfirmationRequired": "Bevestigde e-mailadressen vereisen",
       "emailConfirmationRequiredHint": "Als dit aan staat, kan een account met een onbevestigd adres niet aanmelden of de API gebruiken totdat het de toegestuurde aanmeldlink opent. App-beheerders zijn uitgezonderd. Markeer eerst de mensen die je kent als bevestigd in de gebruikerslijst. Als je deze instelling inschakelt, stuurt de implementatie je een testmail.",
-      "help": "De hele deployment, over alle organisaties erop: accounts, organisaties, systeemstatus, achtergrondtaken en de instellingen die overal gelden. Alleen deployment-beheerders zien dit."
+      "help": "De hele deployment, over alle organisaties erop: accounts, organisaties, systeemstatus, achtergrondtaken en de instellingen die overal gelden. Alleen deployment-beheerders zien dit.",
+      "limitsProject": "Bestanden per project (MiB)",
+      "limitsChat": "Bijlagen per chat (MiB)",
+      "limitsKnowledge": "Bestanden per kennisbank (MiB)",
+      "limitsFilesHint": "De totalen gelden per project, chat en kennisbank. 3072 MiB is 3 GiB. Vul 0 in voor een onbeperkt totaal of maak een veld leeg voor de standaardwaarde.",
+      "fileLimitsTitle": "Bestandslimieten",
+      "limitsSingle": "Maximum per bestand (MiB)",
+      "limitsDefault": "Serverstandaard",
+      "limitsSingleHint": "Vul 1–100 MiB in of laat leeg. De server staat {upload} MiB per bestand toe voor projecten en kennisbanken en {chat} MiB voor chats. Bestanden boven 100 MiB gaan rechtstreeks naar de verbonden sandboxd-container en tellen mee voor het project- of chatquotum.",
+      "limitsStorage": "Bestanden bewaart maximaal {size} MiB gecodeerde gegevens per werkruimte. Kies voor grote mappen een container. Shellopdrachten vallen onder de schijfquota van de host.",
+      "limitsLinked": "Projectlimiet gebruiken"
     },
     "agentDetail": {
       "perMonth": "${amount} per maand"
@@ -9071,10 +9091,8 @@
       "documentCount": "{count, plural, =1 {1 document} other {# documenten}}",
       "documents": "Documenten",
       "downloadFile": "Bestand downloaden",
-      "downloadFile2": "Bestand downloaden",
       "editSource": "Bron bewerken",
       "dragFilesAnywherePage": "Sleep bestanden ergens op deze pagina, of kies ze op je computer.",
-      "dragFilesToAdd": "sleep bestanden hierheen om ze toe te voegen",
       "dropUpload": "Neerzetten om te uploaden",
       "embeddedWith": "Embeddings gemaakt met {model}",
       "everyMinutes": "elke {minutes} min",
@@ -9104,14 +9122,12 @@
       "parsedWith": "Geparst met",
       "parsedWithOverrides": "De volgende bestanden die je toevoegt, en mislukte bestanden die je opnieuw probeert, worden geparst met <strong>{count, plural, =1 {1 wijziging} other {# wijzigingen}}</strong> ten opzichte van de instellingen van deze collectie, en vermelden dat.",
       "previewFile": "Voorbeeld van bestand",
-      "previewFile2": "Voorbeeld van bestand",
       "processing": "Verwerken…",
       "refresh": "Vernieuwen",
       "refreshFailedDescription": "Wat je hieronder ziet, zijn de laatste gegevens die zijn geladen, en die kunnen verouderd zijn.",
       "refreshFailedTitle": "Kon deze kennisbank niet vernieuwen",
       "remove": "Verwijderen",
       "removeDocument": "Document verwijderen",
-      "removeDocument2": "Document verwijderen",
       "removeDocumentTitle": "{filename} verwijderen?",
       "removeDocumentWarning": "Het bestand en alles wat ervan is geïndexeerd, worden uit deze kennisbank verwijderd.",
       "removeSource": "Bron verwijderen",
@@ -9131,15 +9147,9 @@
       "sourcePaused": "Deze bron is gepauzeerd. Hervat hem om te synchroniseren.",
       "triggerSyncNow": "Nu synchroniseren",
       "triggerSyncNow2": "Nu synchroniseren",
-      "typeSize": "Type / grootte",
       "upload": "Uploaden",
       "uploading": "Uploaden…",
       "uploading2": "Uploaden…",
-      "vectorCount": "{count, plural, =1 {1 vector} other {# vectoren}}",
-      "vectorCountLoaded": "{count, plural, =1 {1 vector} other {# vectoren}} in de geladen documenten",
-      "indexingInProgress": "{count, plural, =1 {1 document wordt geïndexeerd} other {# documenten worden geïndexeerd}}",
-      "indexingComplete": "Indexeren voltooid",
-      "indexingFailed": "{count, plural, =1 {1 document mislukt} other {# documenten mislukt}}",
       "moreUploads": "{count, plural, one {Nog # bestand in de uploadwachtrij} other {Nog # bestanden in de uploadwachtrij}}",
       "indexDocument": "Indexeren",
       "retryDocument": "Opnieuw",
@@ -9297,8 +9307,7 @@
       "rag": "RAG",
       "search": "Zoeken",
       "sync": "Synchroniseren",
-      "syncSources": "Synchronisatiebronnen",
-      "vectorCount": "{count, plural, =1 {1 vector} other {# vectoren}}"
+      "syncSources": "Synchronisatiebronnen"
     },
     "root": {
       "completingSignIn": "Inloggen afronden…",
@@ -9530,7 +9539,6 @@
       "widenTheWindowAbove": "Er draaide niets in de periode hierboven. Kies een langere periode, of voer een agent uit.",
       "askAnAgent": "Een agent vragen",
       "testFilter": "Testruns",
-      "testRun": "test",
       "testRunsHidden": "Zonder testruns",
       "testRunsIncluded": "Met testruns",
       "testRunsOnly": "Alleen testruns",
@@ -9680,7 +9688,25 @@
       "surfaceWhatsapp": "WhatsApp",
       "undeliveredOther": "Dit antwoord is niet afgeleverd.",
       "undeliveredWindowNoTemplate": "Niet afgeleverd. Het 24-uursvenster van WhatsApp is gesloten en er is geen sjabloon voor late antwoorden ingesteld.",
-      "undeliveredWindowTemplateFailed": "Niet afgeleverd. Het 24-uursvenster van WhatsApp is gesloten en het bericht met het sjabloon voor late antwoorden kon niet worden verstuurd."
+      "undeliveredWindowTemplateFailed": "Niet afgeleverd. Het 24-uursvenster van WhatsApp is gesloten en het bericht met het sjabloon voor late antwoorden kon niet worden verstuurd.",
+      "rag": {
+        "title": "RAG",
+        "operation": "Bewerking",
+        "all": "Alle bewerkingen",
+        "embedding": "Documentembeddings",
+        "search_embedding": "Zoekembeddings",
+        "image_description": "Afbeeldingsbeschrijving",
+        "vision": "Paginaherkenning",
+        "embedding_probe": "Embeddingtest",
+        "query_expansion": "Zoekopdracht uitbreiden",
+        "query_filters": "Zoekfilters",
+        "topic_embedding": "Onderwerpembeddings",
+        "success": "Voltooid",
+        "empty": "Geen RAG-aanroepen in deze periode",
+        "hint": "Hier staan modelaanroepen voor het indexeren of doorzoeken van een kennisbank en het testen van een embeddingmodel.",
+        "loadError": "Kan RAG-activiteit niet laden",
+        "truncated": "Een deel van de gegevens overschreed de opnamelimiet van 16 MiB."
+      }
     },
     "sandboxes": {
       "noAccess": "Geen toegang tot sandboxkoppelingen",
@@ -10493,9 +10519,6 @@
           }
         },
         "column": {
-          "name": "Naam",
-          "belongsTo": "Hoort bij",
-          "views": "Weergaven",
           "lastChange": "Laatste wijziging"
         },
         "belongs": {
@@ -10729,7 +10752,8 @@
       "access": "Toegang en accounts",
       "notices": "Mededelingen en onderhoud",
       "services": "Spraak en mobiel",
-      "operations": "Updates en diagnostiek"
+      "operations": "Updates en diagnostiek",
+      "files": "Bestandslimieten"
     }
   },
   "profile": {
@@ -10937,7 +10961,9 @@
       "sandboxdMaxSessionsPer": "SANDBOXD_MAX_SESSIONS_PER_TENANT",
       "sandboxdPersistContainers": "SANDBOXD_PERSIST_CONTAINERS",
       "serviceAllowsNoRuntime": "Deze service staat geen runtime toe, dus er kan geen sandbox op starten. De allowlist is leeg.",
-      "whatConnectionAllows": "Wat {name} toestaat"
+      "whatConnectionAllows": "Wat {name} toestaat",
+      "fileTransfer": "Overdracht per bestand",
+      "sandboxdMaxReadBytes": "SANDBOXD_MAX_READ_BYTES"
     },
     "readFromServiceItself": "Gelezen van de service zelf, en alleen daar te wijzigen. Dit zijn de plafonds die voor elke agent op deze koppeling gelden.",
     "readSoManyWorkspaces": "{count} workspaces gelezen - er zijn er meer. ",
@@ -11643,7 +11669,7 @@
       "description": "Kies een vaardigheidsmap of ZIP met SKILL.md. Bestanden en metadata blijven behouden. Importeren voert geen scripts, tests of installaties uit.",
       "directory": "Map kiezen",
       "zip": "ZIP kiezen",
-      "limits": "8 MiB per bestand · 32 MiB per pakket · 1.024 bestanden.",
+      "limits": "100 MiB per bestand · 100 MiB per pakket · 1.024 bestanden.",
       "reading": "Pakket lezen…",
       "summary": "{count} bronbestanden · {size}",
       "private": "Maakt een privévaardigheid met een volledige eerste versie. Bestaande vaardigheden worden niet overschreven.",
@@ -13384,9 +13410,11 @@
       "callTitle": "In gesprek met {agent}",
       "callBody": "Tik om terug te gaan naar het gesprek.",
       "callAsking": "Hij vraagt je iets - tik om te antwoorden.",
+      "requestUnavailable": "Dit verzoek is verlopen of niet meer beschikbaar.",
       "reviewApproval": "Goedkeuring bekijken"
     },
     "share": {
+      "pickerFailed": "Kan de kiezer niet openen. Controleer de machtigingen en probeer het opnieuw.",
       "notAttached": "Kon niet bijvoegen: {names}"
     },
     "setup": {
@@ -14472,6 +14500,10 @@
     "portalAccount": {
       "connect": "Koppelen",
       "reconnect": "Opnieuw koppelen",
+      "useAnotherAccount": "Ander account gebruiken",
+      "switchTitle": "Een ander {portal}-account koppelen?",
+      "switchDescription": "Elke trigger en stap op {portal} werkt daarna via het account dat je nu kiest, en het huidige account wordt vervangen. Kies een account dat toegang heeft tot de mailbox die ze lezen.",
+      "switchConfirm": "Doorgaan",
       "gmail": {
         "ready": "De mailbox van de organisatie is gekoppeld.",
         "connect": "Er is nog geen mailbox gekoppeld. Publiceren wacht erop.",
@@ -15596,7 +15628,7 @@
       "insertBlock": "Een blok invoegen",
       "noBlocks": "Geen overeenkomende blokken",
       "uploadingImage": "Afbeelding uploaden…",
-      "imageUploadError": "Kon de afbeelding niet plakken. Gebruik PNG, JPEG, GIF of WebP tot 5 MiB en probeer het opnieuw.",
+      "imageUploadError": "Kon de afbeelding niet plakken. Gebruik PNG, JPEG, GIF of WebP tot 100 MiB en probeer het opnieuw.",
       "blocks": {
         "todo": "Takenlijst",
         "heading": "Kop",
@@ -18374,7 +18406,9 @@
       "save": "Wijzigingen opslaan",
       "discardTitle": "Wijzigingen verwerpen?",
       "discardBody": "Je bewerkingen zijn niet opgeslagen. De editor sluiten en ze verwerpen?",
-      "discard": "Wijzigingen verwerpen"
+      "discard": "Wijzigingen verwerpen",
+      "moving": "Verplaatsen ({count})",
+      "folderReadFailed": "Kan geen bestanden uit deze map lezen. Probeer de map te uploaden via de mapkiezer."
     },
     "sandbox": {
       "label": "Projectsandbox",
@@ -18387,15 +18421,13 @@
       "configured": "Ingestelde sandbox",
       "containerHint": "Agents kunnen code uitvoeren in deze container.",
       "howItWorks": "Hoe projectbestanden en het uitvoeren van code werken",
-      "locationTitle": "Waar bestanden staan",
-      "locationHelp": "Opgeslagen bestanden blijven in de database van het platform, zonder shell. Een sandboxkoppeling levert een container op je eigen infrastructuur of een cloudsandbox. Automatisch kiest de standaard van de organisatie wanneer het project wordt aangemaakt.",
-      "sharingTitle": "Eén workspace voor het hele project",
-      "sharingHelp": "Bestanden blijven bewaard over gesprekken heen en worden gedeeld met iedereen die toegang heeft tot dit project. Chats in dit project gebruiken de workspace ervan in plaats van de eigen sandboxkoppeling van de agent.",
-      "executionTitle": "Wanneer een agent code kan uitvoeren",
-      "executionHelp": "In een project met een container krijgen agents de Sandbox-tools van het project en kunnen ze code uitvoeren in die omgeving. Bestaande goedkeuringsvereisten voor tools blijven gelden. Opgeslagen bestanden hebben geen shell, dus agents kunnen bestanden lezen en schrijven maar er geen code uitvoeren.",
+      "locationTitle": "Opslag",
+      "sharingHelp": "Iedereen met toegang deelt dezelfde projectbestanden. Een andere standaardhost verplaatst ze niet.",
+      "executionTitle": "Uitvoering",
+      "executionHelp": "Agenten kunnen opdrachten in een aparte werkruimte uitvoeren. Projecttools gebruiken altijd de projectbestanden. Goedkeuringsregels blijven gelden.",
       "change": "Sandbox wijzigen",
       "move": "Projectbestanden verplaatsen",
-      "transferHint": "Kopieert bestaande bestanden en lege mappen en verifieert de kopie voordat er wordt overgeschakeld. Nieuwe runs en bestandswijzigingen pauzeren tijdens de overdracht. Bij een fout blijft de huidige workspace gekozen. Tot 10.000 vermeldingen, 64 MiB per bestand en 1 GiB in totaal; symbolische links moeten eerst worden verwijderd. Geïnstalleerde pakketten en lopende processen worden niet overgedragen.",
+      "transferHint": "Kopieert bestaande bestanden en lege mappen en verifieert de kopie voordat er wordt overgeschakeld. Nieuwe runs en bestandswijzigingen pauzeren tijdens de overdracht. Bij een fout blijft de huidige workspace gekozen. Tot 10.000 vermeldingen. Symbolische links moeten eerst worden verwijderd. Geïnstalleerde pakketten en lopende processen worden niet overgedragen.",
       "moving": "Bestanden verplaatsen naar {name}",
       "progress": "{copied} van {total} bestanden gekopieerd",
       "paused": "Je kunt bestaande bestanden lezen. Nieuwe runs en bestandswijzigingen gaan verder zodra de overdracht klaar is.",
@@ -18403,7 +18435,43 @@
       "moved": "Bestanden geverifieerd en de nieuwe workspace geactiveerd.",
       "computer": "Computer · je bestanden",
       "computerHint": "Gebruik een map op deze computer voor je chats. Dit is je persoonlijke keuze; andere projectleden blijven de gedeelde projectworkspace gebruiken.",
-      "sharedWorkspace": "Gedeelde projectworkspace"
+      "sharedWorkspace": "Gedeelde projectworkspace",
+      "filesDetail": "Bestanden in de database, zonder shell.",
+      "containerDetail": "Gedeelde bestanden en code uitvoeren.",
+      "desktopDetail": "Persoonlijke map in de desktopapp.",
+      "autoHint": "Bij aanmaak wordt de standaardverbinding van de organisatie of de lokale sandboxd gebruikt. Anders kiest het project Bestanden. Het project onthoudt de keuze.",
+      "connectHost": "Geen actieve verbinding in de lijst. Stel een host in bij Sandboxes.",
+      "restrictedHosts": "Vraag een beheerder om toegang tot de verbindingslijst.",
+      "connection": "Sandboxverbinding",
+      "autoFiles": "Automatisch · Bestanden",
+      "noHostHint": "Er is geen standaard- of lokale sandbox. Dit project gebruikt Bestanden. Kies een verbonden host om code in het project uit te voeren.",
+      "grid": {
+        "auto": {
+          "label": "Automatisch",
+          "storage": "Standaardhost, lokale sandboxd of database",
+          "code": "Afhankelijk van de host"
+        },
+        "files": {
+          "label": "Bestanden",
+          "storage": "Database",
+          "code": "Geen projectshell"
+        },
+        "docker": {
+          "label": "sandboxd",
+          "storage": "Hostmap",
+          "code": "Projectcontainer"
+        },
+        "cloud": {
+          "label": "Daytona",
+          "storage": "Cloudwerkruimte",
+          "code": "Cloudsandbox"
+        },
+        "computer": {
+          "label": "Computer",
+          "storage": "Persoonlijke map",
+          "code": "Desktop-app"
+        }
+      }
     },
     "tracking": {
       "title": "Taken automatisch bijwerken",

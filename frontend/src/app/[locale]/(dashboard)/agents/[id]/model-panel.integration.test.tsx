@@ -297,6 +297,7 @@ describe("the Builder's model panel", () => {
     await mount();
 
     expect(await screen.findByRole("combobox", { name: "Model" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /Use a saved model/ }));
     expect(screen.getByRole("button", { name: "Remove openai default" })).toBeInTheDocument();
   });
 
@@ -691,6 +692,7 @@ describe("a rarely used agent on a costly model", () => {
       api: null,
       region: null,
     });
+    await userEvent.click(await screen.findByRole("button", { name: /Use a saved model/ }));
     expect(await screen.findByRole("radio", { name: "Haiku" })).toBeChecked();
   });
 

@@ -129,8 +129,7 @@ it("keeps quiet destructive actions red before hover without changing button geo
   expect(button).not.toHaveClass("text-foreground", "text-muted-foreground");
 });
 
-it("takes its height from the surface: 40px in a dialog or on a phone, 32px on a page", () => {
-  // Round 3: one control height per surface, set by `MainViewport` from a tablet up.
+it("uses the shared responsive button dimensions in pages and dialogs", () => {
   render(<Button>Save</Button>);
   expect(screen.getByRole("button", { name: "Save" })).toHaveClass(
     "h-(--control-height)",

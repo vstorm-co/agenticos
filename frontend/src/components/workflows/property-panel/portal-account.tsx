@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2, KeyRound, Plug } from "lucide-react";
+import { CheckCircle2, KeyRound, Plug, UserRoundCog } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
 import { AddSecretDialog } from "@/components/vault/secret-dialog";
@@ -12,7 +12,7 @@ import { BrandIcon } from "@/components/icons/brand-icon";
 import Link from "next/link";
 
 import { MailboxInterval } from "@/components/triggers/mailbox-interval";
-import { Button, Skeleton } from "@/components/ui";
+import { Button, ConfirmDialog, Skeleton } from "@/components/ui";
 import { usePermissions, usePortals, useSecrets } from "@/hooks";
 import { getErrorMessage } from "@/lib/api-error";
 import { ROUTES } from "@/lib/constants";
@@ -52,15 +52,21 @@ export function PortalAccount({ account }: { account: TriggerAccount }) {
   const { items, isLoading } = usePortals();
   const [busy, setBusy] = useState(false);
   const [addingCredentials, setAddingCredentials] = useState(false);
+  const [switching, setSwitching] = useState(false);
   const item = items.find((one) => one.portal.key === account.portal);
 
   if (isLoading) return <Skeleton className="h-14 w-full" />;
   if (item === undefined) return null;
 
-  const ready = item.action === "create";
+  // A native account can back a trigger. Mailbox workflows need a portal grant.
+  const nativeOnly =
+    account.brand !== "github" &&
+    item.portal.connection_choices?.some((choice) => choice.id === item.portal.connection_id);
+  const action = nativeOnly ? "connect" : item.action;
+  const ready = action === "create";
   // A grant consented before writing was asked for still reads: only reconnecting adds it.
   const readOnly = ready && account.writes === true && !item.portal.connection_covers_write_scopes;
-  const status = readOnly ? "readOnly" : ready ? "ready" : item.action;
+  const status = readOnly ? "readOnly" : ready ? "ready" : action;
   const blockedBy = item.portal.connect_blocked_by;
 
   const connect = async () => {
@@ -128,9 +134,32 @@ export function PortalAccount({ account }: { account: TriggerAccount }) {
       {(!ready || readOnly) && blockedBy === null && can(Perm.mcpManage) && (
         <Button variant="outline" size="sm" disabled={busy} onClick={() => void connect()}>
           <Plug className="h-4 w-4" />
-          {t(item.action === "connect" ? "connect" : "reconnect")}
+          {t(action === "connect" ? "connect" : "reconnect")}
         </Button>
       )}
+      {/* A connected grant may still be the wrong account (one without access to the
+          mailbox): re-consenting replaces the portal's single grant, so it is confirmed. */}
+      {ready &&
+        !readOnly &&
+        account.brand !== "github" &&
+        blockedBy === null &&
+        can(Perm.mcpManage) && (
+          <>
+            <Button variant="outline" size="sm" disabled={busy} onClick={() => setSwitching(true)}>
+              <UserRoundCog className="h-4 w-4" />
+              {t("useAnotherAccount")}
+            </Button>
+            <ConfirmDialog
+              open={switching}
+              onOpenChange={setSwitching}
+              title={t("switchTitle", { portal: item.portal.name })}
+              description={t("switchDescription", { portal: item.portal.name })}
+              confirmLabel={t("switchConfirm")}
+              loading={busy}
+              onConfirm={connect}
+            />
+          </>
+        )}
     </div>
   );
 }
