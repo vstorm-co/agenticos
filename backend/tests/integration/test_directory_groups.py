@@ -494,6 +494,30 @@ class TestMembershipsAnAdministratorOwns:
 
         assert set(await _group_rows(db, member)) == {elsewhere.id}
 
+    async def test_a_writers_memberships_are_listed_by_organization_id(self, db):
+        """Pins the ORDER BY the sync's lock order rests on, not the deadlock itself.
+
+        The rows go in by descending id, so a read in insertion order fails here.
+        """
+        person = await _user(db)
+        orgs = sorted([(await _org(db))[0] for _ in range(5)], key=lambda org: org.id)
+        for org in reversed(orgs):
+            db.add(
+                OrganizationMember(
+                    organization_id=org.id, user_id=person.id, role="member", source="directory"
+                )
+            )
+            await db.flush()
+        manual, _ = await _org(db)
+        db.add(OrganizationMember(organization_id=manual.id, user_id=person.id, role="member"))
+        await db.flush()
+
+        listed = await member_repo.list_for_user_by_source(
+            db, user_id=person.id, source=MembershipSource.DIRECTORY
+        )
+
+        assert [membership.organization_id for membership in listed] == [org.id for org in orgs]
+
 
 class TestDirectorySync:
     async def test_a_matching_mapping_joins_the_organization_with_its_role_and_group(self, db):
