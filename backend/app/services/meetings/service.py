@@ -181,7 +181,8 @@ class MeetingService:
         The bot is configured as the agent's published version would send it, and
         joins as a guest. The same request key returns the meeting it made. A project
         picked is where the meeting goes; without one, the series' remembered project.
-        Instructions given become the meeting's own, for its summary.
+        Instructions apply only when creating a meeting. Returning an existing
+        meeting preserves any edits its owner has made since the first send.
 
         Raises:
             NotFoundError: The agent is not one the member may run, or the project not
@@ -208,7 +209,7 @@ class MeetingService:
             agent = await agent_repo.get_shipped_starter(
                 self.db, organization_id=ctx.organization_id
             )
-        meeting = await self.join(
+        return await self.join(
             ctx,
             url=url,
             config=await agent_meeting_config(self.db, agent),
@@ -218,17 +219,8 @@ class MeetingService:
             run_id=None,
             signed_in=False,
             project_id=project_id,
+            initial_instructions=instructions,
         )
-        if instructions is not None and instructions.strip():
-            await meeting_repo.put_settings(
-                self.db,
-                "meeting_id",
-                meeting.id,
-                organization_id=ctx.organization_id,
-                instructions=instructions.strip(),
-                updated_by_user_id=member_of(ctx),
-            )
-        return meeting
 
     async def join(
         self,
@@ -244,6 +236,7 @@ class MeetingService:
         duration_minutes: int | None = None,
         calendar_series: str | None = None,
         project_id: UUID | None = None,
+        initial_instructions: str | None = None,
     ) -> Meeting:
         """Record the meeting and queue its bot, in the caller's transaction.
 
@@ -357,6 +350,15 @@ class MeetingService:
             project_id=project_id,
             series_id=series.id if series is not None else None,
         )
+        if instructions := (initial_instructions or "").strip():
+            await meeting_repo.put_settings(
+                self.db,
+                "meeting_id",
+                meeting.id,
+                organization_id=ctx.organization_id,
+                instructions=instructions,
+                updated_by_user_id=user_id,
+            )
         await enqueue(
             self.db,
             RUN_MEETING_BOT,

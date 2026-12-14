@@ -130,13 +130,15 @@ project's memory, or in the sending agent's memory of its owner. Its action item
 are proposals: the owner adds them to a task board with a button, one at a time or
 the clear ones at once. Nothing is posted in a chat.
 
-The assistant follows standing instructions: a project's, a series' and the
-meeting's own all apply, the widest first. On a meeting's page the owner's
-instructions stand at the top of the summary: **Add instructions** or **Edit** sets
-the meeting's own and shows those its project and series already give. The
-**Send bot** dialog takes them too. A series' and a project's are
-set through `PUT /meetings/series/{id}/assistant` and
-`PUT /meetings/projects/{id}/assistant`.
+The assistant follows instructions for the project, then the series, then the
+meeting. Set the series and project instructions through
+`PUT /meetings/series/{id}/assistant` and `PUT /meetings/projects/{id}/assistant`.
+
+You can enter instructions for a new meeting in **Send bot**. Retrying the
+request or sending a bot to a call your bot is already attending leaves the
+existing instructions unchanged. To change them, choose **Add instructions** or
+**Edit** above the summary. You can also see which instructions the meeting
+inherits from its project and series.
 
 The first summary keeps nothing in memory, and says why on the meeting's page, when
 the transcription of the recording failed or could not run, or when the meeting's

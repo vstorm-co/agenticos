@@ -1,5 +1,5 @@
 ---
-source_sha: "ec9e44ceb3d5"
+source_sha: "82fe5a25c901"
 ---
 
 # Reuniones { #meetings }
@@ -146,12 +146,16 @@ su propietario. Sus tareas son propuestas: el propietario las añade a un tabler
 tareas con un botón, una a una o las claras de una vez. No se publica nada en un
 chat.
 
-El asistente sigue instrucciones permanentes: las de un proyecto, una serie y la
-propia reunión se aplican todas, de la más amplia a la más concreta.
-En la página de una reunión, las instrucciones del propietario están arriba del
-resumen: **Añadir instrucciones** o **Editar** fija las de la reunión y muestra las
-que ya dan su proyecto y su serie. El diálogo **Enviar bot** también las admite. Las de una serie y un proyecto se fijan con
-`PUT /meetings/series/{id}/assistant` y `PUT /meetings/projects/{id}/assistant`.
+El asistente sigue primero las instrucciones del proyecto, después las de la
+serie y por último las de la reunión. Puedes configurar las de la serie y del
+proyecto con `PUT /meetings/series/{id}/assistant` y
+`PUT /meetings/projects/{id}/assistant`.
+
+En **Enviar bot** puedes indicar las instrucciones para una reunión nueva.
+Si repites la solicitud o envías un bot a una llamada en la que tu bot ya
+participa, las instrucciones guardadas se conservan. Para cambiarlas, elige
+**Añadir instrucciones** o **Editar** encima del resumen. Allí también verás
+las instrucciones que la reunión hereda del proyecto y de la serie.
 
 El primer resumen no guarda nada en la memoria, y dice por qué en la página de la
 reunión, cuando la transcripción de la grabación falló o no pudo hacerse, o cuando

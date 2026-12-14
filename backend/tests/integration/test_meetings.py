@@ -7,11 +7,10 @@ what lands in the database.
 """
 
 import uuid
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
-from types import SimpleNamespace
 
 import anyio
 import pytest
@@ -54,10 +53,11 @@ from app.schemas.meeting import GoogleMeetConfig
 from app.services import browser_sign_in
 from app.services.meetings import MeetingService, reap, run_meeting, runner
 from app.services.meetings._bot import NO_CHAT_NOTICE_ERROR, BotOutcome, CaptionLine
-from app.services.meetings._browser import OpenedPage
+from app.services.meetings._browser import OpenedPage, SandboxTarget
 from app.services.sandbox_connection import ResolvedConnection, SandboxConnectionService
 from app.worker.jobs import RunMeetingBot
 from tests.integration.workflow_run_support import seed_member
+from tests.meeting_fakes import FakePage
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -65,11 +65,11 @@ LINK = "https://meet.google.com/abc-defg-hij"
 TEAMS_LINK = "https://teams.live.com/meet/9876543210?p=passcode"
 
 
-def sessions(db: AsyncSession):
+def sessions(db: AsyncSession) -> runner.SessionFactory:
     factory = async_sessionmaker(db.bind, expire_on_commit=False)
 
     @asynccontextmanager
-    async def open_session() -> AsyncIterator[AsyncSession]:
+    async def open_session() -> AsyncGenerator[AsyncSession]:
         async with factory() as session:
             yield session
             await session.commit()
@@ -215,6 +215,7 @@ class TestSendingFromTheConsole:
 
         mine = await project(db, world.ctx.user_id, world.ctx.organization_id)
         other = await stranger(db, world.ctx)
+        assert other.user_id is not None
         theirs = await project(db, other.user_id, world.ctx.organization_id)
 
         meeting = await MeetingService(db).send(
@@ -252,6 +253,35 @@ class TestSendingFromTheConsole:
 
         assert (await resolve_settings(db, meeting)).instructions == ("Mention the budget",)
         assert (await resolve_settings(db, blank)).instructions == ()
+
+    @pytest.mark.parametrize("same_key", [True, False], ids=["retry", "active_call"])
+    async def test_sending_again_preserves_instructions_edited_after_the_first_send(
+        self, db: AsyncSession, world: World, same_key: bool
+    ) -> None:
+        from app.schemas.meeting import AssistantSettingsWrite
+        from app.services.meetings.assistant import MeetingAssistantService
+
+        service = MeetingService(db)
+        assistant = MeetingAssistantService(db)
+        key = uuid.uuid4()
+        meeting = await service.send(
+            world.ctx, url=LINK, agent_id=None, request_key=key, instructions="Original"
+        )
+        await assistant.put_meeting_settings(
+            world.ctx, meeting.id, AssistantSettingsWrite(instructions="Edited")
+        )
+
+        again = await service.send(
+            world.ctx,
+            url=LINK,
+            agent_id=None,
+            request_key=key if same_key else uuid.uuid4(),
+            instructions="Original",
+        )
+
+        assert again.id == meeting.id
+        _, effective = await assistant.meeting_settings(world.ctx, meeting.id)
+        assert effective.instructions == ["Edited"]
 
     async def test_an_agent_the_member_may_not_run_is_not_found(self, db, world):
         with pytest.raises(NotFoundError):
@@ -831,7 +861,7 @@ class ScriptedBot:
     outcome: BotOutcome
     lines: list[CaptionLine] = field(default_factory=list)
     stop_seen: list[bool] = field(default_factory=list)
-    before_beat: object = None
+    before_beat: Callable[[], Awaitable[None]] | None = None
 
     def __call__(self, page, settings, sink) -> ScriptedBot:
         self.page, self.settings, self.sink = page, settings, sink
@@ -842,19 +872,23 @@ class ScriptedBot:
         await self.sink.admitted(as_account=self.settings.signed_in)
         await self.sink.noticed(sent=False)
         await self.sink.captions(on=True, language_applied=False)
-        if callable(self.before_beat):
+        if self.before_beat is not None:
             await self.before_beat()
         self.stop_seen.append(await self.sink.beat(self.lines))
         return self.outcome
 
 
-def opener(opened: list[dict[str, object]], *, fails: bool = False, granted: int | None = None):
+def opener(
+    opened: list[dict[str, object]], *, fails: bool = False, granted: int | None = None
+) -> runner.PageOpener:
     @asynccontextmanager
-    async def open_page(target, **kwargs):
-        opened.append({"target": target, **kwargs})
+    async def open_page(
+        target: SandboxTarget, *, lifetime_seconds: int, **kwargs: object
+    ) -> AsyncGenerator[OpenedPage]:
+        opened.append({"target": target, "lifetime_seconds": lifetime_seconds, **kwargs})
         if fails:
             raise RuntimeError("sandboxd at 10.0.0.5 refused")
-        yield OpenedPage(SimpleNamespace(), granted or kwargs["lifetime_seconds"])
+        yield OpenedPage(FakePage(), granted if granted is not None else lifetime_seconds)
 
     return open_page
 
@@ -896,7 +930,9 @@ class TestAttending:
         assert bot.settings.max_seconds == 3600 and bot.settings.guest_name == "AgenticOS"
         assert bot.settings.avatar is False
         [visit] = opened
-        assert visit["target"].token == "sandbox-token" and visit["camera"] is None
+        target = visit["target"]
+        assert isinstance(target, SandboxTarget)
+        assert target.token == "sandbox-token" and visit["camera"] is None
         assert visit["lifetime_seconds"] == 3600 + 300 + runner.SANDBOX_MARGIN_SECONDS
         assert world.resolved[-1] == world.connection.id
 
@@ -943,11 +979,11 @@ class TestAttending:
 
         async def asked_to_leave() -> None:
             async with sessions(db)() as other:
-                await MeetingService(other).leave(
-                    await meeting_repo.get(
-                        other, meeting.id, organization_id=world.ctx.organization_id
-                    )
+                current = await meeting_repo.get(
+                    other, meeting.id, organization_id=world.ctx.organization_id
                 )
+                assert current is not None
+                await MeetingService(other).leave(current)
 
         bot = ScriptedBot(BotOutcome(MeetingLeaveReason.REQUESTED), before_beat=asked_to_leave)
         monkeypatch.setattr(runner, "GoogleMeetBot", bot)
@@ -992,7 +1028,10 @@ class TestAttending:
         """The write itself checks the row is active: a report read before the sweep is refused after it."""
         meeting = await committed(db, world)
         org = world.ctx.organization_id
-        admitted = {"status": MeetingStatus.IN_CALL.value, "joined_at": datetime.now(UTC)}
+        admitted: dict[str, object] = {
+            "status": MeetingStatus.IN_CALL.value,
+            "joined_at": datetime.now(UTC),
+        }
         async with sessions(db)() as other:
             await other.execute(
                 update(Meeting)
@@ -1025,6 +1064,7 @@ class TestAttending:
         assert bot.settings.max_seconds == 1800 - runner.LIFETIME_MARGIN_SECONDS
         meeting = await reread(db, meeting)
         assert (meeting.status, meeting.leave_reason) == ("ended", "duration")
+        assert meeting.error is not None
         assert (
             "30 minutes" in meeting.error and "SANDBOXD_INTERACTIVE_MAX_LIFETIME" in meeting.error
         )

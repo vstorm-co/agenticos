@@ -1,5 +1,5 @@
 ---
-source_sha: "ec9e44ceb3d5"
+source_sha: "82fe5a25c901"
 ---
 
 # Meetings { #meetings }
@@ -150,25 +150,22 @@ Zusammenfassung gelesen, und die Liste kommt mit der gelesenen Zusammenfassung
 Serie zugeordnet wurde, wird auf seiner eigenen Seite herausgenommen, und das
 nächste greift es nicht mehr auf.
 
-Auf der Seite eines Meetings setzt **Assistent** die Einstellungen des Meetings
-selbst und zeigt bei jeder den geltenden Wert und ob er vom Meeting, seiner Serie,
-seinem Projekt oder der Voreinstellung kommt. Die einer Serie und eines Projekts
-werden über `PUT /meetings/series/{id}/assistant` und
-`PUT /meetings/projects/{id}/assistant` gesetzt.
-
 Die erste Zusammenfassung sagt ihrem Eigentümer, dass sie fertig ist, und merkt
 sich ihre Entscheidungen im Gedächtnis des Projekts oder im Gedächtnis des
 sendenden Agenten über seinen Eigentümer. Ihre Aufgaben sind Vorschläge: Der
 Eigentümer fügt sie mit einer Schaltfläche einem Aufgabenboard hinzu, einzeln oder
 die eindeutigen auf einmal. Nichts wird in einem Chat gepostet.
 
-Der Assistent folgt festen Anweisungen: Die eines Projekts, einer Serie und des
-Meetings selbst gelten alle, die weiteste zuerst. Auf der Seite eines Meetings
-stehen die Anweisungen des Eigentümers oben in der Zusammenfassung: **Anweisungen
-hinzufügen** oder **Bearbeiten** setzt die des Meetings und zeigt die, die Projekt
-und Serie schon geben. Der Dialog **Bot senden** nimmt sie ebenfalls an. Die einer Serie und eines Projekts werden über
-`PUT /meetings/series/{id}/assistant` und `PUT /meetings/projects/{id}/assistant`
-gesetzt.
+Der Assistent befolgt zuerst die Anweisungen des Projekts, dann die der Serie
+und schließlich die des Meetings. Die Anweisungen für die Serie und das Projekt
+legst du über `PUT /meetings/series/{id}/assistant` und
+`PUT /meetings/projects/{id}/assistant` fest.
+
+Im Dialog **Bot senden** kannst du Anweisungen für ein neues Meeting eingeben.
+Wenn du die Anfrage wiederholst oder einen Bot erneut zu einem laufenden Meeting
+schickst, an dem dein Bot bereits teilnimmt, bleiben die Anweisungen unverändert.
+Zum Ändern wählst du über der Zusammenfassung **Anweisungen hinzufügen** oder
+**Bearbeiten**. Dort siehst du auch die Anweisungen aus dem Projekt und der Serie.
 
 Die erste Zusammenfassung merkt sich nichts und sagt auf der Seite des Meetings,
 warum, wenn die Transkription der Aufnahme fehlschlug oder nicht laufen konnte oder

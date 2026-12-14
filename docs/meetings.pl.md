@@ -1,5 +1,5 @@
 ---
-source_sha: "ec9e44ceb3d5"
+source_sha: "82fe5a25c901"
 ---
 
 # Spotkania { #meetings }
@@ -141,12 +141,15 @@ właścicielu. Zadania są propozycjami: właściciel dodaje je do tablicy zada�
 przyciskiem, pojedynczo albo wszystkie jasne naraz. Nic nie jest publikowane w
 czacie.
 
-Asystent stosuje stałe instrukcje: projektu, serii i samego spotkania, wszystkie
-naraz, od najszerszych. Na stronie spotkania instrukcje właściciela stoją na górze
-podsumowania: **Dodaj instrukcje** albo **Edytuj** ustawia instrukcje samego
-spotkania i pokazuje te, które dają już projekt i seria. Okno **Wyślij bota** też
-je przyjmuje. Instrukcje serii i projektu ustawia się przez
+Asystent uwzględnia najpierw instrukcje projektu, potem serii, a na końcu
+samego spotkania. Instrukcje serii i projektu ustawisz przez
 `PUT /meetings/series/{id}/assistant` i `PUT /meetings/projects/{id}/assistant`.
+
+Instrukcje dla nowego spotkania możesz wpisać w oknie **Wyślij bota**.
+Jeśli ponowisz żądanie lub wyślesz bota na spotkanie, w którym Twój bot już
+uczestniczy, zapisane instrukcje pozostaną bez zmian. Aby je zmienić, wybierz
+**Dodaj instrukcje** albo **Edytuj** nad podsumowaniem. Zobaczysz tam również
+instrukcje odziedziczone z projektu i serii.
 
 Pierwsze podsumowanie niczego nie zapamiętuje i mówi dlaczego na stronie spotkania,
 gdy przepisanie nagrania się nie udało albo nie mogło się odbyć, albo gdy projekt,
