@@ -39,6 +39,7 @@ from app.repositories import (
     api_key_repo,
     eval_suite_repo,
     housekeeping_repo,
+    member_estate_repo,
     organization_repo,
     secret_references_repo,
     user_repo,
@@ -52,6 +53,7 @@ from app.schemas.housekeeping import (
     EvalSuiteUsage,
     HousekeepingChange,
     HousekeepingDependant,
+    HousekeepingEstateItem,
     HousekeepingFindingList,
     HousekeepingFindingRead,
     HousekeepingHistoryList,
@@ -59,6 +61,7 @@ from app.schemas.housekeeping import (
     HousekeepingKeepCreate,
     HousekeepingKeepList,
     HousekeepingKeepRead,
+    HousekeepingMemberEstate,
     HousekeepingMuteList,
     HousekeepingMuteRead,
     HousekeepingPlanned,
@@ -104,6 +107,7 @@ from app.services.housekeeping.history import (
     read_history,
 )
 from app.services.housekeeping.mcp_rules import OUTAGE_WINDOW, checks_per_day
+from app.services.housekeeping.member_estate import estate_of
 from app.services.housekeeping.model_rules import AgentExpensiveModel
 from app.services.housekeeping.policy import (
     RULE_TYPES,
@@ -1515,6 +1519,66 @@ class HousekeepingService:
             dependants=dependants,
             hidden_dependants=hidden,
         )
+
+    async def member_estate(
+        self, ctx: AuthContext, membership_id: UUID, *, now: datetime | None = None
+    ) -> HousekeepingMemberEstate:
+        """What an inactive member owns here, for somebody who may review them.
+
+        Raises:
+            NotFoundError: The caller may not review the member, or no open suggestion
+                says the member stopped acting here.
+        """
+        member = await self._inactive_member(ctx, membership_id)
+        now = now or datetime.now(UTC)
+        organization = await organization_repo.get_by_id(self.db, ctx.organization_id)
+        days = resolve_settings(
+            organization.housekeeping_settings if organization else None
+        ).member_inactive.days
+        since = now - timedelta(days=days)
+        estate = await estate_of(
+            self.db,
+            organization_id=ctx.organization_id,
+            user_id=member.user_id,
+            since=since,
+            now=now,
+        )
+        return HousekeepingMemberEstate(
+            membership_id=member.id,
+            user_id=member.user_id,
+            name=housekeeping_repo.resource_name(member),
+            since=since,
+            items=[
+                HousekeepingEstateItem(
+                    resource_type=entry.resource_type,
+                    resource_id=entry.resource_id,
+                    name=entry.name,
+                    others_use=entry.others_use,
+                    actions=list(entry.actions),
+                )
+                for entry in estate.entries
+            ],
+            personal=estate.personal,
+        )
+
+    async def _inactive_member(self, ctx: AuthContext, membership_id: UUID) -> OrganizationMember:
+        """The member, when the caller may review them and a suggestion to is open."""
+        member = await member_estate_repo.member(
+            self.db, organization_id=ctx.organization_id, membership_id=membership_id
+        )
+        if (
+            member is None
+            or membership_id not in await actionable_ids(self.db, ctx, "member", [membership_id])
+            or not await housekeeping_repo.open_findings(
+                self.db,
+                organization_id=ctx.organization_id,
+                resource_type="member",
+                resource_id=membership_id,
+                rule="member_inactive",
+            )
+        ):
+            raise _not_found("member", membership_id)
+        return member
 
     async def item(
         self,

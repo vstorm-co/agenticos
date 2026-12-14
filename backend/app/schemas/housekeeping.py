@@ -44,6 +44,13 @@ HousekeepingResourceType = Literal[
 """The resources the engine can show a finding about and record a Keep on; a member is
 addressed by their membership's id."""
 
+EstateResourceType = Literal[
+    "agent", "routine", "workflow", "knowledge_base", "skill", "mcp_connection", "api_key"
+]
+"""What a member's review lists: the kinds an administrator may wind down for them."""
+
+EstateAction = Literal["archive", "pause", "revoke"]
+
 UsageResourceType = Literal[
     "agent",
     "workflow",
@@ -896,3 +903,27 @@ class HousekeepingItemRead(BaseModel):
     history_total: int
     usage: ResourceUsageRead | None
     """The resource's Usage card, for the types that have one."""
+
+
+class HousekeepingEstateItem(BaseModel):
+    """One item an inactive member owns, as their review lists it."""
+
+    resource_type: EstateResourceType
+    resource_id: UUID
+    name: str
+    others_use: bool
+    """Somebody else used it inside the rule's window, or another owner's live agent binds it."""
+    actions: list[EstateAction]
+
+
+class HousekeepingMemberEstate(BaseModel):
+    """What an inactive member owns in the organization, for the people who review them."""
+
+    membership_id: UUID
+    user_id: UUID
+    name: str
+    since: datetime
+    """The start of the window "others use it" is judged in."""
+    items: list[HousekeepingEstateItem]
+    personal: int
+    """Watches and personal knowledge bases: only the member can stop them."""

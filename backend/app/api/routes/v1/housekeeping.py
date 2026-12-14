@@ -21,6 +21,7 @@ from app.schemas.housekeeping import (
     HousekeepingKeepCreate,
     HousekeepingKeepList,
     HousekeepingKeepRead,
+    HousekeepingMemberEstate,
     HousekeepingMuteList,
     HousekeepingPlannedActionList,
     HousekeepingResourceType,
@@ -246,3 +247,15 @@ async def get_housekeeping_item(
     Amounts are null for a caller who may not see spending.
     """
     return await service.item(ctx, resource_type, resource_id)
+
+
+@router.get("/members/{membership_id}/estate", response_model=HousekeepingMemberEstate)
+async def get_housekeeping_member_estate(
+    membership_id: UUID, service: HousekeepingSvc, ctx: Auth
+) -> Any:
+    """What an inactive member owns in the organization, and which of it somebody else uses.
+
+    Answers 404 unless the caller may manage members, the member is not the caller, and a
+    suggestion to review the member is open.
+    """
+    return await service.member_estate(ctx, membership_id)
