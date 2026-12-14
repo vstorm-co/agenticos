@@ -59,6 +59,8 @@ export interface Conversation {
   project_id?: string | null;
   /** `api` for a conversation an organization key's run opened (#2122). */
   origin?: "api" | "workflow" | "routine" | null;
+  /** `room` for one people share by membership (#3902); absent from older servers. */
+  kind?: "chat" | "room" | "direct";
   can_fork_routine_log?: boolean;
   /** Holds an answer the caller has not seen since they last had it open. Listings only. */
   unread?: boolean;

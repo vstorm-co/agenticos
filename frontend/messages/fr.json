@@ -3191,7 +3191,8 @@
       "rate": "Évaluer cette réponse",
       "wasHelpful": "Cela vous a-t-il aidé ?",
       "title": "Actions du message"
-    }
+    },
+    "roomComposerSoon": "Les messages dans les salons arrivent bientôt."
   },
   "common": {
     "archiveNamedConfirm": "Archiver {name} ?",
@@ -5658,6 +5659,10 @@
       "chat-agent-picker": {
         "title": "Choisissez qui répond",
         "body": "Passez d’un agent à l’autre ici même. Chacun apporte ses propres instructions, outils et connaissances, donc la même question peut recevoir une réponse très différente."
+      },
+      "chat-rooms": {
+        "title": "Salons",
+        "body": "Des conversations que vous partagez avec vos collègues. Ouvrez un salon, ou parcourez les salons ouverts et rejoignez-en un. Seules les personnes d'un salon le lisent."
       },
       "chat-approval-mode": {
         "title": "Décidez combien de fois on vous sollicite",
@@ -30074,5 +30079,50 @@
     "unexpectedEnd": "Ligne {line}, colonne {column} : le JSON se termine trop tôt. Un crochet, une accolade ou un guillemet n’est pas fermé.",
     "unexpectedCharacter": "Ligne {line}, colonne {column} : caractère inattendu.",
     "format": "Formater le JSON"
+  },
+  "rooms": {
+    "created": "Salon créé",
+    "saved": "Salon enregistré",
+    "membersAdded": "Personnes ajoutées",
+    "memberRemoved": "Retiré du salon",
+    "left": "Vous avez quitté le salon",
+    "heading": "Salons",
+    "browse": "Parcourir les salons",
+    "browseHint": "Les salons ouverts de votre organisation. Rejoignez-en un pour y lire et y écrire.",
+    "noneToJoin": "Aucun salon ouvert à rejoindre",
+    "memberCount": "{count, plural, =1 {1 personne} other {# personnes}}",
+    "join": "Rejoindre",
+    "joinRoom": "Rejoindre {name}",
+    "newRoom": "Nouveau salon",
+    "newRoomHint": "Un salon est une conversation que des personnes partagent. Seules les personnes qui en font partie le lisent.",
+    "create": "Créer le salon",
+    "name": "Nom",
+    "namePlaceholder": "p. ex. Lancement",
+    "description": "Description",
+    "descriptionPlaceholder": "À quoi sert ce salon",
+    "whoFindsIt": "Qui peut le trouver",
+    "open": "Ouvert",
+    "private": "Privé",
+    "openHint": "Tout le monde dans l'organisation peut trouver ce salon et le rejoindre. Seuls ses membres le lisent.",
+    "privateHint": "Seules les personnes que vous ajoutez sont dans ce salon. Personne d'autre ne peut le trouver.",
+    "people": "Personnes",
+    "choosePeople": "Choisir des personnes",
+    "chosen": "{count, plural, =1 {1 choisie} other {# choisies}}",
+    "options": "Options de {name}",
+    "members": "Membres",
+    "membersOf": "Personnes dans {name}",
+    "membersHint": "Tout le monde ici lit le salon. Son propriétaire ajoute et retire des personnes.",
+    "owner": "Propriétaire",
+    "add": "Ajouter",
+    "remove": "Retirer",
+    "removePerson": "Retirer {name} du salon",
+    "leave": "Quitter le salon",
+    "leaveTitle": "Quitter {name} ?",
+    "leaveHint": "Vous ne lirez plus ce salon. Un propriétaire peut vous rajouter, et vous pouvez rejoindre de nouveau un salon ouvert.",
+    "leaveOwnerHint": "Vous ne lirez plus ce salon. La personne arrivée la première après vous en devient propriétaire. S'il n'y a personne d'autre, le salon est archivé.",
+    "settings": "Paramètres",
+    "settingsOf": "Paramètres de {name}",
+    "settingsHint": "Modifiez le nom du salon, sa description et qui peut le trouver.",
+    "archive": "Archiver le salon"
   }
 }

@@ -67,6 +67,14 @@ vi.mock("@/components/triggers/new-event-trigger-dialog", () => ({
     open ? <div role="dialog" aria-label="New event trigger" /> : null,
 }));
 
+// Rooms read their own routes and the caller's permissions; `rooms-section`'s
+// integration tests cover what it draws. Here only where the sidebar puts it.
+vi.mock("@/components/rooms/rooms-section", () => ({
+  RoomsSection: ({ currentConversationId }: { currentConversationId: string | null }) => (
+    <section aria-label="Rooms" data-current={currentConversationId ?? ""} />
+  ),
+}));
+
 let urlParams = new URLSearchParams();
 vi.mock("next/navigation", () => ({
   useSearchParams: () => urlParams,
@@ -556,6 +564,8 @@ describe("what the sidebar says about the list", () => {
     );
     const grouped = mount();
     expect(await within(list()).findByRole("heading", { name: "Agents" })).toBeVisible();
+    // The rooms follow the agents, on the same terms.
+    expect(within(list()).getByRole("region", { name: "Rooms" })).toBeInTheDocument();
     grouped.unmount();
 
     useAuthStore.setState({ user: { id: "reader" } as User });
@@ -563,6 +573,7 @@ describe("what the sidebar says about the list", () => {
     mount();
     await screen.findAllByText("Quarterly numbers");
     expect(within(list()).queryByRole("heading", { name: "Agents" })).toBeNull();
+    expect(within(list()).queryByRole("region", { name: "Rooms" })).toBeNull();
   });
 
   it("files the threads started in a project under it, above the days", async () => {

@@ -1,5 +1,5 @@
 ---
-source_sha: "6a5cef59a0fe"
+source_sha: "e7653558c26e"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1311,6 +1311,18 @@ Una marca de estado aparece delante del título del chat en la lista. Los chats 
 La lista plana no tiene grupos, así que allí un chat terminado se queda en su lugar. Para ver un solo estado, elígelo en **Status** dentro de **Filter and sort**; **No status** muestra los chats a los que nadie asignó uno. El grupo **Shared with you** se oculta mientras hay un filtro de estado activo.
 
 El botón del tablero, en la parte superior de la lista, abre el **Chat board**: una columna por estado y otra para los chats sin estado, cada una con tus chats y los compartidos contigo, primero los más recientes. Arrastra una tarjeta a otra columna para cambiar su estado, o usa **Move to** en el menú de la tarjeta desde el teclado. Un chat compartido contigo solo para leer se puede abrir desde el tablero, pero no mover. Cada columna muestra sus 100 chats más recientes e indica cuántos tiene en total; los chats archivados quedan fuera.
+
+### Salas { #rooms }
+
+Una sala es una conversación que las personas comparten por pertenencia. **Salas** aparece en la lista de chats bajo tus agentes y muestra las salas en las que estás. Un candado marca una sala privada.
+
+- **Nueva sala** abre una. Dale un nombre, una descripción opcional y elige quién puede encontrarla: las salas **Abiertas** aparecen para toda la organización, que puede unirse; en las **Privadas** solo están las personas que añadas. Tú eres su propietario. Todos los roles salvo Viewer pueden abrir una sala (`rooms:create`).
+- **Explorar salas** muestra las salas abiertas en las que no estás, con su propósito y cuántas personas tiene. **Unirse** te añade a la sala y la abre.
+- El menú de una sala en la lista tiene **Miembros**: todos los que están en ella, y **Salir de la sala**. Su propietario también añade y quita personas ahí, y en **Ajustes** cambia el nombre, la descripción y la visibilidad, o la archiva.
+
+Solo las personas de una sala la leen, sea cual sea su rol, así que un administrador que no está en una sala privada no la ve. Cuando el propietario sale, pasa a serlo quien se unió primero después de él; cuando sale la última persona, la sala se archiva. Quien deja la organización deja también sus salas.
+
+Los mensajes entre personas en una sala llegan en una versión posterior; hasta entonces, una sala se abre con el cuadro de mensajes cerrado.
 
 ## Activity { #activity }
 

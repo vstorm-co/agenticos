@@ -235,3 +235,26 @@ async def test_a_room_cannot_be_shared_or_given_a_public_link(
             shared_with=None if generate_link else org.outsider.id,
             generate_link=generate_link,
         )
+
+
+async def test_a_members_metadata_says_the_conversation_is_a_room(db: AsyncSession) -> None:
+    """The console closes the composer and draws the room's header from this field;
+    a room read as a plain chat offers a box whose every message is refused."""
+    from app.schemas.conversation import ConversationRead
+
+    org = await _org(db)
+    room = await _room(db, org, title="Launch", visibility="private")
+    chat = Conversation(organization_id=org.organization.id, user_id=org.owner.id, title="Mine")
+    db.add(chat)
+    await db.flush()
+    service = ConversationService(db)
+
+    read_room = await service.get_metadata(
+        room.id, organization_id=org.organization.id, user_id=org.member.id, ctx=org.ctx(org.member)
+    )
+    read_chat = await service.get_metadata(
+        chat.id, organization_id=org.organization.id, user_id=org.owner.id, ctx=org.ctx(org.owner)
+    )
+
+    assert ConversationRead.model_validate(read_room).kind == "room"
+    assert ConversationRead.model_validate(read_chat).kind == "chat"

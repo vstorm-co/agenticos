@@ -19,12 +19,20 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- **Rooms**: conversations people share by membership. The chat list's **Rooms** section lists yours; **New room** opens an open or private one with the people you choose, and **Browse rooms** finds the open ones to join. Only members read a room, whatever their role. Owners add and remove people, rename, change visibility and archive; when the owner leaves, the earliest member takes over, and the last one out archives it. Leaving the organization leaves its rooms. `GET/POST /rooms`, `GET/PATCH /rooms/{id}`, `/rooms/{id}/members`, `/join` and `/leave` do the same over the API, and the new `rooms:create` permission is held by every role but viewer. `ConversationRead.kind` says whether a conversation is a `chat`, a `room` or a `direct` message. Messages between people in a room follow; until then a room opens with the composer closed (#3902).
+
 ### Fixed
 
 - Project and chat uploads now continue after a successful session refresh. The console resends only the rejected part and keeps the original destination and progress.
 - Agents can list, read and write project files without opening a desktop. The Sandboxes panel identifies shared project sessions, and a failed listing reports the HTTP status when available.
 - Task boards keep every card inside its column when you scroll through a long list or load more tasks.
 - In chat questions, the focus outline stays visible at the top and bottom of the answer list.
+
+### Upgrading
+
+- Migration `0468_rooms.py` adds `conversations.kind`, `description` and `visibility`, a unique room name per organization and the `conversation_members` table. Existing conversations become `chat`; no rows are copied into rooms.
 
 ## [1.123.0] - 2026-12-14
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "6a5cef59a0fe"
+source_sha: "e7653558c26e"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1261,6 +1261,18 @@ Czat może mieć status: **Do zrobienia**, **W toku** lub **Gotowe**. Ustawisz g
 Znak statusu stoi przed tytułem czatu na liście. Gotowe czaty opuszczają pasma dat i trafiają do zwiniętego pasma **Gotowe** na dole listy, więc skończona praca da się znaleźć, a nie zasłania tego, co otwarte. Nieprzeczytane, ulubione i projektowe czaty zostają w swoich pasmach. Płaska lista nie ma pasm, więc gotowy czat zostaje tam na swoim miejscu. Żeby zobaczyć jeden status, wybierz go w **Status** w **Filtruj i sortuj**; **Bez statusu** pokazuje czaty, którym nikt go nie nadał. Pasmo **Udostępnione Tobie** znika, gdy filtr statusu jest włączony.
 
 Przycisk tablicy u góry listy otwiera **Tablicę czatów**: kolumnę na każdy status i jedną na czaty bez statusu, z twoimi czatami i tymi udostępnionymi tobie, od najnowszych. Przeciągnij kartę do innej kolumny, żeby zmienić status, albo użyj **Przenieś do** w menu karty z klawiatury. Czat udostępniony tobie do podglądu otworzysz z tablicy, ale go nie przeniesiesz. Każda kolumna pokazuje 100 najnowszych czatów i podaje, ile ma ich w sumie; zarchiwizowane czaty są pominięte.
+
+### Pokoje { #rooms }
+
+Pokój to rozmowa, którą ludzie dzielą przez członkostwo. Sekcja **Pokoje** stoi na liście czatów pod twoimi agentami i pokazuje pokoje, w których jesteś. Kłódka oznacza pokój prywatny.
+
+- **Nowy pokój** otwiera pokój. Nadaj mu nazwę, opcjonalny opis i wybierz, kto może go znaleźć: pokoje **Otwarte** widzi cała organizacja i każdy może do nich dołączyć; w pokojach **Prywatnych** są tylko osoby, które dodasz. Zostajesz właścicielem. Pokój może otworzyć każda rola poza Viewer (`rooms:create`).
+- **Przeglądaj pokoje** pokazuje otwarte pokoje, w których cię nie ma, z opisem i liczbą osób. **Dołącz** dodaje cię do pokoju i go otwiera.
+- Menu pokoju na liście ma **Członkowie**: wszystkich w pokoju i **Opuść pokój**. Właściciel dodaje tam i usuwa osoby, a w **Ustawieniach** zmienia nazwę, opis i widoczność albo archiwizuje pokój.
+
+Pokój czytają tylko osoby, które w nim są, niezależnie od roli, więc administrator spoza prywatnego pokoju go nie widzi. Gdy właściciel wychodzi, właścicielem zostaje osoba, która dołączyła najwcześniej po nim; gdy wychodzi ostatnia osoba, pokój jest archiwizowany. Kto opuszcza organizację, opuszcza też jej pokoje.
+
+Wiadomości między ludźmi w pokoju pojawią się w kolejnym wydaniu; do tego czasu pokój otwiera się z zamkniętym polem wiadomości.
 
 ## Aktywność { #activity }
 

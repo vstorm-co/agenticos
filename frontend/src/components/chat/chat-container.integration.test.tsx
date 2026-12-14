@@ -2230,6 +2230,18 @@ describe("the chat container - a conversation shared with the reader", () => {
     expect(screen.queryByText("Could not verify access to this conversation")).toBeNull();
   });
 
+  it("closes the composer in a room, where people's messages arrive with the next stage", async () => {
+    // A room has no owner on the row; its members read it. Until messages from
+    // people exist, a box here would send a turn the server refuses.
+    openShared({ user_id: null, kind: "room", is_archived: false });
+    mount();
+
+    expect(
+      await screen.findByText("Messages in rooms are coming soon.", undefined, SETTLE),
+    ).toBeVisible();
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+  });
+
   it("keeps a shared routine history read-only and lets its creator continue through a fork", async () => {
     openShared({ user_id: null, origin: "routine", can_fork_routine_log: true });
     const fork = {

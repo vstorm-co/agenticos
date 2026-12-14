@@ -10420,6 +10420,10 @@
         "title": "Yanıt verecek agent’ı seçin",
         "body": "Buradan agent’larınız arasında geçiş yapın. Her agent kendi talimatlarını, araçlarını ve bilgisini getirir; aynı soru çok farklı yanıtlar alabilir."
       },
+      "chat-rooms": {
+        "title": "Odalar",
+        "body": "İş arkadaşlarınızla paylaştığınız sohbetler. Bir oda açın ya da açık odalara göz atıp katılın. Bir odayı yalnızca içindekiler okuyabilir."
+      },
       "chat-approval-mode": {
         "title": "Ne sıklıkla sorulacağını belirleyin",
         "body": "Agent’ın kendi ayarlarını izleyin, kullanabileceği her araç için onay isteyin veya onay verme izniniz varsa bu sohbetin durmadan sürmesini sağlayın. Atlanan her çağrı yine de hesabınıza kaydedilir."
@@ -12845,6 +12849,7 @@
     "queuedPaused": "Kuyruk duraklatıldı",
     "resumeQueue": "Kuyruğu sürdür",
     "routineHistoryReadOnly": "Bu rutin geçmişi salt okunurdur. Yeni bir sohbette devam etmek için yanıtı dallandır.",
+    "roomComposerSoon": "Odalarda mesajlaşma yakında geliyor.",
     "routineContinueChat": "Yeni sohbette devam et",
     "approvalNeedsItsAdminPerson": "Yalnızca bu çalıştırmanın adına işlem yaptığı kişi, dağıtım yöneticisi olarak oturum açtığında onaylayabilir. Reddedebilirsiniz.",
     "environmentView": {
@@ -28816,5 +28821,50 @@
     "unexpectedEnd": "Satır {line}, sütun {column}: JSON erken bitiyor. Bir köşeli ayraç, küme parantezi veya tırnak kapatılmamış.",
     "unexpectedCharacter": "Satır {line}, sütun {column}: beklenmeyen karakter.",
     "format": "JSON’u biçimlendir"
+  },
+  "rooms": {
+    "created": "Oda oluşturuldu",
+    "saved": "Oda kaydedildi",
+    "membersAdded": "Kişiler eklendi",
+    "memberRemoved": "Odadan çıkarıldı",
+    "left": "Odadan ayrıldınız",
+    "heading": "Odalar",
+    "browse": "Odalara göz at",
+    "browseHint": "Kuruluşunuzdaki açık odalar. Okumak ve yazmak için birine katılın.",
+    "noneToJoin": "Katılınacak açık oda yok",
+    "memberCount": "{count, plural, =1 {1 kişi} other {# kişi}}",
+    "join": "Katıl",
+    "joinRoom": "{name} odasına katıl",
+    "newRoom": "Yeni oda",
+    "newRoomHint": "Oda, kişilerin paylaştığı bir sohbettir. Yalnızca içindekiler okuyabilir.",
+    "create": "Oda oluştur",
+    "name": "Ad",
+    "namePlaceholder": "ör. Lansman",
+    "description": "Açıklama",
+    "descriptionPlaceholder": "Odanın amacı",
+    "whoFindsIt": "Kimler bulabilir",
+    "open": "Açık",
+    "private": "Özel",
+    "openHint": "Kuruluştaki herkes bu odayı bulup katılabilir. Yalnızca üyeler okuyabilir.",
+    "privateHint": "Bu odada yalnızca eklediğiniz kişiler var. Başka kimse bulamaz.",
+    "people": "Kişiler",
+    "choosePeople": "Kişi seçin",
+    "chosen": "{count, plural, =1 {1 seçildi} other {# seçildi}}",
+    "options": "{name} seçenekleri",
+    "members": "Üyeler",
+    "membersOf": "{name} odasındaki kişiler",
+    "membersHint": "Buradaki herkes odayı okur. Sahibi kişi ekler ve çıkarır.",
+    "owner": "Sahip",
+    "add": "Ekle",
+    "remove": "Çıkar",
+    "removePerson": "{name} kişisini odadan çıkar",
+    "leave": "Odadan ayrıl",
+    "leaveTitle": "{name} odasından ayrılsın mı?",
+    "leaveHint": "Bu odayı artık okumayacaksınız. Bir sahip sizi yeniden ekleyebilir, açık bir odaya yeniden katılabilirsiniz.",
+    "leaveOwnerHint": "Bu odayı artık okumayacaksınız. Sizden sonra ilk katılan kişi odanın sahibi olur. Odada başka kimse yoksa oda arşivlenir.",
+    "settings": "Ayarlar",
+    "settingsOf": "{name} ayarları",
+    "settingsHint": "Odanın adını, açıklamasını ve kimlerin bulabileceğini değiştirin.",
+    "archive": "Odayı arşivle"
   }
 }

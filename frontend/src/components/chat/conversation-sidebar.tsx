@@ -21,6 +21,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useConversations } from "@/hooks";
 import { ConversationSearchDialog } from "@/components/chat/conversation-search-dialog";
 import { AgentPresenceRail, AgentPresenceSection } from "@/components/chat/agent-presence-section";
+import { RoomsSection } from "@/components/rooms/rooms-section";
 import {
   Button,
   Dialog,
@@ -1006,6 +1007,11 @@ function ConversationList({
               onNavigate?.();
             }}
           />
+        )}
+        {/* The rooms the reader is in, under the agents: people they share a
+            conversation with, on the same terms as the section above. */}
+        {!isArchivedView && !isFiltered && !flat && (
+          <RoomsSection currentConversationId={currentConversationId} onOpenRoom={handleSelect} />
         )}
         {isLoading && conversations.length === 0 ? (
           <div className="space-y-2 py-2">

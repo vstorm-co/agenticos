@@ -323,7 +323,9 @@ export function ChatContainer({
   const sharedConversation = useSharedConversation(currentConversationId);
   const isArchived = listed?.is_archived ?? access.archived;
   const viewOnly = access.viewOnly;
-  const readOnly = isArchived || viewOnly || !accessKnown;
+  // Nobody writes in a room through the agent path; people's messages are their own (#3902).
+  const inRoom = (access.conversation?.kind ?? listed?.kind) === "room";
+  const readOnly = isArchived || viewOnly || inRoom || !accessKnown;
 
   // The one agent a conversation used, when it used exactly one. Recovered from the
   // conversation rather than the message, which is the only source history has left.
@@ -986,7 +988,9 @@ export function ChatContainer({
               ? "checking"
               : (listed?.origin ?? access.conversation?.origin) === "routine"
                 ? "routine"
-                : undefined
+                : inRoom
+                  ? "room"
+                  : undefined
         }
         onRetryAccess={access.retry}
         sendMessage={send}
@@ -1133,7 +1137,7 @@ interface ChatUIProps {
   ownConversation?: Conversation | null;
   viewOnly?: boolean;
   readOnly: boolean;
-  accessState?: "checking" | "error" | "routine";
+  accessState?: "checking" | "error" | "routine" | "room";
   onRetryAccess: () => void;
   sendMessage: (
     content: string,

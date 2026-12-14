@@ -1234,6 +1234,18 @@ A status mark sits before the chat's title in the list. Done chats leave their d
 
 The board button at the top of the list opens the **Chat board**: one column per status and one for chats without a status, each holding your own chats and those shared with you, newest first. Drag a card to another column to change its status, or use **Move to** in the card's menu from the keyboard. A chat shared with you to view can be opened from the board but not moved. Each column shows its newest 100 chats and says how many it holds in all; archived chats are left out.
 
+### Rooms { #rooms }
+
+A room is a conversation people share by membership. **Rooms** sits in the chat list under your agents and lists the rooms you are in. A lock marks a private one.
+
+- **New room** opens one. Give it a name, an optional description, and choose who can find it: **Open** rooms are listed to everyone in the organization, who can join them; **Private** rooms hold only the people you add. You are its owner. Every role but Viewer can open a room (`rooms:create`).
+- **Browse rooms** lists the open rooms you are not in, with what each is for and how many people are in it. **Join** puts you in the room and opens it.
+- A room's menu in the list has **Members**: everybody in it, and **Leave room**. Its owner also adds and removes people there, and changes its name, description and visibility, or archives it, under **Settings**.
+
+Only the people in a room read it, whatever their role, so an administrator who is not in a private room does not see it. When the owner leaves, the person who joined first after them becomes the owner; when the last person leaves, the room is archived. A person who leaves the organization leaves its rooms with it.
+
+Messages between people in a room arrive in a later release; until then a room opens with the composer closed.
+
 ## Activity { #activity }
 
 Open **RAG** to see model calls for indexing, search and embedding tests. Filter by period and operation, then select a row to inspect the input, image, generated text or embedding vectors. Calls from before the upgrade have no individual recording. The list requires `runs:view` and rechecks access to the source knowledge base.
