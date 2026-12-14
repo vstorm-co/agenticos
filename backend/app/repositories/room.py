@@ -1,12 +1,14 @@
 """Rooms as conversations: creating, finding and listing them (#3902)."""
 
+from collections.abc import Collection
 from typing import Any
 from uuid import UUID
 
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models.conversation import Conversation
+from app.db.models.conversation import Conversation, Message
+from app.db.models.conversation_last_read import ConversationLastRead
 from app.repositories.conversation_member import is_member
 
 
@@ -84,3 +86,43 @@ async def listing(
         query = query.where(Conversation.is_archived.is_(False))
     query = query.order_by(func.lower(Conversation.title), Conversation.id)
     return list(await db.scalars(query))
+
+
+async def news(
+    db: AsyncSession, *, user_id: UUID, room_ids: Collection[UUID]
+) -> dict[UUID, tuple[int, bool]]:
+    """Per room: how many messages this reader has not read, and whether one names them.
+
+    Unread is anything written after their last read that they did not write
+    themselves - a teammate's message as much as an agent's answer. One query
+    for the page; a room with nothing new is absent. Asked only for the rooms
+    the reader is in: anybody else reads none of it.
+    """
+    if not room_ids:
+        return {}
+    names_them = Message.parts.contains(
+        [{"type": "mention", "mention_kind": "member", "mention_id": str(user_id)}]
+    )
+    rows = await db.execute(
+        select(
+            Message.conversation_id,
+            func.count(),
+            func.coalesce(func.bool_or(names_them), False),
+        )
+        .outerjoin(
+            ConversationLastRead,
+            (ConversationLastRead.conversation_id == Message.conversation_id)
+            & (ConversationLastRead.user_id == user_id),
+        )
+        .where(
+            Message.conversation_id.in_(list(room_ids)),
+            Message.role.in_(("user", "assistant")),
+            Message.author_user_id.is_distinct_from(user_id),
+            or_(
+                ConversationLastRead.read_at.is_(None),
+                Message.created_at > ConversationLastRead.read_at,
+            ),
+        )
+        .group_by(Message.conversation_id)
+    )
+    return {room_id: (count, bool(named)) for room_id, count, named in rows.all()}

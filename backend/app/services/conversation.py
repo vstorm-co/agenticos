@@ -1639,15 +1639,19 @@ class ConversationService:
         A project chat's console turn naming nobody is one whose writer's
         account has since gone - every earlier one was given its owner by
         `0141_message_author_user.py` - and says so, rather than reading as the reader's own
-        "You" or as whoever started the thread.
+        "You" or as whoever started the thread. A room's turns are all
+        somebody's and none is an owner's (#3902), so the same holds there.
         """
-        in_project = getattr(conversation, "project_id", None) is not None
+        several_people = (
+            getattr(conversation, "project_id", None) is not None
+            or getattr(conversation, "kind", "chat") == "room"
+        )
         authored = []
         for msg in messages:
             author_id = getattr(msg, "author_user_id", None)
             if author_id is not None:
                 authored.append((msg, author_id))
-            elif in_project and _a_persons_turn(msg):
+            elif several_people and _a_persons_turn(msg):
                 msg.sender_gone = True  # ty: ignore[missing-attribute]
         if not authored:
             return

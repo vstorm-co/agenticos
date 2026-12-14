@@ -1244,7 +1244,9 @@ A room is a conversation people share by membership. **Rooms** sits in the chat 
 
 Only the people in a room read it, whatever their role, so an administrator who is not in a private room does not see it. When the owner leaves, the person who joined first after them becomes the owner; when the last person leaves, the room is archived. A person who leaves the organization leaves its rooms with it.
 
-Messages between people in a room arrive in a later release; until then a room opens with the composer closed.
+The people in a room write to each other in it. A message goes to every member at once and no agent answers it; agents join rooms in a later release, so naming one with `@` is refused. Naming a member with `@` tells them in [the bell](#the-bell). Somebody named who is not in the room is only named: they are not told and the room is not shared with them.
+
+A room's row in the list counts the messages you have not read since you last opened it, with an `@` when one of them names you; opening the room reads them. A room's message is text only, with no attachments.
 
 ## Activity { #activity }
 

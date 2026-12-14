@@ -83,7 +83,13 @@ import {
 } from "@/lib/delegations";
 import { latestBrowserTabs, applyBrowserFrame, type Browse } from "@/lib/browse";
 import { useBrowserPanelStore } from "@/stores/browser-panel-store";
-import { buildAssistantParts, replyFromWire, type WireReply } from "@/lib/conversation-to-chat";
+import {
+  buildAssistantParts,
+  conversationMessageToChatMessage,
+  replyFromWire,
+  type RawMessage,
+  type WireReply,
+} from "@/lib/conversation-to-chat";
 import { usePublicConfig } from "@/components/public-config/public-config-provider";
 import { toast } from "sonner";
 
@@ -160,6 +166,14 @@ interface UseChatOptions {
    * the model it is context, and the page's content never leaves the browser.
    */
   page?: string | null;
+  /**
+   * The open conversation is a room (#3902): a message is a person's words for
+   * its members, sent as a `room_message` frame and answered by nobody, so it
+   * starts no turn and waits for none.
+   */
+  inRoom?: boolean;
+  /** A teammate's message landed in the open room: it is being read as it arrives. */
+  onRoomMessageHeard?: (conversationId: string) => void;
 }
 
 /** What the test panel runs: the unpublished draft, or an environment (null is the default). */
@@ -236,7 +250,21 @@ export function useChat(options: UseChatOptions = {}) {
     testing,
     workspaceTarget = "agent",
     page = null,
+    inRoom = false,
+    onRoomMessageHeard,
   } = options;
+  const onRoomMessageHeardRef = useRef(onRoomMessageHeard);
+  useEffect(() => {
+    onRoomMessageHeardRef.current = onRoomMessageHeard;
+  }, [onRoomMessageHeard]);
+  // Read at send time, so a message goes the way of the conversation it is sent in.
+  const inRoomRef = useRef(inRoom);
+  useEffect(() => {
+    inRoomRef.current = inRoom;
+  }, [inRoom]);
+  // Room messages sent from this tab and not yet saved, by their client id: a
+  // refusal puts the message back in the queue, saying why.
+  const roomPendingRef = useRef(new Map<string, QueuedMessage>());
   // Read at send time, like the model and the approval mode below.
   const testingRef = useRef<ChatTesting | undefined>(testing);
   useEffect(() => {
@@ -977,6 +1005,41 @@ export function useChat(options: UseChatOptions = {}) {
           }
           break;
         }
+        case "room_message": {
+          const data = wsEvent.data as { conversation_id: string; message: RawMessage };
+          const wire = data.message;
+          const writer = wire.sender?.user_id;
+          // Their message is here, so they are no longer writing it.
+          if (writer) setTyping((list) => list.filter((entry) => entry.person.user_id !== writer));
+          if (wire.client_message_id) roomPendingRef.current.delete(wire.client_message_id);
+          if (conversationApi.getState().currentConversationId !== data.conversation_id) break;
+          if (chatApi.getState().messages.some((message) => message.id === wire.id)) break;
+          const local = wire.client_message_id
+            ? chatApi
+                .getState()
+                .messages.find(
+                  (message) =>
+                    message.isTemporaryId &&
+                    message.clientMessageId === wire.client_message_id &&
+                    message.sender?.user_id === writer,
+                )
+            : undefined;
+          if (local) {
+            updateMessage(local.id, (message) => ({
+              ...message,
+              id: wire.id,
+              isTemporaryId: false,
+              renderKey: message.renderKey ?? message.id,
+            }));
+            break;
+          }
+          addMessage({
+            ...conversationMessageToChatMessage(wire),
+            conversationId: data.conversation_id,
+          });
+          onRoomMessageHeardRef.current?.(data.conversation_id);
+          break;
+        }
         case "turn_prompt": {
           const data = wsEvent.data as {
             conversation_id: string;
@@ -1593,6 +1656,19 @@ export function useChat(options: UseChatOptions = {}) {
 
         case "error": {
           const { message, code } = wsEvent.data as { message: string; code?: string };
+          if (code === "room_message_refused") {
+            // A room's message, not a turn: back in the queue saying why, and
+            // nothing a turn holds is touched.
+            const { client_message_id: refusedId } = wsEvent.data as {
+              client_message_id?: string | null;
+            };
+            const pending = refusedId ? roomPendingRef.current.get(refusedId) : undefined;
+            if (!pending) break;
+            roomPendingRef.current.delete(pending.id);
+            chatApi.getState().removeMessage(pending.id);
+            setQueue([{ ...pending, refused: message }, ...messageQueueRef.current]);
+            break;
+          }
           if (
             code !== "message_save_failed" &&
             followingRef.current === null &&
@@ -2253,6 +2329,53 @@ export function useChat(options: UseChatOptions = {}) {
   }, [hasAccessToken, connect, disconnect]);
 
   /** Send one message as a turn; answers the id of its bubble on the transcript. */
+  /**
+   * Send a person's message to the room: drawn at once as theirs, settled when
+   * the room hands it back saved, and back in the queue saying why if refused.
+   * None of a turn's state is touched - nobody answers it.
+   */
+  const sendInRoom = useCallback(
+    (content: string, mentions?: Mentionable[]): string => {
+      const id = clientId();
+      const replyTo = chatApi.getState().replyTo;
+      chatApi.getState().setReplyTo(null);
+      const author = useAuthStore.getState().user;
+      addMessage({
+        id,
+        clientMessageId: id,
+        sender: author
+          ? {
+              user_id: author.id,
+              name: author.full_name || author.email,
+              has_avatar: !!author.avatar_url,
+              avatar_color: author.avatar_color ?? null,
+            }
+          : undefined,
+        role: "user",
+        content,
+        timestamp: new Date(),
+        conversationId: conversationId || undefined,
+        isTemporaryId: true,
+        replyTo: replyTo ?? undefined,
+        mentions,
+      });
+      roomPendingRef.current.set(id, { id, content, mentions });
+      sendMessage({
+        type: "room_message",
+        conversation_id: conversationId,
+        message: content,
+        client_message_id: id,
+        ...(replyTo ? { reply_to: replyTo.messageId } : {}),
+        // A room is reached by joining it: naming somebody never shares it.
+        ...(mentions?.length
+          ? { mentions: mentions.map((mention) => ({ kind: mention.kind, id: mention.id })) }
+          : {}),
+      });
+      return id;
+    },
+    [chatApi, addMessage, sendMessage, conversationId],
+  );
+
   const doSend = useCallback(
     (
       content: string,
@@ -2261,6 +2384,7 @@ export function useChat(options: UseChatOptions = {}) {
       mentions?: Mentionable[],
       agentOverride?: string | null,
     ): string => {
+      if (inRoomRef.current) return sendInRoom(content, mentions);
       stoppedMessageIdRef.current = null;
       resumedRunIdRef.current = undefined;
       stopConfirmedRef.current = false;
@@ -2449,6 +2573,7 @@ export function useChat(options: UseChatOptions = {}) {
       updateMessage,
       setCurrentMessageId,
       sendMessage,
+      sendInRoom,
       conversationId,
       // The store action that shuts the browse panel when this turn ends the
       // previous one's browse. Stable, and listed rather than omitted.
@@ -4151,7 +4276,8 @@ export function useChat(options: UseChatOptions = {}) {
         return;
       setQueue(messageQueueRef.current.slice(1));
       const bubbleId = doSend(next.content, next.fileIds, next.files, next.mentions, next.agentId);
-      unconfirmedRef.current = { message: next, bubbleId };
+      // A room's message is tracked by its own pending entry, not as a turn.
+      if (!inRoomRef.current) unconfirmedRef.current = { message: next, bubbleId };
     }, 100);
     queuedSendTimer.current = timer;
     return () => {

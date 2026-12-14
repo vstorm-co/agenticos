@@ -12849,7 +12849,7 @@
     "queuedPaused": "Kuyruk duraklatıldı",
     "resumeQueue": "Kuyruğu sürdür",
     "routineHistoryReadOnly": "Bu rutin geçmişi salt okunurdur. Yeni bir sohbette devam etmek için yanıtı dallandır.",
-    "roomComposerSoon": "Odalarda mesajlaşma yakında geliyor.",
+    "roomEmpty": "Burada henüz bir şey yok. Odaya ilk mesajı yazın.",
     "routineContinueChat": "Yeni sohbette devam et",
     "approvalNeedsItsAdminPerson": "Yalnızca bu çalıştırmanın adına işlem yaptığı kişi, dağıtım yöneticisi olarak oturum açtığında onaylayabilir. Reddedebilirsiniz.",
     "environmentView": {
@@ -28835,6 +28835,8 @@
     "memberCount": "{count, plural, =1 {1 kişi} other {# kişi}}",
     "join": "Katıl",
     "joinRoom": "{name} odasına katıl",
+    "unread": "{count, plural, =1 {1 okunmamış mesaj} other {# okunmamış mesaj}}",
+    "unreadMentioned": "{count, plural, =1 {1 okunmamış mesaj, sizden bahsediyor} other {# okunmamış mesaj, biri sizden bahsediyor}}",
     "newRoom": "Yeni oda",
     "newRoomHint": "Oda, kişilerin paylaştığı bir sohbettir. Yalnızca içindekiler okuyabilir.",
     "create": "Oda oluştur",

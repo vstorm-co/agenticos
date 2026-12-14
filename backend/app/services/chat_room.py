@@ -39,6 +39,7 @@ PRESENCE = "presence"
 TURN_BEGUN = "turn_begun"
 TYPING = "typing"
 NEXT_STEPS = "next_steps"
+MESSAGE = "message"
 
 _redis: RedisClient | None = None
 
@@ -161,6 +162,17 @@ async def next_steps(conversation_id: str, message_id: str, steps: list[str]) ->
     await _announce(conversation_id, NEXT_STEPS, message_id=message_id, steps=steps)
 
 
+async def message(conversation_id: str, payload: dict[str, Any], *, socket: str) -> None:
+    """Hand a room's new message to everybody with it open (#3902). Never raises.
+
+    Said after the message is committed, so whoever reads it next finds it in the
+    transcript too: one lost here is a message the others see on their next
+    load rather than as it arrives. `socket` is the sending tab's, which shows
+    its message already and is not told it twice.
+    """
+    await _announce(conversation_id, MESSAGE, message=payload, socket=socket)
+
+
 async def _announce(conversation_id: str, kind: str, **fields: Any) -> None:
     if _redis is None:
         return
@@ -176,7 +188,7 @@ async def _announce(conversation_id: str, kind: str, **fields: Any) -> None:
 
 
 async def events(conversation_id: str) -> AsyncGenerator[dict[str, Any]]:
-    """What happens in the room from now on: people coming and going, typing, turns beginning."""
+    """What happens in the room from now on: people coming and going, typing, writing, turns."""
     if _redis is None:
         return
     pubsub = _redis.raw.pubsub(ignore_subscribe_messages=True)
@@ -202,6 +214,7 @@ async def events(conversation_id: str) -> AsyncGenerator[dict[str, Any]]:
                 TURN_BEGUN,
                 TYPING,
                 NEXT_STEPS,
+                MESSAGE,
             ):
                 yield event
     finally:

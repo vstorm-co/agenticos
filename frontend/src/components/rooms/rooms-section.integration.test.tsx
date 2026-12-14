@@ -77,6 +77,25 @@ describe("the rooms section", () => {
     expect(onOpenRoom).toHaveBeenCalledWith("r-launch");
   });
 
+  it("counts what I have not read in a room, says when it mentions me, and not in the open one", async () => {
+    rooms = [
+      room({ id: "r-launch", name: "Launch", unread_count: 3, mentioned: true }),
+      room({ id: "r-board", name: "Board", unread_count: 1 }),
+      room({ id: "r-quiet", name: "Quiet", unread_count: 0 }),
+      room({ id: "r-open", name: "Open", unread_count: 5 }),
+    ];
+    renderSection(vi.fn(), "r-open");
+
+    const list = await screen.findByRole("list", { name: "Rooms" });
+    await within(list).findAllByRole("listitem");
+    const counts = within(list).getAllByRole("status");
+    expect(counts.map((count) => count.getAttribute("aria-label"))).toEqual([
+      "3 unread messages, one mentions you",
+      "1 unread message",
+    ]);
+    expect(counts.map((count) => count.textContent)).toEqual(["@3", "1"]);
+  });
+
   it("offers a new room only to somebody who may create one", async () => {
     renderSection();
     expect(await screen.findByRole("button", { name: "New room" })).toBeVisible();

@@ -52,6 +52,23 @@ export function RoomRow({
           <Hash className="text-muted-foreground size-3.5 shrink-0" aria-hidden />
         )}
         <span className="min-w-0 flex-1 truncate">{room.name}</span>
+        {/* What arrived while the reader was elsewhere; not on the open room,
+            which is being read as it arrives. */}
+        {room.unread_count > 0 && !current && (
+          <span
+            role="status"
+            aria-label={t(room.mentioned ? "unreadMentioned" : "unread", {
+              count: room.unread_count,
+            })}
+            className={cn(
+              "shrink-0 rounded-full px-1.5 text-xs leading-5 font-medium tabular-nums",
+              room.mentioned ? "bg-action text-action-foreground" : "bg-muted text-foreground",
+            )}
+          >
+            {room.mentioned && "@"}
+            {room.unread_count}
+          </span>
+        )}
       </button>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>

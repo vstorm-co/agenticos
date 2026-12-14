@@ -177,13 +177,16 @@ class TestAPageOfRooms:
 
 
 class TestWhatTheRoomHears:
-    async def test_people_typing_and_turns_are_heard_and_nothing_else(self, store: _Store) -> None:
+    async def test_people_typing_writing_and_turns_are_heard_and_nothing_else(
+        self, store: _Store
+    ) -> None:
         anna = uuid4()
         channel = f"room:{ROOM}:events"
         await chat_room.join(ROOM, anna, "tab")
         await chat_room.typing(ROOM, anna)
         await chat_room.turn_begun(ROOM, anna)
         await chat_room.next_steps(ROOM, "message-1", ["Make a table"])
+        await chat_room.message(ROOM, {"id": "message-2", "content": "Friday?"}, socket="tab")
         store.published += [(channel, "not json"), (channel, '{"type": "other"}')]
         store.published.append((f"room:{uuid4()}:events", '{"type": "presence"}'))
 
@@ -194,6 +197,11 @@ class TestWhatTheRoomHears:
             {"type": chat_room.TYPING, "by": str(anna)},
             {"type": chat_room.TURN_BEGUN, "by": str(anna)},
             {"type": chat_room.NEXT_STEPS, "message_id": "message-1", "steps": ["Make a table"]},
+            {
+                "type": chat_room.MESSAGE,
+                "message": {"id": "message-2", "content": "Friday?"},
+                "socket": "tab",
+            },
         ]
 
     async def test_a_publish_that_fails_is_swallowed_and_said(self, store: _Store) -> None:

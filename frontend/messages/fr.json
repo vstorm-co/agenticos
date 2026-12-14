@@ -3192,7 +3192,7 @@
       "wasHelpful": "Cela vous a-t-il aidé ?",
       "title": "Actions du message"
     },
-    "roomComposerSoon": "Les messages dans les salons arrivent bientôt."
+    "roomEmpty": "Rien ici pour l'instant. Écrivez le premier message du salon."
   },
   "common": {
     "archiveNamedConfirm": "Archiver {name} ?",
@@ -30093,6 +30093,8 @@
     "memberCount": "{count, plural, =1 {1 personne} other {# personnes}}",
     "join": "Rejoindre",
     "joinRoom": "Rejoindre {name}",
+    "unread": "{count, plural, =1 {1 message non lu} other {# messages non lus}}",
+    "unreadMentioned": "{count, plural, =1 {1 message non lu, il vous mentionne} other {# messages non lus, l'un d'eux vous mentionne}}",
     "newRoom": "Nouveau salon",
     "newRoomHint": "Un salon est une conversation que des personnes partagent. Seules les personnes qui en font partie le lisent.",
     "create": "Créer le salon",

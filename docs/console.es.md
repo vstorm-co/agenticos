@@ -1,5 +1,5 @@
 ---
-source_sha: "e7653558c26e"
+source_sha: "a05ef6f89270"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1322,7 +1322,9 @@ Una sala es una conversación que las personas comparten por pertenencia. **Sala
 
 Solo las personas de una sala la leen, sea cual sea su rol, así que un administrador que no está en una sala privada no la ve. Cuando el propietario sale, pasa a serlo quien se unió primero después de él; cuando sale la última persona, la sala se archiva. Quien deja la organización deja también sus salas.
 
-Los mensajes entre personas en una sala llegan en una versión posterior; hasta entonces, una sala se abre con el cuadro de mensajes cerrado.
+Las personas de una sala se escriben entre sí en ella. Un mensaje llega a la vez a todos los miembros y ningún agente lo responde; los agentes llegan a las salas en una versión posterior, así que nombrar a uno con `@` se rechaza. Nombrar a un miembro con `@` le avisa en [la campana](#the-bell). Alguien nombrado que no está en la sala solo queda nombrado: no recibe aviso y la sala no se comparte con esa persona.
+
+La fila de una sala en la lista cuenta los mensajes que no has leído desde la última vez que la abriste, con una `@` cuando alguno te nombra; abrir la sala los marca como leídos. Un mensaje de sala es solo texto, sin adjuntos.
 
 ## Activity { #activity }
 

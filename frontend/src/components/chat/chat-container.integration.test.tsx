@@ -2230,16 +2230,68 @@ describe("the chat container - a conversation shared with the reader", () => {
     expect(screen.queryByText("Could not verify access to this conversation")).toBeNull();
   });
 
-  it("closes the composer in a room, where people's messages arrive with the next stage", async () => {
-    // A room has no owner on the row; its members read it. Until messages from
-    // people exist, a box here would send a turn the server refuses.
+  it("lets a room's members write to each other, with nobody to pick to answer", async () => {
+    // A room has no owner on the row; its members read and write it.
+    const user = userEvent.setup();
     openShared({ user_id: null, kind: "room", is_archived: false });
     mount();
 
+    const editor = await screen.findByRole("textbox", undefined, SETTLE);
+    await waitFor(() => expect(editor).not.toHaveAttribute("aria-disabled", "true"), SETTLE);
+    expect(screen.queryByRole("button", { name: /^Agent: / })).toBeNull();
+    expect(screen.queryByText("Messages in rooms are coming soon.")).toBeNull();
+
+    await user.type(editor, "Friday works{Enter}");
+    const sentFrames = socket.send.mock.calls.map(([frame]) => frame as Record<string, unknown>);
+    expect(sentFrames).toContainEqual(
+      expect.objectContaining({
+        type: "room_message",
+        conversation_id: "c-theirs",
+        message: "Friday works",
+      }),
+    );
+    expect(sentFrames.some((frame) => frame.type === undefined && "agent_id" in frame)).toBe(false);
+  });
+
+  it("asks for the first message in an empty room, not for a question to an agent", async () => {
+    openShared({ user_id: null, kind: "room", is_archived: false });
+    useConversationStore.getState().setCurrentMessages([]);
+    mount();
+
     expect(
-      await screen.findByText("Messages in rooms are coming soon.", undefined, SETTLE),
+      await screen.findByText(
+        "Nothing here yet. Write the first message to the room.",
+        undefined,
+        SETTLE,
+      ),
     ).toBeVisible();
-    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+  });
+
+  it("reads a teammate's room message as it arrives in the open room", async () => {
+    openShared({ user_id: null, kind: "room", is_archived: false });
+    mount();
+    await screen.findByRole("textbox", undefined, SETTLE);
+    await waitFor(() =>
+      expect(apiClient.post).toHaveBeenCalledWith("/conversations/c-theirs/read", {}),
+    );
+    vi.mocked(apiClient.post).mockClear();
+
+    receive("room_message", {
+      conversation_id: "c-theirs",
+      message: {
+        id: "m-2",
+        conversation_id: "c-theirs",
+        role: "user",
+        content: "Shipping Friday?",
+        created_at: "2026-11-06T10:05:00Z",
+        sender: { user_id: "u-anna", name: "Anna", has_avatar: false, avatar_color: null },
+      },
+    });
+
+    expect(await screen.findByText("Shipping Friday?")).toBeVisible();
+    await waitFor(() =>
+      expect(apiClient.post).toHaveBeenCalledWith("/conversations/c-theirs/read", {}),
+    );
   });
 
   it("keeps a shared routine history read-only and lets its creator continue through a fork", async () => {

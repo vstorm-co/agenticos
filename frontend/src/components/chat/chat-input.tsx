@@ -280,6 +280,11 @@ interface ChatInputProps {
    * keep the message in the box unsent.
    */
   confirmMentions?: (mentions: Mentionable[]) => Promise<Mentionable[] | null>;
+  /**
+   * A message here is words alone, as in a room (#3902): nothing to attach,
+   * a pasted or handed-in file is not taken, and a long paste stays text.
+   */
+  textOnly?: boolean;
 }
 
 /** Files to attach from outside the composer, once per `id`, and words to go with them. */
@@ -328,6 +333,7 @@ export function ChatInput({
   onDictateStarted,
   onListeningChange,
   incoming = null,
+  textOnly = false,
   agentId = null,
   mentionsFromDraft = false,
   agentName,
@@ -1009,11 +1015,17 @@ export function ChatInput({
 
   const attachedIncoming = useRef<number | null>(null);
   useEffect(() => {
-    if (confirmingMentions || incoming === null || attachedIncoming.current === incoming.id) return;
+    if (
+      textOnly ||
+      confirmingMentions ||
+      incoming === null ||
+      attachedIncoming.current === incoming.id
+    )
+      return;
     attachedIncoming.current = incoming.id;
     void uploadFiles(incoming.files);
     if (incoming.text) editorRef.current?.focus({ preventScroll: true });
-  }, [confirmingMentions, incoming, uploadFiles]);
+  }, [textOnly, confirmingMentions, incoming, uploadFiles]);
 
   // The phone app (#2097): a tile in "+" opens the app's own picker for it,
   // and opening the chat offers a photo taken a moment ago - both drawn by the
@@ -1078,6 +1090,7 @@ export function ChatInput({
         e.preventDefault();
         return;
       }
+      if (textOnly) return;
       const pastedFiles = Array.from(e.clipboardData.files);
       if (pastedFiles.length > 0) {
         e.preventDefault();
@@ -1092,7 +1105,7 @@ export function ChatInput({
         pasted: true,
       });
     },
-    [uploadFiles],
+    [textOnly, uploadFiles],
   );
 
   const handleFileSelect = useCallback(
@@ -1316,7 +1329,7 @@ export function ChatInput({
           className="hidden"
         />
         <ComposerSheet
-          onAttach={attach}
+          onAttach={textOnly ? undefined : attach}
           // Offer dictation in the menu only while its button is absent.
           onVoice={primary === "mic" || showDictate ? undefined : toggleDictation}
           onProject={onProject}

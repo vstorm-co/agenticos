@@ -73,6 +73,7 @@ from app.schemas.conversation import (
     MessagePart,
 )
 from app.schemas.mention import Mentionable, MentionRequest
+from app.schemas.room import RoomMessagePost
 from app.services import chat_room, live_turn, redis_view
 from app.services.agent import (
     PersistedPrompt,
@@ -108,6 +109,7 @@ from app.services.deployment_settings import DeploymentSettingsService
 from app.services.notifications import NotificationService
 from app.services.onboarding import OnboardingService
 from app.services.parked_runs import run_result
+from app.services.room import RoomService
 from app.services.run_stream import RunFrames
 from app.services.shipped_agents import ShippedAgentService
 from app.services.usage_report import usage_frame
@@ -637,6 +639,15 @@ class AgentSession:
                 await chat_room.typing(self._room, self.user.id)
             return
 
+        if msg_type == "room_message":
+            # Its own path, not a turn's: a person's words for a room's members,
+            # answered by nobody, so it neither waits behind this socket's agent
+            # turn nor starts one (#3902).
+            if not await self._reauthorize():
+                return
+            await self._post_in_room(data)
+            return
+
         if msg_type is not None:
             return
 
@@ -1113,12 +1124,16 @@ class AgentSession:
         message_id: UUID,
         text: str,
         refs: list[MentionRequest],
+        *,
+        in_turn: bool = True,
     ) -> None:
         """Notify the teammates a written turn names, sharing the chat where asked (#3746).
 
         In a transaction of its own, after the turn's: the notice links to a
         message that has to exist. Whoever could not be told is said to the
-        author, whose message already went out.
+        author, whose message already went out - as part of the turn, for
+        whoever follows it, or, for a room's message (`in_turn=False`), to this
+        socket alone.
         """
         async with get_db_context() as db:
             mfa_verified = False
@@ -1139,7 +1154,80 @@ class AgentSession:
                 mfa_verified=mfa_verified,
             )
         if delivery.unreached:
-            await self._emit("mentions_unreached", {"names": delivery.unreached})
+            unreached = {"names": delivery.unreached}
+            if in_turn:
+                await self._emit("mentions_unreached", unreached)
+            else:
+                await send_event(self.websocket, "mentions_unreached", unreached)
+
+    async def _post_in_room(self, data: dict[str, Any]) -> None:
+        """Write a person's message into a room, then hand it to the room.
+
+        Committed before anybody is told, so whoever opens the room next finds
+        it in the transcript; the writing tab is shown it directly as well, so a
+        Redis that is away costs the others the live copy, never the writer
+        their confirmation. The teammates it names are told after that, and a
+        room is never shared on the way: it is reached by joining.
+        """
+        client_message_id = _wire_text(data.get("client_message_id"))
+
+        # Sent to this socket alone, never through `_emit`: a turn this socket is
+        # answering is followed by readers of another conversation.
+        async def refuse(message: str) -> None:
+            await send_event(
+                self.websocket,
+                "error",
+                {
+                    "message": message,
+                    "code": "room_message_refused",
+                    "client_message_id": client_message_id,
+                },
+            )
+
+        try:
+            room_id = UUID(str(_wire_text(data.get("conversation_id"))))
+            reply_to = _wire_text(data.get("reply_to"))
+            # Validated from the frame's raw values: what arrived may not be text.
+            post = RoomMessagePost.model_validate(
+                {
+                    "content": data.get("message"),
+                    "client_message_id": client_message_id,
+                    "reply_to_message_id": UUID(reply_to) if reply_to is not None else None,
+                }
+            )
+            refs = requested_mentions(data)
+        except ValueError:
+            # A pydantic refusal is one: blank, too long, or not text at all.
+            await refuse("This message cannot be sent")
+            return
+        except AppException as exc:
+            await refuse(exc.message)
+            return
+        if any(ref.kind != "member" for ref in refs):
+            await refuse("Agents answer in rooms in a later release; name a person instead")
+            return
+        people_refs = [ref.model_copy(update={"share": None}) for ref in refs]
+        try:
+            async with get_db_context() as db:
+                ctx = await self._chat_context(db)
+                named = (
+                    await ConversationMentionService(db).people(self.organization_id, people_refs)
+                    if people_refs
+                    else []
+                )
+                posted = await RoomService(db).post_message(ctx, room_id, post, mentions=named)
+        except AppException as exc:
+            await refuse(exc.message)
+            return
+        payload = posted.model_dump(mode="json")
+        await send_event(
+            self.websocket, "room_message", {"conversation_id": str(room_id), "message": payload}
+        )
+        await chat_room.message(str(room_id), payload, socket=self._socket)
+        if people_refs:
+            await self._tell_mentioned(
+                room_id, posted.id, posted.content, people_refs, in_turn=False
+            )
 
     async def _refuse_without_an_agent(self, ctx: AuthContext | None) -> None:
         """Refuse a frame naming no agent, in words fitting what the person may do.
@@ -2500,6 +2588,14 @@ class AgentSession:
                 )
             elif event["type"] == chat_room.TYPING:
                 await self._send_typing(conversation_id, event.get("by"))
+            elif event["type"] == chat_room.MESSAGE:
+                # The writing tab was shown its own message as it was saved.
+                if event.get("socket") != self._socket:
+                    await send_event(
+                        self.websocket,
+                        "room_message",
+                        {"conversation_id": conversation_id, "message": event.get("message")},
+                    )
             else:
                 await self._follow_if_running(conversation_id)
 

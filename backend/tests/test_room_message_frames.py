@@ -1,0 +1,324 @@
+"""A person writing in a room over the chat socket (#3902, stage 2).
+
+A `room_message` frame is a person's words for the room's members: it is
+written, handed to the room once it is committed, and answered by nobody. It
+takes its own path rather than a turn's, so it neither waits behind an agent's
+answer nor starts one.
+"""
+
+import asyncio
+from collections.abc import AsyncIterator
+from datetime import UTC, datetime
+from typing import Any
+from unittest.mock import AsyncMock, MagicMock, patch
+from uuid import UUID, uuid4
+
+import pytest
+
+from app.core.exceptions import BadRequestError, NotFoundError
+from app.schemas.conversation import ChatPerson, MessageRead
+from app.schemas.mention import Mentionable, MentionRequest
+from app.services.agent_session import AgentSession
+from tests.test_agent_session import _sent_events, _session
+
+pytestmark = pytest.mark.anyio
+
+ROOM = "5b0d7e2c-3a41-4c8e-9f1a-7c2d4e6f8a90"
+
+
+def _posted(session: AgentSession, content: str = "Ship it on Friday?") -> MessageRead:
+    return MessageRead(
+        id=uuid4(),
+        conversation_id=UUID(ROOM),
+        role="user",
+        content=content,
+        client_message_id="tab-1",
+        created_at=datetime.now(UTC),
+        sender=ChatPerson(user_id=session.user.id, name="Kacper"),
+    )
+
+
+class _Room:
+    """The collaborators a `room_message` reaches, recording what happened in order."""
+
+    def __init__(self, session: AgentSession, *, refuse: Exception | None = None) -> None:
+        self.session = session
+        self.steps: list[str] = []
+        self.posted = _posted(session)
+        self.post = AsyncMock(side_effect=self._post if refuse is None else refuse)
+        self.people = AsyncMock(
+            return_value=[Mentionable(kind="member", id=str(uuid4()), name="Anna")]
+        )
+        self.announced = AsyncMock(side_effect=lambda *a, **k: self.steps.append("announced"))
+        self.told = AsyncMock()
+
+    async def _post(self, *_args: Any, **_kwargs: Any) -> MessageRead:
+        self.steps.append("posted")
+        return self.posted
+
+    async def send(self, frame: dict[str, Any]) -> None:
+        db = MagicMock()
+
+        async def committed(*_exc: object) -> bool:
+            self.steps.append("committed")
+            return False
+
+        context = MagicMock()
+        context.__aenter__ = AsyncMock(return_value=db)
+        context.__aexit__ = AsyncMock(side_effect=committed)
+        with (
+            patch("app.services.agent_session.get_db_context", return_value=context),
+            patch.object(self.session, "_chat_context", AsyncMock(return_value=MagicMock())),
+            patch("app.services.agent_session.RoomService") as rooms,
+            patch("app.services.agent_session.ConversationMentionService") as mentions,
+            patch("app.services.agent_session.chat_room.message", self.announced),
+            patch.object(self.session, "_tell_mentioned", self.told),
+        ):
+            rooms.return_value.post_message = self.post
+            mentions.return_value.people = self.people
+            await self.session.handle_frame(frame)
+
+
+def _frame(**extra: Any) -> dict[str, Any]:
+    return {
+        "type": "room_message",
+        "conversation_id": ROOM,
+        "message": "Ship it on Friday?",
+        "client_message_id": "tab-1",
+        **extra,
+    }
+
+
+async def test_a_message_is_written_then_handed_to_the_room_and_shown_to_its_writer() -> None:
+    session = _session()
+    room = _Room(session)
+
+    await room.send(_frame())
+
+    # Handed on only once it is in the transcript, so the next reader finds it.
+    assert room.steps == ["posted", "committed", "announced"]
+    (_ctx, room_id, post), kwargs = room.post.await_args
+    assert room_id == UUID(ROOM)
+    assert (post.content, post.client_message_id, post.reply_to_message_id) == (
+        "Ship it on Friday?",
+        "tab-1",
+        None,
+    )
+    assert kwargs == {"mentions": []}
+    payload = room.posted.model_dump(mode="json")
+    room.announced.assert_awaited_once_with(ROOM, payload, socket=session._socket)
+    assert ("room_message", {"conversation_id": ROOM, "message": payload}) in _sent_events(session)
+    room.told.assert_not_awaited()
+
+
+async def test_writing_in_a_room_does_not_wait_for_an_agent_answering_elsewhere() -> None:
+    """The one-turn-per-socket gate is for agent turns; a room's message starts none."""
+    session = _session()
+    session._turn_task = asyncio.get_running_loop().create_future()
+    room = _Room(session)
+
+    await room.send(_frame())
+
+    room.post.assert_awaited_once()
+    session._turn_task.cancel()
+
+
+async def test_a_rooms_message_never_joins_the_turn_this_socket_is_answering(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Whoever follows this socket's agent turn reads another conversation; a
+    room's message, or its refusal, published into that turn would show them a
+    room they are not in."""
+    session = _session()
+    session._live_turn = MagicMock()
+    published = AsyncMock()
+    monkeypatch.setattr("app.services.agent_session.live_turn.publish", published)
+    room = _Room(session)
+
+    await room.send(_frame())
+    await room.send(_frame(message="   "))
+
+    published.assert_not_awaited()
+    assert [kind for kind, _ in _sent_events(session)] == ["room_message", "error"]
+
+
+async def test_a_reply_names_the_message_it_answers() -> None:
+    session = _session()
+    room = _Room(session)
+    answered = uuid4()
+
+    await room.send(_frame(reply_to=str(answered)))
+
+    (_ctx, _room_id, post), _ = room.post.await_args
+    assert post.reply_to_message_id == answered
+
+
+async def test_the_people_named_are_kept_and_told_but_the_chat_is_never_shared() -> None:
+    """A room is reached by joining it, so naming somebody outside it shares
+    nothing: they are named, and the writer hears they were not told."""
+    session = _session()
+    room = _Room(session)
+    anna = str(uuid4())
+
+    await room.send(_frame(mentions=[{"kind": "member", "id": anna, "share": "view"}]))
+
+    (people_args, _) = room.people.await_args
+    assert [ref.id for ref in people_args[1]] == [anna]
+    assert room.post.await_args.kwargs["mentions"] == room.people.return_value
+    (conversation_id, message_id, text, refs), told = room.told.await_args
+    assert (conversation_id, message_id, text) == (UUID(ROOM), room.posted.id, "Ship it on Friday?")
+    assert refs == [MentionRequest(kind="member", id=anna)]
+    # Said to this socket alone, not into a turn it may be answering elsewhere.
+    assert told == {"in_turn": False}
+
+
+async def test_an_agent_named_in_a_room_is_refused_and_nothing_is_written() -> None:
+    """Agents answer in rooms in a later stage; until then naming one would be a
+    message that silently goes unanswered."""
+    session = _session()
+    room = _Room(session)
+
+    await room.send(_frame(mentions=[{"kind": "participant", "id": f"agent:{uuid4()}"}]))
+
+    room.post.assert_not_awaited()
+    room.announced.assert_not_awaited()
+    ((kind, data),) = [event for event in _sent_events(session) if event[0] == "error"]
+    assert data["client_message_id"] == "tab-1"
+
+
+@pytest.mark.parametrize(
+    "frame",
+    [
+        _frame(message="   "),
+        _frame(message="x" * 20_001),
+        _frame(conversation_id="not-a-room"),
+        _frame(conversation_id=None),
+        _frame(reply_to="not-a-message"),
+        _frame(message=["not", "text"]),
+        _frame(mentions="everybody"),
+    ],
+    ids=["blank", "too-long", "bad-room", "no-room", "bad-reply", "not-text", "bad-mentions"],
+)
+async def test_a_frame_that_is_not_a_message_is_refused_before_anything_is_written(
+    frame: dict[str, Any],
+) -> None:
+    session = _session()
+    room = _Room(session)
+
+    await room.send(frame)
+
+    room.post.assert_not_awaited()
+    ((_kind, data),) = [event for event in _sent_events(session) if event[0] == "error"]
+    assert data["client_message_id"] == "tab-1"
+    assert data["code"] == "room_message_refused"
+
+
+@pytest.mark.parametrize(
+    "refusal",
+    [
+        NotFoundError(message="Room not found"),
+        BadRequestError(message="This room is archived"),
+    ],
+)
+async def test_a_refused_message_is_said_to_its_writer_and_reaches_nobody(
+    refusal: NotFoundError | BadRequestError,
+) -> None:
+    session = _session()
+    room = _Room(session, refuse=refusal)
+
+    await room.send(_frame())
+
+    room.announced.assert_not_awaited()
+    ((_kind, data),) = [event for event in _sent_events(session) if event[0] == "error"]
+    assert data == {
+        "message": refusal.message,
+        "code": "room_message_refused",
+        "client_message_id": "tab-1",
+    }
+
+
+async def test_a_revoked_session_writes_nothing() -> None:
+    session = _session()
+    room = _Room(session)
+
+    with patch.object(session, "_reauthorize", AsyncMock(return_value=False)):
+        await room.send(_frame())
+
+    room.post.assert_not_awaited()
+
+
+class TestHearingTheRoom:
+    """The other members' sockets, which draw the message as it arrives."""
+
+    @staticmethod
+    async def _hear(session: AgentSession, events: list[dict[str, Any]]) -> None:
+        async def heard(_conversation: str) -> AsyncIterator[dict[str, Any]]:
+            for event in events:
+                yield event
+
+        with (
+            patch.object(session, "_reads_lately", AsyncMock(return_value=True)),
+            patch.object(session, "_send_presence", AsyncMock()),
+            patch("app.services.agent_session.chat_room.events", heard),
+        ):
+            await session._hear_room(ROOM)
+
+    async def test_somebody_elses_message_is_drawn_and_the_writing_tab_is_not_told_twice(
+        self,
+    ) -> None:
+        session = _session()
+        theirs = {"id": str(uuid4()), "content": "Friday works"}
+        mine = {"id": str(uuid4()), "content": "Ship it?"}
+
+        await self._hear(
+            session,
+            [
+                {"type": "message", "message": theirs, "socket": "anna-tab"},
+                {"type": "message", "message": mine, "socket": session._socket},
+            ],
+        )
+
+        assert [data for kind, data in _sent_events(session) if kind == "room_message"] == [
+            {"conversation_id": ROOM, "message": theirs}
+        ]
+
+    async def test_a_message_is_not_mistaken_for_a_turn_to_follow(self) -> None:
+        session = _session()
+        with patch.object(session, "_follow_if_running", AsyncMock()) as follow:
+            await self._hear(
+                session, [{"type": "message", "message": {"id": "m"}, "socket": "anna-tab"}]
+            )
+        follow.assert_not_awaited()
+
+
+async def test_who_could_not_be_told_is_said_to_this_socket_and_not_into_its_turn(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Somebody named who is not in the room is named and not told; the writer
+    hears so, and a turn this socket is answering elsewhere does not."""
+    from app.services.conversation_mentions import MentionDelivery
+
+    session = _session()
+    session._live_turn = MagicMock()
+    published = AsyncMock()
+    monkeypatch.setattr("app.services.agent_session.live_turn.publish", published)
+    service = MagicMock()
+    service.deliver = AsyncMock(return_value=MentionDelivery(told=[], unreached=["Tom"]))
+    context = MagicMock()
+    context.__aenter__ = AsyncMock(return_value=MagicMock())
+    context.__aexit__ = AsyncMock(return_value=False)
+
+    with (
+        patch("app.services.agent_session.get_db_context", return_value=context),
+        patch("app.services.agent_session.ConversationMentionService", return_value=service),
+    ):
+        await session._tell_mentioned(
+            UUID(ROOM),
+            uuid4(),
+            "@Tom",
+            [MentionRequest(kind="member", id=str(uuid4()))],
+            in_turn=False,
+        )
+
+    assert _sent_events(session) == [("mentions_unreached", {"names": ["Tom"]})]
+    published.assert_not_awaited()

@@ -8838,3 +8838,157 @@ it("does not replace live activity with an older legacy frame replayed after rec
   });
   expect(result.current.workspaceActivity).toBe(current);
 });
+
+describe("useChat - people writing in a room (#3902)", () => {
+  const anna = { user_id: "u-2", name: "Anna", has_avatar: false, avatar_color: null };
+  const room = () =>
+    renderHook(() => useChat({ conversationId: "r-1", inRoom: true }), { wrapper });
+
+  /** What the server sends for a message somebody wrote in the room. */
+  function saved(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+    return {
+      id: "m-1",
+      conversation_id: "r-1",
+      role: "user",
+      content: "Friday?",
+      client_message_id: null,
+      created_at: "2026-12-14T10:00:00Z",
+      sender: anna,
+      ...overrides,
+    };
+  }
+
+  /** The room frames this tab sent; opening the chat sends others of its own. */
+  const roomFrames = () =>
+    sent.mock.calls
+      .map(([sentFrame]) => sentFrame as Record<string, unknown>)
+      .filter((sentFrame) => sentFrame.type === "room_message");
+
+  beforeEach(() => {
+    useAuthStore.setState({
+      user: { id: "u-1", email: "ada@acme.test", full_name: "Ada" } as never,
+    });
+    useConversationStore.getState().setCurrentConversationId("r-1");
+  });
+
+  it("sends a person's words to the room, with no agent, and no turn to wait for", () => {
+    const { result } = room();
+    useChatStore.getState().setReplyTo({ messageId: "m-0", role: "user", excerpt: "Launch?" });
+
+    act(() =>
+      result.current.sendMessage("Ship it on Friday?", undefined, undefined, [
+        { kind: "member", id: "u-2", name: "Anna", share: "view" },
+      ]),
+    );
+
+    const sentFrame = roomFrames()[0]!;
+    expect(sentFrame).toEqual({
+      type: "room_message",
+      conversation_id: "r-1",
+      message: "Ship it on Friday?",
+      client_message_id: expect.any(String),
+      reply_to: "m-0",
+      // A room is reached by joining it, so a mention never asks to share it.
+      mentions: [{ kind: "member", id: "u-2" }],
+    });
+    expect(result.current.isProcessing).toBe(false);
+    const drawn = useChatStore.getState().messages.at(-1);
+    expect(drawn).toMatchObject({
+      role: "user",
+      content: "Ship it on Friday?",
+      isTemporaryId: true,
+      clientMessageId: sentFrame.client_message_id,
+      sender: { user_id: "u-1", name: "Ada" },
+    });
+    expect(useChatStore.getState().replyTo).toBeNull();
+  });
+
+  it("settles its own message when the room says it is saved", () => {
+    const { result } = room();
+    act(() => result.current.sendMessage("Friday?"));
+    const clientMessageId = roomFrames()[0]!.client_message_id;
+
+    receive("room_message", {
+      conversation_id: "r-1",
+      message: saved({
+        id: "m-7",
+        client_message_id: clientMessageId,
+        sender: { ...anna, user_id: "u-1", name: "Ada" },
+      }),
+    });
+
+    const messages = useChatStore.getState().messages;
+    expect(messages).toHaveLength(1);
+    expect(messages[0]).toMatchObject({ id: "m-7", isTemporaryId: false, content: "Friday?" });
+  });
+
+  it("draws a teammate's message once, in the room it was written in", () => {
+    const onRoomMessageHeard = vi.fn();
+    renderHook(() => useChat({ conversationId: "r-1", inRoom: true, onRoomMessageHeard }), {
+      wrapper,
+    });
+
+    receive("room_message", { conversation_id: "r-1", message: saved() });
+    receive("room_message", { conversation_id: "r-1", message: saved() });
+    receive("room_message", { conversation_id: "r-other", message: saved({ id: "m-2" }) });
+
+    const messages = useChatStore.getState().messages;
+    expect(messages).toHaveLength(1);
+    expect(messages[0]).toMatchObject({ id: "m-1", content: "Friday?", sender: anna });
+    // Read once, as it landed in the open room; not for the repeat or the other room.
+    expect(onRoomMessageHeard).toHaveBeenCalledOnce();
+    expect(onRoomMessageHeard).toHaveBeenCalledWith("r-1");
+  });
+
+  it("puts a refused message back in the queue saying why, and leaves the turn state alone", () => {
+    const { result } = room();
+    act(() => result.current.sendMessage("Still here?"));
+    const clientMessageId = roomFrames()[0]!.client_message_id;
+
+    receive("error", {
+      message: "This room is archived",
+      code: "room_message_refused",
+      client_message_id: clientMessageId,
+    });
+
+    expect(useChatStore.getState().messages).toEqual([]);
+    expect(result.current.queuedMessages).toEqual([
+      expect.objectContaining({ content: "Still here?", refused: "This room is archived" }),
+    ]);
+    expect(result.current.isProcessing).toBe(false);
+  });
+
+  it("ignores a refusal for a message this tab is not waiting on", () => {
+    const { result } = room();
+
+    receive("error", {
+      message: "This room is archived",
+      code: "room_message_refused",
+      client_message_id: "somebody-else",
+    });
+    receive("error", { message: "This room is archived", code: "room_message_refused" });
+
+    expect(result.current.queuedMessages).toEqual([]);
+    expect(useChatStore.getState().messages).toEqual([]);
+  });
+
+  it("holds a message written offline and sends it to the room once back", async () => {
+    vi.useFakeTimers();
+    try {
+      socket.isConnected = false;
+      const { result, rerender } = room();
+      act(() => result.current.sendMessage("Back soon"));
+      expect(roomFrames()).toEqual([]);
+      expect(result.current.queuedMessages).toHaveLength(1);
+
+      socket.isConnected = true;
+      rerender();
+      await act(async () => vi.advanceTimersByTimeAsync(200));
+
+      expect(roomFrames()[0]!).toMatchObject({ type: "room_message", message: "Back soon" });
+      expect(result.current.queuedMessages).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

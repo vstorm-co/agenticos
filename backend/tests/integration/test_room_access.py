@@ -7,9 +7,9 @@ a mention, the search an agent runs for a person - two of them in Python and one
 in SQL, and they must agree. A room that one of them admits and another refuses
 is a room somebody lists and cannot open, or searches into and cannot see.
 
-In this stage nobody writes to a room through the conversation routes, its own
-owner included: people's messages arrive with the next stage, and renaming,
-archiving and deleting go through the room's own routes.
+Nobody writes to a room through the conversation routes, its own owner
+included: a member's message is a `room_message` frame on the chat socket, and
+renaming, archiving and deleting go through the room's own routes.
 """
 
 import uuid
@@ -129,10 +129,10 @@ async def test_a_room_is_missing_to_another_organization_whoever_asks(db: AsyncS
 
 
 @pytest.mark.parametrize("turn", [False, True])
-async def test_nobody_writes_a_room_through_the_conversation_routes_yet(
+async def test_nobody_writes_a_room_through_the_conversation_routes(
     db: AsyncSession, turn: bool
 ) -> None:
-    """Its owner included: messages are the next stage, management is `/rooms`."""
+    """Its owner included: messages are `room_message` frames, management is `/rooms`."""
     org = await _org(db)
     room = await _room(db, org, title="Launch", visibility="private")
     service = ConversationService(db)

@@ -15,6 +15,9 @@ RoomRole = Literal["owner", "member"]
 ROOM_NAME_MAX = 80
 ROOM_DESCRIPTION_MAX = 500
 ROOM_INVITE_MAX = 100
+# Every member's screen draws a room's message as it arrives, so one the size of
+# a document is refused rather than broadcast; a file is attached, not pasted.
+ROOM_MESSAGE_MAX = 20_000
 
 
 class RoomCreate(BaseSchema):
@@ -24,6 +27,25 @@ class RoomCreate(BaseSchema):
     description: str | None = Field(default=None, max_length=ROOM_DESCRIPTION_MAX)
     visibility: RoomVisibility = "open"
     member_ids: list[UUID] = Field(default_factory=list, max_length=ROOM_INVITE_MAX)
+
+
+class RoomMessagePost(BaseSchema):
+    """A person's message in a room, as the composer sends it.
+
+    No role, agent or run: a room's message is its author's words, answered by
+    nobody, and those fields are not the sender's to claim.
+    """
+
+    content: str = Field(min_length=1, max_length=ROOM_MESSAGE_MAX)
+    client_message_id: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=128,
+        description="Submitting tab correlation id, so the tab recognises its own message",
+    )
+    reply_to_message_id: UUID | None = Field(
+        default=None, description="The earlier message in this room the message answers"
+    )
 
 
 class RoomUpdate(BaseSchema):
@@ -57,6 +79,16 @@ class RoomRead(BaseSchema):
     member_count: int
     my_role: RoomRole | None = Field(
         default=None, description="The reader's role in the room; null when they are not in it"
+    )
+    unread_count: int = Field(
+        default=0,
+        description=(
+            "Messages since the reader last opened the room, their own left out; "
+            "always 0 for a room they are not in"
+        ),
+    )
+    mentioned: bool = Field(
+        default=False, description="Whether one of those unread messages names the reader"
     )
     created_at: datetime
     updated_at: datetime | None = None

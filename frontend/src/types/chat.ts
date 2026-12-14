@@ -357,6 +357,8 @@ export type WSEventType =
   // Another agent answers the same message next (`agent_session._answer`).
   | "turn_passed"
   | "presence"
+  // A person's message in a room, saved and sent to its members (`agent_session._post_in_room`).
+  | "room_message"
   | "typing"
   | "turn_followed_to_end"
   // Sent on every turn and deliberately unread, because each only announces a step

@@ -1,5 +1,5 @@
 ---
-source_sha: "e7653558c26e"
+source_sha: "a05ef6f89270"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1272,7 +1272,9 @@ Pokój to rozmowa, którą ludzie dzielą przez członkostwo. Sekcja **Pokoje** 
 
 Pokój czytają tylko osoby, które w nim są, niezależnie od roli, więc administrator spoza prywatnego pokoju go nie widzi. Gdy właściciel wychodzi, właścicielem zostaje osoba, która dołączyła najwcześniej po nim; gdy wychodzi ostatnia osoba, pokój jest archiwizowany. Kto opuszcza organizację, opuszcza też jej pokoje.
 
-Wiadomości między ludźmi w pokoju pojawią się w kolejnym wydaniu; do tego czasu pokój otwiera się z zamkniętym polem wiadomości.
+Osoby w pokoju piszą w nim do siebie. Wiadomość trafia od razu do wszystkich członków i nie odpowiada na nią żaden agent; agenci dołączą do pokojów w kolejnym wydaniu, więc wskazanie agenta przez `@` jest odrzucane. Wskazanie członka przez `@` powiadamia go przez [dzwonek](#the-bell). Osoba spoza pokoju zostaje tylko wymieniona: nie dostaje powiadomienia, a pokój nie jest jej udostępniany.
+
+Wiersz pokoju na liście liczy wiadomości, których nie przeczytałeś od ostatniego otwarcia, ze znakiem `@`, gdy któraś cię wskazuje; otwarcie pokoju oznacza je jako przeczytane. Wiadomość w pokoju to sam tekst, bez załączników.
 
 ## Aktywność { #activity }
 

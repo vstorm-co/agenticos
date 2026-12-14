@@ -171,6 +171,28 @@ describe("ChatInput idle slot", () => {
   });
 });
 
+describe("ChatInput that takes words alone (#3902)", () => {
+  it("keeps a long paste as text and uploads nothing", async () => {
+    render(<ChatInput onSend={vi.fn()} textOnly />);
+    const box = screen.getByRole("textbox");
+
+    await userEvent.click(box);
+    await userEvent.paste(LONG);
+
+    expect(messageOf(box)).toBe(LONG);
+    expect(state.upload).not.toHaveBeenCalled();
+  });
+
+  it("does not take a file handed to it from outside", async () => {
+    const file = new File(["a"], "notes.txt", { type: "text/plain" });
+    render(<ChatInput onSend={vi.fn()} textOnly incoming={{ id: 1, files: [file] }} />);
+
+    await act(async () => {});
+    expect(state.upload).not.toHaveBeenCalled();
+    expect(screen.queryByText("notes.txt")).toBeNull();
+  });
+});
+
 describe("ChatInput paste", () => {
   it("turns a long paste into an attachment and leaves the composer empty", async () => {
     // The point of the whole feature: the question somebody is about to type has

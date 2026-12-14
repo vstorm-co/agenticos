@@ -323,9 +323,10 @@ export function ChatContainer({
   const sharedConversation = useSharedConversation(currentConversationId);
   const isArchived = listed?.is_archived ?? access.archived;
   const viewOnly = access.viewOnly;
-  // Nobody writes in a room through the agent path; people's messages are their own (#3902).
+  // A room's members write to each other, and no agent answers (#3902): its
+  // messages go out as room messages, past the agent, workflow and folder choices.
   const inRoom = (access.conversation?.kind ?? listed?.kind) === "room";
-  const readOnly = isArchived || viewOnly || inRoom || !accessKnown;
+  const readOnly = isArchived || viewOnly || !accessKnown;
 
   // The one agent a conversation used, when it used exactly one. Recovered from the
   // conversation rather than the message, which is the only source history has left.
@@ -570,6 +571,10 @@ export function ChatContainer({
     testing,
     workspaceTarget: executionTarget,
     page,
+    inRoom,
+    // A room is in nobody's chat list, so no listing calls it unread: a
+    // teammate's message landing in the open room is read as it lands.
+    onRoomMessageHeard: markRead,
   });
   // An agent that works on this computer is sent to with the folder this chat or
   // the agent was given; with none, it asks when it needs the files.
@@ -818,6 +823,10 @@ export function ChatContainer({
       // Typing on after a call: its summary has said its piece, and would otherwise
       // sit under the new turn.
       dismissCall();
+      if (inRoom) {
+        sendChatMessage(content, undefined, undefined, mentions);
+        return;
+      }
       // An agent brought in with `@` answers this message and the ones after it,
       // as if picked: the frame is built from the picker when it goes out.
       const named = mentions?.find((mention) => mention.kind === "participant");
@@ -833,6 +842,8 @@ export function ChatContainer({
       else sendMessage(content, fileIds, files, mentions);
     },
     [
+      inRoom,
+      sendChatMessage,
       sendMessage,
       holdSending,
       dismissCall,
@@ -988,10 +999,9 @@ export function ChatContainer({
               ? "checking"
               : (listed?.origin ?? access.conversation?.origin) === "routine"
                 ? "routine"
-                : inRoom
-                  ? "room"
-                  : undefined
+                : undefined
         }
+        inRoom={inRoom}
         onRetryAccess={access.retry}
         sendMessage={send}
         steers={steers}
@@ -1005,7 +1015,7 @@ export function ChatContainer({
         // Only into the hook: nothing on screen is a share of it, unlike the
         // context gauge the model switch has to move.
         onApprovalModeChange={setApprovalMode}
-        onRegenerate={readOnly ? undefined : handleRegenerate}
+        onRegenerate={readOnly || inRoom ? undefined : handleRegenerate}
         onFork={canForkOpenConversation && accessKnown ? handleFork : undefined}
         forkingMessageId={forkingMessageId}
         forkedFrom={openConversation?.forked_from ?? null}
@@ -1137,7 +1147,9 @@ interface ChatUIProps {
   ownConversation?: Conversation | null;
   viewOnly?: boolean;
   readOnly: boolean;
-  accessState?: "checking" | "error" | "routine" | "room";
+  accessState?: "checking" | "error" | "routine";
+  /** A room: people write to each other, so nothing about an agent is offered (#3902). */
+  inRoom?: boolean;
   onRetryAccess: () => void;
   sendMessage: (
     content: string,
@@ -1251,6 +1263,7 @@ function ChatUIContent({
   viewOnly = false,
   readOnly,
   accessState,
+  inRoom = false,
   onRetryAccess,
   sendMessage,
   onModelProfileChange,
@@ -1688,7 +1701,7 @@ function ChatUIContent({
             showDailyBriefing && "chat-home-timeline",
           )}
         >
-          {mainChat && !viewOnly && !accessState && (
+          {mainChat && !viewOnly && !accessState && !inRoom && (
             <div
               className="chat-floating-controls"
               data-chat-floating-controls
@@ -1702,6 +1715,7 @@ function ChatUIContent({
             barSlot &&
             !viewOnly &&
             !accessState &&
+            !inRoom &&
             createPortal(chatMenu(true), barSlot)}
           {conversationDialogs.dialogs}
           {!compact && <TurnRail entries={railEntries} />}
@@ -1746,7 +1760,12 @@ function ChatUIContent({
                 <ConversationSkeleton />
               ) : messages.length === 0 && voice.call.phase === "idle" ? (
                 <div className={cn("flex h-full items-center", !emptyState && "chat-empty-state")}>
-                  {emptyState ? (
+                  {/* A room is people's: no greeting from an agent, and nothing to ask one. */}
+                  {inRoom ? (
+                    <p className="text-muted-foreground mx-auto text-center text-sm">
+                      {t("roomEmpty")}
+                    </p>
+                  ) : emptyState ? (
                     emptyState((picked) => sendMessage(picked))
                   ) : (
                     <ChatEmptyState
@@ -2078,10 +2097,10 @@ function ChatUIContent({
                         }
                       />
                       <div>
-                        {!readOnly && !onCall && (
+                        {!readOnly && !onCall && !inRoom && (
                           <NextSteps steps={nextSteps} onPick={(step) => sendMessage(step)} />
                         )}
-                        {callAgent?.personal_model_key && (
+                        {callAgent?.personal_model_key && !inRoom && (
                           <PersonalModelConnection
                             key={selectedAgentId}
                             agentId={selectedAgentId}
@@ -2164,7 +2183,8 @@ function ChatUIContent({
                                 // scope's own selection holds it.
                                 agentId={delegatingAgentId}
                                 mentionsFromDraft={testingDraft}
-                                agentName={callAgent?.name}
+                                agentName={inRoom ? undefined : callAgent?.name}
+                                textOnly={inRoom}
                                 disabled={
                                   isStopping ||
                                   isLoadingConversation ||
@@ -2192,11 +2212,13 @@ function ChatUIContent({
                                 onTyping={onTyping}
                                 onDraftChange={setDrafting}
                                 offline={!isConnected}
-                                projects={projectMentions.items}
+                                // A room names its people, and only them: no agent,
+                                // project or share is reached from it yet (#3902).
+                                projects={inRoom ? undefined : projectMentions.items}
                                 onPickProject={projectMentions.pick}
                                 people={peopleMentions.items}
-                                participants={participants}
-                                confirmMentions={peopleMentions.confirm}
+                                participants={inRoom ? undefined : participants}
+                                confirmMentions={inRoom ? undefined : peopleMentions.confirm}
                                 mic={mic}
                                 onListeningChange={onListeningChange}
                                 dictation={{
@@ -2209,15 +2231,17 @@ function ChatUIContent({
                                 // Who answers first and largest: it is the most
                                 // consequential choice in the composer.
                                 controlsSlot={
-                                  <>
-                                    {(mainChat || !agentFixed) && <AgentPicker />}
-                                    {!minimalComposer && (
-                                      <ChatApprovalSelector
-                                        onChange={onApprovalModeChange}
-                                        disabled={isProcessing || readOnly}
-                                      />
-                                    )}
-                                  </>
+                                  inRoom ? undefined : (
+                                    <>
+                                      {(mainChat || !agentFixed) && <AgentPicker />}
+                                      {!minimalComposer && (
+                                        <ChatApprovalSelector
+                                          onChange={onApprovalModeChange}
+                                          disabled={isProcessing || readOnly}
+                                        />
+                                      )}
+                                    </>
+                                  )
                                 }
                                 onProject={
                                   agentFixed || conversationId
@@ -2232,9 +2256,9 @@ function ChatUIContent({
                                 }
                                 // A phone's row keeps +, the agent, the microphone and
                                 // send; these move into its `+` sheet as rows.
-                                call={menuCall}
+                                call={inRoom ? undefined : menuCall}
                                 phoneRows={
-                                  minimalComposer ? undefined : (
+                                  minimalComposer || inRoom ? undefined : (
                                     <>
                                       {!agentFixed && !mainChat && (
                                         <ActionSheetRow icon={Bot} label={t("rail.agent")}>
@@ -2285,7 +2309,7 @@ function ChatUIContent({
                                   )
                                 }
                                 actionsSlot={
-                                  mainChat ? (
+                                  inRoom ? undefined : mainChat ? (
                                     <>
                                       {/* Always in sight, a phone's row included: how much
                                     the agent asks before it acts is the one setting a
@@ -2356,13 +2380,15 @@ function ChatUIContent({
                                   )
                                 }
                                 primaryRing={
-                                  mainChat ? <UsageRing readings={usageReadings} /> : undefined
+                                  mainChat && !inRoom ? (
+                                    <UsageRing readings={usageReadings} />
+                                  ) : undefined
                                 }
                                 // Not during a call: the box is closed then, Send with it.
                                 // Nor while readiness loads, when the button draws
                                 // nothing and the slot would leave no Send at all.
                                 idleSlot={
-                                  !onCall && (mainChat ? callReady : callShown)
+                                  !onCall && !inRoom && (mainChat ? callReady : callShown)
                                     ? callButton
                                     : undefined
                                 }

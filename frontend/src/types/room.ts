@@ -21,6 +21,10 @@ export interface Room {
   member_count: number;
   /** The reader's role in the room; null when they are not in it. */
   my_role: RoomRole | null;
+  /** Messages since the reader last opened it, their own left out; 0 outside it. */
+  unread_count: number;
+  /** Whether one of those unread messages names the reader. */
+  mentioned: boolean;
   created_at: string;
   updated_at: string | null;
 }

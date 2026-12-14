@@ -1,8 +1,9 @@
 """Rooms: conversations people share by membership (#3902).
 
 A room is a `Conversation` with `kind = 'room'`. Membership is the whole of its
-access: members read it (and, from the next stage, write in it), and its
-`owner` members manage it. An open room differs from a private one only in that
+access: members read it and write in it, and its `owner` members manage it.
+A member's message is their own words, answered by nobody: it arrives over the
+chat socket as a `room_message` frame and is written by `post_message`. An open room differs from a private one only in that
 anybody in the organization may find it and join it themselves; reading still
 waits for joining.
 
@@ -15,19 +16,32 @@ from uuid import UUID
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import AlreadyExistsError, AuthorizationError, NotFoundError
+from app.core.exceptions import (
+    AlreadyExistsError,
+    AuthorizationError,
+    BadRequestError,
+    NotFoundError,
+)
 from app.core.field_errors import refused_field
 from app.core.permissions import AuthContext, Perm
 from app.db.models.conversation import Conversation
 from app.db.models.conversation_member import ConversationMember
-from app.repositories import conversation_member_repo, member_repo, room_repo
-from app.schemas.conversation import ChatPerson
+from app.repositories import (
+    conversation_member_repo,
+    conversation_repo,
+    member_repo,
+    room_repo,
+    user_repo,
+)
+from app.schemas.conversation import ChatPerson, MessageRead
+from app.schemas.mention import Mentionable
 from app.schemas.room import (
     RoomCreate,
     RoomList,
     RoomMemberList,
     RoomMemberRead,
     RoomMembersAdd,
+    RoomMessagePost,
     RoomRead,
     RoomUpdate,
 )
@@ -231,6 +245,79 @@ class RoomService:
             raise _missing(room_id)
         await self._step_out(room, member)
 
+    async def post_message(
+        self,
+        ctx: AuthContext,
+        room_id: UUID,
+        data: RoomMessagePost,
+        *,
+        mentions: list[Mentionable] | None = None,
+    ) -> MessageRead:
+        """Write a member's message into their room, answered by nobody.
+
+        A person's words with them as the author: no agent, run or model, so
+        nothing is spent and nothing reads it but the room's members. Posting
+        is reading's twin, the membership alone; an open room is joined first.
+
+        `mentions` are the teammates the message names, already resolved
+        against the organization by the caller; they are kept on the message for
+        the transcript, and telling them is the caller's, after the commit.
+
+        Raises:
+            NotFoundError: The caller is not in the room, or there is no such room.
+            BadRequestError: The room is archived, or the reply is to a message
+                in another conversation.
+        """
+        room = await self._room(ctx, room_id)
+        member = await conversation_member_repo.get(
+            self.db, conversation_id=room.id, user_id=ctx.subject_id
+        )
+        if member is None:
+            raise _missing(room_id)
+        if room.is_archived:
+            # Archiving says the room is finished; a message would reopen it.
+            raise BadRequestError(message="This room is archived", details={"room_id": room.id})
+        if data.reply_to_message_id is not None:
+            answered = await conversation_repo.get_message_by_id(self.db, data.reply_to_message_id)
+            if answered is None or answered.conversation_id != room.id:
+                raise refused_field("reply_to_message_id", "Reply to a message in this room")
+        message = await conversation_repo.create_message(
+            self.db,
+            conversation_id=room.id,
+            role="user",
+            content=data.content,
+            client_message_id=data.client_message_id,
+            parts=[
+                {
+                    "type": "mention",
+                    "mention_kind": named.kind,
+                    "mention_id": named.id,
+                    "text": named.name,
+                }
+                for named in mentions or []
+            ]
+            or None,
+            author_user_id=ctx.subject_id,
+            reply_to_message_id=data.reply_to_message_id,
+        )
+
+        # Imported here: the conversation service reaches membership, which
+        # reaches this module when a person leaves an organization.
+        from app.services.change_feed import announce_conversation
+        from app.services.conversation import ConversationService
+
+        announce_conversation(
+            self.db,
+            organization_id=ctx.organization_id,
+            conversation_id=room.id,
+            actor_user_id=ctx.subject_id,
+        )
+        author = await user_repo.get_by_id(self.db, ctx.subject_id)
+        read = MessageRead.model_validate(message)
+        read.sender = ChatPerson.of(author) if author is not None else None
+        read.reply_to = await ConversationService(self.db).reply_quoted(message)
+        return read
+
     async def leave_organization(self, organization_id: UUID, user_id: UUID) -> None:
         """Take somebody the organization lets go out of every room in it.
 
@@ -317,6 +404,7 @@ class RoomService:
         roles = await conversation_member_repo.roles_of(
             self.db, user_id=ctx.subject_id, conversation_ids=ids
         )
+        news = await room_repo.news(self.db, user_id=ctx.subject_id, room_ids=list(roles))
         # Validated rather than constructed: the columns are plain strings, and
         # the CHECKs that keep them to the schema's literals are the database's.
         return [
@@ -329,6 +417,8 @@ class RoomService:
                     "is_archived": room.is_archived,
                     "member_count": counts.get(room.id, 0),
                     "my_role": roles.get(room.id),
+                    "unread_count": news.get(room.id, (0, False))[0],
+                    "mentioned": news.get(room.id, (0, False))[1],
                     "created_at": room.created_at,
                     "updated_at": room.updated_at,
                 }
