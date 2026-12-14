@@ -160,6 +160,42 @@ class TestTheStepsATurnOffered:
 
 
 class TestOffering:
+    async def test_links_cannot_be_replayed_as_chat_messages(self):
+        from app.services.channels.next_steps import buttons_of
+
+        call = RecordedToolCall(
+            tool_call_id="1",
+            tool_name="custom_name",
+            tool_id="offer_buttons",
+            args={},
+            result='[{"label":"Open","url":"https://example.org"},{"label":"Try again"}]',
+        )
+        bot = _bot()
+        incoming = MagicMock(platform="slack", platform_chat_id="C1", chat_type="group")
+        with _Patched(bot=bot, row=None) as env:
+            await ChannelNextSteps(MagicMock()).offer(
+                bot, incoming, run_id=RUN, steps=[], buttons=buttons_of([call])
+            )
+        assert env.created[0]["choices"] == ["Try again"]
+        link, reply = env.adapter.send_prompt.await_args.args[1].choices
+        assert link.url == "https://example.org" and not link.value
+        assert read_next(reply.value)[1] == 0
+        assert buttons_of([_called("offer_buttons", call.result)]) == []
+        assert (
+            buttons_of(
+                [
+                    RecordedToolCall(
+                        tool_call_id="1",
+                        tool_name="offer_buttons",
+                        tool_id="offer_buttons",
+                        args={},
+                        result="failed",
+                    )
+                ]
+            )
+            == []
+        )
+
     async def test_the_steps_are_buttons_under_the_answer(self):
         bot = _bot()
         incoming = IncomingMessage(
@@ -200,6 +236,25 @@ class TestOffering:
         with _Patched(bot=bot, row=None) as env:
             env.adapter.send_prompt.side_effect = RuntimeError("Telegram is down")
             await ChannelNextSteps(MagicMock()).offer(bot, incoming, run_id=RUN, steps=["Again"])
+
+
+async def test_a_telegram_workflow_tap_is_acknowledged_after_commit():
+    from app.worker.background import channel
+
+    bot = _bot(platform="telegram")
+    press = replace(_press(bot, "aoswf:callback"), platform="telegram", ack_id="q1")
+    adapter = MagicMock(acknowledge=AsyncMock())
+    with (
+        patch.object(channel, "get_db_context") as sessions,
+        patch.object(channel.channel_buttons, "receive", AsyncMock()) as wake,
+        patch.object(channel.channel_bot_repo, "get_for_inbound", AsyncMock(return_value=bot)),
+        patch.object(channel, "unseal_bot_token", return_value="test"),
+        patch.object(channel, "get_adapter", return_value=adapter),
+    ):
+        await process_channel_press(press)
+    wake.assert_awaited_once()
+    sessions.return_value.__aexit__.assert_awaited_once()
+    adapter.acknowledge.assert_awaited_once_with("test", press)
 
 
 class TestPressing:

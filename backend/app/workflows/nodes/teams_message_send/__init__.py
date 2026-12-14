@@ -7,8 +7,8 @@ from app.workflows._registry import register
 from app.workflows.contracts.definition import NodeDefinition, Port
 from app.workflows.nodes._channels import ChannelBotConfig, check_bot_on, for_platform
 from app.workflows.nodes.teams_message_send._handler import (
-    TeamsMessageOutput,
     TeamsMessageSendInput,
+    TeamsSendOutput,
     handle,
 )
 
@@ -23,10 +23,10 @@ register(
         kind="action",
         config_schema=for_platform(ChannelBotConfig, "teams"),
         input_schema=TeamsMessageSendInput,
-        output_schema=TeamsMessageOutput,
+        output_schema=TeamsSendOutput,
         ports=(
             Port(id="in", label="In", kind="input", schema=None),
-            Port(id="out", label="Out", kind="output", schema=TeamsMessageOutput),
+            Port(id="out", label="Out", kind="output", schema=TeamsSendOutput),
         ),
         effect_kind="write",
         retry_guarantee="none",

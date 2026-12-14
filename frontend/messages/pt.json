@@ -13451,6 +13451,16 @@
     "dataSourceWhole": "tudo o que ela repassa",
     "dataSourceInsert": "Inserir dados de uma etapa anterior em {field}",
     "dataSourceRead": "Usar {field} de uma etapa anterior",
+    "messageButtons": {
+      "title": "Botões",
+      "label": "Rótulo",
+      "remove": "Remover botão",
+      "url": "Endereço HTTPS",
+      "choice": "Valor da resposta (opcional)",
+      "reply": "Adicionar resposta",
+      "link": "Adicionar link",
+      "hint": "A primeira resposta define choice. A etapa aguarda até 24 horas. Sem valor, usa o rótulo."
+    },
     "dataSourceClear": "Digitar {field} em vez disso",
     "dataSourceGone": "Uma etapa que não vem mais antes desta",
     "category": {
@@ -13473,6 +13483,7 @@
       "slack": "Slack",
       "mattermost": "Mattermost",
       "telegram": "Telegram",
+      "whatsapp": "WhatsApp",
       "transform": "Transformar",
       "model": "Modelos",
       "mcp": "Servidores MCP",

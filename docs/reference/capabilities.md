@@ -159,7 +159,7 @@ across the sandbox boundary.
 | `phone_calls` | [Telephone calls](../voice.md#telephone-calls) | channels | `get_phone_contact_policy`, `call_me`, `list_phone_transfer_contacts`, `transfer_phone_call`, `end_phone_call` | `endpoint_id` | — | — |
 | `ask_user` | Ask the user | utility | `ask_user_question` | — | — | on screen |
 | `drafts` | Drafts | utility | `write_draft` | — | — | not available |
-| `follow_ups` | Follow-ups | utility | `suggest_next_steps`, `propose_setup` | — | — | not available |
+| `follow_ups` | Follow-ups | utility | `offer_buttons`, `suggest_next_steps`, `propose_setup` | — | — | not available |
 
 Seven of those have no tools on purpose. `thinking` changes how the model runs
 rather than what it can reach, `clock` puts the date in the instructions,
@@ -226,7 +226,7 @@ and records:
 | `drafts` | `write_draft` |
 | `excel` | `excel_append_rows` |
 | `external_acp` | `run_acp_agent`, `inspect_acp_agent` |
-| `follow_ups` | `suggest_next_steps`, `propose_setup` |
+| `follow_ups` | `offer_buttons`, `suggest_next_steps`, `propose_setup` |
 | `gmail` | `gmail_create_draft`, `gmail_modify_labels`, `gmail_send_message` |
 | `google_calendar` | `google_calendar_create_event`, `google_calendar_update_event` |
 | `google_docs` | `google_docs_batch_update`, `google_docs_create` |
@@ -3639,6 +3639,8 @@ also read once for how they like such drafts written, and the agent
     [#2740](https://github.com/vstorm-co/agenticos/issues/2740).
 
 ## Follow-ups { #follow-ups }
+
+On Teams, Slack, WhatsApp and Telegram, **Follow-ups** also gives the main agent `offer_buttons` for explicit actions on a completed channel reply. No suggestion model is required. Ask for up to three buttons. A link opens an HTTPS address. A reply sends its visible label as the next message and replaces automatic suggestions for that turn. A reply grants no approval.
 
 Buttons are supported in console chat and the messaging channels above.
 Public widgets, hosted pages and raw embed sockets do not consume suggestion

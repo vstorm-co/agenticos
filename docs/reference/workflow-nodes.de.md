@@ -1,5 +1,5 @@
 ---
-source_sha: "76a950b63a9a"
+source_sha: "b3ec6878e731"
 ---
 
 # Workflow-Knoten { #workflow-nodes }
@@ -857,6 +857,10 @@ postet. Postet Teams die Nachricht, gibt aber keine ID dafür zurück, scheitert
 Schritt mit `CHANNEL_SENT_WITHOUT_ID`; antwortet Teams nach dem Senden nicht mehr,
 scheitert er mit `CHANNEL_SEND_UNCERTAIN`. Prüfen Sie den Kanal, bevor Sie ihn erneut
 ausführen.
+
+Füge in **Nachricht senden** für Teams, Slack, Telegram oder WhatsApp bis zu drei Schaltflächen hinzu. Ein Link öffnet eine HTTPS-Adresse. Bei Antwortoptionen wartet der Schritt auf die erste Auswahl im Chat. Lies im nächsten Schritt über `choice` den Wert oder bei leerem Wert die Beschriftung aus. Alle im Chat können antworten. Nutze für Freigaben einen Genehmigungsschritt.
+
+Bei reinen Links geht es sofort weiter. Ohne Antwort endet der Schritt nach 24 Stunden mit `CHANNEL_CHOICE_TIMEOUT`. Verwende bei `whatsapp.message.send` die unternehmensbezogene Benutzer-ID des Kunden als `channel_id` und lasse den Thread leer. Ohne offenes 24-Stunden-Fenster meldet der Schritt `CHANNEL_WINDOW_CLOSED`. Jeder Link kommt einzeln an.
 
 ::: app.workflows.nodes._channels.ChannelBotConfig
 

@@ -13567,6 +13567,16 @@
     "dataSourceWhole": "everything it hands on",
     "dataSourceInsert": "Insert data from an earlier step into {field}",
     "dataSourceRead": "Take {field} from an earlier step",
+    "messageButtons": {
+      "title": "Buttons",
+      "label": "Button label",
+      "remove": "Remove button",
+      "url": "HTTPS address",
+      "choice": "Reply value (optional)",
+      "reply": "Add reply",
+      "link": "Add link",
+      "hint": "The first reply sets choice. The step waits up to 24 hours. An empty value uses the label."
+    },
     "dataSourceClear": "Type {field} instead",
     "dataSourceGone": "A step that no longer comes before this one",
     "category": {
@@ -13589,6 +13599,7 @@
       "slack": "Slack",
       "mattermost": "Mattermost",
       "telegram": "Telegram",
+      "whatsapp": "WhatsApp",
       "transform": "Transform",
       "model": "Models",
       "mcp": "MCP servers",

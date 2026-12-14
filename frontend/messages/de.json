@@ -13167,6 +13167,16 @@
     "dataSourceWhole": "alles, was er weitergibt",
     "dataSourceInsert": "Daten aus einem früheren Schritt in {field} einfügen",
     "dataSourceRead": "{field} aus einem früheren Schritt übernehmen",
+    "messageButtons": {
+      "title": "Schaltflächen",
+      "label": "Beschriftung",
+      "remove": "Schaltfläche entfernen",
+      "url": "HTTPS-Adresse",
+      "choice": "Antwortwert (optional)",
+      "reply": "Antwort hinzufügen",
+      "link": "Link hinzufügen",
+      "hint": "Die erste Antwort setzt choice. Der Schritt wartet bis zu 24 Stunden. Ohne Wert gilt die Beschriftung."
+    },
     "dataSourceClear": "{field} stattdessen eingeben",
     "dataSourceGone": "Ein Schritt, der nicht mehr vor diesem kommt",
     "category": {
@@ -13189,6 +13199,7 @@
       "slack": "Slack",
       "mattermost": "Mattermost",
       "telegram": "Telegram",
+      "whatsapp": "WhatsApp",
       "transform": "Umformen",
       "model": "Modelle",
       "mcp": "MCP-Server",

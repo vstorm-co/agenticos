@@ -1,12 +1,8 @@
 """Next steps as buttons in a chat (#2301).
 
-An agent with the follow-ups capability ends an answer with up to three steps
-from `suggest_next_steps`, which the console draws as buttons. In a chat they
-were lost: the tool tells the model not to list them in its answer, and nothing
-drew them. Now they are offered under the answer as a message with a button per
-step, and a press is the presser saying that step - replayed as their next
-message, so it is held to everything a message is: the link, the bot's access
-policy, the rate limit, the agent it reaches.
+Follow-ups can supply explicit links and replies or generated next steps.
+A link opens in the client. A reply is the presser saying the visible label,
+subject to the same access policy and rate limit as a typed message.
 
 **A press is held to what a request is.** Its value names a stored row and an
 index and nothing else, so it cannot be forged into saying words the agent never
@@ -18,8 +14,10 @@ import json
 import logging
 from uuid import UUID
 
+from pydantic import TypeAdapter, ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.agents.capabilities.follow_ups._buttons import MessageButtons
 from app.db.models.agent_run import AgentRun
 from app.db.models.channel_bot import ChannelBot
 from app.db.models.channel_prompt import FOLLOW_UP
@@ -79,12 +77,33 @@ def next_steps_of(called: list[RecordedToolCall]) -> list[str]:
     return []
 
 
+def buttons_of(called: list[RecordedToolCall]) -> MessageButtons:
+    """Only a successful built-in tool result can supply explicit buttons."""
+    for call in reversed(called):
+        if (
+            call.tool_id == "offer_buttons"
+            and call.renderer_name == "offer_buttons"
+            and call.result
+        ):
+            try:
+                return TypeAdapter(MessageButtons).validate_json(call.result)
+            except ValidationError:
+                return []
+    return []
+
+
 class ChannelNextSteps:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
     async def offer(
-        self, bot: ChannelBot, incoming: IncomingMessage, *, run_id: UUID, steps: list[str]
+        self,
+        bot: ChannelBot,
+        incoming: IncomingMessage,
+        *,
+        run_id: UUID,
+        steps: list[str],
+        buttons: MessageButtons | None = None,
     ) -> None:
         """Post the steps under the answer, a button each.
 
@@ -92,25 +111,42 @@ class ChannelNextSteps:
         offered leave the person typing what they want next, as before.
         """
         try:
-            prompt = await channel_prompt_repo.create(
-                self.db,
-                organization_id=bot.organization_id,
-                bot_id=bot.id,
-                run_id=run_id,
-                platform_chat_id=incoming.platform_chat_id,
-                kind=FOLLOW_UP,
-                choices=steps,
-                chat_type=incoming.chat_type,
+            if buttons:
+                steps = [button.label for button in buttons if not button.url]
+            prompt = (
+                await channel_prompt_repo.create(
+                    self.db,
+                    organization_id=bot.organization_id,
+                    bot_id=bot.id,
+                    run_id=run_id,
+                    platform_chat_id=incoming.platform_chat_id,
+                    kind=FOLLOW_UP,
+                    choices=steps,
+                    chat_type=incoming.chat_type,
+                )
+                if steps
+                else None
             )
+            choices = (
+                [
+                    ChannelChoice(label=step, value=next_value(prompt.id.hex, index))
+                    for index, step in enumerate(steps)
+                ]
+                if prompt
+                else []
+            )
+            if buttons:
+                replies = iter(choices)
+                choices = [
+                    ChannelChoice(label=b.label, value="", url=b.url) if b.url else next(replies)
+                    for b in buttons
+                ]
             await get_adapter(incoming.platform).send_prompt(
                 unseal_bot_token(bot),
                 PromptMessage(
                     platform_chat_id=incoming.platform_chat_id,
                     text=OFFERED,
-                    choices=[
-                        ChannelChoice(label=step, value=next_value(prompt.id.hex, index))
-                        for index, step in enumerate(steps)
-                    ],
+                    choices=choices,
                     bot_id=str(bot.id),
                     api_base_url=bot.api_base_url,
                 ),

@@ -1259,6 +1259,13 @@ export const TOOL_CATALOG: Record<string, ToolEntry> = {
   },
 
   // follow_ups - next steps, drawn as buttons under the answer (#2301).
+  offer_buttons: {
+    kind: "tool",
+    render: "generic",
+    captionKey: "suggestingNextSteps",
+    displayNameKey: "nextSteps",
+    hidden: true,
+  },
   suggest_next_steps: {
     kind: "tool",
     render: "generic",

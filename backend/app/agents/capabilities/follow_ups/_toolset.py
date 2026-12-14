@@ -7,11 +7,12 @@ description of them the model ever reads.
 import json
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, TypeAdapter
 from pydantic_ai.tools import AgentDepsT, RunContext
 from pydantic_ai.toolsets import FunctionToolset
 
 from app.agents.capabilities._failures import steer
+from app.agents.capabilities.follow_ups._buttons import MessageButtons
 
 MAX_STEPS = 3
 MAX_STEP_CHARS = 80
@@ -57,9 +58,31 @@ class SetupProposal(BaseModel):
 class FollowUpsToolset(FunctionToolset[AgentDepsT]):
     """Offers the person what to do next as buttons and cards rather than as a closing paragraph."""
 
-    def __init__(self) -> None:
+    def __init__(self, *, channel_buttons: bool = False) -> None:
         super().__init__()
         self.add_function(self.propose_setup, name="propose_setup")
+
+        if channel_buttons:
+            self.add_function(self.offer_buttons, name="offer_buttons")
+
+    def offer_buttons(self, ctx: RunContext[AgentDepsT], buttons: MessageButtons) -> str:
+        """Attach link and reply buttons to your answer in this chat.
+
+        Use once before the final answer. Use only HTTPS URLs supplied by the
+        user or trusted results. Never put secrets in links. A reply is a new
+        message from the person pressing it, never approval of a tool call.
+        Keep the answer useful if buttons cannot be delivered.
+
+        Args:
+            buttons: One to three unique short labels. Add url to open a link.
+                Omit url to send the visible label back as the next message.
+
+        Returns:
+            The buttons scheduled for the completed answer.
+        """
+        if not buttons:
+            return steer(ctx, "Give at least one button.")
+        return TypeAdapter(MessageButtons).dump_json(buttons).decode()
 
     def propose_setup(self, ctx: RunContext[AgentDepsT], proposals: list[SetupProposal]) -> str:
         """Propose up to three concrete things to set up, as cards the person acts on in one click.

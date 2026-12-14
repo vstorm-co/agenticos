@@ -255,7 +255,9 @@ def _card(text: str, choices: list[ChannelChoice]) -> dict[str, Any]:
         "version": "1.5",
         "body": [{"type": "TextBlock", "text": text, "wrap": True}],
         "actions": [
-            {
+            {"type": "Action.OpenUrl", "title": choice.label, "url": choice.url}
+            if choice.url
+            else {
                 "type": "Action.Execute",
                 "title": choice.label[:80],
                 "verb": PRESS_VERB,
@@ -626,7 +628,11 @@ class TeamsAdapter(ChannelAdapter):
 
     async def send_prompt(self, bot_token: str, prompt: PromptMessage) -> None:
         """An approval or a question as an Adaptive Card, a button per choice."""
-        await self._post_activity(
+        await self.post_card(bot_token, prompt)
+
+    async def post_card(self, bot_token: str, prompt: PromptMessage) -> str | None:
+        """Return the activity id so a workflow can update this message."""
+        return await self._post_activity(
             TeamsCredentials.decode(bot_token),
             prompt.platform_chat_id,
             {

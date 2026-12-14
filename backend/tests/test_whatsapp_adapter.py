@@ -668,6 +668,30 @@ def _press(**overrides: Any) -> IncomingPress:
 
 
 class TestPrompts:
+    async def test_whatsapp_links_get_their_own_message_beside_replies(self, adapter, graph):
+        await adapter.send_prompt(
+            TOKEN,
+            PromptMessage(
+                platform_chat_id=CHAT,
+                text="Choose",
+                choices=[
+                    ChannelChoice(label="Open", value="", url="https://example.org"),
+                    ChannelChoice(label="Yes", value="callback"),
+                ],
+            ),
+        )
+        link, replies = [
+            call.kwargs["interactive"] for call in graph.send_interactive.await_args_list
+        ]
+        assert link["action"] == {
+            "name": "cta_url",
+            "parameters": {"url": "https://example.org", "display_text": "Open"},
+        }
+        assert replies["body"]["text"] == "Choose"
+        assert replies["action"]["buttons"] == [
+            {"type": "reply", "reply": {"id": "callback", "title": "Yes"}}
+        ]
+
     @pytest.mark.security
     async def test_an_approval_is_sent_as_two_buttons(self, adapter, graph):
         await adapter.send_prompt(TOKEN, _prompt())

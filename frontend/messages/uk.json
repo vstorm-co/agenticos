@@ -13309,6 +13309,16 @@
     "dataSourceWhole": "все, що він тримає за руки",
     "dataSourceInsert": "Вставити дані з попереднього кроку у {field}",
     "dataSourceRead": "Зробити {field} з попереднього кроку",
+    "messageButtons": {
+      "title": "Кнопки",
+      "label": "Підпис кнопки",
+      "remove": "Видалити кнопку",
+      "url": "Адреса HTTPS",
+      "choice": "Значення відповіді (необов’язково)",
+      "reply": "Додати відповідь",
+      "link": "Додати посилання",
+      "hint": "Перша відповідь задає choice. Крок чекає до 24 годин. Без значення використовується підпис."
+    },
     "dataSourceClear": "Тип {field} замість",
     "dataSourceGone": "Невеличкий крок перед цим.",
     "category": {
@@ -13331,6 +13341,7 @@
       "slack": "Slack",
       "mattermost": "Mattermost",
       "telegram": "Telegram",
+      "whatsapp": "WhatsApp",
       "transform": "Перетворення",
       "model": "Моделі",
       "mcp": "MCP серверів",

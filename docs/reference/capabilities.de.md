@@ -1,5 +1,5 @@
 ---
-source_sha: "0596a4556c4b"
+source_sha: "9703f9b183d1"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -169,7 +169,7 @@ Der Code-Modus erhält diese Stopps über die Sandbox-Grenze hinweg.
 | `phone_calls` | [Telefonanrufe](../voice.md#telephone-calls) | channels | `get_phone_contact_policy`, `call_me`, `list_phone_transfer_contacts`, `transfer_phone_call`, `end_phone_call` | `endpoint_id` | — | — |
 | `ask_user` | Rückfragen | utility | `ask_user_question` | — | — | auf dem Bildschirm |
 | `drafts` | Entwürfe | utility | `write_draft` | — | — | nicht verfügbar |
-| `follow_ups` | Nächste Schritte | utility | `suggest_next_steps`, `propose_setup` | — | — | nicht verfügbar |
+| `follow_ups` | Nächste Schritte | utility | `offer_buttons`, `suggest_next_steps`, `propose_setup` | — | — | nicht verfügbar |
 
 Sieben davon haben absichtlich keine Tools. `thinking` verändert, wie das Modell
 arbeitet, statt was es erreichen kann, `clock` schreibt das Datum in die
@@ -243,7 +243,7 @@ ein Eval anhält und aufzeichnet:
 | `drafts` | `write_draft` |
 | `excel` | `excel_append_rows` |
 | `external_acp` | `run_acp_agent`, `inspect_acp_agent` |
-| `follow_ups` | `suggest_next_steps`, `propose_setup` |
+| `follow_ups` | `offer_buttons`, `suggest_next_steps`, `propose_setup` |
 | `gmail` | `gmail_create_draft`, `gmail_modify_labels`, `gmail_send_message` |
 | `google_calendar` | `google_calendar_create_event`, `google_calendar_update_event` |
 | `google_docs` | `google_docs_batch_update`, `google_docs_create` |
@@ -4042,6 +4042,8 @@ der Aufruf erscheint als gewöhnlicher Schritt. Verfolgt in
 [#2740](https://github.com/vstorm-co/agenticos/issues/2740).
 
 ## Nächste Schritte { #follow-ups }
+
+In Teams, Slack, WhatsApp und Telegram bietet **Nächste Schritte** dem Hauptagenten auch `offer_buttons` für gezielte Aktionen nach einer Antwort. Dafür ist kein Vorschlagsmodell erforderlich. Bis zu drei Schaltflächen sind möglich. Ein Link öffnet eine HTTPS-Adresse. Eine Antwort sendet ihre Beschriftung als nächste Nachricht. Automatische Vorschläge entfallen für diese Runde. Eine Antwort erteilt keine Genehmigung.
 
 Schaltflächen werden im Konsolenchat und den genannten Nachrichtenkanälen
 unterstützt. Öffentliche Widgets, gehostete Seiten und reine Embed-Sockets

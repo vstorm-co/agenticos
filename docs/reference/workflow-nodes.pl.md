@@ -1,5 +1,5 @@
 ---
-source_sha: "76a950b63a9a"
+source_sha: "b3ec6878e731"
 ---
 
 # Węzły workflow { #workflow-nodes }
@@ -816,6 +816,10 @@ Teams opublikuje wiadomość, ale nie zwróci jej id, krok kończy się błędem
 `CHANNEL_SENT_WITHOUT_ID`; gdy Teams przestanie odpowiadać po wysłaniu wiadomości,
 kończy się błędem `CHANNEL_SEND_UNCERTAIN`. Zanim uruchomisz go ponownie, sprawdź
 kanał.
+
+W kroku **Wyślij wiadomość** dla Teams, Slacka, Telegrama lub WhatsAppa dodaj do trzech przycisków. Link otwiera adres HTTPS. Przyciski odpowiedzi wstrzymują krok do pierwszego wyboru na czacie. W następnym kroku odczytaj z `choice` wartość lub etykietę, jeśli nie podasz wartości. Każdy uczestnik może odpowiedzieć. Do autoryzacji użyj kroku zatwierdzania.
+
+Same linki nie wstrzymują działania. Po 24 godzinach bez odpowiedzi krok kończy się błędem `CHANNEL_CHOICE_TIMEOUT`. W `whatsapp.message.send` wpisz w `channel_id` identyfikator użytkownika klienta przypisany do firmy i pozostaw wątek pusty. Bez otwartego okna 24 godzin krok zwraca `CHANNEL_WINDOW_CLOSED`. Każdy link przychodzi osobno.
 
 ::: app.workflows.nodes._channels.ChannelBotConfig
 
