@@ -220,7 +220,10 @@ describe("the notifications settings page", () => {
     for (const channel of ["In-app", "Email", "Push"]) {
       expect(available.has(`Cells to review - ${channel}`)).toBe(true);
     }
-    expect(available.size).toBe(149);
+    for (const channel of ["In-app", "Email", "Push", "Slack"]) {
+      expect(available.has(`Members who stopped acting - ${channel}`)).toBe(true);
+    }
+    expect(available.size).toBe(153);
   });
 
   it("renders the stored preference, not a hardcoded on", () => {
