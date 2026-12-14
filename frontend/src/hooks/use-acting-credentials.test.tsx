@@ -9,6 +9,7 @@ import {
   useDismissCredentialReview,
   useRevokeActingCredentials,
 } from "./use-acting-credentials";
+import { qk } from "@/lib/query-keys";
 import { useAuthStore } from "@/stores/auth-store";
 import type { User } from "@/types";
 
@@ -47,6 +48,19 @@ describe("what acts as the signed-in person", () => {
     const { result } = renderHook(() => useActingCredentials(), { wrapper: wrapper(client) });
 
     await waitFor(() => expect(result.current.data).toEqual({ items: [], total: 0 }));
+    expect(get).toHaveBeenCalledWith("/users/me/credentials");
+  });
+
+  it("is read again on mount when asked for fresh, however recent the cache", async () => {
+    get.mockResolvedValue({ items: [], total: 0 });
+    const client = new QueryClient({ defaultOptions: { queries: { staleTime: 300_000 } } });
+    client.setQueryData(qk.actingCredentials.all(), { items: [], total: 0 });
+
+    const { result } = renderHook(() => useActingCredentials(true, { fresh: true }), {
+      wrapper: wrapper(client),
+    });
+
+    await waitFor(() => expect(result.current.isFetchedAfterMount).toBe(true));
     expect(get).toHaveBeenCalledWith("/users/me/credentials");
   });
 

@@ -169,12 +169,13 @@ export function CredentialReviewPrompt() {
 
 function CredentialReview() {
   const t = useTranslations("actingCredentials");
-  const credentials = useActingCredentials();
+  const credentials = useActingCredentials(true, { fresh: true });
   const revoke = useRevokeActingCredentials();
   const dismiss = useDismissCredentialReview();
   const [closed, setClosed] = useState(false);
-  const items = credentials.data?.items ?? [];
-  const nothingLeft = credentials.isSuccess && items.length === 0;
+  const items = credentials.isFetchedAfterMount ? (credentials.data?.items ?? []) : [];
+  const nothingLeft =
+    credentials.isFetchedAfterMount && credentials.isSuccess && items.length === 0;
   const settle = dismiss.mutate;
   // Revoked one by one since the change: there is nothing left to review.
   useEffect(() => {

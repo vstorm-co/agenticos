@@ -8,12 +8,18 @@ import { useAuthStore } from "@/stores/auth-store";
 import type { User } from "@/types";
 import type { ActingCredentialList, CredentialsRevoked } from "@/types/credentials";
 
-/** What acts as the signed-in person without a session, in every organization. */
-export function useActingCredentials(enabled = true) {
+/**
+ * What acts as the signed-in person without a session, in every organization.
+ *
+ * `fresh` reads it again on mount even when a cached list is recent: creating a
+ * key or connecting an application does not refresh the cache.
+ */
+export function useActingCredentials(enabled = true, { fresh = false } = {}) {
   return useQuery({
     queryKey: qk.actingCredentials.all(),
     queryFn: () => apiClient.get<ActingCredentialList>("/users/me/credentials"),
     enabled,
+    refetchOnMount: fresh ? "always" : true,
   });
 }
 

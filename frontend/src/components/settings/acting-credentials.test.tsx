@@ -19,7 +19,7 @@ const dismissAsync = vi.fn();
 const dismissQuietly = vi.fn();
 
 vi.mock("@/hooks/use-acting-credentials", () => ({
-  useActingCredentials: () => useActingCredentialsMock(),
+  useActingCredentials: (...args: unknown[]) => useActingCredentialsMock(...args),
   useRevokeActingCredentials: () => ({ mutateAsync, isPending: false }),
   useDismissCredentialReview: () => ({ mutateAsync: dismissAsync, mutate: dismissQuietly }),
 }));
@@ -155,11 +155,39 @@ describe("CredentialReviewPrompt", () => {
 
   it("shows nothing once nothing acts as the person, and settles the review", () => {
     reviewing();
-    useActingCredentialsMock.mockReturnValue({ data: { items: [], total: 0 }, isSuccess: true });
+    useActingCredentialsMock.mockReturnValue({
+      data: { items: [], total: 0 },
+      isSuccess: true,
+      isFetchedAfterMount: true,
+    });
     render(<CredentialReviewPrompt />);
 
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(dismissQuietly).toHaveBeenCalledTimes(1);
+    expect(useActingCredentialsMock).toHaveBeenCalledWith(true, { fresh: true });
+  });
+
+  it("does not settle the review on a list cached before the change", () => {
+    reviewing();
+    useActingCredentialsMock.mockReturnValue({
+      data: { items: [], total: 0 },
+      isSuccess: true,
+      isFetchedAfterMount: false,
+    });
+    const { rerender } = render(<CredentialReviewPrompt />);
+
+    expect(dismissQuietly).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    useActingCredentialsMock.mockReturnValue({
+      data: { items: [KEY], total: 1 },
+      isSuccess: true,
+      isFetchedAfterMount: true,
+    });
+    rerender(<CredentialReviewPrompt />);
+
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(dismissQuietly).not.toHaveBeenCalled();
   });
 
   it("leaves the review open while the list is still loading", () => {
@@ -173,7 +201,10 @@ describe("CredentialReviewPrompt", () => {
 
   it("names what still acts as the person, and keeps it on their word", async () => {
     reviewing();
-    useActingCredentialsMock.mockReturnValue({ data: { items: [KEY, CHAT], total: 2 } });
+    useActingCredentialsMock.mockReturnValue({
+      data: { items: [KEY, CHAT], total: 2 },
+      isFetchedAfterMount: true,
+    });
     dismissAsync.mockResolvedValue(undefined);
     render(<CredentialReviewPrompt />);
 
@@ -188,7 +219,10 @@ describe("CredentialReviewPrompt", () => {
 
   it("revokes it all from the prompt", async () => {
     reviewing();
-    useActingCredentialsMock.mockReturnValue({ data: { items: [KEY], total: 1 } });
+    useActingCredentialsMock.mockReturnValue({
+      data: { items: [KEY], total: 1 },
+      isFetchedAfterMount: true,
+    });
     mutateAsync.mockResolvedValue({ api_keys: 1, connected_apps: 0 });
     render(<CredentialReviewPrompt />);
 
@@ -203,7 +237,10 @@ describe("CredentialReviewPrompt", () => {
 
   it("stays open when revoking failed, and says so", async () => {
     reviewing();
-    useActingCredentialsMock.mockReturnValue({ data: { items: [KEY], total: 1 } });
+    useActingCredentialsMock.mockReturnValue({
+      data: { items: [KEY], total: 1 },
+      isFetchedAfterMount: true,
+    });
     mutateAsync.mockRejectedValue(new Error("down"));
     render(<CredentialReviewPrompt />);
 
@@ -217,7 +254,10 @@ describe("CredentialReviewPrompt", () => {
 
   it("says when closing it could not be recorded", async () => {
     reviewing();
-    useActingCredentialsMock.mockReturnValue({ data: { items: [KEY], total: 1 } });
+    useActingCredentialsMock.mockReturnValue({
+      data: { items: [KEY], total: 1 },
+      isFetchedAfterMount: true,
+    });
     dismissAsync.mockRejectedValue(new Error("down"));
     render(<CredentialReviewPrompt />);
 
