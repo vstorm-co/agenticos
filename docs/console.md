@@ -1242,7 +1242,7 @@ Click a person's face to open their card: their name, whether they can be reache
 
 The card opens from the faces at the top of a shared chat, from the face of a message's author and from a table record written by a person, for members who may see the organization's members. The job title and the time zone are the ones each person keeps under *What your agents know about you* in **Settings → Profile**.
 
-A table and an open record show the faces of the colleagues who have them open, in one line over the records. Someone editing a cell in the grid is named first, with the column, for example *Anna is editing the cell Due at*. Only members who may open the table see this, and an API key neither appears nor sees who is there. A person drops out when they leave the table or about 45 seconds after their console stops saying they are still on it.
+A table and an open record show the faces of the colleagues who have them open, in one line over the records; a record opened as its own page shows them under its title. Someone editing a cell in the grid is named first, with the column, for example *Anna is editing the cell Due at*. Only members who may open the table see this, and an API key neither appears nor sees who is there. A person drops out when they leave the table or about 45 seconds after their console stops saying they are still on it.
 
 ### Status and the chat board { #chat-board }
 
