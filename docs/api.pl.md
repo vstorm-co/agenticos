@@ -1,5 +1,5 @@
 ---
-source_sha: "0e6923fe51c0"
+source_sha: "2ce8569397ae"
 ---
 
 # API HTTP { #the-http-api }
@@ -186,7 +186,15 @@ podpisu rutyn zdarzeniowych działających jako ona dalej działają.
 `GET /api/v1/users/me/credentials` wypisuje je ze wszystkich organizacji, a
 `POST /api/v1/users/me/credentials/revoke` kończy je razem wyłącznie na jawne
 żądanie. Zmiana hasła (`POST /auth/password/change`) albo jego reset
-(`POST /auth/password-reset/confirm`) kończy istniejące sesje, zachowując integracje.
+(`POST /auth/password-reset/confirm`) kończy istniejące sesje, zachowując integracje,
+chyba że żądanie ustawia `"revoke_credentials": true`, co unieważnia je w tej samej
+transakcji.
+
+Gdy zmiana lub reset je zostawia, konto dostaje `credential_review_at`, a konsola
+raz pokazuje osobie, co nadal działa w jej imieniu, z przyciskiem **Odetnij
+wszystko**. `POST /api/v1/users/me/credentials/review/dismiss` zachowuje je i czyści
+to pole. Unieważnienie też je czyści. Administrator działający jako ta osoba nie może
+ani unieważnić ich przez zmianę hasła, ani zamknąć tego przeglądu.
 
 Wymieniony
 sekret rutyny nie jest nikomu pokazywany: zrotuj go jeszcze raz, żeby odczytać

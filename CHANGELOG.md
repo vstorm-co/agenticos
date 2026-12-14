@@ -45,6 +45,11 @@ Two things are versioned separately from this file and worth knowing about:
   - **History** lists what was archived, paused, revoked, kept or restored, and by whom.
   - **The Architect** lists what can be cleaned up and, when asked, archives, pauses or
     keeps it, each change on its own approval card.
+- **Changing or resetting your password can also revoke everything that acts as
+  you.** An unticked **Also revoke everything that acts as me** in both forms ends API
+  keys, connected applications, chat accounts and automation secrets in every
+  organization, in the same request. A change that keeps them shows you once what
+  still acts as you, with **Revoke all**. See [the API](docs/api.md).
 
 ### Changed
 
@@ -62,6 +67,9 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Upgrading
 
+- `0483_credential_review` adds a nullable `users.credential_review_at` column. It is
+  null for every existing account, so nobody is shown the review until their next
+  password change or reset.
 - Housekeeping adds migrations `0463_routine_archive` to
   `0482_housekeeping_detail_indexes`. `0464_resource_last_uses` backfills each
   resource's last use by reading the run, search, tool-call and channel history once.
