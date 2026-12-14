@@ -775,7 +775,6 @@ async def start_join(db: AsyncSession, join: MeetingCalendarJoin, *, now: dateti
             agent_id=agent.id if agent is not None else None,
             conversation_id=None,
             run_id=None,
-            signed_in=False,
             duration_minutes=ceil(
                 (join.ends_at + OVERRUN - max(join.starts_at, now)).total_seconds() / 60
             ),

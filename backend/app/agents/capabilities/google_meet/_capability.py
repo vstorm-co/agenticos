@@ -23,11 +23,11 @@ class GoogleMeet(AbstractCapability[AgentDeps]):
         )
         return (
             "meet_join sends a visible notetaker into a Google Meet or Microsoft Teams call to keep "
-            f"its live captions. In Teams it always joins as {guest}. Into Google Meet, sent from a "
-            "private chat by a member "
-            "who kept a Google sign-in in the agent's web browser, it tries to join as their Google account - say it joined as that account "
-            f"only once meet_status shows joined_as_account true; otherwise it is {guest}, and "
-            "Google refuses most automated guests. "
+            f"its live captions. In Teams it always joins as {guest}. For Google Meet, use as_guest=true "
+            "if the member asks for a guest. Otherwise it uses the organization's Meet account if configured. "
+            f"Without one it joins as {guest}. "
+            "Only report an account join when meet_status shows joined_as_account true. "
+            "Google may refuse a guest. "
             "It never speaks or shares its screen"
             + (
                 ", and its camera shows your avatar with what it is doing"

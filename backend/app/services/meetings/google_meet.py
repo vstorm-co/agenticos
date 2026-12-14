@@ -40,7 +40,9 @@ import re
 from dataclasses import dataclass
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
-from app.services.meetings._bot import Chat, MeetingBot, Target, button, enabled_button
+from app.db.models.meeting import MeetingLeaveReason
+from app.services.meetings._bot import BotOutcome, Chat, MeetingBot, Target, button, enabled_button
+from app.services.meetings.accounts import ACCOUNT_UNAVAILABLE
 
 _MEET_HOST = "meet.google.com"
 _MEET_PATH = re.compile(
@@ -92,16 +94,10 @@ def force_english_ui(url: str) -> str:
 
 
 GUEST_REFUSED = (
-    "Meet refused the join: the host denied it, or Google turned the guest away. Google refuses "
-    "most automated guests; sign in to Google in the agent's web browser in a private chat, keep "
-    "the sign-in, and send the bot from that chat to join as that account."
+    "Google Meet did not admit the guest. Ask the host about access or ask an administrator "
+    "to connect a dedicated Google account in Meetings."
 )
 SIGNED_IN_REFUSED = "Meet refused the join: the host denied it, or Google refused the account."
-EXPIRED_SIGN_IN_REFUSED = (
-    "Meet refused the join: Google no longer accepts the kept sign-in, so the bot asked as a guest, and "
-    "the host denied it or Google turned the guest away. Sign in to Google again in the agent's web "
-    "browser in a private chat, keep the sign-in, and send the bot from that chat."
-)
 
 
 _OBSERVER_JS = r"""
@@ -181,7 +177,8 @@ _IN_CALL_JS = "!!document.querySelector('button[aria-label*=\"eave call\" i]')"
 _DENIED_JS = r"""
 (() => {
   const text = document.body ? document.body.innerText || '' : '';
-  return /You can[\u2019']t join this (?:video )?call|You were removed from the meeting|No one responded to your request to join/i.test(text);
+  if (/No one responded to your request to join/i.test(text)) return "unanswered";
+  return /You can[\u2019']t join this (?:video )?call|You were removed from the meeting/i.test(text);
 })()
 """
 
@@ -285,7 +282,7 @@ _LANGUAGE_ATTEMPTS = 4
 
 @dataclass
 class GoogleMeetBot(MeetingBot):
-    """One Google Meet attendance, as a guest or as the member's signed-in account."""
+    """One Google Meet attendance, as a guest or with the organization account."""
 
     platform_name = "Meet"
     observer_js = _OBSERVER_JS
@@ -323,7 +320,7 @@ class GoogleMeetBot(MeetingBot):
     def _refused(self) -> str:
         if not self.settings.signed_in:
             return GUEST_REFUSED
-        return EXPIRED_SIGN_IN_REFUSED if self._named else SIGNED_IN_REFUSED
+        return SIGNED_IN_REFUSED
 
     async def _dismiss(self) -> None:
         await self._press(_CLOSE_NOTICE)
@@ -345,18 +342,21 @@ class GoogleMeetBot(MeetingBot):
         if self.settings.avatar:
             await self._press(_CAMERA_OFF)
 
-    async def _join(self, deadline: float) -> bool:
+    async def _join(self, deadline: float) -> bool | BotOutcome:
         """Name the guest and press Join, Ask to join or Join here too. True when it must wait.
 
         Meet renders the pre-join buttons late, so this polls until `deadline`
         rather than looking once. Meet may first offer to sign in or *Continue as
-        guest*; the bot continues as a guest. `Switch here` is never pressed: it
+        guest*. Only guest sends may continue. `Switch here` is never pressed: it
         moves the call away from another session of the same account.
         """
         while True:
             await self._leave_if_requested()
             await self._deny_devices_dialog()
-            if not await self._give_name(_NAME_FIELD) and await self._press(_CONTINUE_AS_GUEST):
+            if self.settings.signed_in:
+                if await self._shown(_NAME_FIELD) or await self._shown(_CONTINUE_AS_GUEST):
+                    return BotOutcome(MeetingLeaveReason.ERROR, ACCOUNT_UNAVAILABLE)
+            elif not await self._give_name(_NAME_FIELD) and await self._press(_CONTINUE_AS_GUEST):
                 await self._give_name(_NAME_FIELD)
             for target, waits in ((_JOIN_NOW, False), (_ASK_TO_JOIN, True)):
                 if await self._shown(target):

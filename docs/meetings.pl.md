@@ -1,5 +1,5 @@
 ---
-source_sha: "82fe5a25c901"
+source_sha: "012b6b5bcfb0"
 ---
 
 # Spotkania { #meetings }
@@ -44,14 +44,26 @@ Bota można wysłać na trzy sposoby:
 Kalendarze to własne [połączone konta](integrations.md) członka, czytane za jego
 zgodą. Konto organizacji nigdy nie jest używane.
 
-Gospodarz zwykle musi wpuścić bota. Bot wysłany na Google Meet z prywatnego czatu
-członka dołącza jako jego konto Google, jeśli członek zapamiętał logowanie do
-Google; większość innych automatycznych gości Google odrzuca. W Teams bot jest
-zawsze gościem, a dzierżawa, która nie wpuszcza anonimowych gości, go odrzuca.
+Administrator może podłączyć jedno osobne konto Google w **Spotkania → Konto Google
+Meet**. Potrzebna jest przeglądarka do logowania (`BROWSER_SIGN_IN_CDP_URL`) i
+zaufany serwer sandboxd. Zaloguj się na konto bota i po powrocie na `meet.google.com`
+potwierdź zgodę na zapisanie go dla wszystkich botów Meet w organizacji. Sejf
+organizacji szyfruje dane logowania. Kalendarz łączy się osobno przez OAuth lub
+Bridge.
+
+W konsoli, czacie i kalendarzu boty Meet domyślnie używają tego konta. Aby wysłać
+gościa, w oknie **Wyślij bota** wybierz **Dołącz jako → Gość** lub poproś o gościa na
+czacie. Bez konta bot dołącza jako gość. W Teams zawsze jest gościem. Gospodarz może
+nadal musieć go wpuścić. Po nieudanej próbie właściciel może otworzyć formularz z
+uzupełnionym linkiem i projektem oraz sprawdzić ustawienia przed ponownym wysłaniem.
+
+Odłączenie konta usuwa zapisane logowanie. Bot w kolejce nie przełączy się sam na
+inne konto ani na gościa. Bot, który już dołączył, zostaje do końca rozmowy. Gdy
+Google wymaga ponownego logowania, podłącz konto jeszcze raz.
 
 ## Na spotkaniu { #in-the-call }
 
-**Mówi, czym jest.** Bot nosi nazwę swojego agenta albo `guest_name` agenta. Po
+**Mówi, czym jest.** Meet pokazuje nazwę konta bota. Gość ma nazwę agenta albo `guest_name`. Po
 wpuszczeniu pisze jeden komunikat na czacie spotkania: rozmowa jest transkrybowana
 dla osoby, która go wysłała, czy dźwięk jest nagrywany i na jak długo, oraz że bot
 nie będzie mówił. Jeśli gospodarz wyłączył czat, komunikatu nie ma, a bot wychodzi,
@@ -148,7 +160,7 @@ samego spotkania. Instrukcje serii i projektu ustawisz przez
 Instrukcje dla nowego spotkania możesz wpisać w oknie **Wyślij bota**.
 Jeśli ponowisz żądanie lub wyślesz bota na spotkanie, w którym Twój bot już
 uczestniczy, zapisane instrukcje pozostaną bez zmian. Aby je zmienić, wybierz
-**Dodaj instrukcje** albo **Edytuj** nad podsumowaniem. Zobaczysz tam również
+**Dodaj instrukcje** albo **Instrukcje dla asystenta** nad podsumowaniem. Zobaczysz tam również
 instrukcje odziedziczone z projektu i serii.
 
 Pierwsze podsumowanie niczego nie zapamiętuje i mówi dlaczego na stronie spotkania,
@@ -188,24 +200,29 @@ zamiast dodawać drugie.
 
 ## Strona Spotkania { #the-meetings-page }
 
-**Spotkania** pokazuje spotkania, na których byli boty członka, oraz te mu
-udostępnione. Strona spotkania to jedna kolumna. Pod tytułem są platforma, czas
-rozmowy i twarze osób, o których wiadomo, że były obecne, potem projekt, seria i
-udostępnienie, a dalej zakładki: **Podsumowanie** z zadaniami, **Transkrypcja**,
-**Czat** z odpowiedziami agenta, **Pliki** z notatkami właściciela dla asystenta i
-**Historia** z ustawieniami bota i każdą poprawką. Gdy bot jest na spotkaniu,
-strona otwiera się na transkrypcji, a link do linii otwiera transkrypcję na niej.
-Osoba z zaproszenia w kalendarzu, której nikt nie
-usłyszał, ma oznaczenie **Zaproszony**, a asystent spotkań dowiaduje się, że nie
-wiadomo, czy przyszła. **Opuść rozmowę** odwołuje bota, gdy jest na spotkaniu.
+W module **Spotkania** widzisz spotkania swoich botów i te, które Ci udostępniono.
+Strona spotkania to jedna kolumna. Pod tytułem są platforma, czas rozmowy i twarze
+osób, o których wiadomo, że były obecne, potem projekt i seria obok zakładek.
+
+W zakładce **Podsumowanie** znajdziesz zadania. **Transkrypcja** zawiera wypowiedzi,
+a **Czat** odpowiedzi agenta. W zakładce **Pliki** są notatki właściciela, a w
+zakładce **Historia** ustawienia bota i poprawki. Gdy bot jest na spotkaniu, strona
+otwiera się na transkrypcji, a link do linii otwiera transkrypcję na niej. Osoba z
+zaproszenia w kalendarzu, której nikt nie usłyszał, ma oznaczenie **Zaproszony**, a
+asystent spotkań dowiaduje się, że nie wiadomo, czy przyszła. Aby wycofać bota,
+wybierz **Więcej działań → Opuść rozmowę**.
 
 Spotkanie należy do właściciela. Tylko on je poprawia, udostępnia i uzupełnia. Inni
 czytają je, gdy właściciel im je udostępni albo gdy jest w projekcie, który widzą.
 Pod tytułem **Projekt** przypisuje spotkanie do projektu albo przyjmuje projekt
-zaproponowany przez asystenta, także dla kolejnych spotkań serii. **Udostępnione**
-udostępnia je członkom, w pierwszej kolejności rozpoznanym na spotkaniu. Notatki
-dla asystenta trafiają do **Pliki**; pliki i wcześniejsze spotkania dołącza się
-przez API. Widżet pulpitu **Nadchodzące spotkania** pokazuje najbliższe
+zaproponowany przez asystenta, także dla kolejnych spotkań serii.
+
+**Udostępnij** pozwala właścicielowi wyszukać członka organizacji, wybrać
+rozpoznanego uczestnika lub odebrać bezpośredni dostęp do odczytu. Sam link nie
+nadaje uprawnień. Dostęp z projektu działa niezależnie.
+
+Notatki dla asystenta trafiają do zakładki **Pliki**. Pliki i wcześniejsze spotkania
+dołącza się przez API. Widżet pulpitu **Nadchodzące spotkania** pokazuje najbliższe
 spotkania i to, na które z nich pójdzie bot.
 
 **Zapytaj agenta** otwiera prywatny czat dla każdego, kto czyta spotkanie, w

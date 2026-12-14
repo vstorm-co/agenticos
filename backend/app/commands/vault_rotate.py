@@ -44,6 +44,7 @@ from app.db.models.deployment_settings import DeploymentSettings
 from app.db.models.diagnostics import DiagnosticsIdentity
 from app.db.models.event_source import EventSourceCredential
 from app.db.models.mcp_connection import McpConnection
+from app.db.models.meeting import MeetingGoogleAccount
 from app.db.models.organization_secret import OrganizationSecret
 from app.db.models.personal_model_key import PersonalModelKey
 from app.db.models.project_filesystem import ProjectFilesystemBinding
@@ -56,6 +57,7 @@ from app.worker.jobs import RETIRE_DROPBOX_GRANT, ChannelMessage, RetireDropboxG
 
 def _org_scope(
     row: OrganizationSecret
+    | MeetingGoogleAccount
     | ChannelBot
     | AgentEmbed
     | AgentTrigger
@@ -108,6 +110,7 @@ class SealedTable:
         | EventSourceCredential
         | ProjectFilesystemBinding
         | BrowserSignIn
+        | MeetingGoogleAccount
         | BrowserProfile
         | ConversationEnvironment
         | CodingAccount
@@ -202,6 +205,13 @@ SEALED_TABLES: tuple[SealedTable, ...] = (
         columns=("sealed_state",),
         version_attr="secret_key_version",
         scope=_profile_scope,
+    ),
+    SealedTable(
+        label="meeting_google_accounts",
+        model=MeetingGoogleAccount,
+        columns=("sealed_state",),
+        version_attr="secret_key_version",
+        scope=_org_scope,
     ),
     SealedTable(
         label="browser_sign_ins",

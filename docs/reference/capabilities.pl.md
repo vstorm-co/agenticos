@@ -1,5 +1,5 @@
 ---
-source_sha: "feabccf6bb87"
+source_sha: "826900da8f18"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -2200,7 +2200,7 @@ nieudane, przerwane limitem czasu albo zatrzymane.
 ## Notatnik spotkań { #google-meet }
 
 Wysyła bota agenta na spotkanie Google Meet albo Microsoft Teams. Bot dołącza jako
-widoczny uczestnik nazwany imieniem agenta, prowadzi transkrypcję, odpowiada na
+widoczny uczestnik, prowadzi transkrypcję, odpowiada na
 pytania zadane mu na czacie spotkania i nigdy nie mówi. Po spotkaniu asystent
 spotkań je podsumowuje. Narzędzie każe agentowi wysyłać bota tylko pod link podany
 przez członka, a gospodarz zwykle musi go wpuścić. To, co widzi członek - strona
@@ -2223,26 +2223,15 @@ nie mówią. Gdy strona przez minutę przestaje pokazywać spotkanie, bot wychod
 powodem `page_closed`. Bot, któremu cały czas pobytu minie, zanim ktoś go wpuści,
 kończy z `lobby_timeout`. `leave_reason` w jego stanie mówi, który to powód.
 
-**Jako konto Google członka albo jako gość.** Google odrzuca większość
-automatycznych gości. Gdy członek zapamiętał logowanie do Google i wysyła bota z
-uruchomienia, które działa prywatnie w jego imieniu - jego własny czat, wiadomość
-prywatna albo harmonogram - przeglądarka bota startuje z ciasteczkami Google z tego
-logowania i dołącza jako jego konto, pod nazwą konta. Aby je zapamiętać, użyj
-**Ustawienia → Logowania → Zaloguj się do strony** z `accounts.google.com` albo
-zaznacz _Zapamiętaj moje logowanie do_ po zalogowaniu do Google w
-[przeglądarce](#browser-automation). Ze wspólnego kanału, czatu projektu, czatu
-udostępnionego do edycji, klucza API albo wyzwalacza zdarzeń, albo bez
-zapamiętanego logowania do Google, dołącza jako gość. Ciasteczka trafiają tylko do
-własnej przeglądarki piaskownicy spotkania, która jest niszczona, gdy bot wychodzi,
-a agent nigdy ich nie widzi. Trafiają tylko na host piaskownicy, który uruchamia
-sama instalacja: jej własny sandboxd albo host z `BROWSER_CDP_ALLOWED_HOSTS`. Na
-innym połączeniu organizacji bot dołącza jako gość. Gdy członek jest na spotkaniu
-na tym koncie, bot dołącza jako jego kolejne urządzenie (*Join here too*) i nigdy
-nie przenosi spotkania z urządzenia członka (*Switch here*). Gdy Google nie
-przyjmuje już zapamiętanego logowania, Meet prosi o nazwę i bot dołącza jako gość.
-`joined_as_account` w jego stanie mówi, jak dołączył, gdy zostanie wpuszczony. W
-Teams bot jest zawsze gościem, a dzierżawa, która nie wpuszcza anonimowych gości,
-go odrzuca (`denied`).
+**Wybór konta.** W Google Meet bot korzysta z osobnego konta podłączonego przez
+administratora w module **Spotkania**. Bez konta dołącza jako gość. W `meet_join`
+ustaw `as_guest=true`, aby wysłać gościa. W API konsoli `join_as` przyjmuje
+`organization` lub `guest`. Teams zawsze korzysta z gościa. Bot nie używa prywatnych
+logowań członków. Dostęp do konta organizacji ma wyłącznie sandboxd operatora lub
+host z `BROWSER_CDP_ALLOWED_HOSTS`. Bot zatrzyma się, jeśli logowanie wygaśnie lub
+ktoś odłączy albo zastąpi konto przed startem. Po wpuszczeniu bota
+`joined_as_account` wskazuje sposób dołączenia. Brak odpowiedzi na prośbę kończy
+próbę z powodem `lobby_timeout`.
 
 **Odpowiedzi na czacie to uruchomienia.** Przy `answer_in_chat` każdy uczestnik
 może wspomnieć bota na czacie. Każde pytanie to pełne uruchomienie agenta jako
@@ -2254,14 +2243,14 @@ odpowiada na najwyżej `MEETING_CHAT_QUESTIONS_MAX` pytań.
 | Narzędzie | Działanie |
 |---|---|
 | `meet_join` | Wysyła bota na spotkanie przez jego link. To samo wywołanie narzędzia zwraca to samo spotkanie, a bot członka, który już jest na tym spotkaniu, jest zwracany zamiast drugiego. Uruchomienie, które nie może czytać tego spotkania, dowiaduje się tylko, że bot już tam jest |
-| `meet_status` | Gdzie jest bot: `joining`, `waiting`, `in_call`, `ended` lub `failed`, dlaczego wyszedł, czy dołączył jako konto członka i czy czat pokazuje jego komunikat |
+| `meet_status` | Gdzie jest bot: `joining`, `waiting`, `in_call`, `ended` lub `failed`, dlaczego wyszedł, czy dołączył jako konto organizacji i czy czat pokazuje jego komunikat |
 | `meet_transcript` | Ustalone wiersze czytanej transkrypcji jako `[HH:MM:SS] Mówca: tekst` w UTC |
 | `meet_leave` | Prosi bota o wyjście. Wychodzi w ciągu kilku sekund, a transkrypcja zostaje |
 | `meet_delete` | Trwale usuwa spotkanie, z którego bot wyszedł, razem ze wszystkim, co o nim zachowano. Każde wywołanie zatwierdza człowiek, bez względu na ustawienia zatwierdzania agenta. Bot, który dopiero dołącza, czeka lub jest na spotkaniu, jest odrzucany, dopóki nie wyjdzie. Wiersze transkrypcji, które wcześniejsze `meet_transcript` wniosło do czatu, zostają w tym czacie |
 
 | Konfiguracja | Domyślnie | Wartości |
 |---|---|---|
-| `guest_name` | nieustawione | 1-100 znaków. Nazwa, pod którą bot prosi o wejście i którą widzą wszyscy uczestnicy. Bez niej dołącza pod nazwą agenta. Bot zalogowany na konto członka pokazuje zamiast niej nazwę konta |
+| `guest_name` | nieustawione | 1-100 znaków. Nazwa, pod którą bot prosi o wejście i którą widzą wszyscy uczestnicy. Bez niej dołącza pod nazwą agenta. Bot zalogowany na konto organizacji pokazuje zamiast niej nazwę konta |
 | `max_duration_minutes` | `120` | 5-1440. `MEETING_BOT_MAX_MINUTES` (480) to limit instalacji |
 | `lobby_timeout_seconds` | `300` | 30-3600 |
 | `caption_language` | nieustawione | Tylko Google Meet: język tak, jak nazywają go ustawienia napisów w Meet, np. `Polish`. Puste zostawia angielski. Napisy w Teams zachowują język samego spotkania |

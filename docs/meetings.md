@@ -38,15 +38,27 @@ There are three ways to send one:
 The calendars are the member's own [connected accounts](integrations.md), read
 with their consent. An organization account is never used.
 
-The host usually has to let the bot in. A bot sent to Google Meet from the
-member's own chat joins as their Google account when they kept a Google sign-in;
-Google turns most other automated guests away. On Teams the bot is always a guest,
-and a tenant that refuses anonymous guests refuses it.
+An administrator can connect one dedicated Google account under **Meetings → Google
+Meet account**. The deployment needs a sign-in browser (`BROWSER_SIGN_IN_CDP_URL`)
+and an approved sandbox host. Sign in with the bot's account, return to
+`meet.google.com` and confirm that all Meet bots in the organization can use it. The
+organization vault holds the login. Calendar authorization through OAuth or Bridge is
+separate.
+
+Meet bots use this account by default in the console, chat and calendar. To send a
+guest, select **Join as → Guest** in **Send bot**, or request a guest in chat.
+Without an account the bot joins as a guest. Teams always uses a guest. The host may
+still need to admit the bot. If a bot cannot join, its owner can reopen the send form
+with the link and project filled in and review the settings before sending another
+bot.
+
+Disconnecting removes the login. A queued bot cannot switch to another account or a
+guest. A bot already in a call stays until it leaves. Reconnect if Google requires a
+new sign-in.
 
 ## In the call { #in-the-call }
 
-**It says what it is.** The bot is named after its agent, or after the agent's
-`guest_name`. Once let in, it writes one notice in the call's chat: the call is
+**It says what it is.** Meet shows the dedicated account's name. A guest uses the agent's name or `guest_name`. Once let in, it writes one notice in the call's chat: the call is
 transcribed for the person who sent it, whether its audio is recorded and for how
 long, and that it will not speak. A host who turned chat off gets no notice, and
 the bot then leaves before it keeps anything.
@@ -137,7 +149,7 @@ meeting. Set the series and project instructions through
 You can enter instructions for a new meeting in **Send bot**. Retrying the
 request or sending a bot to a call your bot is already attending leaves the
 existing instructions unchanged. To change them, choose **Add instructions** or
-**Edit** above the summary. You can also see which instructions the meeting
+**Instructions for the assistant** above the summary. You can also see which instructions the meeting
 inherits from its project and series.
 
 The first summary keeps nothing in memory, and says why on the meeting's page, when
@@ -178,23 +190,29 @@ that task instead of adding a second one.
 
 **Meetings** lists the calls the member's bots attended, and the ones shared with
 them. A meeting's page is one column. Under its title are the platform, when the
-call was and the faces of the people known to have been in it, then its project,
-series and sharing, then tabs: **Summary** with the action items, **Transcript**,
-**Chat** with the agent's replies, **Files** with the owner's notes for the
-assistant, and **History** with the bot's settings and every correction. While the
-bot is in the call the page opens on the transcript, and a link to a line opens
-the transcript on it. A calendar invitee nobody heard is marked **Invited**, and
-the Meeting assistant is told they are not known to have come. **Leave call** calls
-the bot out while it is in.
+call was and the faces of the people known to have been in it, then its project and
+series beside the tabs.
+
+Open **Summary** for the action items, **Transcript** for what people said and
+**Chat** for the agent's replies. **Files** holds the owner's notes. **History**
+lists the bot's settings and every correction. While the bot is in the call the page
+opens on the transcript, and a link to a line opens the transcript on it. A calendar
+invitee nobody heard is marked **Invited**, and the Meeting assistant is told they
+are not known to have come. Choose **More actions → Leave call** to call the bot
+out.
 
 A meeting is its owner's. Only they correct, share or annotate it. Others read it
 when the owner shares it with them, or when it is in a project they can see. Under
 the title, **Project** puts the meeting in a project, or accepts the one the
 assistant proposes, and can keep that project for the series' later meetings.
-**Shared with** shares it with members, the ones recognized in the call offered
-first. Notes for the assistant go under **Files**; files and earlier meetings are
-attached through the API. The **Upcoming meetings** dashboard widget shows the next calls and which of
-them get a bot.
+
+**Share** lets the owner pick a member, choose a recognized participant or revoke
+direct read access. Copying the link grants no access. Project access is
+independent.
+
+Notes for the assistant go under **Files**. Files and earlier meetings are attached
+through the API. The **Upcoming meetings** dashboard widget shows the next calls and
+which of them get a bot.
 
 **Ask an agent** opens a private chat for whoever reads the meeting, answered by
 the agent whose bot was in the call. Its first turn hands the agent the summary,

@@ -190,6 +190,7 @@ class TestBeginning:
         with pytest.raises(BadRequestError) as refused:
             await session_module.begin(_ctx(), "http://10.0.0.5/admin", holder="Ada")
 
+        assert refused.value.details is not None
         assert refused.value.details["fields"][0]["field"] == "url"
         assert deployment["opened"] == []
 
@@ -279,6 +280,31 @@ class TestDriving:
         assert deployment["published"][-1].outcome == "done"
         # The person's place is given back when the browser closes.
         assert deployment["released"] == [(f"browser-sign-in:{PERSON}", "sign-in-1")]
+
+    @pytest.mark.parametrize("accepted", [False, True])
+    async def test_the_meet_browser_neither_loads_nor_updates_personal_sign_ins(
+        self, deployment: dict[str, Any], monkeypatch: pytest.MonkeyPatch, accepted: bool
+    ) -> None:
+        personal = AsyncMock(side_effect=AssertionError("personal logins must stay private"))
+        monkeypatch.setattr(session_module.browser_sign_in, "load_for", personal)
+        monkeypatch.setattr(session_module.browser_sign_in, "remember", personal)
+        monkeypatch.setattr(session_module, "open_page", _browser(_Page()))
+        monkeypatch.setattr(
+            session_module.live_browse,
+            "LiveControl",
+            MagicMock(return_value=_Control(_give_back())),
+        )
+        save = AsyncMock(return_value=accepted)
+        await session_module.drive(
+            ORG,
+            PERSON,
+            "sign-in-meet-1",
+            "https://meet.google.com/",
+            "Ada",
+            save_meeting_account=save,
+        )
+        save.assert_awaited_once_with(SITE)
+        assert deployment["published"][-1].outcome == ("done" if accepted else "failed")
 
     async def test_nobody_but_the_person_drives_or_hands_it_back(
         self, deployment: dict[str, Any], monkeypatch: pytest.MonkeyPatch

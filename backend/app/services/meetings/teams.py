@@ -177,7 +177,8 @@ _ADMITTED_JS = (
 _DENIED_JS = r"""
 (() => {
   const text = document.body ? document.body.innerText || '' : '';
-  return /denied (?:you )?(?:access to the meeting|your request)|request to join was declined|couldn[\u2019']t connect you|No one responded|To join, sign in|need to be signed in|Sign in to Teams to join|Due to org policy|Verify you[\u2019']re a real person/i.test(text);
+  if (/No one responded/i.test(text)) return "unanswered";
+  return /denied (?:you )?(?:access to the meeting|your request)|request to join was declined|couldn[\u2019']t connect you|To join, sign in|need to be signed in|Sign in to Teams to join|Due to org policy|Verify you[\u2019']re a real person/i.test(text);
 })()
 """
 

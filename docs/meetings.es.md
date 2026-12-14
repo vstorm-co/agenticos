@@ -1,5 +1,5 @@
 ---
-source_sha: "82fe5a25c901"
+source_sha: "012b6b5bcfb0"
 ---
 
 # Reuniones { #meetings }
@@ -44,16 +44,27 @@ Hay tres maneras:
 Los calendarios son las propias [cuentas conectadas](integrations.md) del miembro,
 leídas con su consentimiento. Nunca se usa una cuenta de la organización.
 
-Normalmente el anfitrión tiene que admitir al bot. Un bot enviado a Google Meet
-desde el chat privado del miembro entra como su cuenta de Google cuando el miembro
-guardó un inicio de sesión de Google; Google rechaza a la mayoría de los demás
-invitados automatizados. En Teams el bot siempre es invitado, y un inquilino que
-rechaza a los invitados anónimos lo rechaza.
+Un administrador puede conectar una cuenta de Google exclusiva para los bots en
+**Reuniones → Cuenta de Google Meet**. Se necesita un navegador para iniciar sesión
+(`BROWSER_SIGN_IN_CDP_URL`) y un servidor sandbox autorizado. Inicia sesión con la
+cuenta del bot y confirma en `meet.google.com` que todos los bots de Meet de la
+organización pueden usarla. La bóveda de la organización protege la sesión. La
+autorización del calendario por OAuth o Bridge se hace aparte.
+
+Los bots de Meet usan esta cuenta de forma predeterminada en la consola, el chat y el
+calendario. Para enviar un invitado, elige **Entrar como → Invitado** al enviar el
+bot o pídelo en el chat. Sin cuenta y en Teams el bot entra como invitado. El
+anfitrión puede tener que admitirlo. Si falla el intento, el propietario puede abrir
+de nuevo el formulario con el enlace y el proyecto ya incluidos y revisar los ajustes
+antes de enviar otro bot.
+
+Al desconectar la cuenta se elimina la sesión. Los bots en cola no cambian de cuenta
+ni pasan a ser invitados. Los bots que ya entraron siguen en la llamada hasta salir.
+Vuelve a conectar la cuenta si Google exige iniciar sesión de nuevo.
 
 ## En la llamada { #in-the-call }
 
-**Dice lo que es.** El bot se llama como su agente o como el `guest_name` del
-agente. Una vez admitido, escribe un aviso en el chat de la llamada: la llamada se
+**Dice lo que es.** Meet muestra el nombre de la cuenta del bot. Un invitado usa el nombre del agente o `guest_name`. Una vez admitido, escribe un aviso en el chat de la llamada: la llamada se
 transcribe para la persona que lo envió, si se graba su audio y durante cuánto
 tiempo, y que no va a hablar. Si el anfitrión desactivó el chat, no hay aviso, y el
 bot sale antes de guardar nada.
@@ -154,7 +165,7 @@ proyecto con `PUT /meetings/series/{id}/assistant` y
 En **Enviar bot** puedes indicar las instrucciones para una reunión nueva.
 Si repites la solicitud o envías un bot a una llamada en la que tu bot ya
 participa, las instrucciones guardadas se conservan. Para cambiarlas, elige
-**Añadir instrucciones** o **Editar** encima del resumen. Allí también verás
+**Añadir instrucciones** o **Instrucciones para el asistente** encima del resumen. Allí también verás
 las instrucciones que la reunión hereda del proyecto y de la serie.
 
 El primer resumen no guarda nada en la memoria, y dice por qué en la página de la
@@ -195,26 +206,32 @@ añadir una segunda.
 
 ## La página Reuniones { #the-meetings-page }
 
-**Reuniones** lista las llamadas a las que asistieron los bots del miembro y las
-que se compartieron con él. La página de una reunión es una sola columna. Bajo su
-título están la plataforma, cuándo fue la llamada y las caras de las personas que
-se sabe que estuvieron, después su proyecto, su serie y con quién se comparte, y
-luego pestañas: **Resumen** con las tareas, **Transcripción**, **Chat** con las
-respuestas del agente, **Archivos** con las notas del propietario para el
-asistente e **Historial** con los ajustes del bot y cada corrección. Mientras el
-bot está en la llamada, la página se abre en la transcripción, y un enlace a una
-línea abre la transcripción en ella. Una persona invitada en el calendario a la que nadie oyó aparece como
-**Invitado**, y al asistente de reuniones se le dice que no se sabe si vino.
-**Salir de la llamada** retira al bot mientras está dentro.
+**Reuniones** lista las llamadas a las que asistieron los bots del miembro y las que
+se compartieron con él. La página de una reunión es una sola columna. Bajo su título
+están la plataforma, cuándo fue la llamada y las caras de las personas que se sabe
+que estuvieron, después su proyecto y su serie junto a las pestañas.
 
-Una reunión es de su propietario. Solo él la corrige, la comparte o la completa.
-Los demás la leen cuando el propietario la comparte con ellos o cuando está en un
-proyecto que pueden ver. Bajo el título, **Proyecto** pone la reunión en un
-proyecto o acepta el que propone el asistente, también para las siguientes
-reuniones de la serie. **Compartida con** la comparte con miembros, primero con los
-reconocidos en la llamada. Las notas para el asistente van en **Archivos**; los
-archivos y las reuniones anteriores se adjuntan por la API. El widget del panel **Próximas
-reuniones** muestra las siguientes llamadas y a cuáles irá un bot.
+Las pestañas muestran el **Resumen** con las tareas, **Transcripción**, **Chat** con
+las respuestas del agente, **Archivos** con las notas del propietario para el
+asistente e **Historial** con los ajustes del bot y cada corrección. Mientras el bot
+está en la llamada, la página se abre en la transcripción, y un enlace a una línea
+abre la transcripción en ella. Una persona invitada en el calendario a la que nadie
+oyó aparece como **Invitado**, y al asistente de reuniones se le dice que no se sabe
+si vino. **Salir de la llamada** retira al bot mientras está dentro.
+
+Una reunión es de su propietario. Solo él la corrige, la comparte o la completa. Los
+demás la leen cuando el propietario la comparte con ellos o cuando está en un
+proyecto que pueden ver. Bajo el título, **Proyecto** pone la reunión en un proyecto
+o acepta el que propone el asistente, también para las siguientes reuniones de la
+serie.
+
+**Compartir** permite al propietario buscar un miembro, elegir un participante
+reconocido o retirar el acceso directo de lectura. El enlace por sí solo no da
+acceso. El acceso por proyecto es independiente.
+
+Las notas para el asistente van en **Archivos**; los archivos y las reuniones
+anteriores se adjuntan por la API. El widget del panel **Próximas reuniones**
+muestra las siguientes llamadas y a cuáles irá un bot.
 
 **Preguntar a un agente** abre un chat privado para quien lea la reunión, en el
 que responde el agente cuyo bot estuvo en la llamada. Su primer turno entrega al

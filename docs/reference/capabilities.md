@@ -2135,7 +2135,7 @@ way.
 ## Meeting notetaker { #google-meet }
 
 Sends the agent's bot into a Google Meet or Microsoft Teams call. It joins as a
-visible participant named after the agent, keeps a transcript, answers questions
+visible participant, keeps a transcript, answers questions
 written to it in the call's chat, and never speaks. When the call is over the
 meeting assistant summarizes it. Its tool tells the agent to send it only to a
 link the member gave, and the host usually has to let it in. What a member sees -
@@ -2158,25 +2158,15 @@ and they never speak. A page that stops showing the call for a minute is left as
 `page_closed`. A bot whose whole stay runs out before anyone lets it in ends as
 `lobby_timeout`. `leave_reason` in its status says which.
 
-**As the member's Google account, or as a guest.** Google turns most automated
-guests away. When the member kept a Google sign-in and sends the bot from a run
-that acts for them privately - their own chat, direct message or schedule - the
-bot's browser starts with that sign-in's Google cookies and joins as their
-account, under the account's name. To keep one, use **Settings → Sign-ins → Sign
-in to a site** with `accounts.google.com`, or tick _Keep me signed in to_ after
-signing in to Google in the [web browser](#browser-automation). From a shared
-room, a project chat, a chat shared to edit, an API key or an event trigger, or
-with no kept Google sign-in, it joins as a guest. The cookies go only into the
-meeting's own sandbox browser, which is destroyed when the bot leaves, and the
-agent never sees them. They go only to a sandbox host the deployment runs: its
-own sandboxd, or a host in `BROWSER_CDP_ALLOWED_HOSTS`. On another organization
-connection the bot joins as a guest. When the member is in the call on that
-account, the bot joins as another device of theirs (*Join here too*) and never
-moves the call off the member's own (*Switch here*). A kept sign-in that Google
-no longer accepts makes Meet ask for a name, and the bot then joins as a guest.
-`joined_as_account` in its status says which it was once it is let in. On Teams
-the bot is always a guest, and a tenant that refuses anonymous guests refuses it
-(`denied`).
+**Account selection.** Google Meet uses the dedicated account the administrator
+connected in **Meetings**. Without one it uses a guest. Set `as_guest=true` on
+`meet_join` for an explicit guest. In the console API, `join_as` accepts
+`organization` or `guest`. Teams always uses a guest. The bot never uses a member's
+private browser sign-in. Only the operator's sandboxd or a host in
+`BROWSER_CDP_ALLOWED_HOSTS` may use the organization login. If the login expires, is
+disconnected or is replaced before the bot starts, the bot stops. `joined_as_account`
+reports how it joined after admission. An unanswered request ends with
+`lobby_timeout`.
 
 **Its chat answers are runs.** With `answer_in_chat`, anyone in the call can
 mention the bot in the chat. Each question is a full run of the agent as the
@@ -2188,14 +2178,14 @@ answers at most `MEETING_CHAT_QUESTIONS_MAX` questions.
 | Tool | Does |
 |---|---|
 | `meet_join` | Sends the bot into the call by its link. The same tool call returns the same meeting, and the member's bot already in that call is returned instead of a second one. A run that may not read that meeting is told only that the bot is already there |
-| `meet_status` | Where the bot is: `joining`, `waiting`, `in_call`, `ended` or `failed`, why it left, whether it joined as the member's account and whether the chat shows its notice |
+| `meet_status` | Where the bot is: `joining`, `waiting`, `in_call`, `ended` or `failed`, why it left, whether it joined as the organization's account and whether the chat shows its notice |
 | `meet_transcript` | The settled lines of the transcript read, as `[HH:MM:SS] Speaker: text` in UTC |
 | `meet_leave` | Asks the bot to leave. It goes within seconds and the transcript stays |
 | `meet_delete` | Deletes a meeting the bot has left, with everything kept about it, for good. A person approves every call, whatever the agent's approval settings. A bot still joining, waiting or in the call is refused until it has left. Transcript lines an earlier `meet_transcript` brought into a chat stay in that chat |
 
 | Config | Default | Values |
 |---|---|---|
-| `guest_name` | unset | 1-100 characters. The name the bot asks to join with, which everyone in the call sees. Unset, it joins under the agent's own name. A bot signed in to the member's account shows the account's name instead |
+| `guest_name` | unset | 1-100 characters. The name the bot asks to join with, which everyone in the call sees. Unset, it joins under the agent's own name. A bot signed in to the organization's account shows the account's name instead |
 | `max_duration_minutes` | `120` | 5-1440. `MEETING_BOT_MAX_MINUTES` (480) is the deployment's limit |
 | `lobby_timeout_seconds` | `300` | 30-3600 |
 | `caption_language` | unset | Google Meet only: the language as Meet's caption settings name it, such as `Polish`. Unset keeps English. Teams captions keep the meeting's own language |

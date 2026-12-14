@@ -5,6 +5,7 @@
  */
 
 import { apiClient } from "./api-client";
+import type { SignInSession } from "./browser-sign-ins-api";
 
 export type MeetingStatus = "joining" | "waiting" | "in_call" | "ended" | "failed";
 
@@ -28,6 +29,7 @@ export interface MeetingDetail extends MeetingItem {
   guest_name: string;
   captions_on: boolean;
   chat_notice_sent: boolean | null;
+  joined_as_account: boolean | null;
   records_audio: boolean;
   answers_chat: boolean;
   shows_avatar: boolean;
@@ -397,7 +399,19 @@ export interface UpcomingMeetings {
   settings: CalendarSettings | null;
 }
 
+export interface MeetingGoogleAccount {
+  account_id: string | null;
+  can_connect: boolean;
+}
+export const getMeetingAccount = () =>
+  apiClient.get<MeetingGoogleAccount>("/meetings/google-account");
+export const connectMeetingAccount = () =>
+  apiClient.post<SignInSession>("/meetings/google-account/sign-in", {});
+export const disconnectMeetingAccount = (id: string) =>
+  apiClient.delete<void>(`/meetings/google-account/${id}`);
+
 export interface SendBot {
+  join_as?: "organization" | "guest";
   url: string;
   agent_id: string | null;
   /** The project the meeting goes to; null leaves it to the one its series remembers. */

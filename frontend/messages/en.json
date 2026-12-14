@@ -32071,10 +32071,10 @@
     },
     "send": {
       "title": "Send a bot to a call",
-      "description": "The bot joins under the agent's name, transcribes the call and writes the summary when it ends.",
+      "description": "The bot transcribes the call and prepares a summary afterwards.",
       "url": "Call link",
       "agent": "Agent",
-      "behaviour": "A visible guest in the call, under the agent's name and with its avatar. It records the audio when the agent does, and answers questions in the chat when the agent allows, as a run charged to you.",
+      "behaviour": "The bot is visible to everyone in the call. The agent’s settings control audio recording and chat replies. Replies use your budget.",
       "cancel": "Cancel",
       "submit": "Send bot",
       "sent": "The bot is on its way",
@@ -32106,7 +32106,11 @@
       "noProject": "No project",
       "projectHint": "Its summary, tasks and files go to the project, and its members can read it.",
       "instructions": "Instructions for the assistant",
-      "instructionsHint": "Optional: what the summary should look for, cover or leave out."
+      "instructionsHint": "Optional: what the summary should look for, cover or leave out.",
+      "joinAs": "Join as",
+      "organization": "Organization account",
+      "guest": "Guest",
+      "guestHint": "The bot will ask to join as a guest. The host may need to let it in."
     },
     "calendar": {
       "title": "Coming up",
@@ -32330,11 +32334,8 @@
       "rememberForSeries": "Also for this series' later meetings",
       "inSeries": "Part of a series: later meetings read this one as the previous.",
       "leaveSeries": "Take out of series",
-      "sharing": "Shared with",
-      "notShared": "Only you read it.",
       "unshare": "Stop sharing with {name}",
       "recognized": "Recognized in the call",
-      "share": "Share",
       "noNotes": "No notes yet.",
       "noteTitle": "Title",
       "noteText": "Note",
@@ -32354,14 +32355,10 @@
       "instructionsHint": "What the summary should look for, cover or leave out. Applied with the project's and the series' instructions.",
       "series": "Series",
       "recurring": "Recurring",
-      "nobody": "Only you",
-      "people": "{count, plural, one {# person} other {# people}}",
-      "yours": "Your instructions",
-      "none": "No instructions for this meeting yet.",
       "add": "Add instructions",
-      "edit": "Edit",
       "cancel": "Cancel",
-      "alsoFollowing": "{count, plural, one {Also following # instruction from the project or series} other {Also following # instructions from the project or series}}"
+      "alsoFollowing": "{count, plural, one {Also following # instruction from the project or series} other {Also following # instructions from the project or series}}",
+      "restrictedLink": "Only people who already have access can open this link. Project members may also have access."
     },
     "page": {
       "openCall": "Open call",
@@ -32376,7 +32373,11 @@
         "files": "Files",
         "history": "History"
       },
-      "since": "{day} · since {time}"
+      "since": "{day} · since {time}",
+      "notJoined": "The bot could not join",
+      "unanswered": "Nobody answered the bot’s request in time. Check that the host is in the call before trying again.",
+      "denied": "The bot was not admitted. Ask the host to allow it or choose a different way to join.",
+      "resend": "Send another bot"
     },
     "erase": {
       "title": "Delete from this meeting",
@@ -32482,6 +32483,19 @@
         "changed": "Changed",
         "suggested": "Not added"
       }
+    },
+    "account": {
+      "title": "Google Meet account",
+      "description": "Use a dedicated Google account for all Meet bots in this organization. Members can still send a guest. Calendar access is separate.",
+      "steps": "Sign in with the bot’s account. On meet.google.com, confirm that you want to share it with the organization.",
+      "connected": "The organization’s Google Meet account is connected.",
+      "unavailable": "A sign-in browser must be configured on this deployment.",
+      "connect": "Connect account",
+      "disconnect": "Disconnect",
+      "confirm": "Queued bots using this account will stop. Bots already in a call will stay until they leave.",
+      "confirmRemove": "Disconnect account",
+      "removed": "Google Meet account disconnected",
+      "remember": "Save the signed-in account for Google Meet bots across this organization"
     }
   }
 }

@@ -34,18 +34,34 @@ import { Perm } from "@/types/permissions";
 import { AgentSelect } from "./agent-select";
 
 /** Send a bot to a Google Meet or Teams link, then open the meeting it makes. */
-export function SendBotDialog({ onClose }: { onClose: () => void }) {
+export function SendBotDialog({
+  onClose,
+  initial,
+}: {
+  onClose: () => void;
+  initial?: { url: string; project_id: string | null };
+}) {
   const t = useTranslations("meetings.send");
+  const tc = useTranslations("common");
   const tErrors = useTranslations("errors");
   const router = useRouter();
   const send = useSendBot();
-  const [url, setUrl] = useState("");
+  const [url, setUrl] = useState(initial?.url ?? "");
   const [agentId, setAgentId] = useState<string | null>(null);
-  const [projectId, setProjectId] = useState("");
+  const [projectId, setProjectId] = useState(initial?.project_id ?? "");
   const [instructions, setInstructions] = useState("");
   const { projects } = useProjects({ limit: 100 });
-  const readiness = useMeetingReadiness(agentId, platformOf(url));
-  const blocked = readiness.data?.ready === false;
+  const owner = useTranslations("meetings.owner");
+  const platform = platformOf(url);
+  const readiness = useMeetingReadiness(agentId, platform);
+  const [guest, setGuest] = useState(false);
+  const meet = platform === "google_meet";
+  const join = readiness.data?.checks.find((check) => check.key === "join");
+  const account = meet && join?.code === "organization";
+  const joinAs = meet ? (account && !guest ? "organization" : "guest") : undefined;
+  const blocked =
+    readiness.data?.ready === false ||
+    (meet && (!join || readiness.isFetching || readiness.isError));
   // One key per send: clicking again with the same link and agent returns the meeting
   // the first click made, and another link or agent is a new request with a key of its own.
   const intent = useRef<{ sent: string; key: string } | null>(null);
@@ -56,6 +72,7 @@ export function SendBotDialog({ onClose }: { onClose: () => void }) {
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    if (blocked) return;
     const link = url.trim();
     try {
       const meeting = await send.mutateAsync({
@@ -63,7 +80,8 @@ export function SendBotDialog({ onClose }: { onClose: () => void }) {
         agent_id: agentId,
         project_id: projectId || null,
         instructions: instructions.trim() || null,
-        request_key: keyFor(JSON.stringify([link, agentId])),
+        join_as: joinAs,
+        request_key: keyFor(JSON.stringify([link, agentId, joinAs])),
       });
       toast.success(t("sent"));
       onClose();
@@ -92,6 +110,34 @@ export function SendBotDialog({ onClose }: { onClose: () => void }) {
               placeholder="https://meet.google.com/abc-defg-hij"
             />
           </FormField>
+          {meet && readiness.isError && (
+            <p role="alert" className="text-destructive text-sm">
+              {getErrorMessage(readiness.error, tErrors)}{" "}
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => void readiness.refetch()}
+              >
+                {tc("retry")}
+              </Button>
+            </p>
+          )}
+          {account && (
+            <FormField label={t("joinAs")} htmlFor="meeting-identity">
+              <NativeSelect
+                id="meeting-identity"
+                value={joinAs}
+                onChange={(event) => setGuest(event.target.value === "guest")}
+              >
+                <option value="organization">{t("organization")}</option>
+                <option value="guest">{t("guest")}</option>
+              </NativeSelect>
+            </FormField>
+          )}
+          {meet && join && joinAs === "guest" && (
+            <p className="text-muted-foreground text-sm">{t("guestHint")}</p>
+          )}
           <FormField label={t("agent")} htmlFor="meeting-agent" description={t("behaviour")}>
             <AgentSelect id="meeting-agent" value={agentId} onChange={setAgentId} />
           </FormField>
@@ -102,6 +148,9 @@ export function SendBotDialog({ onClose }: { onClose: () => void }) {
               onChange={(event) => setProjectId(event.target.value)}
             >
               <option value="">{t("noProject")}</option>
+              {projectId && !projects.some((project) => project.id === projectId) && (
+                <option value={projectId}>{owner("currentProject")}</option>
+              )}
               {projects.map((project) => (
                 <option key={project.id} value={project.id}>
                   {project.name}

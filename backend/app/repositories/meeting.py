@@ -53,6 +53,7 @@ from app.db.models.meeting import (
     MeetingChatMessage,
     MeetingCorrection,
     MeetingFileRemoval,
+    MeetingGoogleAccount,
     MeetingParticipant,
     MeetingSeries,
     MeetingShare,
@@ -75,6 +76,57 @@ RECORDING_GAP = timedelta(seconds=3)
 """Silence between two recorded minutes the recorder's own restart can leave; longer is a gap."""
 
 
+async def google_account_id(db: AsyncSession, *, organization_id: UUID) -> UUID | None:
+    """Check configuration without loading any credentials."""
+    return await db.scalar(
+        select(MeetingGoogleAccount.id).where(
+            MeetingGoogleAccount.organization_id == organization_id
+        )
+    )
+
+
+async def google_account(
+    db: AsyncSession, *, organization_id: UUID, account_id: UUID
+) -> MeetingGoogleAccount | None:
+    return await db.scalar(
+        select(MeetingGoogleAccount).where(
+            MeetingGoogleAccount.organization_id == organization_id,
+            MeetingGoogleAccount.id == account_id,
+        )
+    )
+
+
+async def add_google_account(
+    db: AsyncSession, *, organization_id: UUID, sealed_state: str, secret_key_version: int
+) -> bool:
+    """Two administrators can sign in concurrently. Only the first to confirm can connect."""
+    account_id = await db.scalar(
+        pg_insert(MeetingGoogleAccount)
+        .values(
+            organization_id=organization_id,
+            sealed_state=sealed_state,
+            secret_key_version=secret_key_version,
+        )
+        .on_conflict_do_nothing(index_elements=[MeetingGoogleAccount.organization_id])
+        .returning(MeetingGoogleAccount.id)
+    )
+    return account_id is not None
+
+
+async def disconnect_google_account(
+    db: AsyncSession, *, organization_id: UUID, account_id: UUID
+) -> bool:
+    removed = await db.scalar(
+        sql_delete(MeetingGoogleAccount)
+        .where(
+            MeetingGoogleAccount.organization_id == organization_id,
+            MeetingGoogleAccount.id == account_id,
+        )
+        .returning(MeetingGoogleAccount.id)
+    )
+    return removed is not None
+
+
 async def create(
     db: AsyncSession,
     *,
@@ -88,7 +140,6 @@ async def create(
     platform: str,
     url: str,
     guest_name: str,
-    signed_in: bool,
     caption_language: str | None,
     records_audio: bool,
     answers_chat: bool,
@@ -98,6 +149,7 @@ async def create(
     project_id: UUID | None = None,
     series_id: UUID | None = None,
     shows_avatar: bool = False,
+    google_account_id: UUID | None = None,
 ) -> Meeting:
     meeting = Meeting(
         organization_id=organization_id,
@@ -110,7 +162,7 @@ async def create(
         platform=platform,
         url=url,
         guest_name=guest_name,
-        signed_in=signed_in,
+        google_account_id=google_account_id,
         caption_language=caption_language,
         caption_language_applied=False,
         records_audio=records_audio,

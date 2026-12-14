@@ -58,24 +58,17 @@ published specs keep loading.
 2. The job runs on the `meeting` pool, so a bot never holds a slot an agent run
    needs. It checks again that the member is active, then
    opens a sandboxd `browser` session named `meeting-<id>`. Meet is told that there
-   is no camera and no microphone. A meeting sent from a run that acts for the
-   member privately (`RunAudience.browses_signed_in`, and never a project chat or
-   a chat shared to edit) is marked `signed_in`; its browser starts with the
-   Google cookies of the member's kept sign-ins
-   (`browser_sign_in.load_for(..., site="google.com")`). The cookies go only to a
-   sandbox host the deployment runs, its own sandboxd or a host in
-   `BROWSER_CDP_ALLOWED_HOSTS`, as `browser_use` does; on any other connection
-   the bot is a guest. Meet's session is issued
-   from accounts.google.com, so every `*.google.com` cookie is taken, never the
-   sign-in's `localStorage`. The stay is cut to a minute less than the
+   is no camera and no microphone. The organization can connect one dedicated
+   Google account through Meetings. The bot pins that connection when sent.
+   Only an operator-approved sandbox host can use the organization's vault entry.
+   An unavailable account stops the job. A guest starts with an empty browser.
+   The stay is cut to a minute less than the
    browser lifetime sandboxd publishes in its policy. sandboxd renews a browser's
    idle on input only, so a tab that has only read for a minute moves the mouse.
 3. The bot opens the link with `hl=en`, because every probe reads Meet's English UI.
-   It presses *Continue as guest* when Meet offers it, types the guest name and
-   presses *Join now*, *Ask to join* or *Join here too*; a signed-in bot gets no
-   name field. A name field shown to a signed-in bot means Google no longer
-   accepts the sign-in, and the bot is a guest: `joined_as_account` records which
-   it was when it is let in, so the agent never claims the account on a hope. A join button still on the page a second after the press was
+   A guest can press *Continue as guest* and type its name. An account bot stops
+   if Meet asks it to continue as a guest. After admission, `joined_as_account`
+   reports how it joined. A join button still on the page a second after the press was
    missed, and is pressed again. *Join here too* may sit behind *Other ways to
    join* when the member is in the call on the same account. It never presses
    *Switch here*, which would move the call off the member's own device.
@@ -85,10 +78,10 @@ published specs keep loading.
    is on (the default), a recording of its audio kept for
    `MEETING_AUDIO_RETENTION_DAYS` days only to transcribe it; the bot will not
    speak. Without `record_audio` the notice says no audio is recorded. #2093 asks for a visible bot and a text notice, and a signed-in bot
-   shows the member's name, not `guest_name`. `chat_notice_sent` is true only
+   shows the account name, not `guest_name`. `chat_notice_sent` is true only
    once the chat shows the message; a host who turned chat off leaves it false.
    The bot then leaves before captions are on and keeps nothing it heard
-   (`no_chat_notice`, status `failed`): neither the member's name nor a guest
+   (`no_chat_notice`, status `failed`): neither the account name nor a guest
    name the agent chose need tell the call a bot is listening. Otherwise the bot
    closes the chat
    panel, turns captions on and optionally sets the caption language. Meet
@@ -167,9 +160,8 @@ fenced as data.
   On a sandbox host that keeps one hour the bot leaves before then and says why.
 - Meet's selectors and English labels are what the probes read. A Meet redesign
   shows up first as `lobby_timeout` or as an empty transcript.
-- Google refuses most automated guests, so the bot is reliable only signed in to
-  the member's account. A guest that Google turns away ends `denied`, and its
-  error says how to send it signed in.
+- A host can refuse either identity. An unanswered request ends with
+  `lobby_timeout`, while a refusal ends with `denied`.
 - Teams: the bot is a guest and never signs in. An organizer's tenant that turns
   off anonymous join refuses it (`denied`). It presses only a leave button, never
   *End meeting*. The caption language is the meeting's, set for everyone by whoever

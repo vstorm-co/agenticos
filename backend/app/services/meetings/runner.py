@@ -7,7 +7,7 @@ transaction, so a two-hour meeting never pins a connection.
 """
 
 import time
-from collections.abc import Awaitable, Callable
+from collections.abc import Callable
 from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
@@ -30,7 +30,6 @@ from app.db.models.meeting import (
 from app.db.session import get_worker_db_context
 from app.repositories import agent_repo, meeting_repo
 from app.repositories import background_job as background_job_repo
-from app.services import browser_sign_in
 from app.services.access import member_context
 from app.services.meetings import _browser, _camera, chat, transcripts
 from app.services.meetings._audio import AudioClip
@@ -43,6 +42,7 @@ from app.services.meetings._bot import (
     MeetingBot,
     Reply,
 )
+from app.services.meetings.accounts import ACCOUNT_UNAVAILABLE, account_for_bot
 from app.services.meetings.google_meet import GoogleMeetBot
 from app.services.meetings.service import TEAMS, bot_job_key
 from app.services.meetings.teams import TeamsBot
@@ -52,7 +52,6 @@ from app.worker.jobs import RunMeetingBot
 type SessionFactory = transcripts.SessionFactory
 type PageOpener = Callable[..., AbstractAsyncContextManager[_browser.OpenedPage]]
 type Cookies = list[dict[str, JsonValue]]
-type SignInLoader = Callable[[UUID, UUID], Awaitable[Cookies]]
 
 STALE_AFTER = timedelta(minutes=5)
 """A running bot beats every few seconds, but opening a sandbox browser may take two
@@ -211,21 +210,9 @@ class _Admitted:
     target: _browser.SandboxTarget
     bot: type[MeetingBot]
     settings: BotSettings
-    signed_in_as: UUID | None
-    """The member whose saved Google sign-in the bot starts with, if it may use one."""
+    organization_login: Cookies = field(default_factory=list, repr=False)
     camera: str | None = None
     """The script that shows the agent's animated avatar as the bot's camera, if it shows one."""
-
-
-GOOGLE_SITE = "google.com"
-"""Meet's own session is issued by accounts.google.com from the account's cookies there, so
-the bot takes every Google cookie a kept sign-in holds, not only Meet's."""
-
-
-async def google_sign_in(organization_id: UUID, user_id: UUID) -> Cookies:
-    """The member's saved Google cookies, from sign-ins they kept in the web browser."""
-    sign_ins = await browser_sign_in.load_for(organization_id, user_id, site=GOOGLE_SITE)
-    return [cookie for sign_in in sign_ins for cookie in sign_in.cookies]
 
 
 async def _admit(db: AsyncSession, meeting: Meeting) -> _Admitted | BotOutcome:
@@ -251,6 +238,21 @@ async def _admit(db: AsyncSession, meeting: Meeting) -> _Admitted | BotOutcome:
         return BotOutcome(
             MeetingLeaveReason.ERROR, "The sandbox host is no longer a sandboxd host."
         )
+    organization_login: Cookies = []
+    if meeting.signed_in:
+        # Never substitute another identity for an older queued private-account job.
+        return BotOutcome(MeetingLeaveReason.ERROR, ACCOUNT_UNAVAILABLE)
+    if meeting.google_account_id is not None:
+        if not _holds_sign_ins(connection.row.base_url):
+            return BotOutcome(
+                MeetingLeaveReason.ERROR,
+                "The sandbox host is not approved for Google Meet accounts.",
+            )
+        organization_login = await account_for_bot(
+            db, organization_id=meeting.organization_id, account_id=meeting.google_account_id
+        )
+        if not organization_login:
+            return BotOutcome(MeetingLeaveReason.ERROR, ACCOUNT_UNAVAILABLE)
     camera = await _camera_for(db, meeting)
     return _Admitted(
         _browser.SandboxTarget(connection.row.base_url, connection.token),
@@ -264,9 +266,10 @@ async def _admit(db: AsyncSession, meeting: Meeting) -> _Admitted | BotOutcome:
             audio_days=settings.MEETING_AUDIO_RETENTION_DAYS if meeting.records_audio else None,
             answers_chat=meeting.answers_chat,
             avatar=camera is not None,
+            signed_in=meeting.google_account_id is not None,
         ),
-        meeting.user_id if meeting.signed_in and _holds_sign_ins(connection.row.base_url) else None,
-        camera,
+        organization_login=organization_login,
+        camera=camera,
     )
 
 
@@ -283,15 +286,7 @@ async def _camera_for(db: AsyncSession, meeting: Meeting) -> str | None:
 
 
 def _holds_sign_ins(base_url: str) -> bool:
-    """Whether the member's Google cookies may go to the sandbox host at `base_url`.
-
-    An organization's administrators choose its sandbox hosts, and a kept sign-in is
-    the member's own session, so it goes only to a host the operator runs: this
-    deployment's own sandbox, or one in `BROWSER_CDP_ALLOWED_HOSTS`, the browsers the
-    web browser itself carries kept sign-ins into. Checked on the connection as it is
-    when the bot starts, not as it was when the bot was sent. Elsewhere the bot joins
-    as a guest.
-    """
+    """Only operator-approved hosts may receive the organization account, checked at startup."""
     if base_url.rstrip("/") in LOCAL_SERVICE_URLS:
         return True
     host = urlsplit(base_url).hostname
@@ -304,12 +299,10 @@ async def run_meeting(
     *,
     sessions: SessionFactory = get_worker_db_context,
     open_page: PageOpener = _browser.meet_page,
-    sign_in: SignInLoader = google_sign_in,
 ) -> None:
     """Attend the meeting `payload` names and record why the bot left.
 
-    A Google Meet meeting sent from a run that is the member, privately, starts
-    with their saved Google sign-in when they kept one; any other joins as a guest.
+    A Meet bot uses its pinned organization account or an empty guest browser.
 
     The row is claimed with a heartbeat before the browser opens, so a sweep that
     closed it first is seen here and nothing is opened. A job cancelled under the
@@ -334,24 +327,17 @@ async def run_meeting(
         + SANDBOX_MARGIN_SECONDS
     )
     try:
-        cookies = (
-            await sign_in(payload.organization_id, admitted.signed_in_as)
-            if admitted.signed_in_as is not None
-            else []
-        )
         async with open_page(
             admitted.target,
             organization_id=payload.organization_id,
             meeting_id=payload.meeting_id,
             lifetime_seconds=lifetime,
             origin=f"https://{urlsplit(admitted.settings.url).netloc}",
-            cookies=cookies,
+            cookies=admitted.organization_login,
             record_audio=admitted.settings.audio_days is not None,
             camera=admitted.camera,
         ) as opened:
-            settings, cut_short = _within(
-                replace(admitted.settings, signed_in=bool(cookies)), opened.lifetime_seconds
-            )
+            settings, cut_short = _within(admitted.settings, opened.lifetime_seconds)
             outcome = await admitted.bot(opened.page, settings, reports).run()
         if reports.member_gone:
             outcome = BotOutcome(MeetingLeaveReason.MEMBER_INACTIVE, MEMBER_GONE_ERROR)

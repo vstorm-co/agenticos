@@ -13,16 +13,13 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.agents.browser_sign_ins import belongs_to
 from app.core.config import settings
 from app.core.exceptions import BadRequestError
 from app.core.permissions import AuthContext, Perm
 from app.db.models.agent import Agent
 from app.repositories import agent_repo, meeting_repo
 from app.repositories import background_worker as worker_repo
-from app.repositories import browser_sign_in as sign_in_repo
 from app.schemas.meeting import GoogleMeetConfig, MeetingReadiness, ReadinessCheck
-from app.services.meetings.runner import GOOGLE_SITE
 from app.services.meetings.service import (
     SandboxProblem,
     agent_meeting_config,
@@ -52,7 +49,7 @@ class MeetingReadinessService:
             AuthorizationError: The caller is not a person.
             NotFoundError: The agent is not one the member may run.
         """
-        user_id = member_of(ctx)
+        member_of(ctx)
         if agent_id is not None:
             from app.services.agent_registry import AgentRegistryService
 
@@ -68,7 +65,7 @@ class MeetingReadinessService:
             await self._capacity(ctx),
             agent_check,
             await self._speech(ctx, agent, config),
-            await self._join(ctx, user_id, platform),
+            await self._join(ctx, platform),
         ]
         return MeetingReadiness(
             ready=all(check.status != "blocked" for check in checks), checks=checks
@@ -149,15 +146,13 @@ class MeetingReadinessService:
             return ReadinessCheck(key="speech_to_text", status="warning", code="none")
         return ReadinessCheck(key="speech_to_text", status="ok", code="ready")
 
-    async def _join(
-        self, ctx: AuthContext, user_id: UUID, platform: Platform | None
-    ) -> ReadinessCheck:
-        """From the console a bot joins as a named guest, never as their Google account."""
+    async def _join(self, ctx: AuthContext, platform: Platform | None) -> ReadinessCheck:
+        """The organization account is the Meet default. The console never uses a personal login."""
         if platform == "teams":
             return ReadinessCheck(key="join", status="ok", code="teams_guest")
-        rows = await sign_in_repo.list_for(
-            self.db, organization_id=ctx.organization_id, user_id=user_id
-        )
-        if any(belongs_to(row.site, GOOGLE_SITE) for row in rows):
-            return ReadinessCheck(key="join", status="ok", code="guest_with_google_sign_in")
+        if (
+            await meeting_repo.google_account_id(self.db, organization_id=ctx.organization_id)
+            is not None
+        ):
+            return ReadinessCheck(key="join", status="ok", code="organization")
         return ReadinessCheck(key="join", status="ok", code="guest")

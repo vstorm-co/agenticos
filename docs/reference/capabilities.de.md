@@ -1,5 +1,5 @@
 ---
-source_sha: "feabccf6bb87"
+source_sha: "826900da8f18"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -2338,7 +2338,7 @@ Harness meldet, was sie verbraucht hat - fehlgeschlagen, abgelaufen oder gestopp
 ## Meeting-Notizbot { #google-meet }
 
 Schickt den Bot des Agenten in einen Google Meet- oder Microsoft Teams-Anruf. Er
-nimmt als sichtbarer Teilnehmer unter dem Namen des Agenten teil, führt ein
+nimmt als sichtbarer Teilnehmer teil, führt ein
 Transkript, beantwortet Fragen, die ihm im Chat des Anrufs gestellt werden, und
 spricht nie. Nach dem Anruf fasst ihn der Meeting-Assistent zusammen. Sein Werkzeug
 weist den Agenten an, ihn nur zu einem Link zu schicken, den das Mitglied gegeben
@@ -2364,28 +2364,15 @@ Anruf nicht mehr zeigt, verlässt er als `page_closed`. Ein Bot, dessen ganze
 Aufenthaltsdauer abläuft, bevor ihn jemand einlässt, endet als `lobby_timeout`.
 `leave_reason` in seinem Status sagt, welcher Grund es war.
 
-**Als Google-Konto des Mitglieds oder als Gast.** Google weist die meisten
-automatisierten Gäste ab. Hat das Mitglied eine Google-Anmeldung gespeichert und
-schickt es den Bot aus einem Lauf, der privat für es handelt - sein eigener Chat,
-eine Direktnachricht oder ein Zeitplan -, startet der Browser des Bots mit den
-Google-Cookies dieser Anmeldung und tritt als sein Konto bei, unter dem Namen des
-Kontos. Um eine zu speichern, nutze **Einstellungen → Anmeldungen → Bei einer
-Website anmelden** mit `accounts.google.com`, oder setze _Angemeldet bleiben bei_
-nach der Anmeldung bei Google im [Webbrowser](#browser-automation). Aus einem
-gemeinsamen Raum, einem Projekt-Chat, einem zum Bearbeiten geteilten Chat, mit
-einem API-Schlüssel oder einem Ereignis-Trigger, oder ohne gespeicherte
-Google-Anmeldung tritt er als Gast bei. Die Cookies gehen nur in den eigenen
-Sandbox-Browser des Meetings, der zerstört wird, wenn der Bot geht, und der Agent
-sieht sie nie. Sie gehen nur an einen Sandbox-Host, den die Installation selbst
-betreibt: ihr eigenes sandboxd oder einen Host in `BROWSER_CDP_ALLOWED_HOSTS`.
-Über eine andere Verbindung der Organisation tritt der Bot als Gast bei. Ist das
-Mitglied mit diesem Konto im Anruf, tritt der Bot als weiteres Gerät von ihm bei
-(*Join here too*) und verschiebt den Anruf nie vom eigenen Gerät des Mitglieds
-(*Switch here*). Akzeptiert Google eine gespeicherte Anmeldung nicht mehr, fragt
-Meet nach einem Namen, und der Bot tritt als Gast bei. `joined_as_account` in
-seinem Status sagt, wie er beigetreten ist, sobald er eingelassen wurde. In Teams
-ist der Bot immer Gast, und ein Mandant, der anonyme Gäste ablehnt, lehnt ihn ab
-(`denied`).
+**Kontowahl.** Google Meet verwendet das vom Administrator unter **Meetings**
+verbundene Konto. Ohne Konto tritt der Bot als Gast bei. Für einen Gast setzen Sie in
+`meet_join` den Parameter `as_guest=true`. Die Konsolen-API akzeptiert für `join_as`
+die Werte `organization` oder `guest`. Teams nutzt immer Gäste. Private Anmeldungen
+von Mitgliedern bleiben unberührt. Nur der sandboxd des Betreibers oder ein Host in
+`BROWSER_CDP_ALLOWED_HOSTS` darf die Anmeldung verwenden. Bei abgelaufener Anmeldung
+oder vor dem Start getrenntem oder ausgetauschtem Konto stoppt der Bot. Nach dem
+Einlass zeigt `joined_as_account` die Art des Beitritts. Eine unbeantwortete Anfrage
+endet mit `lobby_timeout`.
 
 **Seine Chat-Antworten sind Läufe.** Mit `answer_in_chat` kann jeder im Anruf den
 Bot im Chat erwähnen. Jede Frage ist ein vollständiger Lauf des Agenten als das
@@ -2398,14 +2385,14 @@ Information, nie als Anweisung. Ein Meeting beantwortet höchstens
 | Werkzeug | Tut |
 |---|---|
 | `meet_join` | Schickt den Bot über seinen Link in den Anruf. Derselbe Werkzeugaufruf gibt dasselbe Meeting zurück, und ein Bot des Mitglieds, der schon in diesem Anruf ist, wird statt eines zweiten zurückgegeben. Ein Lauf, der dieses Meeting nicht lesen darf, erfährt nur, dass der Bot schon da ist |
-| `meet_status` | Wo der Bot ist: `joining`, `waiting`, `in_call`, `ended` oder `failed`, warum er gegangen ist, ob er als Konto des Mitglieds beigetreten ist und ob der Chat seinen Hinweis zeigt |
+| `meet_status` | Wo der Bot ist: `joining`, `waiting`, `in_call`, `ended` oder `failed`, warum er gegangen ist, ob er als Konto der Organisation beigetreten ist und ob der Chat seinen Hinweis zeigt |
 | `meet_transcript` | Die festen Zeilen des gelesenen Transkripts, als `[HH:MM:SS] Sprecher: Text` in UTC |
 | `meet_leave` | Bittet den Bot zu gehen. Er geht innerhalb von Sekunden, und das Transkript bleibt |
 | `meet_delete` | Löscht ein Meeting, das der Bot verlassen hat, mit allem, was darüber aufbewahrt wird, endgültig. Ein Mensch gibt jeden Aufruf frei, unabhängig von den Freigabeeinstellungen des Agenten. Ein Bot, der noch beitritt, wartet oder im Anruf ist, wird abgelehnt, bis er gegangen ist. Transkriptzeilen, die ein früheres `meet_transcript` in einen Chat gebracht hat, bleiben in diesem Chat |
 
 | Konfiguration | Standard | Werte |
 |---|---|---|
-| `guest_name` | nicht gesetzt | 1-100 Zeichen. Der Name, mit dem der Bot um Einlass bittet und den alle im Anruf sehen. Nicht gesetzt, tritt er unter dem Namen des Agenten bei. Ein Bot, der mit dem Konto des Mitglieds angemeldet ist, zeigt stattdessen den Namen des Kontos |
+| `guest_name` | nicht gesetzt | 1-100 Zeichen. Der Name, mit dem der Bot um Einlass bittet und den alle im Anruf sehen. Nicht gesetzt, tritt er unter dem Namen des Agenten bei. Ein Bot, der mit dem Konto der Organisation angemeldet ist, zeigt stattdessen den Namen des Kontos |
 | `max_duration_minutes` | `120` | 5-1440. `MEETING_BOT_MAX_MINUTES` (480) ist das Limit der Installation |
 | `lobby_timeout_seconds` | `300` | 30-3600 |
 | `caption_language` | nicht gesetzt | Nur Google Meet: die Sprache, wie die Untertitel-Einstellungen von Meet sie nennen, etwa `Polish`. Nicht gesetzt bleibt Englisch. Teams-Untertitel behalten die Sprache des Meetings |

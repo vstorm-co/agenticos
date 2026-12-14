@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { Pencil, RefreshCw } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -111,8 +112,8 @@ export function MeetingSummary({
   return (
     <Card>
       <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
-        <CardTitle className="sr-only">{t("title")}</CardTitle>
-        <div className="flex flex-1 flex-wrap items-center gap-2">
+        <CardTitle>{t("title")}</CardTitle>
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           {summaries.length > 1 && (
             <NativeSelect
               aria-label={t("version")}
@@ -147,24 +148,25 @@ export function MeetingSummary({
           )}
           {meeting.owned && looking === null && summary?.status === "ready" && !editing && (
             <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>
+              <Pencil aria-hidden className="size-4" />
               {t("edit")}
             </Button>
           )}
+          {owner && <MeetingInstructions owner={owner} />}
           {meeting.owned && !live && meeting.kept.transcript && (
             <Button
               size="sm"
               variant="outline"
-              className="ms-auto"
               disabled={resummarize.isPending}
               onClick={() => void again()}
             >
+              <RefreshCw aria-hidden className="size-4" />
               {t("again")}
             </Button>
           )}
         </div>
       </CardHeader>
       <CardContent className="space-y-6">
-        {owner && <MeetingInstructions owner={owner} />}
         <Transcription
           meeting={meeting}
           busy={transcribe.isPending}
@@ -660,8 +662,8 @@ function TaskRow({
     return <TaskEditor task={task} onSave={onEdit} onClose={() => setEditing(false)} />;
   }
   return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2.5">
-      <div className="min-w-0 flex-1">
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5">
+      <div className="min-w-0 flex-[1_1_12rem] wrap-anywhere">
         <p className="text-sm font-medium">{task.title}</p>
         <p className="text-muted-foreground text-xs">
           {[task.assignee_name, task.due_on && t("due", { date: formatDay(task.due_on, locale) })]
@@ -676,7 +678,7 @@ function TaskRow({
         />
       )}
       {task.state === "proposed" && owned ? (
-        <>
+        <div className="ms-auto flex max-w-full flex-wrap justify-end gap-1">
           <Button size="sm" variant="ghost" onClick={() => setEditing(true)} disabled={busy}>
             {t("editTask")}
           </Button>
@@ -686,7 +688,7 @@ function TaskRow({
           <Button size="sm" variant="outline" onClick={onAdd} disabled={busy}>
             {t("addTask")}
           </Button>
-        </>
+        </div>
       ) : task.state === "added" && task.task_id && task.task_table_id ? (
         <Button asChild size="sm" variant="outline">
           <Link href={ROUTES.TABLE_DETAIL(task.task_table_id)}>{t("openTask")}</Link>

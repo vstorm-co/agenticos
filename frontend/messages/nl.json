@@ -31955,10 +31955,10 @@
     },
     "send": {
       "title": "Een bot naar een gesprek sturen",
-      "description": "De bot neemt deel onder de naam van de agent, transcribeert het gesprek en schrijft na afloop de samenvatting.",
+      "description": "De bot transcribeert het gesprek en maakt daarna een samenvatting.",
       "url": "Gesprekslink",
       "agent": "Agent",
-      "behaviour": "Een zichtbare gast in het gesprek, onder de naam van de agent en met zijn avatar. Hij neemt het geluid op als de agent dat doet, en beantwoordt vragen in de chat als de agent dat toestaat, als een run op jouw kosten.",
+      "behaviour": "Iedereen ziet de bot. De agentinstellingen bepalen of de bot geluid opneemt en in de chat antwoordt. Antwoorden gaan van je budget af.",
       "cancel": "Annuleren",
       "submit": "Bot sturen",
       "sent": "De bot is onderweg",
@@ -31990,7 +31990,11 @@
       "noProject": "Geen project",
       "projectHint": "De samenvatting, taken en bestanden gaan naar het project, en de leden kunnen ze lezen.",
       "instructions": "Instructies voor de assistent",
-      "instructionsHint": "Optioneel: waar de samenvatting op moet letten, wat ze moet behandelen of weglaten."
+      "instructionsHint": "Optioneel: waar de samenvatting op moet letten, wat ze moet behandelen of weglaten.",
+      "joinAs": "Deelnemen als",
+      "organization": "Organisatieaccount",
+      "guest": "Gast",
+      "guestHint": "De bot vraagt als gast toegang. De host moet de bot mogelijk toelaten."
     },
     "calendar": {
       "title": "Binnenkort",
@@ -32214,11 +32218,8 @@
       "rememberForSeries": "Ook voor latere vergaderingen van deze reeks",
       "inSeries": "Deel van een reeks: latere vergaderingen lezen deze als de vorige.",
       "leaveSeries": "Uit de reeks halen",
-      "sharing": "Gedeeld met",
-      "notShared": "Alleen jij leest het.",
       "unshare": "Stoppen met delen met {name}",
       "recognized": "Herkend in het gesprek",
-      "share": "Delen",
       "noNotes": "Nog geen notities.",
       "noteTitle": "Titel",
       "noteText": "Notitie",
@@ -32238,14 +32239,10 @@
       "instructionsHint": "Waar de samenvatting op moet letten, wat ze moet behandelen of weglaten. Geldt samen met de instructies van het project en de reeks.",
       "series": "Reeks",
       "recurring": "Terugkerend",
-      "nobody": "Alleen jij",
-      "people": "{count, plural, one {# persoon} other {# personen}}",
-      "yours": "Jouw instructies",
-      "none": "Nog geen instructies voor deze vergadering.",
       "add": "Instructies toevoegen",
-      "edit": "Bewerken",
       "cancel": "Annuleren",
-      "alsoFollowing": "{count, plural, one {Volgt ook # instructie van het project of de reeks} other {Volgt ook # instructies van het project of de reeks}}"
+      "alsoFollowing": "{count, plural, one {Volgt ook # instructie van het project of de reeks} other {Volgt ook # instructies van het project of de reeks}}",
+      "restrictedLink": "Alleen mensen met toegang kunnen deze link openen. Projectleden kunnen ook toegang hebben."
     },
     "page": {
       "openCall": "Gesprek openen",
@@ -32260,7 +32257,11 @@
         "files": "Bestanden",
         "history": "Geschiedenis"
       },
-      "since": "{day} · sinds {time}"
+      "since": "{day} · sinds {time}",
+      "notJoined": "De bot kon niet deelnemen",
+      "unanswered": "Niemand reageerde op tijd op het verzoek van de bot. Controleer of de host aanwezig is voordat je het opnieuw probeert.",
+      "denied": "De bot is niet toegelaten. Vraag de host om toegang of kies een andere manier om deel te nemen.",
+      "resend": "Opnieuw een bot sturen"
     },
     "erase": {
       "title": "Verwijderen uit deze vergadering",
@@ -32366,6 +32367,19 @@
         "changed": "Gewijzigd",
         "suggested": "Niet toegevoegd"
       }
+    },
+    "account": {
+      "title": "Google Meet-account",
+      "description": "Gebruik een apart Google-account voor alle Meet-bots van deze organisatie. Leden kunnen ook een gast sturen. Koppel de agenda apart.",
+      "steps": "Log in met het account van de bot. Bevestig op meet.google.com dat je het account voor de organisatie wilt opslaan.",
+      "connected": "Het Google Meet-account van de organisatie is gekoppeld.",
+      "unavailable": "Stel op de server een browser voor het inloggen in.",
+      "connect": "Account koppelen",
+      "disconnect": "Ontkoppelen",
+      "confirm": "Wachtende bots met dit account kunnen niet meer deelnemen. Bots in een gesprek blijven tot ze vertrekken.",
+      "confirmRemove": "Account ontkoppelen",
+      "removed": "Google Meet-account ontkoppeld",
+      "remember": "Dit account opslaan voor Google Meet-bots in de hele organisatie"
     }
   }
 }

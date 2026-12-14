@@ -1,10 +1,22 @@
 "use client";
 
 import { useState } from "react";
-import { Sparkles } from "lucide-react";
+import { SlidersHorizontal } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Button, Textarea } from "@/components/ui";
+import {
+  Button,
+  Textarea,
+  Dialog,
+  DialogTrigger,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+  FormField,
+} from "@/components/ui";
+import { DIALOG_FORM } from "@/lib/dialog-sizes";
 import type { MeetingAssistant } from "@/lib/meetings-api";
 import { useAct, type MeetingOwnerActions } from "./meeting-context";
 
@@ -43,85 +55,67 @@ function Instructions({
     if (done) setEditing(false);
   };
 
+  const busy = owner.configure.isPending;
   return (
-    <section
-      aria-label={t("assistant")}
-      className="flex items-start gap-3 rounded-xl border border-violet-200 bg-violet-50 px-4 py-3 dark:border-violet-900 dark:bg-violet-950/40"
+    <Dialog
+      open={editing}
+      onOpenChange={(open) => {
+        setEditing(open);
+        if (!open) setOwn(saved);
+      }}
     >
-      <Sparkles
-        className="mt-0.5 size-4 shrink-0 text-violet-600 dark:text-violet-300"
-        aria-hidden
-      />
-      <div className="min-w-0 flex-1 space-y-2">
-        <p className="text-xs font-semibold text-violet-800 dark:text-violet-200">{t("yours")}</p>
-        {editing ? (
-          <>
-            <Textarea
-              aria-label={t("instructions")}
-              rows={3}
-              maxLength={4000}
-              value={own}
-              placeholder={t("instructionsHint")}
-              onChange={(event) => setOwn(event.target.value)}
-              className="bg-background"
-            />
-            {inherited.length > 0 && (
-              <div className="space-y-1 text-xs text-violet-800 dark:text-violet-200">
-                <p>{t("inherited")}</p>
-                <ul className="list-disc space-y-1 pl-5">
-                  {inherited.map((text) => (
-                    <li key={text} className="whitespace-pre-wrap">
-                      {text}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            <div className="flex gap-2">
-              <Button size="sm" loading={owner.configure.isPending} onClick={() => void save()}>
-                {t("save")}
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => {
-                  setOwn(saved);
-                  setEditing(false);
-                }}
-              >
-                {t("cancel")}
-              </Button>
-            </div>
-          </>
-        ) : (
-          <>
-            <p
-              className={
-                saved
-                  ? "text-sm whitespace-pre-wrap text-violet-950 dark:text-violet-50"
-                  : "text-sm text-violet-800/80 dark:text-violet-200/80"
-              }
-            >
-              {saved || t("none")}
-            </p>
-            {inherited.length > 0 && (
-              <p className="text-xs text-violet-700 dark:text-violet-300">
-                {t("alsoFollowing", { count: inherited.length })}
-              </p>
-            )}
-          </>
-        )}
-      </div>
-      {!editing && (
-        <Button
-          size="sm"
-          variant="outline"
-          className="border-violet-200 bg-transparent text-violet-800 hover:bg-violet-100 dark:border-violet-800 dark:text-violet-200 dark:hover:bg-violet-900/50"
-          onClick={() => setEditing(true)}
-        >
-          {saved ? t("edit") : t("add")}
+      <DialogTrigger asChild>
+        <Button size="sm" variant="outline">
+          <SlidersHorizontal className="size-4" aria-hidden />
+          {saved ? t("assistant") : t("add")}
         </Button>
-      )}
-    </section>
+      </DialogTrigger>
+      <DialogContent dismissible={!busy} className={DIALOG_FORM}>
+        <DialogHeader>
+          <DialogTitle>{t("assistant")}</DialogTitle>
+          <DialogDescription>
+            {inherited.length > 0
+              ? t("alsoFollowing", { count: inherited.length })
+              : t("instructionsHint")}
+          </DialogDescription>
+        </DialogHeader>
+        <FormField label={t("instructions")} htmlFor="edit-meeting-instructions">
+          <Textarea
+            id="edit-meeting-instructions"
+            rows={5}
+            maxLength={4000}
+            value={own}
+            onChange={(event) => setOwn(event.target.value)}
+          />
+        </FormField>
+        {inherited.length > 0 && (
+          <div className="bg-muted text-muted-foreground space-y-2 rounded-xl p-3 text-sm">
+            <p>{t("inherited")}</p>
+            <ul className="max-h-48 list-disc space-y-1 overflow-y-auto ps-5">
+              {inherited.map((text) => (
+                <li key={text} className="wrap-anywhere whitespace-pre-wrap">
+                  {text}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        <DialogFooter>
+          <Button
+            variant="outline"
+            disabled={busy}
+            onClick={() => {
+              setOwn(saved);
+              setEditing(false);
+            }}
+          >
+            {t("cancel")}
+          </Button>
+          <Button loading={busy} onClick={() => void save()}>
+            {t("save")}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

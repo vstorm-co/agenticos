@@ -21,7 +21,7 @@ from app.db.models.meeting import (
 )
 from app.repositories import agent_repo, meeting_repo, project_repo
 from app.repositories import memory_claim as memory_claim_repo
-from app.schemas.meeting import GoogleMeetConfig, MeetingErase
+from app.schemas.meeting import GoogleMeetConfig, JoinAs, MeetingErase
 from app.services.access import PROJECT, resolve_access
 from app.services.background_jobs import enqueue
 from app.services.meetings.google_meet import meet_url
@@ -160,6 +160,15 @@ def _call(link: str) -> str:
     return link.split("?", 1)[0]
 
 
+def _check_identity(meeting: Meeting, requested: JoinAs | None) -> None:
+    if requested is None:
+        return
+    if meeting.signed_in or (requested == "organization") != (
+        meeting.google_account_id is not None
+    ):
+        raise ConflictError(message="This bot was already sent with a different identity")
+
+
 class MeetingService:
     """Every meeting belongs to the member who sent the bot; nobody else reads or stops it."""
 
@@ -175,11 +184,12 @@ class MeetingService:
         request_key: UUID,
         project_id: UUID | None = None,
         instructions: str | None = None,
+        join_as: JoinAs | None = None,
     ) -> Meeting:
         """Send a bot from the console, as the agent the member picked or the organization's AgenticOS agent.
 
         The bot is configured as the agent's published version would send it, and
-        joins as a guest. The same request key returns the meeting it made. A project
+        uses the configured Meet account unless the sender chooses a guest. A project
         picked is where the meeting goes; without one, the series' remembered project.
         Instructions apply only when creating a meeting. Returning an existing
         meeting preserves any edits its owner has made since the first send.
@@ -217,7 +227,7 @@ class MeetingService:
             agent_id=agent.id if agent is not None else None,
             conversation_id=None,
             run_id=None,
-            signed_in=False,
+            join_as=join_as,
             project_id=project_id,
             initial_instructions=instructions,
         )
@@ -232,11 +242,11 @@ class MeetingService:
         agent_id: UUID | None,
         conversation_id: UUID | None,
         run_id: UUID | None,
-        signed_in: bool,
         duration_minutes: int | None = None,
         calendar_series: str | None = None,
         project_id: UUID | None = None,
         initial_instructions: str | None = None,
+        join_as: JoinAs | None = None,
     ) -> Meeting:
         """Record the meeting and queue its bot, in the caller's transaction.
 
@@ -245,10 +255,9 @@ class MeetingService:
         The same request key returns the meeting it made, and the member's bot
         already in this call is returned rather than a second one sent. The stay
         is the shortest of what was asked, the agent's configuration and the
-        deployment's limit. `signed_in` lets a Google Meet bot start with the
-        member's saved Google sign-in, and is for a run that is the member,
-        privately; a Teams bot always joins as a guest. `calendar_series` names the
-        calendar's recurring event the call is an occurrence of, which is its series.
+        deployment's limit. Google Meet defaults to the organization's dedicated
+        account when available. Guest sends and Teams always start with an empty browser.
+        `calendar_series` names the recurring event this call belongs to.
 
         Raises:
             BadRequestError: The link is not a Google Meet or Teams meeting, or there is
@@ -271,6 +280,7 @@ class MeetingService:
                     message="This request already sent a bot to another call or agent; "
                     "send it again as a new request"
                 )
+            _check_identity(existing, join_as)
             return existing
         if not settings.BROWSER_SANDBOX_ENABLED:
             raise BadRequestError(
@@ -290,7 +300,17 @@ class MeetingService:
             self.db, organization_id=ctx.organization_id, user_id=user_id, call=call
         )
         if same_call is not None:
+            _check_identity(same_call, join_as)
             return same_call
+        account_id = None
+        if platform == GOOGLE_MEET and join_as != "guest":
+            account_id = await meeting_repo.google_account_id(
+                self.db, organization_id=ctx.organization_id
+            )
+        if join_as == "organization" and account_id is None:
+            raise BadRequestError(
+                message="This call has no organization Google Meet account. Choose Guest or connect an account."
+            )
         limit = settings.MEETINGS_MAX_ACTIVE_PER_ORG
         if await meeting_repo.count_active(self.db, organization_id=ctx.organization_id) >= limit:
             raise ConflictError(
@@ -339,7 +359,7 @@ class MeetingService:
             guest_name=(
                 config.guest_name or (agent.name if agent is not None else DEFAULT_GUEST_NAME)
             )[:100],
-            signed_in=signed_in and platform == GOOGLE_MEET,
+            google_account_id=account_id,
             caption_language=config.caption_language,
             records_audio=config.record_audio,
             answers_chat=answers_chat(config, agent),

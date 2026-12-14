@@ -9,7 +9,7 @@ what lands in the database.
 import uuid
 from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import asynccontextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 
 import anyio
@@ -50,10 +50,10 @@ from app.db.models.sandbox_connection import SandboxConnection
 from app.db.models.user import User
 from app.repositories import meeting_repo
 from app.schemas.meeting import GoogleMeetConfig
-from app.services import browser_sign_in
 from app.services.meetings import MeetingService, reap, run_meeting, runner
 from app.services.meetings._bot import NO_CHAT_NOTICE_ERROR, BotOutcome, CaptionLine
 from app.services.meetings._browser import OpenedPage, SandboxTarget
+from app.services.meetings.accounts import MeetingAccountService, account_for_bot, save_account
 from app.services.sandbox_connection import ResolvedConnection, SandboxConnectionService
 from app.worker.jobs import RunMeetingBot
 from tests.integration.workflow_run_support import seed_member
@@ -129,9 +129,22 @@ async def join(
         agent_id=kwargs.pop("agent_id", None),
         conversation_id=kwargs.pop("conversation_id", None),
         run_id=None,
-        signed_in=kwargs.pop("signed_in", False),
         **kwargs,
     )
+
+
+MEET_STATE = SignIn(
+    site="meet.google.com",
+    origin="https://meet.google.com",
+    cookies=[{"name": "example", "value": "synthetic", "domain": ".google.com"}],
+)
+
+
+async def connect_google(db: AsyncSession, ctx: AuthContext) -> uuid.UUID:
+    assert await save_account(db, organization_id=ctx.organization_id, sign_in=MEET_STATE)
+    account_id = await meeting_repo.google_account_id(db, organization_id=ctx.organization_id)
+    assert account_id is not None
+    return account_id
 
 
 async def second_member(db: AsyncSession, ctx: AuthContext) -> AuthContext:
@@ -186,6 +199,36 @@ async def published_agent(
 
 
 class TestSendingFromTheConsole:
+    async def test_shared_account_for_two_members_but_never_for_a_guest(self, db, world):
+        ctx = world.ctx
+        service = MeetingService(db)
+        with pytest.raises(BadRequestError, match="no organization"):
+            await join(db, ctx, join_as="organization")
+        account = await connect_google(db, ctx)
+        assert not await save_account(db, organization_id=ctx.organization_id, sign_in=MEET_STATE)
+        key = uuid.uuid4()
+        first = await service.send(ctx, url=LINK, request_key=key, agent_id=None)
+        assert first.google_account_id == account
+        with pytest.raises(ConflictError, match="different identity"):
+            await service.send(ctx, url=LINK, request_key=key, agent_id=None, join_as="guest")
+        with pytest.raises(ConflictError, match="different identity"):
+            await join(db, ctx, join_as="guest")
+        other = await second_member(db, ctx)
+        assert (await join(db, other, join_as="organization")).google_account_id == account
+
+    async def test_account_cannot_be_read_or_disconnected_by_another_organization(self, db, world):
+        ctx = world.ctx
+        account = await connect_google(db, ctx)
+        _, other = await seed_member(db)
+        assert await account_for_bot(db, organization_id=other.id, account_id=account) == []
+        service = MeetingAccountService(db)
+        admin = replace(ctx, role="admin")
+        with pytest.raises(ConflictError):
+            await service.disconnect(replace(admin, organization_id=other.id), account)
+        assert (await service.status(admin)).account_id == account
+        await service.disconnect(admin, account)
+        assert (await service.status(admin)).account_id is None
+
     async def test_the_picked_agent_sends_the_bot_as_its_published_version_says(self, db, world):
         agent = await published_agent(db, world.ctx, config={"guest_name": "Deal notes"})
         key = uuid.uuid4()
@@ -519,13 +562,14 @@ class TestSending:
         with pytest.raises(BadRequestError, match="Google Meet or Microsoft Teams"):
             await join(db, world.ctx, url=url)
 
-    async def test_a_teams_link_is_sent_as_a_guest_even_when_asked_signed_in(self, db, world):
+    async def test_a_teams_link_is_sent_as_a_guest_even_with_an_account(self, db, world):
         """Only a Google sign-in can be lent to the bot; it is never offered to Teams."""
-        meeting = await join(db, world.ctx, url=f" {TEAMS_LINK}#x", signed_in=True)
+        await connect_google(db, world.ctx)
+        meeting = await join(db, world.ctx, url=f" {TEAMS_LINK}#x")
 
         assert meeting.platform == "teams"
         assert meeting.url == TEAMS_LINK
-        assert meeting.signed_in is False
+        assert meeting.google_account_id is None
 
     async def test_without_the_sandbox_browser_nothing_is_sent(self, db, world, monkeypatch):
         monkeypatch.setattr(settings, "BROWSER_SANDBOX_ENABLED", False)
@@ -1083,149 +1127,57 @@ class TestAttending:
         assert bot.settings.max_seconds == 3600
         assert (await reread(db, meeting)).error is None
 
-    async def test_a_meeting_sent_signed_in_starts_with_the_members_google_cookies(
-        self, db, world, monkeypatch
+    @pytest.mark.parametrize(
+        ("platform", "mode", "uses_account"),
+        [("google_meet", None, True), ("google_meet", "guest", False), ("teams", None, False)],
+    )
+    async def test_only_organization_meet_sends_use_the_dedicated_account(
+        self, db, world, monkeypatch, platform, mode, uses_account
     ):
-        meeting = await committed(db, world, signed_in=True)
-        assert meeting.signed_in
+        await connect_google(db, world.ctx)
+        meeting = await committed(
+            db, world, url=TEAMS_LINK if platform == "teams" else LINK, join_as=mode
+        )
         bot = ScriptedBot(BotOutcome(MeetingLeaveReason.CALL_ENDED))
-        monkeypatch.setattr(runner, "GoogleMeetBot", bot)
-        cookie = {"name": "SID", "value": "account-session", "domain": ".google.com"}
-        asked: list[tuple[uuid.UUID, uuid.UUID]] = []
-
-        async def sign_in(organization_id: uuid.UUID, user_id: uuid.UUID) -> list:
-            asked.append((organization_id, user_id))
-            return [cookie]
-
-        opened: list[dict[str, object]] = []
+        monkeypatch.setattr(runner, "TeamsBot" if platform == "teams" else "GoogleMeetBot", bot)
+        opened = []
         await run_meeting(
             RunMeetingBot(organization_id=world.ctx.organization_id, meeting_id=meeting.id),
             sessions=sessions(db),
             open_page=opener(opened),
-            sign_in=sign_in,
         )
-
-        assert asked == [(world.ctx.organization_id, world.ctx.user_id)]
-        assert opened[0]["cookies"] == [cookie]
-        assert bot.settings.signed_in
-        assert (await reread(db, meeting)).joined_as_account is True
-
-    async def test_a_signed_in_send_with_no_kept_google_sign_in_joins_as_a_guest(
-        self, db, world, monkeypatch
-    ):
-        meeting = await committed(db, world, signed_in=True)
-        bot = ScriptedBot(BotOutcome(MeetingLeaveReason.CALL_ENDED))
-        monkeypatch.setattr(runner, "GoogleMeetBot", bot)
-
-        async def nothing_kept(organization_id: uuid.UUID, user_id: uuid.UUID) -> list:
-            return []
-
-        opened: list[dict[str, object]] = []
-        await run_meeting(
-            RunMeetingBot(organization_id=world.ctx.organization_id, meeting_id=meeting.id),
-            sessions=sessions(db),
-            open_page=opener(opened),
-            sign_in=nothing_kept,
-        )
-
-        assert opened[0]["cookies"] == []
-        assert opened[0]["origin"] == "https://meet.google.com"
-        assert not bot.settings.signed_in
-        assert (await reread(db, meeting)).joined_as_account is False
+        assert opened[0]["cookies"] == (MEET_STATE.cookies if uses_account else [])
+        assert bot.settings.signed_in is uses_account
+        assert (await reread(db, meeting)).joined_as_account is uses_account
 
     @pytest.mark.security
-    async def test_a_teams_meeting_is_attended_by_the_teams_bot_without_any_sign_in(
-        self, db, world, monkeypatch
+    @pytest.mark.parametrize("reason", ["removed", "replaced", "untrusted", "legacy"])
+    async def test_the_worker_never_changes_identity_after_a_send(
+        self, db, world, monkeypatch, reason
     ):
-        meeting = await committed(db, world, url=TEAMS_LINK, signed_in=True)
-        bot = ScriptedBot(BotOutcome(MeetingLeaveReason.CALL_ENDED))
-        monkeypatch.setattr(runner, "TeamsBot", bot)
-
-        async def must_not_load(organization_id: uuid.UUID, user_id: uuid.UUID) -> list:
-            raise AssertionError("a Teams bot read the member's sign-ins")
-
-        opened: list[dict[str, object]] = []
-        await run_meeting(
-            RunMeetingBot(organization_id=world.ctx.organization_id, meeting_id=meeting.id),
-            sessions=sessions(db),
-            open_page=opener(opened),
-            sign_in=must_not_load,
-        )
-
-        assert opened[0]["origin"] == "https://teams.live.com"
-        assert opened[0]["cookies"] == []
-        assert bot.settings.url == TEAMS_LINK and not bot.settings.signed_in
-        assert (await reread(db, meeting)).leave_reason == "call_ended"
-
-    @pytest.mark.security
-    async def test_a_meeting_not_sent_signed_in_never_reads_the_members_sign_ins(
-        self, db, world, monkeypatch
-    ):
-        meeting = await committed(db, world)
-        bot = ScriptedBot(BotOutcome(MeetingLeaveReason.CALL_ENDED))
-        monkeypatch.setattr(runner, "GoogleMeetBot", bot)
-
-        async def must_not_load(organization_id: uuid.UUID, user_id: uuid.UUID) -> list:
-            raise AssertionError("a guest bot read the member's sign-ins")
-
-        opened: list[dict[str, object]] = []
-        await run_meeting(
-            RunMeetingBot(organization_id=world.ctx.organization_id, meeting_id=meeting.id),
-            sessions=sessions(db),
-            open_page=opener(opened),
-            sign_in=must_not_load,
-        )
-
-        assert opened[0]["cookies"] == []
-        assert not bot.settings.signed_in
-
-    @pytest.mark.security
-    @pytest.mark.parametrize(("allowed", "sent"), [([], False), (["Sandbox.Ops.Example"], True)])
-    async def test_a_sign_in_goes_only_to_a_sandbox_host_the_operator_runs(
-        self, db, world, monkeypatch, allowed, sent
-    ):
-        """An organization administrator can point the sandbox anywhere; a member's session is not theirs."""
-        monkeypatch.setattr(settings, "BROWSER_CDP_ALLOWED_HOSTS", allowed)
-        meeting = await committed(db, world, signed_in=True)
-        # Moved after the bot was sent: the host it starts on is the one checked.
-        world.connection.base_url = "https://sandbox.ops.example:8443"
+        ctx = world.ctx
+        if reason == "legacy":
+            meeting = await committed(db, world)
+            meeting.signed_in = True
+        else:
+            account = await connect_google(db, ctx)
+            meeting = await committed(db, world)
+            if reason == "untrusted":
+                monkeypatch.setattr(settings, "BROWSER_CDP_ALLOWED_HOSTS", [])
+                world.connection.base_url = "https://sandbox.ops.example:8443"
+            else:
+                await MeetingAccountService(db).disconnect(replace(ctx, role="admin"), account)
+                if reason == "replaced":
+                    assert await connect_google(db, ctx) != account
         await db.commit()
-        bot = ScriptedBot(BotOutcome(MeetingLeaveReason.CALL_ENDED))
-        monkeypatch.setattr(runner, "GoogleMeetBot", bot)
-        loaded: list[uuid.UUID] = []
-
-        async def sign_in(organization_id: uuid.UUID, user_id: uuid.UUID) -> list:
-            loaded.append(user_id)
-            return [{"name": "SID", "value": "account-session", "domain": ".google.com"}]
-
-        opened: list[dict[str, object]] = []
+        opened = []
         await run_meeting(
-            RunMeetingBot(organization_id=world.ctx.organization_id, meeting_id=meeting.id),
+            RunMeetingBot(organization_id=ctx.organization_id, meeting_id=meeting.id),
             sessions=sessions(db),
             open_page=opener(opened),
-            sign_in=sign_in,
         )
-
-        assert bool(loaded) is sent
-        assert bool(opened[0]["cookies"]) is sent
-        assert bot.settings.signed_in is sent
-
-    async def test_the_google_sign_in_is_every_google_cookie_the_member_kept(self, db, world):
-        await db.commit()
-        google = SignIn(
-            site="accounts.google.com",
-            origin="https://accounts.google.com",
-            cookies=[
-                {"name": "SID", "value": "account-session", "domain": ".google.com"},
-                {"name": "LSID", "value": "accounts-session", "domain": "accounts.google.com"},
-                {"name": "YSC", "value": "video-session", "domain": ".youtube.com"},
-            ],
-        )
-        await browser_sign_in.remember(world.ctx.organization_id, world.ctx.user_id, google)
-
-        cookies = await runner.google_sign_in(world.ctx.organization_id, world.ctx.user_id)
-
-        assert cookies == google.cookies[:2]
+        assert opened == []
+        assert (await reread(db, meeting)).status == "failed"
 
     async def test_a_job_cancelled_in_the_call_still_closes_its_row(self, db, world, monkeypatch):
         meeting = await committed(db, world)

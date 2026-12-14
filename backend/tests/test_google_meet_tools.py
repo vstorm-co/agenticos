@@ -158,25 +158,15 @@ async def test_a_join_is_keyed_to_its_tool_call_and_committed_before_answering(a
     admission.db.commit.assert_awaited_once()
 
 
-@pytest.mark.parametrize(
-    ("audience", "signed_in"),
-    [
-        (None, False),
-        (RunAudience(user_id=uuid4(), browses_signed_in=True), True),
-        (RunAudience(user_id=uuid4(), room_key="room:slack:C1"), False),
-        (RunAudience(user_id=uuid4(), browses_signed_in=True, shared_transcript=True), False),
-    ],
-)
-async def test_only_a_run_that_is_the_member_privately_sends_the_bot_signed_in(
-    audience, signed_in, admission
-):
+@pytest.mark.parametrize("as_guest", [True, False])
+async def test_even_a_private_chat_uses_only_the_organization_or_guest(as_guest, admission):
     ctx = context()
-    ctx.deps.audience = audience
+    ctx.deps.audience = RunAudience(user_id=uuid4(), browses_signed_in=True)
     admission.service.join.return_value = meeting(status="joining", joined_at=None)
-
-    await call("meet_join", ctx)
-
-    assert admission.service.join.await_args.kwargs["signed_in"] is signed_in
+    await tools().meet_join(ctx, "https://meet.google.com/abc-defg-hij", as_guest=as_guest)
+    kwargs = admission.service.join.await_args.kwargs
+    assert kwargs["join_as"] == ("guest" if as_guest else None)
+    assert "signed_in" not in kwargs
 
 
 async def test_a_refused_join_says_why_and_commits_nothing(admission):
@@ -367,7 +357,8 @@ class TestCapability:
 
         assert 'a guest named "Ann\'s notes"' in instructions
         assert "not that it joined" in instructions
-        assert "kept a Google sign-in" in instructions
+        assert "organization's Meet account" in instructions
+        assert "as_guest=true" in instructions
         assert "joined_as_account true" in instructions
         assert "inform the participants" in instructions
         assert "only when the member asks" in instructions

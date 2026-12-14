@@ -1,13 +1,12 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { ChevronDown, X } from "lucide-react";
+import { ChevronDown, Folder, Repeat } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import {
   Button,
-  IconButton,
   Label,
   NativeSelect,
   Popover,
@@ -15,6 +14,12 @@ import {
   PopoverTrigger,
   Switch,
 } from "@/components/ui";
+import { useMembers } from "@/hooks";
+import { useAuthStore, useOrgStore } from "@/stores";
+import { MemberIdentity, displayName } from "@/components/orgs/member-identity";
+import { PeopleAccess } from "@/components/sharing/people-access";
+import { ShareLinkField } from "@/components/sharing/share-link-field";
+import { ROUTES } from "@/lib/constants";
 import { useMeetingOwner } from "@/hooks/use-meetings";
 import { useProjects } from "@/hooks/use-projects";
 import { getErrorMessage } from "@/lib/api-error";
@@ -38,8 +43,7 @@ export function useAct() {
 }
 
 /**
- * What the meeting belongs to, under its title: its project, its series and who reads
- * it. Each is a chip; for the meeting's owner the chip opens what changes it.
+ * What the meeting belongs to, under its title: its project and its series. Each is a chip; for the meeting's owner the chip opens what changes it.
  */
 export function MeetingContext({
   meeting,
@@ -51,19 +55,20 @@ export function MeetingContext({
   proposedProjectId: string | null;
 }) {
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="flex min-w-0 flex-wrap items-center gap-2 empty:hidden md:max-w-[42%] md:justify-end">
       <ProjectChip meeting={meeting} owner={owner} proposedProjectId={proposedProjectId} />
       {meeting.series_id && <SeriesChip owner={owner} />}
-      {owner && <SharingChip owner={owner} />}
     </div>
   );
 }
 
 function Chip({
+  icon: Icon,
   label,
   value,
   open,
 }: {
+  icon: typeof Folder;
   label: string;
   value: ReactNode;
   /** What the chip opens; a chip without it only says. */
@@ -71,20 +76,24 @@ function Chip({
 }) {
   const face = (
     <>
-      <span className="text-muted-foreground">{label}</span>
-      <span className="font-medium">{value}</span>
+      <Icon className="text-muted-foreground size-4" aria-hidden />
+      <span className="sr-only">{label} </span>
+      <span className="truncate">{value}</span>
     </>
   );
-  const style =
-    "border-border bg-card inline-flex h-8 max-w-full items-center gap-1.5 rounded-full border px-3 text-sm";
-  if (!open) return <span className={style}>{face}</span>;
+  if (!open)
+    return (
+      <span className="text-muted-foreground inline-flex max-w-full items-center gap-1.5 text-sm">
+        {face}
+      </span>
+    );
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button type="button" className={`${style} hover:bg-muted transition-colors`}>
+        <Button type="button" variant="outline" size="sm" className="max-w-full">
           {face}
           <ChevronDown className="text-muted-foreground size-3.5" aria-hidden />
-        </button>
+        </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-80 space-y-3 text-sm">
         {open}
@@ -113,7 +122,7 @@ function ProjectChip({
       : undefined;
   const name = current?.name ?? (meeting.project_id ? t("currentProject") : t("noProject"));
   if (!owner) {
-    return meeting.project_id ? <Chip label={t("project")} value={name} /> : null;
+    return meeting.project_id ? <Chip icon={Folder} label={t("project")} value={name} /> : null;
   }
   const busy = owner.change.isPending;
   const move = (projectId: string | null) =>
@@ -126,6 +135,7 @@ function ProjectChip({
 
   return (
     <Chip
+      icon={Folder}
       label={t("project")}
       value={name}
       open={
@@ -178,6 +188,7 @@ function SeriesChip({ owner }: { owner: MeetingOwnerActions | null }) {
   const act = useAct();
   return (
     <Chip
+      icon={Repeat}
       label={t("series")}
       value={t("recurring")}
       open={
@@ -199,69 +210,81 @@ function SeriesChip({ owner }: { owner: MeetingOwnerActions | null }) {
   );
 }
 
-function SharingChip({ owner }: { owner: MeetingOwnerActions }) {
+/** Direct, read-only shares. The internal URL grants no access of its own. */
+export function MeetingAccess({ owner, id }: { owner: MeetingOwnerActions; id: string }) {
   const t = useTranslations("meetings.owner");
+  const tc = useTranslations("common");
+  const chat = useTranslations("chat");
+  const ts = useTranslations("sharing");
+  const orgId = useOrgStore((s) => s.activeOrgId);
+  const self = useAuthStore((s) => s.user?.id);
+  const { members, error, fetchMembers } = useMembers(orgId ?? "");
   const act = useAct();
-  const shares = owner.shares.data ?? [];
-  const proposal = owner.proposal.data ?? [];
+  const shared = owner.shares.data ?? [];
+  const excluded = new Set([self, ...shared.map((person) => person.user_id)]);
+  const candidates = members.filter((person) => !excluded.has(person.user_id));
+  const recognized = (owner.proposal.data ?? []).filter((person) => !excluded.has(person.user_id));
   const busy = owner.share.isPending || owner.unshare.isPending;
-  const names = shares.map((share) => share.full_name ?? share.email);
-
+  const share = (id: string) => act(() => owner.share.mutateAsync(id));
+  const link = new URL(`${ROUTES.MEETINGS}/${id}`, window.location.origin);
+  if (orgId) link.searchParams.set("org", orgId);
+  const view = <span className="text-muted-foreground px-2 text-sm">{chat("view")}</span>;
   return (
-    <Chip
-      label={t("sharing")}
-      value={
-        names.length === 0
-          ? t("nobody")
-          : names.length <= 2
-            ? names.join(", ")
-            : t("people", { count: names.length })
-      }
-      open={
-        <>
-          {shares.length === 0 ? (
-            <p className="text-muted-foreground">{t("notShared")}</p>
-          ) : (
-            <ul className="space-y-1">
-              {shares.map((share) => (
-                <li key={share.user_id} className="flex items-center gap-2">
-                  <span className="min-w-0 flex-1 truncate">{share.full_name ?? share.email}</span>
-                  <IconButton
-                    size="icon-sm"
-                    aria-label={t("unshare", { name: share.full_name ?? share.email })}
+    <div className="space-y-5">
+      <div className="space-y-2">
+        <ShareLinkField label={chat("copyShareLink")} url={link.toString()} />
+        <p className="text-muted-foreground text-sm">{t("restrictedLink")}</p>
+      </div>
+      <PeopleAccess
+        scope={ts("share")}
+        level={view}
+        candidates={candidates}
+        isSharing={busy}
+        busy={busy}
+        onAdd={share}
+        isLoading={owner.shares.isLoading}
+        membersError={Boolean(error)}
+        retryMembers={() => void fetchMembers()}
+        error={
+          owner.shares.error && (
+            <div role="alert" className="text-destructive text-sm">
+              {ts("failedLoadShares")}{" "}
+              <Button variant="ghost" size="sm" onClick={() => void owner.shares.refetch()}>
+                {tc("retry")}
+              </Button>
+            </div>
+          )
+        }
+        people={shared.map((person) => ({
+          id: person.user_id,
+          person: members.find((m) => m.user_id === person.user_id) ?? person,
+          access: view,
+          revokeLabel: t("unshare", { name: displayName(person) }),
+          revoke: () => void act(() => owner.unshare.mutateAsync(person.user_id)),
+          revoking: owner.unshare.isPending && owner.unshare.variables === person.user_id,
+        }))}
+      >
+        {recognized.length > 0 && owner.shares.data && !owner.shares.error && (
+          <section className="space-y-2">
+            <h3 className="text-sm font-medium">{t("recognized")}</h3>
+            <ul className="divide-border max-h-52 divide-y overflow-y-auto rounded-xl border">
+              {recognized.map((person) => (
+                <li key={person.user_id} className="flex items-center gap-3 px-3 py-2">
+                  <MemberIdentity member={person} className="flex-1" />
+                  <Button
+                    size="sm"
+                    variant="outline"
                     disabled={busy}
-                    onClick={() => void act(() => owner.unshare.mutateAsync(share.user_id))}
+                    onClick={() => void share(person.user_id)}
                   >
-                    <X />
-                  </IconButton>
+                    {ts("share")}
+                  </Button>
                 </li>
               ))}
             </ul>
-          )}
-          {proposal.length > 0 && (
-            <section className="space-y-1">
-              <h3 className="text-muted-foreground text-xs">{t("recognized")}</h3>
-              <ul className="space-y-1">
-                {proposal.map((person) => (
-                  <li key={person.user_id} className="flex items-center gap-2">
-                    <span className="min-w-0 flex-1 truncate">
-                      {person.full_name ?? person.email}
-                    </span>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={busy}
-                      onClick={() => void act(() => owner.share.mutateAsync(person.user_id))}
-                    >
-                      {t("share")}
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-        </>
-      }
-    />
+          </section>
+        )}
+      </PeopleAccess>
+    </div>
   );
 }

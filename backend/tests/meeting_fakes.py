@@ -8,6 +8,7 @@ call runs in milliseconds and every exit is reached on purpose.
 import json
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from typing import Literal
 
 from app.services.meetings import _audio
 from app.services.meetings._audio import AudioClip
@@ -61,7 +62,7 @@ class FakePage:
     """A join button whose next this-many presses miss it, so it stays on the page."""
     admitted: bool = False
     toolbar: bool = False
-    denied: bool = False
+    denied: bool | Literal["unanswered"] = False
     people: object = None
     """What the call's People button counts; `None` while it shows no count."""
     counts: dict[str, object] = field(default_factory=dict)

@@ -97,7 +97,7 @@ class MeetingSink(Protocol):
         ...
 
     async def admitted(self, *, as_account: bool) -> None:
-        """Let in; `as_account` when the call showed the member's account rather than asking for a guest name."""
+        """Let in; `as_account` when the call showed the organization account."""
         ...
 
     async def captions(self, *, on: bool, language_applied: bool) -> None: ...
@@ -132,7 +132,7 @@ class BotSettings:
     lobby_timeout_seconds: int
     caption_language: str | None
     signed_in: bool = False
-    """The browser holds the member's sign-in, so the call shows their account, not a guest."""
+    """A bot sent as the organization must stop if Meet offers a guest login."""
     audio_days: int | None = None
     """How many days the call's audio is kept, when the bot records it; `None` when it does not."""
     answers_chat: bool = False
@@ -618,7 +618,7 @@ class MeetingBot:
     buffer: CaptionBuffer = field(default_factory=CaptionBuffer)
     _unsent: list[CaptionLine] = field(default_factory=list)
     _named: bool = False
-    """The call asked for a guest name, so the bot is a guest even with a sign-in."""
+    """The call asked the bot for a guest name."""
     _asked: bool = False
     """A join button took a press: the bot asked to join, so a wait after it is the host's."""
     _language_applied: bool = False
@@ -652,7 +652,7 @@ class MeetingBot:
     admitted_js: ClassVar[str]
     """True once the page is the call itself."""
     denied_js: ClassVar[str]
-    """True when the page says the call refused the bot."""
+    """True for a refusal, "unanswered" when the platform closed the lobby without an answer."""
     in_call_js: ClassVar[str]
     """Whether the in-call toolbar is there, hidden or not: while it is, the bot is in the call."""
     people_js: ClassVar[str]
@@ -678,7 +678,7 @@ class MeetingBot:
         """Whether captions are read from admission on, rather than once a language is picked."""
         return True
 
-    async def _join(self, deadline: float) -> bool:
+    async def _join(self, deadline: float) -> bool | BotOutcome:
         """The platform's pre-join steps until it asked to join. True when it must wait to be let in."""
         raise NotImplementedError
 
@@ -765,6 +765,8 @@ class MeetingBot:
                 asked_to_wait = await self._join(started + JOIN_SECONDS)
             except _LeaveRequested:
                 return BotOutcome(MeetingLeaveReason.REQUESTED)
+            if isinstance(asked_to_wait, BotOutcome):
+                return asked_to_wait
             if asked_to_wait:
                 await self.sink.waiting()
             if self.observes_from_start():
@@ -913,7 +915,7 @@ class MeetingBot:
                     sent = await self._post_notice()
                     await self.sink.noticed(sent=sent)
                     # The notice is the one sure word that a bot listens: neither the
-                    # member's name nor a guest name the agent chose need say so.
+                    # account name nor a guest name the agent chose need say so.
                     if not sent:
                         return BotOutcome(MeetingLeaveReason.NO_CHAT_NOTICE, NO_CHAT_NOTICE_ERROR)
                     self._announced = True
@@ -930,8 +932,15 @@ class MeetingBot:
                         else f"The bot found no join button it could press within {settings.lobby_timeout_seconds}"
                         f" seconds, so it never asked to join.",
                     )
-                elif await self.page.evaluate(self.denied_js) is True:
-                    return BotOutcome(MeetingLeaveReason.DENIED, self._refused())
+                else:
+                    refusal = await self.page.evaluate(self.denied_js)
+                    if refusal == "unanswered":
+                        return BotOutcome(
+                            MeetingLeaveReason.LOBBY_TIMEOUT,
+                            f"{self.platform_name} ended the wait because nobody answered the request to join.",
+                        )
+                    if refusal is True:
+                        return BotOutcome(MeetingLeaveReason.DENIED, self._refused())
             if in_call and now - last_captions >= CAPTIONS_SECONDS:
                 last_captions = now
                 if not captions_on or language:
@@ -977,7 +986,7 @@ class MeetingBot:
         """Write the transcription notice in the call's chat; true once the chat shows it.
 
         Participants are told by text, since the bot never speaks, and a signed-in
-        bot shows the member's name rather than its own. A host who turned chat
+        bot shows the account name. A host who turned chat
         off leaves the field disabled or missing, and the notice is then reported
         unsent rather than assumed. The chat is closed again, so the captions
         have the side of the page - unless the bot answers there, when it has to

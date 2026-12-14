@@ -31816,7 +31816,7 @@
   },
   "meetings": {
     "title": "Spotkania",
-    "description": "Rozmowy, w których byli boty twoich agentów: podsumowanie, decyzje, zadania i transkrypcja.",
+    "description": "Spotkania Twoich agentów, ich transkrypcje, podsumowania i zadania.",
     "sendBot": "Wyślij bota",
     "untitled": "{platform, select, google_meet {Rozmowa Google Meet} teams {Rozmowa w Teams} other {Rozmowa}}",
     "count": "{count, plural, one {# spotkanie} few {# spotkania} many {# spotkań} other {# spotkania}}",
@@ -31838,10 +31838,10 @@
     },
     "send": {
       "title": "Wyślij bota na rozmowę",
-      "description": "Bot dołącza pod nazwą agenta, transkrybuje rozmowę i po jej zakończeniu pisze podsumowanie.",
+      "description": "Bot przygotuje transkrypcję i podsumowanie spotkania.",
       "url": "Link do rozmowy",
       "agent": "Agent",
-      "behaviour": "Widoczny gość na spotkaniu, pod nazwą agenta i z jego awatarem. Nagrywa dźwięk, gdy agent to robi, i odpowiada na pytania na czacie, gdy agent na to pozwala, jako uruchomienie na Twój koszt.",
+      "behaviour": "Wszyscy uczestnicy widzą bota. Ustawienia agenta decydują o nagrywaniu dźwięku i odpowiedziach na czacie. Odpowiedzi obciążają Twój budżet.",
       "cancel": "Anuluj",
       "submit": "Wyślij bota",
       "sent": "Bot jest w drodze",
@@ -31873,7 +31873,11 @@
       "noProject": "Bez projektu",
       "projectHint": "Podsumowanie, zadania i pliki trafią do projektu, a jego członkowie będą mogli je czytać.",
       "instructions": "Instrukcje dla asystenta",
-      "instructionsHint": "Opcjonalnie: na co podsumowanie ma zwrócić uwagę, co objąć, a co pominąć."
+      "instructionsHint": "Opcjonalnie: na co podsumowanie ma zwrócić uwagę, co objąć, a co pominąć.",
+      "joinAs": "Dołącz jako",
+      "organization": "Konto organizacji",
+      "guest": "Gość",
+      "guestHint": "Bot poprosi o wejście jako gość. Może być potrzebna zgoda gospodarza."
     },
     "calendar": {
       "title": "Nadchodzące",
@@ -32097,11 +32101,8 @@
       "rememberForSeries": "Także dla kolejnych spotkań tej serii",
       "inSeries": "Część serii: kolejne spotkania czytają to jako poprzednie.",
       "leaveSeries": "Wyłącz z serii",
-      "sharing": "Udostępnione",
-      "notShared": "Czytasz je tylko Ty.",
       "unshare": "Przestań udostępniać: {name}",
       "recognized": "Rozpoznani na spotkaniu",
-      "share": "Udostępnij",
       "noNotes": "Brak notatek.",
       "noteTitle": "Tytuł",
       "noteText": "Notatka",
@@ -32121,14 +32122,10 @@
       "instructionsHint": "Na co podsumowanie ma zwrócić uwagę, co ma objąć, a co pominąć. Działa razem z instrukcjami projektu i serii.",
       "series": "Seria",
       "recurring": "Cykliczne",
-      "nobody": "Tylko ty",
-      "people": "{count, plural, one {# osoba} few {# osoby} many {# osób} other {# osoby}}",
-      "yours": "Twoje instrukcje",
-      "none": "To spotkanie nie ma jeszcze instrukcji.",
       "add": "Dodaj instrukcje",
-      "edit": "Edytuj",
       "cancel": "Anuluj",
-      "alsoFollowing": "{count, plural, one {Stosuje też # instrukcję projektu lub serii} few {Stosuje też # instrukcje projektu lub serii} many {Stosuje też # instrukcji projektu lub serii} other {Stosuje też # instrukcji projektu lub serii}}"
+      "alsoFollowing": "{count, plural, one {Stosuje też # instrukcję projektu lub serii} few {Stosuje też # instrukcje projektu lub serii} many {Stosuje też # instrukcji projektu lub serii} other {Stosuje też # instrukcji projektu lub serii}}",
+      "restrictedLink": "Link otworzą tylko osoby, które mają już dostęp. Dostęp mogą mieć też członkowie projektu."
     },
     "page": {
       "openCall": "Otwórz rozmowę",
@@ -32143,7 +32140,11 @@
         "files": "Pliki",
         "history": "Historia"
       },
-      "since": "{day} · od {time}"
+      "since": "{day} · od {time}",
+      "notJoined": "Bot nie dołączył do spotkania",
+      "unanswered": "Nikt nie odpowiedział na prośbę bota w wyznaczonym czasie. Przed kolejną próbą sprawdź, czy gospodarz jest już na spotkaniu.",
+      "denied": "Bot nie uzyskał dostępu. Poproś gospodarza o wpuszczenie bota lub wybierz inny sposób dołączenia.",
+      "resend": "Wyślij bota ponownie"
     },
     "erase": {
       "title": "Usuń ze spotkania",
@@ -32249,6 +32250,19 @@
         "changed": "Zmienione",
         "suggested": "Niedodane"
       }
+    },
+    "account": {
+      "title": "Konto Google Meet",
+      "description": "Podłącz osobne konto Google dla wszystkich botów Meet w organizacji. Każdy nadal może wysłać gościa. Kalendarz podłączasz osobno.",
+      "steps": "Zaloguj się na konto bota. Na meet.google.com zaznacz zgodę na zapisanie konta dla organizacji.",
+      "connected": "Konto Google Meet organizacji jest podłączone.",
+      "unavailable": "Do logowania potrzebna jest przeglądarka skonfigurowana na serwerze.",
+      "connect": "Podłącz konto",
+      "disconnect": "Odłącz",
+      "confirm": "Boty w kolejce korzystające z tego konta nie dołączą. Boty na trwających spotkaniach zostaną do końca rozmowy.",
+      "confirmRemove": "Odłącz konto",
+      "removed": "Odłączono konto Google Meet",
+      "remember": "Zapisz zalogowane konto dla botów Google Meet w całej organizacji"
     }
   }
 }

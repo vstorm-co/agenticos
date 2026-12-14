@@ -31385,10 +31385,10 @@
     },
     "send": {
       "title": "Bot zu einem Anruf senden",
-      "description": "Der Bot tritt unter dem Namen des Agenten bei, transkribiert den Anruf und schreibt danach die Zusammenfassung.",
+      "description": "Der Bot transkribiert den Anruf und erstellt danach eine Zusammenfassung.",
       "url": "Anruf-Link",
       "agent": "Agent",
-      "behaviour": "Ein sichtbarer Gast im Anruf, unter dem Namen des Agenten und mit seinem Avatar. Er zeichnet das Audio auf, wenn der Agent das tut, und beantwortet Fragen im Chat, wenn der Agent es erlaubt, als Lauf auf deine Kosten.",
+      "behaviour": "Alle Teilnehmer sehen den Bot. Die Einstellungen des Agenten regeln Audioaufnahmen und Chatantworten. Antworten werden Ihrem Budget angerechnet.",
       "cancel": "Abbrechen",
       "submit": "Bot senden",
       "sent": "Der Bot ist unterwegs",
@@ -31420,7 +31420,11 @@
       "noProject": "Kein Projekt",
       "projectHint": "Zusammenfassung, Aufgaben und Dateien gehen in das Projekt, und seine Mitglieder können sie lesen.",
       "instructions": "Anweisungen für den Assistenten",
-      "instructionsHint": "Optional: worauf die Zusammenfassung achten, was sie abdecken oder weglassen soll."
+      "instructionsHint": "Optional: worauf die Zusammenfassung achten, was sie abdecken oder weglassen soll.",
+      "joinAs": "Beitreten als",
+      "organization": "Organisationskonto",
+      "guest": "Gast",
+      "guestHint": "Der Bot bittet als Gast um Einlass. Der Gastgeber muss ihn eventuell zulassen."
     },
     "calendar": {
       "title": "Demnächst",
@@ -31644,11 +31648,8 @@
       "rememberForSeries": "Auch für spätere Meetings dieser Serie",
       "inSeries": "Teil einer Serie: spätere Meetings lesen dieses als das vorige.",
       "leaveSeries": "Aus der Serie nehmen",
-      "sharing": "Geteilt mit",
-      "notShared": "Nur du liest es.",
       "unshare": "Nicht mehr mit {name} teilen",
       "recognized": "Im Anruf erkannt",
-      "share": "Teilen",
       "noNotes": "Noch keine Notizen.",
       "noteTitle": "Titel",
       "noteText": "Notiz",
@@ -31668,14 +31669,10 @@
       "instructionsHint": "Worauf die Zusammenfassung achten, was sie abdecken oder weglassen soll. Gilt zusammen mit den Anweisungen des Projekts und der Serie.",
       "series": "Serie",
       "recurring": "Wiederkehrend",
-      "nobody": "Nur du",
-      "people": "{count, plural, one {# Person} other {# Personen}}",
-      "yours": "Deine Anweisungen",
-      "none": "Für dieses Meeting gibt es noch keine Anweisungen.",
       "add": "Anweisungen hinzufügen",
-      "edit": "Bearbeiten",
       "cancel": "Abbrechen",
-      "alsoFollowing": "{count, plural, one {Folgt auch # Anweisung des Projekts oder der Serie} other {Folgt auch # Anweisungen des Projekts oder der Serie}}"
+      "alsoFollowing": "{count, plural, one {Folgt auch # Anweisung des Projekts oder der Serie} other {Folgt auch # Anweisungen des Projekts oder der Serie}}",
+      "restrictedLink": "Nur Personen mit Zugriff können diesen Link öffnen. Projektmitglieder können ebenfalls Zugriff haben."
     },
     "page": {
       "openCall": "Anruf öffnen",
@@ -31690,7 +31687,11 @@
         "files": "Dateien",
         "history": "Verlauf"
       },
-      "since": "{day} · seit {time}"
+      "since": "{day} · seit {time}",
+      "notJoined": "Der Bot konnte nicht beitreten",
+      "unanswered": "Niemand hat rechtzeitig auf die Anfrage des Bots reagiert. Prüfen Sie vor dem nächsten Versuch, ob der Gastgeber bereits teilnimmt.",
+      "denied": "Der Bot wurde nicht eingelassen. Bitten Sie den Gastgeber um Einlass oder wählen Sie eine andere Art des Beitritts.",
+      "resend": "Bot erneut senden"
     },
     "erase": {
       "title": "Aus diesem Meeting löschen",
@@ -31796,6 +31797,19 @@
         "changed": "Geändert",
         "suggested": "Nicht hinzugefügt"
       }
+    },
+    "account": {
+      "title": "Google Meet-Konto",
+      "description": "Verwenden Sie ein eigenes Google-Konto für alle Meet-Bots der Organisation. Mitglieder können auch einen Gast senden. Den Kalender verbinden Sie separat.",
+      "steps": "Melden Sie sich mit dem Konto des Bots an. Bestätigen Sie auf meet.google.com, dass Sie es für die Organisation speichern möchten.",
+      "connected": "Das Google Meet-Konto der Organisation ist verbunden.",
+      "unavailable": "Auf dem Server muss ein Browser für die Anmeldung eingerichtet sein.",
+      "connect": "Konto verbinden",
+      "disconnect": "Trennen",
+      "confirm": "Wartende Bots mit diesem Konto können nicht beitreten. Bereits laufende Anrufe bleiben bestehen.",
+      "confirmRemove": "Konto trennen",
+      "removed": "Google Meet-Konto getrennt",
+      "remember": "Dieses Konto für Google Meet-Bots in der gesamten Organisation speichern"
     }
   }
 }

@@ -15,6 +15,9 @@ import {
   changeMeeting,
   chooseSummary,
   chooseVersion,
+  connectMeetingAccount,
+  disconnectMeetingAccount,
+  getMeetingAccount,
   correctLine,
   deleteMeeting,
   dismissTask,
@@ -442,6 +445,22 @@ export function useMeetingOwner(meeting: MeetingDetail) {
   };
 }
 
+/** Mounted only in the administrator's dialog. Refresh when returning from Google. */
+export function useMeetingAccount() {
+  const client = useQueryClient();
+  const status = useQuery({
+    queryKey: qk.meetings.googleAccount(),
+    queryFn: getMeetingAccount,
+    refetchOnMount: "always",
+  });
+  const connect = useMutation({ mutationFn: connectMeetingAccount });
+  const disconnect = useMutation({
+    mutationFn: disconnectMeetingAccount,
+    onSuccess: () => client.invalidateQueries({ queryKey: qk.meetings.all() }),
+  });
+  return { status, connect, disconnect };
+}
+
 /** Send a bot to a link; the list of meetings is read again with it in. */
 export function useSendBot() {
   const client = useQueryClient();
@@ -485,6 +504,7 @@ export function useMeetingReadiness(agentId: string | null, platform: MeetingPla
   return useQuery({
     queryKey: qk.meetings.readiness(agentId, platform),
     queryFn: () => getReadiness(agentId, platform),
+    staleTime: 0,
   });
 }
 

@@ -31955,10 +31955,10 @@
     },
     "send": {
       "title": "Enviar um bot para uma chamada",
-      "description": "O bot entra com o nome do agente, transcreve a chamada e escreve o resumo quando ela termina.",
+      "description": "O bot transcreve a chamada e depois cria um resumo.",
       "url": "Link da chamada",
       "agent": "Agente",
-      "behaviour": "Um convidado visível na chamada, com o nome do agente e o seu avatar. Grava o áudio quando o agente grava, e responde a perguntas no chat quando o agente permite, como uma execução cobrada a você.",
+      "behaviour": "Todos na chamada veem o bot. As configurações do agente controlam a gravação de áudio e as respostas no chat. As respostas usam seu orçamento.",
       "cancel": "Cancelar",
       "submit": "Enviar bot",
       "sent": "O bot está a caminho",
@@ -31990,7 +31990,11 @@
       "noProject": "Sem projeto",
       "projectHint": "O resumo, as tarefas e os ficheiros vão para o projeto, e os membros podem lê-los.",
       "instructions": "Instruções para o assistente",
-      "instructionsHint": "Opcional: o que o resumo deve procurar, cobrir ou deixar de fora."
+      "instructionsHint": "Opcional: o que o resumo deve procurar, cobrir ou deixar de fora.",
+      "joinAs": "Entrar como",
+      "organization": "Conta da organização",
+      "guest": "Convidado",
+      "guestHint": "O bot pedirá para entrar como convidado. O anfitrião talvez precise aprovar a entrada."
     },
     "calendar": {
       "title": "A seguir",
@@ -32214,11 +32218,8 @@
       "rememberForSeries": "Também para as próximas reuniões desta série",
       "inSeries": "Parte de uma série: as próximas reuniões leem esta como a anterior.",
       "leaveSeries": "Tirar da série",
-      "sharing": "Compartilhada com",
-      "notShared": "Só você a lê.",
       "unshare": "Parar de compartilhar com {name}",
       "recognized": "Reconhecidos na chamada",
-      "share": "Compartilhar",
       "noNotes": "Ainda sem notas.",
       "noteTitle": "Título",
       "noteText": "Nota",
@@ -32238,14 +32239,10 @@
       "instructionsHint": "O que o resumo deve procurar, cobrir ou deixar de fora. Aplica-se com as instruções do projeto e da série.",
       "series": "Série",
       "recurring": "Recorrente",
-      "nobody": "Só você",
-      "people": "{count, plural, one {# pessoa} other {# pessoas}}",
-      "yours": "Suas instruções",
-      "none": "Esta reunião ainda não tem instruções.",
       "add": "Adicionar instruções",
-      "edit": "Editar",
       "cancel": "Cancelar",
-      "alsoFollowing": "{count, plural, one {Também segue # instrução do projeto ou da série} other {Também segue # instruções do projeto ou da série}}"
+      "alsoFollowing": "{count, plural, one {Também segue # instrução do projeto ou da série} other {Também segue # instruções do projeto ou da série}}",
+      "restrictedLink": "Só quem já tem acesso pode abrir este link. Os membros do projeto também podem ter acesso."
     },
     "page": {
       "openCall": "Abrir chamada",
@@ -32260,7 +32257,11 @@
         "files": "Arquivos",
         "history": "Histórico"
       },
-      "since": "{day} · desde {time}"
+      "since": "{day} · desde {time}",
+      "notJoined": "O bot não conseguiu entrar",
+      "unanswered": "Ninguém respondeu ao pedido do bot a tempo. Verifique se o anfitrião já está na chamada antes de tentar novamente.",
+      "denied": "O bot não foi admitido. Peça ao anfitrião para permitir a entrada ou escolha outra forma de entrar.",
+      "resend": "Enviar outro bot"
     },
     "erase": {
       "title": "Eliminar desta reunião",
@@ -32366,6 +32367,19 @@
         "changed": "Alterada",
         "suggested": "Não adicionada"
       }
+    },
+    "account": {
+      "title": "Conta do Google Meet",
+      "description": "Use uma conta Google exclusiva para todos os bots do Meet da organização. Os membros também podem enviar um convidado. Conecte o calendário separadamente.",
+      "steps": "Entre na conta do bot. Em meet.google.com, confirme que quer salvar a conta para a organização.",
+      "connected": "A conta do Google Meet da organização está conectada.",
+      "unavailable": "Configure um navegador no servidor para entrar na conta.",
+      "connect": "Conectar conta",
+      "disconnect": "Desconectar",
+      "confirm": "Os bots na fila que usam esta conta não entrarão. Os que já estão em uma chamada permanecerão até saírem.",
+      "confirmRemove": "Desconectar conta",
+      "removed": "Conta do Google Meet desconectada",
+      "remember": "Salvar a conta conectada para os bots do Google Meet de toda a organização"
     }
   }
 }

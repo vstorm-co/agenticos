@@ -41,6 +41,9 @@ import {
   listParticipants,
   listShareProposal,
   listShares,
+  getMeetingAccount,
+  connectMeetingAccount,
+  disconnectMeetingAccount,
   listSummaries,
   listUpcoming,
   listVersions,
@@ -260,6 +263,12 @@ describe("the meetings API", () => {
 
     await editTask("m1", "c1", { title: "Ship", assignee_name: "", due_on: null });
     await changeMeeting("m1", 3, { project_id: "p1", remember_project_for_series: true });
+    await getMeetingAccount();
+    expect(client.get).toHaveBeenCalledWith("/meetings/google-account");
+    await connectMeetingAccount();
+    expect(client.post).toHaveBeenCalledWith("/meetings/google-account/sign-in", {});
+    await disconnectMeetingAccount("a1");
+    expect(client.delete).toHaveBeenCalledWith("/meetings/google-account/a1");
     await listShares("m1");
     await listShareProposal("m1");
     await shareMeeting("m1", "u2");

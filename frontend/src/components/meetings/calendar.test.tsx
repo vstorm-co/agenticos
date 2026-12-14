@@ -18,6 +18,10 @@ const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 const mutation = () => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false });
 const state = vi.hoisted(() => ({
   tab: null as string | null,
+  admin: true,
+  account: { account_id: null as string | null, can_connect: true },
+  connect: vi.fn(),
+  disconnect: vi.fn(),
   setTab: vi.fn(),
   removals: undefined as FileRemoval[] | undefined,
   upcoming: undefined as UpcomingMeetings | undefined,
@@ -55,7 +59,7 @@ vi.mock("@/components/vault/connected-account-setup", () => ({
 }));
 vi.mock("@/hooks/use-url-state", () => ({ useUrlState: () => [state.tab, state.setTab] }));
 vi.mock("@/hooks", () => ({
-  usePermissions: () => ({ can: () => true }),
+  usePermissions: () => ({ can: () => state.admin }),
   useAgents: () => ({
     agents: [
       // The starter is the AgenticOS agent a bot is sent as when none is picked.
@@ -81,6 +85,11 @@ vi.mock("@/hooks/use-meetings", () => ({
     isLoading: false,
     error: null,
     refetch: vi.fn(),
+  }),
+  useMeetingAccount: () => ({
+    status: { data: state.account },
+    connect: { mutateAsync: state.connect },
+    disconnect: { mutateAsync: state.disconnect },
   }),
   useSendBot: () => mutation(),
   useMeetingReadiness: () => ({ data: undefined }),
@@ -131,6 +140,8 @@ const calendar = (changes: Partial<UpcomingMeetings> = {}): UpcomingMeetings => 
 });
 
 beforeEach(() => {
+  state.admin = true;
+  state.account = { account_id: null, can_connect: true };
   vi.clearAllMocks();
   state.removals = undefined;
   state.tab = null;
@@ -275,6 +286,35 @@ describe("the calendar tab", () => {
 });
 
 describe("the Meetings page", () => {
+  it("only lets an administrator open the organization account settings", () => {
+    state.admin = false;
+    render(<MeetingsPage />);
+    expect(screen.queryByRole("button", { name: "Google Meet account" })).not.toBeInTheDocument();
+  });
+  it("opens the administrator's dedicated browser", async () => {
+    state.connect.mockResolvedValue({ run_id: "sign-in-meet-42", call_id: "sign-in" });
+    render(<MeetingsPage />);
+    fireEvent.click(screen.getByRole("button", { name: "Google Meet account" }));
+    fireEvent.click(screen.getByRole("button", { name: "Connect account" }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/browse/sign-in-meet-42/sign-in"));
+  });
+  it("requires a second click before disconnecting the account shown", async () => {
+    state.account.account_id = "a1";
+    render(<MeetingsPage />);
+    fireEvent.click(screen.getByRole("button", { name: "Google Meet account" }));
+    fireEvent.click(screen.getByRole("button", { name: "Disconnect" }));
+    expect(state.disconnect).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Disconnect account" }));
+    await waitFor(() => expect(state.disconnect).toHaveBeenCalledWith("a1"));
+  });
+  it("explains a missing administrator browser", () => {
+    state.account.can_connect = false;
+    render(<MeetingsPage />);
+    fireEvent.click(screen.getByRole("button", { name: "Google Meet account" }));
+    expect(screen.getByText(/sign-in browser must be configured/)).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Connect account" })).not.toBeInTheDocument();
+  });
+
   it("opens on the meetings and switches to the calendar", async () => {
     render(<MeetingsPage />);
 

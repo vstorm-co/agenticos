@@ -15,7 +15,13 @@ from app.db.models.organization import Organization
 from app.db.models.sandbox_connection import SandboxConnection
 from app.services.meetings.readiness import MeetingReadinessService
 from app.services.sandbox_connection import SandboxConnectionService
-from tests.integration.test_meetings import an_agent, join, make_world, published_agent
+from tests.integration.test_meetings import (
+    an_agent,
+    connect_google,
+    join,
+    make_world,
+    published_agent,
+)
 
 pytestmark = pytest.mark.anyio
 
@@ -190,7 +196,12 @@ class TestReadiness:
 
         assert statuses(await check(db, world.ctx, platform="google_meet"))["join"] == (
             "ok",
-            "guest_with_google_sign_in",
+            "guest",
+        )
+        await connect_google(db, world.ctx)
+        assert statuses(await check(db, world.ctx, platform="google_meet"))["join"] == (
+            "ok",
+            "organization",
         )
 
     async def test_only_a_member_reads_it_and_only_for_an_agent_they_may_run(self, db, world):

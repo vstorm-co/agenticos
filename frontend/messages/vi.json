@@ -32071,10 +32071,10 @@
     },
     "send": {
       "title": "Gửi bot tới cuộc gọi",
-      "description": "Bot tham gia dưới tên của tác tử, ghi lời cuộc gọi và viết bản tóm tắt khi cuộc gọi kết thúc.",
+      "description": "Bot chép lời và tóm tắt cuộc gọi sau khi kết thúc.",
       "url": "Liên kết cuộc gọi",
       "agent": "Tác tử",
-      "behaviour": "Một khách hiển thị trong cuộc gọi, mang tên và ảnh đại diện của tác tử. Nó ghi âm khi tác tử bật ghi âm, và trả lời câu hỏi trong khung chat khi tác tử cho phép, như một lần chạy tính phí cho bạn.",
+      "behaviour": "Mọi người trong cuộc gọi đều thấy bot. Cài đặt tác nhân quyết định việc ghi âm và trả lời trong cuộc trò chuyện. Các câu trả lời dùng ngân sách của bạn.",
       "cancel": "Hủy",
       "submit": "Gửi bot",
       "sent": "Bot đang trên đường tới",
@@ -32106,7 +32106,11 @@
       "noProject": "Không có dự án",
       "projectHint": "Bản tóm tắt, công việc và tệp sẽ vào dự án, và thành viên dự án có thể đọc chúng.",
       "instructions": "Hướng dẫn cho trợ lý",
-      "instructionsHint": "Tùy chọn: bản tóm tắt cần chú ý, bao gồm hoặc bỏ qua điều gì."
+      "instructionsHint": "Tùy chọn: bản tóm tắt cần chú ý, bao gồm hoặc bỏ qua điều gì.",
+      "joinAs": "Tham gia với tư cách",
+      "organization": "Tài khoản tổ chức",
+      "guest": "Khách",
+      "guestHint": "Bot sẽ xin tham gia với tư cách khách. Người tổ chức có thể cần chấp thuận."
     },
     "calendar": {
       "title": "Sắp tới",
@@ -32330,11 +32334,8 @@
       "rememberForSeries": "Áp dụng cho các cuộc họp sau của chuỗi này",
       "inSeries": "Thuộc một chuỗi: các cuộc họp sau đọc cuộc họp này như cuộc trước.",
       "leaveSeries": "Tách khỏi chuỗi",
-      "sharing": "Đã chia sẻ với",
-      "notShared": "Chỉ bạn đọc được.",
       "unshare": "Ngừng chia sẻ với {name}",
       "recognized": "Nhận ra trong cuộc gọi",
-      "share": "Chia sẻ",
       "noNotes": "Chưa có ghi chú.",
       "noteTitle": "Tiêu đề",
       "noteText": "Ghi chú",
@@ -32354,14 +32355,10 @@
       "instructionsHint": "Bản tóm tắt cần chú ý, bao gồm hoặc bỏ qua điều gì. Áp dụng cùng hướng dẫn của dự án và chuỗi.",
       "series": "Chuỗi",
       "recurring": "Định kỳ",
-      "nobody": "Chỉ bạn",
-      "people": "{count, plural, other {# người}}",
-      "yours": "Hướng dẫn của bạn",
-      "none": "Cuộc họp này chưa có hướng dẫn.",
       "add": "Thêm hướng dẫn",
-      "edit": "Sửa",
       "cancel": "Hủy",
-      "alsoFollowing": "{count, plural, other {Cũng làm theo # hướng dẫn của dự án hoặc chuỗi}}"
+      "alsoFollowing": "{count, plural, other {Cũng làm theo # hướng dẫn của dự án hoặc chuỗi}}",
+      "restrictedLink": "Chỉ người đã có quyền truy cập mới mở được liên kết này. Thành viên dự án cũng có thể có quyền truy cập."
     },
     "page": {
       "openCall": "Mở cuộc gọi",
@@ -32376,7 +32373,11 @@
         "files": "Tệp",
         "history": "Lịch sử"
       },
-      "since": "{day} · từ {time}"
+      "since": "{day} · từ {time}",
+      "notJoined": "Bot không thể tham gia",
+      "unanswered": "Không ai trả lời yêu cầu của bot kịp thời. Hãy kiểm tra xem người tổ chức đã tham gia chưa trước khi thử lại.",
+      "denied": "Bot không được chấp nhận. Hãy yêu cầu người tổ chức cho phép bot tham gia hoặc chọn cách tham gia khác.",
+      "resend": "Gửi lại bot"
     },
     "erase": {
       "title": "Xóa khỏi cuộc họp này",
@@ -32482,6 +32483,19 @@
         "changed": "Đã thay đổi",
         "suggested": "Chưa thêm"
       }
+    },
+    "account": {
+      "title": "Tài khoản Google Meet",
+      "description": "Dùng một tài khoản Google riêng cho mọi bot Meet trong tổ chức. Thành viên vẫn có thể gửi khách. Kết nối lịch riêng.",
+      "steps": "Đăng nhập bằng tài khoản của bot. Trên meet.google.com, hãy xác nhận lưu tài khoản cho tổ chức.",
+      "connected": "Đã kết nối tài khoản Google Meet của tổ chức.",
+      "unavailable": "Cần cấu hình trình duyệt đăng nhập trên máy chủ.",
+      "connect": "Kết nối tài khoản",
+      "disconnect": "Ngắt kết nối",
+      "confirm": "Bot đang chờ dùng tài khoản này sẽ không tham gia. Bot đã tham gia sẽ tiếp tục cho đến khi rời cuộc gọi.",
+      "confirmRemove": "Ngắt kết nối tài khoản",
+      "removed": "Đã ngắt kết nối tài khoản Google Meet",
+      "remember": "Lưu tài khoản đang đăng nhập cho bot Google Meet trong toàn tổ chức"
     }
   }
 }

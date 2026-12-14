@@ -356,6 +356,16 @@ class MeetingDetail(MeetingRead):
         )
 
 
+class MeetingGoogleAccountRead(BaseModel):
+    """Administration metadata only. The sign-in is private to the meeting worker."""
+
+    account_id: UUID | None
+    can_connect: bool = Field(description="A browser is available for an administrator to sign in.")
+
+
+type JoinAs = Literal["organization", "guest"]
+
+
 class MeetingSend(BaseModel):
     """A bot sent from the console to the meeting at `url`."""
 
@@ -373,6 +383,11 @@ class MeetingSend(BaseModel):
         default=None,
         max_length=4000,
         description="What the assistant should know or look for in this meeting",
+    )
+    join_as: JoinAs | None = Field(
+        default=None,
+        description="Use the organization's Google Meet account or explicitly join as a guest. "
+        "Defaults to the configured account for Meet, otherwise a guest. Teams supports guests only.",
     )
     request_key: UUID = Field(description="The same key returns the meeting it made")
 
@@ -453,7 +468,7 @@ class ReadinessCheck(BaseModel):
         "`not_sandboxd`; `workers` - `running`, `none`; `capacity` - `free`, "
         "`organization_full`, `deployment_full`; `agent` - `answers`, `transcribes_only`, "
         "`not_published`, `invalid_settings`; `speech_to_text` - `ready`, `none`, "
-        "`not_recording`; `join` - `guest`, `guest_with_google_sign_in`, `teams_guest`"
+        "`not_recording`; `join` - `guest`, `organization`, `teams_guest`"
     )
     limit: int | None = Field(default=None, description="The limit a full `capacity` reached")
 

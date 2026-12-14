@@ -24,6 +24,9 @@ const api = vi.hoisted(() => ({
   getMeeting: vi.fn(),
   getSummary: vi.fn(),
   getReadiness: vi.fn(),
+  getMeetingAccount: vi.fn(),
+  connectMeetingAccount: vi.fn(),
+  disconnectMeetingAccount: vi.fn(),
   getSummaryComparison: vi.fn(),
   getFileRemoval: vi.fn(),
   listFileRemovals: vi.fn(),
@@ -68,6 +71,7 @@ import {
   useMeetingActions,
   useMeetingHistory,
   useMeetingOwner,
+  useMeetingAccount,
   useMeetingReadiness,
   useMeetings,
   useRetryFileRemoval,
@@ -546,6 +550,22 @@ describe("useTranscriptVersions", () => {
     rerender({ shown: 2 });
     await waitFor(() => expect(result.current.transcript.data?.version).toBe(2));
     expect(api.getTranscript).toHaveBeenCalledWith("m1", 2);
+  });
+});
+
+describe("useMeetingAccount", () => {
+  it("refreshes the identity after disconnecting the account the administrator saw", async () => {
+    api.getMeetingAccount
+      .mockResolvedValueOnce({ account_id: "id", can_connect: true })
+      .mockResolvedValue({ account_id: null, can_connect: true });
+    const { result } = renderHook(() => useMeetingAccount(), { wrapper });
+    await waitFor(() => expect(result.current.status.data?.account_id).toBe("id"));
+    await act(() => result.current.disconnect.mutateAsync("id"));
+    expect(api.disconnectMeetingAccount.mock.calls[0]?.[0]).toBe("id");
+    await waitFor(() => expect(result.current.status.data?.account_id).toBeNull());
+    api.connectMeetingAccount.mockResolvedValue({ run_id: "run", call_id: "sign-in" });
+    await act(() => result.current.connect.mutateAsync());
+    expect(api.connectMeetingAccount).toHaveBeenCalledOnce();
   });
 });
 

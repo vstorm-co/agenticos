@@ -547,17 +547,6 @@ class TestJoining:
         assert page.typed == []
         assert sink.as_account == [True]
 
-    async def test_a_signed_in_bot_meet_asks_for_a_guest_name_reports_joining_as_a_guest(self):
-        """A kept sign-in Google no longer honours: Meet treats the browser as a guest."""
-        clock = Clock()
-        page = FakePage(shown={p(gm._NAME_FIELD), p(gm._JOIN_NOW)}, admitted=True)
-        sink = FakeSink()
-
-        await bot(page, sink, clock, max_seconds=10, signed_in=True).run()
-
-        assert page.typed == ["Notes"]
-        assert sink.as_account == [False]
-
     async def test_join_here_too_is_pressed_and_a_removal_ends_the_visit(self):
         clock = Clock()
         page = FakePage(shown={p(gm._JOIN_HERE_TOO[0])}, admitted=True)
@@ -687,7 +676,7 @@ class TestJoining:
         page.on_click[p(gm._ASK_TO_JOIN)] = ask
         sink = FakeSink()
 
-        outcome = await bot(page, sink, clock, max_seconds=5, signed_in=True).run()
+        outcome = await bot(page, sink, clock, max_seconds=5).run()
 
         assert outcome.reason is MeetingLeaveReason.DURATION
         assert page.typed == ["Notes", "Notes"]
@@ -712,13 +701,11 @@ class TestJoining:
         [
             (False, True, gm.GUEST_REFUSED),
             (True, False, gm.SIGNED_IN_REFUSED),
-            (True, True, gm.EXPIRED_SIGN_IN_REFUSED),
         ],
     )
     async def test_a_refusal_says_whether_the_kept_sign_in_still_works(
         self, signed_in, asked_for_a_name, error
     ):
-        """A sign-in Google stopped accepting is the member's to renew, not the host's doing."""
         clock = Clock()
         shown = {p(gm._ASK_TO_JOIN)} | ({p(gm._NAME_FIELD)} if asked_for_a_name else set())
         page = FakePage(shown=shown)
@@ -728,6 +715,22 @@ class TestJoining:
 
         assert outcome.reason is MeetingLeaveReason.DENIED
         assert outcome.error == error
+
+    @pytest.mark.parametrize("target", [gm._NAME_FIELD, gm._CONTINUE_AS_GUEST])
+    async def test_an_expired_organization_sign_in_never_asks_to_join_as_guest(
+        self, target: core.Target
+    ) -> None:
+        page = FakePage(shown={p(target), p(gm._ASK_TO_JOIN)})
+        outcome = await bot(page, FakeSink(), Clock(), signed_in=True).run()
+        assert outcome.reason is MeetingLeaveReason.ERROR
+        assert outcome.error and "reconnect" in outcome.error
+        assert page.clicks == page.typed == []
+
+    async def test_an_unanswered_request_is_a_lobby_timeout(self) -> None:
+        page = FakePage(shown={p(gm._ASK_TO_JOIN)}, denied="unanswered")
+        outcome = await bot(page, FakeSink(), Clock()).run()
+        assert outcome.reason is MeetingLeaveReason.LOBBY_TIMEOUT
+        assert outcome.error and "nobody answered" in outcome.error
 
     async def test_the_no_devices_dialog_is_declined(self):
         clock = Clock()

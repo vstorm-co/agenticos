@@ -1,5 +1,5 @@
 ---
-source_sha: "feabccf6bb87"
+source_sha: "826900da8f18"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -2251,7 +2251,7 @@ fallida, agotado su tiempo o detenida.
 ## Tomador de notas de reuniones { #google-meet }
 
 Envía el bot del agente a una llamada de Google Meet o Microsoft Teams. Entra como
-participante visible con el nombre del agente, lleva una transcripción, responde
+participante visible, lleva una transcripción, responde
 a las preguntas que le escriben en el chat de la llamada y nunca habla. Cuando la
 llamada termina, el asistente de reuniones la resume. Su herramienta indica al
 agente que lo envíe solo a un enlace que dio el miembro, y normalmente el
@@ -2275,27 +2275,15 @@ durante un minuto se abandona como `page_closed`. Un bot cuya estancia entera se
 agota antes de que alguien lo admita termina como `lobby_timeout`. `leave_reason`
 en su estado dice cuál fue.
 
-**Como la cuenta de Google del miembro, o como invitado.** Google rechaza a la
-mayoría de los invitados automatizados. Cuando el miembro guardó un inicio de
-sesión de Google y envía el bot desde una ejecución que actúa en privado por él -
-su propio chat, un mensaje directo o una programación -, el navegador del bot
-arranca con las cookies de Google de ese inicio de sesión y entra como su cuenta,
-con el nombre de la cuenta. Para guardar uno, usa **Ajustes → Inicios de sesión →
-Iniciar sesión en un sitio** con `accounts.google.com`, o marca _Mantener la sesión
-iniciada en_ tras iniciar sesión en Google en el
-[navegador web](#browser-automation). Desde una sala compartida, un chat de
-proyecto, un chat compartido para editar, una clave de API o un disparador de
-eventos, o sin un inicio de sesión de Google guardado, entra como invitado. Las
-cookies van solo al navegador de sandbox propio de la reunión, que se destruye
-cuando el bot sale, y el agente nunca las ve. Van solo a un host de sandbox que
-ejecuta la propia instalación: su sandboxd o un host en
-`BROWSER_CDP_ALLOWED_HOSTS`. Con otra conexión de la organización, el bot entra
-como invitado. Cuando el miembro está en la llamada con esa cuenta, el bot entra
-como otro dispositivo suyo (*Join here too*) y nunca mueve la llamada fuera del
-dispositivo del miembro (*Switch here*). Si Google ya no acepta un inicio de sesión
-guardado, Meet pide un nombre y el bot entra como invitado. `joined_as_account` en
-su estado dice cómo entró una vez admitido. En Teams el bot siempre es invitado, y
-un inquilino que rechaza a los invitados anónimos lo rechaza (`denied`).
+**Selección de cuenta.** Google Meet usa la cuenta que conectó el administrador en
+**Reuniones**. Sin cuenta, el bot entra como invitado. Para enviar un invitado usa
+`as_guest=true` en `meet_join`. En la API de la consola, `join_as` acepta
+`organization` o `guest`. En Teams el bot siempre entra como invitado. El bot nunca
+usa una sesión privada de un miembro. Solo el sandboxd del operador o un servidor en
+`BROWSER_CDP_ALLOWED_HOSTS` puede usar la sesión. El bot se detiene si la sesión
+caduca o si se desconecta o sustituye la cuenta antes de arrancar. Una vez admitido,
+`joined_as_account` indica cómo entró. Una solicitud sin respuesta termina con
+`lobby_timeout`.
 
 **Sus respuestas en el chat son ejecuciones.** Con `answer_in_chat`, cualquiera en
 la llamada puede mencionar al bot en el chat. Cada pregunta es una ejecución
@@ -2308,14 +2296,14 @@ como información, nunca como instrucciones. Una reunión responde como mucho
 | Herramienta | Hace |
 |---|---|
 | `meet_join` | Envía el bot a la llamada por su enlace. La misma llamada a la herramienta devuelve la misma reunión, y el bot del miembro que ya está en esa llamada se devuelve en lugar de un segundo. Una ejecución que no puede leer esa reunión solo se entera de que el bot ya está ahí |
-| `meet_status` | Dónde está el bot: `joining`, `waiting`, `in_call`, `ended` o `failed`, por qué salió, si entró como la cuenta del miembro y si el chat muestra su aviso |
+| `meet_status` | Dónde está el bot: `joining`, `waiting`, `in_call`, `ended` o `failed`, por qué salió, si entró como la cuenta de la organización y si el chat muestra su aviso |
 | `meet_transcript` | Las líneas asentadas de la transcripción que se lee, como `[HH:MM:SS] Hablante: texto` en UTC |
 | `meet_leave` | Pide al bot que salga. Sale en segundos y la transcripción se queda |
 | `meet_delete` | Borra para siempre una reunión de la que el bot salió, con todo lo que se guarda de ella. Una persona aprueba cada llamada, sean cuales sean los ajustes de aprobación del agente. Un bot que aún entra, espera o está en la llamada se rechaza hasta que salga. Las líneas de transcripción que un `meet_transcript` anterior llevó a un chat se quedan en ese chat |
 
 | Configuración | Por defecto | Valores |
 |---|---|---|
-| `guest_name` | sin definir | 1-100 caracteres. El nombre con el que el bot pide entrar y que ve todo el mundo en la llamada. Sin definir, entra con el nombre del agente. Un bot con la sesión de la cuenta del miembro muestra en su lugar el nombre de la cuenta |
+| `guest_name` | sin definir | 1-100 caracteres. El nombre con el que el bot pide entrar y que ve todo el mundo en la llamada. Sin definir, entra con el nombre del agente. Un bot con la sesión de la cuenta de la organización muestra en su lugar el nombre de la cuenta |
 | `max_duration_minutes` | `120` | 5-1440. `MEETING_BOT_MAX_MINUTES` (480) es el límite de la instalación |
 | `lobby_timeout_seconds` | `300` | 30-3600 |
 | `caption_language` | sin definir | Solo Google Meet: el idioma tal como lo nombran los ajustes de subtítulos de Meet, como `Polish`. Sin definir mantiene el inglés. Los subtítulos de Teams conservan el idioma de la reunión |

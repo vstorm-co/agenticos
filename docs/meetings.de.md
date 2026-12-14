@@ -1,5 +1,5 @@
 ---
-source_sha: "82fe5a25c901"
+source_sha: "012b6b5bcfb0"
 ---
 
 # Meetings { #meetings }
@@ -48,16 +48,26 @@ Es gibt drei Wege:
 Die Kalender sind die eigenen [verbundenen Konten](integrations.md) des Mitglieds,
 mit seiner Zustimmung gelesen. Ein Konto der Organisation wird nie benutzt.
 
-Meist muss der Host den Bot einlassen. Ein Bot, der aus dem privaten Chat des
-Mitglieds zu Google Meet geschickt wird, tritt als dessen Google-Konto bei, wenn
-das Mitglied eine Google-Anmeldung gespeichert hat; die meisten anderen
-automatisierten Gäste weist Google ab. In Teams ist der Bot immer Gast, und ein
-Mandant, der anonyme Gäste ablehnt, lehnt ihn ab.
+Ein Administrator kann unter **Meetings → Google Meet-Konto** ein eigenes
+Google-Konto für die Bots verbinden. Dafür braucht die Installation einen Browser zur
+Anmeldung (`BROWSER_SIGN_IN_CDP_URL`) und einen zugelassenen Sandbox-Host. Melden Sie
+sich mit dem Konto des Bots an und bestätigen Sie auf `meet.google.com` die Nutzung
+durch alle Meet-Bots der Organisation. Der Tresor der Organisation schützt die
+Anmeldung. Die Kalenderfreigabe über OAuth oder Bridge erfolgt separat.
+
+In Konsole, Chat und Kalender verwenden Meet-Bots standardmäßig dieses Konto. Wählen
+Sie beim Senden **Beitreten als → Gast** oder bitten Sie im Chat um einen Gast. Ohne
+Konto und in Teams tritt der Bot als Gast bei. Der Gastgeber muss ihn eventuell
+zulassen. Nach einem gescheiterten Beitritt kann der Eigentümer das Formular mit Link
+und Projekt erneut öffnen und die Einstellungen vor dem Senden prüfen.
+
+Beim Trennen wird die Anmeldung gelöscht. Wartende Bots wechseln weder das Konto noch
+in den Gastmodus. Bots im Gespräch bleiben bis zum Verlassen. Verbinden Sie das Konto
+erneut, wenn Google eine neue Anmeldung verlangt.
 
 ## Im Anruf { #in-the-call }
 
-**Er sagt, was er ist.** Der Bot heißt wie sein Agent oder wie dessen
-`guest_name`. Sobald er eingelassen ist, schreibt er einen Hinweis in den Chat des
+**Er sagt, was er ist.** Meet zeigt den Namen des Bot-Kontos. Gäste verwenden den Agentennamen oder `guest_name`. Sobald er eingelassen ist, schreibt er einen Hinweis in den Chat des
 Anrufs: Der Anruf wird für die Person transkribiert, die ihn geschickt hat, ob das
 Audio aufgezeichnet wird und wie lange, und dass er nicht spricht. Hat der Host
 den Chat abgeschaltet, gibt es keinen Hinweis, und der Bot geht, bevor er etwas
@@ -165,7 +175,7 @@ Im Dialog **Bot senden** kannst du Anweisungen für ein neues Meeting eingeben.
 Wenn du die Anfrage wiederholst oder einen Bot erneut zu einem laufenden Meeting
 schickst, an dem dein Bot bereits teilnimmt, bleiben die Anweisungen unverändert.
 Zum Ändern wählst du über der Zusammenfassung **Anweisungen hinzufügen** oder
-**Bearbeiten**. Dort siehst du auch die Anweisungen aus dem Projekt und der Serie.
+**Anweisungen für den Assistenten**. Dort siehst du auch die Anweisungen aus dem Projekt und der Serie.
 
 Die erste Zusammenfassung merkt sich nichts und sagt auf der Seite des Meetings,
 warum, wenn die Transkription der Aufnahme fehlschlug oder nicht laufen konnte oder
@@ -209,26 +219,32 @@ eine zweite hinzuzufügen.
 ## Die Seite Meetings { #the-meetings-page }
 
 **Meetings** listet die Anrufe, an denen die Bots des Mitglieds teilgenommen haben,
-und die, die mit ihm geteilt wurden. Die Seite eines Meetings ist eine Spalte.
-Unter dem Titel stehen die Plattform, wann der Anruf war, und die Gesichter der
-Personen, die bekanntermaßen dabei waren, dann Projekt, Serie und Freigabe, dann
-Tabs: **Zusammenfassung** mit den Aufgaben, **Transkript**, **Chat** mit den
-Antworten des Agenten, **Dateien** mit den Notizen des Eigentümers für den
+und die, die mit ihm geteilt wurden. Die Seite eines Meetings ist eine Spalte. Unter
+dem Titel stehen die Plattform, wann der Anruf war, und die Gesichter der Personen,
+die bekanntermaßen dabei waren, dann Projekt und Serie neben den Tabs.
+
+Die Tabs zeigen die **Zusammenfassung** mit den Aufgaben, **Transkript**, **Chat**
+mit den Antworten des Agenten, **Dateien** mit den Notizen des Eigentümers für den
 Assistenten und **Verlauf** mit den Einstellungen des Bots und jeder Korrektur.
-Solange der Bot im Anruf ist, öffnet die Seite das Transkript, und ein Link auf
-eine Zeile öffnet das Transkript an ihr. Eine eingeladene Person aus dem Kalender, die niemand gehört hat, ist
-als **Eingeladen** markiert, und der Meeting-Assistent erfährt, dass nicht bekannt
-ist, ob sie kam. **Anruf verlassen** ruft den Bot ab, solange er im Anruf ist.
+Solange der Bot im Anruf ist, öffnet die Seite das Transkript, und ein Link auf eine
+Zeile öffnet das Transkript an ihr. Eine eingeladene Person aus dem Kalender, die
+niemand gehört hat, ist als **Eingeladen** markiert, und der Meeting-Assistent
+erfährt, dass nicht bekannt ist, ob sie kam. **Anruf verlassen** ruft den Bot ab,
+solange er im Anruf ist.
 
 Ein Meeting gehört seinem Eigentümer. Nur er korrigiert, teilt oder ergänzt es.
 Andere lesen es, wenn der Eigentümer es mit ihnen teilt oder wenn es in einem
 Projekt liegt, das sie sehen. Unter dem Titel legt **Projekt** das Meeting in ein
-Projekt oder übernimmt das vom Assistenten vorgeschlagene, auch für spätere
-Meetings der Serie. **Geteilt mit** teilt es mit Mitgliedern, zuerst den im Anruf
-erkannten. Notizen für den Assistenten kommen unter **Dateien**; Dateien und
-frühere Meetings werden über die API angehängt. Das Dashboard-Widget
-**Anstehende Meetings** zeigt die nächsten Anrufe und welche davon einen Bot
-bekommen.
+Projekt oder übernimmt das vom Assistenten vorgeschlagene, auch für spätere Meetings
+der Serie.
+
+Mit **Teilen** können Eigentümer Mitglieder suchen, erkannte Teilnehmer auswählen
+und direkte Leserechte entziehen. Der Link vergibt keine Rechte. Der Projektzugriff
+gilt unabhängig davon.
+
+Notizen für den Assistenten kommen unter **Dateien**; Dateien und frühere Meetings
+werden über die API angehängt. Das Dashboard-Widget **Anstehende Meetings** zeigt
+die nächsten Anrufe und welche davon einen Bot bekommen.
 
 **Agent fragen** öffnet allen, die das Meeting lesen, einen privaten Chat, in dem
 der Agent antwortet, dessen Bot im Anruf war. Sein erster Zug gibt dem Agenten die

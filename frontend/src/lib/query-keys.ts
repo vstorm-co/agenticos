@@ -960,6 +960,7 @@ export const qk = {
   // Meeting bots, their meetings and the calls on the reader's calendars (#2093).
   meetings: {
     all: () => ["meetings"] as const,
+    googleAccount: () => ["meetings", "google-account"] as const,
     list: () => ["meetings", "list"] as const,
     detail: (id: string) => ["meetings", "detail", id] as const,
     transcript: (id: string) => ["meetings", "detail", id, "transcript"] as const,

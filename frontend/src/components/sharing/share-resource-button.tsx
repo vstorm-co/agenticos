@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { UserPlus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -37,6 +37,25 @@ export function ShareResourceButton({
   /** Keep only the icon on phones when this sits beside the editor actions. */
   compact?: boolean;
 }) {
+  return (
+    <ShareButton name={name} compact={compact} className={className}>
+      <SharingPanel resourceType={resourceType} resourceId={resourceId} canManage={canManage} />
+    </ShareButton>
+  );
+}
+
+/** Share actions open the same dialog on desktop and a sheet on phones. */
+export function ShareButton({
+  name,
+  compact = false,
+  className,
+  children,
+}: {
+  name: string;
+  compact?: boolean;
+  className?: string;
+  children: ReactNode;
+}) {
   const t = useTranslations("sharing");
   const [open, setOpen] = useState(false);
   return (
@@ -51,17 +70,15 @@ export function ShareResourceButton({
         <span className={cn(compact && "max-md:sr-only")}>{t("share")}</span>
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent mobilePresentation="sheet" className={cn(DIALOG_COLUMN, DIALOG_FORM)}>
+        <DialogContent
+          aria-describedby={undefined}
+          mobilePresentation="sheet"
+          className={cn(DIALOG_COLUMN, DIALOG_FORM)}
+        >
           <DialogHeader>
             <DialogTitle>{t("shareNamed", { name })}</DialogTitle>
           </DialogHeader>
-          <div className={DIALOG_BODY}>
-            <SharingPanel
-              resourceType={resourceType}
-              resourceId={resourceId}
-              canManage={canManage}
-            />
-          </div>
+          <div className={DIALOG_BODY}>{children}</div>
         </DialogContent>
       </Dialog>
     </>

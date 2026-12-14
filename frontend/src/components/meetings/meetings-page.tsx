@@ -1,12 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { Plus } from "lucide-react";
+import { Plus, Settings2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { PageHeader } from "@/components/dashboard/page-header";
 import { Button, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui";
 import { useUrlState } from "@/hooks/use-url-state";
+import { usePermissions } from "@/hooks";
+import { Perm } from "@/types/permissions";
+import { MeetingAccountDialog } from "./meeting-account-dialog";
 import { FileRemovals } from "./file-removal";
 import { MeetingList } from "./meeting-list";
 import { SendBotDialog } from "./send-bot-dialog";
@@ -21,6 +24,9 @@ const CALENDAR = "calendar";
 export function MeetingsPage() {
   const t = useTranslations("meetings");
   const [tab, setTab] = useUrlState("tab");
+  const { can } = usePermissions();
+  const admin = can(Perm.orgSettings);
+  const [managing, setManaging] = useState(false);
   const [sending, setSending] = useState(false);
 
   return (
@@ -28,6 +34,14 @@ export function MeetingsPage() {
       <PageHeader
         title={t("title")}
         description={t("description")}
+        secondaryActions={
+          admin && (
+            <Button variant="outline" onClick={() => setManaging(true)}>
+              <Settings2 className="size-4" />
+              {t("account.title")}
+            </Button>
+          )
+        }
         actions={
           <Button onClick={() => setSending(true)} data-tour="meetings-send">
             <Plus className="h-4 w-4" />
@@ -54,6 +68,7 @@ export function MeetingsPage() {
           <UpcomingCalls />
         </TabsContent>
       </Tabs>
+      {admin && managing && <MeetingAccountDialog onClose={() => setManaging(false)} />}
       {sending && <SendBotDialog onClose={() => setSending(false)} />}
     </div>
   );

@@ -11,17 +11,22 @@ holds it.
 from typing import Any, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Query, status
+from fastapi import APIRouter, Depends, Query, status
 
 from app.api.deps import (
     Auth,
+    CurrentUser,
+    MeetingAccountSvc,
     MeetingAssistantSvc,
     MeetingCalendarSvc,
     MeetingFileRemovalSvc,
     MeetingReadinessSvc,
     MeetingRecordSvc,
     MeetingSvc,
+    require,
 )
+from app.core.permissions import Perm
+from app.schemas.browser_sign_in import SignInSessionRead
 from app.schemas.meeting import (
     AssistantSettingsRead,
     AssistantSettingsWrite,
@@ -40,6 +45,7 @@ from app.schemas.meeting import (
     MeetingDetail,
     MeetingErase,
     MeetingFileRemovalRead,
+    MeetingGoogleAccountRead,
     MeetingList,
     MeetingReadiness,
     MeetingSend,
@@ -99,10 +105,43 @@ async def send_bot(
         url=data.url,
         agent_id=data.agent_id,
         request_key=data.request_key,
+        join_as=data.join_as,
         project_id=data.project_id,
         instructions=data.instructions,
     )
     return await records.detail(ctx, meeting)
+
+
+@router.get(
+    "/google-account",
+    response_model=MeetingGoogleAccountRead,
+    dependencies=[Depends(require(Perm.ORG_SETTINGS))],
+)
+async def google_account(service: MeetingAccountSvc, ctx: Auth) -> Any:
+    """Check whether this organization has a dedicated Google Meet account."""
+    return await service.status(ctx)
+
+
+@router.post(
+    "/google-account/sign-in",
+    response_model=SignInSessionRead,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require(Perm.ORG_SETTINGS))],
+)
+async def connect_google_account(service: MeetingAccountSvc, ctx: Auth, user: CurrentUser) -> Any:
+    """Start a private sign-in for the organization's meeting bot. Confirm it on Meet."""
+    return await service.connect(ctx, holder=user.full_name or user.email)
+
+
+@router.delete(
+    "/google-account/{account_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_model=None,
+    dependencies=[Depends(require(Perm.ORG_SETTINGS))],
+)
+async def disconnect_google_account(account_id: UUID, service: MeetingAccountSvc, ctx: Auth) -> Any:
+    """Forget this Google Meet login. Already admitted bots continue until they leave."""
+    await service.disconnect(ctx, account_id)
 
 
 @router.get("/file-removals", response_model=list[MeetingFileRemovalRead])

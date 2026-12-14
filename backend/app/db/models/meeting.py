@@ -296,6 +296,22 @@ class MeetingSeries(Base, TimestampMixin):
         return f"<MeetingSeries(id={self.id}, platform={self.platform})>"
 
 
+class MeetingGoogleAccount(Base, TimestampMixin):
+    """The one Google sign-in an administrator set aside for the organization's Meet bots."""
+
+    __tablename__ = "meeting_google_accounts"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("organizations.id", ondelete="CASCADE"), unique=True
+    )
+    sealed_state: Mapped[str] = mapped_column(Text)
+    secret_key_version: Mapped[int] = mapped_column(Integer)
+
+    def __repr__(self) -> str:
+        return f"<MeetingGoogleAccount(id={self.id}, organization_id={self.organization_id})>"
+
+
 class Meeting(Base, TimestampMixin):
     __tablename__ = "meetings"
     __table_args__ = (
@@ -306,6 +322,10 @@ class Meeting(Base, TimestampMixin):
             postgresql_where=text("status IN ('joining', 'waiting', 'in_call')"),
         ),
         CheckConstraint("platform IN ('google_meet', 'teams')", name="ck_meetings_platform"),
+        CheckConstraint(
+            "google_account_id IS NULL OR (platform = 'google_meet' AND NOT signed_in)",
+            name="ck_meetings_google_account",
+        ),
         CheckConstraint(
             "status IN ('joining', 'waiting', 'in_call', 'ended', 'failed')",
             name="ck_meetings_status",
@@ -367,8 +387,10 @@ class Meeting(Base, TimestampMixin):
     platform: Mapped[str] = mapped_column(String(16), nullable=False)
     url: Mapped[str] = mapped_column(String(2048), nullable=False)
     guest_name: Mapped[str] = mapped_column(String(100), nullable=False)
-    # Sent from a run that is the member, privately, so the bot may start with their
-    # saved Google sign-in rather than as a guest.
+    # Retain this generation across disconnects. A queued job may never switch to a
+    # replacement account or silently turn into a guest when its account was removed.
+    google_account_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    # Legacy personal sends. A queued one must fail closed after the change of identity.
     signed_in: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     caption_language: Mapped[str | None] = mapped_column(String(64), nullable=True)
     caption_language_applied: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
@@ -378,8 +400,7 @@ class Meeting(Base, TimestampMixin):
     captions_on: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     # Whether the call's chat shows the bot's transcription notice; null until it is let in.
     chat_notice_sent: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
-    # Whether Meet let it in as the member's account rather than as a guest; null until
-    # it is let in. `signed_in` only says it was allowed to try.
+    # Whether the bot joined using an account. Unknown until admitted.
     joined_as_account: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     transcript_lines: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     leave_reason: Mapped[str | None] = mapped_column(String(32), nullable=True)

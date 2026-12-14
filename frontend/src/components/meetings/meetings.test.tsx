@@ -72,6 +72,14 @@ vi.mock("@/hooks/use-projects", () => ({
   useProjects: () => ({ projects: [{ id: "pr1", name: "Launch" }] }),
 }));
 vi.mock("@/hooks", () => ({
+  useMembers: () => ({
+    members: [
+      { user_id: "u3", email: "cy@example.com" },
+      { user_id: "u4", email: "di@example.com", full_name: "Di" },
+    ],
+    error: null,
+    fetchMembers: vi.fn(),
+  }),
   usePermissions: () => ({ can: () => true }),
   useAgents: () => ({
     agents: [
@@ -238,6 +246,7 @@ const detail: MeetingDetail = {
   guest_name: "Sales",
   captions_on: true,
   chat_notice_sent: true,
+  joined_as_account: false,
   records_audio: false,
   answers_chat: true,
   shows_avatar: true,
@@ -316,6 +325,12 @@ const summary: Summary = {
 };
 
 /** Opens one of the meeting page's tabs, as a click on it does. */
+function chooseMenu(name: string) {
+  const more = screen.getAllByRole("button", { name: "More actions" });
+  fireEvent.pointerDown(more[more.length - 1]!, { button: 0, ctrlKey: false });
+  fireEvent.click(screen.getByRole("menuitem", { name }));
+}
+
 function openTab(name: RegExp) {
   fireEvent.mouseDown(screen.getByRole("tab", { name }), { button: 0 });
 }
@@ -407,7 +422,10 @@ beforeEach(() => {
   state.params = new URLSearchParams();
   state.versions = [];
   state.sendBot = mutation();
-  state.readiness = undefined;
+  state.readiness = {
+    ready: true,
+    checks: [{ key: "join", status: "ok", code: "guest", limit: null }],
+  };
   state.readinessAsked = null;
   state.followed = undefined;
   state.retryRemoval = mutation();
@@ -470,6 +488,7 @@ describe("sending a bot", () => {
       url: "https://meet.google.com/abc-defg-hij",
       agent_id: null,
       project_id: "pr1",
+      join_as: "guest",
       instructions: "Mention the budget",
       request_key: expect.any(String),
     });
@@ -478,7 +497,39 @@ describe("sending a bot", () => {
 
   it("says what the bot will do in the call before it is sent", () => {
     render(<SendBotDialog onClose={vi.fn()} />);
-    expect(screen.getByText(/A visible guest in the call, under the agent's name/)).toBeVisible();
+    expect(screen.getByText(/The bot is visible to everyone/)).toBeVisible();
+  });
+
+  it("defaults to the organization on Meet and gives a guest a separate request", async () => {
+    state.readiness = {
+      ready: true,
+      checks: [{ key: "join", code: "organization", status: "ok", limit: null }],
+    };
+    state.sendBot.mutateAsync.mockRejectedValue(new Error("lost"));
+    render(<SendBotDialog onClose={vi.fn()} />);
+    const link = screen.getByLabelText(/Call link/);
+    fireEvent.change(link, { target: { value: "https://meet.google.com/abc-defg-hij" } });
+    expect(screen.getByLabelText("Join as")).toHaveValue("organization");
+    const submit = screen.getByRole("button", { name: "Send bot" });
+    fireEvent.click(submit);
+    fireEvent.change(screen.getByLabelText("Join as"), { target: { value: "guest" } });
+    expect(screen.getByText(/ask to join as a guest/)).toBeVisible();
+    fireEvent.click(submit);
+    const [first, second] = state.sendBot.mutateAsync.mock.calls;
+    expect(first?.[0].join_as).toBe("organization");
+    expect(second?.[0].join_as).toBe("guest");
+    expect(second?.[0].request_key).not.toEqual(first?.[0].request_key);
+    fireEvent.change(link, { target: { value: "https://teams.microsoft.com/meet/123" } });
+    expect(screen.queryByLabelText("Join as")).not.toBeInTheDocument();
+  });
+
+  it("waits for the Meet identity before sending", () => {
+    state.readiness = undefined;
+    render(<SendBotDialog onClose={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText(/Call link/), {
+      target: { value: "https://meet.google.com/abc-defg-hij" },
+    });
+    expect(screen.getByRole("button", { name: "Send bot" })).toBeDisabled();
   });
 
   it("says before sending what would stop the bot and what it would miss", () => {
@@ -1163,11 +1214,52 @@ describe("the meeting page", () => {
     expect(state.actions.dismiss!.mutate).toHaveBeenCalledWith("c1");
   });
 
+  it("reopens a failed guest send for review without sending anything", () => {
+    onTab("transcript");
+    state.detail = {
+      ...detail,
+      status: "failed",
+      joined_at: null,
+      transcript_lines: 0,
+      current_summary: null,
+      leave_reason: "denied",
+      error: "Denied",
+      project_id: "pr1",
+    };
+    state.readiness = {
+      ready: true,
+      checks: [{ key: "join", status: "ok", code: "organization", limit: null }],
+    };
+    render(<MeetingPage id="m1" />);
+    expect(screen.getByText("The bot could not join")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Send another bot" }));
+    expect(screen.getByLabelText(/Call link/)).toHaveValue(detail.url);
+    expect(screen.getByLabelText("Project")).toHaveValue("pr1");
+    expect(screen.getByLabelText("Join as")).toHaveValue("organization");
+    expect(state.sendBot.mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it("explains an unanswered request without offering a reader a resend", () => {
+    state.detail = {
+      ...detail,
+      owned: false,
+      status: "failed",
+      joined_at: null,
+      transcript_lines: 0,
+      current_summary: null,
+      leave_reason: "lobby_timeout",
+      error: "Timeout",
+    };
+    render(<MeetingPage id="m1" />);
+    expect(screen.getByText(/Nobody answered/)).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Send another bot" })).toBeNull();
+  });
+
   it("offers Leave while the bot is in the call", () => {
     state.detail = { ...detail, status: "in_call" };
     state.live = true;
     render(<MeetingPage id="m1" />);
-    fireEvent.click(screen.getByRole("button", { name: "Leave call" }));
+    chooseMenu("Leave call");
     expect(state.actions.leave!.mutateAsync).toHaveBeenCalled();
   });
 
@@ -1188,7 +1280,7 @@ describe("the meeting page", () => {
   it("deletes only the parts chosen, and keeps the meeting", async () => {
     state.actions.erase!.mutateAsync.mockResolvedValue(detail);
     render(<MeetingPage id="m1" />);
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    chooseMenu("Delete");
     const submit = await screen.findByRole("button", { name: "Delete selected" });
     expect(submit).toBeDisabled();
     fireEvent.click(screen.getByRole("checkbox", { name: /Transcript and chat/ }));
@@ -1207,7 +1299,7 @@ describe("the meeting page", () => {
 
   it("says before deleting what stays where the meeting was copied or linked", async () => {
     render(<MeetingPage id="m1" />);
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    chooseMenu("Delete");
 
     expect(await screen.findByText(/Tasks already added to a task board/)).toBeVisible();
     expect(screen.getByText(/A chat opened with Ask an agent/)).toBeVisible();
@@ -1217,7 +1309,7 @@ describe("the meeting page", () => {
   it("deletes the whole meeting, follows its files until they are gone, then returns", async () => {
     state.actions.remove!.mutateAsync.mockResolvedValue(removal);
     render(<MeetingPage id="m1" />);
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    chooseMenu("Delete");
     fireEvent.click(await screen.findByRole("checkbox", { name: /Everything/ }));
     expect(screen.getByRole("checkbox", { name: /Recording/ })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Delete meeting" }));
@@ -1233,7 +1325,7 @@ describe("the meeting page", () => {
     state.actions.remove!.mutateAsync.mockResolvedValue(removal);
     state.followed = { ...removal, status: "done", finished_at: "2026-12-12T10:01:00Z" };
     render(<MeetingPage id="m1" />);
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    chooseMenu("Delete");
     fireEvent.click(await screen.findByRole("checkbox", { name: /Everything/ }));
     fireEvent.click(screen.getByRole("button", { name: "Delete meeting" }));
 
@@ -1273,7 +1365,7 @@ describe("the meeting page", () => {
     };
     render(<MeetingPage id="m1" />);
     expect(screen.getByText("Deleted")).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    chooseMenu("Delete");
     const recording = await screen.findByRole("checkbox", { name: /Recording/ });
     expect(recording).toBeDisabled();
     expect(screen.getByText("Already deleted")).toBeVisible();
@@ -1283,7 +1375,7 @@ describe("the meeting page", () => {
     state.detail = { ...detail, summary_erased_at: "2026-12-12T11:00:00Z" };
     render(<MeetingPage id="m1" />);
     expect(screen.queryByText("Deleted")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    chooseMenu("Delete");
     const summaries = await screen.findByRole("checkbox", { name: /Summaries and action items/ });
     expect(summaries).toBeEnabled();
     expect(screen.queryByText("Already deleted")).not.toBeInTheDocument();
@@ -1292,7 +1384,7 @@ describe("the meeting page", () => {
   it("says why nothing was deleted when the server refuses", async () => {
     state.actions.erase!.mutateAsync.mockRejectedValue(new Error("nope"));
     render(<MeetingPage id="m1" />);
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    chooseMenu("Delete");
     fireEvent.click(await screen.findByRole("checkbox", { name: /Recording/ }));
     fireEvent.click(screen.getByRole("checkbox", { name: /Recording/ }));
     fireEvent.click(screen.getByRole("checkbox", { name: /Participants and attachments/ }));
@@ -1387,7 +1479,7 @@ describe("the edges of the meetings pages", () => {
     state.actions.leave!.mutateAsync.mockRejectedValue(new ApiError(409, "Gone"));
     state.actions.ask!.mutateAsync.mockRejectedValue(new ApiError(404, "No agent"));
     render(<MeetingPage id="m1" />);
-    fireEvent.click(screen.getByRole("button", { name: "Leave call" }));
+    chooseMenu("Leave call");
     fireEvent.click(screen.getByRole("button", { name: "Ask an agent" }));
     await waitFor(() => expect(state.actions.ask!.mutateAsync).toHaveBeenCalled());
     expect(push).not.toHaveBeenCalled();
@@ -1451,7 +1543,7 @@ describe("the edges of the meetings pages", () => {
       kept: { audio: true, transcript: false, summary: false, records: false },
     };
     render(<MeetingPage id="m1" />);
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    chooseMenu("Delete");
     await screen.findByRole("button", { name: "Delete selected" });
     expect(screen.getAllByText("Already deleted")).toHaveLength(2);
     expect(screen.getByText("Nothing kept")).toBeVisible();
@@ -1761,14 +1853,15 @@ describe("what only the owner decides", () => {
     expect(screen.getByText("Launch")).toBeVisible();
     expect(screen.getByText("Recurring")).toBeVisible();
     expect(screen.queryByRole("button", { name: /^Project/ })).not.toBeInTheDocument();
-    expect(screen.queryByText("Shared with")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Share" })).not.toBeInTheDocument();
     expect(screen.queryByRole("tab", { name: /^Files/ })).not.toBeInTheDocument();
   });
 
   it("shares with someone recognized in the call and adds a note", async () => {
     render(<MeetingPage id="m1" />);
-    fireEvent.click(screen.getByRole("button", { name: /^Shared with/ }));
     fireEvent.click(screen.getByRole("button", { name: "Share" }));
+    const recognized = screen.getByText("Recognized in the call").parentElement!;
+    fireEvent.click(within(recognized).getByRole("button", { name: "Share" }));
     await waitFor(() => expect(owner().share!.mutateAsync).toHaveBeenCalledWith("u2"));
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
 
@@ -1787,13 +1880,12 @@ describe("what only the owner decides", () => {
 
   it("shows the project's and series' instructions and saves the meeting's own", async () => {
     render(<MeetingPage id="m1" />);
-    const box = within(screen.getByRole("region", { name: "Instructions for the assistant" }));
-    expect(box.getByText("No instructions for this meeting yet.")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Add instructions" }));
+    const box = within(screen.getByRole("dialog", { name: "Instructions for the assistant" }));
     expect(box.getByText("Also following 1 instruction from the project or series")).toBeVisible();
     for (const control of ["Preset", "Notify me", "Post the summary in the chat"]) {
       expect(screen.queryByLabelText(control)).not.toBeInTheDocument();
     }
-    fireEvent.click(box.getByRole("button", { name: "Add instructions" }));
     expect(box.getByText("Mention the budget")).toBeVisible();
     fireEvent.change(screen.getByLabelText("Instructions for this meeting"), {
       target: { value: "  Name owners  " },
@@ -1821,9 +1913,7 @@ describe("what only the owner decides", () => {
   it("is not shown to someone who only reads the meeting", () => {
     state.detail = { ...detail, owned: false };
     render(<MeetingPage id="m1" />);
-    expect(
-      screen.queryByRole("region", { name: "Instructions for the assistant" }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add instructions" })).not.toBeInTheDocument();
   });
 
   it("keeps the instructions as they were when editing is cancelled or saving refused", async () => {
@@ -1838,7 +1928,8 @@ describe("what only the owner decides", () => {
     expect(screen.getByLabelText("Instructions for this meeting")).toHaveValue("Name owners");
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(screen.queryByLabelText("Instructions for this meeting")).not.toBeInTheDocument();
-    expect(screen.getByText("No instructions for this meeting yet.")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Add instructions" }));
+    expect(screen.getByLabelText("Instructions for this meeting")).toHaveValue("");
   });
   it("says why the meeting was not moved, and takes it out of every project", async () => {
     owner().change!.mutateAsync.mockRejectedValue(new ApiError(403, "No access"));
@@ -1863,6 +1954,19 @@ describe("what only the owner decides", () => {
     expect(screen.getByRole("option", { name: "Its current project" })).toBeInTheDocument();
   });
 
+  it("shares read access with another member through the chat picker and keeps the link internal", async () => {
+    render(<MeetingPage id="m1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Share" }));
+    const box = within(screen.getByRole("dialog"));
+    expect(box.getByDisplayValue(/\/meetings\/m1/)).toBeVisible();
+    expect(box.queryByText("Anyone with the link")).not.toBeInTheDocument();
+    fireEvent.click(box.getByRole("button", { name: "Choose someone" }));
+    fireEvent.click(screen.getByRole("option", { name: /cy@example.com/ }));
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+    fireEvent.click(box.getAllByRole("button", { name: "Share" })[0]!);
+    await waitFor(() => expect(owner().share!.mutateAsync).toHaveBeenCalledWith("u3"));
+  });
+
   it("lists who it is shared with, and stops sharing with one", () => {
     state.owner = {
       ...state.owner,
@@ -1875,10 +1979,7 @@ describe("what only the owner decides", () => {
       proposal: { data: [{ user_id: "u5", email: "ed@example.com", full_name: null, names: [] }] },
     };
     render(<MeetingPage id="m1" />);
-    expect(screen.getByRole("button", { name: /^Shared with/ })).toHaveTextContent(
-      "cy@example.com, Di",
-    );
-    fireEvent.click(screen.getByRole("button", { name: /^Shared with/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Share" }));
     expect(screen.getAllByText("Di")[0]).toBeVisible();
     expect(screen.getByText("ed@example.com")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Stop sharing with cy@example.com" }));
@@ -1888,15 +1989,15 @@ describe("what only the owner decides", () => {
   it("waits for its shares, proposal and notes, and removes a note", () => {
     state.owner = {
       ...state.owner,
-      shares: { data: undefined },
+      shares: { data: undefined, isLoading: true },
       proposal: { data: undefined },
       attachments: { data: undefined },
     };
     state.params = new URLSearchParams({ tab: "files" });
     const { unmount } = render(<MeetingPage id="m1" />);
     expect(screen.getByText("No notes yet.")).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: /^Shared with/ }));
-    expect(screen.getByText("Only you read it.")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Share" }));
+    expect(within(screen.getByRole("dialog")).getByRole("status")).toBeVisible();
     unmount();
 
     state.owner = {
@@ -1917,9 +2018,7 @@ describe("what only the owner decides", () => {
       assistant,
     };
     render(<MeetingPage id="m1" />);
-    const box = within(screen.getByRole("region", { name: "Instructions for the assistant" }));
-    expect(box.getByText("Short.")).toBeVisible();
-    fireEvent.click(box.getByRole("button", { name: "Edit" }));
+    fireEvent.click(screen.getByRole("button", { name: "Instructions for the assistant" }));
     expect(screen.queryByText("Already given for the project or series:")).not.toBeInTheDocument();
     const instructions = screen.getByLabelText("Instructions for this meeting");
     expect(instructions).toHaveValue("Short.");

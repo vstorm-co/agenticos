@@ -2,12 +2,13 @@
 
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { ExternalLink, LogOut, MessageSquare, Trash2 } from "lucide-react";
+import { ExternalLink, LogOut, MessageSquare, Trash2, VideoOff } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import { PageHeader } from "@/components/dashboard/page-header";
-import { ErrorState, LoadingState } from "@/components/states";
+import { ShareButton } from "@/components/sharing/share-resource-button";
+import { EmptyState, ErrorState, LoadingState } from "@/components/states";
 import {
   Alert,
   AlertDescription,
@@ -27,13 +28,14 @@ import { formatDate } from "@/lib/utils";
 import { DeleteMeetingDialog } from "./delete-meeting-dialog";
 import { FileRemovalNotice } from "./file-removal";
 import { MeetingChat } from "./meeting-chat";
-import { MeetingContext, type MeetingOwnerActions } from "./meeting-context";
+import { MeetingAccess, MeetingContext, type MeetingOwnerActions } from "./meeting-context";
 import { MeetingFiles } from "./meeting-files";
 import { MeetingHistory } from "./meeting-history";
 import { PlatformMark } from "./meeting-list";
 import { MeetingPeople } from "./meeting-people";
 import { MeetingStatusBadge, useMeetingName } from "./meeting-status";
 import { MeetingSummary } from "./meeting-summary";
+import { SendBotDialog } from "./send-bot-dialog";
 import { MeetingTranscript, type TranscriptFocus } from "./meeting-transcript";
 
 type Loaded = ReturnType<typeof useMeeting>;
@@ -85,61 +87,96 @@ function MeetingView({
   const tab: Tab =
     offered.find((value) => value === param) ?? (focus || live ? "transcript" : "summary");
   const messages = chat.data ?? [];
+  const [retrying, setRetrying] = useState(false);
+  const failedBeforeJoin =
+    meeting.status === "failed" &&
+    !meeting.joined_at &&
+    meeting.transcript_lines === 0 &&
+    meeting.current_summary === null;
+  const noCall =
+    failedBeforeJoin &&
+    (tab === "summary" || tab === "transcript" || (tab === "chat" && !messages.length));
+  const reason =
+    meeting.leave_reason === "lobby_timeout"
+      ? t("unanswered")
+      : meeting.leave_reason === "denied"
+        ? t("denied")
+        : (meeting.error ?? undefined);
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-4">
-      <MeetingHeader meeting={meeting} live={live} participants={participants.data ?? []} />
+    <div className="flex min-w-0 flex-1 flex-col gap-4">
+      <MeetingHeader
+        owner={owner}
+        meeting={meeting}
+        live={live}
+        participants={participants.data ?? []}
+      />
       {meeting.file_removal && <FileRemovalNotice removal={meeting.file_removal} />}
-      {meeting.error && (
+      {meeting.error && !noCall && (
         <Alert variant="destructive">
           <AlertDescription>{meeting.error}</AlertDescription>
         </Alert>
       )}
-      <MeetingContext
-        meeting={meeting}
-        owner={owner}
-        proposedProjectId={summary.data?.proposed_project_id ?? null}
-      />
       <Tabs value={tab} onValueChange={setTab} className="flex flex-col gap-4">
-        <TabsList className="self-start">
-          <TabsTrigger value="summary">{t("tabs.summary")}</TabsTrigger>
-          <TabsTrigger value="transcript">
-            {t("tabs.transcript")}
-            <Count value={meeting.transcript_lines} />
-          </TabsTrigger>
-          <TabsTrigger value="chat">
-            {t("tabs.chat")}
-            <Count value={messages.length} />
-          </TabsTrigger>
-          {owner && (
-            <TabsTrigger value="files">
-              {t("tabs.files")}
-              <Count value={owner.attachments.data?.length ?? 0} />
+        <div className="flex min-w-0 flex-col-reverse gap-3 md:flex-row md:items-center">
+          <TabsList className="md:flex-1">
+            <TabsTrigger value="summary">{t("tabs.summary")}</TabsTrigger>
+            <TabsTrigger value="transcript">
+              {t("tabs.transcript")}
+              <Count value={meeting.transcript_lines} />
             </TabsTrigger>
-          )}
-          <TabsTrigger value="history">{t("tabs.history")}</TabsTrigger>
-        </TabsList>
-        <TabsContent value="summary">
-          <MeetingSummary
+            <TabsTrigger value="chat">
+              {t("tabs.chat")}
+              <Count value={messages.length} />
+            </TabsTrigger>
+            {owner && (
+              <TabsTrigger value="files">
+                {t("tabs.files")}
+                <Count value={owner.attachments.data?.length ?? 0} />
+              </TabsTrigger>
+            )}
+            <TabsTrigger value="history">{t("tabs.history")}</TabsTrigger>
+          </TabsList>
+          <MeetingContext
             meeting={meeting}
-            summary={summary.data}
-            live={live}
-            transcript={transcript.data}
             owner={owner}
+            proposedProjectId={summary.data?.proposed_project_id ?? null}
           />
-        </TabsContent>
-        <TabsContent value="transcript">
-          <MeetingTranscript
-            // A link to another line opens the transcript on it afresh.
-            key={focus ? `${focus.version}:${focus.line}` : "read"}
-            meeting={meeting}
-            transcript={transcript.data}
-            focus={focus}
-          />
-        </TabsContent>
-        <TabsContent value="chat">
-          <MeetingChat messages={messages} />
-        </TabsContent>
+        </div>
+        {noCall ? (
+          <TabsContent value={tab}>
+            <EmptyState
+              icon={VideoOff}
+              title={t("notJoined")}
+              description={reason}
+              cta={owner ? { label: t("resend"), onClick: () => setRetrying(true) } : undefined}
+            />
+          </TabsContent>
+        ) : (
+          <>
+            <TabsContent value="summary">
+              <MeetingSummary
+                meeting={meeting}
+                summary={summary.data}
+                live={live}
+                transcript={transcript.data}
+                owner={owner}
+              />
+            </TabsContent>
+            <TabsContent value="transcript">
+              <MeetingTranscript
+                // A link to another line opens the transcript on it afresh.
+                key={focus ? `${focus.version}:${focus.line}` : "read"}
+                meeting={meeting}
+                transcript={transcript.data}
+                focus={focus}
+              />
+            </TabsContent>
+            <TabsContent value="chat">
+              <MeetingChat messages={messages} />
+            </TabsContent>
+          </>
+        )}
         {owner && (
           <TabsContent value="files">
             <MeetingFiles owner={owner} />
@@ -149,6 +186,7 @@ function MeetingView({
           <MeetingHistory meeting={meeting} />
         </TabsContent>
       </Tabs>
+      {retrying && owner && <SendBotDialog initial={meeting} onClose={() => setRetrying(false)} />}
     </div>
   );
 }
@@ -187,7 +225,9 @@ function MeetingHeader({
   meeting,
   live,
   participants,
+  owner,
 }: {
+  owner: MeetingOwnerActions | null;
   meeting: MeetingDetail;
   live: boolean;
   participants: Participant[];
@@ -239,7 +279,7 @@ function MeetingHeader({
         }
         secondaryActions={
           <>
-            <Button variant="outline" loading={ask.isPending} onClick={() => void askAgent()}>
+            <Button loading={ask.isPending} onClick={() => void askAgent()}>
               <MessageSquare className="h-4 w-4" />
               {t("ask")}
             </Button>
@@ -252,24 +292,31 @@ function MeetingHeader({
           </>
         }
         actions={
-          meeting.owned &&
-          (live ? (
-            <Button
-              variant="outline"
-              loading={leave.isPending}
-              disabled={meeting.stop_requested_at !== null}
-              onClick={() => void leaveCall()}
-            >
-              <LogOut className="h-4 w-4" />
-              {t("leave")}
-            </Button>
-          ) : (
-            <Button variant="outline" onClick={() => setDeleting(true)}>
-              <Trash2 className="h-4 w-4" />
-              {t("delete")}
-            </Button>
-          ))
+          owner && (
+            <ShareButton name={name(meeting)} compact>
+              <MeetingAccess owner={owner} id={meeting.id} />
+            </ShareButton>
+          )
         }
+        menu={[
+          owner &&
+            live && {
+              kind: "item",
+              icon: LogOut,
+              label: t("leave"),
+              destructive: true,
+              disabled: meeting.stop_requested_at !== null || leave.isPending,
+              onSelect: () => void leaveCall(),
+            },
+          owner &&
+            !live && {
+              kind: "item",
+              icon: Trash2,
+              label: t("delete"),
+              destructive: true,
+              onSelect: () => setDeleting(true),
+            },
+        ]}
       />
       {deleting && <DeleteMeetingDialog meeting={meeting} onClose={() => setDeleting(false)} />}
     </>

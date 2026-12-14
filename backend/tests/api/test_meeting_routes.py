@@ -142,6 +142,37 @@ async def call(method: str, path: str, **kwargs: object):
         return await client.request(method, f"{settings.API_V1_STR}/meetings{path}", **kwargs)
 
 
+async def test_only_org_admins_can_open_or_remove_the_meet_account(services):
+    account_id = uuid.uuid4()
+    service = SimpleNamespace(
+        status=AsyncMock(return_value={"account_id": account_id, "can_connect": True}),
+        connect=AsyncMock(
+            return_value=SimpleNamespace(run_id="sign-in-meet-42", call_id="sign-in")
+        ),
+        disconnect=AsyncMock(),
+    )
+    app.dependency_overrides[deps.get_meeting_account_service] = lambda: service
+    app.dependency_overrides[deps.get_current_user] = lambda: SimpleNamespace(
+        full_name="Ada", email="ada@example.org"
+    )
+    paths = [
+        ("GET", "/google-account"),
+        ("POST", "/google-account/sign-in"),
+        ("DELETE", f"/google-account/{account_id}"),
+    ]
+    for method, path in paths:
+        assert (await call(method, path)).status_code == 403
+    admin = AuthContext(user_id=CTX.user_id, organization_id=CTX.organization_id, role="admin")
+    app.dependency_overrides[deps.get_auth_context] = lambda: admin
+    read, started, removed = [await call(method, path) for method, path in paths]
+    assert read.json() == {"account_id": str(account_id), "can_connect": True}
+    assert started.status_code == 201
+    assert started.json() == {"run_id": "sign-in-meet-42", "call_id": "sign-in"}
+    assert removed.status_code == 204
+    service.connect.assert_awaited_once_with(admin, holder="Ada")
+    service.disconnect.assert_awaited_once_with(admin, account_id)
+
+
 async def test_readiness_is_read_for_the_agent_and_platform_asked_about(services):
     agent_id = uuid.uuid4()
     services.readiness.check = AsyncMock(
@@ -250,6 +281,7 @@ async def test_the_list_says_which_meetings_are_the_readers_own(services):
         (str(mine.id), True),
         (str(theirs.id), False),
     ]
+    assert services.records.list_meetings.await_args is not None
     assert services.records.list_meetings.await_args.kwargs == {
         "owned_only": True,
         "project_id": project_id,
@@ -281,6 +313,7 @@ async def test_a_correction_goes_to_the_service_as_sent(services):
     response = await call("PATCH", f"/{row.id}", json={"expected_revision": 3, "title": "New"})
 
     assert response.status_code == 200 and response.json()["owned"] is True
+    assert services.records.update.await_args is not None
     sent = services.records.update.await_args.args[2]
     assert sent.model_fields_set == {"expected_revision", "title"}
 
@@ -374,10 +407,12 @@ async def test_the_transcript_names_speakers_as_corrected(services):
         ("Ann", "Ann Smith"),
         ("", ""),
     ]
+    assert services.records.transcript.await_args is not None
     assert services.records.transcript.await_args.kwargs == {"version": 1, "after": None}
     assert versions[0]["origin"] == "live"
 
     await call("GET", f"/{row.id}/transcript?after=7")
+    assert services.records.transcript.await_args is not None
     assert services.records.transcript.await_args.kwargs == {"version": None, "after": 7}
 
 
@@ -390,6 +425,7 @@ async def test_a_corrected_line_answers_with_its_speakers_name(services):
     )
 
     assert response.json()["name"] == "Robert"
+    assert services.records.correct_line.await_args is not None
     assert services.records.correct_line.await_args.args[2] == 4
 
 
@@ -467,6 +503,7 @@ async def test_shares_and_the_proposal(services):
         "Cara",
     )
     assert (shared.status_code, unshared.status_code) == (204, 204)
+    assert services.records.share.await_args is not None
     assert services.records.share.await_args.args[2] == member.id
     assert proposal.json()[0]["names"] == ["Cara", "C."]
 
@@ -591,6 +628,7 @@ class TestSummaries:
         body = response.json()
         assert (body["body"], body["decisions"]) == ("We agreed the date.", ["Monday"])
         assert [t["title"] for t in body["tasks"]] == ["Send the brief"]
+        assert services.assistant.summary.await_args is not None
         assert services.assistant.summary.await_args.kwargs == {"number": 1}
         assert body["since_last"] is None and body["decision_lines"] == [4]
 
@@ -880,6 +918,7 @@ async def test_a_bot_is_sent_from_a_link_with_the_picked_agent(services):
         agent_id=agent_id,
         request_key=key,
         project_id=None,
+        join_as=None,
         instructions=None,
     )
 

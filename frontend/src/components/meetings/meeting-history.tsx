@@ -63,10 +63,11 @@ export function MeetingHistory({ meeting }: { meeting: MeetingDetail }) {
 /** The bot's name and what it did in the call, and the parts of the meeting deleted since. */
 function BotFacts({ meeting }: { meeting: MeetingDetail }) {
   const t = useTranslations("meetings.bot");
+  const send = useTranslations("meetings.send");
   const tErase = useTranslations("meetings.erase");
   const locale = useLocale();
   const facts: [string, string][] = [
-    [t("name"), meeting.guest_name],
+    [t("name"), meeting.joined_as_account ? send("organization") : meeting.guest_name],
     [t("captions"), meeting.captions_on ? t("on") : t("off")],
     [t("recording"), meeting.records_audio ? t("on") : t("off")],
     [t("answers"), meeting.answers_chat ? t("on") : t("off")],

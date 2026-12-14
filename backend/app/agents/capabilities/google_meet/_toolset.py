@@ -79,15 +79,14 @@ class GoogleMeetTools:
         ctx: RunContext[AgentDeps],
         url: Annotated[str, Field(min_length=1, max_length=2048)],
         duration_minutes: Annotated[int, Field(ge=5, le=1440)] | None = None,
+        as_guest: bool = False,
     ) -> str:
         """Send a notetaker into a Google Meet or Microsoft Teams call to keep what is said there.
 
         The bot never speaks and uses no real camera or microphone: its camera tile
-        shows the agent's avatar unless the agent turned that off. Into Google
-        Meet it joins as the member's Google account when they kept a Google
-        sign-in in the agent's web browser that Google still accepts and this is
-        their private chat or schedule, otherwise as a visible guest; into Teams
-        always as a guest. meet_status says which once it is let in. Once let in, it writes
+        shows the agent's avatar unless the agent turned that off. Google Meet
+        uses the organization's dedicated account if configured, otherwise a guest.
+        Teams always joins as a guest. meet_status says which once it is let in. It writes
         in the call's chat that the call is being transcribed and whether its audio is
         recorded, and, when the agent answers in the chat, that anyone may ask it there.
         The host usually has to let it in, so it starts as `joining` or
@@ -95,6 +94,7 @@ class GoogleMeetTools:
         again to the same call returns the meeting it is already in.
 
         Args:
+            as_guest: Set true when the member requests a guest. No Google account is used.
             url: The meeting link the member gave, such as https://meet.google.com/abc-defg-hij
                 or a Teams meeting's Join link.
             duration_minutes: Leave after this long. Defaults to the agent's configured
@@ -130,9 +130,7 @@ class GoogleMeetTools:
                     agent_id=deps.agent_id,
                     conversation_id=deps.conversation_id,
                     run_id=deps.run_id,
-                    signed_in=deps.audience is not None
-                    and deps.audience.browses_signed_in
-                    and not deps.audience.shared_transcript,
+                    join_as="guest" if as_guest else None,
                     duration_minutes=duration_minutes,
                 )
                 await db.commit()
@@ -148,7 +146,7 @@ class GoogleMeetTools:
 
         `status` is joining, waiting (asked to join; the host has not let it in),
         in_call, ended or failed; `leave_reason` and `error` say why it left.
-        `joined_as_account` is true when Google Meet let it in as the member's Google
+        `joined_as_account` is true when Google Meet let it in with the organization's Google
         account, false when as a guest, and null until it is let in.
         `chat_notice_sent` is false when the call's chat did not show the bot's
         transcription notice - the host may have turned chat off. The bot then
