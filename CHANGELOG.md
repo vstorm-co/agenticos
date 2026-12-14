@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- Two directory sign-ins at the same moment no longer deadlock when both add or remove memberships in the same organizations: the sync takes each organization's membership in the order of its id.
+
 ## [1.121.0] - 2026-12-13
 
 ### Added
