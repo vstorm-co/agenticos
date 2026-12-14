@@ -1543,6 +1543,24 @@ _BATCH = {
 }
 
 
+async def test_csv_rejection_with_no_known_field_hides_the_raw_path(
+    server: FastMCP, api: MagicMock
+) -> None:
+    failure = {
+        "index": 0,
+        "code": "INVALID_RECORD",
+        "message": "private",
+        "details": {"fields": [{"field": "private"}]},
+    }
+    api.request.side_effect = [
+        _LEADS,
+        _CSV,
+        {"as_of": "2026-12-01T00:00:00Z", "created": 0, "failed": [failure]},
+    ]
+    result = await server.call_tool("import_project_csv_batch", _BATCH)
+    assert result.structured_content["failed"] == [{"record": 1, "code": "INVALID_RECORD"}]
+
+
 async def test_csv_inspection_and_import_keep_message_bodies_out_of_mcp(
     server: FastMCP, api: MagicMock
 ) -> None:

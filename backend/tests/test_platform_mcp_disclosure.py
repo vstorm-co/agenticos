@@ -494,6 +494,17 @@ async def test_workflow_overviews_and_complete_graph_reads_are_distinct() -> Non
     assert full["draft_graph"]["bindings"] == ["preserve"]
 
 
+async def test_excessive_workflow_index_keeps_the_continuation_small() -> None:
+    async def read() -> dict[str, object]:
+        return {"config_schema": {"properties": {"x" * (MAX_RESPONSE_BYTES + 1): {}}}}
+
+    node = protect("get_workflow_node", read, writes=False, credential=lambda: "caller")
+    result = await node()
+    assert result["continuation"]
+    assert isinstance(result["summary"], dict) and "contract" not in result["summary"]
+    assert len(encoded(result).encode()) < MAX_RESPONSE_BYTES
+
+
 async def test_workflow_catalog_keeps_large_contracts_navigable_without_guessing() -> None:
     from sqlalchemy.ext.asyncio import AsyncSession
 

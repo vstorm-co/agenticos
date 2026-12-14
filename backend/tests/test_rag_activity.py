@@ -62,6 +62,14 @@ async def test_parallel_calls_charge_once_and_capture_their_own_receipt(
     assert len(saved) == 2
 
 
+async def test_empty_capture_needs_no_write(monkeypatch: pytest.MonkeyPatch) -> None:
+    insert = AsyncMock()
+    monkeypatch.setattr(activity.calls, "insert", insert)
+    async with activity.capture_calls("search_embedding", organization_id=uuid4()):
+        pass
+    insert.assert_not_awaited()
+
+
 async def test_failed_attempt_does_not_save_exception_body(saved: list[RagModelCall]) -> None:
     with pytest.raises(ValueError, match="private"):
         async with activity.single_call(

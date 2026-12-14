@@ -122,6 +122,14 @@ async def test_a_chat_over_its_quota_is_refused_before_a_run_starts() -> None:
     db.add.assert_not_called()
 
 
+async def test_unlimited_chat_skips_link_accounting() -> None:
+    db = MagicMock(spec=AsyncSession)
+    db.scalar.return_value = None
+    await check_chat_files(db, [ChatFile(id=uuid4(), size=MIB)], message_id=uuid4())
+    db.scalar.assert_awaited_once()
+    db.execute.assert_not_awaited()
+
+
 async def test_chat_link_serializes_and_counts_new_attachments_once() -> None:
     db = MagicMock(spec=AsyncSession)
     db.scalar.side_effect = [1, MIB - 8, 1, MIB - 7, 1, None]

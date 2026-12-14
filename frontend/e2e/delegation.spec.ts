@@ -6,6 +6,7 @@ import {
   AUTH_STATE,
   FAKE_KEY_LABEL,
   openBuilderTab,
+  nameModelProfile,
   openConnectionSettings,
   pageHeading,
   pageStatus,
@@ -326,8 +327,7 @@ async function addStubModel(page: Page, label: string): Promise<void> {
   }
 
   await page.locator('[id$="-add-model-endpoint"]:visible').fill(MODEL_ENDPOINT);
-  await page.getByRole("button", { name: "Name it something else" }).click();
-  await page.locator('[id$="-add-model-label"]:visible').fill(label);
+  await nameModelProfile(page, label);
 
   // The model last: the picker saves a model chosen from its list at once,
   // unless an endpoint or a name of its own was typed before it.
