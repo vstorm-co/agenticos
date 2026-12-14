@@ -1095,7 +1095,8 @@
       "drafter": "Rédacteur de lacunes",
       "generator": "Générateur de cas",
       "classifier": "Classificateur de lacunes",
-      "improver": "Assistant de rédaction"
+      "improver": "Assistant de rédaction",
+      "summarizer": "Assistant de réunion"
     },
     "productionOn": "production sur la v{version}",
     "productionWaiting": "production sur la v{version} (en attente des évals)",
@@ -1123,7 +1124,9 @@
       "classifier": "Classificateur de lacunes par défaut",
       "classifierHint": "Lit les réponses pour les lacunes de chaque base de connaissances.",
       "improver": "Assistant de rédaction par défaut",
-      "improverHint": "Propose les améliorations offertes à chaque agent."
+      "improverHint": "Propose les améliorations offertes à chaque agent.",
+      "summarizer": "Assistant de réunion par défaut",
+      "summarizerHint": "Résume les réunions de chaque membre et liste leurs actions à mener."
     },
     "judgeUnused": "Aucun dataset n’utilise encore ce juge.",
     "judgeDatasets": "Datasets",
@@ -2381,7 +2384,12 @@
       "presentedFile": "Fichier affiché",
       "openingPicture": "Ouverture d’une image",
       "documentPicture": "Image du document",
-      "documentPictureFrom": "{document}, page {page}"
+      "documentPictureFrom": "{document}, page {page}",
+      "meetJoining": "Envoi du preneur de notes dans la réunion",
+      "meetStatus": "Vérification du preneur de notes",
+      "meetTranscript": "Lecture de la transcription de la réunion",
+      "meetLeaving": "Rappel du preneur de notes hors de la réunion",
+      "meetDeleting": "Suppression de la réunion et de sa transcription"
     },
     "turnWasStopped": "arrêté",
     "unfavourite": "Retirer des favoris",
@@ -3677,7 +3685,8 @@
           "web": "Chat web",
           "workflow": "Workflow",
           "proactive": "Proactif",
-          "table": "Table"
+          "table": "Table",
+          "meeting": "Réunion"
         },
         "title": "D’où viennent les runs",
         "description": "D’où viennent les runs : chat web, API, canaux.",
@@ -7658,7 +7667,8 @@
         "memory": "Mémoire des agents",
         "knowledge_documents": "Documents téléversés",
         "audit": "Piste d’audit",
-        "artifacts": "Applications publiées et leurs versions"
+        "artifacts": "Applications publiées et leurs versions",
+        "meetings": "Réunions, leurs transcriptions, résumés et enregistrements"
       },
       "keepForEver": "Sans limite",
       "customPeriod": "Personnalisé…",
@@ -9008,7 +9018,8 @@
           "grader": "Correcteur",
           "improve": "Améliorer",
           "knowledge_gaps": "Lacunes de connaissances",
-          "test_questions": "Questions de test"
+          "test_questions": "Questions de test",
+          "meeting_summary": "Résumé de réunion"
         },
         "open": {
           "openEvalRun": "Ouvrir le run d’éval",
@@ -9016,7 +9027,8 @@
           "openAgent": "Ouvrir l’agent",
           "openTopic": "Ouvrir le sujet",
           "openGaps": "Ouvrir les lacunes de connaissances",
-          "openDataset": "Ouvrir le dataset"
+          "openDataset": "Ouvrir le dataset",
+          "openMeeting": "Ouvrir la réunion"
         }
       },
       "surfaceSms": "SMS",
@@ -9071,7 +9083,8 @@
       "inputTokenHint": "Totaux sur les requêtes au modèle consignées. Les tokens de cache sont inclus dans l’entrée, pas ajoutés en plus.",
       "systemRoleChannelDecision": "Décision de participation au canal (système)",
       "approveNeedsItsAdminPerson": "Seule la personne pour laquelle ce run agit, connectée en tant qu’administrateur du déploiement, peut approuver. Vous pouvez refuser.",
-      "spendOverTimeHint": "Ce qu’a coûté chaque jour de la période, en jours UTC."
+      "spendOverTimeHint": "Ce qu’a coûté chaque jour de la période, en jours UTC.",
+      "surfaceMeeting": "Réunion"
     },
     "sandboxes": {
       "noAccess": "Aucun accès aux connexions sandbox",
@@ -9463,6 +9476,7 @@
         "agent": "Runs d’agents",
         "eval": "Runs d’évals",
         "ingest": "Ingestion",
+        "meeting": "Bots de réunion",
         "system": "Système",
         "workflow": "Workflows"
       },
@@ -15521,6 +15535,14 @@
       "needs": "Un point de terminaison téléphonique Twilio configuré ; un consentement distinct du contact, un budget disponible et un horaire en dehors des heures de silence.",
       "never": "N’authentifie jamais un appelant entrant à partir de l’identifiant de l’appelant, ne compose jamais un numéro arbitraire, ne recompose jamais après un envoi incertain et ne prolonge jamais le plafond de l’appel initial."
     },
+    "google_meet": {
+      "name": "Preneur de notes de réunion",
+      "does": "Envoie un invité visible dans un appel Google Meet ou Microsoft Teams qui garde les sous-titres en direct comme transcription, enregistre l'audio pour le transcrire quand c'est activé, montre l'avatar de l'agent et peut répondre aux questions dans le chat.",
+      "example1": "Rejoins mon point de 10 h et résume-le ensuite",
+      "example2": "Prends des notes pendant un appel client et liste les actions",
+      "needs": "Le navigateur du bac à sable, configuré par un administrateur. L'organisateur doit généralement admettre l'invité.",
+      "never": "Ne parle jamais, ne partage pas son écran et ne rejoint qu'un lien qu'on lui a donné. Dans le chat, il annonce que l'appel est transcrit et si l'audio est enregistré, et ne répond aux questions que si l'agent le peut."
+    },
     "monitor": {
       "name": "Surveiller une commande",
       "does": "Lance une commande de longue durée - un watcher de tests, un tail de logs, un sondage de CI - et signale à l’agent sa nouvelle sortie au fur et à mesure, sans qu’il ait à interroger.",
@@ -16311,6 +16333,36 @@
       "effort": {
         "title": "Effort du juge",
         "description": "Le degré de raisonnement du juge. Requis pour publier quand le contrôle est activé : un juge à faible effort refuse des réponses correctes"
+      }
+    },
+    "google_meet": {
+      "guest_name": {
+        "title": "Nom de l'invité",
+        "description": "Le nom avec lequel le bot demande à rejoindre l'appel, visible par tous. Vide, il rejoint sous le nom de l'agent."
+      },
+      "max_duration_minutes": {
+        "title": "Durée maximale (minutes)",
+        "description": "Le bot part après cette durée même si l'appel continue. La limite du déploiement s'applique si elle est plus basse."
+      },
+      "lobby_timeout_seconds": {
+        "title": "Délai en salle d'attente (secondes)",
+        "description": "Combien de temps le bot attend que l'organisateur l'admette avant d'abandonner."
+      },
+      "caption_language": {
+        "title": "Langue des sous-titres",
+        "description": "Google Meet uniquement : la langue parlée telle que la nomment les paramètres de sous-titres de Meet, par exemple Polish ou German. Vide garde l'anglais par défaut. Les sous-titres Teams gardent la langue parlée définie pour la réunion."
+      },
+      "record_audio": {
+        "title": "Enregistrer l'audio pour la transcription",
+        "description": "Conserve l'audio de l'appel quelques jours pour le transcrire avec la reconnaissance vocale de l'organisation : en direct quand l'appel n'affiche pas de sous-titres, et une fois de plus après la fin. Désactivé, la transcription se limite aux sous-titres en direct."
+      },
+      "answer_in_chat": {
+        "title": "Répondre aux questions dans le chat de l'appel",
+        "description": "Tout participant peut mentionner le bot dans le chat. La réponse est visible par tous. L’agent utilise les sous-titres et le chat de l’appel sans accès aux outils ni aux comptes personnels. Chaque réponse est facturée au membre qui a envoyé le bot."
+      },
+      "show_avatar": {
+        "title": "Afficher l'avatar de l'agent",
+        "description": "La caméra du bot montre l'avatar animé de l'agent et ce que fait le bot : attendre d'être admis, écouter, réfléchir ou répondre dans le chat. Désactivée, la caméra reste éteinte."
       }
     }
   },
@@ -30012,5 +30064,50 @@
     "unexpectedEnd": "Ligne {line}, colonne {column} : le JSON se termine trop tôt. Un crochet, une accolade ou un guillemet n’est pas fermé.",
     "unexpectedCharacter": "Ligne {line}, colonne {column} : caractère inattendu.",
     "format": "Formater le JSON"
+  },
+  "meetings": {
+    "calendar": {
+      "connectDialog": {
+        "title": "Connecter un agenda",
+        "body": "Ses appels apparaissent ici, et un bot peut les rejoindre. Seul l’agenda est lu.",
+        "google": "Google Agenda",
+        "microsoft": "Calendrier Outlook",
+        "connect": "Connecter"
+      }
+    },
+    "send": {
+      "readiness": {
+        "organizationVoice": "Transcription de l’organisation",
+        "agentVoice": "Transcription de l’agent",
+        "speech_to_text": {
+          "none": "Aucune transcription vocale n’est configurée : les minutes sans sous-titres restent sans texte et l’appel n’est pas retranscrit ensuite. Configurez-la pour l’organisation ou pour cet agent."
+        }
+      },
+      "project": "Projet",
+      "noProject": "Aucun projet",
+      "projectHint": "Le résumé, les tâches et les fichiers vont dans le projet, et ses membres peuvent les lire.",
+      "instructions": "Instructions pour l’assistant",
+      "instructionsHint": "Facultatif : ce que le résumé doit chercher, couvrir ou laisser de côté."
+    },
+    "columns": {
+      "meeting": "Réunion",
+      "status": "Statut",
+      "lines": "Lignes",
+      "duration": "Bot dans l’appel",
+      "date": "Date"
+    },
+    "platform": {
+      "google_meet": "Google Meet",
+      "teams": "Microsoft Teams"
+    },
+    "sharedWithYou": "Partagée avec vous",
+    "minutes": "{count, plural, one {# min} other {# min}}",
+    "open": "Ouvrir {name}",
+    "owner": {
+      "assistant": "Instructions pour l’assistant",
+      "inherited": "Déjà données pour le projet ou la série :",
+      "instructionsHint": "Ce que le résumé doit chercher, couvrir ou laisser de côté. S’applique avec les instructions du projet et de la série.",
+      "save": "Enregistrer les instructions"
+    }
   }
 }

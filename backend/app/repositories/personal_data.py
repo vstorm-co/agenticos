@@ -88,6 +88,20 @@ from app.db.models.knowledge_gap import (
     KnowledgeSearch,
 )
 from app.db.models.mcp_connection import McpConnection
+from app.db.models.meeting import (
+    Meeting,
+    MeetingAttachment,
+    MeetingCalendarJoin,
+    MeetingCalendarSettings,
+    MeetingChatMessage,
+    MeetingCorrection,
+    MeetingParticipant,
+    MeetingShare,
+    MeetingSummary,
+    MeetingTaskCandidate,
+    MeetingTranscriptLine,
+    MeetingTranscriptVersion,
+)
 from app.db.models.memory import AgentMemoryFile
 from app.db.models.memory_claim import MemoryClaim
 from app.db.models.message_rating import MessageRating
@@ -2122,6 +2136,274 @@ async def phone_calls_of(db: AsyncSession, user_id: UUID) -> list[PhoneCall]:
             select(PhoneCall)
             .where(PhoneCall.user_id == user_id)
             .order_by(PhoneCall.created_at, PhoneCall.id)
+        )
+    )
+
+
+async def meetings_of(db: AsyncSession, user_id: UUID) -> list[Meeting]:
+    return list(
+        await db.scalars(
+            select(Meeting)
+            .where(Meeting.user_id == user_id)
+            .order_by(Meeting.created_at, Meeting.id)
+        )
+    )
+
+
+def _exported_version() -> ColumnElement[bool]:
+    """A line of the version its meeting reads, or of one a kept summary was written from.
+
+    The other passes over a meeting are left out: a summary names the text it was
+    written from, and nothing else in the export points at them.
+    """
+    return or_(
+        MeetingTranscriptLine.version == Meeting.current_version,
+        exists().where(
+            MeetingSummary.meeting_id == MeetingTranscriptLine.meeting_id,
+            MeetingSummary.transcript_version == MeetingTranscriptLine.version,
+        ),
+    )
+
+
+async def meeting_lines_of(
+    db: AsyncSession, meeting_ids: list[UUID]
+) -> list[MeetingTranscriptLine]:
+    if not meeting_ids:
+        return []
+    return list(
+        await db.scalars(
+            select(MeetingTranscriptLine)
+            .join(Meeting, Meeting.id == MeetingTranscriptLine.meeting_id)
+            .where(MeetingTranscriptLine.meeting_id.in_(meeting_ids), _exported_version())
+            .order_by(
+                MeetingTranscriptLine.meeting_id,
+                MeetingTranscriptLine.version,
+                MeetingTranscriptLine.spoken_at,
+                MeetingTranscriptLine.seq,
+            )
+        )
+    )
+
+
+async def meeting_versions_of(
+    db: AsyncSession, meeting_ids: list[UUID]
+) -> list[MeetingTranscriptVersion]:
+    return list(
+        await db.scalars(
+            select(MeetingTranscriptVersion)
+            .where(MeetingTranscriptVersion.meeting_id.in_(meeting_ids))
+            .order_by(MeetingTranscriptVersion.meeting_id, MeetingTranscriptVersion.number)
+        )
+    )
+
+
+async def meeting_participants_of(
+    db: AsyncSession, meeting_ids: list[UUID]
+) -> list[MeetingParticipant]:
+    return list(
+        await db.scalars(
+            select(MeetingParticipant)
+            .where(MeetingParticipant.meeting_id.in_(meeting_ids))
+            .order_by(MeetingParticipant.meeting_id, MeetingParticipant.created_at)
+        )
+    )
+
+
+async def meeting_attachments_of(
+    db: AsyncSession, meeting_ids: list[UUID]
+) -> list[MeetingAttachment]:
+    return list(
+        await db.scalars(
+            select(MeetingAttachment)
+            .where(MeetingAttachment.meeting_id.in_(meeting_ids))
+            .order_by(MeetingAttachment.meeting_id, MeetingAttachment.created_at)
+        )
+    )
+
+
+async def meeting_corrections_of(
+    db: AsyncSession, meeting_ids: list[UUID]
+) -> list[MeetingCorrection]:
+    return list(
+        await db.scalars(
+            select(MeetingCorrection)
+            .where(MeetingCorrection.meeting_id.in_(meeting_ids))
+            .order_by(MeetingCorrection.meeting_id, MeetingCorrection.revision)
+        )
+    )
+
+
+async def meeting_summaries_of(db: AsyncSession, meeting_ids: list[UUID]) -> list[MeetingSummary]:
+    return list(
+        await db.scalars(
+            select(MeetingSummary)
+            .where(MeetingSummary.meeting_id.in_(meeting_ids))
+            .order_by(MeetingSummary.meeting_id, MeetingSummary.number)
+        )
+    )
+
+
+async def meeting_task_candidates_of(
+    db: AsyncSession, meeting_ids: list[UUID]
+) -> list[MeetingTaskCandidate]:
+    return list(
+        await db.scalars(
+            select(MeetingTaskCandidate)
+            .where(MeetingTaskCandidate.meeting_id.in_(meeting_ids))
+            .order_by(MeetingTaskCandidate.meeting_id, MeetingTaskCandidate.created_at)
+        )
+    )
+
+
+async def meeting_chat_of(db: AsyncSession, meeting_ids: list[UUID]) -> list[MeetingChatMessage]:
+    return list(
+        await db.scalars(
+            select(MeetingChatMessage)
+            .where(MeetingChatMessage.meeting_id.in_(meeting_ids))
+            .order_by(MeetingChatMessage.meeting_id, MeetingChatMessage.seq)
+        )
+    )
+
+
+async def meeting_shares_of(db: AsyncSession, meeting_ids: list[UUID]) -> list[MeetingShare]:
+    return list(
+        await db.scalars(
+            select(MeetingShare)
+            .where(MeetingShare.meeting_id.in_(meeting_ids))
+            .order_by(MeetingShare.meeting_id, MeetingShare.created_at, MeetingShare.user_id)
+        )
+    )
+
+
+async def meeting_calendar_settings_of(
+    db: AsyncSession, user_id: UUID
+) -> list[MeetingCalendarSettings]:
+    return list(
+        await db.scalars(
+            select(MeetingCalendarSettings)
+            .where(MeetingCalendarSettings.user_id == user_id)
+            .order_by(MeetingCalendarSettings.created_at)
+        )
+    )
+
+
+async def meeting_calendar_joins_of(db: AsyncSession, user_id: UUID) -> list[MeetingCalendarJoin]:
+    return list(
+        await db.scalars(
+            select(MeetingCalendarJoin)
+            .where(MeetingCalendarJoin.user_id == user_id)
+            .order_by(MeetingCalendarJoin.starts_at, MeetingCalendarJoin.id)
+        )
+    )
+
+
+async def meeting_export_size(db: AsyncSession, user_id: UUID) -> int:
+    """Their meetings' and calendar calls' exported text in characters, with an allowance per row.
+
+    The exported transcript versions, summaries, chat, corrections, attachment notes
+    and action items are counted as long as they are and shares one by one, since
+    none is bounded per meeting; the fixed allowance per meeting covers what is short
+    beside them, such as participants and transcript versions. A calendar call and a calendar rule count on their own,
+    since neither needs a meeting.
+    """
+    lines = await db.scalar(
+        select(
+            func.coalesce(
+                func.sum(
+                    func.length(MeetingTranscriptLine.speaker)
+                    + func.length(MeetingTranscriptLine.text)
+                    + 128
+                ),
+                0,
+            )
+        )
+        .join(Meeting, Meeting.id == MeetingTranscriptLine.meeting_id)
+        .where(Meeting.user_id == user_id, _exported_version())
+    )
+    summaries = await db.scalar(
+        select(func.coalesce(func.sum(func.length(MeetingSummary.body) + 1024), 0))
+        .join(Meeting, Meeting.id == MeetingSummary.meeting_id)
+        .where(Meeting.user_id == user_id)
+    )
+    chat = await db.scalar(
+        select(
+            func.coalesce(
+                func.sum(
+                    func.length(MeetingChatMessage.text)
+                    + func.coalesce(func.length(MeetingChatMessage.reply), 0)
+                    + 128
+                ),
+                0,
+            )
+        )
+        .join(Meeting, Meeting.id == MeetingChatMessage.meeting_id)
+        .where(Meeting.user_id == user_id)
+    )
+    # An edit keeps the whole of what it changed, before and after.
+    corrections = await db.scalar(
+        select(
+            func.coalesce(
+                func.sum(
+                    func.coalesce(func.length(cast(MeetingCorrection.before, Text)), 0)
+                    + func.coalesce(func.length(cast(MeetingCorrection.after, Text)), 0)
+                    + 256
+                ),
+                0,
+            )
+        )
+        .join(Meeting, Meeting.id == MeetingCorrection.meeting_id)
+        .where(Meeting.user_id == user_id)
+    )
+    attachments = await db.scalar(
+        select(
+            func.coalesce(func.sum(func.coalesce(func.length(MeetingAttachment.note), 0) + 512), 0)
+        )
+        .join(Meeting, Meeting.id == MeetingAttachment.meeting_id)
+        .where(Meeting.user_id == user_id)
+    )
+    items = await db.scalar(
+        select(func.coalesce(func.sum(func.length(MeetingTaskCandidate.details) + 512), 0))
+        .join(Meeting, Meeting.id == MeetingTaskCandidate.meeting_id)
+        .where(Meeting.user_id == user_id)
+    )
+    shares = await db.scalar(
+        select(func.count() * 128)
+        .select_from(MeetingShare)
+        .join(Meeting, Meeting.id == MeetingShare.meeting_id)
+        .where(Meeting.user_id == user_id)
+    )
+    meetings = await db.scalar(
+        select(func.count(Meeting.id) * 16384).where(Meeting.user_id == user_id)
+    )
+    # A calendar's calls are exported with or without a meeting - one skipped, declined
+    # or cancelled has none - each with its invitees as long as the calendar listed them.
+    calls = await db.scalar(
+        select(
+            func.coalesce(
+                func.sum(func.length(cast(MeetingCalendarJoin.attendees, Text)) + 4096), 0
+            )
+        ).where(MeetingCalendarJoin.user_id == user_id)
+    )
+    rules = await db.scalar(
+        select(
+            func.coalesce(
+                func.sum(func.length(cast(MeetingCalendarSettings.series_keys, Text)) + 1024), 0
+            )
+        ).where(MeetingCalendarSettings.user_id == user_id)
+    )
+    return sum(
+        int(part or 0)
+        for part in (
+            lines,
+            summaries,
+            chat,
+            corrections,
+            attachments,
+            items,
+            shares,
+            meetings,
+            calls,
+            rules,
         )
     )
 

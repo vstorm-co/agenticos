@@ -64,6 +64,17 @@ Copyright (c) Atai Barkai. The notice is kept in each file's header.
 
 --------------------------------------------------------------------------------
 
+Google Meet notetaker
+
+backend/app/services/meetings/google_meet.py and backend/app/services/meetings/_bot.py
+adapt the guest join flow, admission probes, caption observer and leave
+conditions of the Hermes Agent google-meet plugin
+(https://github.com/NousResearch/hermes-official-plugins), MIT,
+Copyright (c) 2026 Nous Research. The notice is kept in google_meet.py's module
+docstring.
+
+--------------------------------------------------------------------------------
+
 Vendored UI components
 
 frontend/src/components/ui/animated-counter.tsx and

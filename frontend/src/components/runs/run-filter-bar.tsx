@@ -47,6 +47,7 @@ export const SURFACES = [
   "workflow",
   "follow_ups",
   "proactive",
+  "meeting",
   "table",
 ] as const;
 

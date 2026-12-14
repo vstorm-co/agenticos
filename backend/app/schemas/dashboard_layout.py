@@ -157,6 +157,7 @@ WIDGET_IDS: frozenset[str] = frozenset(
         "authoring-suggestions",
         "voice-minutes",
         "phone-calls",
+        "upcoming-meetings",
         "projects",
         "recent-visuals",
         "suggestions",

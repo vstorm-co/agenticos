@@ -85,6 +85,9 @@ services:
       SANDBOXD_MAX_SESSIONS_PER_TENANT: ${SANDBOX_MAX_SESSIONS:-3}
       SANDBOXD_NETWORK_MODE: none
       SANDBOXD_UI_ENABLED: "0"
+      # A browser's longest life. Agent browsers ask for an hour themselves; a
+      # meeting bot asks for its stay plus waiting room, up to 8 hours (#2093).
+      SANDBOXD_INTERACTIVE_MAX_LIFETIME: "${SANDBOXD_INTERACTIVE_MAX_LIFETIME:-32400}"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - /var/lib/agenticos/sandbox-workspaces:/var/lib/agenticos/sandbox-workspaces

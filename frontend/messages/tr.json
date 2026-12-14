@@ -3185,7 +3185,8 @@
         "memory": "Agent belleği",
         "knowledge_documents": "Yüklenen belgeler",
         "audit": "Denetim kaydı",
-        "artifacts": "Yayımlanmış uygulamalar ve sürümleri"
+        "artifacts": "Yayımlanmış uygulamalar ve sürümleri",
+        "meetings": "Toplantılar, dökümleri, özetleri ve kayıtları"
       },
       "keepForEver": "Süresiz",
       "customPeriod": "Özel…",
@@ -6062,7 +6063,8 @@
       "approveNeedsItsAdminPerson": "Yalnızca bu çalıştırmanın adına işlem yaptığı kişi, dağıtım yöneticisi olarak oturum açtığında onaylayabilir. Reddedebilirsiniz.",
       "spendOverTimeHint": "Aralıktaki her günün maliyeti; UTC günlerine göre.",
       "outcomes": "Sonuçlar",
-      "outcomeVerdict": "{verdict, select, good {iyi} bad {kötü} other {nötr}}"
+      "outcomeVerdict": "{verdict, select, good {iyi} bad {kötü} other {nötr}}",
+      "surfaceMeeting": "Toplantı"
     },
     "adminSettingsLayout": {
       "title": "Dağıtım ayarları",
@@ -9845,7 +9847,8 @@
           "workflow": "Workflow",
           "follow_ups": "Takip mesajları",
           "proactive": "Proaktif",
-          "table": "Tablo"
+          "table": "Tablo",
+          "meeting": "Toplantı"
         },
         "title": "Runların başlangıç noktaları",
         "description": "Runların nereden geldiği: web sohbeti, API ve kanallar.",
@@ -28753,5 +28756,50 @@
     "unexpectedEnd": "Satır {line}, sütun {column}: JSON erken bitiyor. Bir köşeli ayraç, küme parantezi veya tırnak kapatılmamış.",
     "unexpectedCharacter": "Satır {line}, sütun {column}: beklenmeyen karakter.",
     "format": "JSON’u biçimlendir"
+  },
+  "meetings": {
+    "calendar": {
+      "connectDialog": {
+        "title": "Takvim bağla",
+        "body": "Takvimdeki görüşmeler burada listelenir ve bir bot bunlara katılabilir. Yalnızca takvim okunur.",
+        "google": "Google Takvim",
+        "microsoft": "Outlook Takvim",
+        "connect": "Bağla"
+      }
+    },
+    "send": {
+      "readiness": {
+        "organizationVoice": "Kuruluşun konuşmadan metne ayarı",
+        "agentVoice": "Ajanın konuşmadan metne ayarı",
+        "speech_to_text": {
+          "none": "Konuşmadan metne ayarlanmadı, bu yüzden altyazısız dakikalar metinsiz kalır ve görüşme sonradan yeniden yazıya dökülmez. Kuruluş veya bu ajan için ayarlayın."
+        }
+      },
+      "project": "Proje",
+      "noProject": "Proje yok",
+      "projectHint": "Özet, görevler ve dosyalar projeye gider ve proje üyeleri bunları okuyabilir.",
+      "instructions": "Asistan için talimatlar",
+      "instructionsHint": "İsteğe bağlı: özetin neye bakması, neyi kapsaması veya neyi dışarıda bırakması gerektiği."
+    },
+    "columns": {
+      "meeting": "Toplantı",
+      "status": "Durum",
+      "lines": "Satır",
+      "duration": "Bot görüşmede",
+      "date": "Tarih"
+    },
+    "platform": {
+      "google_meet": "Google Meet",
+      "teams": "Microsoft Teams"
+    },
+    "sharedWithYou": "Sizinle paylaşıldı",
+    "minutes": "{count, plural, other {# dk}}",
+    "open": "{name} aç",
+    "owner": {
+      "assistant": "Asistan için talimatlar",
+      "inherited": "Proje veya seri için zaten verilmiş:",
+      "instructionsHint": "Özetin neye bakması, neyi kapsaması veya neyi dışarıda bırakması gerektiği. Proje ve seri talimatlarıyla birlikte uygulanır.",
+      "save": "Talimatları kaydet"
+    }
   }
 }

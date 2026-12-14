@@ -1,5 +1,5 @@
 ---
-source_sha: "59ba9edbc02e"
+source_sha: "b67a2d2ab6a8"
 ---
 
 # Governance { #governance }
@@ -2747,6 +2747,7 @@ gdzie ustawia się okresy per tenant.
 | Aplikacje | [Opublikowana strona](artifacts.md), wszystkie wersje, granty i publiczny link; usunięcie plików trafia do kolejki w tej samej transakcji | Ostatniej publikacji, więc raport, który harmonogram publikuje ponownie, nie jest stary |
 | Pamięć | Pliki pamięci agenta | Ostatniego zapisu, bo notatka jest pisana raz, a czytana miesiącami |
 | Wgrane dokumenty | Wiersz, jego wektory i wgrany plik | Momentu wgrania |
+| Spotkania | Spotkanie z transkrypcjami, podsumowaniami, zadaniami, czatem, uczestnikami i załącznikami; pliki nagrania usuwa trwałe zadanie dodane razem z usunięciem | Zakończenia spotkania, więc bot wciąż obecny w rozmowie nigdy nie jest usuwany |
 | Audyt | Wpisy na ścieżce audytowej tej organizacji | Momentu zapisania wpisu |
 
 **Dokument wciąż ingestowany też nie jest zamiatany.** Trzyma go worker, a

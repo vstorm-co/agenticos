@@ -19,6 +19,16 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- **[Meetings](docs/meetings.md)** lets you send a visible bot to Google Meet or Microsoft Teams from the console, an agent chat or a rule on your Google or Outlook calendar. Administrators can connect one dedicated Google account for the organization. Members can send a guest instead. The bot announces transcription and any audio recording in the call chat. If the notice fails, it leaves without saving anything. It captures captions, can answer questions in chat and, by default, records audio for transcription. The meeting assistant summarizes decisions and proposes tasks linked to transcript lines. You can compare versions, correct the transcript, add tasks to a board, share the meeting or delete individual records (#2093).
+
+### Upgrading
+
+- Apply `backend/alembic/versions/0463_meetings.py` for the meeting records, the `summarizer` agent kind and the `meeting` worker pool. If you set `WORKER_POOLS` yourself, include `meeting` for bots and `agent` for summaries. Enable `BROWSER_SANDBOX_ENABLED` and select a default sandboxd connection. The shipped Compose files allow nine hours for a browser. Check `SANDBOXD_INTERACTIVE_MAX_LIFETIME` on separate hosts. Configure speech to text for audio transcription and review `MEETING_AUDIO_RETENTION_DAYS` (default 7).
+- Apply `backend/alembic/versions/0464_meeting_google_accounts.py` for organization Meet accounts. Configure `BROWSER_SIGN_IN_CDP_URL` and an approved sandbox host to connect one. A downgrade removes saved Meet logins.
+- Before rolling back below `0463_meetings`, stop sending bots, let active calls and pending transcriptions and summaries finish, and back up the database. The downgrade drops meeting data, calendar rules and queued meeting jobs. It leaves audio under `meetings/<organization id>/` in file storage. Remove those files separately.
+
 ## [1.122.0] - 2026-12-14
 
 ### Changed

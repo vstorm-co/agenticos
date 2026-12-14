@@ -331,6 +331,8 @@ export function BrowserWindow({
 }) {
   const t = useTranslations("chat");
   const tb = useTranslations("browse");
+  const ta = useTranslations("meetings.account");
+  const tc = useTranslations("common");
   const tabId = useId();
   const menuLabel = menuItems === undefined ? t("browserMenu") : t("environmentView.options");
   const heading = surface === "desktop" ? t("environmentView.desktopTitle") : t("browserHeading");
@@ -343,6 +345,13 @@ export function BrowserWindow({
   const running = isRunning(browse);
   const host = hostOf(browse.url);
   const secure = browse.url?.startsWith("https:") ?? false;
+  const forMeetings = browse.runId?.startsWith("sign-in-meet-") === true;
+  const canSave = !forMeetings || (secure && host === "meet.google.com");
+  const handBack = forMeetings
+    ? remember && canSave
+      ? ta("connect")
+      : tc("cancel")
+    : tb("giveBack");
   const canDrive = active && running && control !== null && control.canControl;
   const showNavigation = browse.navigable && (canDrive || menuItems !== undefined);
   const canFit =
@@ -480,7 +489,10 @@ export function BrowserWindow({
       )}
       {/* While holding: keep the sign-in made here for later browses, offered
           only to the person the run acts for - the server says who that is. */}
-      {hold.holding && control?.canRemember && host && (
+      {hold.holding && forMeetings && !canSave && (
+        <p className="border-b px-3 py-2 text-sm">{ta("steps")}</p>
+      )}
+      {hold.holding && control?.canRemember && host && canSave && (
         <label className="border-border flex cursor-pointer items-center gap-2 border-b px-3 py-2 text-sm">
           <input
             type="checkbox"
@@ -488,12 +500,12 @@ export function BrowserWindow({
             onChange={(event) => setRemember(event.target.checked)}
             className={cn(NATIVE_CHOICE, "size-4")}
           />
-          <span>{tb("rememberSignIn", { site: host })}</span>
+          <span>{forMeetings ? ta("remember") : tb("rememberSignIn", { site: host })}</span>
         </label>
       )}
       {browse.kept && !hold.holding && (
         <p className="text-muted-foreground border-border border-b px-3 py-1.5 text-xs">
-          {tb("signInKept", { site: browse.kept })}
+          {forMeetings ? ta("connected") : tb("signInKept", { site: browse.kept })}
         </p>
       )}
       {browse.needs && running && (
@@ -581,10 +593,10 @@ export function BrowserWindow({
             (hold.holding ? (
               <button
                 type="button"
-                aria-label={tb("giveBack")}
-                title={tb("giveBack")}
+                aria-label={handBack}
+                title={handBack}
                 onClick={() => {
-                  hold.giveBack(remember);
+                  hold.giveBack(remember && canSave);
                   // Consent to keep a sign-in is for this hand-back only; the next
                   // take-over asks again rather than inheriting a tick.
                   setRemember(false);
@@ -593,7 +605,7 @@ export function BrowserWindow({
                 className="bg-background text-foreground hover:bg-background/90 touch-hit inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-medium"
               >
                 <Undo2 className="size-3.5" aria-hidden />
-                {tb("giveBack")}
+                {handBack}
               </button>
             ) : hold.someoneElse || controlState === "human" ? null : (
               <button

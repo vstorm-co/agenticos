@@ -2754,6 +2754,67 @@ def get_watch_service(db: DBSession) -> WatchService:
 
 
 WatchSvc = Annotated[WatchService, Depends(get_watch_service)]
+from app.services.meetings.records import MeetingRecordService
+from app.services.meetings.service import MeetingService
+
+
+def get_meeting_record_service(db: DBSession) -> MeetingRecordService:
+    return MeetingRecordService(db)
+
+
+MeetingRecordSvc = Annotated[MeetingRecordService, Depends(get_meeting_record_service)]
+
+
+def get_meeting_service(db: DBSession) -> MeetingService:
+    return MeetingService(db)
+
+
+MeetingSvc = Annotated[MeetingService, Depends(get_meeting_service)]
+
+from app.services.meetings.accounts import MeetingAccountService
+from app.services.meetings.assistant import MeetingAssistantService
+
+
+def get_meeting_account_service(db: DBSession) -> MeetingAccountService:
+    return MeetingAccountService(db)
+
+
+MeetingAccountSvc = Annotated[MeetingAccountService, Depends(get_meeting_account_service)]
+
+
+def get_meeting_assistant_service(db: DBSession) -> MeetingAssistantService:
+    return MeetingAssistantService(db)
+
+
+MeetingAssistantSvc = Annotated[MeetingAssistantService, Depends(get_meeting_assistant_service)]
+
+from app.services.meetings.readiness import MeetingReadinessService
+from app.services.meetings.removals import MeetingFileRemovalService
+
+
+def get_meeting_file_removal_service(db: DBSession) -> MeetingFileRemovalService:
+    return MeetingFileRemovalService(db)
+
+
+MeetingFileRemovalSvc = Annotated[
+    MeetingFileRemovalService, Depends(get_meeting_file_removal_service)
+]
+
+
+def get_meeting_readiness_service(db: DBSession) -> MeetingReadinessService:
+    return MeetingReadinessService(db)
+
+
+MeetingReadinessSvc = Annotated[MeetingReadinessService, Depends(get_meeting_readiness_service)]
+
+from app.services.meetings.calendar import MeetingCalendarService
+
+
+def get_meeting_calendar_service(db: DBSession) -> MeetingCalendarService:
+    return MeetingCalendarService(db)
+
+
+MeetingCalendarSvc = Annotated[MeetingCalendarService, Depends(get_meeting_calendar_service)]
 from app.services.organization_secret import OrganizationSecretService
 
 

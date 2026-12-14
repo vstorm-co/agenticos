@@ -1098,7 +1098,8 @@
       "classifier": "Gap classifier",
       "improver": "Authoring assistant",
       "extractor": "Key extractor",
-      "coverage": "Source coverage"
+      "coverage": "Source coverage",
+      "summarizer": "Meeting assistant"
     },
     "productionOn": "production on v{version}",
     "productionWaiting": "production on v{version} (waiting for evals)",
@@ -1130,7 +1131,9 @@
       "extractor": "Default key extractor",
       "extractorHint": "Lists the facts of every dataset's reference answers for their keys checks.",
       "coverage": "Default source coverage",
-      "coverageHint": "Says which of a dataset's keys none of an agent's sources holds."
+      "coverageHint": "Says which of a dataset's keys none of an agent's sources holds.",
+      "summarizer": "Default meeting assistant",
+      "summarizerHint": "Summarizes every member's meetings and lists their action items."
     },
     "guardsSaved": "Guards saved",
     "failedGuards": "Failed to save the guards",
@@ -2433,7 +2436,12 @@
       "presentedFile": "File shown",
       "openingPicture": "Opening a picture",
       "documentPicture": "Document picture",
-      "documentPictureFrom": "{document}, page {page}"
+      "documentPictureFrom": "{document}, page {page}",
+      "meetJoining": "Sending the notetaker into the meeting",
+      "meetStatus": "Checking on the notetaker",
+      "meetTranscript": "Reading the meeting transcript",
+      "meetLeaving": "Calling the notetaker out of the meeting",
+      "meetDeleting": "Deleting the meeting and its transcript"
     },
     "turnWasStopped": "stopped",
     "unfavourite": "Remove from favourites",
@@ -3762,7 +3770,8 @@
           "workflow": "Workflow",
           "proactive": "Proactive",
           "table": "Table",
-          "whatsapp": "WhatsApp"
+          "whatsapp": "WhatsApp",
+          "meeting": "Meeting"
         },
         "title": "Where runs come from",
         "description": "Where runs come from - web chat, API, channels.",
@@ -4207,6 +4216,22 @@
       "background-tasks": {
         "title": "Background topics",
         "description": "Your delegated work and its results"
+      },
+      "upcoming-meetings": {
+        "title": "Upcoming meetings",
+        "description": "The next calls on your calendars and whether a bot joins them.",
+        "untitled": "{platform, select, google_meet {Google Meet call} teams {Teams call} other {Call}}",
+        "botGoes": "Bot joins",
+        "noBot": "No bot",
+        "noCalendar": {
+          "title": "No calendar connected",
+          "description": "Connect your Google or Microsoft account in Integrations."
+        },
+        "empty": {
+          "title": "No calls this week",
+          "description": "Calls with a Google Meet or Teams link appear here."
+        },
+        "partial": "Some of your calendars could not be read, so calls may be missing."
       }
     },
     "edit": {
@@ -5756,6 +5781,7 @@
     "loadingPage": "Opening the page",
     "tables": "Tables",
     "inbox": "Inbox",
+    "meetings": "Meetings",
     "inboxCount": "{count, plural, =1 {1 waiting} other {# waiting}}",
     "blobby": "Blobby",
     "desktopApp": "Desktop app",
@@ -7304,6 +7330,18 @@
         "title": "Open the memory form",
         "body": "Describe the fact and add a typed value or effective date if needed.",
         "absent": "Open the Claims view in Personal or switch to an organization library you can edit."
+      },
+      "meetings-list": {
+        "title": "Your meetings",
+        "body": "Every call a bot attended for you, with its summary, decisions, action items and transcript."
+      },
+      "meetings-send": {
+        "title": "Send a bot",
+        "body": "Paste a Google Meet or Teams link and pick the agent whose bot joins."
+      },
+      "meetings-calendar-tab": {
+        "title": "Calls on your calendar",
+        "body": "The week's calls from your connected calendars. Send a bot to one, or set a rule that sends one on its own."
       }
     },
     "chooseLanguage": "Language",
@@ -8002,7 +8040,8 @@
         "memory": "Agent memory",
         "knowledge_documents": "Uploaded documents",
         "audit": "Audit trail",
-        "artifacts": "Published apps and their versions"
+        "artifacts": "Published apps and their versions",
+        "meetings": "Meetings, their transcripts, summaries and recordings"
       },
       "keepForEver": "For ever",
       "customPeriod": "Custom…",
@@ -9466,7 +9505,8 @@
           "knowledge_gaps": "Knowledge gaps",
           "test_questions": "Test questions",
           "key_drafts": "Key drafts",
-          "key_coverage": "Key coverage"
+          "key_coverage": "Key coverage",
+          "meeting_summary": "Meeting summary"
         },
         "open": {
           "openEvalRun": "Open the eval run",
@@ -9474,7 +9514,8 @@
           "openAgent": "Open the agent",
           "openTopic": "Open the topic",
           "openGaps": "Open the knowledge gaps",
-          "openDataset": "Open the dataset"
+          "openDataset": "Open the dataset",
+          "openMeeting": "Open the meeting"
         }
       },
       "surfaceSms": "SMS",
@@ -9533,7 +9574,8 @@
       "undeliveredWindowNoTemplate": "Not delivered: outside WhatsApp's 24-hour window and no late-answer template is set.",
       "undeliveredWindowTemplateFailed": "Not delivered: outside WhatsApp's 24-hour window and the late-answer template could not be sent.",
       "undeliveredOther": "This answer was not delivered.",
-      "surfaceWhatsapp": "WhatsApp"
+      "surfaceWhatsapp": "WhatsApp",
+      "surfaceMeeting": "Meeting"
     },
     "sandboxes": {
       "noAccess": "No access to sandbox connections",
@@ -10029,6 +10071,7 @@
         "agent": "Agent runs",
         "eval": "Eval runs",
         "ingest": "Ingestion",
+        "meeting": "Meeting bots",
         "system": "System",
         "workflow": "Workflows"
       },
@@ -16255,6 +16298,14 @@
       "needs": "A configured Twilio telephone endpoint; separate contact consent, available budget and time outside quiet hours.",
       "never": "Never authenticates an inbound caller from caller ID, dials an arbitrary number, redials an uncertain submission or extends the original call cap."
     },
+    "google_meet": {
+      "name": "Meeting notetaker",
+      "does": "Sends a visible guest into a Google Meet or Microsoft Teams call that keeps the live captions as a transcript, records the audio for transcription when set to, shows the agent's avatar and can answer questions in the chat.",
+      "example1": "Join my 10:00 standup and summarize it afterwards",
+      "example2": "Take notes in a customer call and list the action items",
+      "needs": "The sandbox browser, set up by an administrator. The host usually has to let the guest in.",
+      "never": "Never speaks or shares its screen, and joins only a link it was given. In the chat it says the call is transcribed and whether its audio is recorded, and answers questions only when the agent may."
+    },
     "monitor": {
       "name": "Watch a command",
       "does": "Starts a long-running command - a test watcher, a log tail, a CI poll - and tells the agent about its new output as it appears, so it does not have to poll.",
@@ -17764,6 +17815,36 @@
       "connection_ids": {
         "title": "Organization accounts",
         "description": "The organization accounts this capability may use. With several accounts, the agent asks which one to use when the request is ambiguous."
+      }
+    },
+    "google_meet": {
+      "guest_name": {
+        "title": "Guest name",
+        "description": "The name the bot asks to join with, which everyone in the call sees. Empty, it joins under the agent's own name."
+      },
+      "max_duration_minutes": {
+        "title": "Longest stay (minutes)",
+        "description": "The bot leaves after this long even if the call goes on. The deployment's own limit applies when it is lower."
+      },
+      "lobby_timeout_seconds": {
+        "title": "Waiting-room timeout (seconds)",
+        "description": "How long the bot waits for the host to let it in before it gives up."
+      },
+      "caption_language": {
+        "title": "Caption language",
+        "description": "Google Meet only: the spoken language as Meet's caption settings name it, such as Polish or German. Empty keeps Meet's default, English. Teams captions keep the meeting's own spoken language."
+      },
+      "record_audio": {
+        "title": "Record audio for transcription",
+        "description": "Keep the call's audio for a few days to transcribe it with the organization's speech to text: live when the call shows no captions, and once more after it ends. Off, the transcript is the live captions only."
+      },
+      "answer_in_chat": {
+        "title": "Answer questions in the call's chat",
+        "description": "Anyone in the call can mention the bot in chat. Everyone sees the reply. The agent uses the call's captions and chat without access to tools or personal accounts. Each reply is charged to the member who sent the bot."
+      },
+      "show_avatar": {
+        "title": "Show the agent's avatar",
+        "description": "The bot's camera shows the agent's animated avatar and what the bot is doing: waiting to be let in, listening, thinking or answering in the chat. Off, its camera stays off."
       }
     }
   },
@@ -31973,5 +32054,456 @@
     "unexpectedEnd": "Line {line}, column {column}: the JSON ends early. A bracket, brace or quote isn't closed.",
     "unexpectedCharacter": "Line {line}, column {column}: unexpected character.",
     "format": "Format JSON"
+  },
+  "meetings": {
+    "title": "Meetings",
+    "description": "Calls your agents' bots attended: the summary, the decisions, the action items and the transcript.",
+    "sendBot": "Send bot",
+    "untitled": "{platform, select, google_meet {Google Meet call} teams {Teams call} other {Call}}",
+    "count": "{count, plural, one {# meeting} other {# meetings}}",
+    "lines": "{count, plural, one {# line} other {# lines}}",
+    "loadMore": "Load more",
+    "emptyTitle": "No meetings yet",
+    "emptyBody": "Send a bot to a Google Meet or Teams link, or let it join the calls on your calendar.",
+    "defaultAgent": "AgenticOS agent",
+    "tabs": {
+      "meetings": "Meetings",
+      "calendar": "Calendar"
+    },
+    "status": {
+      "joining": "Joining",
+      "waiting": "In the lobby",
+      "in_call": "In the call",
+      "ended": "Ended",
+      "failed": "Failed"
+    },
+    "send": {
+      "title": "Send a bot to a call",
+      "description": "The bot transcribes the call and prepares a summary afterwards.",
+      "url": "Call link",
+      "agent": "Agent",
+      "behaviour": "The bot is visible to everyone in the call. The agent’s settings control audio recording and chat replies. Replies use your budget.",
+      "cancel": "Cancel",
+      "submit": "Send bot",
+      "sent": "The bot is on its way",
+      "readiness": {
+        "title": "Before you send",
+        "sandbox": {
+          "browser_disabled": "Meeting bots need the sandbox browser, which this deployment has not turned on. Ask an administrator to enable it.",
+          "no_host": "There is no sandbox host to run the bot on. Ask an administrator to set up a sandboxd connection.",
+          "not_sandboxd": "The default sandbox connection is not a sandboxd host. Ask an administrator to make a sandboxd host the default."
+        },
+        "workers": {
+          "none": "No worker is running meeting bots now, so the bot waits in the queue until one starts. Ask an administrator to give a worker the meeting pool."
+        },
+        "capacity": {
+          "organization_full": "Your organization already has {limit} bots in calls. Send this one when a call ends.",
+          "deployment_full": "This deployment already runs {limit} bots in calls. Try again later."
+        },
+        "agent": {
+          "not_published": "Publish this agent before it sends a bot.",
+          "invalid_settings": "This agent was published with meeting settings that are no longer valid. Publish it again with valid ones."
+        },
+        "speech_to_text": {
+          "none": "No speech to text is set up, so minutes without captions stay without text and the call is not transcribed again afterwards. Set it up for the organization or for this agent."
+        },
+        "organizationVoice": "Organization's speech to text",
+        "agentVoice": "The agent's speech to text"
+      },
+      "project": "Project",
+      "noProject": "No project",
+      "projectHint": "Its summary, tasks and files go to the project, and its members can read it.",
+      "instructions": "Instructions for the assistant",
+      "instructionsHint": "Optional: what the summary should look for, cover or leave out.",
+      "joinAs": "Join as",
+      "organization": "Organization account",
+      "guest": "Guest",
+      "guestHint": "The bot will ask to join as a guest. The host may need to let it in."
+    },
+    "calendar": {
+      "title": "Coming up",
+      "count": "{count, plural, one {# call this week} other {# calls this week}}",
+      "noCalendarTitle": "No calendar connected",
+      "noCalendarBody": "Connect your Google or Microsoft account to see your calls and send a bot to them.",
+      "connect": "Connect an account",
+      "failedRead": "Some calendars could not be read",
+      "readPartly": "{count, plural, one {A calendar holds} other {# calendars hold}} more calls than one read takes, so some later calls may be missing here and get no bot from your rule.",
+      "emptyTitle": "No calls this week",
+      "emptyBody": "Calls with a Google Meet or Teams link appear here.",
+      "rule": "Send a bot on its own to",
+      "agent": "From the agent",
+      "saved": "Calendar rule saved",
+      "rules": {
+        "off": "No calls",
+        "all": "Every call",
+        "not_one_on_one": "Every call but one-to-ones",
+        "selected": "The series I pick"
+      },
+      "when": "{start} · {count, plural, =0 {no guests} one {# guest} other {# guests}}",
+      "standing": {
+        "scheduled": "Bot scheduled",
+        "sent": "Bot sent",
+        "skipped": "Skipped",
+        "cancelled": "Cancelled",
+        "failed": "Failed",
+        "ruleSends": "Bot scheduled",
+        "declined": "Declined",
+        "callCancelled": "Cancelled by the organizer"
+      },
+      "followSeries": "Follow series",
+      "unfollowSeries": "Stop following",
+      "openMeeting": "Open meeting",
+      "skip": "Skip",
+      "send": "Send bot",
+      "noneRead": "None of your calendars could be read",
+      "connectDialog": {
+        "title": "Connect a calendar",
+        "body": "The calls on it are listed here, and a bot can join them. Only the calendar is read.",
+        "google": "Google Calendar",
+        "microsoft": "Outlook Calendar",
+        "connect": "Connect"
+      }
+    },
+    "summary": {
+      "title": "Summary",
+      "addClear": "{count, plural, one {Add the clear one} other {Add the # clear ones}}",
+      "pendingLive": "The summary is written when the call ends.",
+      "none": "No summary for this meeting.",
+      "failed": "The summary could not be written.",
+      "writing": "Writing the summary…",
+      "decisions": "Decisions",
+      "tasks": "Action items",
+      "tasksAdded": "{count, plural, one {# task added} other {# tasks added}}",
+      "due": "due {date}",
+      "dismiss": "Dismiss",
+      "editTask": "Edit item",
+      "taskTitle": "Action item",
+      "taskOwner": "Who takes it on",
+      "taskDue": "Due day",
+      "addTask": "Add task",
+      "openTask": "Open on the board",
+      "taskGone": "Removed from the board",
+      "state": {
+        "added": "Added",
+        "dismissed": "Dismissed"
+      },
+      "held": {
+        "transcript_incomplete": "Written from the live captions because the recording could not be transcribed. Its decisions were not kept in memory: check it before you add its tasks.",
+        "changed": "The meeting changed while this summary was written, so its decisions were not kept in memory. Check it, or ask for a new one."
+      },
+      "transcription": {
+        "failed": "The recording could not be transcribed: {error}",
+        "unknown": "no reason was given.",
+        "unavailable": "The recording was not transcribed after the call, so the live captions are the transcript.",
+        "again": "Transcribe again",
+        "queued": "The recording is being transcribed again."
+      },
+      "version": "Summary version",
+      "read": "read",
+      "choose": "Read this summary",
+      "chosen": "Everyone now reads this summary.",
+      "compare": "Compare",
+      "compareOff": "Stop comparing",
+      "compareRead": "The summary read",
+      "edit": "Edit",
+      "again": "Summarize again",
+      "requested": "Another summary is being written.",
+      "origins": {
+        "assistant": "#{number} by the assistant",
+        "edit": "#{number} edited"
+      },
+      "statuses": {
+        "queued": "queued",
+        "running": "being written",
+        "failed": "failed"
+      },
+      "attempt": {
+        "ready": "Summary #{number} is ready. It is not read until you choose it.",
+        "open": "Look at it",
+        "writing": "Another summary is being written.",
+        "failed": "The latest summary could not be written: {error}",
+        "retry": "Try again"
+      },
+      "body": "Summary",
+      "decisionsEdit": "Decisions, one a line",
+      "cancel": "Cancel",
+      "save": "Save",
+      "saved": "Summary saved.",
+      "conflict": "The meeting changed meanwhile. Your text is kept: save it again.",
+      "source": "Show in transcript",
+      "deliveries": {
+        "title": "Delivered on its own",
+        "effects": {
+          "notification": "Notification",
+          "memory": "Memory"
+        },
+        "delivered": {
+          "notification": "You were notified",
+          "memory": "Decisions kept in memory"
+        },
+        "failed": "Failed: {detail}",
+        "skipped": {
+          "no_memory": "Not kept: no agent to remember them, or the project is not yours to edit"
+        },
+        "retry": "Try again",
+        "retried": "Delivered again"
+      },
+      "comparison": {
+        "failed": "Could not compare the summaries.",
+        "loading": "Comparing…",
+        "transcript": "Transcript: {before} → {after}",
+        "transcriptSame": "The two transcripts say the same.",
+        "moreLines": "{count, plural, one {# more changed line} other {# more changed lines}}",
+        "decisions": "Decisions",
+        "sameDecisions": "Both have the same decisions.",
+        "change": {
+          "added": "Added",
+          "removed": "Removed",
+          "changed": "Changed"
+        },
+        "keptDecisions": "{count, plural, one {# decision in both} other {# decisions in both}}",
+        "tasks": "Action items",
+        "sameTasks": "{count, plural, =0 {No action items in either.} one {# action item heard alike in both.} other {# action items heard alike in both.}}",
+        "boardKept": "Choosing a summary never changes a task already on the board: it stays as people left it.",
+        "line": "Line {line}",
+        "nobody": "Nobody",
+        "noDue": "No due date",
+        "field": {
+          "title": "Title",
+          "assignee": "Assignee",
+          "due": "Due"
+        },
+        "fromTo": "{before} → {after}",
+        "onBoard": "On the board as “{title}”, which stays as it is.",
+        "openTask": "Open task",
+        "origins": {
+          "live": "Live captions",
+          "final": "From the recording",
+          "edit": "Corrected copy"
+        }
+      },
+      "heardAt": "Heard at {time}: open the transcript"
+    },
+    "transcript": {
+      "title": "Transcript",
+      "empty": "Nothing has been transcribed yet.",
+      "unknown": "Unknown speaker",
+      "version": "Transcript version",
+      "read": "read",
+      "choose": "Read this version",
+      "chosen": "Everyone now reads this version.",
+      "origins": {
+        "live": "Live captions ({lines, plural, one {# line} other {# lines}})",
+        "final": "From the recording ({lines, plural, one {# line} other {# lines}})",
+        "edit": "Corrected copy ({lines, plural, one {# line} other {# lines}})"
+      },
+      "sourceGone": "The line this link points at is no longer in the transcript.",
+      "recordingGap": "For about {minutes, plural, one {# minute} other {# minutes}} of the call nothing was recorded, so this transcript misses what was said then.",
+      "conflict": "The meeting changed meanwhile. Your change is kept: save it again.",
+      "whoIs": "Who is this?",
+      "correct": "Correct this line",
+      "corrected": "Line corrected.",
+      "speaker": "Speaker",
+      "text": "Text",
+      "cancel": "Cancel",
+      "save": "Save",
+      "whoIsHint": "Every line “{speaker}” said takes this name.",
+      "name": "Name",
+      "email": "E-mail (links them to their account)",
+      "named": "Speaker named."
+    },
+    "chat": {
+      "someone": "Someone",
+      "answering": "The agent is answering…",
+      "notSent": "The reply could not be posted in the call.",
+      "empty": "Nothing was written in the call's chat."
+    },
+    "bot": {
+      "title": "Bot",
+      "name": "Name",
+      "captions": "Captions",
+      "recording": "Audio recording",
+      "answers": "Answers in chat",
+      "on": "On",
+      "off": "Off"
+    },
+    "participants": {
+      "invited": "Invited",
+      "invitedHint": "On the invitation; not known to have joined",
+      "member": "Member",
+      "count": "{count, plural, one {# person} other {# people}}"
+    },
+    "owner": {
+      "project": "Project",
+      "noProject": "No project",
+      "currentProject": "Its current project",
+      "suggested": "The assistant suggests {name}",
+      "accept": "Accept",
+      "rememberForSeries": "Also for this series' later meetings",
+      "inSeries": "Part of a series: later meetings read this one as the previous.",
+      "leaveSeries": "Take out of series",
+      "unshare": "Stop sharing with {name}",
+      "recognized": "Recognized in the call",
+      "noNotes": "No notes yet.",
+      "noteTitle": "Title",
+      "noteText": "Note",
+      "noteHint": "An agenda or context the next summary reads.",
+      "addNote": "Add note",
+      "removeNote": "Remove {title}",
+      "kinds": {
+        "note": "Note",
+        "file": "File",
+        "meeting": "Earlier meeting"
+      },
+      "assistant": "Instructions for the assistant",
+      "instructions": "Instructions for this meeting",
+      "save": "Save instructions",
+      "saved": "Saved; the next summary uses it.",
+      "inherited": "Already given for the project or series:",
+      "instructionsHint": "What the summary should look for, cover or leave out. Applied with the project's and the series' instructions.",
+      "series": "Series",
+      "recurring": "Recurring",
+      "add": "Add instructions",
+      "cancel": "Cancel",
+      "alsoFollowing": "{count, plural, one {Also following # instruction from the project or series} other {Also following # instructions from the project or series}}",
+      "restrictedLink": "Only people who already have access can open this link. Project members may also have access."
+    },
+    "page": {
+      "openCall": "Open call",
+      "ask": "Ask an agent",
+      "leave": "Leave call",
+      "left": "The bot is leaving the call",
+      "delete": "Delete",
+      "tabs": {
+        "summary": "Summary",
+        "transcript": "Transcript",
+        "chat": "Chat",
+        "files": "Files",
+        "history": "History"
+      },
+      "since": "{day} · since {time}",
+      "notJoined": "The bot could not join",
+      "unanswered": "Nobody answered the bot’s request in time. Check that the host is in the call before trying again.",
+      "denied": "The bot was not admitted. Ask the host to allow it or choose a different way to join.",
+      "resend": "Send another bot"
+    },
+    "erase": {
+      "title": "Delete from this meeting",
+      "description": "Choose what to delete for good. Each part goes alone, and the meeting stays unless you delete everything.",
+      "parts": {
+        "audio": {
+          "label": "Recording",
+          "hint": "The call's audio. The transcript made from it stays."
+        },
+        "transcript": {
+          "label": "Transcript and chat",
+          "hint": "Every transcript version, the call's chat and the corrections made to them."
+        },
+        "summary": {
+          "label": "Summaries and action items",
+          "hint": "Every summary, its action items, and the decisions it kept in memory."
+        },
+        "records": {
+          "label": "Participants and attachments",
+          "hint": "Who was there and their speaker names, attached notes and files, and title or project changes."
+        }
+      },
+      "everything": {
+        "label": "Everything",
+        "hint": "The whole meeting, for everyone it was shared with."
+      },
+      "alreadyDeleted": "Already deleted",
+      "nothingKept": "Nothing kept",
+      "deletedParts": "Deleted",
+      "cancel": "Cancel",
+      "submit": "Delete selected",
+      "submitAll": "Delete meeting",
+      "deleted": "Deleted from the meeting",
+      "deletedAll": "Meeting deleted",
+      "staysTitle": "Deleting does not reach what was copied or linked elsewhere:",
+      "stays": {
+        "tasks": "Tasks already added to a task board stay there.",
+        "asked": "A chat opened with Ask an agent keeps what it was given about this meeting.",
+        "notifications": "Notifications already sent about the meeting stay.",
+        "calendar": "The calendar entry the bot was sent from, and a series you follow, keep the call's title.",
+        "backups": "Backups of this deployment keep copies until they expire."
+      },
+      "deletedTitle": "Meeting deleted",
+      "deletedBody": "Its transcript, summaries and records are gone. Its recorded audio is removed from file storage after that, which can take a moment.",
+      "backToMeetings": "Back to meetings"
+    },
+    "history": {
+      "title": "Changes",
+      "change": "{before} → {after}",
+      "kinds": {
+        "line": "Line corrected",
+        "speaker": "Speaker named",
+        "title": "Title changed",
+        "project": "Project changed",
+        "version": "Transcript version chosen",
+        "summary": "Summary edited",
+        "summary_version": "Summary chosen",
+        "series": "Taken out of its series"
+      },
+      "empty": "No changes yet."
+    },
+    "fileRemoval": {
+      "removing": {
+        "meeting": "The meeting from {date} is deleted. Its recorded audio is still being removed from file storage.",
+        "recording": "The recording of the meeting from {date} is deleted. Its files are still being removed from file storage."
+      },
+      "done": {
+        "meeting": "The meeting from {date} is deleted, and its recorded audio is gone from file storage.",
+        "recording": "The recording of the meeting from {date} is deleted, and its files are gone from file storage."
+      },
+      "failed": {
+        "meeting": "The meeting from {date} is deleted, but its recorded audio is still in file storage: removing it failed. Try again to finish deleting it.",
+        "recording": "The recording of the meeting from {date} is deleted, but its files are still in file storage: removing them failed. Try again to finish deleting it."
+      },
+      "retry": "Try again"
+    },
+    "columns": {
+      "meeting": "Meeting",
+      "status": "Status",
+      "lines": "Lines",
+      "duration": "Bot in call",
+      "date": "Date"
+    },
+    "platform": {
+      "google_meet": "Google Meet",
+      "teams": "Microsoft Teams"
+    },
+    "sharedWithYou": "Shared with you",
+    "minutes": "{count, plural, one {# min} other {# min}}",
+    "open": "Open {name}",
+    "sinceLast": {
+      "title": "Since the last meeting",
+      "due": "due {date}",
+      "changed": {
+        "title": "title changed",
+        "assignee": "assignee changed",
+        "due": "due date changed"
+      },
+      "states": {
+        "open": "Still open",
+        "done": "Done",
+        "cancelled": "Cancelled",
+        "changed": "Changed",
+        "suggested": "Not added"
+      }
+    },
+    "account": {
+      "title": "Google Meet account",
+      "description": "Use a dedicated Google account for all Meet bots in this organization. Members can still send a guest. Calendar access is separate.",
+      "steps": "Sign in with the bot’s account. On meet.google.com, confirm that you want to share it with the organization.",
+      "connected": "The organization’s Google Meet account is connected.",
+      "unavailable": "A sign-in browser must be configured on this deployment.",
+      "connect": "Connect account",
+      "disconnect": "Disconnect",
+      "confirm": "Queued bots using this account will stop. Bots already in a call will stay until they leave.",
+      "confirmRemove": "Disconnect account",
+      "removed": "Google Meet account disconnected",
+      "remember": "Save the signed-in account for Google Meet bots across this organization"
+    }
   }
 }

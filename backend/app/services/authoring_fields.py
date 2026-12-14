@@ -103,6 +103,7 @@ REACHES_OUTSIDE = frozenset(
         "google_calendar",
         "google_docs",
         "google_drive",
+        "google_meet",
         "google_sheets",
         "google_slides",
         "imap_mail",

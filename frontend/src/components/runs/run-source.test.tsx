@@ -61,6 +61,13 @@ describe("RunSourceTag", () => {
       "/rag/kb-1?tab=gaps",
     ],
     [
+      "a meeting summarized",
+      run({ origin: origin({ kind: "meeting_summary", meeting_id: "meeting-1" }) }),
+      "Meeting summary",
+      "Open the meeting",
+      "/meetings/meeting-1",
+    ],
+    [
       "cases written",
       run({ origin: origin({ kind: "test_questions", dataset_id: "ds-1" }) }),
       "Test questions",

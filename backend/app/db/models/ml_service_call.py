@@ -53,11 +53,11 @@ class MLCallStatus(StrEnum):
     FAILED = "failed"
 
 
-TranscriptionSurface = Literal["chat", "channel", "api", "hosted", "widget"]
+TranscriptionSurface = Literal["chat", "channel", "api", "hosted", "widget", "meeting"]
 """Where a transcription arrived: dictation in `/chat`, a channel bot's voice
-note, `POST /ml/audio/transcriptions`, or a visitor dictating on a hosted page or
-in a website widget. A string column rather than an enum, which is how the last
-two joined without a migration."""
+note, `POST /ml/audio/transcriptions`, a visitor dictating on a hosted page or
+in a website widget, or a minute of a meeting bot's recording. A string column
+rather than an enum, which is how the last three joined without a migration."""
 
 
 class MLServiceCall(Base, TimestampMixin):

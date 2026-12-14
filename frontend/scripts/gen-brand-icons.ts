@@ -162,6 +162,7 @@ const BRANDS: Readonly<Record<string, Source>> = {
   googleads: logos("google-ads"),
   googlecalendar: simple("googlecalendar"),
   googlechat: simple("googlechat"),
+  googlemeet: simple("googlemeet"),
   googleclassroom: simple("googleclassroom"),
   googlecloud: logos("google-cloud"),
   googledocs: simple("googledocs"),

@@ -1094,7 +1094,8 @@
       "classifier": "Classificador de lacunas",
       "improver": "Assistente de criação",
       "extractor": "Extrator de chaves",
-      "coverage": "Cobertura de fontes"
+      "coverage": "Cobertura de fontes",
+      "summarizer": "Assistente de reuniões"
     },
     "productionOn": "produção na v{version}",
     "productionWaiting": "produção na v{version} (aguardando avaliações)",
@@ -1126,7 +1127,9 @@
       "extractor": "Extrator de chaves padrão",
       "extractorHint": "Lista os fatos das respostas de referência de cada dataset para as verificações de chaves.",
       "coverage": "Cobertura de fontes padrão",
-      "coverageHint": "Indica quais chaves de um dataset nenhuma das fontes de um agente contém."
+      "coverageHint": "Indica quais chaves de um dataset nenhuma das fontes de um agente contém.",
+      "summarizer": "Assistente de reuniões padrão",
+      "summarizerHint": "Resume as reuniões de cada membro e lista as ações combinadas."
     },
     "guardsSaved": "Guardas salvas",
     "failedGuards": "Não foi possível salvar as guardas",
@@ -2433,7 +2436,12 @@
       "presentedFile": "Ficheiro mostrado",
       "openingPicture": "Abrindo uma imagem",
       "documentPicture": "Imagem do documento",
-      "documentPictureFrom": "{document}, página {page}"
+      "documentPictureFrom": "{document}, página {page}",
+      "meetJoining": "Enviando o anotador para a reunião",
+      "meetStatus": "Verificando o anotador",
+      "meetTranscript": "Lendo a transcrição da reunião",
+      "meetLeaving": "Tirando o anotador da reunião",
+      "meetDeleting": "Excluindo a reunião e sua transcrição"
     },
     "turnWasStopped": "interrompido",
     "unfavourite": "Remover dos favoritos",
@@ -3762,7 +3770,8 @@
           "workflow": "Workflow",
           "proactive": "Proativo",
           "table": "Tabela",
-          "whatsapp": "WhatsApp"
+          "whatsapp": "WhatsApp",
+          "meeting": "Reunião"
         },
         "title": "De onde vêm as execuções",
         "description": "De onde vêm as execuções: chat web, API, canais.",
@@ -4207,6 +4216,22 @@
         "empty": "Ainda não há fontes de eventos",
         "active": "Ativas",
         "paused": "Pausadas"
+      },
+      "upcoming-meetings": {
+        "title": "Próximas reuniões",
+        "description": "As próximas chamadas nas suas agendas e se um bot entra nelas.",
+        "untitled": "{platform, select, google_meet {Chamada do Google Meet} teams {Chamada do Teams} other {Chamada}}",
+        "botGoes": "Bot entra",
+        "noBot": "Sem bot",
+        "noCalendar": {
+          "title": "Nenhuma agenda ligada",
+          "description": "Ligue a sua conta Google ou Microsoft em Integrações."
+        },
+        "empty": {
+          "title": "Sem chamadas esta semana",
+          "description": "As chamadas com um link do Google Meet ou do Teams aparecem aqui."
+        },
+        "partial": "Alguns dos seus calendários não puderam ser lidos, então podem faltar chamadas."
       }
     },
     "edit": {
@@ -5640,6 +5665,7 @@
     "loadingPage": "Abrindo a página",
     "tables": "Tabelas",
     "inbox": "Caixa de entrada",
+    "meetings": "Reuniões",
     "inboxCount": "{count, plural, =1 {1 aguardando} other {# aguardando}}",
     "blobby": "Blobby",
     "desktopApp": "App para desktop",
@@ -7188,6 +7214,18 @@
         "title": "Abrir o formulário de memória",
         "body": "Descreva o facto e, se necessário, indique um valor tipado ou uma data de vigência.",
         "absent": "Abra a lista de factos pessoais ou mude para uma biblioteca da organização que possa editar."
+      },
+      "meetings-list": {
+        "title": "As suas reuniões",
+        "body": "Todas as chamadas em que um bot esteve por si, com resumo, decisões, tarefas e transcrição."
+      },
+      "meetings-send": {
+        "title": "Enviar um bot",
+        "body": "Cole um link do Google Meet ou do Teams e escolha o agente cujo bot entra."
+      },
+      "meetings-calendar-tab": {
+        "title": "Chamadas na sua agenda",
+        "body": "As chamadas da semana nas agendas ligadas. Envie um bot para uma, ou defina uma regra que o envia sozinha."
       }
     },
     "chooseLanguage": "Idioma",
@@ -7886,7 +7924,8 @@
         "memory": "Memória do agente",
         "knowledge_documents": "Documentos enviados",
         "audit": "Trilha de auditoria",
-        "artifacts": "Aplicativos publicados e suas versões"
+        "artifacts": "Aplicativos publicados e suas versões",
+        "meetings": "Reuniões, as suas transcrições, resumos e gravações"
       },
       "keepForEver": "Sem limite",
       "customPeriod": "Personalizado…",
@@ -9350,7 +9389,8 @@
           "knowledge_gaps": "Lacunas de conhecimento",
           "test_questions": "Perguntas de teste",
           "key_drafts": "Rascunhos de chave",
-          "key_coverage": "Cobertura de chaves"
+          "key_coverage": "Cobertura de chaves",
+          "meeting_summary": "Resumo da reunião"
         },
         "open": {
           "openEvalRun": "Abrir a execução de avaliação",
@@ -9358,7 +9398,8 @@
           "openAgent": "Abrir o agente",
           "openTopic": "Abrir o tema",
           "openGaps": "Abrir as lacunas de conhecimento",
-          "openDataset": "Abrir o dataset"
+          "openDataset": "Abrir o dataset",
+          "openMeeting": "Abrir a reunião"
         }
       },
       "surfaceSms": "SMS",
@@ -9417,7 +9458,8 @@
       "surfaceWhatsapp": "WhatsApp",
       "undeliveredOther": "Esta resposta não foi entregue.",
       "undeliveredWindowNoTemplate": "Resposta não entregue. A janela de 24 horas do WhatsApp encerrou e não há um modelo de resposta tardia configurado.",
-      "undeliveredWindowTemplateFailed": "Resposta não entregue. A janela de 24 horas do WhatsApp encerrou e não foi possível enviar a mensagem com o modelo de resposta tardia."
+      "undeliveredWindowTemplateFailed": "Resposta não entregue. A janela de 24 horas do WhatsApp encerrou e não foi possível enviar a mensagem com o modelo de resposta tardia.",
+      "surfaceMeeting": "Reunião"
     },
     "sandboxes": {
       "noAccess": "Sem acesso às conexões de sandbox",
@@ -9913,6 +9955,7 @@
         "agent": "Execuções de agentes",
         "eval": "Execuções de avaliação",
         "ingest": "Ingestão",
+        "meeting": "Bots de reunião",
         "system": "Sistema",
         "workflow": "Fluxos de trabalho"
       },
@@ -16139,6 +16182,14 @@
       "needs": "Um endpoint telefônico Twilio configurado; consentimento de contato separado, orçamento disponível e horário fora do período de silêncio.",
       "never": "Nunca autentica quem liga com base no identificador de chamada, não disca um número arbitrário, não rediscar um envio incerto nem amplia o limite da chamada original."
     },
+    "google_meet": {
+      "name": "Anotador de reuniões",
+      "does": "Envia um convidado visível para uma chamada do Google Meet ou do Microsoft Teams que guarda as legendas ao vivo como transcrição, grava o áudio para transcrever quando configurado, mostra o avatar do agente e pode responder a perguntas no chat.",
+      "example1": "Entre na minha reunião diária das 10:00 e resuma-a depois",
+      "example2": "Faça anotações em uma chamada com um cliente e liste as ações",
+      "needs": "O navegador da sandbox, configurado por um administrador. Normalmente o organizador precisa admitir o convidado.",
+      "never": "Nunca fala nem compartilha a tela, e só entra por um link que recebeu. No chat, avisa que a chamada está sendo transcrita e se o áudio é gravado, e só responde a perguntas quando o agente pode."
+    },
     "monitor": {
       "name": "Monitorar um comando",
       "does": "Inicia um comando de longa duração - um observador de testes, o acompanhamento de logs, uma consulta de CI - e informa ao agente sobre a nova saída à medida que ela aparece, para que ele não precise ficar consultando.",
@@ -17648,6 +17699,36 @@
       "disabled_tools": {
         "description": "IDs estáveis das ferramentas que esta capability não deve oferecer.",
         "title": "Ferramentas desativadas"
+      }
+    },
+    "google_meet": {
+      "guest_name": {
+        "title": "Nome do convidado",
+        "description": "O nome com que o bot pede para entrar e que todos na chamada veem. Vazio, entra com o nome do agente."
+      },
+      "max_duration_minutes": {
+        "title": "Permanência máxima (minutos)",
+        "description": "O bot sai após este tempo mesmo que a chamada continue. Vale o limite da implantação quando for menor."
+      },
+      "lobby_timeout_seconds": {
+        "title": "Tempo limite na sala de espera (segundos)",
+        "description": "Quanto tempo o bot espera que o organizador o admita antes de desistir."
+      },
+      "caption_language": {
+        "title": "Idioma das legendas",
+        "description": "Somente Google Meet: o idioma falado como as configurações de legendas do Meet o nomeiam, por exemplo Polish ou German. Vazio mantém o padrão do Meet, inglês. As legendas do Teams mantêm o idioma falado definido para a reunião."
+      },
+      "record_audio": {
+        "title": "Gravar áudio para transcrição",
+        "description": "Guarda o áudio da chamada durante alguns dias para o transcrever com a conversão de voz em texto da organização: em direto quando a chamada não mostra legendas e mais uma vez depois de terminar. Desativado, a transcrição são apenas as legendas em direto."
+      },
+      "answer_in_chat": {
+        "title": "Responder a perguntas no chat da chamada",
+        "description": "Qualquer participante pode mencionar o bot no chat. Todos veem a resposta. O agente usa as legendas e o chat da chamada sem acesso a ferramentas ou contas pessoais. O custo de cada resposta é cobrado do membro que enviou o bot."
+      },
+      "show_avatar": {
+        "title": "Mostrar o avatar do agente",
+        "description": "A câmara do bot mostra o avatar animado do agente e o que o bot está a fazer: à espera de entrar, a ouvir, a pensar ou a responder no chat. Desligado, a câmara fica desligada."
       }
     }
   },
@@ -31857,5 +31938,456 @@
     "unexpectedEnd": "Linha {line}, coluna {column}: o JSON termina cedo demais. Um colchete, chave ou aspa não foi fechado.",
     "unexpectedCharacter": "Linha {line}, coluna {column}: caractere inesperado.",
     "format": "Formatar JSON"
+  },
+  "meetings": {
+    "title": "Reuniões",
+    "description": "Chamadas em que os bots dos seus agentes estiveram: o resumo, as decisões, as tarefas e a transcrição.",
+    "sendBot": "Enviar bot",
+    "untitled": "{platform, select, google_meet {Chamada do Google Meet} teams {Chamada do Teams} other {Chamada}}",
+    "count": "{count, plural, one {# reunião} other {# reuniões}}",
+    "lines": "{count, plural, one {# linha} other {# linhas}}",
+    "loadMore": "Carregar mais",
+    "emptyTitle": "Ainda não há reuniões",
+    "emptyBody": "Envie um bot para um link do Google Meet ou do Teams, ou deixe-o entrar nas chamadas da sua agenda.",
+    "defaultAgent": "Agente AgenticOS",
+    "tabs": {
+      "meetings": "Reuniões",
+      "calendar": "Agenda"
+    },
+    "status": {
+      "joining": "A entrar",
+      "waiting": "Na sala de espera",
+      "in_call": "Na chamada",
+      "ended": "Terminada",
+      "failed": "Falhou"
+    },
+    "send": {
+      "title": "Enviar um bot para uma chamada",
+      "description": "O bot transcreve a chamada e depois cria um resumo.",
+      "url": "Link da chamada",
+      "agent": "Agente",
+      "behaviour": "Todos na chamada veem o bot. As configurações do agente controlam a gravação de áudio e as respostas no chat. As respostas usam seu orçamento.",
+      "cancel": "Cancelar",
+      "submit": "Enviar bot",
+      "sent": "O bot está a caminho",
+      "readiness": {
+        "title": "Antes de enviar",
+        "sandbox": {
+          "browser_disabled": "Os bots de reunião precisam do navegador do sandbox, que esta implantação não ativou. Peça a um administrador para ativá-lo.",
+          "no_host": "Não há um host de sandbox para executar o bot. Peça a um administrador para configurar uma conexão sandboxd.",
+          "not_sandboxd": "A conexão de sandbox padrão não é um host sandboxd. Peça a um administrador para tornar um host sandboxd o padrão."
+        },
+        "workers": {
+          "none": "Nenhum worker está executando bots de reunião agora, então o bot espera na fila até que um comece. Peça a um administrador para dar o pool meeting a um worker."
+        },
+        "capacity": {
+          "organization_full": "Sua organização já tem {limit} bots em chamadas. Envie este quando uma chamada terminar.",
+          "deployment_full": "Esta implantação já executa {limit} bots em chamadas. Tente de novo mais tarde."
+        },
+        "agent": {
+          "not_published": "Publique este agente antes que ele envie um bot.",
+          "invalid_settings": "Este agente foi publicado com configurações de reunião que não são mais válidas. Publique-o de novo com configurações válidas."
+        },
+        "speech_to_text": {
+          "none": "Nenhuma conversão de fala em texto está configurada, por isso os minutos sem legendas ficam sem texto e a chamada não é transcrita de novo depois. Configure-a para a organização ou para este agente."
+        },
+        "organizationVoice": "Fala para texto da organização",
+        "agentVoice": "Fala para texto do agente"
+      },
+      "project": "Projeto",
+      "noProject": "Sem projeto",
+      "projectHint": "O resumo, as tarefas e os ficheiros vão para o projeto, e os membros podem lê-los.",
+      "instructions": "Instruções para o assistente",
+      "instructionsHint": "Opcional: o que o resumo deve procurar, cobrir ou deixar de fora.",
+      "joinAs": "Entrar como",
+      "organization": "Conta da organização",
+      "guest": "Convidado",
+      "guestHint": "O bot pedirá para entrar como convidado. O anfitrião talvez precise aprovar a entrada."
+    },
+    "calendar": {
+      "title": "A seguir",
+      "count": "{count, plural, one {# chamada esta semana} other {# chamadas esta semana}}",
+      "noCalendarTitle": "Nenhuma agenda ligada",
+      "noCalendarBody": "Ligue a sua conta Google ou Microsoft para ver as suas chamadas e enviar-lhes um bot.",
+      "connect": "Ligar uma conta",
+      "failedRead": "Não foi possível ler algumas agendas",
+      "readPartly": "{count, plural, one {Um calendário tem} other {# calendários têm}} mais chamadas do que uma leitura abrange, por isso algumas chamadas posteriores podem faltar aqui e não receber bot da sua regra.",
+      "emptyTitle": "Sem chamadas esta semana",
+      "emptyBody": "As chamadas com um link do Google Meet ou do Teams aparecem aqui.",
+      "rule": "Enviar um bot sozinho para",
+      "agent": "Do agente",
+      "saved": "Regra da agenda guardada",
+      "rules": {
+        "off": "Nenhuma chamada",
+        "all": "Todas as chamadas",
+        "not_one_on_one": "Todas as chamadas exceto as individuais",
+        "selected": "As séries que eu escolher"
+      },
+      "when": "{start} · {count, plural, =0 {sem convidados} one {# convidado} other {# convidados}}",
+      "standing": {
+        "scheduled": "Bot agendado",
+        "sent": "Bot enviado",
+        "skipped": "Ignorada",
+        "cancelled": "Cancelada",
+        "failed": "Falhou",
+        "ruleSends": "Bot agendado",
+        "declined": "Recusada",
+        "callCancelled": "Cancelada pelo organizador"
+      },
+      "followSeries": "Seguir série",
+      "unfollowSeries": "Deixar de seguir",
+      "openMeeting": "Abrir reunião",
+      "skip": "Ignorar",
+      "send": "Enviar bot",
+      "noneRead": "Nenhum dos seus calendários pôde ser lido",
+      "connectDialog": {
+        "title": "Conectar um calendário",
+        "body": "As chamadas dele aparecem aqui, e um bot pode entrar nelas. Só o calendário é lido.",
+        "google": "Google Agenda",
+        "microsoft": "Calendário do Outlook",
+        "connect": "Conectar"
+      }
+    },
+    "summary": {
+      "title": "Resumo",
+      "addClear": "{count, plural, one {Adicionar a tarefa clara} other {Adicionar as # tarefas claras}}",
+      "pendingLive": "O resumo é escrito quando a chamada termina.",
+      "none": "Esta reunião não tem resumo.",
+      "failed": "Não foi possível escrever o resumo.",
+      "writing": "A escrever o resumo…",
+      "decisions": "Decisões",
+      "tasks": "Tarefas",
+      "tasksAdded": "{count, plural, one {# tarefa adicionada} other {# tarefas adicionadas}}",
+      "due": "prazo {date}",
+      "dismiss": "Descartar",
+      "editTask": "Editar tarefa",
+      "taskTitle": "Tarefa",
+      "taskOwner": "Quem assume",
+      "taskDue": "Prazo",
+      "addTask": "Adicionar tarefa",
+      "openTask": "Abrir no quadro",
+      "taskGone": "Removida do quadro",
+      "state": {
+        "added": "Adicionada",
+        "dismissed": "Descartada"
+      },
+      "held": {
+        "transcript_incomplete": "Escrito a partir das legendas ao vivo porque a gravação não pôde ser transcrita. As decisões não foram guardadas na memória: verifique-o antes de adicionar as tarefas.",
+        "changed": "A reunião mudou enquanto este resumo era escrito, por isso as decisões não foram guardadas na memória. Verifique-o ou peça um novo."
+      },
+      "transcription": {
+        "failed": "Não foi possível transcrever a gravação: {error}",
+        "unknown": "nenhum motivo foi informado.",
+        "unavailable": "A gravação não foi transcrita após a chamada, então as legendas ao vivo são a transcrição.",
+        "again": "Transcrever novamente",
+        "queued": "A gravação está sendo transcrita novamente."
+      },
+      "version": "Versão do resumo",
+      "read": "lido",
+      "choose": "Ler este resumo",
+      "chosen": "Todos leem agora este resumo.",
+      "compare": "Comparar",
+      "compareOff": "Parar de comparar",
+      "compareRead": "O resumo lido",
+      "edit": "Editar",
+      "again": "Resumir de novo",
+      "requested": "Outro resumo está sendo escrito.",
+      "origins": {
+        "assistant": "#{number} pelo assistente",
+        "edit": "#{number} editado"
+      },
+      "statuses": {
+        "queued": "na fila",
+        "running": "sendo escrito",
+        "failed": "falhou"
+      },
+      "attempt": {
+        "ready": "O resumo #{number} está pronto. Ele só é lido quando você o escolher.",
+        "open": "Ver",
+        "writing": "Outro resumo está sendo escrito.",
+        "failed": "Não foi possível escrever o resumo mais recente: {error}",
+        "retry": "Tentar de novo"
+      },
+      "body": "Resumo",
+      "decisionsEdit": "Decisões, uma por linha",
+      "cancel": "Cancelar",
+      "save": "Salvar",
+      "saved": "Resumo salvo.",
+      "conflict": "A reunião mudou enquanto isso. Seu texto foi mantido: salve-o de novo.",
+      "source": "Mostrar na transcrição",
+      "deliveries": {
+        "title": "Entregue automaticamente",
+        "effects": {
+          "notification": "Notificação",
+          "memory": "Memória"
+        },
+        "delivered": {
+          "notification": "Você foi notificado",
+          "memory": "Decisões guardadas na memória"
+        },
+        "failed": "Falhou: {detail}",
+        "skipped": {
+          "no_memory": "Não guardado: nenhum agente para lembrá-las, ou você não pode editar o projeto"
+        },
+        "retry": "Tentar de novo",
+        "retried": "Entregue de novo"
+      },
+      "comparison": {
+        "failed": "Não foi possível comparar os resumos.",
+        "loading": "Comparando…",
+        "transcript": "Transcrição: {before} → {after}",
+        "transcriptSame": "As duas transcrições dizem o mesmo.",
+        "moreLines": "{count, plural, one {mais # linha alterada} other {mais # linhas alteradas}}",
+        "decisions": "Decisões",
+        "sameDecisions": "Os dois têm as mesmas decisões.",
+        "change": {
+          "added": "Adicionado",
+          "removed": "Removido",
+          "changed": "Alterado"
+        },
+        "keptDecisions": "{count, plural, one {# decisão em ambos} other {# decisões em ambos}}",
+        "tasks": "Tarefas",
+        "sameTasks": "{count, plural, =0 {Nenhum tem tarefas.} one {# tarefa ouvida igual em ambos.} other {# tarefas ouvidas iguais em ambos.}}",
+        "boardKept": "Escolher um resumo nunca altera uma tarefa que já está no quadro: ela fica como as pessoas a deixaram.",
+        "line": "Linha {line}",
+        "nobody": "Ninguém",
+        "noDue": "Sem prazo",
+        "field": {
+          "title": "Título",
+          "assignee": "Responsável",
+          "due": "Prazo"
+        },
+        "fromTo": "{before} → {after}",
+        "onBoard": "No quadro como “{title}”, e assim fica.",
+        "openTask": "Abrir tarefa",
+        "origins": {
+          "live": "Legendas ao vivo",
+          "final": "Da gravação",
+          "edit": "Cópia corrigida"
+        }
+      },
+      "heardAt": "Dito às {time}: abrir a transcrição"
+    },
+    "transcript": {
+      "title": "Transcrição",
+      "empty": "Ainda nada foi transcrito.",
+      "unknown": "Orador desconhecido",
+      "version": "Versão da transcrição",
+      "read": "lida",
+      "choose": "Ler esta versão",
+      "chosen": "Todos leem agora esta versão.",
+      "origins": {
+        "live": "Legendas ao vivo ({lines, plural, one {# linha} other {# linhas}})",
+        "final": "Da gravação ({lines, plural, one {# linha} other {# linhas}})",
+        "edit": "Cópia corrigida ({lines, plural, one {# linha} other {# linhas}})"
+      },
+      "sourceGone": "A linha para a qual este link aponta não está mais na transcrição.",
+      "recordingGap": "Durante cerca de {minutes, plural, one {# minuto} other {# minutos}} da chamada nada foi gravado, por isso falta nesta transcrição o que foi dito nesse período.",
+      "conflict": "A reunião mudou enquanto isso. Sua alteração foi mantida: salve-a de novo.",
+      "whoIs": "Quem é?",
+      "correct": "Corrigir esta linha",
+      "corrected": "Linha corrigida.",
+      "speaker": "Orador",
+      "text": "Texto",
+      "cancel": "Cancelar",
+      "save": "Salvar",
+      "whoIsHint": "Cada linha de “{speaker}” recebe este nome.",
+      "name": "Nome",
+      "email": "E-mail (vincula à conta da pessoa)",
+      "named": "Orador nomeado."
+    },
+    "chat": {
+      "someone": "Alguém",
+      "answering": "O agente está a responder…",
+      "notSent": "Não foi possível publicar a resposta na chamada.",
+      "empty": "Nada foi escrito no chat da chamada."
+    },
+    "bot": {
+      "title": "Bot",
+      "name": "Nome",
+      "captions": "Legendas",
+      "recording": "Gravação de áudio",
+      "answers": "Respostas no chat",
+      "on": "Ligado",
+      "off": "Desligado"
+    },
+    "participants": {
+      "invited": "Convidado",
+      "invitedHint": "No convite; não se sabe se entrou",
+      "member": "Membro",
+      "count": "{count, plural, one {# pessoa} other {# pessoas}}"
+    },
+    "owner": {
+      "project": "Projeto",
+      "noProject": "Sem projeto",
+      "currentProject": "O projeto atual",
+      "suggested": "O assistente sugere {name}",
+      "accept": "Aceitar",
+      "rememberForSeries": "Também para as próximas reuniões desta série",
+      "inSeries": "Parte de uma série: as próximas reuniões leem esta como a anterior.",
+      "leaveSeries": "Tirar da série",
+      "unshare": "Parar de compartilhar com {name}",
+      "recognized": "Reconhecidos na chamada",
+      "noNotes": "Ainda sem notas.",
+      "noteTitle": "Título",
+      "noteText": "Nota",
+      "noteHint": "Uma pauta ou contexto que o próximo resumo lê.",
+      "addNote": "Adicionar nota",
+      "removeNote": "Remover {title}",
+      "kinds": {
+        "note": "Nota",
+        "file": "Arquivo",
+        "meeting": "Reunião anterior"
+      },
+      "assistant": "Instruções para o assistente",
+      "instructions": "Instruções para esta reunião",
+      "save": "Guardar instruções",
+      "saved": "Salvo; o próximo resumo usa isso.",
+      "inherited": "Já definidas para o projeto ou a série:",
+      "instructionsHint": "O que o resumo deve procurar, cobrir ou deixar de fora. Aplica-se com as instruções do projeto e da série.",
+      "series": "Série",
+      "recurring": "Recorrente",
+      "add": "Adicionar instruções",
+      "cancel": "Cancelar",
+      "alsoFollowing": "{count, plural, one {Também segue # instrução do projeto ou da série} other {Também segue # instruções do projeto ou da série}}",
+      "restrictedLink": "Só quem já tem acesso pode abrir este link. Os membros do projeto também podem ter acesso."
+    },
+    "page": {
+      "openCall": "Abrir chamada",
+      "ask": "Perguntar a um agente",
+      "leave": "Sair da chamada",
+      "left": "O bot está a sair da chamada",
+      "delete": "Eliminar",
+      "tabs": {
+        "summary": "Resumo",
+        "transcript": "Transcrição",
+        "chat": "Chat",
+        "files": "Arquivos",
+        "history": "Histórico"
+      },
+      "since": "{day} · desde {time}",
+      "notJoined": "O bot não conseguiu entrar",
+      "unanswered": "Ninguém respondeu ao pedido do bot a tempo. Verifique se o anfitrião já está na chamada antes de tentar novamente.",
+      "denied": "O bot não foi admitido. Peça ao anfitrião para permitir a entrada ou escolha outra forma de entrar.",
+      "resend": "Enviar outro bot"
+    },
+    "erase": {
+      "title": "Eliminar desta reunião",
+      "description": "Escolha o que eliminar definitivamente. Cada parte é eliminada à parte, e a reunião fica, a menos que elimine tudo.",
+      "parts": {
+        "audio": {
+          "label": "Gravação",
+          "hint": "O áudio da chamada. A transcrição feita a partir dele fica."
+        },
+        "transcript": {
+          "label": "Transcrição e chat",
+          "hint": "Todas as versões da transcrição, o chat da chamada e as correções feitas."
+        },
+        "summary": {
+          "label": "Resumos e tarefas",
+          "hint": "Todos os resumos, as suas tarefas e as decisões guardadas na memória."
+        },
+        "records": {
+          "label": "Participantes e anexos",
+          "hint": "Quem esteve presente e os nomes dos oradores, notas e ficheiros anexados, e alterações de título ou projeto."
+        }
+      },
+      "everything": {
+        "label": "Tudo",
+        "hint": "A reunião inteira, para todos com quem foi partilhada."
+      },
+      "alreadyDeleted": "Já eliminado",
+      "nothingKept": "Nada guardado",
+      "deletedParts": "Eliminado",
+      "cancel": "Cancelar",
+      "submit": "Eliminar seleção",
+      "submitAll": "Eliminar reunião",
+      "deleted": "Eliminado da reunião",
+      "deletedAll": "Reunião eliminada",
+      "staysTitle": "A exclusão não alcança o que foi copiado ou vinculado em outro lugar:",
+      "stays": {
+        "tasks": "Tarefas já adicionadas a um quadro de tarefas continuam lá.",
+        "asked": "Um chat aberto com Perguntar a um agente mantém o que recebeu sobre esta reunião.",
+        "notifications": "As notificações já enviadas sobre a reunião continuam.",
+        "calendar": "O evento da agenda de onde o bot foi enviado, e uma série que você segue, mantêm o título da chamada.",
+        "backups": "Os backups desta implantação mantêm cópias até expirarem."
+      },
+      "deletedTitle": "Reunião excluída",
+      "deletedBody": "A transcrição, os resumos e os registros foram excluídos. O áudio gravado é removido do armazenamento de arquivos em seguida, o que pode levar um momento.",
+      "backToMeetings": "Voltar às reuniões"
+    },
+    "history": {
+      "title": "Alterações",
+      "change": "{before} → {after}",
+      "kinds": {
+        "line": "Linha corrigida",
+        "speaker": "Orador nomeado",
+        "title": "Título alterado",
+        "project": "Projeto alterado",
+        "version": "Versão da transcrição escolhida",
+        "summary": "Resumo editado",
+        "summary_version": "Resumo escolhido",
+        "series": "Retirada da série"
+      },
+      "empty": "Nenhuma alteração ainda."
+    },
+    "fileRemoval": {
+      "removing": {
+        "meeting": "A reunião de {date} foi excluída. O áudio gravado ainda está sendo removido do armazenamento de arquivos.",
+        "recording": "A gravação da reunião de {date} foi excluída. Os arquivos ainda estão sendo removidos do armazenamento de arquivos."
+      },
+      "done": {
+        "meeting": "A reunião de {date} foi excluída, e o áudio gravado não está mais no armazenamento de arquivos.",
+        "recording": "A gravação da reunião de {date} foi excluída, e os arquivos não estão mais no armazenamento de arquivos."
+      },
+      "failed": {
+        "meeting": "A reunião de {date} foi excluída, mas o áudio gravado ainda está no armazenamento de arquivos: a remoção falhou. Tente de novo para concluir a exclusão.",
+        "recording": "A gravação da reunião de {date} foi excluída, mas os arquivos ainda estão no armazenamento de arquivos: a remoção falhou. Tente de novo para concluir a exclusão."
+      },
+      "retry": "Tentar de novo"
+    },
+    "columns": {
+      "meeting": "Reunião",
+      "status": "Estado",
+      "lines": "Linhas",
+      "duration": "Bot na chamada",
+      "date": "Data"
+    },
+    "platform": {
+      "google_meet": "Google Meet",
+      "teams": "Microsoft Teams"
+    },
+    "sharedWithYou": "Partilhada consigo",
+    "minutes": "{count, plural, one {# min} other {# min}}",
+    "open": "Abrir {name}",
+    "sinceLast": {
+      "title": "Desde a última reunião",
+      "due": "prazo {date}",
+      "changed": {
+        "title": "título alterado",
+        "assignee": "responsável alterado",
+        "due": "prazo alterado"
+      },
+      "states": {
+        "open": "Ainda aberta",
+        "done": "Concluída",
+        "cancelled": "Cancelada",
+        "changed": "Alterada",
+        "suggested": "Não adicionada"
+      }
+    },
+    "account": {
+      "title": "Conta do Google Meet",
+      "description": "Use uma conta Google exclusiva para todos os bots do Meet da organização. Os membros também podem enviar um convidado. Conecte o calendário separadamente.",
+      "steps": "Entre na conta do bot. Em meet.google.com, confirme que quer salvar a conta para a organização.",
+      "connected": "A conta do Google Meet da organização está conectada.",
+      "unavailable": "Configure um navegador no servidor para entrar na conta.",
+      "connect": "Conectar conta",
+      "disconnect": "Desconectar",
+      "confirm": "Os bots na fila que usam esta conta não entrarão. Os que já estão em uma chamada permanecerão até saírem.",
+      "confirmRemove": "Desconectar conta",
+      "removed": "Conta do Google Meet desconectada",
+      "remember": "Salvar a conta conectada para os bots do Google Meet de toda a organização"
+    }
   }
 }

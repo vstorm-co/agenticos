@@ -17,6 +17,7 @@ export const RETENTION_CLASSES = [
   "artifacts",
   "memory",
   "knowledge_documents",
+  "meetings",
   "audit",
 ] as const;
 

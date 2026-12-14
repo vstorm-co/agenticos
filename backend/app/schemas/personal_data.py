@@ -1,6 +1,6 @@
 """What a person's own data looks like on the wire."""
 
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any, Literal
 from uuid import UUID
@@ -114,6 +114,188 @@ class OutcomeExport(BaseModel):
     settled_via: str | None
     created_at: datetime
     updated_at: datetime | None
+
+
+class MeetingTranscriptVersionExport(BaseModel):
+    """One pass over the meeting: live, a final pass, or a person's edit of `based_on`."""
+
+    model_config = ConfigDict(from_attributes=True)
+    number: int
+    origin: str
+    status: str
+    provider: str | None
+    model: str | None
+    lines: int
+    based_on: int | None
+    error: str | None
+    created_by_user_id: UUID | None
+    created_at: datetime
+
+
+class MeetingTranscriptLineExport(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    version: int
+    seq: int
+    source: str
+    speaker: str
+    text: str
+    spoken_at: datetime
+
+
+class MeetingParticipantExport(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    name: str
+    email: str | None
+    speaker: str | None
+    user_id: UUID | None
+    source: str
+
+
+class MeetingAttachmentExport(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    kind: str
+    title: str
+    note: str | None
+    chat_file_id: UUID | None
+    linked_meeting_id: UUID | None
+    created_at: datetime
+
+
+class MeetingCorrectionExport(BaseModel):
+    """One edit of the meeting's transcript, speakers, title, project or summary, both sides."""
+
+    model_config = ConfigDict(from_attributes=True)
+    revision: int
+    kind: str
+    target: str | None
+    before: dict[str, JsonValue] | None
+    after: dict[str, JsonValue] | None
+    user_id: UUID | None
+    created_at: datetime
+
+
+class MeetingTaskCandidateExport(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    summary_number: int
+    title: str
+    details: str
+    assignee_name: str | None
+    due_on: date | None
+    line_seq: int | None
+    clear: bool
+    state: str
+    task_id: UUID | None
+    kept_from_summary: int | None = None
+    """The earlier summary whose item added `task_id`: this one was heard as the same task."""
+
+
+class MeetingSummaryExport(BaseModel):
+    """One numbered summary; an edit (`origin` edit) is a copy of `based_on`, with its items."""
+
+    model_config = ConfigDict(from_attributes=True)
+    number: int
+    origin: str
+    status: str
+    transcript_version: int | None
+    based_on: int | None
+    body: str
+    decisions: list[str]
+    decision_lines: list[int | None] = Field(
+        description="The line of `transcript_version` each decision was agreed in, in order"
+    )
+    held: str | None
+    deliveries: list[dict[str, JsonValue]]
+    error: str | None
+    created_at: datetime
+    tasks: list[MeetingTaskCandidateExport] = Field(default_factory=list)
+
+
+class MeetingChatMessageExport(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    seq: int
+    sender: str | None
+    text: str
+    said_at: datetime
+    answer_status: str | None
+    reply: str | None
+    replied_at: datetime | None
+    reply_sent: bool | None
+
+
+class MeetingShareExport(BaseModel):
+    """A member the owner let read the meeting."""
+
+    model_config = ConfigDict(from_attributes=True)
+    user_id: UUID
+    shared_by_user_id: UUID | None
+    created_at: datetime
+
+
+class MeetingCalendarJoinExport(BaseModel):
+    """A call read off their calendar, and whether a bot was sent to it."""
+
+    model_config = ConfigDict(from_attributes=True)
+    organization_id: UUID
+    title: str | None
+    platform: str
+    url: str
+    starts_at: datetime
+    ends_at: datetime
+    attendees: list[dict[str, str]]
+    source: str
+    status: str
+    meeting_id: UUID | None
+    error: str | None
+
+
+class MeetingCalendarSettingsExport(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    organization_id: UUID
+    auto_join: str
+    agent_id: UUID | None
+    series_keys: list[str]
+    synced_at: datetime | None
+
+
+class MeetingExport(BaseModel):
+    """A visit of their meeting bot, with everything kept about it: everyone's words in the call."""
+
+    model_config = ConfigDict(from_attributes=True)
+    id: UUID
+    organization_id: UUID
+    agent_id: UUID | None
+    conversation_id: UUID | None
+    run_id: UUID | None
+    platform: str
+    url: str
+    guest_name: str
+    signed_in: bool
+    caption_language: str | None
+    status: str
+    joined_as_account: bool | None
+    chat_notice_sent: bool | None
+    leave_reason: str | None
+    error: str | None
+    created_at: datetime
+    joined_at: datetime | None
+    ended_at: datetime | None
+    title: str | None
+    project_id: UUID | None
+    current_version: int
+    """The transcript version the meeting reads."""
+    current_summary: int | None
+    """The summary the meeting reads."""
+    revision: int
+    """Bumped by each change to what the meeting reads; a correction names the one it made."""
+    transcript_versions: list[MeetingTranscriptVersionExport] = Field(default_factory=list)
+    transcript: list[MeetingTranscriptLineExport] = Field(default_factory=list)
+    """The lines of `current_version` and of each version a summary was written from."""
+    participants: list[MeetingParticipantExport] = Field(default_factory=list)
+    attachments: list[MeetingAttachmentExport] = Field(default_factory=list)
+    corrections: list[MeetingCorrectionExport] = Field(default_factory=list)
+    summaries: list[MeetingSummaryExport] = Field(default_factory=list)
+    chat: list[MeetingChatMessageExport] = Field(default_factory=list)
+    shares: list[MeetingShareExport] = Field(default_factory=list)
 
 
 class PhoneCallExport(BaseModel):
@@ -241,6 +423,9 @@ class PersonalDataExport(BaseModel):
     phone_contacts: list[PhoneContactExport] = Field(default_factory=list)
     phone_case_attempts: list[PhoneCaseAttemptExport] = Field(default_factory=list)
     phone_calls: list[PhoneCallExport] = Field(default_factory=list)
+    meetings: list[MeetingExport] = Field(default_factory=list)
+    meeting_calendar_settings: list[MeetingCalendarSettingsExport] = Field(default_factory=list)
+    meeting_calendar_joins: list[MeetingCalendarJoinExport] = Field(default_factory=list)
     project_trackers: list[ProjectTrackingExport] = Field(default_factory=list)
     routine_sources: list[RoutineSourceExport] = Field(default_factory=list)
     routine_health: list[RoutineHealthExport] = Field(default_factory=list)

@@ -286,6 +286,29 @@ async def test_a_kind_that_never_died_reads_as_untouched(db: AsyncSession) -> No
     assert (resumed.consecutive_deaths, resumed.lease_lost) == (0, 0)
 
 
+@pytest.mark.parametrize(
+    "kind",
+    [
+        "run-meeting-bot",
+        "transcribe-meeting-audio",
+        "transcribe-meeting",
+        "summarize-meeting",
+        "answer-meeting-question",
+    ],
+)
+async def test_a_meeting_job_that_died_is_redone_from_the_meeting_not_the_queue(db, kind):
+    # Each of them settles the meeting when it dies; a replay would find nothing to do,
+    # or write into a transcript already summarized.
+    job_id = await _job(db, kind=kind)
+    await job_repo.claim(db, pool="system", worker_id="w", lease=timedelta(seconds=-1))
+    await job_repo.rescue_expired(db, retry_in=timedelta(0))
+
+    with pytest.raises(BadRequestError):
+        await BackgroundJobService(db).retry(job_id, actor_user_id=ADMIN)
+
+    assert (await job_repo.get(db, job_id)).status == "dead"
+
+
 @pytest.mark.parametrize("kind", ["run-eval", "move-project-workspace"])
 async def test_settled_domain_work_requires_a_new_request_not_a_queue_retry(db, kind):
     job_id = await _job(db, kind=kind)

@@ -328,6 +328,7 @@ _CONSOLE_ROUTES = frozenset(
         "magic-link-sent",
         "mcp",
         "mcp-servers",
+        "meetings",
         "members",
         "memory",
         "mobile",

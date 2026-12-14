@@ -79,7 +79,7 @@ describe("the retention form", () => {
   it("shows a period picker per class and a days box only for a custom period", async () => {
     renderForm();
 
-    expect(screen.getAllByRole("combobox")).toHaveLength(7);
+    expect(screen.getAllByRole("combobox")).toHaveLength(8);
     expect(screen.queryByRole("spinbutton")).not.toBeInTheDocument();
     await userEvent.selectOptions(select("runs"), "custom");
     expect(screen.getAllByRole("spinbutton")).toHaveLength(1);
@@ -232,13 +232,13 @@ it("disables Save again when the stored period is restored", async () => {
   expect(save).toBeDisabled();
 });
 
-it("keeps all seven retention classes while loading without editable values", () => {
+it("keeps all eight retention classes while loading without editable values", () => {
   render(<RetentionFormLoading />);
   expect(screen.getByRole("status")).toHaveAttribute("aria-busy", "true");
   for (const name of ["runs", "conversations", "workspaces", "audit"]) {
     expect(screen.getByText(`classes.${name}`)).toBeInTheDocument();
   }
-  expect(screen.getAllByText(/^classes\./)).toHaveLength(7);
+  expect(screen.getAllByText(/^classes\./)).toHaveLength(8);
   expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
 });
 

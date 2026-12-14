@@ -14,6 +14,7 @@ export const SYSTEM_AGENT_KINDS: readonly SystemAgentKind[] = [
   "improver",
   "extractor",
   "coverage",
+  "summarizer",
 ];
 
 /** Whether only the platform runs an agent of this kind; an unknown kind is an ordinary agent. */

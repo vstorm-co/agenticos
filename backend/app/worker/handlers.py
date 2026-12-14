@@ -73,6 +73,7 @@ def production() -> Handlers:
         key_coverage_tasks,
         knowledge_gap_tasks,
         mcp_tasks,
+        meeting_tasks,
         memory_tasks,
         notification_tasks,
         portability_tasks,
@@ -211,6 +212,16 @@ def production() -> Handlers:
             Handler(jobs.DIAL_PHONE, voice_tasks.dial_phone),
             Handler(jobs.END_PHONE, voice_tasks.end_phone),
             Handler(jobs.REAP_VOICE_CALLS, _each_tick(voice_tasks.reap_voice_calls)),
+            Handler(jobs.RUN_MEETING_BOT, meeting_tasks.run_meeting_bot),
+            Handler(jobs.REAP_MEETINGS, _each_tick(meeting_tasks.reap_meetings)),
+            Handler(jobs.TRANSCRIBE_MEETING_AUDIO, meeting_tasks.transcribe_meeting_audio),
+            Handler(jobs.TRANSCRIBE_MEETING, meeting_tasks.transcribe_meeting),
+            Handler(jobs.SUMMARIZE_MEETING, meeting_tasks.summarize_meeting),
+            Handler(jobs.ANSWER_MEETING_QUESTION, meeting_tasks.answer_meeting_question),
+            Handler(jobs.REMOVE_MEETING_FILES, meeting_tasks.remove_meeting_files),
+            Handler(jobs.PURGE_MEETING_AUDIO, _each_tick(meeting_tasks.purge_meeting_audio)),
+            Handler(jobs.SYNC_MEETING_CALENDARS, _each_tick(meeting_tasks.sync_meeting_calendars)),
+            Handler(jobs.SEND_CALENDAR_BOTS, _each_tick(meeting_tasks.send_calendar_bots)),
             Handler(jobs.CHECK_EVAL_SUITES, _each_tick(eval_suite_tasks.check_eval_suites)),
             Handler(jobs.REAP_ABANDONED_EVALS, _each_tick(run_tasks.reap_abandoned_evals)),
             Handler(
@@ -268,6 +279,7 @@ def _settlers() -> dict[str, Settler]:
         dropbox_tasks,
         eval_tasks,
         key_coverage_tasks,
+        meeting_tasks,
         portability_tasks,
         project_tasks,
         rag_tasks,
@@ -322,6 +334,21 @@ def _settlers() -> dict[str, Settler]:
             jobs.COLLECT_APP_TASK_RUN, app_task_tasks.settle_lost_collect
         ),
         jobs.RUN_AGENT.kind: _settler(jobs.RUN_AGENT, run_tasks.settle_lost_run),
+        jobs.TRANSCRIBE_MEETING_AUDIO.kind: _settler(
+            jobs.TRANSCRIBE_MEETING_AUDIO, meeting_tasks.settle_lost_live_minute
+        ),
+        jobs.TRANSCRIBE_MEETING.kind: _settler(
+            jobs.TRANSCRIBE_MEETING, meeting_tasks.settle_lost_final_pass
+        ),
+        jobs.SUMMARIZE_MEETING.kind: _settler(
+            jobs.SUMMARIZE_MEETING, meeting_tasks.settle_lost_summary
+        ),
+        jobs.ANSWER_MEETING_QUESTION.kind: _settler(
+            jobs.ANSWER_MEETING_QUESTION, meeting_tasks.settle_lost_question
+        ),
+        jobs.REMOVE_MEETING_FILES.kind: _settler(
+            jobs.REMOVE_MEETING_FILES, meeting_tasks.settle_lost_file_removal
+        ),
         jobs.FILL_COLUMN.kind: _settler(jobs.FILL_COLUMN, table_fill_tasks.settle_lost_fill),
     }
 

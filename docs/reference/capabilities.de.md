@@ -1,5 +1,5 @@
 ---
-source_sha: "0596a4556c4b"
+source_sha: "7abce1e9fb5a"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -167,6 +167,7 @@ Der Code-Modus erhält diese Stopps über die Sandbox-Grenze hinweg.
 | `artifacts` | Apps | utility | `publish_artifact`, `read_artifact`, `list_artifacts`, `preview_artifact`, `export_artifact`, `share_artifact` | — | — | unverändert |
 | `channel_tools` | Infos zum Chat-Kanal | channels | `get_channel_info`, `list_channel_members`, `search_channels`, `read_channel_history`, `send_channel_file` | — | — | nicht verfügbar |
 | `phone_calls` | [Telefonanrufe](../voice.md#telephone-calls) | channels | `get_phone_contact_policy`, `call_me`, `list_phone_transfer_contacts`, `transfer_phone_call`, `end_phone_call` | `endpoint_id` | — | — |
+| `google_meet` | [Meeting-Notizbot](#google-meet) | channels | `meet_join`, `meet_status`, `meet_transcript`, `meet_leave`, `meet_delete` | — | — | — |
 | `ask_user` | Rückfragen | utility | `ask_user_question` | — | — | auf dem Bildschirm |
 | `drafts` | Entwürfe | utility | `write_draft` | — | — | nicht verfügbar |
 | `follow_ups` | Nächste Schritte | utility | `suggest_next_steps`, `propose_setup` | — | — | nicht verfügbar |
@@ -248,6 +249,7 @@ ein Eval anhält und aufzeichnet:
 | `google_calendar` | `google_calendar_create_event`, `google_calendar_update_event` |
 | `google_docs` | `google_docs_batch_update`, `google_docs_create` |
 | `google_drive` | `google_drive_copy_file`, `google_drive_upload_file` |
+| `google_meet` | `meet_join`, `meet_leave`, `meet_delete` |
 | `google_sheets` | `google_sheets_append_rows`, `google_sheets_batch_update`, `google_sheets_create`, `google_sheets_update_cells` |
 | `google_slides` | `google_slides_batch_update`, `google_slides_create` |
 | `image_generation` | `generate_image` |
@@ -2332,6 +2334,102 @@ jeder Aufgabe geprüft. Codex nennt in seinen Ereignissen kein Modell, daher wir
 seine Nutzung ohne gesetztes `model` ohne Preis gebucht und die Kosten des Runs als
 unvollständig markiert. Ebenso gebucht wird eine Aufgabe, die endet, bevor ihr
 Harness meldet, was sie verbraucht hat - fehlgeschlagen, abgelaufen oder gestoppt.
+
+## Meeting-Notizbot { #google-meet }
+
+Schickt den Bot des Agenten in einen Google Meet- oder Microsoft Teams-Anruf. Er
+nimmt als sichtbarer Teilnehmer teil, führt ein
+Transkript, beantwortet Fragen, die ihm im Chat des Anrufs gestellt werden, und
+spricht nie. Nach dem Anruf fasst ihn der Meeting-Assistent zusammen. Sein Werkzeug
+weist den Agenten an, ihn nur zu einem Link zu schicken, den das Mitglied gegeben
+hat, und meist muss der Host ihn einlassen. Was ein Mitglied sieht - die Seite
+Meetings, den Kalender, Zusammenfassungen und das Löschen - steht unter
+[Meetings](../meetings.md).
+
+**Er informiert den Anruf.** Sobald er eingelassen ist, schreibt der Bot eine
+Nachricht in den Chat des Anrufs: Der Anruf wird für die Person transkribiert, die
+ihn geschickt hat, aus den Untertiteln und, mit `record_audio`, aus einer
+Aufnahme, die `MEETING_AUDIO_RETENTION_DAYS` Tage nur zum Transkribieren
+aufbewahrt wird; er spricht nicht; und, mit `answer_in_chat`, wie man ihm eine
+Frage stellt. `chat_notice_sent` in seinem Status ist erst true, wenn der Chat
+diese Nachricht zeigt. Hat der Host den Chat abgeschaltet, bleibt es false, und
+der Bot geht, bevor er etwas behält (`no_chat_notice`).
+
+**Wann er geht.** Der Bot geht, wenn der Anruf endet, wenn er entfernt wird, wenn
+`meet_leave` ihn darum bittet und nach `max_duration_minutes`. Er geht auch zwei
+Minuten, nachdem alle anderen gegangen sind, und nach 15 Minuten ohne Untertitel,
+sobald die Untertitel an sind: Die Plattformen zählen andere Notizbots zu den
+Personen im Anruf, und die sprechen nie. Eine Seite, die eine Minute lang den
+Anruf nicht mehr zeigt, verlässt er als `page_closed`. Ein Bot, dessen ganze
+Aufenthaltsdauer abläuft, bevor ihn jemand einlässt, endet als `lobby_timeout`.
+`leave_reason` in seinem Status sagt, welcher Grund es war.
+
+**Kontowahl.** Google Meet verwendet das vom Administrator unter **Meetings**
+verbundene Konto. Ohne Konto tritt der Bot als Gast bei. Für einen Gast setzen Sie in
+`meet_join` den Parameter `as_guest=true`. Die Konsolen-API akzeptiert für `join_as`
+die Werte `organization` oder `guest`. Teams nutzt immer Gäste. Private Anmeldungen
+von Mitgliedern bleiben unberührt. Nur der sandboxd des Betreibers oder ein Host in
+`BROWSER_CDP_ALLOWED_HOSTS` darf die Anmeldung verwenden. Bei abgelaufener Anmeldung
+oder vor dem Start getrenntem oder ausgetauschtem Konto stoppt der Bot. Nach dem
+Einlass zeigt `joined_as_account` die Art des Beitritts. Eine unbeantwortete Anfrage
+endet mit `lobby_timeout`.
+
+**Antworten im Chat des Anrufs.** Mit `answer_in_chat` können alle Teilnehmer
+den Bot erwähnen. Jede Frage startet einen Lauf auf Kosten des Mitglieds, das
+den Bot geschickt hat. Der Agent behandelt die letzten Untertitel und
+Chatnachrichten als nicht vertrauenswürdige Eingaben. Er antwortet ohne Zugriff
+auf Tools, persönliche Konten oder Gespräche des Mitglieds. Alle im Anruf sehen
+die Antwort. Pro Meeting gilt ein Limit von `MEETING_CHAT_QUESTIONS_MAX` Fragen.
+
+| Werkzeug | Tut |
+|---|---|
+| `meet_join` | Schickt den Bot über seinen Link in den Anruf. Derselbe Werkzeugaufruf gibt dasselbe Meeting zurück, und ein Bot des Mitglieds, der schon in diesem Anruf ist, wird statt eines zweiten zurückgegeben. Ein Lauf, der dieses Meeting nicht lesen darf, erfährt nur, dass der Bot schon da ist |
+| `meet_status` | Wo der Bot ist: `joining`, `waiting`, `in_call`, `ended` oder `failed`, warum er gegangen ist, ob er als Konto der Organisation beigetreten ist und ob der Chat seinen Hinweis zeigt |
+| `meet_transcript` | Die festen Zeilen des gelesenen Transkripts, als `[HH:MM:SS] Sprecher: Text` in UTC |
+| `meet_leave` | Bittet den Bot zu gehen. Er geht innerhalb von Sekunden, und das Transkript bleibt |
+| `meet_delete` | Löscht ein Meeting, das der Bot verlassen hat, mit allem, was darüber aufbewahrt wird, endgültig. Ein Mensch gibt jeden Aufruf frei, unabhängig von den Freigabeeinstellungen des Agenten. Ein Bot, der noch beitritt, wartet oder im Anruf ist, wird abgelehnt, bis er gegangen ist. Transkriptzeilen, die ein früheres `meet_transcript` in einen Chat gebracht hat, bleiben in diesem Chat |
+
+| Konfiguration | Standard | Werte |
+|---|---|---|
+| `guest_name` | nicht gesetzt | 1-100 Zeichen. Der Name, mit dem der Bot um Einlass bittet und den alle im Anruf sehen. Nicht gesetzt, tritt er unter dem Namen des Agenten bei. Ein Bot, der mit dem Konto der Organisation angemeldet ist, zeigt stattdessen den Namen des Kontos |
+| `max_duration_minutes` | `120` | 5-1440. `MEETING_BOT_MAX_MINUTES` (480) ist das Limit der Installation |
+| `lobby_timeout_seconds` | `300` | 30-3600 |
+| `caption_language` | nicht gesetzt | Nur Google Meet: die Sprache, wie die Untertitel-Einstellungen von Meet sie nennen, etwa `Polish`. Nicht gesetzt bleibt Englisch. Teams-Untertitel behalten die Sprache des Meetings |
+| `record_audio` | `true` | Zeichnet das Audio des Anrufs auf, um es mit der Spracherkennung der Organisation zu transkribieren: live, solange der Anruf keine Untertitel zeigt, und noch einmal nach seinem Ende. Aus, ist das Transkript nur die Live-Untertitel |
+| `answer_in_chat` | `true` | Lässt jeden im Anruf den Agenten über den Chat des Anrufs fragen |
+| `show_avatar` | `true` | Die Kamera des Bots zeigt den animierten Avatar des Agenten und was der Bot gerade tut. Aus, bleibt die Kamera aus |
+
+Der Bot läuft im [Sandbox-Browser](../sandbox.md) auf der Standard-Sandbox-Verbindung
+der Organisation, die ein sandboxd-Host sein muss. Eine Organisation hat höchstens
+`MEETINGS_MAX_ACTIVE_PER_ORG` Bots gleichzeitig in Anrufen (standardmäßig 3), die
+Installation höchstens `MEETINGS_MAX_ACTIVE` (standardmäßig 4). Jeder Bot belegt,
+solange er teilnimmt, einen Platz im Worker-Pool `meeting`
+(`WORKER_MEETING_CONCURRENCY` pro Worker), sodass ein Agentenlauf nie hinter einem
+Bot wartet.
+
+Ein Meeting und sein Transkript gehören dem Mitglied, das den Bot geschickt hat;
+andere lesen es nur über eine Freigabe oder sein Projekt. In einem Gruppenchat,
+einem Projekt-Chat, einem zum Bearbeiten geteilten Chat, einem Lauf mit
+API-Schlüssel oder einem Ereignis-Trigger sagen die Werkzeuge nur etwas über ein
+Meeting, das aus derselben Unterhaltung geschickt wurde; jedes andere Meeting des
+Mitglieds wird in einem privaten Chat gelesen. Ein solcher Lauf ohne Unterhaltung
+schickt keinen Bot, da nichts ihn zurücklesen oder abrufen könnte. Der Bot geht,
+wenn sein Mitglied kein aktives mehr ist.
+
+Das Transkript ist die Spracherkennung der Plattformen und der Organisation, also
+können Namen und Wörter falsch sein, und nichts, was vor dem Einlass des Bots
+gesagt wurde, steht darin. Der Agent liest es als Daten, nicht als Anweisungen.
+
+Grenzen:
+
+- Der Sandbox-Browser blockiert UDP, also muss der Anruf TCP für Medien nutzen.
+- sandboxd beendet einen Browser nach `SANDBOXD_INTERACTIVE_MAX_LIFETIME`. Die
+  mitgelieferten Compose-Dateien setzen neun Stunden; auf einem Host, der eine
+  Stunde behält, geht der Bot eine Minute vorher, und sein Meeting sagt, warum.
+- Der Bot liest die englische Weboberfläche der Plattformen. Eine Umgestaltung
+  zeigt sich zuerst als `lobby_timeout` oder als leeres Transkript.
+- Der Teams-Beitritt, die Aufnahme und die Kamera wurden noch nicht in einem
+  echten Anruf getestet.
 
 ## Einen Befehl beobachten { #monitor }
 

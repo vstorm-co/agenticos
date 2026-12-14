@@ -2,7 +2,8 @@
 
 import asyncio
 import threading
-from contextlib import AbstractContextManager
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from typing import cast
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -22,13 +23,26 @@ from app.schemas.user import UserCreate, UserUpdate
 from app.services.user import _DUMMY_HASH, UserService, _LockedAccount
 
 
+@contextmanager
 def _lock_phase(
-    service: UserService, user: MockUser, *, app_admins: tuple[UUID, ...] = ()
-) -> AbstractContextManager[AsyncMock]:
+    service: UserService,
+    user: MockUser,
+    *,
+    app_admins: tuple[UUID, ...] = (),
+    meeting_audio: tuple[str, ...] = (),
+) -> Iterator[AsyncMock]:
     """`_lock_account` patched to hold `user`: what it locks is tested on its own
-    in `tests/test_account_delete_lock_order.py`."""
+    in `tests/test_account_delete_lock_order.py`. The person's meetings, read
+    from the same mocked session, are `meeting_audio`'s prefixes."""
     locked = _LockedAccount(user=cast(User, user), heirs=frozenset(), app_admins=app_admins)
-    return patch.object(service, "_lock_account", new=AsyncMock(return_value=locked))
+    with (
+        patch.object(service, "_lock_account", new=AsyncMock(return_value=locked)) as lock,
+        patch(
+            "app.services.user.audio_prefixes_of_user",
+            new=AsyncMock(return_value=list(meeting_audio)),
+        ),
+    ):
+        yield lock
 
 
 class MockUser:
@@ -574,6 +588,36 @@ class TestUserServicePostgresql:
 
         assert spawned.call_count == 1
         assert spawned.call_args.kwargs["name"] == "delete-account-attachments"
+
+    @pytest.mark.anyio
+    async def test_deleting_an_account_queues_its_meetings_audio_for_removal(
+        self, user_service: UserService, mock_user: MockUser
+    ):
+        """A meeting bot's recorded minutes are named by rows that cascade with the
+        account, so their prefixes are read first and queued, retried, in its transaction."""
+        prefixes = ("meetings/o/m1/audio/", "meetings/o/m2/audio/")
+        with (
+            patch("app.services.user.user_repo") as mock_repo,
+            patch("app.services.user.personal_data_repo") as mock_personal,
+            patch("app.services.user.PersonalDataService") as mock_purge,
+            patch("app.services.user.GeneratedMediaService") as mock_generated,
+            patch("app.services.user.spawn_after_commit") as spawned,
+            patch(
+                "app.worker.tasks.teardown_tasks.queue_external_state_cleanup",
+                new=AsyncMock(),
+            ) as queued,
+            _lock_phase(user_service, mock_user, meeting_audio=prefixes),
+            patch.object(user_service, "_release_owned_rows", new=AsyncMock()),
+        ):
+            mock_repo.delete = AsyncMock(return_value=mock_user)
+            mock_personal.attachment_paths_of = AsyncMock(return_value=[])
+            mock_purge.return_value.purge = AsyncMock()
+            mock_generated.return_value.forget_user = AsyncMock()
+
+            await user_service.delete(mock_user.id)
+
+        queued.assert_awaited_once_with(user_service.db, [], [], prefixes=list(prefixes))
+        assert spawned.call_count == 0
 
     @pytest.mark.anyio
     async def test_deleting_an_account_forgets_what_its_agents_generated(

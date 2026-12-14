@@ -4,7 +4,7 @@ import { SettingsRow } from "@/components/settings/settings-section";
 import { Skeleton } from "@/components/ui";
 import { RETENTION_CLASSES } from "@/lib/retention-api";
 
-/** The same seven data classes, one row each, while the policy is read. */
+/** The same eight data classes, one row each, while the policy is read. */
 export function RetentionFormLoading() {
   const t = useTranslations("pages.retention");
   const state = useTranslations("states");

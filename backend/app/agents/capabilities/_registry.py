@@ -876,6 +876,7 @@ def load_builtins() -> None:
         google_calendar,
         google_docs,
         google_drive,
+        google_meet,
         google_sheets,
         google_slides,
         guardrails,

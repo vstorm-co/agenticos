@@ -189,6 +189,22 @@ describe("BrowserWindow - the agent's browser, drawn as a browser", () => {
     expect(keep).not.toBeChecked();
   });
 
+  it("asks the holder to confirm organization-wide use only on Meet", async () => {
+    const live = { ...control(), canRemember: true };
+    const windowAt = (url: string) => (
+      <BrowserWindow
+        browse={browse({ heldBy: "Ada", heldById: "u1", runId: "sign-in-meet-42", url })}
+        control={live}
+      />
+    );
+    const { rerender } = render(windowAt("https://accounts.google.com/"));
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    rerender(windowAt("https://meet.google.com/"));
+    await userEvent.click(screen.getByRole("checkbox", { name: /across this organization/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Connect account" }));
+    expect(live.send).toHaveBeenCalledWith({ type: "give_back", remember: true });
+  });
+
   it("does not offer to keep a sign-in to someone the browse does not act for", () => {
     render(
       <BrowserWindow browse={browse({ heldBy: "Ada", heldById: "u1" })} control={control()} />,

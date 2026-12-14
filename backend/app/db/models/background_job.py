@@ -88,7 +88,9 @@ class BackgroundJob(Base, TimestampMixin):
     """
 
     __table_args__ = (
-        CheckConstraint("pool IN ('agent', 'eval', 'ingest', 'system', 'workflow')", name="pool"),
+        CheckConstraint(
+            "pool IN ('agent', 'eval', 'ingest', 'meeting', 'system', 'workflow')", name="pool"
+        ),
         CheckConstraint(
             "status IN ('queued', 'running', 'succeeded', 'dead', 'cancelled')", name="status"
         ),

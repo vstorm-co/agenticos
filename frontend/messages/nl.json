@@ -1094,7 +1094,8 @@
       "classifier": "Lacuneclassificator",
       "improver": "Schrijfassistent",
       "extractor": "Kernpuntextractor",
-      "coverage": "Brondekking"
+      "coverage": "Brondekking",
+      "summarizer": "Vergaderassistent"
     },
     "productionOn": "productie op v{version}",
     "productionWaiting": "productie op v{version} (wacht op evals)",
@@ -1126,7 +1127,9 @@
       "extractor": "Standaard-kernpuntextractor",
       "extractorHint": "Somt de feiten op uit de referentieantwoorden van elke dataset voor de kernpuntcontroles ervan.",
       "coverage": "Standaard-brondekking",
-      "coverageHint": "Zegt welke kernpunten van een dataset in geen enkele bron van een agent staan."
+      "coverageHint": "Zegt welke kernpunten van een dataset in geen enkele bron van een agent staan.",
+      "summarizer": "Standaard vergaderassistent",
+      "summarizerHint": "Vat de vergaderingen van elk lid samen en somt de actiepunten op."
     },
     "guardsSaved": "Bewakers opgeslagen",
     "failedGuards": "De bewakers opslaan mislukt",
@@ -2433,7 +2436,12 @@
       "presentedFile": "Bestand getoond",
       "openingPicture": "Afbeelding openen",
       "documentPicture": "Afbeelding uit document",
-      "documentPictureFrom": "{document}, pagina {page}"
+      "documentPictureFrom": "{document}, pagina {page}",
+      "meetJoining": "De notulist naar de vergadering sturen",
+      "meetStatus": "De notulist controleren",
+      "meetTranscript": "Het transcript van de vergadering lezen",
+      "meetLeaving": "De notulist uit de vergadering halen",
+      "meetDeleting": "De vergadering en het transcript verwijderen"
     },
     "turnWasStopped": "gestopt",
     "unfavourite": "Uit favorieten verwijderen",
@@ -3762,7 +3770,8 @@
           "workflow": "Workflow",
           "proactive": "Proactief",
           "table": "Tabel",
-          "whatsapp": "WhatsApp"
+          "whatsapp": "WhatsApp",
+          "meeting": "Vergadering"
         },
         "title": "Waar runs vandaan komen",
         "description": "Waar runs vandaan komen - webchat, API, kanalen.",
@@ -4207,6 +4216,22 @@
         "empty": "Nog geen gebeurtenisbronnen",
         "active": "Actief",
         "paused": "Gepauzeerd"
+      },
+      "upcoming-meetings": {
+        "title": "Komende vergaderingen",
+        "description": "De volgende gesprekken in je agenda's en of er een bot aan deelneemt.",
+        "untitled": "{platform, select, google_meet {Google Meet-gesprek} teams {Teams-gesprek} other {Gesprek}}",
+        "botGoes": "Bot neemt deel",
+        "noBot": "Geen bot",
+        "noCalendar": {
+          "title": "Geen agenda gekoppeld",
+          "description": "Koppel je Google- of Microsoft-account bij Integraties."
+        },
+        "empty": {
+          "title": "Geen gesprekken deze week",
+          "description": "Gesprekken met een Google Meet- of Teams-link verschijnen hier."
+        },
+        "partial": "Sommige agenda's konden niet worden gelezen, dus er kunnen gesprekken ontbreken."
       }
     },
     "edit": {
@@ -5640,6 +5665,7 @@
     "loadingPage": "De pagina openen",
     "tables": "Tabellen",
     "inbox": "Inbox",
+    "meetings": "Vergaderingen",
     "inboxCount": "{count, plural, =1 {1 wachtend} other {# wachtend}}",
     "blobby": "Blobby",
     "desktopApp": "Desktop-app",
@@ -7188,6 +7214,18 @@
         "title": "Open het geheugenformulier",
         "body": "Beschrijf het feit en voeg zo nodig een getypeerde waarde of ingangsdatum toe.",
         "absent": "Open de feiten in je persoonlijke bibliotheek of ga naar een organisatiebibliotheek die je kunt bewerken."
+      },
+      "meetings-list": {
+        "title": "Je vergaderingen",
+        "body": "Elk gesprek waar een bot voor je bij was, met samenvatting, besluiten, actiepunten en transcript."
+      },
+      "meetings-send": {
+        "title": "Een bot sturen",
+        "body": "Plak een Google Meet- of Teams-link en kies de agent wiens bot deelneemt."
+      },
+      "meetings-calendar-tab": {
+        "title": "Gesprekken in je agenda",
+        "body": "De gesprekken van deze week uit je gekoppelde agenda's. Stuur een bot naar een gesprek, of stel een regel in die er vanzelf een stuurt."
       }
     },
     "chooseLanguage": "Taal",
@@ -7886,7 +7924,8 @@
         "memory": "Agentgeheugen",
         "knowledge_documents": "Geüploade documenten",
         "audit": "Audittrail",
-        "artifacts": "Gepubliceerde apps en hun versies"
+        "artifacts": "Gepubliceerde apps en hun versies",
+        "meetings": "Vergaderingen, hun transcripties, samenvattingen en opnames"
       },
       "keepForEver": "Onbeperkt",
       "customPeriod": "Aangepast…",
@@ -9350,7 +9389,8 @@
           "knowledge_gaps": "Kennislacunes",
           "test_questions": "Testvragen",
           "key_drafts": "Kernpuntconcepten",
-          "key_coverage": "Dekking van kernpunten"
+          "key_coverage": "Dekking van kernpunten",
+          "meeting_summary": "Vergadersamenvatting"
         },
         "open": {
           "openEvalRun": "De eval-run openen",
@@ -9358,7 +9398,8 @@
           "openAgent": "De agent openen",
           "openTopic": "Het onderwerp openen",
           "openGaps": "De kennislacunes openen",
-          "openDataset": "De dataset openen"
+          "openDataset": "De dataset openen",
+          "openMeeting": "Vergadering openen"
         }
       },
       "surfaceSms": "Sms",
@@ -9417,7 +9458,8 @@
       "surfaceWhatsapp": "WhatsApp",
       "undeliveredOther": "Dit antwoord is niet afgeleverd.",
       "undeliveredWindowNoTemplate": "Niet afgeleverd. Het 24-uursvenster van WhatsApp is gesloten en er is geen sjabloon voor late antwoorden ingesteld.",
-      "undeliveredWindowTemplateFailed": "Niet afgeleverd. Het 24-uursvenster van WhatsApp is gesloten en het bericht met het sjabloon voor late antwoorden kon niet worden verstuurd."
+      "undeliveredWindowTemplateFailed": "Niet afgeleverd. Het 24-uursvenster van WhatsApp is gesloten en het bericht met het sjabloon voor late antwoorden kon niet worden verstuurd.",
+      "surfaceMeeting": "Vergadering"
     },
     "sandboxes": {
       "noAccess": "Geen toegang tot sandboxkoppelingen",
@@ -9913,6 +9955,7 @@
         "agent": "Agentruns",
         "eval": "Eval-runs",
         "ingest": "Inlezen",
+        "meeting": "Vergaderbots",
         "system": "Systeem",
         "workflow": "Workflows"
       },
@@ -16139,6 +16182,14 @@
       "needs": "Een ingesteld Twilio-telefoonendpoint; aparte toestemming van het contact, beschikbaar budget en een tijdstip buiten de stille uren.",
       "never": "Authenticeert nooit een inkomende beller op basis van nummerweergave, belt nooit een willekeurig nummer, belt nooit opnieuw na een onzekere verzending en verlengt nooit de limiet van het oorspronkelijke gesprek."
     },
+    "google_meet": {
+      "name": "Vergadernotulist",
+      "does": "Stuurt een zichtbare gast naar een Google Meet- of Microsoft Teams-gesprek die de live ondertiteling als transcript bewaart, het geluid opneemt om te transcriberen als dat is ingesteld, de avatar van de agent toont en vragen in de chat kan beantwoorden.",
+      "example1": "Neem deel aan mijn standup van 10:00 en vat hem daarna samen",
+      "example2": "Notuleer een klantgesprek en zet de actiepunten op een rij",
+      "needs": "De sandboxbrowser, ingericht door een beheerder. Meestal moet de host de gast toelaten.",
+      "never": "Spreekt nooit, deelt nooit zijn scherm en neemt alleen deel via een gegeven link. In de chat meldt hij dat het gesprek wordt getranscribeerd en of het geluid wordt opgenomen, en beantwoordt alleen vragen als de agent dat mag."
+    },
     "monitor": {
       "name": "Een commando volgen",
       "does": "Start een langlopend commando - een testwatcher, het volgen van een log, een CI-poll - en vertelt de agent over nieuwe uitvoer zodra die verschijnt, zodat hij niet hoeft te pollen.",
@@ -17648,6 +17699,36 @@
       "disabled_tools": {
         "description": "Vaste ID’s van tools die deze capability niet mag aanbieden.",
         "title": "Uitgeschakelde tools"
+      }
+    },
+    "google_meet": {
+      "guest_name": {
+        "title": "Gastnaam",
+        "description": "De naam waarmee de bot vraagt om deel te nemen en die iedereen in het gesprek ziet. Leeg neemt hij deel onder de naam van de agent."
+      },
+      "max_duration_minutes": {
+        "title": "Langste verblijf (minuten)",
+        "description": "De bot vertrekt na deze tijd, ook als het gesprek doorgaat. De eigen limiet van de installatie geldt als die lager is."
+      },
+      "lobby_timeout_seconds": {
+        "title": "Wachtkamerlimiet (seconden)",
+        "description": "Hoe lang de bot wacht tot de host hem toelaat voordat hij opgeeft."
+      },
+      "caption_language": {
+        "title": "Ondertitelingstaal",
+        "description": "Alleen Google Meet: de gesproken taal zoals de ondertitelinstellingen van Meet die noemen, zoals Polish of German. Leeg houdt de standaard van Meet, Engels. Teams-ondertiteling houdt de gesproken taal die voor de vergadering is ingesteld."
+      },
+      "record_audio": {
+        "title": "Audio opnemen voor transcriptie",
+        "description": "Bewaart de audio van het gesprek een paar dagen om die met de spraak-naar-tekst van de organisatie te transcriberen: live wanneer het gesprek geen ondertitels toont, en nog een keer nadat het is afgelopen. Uit: het transcript bestaat alleen uit de live-ondertitels."
+      },
+      "answer_in_chat": {
+        "title": "Vragen beantwoorden in de chat van het gesprek",
+        "description": "Iedereen in het gesprek kan de bot in de chat noemen en het antwoord zien. De agent gebruikt de ondertiteling en de chat van het gesprek zonder toegang tot tools of persoonlijke accounts. De kosten per antwoord zijn voor het lid dat de bot heeft gestuurd."
+      },
+      "show_avatar": {
+        "title": "De avatar van de agent tonen",
+        "description": "De camera van de bot toont de geanimeerde avatar van de agent en wat de bot doet: wachten om binnengelaten te worden, luisteren, nadenken of antwoorden in de chat. Uit blijft de camera uit."
       }
     }
   },
@@ -31857,5 +31938,456 @@
     "unexpectedEnd": "Regel {line}, kolom {column}: de JSON eindigt te vroeg. Een haakje, accolade of aanhalingsteken is niet gesloten.",
     "unexpectedCharacter": "Regel {line}, kolom {column}: onverwacht teken.",
     "format": "JSON opmaken"
+  },
+  "meetings": {
+    "title": "Vergaderingen",
+    "description": "Gesprekken waar de bots van je agents bij waren: de samenvatting, de besluiten, de actiepunten en het transcript.",
+    "sendBot": "Bot sturen",
+    "untitled": "{platform, select, google_meet {Google Meet-gesprek} teams {Teams-gesprek} other {Gesprek}}",
+    "count": "{count, plural, one {# vergadering} other {# vergaderingen}}",
+    "lines": "{count, plural, one {# regel} other {# regels}}",
+    "loadMore": "Meer laden",
+    "emptyTitle": "Nog geen vergaderingen",
+    "emptyBody": "Stuur een bot naar een Google Meet- of Teams-link, of laat hem deelnemen aan de gesprekken in je agenda.",
+    "defaultAgent": "AgenticOS-agent",
+    "tabs": {
+      "meetings": "Vergaderingen",
+      "calendar": "Agenda"
+    },
+    "status": {
+      "joining": "Neemt deel",
+      "waiting": "In de wachtruimte",
+      "in_call": "In het gesprek",
+      "ended": "Afgelopen",
+      "failed": "Mislukt"
+    },
+    "send": {
+      "title": "Een bot naar een gesprek sturen",
+      "description": "De bot transcribeert het gesprek en maakt daarna een samenvatting.",
+      "url": "Gesprekslink",
+      "agent": "Agent",
+      "behaviour": "Iedereen ziet de bot. De agentinstellingen bepalen of de bot geluid opneemt en in de chat antwoordt. Antwoorden gaan van je budget af.",
+      "cancel": "Annuleren",
+      "submit": "Bot sturen",
+      "sent": "De bot is onderweg",
+      "readiness": {
+        "title": "Voordat je verstuurt",
+        "sandbox": {
+          "browser_disabled": "Vergaderbots hebben de sandboxbrowser nodig, die deze installatie niet heeft aangezet. Vraag een beheerder om die aan te zetten.",
+          "no_host": "Er is geen sandboxhost om de bot op te draaien. Vraag een beheerder om een sandboxd-verbinding in te stellen.",
+          "not_sandboxd": "De standaard sandboxverbinding is geen sandboxd-host. Vraag een beheerder om een sandboxd-host de standaard te maken."
+        },
+        "workers": {
+          "none": "Er draait nu geen worker voor vergaderbots, dus de bot wacht in de wachtrij tot er een start. Vraag een beheerder om een worker de meeting-pool te geven."
+        },
+        "capacity": {
+          "organization_full": "Je organisatie heeft al {limit} bots in gesprekken. Stuur deze als er een gesprek eindigt.",
+          "deployment_full": "Deze installatie draait al {limit} bots in gesprekken. Probeer het later opnieuw."
+        },
+        "agent": {
+          "not_published": "Publiceer deze agent voordat hij een bot stuurt.",
+          "invalid_settings": "Deze agent is gepubliceerd met vergaderinstellingen die niet meer geldig zijn. Publiceer hem opnieuw met geldige."
+        },
+        "speech_to_text": {
+          "none": "Er is geen spraak-naar-tekst ingesteld, dus minuten zonder ondertiteling blijven zonder tekst en het gesprek wordt achteraf niet opnieuw uitgeschreven. Stel het in voor de organisatie of voor deze agent."
+        },
+        "organizationVoice": "Spraak-naar-tekst van de organisatie",
+        "agentVoice": "Spraak-naar-tekst van de agent"
+      },
+      "project": "Project",
+      "noProject": "Geen project",
+      "projectHint": "De samenvatting, taken en bestanden gaan naar het project, en de leden kunnen ze lezen.",
+      "instructions": "Instructies voor de assistent",
+      "instructionsHint": "Optioneel: waar de samenvatting op moet letten, wat ze moet behandelen of weglaten.",
+      "joinAs": "Deelnemen als",
+      "organization": "Organisatieaccount",
+      "guest": "Gast",
+      "guestHint": "De bot vraagt als gast toegang. De host moet de bot mogelijk toelaten."
+    },
+    "calendar": {
+      "title": "Binnenkort",
+      "count": "{count, plural, one {# gesprek deze week} other {# gesprekken deze week}}",
+      "noCalendarTitle": "Geen agenda gekoppeld",
+      "noCalendarBody": "Koppel je Google- of Microsoft-account om je gesprekken te zien en er een bot naartoe te sturen.",
+      "connect": "Account koppelen",
+      "failedRead": "Sommige agenda's konden niet worden gelezen",
+      "readPartly": "{count, plural, one {Een agenda bevat} other {# agenda's bevatten}} meer gesprekken dan één keer lezen bevat, dus latere gesprekken kunnen hier ontbreken en krijgen van je regel geen bot.",
+      "emptyTitle": "Geen gesprekken deze week",
+      "emptyBody": "Gesprekken met een Google Meet- of Teams-link verschijnen hier.",
+      "rule": "Vanzelf een bot sturen naar",
+      "agent": "Van de agent",
+      "saved": "Agendaregel opgeslagen",
+      "rules": {
+        "off": "Geen gesprekken",
+        "all": "Elk gesprek",
+        "not_one_on_one": "Elk gesprek behalve één-op-één",
+        "selected": "De reeksen die ik kies"
+      },
+      "when": "{start} · {count, plural, =0 {geen gasten} one {# gast} other {# gasten}}",
+      "standing": {
+        "scheduled": "Bot gepland",
+        "sent": "Bot gestuurd",
+        "skipped": "Overgeslagen",
+        "cancelled": "Geannuleerd",
+        "failed": "Mislukt",
+        "ruleSends": "Bot gepland",
+        "declined": "Afgewezen",
+        "callCancelled": "Geannuleerd door de organisator"
+      },
+      "followSeries": "Reeks volgen",
+      "unfollowSeries": "Niet meer volgen",
+      "openMeeting": "Vergadering openen",
+      "skip": "Overslaan",
+      "send": "Bot sturen",
+      "noneRead": "Geen van je agenda's kon worden gelezen",
+      "connectDialog": {
+        "title": "Agenda koppelen",
+        "body": "De gesprekken erin verschijnen hier, en een bot kan eraan deelnemen. Alleen de agenda wordt gelezen.",
+        "google": "Google Agenda",
+        "microsoft": "Outlook-agenda",
+        "connect": "Koppelen"
+      }
+    },
+    "summary": {
+      "title": "Samenvatting",
+      "addClear": "{count, plural, one {De duidelijke taak toevoegen} other {De # duidelijke taken toevoegen}}",
+      "pendingLive": "De samenvatting wordt geschreven als het gesprek afloopt.",
+      "none": "Geen samenvatting voor deze vergadering.",
+      "failed": "De samenvatting kon niet worden geschreven.",
+      "writing": "Samenvatting wordt geschreven…",
+      "decisions": "Besluiten",
+      "tasks": "Actiepunten",
+      "tasksAdded": "{count, plural, one {# taak toegevoegd} other {# taken toegevoegd}}",
+      "due": "uiterlijk {date}",
+      "dismiss": "Afwijzen",
+      "editTask": "Actiepunt bewerken",
+      "taskTitle": "Actiepunt",
+      "taskOwner": "Wie het oppakt",
+      "taskDue": "Vervaldag",
+      "addTask": "Taak toevoegen",
+      "openTask": "Openen op het bord",
+      "taskGone": "Van het bord verwijderd",
+      "state": {
+        "added": "Toegevoegd",
+        "dismissed": "Afgewezen"
+      },
+      "held": {
+        "transcript_incomplete": "Geschreven uit de live ondertiteling omdat de opname niet kon worden uitgeschreven. De besluiten zijn niet onthouden: controleer haar voordat je de taken toevoegt.",
+        "changed": "De vergadering veranderde terwijl deze samenvatting werd geschreven, dus de besluiten zijn niet onthouden. Controleer haar of vraag een nieuwe aan."
+      },
+      "transcription": {
+        "failed": "De opname kon niet worden getranscribeerd: {error}",
+        "unknown": "er is geen reden opgegeven.",
+        "unavailable": "De opname is na het gesprek niet getranscribeerd, dus de live ondertiteling is het transcript.",
+        "again": "Opnieuw transcriberen",
+        "queued": "De opname wordt opnieuw getranscribeerd."
+      },
+      "version": "Versie van de samenvatting",
+      "read": "gelezen",
+      "choose": "Deze samenvatting lezen",
+      "chosen": "Iedereen leest nu deze samenvatting.",
+      "compare": "Vergelijken",
+      "compareOff": "Stoppen met vergelijken",
+      "compareRead": "De gelezen samenvatting",
+      "edit": "Bewerken",
+      "again": "Opnieuw samenvatten",
+      "requested": "Er wordt nog een samenvatting geschreven.",
+      "origins": {
+        "assistant": "#{number} door de assistent",
+        "edit": "#{number} bewerkt"
+      },
+      "statuses": {
+        "queued": "in de wachtrij",
+        "running": "wordt geschreven",
+        "failed": "mislukt"
+      },
+      "attempt": {
+        "ready": "Samenvatting #{number} is klaar. Ze wordt pas gelezen als je haar kiest.",
+        "open": "Bekijken",
+        "writing": "Er wordt nog een samenvatting geschreven.",
+        "failed": "De nieuwste samenvatting kon niet worden geschreven: {error}",
+        "retry": "Opnieuw proberen"
+      },
+      "body": "Samenvatting",
+      "decisionsEdit": "Besluiten, één per regel",
+      "cancel": "Annuleren",
+      "save": "Opslaan",
+      "saved": "Samenvatting opgeslagen.",
+      "conflict": "De vergadering is intussen gewijzigd. Je tekst blijft bewaard: sla hem opnieuw op.",
+      "source": "Tonen in transcript",
+      "deliveries": {
+        "title": "Vanzelf bezorgd",
+        "effects": {
+          "notification": "Melding",
+          "memory": "Geheugen"
+        },
+        "delivered": {
+          "notification": "Je hebt een melding gekregen",
+          "memory": "Besluiten in het geheugen bewaard"
+        },
+        "failed": "Mislukt: {detail}",
+        "skipped": {
+          "no_memory": "Niet bewaard: geen agent om ze te onthouden, of je mag het project niet bewerken"
+        },
+        "retry": "Opnieuw proberen",
+        "retried": "Opnieuw bezorgd"
+      },
+      "comparison": {
+        "failed": "De samenvattingen konden niet worden vergeleken.",
+        "loading": "Vergelijken…",
+        "transcript": "Transcript: {before} → {after}",
+        "transcriptSame": "Beide transcripten zeggen hetzelfde.",
+        "moreLines": "{count, plural, one {nog # gewijzigde regel} other {nog # gewijzigde regels}}",
+        "decisions": "Besluiten",
+        "sameDecisions": "Beide hebben dezelfde besluiten.",
+        "change": {
+          "added": "Toegevoegd",
+          "removed": "Verwijderd",
+          "changed": "Gewijzigd"
+        },
+        "keptDecisions": "{count, plural, one {# besluit in beide} other {# besluiten in beide}}",
+        "tasks": "Actiepunten",
+        "sameTasks": "{count, plural, =0 {Geen van beide heeft actiepunten.} one {# actiepunt in beide gelijk gehoord.} other {# actiepunten in beide gelijk gehoord.}}",
+        "boardKept": "Een samenvatting kiezen verandert nooit een taak die al op het bord staat: die blijft zoals mensen hem lieten.",
+        "line": "Regel {line}",
+        "nobody": "Niemand",
+        "noDue": "Geen deadline",
+        "field": {
+          "title": "Titel",
+          "assignee": "Uitvoerder",
+          "due": "Deadline"
+        },
+        "fromTo": "{before} → {after}",
+        "onBoard": "Op het bord als ‘{title}’, en dat blijft zo.",
+        "openTask": "Taak openen",
+        "origins": {
+          "live": "Live ondertiteling",
+          "final": "Uit de opname",
+          "edit": "Gecorrigeerde kopie"
+        }
+      },
+      "heardAt": "Gezegd om {time}: open het transcript"
+    },
+    "transcript": {
+      "title": "Transcript",
+      "empty": "Er is nog niets getranscribeerd.",
+      "unknown": "Onbekende spreker",
+      "version": "Transcriptversie",
+      "read": "gelezen",
+      "choose": "Deze versie lezen",
+      "chosen": "Iedereen leest nu deze versie.",
+      "origins": {
+        "live": "Live-ondertiteling ({lines, plural, one {# regel} other {# regels}})",
+        "final": "Uit de opname ({lines, plural, one {# regel} other {# regels}})",
+        "edit": "Gecorrigeerde kopie ({lines, plural, one {# regel} other {# regels}})"
+      },
+      "sourceGone": "De regel waar deze link naar wijst staat niet meer in het transcript.",
+      "recordingGap": "Ongeveer {minutes, plural, one {# minuut} other {# minuten}} van het gesprek is niets opgenomen, dus wat er toen gezegd is, ontbreekt in dit transcript.",
+      "conflict": "De vergadering is intussen gewijzigd. Je wijziging blijft bewaard: sla haar opnieuw op.",
+      "whoIs": "Wie is dit?",
+      "correct": "Deze regel corrigeren",
+      "corrected": "Regel gecorrigeerd.",
+      "speaker": "Spreker",
+      "text": "Tekst",
+      "cancel": "Annuleren",
+      "save": "Opslaan",
+      "whoIsHint": "Elke regel van “{speaker}” krijgt deze naam.",
+      "name": "Naam",
+      "email": "E-mail (koppelt aan het account van de persoon)",
+      "named": "Spreker benoemd."
+    },
+    "chat": {
+      "someone": "Iemand",
+      "answering": "De agent antwoordt…",
+      "notSent": "Het antwoord kon niet in het gesprek worden geplaatst.",
+      "empty": "Er is niets geschreven in de chat van het gesprek."
+    },
+    "bot": {
+      "title": "Bot",
+      "name": "Naam",
+      "captions": "Ondertiteling",
+      "recording": "Geluidsopname",
+      "answers": "Antwoorden in de chat",
+      "on": "Aan",
+      "off": "Uit"
+    },
+    "participants": {
+      "invited": "Uitgenodigd",
+      "invitedHint": "Op de uitnodiging; niet bekend of deze persoon deelnam",
+      "member": "Lid",
+      "count": "{count, plural, one {# persoon} other {# personen}}"
+    },
+    "owner": {
+      "project": "Project",
+      "noProject": "Geen project",
+      "currentProject": "Het huidige project",
+      "suggested": "De assistent stelt {name} voor",
+      "accept": "Overnemen",
+      "rememberForSeries": "Ook voor latere vergaderingen van deze reeks",
+      "inSeries": "Deel van een reeks: latere vergaderingen lezen deze als de vorige.",
+      "leaveSeries": "Uit de reeks halen",
+      "unshare": "Stoppen met delen met {name}",
+      "recognized": "Herkend in het gesprek",
+      "noNotes": "Nog geen notities.",
+      "noteTitle": "Titel",
+      "noteText": "Notitie",
+      "noteHint": "Een agenda of context die de volgende samenvatting leest.",
+      "addNote": "Notitie toevoegen",
+      "removeNote": "{title} verwijderen",
+      "kinds": {
+        "note": "Notitie",
+        "file": "Bestand",
+        "meeting": "Eerdere vergadering"
+      },
+      "assistant": "Instructies voor de assistent",
+      "instructions": "Instructies voor deze vergadering",
+      "save": "Instructies opslaan",
+      "saved": "Opgeslagen; de volgende samenvatting gebruikt het.",
+      "inherited": "Al ingesteld voor het project of de reeks:",
+      "instructionsHint": "Waar de samenvatting op moet letten, wat ze moet behandelen of weglaten. Geldt samen met de instructies van het project en de reeks.",
+      "series": "Reeks",
+      "recurring": "Terugkerend",
+      "add": "Instructies toevoegen",
+      "cancel": "Annuleren",
+      "alsoFollowing": "{count, plural, one {Volgt ook # instructie van het project of de reeks} other {Volgt ook # instructies van het project of de reeks}}",
+      "restrictedLink": "Alleen mensen met toegang kunnen deze link openen. Projectleden kunnen ook toegang hebben."
+    },
+    "page": {
+      "openCall": "Gesprek openen",
+      "ask": "Vraag een agent",
+      "leave": "Gesprek verlaten",
+      "left": "De bot verlaat het gesprek",
+      "delete": "Verwijderen",
+      "tabs": {
+        "summary": "Samenvatting",
+        "transcript": "Transcript",
+        "chat": "Chat",
+        "files": "Bestanden",
+        "history": "Geschiedenis"
+      },
+      "since": "{day} · sinds {time}",
+      "notJoined": "De bot kon niet deelnemen",
+      "unanswered": "Niemand reageerde op tijd op het verzoek van de bot. Controleer of de host aanwezig is voordat je het opnieuw probeert.",
+      "denied": "De bot is niet toegelaten. Vraag de host om toegang of kies een andere manier om deel te nemen.",
+      "resend": "Opnieuw een bot sturen"
+    },
+    "erase": {
+      "title": "Verwijderen uit deze vergadering",
+      "description": "Kies wat je definitief verwijdert. Elk onderdeel gaat apart, en de vergadering blijft tenzij je alles verwijdert.",
+      "parts": {
+        "audio": {
+          "label": "Opname",
+          "hint": "De audio van het gesprek. De transcriptie die ervan is gemaakt blijft."
+        },
+        "transcript": {
+          "label": "Transcriptie en chat",
+          "hint": "Elke versie van de transcriptie, de chat van het gesprek en de correcties daarop."
+        },
+        "summary": {
+          "label": "Samenvattingen en actiepunten",
+          "hint": "Elke samenvatting, de actiepunten en de besluiten die in het geheugen zijn bewaard."
+        },
+        "records": {
+          "label": "Deelnemers en bijlagen",
+          "hint": "Wie er was en de namen van de sprekers, bijgevoegde notities en bestanden, en wijzigingen van titel of project."
+        }
+      },
+      "everything": {
+        "label": "Alles",
+        "hint": "De hele vergadering, voor iedereen met wie ze is gedeeld."
+      },
+      "alreadyDeleted": "Al verwijderd",
+      "nothingKept": "Niets bewaard",
+      "deletedParts": "Verwijderd",
+      "cancel": "Annuleren",
+      "submit": "Selectie verwijderen",
+      "submitAll": "Vergadering verwijderen",
+      "deleted": "Verwijderd uit de vergadering",
+      "deletedAll": "Vergadering verwijderd",
+      "staysTitle": "Verwijderen raakt niet wat elders is gekopieerd of gekoppeld:",
+      "stays": {
+        "tasks": "Taken die al aan een takenbord zijn toegevoegd, blijven daar.",
+        "asked": "Een chat die met Vraag een agent is geopend, houdt wat hij over deze vergadering kreeg.",
+        "notifications": "Al verstuurde meldingen over de vergadering blijven.",
+        "calendar": "De agenda-afspraak waarvandaan de bot is gestuurd, en een reeks die je volgt, houden de titel van het gesprek.",
+        "backups": "Back-ups van deze installatie houden kopieën tot ze verlopen."
+      },
+      "deletedTitle": "Vergadering verwijderd",
+      "deletedBody": "De transcriptie, samenvattingen en gegevens zijn verwijderd. De opgenomen audio wordt daarna uit de bestandsopslag verwijderd, wat even kan duren.",
+      "backToMeetings": "Terug naar vergaderingen"
+    },
+    "history": {
+      "title": "Wijzigingen",
+      "change": "{before} → {after}",
+      "kinds": {
+        "line": "Regel gecorrigeerd",
+        "speaker": "Spreker benoemd",
+        "title": "Titel gewijzigd",
+        "project": "Project gewijzigd",
+        "version": "Transcriptversie gekozen",
+        "summary": "Samenvatting bewerkt",
+        "summary_version": "Samenvatting gekozen",
+        "series": "Uit de reeks gehaald"
+      },
+      "empty": "Nog geen wijzigingen."
+    },
+    "fileRemoval": {
+      "removing": {
+        "meeting": "De vergadering van {date} is verwijderd. De opgenomen audio wordt nog uit de bestandsopslag verwijderd.",
+        "recording": "De opname van de vergadering van {date} is verwijderd. De bestanden worden nog uit de bestandsopslag verwijderd."
+      },
+      "done": {
+        "meeting": "De vergadering van {date} is verwijderd, en de opgenomen audio staat niet meer in de bestandsopslag.",
+        "recording": "De opname van de vergadering van {date} is verwijderd, en de bestanden staan niet meer in de bestandsopslag."
+      },
+      "failed": {
+        "meeting": "De vergadering van {date} is verwijderd, maar de opgenomen audio staat nog in de bestandsopslag: verwijderen is mislukt. Probeer het opnieuw om het verwijderen af te maken.",
+        "recording": "De opname van de vergadering van {date} is verwijderd, maar de bestanden staan nog in de bestandsopslag: verwijderen is mislukt. Probeer het opnieuw om het verwijderen af te maken."
+      },
+      "retry": "Opnieuw proberen"
+    },
+    "columns": {
+      "meeting": "Vergadering",
+      "status": "Status",
+      "lines": "Regels",
+      "duration": "Bot in gesprek",
+      "date": "Datum"
+    },
+    "platform": {
+      "google_meet": "Google Meet",
+      "teams": "Microsoft Teams"
+    },
+    "sharedWithYou": "Met jou gedeeld",
+    "minutes": "{count, plural, one {# min} other {# min}}",
+    "open": "{name} openen",
+    "sinceLast": {
+      "title": "Sinds de vorige vergadering",
+      "due": "deadline {date}",
+      "changed": {
+        "title": "titel gewijzigd",
+        "assignee": "toegewezen persoon gewijzigd",
+        "due": "deadline gewijzigd"
+      },
+      "states": {
+        "open": "Nog open",
+        "done": "Klaar",
+        "cancelled": "Geannuleerd",
+        "changed": "Gewijzigd",
+        "suggested": "Niet toegevoegd"
+      }
+    },
+    "account": {
+      "title": "Google Meet-account",
+      "description": "Gebruik een apart Google-account voor alle Meet-bots van deze organisatie. Leden kunnen ook een gast sturen. Koppel de agenda apart.",
+      "steps": "Log in met het account van de bot. Bevestig op meet.google.com dat je het account voor de organisatie wilt opslaan.",
+      "connected": "Het Google Meet-account van de organisatie is gekoppeld.",
+      "unavailable": "Stel op de server een browser voor het inloggen in.",
+      "connect": "Account koppelen",
+      "disconnect": "Ontkoppelen",
+      "confirm": "Wachtende bots met dit account kunnen niet meer deelnemen. Bots in een gesprek blijven tot ze vertrekken.",
+      "confirmRemove": "Account ontkoppelen",
+      "removed": "Google Meet-account ontkoppeld",
+      "remember": "Dit account opslaan voor Google Meet-bots in de hele organisatie"
+    }
   }
 }

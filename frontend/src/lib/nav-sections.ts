@@ -12,6 +12,7 @@ import {
   Settings,
   ShieldCheck,
   UsersRound,
+  Video,
   type LucideIcon,
 } from "lucide-react";
 import {
@@ -96,6 +97,7 @@ export const NAV_GROUPS: NavGroup[] = [
         dataTour: "nav-inbox",
         count: "inbox",
       },
+      { labelKey: "meetings", href: ROUTES.MEETINGS, icon: Video },
     ],
   },
   {

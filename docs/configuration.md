@@ -521,7 +521,7 @@ reaches the database the API does. Every setting below is per worker process.
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `WORKER_POOLS` | `agent,eval,ingest,system,workflow` | The pools this process serves. Run a second worker with `ingest` to put parsing on a host of its own. Some worker has to serve `eval`, or eval runs wait queued until they are failed a day later, and a list set before the `workflow` pool existed needs it added, or no worker runs workflow nodes; `agenticos cmd doctor` names a pool no live worker serves |
+| `WORKER_POOLS` | `agent,eval,ingest,meeting,system,workflow` | The pools this process serves. Run a second worker with `ingest` to put parsing on a host of its own. Some worker has to serve `eval`, or eval runs wait queued until they are failed a day later, and a list set before the `workflow` or `meeting` pool existed needs it added, or no worker runs workflow nodes or sends meeting bots; `agenticos cmd doctor` names a pool no live worker serves |
 | `WORKER_AGENT_CONCURRENCY` | `10` | Agent runs and trigger fires at once |
 | `WORKER_EVAL_CONCURRENCY` | `4` | Eval runs at once. Each holds its slot for the whole run, so evals have a pool of their own and never hold one an agent run needs |
 | `WORKER_WORKFLOW_CONCURRENCY` | `5` | Workflow nodes at once. Size the worker's memory for this many of them at the largest file a node may hold |

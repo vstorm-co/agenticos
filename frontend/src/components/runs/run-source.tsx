@@ -15,7 +15,7 @@ const DATASET_TABS: Partial<Record<NonNullable<AgentRun["origin"]>["kind"], stri
   key_coverage: "?tab=coverage",
 };
 
-/** Where the work a run did is read: its eval run, Improve session, gap topic or dataset. */
+/** Where the work a run did is read: its eval run, Improve session, gap topic, meeting or dataset. */
 function context(run: AgentRun): Context | null {
   const origin = run.origin;
   if (run.eval_case) {
@@ -38,6 +38,9 @@ function context(run: AgentRun): Context | null {
     return origin.topic_id
       ? { href: `${gaps}&topic=${origin.topic_id}`, label: "openTopic" }
       : { href: gaps, label: "openGaps" };
+  }
+  if (origin.meeting_id) {
+    return { href: `${ROUTES.MEETINGS}/${origin.meeting_id}`, label: "openMeeting" };
   }
   if (origin.dataset_id) {
     const dataset = `${ROUTES.DATASETS}/${origin.dataset_id}`;

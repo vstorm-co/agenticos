@@ -959,6 +959,30 @@ export const qk = {
   slashCommands: {
     list: () => ["slash-commands", "list"] as const,
   },
+  // Meeting bots, their meetings and the calls on the reader's calendars (#2093).
+  meetings: {
+    all: () => ["meetings"] as const,
+    googleAccount: () => ["meetings", "google-account"] as const,
+    list: () => ["meetings", "list"] as const,
+    detail: (id: string) => ["meetings", "detail", id] as const,
+    transcript: (id: string) => ["meetings", "detail", id, "transcript"] as const,
+    versions: (id: string) => ["meetings", "detail", id, "versions"] as const,
+    summary: (id: string) => ["meetings", "detail", id, "summary"] as const,
+    comparison: (id: string) => ["meetings", "detail", id, "comparison"] as const,
+    chat: (id: string) => ["meetings", "detail", id, "chat"] as const,
+    participants: (id: string) => ["meetings", "detail", id, "participants"] as const,
+    summaries: (id: string) => ["meetings", "detail", id, "summaries"] as const,
+    history: (id: string) => ["meetings", "detail", id, "history"] as const,
+    shares: (id: string) => ["meetings", "detail", id, "shares"] as const,
+    attachments: (id: string) => ["meetings", "detail", id, "attachments"] as const,
+    assistant: (id: string) => ["meetings", "detail", id, "assistant"] as const,
+    upcoming: () => ["meetings", "calendar"] as const,
+    calendarSettings: () => ["meetings", "calendar", "settings"] as const,
+    fileRemovals: () => ["meetings", "file-removals"] as const,
+    fileRemoval: (id: string) => ["meetings", "file-removals", id] as const,
+    readiness: (agentId: string | null, platform: string | null) =>
+      ["meetings", "readiness", agentId, platform] as const,
+  },
   // What the platform proposed to the signed-in person overnight (#2301).
   watches: {
     connections: () => ["watches", "connections"] as const,

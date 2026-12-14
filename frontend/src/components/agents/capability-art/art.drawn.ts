@@ -37,6 +37,7 @@ export const DRAWN_HUE: Readonly<Record<string, number>> = {
   video_generation: 300,
   follow_ups: 172,
   phone_calls: 195,
+  google_meet: 150,
 
   monitor: 55,
   drafts: 36,
@@ -322,6 +323,19 @@ const PHONE_CALLS =
   '<path class="ln w2" d="M16 15L24 12L30 25L25 30Q29 40 39 45L44 40L56 47L53 55Q31 60 16 32Z"/>' +
   '<path class="ln w2 breathe" d="M12 63H20L24 58L29 69L35 59L40 65H52"/></g></svg>';
 
+/** Meeting notetaker: a call's two tiles above the shared base, captions running under them. */
+const GOOGLE_MEET =
+  '<svg viewBox="0 0 240 135" aria-hidden="true" preserveAspectRatio="xMidYMid meet">' +
+  '<polygon class="ishb" points="120,46.5 195.7,90.2 120,133.8 44.3,90.2"/>' +
+  '<polygon class="ict" points="120,33.1 195.7,76.8 120,120.5 44.3,76.8"/>' +
+  '<polygon class="icl" points="44.3,82 120,125.7 120,120.5 44.3,76.8"/>' +
+  '<polygon class="icr" points="195.7,82 120,125.7 120,120.5 195.7,76.8"/>' +
+  '<g transform="matrix(0.9 0.5 0 1 78 8)"><rect class="int" width="76" height="66" rx="8"/>' +
+  '<rect class="inl" x="7" y="8" width="29" height="26" rx="4"/><rect class="inr" x="40" y="8" width="29" height="26" rx="4"/>' +
+  '<circle class="ln w2" cx="21.5" cy="18" r="4"/><path class="ln w2" d="M14 31Q21.5 23 29 31"/>' +
+  '<circle class="ln w2" cx="54.5" cy="18" r="4"/><path class="ln w2" d="M47 31Q54.5 23 62 31"/>' +
+  '<path class="ln w2 breathe" d="M10 44H66M10 53H48"/></g></svg>';
+
 /** Connected chat apps: two conversations linked above the shared work surface. */
 const CHANNEL_ACTIONS =
   '<svg viewBox="0 0 240 135" aria-hidden="true" preserveAspectRatio="xMidYMid meet">' +
@@ -403,5 +417,6 @@ export const DRAWN_ART: Readonly<Record<string, string>> = {
   require_verification: REQUIRE_VERIFICATION,
   completion_check: COMPLETION_CHECK,
   phone_calls: PHONE_CALLS,
+  google_meet: GOOGLE_MEET,
   drafts: DRAFTS,
 };

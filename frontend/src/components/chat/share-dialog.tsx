@@ -1,15 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Check, Copy, Globe, Loader2, Lock, X } from "lucide-react";
+import { ArrowLeft, Check, Copy, Globe, Lock } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
-import { MemberIdentity, displayName } from "@/components/orgs/member-identity";
+import { displayName } from "@/components/orgs/member-identity";
 import type { IdentifiedMember } from "@/components/orgs/member-identity";
-import { MemberPicker } from "@/components/orgs/member-picker";
+import { PeopleAccess } from "@/components/sharing/people-access";
 import { Button } from "@/components/ui/button";
-import { IconButton } from "@/components/ui/icon-button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   Select,
@@ -118,7 +117,6 @@ export function ShareDialog({
   const activeOrgId = useOrgStore((state) => state.activeOrgId);
   const currentUserId = useAuthStore((state) => state.user?.id);
   const { members, error: membersError, fetchMembers } = useMembers(activeOrgId ?? "");
-  const [picked, setPicked] = useState<string | null>(null);
   const [permission, setPermission] = useState<Permission>("view");
   const [generatedLink, setGeneratedLink] = useState<ConversationShare | null>(null);
   const [isSharing, setIsSharing] = useState(false);
@@ -146,10 +144,11 @@ export function ShareDialog({
     setIsSharing(true);
     try {
       await shareConversation(conversationId, { shared_with: userId, permission });
-      setPicked(null);
       toast.success(t("conversationShared"));
+      return true;
     } catch (err) {
       toast.error(getErrorMessage(err, tErrors, t("failedToShare")));
+      return false;
     } finally {
       setIsSharing(false);
     }
@@ -204,11 +203,6 @@ export function ShareDialog({
     }
   };
 
-  // The chosen member rather than the id, and the difference matters while the
-  // shares are being refetched: an answer that says somebody already has access
-  // takes them out of `candidates`, and a button enabled on the id alone would
-  // then submit a share the server refuses.
-  const chosen = candidates.find((member) => member.user_id === picked);
   // People and the link apart: a share token has no face and no level to read
   // against a name, so it is the general access below rather than a row here.
   const people = shares.flatMap((share) => {
@@ -222,18 +216,16 @@ export function ShareDialog({
 
   const content = (
     <div className={cn(DIALOG_BODY, "space-y-5")}>
-      <div className="space-y-2">
-        <div className="grid grid-cols-2 items-center gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
-          <div className="col-span-2 min-w-0 sm:col-span-1 [&>button]:min-h-10 [&>button]:w-full [&>button]:justify-start pointer-coarse:[&>button]:min-h-9">
-            <MemberPicker
-              members={candidates}
-              selected={picked === null ? [] : [picked]}
-              onToggle={(userId) => setPicked((current) => (current === userId ? null : userId))}
-              label={() => (chosen ? displayName(chosen) : t("choosePerson"))}
-              scope={t("shareConversationTitle")}
-              disabled={candidates.length === 0 || isSharing}
-            />
-          </div>
+      <PeopleAccess
+        candidates={candidates}
+        scope={t("shareConversationTitle")}
+        onAdd={handleShare}
+        isSharing={isSharing}
+        isLoading={isLoading}
+        busy={changingId !== null || revokingId !== null}
+        membersError={membersError !== null}
+        retryMembers={() => void fetchMembers()}
+        level={
           <Select
             value={permission}
             onValueChange={(v) => setPermission(toPermission(v))}
@@ -256,90 +248,47 @@ export function ShareDialog({
               ))}
             </SelectContent>
           </Select>
-          <Button
-            // The narrowing *is* the guard: the button is disabled with
-            // nobody picked, so a handler that re-checked would hold a
-            // branch nothing can reach.
-            onClick={chosen === undefined ? undefined : () => void handleShare(chosen.user_id)}
-            disabled={isLoading || isSharing || chosen === undefined}
-            className="shrink-0"
-          >
-            {isSharing && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
-            {tSharing("share")}
-          </Button>
-        </div>
-        {/* Said, because the picker is the only way to name somebody: a
-                members request that failed would otherwise leave it empty and
-                disabled with no explanation and nothing to press. */}
-        {membersError !== null && (
-          <p className="text-destructive flex flex-wrap items-center gap-2 text-xs">
-            {t("membersCouldNotBeRead")}
-            <Button variant="ghost" size="sm" onClick={() => fetchMembers()}>
-              {tc("retry")}
-            </Button>
-          </p>
-        )}
-      </div>
-
-      {error != null && (
-        <div role="alert" className="text-destructive space-y-1 text-sm">
-          <p>{error}</p>
-          <Button variant="ghost" size="sm" onClick={() => void fetchShares(conversationId)}>
-            {tc("retry")}
-          </Button>
-        </div>
-      )}
-      <section className="space-y-2">
-        <h3 className="text-sm font-medium">{tSharing("peopleWithAccess")}</h3>
-        {isLoading && people.length === 0 ? (
-          <p role="status" className="text-muted-foreground flex items-center gap-2 text-sm">
-            <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden />
-            {tc("loading")}
-          </p>
-        ) : error != null && people.length === 0 ? null : people.length === 0 ? (
-          <p className="text-muted-foreground text-sm">{tSharing("notSharedWithAnyone")}</p>
-        ) : (
-          <ul className="divide-border divide-y rounded-xl border">
-            {people.map(({ share, person }) => (
-              <li key={share.id} className="flex items-center gap-3 px-3 py-2">
-                <MemberIdentity member={person} className="min-w-0 flex-1" />
-                {/* Changed in place: revoking and sharing again was the only
-                        way to turn a reader into an editor, or back. */}
-                <Select
-                  value={share.permission}
-                  onValueChange={(v) => void handleChange(share, toPermission(v))}
-                  disabled={changingId !== null || revokingId !== null}
-                >
-                  <SelectTrigger
-                    className="touch-hit h-10 w-24 shrink-0"
-                    aria-label={t("accessLevelFor", { name: displayName(person) })}
-                    aria-busy={changingId === share.id}
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {LEVELS.map((level) => (
-                      <SelectItem key={level} value={level}>
-                        {t(level)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <IconButton
-                  size="icon"
-                  onClick={() => handleRevoke(share)}
-                  disabled={changingId !== null || revokingId !== null}
-                  className="text-muted-foreground hover:text-destructive touch-hit size-10 shrink-0"
-                  aria-label={t("revokeAccess")}
-                >
-                  {revokingId === share.id ? <Loader2 className="animate-spin" /> : <X />}
-                </IconButton>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
+        }
+        error={
+          error != null && (
+            <div role="alert" className="text-destructive space-y-1 text-sm">
+              <p>{error}</p>
+              <Button variant="ghost" size="sm" onClick={() => void fetchShares(conversationId)}>
+                {tc("retry")}
+              </Button>
+            </div>
+          )
+        }
+        people={people.map(({ share, person }) => ({
+          id: share.id,
+          person,
+          revoke: () => void handleRevoke(share),
+          revoking: revokingId === share.id,
+          revokeLabel: t("revokeAccess"),
+          access: (
+            <Select
+              value={share.permission}
+              onValueChange={(v) => void handleChange(share, toPermission(v))}
+              disabled={changingId !== null || revokingId !== null}
+            >
+              <SelectTrigger
+                className="touch-hit h-10 w-24 shrink-0"
+                aria-label={t("accessLevelFor", { name: displayName(person) })}
+                aria-busy={changingId === share.id}
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {LEVELS.map((level) => (
+                  <SelectItem key={level} value={level}>
+                    {t(level)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ),
+        }))}
+      />
       {/* One row, as a document's share box draws it: who can open it, and
           the link to copy once anyone with it can. */}
       <section className="space-y-2">

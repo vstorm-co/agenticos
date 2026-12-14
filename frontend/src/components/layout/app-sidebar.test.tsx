@@ -392,7 +392,8 @@ describe("the navigation definition", () => {
     // and the backend narrows it to what they are part of - a permission here
     // would hide somebody's own files behind an operator's authority. Groups too:
     // any member reads them, because a group is what somebody shares with (#2072).
-    // The inbox holds only what was brought to the person looking (#2301).
+    // The inbox holds only what was brought to the person looking (#2301), and
+    // Meetings only the calls the person sent a bot to or was shown (#2093).
     // Integrations lets any member connect their own accounts.
     // Everything else must state what it needs, or a Viewer is shown pages that
     // will refuse them.
@@ -400,6 +401,7 @@ describe("the navigation definition", () => {
       "dashboard",
       "chat",
       "inbox",
+      "meetings",
       "backgroundWork",
       "organizations",
       "groups",
@@ -456,10 +458,11 @@ describe("daily-work navigation", () => {
     sidebar.openGroups = [];
     renderNav();
     const hrefs = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
-    expect(hrefs.slice(0, 8)).toEqual([
+    expect(hrefs.slice(0, 9)).toEqual([
       "/dashboard",
       "/chat",
       "/inbox",
+      "/meetings",
       "/projects",
       "/agents",
       "/workflows",

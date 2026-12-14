@@ -1097,7 +1097,8 @@
       "classifier": "Lücken-Klassifizierer",
       "improver": "Authoring-Assistent",
       "extractor": "Schlüssel-Extraktor",
-      "coverage": "Quellenabdeckung"
+      "coverage": "Quellenabdeckung",
+      "summarizer": "Meeting-Assistent"
     },
     "productionOn": "Produktion auf v{version}",
     "productionWaiting": "Produktion auf v{version} (wartet auf Evals)",
@@ -1129,7 +1130,9 @@
       "extractor": "Standard-Schlüssel-Extraktor",
       "extractorHint": "Listet die Fakten der Referenzantworten jedes Datasets für ihre Schlüssel-Prüfungen auf.",
       "coverage": "Standard-Quellenabdeckung",
-      "coverageHint": "Zeigt, welche Schlüssel eines Datasets keine Quelle eines Agenten enthält."
+      "coverageHint": "Zeigt, welche Schlüssel eines Datasets keine Quelle eines Agenten enthält.",
+      "summarizer": "Standard-Meeting-Assistent",
+      "summarizerHint": "Fasst die Meetings aller Mitglieder zusammen und listet ihre Aufgaben auf."
     },
     "guardsSaved": "Wächter gespeichert",
     "failedGuards": "Die Wächter konnten nicht gespeichert werden",
@@ -2429,7 +2432,12 @@
       "presentedFile": "Datei angezeigt",
       "openingPicture": "Bild wird geöffnet",
       "documentPicture": "Bild aus Dokument",
-      "documentPictureFrom": "{document}, Seite {page}"
+      "documentPictureFrom": "{document}, Seite {page}",
+      "meetJoining": "Notizbot wird in das Meeting geschickt",
+      "meetStatus": "Status des Notizbots wird geprüft",
+      "meetTranscript": "Meeting-Transkript wird gelesen",
+      "meetLeaving": "Notizbot wird aus dem Meeting geholt",
+      "meetDeleting": "Meeting und Transkript werden gelöscht"
     },
     "turnWasStopped": "gestoppt",
     "unfavourite": "Aus den Favoriten entfernen",
@@ -3742,7 +3750,8 @@
           "workflow": "Workflow",
           "proactive": "Proaktiv",
           "table": "Tabelle",
-          "whatsapp": "WhatsApp"
+          "whatsapp": "WhatsApp",
+          "meeting": "Meeting"
         },
         "title": "Woher die Runs kommen",
         "description": "Woher Runs kommen - Web-Chat, API, Kanäle.",
@@ -4187,6 +4196,22 @@
       "background-tasks": {
         "title": "Hintergrundthemen",
         "description": "Deine delegierten Aufgaben und Ergebnisse"
+      },
+      "upcoming-meetings": {
+        "title": "Anstehende Meetings",
+        "description": "Die nächsten Anrufe in Ihren Kalendern und ob ein Bot beitritt.",
+        "untitled": "{platform, select, google_meet {Google-Meet-Anruf} teams {Teams-Anruf} other {Anruf}}",
+        "botGoes": "Bot tritt bei",
+        "noBot": "Kein Bot",
+        "noCalendar": {
+          "title": "Kein Kalender verbunden",
+          "description": "Verbinden Sie Ihr Google- oder Microsoft-Konto unter Integrationen."
+        },
+        "empty": {
+          "title": "Diese Woche keine Anrufe",
+          "description": "Anrufe mit einem Google-Meet- oder Teams-Link erscheinen hier."
+        },
+        "partial": "Einige deiner Kalender konnten nicht gelesen werden, daher können Anrufe fehlen."
       }
     },
     "edit": {
@@ -5567,6 +5592,7 @@
     "loadingPage": "Seite wird geöffnet",
     "tables": "Tabellen",
     "inbox": "Posteingang",
+    "meetings": "Meetings",
     "inboxCount": "{count, plural, =1 {1 wartet} other {# warten}}",
     "consoleVersion": "Konsolenversion {version}",
     "updateAvailable": "Version {version} ist verfügbar",
@@ -7112,6 +7138,18 @@
         "title": "Erinnerungsformular öffnen",
         "body": "Beschreibe den Fakt und füge bei Bedarf einen typisierten Wert oder ein Gültigkeitsdatum hinzu.",
         "absent": "Öffne die Fakten in deiner persönlichen Bibliothek oder wechsle zu einer Organisationsbibliothek, die du bearbeiten kannst."
+      },
+      "meetings-list": {
+        "title": "Ihre Meetings",
+        "body": "Jeder Anruf, an dem ein Bot für Sie teilgenommen hat, mit Zusammenfassung, Entscheidungen, Aufgaben und Transkript."
+      },
+      "meetings-send": {
+        "title": "Bot senden",
+        "body": "Fügen Sie einen Google-Meet- oder Teams-Link ein und wählen Sie den Agenten, dessen Bot beitritt."
+      },
+      "meetings-calendar-tab": {
+        "title": "Anrufe in Ihrem Kalender",
+        "body": "Die Anrufe der Woche aus Ihren verbundenen Kalendern. Senden Sie einen Bot zu einem oder legen Sie eine Regel fest, die ihn automatisch sendet."
       }
     },
     "chooseLanguage": "Sprache",
@@ -7174,7 +7212,8 @@
         "memory": "Agent-Gedächtnis",
         "knowledge_documents": "Hochgeladene Dokumente",
         "audit": "Audit-Trail",
-        "artifacts": "Veröffentlichte Apps und ihre Versionen"
+        "artifacts": "Veröffentlichte Apps und ihre Versionen",
+        "meetings": "Meetings, ihre Transkripte, Zusammenfassungen und Aufnahmen"
       },
       "keepForEver": "Unbegrenzt",
       "customPeriod": "Eigener Zeitraum…",
@@ -8636,7 +8675,8 @@
           "knowledge_gaps": "Wissenslücken",
           "test_questions": "Testfragen",
           "key_drafts": "Schlüsselentwürfe",
-          "key_coverage": "Schlüsselabdeckung"
+          "key_coverage": "Schlüsselabdeckung",
+          "meeting_summary": "Meeting-Zusammenfassung"
         },
         "open": {
           "openEvalRun": "Eval-Run öffnen",
@@ -8644,7 +8684,8 @@
           "openAgent": "Agent öffnen",
           "openTopic": "Thema öffnen",
           "openGaps": "Wissenslücken öffnen",
-          "openDataset": "Dataset öffnen"
+          "openDataset": "Dataset öffnen",
+          "openMeeting": "Meeting öffnen"
         }
       },
       "surfaceSms": "SMS",
@@ -8703,7 +8744,8 @@
       "undeliveredWindowNoTemplate": "Nicht zugestellt: außerhalb des 24-Stunden-Fensters von WhatsApp und keine Vorlage für späte Antworten gesetzt.",
       "undeliveredWindowTemplateFailed": "Nicht zugestellt: außerhalb des 24-Stunden-Fensters von WhatsApp, und die Vorlage für späte Antworten konnte nicht gesendet werden.",
       "undeliveredOther": "Diese Antwort wurde nicht zugestellt.",
-      "surfaceWhatsapp": "WhatsApp"
+      "surfaceWhatsapp": "WhatsApp",
+      "surfaceMeeting": "Meeting"
     },
     "sandboxes": {
       "noAccess": "Kein Zugriff auf Sandbox-Verbindungen",
@@ -9199,6 +9241,7 @@
         "agent": "Agent-Runs",
         "eval": "Eval-Runs",
         "ingest": "Ingestion",
+        "meeting": "Meeting-Bots",
         "system": "System",
         "workflow": "Workflows"
       },
@@ -15849,6 +15892,14 @@
       "needs": "Ein konfigurierter Twilio-Telefonendpunkt, separate Kontaktzustimmung, Budget und Zeit außerhalb der Ruhezeit.",
       "never": "Authentifiziert niemanden über die Rufnummer, wählt keine beliebige Nummer, wiederholt keine unbestätigte Übermittlung und verlängert keine Zeitgrenze."
     },
+    "google_meet": {
+      "name": "Meeting-Notizbot",
+      "does": "Schickt einen sichtbaren Gast in einen Google Meet- oder Microsoft Teams-Anruf, der die Live-Untertitel als Transkript aufbewahrt, das Audio zum Transkribieren aufzeichnet, wenn das eingestellt ist, den Avatar des Agenten zeigt und Fragen im Chat beantworten kann.",
+      "example1": "Nimm an meinem Standup um 10:00 teil und fasse es danach zusammen",
+      "example2": "Protokolliere ein Kundengespräch und liste die Aufgaben auf",
+      "needs": "Den Sandbox-Browser, eingerichtet von einem Administrator. Meist muss der Host den Gast einlassen.",
+      "never": "Spricht nie, teilt nie den Bildschirm und tritt nur über einen erhaltenen Link bei. Im Chat sagt er, dass der Anruf transkribiert wird und ob sein Audio aufgezeichnet wird, und beantwortet Fragen nur, wenn der Agent darf."
+    },
     "monitor": {
       "name": "Einen Befehl beobachten",
       "does": "Startet einen lange laufenden Befehl - einen Test-Watcher, einen Log-Tail, eine CI-Abfrage - und meldet dem Agenten seine neue Ausgabe, sobald sie erscheint, damit er nicht abfragen muss.",
@@ -17358,6 +17409,36 @@
       "connection_ids": {
         "title": "Organisationskonten",
         "description": "Die Organisationskonten, die diese Capability verwenden darf. Bei mehreren Konten fragt der Agent nach, wenn die Anfrage kein eindeutiges Konto nennt."
+      }
+    },
+    "google_meet": {
+      "guest_name": {
+        "title": "Gastname",
+        "description": "Der Name, mit dem der Bot um Beitritt bittet und den alle im Anruf sehen. Leer tritt er unter dem Namen des Agenten bei."
+      },
+      "max_duration_minutes": {
+        "title": "Längste Teilnahme (Minuten)",
+        "description": "Nach dieser Zeit verlässt der Bot den Anruf, auch wenn er weiterläuft. Ein niedrigeres Limit der Installation gilt vorrangig."
+      },
+      "lobby_timeout_seconds": {
+        "title": "Wartezeit im Warteraum (Sekunden)",
+        "description": "Wie lange der Bot darauf wartet, dass der Host ihn einlässt, bevor er aufgibt."
+      },
+      "caption_language": {
+        "title": "Untertitelsprache",
+        "description": "Nur Google Meet: die gesprochene Sprache, wie Meets Untertiteleinstellungen sie nennen, etwa Polish oder German. Leer behält Meets Standard, Englisch. Teams-Untertitel behalten die für das Meeting eingestellte gesprochene Sprache."
+      },
+      "record_audio": {
+        "title": "Audio für die Transkription aufnehmen",
+        "description": "Bewahrt den Ton des Anrufs einige Tage auf, um ihn mit der Spracherkennung der Organisation zu transkribieren: live, wenn der Anruf keine Untertitel zeigt, und nach dem Ende noch einmal. Ausgeschaltet besteht das Transkript nur aus den Live-Untertiteln."
+      },
+      "answer_in_chat": {
+        "title": "Fragen im Chat des Anrufs beantworten",
+        "description": "Alle im Anruf können den Bot im Chat erwähnen und die Antwort sehen. Der Agent nutzt die Untertitel und den Chat des Anrufs ohne Zugriff auf Tools oder persönliche Konten. Die Kosten pro Antwort trägt das Mitglied, das den Bot geschickt hat."
+      },
+      "show_avatar": {
+        "title": "Avatar des Agenten zeigen",
+        "description": "Die Kamera des Bots zeigt den animierten Avatar des Agenten und was der Bot gerade tut: auf Einlass warten, zuhören, nachdenken oder im Chat antworten. Aus bleibt die Kamera aus."
       }
     }
   },
@@ -31287,5 +31368,456 @@
     "unexpectedEnd": "Zeile {line}, Spalte {column}: Das JSON endet zu früh. Eine Klammer oder ein Anführungszeichen ist nicht geschlossen.",
     "unexpectedCharacter": "Zeile {line}, Spalte {column}: unerwartetes Zeichen.",
     "format": "JSON formatieren"
+  },
+  "meetings": {
+    "title": "Meetings",
+    "description": "Anrufe, an denen die Bots Ihrer Agenten teilgenommen haben: Zusammenfassung, Entscheidungen, Aufgaben und Transkript.",
+    "sendBot": "Bot senden",
+    "untitled": "{platform, select, google_meet {Google-Meet-Anruf} teams {Teams-Anruf} other {Anruf}}",
+    "count": "{count, plural, one {# Meeting} other {# Meetings}}",
+    "lines": "{count, plural, one {# Zeile} other {# Zeilen}}",
+    "loadMore": "Mehr laden",
+    "emptyTitle": "Noch keine Meetings",
+    "emptyBody": "Senden Sie einen Bot zu einem Google-Meet- oder Teams-Link oder lassen Sie ihn den Anrufen in Ihrem Kalender beitreten.",
+    "defaultAgent": "AgenticOS-Agent",
+    "tabs": {
+      "meetings": "Meetings",
+      "calendar": "Kalender"
+    },
+    "status": {
+      "joining": "Tritt bei",
+      "waiting": "Im Wartebereich",
+      "in_call": "Im Anruf",
+      "ended": "Beendet",
+      "failed": "Fehlgeschlagen"
+    },
+    "send": {
+      "title": "Bot zu einem Anruf senden",
+      "description": "Der Bot transkribiert den Anruf und erstellt danach eine Zusammenfassung.",
+      "url": "Anruf-Link",
+      "agent": "Agent",
+      "behaviour": "Alle Teilnehmer sehen den Bot. Die Einstellungen des Agenten regeln Audioaufnahmen und Chatantworten. Antworten werden Ihrem Budget angerechnet.",
+      "cancel": "Abbrechen",
+      "submit": "Bot senden",
+      "sent": "Der Bot ist unterwegs",
+      "readiness": {
+        "title": "Bevor du sendest",
+        "sandbox": {
+          "browser_disabled": "Meeting-Bots brauchen den Sandbox-Browser, den dieses Deployment nicht eingeschaltet hat. Bitte die Administration, ihn zu aktivieren.",
+          "no_host": "Es gibt keinen Sandbox-Host, auf dem der Bot laufen kann. Bitte die Administration, eine sandboxd-Verbindung einzurichten.",
+          "not_sandboxd": "Die Standard-Sandbox-Verbindung ist kein sandboxd-Host. Bitte die Administration, einen sandboxd-Host zum Standard zu machen."
+        },
+        "workers": {
+          "none": "Gerade führt kein Worker Meeting-Bots aus, daher wartet der Bot in der Warteschlange, bis einer startet. Bitte die Administration, einem Worker den meeting-Pool zu geben."
+        },
+        "capacity": {
+          "organization_full": "Deine Organisation hat bereits {limit} Bots in Anrufen. Sende diesen, wenn ein Anruf endet.",
+          "deployment_full": "Dieses Deployment führt bereits {limit} Bots in Anrufen aus. Versuche es später erneut."
+        },
+        "agent": {
+          "not_published": "Veröffentliche diesen Agenten, bevor er einen Bot schickt.",
+          "invalid_settings": "Dieser Agent wurde mit Meeting-Einstellungen veröffentlicht, die nicht mehr gültig sind. Veröffentliche ihn erneut mit gültigen."
+        },
+        "speech_to_text": {
+          "none": "Es ist keine Spracherkennung eingerichtet, also bleiben Minuten ohne Untertitel ohne Text, und der Anruf wird danach nicht erneut transkribiert. Richten Sie sie für die Organisation oder für diesen Agenten ein."
+        },
+        "organizationVoice": "Spracherkennung der Organisation",
+        "agentVoice": "Spracherkennung des Agenten"
+      },
+      "project": "Projekt",
+      "noProject": "Kein Projekt",
+      "projectHint": "Zusammenfassung, Aufgaben und Dateien gehen in das Projekt, und seine Mitglieder können sie lesen.",
+      "instructions": "Anweisungen für den Assistenten",
+      "instructionsHint": "Optional: worauf die Zusammenfassung achten, was sie abdecken oder weglassen soll.",
+      "joinAs": "Beitreten als",
+      "organization": "Organisationskonto",
+      "guest": "Gast",
+      "guestHint": "Der Bot bittet als Gast um Einlass. Der Gastgeber muss ihn eventuell zulassen."
+    },
+    "calendar": {
+      "title": "Demnächst",
+      "count": "{count, plural, one {# Anruf diese Woche} other {# Anrufe diese Woche}}",
+      "noCalendarTitle": "Kein Kalender verbunden",
+      "noCalendarBody": "Verbinden Sie Ihr Google- oder Microsoft-Konto, um Ihre Anrufe zu sehen und einen Bot zu ihnen zu senden.",
+      "connect": "Konto verbinden",
+      "failedRead": "Einige Kalender konnten nicht gelesen werden",
+      "readPartly": "{count, plural, one {Ein Kalender enthält} other {# Kalender enthalten}} mehr Anrufe, als ein Lesen fasst; spätere Anrufe können hier fehlen und bekommen von deiner Regel keinen Bot.",
+      "emptyTitle": "Diese Woche keine Anrufe",
+      "emptyBody": "Anrufe mit einem Google-Meet- oder Teams-Link erscheinen hier.",
+      "rule": "Bot automatisch senden zu",
+      "agent": "Vom Agenten",
+      "saved": "Kalenderregel gespeichert",
+      "rules": {
+        "off": "Keinen Anrufen",
+        "all": "Jedem Anruf",
+        "not_one_on_one": "Jedem Anruf außer Einzelgesprächen",
+        "selected": "Den Serien, die ich wähle"
+      },
+      "when": "{start} · {count, plural, =0 {keine Gäste} one {# Gast} other {# Gäste}}",
+      "standing": {
+        "scheduled": "Bot geplant",
+        "sent": "Bot gesendet",
+        "skipped": "Übersprungen",
+        "cancelled": "Abgesagt",
+        "failed": "Fehlgeschlagen",
+        "ruleSends": "Bot geplant",
+        "declined": "Abgelehnt",
+        "callCancelled": "Vom Organisator abgesagt"
+      },
+      "followSeries": "Serie folgen",
+      "unfollowSeries": "Nicht mehr folgen",
+      "openMeeting": "Meeting öffnen",
+      "skip": "Überspringen",
+      "send": "Bot senden",
+      "noneRead": "Keiner deiner Kalender konnte gelesen werden",
+      "connectDialog": {
+        "title": "Kalender verbinden",
+        "body": "Seine Termine erscheinen hier, und ein Bot kann ihnen beitreten. Gelesen wird nur der Kalender.",
+        "google": "Google Kalender",
+        "microsoft": "Outlook-Kalender",
+        "connect": "Verbinden"
+      }
+    },
+    "summary": {
+      "title": "Zusammenfassung",
+      "addClear": "{count, plural, one {Die klare Aufgabe hinzufügen} other {Die # klaren Aufgaben hinzufügen}}",
+      "pendingLive": "Die Zusammenfassung entsteht, wenn der Anruf endet.",
+      "none": "Für dieses Meeting gibt es keine Zusammenfassung.",
+      "failed": "Die Zusammenfassung konnte nicht geschrieben werden.",
+      "writing": "Zusammenfassung wird geschrieben…",
+      "decisions": "Entscheidungen",
+      "tasks": "Aufgaben",
+      "tasksAdded": "{count, plural, one {# Aufgabe hinzugefügt} other {# Aufgaben hinzugefügt}}",
+      "due": "fällig {date}",
+      "dismiss": "Verwerfen",
+      "editTask": "Aufgabe bearbeiten",
+      "taskTitle": "Aufgabe",
+      "taskOwner": "Wer sie übernimmt",
+      "taskDue": "Fällig am",
+      "addTask": "Aufgabe hinzufügen",
+      "openTask": "Auf dem Board öffnen",
+      "taskGone": "Vom Board entfernt",
+      "state": {
+        "added": "Hinzugefügt",
+        "dismissed": "Verworfen"
+      },
+      "held": {
+        "transcript_incomplete": "Aus den Live-Untertiteln geschrieben, weil die Aufnahme nicht transkribiert werden konnte. Ihre Entscheidungen wurden nicht gemerkt: Prüfe sie, bevor du ihre Aufgaben hinzufügst.",
+        "changed": "Das Meeting hat sich geändert, während diese Zusammenfassung geschrieben wurde, also wurden ihre Entscheidungen nicht gemerkt. Prüfe sie oder fordere eine neue an."
+      },
+      "transcription": {
+        "failed": "Die Aufnahme konnte nicht transkribiert werden: {error}",
+        "unknown": "Es wurde kein Grund angegeben.",
+        "unavailable": "Die Aufnahme wurde nach dem Anruf nicht transkribiert, daher sind die Live-Untertitel das Transkript.",
+        "again": "Erneut transkribieren",
+        "queued": "Die Aufnahme wird erneut transkribiert."
+      },
+      "version": "Version der Zusammenfassung",
+      "read": "gelesen",
+      "choose": "Diese Zusammenfassung lesen",
+      "chosen": "Alle lesen jetzt diese Zusammenfassung.",
+      "compare": "Vergleichen",
+      "compareOff": "Vergleich beenden",
+      "compareRead": "Die gelesene Zusammenfassung",
+      "edit": "Bearbeiten",
+      "again": "Erneut zusammenfassen",
+      "requested": "Eine weitere Zusammenfassung wird geschrieben.",
+      "origins": {
+        "assistant": "#{number} vom Assistenten",
+        "edit": "#{number} bearbeitet"
+      },
+      "statuses": {
+        "queued": "wartet",
+        "running": "wird geschrieben",
+        "failed": "fehlgeschlagen"
+      },
+      "attempt": {
+        "ready": "Zusammenfassung #{number} ist fertig. Sie wird erst gelesen, wenn du sie wählst.",
+        "open": "Ansehen",
+        "writing": "Eine weitere Zusammenfassung wird geschrieben.",
+        "failed": "Die neueste Zusammenfassung konnte nicht geschrieben werden: {error}",
+        "retry": "Erneut versuchen"
+      },
+      "body": "Zusammenfassung",
+      "decisionsEdit": "Entscheidungen, eine pro Zeile",
+      "cancel": "Abbrechen",
+      "save": "Speichern",
+      "saved": "Zusammenfassung gespeichert.",
+      "conflict": "Das Meeting hat sich inzwischen geändert. Dein Text bleibt erhalten: speichere ihn erneut.",
+      "source": "Im Transkript zeigen",
+      "deliveries": {
+        "title": "Von selbst zugestellt",
+        "effects": {
+          "notification": "Benachrichtigung",
+          "memory": "Gedächtnis"
+        },
+        "delivered": {
+          "notification": "Du wurdest benachrichtigt",
+          "memory": "Entscheidungen im Gedächtnis behalten"
+        },
+        "failed": "Fehlgeschlagen: {detail}",
+        "skipped": {
+          "no_memory": "Nicht behalten: Kein Agent, der sie sich merkt, oder du darfst das Projekt nicht bearbeiten"
+        },
+        "retry": "Erneut versuchen",
+        "retried": "Erneut zugestellt"
+      },
+      "comparison": {
+        "failed": "Die Zusammenfassungen konnten nicht verglichen werden.",
+        "loading": "Vergleiche…",
+        "transcript": "Transkript: {before} → {after}",
+        "transcriptSame": "Beide Transkripte sagen dasselbe.",
+        "moreLines": "{count, plural, one {# weitere geänderte Zeile} other {# weitere geänderte Zeilen}}",
+        "decisions": "Entscheidungen",
+        "sameDecisions": "Beide haben dieselben Entscheidungen.",
+        "change": {
+          "added": "Hinzugefügt",
+          "removed": "Entfernt",
+          "changed": "Geändert"
+        },
+        "keptDecisions": "{count, plural, one {# Entscheidung in beiden} other {# Entscheidungen in beiden}}",
+        "tasks": "Aufgaben",
+        "sameTasks": "{count, plural, =0 {Keine hat Aufgaben.} one {# Aufgabe in beiden gleich gehört.} other {# Aufgaben in beiden gleich gehört.}}",
+        "boardKept": "Die Wahl einer Zusammenfassung ändert nie eine Aufgabe, die schon auf dem Board ist: Sie bleibt, wie die Leute sie gelassen haben.",
+        "line": "Zeile {line}",
+        "nobody": "Niemand",
+        "noDue": "Kein Fälligkeitsdatum",
+        "field": {
+          "title": "Titel",
+          "assignee": "Zuständig",
+          "due": "Fällig"
+        },
+        "fromTo": "{before} → {after}",
+        "onBoard": "Auf dem Board als „{title}“, und so bleibt sie.",
+        "openTask": "Aufgabe öffnen",
+        "origins": {
+          "live": "Live-Untertitel",
+          "final": "Aus der Aufnahme",
+          "edit": "Korrigierte Kopie"
+        }
+      },
+      "heardAt": "Gesagt um {time}: Transkript öffnen"
+    },
+    "transcript": {
+      "title": "Transkript",
+      "empty": "Noch nichts transkribiert.",
+      "unknown": "Unbekannter Sprecher",
+      "version": "Transkriptversion",
+      "read": "gelesen",
+      "choose": "Diese Version lesen",
+      "chosen": "Alle lesen jetzt diese Version.",
+      "origins": {
+        "live": "Live-Untertitel ({lines, plural, one {# Zeile} other {# Zeilen}})",
+        "final": "Aus der Aufnahme ({lines, plural, one {# Zeile} other {# Zeilen}})",
+        "edit": "Korrigierte Kopie ({lines, plural, one {# Zeile} other {# Zeilen}})"
+      },
+      "sourceGone": "Die Zeile, auf die dieser Link zeigt, ist nicht mehr im Transkript.",
+      "recordingGap": "Etwa {minutes, plural, one {# Minute} other {# Minuten}} des Gesprächs wurde nichts aufgezeichnet; was in dieser Zeit gesagt wurde, fehlt im Transkript.",
+      "conflict": "Das Meeting hat sich inzwischen geändert. Deine Änderung bleibt erhalten: speichere sie erneut.",
+      "whoIs": "Wer ist das?",
+      "correct": "Diese Zeile korrigieren",
+      "corrected": "Zeile korrigiert.",
+      "speaker": "Sprecher",
+      "text": "Text",
+      "cancel": "Abbrechen",
+      "save": "Speichern",
+      "whoIsHint": "Jede Zeile von „{speaker}“ erhält diesen Namen.",
+      "name": "Name",
+      "email": "E-Mail (verknüpft mit dem Konto der Person)",
+      "named": "Sprecher benannt."
+    },
+    "chat": {
+      "someone": "Jemand",
+      "answering": "Der Agent antwortet…",
+      "notSent": "Die Antwort konnte nicht im Anruf gepostet werden.",
+      "empty": "Im Chat des Anrufs wurde nichts geschrieben."
+    },
+    "bot": {
+      "title": "Bot",
+      "name": "Name",
+      "captions": "Untertitel",
+      "recording": "Tonaufnahme",
+      "answers": "Antworten im Chat",
+      "on": "An",
+      "off": "Aus"
+    },
+    "participants": {
+      "invited": "Eingeladen",
+      "invitedHint": "In der Einladung; nicht bekannt, ob beigetreten",
+      "member": "Mitglied",
+      "count": "{count, plural, one {# Person} other {# Personen}}"
+    },
+    "owner": {
+      "project": "Projekt",
+      "noProject": "Kein Projekt",
+      "currentProject": "Sein aktuelles Projekt",
+      "suggested": "Der Assistent schlägt {name} vor",
+      "accept": "Übernehmen",
+      "rememberForSeries": "Auch für spätere Meetings dieser Serie",
+      "inSeries": "Teil einer Serie: spätere Meetings lesen dieses als das vorige.",
+      "leaveSeries": "Aus der Serie nehmen",
+      "unshare": "Nicht mehr mit {name} teilen",
+      "recognized": "Im Anruf erkannt",
+      "noNotes": "Noch keine Notizen.",
+      "noteTitle": "Titel",
+      "noteText": "Notiz",
+      "noteHint": "Eine Agenda oder Kontext, den die nächste Zusammenfassung liest.",
+      "addNote": "Notiz hinzufügen",
+      "removeNote": "{title} entfernen",
+      "kinds": {
+        "note": "Notiz",
+        "file": "Datei",
+        "meeting": "Früheres Meeting"
+      },
+      "assistant": "Anweisungen für den Assistenten",
+      "instructions": "Anweisungen für dieses Meeting",
+      "save": "Anweisungen speichern",
+      "saved": "Gespeichert; die nächste Zusammenfassung nutzt es.",
+      "inherited": "Bereits für das Projekt oder die Serie festgelegt:",
+      "instructionsHint": "Worauf die Zusammenfassung achten, was sie abdecken oder weglassen soll. Gilt zusammen mit den Anweisungen des Projekts und der Serie.",
+      "series": "Serie",
+      "recurring": "Wiederkehrend",
+      "add": "Anweisungen hinzufügen",
+      "cancel": "Abbrechen",
+      "alsoFollowing": "{count, plural, one {Folgt auch # Anweisung des Projekts oder der Serie} other {Folgt auch # Anweisungen des Projekts oder der Serie}}",
+      "restrictedLink": "Nur Personen mit Zugriff können diesen Link öffnen. Projektmitglieder können ebenfalls Zugriff haben."
+    },
+    "page": {
+      "openCall": "Anruf öffnen",
+      "ask": "Agent fragen",
+      "leave": "Anruf verlassen",
+      "left": "Der Bot verlässt den Anruf",
+      "delete": "Löschen",
+      "tabs": {
+        "summary": "Zusammenfassung",
+        "transcript": "Transkript",
+        "chat": "Chat",
+        "files": "Dateien",
+        "history": "Verlauf"
+      },
+      "since": "{day} · seit {time}",
+      "notJoined": "Der Bot konnte nicht beitreten",
+      "unanswered": "Niemand hat rechtzeitig auf die Anfrage des Bots reagiert. Prüfen Sie vor dem nächsten Versuch, ob der Gastgeber bereits teilnimmt.",
+      "denied": "Der Bot wurde nicht eingelassen. Bitten Sie den Gastgeber um Einlass oder wählen Sie eine andere Art des Beitritts.",
+      "resend": "Bot erneut senden"
+    },
+    "erase": {
+      "title": "Aus diesem Meeting löschen",
+      "description": "Wähle, was endgültig gelöscht wird. Jeder Teil wird einzeln gelöscht, und das Meeting bleibt, außer du löschst alles.",
+      "parts": {
+        "audio": {
+          "label": "Aufnahme",
+          "hint": "Der Ton des Anrufs. Das daraus erstellte Transkript bleibt."
+        },
+        "transcript": {
+          "label": "Transkript und Chat",
+          "hint": "Alle Transkriptversionen, der Chat des Anrufs und die Korrekturen daran."
+        },
+        "summary": {
+          "label": "Zusammenfassungen und Aufgaben",
+          "hint": "Alle Zusammenfassungen, ihre Aufgaben und die im Gedächtnis gespeicherten Entscheidungen."
+        },
+        "records": {
+          "label": "Teilnehmende und Anhänge",
+          "hint": "Wer dabei war und die Namen der Sprechenden, angehängte Notizen und Dateien sowie Titel- oder Projektänderungen."
+        }
+      },
+      "everything": {
+        "label": "Alles",
+        "hint": "Das ganze Meeting, für alle, mit denen es geteilt wurde."
+      },
+      "alreadyDeleted": "Bereits gelöscht",
+      "nothingKept": "Nichts gespeichert",
+      "deletedParts": "Gelöscht",
+      "cancel": "Abbrechen",
+      "submit": "Auswahl löschen",
+      "submitAll": "Meeting löschen",
+      "deleted": "Aus dem Meeting gelöscht",
+      "deletedAll": "Meeting gelöscht",
+      "staysTitle": "Das Löschen erreicht nicht, was anderswo kopiert oder verlinkt wurde:",
+      "stays": {
+        "tasks": "Aufgaben, die schon einem Aufgabenboard hinzugefügt wurden, bleiben dort.",
+        "asked": "Ein Chat, der mit Agent fragen geöffnet wurde, behält, was er zu diesem Meeting bekommen hat.",
+        "notifications": "Schon gesendete Benachrichtigungen zum Meeting bleiben.",
+        "calendar": "Der Kalendereintrag, von dem der Bot geschickt wurde, und eine Serie, der du folgst, behalten den Titel des Anrufs.",
+        "backups": "Backups dieses Deployments behalten Kopien, bis sie ablaufen."
+      },
+      "deletedTitle": "Meeting gelöscht",
+      "deletedBody": "Sein Transkript, seine Zusammenfassungen und Datensätze sind gelöscht. Die Audioaufnahme wird danach aus dem Dateispeicher entfernt, was einen Moment dauern kann.",
+      "backToMeetings": "Zurück zu den Meetings"
+    },
+    "history": {
+      "title": "Änderungen",
+      "change": "{before} → {after}",
+      "kinds": {
+        "line": "Zeile korrigiert",
+        "speaker": "Sprecher benannt",
+        "title": "Titel geändert",
+        "project": "Projekt geändert",
+        "version": "Transkriptversion gewählt",
+        "summary": "Zusammenfassung bearbeitet",
+        "summary_version": "Zusammenfassung gewählt",
+        "series": "Aus der Serie genommen"
+      },
+      "empty": "Noch keine Änderungen."
+    },
+    "fileRemoval": {
+      "removing": {
+        "meeting": "Das Meeting vom {date} ist gelöscht. Seine Audioaufnahme wird noch aus dem Dateispeicher entfernt.",
+        "recording": "Die Aufnahme des Meetings vom {date} ist gelöscht. Ihre Dateien werden noch aus dem Dateispeicher entfernt."
+      },
+      "done": {
+        "meeting": "Das Meeting vom {date} ist gelöscht, und seine Audioaufnahme ist nicht mehr im Dateispeicher.",
+        "recording": "Die Aufnahme des Meetings vom {date} ist gelöscht, und ihre Dateien sind nicht mehr im Dateispeicher."
+      },
+      "failed": {
+        "meeting": "Das Meeting vom {date} ist gelöscht, aber seine Audioaufnahme liegt noch im Dateispeicher: Das Entfernen ist fehlgeschlagen. Versuche es erneut, um das Löschen abzuschließen.",
+        "recording": "Die Aufnahme des Meetings vom {date} ist gelöscht, aber ihre Dateien liegen noch im Dateispeicher: Das Entfernen ist fehlgeschlagen. Versuche es erneut, um das Löschen abzuschließen."
+      },
+      "retry": "Erneut versuchen"
+    },
+    "columns": {
+      "meeting": "Meeting",
+      "status": "Status",
+      "lines": "Zeilen",
+      "duration": "Bot im Anruf",
+      "date": "Datum"
+    },
+    "platform": {
+      "google_meet": "Google Meet",
+      "teams": "Microsoft Teams"
+    },
+    "sharedWithYou": "Mit Ihnen geteilt",
+    "minutes": "{count, plural, one {# Min.} other {# Min.}}",
+    "open": "{name} öffnen",
+    "sinceLast": {
+      "title": "Seit dem letzten Meeting",
+      "due": "fällig {date}",
+      "changed": {
+        "title": "Titel geändert",
+        "assignee": "Zuständige Person geändert",
+        "due": "Fälligkeit geändert"
+      },
+      "states": {
+        "open": "Noch offen",
+        "done": "Erledigt",
+        "cancelled": "Abgebrochen",
+        "changed": "Geändert",
+        "suggested": "Nicht hinzugefügt"
+      }
+    },
+    "account": {
+      "title": "Google Meet-Konto",
+      "description": "Verwenden Sie ein eigenes Google-Konto für alle Meet-Bots der Organisation. Mitglieder können auch einen Gast senden. Den Kalender verbinden Sie separat.",
+      "steps": "Melden Sie sich mit dem Konto des Bots an. Bestätigen Sie auf meet.google.com, dass Sie es für die Organisation speichern möchten.",
+      "connected": "Das Google Meet-Konto der Organisation ist verbunden.",
+      "unavailable": "Auf dem Server muss ein Browser für die Anmeldung eingerichtet sein.",
+      "connect": "Konto verbinden",
+      "disconnect": "Trennen",
+      "confirm": "Wartende Bots mit diesem Konto können nicht beitreten. Bereits laufende Anrufe bleiben bestehen.",
+      "confirmRemove": "Konto trennen",
+      "removed": "Google Meet-Konto getrennt",
+      "remember": "Dieses Konto für Google Meet-Bots in der gesamten Organisation speichern"
+    }
   }
 }

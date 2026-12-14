@@ -4,11 +4,12 @@ import {
   Code2,
   FlaskConical,
   Globe,
+  Mail,
   Mic,
   Network,
-  Mail,
   Smartphone,
   Sparkles,
+  Video,
   Zap,
 } from "lucide-react";
 import {
@@ -66,6 +67,8 @@ const MARKS = {
   // graph asked for is recognisable as one.
   workflow: Workflow,
   proactive: BellRing,
+  // A question somebody asked the meeting bot in a call's chat.
+  meeting: Video,
   // An agent filling a table column's cells: the tables module's own mark.
   table: TableIcon,
 } as const;
@@ -93,6 +96,7 @@ const LABEL_KEYS = {
   eval: "surfaceEval",
   workflow: "surfaceWorkflow",
   proactive: "surfaceProactive",
+  meeting: "surfaceMeeting",
   table: "surfaceTable",
 } as const;
 

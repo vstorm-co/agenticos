@@ -42,6 +42,8 @@ TRIGGERS: tuple[tuple[str, str], ...] = (
     ("backend/app/services/voice/", "docs/voice.md"),
     ("backend/app/agents/voice.py", "docs/voice.md"),
     ("backend/app/agents/realtime.py", "docs/voice.md"),
+    ("backend/app/services/meetings/", "docs/meetings.md"),
+    ("frontend/src/components/meetings/", "docs/meetings.md"),
     ("backend/app/services/realtime_models.py", "docs/models.md"),
     ("backend/app/core/catalog/realtime_models.json", "docs/models.md"),
     ("backend/app/agents/capabilities/sandbox/", "docs/sandbox.md"),

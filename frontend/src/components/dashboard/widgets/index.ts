@@ -51,6 +51,7 @@ import { EvalRunsWidget } from "./eval-runs";
 import { EvalSuitesWidget } from "./eval-suites";
 import { AuthoringSuggestionsWidget } from "./authoring-suggestions";
 import { PhoneCallsWidget } from "./phone-calls";
+import { UpcomingMeetingsWidget } from "./upcoming-meetings";
 import { VoiceMinutesWidget } from "./voice-minutes";
 import { ProjectsWidget } from "./projects";
 import { RecentVisualsWidget } from "./recent-visuals";
@@ -126,6 +127,7 @@ export const WIDGET_COMPONENTS: Record<WidgetId, ComponentType<DashboardWidgetPr
   suggestions: SuggestionsWidget,
   "voice-minutes": VoiceMinutesWidget,
   "phone-calls": PhoneCallsWidget,
+  "upcoming-meetings": UpcomingMeetingsWidget,
   projects: ProjectsWidget,
   "recent-visuals": RecentVisualsWidget,
   "sandbox-capacity": SandboxCapacityWidget,
