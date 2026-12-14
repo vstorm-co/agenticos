@@ -321,6 +321,7 @@ describe("the housekeeping card", () => {
       "secret",
       "eval_suite",
       "model_profile",
+      "member",
     ]);
   });
 
@@ -338,6 +339,7 @@ describe("the housekeeping card", () => {
     ["eval_suite", "Eval suites", "/evals/suites"],
     ["workflow", "Workflows", "/workflows?show=review"],
     ["model_profile", "Models", "/orgs/org-1/members?tab=assistant"],
+    ["member", "People", "/housekeeping?type=member"],
   ] as const)("links the %s bar to its review", (type, name, href) => {
     summarize([item({ resource_type: type })]);
     show();
