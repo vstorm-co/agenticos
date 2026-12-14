@@ -1,5 +1,5 @@
 ---
-source_sha: "d5f3f35a5f29"
+source_sha: "189c1a8a43ce"
 ---
 
 # Sekrety i vault { #secrets-and-the-vault }
@@ -467,7 +467,8 @@ klucza: agentów, środowiska, rutyny, workflow, bazy wiedzy i ich źródła
 synchronizacji, profile modeli, połączenia, boty kanałów i ustawienia samej
 organizacji. Coś w prywatnej przestrzeni jednego członka, na przykład jego
 obserwacja albo zadanie w jego czacie, widać tylko jako „obserwacja członka”, bez
-nazwy i linku. Wcześniejsze uruchomienia opłacone kluczem nie liczą się jako użycie.
+nazwy i linku. Tak samo widać wszystko, czego nie możesz sam otworzyć, na przykład
+prywatny workflow innego członka. Wcześniejsze uruchomienia opłacone kluczem nie liczą się jako użycie.
 
 Klucz, do którego nic się nie odwołuje, jest proponowany do usunięcia, gdy
 zapisano go ponad 30 dni temu. Zobacz

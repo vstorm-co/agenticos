@@ -1,5 +1,5 @@
 ---
-source_sha: "d5f3f35a5f29"
+source_sha: "189c1a8a43ce"
 ---
 
 # Secrets und der Vault { #secrets-and-the-vault }
@@ -494,7 +494,9 @@ verweist: Agents, Umgebungen, Routinen, Workflows, Wissensdatenbanken und ihre
 Synchronisationsquellen, Modellprofile, Verbindungen, Kanal-Bots und die
 Einstellungen der Organisation selbst. Etwas im eigenen Bereich eines Mitglieds,
 etwa seine Beobachtung oder eine Aufgabe in seinem Chat, erscheint nur als
-„Beobachtung eines Mitglieds“, ohne Namen und ohne Link. Frühere Läufe, die mit
+„Beobachtung eines Mitglieds“, ohne Namen und ohne Link. Ebenso erscheint alles,
+was Sie selbst nicht öffnen dürfen, etwa der private Workflow eines anderen
+Mitglieds. Frühere Läufe, die mit
 einem Schlüssel bezahlt wurden, zählen nicht als Verwendung.
 
 Ein Schlüssel, auf den nichts verweist, wird zum Löschen vorgeschlagen, sobald
