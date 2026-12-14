@@ -58,6 +58,7 @@ describe("SwipeToDecide", () => {
 
   it("approves on a swipe to the right past the point of no return", () => {
     const { onApprove, onReject, target } = row();
+    expect(target).toHaveAttribute("data-no-edge-swipe");
     swipe(target, [
       [20, 0],
       [SWIPE_THRESHOLD + 10, 2],

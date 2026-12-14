@@ -5184,9 +5184,15 @@
     "retryInvitation": "Try again",
     "searchJump": "Search or jump to…",
     "offline": {
-      "noNetwork": "You're offline. Messages you write will send when the network is back.",
+      "noNetwork": "You're offline. Open each chat when back online to send queued messages.",
       "savedCopy": "You're offline. Showing what was saved on this device at {time}.",
-      "outboxWaiting": "{count, plural, =1 {1 message waiting to send} other {# messages waiting to send}}",
+      "outboxWaiting": "{count, plural, one {# message} other {# messages}} in {chats, plural, one {# chat} other {# chats}}",
+      "viewOutbox": "View queue",
+      "outboxHint": "Open each chat when online to send waiting messages. Resume paused messages or retry refused ones in that chat.",
+      "queuedCount": "Waiting {count}",
+      "pausedCount": "Paused {count}",
+      "refusedCount": "Refused {count}",
+      "untitled": "Chat {id}",
       "unreachable": "Can't reach the server. Showing what was saved on this device at {time}."
     },
     "staleRead": "Part of this page stopped updating and may be out of date. {reason}",
@@ -13062,9 +13068,11 @@
       "callTitle": "On a call with {agent}",
       "callBody": "Tap to go back to the call.",
       "callAsking": "It is asking you something - tap to answer.",
+      "requestUnavailable": "This request has expired or is no longer available.",
       "reviewApproval": "Review approval"
     },
     "share": {
+      "pickerFailed": "Couldn’t open the picker. Check permissions and try again.",
       "notAttached": "Could not attach: {names}"
     },
     "setup": {

@@ -2,6 +2,7 @@ package co.vstorm.agenticos
 
 import android.Manifest
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.ContentUris
 import android.content.Intent
 import android.graphics.Bitmap
@@ -21,11 +22,15 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.result.ActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts.PickMultipleVisualMedia
+import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import app.tauri.PermissionState
 import app.tauri.annotation.ActivityCallback
 import app.tauri.annotation.Command
+import app.tauri.annotation.InvokeArg
 import app.tauri.annotation.Permission
 import app.tauri.annotation.PermissionCallback
 import app.tauri.annotation.TauriPlugin
@@ -38,15 +43,13 @@ import java.io.File
 
 /** How many recent photos the sheet's strip shows. */
 private const val RECENT = 24
-/**
- * Photos and files into a message, the phone's way (#2097): the composer's
- * "+" opens this sheet - the camera, the photo and file pickers, and a strip
- * of the latest photos to select within the sheet.
- *
- * Drawn here, natively, not by the console: the console is a page of a
- * server, and the gallery stays the phone's. The page is handed only the
- * photos the person taps, in `SharedFiles`' shape.
- */
+
+@InvokeArg
+class AttachArgs {
+    var source: String? = null
+}
+
+/** The composer already chose a source. Only older consoles need the native source sheet. */
 @TauriPlugin(
     permissions = [
         Permission(strings = [Manifest.permission.READ_MEDIA_IMAGES], alias = "photos"),
@@ -133,7 +136,16 @@ class AttachPlugin(private val activity: Activity) : Plugin(activity) {
 
     @Command
     fun openSheet(invoke: Invoke) {
-        activity.runOnUiThread { showSheet(invoke) }
+        val source = invoke.parseArgs(AttachArgs::class.java).source
+        activity.runOnUiThread {
+            when (source) {
+                "camera" -> takePhoto(invoke)
+                "photos" -> pickPhotos(invoke)
+                "files" -> pickFiles(invoke)
+                null -> showSheet(invoke)
+                else -> invoke.reject("Unknown attachment source")
+            }
+        }
     }
 
     private fun showSheet(invoke: Invoke) {
@@ -196,12 +208,12 @@ class AttachPlugin(private val activity: Activity) : Plugin(activity) {
         action(R.string.attach_photos, R.drawable.ic_attach_photos) {
             handingOver = true
             dialog.dismiss()
-            pick(invoke, "image/*")
+            pickPhotos(invoke)
         }
         action(R.string.attach_files, R.drawable.ic_attach_files) {
             handingOver = true
             dialog.dismiss()
-            pick(invoke, "*/*")
+            pickFiles(invoke)
         }
         root.addView(
             TextView(activity).apply {
@@ -301,12 +313,28 @@ class AttachPlugin(private val activity: Activity) : Plugin(activity) {
         activity.runOnUiThread { showSheet(invoke) }
     }
 
-    private fun pick(invoke: Invoke, type: String) {
-        val intent = Intent(Intent.ACTION_GET_CONTENT)
-            .setType(type)
+    private fun pickPhotos(invoke: Invoke) {
+        // AndroidX falls back to the system document picker where Photo Picker is unavailable.
+        val request = PickVisualMediaRequest(PickVisualMedia.ImageOnly)
+        launch(invoke, PickMultipleVisualMedia(10).createIntent(activity, request), "picked")
+    }
+
+    private fun pickFiles(invoke: Invoke) {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
+            .setType("*/*")
             .addCategory(Intent.CATEGORY_OPENABLE)
             .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
-        startActivityForResult(invoke, Intent.createChooser(intent, null), "picked")
+        launch(invoke, intent, "picked")
+    }
+
+    private fun launch(invoke: Invoke, intent: Intent, callback: String) {
+        try {
+            startActivityForResult(invoke, intent, callback)
+        } catch (error: ActivityNotFoundException) {
+            invoke.reject("No app can open this picker", error)
+        } catch (error: SecurityException) {
+            invoke.reject("Picker access denied", error)
+        }
     }
 
     @ActivityCallback
@@ -340,7 +368,7 @@ class AttachPlugin(private val activity: Activity) : Plugin(activity) {
         val intent = Intent(MediaStore.ACTION_IMAGE_CAPTURE)
             .putExtra(MediaStore.EXTRA_OUTPUT, uri)
             .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        startActivityForResult(invoke, intent, "photographed")
+        launch(invoke, intent, "photographed")
     }
 
     @PermissionCallback
@@ -348,7 +376,7 @@ class AttachPlugin(private val activity: Activity) : Plugin(activity) {
         if (getPermissionState("camera") == PermissionState.GRANTED) {
             takePhoto(invoke)
         } else {
-            invoke.resolve(JSObject())
+            invoke.reject("Camera permission denied")
         }
     }
 
@@ -356,8 +384,14 @@ class AttachPlugin(private val activity: Activity) : Plugin(activity) {
     private fun photographed(invoke: Invoke, result: ActivityResult) {
         val file = photo
         photo = null
-        if (result.resultCode != Activity.RESULT_OK || file == null || !file.exists() || file.length() == 0L) {
+        if (result.resultCode != Activity.RESULT_OK) {
+            file?.delete()
             invoke.resolve(JSObject())
+            return
+        }
+        if (file == null || !file.exists() || file.length() == 0L) {
+            file?.delete()
+            invoke.reject("Camera returned no photo")
             return
         }
         val uri = FileProvider.getUriForFile(activity, "${activity.packageName}.fileprovider", file)
