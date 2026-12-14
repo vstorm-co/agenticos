@@ -39,6 +39,7 @@ Two things are versioned separately from this file and worth knowing about:
   opened when you switch project tabs.
 - Browser tabs warn before a reload would discard a queued follow-up.
   Queued messages pause if a recovered stream ends without an outcome.
+- A temporary network or server error during a large project or chat upload retries the affected part up to three times. The final request still requires confirmation before the console reports success.
 
 ## [1.123.1] - 2026-12-14
 
