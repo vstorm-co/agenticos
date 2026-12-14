@@ -34,6 +34,16 @@ const step = (item: EstateItem): WindDownItem => ({
   action: item.actions[0],
 });
 
+/**
+ * The steps in the order the server takes them, across every batch: archiving an agent
+ * archives its routines too, so agents go last on the way down and first on the way back.
+ */
+export function inStepOrder(steps: readonly WindDownItem[]): WindDownItem[] {
+  const late = (item: WindDownItem) =>
+    (item.resource_type === "agent") !== (item.action === "unarchive" || item.action === "resume");
+  return [...steps].sort((a, b) => Number(late(a)) - Number(late(b)));
+}
+
 /** The inverse of each item that was done, for Undo; a revoked key has none. */
 export function undoSteps(outcomes: readonly WindDownOutcome[]): WindDownItem[] {
   return outcomes.flatMap((outcome) => {
@@ -104,11 +114,21 @@ function Estate({
   }
 
   // Undo runs after the refetch has dropped what it brings back, so it carries the names.
+  // A batch that fails leaves the earlier ones done, so their outcomes and Undo still show.
   async function run(steps: WindDownItem[], named: ReadonlyMap<string, string>, undoing: boolean) {
-    try {
-      const outcomes: WindDownOutcome[] = [];
-      for (let start = 0; start < steps.length; start += WIND_DOWN_BATCH)
-        outcomes.push(...(await windDown.mutateAsync(steps.slice(start, start + WIND_DOWN_BATCH))));
+    const ordered = inStepOrder(steps);
+    const outcomes: WindDownOutcome[] = [];
+    let failure: { error: unknown } | null = null;
+    for (let start = 0; start < ordered.length && failure === null; start += WIND_DOWN_BATCH) {
+      try {
+        outcomes.push(
+          ...(await windDown.mutateAsync(ordered.slice(start, start + WIND_DOWN_BATCH))),
+        );
+      } catch (error) {
+        failure = { error };
+      }
+    }
+    if (outcomes.length > 0) {
       setFlipped(new Set());
       setRefused(
         outcomes.flatMap((outcome) =>
@@ -126,9 +146,8 @@ function Estate({
             ? { label: tHk("undo"), onClick: () => void run(back, named, true) }
             : undefined,
       });
-    } catch (error) {
-      toast.error(getErrorMessage(error, tErrors));
     }
+    if (failure !== null) toast.error(getErrorMessage(failure.error, tErrors));
   }
 
   return (

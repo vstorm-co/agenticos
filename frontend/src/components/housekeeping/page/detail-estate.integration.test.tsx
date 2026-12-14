@@ -6,7 +6,12 @@ import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiClient } from "@/lib/api-client";
-import type { EstateItem, HousekeepingFinding, MemberEstate } from "@/lib/housekeeping-api";
+import type {
+  EstateItem,
+  HousekeepingFinding,
+  MemberEstate,
+  WindDownItem,
+} from "@/lib/housekeeping-api";
 import { MemberReviewBadge } from "../member-review-badge";
 import { DetailEstate } from "./detail-estate";
 
@@ -121,9 +126,9 @@ describe("an inactive member's review", () => {
 
     expect(post).toHaveBeenCalledWith(`/housekeeping/members/${MEMBER}/wind-down`, {
       items: [
-        { resource_type: "agent", resource_id: "a1", action: "archive" },
         { resource_type: "routine", resource_id: "r1", action: "pause" },
         { resource_type: "api_key", resource_id: "k1", action: "revoke" },
+        { resource_type: "agent", resource_id: "a1", action: "archive" },
       ],
     });
     await waitFor(() => expect(toast.success).toHaveBeenCalled());
@@ -243,6 +248,72 @@ describe("an inactive member's review", () => {
       200, 1,
     ]);
     expect(vi.mocked(toast.success).mock.lastCall?.[0]).toBe("201 items wound down");
+  });
+
+  it("puts agents last across every batch on the way down and first on the way back", async () => {
+    const routines = Array.from({ length: 200 }, (_, index) =>
+      entry({
+        resource_type: "routine",
+        resource_id: `r${index}`,
+        name: `Routine ${index}`,
+        actions: ["pause"],
+      }),
+    );
+    get.mockResolvedValue(estate([AGENT, ...routines]));
+    post.mockImplementation(async (_path, body) => ({
+      outcomes: (body as { items: WindDownItem[] }).items.map((item) => ({
+        ...item,
+        done: true,
+        message: null,
+      })),
+    }));
+    render(<DetailEstate membershipId={MEMBER} />, { wrapper });
+
+    await userEvent.click(await screen.findByRole("button", { name: "Wind down 201 items" }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+    const sent = () => post.mock.calls.map(([, body]) => (body as { items: WindDownItem[] }).items);
+    expect(sent()[0]!.some((item) => item.resource_type === "agent")).toBe(false);
+    expect(sent()[1]).toEqual([{ resource_type: "agent", resource_id: "a1", action: "archive" }]);
+
+    const [, options] = vi.mocked(toast.success).mock.lastCall as [
+      string,
+      { action: { label: string; onClick: () => void } },
+    ];
+    options.action.onClick();
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(4));
+    expect(sent()[2]![0]).toEqual({
+      resource_type: "agent",
+      resource_id: "a1",
+      action: "unarchive",
+    });
+    expect(sent()[3]).toHaveLength(1);
+  });
+
+  it("keeps what earlier batches did, and their Undo, when a later batch fails", async () => {
+    const many = Array.from({ length: 201 }, (_, index) =>
+      entry({ resource_id: `a${index}`, name: `Agent ${index}` }),
+    );
+    get.mockResolvedValue(estate(many));
+    post
+      .mockImplementationOnce(async (_path, body) => ({
+        outcomes: (body as { items: WindDownItem[] }).items.map((item) => ({
+          ...item,
+          done: true,
+          message: null,
+        })),
+      }))
+      .mockRejectedValueOnce(new Error("boom"));
+    render(<DetailEstate membershipId={MEMBER} />, { wrapper });
+
+    await userEvent.click(await screen.findByRole("button", { name: "Wind down 201 items" }));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    const [message, options] = vi.mocked(toast.success).mock.lastCall as [
+      string,
+      { action: { label: string; onClick: () => void } },
+    ];
+    expect(message).toBe("200 items wound down");
+    expect(options.action.label).toBe("Undo");
   });
 
   it("shows a refused wind-down as an error", async () => {
