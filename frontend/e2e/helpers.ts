@@ -588,18 +588,21 @@ export async function nameModelProfile(page: Page, label: string): Promise<void>
  * Unfolds the add-model form's endpoint settings. The key stays visible.
  *
  * An agent that already has a model keeps them folded behind a button; one with
- * none shows them open. Waiting for either before deciding matters: the button
- * renders a moment after a provider is picked, and checking for it sooner reads
- * an unfolded form and then waits forever for a field the fold hides.
+ * none shows them open. The button renders a moment after a provider is picked,
+ * and folds an endpoint field that was visible until then, so one look cannot
+ * decide. The check repeats until the endpoint shows, unfolding whenever the
+ * button is there and folded; an unfolded button is never clicked, so a retry
+ * does not fold it again.
  */
 export async function openConnectionSettings(page: Page): Promise<void> {
   const fold = page.getByRole("button", { name: /^Connection settings ·/ });
   const endpoint = page.locator('[id$="-add-model-endpoint"]:visible');
-  await expect(fold.or(endpoint).first()).toBeVisible();
-  if ((await fold.isVisible()) && (await fold.getAttribute("aria-expanded")) !== "true") {
-    await fold.click();
-  }
-  await expect(endpoint).toBeVisible();
+  await expect(async () => {
+    if ((await fold.isVisible()) && (await fold.getAttribute("aria-expanded")) !== "true") {
+      await fold.click();
+    }
+    await expect(endpoint).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 15_000 });
 }
 
 export function savedModels(page: Page): Locator {
