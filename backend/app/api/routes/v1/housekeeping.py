@@ -283,7 +283,7 @@ async def wind_down_housekeeping_member(
 )
 async def remove_housekeeping_member(
     membership_id: UUID, service: HousekeepingSvc, ctx: Auth
-) -> None:
+) -> Any:
     """Remove a reviewed inactive member from the organization; this cannot be undone.
 
     Offered only past the organization's removal threshold, which is off by default, and

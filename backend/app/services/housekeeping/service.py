@@ -41,6 +41,7 @@ from app.repositories import (
     eval_suite_repo,
     housekeeping_repo,
     member_estate_repo,
+    member_repo,
     organization_repo,
     secret_references_repo,
     user_repo,
@@ -1643,12 +1644,21 @@ class HousekeepingService:
             BadRequestError: Removal is not offered for this member now.
         """
         member, review = await self._inactive_member(ctx, membership_id)
+        name = member.user.full_name
+        # The same locks MemberService.remove takes, in its order, taken before the checks
+        # so a member who acts again or moves to the directory meanwhile is not removed.
+        if ctx.user_id is not None:
+            await user_repo.hold_key_share(self.db, [ctx.user_id])
+        locked = await member_repo.get(
+            self.db, organization_id=ctx.organization_id, user_id=member.user_id, for_update=True
+        )
+        if locked is None:
+            raise _not_found("member", membership_id)
         organization = await organization_repo.get_by_id(self.db, ctx.organization_id)
         settings = resolve_settings(organization.housekeeping_settings if organization else None)
-        refusal = _removal_refusal(ctx, member, review, settings, now or datetime.now(UTC))
+        refusal = _removal_refusal(ctx, locked, review, settings, now or datetime.now(UTC))
         if refusal is not None:
             raise BadRequestError(message=refusal, details={"membership_id": membership_id})
-        name = member.user.full_name
         await MemberService(self.db).remove(ctx.organization_id, member.user_id, ctx.subject_id)
         await record_audit(
             self.db,
