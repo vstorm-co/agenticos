@@ -449,8 +449,10 @@ class MemberService:
             )
 
         await OrganizationService(self.db).refuse_past_the_ceiling(new_owner_user_id)
-        if requester is not None:
-            await member_repo.update_role(self.db, requester, role=OrgRole.ADMIN.value)
+        # Engine admits only the current owner membership; demote that row always.
+        if requester is None:
+            raise AuthorizationError(message="Only the Owner can transfer ownership")
+        await member_repo.update_role(self.db, requester, role=OrgRole.ADMIN.value)
         # Manual as well as owner: the directory sync never touches an owner, and
         # a membership it made must not read as one it still maintains.
         await member_repo.update_role(

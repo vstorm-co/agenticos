@@ -16,12 +16,16 @@ _ORG = uuid4()
 _PERSON = uuid4()
 
 
-def _principal(*, role: str | None = OrgRoleName.ADMIN.value) -> Principal:
+def _principal(
+    *,
+    role: str | None = OrgRoleName.ADMIN.value,
+    app_admin: bool = False,
+) -> Principal:
     return Principal(
         subject_id=_PERSON,
         organization_id=_ORG,
         active_member_role=role,
-        account_is_app_admin=False,
+        account_is_app_admin=app_admin,
         execution=Execution.REQUEST,
         credential=Credential.SESSION,
         impersonator_id=None,
@@ -80,3 +84,46 @@ async def test_owner_must_transfer_before_leave_when_others_remain() -> None:
     )
     assert not decision.allowed
     assert decision.reason is Reason.MUST_TRANSFER
+
+
+async def test_owner_may_transfer() -> None:
+    decision = _engine().decide(
+        _principal(role=OrgRoleName.OWNER.value),
+        Action.MEMBER_TRANSFER,
+        MembershipTarget(organization_id=_ORG),
+    )
+    assert decision.allowed
+
+
+async def test_app_admin_viewer_cannot_transfer() -> None:
+    decision = _engine().decide(
+        _principal(role=OrgRoleName.VIEWER.value, app_admin=True),
+        Action.MEMBER_TRANSFER,
+        MembershipTarget(organization_id=_ORG),
+    )
+    assert not decision.allowed
+    assert decision.reason is Reason.MISSING_PERMISSION
+
+
+async def test_non_member_app_admin_cannot_transfer() -> None:
+    decision = _engine().decide(
+        _principal(role=None, app_admin=True),
+        Action.MEMBER_TRANSFER,
+        MembershipTarget(organization_id=_ORG),
+    )
+    assert not decision.allowed
+    assert decision.reason is Reason.MISSING_PERMISSION
+
+
+async def test_app_admin_cannot_remove_an_owner() -> None:
+    decision = _engine().decide(
+        _principal(role=OrgRoleName.ADMIN.value, app_admin=True),
+        Action.MEMBER_REMOVE,
+        MembershipTarget(
+            organization_id=_ORG,
+            target_role=OrgRole.OWNER.value,
+            owner_count=2,
+        ),
+    )
+    assert not decision.allowed
+    assert decision.reason is Reason.TARGET_IS_OWNER

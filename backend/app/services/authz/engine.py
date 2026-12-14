@@ -12,7 +12,7 @@ from app.db.models.knowledge_base import KnowledgeBase
 from app.db.models.organization import OrgRole
 from app.services.api_key_policy import may_issue_scopes
 from app.services.approval_policy import answers_as_person, may_approve_call, may_decide_call
-from app.services.authz.policies import app_admin_bypass, key_allows
+from app.services.authz.policies import app_admin_bypass
 from app.services.authz.policies import current_scope as _scope
 from app.services.authz.policies import holds_permission as _holds
 from app.services.authz.principals import PrincipalService
@@ -144,10 +144,10 @@ def _authorize_member_remove(principal: Principal, target: MembershipTarget) -> 
     if target.target_role is None:
         return Decision(Reason.NOT_ADMITTED)
     if app_admin_bypass(principal):
+        # Removing an owner stays owner-only (same as may_remove_member); bypass
+        # covers non-owner membership management only.
         if target.target_role == OrgRole.OWNER.value:
-            if target.owner_count <= 1:
-                return Decision(Reason.LAST_OWNER)
-            return Decision(Reason.ALLOWED)
+            return Decision(Reason.TARGET_IS_OWNER)
         if target.target_role in assignable_roles(OrgRole.OWNER.value):
             return Decision(Reason.ALLOWED)
         return Decision(Reason.ROLE_CEILING)
@@ -179,8 +179,8 @@ def _authorize_member_leave(principal: Principal, target: MembershipTarget) -> D
 def _authorize_member_transfer(principal: Principal, target: MembershipTarget) -> Decision:
     if target.organization_id != principal.organization_id:
         return Decision(Reason.NOT_ADMITTED)
-    if app_admin_bypass(principal):
-        return Decision(Reason.ALLOWED)
+    # Owner-only: app-admin bypass must not transfer (avoids dual-owner when the
+    # caller is not the incumbent owner membership being demoted).
     if not may_transfer_ownership(requester_role=principal.active_member_role):
         return Decision(Reason.MISSING_PERMISSION)
     return Decision(Reason.ALLOWED)
@@ -211,11 +211,11 @@ def _authorize_api_key_issue(principal: Principal, target: ApiKeyIssuanceTarget)
         return Decision(Reason.NOT_ADMITTED)
     if principal.active_member_role is None:
         return Decision(Reason.NO_ACTIVE_MEMBER)
-    # Key-authenticated callers need `api_keys:create` on their credential (F-901).
-    if not key_allows(principal.key_scopes, Perm.API_KEYS_CREATE):
+    # Same gate as route `require(api_keys:create)`: role, app-admin bypass, and
+    # key-scope ceiling (`_holds`). Catalog and create both need this.
+    if not _holds(principal, Perm.API_KEYS_CREATE):
         return Decision(Reason.MISSING_PERMISSION)
-    # Catalog (empty scopes): admission is the route's `api_keys:create` (may use
-    # bypass). Grantable listing stays role-only in ApiKeyService (F-901).
+    # Catalog (empty scopes): admission only. Grantable listing stays role-only (F-901).
     if not target.requested_scopes:
         return Decision(Reason.ALLOWED)
     # Create: role grantable scopes ∩ key ceiling — never app-admin bypass (F-901).

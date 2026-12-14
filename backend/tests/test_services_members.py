@@ -512,8 +512,26 @@ class TestMemberService:
             await service.transfer_ownership(uuid.uuid4(), uuid.uuid4(), ctx=_ctx(role="admin"))
 
     @pytest.mark.anyio
+    async def test_transfer_ownership_refuses_app_admin_who_is_not_owner(self, service):
+        mock_requester = MagicMock()
+        mock_requester.role = "viewer"
+
+        with (
+            patch(
+                "app.services.member.member_repo.get", new=AsyncMock(return_value=mock_requester)
+            ),
+            pytest.raises(AuthorizationError),
+        ):
+            await service.transfer_ownership(
+                uuid.uuid4(),
+                uuid.uuid4(),
+                ctx=_ctx(role="viewer", is_app_admin=True),
+            )
+
+    @pytest.mark.anyio
     async def test_transfer_ownership_to_self_raises(self, service):
         uid = uuid.uuid4()
+        org_id = uuid.uuid4()
         mock_requester = MagicMock()
         mock_requester.role = "owner"
 
@@ -524,9 +542,9 @@ class TestMemberService:
             pytest.raises(BadRequestError),
         ):
             await service.transfer_ownership(
-                uuid.uuid4(),
+                org_id,
                 uid,
-                ctx=AuthContext(user_id=uid, organization_id=uuid.uuid4(), role="owner"),
+                ctx=AuthContext(user_id=uid, organization_id=org_id, role="owner"),
             )
 
     @pytest.mark.anyio
@@ -534,6 +552,7 @@ class TestMemberService:
         """A personal org is 1:1 with its creator; handing it to another member
         leaves a non-creator owner that account deletion cannot see and would
         orphan (#1136)."""
+        org_id = uuid.uuid4()
         requester = MagicMock(role="owner")
         with (
             patch("app.services.member.member_repo.get", new=AsyncMock(return_value=requester)),
@@ -543,7 +562,9 @@ class TestMemberService:
             ),
             pytest.raises(BadRequestError),
         ):
-            await service.transfer_ownership(uuid.uuid4(), uuid.uuid4(), ctx=_ctx(role="owner"))
+            await service.transfer_ownership(
+                org_id, uuid.uuid4(), ctx=_ctx(role="owner", organization_id=org_id)
+            )
 
 
 class TestRoleAssigned:

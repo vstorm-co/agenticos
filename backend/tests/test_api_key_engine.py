@@ -22,12 +22,13 @@ def _principal(
     impersonator_id: UUID | None = None,
     key_scopes: frozenset[Perm] | None = None,
     credential: Credential = Credential.SESSION,
+    app_admin: bool = False,
 ) -> Principal:
     return Principal(
         subject_id=_USER,
         organization_id=_ORG,
         active_member_role=role,
-        account_is_app_admin=False,
+        account_is_app_admin=app_admin,
         execution=Execution.REQUEST,
         credential=credential,
         impersonator_id=impersonator_id,
@@ -79,12 +80,19 @@ def test_personal_mcp_under_impersonation_is_refused() -> None:
     assert not decision.allowed and decision.reason is Reason.IMPERSONATION
 
 
-def test_viewer_scope_catalog_is_admitted_at_engine_grantable_stays_role_only() -> None:
-    """Route `require(api_keys:create)` gates admission; engine catalog Decision is open.
-
-    F-901: grantable scopes still come from the Viewer role (empty of runs:view).
-    """
+def test_viewer_scope_catalog_is_refused_at_engine() -> None:
     decision = _decide(_principal(role=OrgRoleName.VIEWER), Action.API_KEY_SCOPE_CATALOG)
+    assert not decision.allowed and decision.reason is Reason.MISSING_PERMISSION
+    # F-901: even if admitted, grantable scopes stay on the Viewer role.
+    assert Perm.RUNS_VIEW not in grantable_scopes(role=OrgRoleName.VIEWER)
+
+
+def test_viewer_app_admin_may_read_scope_catalog() -> None:
+    """Bypass admits catalog; grantable scopes still follow the member role (F-901)."""
+    decision = _decide(
+        _principal(role=OrgRoleName.VIEWER, app_admin=True),
+        Action.API_KEY_SCOPE_CATALOG,
+    )
     assert decision.allowed
     assert Perm.RUNS_VIEW not in grantable_scopes(role=OrgRoleName.VIEWER)
 
@@ -92,6 +100,15 @@ def test_viewer_scope_catalog_is_admitted_at_engine_grantable_stays_role_only() 
 def test_member_may_read_scope_catalog() -> None:
     decision = _decide(_principal(role=OrgRoleName.MEMBER), Action.API_KEY_SCOPE_CATALOG)
     assert decision.allowed
+
+
+def test_viewer_cannot_issue_even_empty_create() -> None:
+    decision = _decide(
+        _principal(role=OrgRoleName.VIEWER),
+        Action.API_KEY_ISSUE,
+        requested=frozenset(),
+    )
+    assert not decision.allowed and decision.reason is Reason.MISSING_PERMISSION
 
 
 def test_key_without_api_keys_create_cannot_issue_or_read_catalog() -> None:

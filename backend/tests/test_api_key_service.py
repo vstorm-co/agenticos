@@ -12,6 +12,7 @@ from fastapi.routing import APIRoute
 from app.api.public_api import INTERNAL, PUBLIC, is_public_route
 from app.core.exceptions import (
     AuthenticationError,
+    AuthorizationError,
     BadRequestError,
     NotFoundError,
 )
@@ -82,16 +83,25 @@ class TestPresets:
 
         assert "knowledge_ingest" not in {preset.id for preset in catalog.presets}
 
-    def test_a_viewer_catalog_lists_only_viewer_role_scopes(self) -> None:
-        """Admission is the route; F-901 keeps grantable scopes on the member role."""
-        catalog = ApiKeyService(MagicMock()).scope_catalog(_ctx(OrgRoleName.VIEWER))
+    def test_a_viewer_catalog_is_refused_without_api_keys_create(self) -> None:
+        with pytest.raises(AuthorizationError):
+            ApiKeyService(MagicMock()).scope_catalog(_ctx(OrgRoleName.VIEWER))
+
+    def test_a_role_that_holds_nothing_is_refused_at_catalog(self) -> None:
+        with pytest.raises(AuthorizationError):
+            ApiKeyService(MagicMock()).scope_catalog(_ctx("departed"))
+
+    def test_viewer_app_admin_catalog_lists_only_viewer_role_scopes(self) -> None:
+        """Bypass admits; F-901 keeps grantable scopes on the member role."""
+        ctx = AuthContext(
+            user_id=uuid.uuid4(),
+            organization_id=uuid.uuid4(),
+            role=OrgRoleName.VIEWER,
+            is_app_admin=True,
+        )
+        catalog = ApiKeyService(MagicMock()).scope_catalog(ctx)
         assert "runs:view" not in catalog.scopes
         assert "api_keys:create" not in catalog.scopes
-
-    def test_a_role_that_holds_nothing_gets_an_empty_catalog(self) -> None:
-        catalog = ApiKeyService(MagicMock()).scope_catalog(_ctx("departed"))
-        assert catalog.scopes == []
-        assert catalog.presets == []
 
 
 class TestCreating:
