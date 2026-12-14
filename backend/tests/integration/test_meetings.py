@@ -230,6 +230,10 @@ class TestSendingFromTheConsole:
         key = uuid.uuid4()
         first = await service.send(ctx, url=LINK, request_key=key, agent_id=None)
         assert first.google_account_id == account
+        retry = await service.send(
+            ctx, url=LINK, request_key=key, agent_id=None, join_as="organization"
+        )
+        assert retry.id == first.id
         with pytest.raises(ConflictError, match="different identity"):
             await service.send(ctx, url=LINK, request_key=key, agent_id=None, join_as="guest")
         with pytest.raises(ConflictError, match="different identity"):

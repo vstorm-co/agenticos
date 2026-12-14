@@ -121,6 +121,19 @@ class TestBeginning:
         assert meta.task == "Sign in to www.notion.so"
         assert deployment["spawned"] == ["browser_sign_in_session"]
 
+    async def test_meet_consent_opens_in_a_private_view_for_the_administrator(
+        self, deployment: dict[str, Any]
+    ) -> None:
+        admin = AuthContext(user_id=PERSON, organization_id=ORG, role="admin")
+        started = await session_module.begin(
+            admin, "https://accounts.google.com/", holder="Ada", save_meeting_account=AsyncMock()
+        )
+
+        run_id, call_id, meta = deployment["opened"][0]
+        assert (started.run_id, started.call_id) == (run_id, call_id)
+        assert run_id.startswith("sign-in-meet-")
+        assert meta.personal and meta.user_id == str(PERSON)
+
     async def test_an_api_key_has_no_session_to_keep(self, deployment: dict[str, Any]) -> None:
         with pytest.raises(AuthorizationError):
             await session_module.begin(_ctx(user_id=None), "https://notion.so", holder="Ada")

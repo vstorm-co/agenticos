@@ -291,7 +291,8 @@ async def test_the_list_says_which_meetings_are_the_readers_own(services):
     }
 
 
-async def test_a_meeting_reads_with_its_revision(services):
+@pytest.mark.security
+async def test_a_shared_meeting_reads_with_its_revision_but_without_the_call_link(services):
     row = meeting(user_id=uuid.uuid4())
     services.records.readable = AsyncMock(return_value=row)
     services.records.processing = AsyncMock(return_value=True)
@@ -300,6 +301,8 @@ async def test_a_meeting_reads_with_its_revision(services):
 
     body = response.json()
     assert (body["revision"], body["owned"], body["title"]) == (3, False, "Weekly sync")
+    assert body["url"] is None
+    assert row.url not in response.text
     assert body["processing"] is True
     assert body["kept"] == {"audio": False, "transcript": True, "summary": True, "records": False}
     services.records.processing.assert_awaited_once_with(row)
@@ -313,6 +316,7 @@ async def test_a_correction_goes_to_the_service_as_sent(services):
     response = await call("PATCH", f"/{row.id}", json={"expected_revision": 3, "title": "New"})
 
     assert response.status_code == 200 and response.json()["owned"] is True
+    assert response.json()["url"] == row.url
     assert services.records.update.await_args is not None
     sent = services.records.update.await_args.args[2]
     assert sent.model_fields_set == {"expected_revision", "title"}
