@@ -1879,7 +1879,9 @@
       "callOff": "Zet gesprekken aan op de Voice-kaart",
       "attachmentReading": "Wordt gelezen…",
       "attachmentReadFailed": "Kon niet worden gelezen",
-      "waitingForAttachments": "Wachten tot de bijlagen gelezen zijn"
+      "waitingForAttachments": "Wachten tot de bijlagen gelezen zijn",
+      "shareLarge": "Grote bestanden opslaan in {project}? Iedereen met toegang tot dit project kan ze lezen.",
+      "containerDrop": "Bestanden boven 100 MiB gaan naar de sandboxd-container."
     },
     "knowledgeBase": "Kennisbank",
     "link": "Link",
@@ -2907,7 +2909,6 @@
       "needsFullAccess": "{agent} draait onder jouw account, dus de map heeft volledige toegang nodig. Wijzig dat onder Chatbediening → Werken op.",
       "chosen": "{agent} · {folder}"
     },
-    "continuesInTheChat": "Beslist. Zodra er niets anders meer wacht, gaat de agent verder in de chat waarin dit werd gevraagd en antwoordt hij daar.",
     "answerAlsoInTheChat": "Het antwoord wordt ook naar de chat gestuurd waarin dit werd gevraagd.",
     "reasoning": {
       "levels": {
@@ -8292,7 +8293,13 @@
       "limitsProject": "Bestanden per project (MiB)",
       "limitsChat": "Bijlagen per chat (MiB)",
       "limitsKnowledge": "Bestanden per kennisbank (MiB)",
-      "limitsFilesHint": "Leeg betekent onbeperkt. Vul 3072 in voor 3 GiB. De limieten gelden voor nieuwe uploads. Hostopslag, databaselimieten en schrijven via de shell staan hier los van."
+      "limitsFilesHint": "De totalen gelden per project, chat en kennisbank. 3072 MiB is 3 GiB. Vul 0 in voor een onbeperkt totaal of maak een veld leeg voor de standaardwaarde.",
+      "fileLimitsTitle": "Bestandslimieten",
+      "limitsSingle": "Maximum per bestand (MiB)",
+      "limitsDefault": "Serverstandaard",
+      "limitsSingleHint": "Vul 1–100 MiB in of laat leeg. De server staat {upload} MiB per bestand toe voor projecten en kennisbanken en {chat} MiB voor chats. Bestanden boven 100 MiB gaan rechtstreeks naar de verbonden sandboxd-container en tellen mee voor het project- of chatquotum.",
+      "limitsStorage": "Bestanden bewaart maximaal {size} MiB gecodeerde gegevens per werkruimte. Kies voor grote mappen een container. Shellopdrachten vallen onder de schijfquota van de host.",
+      "limitsLinked": "Projectlimiet gebruiken"
     },
     "agentDetail": {
       "perMonth": "${amount} per maand"
@@ -9263,7 +9270,6 @@
       "widenTheWindowAbove": "Er draaide niets in de periode hierboven. Kies een langere periode, of voer een agent uit.",
       "askAnAgent": "Een agent vragen",
       "testFilter": "Testruns",
-      "testRun": "test",
       "testRunsHidden": "Zonder testruns",
       "testRunsIncluded": "Met testruns",
       "testRunsOnly": "Alleen testruns",
@@ -10456,7 +10462,8 @@
       "access": "Toegang en accounts",
       "notices": "Mededelingen en onderhoud",
       "services": "Spraak en mobiel",
-      "operations": "Updates en diagnostiek"
+      "operations": "Updates en diagnostiek",
+      "files": "Bestandslimieten"
     }
   },
   "profile": {
@@ -14007,6 +14014,10 @@
     "portalAccount": {
       "connect": "Koppelen",
       "reconnect": "Opnieuw koppelen",
+      "useAnotherAccount": "Ander account gebruiken",
+      "switchTitle": "Een ander {portal}-account koppelen?",
+      "switchDescription": "Elke trigger en stap op {portal} werkt daarna via het account dat je nu kiest, en het huidige account wordt vervangen. Kies een account dat toegang heeft tot de mailbox die ze lezen.",
+      "switchConfirm": "Doorgaan",
       "gmail": {
         "ready": "De mailbox van de organisatie is gekoppeld.",
         "connect": "Er is nog geen mailbox gekoppeld. Publiceren wacht erop.",
@@ -17940,12 +17951,10 @@
       "configured": "Ingestelde sandbox",
       "containerHint": "Agents kunnen code uitvoeren in deze container.",
       "howItWorks": "Hoe projectbestanden en het uitvoeren van code werken",
-      "locationTitle": "Waar bestanden staan",
-      "locationHelp": "Opgeslagen bestanden blijven in de database van het platform, zonder shell. Een sandboxkoppeling levert een container op je eigen infrastructuur of een cloudsandbox. Automatisch kiest de standaard van de organisatie wanneer het project wordt aangemaakt.",
-      "sharingTitle": "Eén workspace voor het hele project",
-      "sharingHelp": "Bestanden blijven bewaard over gesprekken heen en worden gedeeld met iedereen die toegang heeft tot dit project. Chats in dit project gebruiken de workspace ervan in plaats van de eigen sandboxkoppeling van de agent.",
-      "executionTitle": "Wanneer een agent code kan uitvoeren",
-      "executionHelp": "In een project met een container krijgen agents de Sandbox-tools van het project en kunnen ze code uitvoeren in die omgeving. Bestaande goedkeuringsvereisten voor tools blijven gelden. Opgeslagen bestanden hebben geen shell, dus agents kunnen bestanden lezen en schrijven maar er geen code uitvoeren.",
+      "locationTitle": "Opslag",
+      "sharingHelp": "Iedereen met toegang deelt dezelfde projectbestanden. Een andere standaardhost verplaatst ze niet.",
+      "executionTitle": "Uitvoering",
+      "executionHelp": "Agenten kunnen opdrachten in een aparte werkruimte uitvoeren. Projecttools gebruiken altijd de projectbestanden. Goedkeuringsregels blijven gelden.",
       "change": "Sandbox wijzigen",
       "move": "Projectbestanden verplaatsen",
       "transferHint": "Kopieert bestaande bestanden en lege mappen en verifieert de kopie voordat er wordt overgeschakeld. Nieuwe runs en bestandswijzigingen pauzeren tijdens de overdracht. Bij een fout blijft de huidige workspace gekozen. Tot 10.000 vermeldingen. Symbolische links moeten eerst worden verwijderd. Geïnstalleerde pakketten en lopende processen worden niet overgedragen.",
@@ -17960,9 +17969,39 @@
       "filesDetail": "Bestanden in de database, zonder shell.",
       "containerDetail": "Gedeelde bestanden en code uitvoeren.",
       "desktopDetail": "Persoonlijke map in de desktopapp.",
-      "autoHint": "Automatisch gebruikt de standaardsandbox als die beschikbaar is. Anders gebruikt het project Bestanden.",
+      "autoHint": "Bij aanmaak wordt de standaardverbinding van de organisatie of de lokale sandboxd gebruikt. Anders kiest het project Bestanden. Het project onthoudt de keuze.",
       "connectHost": "Geen actieve verbinding in de lijst. Stel een host in bij Sandboxes.",
-      "restrictedHosts": "Vraag een beheerder om toegang tot de verbindingslijst."
+      "restrictedHosts": "Vraag een beheerder om toegang tot de verbindingslijst.",
+      "connection": "Sandboxverbinding",
+      "autoFiles": "Automatisch · Bestanden",
+      "noHostHint": "Er is geen standaard- of lokale sandbox. Dit project gebruikt Bestanden. Kies een verbonden host om code in het project uit te voeren.",
+      "grid": {
+        "auto": {
+          "label": "Automatisch",
+          "storage": "Standaardhost, lokale sandboxd of database",
+          "code": "Afhankelijk van de host"
+        },
+        "files": {
+          "label": "Bestanden",
+          "storage": "Database",
+          "code": "Geen projectshell"
+        },
+        "docker": {
+          "label": "sandboxd",
+          "storage": "Hostmap",
+          "code": "Projectcontainer"
+        },
+        "cloud": {
+          "label": "Daytona",
+          "storage": "Cloudwerkruimte",
+          "code": "Cloudsandbox"
+        },
+        "computer": {
+          "label": "Computer",
+          "storage": "Persoonlijke map",
+          "code": "Desktop-app"
+        }
+      }
     },
     "tracking": {
       "title": "Taken automatisch bijwerken",

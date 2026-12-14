@@ -1507,6 +1507,19 @@ async def test_set_the_parser_when_creating_a_base(server: FastMCP, api: MagicMo
     assert body["visibility"] == "private"
 
 
+async def test_binding_a_collection_adds_knowledge_without_overriding_explicit_settings(
+    server: FastMCP, api: MagicMock
+) -> None:
+    data = {"name": "Writer", "instructions": "Draft only", "collection_ids": [str(PROJECT)]}
+    await server.call_tool("create_agent_draft", data)
+    bound = api.request.await_args.kwargs["json"]["spec"]["capabilities"]
+    assert [item["id"] for item in bound].count("knowledge") == 1
+    disabled = {"id": "knowledge", "enabled": False}
+    await server.call_tool("create_agent_draft", {**data, "capabilities": [disabled]})
+    bound = api.request.await_args.kwargs["json"]["spec"]["capabilities"]
+    assert [item["enabled"] for item in bound if item["id"] == "knowledge"] == [False]
+
+
 async def test_private_agent_audience_is_not_a_spec_setting(
     server: FastMCP, api: MagicMock
 ) -> None:
@@ -1536,6 +1549,7 @@ async def test_csv_inspection_and_import_keep_message_bodies_out_of_mcp(
     api.request.return_value = _CSV
     result = await server.call_tool("inspect_project_csv", _SOURCE)
     assert result.structured_content == {
+        "delimiter": ";",
         "untrusted": {"columns": ["ID", "Body"]},
         "size_bytes": len(_CSV),
         "sha256": _BATCH["sha256"],
@@ -1573,8 +1587,65 @@ async def test_csv_inspection_and_import_keep_message_bodies_out_of_mcp(
 
 
 @pytest.mark.parametrize(
+    ("data", "delimiter"),
+    [(b"A,B\n1,2", ","), (b"A\tB\n1\t2", "\t"), (_CSV, ";"), (b"Name\nSomeone", ",")],
+)
+async def test_csv_inspection_detects_separator(
+    server: FastMCP, api: MagicMock, data: bytes, delimiter: str
+) -> None:
+    api.request.return_value = data
+    result = await server.call_tool("inspect_project_csv", {**_SOURCE, "delimiter": None})
+    assert result.structured_content["delimiter"] == delimiter
+
+
+async def test_csv_mapping_covers_required_columns_and_preserves_a_key(
+    server: FastMCP, api: MagicMock
+) -> None:
+    column = {"id": str(COLUMN), "label": "ID", "type": "text", "nullable": False}
+    table = {**_LEADS, "columns": [column, _LEADS["columns"][1]]}
+    api.request.side_effect = [table, _CSV]
+    api.refuse.side_effect = _refuse_csv
+    with pytest.raises(ToolError, match=str(COLUMN)):
+        await server.call_tool("import_project_csv_batch", _BATCH)
+    assert api.request.await_count == 2
+    failure = {
+        "index": 0,
+        "code": "INVALID_RECORD",
+        "message": "secret",
+        "details": {
+            "fields": [{"field": f"values.{VIEW}", "message": "secret"}, {"field": "secret"}]
+        },
+    }
+    api.request.side_effect = [
+        table,
+        _CSV,
+        {"as_of": "2026-12-01T00:00:00Z", "created": 0, "failed": [failure]},
+    ]
+    result = await server.call_tool(
+        "import_project_csv_batch",
+        {**_BATCH, "mapping": [str(COLUMN), str(VIEW)], "external_id_from": str(COLUMN)},
+    )
+    row = api.request.await_args.kwargs["json"]["records"][0]
+    assert row["external_id"] == row["values"][str(COLUMN)] == "1"
+    assert result.structured_content["failed"] == [
+        {"record": 1, "code": "INVALID_RECORD", "column_ids": [str(VIEW)]}
+    ]
+
+
+@pytest.mark.parametrize(
     ("data", "changes", "message"),
     [
+        (_CSV, {"external_id_from": str(VIEW)}, "one mapped column"),
+        (
+            b"ID;Body\n1;",
+            {
+                "mapping": [None, str(VIEW)],
+                "external_id_from": str(VIEW),
+                "sha256": hashlib.sha256(b"ID;Body\n1;").hexdigest(),
+            },
+            "empty external ID",
+        ),
+        (b'"ID";"broken', {}, "quoting"),
         (_CSV, {"sha256": "0" * 64}, "changed"),
         (_CSV, {"mapping": [str(VIEW)]}, "every CSV column"),
         (_CSV, {"offset": 2}, "No data"),

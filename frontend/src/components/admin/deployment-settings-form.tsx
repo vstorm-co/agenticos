@@ -146,6 +146,7 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
     maintenance_message: settings?.maintenance_message,
     max_organizations_per_user: settings?.max_organizations_per_user,
     max_agents_per_organization: settings?.max_agents_per_organization,
+    max_single_file_mb: settings?.max_single_file_mb,
     max_project_files_mb: settings?.max_project_files_mb,
     max_chat_files_mb: settings?.max_chat_files_mb,
     max_knowledge_base_files_mb: settings?.max_knowledge_base_files_mb,
@@ -168,22 +169,18 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
     value: DeploymentSettingsPatch[K],
   ) => setEdits({ ...edits, [key]: value });
 
-  /**
-   * A ceiling's value, sent as `null` when emptied - which is how "no limit" is
-   * said. Empty rather than `0`, because zero is not a limit anybody means: it
-   * would leave an account that cannot own the personal organization sign-up
-   * creates for it, and the schema refuses it.
-   */
+  // Empty fields restore defaults. File totals also accept an explicit zero for unlimited storage.
   const ceiling = (
     key:
       | "max_organizations_per_user"
       | "max_agents_per_organization"
+      | "max_single_file_mb"
       | "max_project_files_mb"
       | "max_chat_files_mb"
       | "max_knowledge_base_files_mb",
   ) => ({
     type: "number",
-    min: 1,
+    min: key.endsWith("_files_mb") ? 0 : 1,
     value: draft[key] === null || draft[key] === undefined ? "" : String(draft[key]),
     onChange: (event: { target: { value: string } }) =>
       set(key, event.target.value === "" ? null : Number(event.target.value)),
@@ -267,6 +264,18 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
       draft.onboarding_reminders_available,
       ...Object.values({ ...settings?.chat_home_available, ...edits.chat_home_available }),
     ].filter((value) => value === false).length;
+  const linkedChatLimit = draft.max_chat_files_mb == null;
+  const invalidFiles =
+    [
+      draft.max_single_file_mb,
+      draft.max_project_files_mb,
+      draft.max_chat_files_mb,
+      draft.max_knowledge_base_files_mb,
+    ].some(
+      (value) => value != null && (!Number.isInteger(value) || value < 0 || value > 2147483647),
+    ) ||
+    (draft.max_single_file_mb ?? 1) < 1 ||
+    (draft.max_single_file_mb ?? 0) > 100;
   const confirmationRefusal = fieldProblems(save.error).find(
     (problem) => problem.field === "email_confirmation_required",
   )?.message;
@@ -279,6 +288,7 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
         dirty={Object.keys(edits).length > 0 || Object.keys(timing).length > 0}
         invalid={
           invalidTiming ||
+          invalidFiles ||
           (draft.currency_settings != null && !validCurrencySettings(draft.currency_settings))
         }
         pending={save.isPending}
@@ -288,6 +298,87 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
           setEdits({});
           setTiming({});
         }}
+        files={
+          <SectionCard framed title={t("fileLimitsTitle")} description={t("limitsFilesHint")}>
+            <div className={ROWS}>
+              <FormField
+                layout="row"
+                label={t("limitsSingle")}
+                htmlFor="max_single_file_mb"
+                description={t("limitsSingleHint", {
+                  upload: settings?.upload_ceiling_mb ?? "…",
+                  chat: settings?.chat_upload_ceiling_mb ?? "…",
+                })}
+              >
+                <Input
+                  id="max_single_file_mb"
+                  max={100}
+                  placeholder={t("limitsDefault")}
+                  {...ceiling("max_single_file_mb")}
+                />
+              </FormField>
+              <FormField layout="row" label={t("limitsProject")} htmlFor="max_project_files_mb">
+                <Input
+                  id="max_project_files_mb"
+                  placeholder={t("limitsDefault")}
+                  {...ceiling("max_project_files_mb")}
+                />
+              </FormField>
+              <FormField
+                layout="row"
+                label={t("limitsChat")}
+                htmlFor="max_chat_files_mb"
+                description={
+                  <label className="text-muted-foreground flex items-center gap-2 text-xs">
+                    <Switch
+                      checked={linkedChatLimit}
+                      disabled={save.isPending}
+                      onCheckedChange={(linked) =>
+                        set(
+                          "max_chat_files_mb",
+                          linked
+                            ? null
+                            : (draft.max_project_files_mb ??
+                                settings?.max_project_files_mb ??
+                                3072),
+                        )
+                      }
+                    />
+                    {t("limitsLinked")}
+                  </label>
+                }
+              >
+                <Input
+                  id="max_chat_files_mb"
+                  placeholder={t("limitsDefault")}
+                  {...ceiling("max_chat_files_mb")}
+                  value={
+                    linkedChatLimit
+                      ? ceiling("max_project_files_mb").value
+                      : ceiling("max_chat_files_mb").value
+                  }
+                  disabled={save.isPending || linkedChatLimit}
+                />
+              </FormField>
+              <FormField
+                layout="row"
+                label={t("limitsKnowledge")}
+                htmlFor="max_knowledge_base_files_mb"
+              >
+                <Input
+                  id="max_knowledge_base_files_mb"
+                  placeholder={t("limitsDefault")}
+                  {...ceiling("max_knowledge_base_files_mb")}
+                />
+              </FormField>
+            </div>
+            <p className="text-muted-foreground text-xs leading-relaxed">
+              {t("limitsStorage", {
+                size: settings ? settings.stored_workspace_bytes / (1024 * 1024) : "…",
+              })}
+            </p>
+          </SectionCard>
+        }
         identity={
           <>
             <SectionCard
@@ -680,34 +771,6 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
                     id="max-agents"
                     placeholder={t("limitsUnlimited")}
                     {...ceiling("max_agents_per_organization")}
-                  />
-                </FormField>
-                <p className="text-muted-foreground text-xs leading-relaxed">
-                  {t("limitsFilesHint")}
-                </p>
-                <FormField layout="row" label={t("limitsProject")} htmlFor="max_project_files_mb">
-                  <Input
-                    id="max_project_files_mb"
-                    placeholder={t("limitsUnlimited")}
-                    {...ceiling("max_project_files_mb")}
-                  />
-                </FormField>
-                <FormField layout="row" label={t("limitsChat")} htmlFor="max_chat_files_mb">
-                  <Input
-                    id="max_chat_files_mb"
-                    placeholder={t("limitsUnlimited")}
-                    {...ceiling("max_chat_files_mb")}
-                  />
-                </FormField>
-                <FormField
-                  layout="row"
-                  label={t("limitsKnowledge")}
-                  htmlFor="max_knowledge_base_files_mb"
-                >
-                  <Input
-                    id="max_knowledge_base_files_mb"
-                    placeholder={t("limitsUnlimited")}
-                    {...ceiling("max_knowledge_base_files_mb")}
                   />
                 </FormField>
               </div>

@@ -148,11 +148,9 @@ export function RecentTables({
                   </div>
                   <ArrowUpRight aria-hidden className="text-muted-foreground size-4 shrink-0" />
                 </ResourceCardHeader>
-                {table.description && (
-                  <p className="text-muted-foreground pointer-events-none line-clamp-2 text-sm wrap-anywhere">
-                    {table.description}
-                  </p>
-                )}
+                <p className="text-muted-foreground pointer-events-none line-clamp-2 min-h-[2lh] text-sm wrap-anywhere">
+                  {table.description}
+                </p>
                 <div className="text-muted-foreground pointer-events-none mt-auto flex flex-wrap items-center gap-2 text-xs">
                   <span className="me-auto">{t("records", { count: table.record_count })}</span>
                   {table.archived_at && (
@@ -160,12 +158,12 @@ export function RecentTables({
                   )}
                   <ViewKinds table={table} />
                 </div>
-                {table.last_change && (
-                  <ResourceCardFooter className="text-muted-foreground pointer-events-none mt-0 flex-nowrap justify-between pt-3 text-xs">
-                    <span className="shrink-0">{t("column.lastChange")}</span>
-                    <LastChange change={table.last_change} />
-                  </ResourceCardFooter>
-                )}
+                <ResourceCardFooter className="text-muted-foreground pointer-events-none mt-0 flex-nowrap justify-between pt-3 text-xs">
+                  <span className="shrink-0">{t("column.lastChange")}</span>
+                  <span className="flex min-h-6 min-w-0 items-center">
+                    {table.last_change ? <LastChange change={table.last_change} /> : "—"}
+                  </span>
+                </ResourceCardFooter>
               </ResourceCard>
             </li>
           ))}

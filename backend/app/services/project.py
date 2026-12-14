@@ -13,6 +13,7 @@ from uuid import UUID
 
 from pydantic_ai.workspaces import Workspace
 from pydantic_ai_backends import StateBackend
+from pydantic_ai_backends.workspaces import SandboxdWorkspace
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import record_audit
@@ -51,6 +52,7 @@ from app.schemas.project import (
     ProjectRead,
     ProjectUpdate,
 )
+from app.schemas.workspace import WorkspaceUploadProgress
 from app.services.access import (
     AGENT,
     PROJECT,
@@ -59,7 +61,7 @@ from app.services.access import (
     visible_resource_ids,
 )
 from app.services.conversation import ConversationService
-from app.services.file_limits import check_capacity
+from app.services.file_limits import check_capacity, check_single_upload
 from app.services.file_storage import delete_files_best_effort
 from app.services.project_workspace_guard import require_available, workspace_move_read
 from app.services.resource_usage import groups_sharing, shared_with_group
@@ -71,6 +73,7 @@ from app.services.sandbox_workspace import (
     WorkspaceFlushFailure,
 )
 from app.services.sharing import SharingService
+from app.services.workspace_upload import WorkspacePart, write_workspace_part
 
 logger = logging.getLogger(__name__)
 
@@ -116,13 +119,20 @@ def _in_platform_folder(path: str) -> bool:
 
 
 async def _check_project_upload(
-    db: AsyncSession, workspace: Workspace, target: str, size: int
+    db: AsyncSession,
+    workspace: Workspace,
+    target: str,
+    size: int,
+    *,
+    container_upload: bool = False,
 ) -> None:
     """Measure under the project's existing write lock, only for a configured quota.
 
     Directory listings carry file sizes on sandboxd. Avoid a round trip for
     every file and never open the contents to work out how much space is left.
     """
+    if not container_upload:
+        await check_single_upload(db, size)
     limit = await deployment_settings_repo.file_limit_mb(db, "project")
     if limit is None:
         return
@@ -679,6 +689,39 @@ class ProjectService:
                 raise result.error
         await self._touched(ctx, project, "project.file_added", target)
         return target
+
+    async def add_file_part(
+        self, ctx: AuthContext, project_id: UUID, part: WorkspacePart
+    ) -> WorkspaceUploadProgress:
+        """Publish an original in the current project generation after its final slice."""
+        project = await self.get(ctx, project_id, perm=Perm.PROJECTS_USE)
+        target = project_path(part.path)
+        if project.backend != "service":
+            raise BadRequestError(message="Large files require a sandboxd container", details={})
+        opened = await self.workspaces.open_project(ctx, project)
+        try:
+            if not isinstance(opened.sandbox, SandboxdWorkspace):
+                raise BadRequestError(
+                    message="Large files require a sandboxd container", details={}
+                )
+            if part.check_quota:
+                await _check_project_upload(
+                    self.db, opened.workspace, target, part.size, container_upload=True
+                )
+            progress = await write_workspace_part(
+                opened.workspace,
+                ctx,
+                binding=f"{project_id}:{project.workspace_generation}",
+                target=target,
+                part=part,
+            )
+        finally:
+            result = await self.workspaces.close(opened)
+            if isinstance(result, WorkspaceFlushFailure):
+                raise result.error
+        if part.final:
+            await self._touched(ctx, project, "project.file_added", target)
+        return progress
 
     async def add_file_beside(
         self,

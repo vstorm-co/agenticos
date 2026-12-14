@@ -407,6 +407,18 @@ def _inline_helpers(spec):
 
 
 class TestTheShippedAgenticOSAgent:
+    def test_project_work_and_platform_artifacts_use_real_resources(self) -> None:
+        template = agent_templates.get(agent_templates.STARTER_TEMPLATE)
+        assert template is not None
+        for name in (
+            'scope="project"',
+            "scope_id",
+            "prepare_workflow_draft",
+            "create_dataset",
+            "add_dataset_case",
+        ):
+            assert name in template.instructions
+
     @pytest.mark.security
     def test_it_reaches_the_platform_with_writes_held_for_approval(self):
         """A fresh agent from it answers questions about the platform out of the

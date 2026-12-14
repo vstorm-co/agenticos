@@ -1852,7 +1852,9 @@
       "callOff": "Bật cuộc gọi trên thẻ Voice của agent",
       "attachmentReading": "Đang đọc…",
       "attachmentReadFailed": "Không đọc được",
-      "waitingForAttachments": "Đang chờ đọc xong tệp đính kèm"
+      "waitingForAttachments": "Đang chờ đọc xong tệp đính kèm",
+      "shareLarge": "Lưu tệp lớn vào {project}? Tất cả những người có quyền truy cập dự án đều có thể đọc chúng.",
+      "containerDrop": "Tệp trên 100 MiB sẽ được lưu vào vùng chứa sandboxd."
     },
     "knowledgeBase": "Kho tri thức",
     "link": "Liên kết",
@@ -2879,7 +2881,6 @@
       "needsFullAccess": "{agent} chạy với quyền của bạn nên thư mục cần có toàn quyền truy cập. Hãy đổi trong Điều khiển trò chuyện → Làm việc trên.",
       "chosen": "{agent} · {folder}"
     },
-    "continuesInTheChat": "Đã quyết định. Khi không còn gì đang chờ, agent sẽ tiếp tục trong cuộc trò chuyện đã hỏi việc này và trả lời tại đó.",
     "answerAlsoInTheChat": "Câu trả lời cũng được gửi đến cuộc trò chuyện đã hỏi việc này.",
     "reasoning": {
       "levels": {
@@ -8369,7 +8370,13 @@
       "limitsProject": "Tệp mỗi dự án (MiB)",
       "limitsChat": "Tệp đính kèm mỗi cuộc trò chuyện (MiB)",
       "limitsKnowledge": "Tệp mỗi cơ sở kiến thức (MiB)",
-      "limitsFilesHint": "Để trống để không giới hạn. Nhập 3072 cho 3 GiB. Giới hạn áp dụng cho tệp mới tải lên. Dung lượng máy chủ, giới hạn cơ sở dữ liệu và thao tác ghi qua shell là riêng biệt."
+      "limitsFilesHint": "Tổng dung lượng áp dụng riêng cho từng dự án, cuộc trò chuyện và kho kiến thức. 3072 MiB bằng 3 GiB. Đặt tổng bằng 0 để bỏ giới hạn. Xóa giá trị để khôi phục mặc định.",
+      "fileLimitsTitle": "Giới hạn tệp",
+      "limitsSingle": "Tối đa mỗi tệp (MiB)",
+      "limitsDefault": "Mặc định máy chủ",
+      "limitsSingleHint": "Nhập 1–100 MiB hoặc để trống. Máy chủ cho phép {upload} MiB mỗi tệp dự án và kho kiến thức, {chat} MiB mỗi tệp trò chuyện. Tệp trên 100 MiB được lưu trực tiếp vào vùng chứa sandboxd đã kết nối và được tính vào hạn mức của dự án hoặc cuộc trò chuyện.",
+      "limitsStorage": "Chế độ Tệp lưu tối đa {size} MiB dữ liệu mã hóa mỗi không gian. Chọn vùng chứa cho thư mục lớn. Lệnh shell chịu hạn mức đĩa của máy chủ.",
+      "limitsLinked": "Dùng hạn mức của dự án"
     },
     "agentDetail": {
       "perMonth": "${amount} mỗi tháng"
@@ -9336,7 +9343,6 @@
       "widenTheWindowAbove": "Không có gì chạy trong khoảng ở trên. Hãy mở rộng khoảng đó, hoặc chạy một agent.",
       "askAnAgent": "Hỏi một agent",
       "testFilter": "Run thử nghiệm",
-      "testRun": "kiểm thử",
       "testRunsHidden": "Không gồm run thử nghiệm",
       "testRunsIncluded": "Gồm run thử nghiệm",
       "testRunsOnly": "Chỉ run thử nghiệm",
@@ -10533,7 +10539,8 @@
       "access": "Truy cập & tài khoản",
       "notices": "Thông báo chung & bảo trì",
       "services": "Giọng nói & di động",
-      "operations": "Cập nhật & chẩn đoán"
+      "operations": "Cập nhật & chẩn đoán",
+      "files": "Giới hạn tệp"
     }
   },
   "profile": {
@@ -14083,6 +14090,10 @@
     "portalAccount": {
       "connect": "Kết nối",
       "reconnect": "Kết nối lại",
+      "useAnotherAccount": "Dùng tài khoản khác",
+      "switchTitle": "Kết nối tài khoản {portal} khác?",
+      "switchDescription": "Mọi trình kích hoạt và bước trên {portal} sẽ hoạt động qua tài khoản bạn chọn tiếp theo, và tài khoản hiện tại sẽ bị thay thế. Hãy chọn tài khoản có quyền truy cập hộp thư mà chúng đọc.",
+      "switchConfirm": "Tiếp tục",
       "gmail": {
         "ready": "Hộp thư của tổ chức đã được kết nối.",
         "connect": "Chưa kết nối hộp thư nào. Việc xuất bản chờ một hộp thư.",
@@ -18017,12 +18028,10 @@
       "configured": "Sandbox đã cấu hình",
       "containerHint": "Agent có thể chạy mã trong container này.",
       "howItWorks": "Cách tệp dự án và việc chạy code hoạt động",
-      "locationTitle": "Nơi lưu các tệp",
-      "locationHelp": "Các tệp đã lưu nằm trong cơ sở dữ liệu của nền tảng, không có shell. Một kết nối sandbox cung cấp một container trên hạ tầng của bạn hoặc một sandbox đám mây. Tự động chọn mặc định của tổ chức khi dự án được tạo.",
-      "sharingTitle": "Một workspace cho cả dự án",
-      "sharingHelp": "Các tệp được giữ qua các hội thoại và chia sẻ với mọi người có quyền truy cập dự án này. Các cuộc trò chuyện trong dự án này dùng workspace của nó thay vì kết nối sandbox riêng của agent.",
-      "executionTitle": "Khi nào agent chạy được code",
-      "executionHelp": "Trong một dự án chạy bằng container, agent nhận các công cụ Sandbox của dự án và có thể chạy code trong môi trường đó. Các yêu cầu phê duyệt công cụ hiện có vẫn áp dụng. Các tệp đã lưu không có shell, nên agent đọc và ghi tệp được nhưng không chạy được code ở đó.",
+      "locationTitle": "Nơi lưu",
+      "sharingHelp": "Mọi người có quyền truy cập cùng dùng tệp dự án. Đổi máy chủ mặc định không di chuyển tệp.",
+      "executionTitle": "Nơi chạy mã",
+      "executionHelp": "Tác nhân có thể chạy lệnh ở không gian riêng. Công cụ dự án luôn dùng tệp dự án. Quy tắc phê duyệt vẫn áp dụng.",
       "change": "Đổi sandbox",
       "move": "Chuyển tệp dự án",
       "transferHint": "Sao chép các tệp và thư mục rỗng hiện có, rồi xác minh bản sao trước khi chuyển. Các run mới và thay đổi tệp bị tạm dừng trong lúc chuyển. Nếu thất bại, workspace hiện tại vẫn được chọn. Tối đa 10.000 mục. Phải gỡ các liên kết tượng trưng trước. Các gói đã cài và tiến trình đang chạy không được chuyển.",
@@ -18037,9 +18046,39 @@
       "filesDetail": "Tệp trong cơ sở dữ liệu, không có shell.",
       "containerDetail": "Tệp dùng chung và thực thi mã.",
       "desktopDetail": "Thư mục cá nhân trong ứng dụng máy tính.",
-      "autoHint": "Tự động dùng sandbox mặc định nếu có. Nếu không, dự án dùng chế độ Tệp.",
+      "autoHint": "Khi tạo, dùng kết nối mặc định của tổ chức hoặc thử sandboxd cục bộ. Nếu không có, dùng Tệp. Dự án giữ lựa chọn này.",
       "connectHost": "Không có kết nối nào đang hoạt động trong danh sách. Cấu hình máy chủ trong Sandbox.",
-      "restrictedHosts": "Yêu cầu quản trị viên cấp quyền xem danh sách kết nối."
+      "restrictedHosts": "Yêu cầu quản trị viên cấp quyền xem danh sách kết nối.",
+      "connection": "Kết nối sandbox",
+      "autoFiles": "Tự động · Tệp",
+      "noHostHint": "Không có sandbox mặc định hay cục bộ. Dự án sẽ dùng Tệp. Chọn máy chủ đã kết nối để chạy mã trong dự án.",
+      "grid": {
+        "auto": {
+          "label": "Tự động",
+          "storage": "Máy chủ mặc định, sandboxd cục bộ hoặc cơ sở dữ liệu",
+          "code": "Tùy máy chủ"
+        },
+        "files": {
+          "label": "Tệp",
+          "storage": "Cơ sở dữ liệu",
+          "code": "Không có shell dự án"
+        },
+        "docker": {
+          "label": "sandboxd",
+          "storage": "Thư mục máy chủ",
+          "code": "Vùng chứa dự án"
+        },
+        "cloud": {
+          "label": "Daytona",
+          "storage": "Không gian đám mây",
+          "code": "Sandbox đám mây"
+        },
+        "computer": {
+          "label": "Máy tính",
+          "storage": "Thư mục cá nhân",
+          "code": "Ứng dụng máy tính"
+        }
+      }
     },
     "tracking": {
       "title": "Theo dõi dự án tự động",

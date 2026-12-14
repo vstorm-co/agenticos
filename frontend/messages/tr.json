@@ -1180,6 +1180,10 @@
     "portalAccount": {
       "connect": "Bağlan",
       "reconnect": "Yeniden bağlan",
+      "useAnotherAccount": "Başka bir hesap kullan",
+      "switchTitle": "Başka bir {portal} hesabı bağlansın mı?",
+      "switchDescription": "{portal} üzerindeki her tetikleyici ve adım bundan sonra seçeceğiniz hesap üzerinden çalışır ve mevcut hesap değiştirilir. Okudukları posta kutusuna erişimi olan bir hesap seçin.",
+      "switchConfirm": "Devam et",
       "gmail": {
         "ready": "Kuruluşun posta kutusu bağlı.",
         "connect": "Henüz posta kutusu bağlı değil. Yayımlamak için bir posta kutusu gerekir.",
@@ -3986,7 +3990,13 @@
       "limitsProject": "Proje başına dosyalar (MiB)",
       "limitsChat": "Sohbet başına ekler (MiB)",
       "limitsKnowledge": "Bilgi tabanı başına dosyalar (MiB)",
-      "limitsFilesHint": "Sınırsız olması için boş bırakın. 3 GiB için 3072 girin. Sınırlar yeni yüklemeler için geçerlidir. Sunucu depolaması, veritabanı sınırları ve kabuktan yazma işlemleri ayrıdır."
+      "limitsFilesHint": "Toplamlar her proje, sohbet ve bilgi tabanı için ayrıdır. 3072 MiB, 3 GiB eder. Toplam sınırını kaldırmak için 0 girin. Varsayılanı geri yüklemek için alanı temizleyin.",
+      "fileLimitsTitle": "Dosya sınırları",
+      "limitsSingle": "Dosya başına üst sınır (MiB)",
+      "limitsDefault": "Sunucu varsayılanı",
+      "limitsSingleHint": "1–100 MiB girin veya boş bırakın. Sunucu dosya başına projelerde ve bilgi tabanlarında {upload} MiB, sohbetlerde {chat} MiB kabul eder. 100 MiB üzerindeki dosyalar doğrudan bağlı sandboxd konteynerine gider ve proje veya sohbet kotasına dahil edilir.",
+      "limitsStorage": "Dosyalar modu çalışma alanı başına {size} MiB kodlanmış veri saklar. Büyük klasörler için kapsayıcı seçin. Kabuk yazmaları sunucunun disk kotasına bağlıdır.",
+      "limitsLinked": "Proje sınırını kullan"
     },
     "channels": {
       "respondToBroadcasts": "Grup etiketlemelerine yanıt ver",
@@ -5955,7 +5965,6 @@
       "widenTheWindowAbove": "Yukarıdaki aralıkta hiçbir şey çalışmadı. Aralığı genişletin veya bir agent çalıştırın.",
       "askAnAgent": "Bir agente sor",
       "testFilter": "Test runları",
-      "testRun": "test",
       "testRunsHidden": "Test runları olmadan",
       "testRunsIncluded": "Test runları dahil",
       "testRunsOnly": "Yalnızca test runları",
@@ -6084,7 +6093,8 @@
       "access": "Erişim ve hesaplar",
       "notices": "Duyurular ve bakım modu",
       "services": "Hizmetler ve maliyetler",
-      "operations": "Güncellemeler ve tanılama"
+      "operations": "Güncellemeler ve tanılama",
+      "files": "Dosya sınırları"
     }
   },
   "mcp": {
@@ -11724,7 +11734,9 @@
       "callOff": "Aramaları Voice kartından açın",
       "attachmentReading": "Okunuyor…",
       "attachmentReadFailed": "Okunamadı",
-      "waitingForAttachments": "Eklerin okunması bekleniyor"
+      "waitingForAttachments": "Eklerin okunması bekleniyor",
+      "shareLarge": "Büyük dosyalar {project} projesine kaydedilsin mi? Projeye erişimi olan herkes bu dosyaları okuyabilir.",
+      "containerDrop": "100 MiB üzerindeki dosyalar sandboxd konteynerine gider."
     },
     "knowledgeBase": "Bilgi tabanı",
     "link": "Bağlantı",
@@ -15412,12 +15424,10 @@
       "configured": "Yapılandırılmış sandbox",
       "containerHint": "Agent’lar bu konteynerde kod çalıştırabilir.",
       "howItWorks": "Proje dosyaları ve kod çalıştırma nasıl işler?",
-      "locationTitle": "Dosyaların konumu",
-      "locationHelp": "Saklanan dosyalar shell olmadan platform veritabanında kalır. Sandbox bağlantısı altyapınızda veya bulut sandbox’ında bir container sağlar. Otomatik, proje oluşturulurken kuruluşun varsayılanını seçer.",
-      "sharingTitle": "Tüm proje için tek workspace",
-      "sharingHelp": "Dosyalar konuşmalar arasında saklanır ve bu projeye erişebilen herkesle paylaşılır. Projedeki sohbetler agent’ın kendi sandbox bağlantısı yerine projenin workspace’ini kullanır.",
-      "executionTitle": "Agent ne zaman kod çalıştırabilir?",
-      "executionHelp": "Container kullanan projede agent’lara projenin Sandbox araçları verilir ve bu ortamda kod çalıştırabilirler. Mevcut araç onayı gereksinimleri geçerliliğini korur. Saklanan dosyaların shell’i yoktur; agent’lar bunları okuyup yazabilir ancak kod çalıştıramaz.",
+      "locationTitle": "Depolama",
+      "sharingHelp": "Erişimi olan herkes proje dosyalarını paylaşır. Varsayılan sunucu değiştiğinde dosyalar taşınmaz.",
+      "executionTitle": "Kodun çalıştığı yer",
+      "executionHelp": "Aracılar komutları ayrı bir alanda çalıştırabilir. Proje araçları her zaman proje dosyalarını kullanır. Onay kuralları geçerlidir.",
       "change": "Sandbox’ı değiştir",
       "move": "Proje dosyalarını taşı",
       "transferHint": "Mevcut dosyaları ve boş klasörleri kopyalar, ardından geçişten önce kopyayı doğrular. Taşıma sırasında yeni run’lar ve dosya değişiklikleri duraklatılır. Başarısız olursa geçerli workspace seçili kalır. En fazla 10.000 öğe. Önce sembolik bağlantılar kaldırılmalıdır. Yüklenen paketler ve çalışan süreçler aktarılmaz.",
@@ -15432,9 +15442,39 @@
       "filesDetail": "Veritabanında dosyalar, kabuk yok.",
       "containerDetail": "Paylaşılan dosyalar ve kod çalıştırma.",
       "desktopDetail": "Masaüstü uygulamasında kişisel klasör.",
-      "autoHint": "Otomatik seçim varsa varsayılan korumalı alanı kullanır. Yoksa proje Dosyalar modunu kullanır.",
+      "autoHint": "Oluştururken kuruluşun varsayılan bağlantısı veya yerel sandboxd denenir. Yoksa Dosyalar kullanılır. Proje bu seçimi korur.",
       "connectHost": "Listede etkin bağlantı yok. Korumalı alanlardan bir sunucu yapılandırın.",
-      "restrictedHosts": "Bağlantı listesine erişmek için yöneticinize başvurun."
+      "restrictedHosts": "Bağlantı listesine erişmek için yöneticinize başvurun.",
+      "connection": "Sandbox bağlantısı",
+      "autoFiles": "Otomatik · Dosyalar",
+      "noHostHint": "Varsayılan veya yerel sandbox yok. Proje Dosyalar modunu kullanacak. Projede kod çalıştırmak için bağlı bir sunucu seçin.",
+      "grid": {
+        "auto": {
+          "label": "Otomatik",
+          "storage": "Varsayılan sunucu, yerel sandboxd veya veritabanı",
+          "code": "Sunucuya göre"
+        },
+        "files": {
+          "label": "Dosyalar",
+          "storage": "Veritabanı",
+          "code": "Proje kabuğu yok"
+        },
+        "docker": {
+          "label": "sandboxd",
+          "storage": "Sunucu klasörü",
+          "code": "Proje kapsayıcısı"
+        },
+        "cloud": {
+          "label": "Daytona",
+          "storage": "Bulut çalışma alanı",
+          "code": "Bulut sandbox"
+        },
+        "computer": {
+          "label": "Bilgisayar",
+          "storage": "Kişisel klasör",
+          "code": "Masaüstü uygulaması"
+        }
+      }
     },
     "tracking": {
       "description": "Onayladığınız kaynaklardan ilerlemeyi kontrol edip bu projenin paylaşılan görev tablosunu güncelleyen bir agent ve zamanlanmış rutin oluşturun. Aynı tabloyu kendiniz de düzenleyebilirsiniz.",

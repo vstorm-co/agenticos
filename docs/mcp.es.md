@@ -1,5 +1,5 @@
 ---
-source_sha: "5b8ee70e41b2"
+source_sha: "2834023cea70"
 ---
 
 # MCP — las herramientas que aquí nadie tiene que escribir { #mcp-the-tools-nobody-here-has-to-write }
@@ -1229,6 +1229,7 @@ el proveedor emite un endpoint por cuenta.
 | Servidor | Auth | URL |
 | --- | --- | --- |
 | Sentry | oauth | `https://mcp.sentry.dev/mcp` |
+| [LogBrew](https://docs.logbrew.co/guides/mcp) | oauth | `https://logbrew.co/mcp` |
 | Grafana | token | `https://mcp.grafana.com/mcp` |
 | PagerDuty | oauth | `https://mcp.pagerduty.com/mcp` |
 | Datadog | token | `https://mcp.datadoghq.com/api/unstable/mcp-server/mcp` |
@@ -1551,7 +1552,7 @@ Las comprobaciones de conexión actualizan las herramientas descubiertas y el es
 | `list_embedding_models` | — |
 | `create_knowledge_base`, `add_document` | `collections:edit` Para crear una base de conocimiento o un agente privados, pasa `visibility="private"` a `create_knowledge_base` o `create_agent_draft`. Por defecto, ambos recursos son visibles para la organización. |
 | `import_project_files_into_knowledge_base` | Lectura del proyecto y edición de la base. Hasta 25 rutas por llamada para copiar originales. Revisa `get_knowledge_ingestion` y el estado de cada documento para detectar fallos. |
-| `inspect_project_csv`, `import_project_csv_batch` | Usa `inspect_project_csv` en un chat privado y la herramienta de Projects `inspect_current_project_csv` en un chat del proyecto. Comprueba cabecera y huella, asigna columnas y crea hasta 200 registros por llamada con permiso de edición de la tabla. El modelo recibe recuentos y números de registros rechazados. Continúa hasta que `next_offset` sea null. |
+| `inspect_project_csv`, `import_project_csv_batch` | Usa `inspect_project_csv` en un chat privado y la herramienta de Projects `inspect_current_project_csv` en un chat del proyecto. Comprueba cabecera y huella, asigna columnas y crea hasta 200 registros por llamada con permiso de edición de la tabla. El modelo recibe recuentos y números de registros rechazados. Continúa hasta que `next_offset` sea null. La inspección detecta el punto y coma como separador. Para usar una columna obligatoria también como clave del registro, asigna su ID y pasa el mismo ID en `external_id_from`. |
 | `list_skills` | `skills:view` |
 | `create_skill` | `skills:edit` |
 | `get_skill`, `list_skill_versions`, `get_skill_version` | `skills:view`; los agents que quien llama no puede ver solo se cuentan |

@@ -42,7 +42,11 @@ from app.core.field_errors import refused_field
 from app.core.maintenance import publish as publish_maintenance
 from app.core.sign_in_methods import configured_sign_in_providers
 from app.core.vault import VaultScope, current_key_version, seal
-from app.db.models.deployment_settings import DeploymentSettings
+from app.db.models.deployment_settings import (
+    DEFAULT_FILE_TOTAL_MB,
+    DEFAULT_SINGLE_FILE_MB,
+    DeploymentSettings,
+)
 from app.db.updates import writable
 from app.repositories import deployment_settings_repo, organization_repo, user_repo
 from app.schemas.console_experience import ChatHomeOverrides
@@ -183,9 +187,19 @@ class DeploymentSettingsService:
             announcement_level=_notice_level(row.announcement_level) if row else "info",
             max_organizations_per_user=row.max_organizations_per_user if row else None,
             max_agents_per_organization=row.max_agents_per_organization if row else None,
-            max_project_files_mb=row.max_project_files_mb if row else None,
+            max_single_file_mb=row.max_single_file_mb
+            if row and row.max_single_file_mb is not None
+            else DEFAULT_SINGLE_FILE_MB,
+            upload_ceiling_mb=settings.MAX_UPLOAD_SIZE_MB,
+            chat_upload_ceiling_mb=settings.CHAT_MAX_UPLOAD_SIZE_MB,
+            stored_workspace_bytes=settings.SANDBOX_STATE_MAX_BYTES,
+            max_project_files_mb=row.max_project_files_mb
+            if row and row.max_project_files_mb is not None
+            else DEFAULT_FILE_TOTAL_MB,
             max_chat_files_mb=row.max_chat_files_mb if row else None,
-            max_knowledge_base_files_mb=row.max_knowledge_base_files_mb if row else None,
+            max_knowledge_base_files_mb=row.max_knowledge_base_files_mb
+            if row and row.max_knowledge_base_files_mb is not None
+            else DEFAULT_FILE_TOTAL_MB,
             notify_impersonated_users=row.notify_impersonated_users if row else False,
             email_confirmation_required=row.email_confirmation_required if row else False,
             personal_organizations=row.personal_organizations if row else True,

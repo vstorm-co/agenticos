@@ -18,6 +18,7 @@ from app.schemas.deployment_settings import DeploymentSettingsUpdate
 from app.services.agent_runner import AgentRunnerService
 from app.services.deployment_settings import DeploymentSettingsService
 from app.services.file_limits import MIB, check_chat_files, check_knowledge_upload
+from app.services.file_upload import FileUploadService
 from app.services.project import _check_project_upload
 
 pytestmark = pytest.mark.anyio
@@ -35,27 +36,28 @@ def test_standard_upload_defaults() -> None:
         assert Settings.model_fields[field].default == 100 * MIB
 
 
-def test_unlimited_is_explicit_null_and_zero_is_not_a_quota() -> None:
+def test_chat_inherits_and_zero_explicitly_removes_an_aggregate_quota() -> None:
     patch = DeploymentSettingsUpdate(max_project_files_mb=3072, max_chat_files_mb=None)
     assert patch.model_dump(exclude_unset=True) == {
         "max_project_files_mb": 3072,
         "max_chat_files_mb": None,
     }
+    assert DeploymentSettingsUpdate(max_knowledge_base_files_mb=0).max_knowledge_base_files_mb == 0
     with pytest.raises(ValidationError):
-        DeploymentSettingsUpdate(max_knowledge_base_files_mb=0)
+        DeploymentSettingsUpdate(max_knowledge_base_files_mb=-1)
 
 
-async def test_default_admin_values_are_unlimited() -> None:
+async def test_default_admin_values_match_the_file_and_storage_limits() -> None:
     db = MagicMock(spec=AsyncSession)
     db.execute.return_value = MagicMock()
     db.execute.return_value.scalar_one_or_none.return_value = None
     read = await DeploymentSettingsService(db).read()
-    assert (
-        read.max_project_files_mb
-        is read.max_chat_files_mb
-        is read.max_knowledge_base_files_mb
-        is None
-    )
+    assert read.upload_ceiling_mb > 0
+    assert read.chat_upload_ceiling_mb > 0
+    assert read.stored_workspace_bytes > 0
+    assert read.max_single_file_mb == 100
+    assert read.max_project_files_mb == read.max_knowledge_base_files_mb == 3072
+    assert read.max_chat_files_mb is None
 
 
 def _entry(path: str, size: int | None, *, directory: bool = False) -> FileEntry:
@@ -139,7 +141,7 @@ async def test_knowledge_upload_counts_stored_originals_and_skips_accounting_whe
     None
 ):
     db = MagicMock(spec=AsyncSession)
-    db.scalar.side_effect = [None, 2, MIB, 2, MIB]
+    db.scalar.side_effect = [None, 2, MIB, None, 2, MIB]
     base = KnowledgeBase(id=uuid4(), organization_id=uuid4(), scope="org", collection_name="guides")
     await check_knowledge_upload(db, base, MIB)
     db.execute.assert_not_awaited()
@@ -147,3 +149,32 @@ async def test_knowledge_upload_counts_stored_originals_and_skips_accounting_whe
     with pytest.raises(BadRequestError, match="knowledge base"):
         await check_knowledge_upload(db, base, MIB + 1)
     assert db.execute.await_count == 2
+
+
+async def test_single_file_ceiling_applies_before_storage_and_clears_independently() -> None:
+    db = MagicMock(spec=AsyncSession)
+    db.scalar.return_value = 1
+    workspace = MagicMock(spec=Workspace)
+    knowledge = KnowledgeBase(
+        id=uuid4(), organization_id=uuid4(), scope="org", collection_name="guides"
+    )
+    with pytest.raises(BadRequestError, match="single file"):
+        await _check_project_upload(db, workspace, "notes.txt", MIB + 1)
+    workspace.list_dir.assert_not_awaited()
+    with pytest.raises(BadRequestError, match="single file"):
+        await check_knowledge_upload(db, knowledge, MIB + 1)
+    with pytest.raises(BadRequestError, match="single file"):
+        await FileUploadService(db).upload(
+            user_id=uuid4(),
+            file_data=b"x" * (MIB + 1),
+            filename="notes.txt",
+            content_type="text/plain",
+        )
+    db.scalar.return_value = None
+    await _check_project_upload(db, workspace, "notes.txt", MIB + 1)
+    assert DeploymentSettingsUpdate(max_single_file_mb=None).model_dump(exclude_unset=True) == {
+        "max_single_file_mb": None
+    }
+    for value in (0, 101):
+        with pytest.raises(ValidationError):
+            DeploymentSettingsUpdate(max_single_file_mb=value)

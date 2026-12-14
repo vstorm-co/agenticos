@@ -23,6 +23,18 @@ def check_capacity(resource: str, limit_mb: int, used: int, added: int) -> None:
         )
 
 
+async def check_single_upload(db: AsyncSession, size: int) -> None:
+    """Apply the deployment override in addition to the transport's own ceiling."""
+    if size <= MIB:  # Every allowed override admits the first MiB.
+        return
+    limit = await deployment_settings_repo.file_limit_mb(db, "single")
+    if limit is not None and size > limit * MIB:
+        raise BadRequestError(
+            message=f"A single file may be up to {limit} MiB",
+            details={"limit_mb": limit, "size_bytes": size},
+        )
+
+
 async def check_chat_files(
     db: AsyncSession,
     files: Sequence[ChatFile],
@@ -43,6 +55,7 @@ async def check_chat_files(
 
 async def check_knowledge_upload(db: AsyncSession, collection: KnowledgeBase, size: int) -> None:
     """Count the same originals the uploader sees, including stored, unindexed uploads."""
+    await check_single_upload(db, size)
     limit = await deployment_settings_repo.file_limit_mb(db, "knowledge_base")
     if limit is None:
         return

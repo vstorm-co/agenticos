@@ -16,7 +16,12 @@ from sqlalchemy.dialects.postgresql import JSONB, insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.credential import ModelProfile
-from app.db.models.deployment_settings import SIGNUP_CONSTRAINT, DeploymentSettings
+from app.db.models.deployment_settings import (
+    DEFAULT_FILE_TOTAL_MB,
+    DEFAULT_SINGLE_FILE_MB,
+    SIGNUP_CONSTRAINT,
+    DeploymentSettings,
+)
 
 
 async def get(db: AsyncSession, *, for_update: bool = False) -> DeploymentSettings | None:
@@ -34,15 +39,24 @@ async def get(db: AsyncSession, *, for_update: bool = False) -> DeploymentSettin
 
 
 async def file_limit_mb(
-    db: AsyncSession, resource: Literal["project", "chat", "knowledge_base"]
+    db: AsyncSession, resource: Literal["project", "chat", "knowledge_base", "single"]
 ) -> int | None:
-    """Read only the requested quota. A missing row or NULL means unlimited."""
+    """Resolve the same limits as the admin form, even before its first save.
+
+    A chat inherits the project quota until explicitly overridden. Zero
+    disables an aggregate quota and must survive the default resolution.
+    """
     column = {
+        "single": DeploymentSettings.max_single_file_mb,
         "project": DeploymentSettings.max_project_files_mb,
-        "chat": DeploymentSettings.max_chat_files_mb,
+        "chat": func.coalesce(
+            DeploymentSettings.max_chat_files_mb, DeploymentSettings.max_project_files_mb
+        ),
         "knowledge_base": DeploymentSettings.max_knowledge_base_files_mb,
     }[resource]
-    return await db.scalar(select(column))
+    default = DEFAULT_SINGLE_FILE_MB if resource == "single" else DEFAULT_FILE_TOTAL_MB
+    value = select(column).scalar_subquery()
+    return await db.scalar(select(func.nullif(func.coalesce(value, default), 0)))
 
 
 async def mfa_required(db: AsyncSession) -> bool:

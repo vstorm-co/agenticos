@@ -1,5 +1,5 @@
 ---
-source_sha: "9bf64a8e622f"
+source_sha: "4b3905ed0d69"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -403,6 +403,10 @@ albo `liteparse` i tak po cichu używało PyMuPDF — a gałąź LiteParse nie m
 zadziałać w ogóle, bo wołała metodę `parse_async`, której binding nie definiuje.
 
 ### Limity rozmiaru { #size-limits }
+
+Podłączony kontener sandboxd przyjmuje pliki powyżej 100 MiB w częściach po 8 MiB. Zostaw kartę otwartą. Przeglądarka pokazuje postęp, a kontener udostępnia plik dopiero po odebraniu ostatniej części. Plik musi się zmieścić w pozostałym limicie projektu lub czatu. Jeśli nazwa jest zajęta, wybierz inną.
+
+Na czacie projektu potwierdź udostępnienie pliku w projekcie. Na osobnym czacie najpierw rozpocznij rozmowę z własnym środowiskiem sandboxd. W szkicu wiadomości pojawi się ścieżka. Usunięcie ścieżki lub pliku w powłoce nie zwraca limitu czatu. Duże pliki przetwarzaj w kontenerze. Zwykłe załączniki, import do bazy wiedzy, podgląd i pobieranie mają osobne ograniczenia.
 
 !!! warning "Dwa sufity, a przeglądarka ma własną kopię jednego z nich"
 

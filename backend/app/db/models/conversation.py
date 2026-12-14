@@ -97,6 +97,11 @@ class Conversation(Base, TimestampMixin):
         ARRAY(UUID(as_uuid=True)), nullable=False, server_default=text("'{}'::uuid[]")
     )
     """Agents reserved when their console prompt is committed, before the first answer."""
+    container_upload_bytes: Mapped[int] = mapped_column(
+        BigInteger, nullable=False, default=0, server_default=text("0")
+    )
+    """Cumulative direct uploads, which have no chat_files blob to count."""
+
     title: Mapped[str | None] = mapped_column(String(255), nullable=True)
     forked_from_conversation_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),

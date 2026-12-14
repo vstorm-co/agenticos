@@ -1879,7 +1879,9 @@
       "callOff": "Turn on calls on its Voice card",
       "attachmentReading": "Reading…",
       "attachmentReadFailed": "Could not be read",
-      "waitingForAttachments": "Waiting for attachments to be read"
+      "waitingForAttachments": "Waiting for attachments to be read",
+      "shareLarge": "Save large files in {project}? Everyone with access to the project can read them.",
+      "containerDrop": "Files above 100 MiB go to the sandboxd container."
     },
     "knowledgeBase": "Knowledge base",
     "link": "Link",
@@ -2918,7 +2920,6 @@
       "needsFullAccess": "{agent} runs as you, so the folder needs full access. Change it under Chat controls → Work on.",
       "chosen": "{agent} · {folder}"
     },
-    "continuesInTheChat": "Decided. Once nothing else is waiting, the agent goes on in the chat this was asked in and answers there.",
     "answerAlsoInTheChat": "The answer is also sent to the chat this was asked in.",
     "reasoning": {
       "levels": {
@@ -8408,7 +8409,13 @@
       "limitsProject": "Files per project (MiB)",
       "limitsChat": "Attachments per chat (MiB)",
       "limitsKnowledge": "Files per knowledge base (MiB)",
-      "limitsFilesHint": "Leave a field empty for unlimited uploads. For 3 GiB, enter 3072. Limits apply to new uploads. Host storage, database limits and writes by shell commands are separate."
+      "limitsFilesHint": "Totals apply separately to each project, chat and knowledge base. 3072 MiB equals 3 GiB. Set a total to 0 for no quota. Clear a field to restore its default.",
+      "fileLimitsTitle": "File limits",
+      "limitsSingle": "Maximum per file (MiB)",
+      "limitsDefault": "Server default",
+      "limitsSingleHint": "Set 1–100 MiB or leave empty. Server ceilings still apply. Projects and knowledge bases allow {upload} MiB per file, chat allows {chat} MiB. Files above 100 MiB go directly to a connected sandboxd container and count toward the project or chat total.",
+      "limitsStorage": "Files mode stores up to {size} MiB of encoded data per workspace. For large folders choose a container. Shell writes depend on host disk quotas.",
+      "limitsLinked": "Use the project limit"
     },
     "agentDetail": {
       "perMonth": "${amount} per month"
@@ -9379,7 +9386,6 @@
       "widenTheWindowAbove": "Nothing ran in the window above. Widen it, or run an agent.",
       "askAnAgent": "Ask an agent",
       "testFilter": "Test runs",
-      "testRun": "test",
       "testRunsHidden": "Without test runs",
       "testRunsIncluded": "With test runs",
       "testRunsOnly": "Only test runs",
@@ -10572,7 +10578,8 @@
       "access": "Access & accounts",
       "notices": "Announcements & maintenance",
       "services": "Services & costs",
-      "operations": "Updates & diagnostics"
+      "operations": "Updates & diagnostics",
+      "files": "File limits"
     }
   },
   "profile": {
@@ -14147,6 +14154,10 @@
     "portalAccount": {
       "connect": "Connect",
       "reconnect": "Reconnect",
+      "useAnotherAccount": "Use another account",
+      "switchTitle": "Connect another {portal} account?",
+      "switchDescription": "Every trigger and step on {portal} will then work through the account you pick next, and the current account is replaced. Pick an account that can reach the mailbox they read.",
+      "switchConfirm": "Continue",
       "gmail": {
         "ready": "The organization's mailbox is connected.",
         "connect": "No mailbox is connected yet. Publishing waits for one.",
@@ -18057,11 +18068,9 @@
       "containerHint": "Agents can run code in this container.",
       "howItWorks": "How project files and code execution work",
       "locationTitle": "Where files live",
-      "locationHelp": "Stored files stay in the platform database, without a shell. A sandbox connection provides a container on your infrastructure or a cloud sandbox. Automatic selects the organization’s default when the project is created.",
-      "sharingTitle": "One workspace for the whole project",
-      "sharingHelp": "Files persist across conversations and are shared with everyone who can access this project. Chats in this project use its workspace instead of the agent’s own sandbox connection.",
-      "executionTitle": "When an agent can run code",
-      "executionHelp": "In a container-backed project, agents receive the project’s Sandbox tools and can execute code in that environment. Existing tool approval requirements still apply. Stored files have no shell, so agents can read and write files but cannot run code there.",
+      "sharingHelp": "Project files are shared with everyone who can access this project. Changing the default host does not move them.",
+      "executionTitle": "Code runs in",
+      "executionHelp": "Agents can run commands in a separate workspace. Project tools always use project files. Existing tool approval requirements still apply.",
       "change": "Change sandbox",
       "move": "Move project files",
       "transferHint": "Copies existing files and empty folders, then verifies the copy before switching. New runs and file changes pause during the transfer. On failure, the current workspace remains selected. Up to 10,000 entries. Symbolic links must be removed first. Installed packages and running processes are not transferred.",
@@ -18076,9 +18085,39 @@
       "filesDetail": "Stored in the database, without a shell.",
       "containerDetail": "Shared files and code execution.",
       "desktopDetail": "Personal folder in the desktop app.",
-      "autoHint": "Automatic uses the default sandbox if available. Otherwise the project uses Files.",
+      "autoHint": "At creation, use the organization’s default connection or try the local sandboxd. Otherwise use Files. The choice stays with this project.",
       "connectHost": "No active connection listed. Set up a host in Sandboxes.",
-      "restrictedHosts": "Ask an administrator for access to named connections."
+      "restrictedHosts": "Ask an administrator for access to named connections.",
+      "connection": "Sandbox connection",
+      "autoFiles": "Automatic · Files",
+      "noHostHint": "No default or local sandbox is available. This project will use Files. Choose a connected host to run code in the project.",
+      "grid": {
+        "auto": {
+          "label": "Automatic",
+          "storage": "Default host, local sandboxd or database",
+          "code": "Depends on the chosen host"
+        },
+        "files": {
+          "label": "Files",
+          "storage": "Database",
+          "code": "No project shell"
+        },
+        "docker": {
+          "label": "sandboxd",
+          "storage": "Host directory",
+          "code": "Project container"
+        },
+        "cloud": {
+          "label": "Daytona",
+          "storage": "Cloud workspace",
+          "code": "Cloud sandbox"
+        },
+        "computer": {
+          "label": "Computer",
+          "storage": "Personal folder",
+          "code": "Desktop app"
+        }
+      }
     },
     "tracking": {
       "title": "Automate task updates",

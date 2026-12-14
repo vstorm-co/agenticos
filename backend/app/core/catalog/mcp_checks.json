@@ -121,6 +121,7 @@
 {"key":"klaviyo","source":"catalog","outcome":"sign_in","checked_at":"2026-10-12T17:50:59.032801Z","auth":"oauth"},
 {"key":"langsmith","source":"catalog","outcome":"sign_in","checked_at":"2026-10-12T17:50:59.032801Z","auth":"oauth"},
 {"key":"linear","source":"catalog","outcome":"sign_in","checked_at":"2026-10-12T17:50:59.032801Z","auth":"oauth"},
+{"key":"logbrew","source":"catalog","outcome":"sign_in","checked_at":"2026-12-14T13:44:53.149556Z","auth":"oauth","tools":40,"read_only_tools":28},
 {"key":"logfire","source":"catalog","outcome":"sign_in","checked_at":"2026-10-12T17:50:59.032801Z","auth":"oauth"},
 {"key":"lucid","source":"catalog","outcome":"sign_in","checked_at":"2026-10-12T17:50:59.032801Z","auth":"oauth"},
 {"key":"lusha","source":"catalog","outcome":"sign_in","checked_at":"2026-10-12T17:50:59.032801Z","auth":"oauth"},

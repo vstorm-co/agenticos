@@ -608,7 +608,7 @@ class RunProjectWorkspace(Workspace):
             }
         )
 
-    async def csv_header(self, path: str, delimiter: str) -> str:
+    async def csv_header(self, path: str, delimiter: str | None) -> str:
         """Inspect only the active project's export under the run's live authority."""
         project_id = self._require_selection()
         async with self._open() as workspace:

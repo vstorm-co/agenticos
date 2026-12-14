@@ -2,7 +2,7 @@
 title: Proyectos
 seo_title: Proyectos - archivos e instrucciones compartidos
 description: Un proyecto da al trabajo en curso un contenedor de archivos y unas instrucciones que comparte cada chat iniciado en él, responda el agent que responda.
-source_sha: "b390223b07c8"
+source_sha: "78158e2f9558"
 ---
 
 # Proyectos { #projects }
@@ -192,6 +192,10 @@ remotas ya admitidas conservan los plazos de cancelación y vida útil del prove
 la limpieza no garantiza que hayan terminado.
 
 Los proyectos nuevos empiezan con **Contenedor → Automático**. Elige una conexión activa para usar un host concreto o **Archivos** para guardar archivos sin shell. **Ordenador** usa una carpeta personal en la aplicación de escritorio. Los proyectos existentes conservan su almacenamiento hasta que se trasladen.
+
+Para subir archivos de varios gigabytes, elige una conexión sandboxd con espacio suficiente. Los [límites de subida](file-processing.md#size-limits) se aplican al proyecto compartido. Cambiar el destino de ejecución no mueve los archivos. Puedes seguir trabajando en la pestaña durante la subida.
+
+En el chat del proyecto, usa `ensure_task_board` con `scope` igual a `project`. AgenticOS añade el ID del proyecto actual si se omite. Si falla, revisa el acceso o pregunta al usuario antes de elegir un tablero privado.
 
 La selección automática conserva la conexión elegida al crear el proyecto; si no hay ninguna, almacena archivos. Elegir una conexión requiere `connections:view` y una conexión
 activa de tu organización. Los ajustes muestran su nombre y entorno de ejecución.

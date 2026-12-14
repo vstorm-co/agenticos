@@ -299,6 +299,7 @@ export function FileCard({
  * finished card, so uploading a second file made the first one appear to move.
  */
 export function PendingFileCard({
+  percent,
   name,
   size,
   compact = false,
@@ -308,6 +309,7 @@ export function PendingFileCard({
   size: number;
   compact?: boolean;
   imageUrl?: string;
+  percent?: number;
 }) {
   const t = useTranslations("files");
 
@@ -330,6 +332,7 @@ export function PendingFileCard({
           </span>
           <span className="text-muted-foreground truncate text-[11px]">
             {t("uploading", { size: formatBytes(size) })}
+            {percent !== undefined && <span className="ml-1 tabular-nums">{percent}%</span>}
           </span>
         </span>
       </div>

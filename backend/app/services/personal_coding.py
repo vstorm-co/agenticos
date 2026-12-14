@@ -222,7 +222,7 @@ class PersonalCodingSessionFactory:
                     organization_id=self.ctx.organization_id,
                     user_id=str(owner),
                     agent_id=self.agent_id,
-                    run_id=task_id,
+                    run_id=ctx.deps.run_id,
                     conversation_id=ctx.deps.conversation_id,
                     namespace=namespace,
                 ),

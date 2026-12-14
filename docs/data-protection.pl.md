@@ -1,5 +1,5 @@
 ---
-source_sha: "a180c98cc549"
+source_sha: "de84eb98e1a1"
 ---
 
 # Ochrona danych { #data-protection }
@@ -249,7 +249,7 @@ pytają: obejmują je własne warunki wdrożenia uzgodnione z jego członkami.
 | Docling Serve | Cały dokument | Kolekcja, której `pdf_parser` to `docling`; musi wskazać połączenie usługi rodzaju *Parser dokumentów*. Jego klucz, jeśli go ma, to sekret w vault wysyłany jako `X-Api-Key` | Host zarejestrowany przez organizację — zwykle jej własny; platforma nie ogranicza połączeń do adresów prywatnych, więc sprawdź każde |
 | Serwer OCR | Wyrenderowane strony dokumentu | Kolekcja, której `pdf_parser` to `liteparse` **i** której `ocr_endpoint_id` wskazuje połączenie usługi; bez tego OCR działa w workerze | Host zarejestrowany przez organizację — zwykle jej własny; platforma nie ogranicza połączeń do adresów prywatnych, więc sprawdź każde |
 | Model opisujący obrazy | Obrazy wewnątrz dokumentów | `image_description_model` kolekcji | Providera tego modelu |
-| Web research | Zapytanie wyszukiwania, które ułożył agent | `web_research.method` w specu: `duckduckgo` (bez klucza), `tavily`, `brave` albo `exa` (każde z sekretem `search`), albo `native`, gdzie szuka provider modelu czatowego | Dostawcy wyszukiwania albo providera modelu |
+| Web research | Zapytanie agenta, a w przypadku Keenable także opcjonalny cel wyszukiwania | `web_research.method` w specu: `duckduckgo` (bez klucza), `tavily`, `brave`, `exa` albo `keenable` (każde z sekretem `search`), albo `native`, gdzie szuka provider modelu czatowego | Dostawcy wyszukiwania albo providera modelu |
 | Pobieranie stron i przeglądarka | URL; dla przeglądarki to, co wpisuje na otwieranych stronach | Capability w specu; przeglądarka potrzebuje też endpointu CDP na `BROWSER_CDP_ALLOWED_HOSTS`, domyślnie pustej | Pobieranej strony; hosta przeglądarki i stron, które otwiera |
 | Proxy przeglądarki agenta albo przeglądarka hostowana | Wszystko, co przeglądarka ładuje i wysyła, tak jak inaczej robiłaby to przeglądarka we wdrożeniu - strony, treść formularzy, ciasteczka, logowania - oraz własny zapis proxy albo usługi | `browser_use.connection` w spec (#2130); domyślnie `built_in` | Proxy albo usługa przeglądarki hostowanej (Browserbase, Steel lub inna), na umowie organizacji z nią |
 | Kroki przeglądarki | Każdy krok przeglądania idzie do modelu tego agenta: adres strony, jej tytuł, etykiety widocznych elementów i do 4000 znaków jej widocznego tekstu, plus zrzut ekranu przy włączonym `vision` — co może być zawartością systemu wewnętrznego. To, co zawiera pole, nie jest powtarzane: tabela elementów podaje tylko, że pole jest wypełnione | Capability `browser_use` w specu | Dostawcy modelu agenta, tak jak przy rozmowie |

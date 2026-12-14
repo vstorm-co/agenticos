@@ -1,5 +1,5 @@
 ---
-source_sha: "9bf64a8e622f"
+source_sha: "4b3905ed0d69"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -416,6 +416,10 @@ la rama de LiteParse no podría haber funcionado en absoluto, porque llamaba a u
 método `parse_async` que el binding no define.
 
 ### Límites de tamaño { #size-limits }
+
+Un contenedor sandboxd conectado acepta archivos de más de 100 MiB en partes de 8 MiB. Mantén la pestaña abierta. El navegador muestra el progreso y el contenedor publica el archivo tras la última parte. El archivo debe caber en la cuota restante del proyecto o del chat. Si el nombre ya existe, elige otro.
+
+En un chat de proyecto, confirma que quieres compartir el archivo con el proyecto. En un chat independiente, inicia primero una conversación con un espacio sandboxd propio. La ruta aparece en el borrador del mensaje. Quitar la ruta o borrar el archivo desde la consola no devuelve la cuota del chat. Procesa los archivos grandes en el contenedor. Los adjuntos normales, la importación a la base de conocimiento, las vistas previas y las descargas tienen límites independientes.
 
 !!! warning "Dos techos, y el navegador tiene su propia copia de uno"
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "9bf64a8e622f"
+source_sha: "4b3905ed0d69"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -434,6 +434,10 @@ LiteParse-Zweig hätte überhaupt nicht funktionieren können, denn er rief eine
 Methode `parse_async` auf, die die Anbindung nicht definiert.
 
 ### Größengrenzen { #size-limits }
+
+Ein verbundener sandboxd-Container nimmt Dateien über 100 MiB in Teilen von 8 MiB an. Lassen Sie den Tab geöffnet. Der Browser zeigt den Fortschritt an. Der Container gibt die Datei nach dem letzten Teil frei. Die Datei muss in das verbleibende Projekt- oder Chatkontingent passen. Vergeben Sie bei einer Namenskollision einen neuen Namen.
+
+Bestätigen Sie im Projektchat die Freigabe für das Projekt. Starten Sie für einen separaten Chat zuerst eine Unterhaltung mit eigenem sandboxd-Arbeitsbereich. Der Pfad erscheint im Nachrichtenentwurf. Das Entfernen des Pfads oder das Löschen der Datei in der Shell gibt das Chatkontingent nicht wieder frei. Verarbeiten Sie große Dateien im Container. Für reguläre Anhänge, Wissensimport, Vorschau und Downloads gelten separate Limits.
 
 !!! warning "Zwei Obergrenzen, und der Browser hat seine eigene Kopie der einen"
 

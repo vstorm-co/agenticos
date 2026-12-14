@@ -288,12 +288,31 @@ async def attachment_bytes(
                 .with_for_update(of=Conversation, key_share=True)
             )
         ).scalar_one()
-    total = await db.scalar(
-        select(func.sum(ChatFile.size))
+    linked = (
+        select(func.coalesce(func.sum(ChatFile.size), 0))
         .join(Message, Message.id == ChatFile.message_id)
         .where(Message.conversation_id == conversation_id)
+        .scalar_subquery()
+    )
+    total = await db.scalar(
+        select(Conversation.container_upload_bytes + linked).where(
+            Conversation.id == conversation_id
+        )
     )
     return total or 0
+
+
+async def lock_upload(
+    db: AsyncSession, *, conversation_id: UUID, organization_id: UUID
+) -> Conversation:
+    """Serialize final publication with ordinary attachment linking."""
+    result = await db.execute(
+        select(Conversation)
+        .where(Conversation.id == conversation_id, Conversation.organization_id == organization_id)
+        .with_for_update(key_share=True)
+        .execution_options(populate_existing=True)
+    )
+    return result.scalar_one()
 
 
 async def link_to_message(

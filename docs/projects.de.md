@@ -2,7 +2,7 @@
 title: Projekte
 seo_title: Projekte - gemeinsame Dateien und Anweisungen
 description: Ein Projekt gibt laufender Arbeit einen Container mit Dateien und eine Reihe von Anweisungen, die jeder Chat darin teilt, egal welcher Agent antwortet.
-source_sha: "b390223b07c8"
+source_sha: "78158e2f9558"
 ---
 
 # Projekte { #projects }
@@ -193,6 +193,10 @@ Remote-Operationen behalten bisherige Abbruchfristen und Anbieter-Lebenszeiten;
 Aufräumen garantiert nicht, dass sie bereits beendet sind.
 
 Neue Projekte starten mit **Container → Automatisch**. Wähle eine aktive Verbindung für einen bestimmten Host oder **Dateien** für Speicher ohne Shell. **Computer** nutzt einen persönlichen Ordner in der Desktop-App. Bestehende Projekte behalten ihren Speicher bis zu einem Umzug.
+
+Für Dateien von mehreren Gigabyte wählen Sie eine sandboxd-Verbindung mit genug Speicherplatz. Die [Uploadlimits](file-processing.md#size-limits) gelten für das gemeinsame Projekt. Ein anderes Ausführungsziel verschiebt keine Dateien. Während des Uploads können Sie im Tab weiterarbeiten.
+
+Verwenden Sie im Projektchat `ensure_task_board` mit `scope` gleich `project`. AgenticOS ergänzt bei Bedarf die aktuelle Projekt-ID. Prüfen Sie bei einem Fehler den Zugriff oder fragen Sie vor dem Wechsel zu einem privaten Board nach.
 
 Diese behält die beim Erstellen gewählte Verbindung; ohne verfügbare Verbindung
 werden Dateien gespeichert. Eine benannte Verbindung erfordert `connections:view` und

@@ -172,6 +172,8 @@ class TestARunInAProject:
         spec = _in_project(AgentSpec(name="Writer", instructions="You write."), project)
         assert [binding.id for binding in spec.capabilities] == ["projects"]
         assert spec.instructions.startswith("You write.\n\n## Project context")
+        assert f"Current project_id is {project.id}" in spec.instructions
+        assert "scope='project'" in spec.instructions and "create_task" in spec.instructions
         assert "The Q3 launch." in spec.instructions
         assert "Cite sources." in spec.instructions
         assert "<project_reference>" in spec.instructions

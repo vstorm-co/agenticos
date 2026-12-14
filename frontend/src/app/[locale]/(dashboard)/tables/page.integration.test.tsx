@@ -242,6 +242,7 @@ describe("the tables home", () => {
     const link = await screen.findByRole("link", { name: "Open Bare" });
     expect(link).toHaveAttribute("href", "/tables/t-9");
     expect(link.closest("li")).toHaveTextContent("My notes");
+    expect(link.closest("li")).toHaveTextContent("Last change—");
     expect(screen.queryByRole("button", { name: "Open Bare" })).toBeNull();
     expect(screen.queryByRole("table")).toBeNull();
   });

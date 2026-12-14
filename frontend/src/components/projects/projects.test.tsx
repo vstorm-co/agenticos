@@ -1041,7 +1041,9 @@ it("offers the project editor and wires a rename to the project's mutation", asy
 it("defaults new projects to automatic selection, with a files-only fallback", async () => {
   projects.create.mutateAsync.mockResolvedValue(aProject({ backend: "state" }));
   wrap(<CreateProjectDialog open onOpenChange={vi.fn()} onCreated={vi.fn()} />, true);
-  expect(screen.getByRole("combobox", { name: "Project sandbox" })).toHaveTextContent("Automatic");
+  expect(screen.getByRole("combobox", { name: "Sandbox connection" })).toHaveTextContent(
+    "Automatic",
+  );
   await userEvent.type(screen.getByLabelText("Name"), "Notes");
   await userEvent.click(screen.getByRole("button", { name: "Create" }));
   expect(projects.create.mutateAsync).toHaveBeenCalledWith(
@@ -1152,7 +1154,7 @@ it("creates a project without asking for instructions, while keeping optional se
 it.each(["auto", "service"])("retains an explicit %s project sandbox selection", async (choice) => {
   wrap(<CreateProjectDialog open onOpenChange={vi.fn()} onCreated={vi.fn()} />, true);
   await userEvent.type(screen.getByLabelText("Name"), "Build");
-  await userEvent.click(screen.getByRole("combobox", { name: "Project sandbox" }));
+  await userEvent.click(screen.getByRole("combobox", { name: "Sandbox connection" }));
   await userEvent.click(
     screen.getByRole("option", { name: choice === "auto" ? /Automatic/ : /^Build host/ }),
   );
@@ -1164,5 +1166,7 @@ it.each(["auto", "service"])("retains an explicit %s project sandbox selection",
         : { backend: "service", sandbox_connection_id: "host" },
     ),
   );
-  expect(screen.getByRole("combobox", { name: "Project sandbox" })).toHaveTextContent("Automatic");
+  expect(screen.getByRole("combobox", { name: "Sandbox connection" })).toHaveTextContent(
+    "Automatic",
+  );
 });

@@ -801,7 +801,9 @@
       "callOff": "Włącz rozmowy na karcie Voice agenta",
       "attachmentReading": "Czytam…",
       "attachmentReadFailed": "Nie udało się przeczytać",
-      "waitingForAttachments": "Czekam na przeczytanie załączników"
+      "waitingForAttachments": "Czekam na przeczytanie załączników",
+      "shareLarge": "Zapisać duże pliki w projekcie {project}? Będą dostępne dla wszystkich osób z dostępem do projektu.",
+      "containerDrop": "Pliki powyżej 100 MiB trafią do kontenera sandboxd."
     },
     "knowledgeBase": "Baza wiedzy",
     "link": "Link",
@@ -1839,7 +1841,6 @@
       "needsFullAccess": "{agent} działa jako Ty, więc folder wymaga pełnego dostępu. Zmień to w Ustawieniach czatu → Pracuj na.",
       "chosen": "{agent} · {folder}"
     },
-    "continuesInTheChat": "Zdecydowano. Gdy nic innego nie czeka, agent kontynuuje i odpowie w czacie, w którym o to poproszono.",
     "answerAlsoInTheChat": "Odpowiedź trafi też do czatu, w którym o to poproszono.",
     "reasoning": {
       "levels": {
@@ -3282,7 +3283,13 @@
       "limitsProject": "Pliki na projekt (MiB)",
       "limitsChat": "Załączniki na czat (MiB)",
       "limitsKnowledge": "Pliki na bazę wiedzy (MiB)",
-      "limitsFilesHint": "Puste pole oznacza brak limitu. Dla 3 GiB wpisz 3072. Limity dotyczą nowych przesyłanych plików. Miejsce na hoście, ograniczenia bazy danych i zapis przez powłokę są niezależne."
+      "limitsFilesHint": "Limit obowiązuje osobno dla każdego projektu, czatu i bazy wiedzy. 3072 MiB to 3 GiB. Wpisz 0, by wyłączyć limit sumy. Wyczyść pole, by przywrócić wartość domyślną.",
+      "fileLimitsTitle": "Limity plików",
+      "limitsSingle": "Maksymalny rozmiar pliku (MiB)",
+      "limitsDefault": "Domyślny limit serwera",
+      "limitsSingleHint": "Wpisz 1–100 MiB lub zostaw puste. Serwer przyjmuje do {upload} MiB na plik w projektach i bazach wiedzy oraz do {chat} MiB na czacie. Pliki powyżej 100 MiB trafiają bezpośrednio do podłączonego kontenera sandboxd i wliczają się do limitu projektu lub czatu.",
+      "limitsStorage": "W trybie Pliki baza mieści do {size} MiB zakodowanych danych na przestrzeń roboczą. Dla dużych folderów wybierz kontener. Zapis z terminala ogranicza dysk hosta.",
+      "limitsLinked": "Użyj limitu projektu"
     },
     "agentDetail": {
       "perMonth": "${amount} miesięcznie"
@@ -4249,7 +4256,6 @@
       "widenTheWindowAbove": "W oknie powyżej nic nie działało. Poszerz je albo uruchom agenta.",
       "askAnAgent": "Zapytaj agenta",
       "testFilter": "Runy testowe",
-      "testRun": "test",
       "testRunsHidden": "Bez runów testowych",
       "testRunsIncluded": "Z runami testowymi",
       "testRunsOnly": "Tylko runy testowe",
@@ -6078,7 +6084,8 @@
       "access": "Dostęp i konta",
       "notices": "Ogłoszenia i tryb konserwacji",
       "services": "Usługi i koszty",
-      "operations": "Aktualizacje i diagnostyka"
+      "operations": "Aktualizacje i diagnostyka",
+      "files": "Limity plików"
     }
   },
   "rag": {
@@ -13840,12 +13847,10 @@
       "configured": "Skonfigurowany sandbox",
       "containerHint": "Agenci mogą uruchamiać kod w tym kontenerze.",
       "howItWorks": "Jak działają pliki i uruchamianie kodu w projekcie",
-      "locationTitle": "Gdzie są pliki",
-      "locationHelp": "Same pliki są przechowywane w bazie platformy, bez powłoki. Połączenie sandboxa zapewnia kontener na Twojej infrastrukturze lub sandbox w chmurze. Wybór automatyczny przypina domyślne połączenie organizacji podczas tworzenia projektu.",
-      "sharingTitle": "Wspólny warsztat projektu",
-      "sharingHelp": "Pliki zostają między rozmowami i są wspólne dla osób z dostępem do projektu. Rozmowy w projekcie korzystają z tego warsztatu zamiast z połączenia sandboxa agenta.",
-      "executionTitle": "Kiedy agent może uruchamiać kod",
-      "executionHelp": "W projekcie z kontenerem agenci dostają narzędzia Sandbox projektu i mogą uruchamiać w nim kod. Dotychczasowe wymagania zatwierdzania narzędzi nadal obowiązują. Tryb samych plików nie ma powłoki: agent może czytać i zapisywać pliki, ale nie uruchomi kodu.",
+      "locationTitle": "Miejsce zapisu",
+      "sharingHelp": "Każdy z dostępem do projektu korzysta z tych samych plików. Zmiana domyślnego hosta ich nie przenosi.",
+      "executionTitle": "Wykonanie kodu",
+      "executionHelp": "Agent może wykonywać polecenia w osobnym środowisku. Narzędzia projektowe zawsze działają na plikach projektu. Zasady zatwierdzania narzędzi nadal obowiązują.",
       "change": "Zmień sandbox",
       "move": "Przenieś pliki projektu",
       "transferHint": "Kopiuje istniejące pliki i puste foldery, sprawdza kopię, a dopiero potem przełącza projekt. Na czas transferu nowe runy i zmiany plików czekają. Po błędzie pozostaje dotychczasowy warsztat. Maksymalnie 10 000 wpisów. Najpierw usuń dowiązania symboliczne. Zainstalowane pakiety i działające procesy nie są przenoszone.",
@@ -13860,9 +13865,39 @@
       "filesDetail": "Pliki w bazie danych, bez powłoki.",
       "containerDetail": "Wspólne pliki i wykonywanie kodu.",
       "desktopDetail": "Osobisty folder w aplikacji komputerowej.",
-      "autoHint": "Wybór automatyczny używa domyślnego sandboxa. Jeśli jest niedostępny, projekt korzysta z trybu Pliki.",
+      "autoHint": "Przy tworzeniu projektu używamy domyślnego połączenia organizacji lub próbujemy podłączyć lokalny sandboxd. Jeśli się nie uda, wybieramy Pliki. Projekt zachowuje ten wybór.",
       "connectHost": "Brak aktywnych połączeń na liście. Skonfiguruj hosta w sekcji Sandboxy.",
-      "restrictedHosts": "Poproś administratora o dostęp do listy połączeń."
+      "restrictedHosts": "Poproś administratora o dostęp do listy połączeń.",
+      "connection": "Połączenie z piaskownicą",
+      "autoFiles": "Automatycznie · Pliki",
+      "noHostHint": "Brak domyślnej i lokalnej piaskownicy. Projekt użyje trybu Pliki. Aby uruchamiać kod w projekcie, wybierz podłączony host.",
+      "grid": {
+        "auto": {
+          "label": "Automatycznie",
+          "storage": "Domyślny host, lokalny sandboxd lub baza",
+          "code": "Zależy od hosta"
+        },
+        "files": {
+          "label": "Pliki",
+          "storage": "Baza danych",
+          "code": "Brak terminala projektu"
+        },
+        "docker": {
+          "label": "sandboxd",
+          "storage": "Katalog hosta",
+          "code": "Kontener projektu"
+        },
+        "cloud": {
+          "label": "Daytona",
+          "storage": "Przestrzeń w chmurze",
+          "code": "Piaskownica w chmurze"
+        },
+        "computer": {
+          "label": "Komputer",
+          "storage": "Osobisty folder",
+          "code": "Aplikacja komputerowa"
+        }
+      }
     },
     "tracking": {
       "title": "Automatyzuj aktualizację zadań",
@@ -14940,6 +14975,10 @@
     "portalAccount": {
       "connect": "Podłącz",
       "reconnect": "Podłącz ponownie",
+      "useAnotherAccount": "Użyj innego konta",
+      "switchTitle": "Połączyć inne konto {portal}?",
+      "switchDescription": "Każdy wyzwalacz i krok korzystający z {portal} będzie odtąd działać przez konto, które teraz wybierzesz, a obecne konto zostanie zastąpione. Wybierz konto z dostępem do skrzynki, którą odczytują.",
+      "switchConfirm": "Dalej",
       "gmail": {
         "ready": "Skrzynka organizacji jest podłączona.",
         "connect": "Żadna skrzynka nie jest jeszcze podłączona. Publikacja na nią poczeka.",

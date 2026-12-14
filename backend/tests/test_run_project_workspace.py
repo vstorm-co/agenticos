@@ -322,7 +322,8 @@ async def test_csv_inspection_uses_only_the_selected_project(
     await setup.selector.select(project_id)
     data = b"ID;Body\r\n1;Do not send this to the model"
     await setup.project.write_bytes("mail.csv", data)
-    assert json.loads(await setup.selector.csv_header("mail.csv", ";")) == {
+    assert json.loads(await setup.selector.csv_header("mail.csv", None)) == {
+        "delimiter": ";",
         "project_id": str(project_id),
         "path": "mail.csv",
         "sha256": sha256(data).hexdigest(),

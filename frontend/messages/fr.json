@@ -1841,7 +1841,9 @@
       "callOff": "Activez les appels sur sa carte Voice",
       "attachmentReading": "Lecture…",
       "attachmentReadFailed": "Lecture impossible",
-      "waitingForAttachments": "En attente de la lecture des pièces jointes"
+      "waitingForAttachments": "En attente de la lecture des pièces jointes",
+      "shareLarge": "Enregistrer les gros fichiers dans {project} ? Toute personne ayant accès au projet pourra les lire.",
+      "containerDrop": "Les fichiers de plus de 100 Mio vont dans le conteneur sandboxd."
     },
     "knowledgeBase": "Base de connaissances",
     "link": "Lien",
@@ -2855,7 +2857,6 @@
       "needsFullAccess": "{agent} s’exécute en votre nom ; le dossier nécessite donc un accès complet. Modifiez-le sous Contrôles du chat → Travailler sur.",
       "chosen": "{agent} · {folder}"
     },
-    "continuesInTheChat": "Décidé. Une fois que plus rien n’est en attente, l’agent continue dans le chat où cela a été demandé et y répond.",
     "answerAlsoInTheChat": "La réponse est aussi envoyée dans le chat où cela a été demandé.",
     "reasoning": {
       "levels": {
@@ -8064,7 +8065,13 @@
       "limitsProject": "Fichiers par projet (Mio)",
       "limitsChat": "Pièces jointes par chat (Mio)",
       "limitsKnowledge": "Fichiers par base de connaissances (Mio)",
-      "limitsFilesHint": "Laissez vide pour ne pas fixer de limite. Pour 3 Gio, saisissez 3072. Seuls les nouveaux envois sont concernés. Le stockage de l’hôte, les contraintes de la base et les écritures du shell sont indépendants."
+      "limitsFilesHint": "Les totaux s’appliquent séparément à chaque projet, chat et base de connaissances. 3072 Mio correspondent à 3 Gio. Indiquez 0 pour supprimer le plafond total ou videz un champ pour rétablir sa valeur par défaut.",
+      "fileLimitsTitle": "Limites des fichiers",
+      "limitsSingle": "Taille par fichier (Mio)",
+      "limitsDefault": "Défaut du serveur",
+      "limitsSingleHint": "Indiquez 1 à 100 Mio ou laissez vide. Le serveur limite chaque fichier à {upload} Mio pour les projets et les bases de connaissances et à {chat} Mio pour les chats. Les fichiers de plus de 100 Mio vont directement dans le conteneur sandboxd connecté et comptent dans le quota du projet ou de la discussion.",
+      "limitsStorage": "Le mode Fichiers accepte {size} Mio de données encodées par espace. Choisissez un conteneur pour les gros dossiers. Le shell dépend des quotas disque de l’hôte.",
+      "limitsLinked": "Utiliser la limite du projet"
     },
     "agentDetail": {
       "perMonth": "${amount} par mois"
@@ -8923,7 +8930,6 @@
       "widenTheWindowAbove": "Rien ne s’est exécuté sur la période ci-dessus. Élargissez-la, ou exécutez un agent.",
       "askAnAgent": "Poser une question à un agent",
       "testFilter": "Runs de test",
-      "testRun": "test",
       "testRunsHidden": "Sans les runs de test",
       "testRunsIncluded": "Avec les runs de test",
       "testRunsOnly": "Runs de test uniquement",
@@ -10006,7 +10012,8 @@
       "access": "Accès et comptes",
       "notices": "Annonces et maintenance",
       "services": "Voix et mobile",
-      "operations": "Mises à jour et diagnostics"
+      "operations": "Mises à jour et diagnostics",
+      "files": "Limites des fichiers"
     }
   },
   "profile": {
@@ -13412,6 +13419,10 @@
     "portalAccount": {
       "connect": "Connecter",
       "reconnect": "Reconnecter",
+      "useAnotherAccount": "Utiliser un autre compte",
+      "switchTitle": "Connecter un autre compte {portal} ?",
+      "switchDescription": "Chaque déclencheur et chaque étape sur {portal} passera ensuite par le compte que vous choisissez, et le compte actuel sera remplacé. Choisissez un compte qui a accès à la boîte aux lettres qu'ils lisent.",
+      "switchConfirm": "Continuer",
       "gmail": {
         "ready": "La boîte mail de l’organisation est connectée.",
         "connect": "Aucune boîte mail n’est encore connectée. La publication en attend une.",
@@ -16603,12 +16614,10 @@
       "configured": "Sandbox configurée",
       "containerHint": "Les agents peuvent exécuter du code dans ce conteneur.",
       "howItWorks": "Fonctionnement des fichiers du projet et de l’exécution de code",
-      "locationTitle": "Où vivent les fichiers",
-      "locationHelp": "Les fichiers stockés restent dans la base de données de la plateforme, sans shell. Une connexion sandbox fournit un conteneur sur votre infrastructure ou une sandbox cloud. Automatique sélectionne la valeur par défaut de l’organisation à la création du projet.",
-      "sharingTitle": "Un seul workspace pour tout le projet",
-      "sharingHelp": "Les fichiers persistent d’une conversation à l’autre et sont partagés avec toute personne ayant accès à ce projet. Les chats de ce projet utilisent son workspace plutôt que la connexion sandbox propre à l’agent.",
-      "executionTitle": "Quand un agent peut exécuter du code",
-      "executionHelp": "Dans un projet adossé à un conteneur, les agents reçoivent les outils Sandbox du projet et peuvent exécuter du code dans cet environnement. Les exigences d’approbation d’outils existantes s’appliquent toujours. Les fichiers stockés n’ont pas de shell : les agents peuvent lire et écrire des fichiers mais ne peuvent pas y exécuter de code.",
+      "locationTitle": "Stockage",
+      "sharingHelp": "Tous les membres du projet partagent ses fichiers. Changer d’hôte par défaut ne les déplace pas.",
+      "executionTitle": "Exécution",
+      "executionHelp": "Les agents peuvent exécuter des commandes dans un autre espace. Les outils du projet utilisent toujours ses fichiers. Les règles d’approbation restent en vigueur.",
       "change": "Changer de sandbox",
       "move": "Déplacer les fichiers du projet",
       "transferHint": "Copie les fichiers existants et les dossiers vides, puis vérifie la copie avant de basculer. Les nouveaux runs et les modifications de fichiers sont suspendus pendant le transfert. En cas d’échec, le workspace actuel reste sélectionné. Jusqu’à 10 000 entrées. Les liens symboliques doivent d’abord être supprimés. Les paquets installés et les processus en cours ne sont pas transférés.",
@@ -16623,9 +16632,39 @@
       "filesDetail": "Fichiers en base de données, sans shell.",
       "containerDetail": "Fichiers partagés et exécution de code.",
       "desktopDetail": "Dossier personnel dans l’application de bureau.",
-      "autoHint": "Le mode automatique utilise le bac à sable par défaut si disponible. Sinon, le projet utilise le mode Fichiers.",
+      "autoHint": "À la création, la connexion par défaut de l’organisation est utilisée, puis le service sandboxd local si nécessaire. À défaut, le projet utilise Fichiers. Ce choix est conservé.",
       "connectHost": "Aucune connexion active répertoriée. Configurez un hôte dans les bacs à sable.",
-      "restrictedHosts": "Demandez à un administrateur l’accès à la liste des connexions."
+      "restrictedHosts": "Demandez à un administrateur l’accès à la liste des connexions.",
+      "connection": "Connexion au bac à sable",
+      "autoFiles": "Automatique · Fichiers",
+      "noHostHint": "Aucun bac par défaut ou local. Ce projet utilisera Fichiers. Pour exécuter du code dans le projet, sélectionnez un hôte connecté.",
+      "grid": {
+        "auto": {
+          "label": "Automatique",
+          "storage": "Hôte par défaut, sandboxd local ou base",
+          "code": "Selon l’hôte"
+        },
+        "files": {
+          "label": "Fichiers",
+          "storage": "Base de données",
+          "code": "Aucun shell de projet"
+        },
+        "docker": {
+          "label": "sandboxd",
+          "storage": "Dossier de l’hôte",
+          "code": "Conteneur du projet"
+        },
+        "cloud": {
+          "label": "Daytona",
+          "storage": "Espace cloud",
+          "code": "Bac à sable cloud"
+        },
+        "computer": {
+          "label": "Ordinateur",
+          "storage": "Dossier personnel",
+          "code": "Application de bureau"
+        }
+      }
     },
     "tracking": {
       "title": "Automatiser la mise à jour des tâches",

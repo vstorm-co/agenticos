@@ -1,5 +1,5 @@
 ---
-source_sha: "03dedf3b2679"
+source_sha: "e48c404cf735"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -934,7 +934,7 @@ konfiguracyjny do rozpoznania, a nie jak produkt do wybrania.
 - **`tavily`** — wyniki streszczone pod kątem czytania przez model.
 - **`brave`** — własny indeks.
 - **`exa`** — wyszukiwanie po znaczeniu, a nie po słowie kluczowym.
-- **`keenable`** — bez konta; opcjonalny klucz API z sekretów organizacji przełącza na endpoint z kluczem.
+- **`keenable`** — bez konta. Opcjonalny klucz API z sekretów organizacji przełącza na endpoint z kluczem. W obu przypadkach agent może użyć opcjonalnego parametru `objective`, by w jednym, dwóch lub trzech zdaniach opisać, czego szuka. Keenable używa tego opisu do zmiany kolejności wyników.
 
 Trzy płatne metody wymagają klucza API z [sekretów](../secrets.md) organizacji,
 wskazanego przez `secret_id` powiązania. Wymóg jest warunkowy, a nie sztywny:

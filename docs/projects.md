@@ -182,6 +182,10 @@ provider lifetime limits; cleanup does not promise they have stopped.
 
 New projects start with **Container → Automatic**. Choose a specific active connection to use a particular sandbox host, or **Files** to store files without a shell. **Computer** is for a personal folder in the desktop app. Shared projects keep their existing storage until an editor moves them.
 
+To upload a multi-gigabyte file, select a sandboxd connection with sufficient disk space. [Upload limits](file-processing.md#size-limits) apply to the shared project. A different execution target does not move its files. The browser can continue uploading as you work in the tab.
+
+In a project chat, use `ensure_task_board` with `scope` set to `project`. AgenticOS supplies the active project ID when omitted. If that fails, resolve access or ask the user before choosing a private board.
+
 Automatic selection pins the connection chosen at creation; if none is available, it uses stored files.
 Choosing a named connection requires `connections:view` and an active connection
 in your organization. The project's settings show its connection name and runtime;

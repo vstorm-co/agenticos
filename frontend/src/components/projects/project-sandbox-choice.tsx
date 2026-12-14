@@ -25,7 +25,7 @@ import {
   SelectValue,
 } from "@/components/ui";
 import { usePermissions } from "@/hooks/use-permissions";
-import { listSandboxConnections } from "@/lib/sandbox-connections-api";
+import { listSandboxConnections, readLocalSandboxService } from "@/lib/sandbox-connections-api";
 import { qk } from "@/lib/query-keys";
 import { Perm } from "@/types/permissions";
 import type { Project } from "@/types/projects";
@@ -68,6 +68,22 @@ export function ProjectSandboxChoice({
   });
   const connections = canList ? data.filter((connection) => connection.is_active) : [];
   const preferred = connections.find((connection) => connection.is_default);
+  const canCheckLocal =
+    enabled &&
+    canList &&
+    can(Perm.connectionsManage) &&
+    !isLoading &&
+    !isError &&
+    !preferred &&
+    value === "auto";
+  const { data: local } = useQuery({
+    queryKey: qk.sandboxConnections.local(),
+    queryFn: readLocalSandboxService,
+    enabled: canCheckLocal,
+    retry: false,
+    staleTime: 30_000,
+  });
+  const willUseFiles = canCheckLocal && local != null && (!local.url || !local.token_available);
   const container = value !== "state" && value !== "computer";
   const choices = [
     {
@@ -119,11 +135,11 @@ export function ProjectSandboxChoice({
         </div>
       </fieldset>
       {container && (allowAutomatic || connections.length > 0) && (
-        <FormField label={t("label")} htmlFor="new-project-sandbox" className="[&>label]:sr-only">
+        <FormField label={t("connection")} htmlFor="new-project-sandbox">
           <Select value={value} onValueChange={onChange}>
             <SelectTrigger
               id="new-project-sandbox"
-              aria-label={t("label")}
+              aria-label={t("connection")}
               disabled={isLoading && canList}
             >
               <SelectValue />
@@ -133,7 +149,11 @@ export function ProjectSandboxChoice({
                 <SelectItem value="auto">
                   <span className="flex items-center gap-2">
                     <Server className="h-4 w-4" aria-hidden />
-                    {preferred ? t("automaticNamed", { name: preferred.name }) : t("automatic")}
+                    {preferred
+                      ? t("automaticNamed", { name: preferred.name })
+                      : willUseFiles
+                        ? t("autoFiles")
+                        : t("automatic")}
                   </span>
                 </SelectItem>
               )}
@@ -162,7 +182,9 @@ export function ProjectSandboxChoice({
         </p>
       )}
       {container && value === "auto" && (
-        <p className="text-muted-foreground text-xs leading-relaxed">{t("autoHint")}</p>
+        <p className="text-muted-foreground text-xs leading-relaxed">
+          {willUseFiles ? t("noHostHint") : t("autoHint")}
+        </p>
       )}
       {container && !isLoading && !isError && connections.length === 0 && (
         <p className="text-muted-foreground text-xs leading-relaxed">
@@ -321,14 +343,39 @@ export function ProjectSandboxExplanation() {
       <summary className="hover:text-foreground cursor-pointer py-1 font-medium">
         {t("howItWorks")}
       </summary>
-      <dl className="mt-2 grid gap-3">
-        {(["location", "sharing", "execution"] as const).map((topic) => (
-          <div key={topic}>
-            <dt className="text-foreground font-medium">{t(`${topic}Title`)}</dt>
-            <dd className="mt-1">{t(`${topic}Help`)}</dd>
-          </div>
-        ))}
-      </dl>
+      <div className="border-border mt-2 overflow-hidden rounded-lg border">
+        <table
+          className="w-full table-fixed text-start text-xs leading-relaxed [overflow-wrap:anywhere]"
+          aria-label={t("howItWorks")}
+        >
+          <thead className="bg-muted/50 text-foreground">
+            <tr>
+              <th scope="col" className="w-1/4 p-2 text-start font-medium">
+                {t("label")}
+              </th>
+              <th scope="col" className="p-2 text-start font-medium">
+                {t("locationTitle")}
+              </th>
+              <th scope="col" className="p-2 text-start font-medium">
+                {t("executionTitle")}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {(["auto", "files", "docker", "cloud", "computer"] as const).map((row) => (
+              <tr key={row} className="border-border border-t align-top">
+                <th scope="row" className="text-foreground p-2 text-start font-medium">
+                  {t(`grid.${row}.label`)}
+                </th>
+                <td className="p-2">{t(`grid.${row}.storage`)}</td>
+                <td className="p-2">{t(`grid.${row}.code`)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-2">{t("sharingHelp")}</p>
+      <p className="mt-1">{t("executionHelp")}</p>
     </NativeDisclosure>
   );
 }

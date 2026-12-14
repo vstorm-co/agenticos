@@ -4,9 +4,12 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 import { ProjectSandboxChoice, ProjectSandboxSummary } from "./project-sandbox-choice";
-import { listSandboxConnections } from "@/lib/sandbox-connections-api";
+import { listSandboxConnections, readLocalSandboxService } from "@/lib/sandbox-connections-api";
 
-vi.mock("@/lib/sandbox-connections-api", () => ({ listSandboxConnections: vi.fn() }));
+vi.mock("@/lib/sandbox-connections-api", () => ({
+  listSandboxConnections: vi.fn(),
+  readLocalSandboxService: vi.fn(),
+}));
 const computer = vi.hoisted(() => ({ enabled: false, bind: vi.fn() }));
 vi.mock("@/hooks/use-shell", () => ({
   useShell: () =>
@@ -107,7 +110,7 @@ beforeEach(() => {
 it("offers active named sandbox connections and an explicit files-only mode", async () => {
   mount();
   await screen.findByText("Automatic · Local sandbox");
-  await userEvent.click(screen.getByRole("combobox", { name: "Project sandbox" }));
+  await userEvent.click(screen.getByRole("combobox", { name: "Sandbox connection" }));
   expect(screen.queryByRole("option", { name: "Offline host" })).not.toBeInTheDocument();
   await userEvent.click(screen.getByRole("option", { name: "Cloud sandbox" }));
   expect(screen.getByRole("combobox")).toHaveTextContent("Cloud sandbox");
@@ -125,6 +128,18 @@ it("keeps automatic and storage choices available without connection-list permis
   expect(screen.getByRole("button", { name: "Files" })).toBeEnabled();
   expect(listSandboxConnections).not.toHaveBeenCalled();
 });
+it("shows the Files fallback when automatic cannot register a host", async () => {
+  vi.mocked(listSandboxConnections).mockResolvedValue([]);
+  vi.mocked(readLocalSandboxService).mockResolvedValue({
+    url: null,
+    token_available: false,
+    registered_connection_id: null,
+  });
+  mount();
+  expect(await screen.findByText("Automatic · Files")).toBeVisible();
+  expect(screen.getByText(/This project will use Files/)).toBeVisible();
+});
+
 it("reports a failed list rather than implying no sandbox exists", async () => {
   vi.mocked(listSandboxConnections).mockRejectedValue(new Error("offline"));
   mount();
@@ -166,6 +181,10 @@ it("explains storage, shared access and code execution where the sandbox is chos
   expect(screen.queryByText("How project files and code execution work")).toBeNull();
   await userEvent.click(screen.getByRole("button", { name: "Change sandbox" }));
   await userEvent.click(screen.getByText("How project files and code execution work"));
+  expect(
+    screen.getByRole("table", { name: "How project files and code execution work" }),
+  ).toBeVisible();
+  expect(screen.getByRole("rowheader", { name: "sandboxd" })).toBeVisible();
   expect(screen.getByText(/Existing tool approval requirements still apply/)).toBeVisible();
   expect(screen.getByText(/shared with everyone who can access this project/)).toBeVisible();
 });

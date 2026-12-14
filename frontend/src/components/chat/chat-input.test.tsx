@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { toast } from "sonner";
 
+import * as workspaceUpload from "@/lib/workspace-upload";
 import { messageOf } from "./composer-editor";
 import { MainChatContext } from "./main-chat-context";
 import { ChatInput, type ComposerDictation } from "./chat-input";
@@ -473,6 +474,41 @@ describe("ChatInput attachments", () => {
     expect(screen.queryByText("pasted-2026-08-08.txt")).toBeNull();
     expect(screen.getByRole("button", { name: "Send message" })).toBeDisabled();
   });
+  it("sends a large file to the attached chat container and puts only the path in the composer", async () => {
+    const send = vi.fn();
+    const file = new File([], "archive.bin");
+    Object.defineProperty(file, "size", { value: 3 * 1024 ** 3 });
+    const { container } = render(<ChatInput onSend={send} containerConversationId="chat" />);
+    const uploader = vi
+      .spyOn(workspaceUpload, "uploadWorkspaceFile")
+      .mockImplementation(async (url, _file, path, progress) => {
+        expect(url).toBe("/conversations/chat/workspace/parts");
+        expect(path).toBe(file.name);
+        progress.onPercent(40);
+        return "uploads/ref_archive.bin";
+      });
+    await userEvent.upload(container.querySelector<HTMLInputElement>('input[type="file"]')!, file);
+    await waitFor(() =>
+      expect(messageOf(screen.getByRole("textbox"))).toContain("uploads/ref_archive.bin"),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Send message" }));
+    expect(send.mock.calls[0]?.[0]).toBe('"uploads/ref_archive.bin"');
+    expect(state.upload).not.toHaveBeenCalled();
+    uploader.mockRestore();
+  });
+
+  it("keeps a large file out of a shared project when sharing is declined", async () => {
+    const consent = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const file = new File([], "private.bin");
+    Object.defineProperty(file, "size", { value: 3 * 1024 ** 3 });
+    const { container } = render(<ChatInput onSend={vi.fn()} containerProjectId="project" />);
+    await userEvent.upload(container.querySelector<HTMLInputElement>('input[type="file"]')!, file);
+    expect(consent).toHaveBeenCalledOnce();
+    expect(state.upload).not.toHaveBeenCalled();
+    expect(messageOf(screen.getByRole("textbox"))).toBe("");
+    consent.mockRestore();
+  });
+
   it("refuses a file over the chat ceiling without uploading it", async () => {
     // #498. The composer checked against a default of 50MB while the server
     // refused at 10, so a 20MB file passed here, was read, was sent in full and

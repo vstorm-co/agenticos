@@ -385,6 +385,10 @@ not define.
 
 ### Size limits
 
+An attached sandboxd container accepts files above 100 MiB in 8 MiB parts. Keep the tab open. The browser reports progress and the container publishes the file only after the final part. A file must fit within the remaining project or chat quota. Choose a new name if the destination exists.
+
+In a project chat, confirm sharing before uploading to the project. In a standalone chat, start a conversation with its own sandboxd workspace first. The composer includes the path in the draft. Removing the path or deleting the file from the shell does not refund the chat quota. To process a large file, read it in the container. Ordinary attachments, knowledge base ingestion, previews and downloads have separate limits.
+
 !!! warning "Two ceilings, and the browser has its own copy of one"
 
     A chat attachment is refused by `CHAT_MAX_UPLOAD_SIZE_MB` (100 MiB); a

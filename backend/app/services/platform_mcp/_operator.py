@@ -50,6 +50,7 @@ from app.schemas.virtual_table import (
 from app.services.agent_trigger import OCCURRENCE_ID
 from app.services.operator_plan import read_plan
 from app.services.platform_mcp._api import PlatformApi
+from app.services.platform_mcp._disclosure import error_envelope
 from app.services.virtual_tables.imports import (
     project_csv_metadata,
     project_csv_page,
@@ -466,11 +467,11 @@ def operator_tools(api: PlatformApi) -> tuple[OperatorTool, ...]:
         return {"accepted": accepted, "refused": refused}
 
     async def inspect_project_csv(
-        project_id: UUID, path: ProjectPath, delimiter: Literal[",", ";", "\t"] = ","
+        project_id: UUID, path: ProjectPath, delimiter: Literal[",", ";", "\t"] | None = None
     ) -> dict[str, JsonValue]:
         """Get a shared CSV's untrusted column headers, byte size and SHA-256 without its records.
 
-        Choose the delimiter used by the export. For chat imports, pass the digest
+        Omit delimiter to detect it. For chat imports, pass the returned delimiter, digest
         and matching column order to import_project_csv_batch. Requires project read access.
         """
         data = await api.request(
@@ -481,7 +482,7 @@ def operator_tools(api: PlatformApi) -> tuple[OperatorTool, ...]:
         try:
             return await run_blocking(project_csv_metadata, data, delimiter)
         except BadRequestError as exc:
-            return api.refuse(exc.message)
+            return api.refuse(error_envelope({"code": "INVALID_CSV", "message": exc.message}))
 
     async def import_project_csv_batch(
         table_id: UUID,
@@ -492,12 +493,16 @@ def operator_tools(api: PlatformApi) -> tuple[OperatorTool, ...]:
         delimiter: Literal[",", ";", "\t"] = ",",
         offset: Annotated[int, Field(ge=0)] = 0,
         limit: Annotated[int, Field(ge=1, le=MAX_BATCH)] = MAX_BATCH,
+        external_id_from: UUID | None = None,
     ) -> dict[str, JsonValue]:
         """Import shared CSV records in chat with project read and table edit access.
 
         In a project chat first use inspect_current_project_csv on the selected
         project. In a private chat use inspect_project_csv. Map the headers in order to target column IDs,
-        external_id for a stable message identifier, or null to skip. Use UTC for
+        external_id for a key only, or null to skip. To store the key in a column
+        too, map that column ID and pass the same ID as external_id_from. Include
+        every requested field from the first row. Even limit=1 commits a real row.
+        Use UTC for
         timestamps without a zone. Creates records only, never overwrites existing ones.
         The current caller writes each batch, with no background credential.
 
@@ -522,9 +527,9 @@ def operator_tools(api: PlatformApi) -> tuple[OperatorTool, ...]:
                 return api.refuse("Map every CSV column in order, using null to skip one.")
             if not rows:
                 return api.refuse("No data records at this offset.")
-            records = project_csv_records(rows, mapping, table.columns, offset)
+            records = project_csv_records(rows, mapping, table.columns, offset, external_id_from)
         except BadRequestError as exc:
-            return api.refuse(exc.message)
+            return api.refuse(error_envelope({"code": "INVALID_CSV", "message": exc.message}))
         result = RecordBatchResult.model_validate(
             await call(
                 "POST",
@@ -535,9 +540,24 @@ def operator_tools(api: PlatformApi) -> tuple[OperatorTool, ...]:
                 },
             )
         )
-        failed: list[JsonValue] = [
-            {"record": offset + item.index + 1, "code": item.code} for item in result.failed
-        ]
+        # Only known column identifiers can cross this boundary, never cell data
+        # or provider messages. One malformed row must not hide the rest of the batch.
+        known = {f"values.{col.id}": str(col.id) for col in table.columns}
+        failed: list[JsonValue] = []
+        for item in result.failed:
+            refusal: dict[str, JsonValue] = {"record": offset + item.index + 1, "code": item.code}
+            fields = (item.details or {}).get("fields")
+            if isinstance(fields, list):
+                ids: list[JsonValue] = [
+                    known[path]
+                    for field in fields
+                    if isinstance(field, dict)
+                    and isinstance(path := field.get("field"), str)
+                    and path in known
+                ]
+                if ids:
+                    refusal["column_ids"] = ids
+            failed.append(refusal)
         return {
             "created": result.created,
             "refused": len(failed),

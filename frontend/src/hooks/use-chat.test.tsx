@@ -2243,7 +2243,7 @@ describe("useChat - approvals and questions", () => {
     });
 
     expect(post).not.toHaveBeenCalledWith("/runs/r-1/resume");
-    expect(toast.info).toHaveBeenCalled();
+    expect(toast.info).not.toHaveBeenCalled();
   });
 
   it("records the decisions on a chat run and leaves its continuation to the server", async () => {
@@ -2295,9 +2295,7 @@ describe("useChat - approvals and questions", () => {
     expect(steps.some((call) => call?.status === "running")).toBe(true);
     // A panel is not tied to a run, so a decision on a chat run leaves it alone.
     expect(result.current.delegations[0]?.status).toBe("running");
-    expect(toast.info).toHaveBeenCalledWith(
-      "Decided. Once nothing else is waiting, the agent goes on in the chat this was asked in and answers there.",
-    );
+    expect(toast.info).not.toHaveBeenCalled();
   });
 
   it("records feedback on a rejected call before continuing the chat", async () => {

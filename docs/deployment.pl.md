@@ -1,5 +1,5 @@
 ---
-source_sha: "74a4c639f9b4"
+source_sha: "9fc777f39e15"
 ---
 
 # Samo wdrożenie { #the-deployment-itself }
@@ -19,7 +19,7 @@ bez ponownego wdrożenia, bez zmiennej środowiskowej, bez przebudowy.
     To ta sama władza, która już administruje użytkownikami i tenantami w całej
     instalacji.
 
-Konsola dzieli ustawienia na Wygląd i nazwę, Dostęp i konta, Ogłoszenia i tryb konserwacji, Usługi i koszty oraz Aktualizacje i diagnostykę. Każda sekcja ma własny adres z parametrem `?section=`. Przejście do innej sekcji zachowuje niezapisane zmiany. Dopóki coś pozostaje niezapisane, jeden pasek zapisu u dołu kolumny ustawień oferuje **Zapisz** (Save), które stosuje edytowane pola ze wszystkich sekcji, oraz **Odrzuć** (Discard), które przywraca ich zapisane wartości. Wysyłanie obrazów i dane uwierzytelniające powiadomień mobilnych nadal zapisują się niezależnie; ogłoszenia i tryb konserwacji są osobnymi kartami.
+Konsola dzieli ustawienia na Wygląd i nazwę, Dostęp i konta, Limity plików, Ogłoszenia i tryb konserwacji, Usługi i koszty oraz Aktualizacje i diagnostykę. Każda sekcja ma własny adres z parametrem `?section=`. Przejście do innej sekcji zachowuje niezapisane zmiany. Dopóki coś pozostaje niezapisane, jeden pasek zapisu u dołu kolumny ustawień oferuje **Zapisz** (Save), które stosuje edytowane pola ze wszystkich sekcji, oraz **Odrzuć** (Discard), które przywraca ich zapisane wartości. Wysyłanie obrazów i dane uwierzytelniające powiadomień mobilnych nadal zapisują się niezależnie; ogłoszenia i tryb konserwacji są osobnymi kartami.
 
 Sekcja Usługi i koszty zawiera też ręczne kursy walut i domyślną preferencję waluty organizacji. Kursy oznaczają jednostki waluty za USD; USD musi wynosić dokładnie 1. Wyczyszczenie nadpisania przywraca `DEFAULT_ORG_CURRENCY` i `CURRENCY_RATES`. Ustawienia nie zmieniają znaczenia zapisanych cen ani istniejących limitów USD.
 
@@ -752,7 +752,7 @@ jest awarią.
 
 ## Ile jedno konto może zająć { #how-much-one-account-may-take-up }
 
-W sekcji **Wdrożenie → Dostęp i konta → Limity** możesz ustawić łączny rozmiar plików w MiB dla jednego projektu, czatu lub bazy wiedzy. Puste pole wyłącza limit sumy przesłanych plików. Dla projektu o pojemności 3 GiB wpisz `3072` i wybierz kontener z odpowiednią ilością miejsca na dysku. Tryb Pliki przechowuje zakodowaną przestrzeń roboczą w jednym rekordzie bazy. Nadal obowiązują limity pojedynczego pliku i hosta. Zapisy wykonywane przez polecenia w kontenerze ograniczysz na poziomie systemu plików hosta.
+W sekcji **Wdrożenie → Limity plików** (`/admin/settings?section=files`) ustaw limit zwykłego pliku od 1 do 100 MiB. Projekt, czat i baza wiedzy mają domyślnie po `3072` MiB (3 GiB). Czat dziedziczy ustawienie projektu, dopóki go nie odłączysz. Każdy zasób ma osobny licznik. Wpisz `0`, żeby wyłączyć limit łączny, lub wyczyść pole, żeby przywrócić wartość domyślną. W trybie Pliki obowiązuje też domyślny limit 160 MiB po zakodowaniu w bazie. Dostępne miejsce, limity dostawcy i zapis przez polecenia zależą od hosta.
 
 Dwa pułapy, oba w tym samym wierszu i oba **domyślnie null — a null oznacza brak
 limitu, a nie „nieskonfigurowane”**. Samodzielnie hostowane wdrożenie dla jednej

@@ -120,6 +120,9 @@ A write receipt acknowledges the API request, not a completed background job;
 inspect status and read the saved resource, rather than repeating the write.
 Reuse existing resources; prefer managed task boards for commitments over creating
 a parallel task schema. Read back consequential writes before claiming success.
+Use project scope and the project's UUID for project commitments. Keep personal tasks private.
+Use create_dataset and add_dataset_case for evals. Build workflows with get_workflow_node
+and prepare_workflow_draft. These operations need the corresponding permissions.
 An `error` envelope is an explicit domain refusal, never a successful change.
 Confirm every call annotated destructive with the person first: it publishes, deletes,
 ends or spends, and nothing on this server asks them for you.

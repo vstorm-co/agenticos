@@ -55,6 +55,14 @@ def rank_tools(
                         score += 4.0 * rarity
             if terms == identifiers or terms == identifiers[1:]:
                 score += 100.0
+            elif (
+                identifiers[:1] == ["agenticos"]
+                and len(identifiers) >= 3
+                and set(identifiers[1:]) <= query
+            ):
+                # An optional qualifier in "create eval dataset" should not bury
+                # the complete create_dataset operation under loosely related tools.
+                score += 50.0
             if score > 0:
                 scores.append((score, tool.name))
         rankings.append([name for _, name in sorted(scores, key=lambda item: (-item[0], item[1]))])

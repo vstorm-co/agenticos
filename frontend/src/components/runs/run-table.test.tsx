@@ -441,10 +441,10 @@ describe("the run the panel beside the table is showing", () => {
     );
   });
 
-  it("marks a run from the Builder's test panel (#2074)", () => {
+  it("keeps test runs in the list without a second status badge", () => {
     render(<RunTable runs={[run({ is_test: true })]} />);
 
-    expect(within(row()).getByText("test")).toBeVisible();
+    expect(within(row()).queryByText("test")).toBeNull();
   });
 });
 

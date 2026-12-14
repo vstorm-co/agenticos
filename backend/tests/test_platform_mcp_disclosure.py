@@ -494,6 +494,38 @@ async def test_workflow_overviews_and_complete_graph_reads_are_distinct() -> Non
     assert full["draft_graph"]["bindings"] == ["preserve"]
 
 
+async def test_workflow_catalog_keeps_large_contracts_navigable_without_guessing() -> None:
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+    from app.services.workflow_registry import WorkflowRegistryService
+
+    catalog = await WorkflowRegistryService(MagicMock(spec=AsyncSession)).node_catalog()
+    api = MagicMock()
+    api.credential_id.return_value = "caller"
+    api.request = AsyncMock(return_value=catalog.model_dump(mode="json"))
+    tools = {tool.name: tool.function for tool in platform_tools(api)}
+    node = tools["get_workflow_node"]
+    summary = await node("agent.run")
+    assert "prompt" in summary["contract"]["input"]["required"]
+    assert "agent" in summary["contract"]["config"]["fields"]
+    assert {"id": "out", "kind": "output"} in summary["contract"]["ports"]
+    page = await node("agent.run", section="config")
+    config = page["summary"]["contract"]["config"]
+    assert "AgentVersionPin" in config["definitions"]
+    assert config["reference_root"] == "/config_schema/$defs"
+    pin = await node("agent.run", section="config", schema_ref="AgentVersionPin")
+    assert set(pin["schema"]["properties"]) == {"agent_id", "version_id", "follow_live"}
+    api.refuse.side_effect = ToolError("Invalid reference")
+    with pytest.raises(ToolError, match="Invalid reference"):
+        await node("agent.run", section="input", schema_ref="Unknown")
+    matching = await node("table.record.exists")
+    assert "filters" in matching["contract"]["config"]["fields"]
+    assert matching["contract"]["input"]["fields"] == []
+    for contract, key in [("text_check", "value"), ("dataset_case", "checks")]:
+        fields = await tools["get_authoring_schema"](contract, pointer="/properties", limit=50)
+        assert any(item["pointer"] == f"/properties/{key}" for item in fields["items"])
+
+
 @pytest.mark.parametrize("section", ["summary", "config", "input", "output", "ports", "full"])
 async def test_workflow_catalog_discloses_only_the_requested_contract_section(section: str) -> None:
     from sqlalchemy.ext.asyncio import AsyncSession

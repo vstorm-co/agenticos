@@ -1879,7 +1879,9 @@
       "callOff": "Ative as chamadas no cartão Voice",
       "attachmentReading": "A ler…",
       "attachmentReadFailed": "Não foi possível ler",
-      "waitingForAttachments": "À espera que os anexos sejam lidos"
+      "waitingForAttachments": "À espera que os anexos sejam lidos",
+      "shareLarge": "Salvar arquivos grandes em {project}? Todas as pessoas com acesso ao projeto poderão lê-los.",
+      "containerDrop": "Arquivos acima de 100 MiB vão para o contêiner sandboxd."
     },
     "knowledgeBase": "Base de conhecimento",
     "link": "Link",
@@ -2907,7 +2909,6 @@
       "needsFullAccess": "{agent} é executado com o seu usuário, então a pasta precisa de acesso total. Altere em Controles do chat → Trabalhar em.",
       "chosen": "{agent} · {folder}"
     },
-    "continuesInTheChat": "Decidido. Quando nada mais estiver aguardando, o agente continua no chat em que isso foi solicitado e responde por lá.",
     "answerAlsoInTheChat": "A resposta também é enviada ao chat em que isso foi solicitado.",
     "reasoning": {
       "levels": {
@@ -8292,7 +8293,13 @@
       "limitsProject": "Arquivos por projeto (MiB)",
       "limitsChat": "Anexos por chat (MiB)",
       "limitsKnowledge": "Arquivos por base de conhecimento (MiB)",
-      "limitsFilesHint": "Deixe em branco para não limitar. Para 3 GiB, digite 3072. Os limites valem para novos envios. O armazenamento do host, os limites do banco e as gravações pelo shell são independentes."
+      "limitsFilesHint": "Os totais valem para cada projeto, chat e base de conhecimento. 3072 MiB equivalem a 3 GiB. Use 0 para remover um limite total. Limpe o campo para restaurar o padrão.",
+      "fileLimitsTitle": "Limites de arquivos",
+      "limitsSingle": "Máximo por arquivo (MiB)",
+      "limitsDefault": "Padrão do servidor",
+      "limitsSingleHint": "Digite de 1 a 100 MiB ou deixe vazio. O servidor permite {upload} MiB por arquivo em projetos e bases de conhecimento e {chat} MiB em chats. Arquivos acima de 100 MiB vão diretamente para o contêiner sandboxd conectado e contam para a cota do projeto ou da conversa.",
+      "limitsStorage": "Arquivos armazena até {size} MiB de dados codificados por espaço. Use um contêiner para pastas grandes. Gravações pelo shell dependem das cotas de disco do host.",
+      "limitsLinked": "Usar o limite do projeto"
     },
     "agentDetail": {
       "perMonth": "${amount} por mês"
@@ -9263,7 +9270,6 @@
       "widenTheWindowAbove": "Nada foi executado no período acima. Amplie-o ou execute um agente.",
       "askAnAgent": "Pergunte a um agente",
       "testFilter": "Execuções de teste",
-      "testRun": "teste",
       "testRunsHidden": "Sem execuções de teste",
       "testRunsIncluded": "Com execuções de teste",
       "testRunsOnly": "Somente execuções de teste",
@@ -10456,7 +10462,8 @@
       "access": "Acesso e contas",
       "notices": "Avisos e manutenção",
       "services": "Voz e mobile",
-      "operations": "Atualizações e diagnósticos"
+      "operations": "Atualizações e diagnósticos",
+      "files": "Limites de arquivos"
     }
   },
   "profile": {
@@ -14007,6 +14014,10 @@
     "portalAccount": {
       "connect": "Conectar",
       "reconnect": "Reconectar",
+      "useAnotherAccount": "Usar outra conta",
+      "switchTitle": "Ligar outra conta {portal}?",
+      "switchDescription": "Cada gatilho e passo em {portal} passará a funcionar através da conta que escolher a seguir, e a conta atual será substituída. Escolha uma conta com acesso à caixa de correio que eles leem.",
+      "switchConfirm": "Continuar",
       "gmail": {
         "ready": "A caixa de e-mail da organização está conectada.",
         "connect": "Nenhuma caixa de e-mail está conectada ainda. A publicação aguarda uma conexão.",
@@ -17940,12 +17951,10 @@
       "configured": "Sandbox configurado",
       "containerHint": "Os agentes podem executar código neste contêiner.",
       "howItWorks": "Como funcionam os arquivos do projeto e a execução de código",
-      "locationTitle": "Onde os arquivos ficam",
-      "locationHelp": "Os arquivos armazenados ficam no banco de dados da plataforma, sem shell. Uma conexão de sandbox fornece um contêiner na sua infraestrutura ou um sandbox na nuvem. A opção Automático seleciona o padrão da organização quando o projeto é criado.",
-      "sharingTitle": "Um workspace para o projeto inteiro",
-      "sharingHelp": "Os arquivos persistem entre conversas e são compartilhados com todos que podem acessar este projeto. Os chats deste projeto usam o workspace dele em vez da conexão de sandbox do próprio agente.",
-      "executionTitle": "Quando um agente pode executar código",
-      "executionHelp": "Em um projeto com contêiner, os agentes recebem as ferramentas Sandbox do projeto e podem executar código nesse ambiente. Os requisitos existentes de aprovação de ferramentas continuam valendo. Os arquivos armazenados não têm shell, então os agentes podem ler e gravar arquivos, mas não podem executar código ali.",
+      "locationTitle": "Armazenamento",
+      "sharingHelp": "Todos com acesso compartilham os arquivos do projeto. Mudar o host padrão não os move.",
+      "executionTitle": "Execução",
+      "executionHelp": "Os agentes podem executar comandos em outro espaço. As ferramentas do projeto sempre usam seus arquivos. As regras de aprovação continuam valendo.",
       "change": "Trocar sandbox",
       "move": "Mover arquivos do projeto",
       "transferHint": "Copia os arquivos existentes e as pastas vazias e, em seguida, verifica a cópia antes de trocar. Novas execuções e alterações de arquivos são pausadas durante a transferência. Em caso de falha, o workspace atual continua selecionado. Até 10.000 itens. Links simbólicos precisam ser removidos antes. Pacotes instalados e processos em execução não são transferidos.",
@@ -17960,9 +17969,39 @@
       "filesDetail": "Arquivos no banco de dados, sem shell.",
       "containerDetail": "Arquivos compartilhados e execução de código.",
       "desktopDetail": "Pasta pessoal no aplicativo para computador.",
-      "autoHint": "Automático usa o sandbox padrão se estiver disponível. Caso contrário, o projeto usa Arquivos.",
+      "autoHint": "Na criação, usa a conexão padrão da organização ou tenta o sandboxd local. Caso contrário, usa Arquivos. O projeto mantém essa escolha.",
       "connectHost": "Nenhuma conexão ativa na lista. Configure um host em Sandboxes.",
-      "restrictedHosts": "Peça ao administrador acesso à lista de conexões."
+      "restrictedHosts": "Peça ao administrador acesso à lista de conexões.",
+      "connection": "Conexão de sandbox",
+      "autoFiles": "Automático · Arquivos",
+      "noHostHint": "Não há sandbox padrão ou local. O projeto usará Arquivos. Escolha um host conectado para executar código no projeto.",
+      "grid": {
+        "auto": {
+          "label": "Automático",
+          "storage": "Host padrão, sandboxd local ou banco",
+          "code": "Depende do host"
+        },
+        "files": {
+          "label": "Arquivos",
+          "storage": "Banco de dados",
+          "code": "Sem shell do projeto"
+        },
+        "docker": {
+          "label": "sandboxd",
+          "storage": "Pasta no host",
+          "code": "Contêiner do projeto"
+        },
+        "cloud": {
+          "label": "Daytona",
+          "storage": "Espaço na nuvem",
+          "code": "Sandbox na nuvem"
+        },
+        "computer": {
+          "label": "Computador",
+          "storage": "Pasta pessoal",
+          "code": "Aplicativo para computador"
+        }
+      }
     },
     "tracking": {
       "title": "Automatizar a atualização de tarefas",

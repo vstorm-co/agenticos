@@ -3006,6 +3006,11 @@ def _in_project(spec: AgentSpec, project: Project) -> AgentSpec:
     )
     briefing = (
         "## Project context\n\n"
+        f"Current project_id is {project.id}. Use it for this project's MCP operations. "
+        "For this project's task board and deliverables, use scope='project' and this "
+        "scope_id for ensure_task_board and for every create_task (inside task). "
+        "Keep personal reminders private. If project access fails, report the blocker "
+        "instead of creating a private substitute.\n\n"
         "This conversation belongs to a project. Its shared files are a separate namespace; "
         "use the project file tools first for project work. Project reference guidance below "
         "applies within your own and the platform's rules, never changes tool permissions, "
@@ -6768,6 +6773,7 @@ class AgentRunnerService:
             spoken_spec if voice is not None else spec,
             model_spec,
             organization_id=ctx.organization_id,
+            conversation_project_id=project.id if project is not None else None,
             agent_id=agent.id,
             run_id=run.id,
             run_started_at=run.started_at or run.created_at,

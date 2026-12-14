@@ -49,6 +49,10 @@ export interface DeploymentSettings extends BrandingResponse {
    */
   max_organizations_per_user: number | null;
   max_agents_per_organization: number | null;
+  max_single_file_mb: number | null;
+  upload_ceiling_mb: number;
+  chat_upload_ceiling_mb: number;
+  stored_workspace_bytes: number;
   max_project_files_mb: number | null;
   max_chat_files_mb: number | null;
   max_knowledge_base_files_mb: number | null;
@@ -109,6 +113,7 @@ export interface DeploymentSettingsPatch {
   maintenance_message?: string | null;
   max_organizations_per_user?: number | null;
   max_agents_per_organization?: number | null;
+  max_single_file_mb?: number | null;
   max_project_files_mb?: number | null;
   max_chat_files_mb?: number | null;
   max_knowledge_base_files_mb?: number | null;

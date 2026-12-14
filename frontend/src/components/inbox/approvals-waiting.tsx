@@ -51,7 +51,7 @@ export function ApprovalsWaiting({
           </Link>
         )}
       </div>
-      <ul className="divide-y">
+      <ul className="space-y-2 pb-2 [&>li]:overflow-hidden [&>li]:rounded-lg">
         {shownSteps.map((approval) => (
           <li key={approval.id}>
             <StepApprovalRow

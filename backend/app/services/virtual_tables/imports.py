@@ -353,26 +353,74 @@ def project_csv_page(
                             message=f"Record {index + 1} does not match the CSV header"
                         )
                     rows.append(row)
-    except (UnicodeDecodeError, csv.Error) as exc:
+    except UnicodeDecodeError as exc:
         raise BadRequestError(message="The file must be valid UTF-8 CSV") from exc
+    except csv.Error as exc:
+        raise BadRequestError(message="Check the CSV delimiter, quoting and field lengths") from exc
     return hashlib.sha256(data).hexdigest(), header, rows, more
 
 
-def project_csv_metadata(data: bytes, delimiter: str) -> dict[str, JsonValue]:
+def project_csv_metadata(data: bytes, delimiter: str | None) -> dict[str, JsonValue]:
     """Describe the exact bytes that an approved batch can import without returning rows."""
+    if delimiter is None:
+        # Inspect only the bounded header. Quoted cells may contain other separators.
+        with io.BytesIO(data) as stream:
+            sample = stream.readline(65536).decode("utf-8-sig", errors="replace")
+        try:
+            delimiter = csv.Sniffer().sniff(sample, delimiters=",;\t").delimiter
+        except csv.Error:
+            # A single column has no separator. Strict parsing still validates the header.
+            delimiter = ","
     digest, header, _, _ = project_csv_page(data, delimiter, 0, 0)
-    return {"sha256": digest, "size_bytes": len(data), "untrusted": {"columns": list(header)}}
+    return {
+        "sha256": digest,
+        "size_bytes": len(data),
+        "delimiter": delimiter,
+        "untrusted": {"columns": list(header)},
+    }
 
 
 def project_csv_records(
-    rows: list[list[str]], mapping: list[str | None], columns: list[ColumnDef], offset: int
+    rows: list[list[str]],
+    mapping: list[str | None],
+    columns: list[ColumnDef],
+    offset: int,
+    external_id_from: UUID | None = None,
 ) -> list[RecordCreate]:
     """Apply the same writable columns and conversion rules as a background import."""
     ImportOperations._check_mapping(mapping, columns)
+    missing = [
+        str(column.id)
+        for column in columns
+        if not column.archived
+        and column.type not in READ_ONLY_TYPES
+        and not column.nullable
+        and column.default is None
+        and str(column.id) not in mapping
+    ]
+    if missing:
+        raise BadRequestError(
+            message=(
+                f"Map required table column IDs: {', '.join(missing)}. "
+                "external_id alone leaves the column empty. Use its ID in mapping and external_id_from."
+            )
+        )
     plan = _plan(mapping, columns, UTC)
     assert plan is not None  # The mapping was checked against these exact columns above.
+    if external_id_from is not None:
+        if plan.external_id is not None or str(external_id_from) not in mapping:
+            raise BadRequestError(
+                message="Use one mapped column ID for external_id_from and omit external_id from mapping"
+            )
+        plan.external_id = mapping.index(str(external_id_from))
     records: list[RecordCreate] = []
     for index, row in enumerate(rows, start=offset + 1):
+        if (
+            external_id_from is not None
+            and plan.external_id is not None
+            and not row[plan.external_id].strip()
+        ):
+            raise BadRequestError(message=f"Record {index} has an empty external ID")
         try:
             records.append(plan.record(row))
         except CellProblem as exc:
