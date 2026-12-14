@@ -7,6 +7,7 @@ import { useSearchParams } from "next/navigation";
 
 import { PageHeader } from "@/components/dashboard/page-header";
 import { PeriodControl } from "@/components/dashboard/period-control";
+import { LinkedApproval } from "@/components/runs/linked-approval";
 import { ApprovalsTab } from "@/components/runs/approvals-tab";
 import { WorkflowApprovalsCard } from "@/components/runs/workflow-approvals-card";
 import { RunDetailPanel } from "@/components/runs/run-detail-panel";
@@ -103,6 +104,7 @@ export default function RunsPage() {
   // (#935). Resolved against the permission below rather than trusted, so a
   // link naming a tab the reader may not open lands on one they may.
   const [tabParam, changeTab] = useUrlState("tab");
+  const [approvalId, changeApproval] = useUrlState("approval");
   const {
     can,
     isLoaded: permissionsLoaded,
@@ -141,7 +143,10 @@ export default function RunsPage() {
   const canOpenApprovals = canDecide || steps.total > 0 || hasPersonalApprovalContext;
   const resolvingPersonalApprovals =
     personalApprovalsLink && !canOpenApprovals && (steps.isLoading || personalHistory.isLoading);
+  // A linked request still owes the reader an explanation if access was withdrawn.
+  // Leave the tab in the URL until the notice is dismissed and its IDs are cleared.
   const emptyPersonalApprovalsLink =
+    !approvalId &&
     permissionsLoaded &&
     personalApprovalsLink &&
     steps.isFetched &&
@@ -198,6 +203,17 @@ export default function RunsPage() {
         />
       ) : (
         <>
+          {tabParam === "approvals" && approvalId && (
+            <LinkedApproval
+              key={approvalId}
+              id={approvalId}
+              runId={permissionsLoaded && canDecide ? searchParams.get("approvalRun") : null}
+              onClose={() => {
+                changeApproval(null);
+                setUrlParam("approvalRun", null);
+              }}
+            />
+          )}
           <Tabs
             value={parseRunsTab(tabParam, canOpenApprovals)}
             className="flex min-h-0 flex-1 flex-col"

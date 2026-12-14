@@ -1108,6 +1108,40 @@ it("keeps the composer's layout when it is focused, and an unsent draft when foc
   expect(onSend).toHaveBeenCalledWith("Phone draft", undefined, undefined, undefined);
 });
 
+it.each([true, false])(
+  "dismisses only the touch keyboard after each send (touch=%s)",
+  async (touch) => {
+    const media = window.matchMedia("");
+    const match = vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
+      ...media,
+      media: query,
+      matches: touch && query === "(pointer: coarse)",
+    }));
+    try {
+      const onSend = vi.fn();
+      render(<ChatInput onSend={onSend} />);
+      const editor = screen.getByRole("textbox");
+      const form = editor.closest("form");
+      if (!form) throw new Error("Missing composer form");
+      await userEvent.click(editor);
+      fireEvent.submit(form);
+      expect(editor).toHaveFocus();
+      expect(onSend).not.toHaveBeenCalled();
+      for (const text of ["First", "Second"]) {
+        await userEvent.type(editor, text);
+        expect(editor).toHaveFocus();
+        // The chat dock prevents mousedown from moving focus to Send.
+        fireEvent.click(screen.getByRole("button", { name: "Send message" }));
+        expect(onSend).toHaveBeenLastCalledWith(text, undefined, undefined, undefined);
+        expect(document.activeElement === editor).toBe(!touch);
+      }
+      expect(onSend).toHaveBeenCalledTimes(2);
+    } finally {
+      match.mockRestore();
+    }
+  },
+);
+
 it("does not take touch-keyboard focus on arrival or when a reply finishes", async () => {
   const originalMatchMedia = window.matchMedia;
   const original = originalMatchMedia("");

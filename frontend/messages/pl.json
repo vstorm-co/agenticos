@@ -7556,9 +7556,15 @@
     "retryInvitation": "Spróbuj ponownie",
     "searchJump": "Szukaj lub przejdź do…",
     "offline": {
-      "noNetwork": "Brak sieci. Napisane wiadomości wyślą się, gdy sieć wróci.",
+      "noNetwork": "Brak sieci. Po odzyskaniu połączenia otwórz każdą rozmowę, żeby wysłać wiadomości z kolejki.",
       "savedCopy": "Brak sieci. Widzisz kopię zapisaną na tym urządzeniu o {time}.",
-      "outboxWaiting": "{count, plural, =1 {1 wiadomość czeka na wysłanie} few {# wiadomości czekają na wysłanie} other {# wiadomości czeka na wysłanie}}",
+      "outboxWaiting": "{count, plural, one {# wiadomość} few {# wiadomości} other {# wiadomości}} w {chats, plural, one {# rozmowie} other {# rozmowach}}",
+      "viewOutbox": "Zobacz kolejkę",
+      "outboxHint": "Po połączeniu z siecią otwórz każdą rozmowę, aby wysłać oczekujące wiadomości. W rozmowie możesz wznowić wysyłkę lub ponowić odrzucone wiadomości.",
+      "queuedCount": "Oczekujące {count}",
+      "pausedCount": "Wstrzymane {count}",
+      "refusedCount": "Odrzucone {count}",
+      "untitled": "Rozmowa {id}",
       "unreachable": "Brak połączenia z serwerem. Widzisz kopię zapisaną na tym urządzeniu o {time}."
     },
     "staleRead": "Część tej strony przestała się odświeżać i może być nieaktualna. {reason}",
@@ -18543,9 +18549,11 @@
       "callTitle": "Rozmowa z {agent}",
       "callBody": "Stuknij, aby wrócić do rozmowy.",
       "callAsking": "Agent o coś pyta - stuknij, aby odpowiedzieć.",
+      "requestUnavailable": "Ta prośba wygasła lub jest już niedostępna.",
       "reviewApproval": "Sprawdź akceptację"
     },
     "share": {
+      "pickerFailed": "Nie udało się otworzyć wyboru załącznika. Sprawdź uprawnienia i spróbuj ponownie.",
       "notAttached": "Nie udało się dołączyć: {names}"
     },
     "setup": {

@@ -173,9 +173,10 @@ notification on Android - show what is live for you:
 - a question an agent is waiting on you to answer, which opens its conversation;
 - a voice call in progress, with its clock, saying when the agent asks something.
 
-Activity links open the approval queue. They never approve or reject a tool by
-themselves: inspect its arguments and choose explicitly in the app. Legacy
-approve/reject links also open review without making a decision.
+After you unlock the app, **Review approval** opens that request in the queue.
+The app checks that it is still pending and shows its arguments. Choose Approve
+or Reject in the app. If the request is no longer available, close the notice
+to return to the list. Older links open the queue without making a decision.
 
 **Widgets.** The glance widget counts the approvals waiting for you and your runs
 in flight, with the time they were counted, and the share of the organization's
@@ -194,7 +195,8 @@ while the app is locked.
 
 ## In the app
 
-- **Chat on a phone.** Use `+` to choose Camera, Photos or Files. On iPhone the system photo picker shares only the items you choose. Tap an attachment to preview it before sending. The microphone dictates into the draft. When voice calls are available, Call is the primary action on an empty draft and becomes Send after you add text or an attachment. Inbox and suggested prompts step aside while you focus the editor.
+- **Chat on a phone.** Use `+` to choose Camera, Photos or Files. On iPhone and Android the selected picker opens directly. If it fails, retry from the composer without losing your draft. Tap an attachment to preview it before sending. The microphone dictates into the draft. When voice calls are available, Call is the primary action on an empty draft and becomes Send after you add text or an attachment. Swipe sideways through Inbox one item at a time. Tap the editor to fold away Inbox and suggested prompts. Sending a message dismisses the keyboard.
+- **Touch controls.** On a narrow workflow canvas, open the zoom menu to tidy the graph. The hand, selection and fit buttons and the dataset case actions have separate touch targets.
 - **Gestures.** Swipe a waiting approval right to approve it or left to reject it,
   and pull a page down to read it again, with a haptic tap when letting go would
   act.
@@ -206,10 +208,10 @@ while the app is locked.
   browser's previous, next and Done bar; drag the page to put it away.
 - **A title that stays in view.** Once a page's title scrolls up under the top
   bar, the bar shows it. A switch ticks under the finger as it flips.
-- **Swipe for the menu.** Swipe in from the left edge to open the navigation,
-  and swipe it back to close it. The menu follows the finger; let go past half
-  way, or flick, and it finishes the move. The workflow canvas and anything
-  scrolled sideways keep their own drag.
+- **Swipe for the menu.** Start near the left edge and swipe right to open the
+  menu. Swipe left to close it. The menu follows your finger and finishes the
+  move when you flick or let go past halfway. Inbox, approvals, the workflow
+  canvas and content scrolled sideways keep their own gestures.
 - **Consent before the first message.** The phone app asks once per account
   before anything is sent to a model. The prompt names the AI providers and
   models configured in your organization. The composer opens after you agree,
@@ -239,10 +241,12 @@ spend, failures and conversations to pick up again. The copy is sealed with a ke
 no script can read out and deleted on sign-out or a switch of organization; a
 plain browser tab keeps nothing.
 
-Offline, the console shows that copy under a banner saying when it was saved. A
-message written offline waits above the composer, survives closing the app, and
-sends when the connection returns; one the server refuses comes back marked "Not
-sent" with the reason.
+Offline, the console shows the saved copy and when it was saved. Queued
+messages survive closing the app. The open chat sends waiting messages when
+the connection returns. Tap **View queue** to see counts by chat and open each
+other chat to send its messages. Resume paused messages in the chat. A message
+the server refused stays marked “Not sent” with the reason until you retry or
+remove it.
 
 ## Installing the console instead
 
