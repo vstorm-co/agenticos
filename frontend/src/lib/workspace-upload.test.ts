@@ -60,7 +60,10 @@ describe("large workspace transfers", () => {
       .mockRejectedValueOnce(new ApiError(503, "offline"))
       .mockResolvedValueOnce({ path: "uploads/a", received: partBytes })
       .mockResolvedValueOnce({ path: "uploads/a", received: 1 })
-      .mockResolvedValueOnce({});
+      .mockImplementationOnce(async (_endpoint, _body, progress) => {
+        progress.onPercent(100);
+        return {};
+      });
     await expect(uploadWorkspaceFile("/chat", source(), "a", options)).rejects.toThrow("failed");
     expect(post.mock.calls.map(([, body]) => body.get("offset"))).toEqual([
       "0",

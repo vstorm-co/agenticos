@@ -41,7 +41,7 @@ function show() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <NextIntlClientProvider locale="en" messages={messages}>
+      <NextIntlClientProvider locale="en" timeZone="UTC" messages={messages}>
         <RagActivityTab periodControl={null} from={from} to={to} />
       </NextIntlClientProvider>
     </QueryClientProvider>,
@@ -126,4 +126,50 @@ it("shows a refused detail separately from a successful empty period", async () 
   await user.click(await screen.findByText("Synthetic.pdf"));
   expect(await screen.findByText("Could not load RAG activity")).toBeVisible();
   expect(screen.queryByText("No RAG calls in this period")).not.toBeInTheDocument();
+});
+
+it("retries only the failed RAG list or detail request and keeps the selected call", async () => {
+  const user = userEvent.setup();
+  const get = vi
+    .spyOn(apiClient, "get")
+    .mockRejectedValueOnce(new Error("list unavailable"))
+    .mockResolvedValueOnce({ items: [call], total: 1 })
+    .mockRejectedValueOnce(new Error("detail unavailable"))
+    .mockResolvedValueOnce({ ...call, request: null, response: "An illustration." });
+  show();
+
+  await user.click(await screen.findByRole("button", { name: "Try again" }));
+  await user.click(await screen.findByText("Synthetic.pdf"));
+  await user.click(await screen.findByRole("button", { name: "Try again" }));
+
+  expect(await screen.findByText("An illustration.")).toBeVisible();
+  expect(screen.queryByText("Could not load RAG activity")).not.toBeInTheDocument();
+  expect(get.mock.calls.map(([url]) => url)).toEqual([
+    "/runs/rag",
+    "/runs/rag",
+    "/runs/rag/one",
+    "/runs/rag/one",
+  ]);
+});
+
+it("shows a failed search without inventing a source document, usage or response", async () => {
+  const user = userEvent.setup();
+  const failed: RagCall = {
+    ...call,
+    operation: "search_embedding",
+    document_id: null,
+    document_name: null,
+    input_tokens: null,
+    output_tokens: null,
+    error: "ProviderTimeout",
+  };
+  vi.spyOn(apiClient, "get")
+    .mockResolvedValueOnce({ items: [failed], total: 1 })
+    .mockResolvedValueOnce({ ...failed, request: "shipping time", response: null });
+  show();
+  await user.click(await screen.findByText("Search embeddings"));
+  expect(await screen.findByText("ProviderTimeout")).toBeVisible();
+  expect(screen.getByText("shipping time")).toBeVisible();
+  expect(screen.queryByText("Synthetic.pdf")).not.toBeInTheDocument();
+  expect(screen.queryByRole("heading", { name: "Model response" })).not.toBeInTheDocument();
 });

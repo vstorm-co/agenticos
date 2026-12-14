@@ -263,7 +263,7 @@ export function DocumentsTable({
                 )}
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
+            <DropdownMenuContent align="end" className="touch:[&_[role=menuitem]]:min-h-11">
               {previewable && (
                 <DropdownMenuItem onSelect={() => onPreview(doc)}>
                   <Eye aria-hidden />
