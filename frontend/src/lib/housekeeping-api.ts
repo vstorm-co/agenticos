@@ -27,6 +27,7 @@ export const HOUSEKEEPING_RULES = [
   "channel_bot",
   "model_profile",
   "member_inactive",
+  "member_removal",
   "api_access_unused",
   "api_access_never_used",
   "vault_key",
@@ -83,6 +84,7 @@ export function dayBounds(key: HousekeepingRuleKey): { min: number; max: number 
   if (key === "delete_after_archived") return { min: 90, max: 1095 };
   if (key === "key_auto_revoke_policy") return { min: 30, max: 365 };
   if (key === "member_inactive") return { min: 14, max: 365 };
+  if (key === "member_removal") return { min: 30, max: 730 };
   return { min: 7, max: 730 };
 }
 
@@ -389,7 +391,8 @@ export type HousekeepingHistoryKind =
   | "unmuted"
   | "snoozed"
   | "unsnoozed"
-  | "wound_down";
+  | "wound_down"
+  | "member_removed";
 
 /** An API key (its prefix), an in-app assistant, an AI client, a routine (its name), or an
  * environment's automatic promotion. */
@@ -739,6 +742,36 @@ export interface MemberEstate {
   items: EstateItem[];
   /** Watches and personal knowledge bases, which only the member can stop. */
   personal: number;
+  /** Present only when the caller may remove the member from here now. */
+  removal: MemberRemoval | null;
+}
+
+/** One thing removing a member ends, in the order removal does it. */
+export type RemovalStepKind =
+  | "groups"
+  | "connected_apps"
+  | "api_keys"
+  | "coding_workspaces"
+  | "coding_accounts"
+  | "account_connections"
+  | "routines"
+  | "phone_contact"
+  | "subscription_sign_ins"
+  | "page_edit_consents";
+
+export interface RemovalStep {
+  what: RemovalStepKind;
+  /** How many it touches now; null where it cannot be counted. */
+  count: number | null;
+}
+
+/** Removal offered on a member's review: what it ends, and what stays theirs. */
+export interface MemberRemoval {
+  days_inactive: number;
+  threshold_days: number;
+  revokes: RemovalStep[];
+  /** Items they own here; they stay theirs and nothing is reassigned. */
+  owned: number;
 }
 
 export interface WindDownItem {
@@ -773,4 +806,9 @@ export async function windDownMember(
     { items },
   );
   return result.outcomes;
+}
+
+/** Remove a reviewed inactive member from the organization; it cannot be undone. */
+export async function removeMember(membershipId: string): Promise<void> {
+  await apiClient.post<void>(`/housekeeping/members/${membershipId}/remove`);
 }

@@ -11483,10 +11483,12 @@
         "model_profile": "Modèle jamais utilisé depuis son ajout",
         "agent_expensive_model": "Agent peu utilisé sur l'un des modèles les plus coûteux",
         "auto_pause": "Mettre en pause automatiquement les routines non lues et les synchronisations non consultées",
-        "member_inactive": "Membre qui n'agit plus ici"
+        "member_inactive": "Membre qui n'agit plus ici",
+        "member_removal": "Retirer un membre examiné inactif depuis aussi longtemps"
       },
       "autoPauseHint": "Désactivé tant que personne ne l'active. Quand personne n'a lu les résultats d'une routine, ou interrogé une base de connaissances, pendant son seuil, la personne responsable est prévenue et la ressource est mise en pause une semaine plus tard, sauf si quelqu'un la conserve ou l'utilise avant. Le rangement n'archive ni ne supprime jamais rien, et l'interrupteur habituel la relance.",
       "keyAutoRevokeHint": "Désactivé tant que personne ne l'active. Une clé révoquée ne peut pas être restaurée. Conserver l'empêche ; Me le rappeler plus tard, non.",
+      "memberRemovalHint": "Désactivé sauf si on l'active. Propose le retrait dans la revue du membre ; il n'est jamais fait seul, jamais pour un Owner ou un membre géré par l'annuaire ou Discord, et il est irréversible.",
       "customise": "Personnaliser les règles",
       "offHint": "Désactivé, rien n'est suggéré, rien n'est mis en pause et aucune clé API n'est révoquée. Les suggestions déjà ouvertes reviennent quand vous le réactivez.",
       "keysSuspended": "Le rangement est désactivé pour cette organisation : aucune clé n'est signalée ni révoquée tant qu'il n'est pas réactivé.",
@@ -30791,7 +30793,8 @@
           "unsnoozed": "<actor>{actor}</actor> · Rappelé maintenant <resource></resource>",
           "switchedOn": "<actor>{actor}</actor> · Rangement activé",
           "switchedOff": "<actor>{actor}</actor> · Rangement désactivé",
-          "wound_down": "<actor>{actor}</actor> a mis en sommeil ce qui appartenait à <resource></resource>"
+          "wound_down": "<actor>{actor}</actor> a mis en sommeil ce qui appartenait à <resource></resource>",
+          "member_removed": "<actor>{actor}</actor> a retiré <resource></resource> de l'organisation"
         },
         "actor": "{who, select, you {Vous} policy {Le rangement} system {Le système} former {Un ancien membre} other {{name}}}",
         "caption": "qui a décidé quoi, et ce qu'a fait le rangement",
@@ -30968,6 +30971,29 @@
         "done": "{count, plural, =0 {Rien n'a été mis en sommeil} one {# élément mis en sommeil} other {# éléments mis en sommeil}}",
         "restored": "{count, plural, =0 {Rien n'a été rétabli} one {# élément rétabli} other {# éléments rétablis}}",
         "remove": "Retirer le membre dans l'onglet Membres"
+      },
+      "removal": {
+        "title": "Retirer de l'organisation",
+        "past": "Inactif depuis {days, plural, one {# jour} other {# jours}}, au-delà des {threshold, plural, one {# jour} other {# jours}} fixés par l'organisation pour le retrait.",
+        "open": "Retirer {name}…",
+        "confirmTitle": "Retirer {name} de l'organisation ?",
+        "ends": "Le retrait met fin ici à ce qui suit :",
+        "confirm": "Retirer",
+        "removed": "{name} a été retiré de l'organisation",
+        "stays": "{count, plural, =0 {Rien ici ne lui appartient} one {# élément qui lui appartient reste à lui} other {# éléments qui lui appartiennent restent à lui}}. Rien n'est réattribué ; arrêtez d'abord ci-dessus ce dont personne n'a besoin.",
+        "irreversible": "C'est irréversible. Le réinviter ne rétablit rien de tout cela.",
+        "steps": {
+          "groups": "{count, plural, one {Quitte # groupe} other {Quitte # groupes}}",
+          "connected_apps": "{count, plural, one {# application connectée est déconnectée} other {# applications connectées sont déconnectées}}",
+          "api_keys": "{count, plural, one {# clé d'API est révoquée} other {# clés d'API sont révoquées}}",
+          "coding_workspaces": "{count, plural, one {# workspace de code personnel est supprimé} other {# workspaces de code personnels sont supprimés}}",
+          "coding_accounts": "{count, plural, one {# compte de code est déconnecté} other {# comptes de code sont déconnectés}}",
+          "account_connections": "{count, plural, one {# connexion de compte est supprimée} other {# connexions de compte sont supprimées}}",
+          "routines": "{count, plural, one {# routine qu'il a créée s'arrête et attend une revue} other {# routines qu'il a créées s'arrêtent et attendent une revue}}",
+          "phone_contact": "Son contact téléphonique ici est supprimé",
+          "subscription_sign_ins": "Ses connexions d'abonnement ici sont supprimées",
+          "page_edit_consents": "{count, plural, one {Les éditeurs de # page qui lui appartient ne peuvent plus la republier} other {Les éditeurs de # pages qui lui appartiennent ne peuvent plus les republier}}"
+        }
       }
     }
   },

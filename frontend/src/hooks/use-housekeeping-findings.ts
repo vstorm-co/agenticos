@@ -14,6 +14,7 @@ import { removeFromDraft, type BoundResource } from "@/lib/agent-unbind";
 import {
   getHousekeepingItem,
   getMemberEstate,
+  removeMember,
   getHousekeepingSummary,
   getHousekeepingWeekly,
   getResourceUsage,
@@ -465,6 +466,15 @@ export function useWindDown(membershipId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (items: WindDownItem[]) => windDownMember(membershipId, items),
+    onSuccess: () => queryClient.invalidateQueries(),
+  });
+}
+
+/** Remove a reviewed inactive member; the members list and every housekeeping read change. */
+export function useRemoveMember(membershipId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => removeMember(membershipId),
     onSuccess: () => queryClient.invalidateQueries(),
   });
 }

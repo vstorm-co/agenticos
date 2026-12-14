@@ -641,6 +641,17 @@ describe("the housekeeping history", () => {
     expect(said(entry("Ada Lovelace"))).toMatch(/wound down items Ada Lovelace owned$/);
   });
 
+  it("names a member removed from their review after the member", async () => {
+    answer([
+      item({ kind: "member_removed", resource_type: "member", resource_name: "Grace Hopper" }),
+    ]);
+
+    render(<HousekeepingHistoryList />, { wrapper });
+
+    await screen.findByText("Grace Hopper");
+    expect(said(entry("Grace Hopper"))).toMatch(/removed Grace Hopper from the organization$/);
+  });
+
   it("breaks the feed by day, Today and Yesterday by name", async () => {
     const DAY = 24 * 3600 * 1000;
     const midday = new Date();

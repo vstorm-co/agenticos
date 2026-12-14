@@ -7846,10 +7846,12 @@
         "model_profile": "Model nieużyty od dodania",
         "agent_expensive_model": "Rzadko używany agent na jednym z najdroższych modeli",
         "auto_pause": "Automatycznie wstrzymuj nieczytane rutyny i nieprzeszukiwane synchronizacje",
-        "member_inactive": "Członek, który przestał tu działać"
+        "member_inactive": "Członek, który przestał tu działać",
+        "member_removal": "Usuń przejrzanego członka nieaktywnego tak długo"
       },
       "autoPauseHint": "Wyłączone, dopóki ktoś tego nie włączy. Gdy nikt nie czytał wyników rutyny ani nie przeszukiwał bazy wiedzy przez jej próg, osoba odpowiedzialna dostaje ostrzeżenie, a tydzień później zasób zostaje wstrzymany, chyba że ktoś wcześniej go zachowa lub użyje. Porządki nigdy niczego nie archiwizują ani nie usuwają, a zwykły przełącznik wznawia działanie.",
       "keyAutoRevokeHint": "Wyłączone, dopóki ktoś tego nie włączy. Unieważnionego klucza nie można przywrócić. Zachowaj, aby temu zapobiec; Przypomnij później tego nie zatrzyma.",
+      "memberRemovalHint": "Wyłączone, dopóki ktoś nie włączy. Proponuje usunięcie w przeglądzie członka; nigdy nie dzieje się samo, nigdy dla właściciela ani członka, którego trzyma katalog lub Discord, i nie da się go cofnąć.",
       "customise": "Dostosuj reguły",
       "offHint": "Gdy jest wyłączone, nic nie jest sugerowane ani wstrzymywane, a żaden klucz API nie jest unieważniany. Otwarte sugestie wrócą po ponownym włączeniu.",
       "keysSuspended": "Porządki są wyłączone w tej organizacji, więc żaden klucz nie zostanie zgłoszony ani unieważniony, dopóki nie zostaną włączone ponownie.",
@@ -32517,7 +32519,8 @@
           "unsnoozed": "<actor>{actor}</actor> · Przywrócono teraz <resource></resource>",
           "switchedOn": "<actor>{actor}</actor> · Włączono porządki",
           "switchedOff": "<actor>{actor}</actor> · Wyłączono porządki",
-          "wound_down": "<actor>{actor}</actor> wygasił(a) to, co należało do <resource></resource>"
+          "wound_down": "<actor>{actor}</actor> wygasił(a) to, co należało do <resource></resource>",
+          "member_removed": "<actor>{actor}</actor> usuwa <resource></resource> z organizacji"
         },
         "actor": "{who, select, you {Ty} policy {Porządki} system {System} former {Były członek} other {{name}}}",
         "caption": "kto co zdecydował i co zrobiły porządki",
@@ -32694,6 +32697,29 @@
         "done": "{count, plural, =0 {Niczego nie wygaszono} one {Wygaszono # element} few {Wygaszono # elementy} many {Wygaszono # elementów} other {Wygaszono # elementu}}",
         "restored": "{count, plural, =0 {Niczego nie przywrócono} one {Przywrócono # element} few {Przywrócono # elementy} many {Przywrócono # elementów} other {Przywrócono # elementu}}",
         "remove": "Usuń tę osobę na karcie Członkowie"
+      },
+      "removal": {
+        "title": "Usuń z organizacji",
+        "past": "Nieaktywny od {days, plural, one {# dnia} few {# dni} many {# dni} other {# dnia}}, dłużej niż {threshold, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}} ustalone w organizacji dla usunięcia.",
+        "open": "Usuń: {name}…",
+        "confirmTitle": "Usunąć {name} z organizacji?",
+        "ends": "Usunięcie kończy tutaj:",
+        "confirm": "Usuń",
+        "removed": "{name} usunięto z organizacji",
+        "stays": "{count, plural, =0 {Nic tutaj do tej osoby nie należy} one {# element tej osoby zostaje jej własnością} few {# elementy tej osoby zostają jej własnością} many {# elementów tej osoby zostaje jej własnością} other {# elementu tej osoby zostaje jej własnością}}. Nic nie zmienia właściciela; najpierw wygaś powyżej to, czego nikt nie potrzebuje.",
+        "irreversible": "Tego nie można cofnąć. Ponowne zaproszenie niczego z tego nie przywróci.",
+        "steps": {
+          "groups": "{count, plural, one {Opuszcza # grupę} few {Opuszcza # grupy} many {Opuszcza # grup} other {Opuszcza # grupy}}",
+          "connected_apps": "{count, plural, one {# połączona aplikacja zostaje odłączona} few {# połączone aplikacje zostają odłączone} many {# połączonych aplikacji zostaje odłączonych} other {# połączonej aplikacji zostaje odłączone}}",
+          "api_keys": "{count, plural, one {# klucz API zostaje unieważniony} few {# klucze API zostają unieważnione} many {# kluczy API zostaje unieważnionych} other {# klucza API zostaje unieważnione}}",
+          "coding_workspaces": "{count, plural, one {# osobisty workspace do kodowania zostaje usunięty} few {# osobiste workspace'y do kodowania zostają usunięte} many {# osobistych workspace'ów do kodowania zostaje usuniętych} other {# osobistego workspace'u do kodowania zostaje usunięte}}",
+          "coding_accounts": "{count, plural, one {# konto do kodowania zostaje odłączone} few {# konta do kodowania zostają odłączone} many {# kont do kodowania zostaje odłączonych} other {# konta do kodowania zostaje odłączone}}",
+          "account_connections": "{count, plural, one {# połączenie konta zostaje usunięte} few {# połączenia kont zostają usunięte} many {# połączeń kont zostaje usuniętych} other {# połączenia konta zostaje usunięte}}",
+          "routines": "{count, plural, one {# utworzona przez tę osobę rutyna zatrzymuje się i czeka na przegląd} few {# utworzone przez tę osobę rutyny zatrzymują się i czekają na przegląd} many {# utworzonych przez tę osobę rutyn zatrzymuje się i czeka na przegląd} other {# utworzonej przez tę osobę rutyny zatrzymuje się i czeka na przegląd}}",
+          "phone_contact": "Jej kontakt telefoniczny w tej organizacji zostaje usunięty",
+          "subscription_sign_ins": "Jej logowania do subskrypcji w tej organizacji zostają usunięte",
+          "page_edit_consents": "{count, plural, one {Edytorzy # jej strony nie mogą jej już ponownie publikować} few {Edytorzy # jej stron nie mogą ich już ponownie publikować} many {Edytorzy # jej stron nie mogą ich już ponownie publikować} other {Edytorzy # jej strony nie mogą jej już ponownie publikować}}"
+        }
       }
     }
   },

@@ -12064,10 +12064,12 @@
         "model_profile": "Model never used since it was added",
         "agent_expensive_model": "Rarely used agent on one of the costliest models",
         "auto_pause": "Pause unread routines and unsearched syncs automatically",
-        "member_inactive": "Member who stopped acting here"
+        "member_inactive": "Member who stopped acting here",
+        "member_removal": "Remove a reviewed member inactive this long"
       },
       "autoPauseHint": "Off unless switched on. When nobody has read a routine's output, or searched a knowledge base, for its threshold, whoever answers for it is warned and it is paused a week later, unless somebody keeps it or uses it first. Housekeeping never archives or deletes anything, and the ordinary switch resumes it.",
       "keyAutoRevokeHint": "Off unless switched on. A revoked key cannot be restored. Keep it to stop this; Remind me later doesn't.",
+      "memberRemovalHint": "Off unless switched on. Offers removal on the member's review; it is never done on its own, never for an Owner or a member the directory or Discord keeps, and cannot be undone.",
       "customise": "Customise rules",
       "offHint": "Off, nothing is suggested, nothing is paused and no API key is revoked. Suggestions already open come back when you switch it on again.",
       "keysSuspended": "Housekeeping is off for this organization, so no key is warned about or revoked until it is switched on again.",
@@ -32750,7 +32752,8 @@
           "unsnoozed": "<actor>{actor}</actor> brought back <resource></resource>",
           "switchedOn": "<actor>{actor}</actor> turned housekeeping on",
           "switchedOff": "<actor>{actor}</actor> turned housekeeping off",
-          "wound_down": "<actor>{actor}</actor> wound down items <resource></resource> owned"
+          "wound_down": "<actor>{actor}</actor> wound down items <resource></resource> owned",
+          "member_removed": "<actor>{actor}</actor> removed <resource></resource> from the organization"
         },
         "actor": "{who, select, you {You} policy {Housekeeping} system {The system} former {A former member} other {{name}}}",
         "caption": "who decided what, and what housekeeping did",
@@ -32927,6 +32930,29 @@
         "done": "{count, plural, =0 {Nothing was wound down} one {# item wound down} other {# items wound down}}",
         "restored": "{count, plural, =0 {Nothing was brought back} one {# item brought back} other {# items brought back}}",
         "remove": "Remove the member on the Members tab"
+      },
+      "removal": {
+        "title": "Remove from the organization",
+        "past": "Inactive for {days, plural, one {# day} other {# days}}, past the {threshold, plural, one {# day} other {# days}} the organization set for removal.",
+        "open": "Remove {name}…",
+        "confirmTitle": "Remove {name} from the organization?",
+        "ends": "Removing them ends the following here:",
+        "confirm": "Remove",
+        "removed": "{name} was removed from the organization",
+        "stays": "{count, plural, one {# item they own stays theirs} =0 {They own nothing here} other {# items they own stay theirs}}. Nothing is reassigned; wind down what nobody needs above first.",
+        "irreversible": "This cannot be undone. Inviting them back restores none of it.",
+        "steps": {
+          "groups": "{count, plural, one {They leave # group} other {They leave # groups}}",
+          "connected_apps": "{count, plural, one {# connected app is disconnected} other {# connected apps are disconnected}}",
+          "api_keys": "{count, plural, one {# API key is revoked} other {# API keys are revoked}}",
+          "coding_workspaces": "{count, plural, one {# personal coding workspace is deleted} other {# personal coding workspaces are deleted}}",
+          "coding_accounts": "{count, plural, one {# coding account is disconnected} other {# coding accounts are disconnected}}",
+          "account_connections": "{count, plural, one {# account connection is deleted} other {# account connections are deleted}}",
+          "routines": "{count, plural, one {# routine they created stops and waits for review} other {# routines they created stop and wait for review}}",
+          "phone_contact": "Their phone contact here is deleted",
+          "subscription_sign_ins": "Their subscription sign-ins here are deleted",
+          "page_edit_consents": "{count, plural, one {Editors of # page they own can no longer republish it} other {Editors of # pages they own can no longer republish them}}"
+        }
       }
     }
   },

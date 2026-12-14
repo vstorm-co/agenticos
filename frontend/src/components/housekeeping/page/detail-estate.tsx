@@ -20,6 +20,7 @@ import {
   type WindDownOutcome,
 } from "@/lib/housekeeping-api";
 import { SectionTitle } from "./detail-activity";
+import { DetailRemoval } from "./detail-removal";
 
 /** The most items one wind-down request takes, as the server caps it. */
 const WIND_DOWN_BATCH = 200;
@@ -58,7 +59,13 @@ export function undoSteps(outcomes: readonly WindDownOutcome[]): WindDownItem[] 
  * An inactive member's review: what they own, which of it others still use, and one step
  * that winds down the items selected. What others use starts unselected.
  */
-export function DetailEstate({ membershipId }: { membershipId: string }) {
+export function DetailEstate({
+  membershipId,
+  onRemoved,
+}: {
+  membershipId: string;
+  onRemoved: () => void;
+}) {
   const t = useTranslations("housekeeping.detail.estate");
   const tc = useTranslations("common");
   const read = useMemberEstate(membershipId);
@@ -79,7 +86,20 @@ export function DetailEstate({ membershipId }: { membershipId: string }) {
       <SectionTitle tone="bg-[var(--series-2)]">
         <span id="hk-detail-estate">{t("title")}</span>
       </SectionTitle>
-      <Estate membershipId={membershipId} items={read.data.items} personal={read.data.personal} />
+      <Estate
+        membershipId={membershipId}
+        items={read.data.items}
+        personal={read.data.personal}
+        removable={read.data.removal !== null}
+      />
+      {read.data.removal !== null && (
+        <DetailRemoval
+          membershipId={membershipId}
+          name={read.data.name}
+          removal={read.data.removal}
+          onRemoved={onRemoved}
+        />
+      )}
     </section>
   );
 }
@@ -88,10 +108,12 @@ function Estate({
   membershipId,
   items,
   personal,
+  removable,
 }: {
   membershipId: string;
   items: EstateItem[];
   personal: number;
+  removable: boolean;
 }) {
   const t = useTranslations("housekeeping.detail.estate");
   const tType = useTranslations("teams.housekeeping.history.types");
@@ -204,12 +226,14 @@ function Estate({
         >
           {t("windDown", { count: picked.length })}
         </Button>
-        <Link
-          href={membersHref(orgId)}
-          className="text-muted-foreground text-xs underline-offset-2 hover:underline"
-        >
-          {t("remove")}
-        </Link>
+        {!removable && (
+          <Link
+            href={membersHref(orgId)}
+            className="text-muted-foreground text-xs underline-offset-2 hover:underline"
+          >
+            {t("remove")}
+          </Link>
+        )}
       </div>
     </div>
   );

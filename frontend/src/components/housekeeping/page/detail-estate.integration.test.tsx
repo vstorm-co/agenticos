@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
@@ -10,6 +10,7 @@ import type {
   EstateItem,
   HousekeepingFinding,
   MemberEstate,
+  MemberRemoval,
   WindDownItem,
 } from "@/lib/housekeeping-api";
 import { MemberReviewBadge } from "../member-review-badge";
@@ -53,7 +54,11 @@ const SHARED = entry({
   others_use: true,
 });
 
-function estate(items: EstateItem[], personal = 0): MemberEstate {
+function estate(
+  items: EstateItem[],
+  personal = 0,
+  removal: MemberRemoval | null = null,
+): MemberEstate {
   return {
     membership_id: MEMBER,
     user_id: "u1",
@@ -61,8 +66,22 @@ function estate(items: EstateItem[], personal = 0): MemberEstate {
     since: "2026-11-01T00:00:00Z",
     items,
     personal,
+    removal,
   };
 }
+
+const REMOVAL: MemberRemoval = {
+  days_inactive: 120,
+  threshold_days: 90,
+  revokes: [
+    { what: "groups", count: 0 },
+    { what: "connected_apps", count: 1 },
+    { what: "api_keys", count: 2 },
+    { what: "routines", count: 1 },
+    { what: "subscription_sign_ins", count: null },
+  ],
+  owned: 3,
+};
 
 function wrapper({ children }: { children: ReactNode }) {
   const client = new QueryClient({
@@ -113,7 +132,7 @@ describe("an inactive member's review", () => {
         ],
       };
     });
-    render(<DetailEstate membershipId={MEMBER} />, { wrapper });
+    render(<DetailEstate membershipId={MEMBER} onRemoved={vi.fn()} />, { wrapper });
 
     expect(await screen.findByRole("checkbox", { name: "Choose Handbook" })).not.toBeChecked();
     expect(screen.getByRole("checkbox", { name: "Choose Digest" })).toBeChecked();
@@ -201,7 +220,7 @@ describe("an inactive member's review", () => {
         ],
       };
     });
-    render(<DetailEstate membershipId={MEMBER} />, { wrapper });
+    render(<DetailEstate membershipId={MEMBER} onRemoved={vi.fn()} />, { wrapper });
 
     await userEvent.click(await screen.findByRole("button", { name: "Wind down 2 items" }));
 
@@ -217,7 +236,7 @@ describe("an inactive member's review", () => {
   it("chooses items by hand, names an unnamed one by its kind, and refuses to wind down nothing", async () => {
     const unnamed = entry({ resource_type: "skill", resource_id: "s1", name: "" });
     get.mockResolvedValue(estate([SHARED, unnamed]));
-    render(<DetailEstate membershipId={MEMBER} />, { wrapper });
+    render(<DetailEstate membershipId={MEMBER} onRemoved={vi.fn()} />, { wrapper });
 
     await userEvent.click(await screen.findByRole("checkbox", { name: "Choose Skill" }));
     expect(screen.getByRole("button", { name: "Wind down" })).toBeDisabled();
@@ -239,7 +258,7 @@ describe("an inactive member's review", () => {
         message: null,
       })),
     }));
-    render(<DetailEstate membershipId={MEMBER} />, { wrapper });
+    render(<DetailEstate membershipId={MEMBER} onRemoved={vi.fn()} />, { wrapper });
 
     await userEvent.click(await screen.findByRole("button", { name: "Wind down 201 items" }));
 
@@ -267,7 +286,7 @@ describe("an inactive member's review", () => {
         message: null,
       })),
     }));
-    render(<DetailEstate membershipId={MEMBER} />, { wrapper });
+    render(<DetailEstate membershipId={MEMBER} onRemoved={vi.fn()} />, { wrapper });
 
     await userEvent.click(await screen.findByRole("button", { name: "Wind down 201 items" }));
     await waitFor(() => expect(toast.success).toHaveBeenCalled());
@@ -303,7 +322,7 @@ describe("an inactive member's review", () => {
         })),
       }))
       .mockRejectedValueOnce(new Error("boom"));
-    render(<DetailEstate membershipId={MEMBER} />, { wrapper });
+    render(<DetailEstate membershipId={MEMBER} onRemoved={vi.fn()} />, { wrapper });
 
     await userEvent.click(await screen.findByRole("button", { name: "Wind down 201 items" }));
 
@@ -319,7 +338,7 @@ describe("an inactive member's review", () => {
   it("shows a refused wind-down as an error", async () => {
     get.mockResolvedValue(estate([AGENT]));
     post.mockRejectedValue(new Error("boom"));
-    render(<DetailEstate membershipId={MEMBER} />, { wrapper });
+    render(<DetailEstate membershipId={MEMBER} onRemoved={vi.fn()} />, { wrapper });
 
     await userEvent.click(await screen.findByRole("button", { name: "Wind down 1 item" }));
 
@@ -328,7 +347,7 @@ describe("an inactive member's review", () => {
 
   it("says so when the member owns nothing to wind down, and links to removing them", async () => {
     get.mockResolvedValue(estate([]));
-    render(<DetailEstate membershipId={MEMBER} />, { wrapper });
+    render(<DetailEstate membershipId={MEMBER} onRemoved={vi.fn()} />, { wrapper });
 
     expect(
       await screen.findByText("They own nothing here that housekeeping can wind down."),
@@ -340,7 +359,7 @@ describe("an inactive member's review", () => {
 
   it("offers a retry when the estate cannot be read", async () => {
     get.mockRejectedValueOnce(new Error("down")).mockResolvedValue(estate([AGENT]));
-    render(<DetailEstate membershipId={MEMBER} />, { wrapper });
+    render(<DetailEstate membershipId={MEMBER} onRemoved={vi.fn()} />, { wrapper });
 
     expect(await screen.findByText("What this member owns could not be loaded.")).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Retry" }));
@@ -372,5 +391,70 @@ describe("the members page badge", () => {
 
     await waitFor(() => expect(get).toHaveBeenCalled());
     expect(screen.queryByRole("link")).toBeNull();
+  });
+});
+
+describe("removing an inactive member", () => {
+  it("is not offered unless the review says so, and points to the Members tab instead", async () => {
+    get.mockResolvedValue(estate([AGENT]));
+    render(<DetailEstate membershipId={MEMBER} onRemoved={vi.fn()} />, { wrapper });
+
+    expect(await screen.findByText("Remove the member on the Members tab")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Remove Ada Lovelace/ })).not.toBeInTheDocument();
+  });
+
+  it("states what removal ends, what stays theirs and that it cannot be undone", async () => {
+    const user = userEvent.setup();
+    get.mockResolvedValue(estate([AGENT], 0, REMOVAL));
+    render(<DetailEstate membershipId={MEMBER} onRemoved={vi.fn()} />, { wrapper });
+
+    expect(await screen.findByText(/Inactive for 120 days/)).toBeInTheDocument();
+    expect(screen.queryByText("Remove the member on the Members tab")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Remove Ada Lovelace/ }));
+
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("1 connected app is disconnected")).toBeInTheDocument();
+    expect(within(dialog).getByText("2 API keys are revoked")).toBeInTheDocument();
+    expect(
+      within(dialog).getByText("1 routine they created stops and waits for review"),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByText(/subscription sign-ins here are deleted/)).toBeInTheDocument();
+    expect(within(dialog).queryByText(/group/)).not.toBeInTheDocument();
+    expect(within(dialog).getByText(/3 items they own stay theirs/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/This cannot be undone/)).toBeInTheDocument();
+  });
+
+  it("removes the member and closes the review when confirmed", async () => {
+    const user = userEvent.setup();
+    get.mockResolvedValue(estate([AGENT], 0, REMOVAL));
+    post.mockResolvedValueOnce(undefined);
+    const onRemoved = vi.fn();
+    render(<DetailEstate membershipId={MEMBER} onRemoved={onRemoved} />, { wrapper });
+
+    await user.click(await screen.findByRole("button", { name: /Remove Ada Lovelace/ }));
+    await user.click(
+      within(await screen.findByRole("dialog")).getByRole("button", { name: "Remove" }),
+    );
+
+    await waitFor(() => expect(onRemoved).toHaveBeenCalledOnce());
+    expect(post).toHaveBeenCalledWith(`/housekeeping/members/${MEMBER}/remove`);
+    expect(toast.success).toHaveBeenCalledWith("Ada Lovelace was removed from the organization");
+  });
+
+  it("keeps the review open and says why when the server refuses", async () => {
+    const user = userEvent.setup();
+    get.mockResolvedValue(estate([AGENT], 0, REMOVAL));
+    post.mockRejectedValueOnce(new Error("The member has acted here again"));
+    const onRemoved = vi.fn();
+    render(<DetailEstate membershipId={MEMBER} onRemoved={onRemoved} />, { wrapper });
+
+    await user.click(await screen.findByRole("button", { name: /Remove Ada Lovelace/ }));
+    await user.click(
+      within(await screen.findByRole("dialog")).getByRole("button", { name: "Remove" }),
+    );
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledOnce());
+    expect(onRemoved).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 });
