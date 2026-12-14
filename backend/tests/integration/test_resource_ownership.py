@@ -20,6 +20,7 @@ from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundErr
 from app.core.permissions import AuthContext, Perm
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.dataset import Dataset
+from app.db.models.notification import Notification
 from app.db.models.resource_grant import GrantLevel, ResourceGrant
 from app.db.models.user import User
 from app.repositories import resource_grant_repo
@@ -123,6 +124,20 @@ async def _transfer(
     )
 
 
+async def _told(db: AsyncSession, row: OwnedResource) -> list[uuid.UUID]:
+    return list(
+        (
+            await db.execute(
+                select(Notification.recipient_user_id).where(
+                    Notification.render_context["resource_id"].astext == str(row.id)
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+
+
 KINDS = [AGENT, WORKFLOW, COLLECTION, SKILL, DATASET]
 
 
@@ -184,6 +199,86 @@ class TestTransfer:
         await _transfer(db, tenant.owner, agent, AGENT, taker)
 
         assert await _level(db, agent, AGENT, giver) is None
+
+
+class TestNotice:
+    async def test_both_owners_are_told_and_the_caller_is_not(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        giver = await tenant.person("builder")
+        taker = await tenant.person("builder")
+        agent = await tenant.agent(owner=giver)
+
+        await _transfer(db, tenant.owner, agent, AGENT, taker)
+
+        told = dict(
+            (
+                await db.execute(
+                    select(Notification.recipient_user_id, Notification.render_context).where(
+                        Notification.render_context["resource_id"].astext == str(agent.id)
+                    )
+                )
+            ).all()
+        )
+        assert set(told) == {giver.user_id, taker.user_id}
+        assert told[taker.user_id]["wording"] == "resource_owner_given"
+        assert told[giver.user_id]["wording"] == "resource_owner_taken"
+        assert told[giver.user_id]["resource_kind"] == "agent"
+
+    async def test_the_owner_who_hands_it_over_is_not_told_of_their_own_act(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        giver = await tenant.person("builder")
+        taker = await tenant.person("builder")
+        skill = await _skill(db, giver)
+
+        await _transfer(db, giver, skill, SKILL, taker)
+
+        told = (
+            (
+                await db.execute(
+                    select(Notification.recipient_user_id).where(
+                        Notification.render_context["resource_id"].astext == str(skill.id)
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        assert told == [taker.user_id]
+
+    async def test_an_admin_taking_a_row_tells_only_its_previous_owner(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        giver = await tenant.person("builder")
+        agent = await tenant.agent(owner=giver)
+
+        await _transfer(db, tenant.owner, agent, AGENT, tenant.owner)
+
+        assert await _told(db, agent) == [giver.user_id]
+
+    async def test_a_row_nobody_owned_tells_only_its_new_owner(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        taker = await tenant.person("builder")
+        agent = await tenant.agent()
+        agent.owner_user_id = None
+        await db.flush()
+
+        await _transfer(db, tenant.owner, agent, AGENT, taker)
+
+        assert await _told(db, agent) == [taker.user_id]
+
+    async def test_nobody_is_told_when_the_previous_owner_left_and_the_caller_took_it(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        giver = await tenant.person("builder")
+        agent = await tenant.agent(owner=giver)
+        await db.execute(update(User).where(User.id == giver.user_id).values(is_active=False))
+
+        await _transfer(db, tenant.owner, agent, AGENT, tenant.owner)
+
+        assert await _told(db, agent) == []
 
 
 @pytest.mark.security

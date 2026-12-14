@@ -7,7 +7,7 @@ incident and the last thing anyone remembers.
 """
 
 from dataclasses import dataclass
-from typing import NamedTuple, Protocol
+from typing import NamedTuple, Protocol, cast
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -21,8 +21,14 @@ from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.resource_grant import GrantLevel, ResourceGrant, Visibility
 from app.repositories import group_repo, member_repo, resource_grant_repo
 from app.services.access import OwnedResource, ResourceType, resolve_access
-from app.services.notifications import NotificationService
-from app.services.ownership import TRANSFERABLE, OwnerChange, may_transfer, transfer
+from app.services.notifications import NotificationService, OwnedKind
+from app.services.ownership import (
+    TRANSFERABLE,
+    OwnerChange,
+    may_transfer,
+    notify_owner_change,
+    transfer,
+)
 
 
 @dataclass(frozen=True)
@@ -493,7 +499,7 @@ class SharingService:
             AuthorizationError: The caller may not change who owns it.
             BadRequestError: It cannot change hands, or the new owner does not qualify.
         """
-        return await transfer(
+        change = await transfer(
             self.db,
             ctx,
             resource,
@@ -501,6 +507,16 @@ class SharingService:
             to_user_id=to_user_id,
             keep_previous_owner=keep_previous_owner,
         )
+        await notify_owner_change(
+            self.db,
+            ctx,
+            change,
+            kind=cast(OwnedKind, resource_type.key),
+            resource_id=resource.id,
+            name=_shown_name(resource),
+            path=_CONSOLE_PATHS[resource_type.key].format(id=resource.id),
+        )
+        return change
 
     async def set_visibility(
         self,

@@ -110,6 +110,7 @@ from app.services.eval_suite_threshold import judge
 from app.services.monetary import MonetaryService
 from app.services.ownership import (
     OwnerChange,
+    notify_owner_change,
     recipient_context,
     record_owner_change,
     require_may_transfer,
@@ -689,17 +690,23 @@ class EvalSuiteService:
         suite = await eval_suite_repo.update(
             self.db, suite=suite, values={"owner_user_id": to_user_id}
         )
+        change = OwnerChange(
+            previous_owner_id=previous,
+            new_owner_id=to_user_id,
+            kept_previous_owner=False,
+            recipient_grant_removed=False,
+        )
         await record_owner_change(
+            self.db, ctx, target_type="eval_suite", target_id=suite.id, change=change
+        )
+        await notify_owner_change(
             self.db,
             ctx,
-            target_type="eval_suite",
-            target_id=suite.id,
-            change=OwnerChange(
-                previous_owner_id=previous,
-                new_owner_id=to_user_id,
-                kept_previous_owner=False,
-                recipient_grant_removed=False,
-            ),
+            change,
+            kind="eval_suite",
+            resource_id=suite.id,
+            name=suite.name,
+            path=f"/agents/{agent.id}?tab=evals",
         )
         return (await self._reads(ctx, [suite]))[0]
 

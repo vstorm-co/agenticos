@@ -36,6 +36,7 @@ def owned_skill(
     mock_db_session.add = MagicMock()
     app.dependency_overrides[deps.get_auth_context] = lambda: ctx
     monkeypatch.setattr(ownership, "record_audit", AsyncMock())
+    monkeypatch.setattr(ownership.NotificationService, "resource_owner_changed", AsyncMock())
     monkeypatch.setattr(ownership.resource_grant_repo, "revoke", AsyncMock(return_value=False))
     monkeypatch.setattr(ownership.resource_grant_repo, "upsert", AsyncMock())
     monkeypatch.setattr(

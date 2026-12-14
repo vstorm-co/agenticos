@@ -39,6 +39,7 @@ from app.services.access import (
     ResourceType,
     member_context,
 )
+from app.services.notifications import NotificationService, OwnedKind
 
 TRANSFERABLE: frozenset[str] = frozenset(
     kind.key for kind in (AGENT, COLLECTION, SKILL, WORKFLOW, DATASET)
@@ -132,6 +133,32 @@ async def record_owner_change(
             "recipient_grant_removed": change.recipient_grant_removed,
             **(extra or {}),
         },
+    )
+
+
+async def notify_owner_change(
+    db: AsyncSession,
+    ctx: AuthContext,
+    change: OwnerChange,
+    *,
+    kind: OwnedKind,
+    resource_id: UUID,
+    name: str,
+    path: str,
+    paused: bool = False,
+) -> None:
+    """Tell the new and the previous owner, never the caller who moved it."""
+    assert ctx.user_id is not None  # `may_transfer` held
+    await NotificationService(db).resource_owner_changed(
+        organization_id=ctx.organization_id,
+        resource_kind=kind,
+        resource_id=resource_id,
+        resource_name=name,
+        path=path,
+        previous_owner_id=change.previous_owner_id,
+        new_owner_id=change.new_owner_id,
+        by_user_id=ctx.user_id,
+        paused=paused,
     )
 
 

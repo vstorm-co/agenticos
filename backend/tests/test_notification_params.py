@@ -283,6 +283,41 @@ def test_a_workflow_approval_hands_over_its_title_and_a_step_s_own_notice_nothin
             },
         ),
         (
+            NotificationEventType.RESOURCE_OWNER_CHANGED,
+            {
+                "wording": "resource_owner_given",
+                "by_name": "Ada",
+                "resource_kind": "routine",
+                "resource_name": "Weekly report",
+                "resource_id": "6f1c1f0e-1d7a-4f55-9a43-0c1c4b1c2a10",
+                "paused": "true",
+            },
+            {
+                "wording": "resource_owner_given",
+                "by_name": "Ada",
+                "resource_kind": "routine",
+                "resource_name": "Weekly report",
+                "paused": "true",
+            },
+        ),
+        (
+            NotificationEventType.RESOURCE_OWNER_CHANGED,
+            {
+                "wording": "resource_owner_taken",
+                "by_name": "Ada",
+                "resource_kind": "agent",
+                "resource_name": "Support",
+                "new_owner_name": "Grace",
+            },
+            {
+                "wording": "resource_owner_taken",
+                "by_name": "Ada",
+                "resource_kind": "agent",
+                "resource_name": "Support",
+                "new_owner_name": "Grace",
+            },
+        ),
+        (
             NotificationEventType.HOUSEKEEPING_MEMBER_INACTIVE,
             {
                 "wording": "housekeeping_member_inactive",

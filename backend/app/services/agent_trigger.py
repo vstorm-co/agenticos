@@ -154,6 +154,7 @@ from app.services.notifications import NotificationService
 from app.services.outcome import OutcomeService
 from app.services.ownership import (
     OwnerChange,
+    notify_owner_change,
     recipient_context,
     record_owner_change,
     require_may_transfer,
@@ -2155,18 +2156,29 @@ class AgentTriggerService:
             self.db, trigger_id=trigger.id, reason="routine_changed"
         )
         trigger = await agent_trigger_repo.update(self.db, trigger=trigger, update_data=changes)
+        change = OwnerChange(
+            previous_owner_id=previous,
+            new_owner_id=to_user_id,
+            kept_previous_owner=False,
+            recipient_grant_removed=False,
+        )
         await record_owner_change(
             self.db,
             ctx,
             target_type="routine",
             target_id=trigger.id,
-            change=OwnerChange(
-                previous_owner_id=previous,
-                new_owner_id=to_user_id,
-                kept_previous_owner=False,
-                recipient_grant_removed=False,
-            ),
+            change=change,
             extra={"acted_as_creator": acted_as_creator, "paused": paused},
+        )
+        await notify_owner_change(
+            self.db,
+            ctx,
+            change,
+            kind="routine",
+            resource_id=trigger.id,
+            name=trigger.name or agent.name,
+            path="/routines",
+            paused=paused,
         )
         return await self._managed_read(trigger)
 

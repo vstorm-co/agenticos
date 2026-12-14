@@ -17,6 +17,7 @@ from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.conversation import Conversation
 from app.db.models.eval_suite import EvalSuite
+from app.db.models.notification import Notification
 from app.repositories import eval_suite_repo
 from app.schemas.dataset import DatasetCaseCreate, DatasetCreate
 from app.services.agent_trigger import AgentTriggerService
@@ -81,6 +82,16 @@ class TestRoutine:
         assert entry.details["acted_as_creator"] is True
         assert entry.details["paused"] is True
         assert entry.details["from"] == str(creator.user_id)
+        told = (
+            await db.execute(
+                select(Notification.recipient_user_id, Notification.render_context).where(
+                    Notification.render_context["resource_id"].astext == str(trigger.id)
+                )
+            )
+        ).all()
+        assert {row.recipient_user_id for row in told} == {creator.user_id, taker.user_id}
+        given = next(row.render_context for row in told if row.recipient_user_id == taker.user_id)
+        assert given["paused"] == "true"
 
     async def test_one_not_acting_as_its_creator_keeps_running_as_the_new_one(
         self, db: AsyncSession, tenant: Tenant

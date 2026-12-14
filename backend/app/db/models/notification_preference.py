@@ -55,7 +55,8 @@ class NotificationChannelPreference(Base, TimestampMixin):
             "'workflow_log_alert', 'mentioned', 'channel_binding_requested', 'channel_binding_decided', "
             "'api_key_revocation', 'housekeeping_pause_planned', 'housekeeping_digest', "
             "'routine_moved_with_agent', 'content_reported', 'workflow_input_requested', "
-            "'table_cells_review', 'memory_deadline_change', 'housekeeping_member_inactive')",
+            "'table_cells_review', 'memory_deadline_change', 'housekeeping_member_inactive', "
+            "'resource_owner_changed')",
             name="ck_notification_preferences_event_type",
         ),
         CheckConstraint(

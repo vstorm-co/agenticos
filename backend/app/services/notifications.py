@@ -549,6 +549,20 @@ def onlooker_approval_calls(calls: object) -> list[ApprovalEmailCall]:
     ]
 
 
+OwnedKind = Literal["agent", "workflow", "collection", "skill", "dataset", "routine", "eval_suite"]
+"""What can change hands (:mod:`app.services.ownership`), by the key its notice carries."""
+
+_OWNED_NOUNS: dict[OwnedKind, str] = {
+    "agent": "agent",
+    "workflow": "workflow",
+    "collection": "knowledge base",
+    "skill": "skill",
+    "dataset": "dataset",
+    "routine": "routine",
+    "eval_suite": "eval suite",
+}
+
+
 class NotificationService:
     """Resolves who hears about a run, and writes the notification (#1598).
 
@@ -3487,6 +3501,79 @@ class NotificationService:
                 context_url=path,
                 render_context={**render_context, **wording},
                 organization_id=artifact.organization_id,
+            )
+
+    async def resource_owner_changed(
+        self,
+        *,
+        organization_id: UUID,
+        resource_kind: OwnedKind,
+        resource_id: UUID,
+        resource_name: str,
+        path: str,
+        previous_owner_id: UUID | None,
+        new_owner_id: UUID,
+        by_user_id: UUID,
+        paused: bool = False,
+    ) -> None:
+        """Something changed hands: the new owner is told it is theirs, the previous one
+        that it went to somebody else. Whoever moved it is never told of their own act,
+        and a previous owner who is no longer a member is not told at all.
+
+        Each says which thing and who moved it, never what it holds. A routine the
+        transfer stopped says so to its new owner, who resumes it.
+        """
+        recipients = set(
+            await member_repo.list_member_ids_for(
+                self.db,
+                organization_id=organization_id,
+                user_ids=[uid for uid in (new_owner_id, previous_owner_id) if uid is not None],
+            )
+        )
+        recipients.discard(by_user_id)
+        if not recipients:
+            return
+        names = await member_repo.get_names_for_users(
+            self.db, organization_id=organization_id, user_ids=[by_user_id, new_owner_id]
+        )
+        by_name = names.get(by_user_id) or "Somebody"
+        new_owner_name = names.get(new_owner_id) or "another member"
+        noun = _OWNED_NOUNS[resource_kind]
+        occurrence = f"{resource_kind}:{resource_id}:{datetime.now(UTC).isoformat()}"
+        context_url = self._link(path, organization_id)
+        common = {
+            "by_name": by_name,
+            "resource_kind": resource_kind,
+            "resource_name": resource_name,
+            "resource_id": str(resource_id),
+        }
+        told: list[tuple[UUID, str, dict[str, str]]] = []
+        if new_owner_id in recipients:
+            stopped = " It is paused until you resume it." if paused else ""
+            told.append(
+                (
+                    new_owner_id,
+                    f"{by_name} made you the owner of the {noun} {resource_name}.{stopped}",
+                    {"wording": "resource_owner_given", **({"paused": "true"} if paused else {})},
+                )
+            )
+        if previous_owner_id is not None and previous_owner_id in recipients:
+            told.append(
+                (
+                    previous_owner_id,
+                    f"{by_name} made {new_owner_name} the owner of the {noun} {resource_name}.",
+                    {"wording": "resource_owner_taken", "new_owner_name": new_owner_name},
+                )
+            )
+        for user_id, summary, wording in told:
+            await self._center.write(
+                recipients=[user_id],
+                event_type=NotificationEventType.RESOURCE_OWNER_CHANGED,
+                occurrence_id=occurrence,
+                summary=summary,
+                context_url=context_url,
+                render_context={**common, **wording},
+                organization_id=organization_id,
             )
 
     async def artifact_share_requested(
