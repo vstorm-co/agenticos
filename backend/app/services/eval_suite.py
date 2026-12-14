@@ -108,6 +108,12 @@ from app.services.eval_comparison import Attempt
 from app.services.eval_run import EvalRunService, scoring_hash
 from app.services.eval_suite_threshold import judge
 from app.services.monetary import MonetaryService
+from app.services.ownership import (
+    OwnerChange,
+    recipient_context,
+    record_owner_change,
+    require_may_transfer,
+)
 from app.services.personal_model_surfaces import refuse_archived_agent
 from app.worker.jobs import CHECK_EVAL_SUITES, Tick
 
@@ -637,6 +643,65 @@ class EvalSuiteService:
                 details={"agent_id": agent.id},
             )
         return agent
+
+    async def transfer_owner(
+        self, ctx: AuthContext, agent_id: UUID, suite_id: UUID, *, to_user_id: UUID
+    ) -> EvalSuiteRead:
+        """Hand a suite to another member, whom its scheduled runs then run as.
+
+        Its owner may, or anyone holding `agents:edit` at scope `ALL`, signed in as
+        themselves, and either way only someone who may set suites up on the agent.
+        The new owner must be an active member who may edit and run the agent and run
+        the suite's dataset, the same access saving a suite takes. Its schedule and state
+        stay as they are; a suite paused because its owner could no longer run it stays
+        paused for the new owner to resume. Audited `resource.owner_changed`.
+
+        Raises:
+            NotFoundError: The agent or suite is not the caller's to see.
+            AuthorizationError: The caller may not change who owns it.
+            BadRequestError: The new owner does not qualify.
+        """
+        agent = await self._editable(ctx, agent_id)
+        suite = await self._suite(ctx, agent.id, suite_id)
+        locked = await eval_suite_repo.lock(self.db, suite.id, organization_id=ctx.organization_id)
+        assert locked is not None  # the agent's lock keeps its suites
+        suite = locked
+        require_may_transfer(
+            ctx, owner_user_id=suite.owner_user_id, edit=Perm.AGENTS_EDIT, resource_id=suite.id
+        )
+        recipient = await recipient_context(
+            self.db,
+            organization_id=ctx.organization_id,
+            user_id=to_user_id,
+            current_owner_id=suite.owner_user_id,
+            edit=Perm.AGENTS_EDIT,
+        )
+        for perm in (Perm.AGENTS_EDIT, Perm.AGENTS_RUN):
+            if not await resolve_access(self.db, recipient, agent, perm, resource_type=AGENT):
+                raise refused_field("user_id", "The new owner can't edit and run this agent.")
+        try:
+            await self.datasets.get(recipient, suite.dataset_id, perm=Perm.DATASETS_RUN)
+        except NotFoundError:
+            raise refused_field(
+                "user_id", "The new owner can't run this suite's dataset."
+            ) from None
+        previous = suite.owner_user_id
+        suite = await eval_suite_repo.update(
+            self.db, suite=suite, values={"owner_user_id": to_user_id}
+        )
+        await record_owner_change(
+            self.db,
+            ctx,
+            target_type="eval_suite",
+            target_id=suite.id,
+            change=OwnerChange(
+                previous_owner_id=previous,
+                new_owner_id=to_user_id,
+                kept_previous_owner=False,
+                recipient_grant_removed=False,
+            ),
+        )
+        return (await self._reads(ctx, [suite]))[0]
 
     async def _check_environment(
         self, ctx: AuthContext, agent: Agent, environment_id: UUID

@@ -152,6 +152,12 @@ from app.services.mcp_connection import McpConnectionService
 from app.services.monetary import MonetaryService
 from app.services.notifications import NotificationService
 from app.services.outcome import OutcomeService
+from app.services.ownership import (
+    OwnerChange,
+    recipient_context,
+    record_owner_change,
+    require_may_transfer,
+)
 from app.services.personal_model_surfaces import require_organization_agent
 from app.services.portal_catalog import DeliveryMode
 from app.services.portals.github_app import GitHubAppPortalAdapter
@@ -2086,6 +2092,82 @@ class AgentTriggerService:
                 target_id=str(trigger.agent_id),
                 details={"trigger_id": str(trigger.id), "name": trigger.name},
             )
+        return await self._managed_read(trigger)
+
+    async def transfer_owner(
+        self, ctx: AuthContext, agent_id: UUID, trigger_id: UUID, *, to_user_id: UUID
+    ) -> TriggerRead:
+        """Hand a routine to another member, whom every fire then runs as.
+
+        Its creator may, or anyone holding `agents:edit` at scope `ALL`, signed in as
+        themselves (:func:`app.services.ownership.require_may_transfer`). The new
+        creator must be an active member who may run its agent.
+
+        Nothing of the previous creator's carries over: "Run as me" goes off, with the
+        folder on their computer, the Teams group chat they chose and the chat of
+        theirs it answered in (it answers in the new creator's own conversation with the
+        agent instead). A routine that acted as its creator also has its sources
+        reviewed again, by the new one, and stops if it was running, because what it
+        reaches changed. One that did not keeps running as the new creator.
+        Audited `resource.owner_changed`.
+
+        Raises:
+            NotFoundError: The routine is not the caller's to manage.
+            AuthorizationError: The caller may not change who it belongs to.
+            BadRequestError: The new creator does not qualify.
+        """
+        trigger = await self._owned(ctx, agent_id, trigger_id, for_update=True)
+        require_may_transfer(
+            ctx,
+            owner_user_id=trigger.created_by_user_id,
+            edit=Perm.AGENTS_EDIT,
+            resource_id=trigger.id,
+        )
+        recipient = await recipient_context(
+            self.db,
+            organization_id=trigger.organization_id,
+            user_id=to_user_id,
+            current_owner_id=trigger.created_by_user_id,
+            edit=Perm.AGENTS_RUN,
+        )
+        agent = await self.agents.get(ctx, agent_id, perm=Perm.AGENTS_RUN)
+        if not await resolve_access(
+            self.db, recipient, agent, Perm.AGENTS_RUN, resource_type=AGENT
+        ):
+            raise refused_field("user_id", "The new owner can't run this routine's agent.")
+        acted_as_creator = trigger.runs_as_creator
+        paused = acted_as_creator and trigger.is_active
+        changes: dict[str, Any] = {
+            "created_by_user_id": to_user_id,
+            "runs_as_creator": False,
+            "local_target": None,
+            "teams_conversation_id": None,
+        }
+        if trigger.answer_to == "conversation":
+            changes["answer_to"] = "primary"
+            changes["delivery_conversation_id"] = None
+        if acted_as_creator and not trigger.setup_required:
+            changes["approved_sources"] = pending_review(trigger.approved_sources)
+        if paused:
+            changes["is_active"] = False
+        previous = trigger.created_by_user_id
+        await device_wait_repo.cancel_for_trigger(
+            self.db, trigger_id=trigger.id, reason="routine_changed"
+        )
+        trigger = await agent_trigger_repo.update(self.db, trigger=trigger, update_data=changes)
+        await record_owner_change(
+            self.db,
+            ctx,
+            target_type="routine",
+            target_id=trigger.id,
+            change=OwnerChange(
+                previous_owner_id=previous,
+                new_owner_id=to_user_id,
+                kept_previous_owner=False,
+                recipient_grant_removed=False,
+            ),
+            extra={"acted_as_creator": acted_as_creator, "paused": paused},
+        )
         return await self._managed_read(trigger)
 
     async def archive_with_agent(self, ctx: AuthContext, trigger: AgentTrigger) -> DeferredAudit:

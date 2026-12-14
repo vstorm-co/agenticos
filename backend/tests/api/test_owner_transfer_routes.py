@@ -7,10 +7,13 @@ import pytest
 from httpx import AsyncClient
 
 from app.api import deps
+from app.core.exceptions import AuthorizationError
 from app.core.permissions import AuthContext, OrgRoleName
 from app.db.models.skill import Skill
 from app.main import app
 from app.services import ownership, sharing
+from app.services.agent_trigger import AgentTriggerService
+from app.services.eval_suite import EvalSuiteService
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -102,3 +105,29 @@ async def test_the_route_exists_for_every_kind_that_changes_hands(prefix: str) -
 )
 async def test_no_route_for_a_kind_that_does_not(prefix: str) -> None:
     assert f"/api/v1/{prefix}/{{resource_id}}/owner" not in _OWNER_PATHS
+
+
+@pytest.mark.parametrize(
+    ("path", "service"),
+    [
+        ("/api/v1/agents/{agent}/triggers/{row}/owner", AgentTriggerService),
+        ("/api/v1/agents/{agent}/eval-suites/{row}/owner", EvalSuiteService),
+    ],
+)
+async def test_a_routine_or_suite_transfer_answers_the_services_refusal(
+    client: AsyncClient,
+    monkeypatch: pytest.MonkeyPatch,
+    path: str,
+    service: type[AgentTriggerService] | type[EvalSuiteService],
+) -> None:
+    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.BUILDER)
+    app.dependency_overrides[deps.get_auth_context] = lambda: ctx
+    taker = uuid4()
+    refuse = AsyncMock(side_effect=AuthorizationError(message="No", details={}))
+    monkeypatch.setattr(service, "transfer_owner", refuse)
+    agent, row = uuid4(), uuid4()
+
+    response = await client.put(path.format(agent=agent, row=row), json={"user_id": str(taker)})
+
+    assert response.status_code == 403
+    refuse.assert_awaited_once_with(ctx, agent, row, to_user_id=taker)

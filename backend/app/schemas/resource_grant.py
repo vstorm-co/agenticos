@@ -163,10 +163,15 @@ class ResourceSharing(BaseSchema):
         )
 
 
-class OwnerTransfer(BaseSchema):
+class NewOwner(BaseSchema):
     """Hand something to another active member of its organization."""
 
     user_id: UUID = Field(description="The member who becomes its owner")
+
+
+class OwnerTransfer(NewOwner):
+    """Hand a shareable row to another member, and say whether its previous owner keeps editing."""
+
     keep_previous_owner: bool = Field(
         default=True,
         description=(
