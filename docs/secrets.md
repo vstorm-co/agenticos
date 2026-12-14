@@ -434,6 +434,13 @@ edits only their own. A secret can also be shared to a specific member or agent
 with a resource grant, which widens access to that one row without promoting
 anybody. See [Permissions](permissions.md).
 
+The Vault's **Used by** column lists everything that refers to a key now: agents,
+environments, routines, workflows, knowledge bases and their sync sources, model
+profiles, connections, channel bots and the organization's own settings. Something
+in one member's own space, such as their watch or a task in their chat, shows only
+as "a member's watch", with no name or link. Past runs that were paid with a key do
+not count as a use.
+
 A key nothing refers to is suggested for deletion once it was stored 30 days
 ago. See [API keys and vault keys](governance.md#housekeeping-keys).
 

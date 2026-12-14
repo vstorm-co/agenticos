@@ -46,6 +46,15 @@ Two things are versioned separately from this file and worth knowing about:
   - **The Architect** lists what can be cleaned up and, when asked, archives, pauses or
     keeps it, each change on its own approval card.
 
+### Fixed
+
+- **The Vault's Used by names everything that refers to a key.** It listed only
+  agents, OAuth MCP connections and channel bots, so a key held by a knowledge base,
+  sync source, environment, routine, workflow, model profile, connection or the
+  organization's speech-to-text settings read as "not used yet". It now reads the
+  same references Housekeeping counts, links each one to its page, and shows
+  something in a member's own space as its kind alone, such as "a member's watch".
+
 ### Upgrading
 
 - Housekeeping adds migrations `0432_routine_archive` to
