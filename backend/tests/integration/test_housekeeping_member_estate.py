@@ -24,6 +24,7 @@ from app.db.models.knowledge_gap import KnowledgeSearch
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.organization import OrganizationMember
 from app.db.models.skill import Skill
+from app.db.models.workflow_run import WorkflowRun
 from app.repositories import agent_run_repo, member_repo
 from app.schemas.housekeeping import HousekeepingMemberEstate
 from app.services.housekeeping import HousekeepingService
@@ -197,6 +198,19 @@ class TestWhatIsListed:
         assert estate.user_id == member.user_id
         assert estate.since == NOW - timedelta(days=30)
 
+    async def test_a_one_shot_task_trigger_is_not_listed(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        member = await _gone_quiet(db, tenant)
+        agent = await tenant.agent(owner=member)
+        routine = await tenant.routine(agent, creator=member)
+        task = await tenant.routine(agent, creator=member, one_shot=True)
+
+        estate = await _estate(db, tenant, member)
+
+        assert routine.id in _listed(estate)
+        assert task.id not in _listed(estate)
+
     async def test_the_suggestion_carries_how_much_the_member_owns(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:
@@ -234,6 +248,41 @@ class TestOthersUseIt:
 
         others = {item.resource_id for item in estate.items if item.others_use}
         assert others == {by_colleague.id}
+
+    async def test_a_workflow_public_callers_run_as_its_publisher_is_used(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        member = await _gone_quiet(db, tenant)
+        public = await tenant.workflow()
+        private = await tenant.workflow()
+        for workflow, origin in ((public, True), (private, False)):
+            workflow.owner_user_id = member.user_id
+            run_id = uuid.uuid4()
+            db.add(
+                WorkflowRun(
+                    id=run_id,
+                    organization_id=tenant.org.id,
+                    workflow_id=workflow.id,
+                    draft_graph_snapshot={},
+                    root_run_id=run_id,
+                    mode="real",
+                    status="succeeded",
+                    triggered_by="webhook",
+                    input={},
+                    created_at=_days_ago(3),
+                    started_at=_days_ago(3),
+                    ended_at=_days_ago(3),
+                    execution_principal_user_id=member.user_id,
+                    public_origin=origin,
+                )
+            )
+        await db.flush()
+
+        estate = await _estate(db, tenant, member)
+
+        others = {item.resource_id for item in estate.items if item.others_use}
+        assert public.id in others
+        assert private.id not in others
 
     async def test_a_knowledge_base_searched_in_somebody_elses_run_is_used(
         self, db: AsyncSession, tenant: Tenant

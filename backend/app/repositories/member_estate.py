@@ -115,6 +115,7 @@ async def owned(db: AsyncSession, *, organization_id: UUID, user_id: UUID, now: 
             .where(
                 AgentTrigger.organization_id == organization_id,
                 AgentTrigger.created_by_user_id == user_id,
+                AgentTrigger.one_shot.is_(False),
                 AgentTrigger.archived_at.is_(None),
             )
             .order_by(AgentTrigger.name, AgentTrigger.id),
@@ -209,7 +210,7 @@ _OTHERS_USED: dict[str, str] = {
         SELECT DISTINCT w.workflow_id FROM workflow_runs w
         WHERE w.organization_id = :org AND w.workflow_id = ANY(:ids)
           AND w.mode = 'real' AND w.started_at >= :since
-          AND w.execution_principal_user_id IS DISTINCT FROM :member
+          AND (w.public_origin OR w.execution_principal_user_id IS DISTINCT FROM :member)
     """,
 }
 
