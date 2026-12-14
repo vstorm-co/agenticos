@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- The workflow step **Send an email** can attach up to five files of the run, such as a PDF an earlier step rendered, at most 10 MB together. A file the run may not read stops the step before anyone is mailed.
+
 ## [1.123.1] - 2026-12-14
 
 ### Fixed

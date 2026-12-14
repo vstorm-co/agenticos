@@ -1045,6 +1045,13 @@ lead or a customer: members are reached through
 and the plain-text `body` are typed in or bound from earlier steps, and
 `reply_to` sends replies somewhere other than the deployment's reply address.
 
+`attachments` takes up to five files of the run, such as a PDF an earlier step
+rendered or a file a form received, and sends them with every copy, at most
+10 MB together. They are read before anything is reserved or sent, with the same
+check as every file step: a file the run may not read fails with
+`FILE_NOT_FOUND`, more than the step carries with `FILE_TOO_LARGE`, and nobody
+is mailed.
+
 The output lists the addresses the provider accepted. `delivered` is false when
 the provider only logs mail, which is the development default, so a run never
 claims it reached anyone it did not. A copy the provider refuses fails the step

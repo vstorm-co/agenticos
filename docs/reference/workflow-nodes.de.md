@@ -1126,6 +1126,13 @@ Einstellungen. `to`, `subject` und der Klartext `body` werden eingetippt oder au
 früheren Schritten gebunden, und `reply_to` leitet Antworten an eine andere
 Adresse als die Antwortadresse des Deployments.
 
+`attachments` nimmt bis zu fünf Dateien des Runs, etwa ein PDF, das ein früherer
+Schritt erzeugt hat, oder eine Datei aus einem Formular, und schickt sie mit jeder
+Kopie, zusammen höchstens 10 MB. Sie werden gelesen, bevor etwas reserviert oder
+gesendet wird, mit derselben Prüfung wie bei jedem Datei-Schritt: Eine Datei, die
+der Run nicht lesen darf, scheitert mit `FILE_NOT_FOUND`, mehr als der Schritt
+trägt mit `FILE_TOO_LARGE`, und niemand bekommt eine Mail.
+
 Die Ausgabe nennt die Adressen, die der Anbieter angenommen hat. `delivered` ist
 false, wenn der Anbieter Mail nur protokolliert, was in der Entwicklung der
 Standard ist, damit ein Run nie behauptet, jemanden erreicht zu haben, den er

@@ -7,6 +7,11 @@ another's address. With no SMTP account, it uses the deployment's provider,
 like every mail the platform sends, with the workflow's subject and text in a
 plain template. A reply goes to `reply_to` when the step sets one.
 
+Files of the run - a PDF an earlier step rendered, a form's upload - go with
+every copy as attachments. They are read before anything is reserved or sent,
+through the same check as every file step, so a file the run may not read, or
+more than the step carries, fails it with nobody mailed.
+
 `Completed` means the provider accepted every copy. A provider that only logs
 mail - the development default - accepts it too, and `delivered` says so rather
 than letting a run claim it reached anyone. A copy the provider refuses fails the
@@ -27,14 +32,21 @@ from app.core.config import settings
 from app.core.permissions import AuthContext
 from app.db.session import get_worker_db_context
 from app.services.deployment_settings import DeploymentSettingsService
+from app.services.email.providers.base import EmailAttachment
 from app.services.email.service import EmailKey, get_email_service
 from app.services.organization_secret import OrganizationSecretService
 from app.services.workflow_execution import context
+from app.workflows import files
+from app.workflows.contracts.io import FileRef
 from app.workflows.contracts.results import Completed, Failed, NodeResult, WorkflowError
 
 logger = logging.getLogger(__name__)
 
 MAX_RECIPIENTS = 10
+MAX_ATTACHMENTS = 5
+# All attachments together, below what common mail servers accept once the
+# bytes are base64-encoded (about a third more).
+MAX_ATTACHMENT_BYTES = 10_000_000
 _ALLOWANCE_SECONDS = 3600
 _ALLOWANCE_KEY_PREFIX = "workflow-email:v1"
 
@@ -70,6 +82,11 @@ class EmailSendInput(BaseModel):
     )
     subject: str = Field(min_length=1, max_length=200, pattern=r"^[^\r\n]+$")
     body: str = Field(min_length=1, max_length=50_000, description="Plain text.")
+    attachments: tuple[FileRef, ...] = Field(
+        default=(),
+        max_length=MAX_ATTACHMENTS,
+        description="Files of the run that go with every copy, at most 10 MB together.",
+    )
 
 
 class EmailSendOutput(BaseModel):
@@ -122,6 +139,25 @@ async def _reserve_deliveries(ctx: AuthContext, count: int) -> WorkflowError | N
     return None
 
 
+async def _attachments(refs: tuple[FileRef, ...]) -> list[EmailAttachment] | Failed:
+    """Each file's bytes, under one budget for all of them, named as the run stored it."""
+    remaining = MAX_ATTACHMENT_BYTES
+    loaded: list[EmailAttachment] = []
+    for number, ref in enumerate(refs, start=1):
+        stored = await files.load(ref, max_bytes=remaining)
+        if isinstance(stored, Failed):
+            return stored
+        remaining -= len(stored.data)
+        loaded.append(
+            EmailAttachment(
+                filename=stored.filename or f"attachment-{number}",
+                content=stored.data,
+                mime_type=stored.content_type,
+            )
+        )
+    return loaded
+
+
 async def check_resources(
     db: AsyncSession, ctx: AuthContext, config: BaseModel
 ) -> list[tuple[str, str]]:
@@ -145,6 +181,9 @@ async def handle(config: BaseModel | None, node_input: BaseModel | None) -> Node
             )
         )
     addresses = tuple(dict.fromkeys(node_input.to))
+    attachments = await _attachments(node_input.attachments)
+    if isinstance(attachments, Failed):
+        return attachments
     if isinstance(config, EmailSendConfig) and config.smtp_secret_id is not None:
         async with get_worker_db_context() as db:
             smtp_service = await OrganizationSecretService(db).smtp_email_service(
@@ -175,6 +214,7 @@ async def handle(config: BaseModel | None, node_input: BaseModel | None) -> Node
             to=address,
             context={"subject": node_input.subject, "body": node_input.body, "app_name": app_name},
             reply_to=reply_to,
+            attachments=attachments,
         )
         if not result.accepted:
             return Failed(
