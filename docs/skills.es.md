@@ -1,5 +1,5 @@
 ---
-source_sha: "88ad7926b50e"
+source_sha: "52954e92ccf6"
 ---
 
 # Skills { #skills }
@@ -514,9 +514,12 @@ versión propia, un fork sirve la versión de main de la que partió.
 - Los archivos de un fork son los de la versión de la que se creó. Los archivos se
   editan solo en main y llegan a un fork cuando se pone al día.
 - **Archive** hace que un fork no acepte versiones nuevas. Conserva sus versiones y
-  nunca se borra. Un fork que ningún run ha leído en 30 días se propone para
-  archivar, en la lista de forks y bajo el filtro **To review** de la
-  biblioteca; nada se archiva automáticamente. Una versión anterior de un agent que
+  nunca se borra. Un fork de más de 30 días que ningún run ha leído en ese tiempo
+  y que ningún agent lee, ni en una versión servida ni en su borrador, se propone
+  para archivar, en la lista de forks y bajo el filtro **To review** de la
+  biblioteca; nada se archiva automáticamente. Un fork sin versión propia nunca
+  se propone: sirve su base, y un run registra solo la versión que se le sirvió.
+  Una versión anterior de un agent que
   aún lee un fork archivado no se promueve a ningún entorno: mueve el agent a otra
   versión y promueve la versión que se publica.
 - **Restaurar** recupera un fork archivado con su propio nombre, desde **Forks

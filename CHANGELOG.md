@@ -60,6 +60,12 @@ Two things are versioned separately from this file and worth knowing about:
   viewer may not open shows as its kind alone, such as "a hidden workflow", and
   anything in a member's own space as, for example, "a member's watch".
 
+- Eval suite results, column fills in tables and knowledge-gap misses from eval answers no longer fail with "there is no unique or exclusion constraint matching the ON CONFLICT specification" on a long-lived database connection. PostgreSQL could replan a repeated write without its values after its fifth run, and then no longer recognise the waiting, running or eval-answer index the write yields to.
+
+- Two directory sign-ins at the same moment no longer deadlock when both add or remove memberships in the same organizations: the sync takes each organization's membership in the order of its id.
+
+- A skill's fork list no longer offers to archive a fork that has no version of its own, whose runs are recorded against the base it serves, or one only an agent's draft reads, which archiving refuses. The list and Housekeeping now decide with the same test.
+
 ### Upgrading
 
 - Housekeeping adds migrations `0463_routine_archive` to

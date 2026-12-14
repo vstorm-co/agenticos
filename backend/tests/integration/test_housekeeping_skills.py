@@ -408,6 +408,35 @@ class TestForkUnused:
         assert await _finding(db, base_only.id, "fork_unused") is None
         assert await _finding(db, edited.id, "fork_unused") is not None
 
+    async def test_the_fork_list_offers_exactly_the_forks_housekeeping_suggests(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        """A run through a fork with no version of its own records the base it served."""
+        skill = await _skill(db, tenant)
+        await _loaded(db, tenant, skill, days_ago=1)
+        idle = await _fork(db, tenant, skill)
+        base_only = await _fork(db, tenant, skill, own_version=False)
+        drafted = await _fork(db, tenant, skill)
+        served = await _fork(db, tenant, skill)
+        young = await _fork(db, tenant, skill, created_days=29)
+        await _binding(db, await tenant.agent(created_days=0), skill, drafted)
+        through_base = await _run(db, tenant, await tenant.agent(created_days=0), days_ago=5)
+        through_base.skill_version_ids = [base_only.base_version_id]
+        through_own = await _run(db, tenant, await tenant.agent(created_days=0), days_ago=5)
+        through_own.skill_version_ids = [served.latest_version_id]
+        await db.flush()
+
+        await HousekeepingService(db).compute(tenant.org.id, now=NOW)
+        listed = await SkillVersionService(db).list_forks(tenant.owner, skill.id)
+
+        suggested = {
+            fork.id
+            for fork in (idle, base_only, drafted, served, young)
+            if await _finding(db, fork.id, "fork_unused") is not None
+        }
+        offered = {fork.id for fork in listed.items if fork.archive_candidate}
+        assert suggested == offered == {idle.id}
+
     async def test_a_fork_only_an_archived_agent_serves_is_suggested(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:

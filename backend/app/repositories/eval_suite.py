@@ -5,7 +5,7 @@ from datetime import datetime
 from typing import Any, Literal
 from uuid import UUID
 
-from sqlalchemy import case, delete, func, literal_column, or_, select
+from sqlalchemy import case, delete, func, literal_column, or_, select, text
 from sqlalchemy import update as sql_update
 from sqlalchemy.dialects.postgresql import distinct_on, insert
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -256,7 +256,7 @@ async def add_result(
                 "agent_version_id",
                 literal_column("coalesce(baseline_version_number, -1)"),
             ],
-            index_where=EvalSuiteResult.status == EvalSuiteResultStatus.PENDING.value,
+            index_where=text("status = 'pending'"),
         )
         .returning(EvalSuiteResult.id)
     )

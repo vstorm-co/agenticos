@@ -236,6 +236,32 @@ class TestTheSyncRacingItself:
 
         audit.assert_not_awaited()
 
+    async def test_memberships_are_placed_in_organization_order(self):
+        """Each placement locks its membership, so two sign-ins must take them in one order."""
+        user_id = uuid.uuid4()
+        org_ids = sorted(uuid.uuid4() for _ in range(4))
+        mappings = [
+            MagicMock(organization_id=org_id, role="member", group_id=None)
+            for org_id in reversed(org_ids)
+        ]
+        with (
+            patch(
+                "app.services.directory.sync.directory_mapping_repo.list_matching",
+                new=AsyncMock(return_value=mappings),
+            ),
+            patch("app.services.directory.sync.member_repo") as members,
+            patch("app.services.directory.sync.group_repo") as groups,
+        ):
+            members.get = AsyncMock(return_value=MagicMock(source="manual", role="member"))
+            members.list_for_user_by_source = AsyncMock(return_value=[])
+            groups.list_memberships_in_org = AsyncMock(return_value=[])
+            groups.organizations_with_directory_groups = AsyncMock(return_value=[])
+
+            await DirectorySyncService(_db()).apply(user_id, ["g"], provider="ldap")
+
+        locked = [call.kwargs["organization_id"] for call in members.get.await_args_list]
+        assert locked == org_ids
+
 
 class TestWinningRole:
     def test_a_role_outside_the_catalog_resolves_to_the_least_a_member_holds(self):
