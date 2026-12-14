@@ -91,20 +91,24 @@ async def list_for_organization(
     return [(key, email) for key, email in result.all()]
 
 
-async def live_issued(db: AsyncSession, *, organization_id: UUID, now: datetime) -> list[ApiKey]:
+async def live_issued(
+    db: AsyncSession, *, organization_id: UUID, now: datetime, user_id: UUID | None = None
+) -> list[ApiKey]:
     """Keys people issued that still work and nothing unfinished acts with: not revoked,
     not expired, not the platform's own, not an OAuth client's access token, and not
-    behind queued or running work that would fail if the key stopped working."""
-    result = await db.execute(
-        select(ApiKey).where(
-            ApiKey.organization_id == organization_id,
-            ApiKey.oauth_grant_id.is_(None),
-            ApiKey.internal.is_(False),
-            ApiKey.revoked_at.is_(None),
-            (ApiKey.expires_at.is_(None)) | (ApiKey.expires_at > now),
-            ~_backs_unfinished_run(),
-        )
+    behind queued or running work that would fail if the key stopped working. With
+    `user_id`, only the keys that person issued."""
+    statement = select(ApiKey).where(
+        ApiKey.organization_id == organization_id,
+        ApiKey.oauth_grant_id.is_(None),
+        ApiKey.internal.is_(False),
+        ApiKey.revoked_at.is_(None),
+        (ApiKey.expires_at.is_(None)) | (ApiKey.expires_at > now),
+        ~_backs_unfinished_run(),
     )
+    if user_id is not None:
+        statement = statement.where(ApiKey.user_id == user_id)
+    result = await db.execute(statement)
     return list(result.scalars().all())
 
 

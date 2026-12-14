@@ -95,7 +95,9 @@ async def owned(db: AsyncSession, *, organization_id: UUID, user_id: UUID, now: 
             Watch.archived_at.is_(None),
         )
     )
-    keys = await api_key_repo.live_issued(db, organization_id=organization_id, now=now)
+    keys = await api_key_repo.live_issued(
+        db, organization_id=organization_id, now=now, user_id=user_id
+    )
     return Estate(
         agents=await _all(
             db,
@@ -149,9 +151,7 @@ async def owned(db: AsyncSession, *, organization_id: UUID, user_id: UUID, now: 
             )
             .order_by(McpConnection.name, McpConnection.id),
         ),
-        api_keys=sorted(
-            (key for key in keys if key.user_id == user_id), key=lambda key: (key.name, key.id)
-        ),
+        api_keys=sorted(keys, key=lambda key: (key.name, key.id)),
         personal=(watches or 0) + sum(1 for base in bases if base.scope == KBScope.PERSONAL.value),
     )
 
