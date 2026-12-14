@@ -116,6 +116,7 @@ from app.workflows.contracts.io import (
     FileRef,
     LiteralValue,
     NodeOutputRef,
+    RunSource,
     TableIORef,
     TemplateValue,
     output_refs,
@@ -213,6 +214,13 @@ def _chat_source(run: WorkflowRun) -> context.ChatSource | None:
     ):
         return None
     return context.ChatSource(run.source_conversation_id, run.source_message_id)
+
+
+def _run_source(run: WorkflowRun) -> RunSource | None:
+    """The page the run was started from, from the columns the server wrote at admission."""
+    if run.source_artifact_id is None or run.source_version_number is None:
+        return None
+    return RunSource(page_id=run.source_artifact_id, version=run.source_version_number)
 
 
 def _loop_of(scope_path: ScopePath) -> UUID | None:
@@ -1236,6 +1244,7 @@ async def begin_attempt(
         test_chat_key=_test_chat_key(run, call.graph),
         nested=bool(node_run.scope_path),
         impersonated=run.impersonated,
+        source=_run_source(run),
     )
     return BegunAttempt(
         workflow_run_id=run.id,

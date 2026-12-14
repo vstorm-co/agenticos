@@ -33,6 +33,7 @@ from uuid import UUID
 
 from app.core.permissions import AuthContext
 from app.services.workflow_execution import budget
+from app.workflows.contracts.io import RunSource
 from app.workflows.contracts.script import ScriptResume
 
 
@@ -120,6 +121,9 @@ class DispatchContext:
     impersonated: bool = False
     """Whether an administrator started this run's chain while impersonating its principal -
     `WorkflowRun.impersonated`. An agent step under it carries the fact onto its run."""
+    source: RunSource | None = None
+    """The page the run was started from - `WorkflowRun.source_artifact_id` and
+    `source_version_number`, written by the server, never by the run's input."""
 
 
 @dataclass(slots=True)
