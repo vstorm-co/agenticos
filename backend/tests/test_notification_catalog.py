@@ -62,6 +62,7 @@ class TestContentGate:
             NotificationEventType.CHANNEL_BINDING_REQUESTED: ContentGate.CHANNELS_MANAGE,
             NotificationEventType.HOUSEKEEPING_PAUSE_PLANNED: ContentGate.HOUSEKEEPING_RESOURCE,
             NotificationEventType.HOUSEKEEPING_DIGEST: ContentGate.HOUSEKEEPING_DIGEST,
+            NotificationEventType.HOUSEKEEPING_MEMBER_INACTIVE: ContentGate.HOUSEKEEPING_RESOURCE,
             NotificationEventType.CONTENT_REPORTED: ContentGate.MEMBERS_MANAGE,
             NotificationEventType.TABLE_CELLS_REVIEW: ContentGate.TABLES_VIEW,
         }

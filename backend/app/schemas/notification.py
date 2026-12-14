@@ -172,6 +172,7 @@ _WORDINGS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "housekeeping_pause_called_off": (("resource_kind", "resource_name", "reason"), ()),
     "housekeeping_pause_failed": (("resource_kind", "resource_name"), ()),
     "housekeeping_digest": (("org_name", "count"), ("saving",)),
+    "housekeeping_member_inactive": (("member_name", "days"), ("owned",)),
     "housekeeping_digest_org": (("org_name", "count"), ("saving",)),
     "mcp_server_recovered": (("server_name",), ()),
     "eval_suite_reevaluated": (("suite_name", "agent_name", "previous_verdict", "status"), ()),

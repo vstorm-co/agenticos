@@ -114,6 +114,7 @@ from app.services.housekeeping.history import (
 )
 from app.services.housekeeping.mcp_rules import OUTAGE_WINDOW, checks_per_day
 from app.services.housekeeping.member_estate import act, estate_of, is_theirs
+from app.services.housekeeping.member_rules import MemberInactive
 from app.services.housekeeping.model_rules import AgentExpensiveModel
 from app.services.housekeeping.policy import (
     RULE_TYPES,
@@ -395,7 +396,7 @@ class HousekeepingService:
             else:
                 refreshed += 1
         for (resource_type, resource_id, rule_key), candidate in wanted.items():
-            await housekeeping_repo.add_finding(
+            finding = await housekeeping_repo.add_finding(
                 self.db,
                 organization_id=organization_id,
                 resource_type=resource_type,
@@ -408,6 +409,8 @@ class HousekeepingService:
                 evidence_as_of=evidence_as_of,
                 now=at,
             )
+            if rule_key == MemberInactive.key:
+                await self._tell_member_inactive(finding)
             opened += 1
         await AutoPause(
             self.db,
@@ -1566,6 +1569,24 @@ class HousekeepingService:
             ],
             personal=estate.personal,
         )
+
+    async def _tell_member_inactive(self, finding: HousekeepingFinding) -> None:
+        """Tell those who manage members of a suggestion to review one, as it opens."""
+        days, owned = finding.params.get("days"), finding.params.get("owned")
+        for member in await housekeeping_repo.resources(
+            self.db,
+            organization_id=finding.organization_id,
+            resource_type="member",
+            ids=[finding.resource_id],
+        ):
+            await NotificationService(self.db).housekeeping_member_inactive(
+                organization_id=finding.organization_id,
+                finding_id=finding.id,
+                membership_id=member.id,
+                member_name=housekeeping_repo.resource_name(member),
+                days=days if isinstance(days, int) else 0,
+                owned=owned if isinstance(owned, int) else 0,
+            )
 
     async def _inactive_member(
         self, ctx: AuthContext, membership_id: UUID

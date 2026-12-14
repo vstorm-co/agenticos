@@ -11,11 +11,12 @@ from datetime import timedelta
 
 import pytest
 from pydantic import ValidationError
-from sqlalchemy import update
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import NotFoundError
 from app.core.permissions import AuthContext
+from app.db.models.notification import Notification, NotificationEventType
 from app.db.models.organization import OrganizationMember
 from app.db.models.user import User
 from app.repositories import member_repo
@@ -248,3 +249,79 @@ class TestComingBack:
 
         assert item.resource_name == user.full_name
         assert item.owner is not None and item.owner.user_id == person.user_id
+
+
+class TestTheNotice:
+    async def test_those_who_manage_members_are_told_once_and_never_the_member(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        admin = await tenant.person("admin")
+        builder = await tenant.person("builder")
+        quiet = await tenant.person("admin")
+        member = await _seen(db, quiet, active_days=45)
+        user = await db.get(User, quiet.user_id)
+        assert user is not None
+        user.full_name = "Ada Quiet"
+        await tenant.agent(owner=quiet)
+        await db.flush()
+
+        await HousekeepingService(db).compute(tenant.org.id, now=NOW)
+        await HousekeepingService(db).compute(tenant.org.id, now=NOW)
+
+        notices = (
+            await db.scalars(
+                select(Notification).where(
+                    Notification.event_type
+                    == NotificationEventType.HOUSEKEEPING_MEMBER_INACTIVE.value
+                )
+            )
+        ).all()
+        assert sorted(notice.recipient_user_id for notice in notices) == sorted(
+            [tenant.owner.user_id, admin.user_id]
+        )
+        assert builder.user_id not in {notice.recipient_user_id for notice in notices}
+        notice = notices[0]
+        assert (
+            notice.summary
+            == "Ada Quiet has not been active here for 45 days. Review the 1 item they own."
+        )
+        assert notice.context_url == (f"/housekeeping?item=member:{member.id}&org={tenant.org.id}")
+        assert notice.render_context is not None
+        assert notice.render_context["resource_id"] == str(member.id)
+
+    async def test_a_member_who_owns_nothing_is_named_without_a_count(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        quiet = await tenant.person("member")
+        await _seen(db, quiet, active_days=45)
+
+        await HousekeepingService(db).compute(tenant.org.id, now=NOW)
+
+        [notice] = (
+            await db.scalars(
+                select(Notification).where(
+                    Notification.event_type
+                    == NotificationEventType.HOUSEKEEPING_MEMBER_INACTIVE.value
+                )
+            )
+        ).all()
+        assert notice.summary.endswith("has not been active here for 45 days.")
+
+    async def test_nobody_is_told_when_the_only_one_who_manages_members_is_away(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        await _seen(db, tenant.owner, active_days=45)
+
+        await HousekeepingService(db).compute(tenant.org.id, now=NOW)
+
+        assert ("member", (await _membership(db, tenant.owner)).id, "member_inactive") in (
+            await _open(db, tenant.org)
+        )
+        assert (
+            await db.scalars(
+                select(Notification).where(
+                    Notification.event_type
+                    == NotificationEventType.HOUSEKEEPING_MEMBER_INACTIVE.value
+                )
+            )
+        ).all() == []
