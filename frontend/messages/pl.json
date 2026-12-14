@@ -4399,7 +4399,25 @@
       "undeliveredWindowNoTemplate": "Nie dostarczono: poza 24-godzinnym oknem WhatsAppa i nie ustawiono szablonu późnej odpowiedzi.",
       "undeliveredWindowTemplateFailed": "Nie dostarczono: poza 24-godzinnym oknem WhatsAppa, a szablonu późnej odpowiedzi nie udało się wysłać.",
       "undeliveredOther": "Ta odpowiedź nie została dostarczona.",
-      "surfaceWhatsapp": "WhatsApp"
+      "surfaceWhatsapp": "WhatsApp",
+      "rag": {
+        "title": "RAG",
+        "operation": "Operacja",
+        "all": "Wszystkie operacje",
+        "embedding": "Embeddingi dokumentu",
+        "search_embedding": "Embeddingi wyszukiwania",
+        "image_description": "Opis obrazu",
+        "vision": "Rozpoznawanie strony",
+        "embedding_probe": "Test embeddingów",
+        "query_expansion": "Rozszerzenie zapytania",
+        "query_filters": "Filtry zapytania",
+        "topic_embedding": "Embeddingi tematów",
+        "success": "Zakończono",
+        "empty": "Brak wywołań RAG w tym okresie",
+        "hint": "Tu pojawią się wywołania modeli podczas indeksowania i przeszukiwania bazy wiedzy oraz testów embeddingów.",
+        "loadError": "Nie udało się wczytać aktywności RAG",
+        "truncated": "Część danych przekroczyła limit zapisu wynoszący 16 MiB."
+      }
     },
     "sandboxes": {
       "noAccess": "Brak dostępu do połączeń sandboxów",

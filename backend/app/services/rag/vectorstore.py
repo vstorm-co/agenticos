@@ -42,6 +42,7 @@ from app.repositories import collection_teardown_repo, knowledge_base_repo, rag_
 from app.schemas.rag import RAGDocumentItem, RAGDocumentList
 from app.schemas.token_pricing import TokenPricing
 from app.services.rag._embedding_text import EMBEDDING_TEXT_VERSION, embedding_text
+from app.services.rag.activity import capture_calls
 from app.services.rag.filters import AppScope, RetrievalQuery, RetrievalScope, TenantScope
 from app.services.rag.models import (
     CollectionInfo,
@@ -973,7 +974,10 @@ class PgVectorStore(BaseVectorStore):
         # resolved it; it is stamped on every chunk so the shared runtime table
         # can be scoped per tenant (#1684) and per base (#2537) afterwards.
         embedder, _ = await self._for_collection(collection_name)
-        vectors = await run_blocking_settled(embedder.embed_document, document)
+        async with capture_calls(
+            "embedding", organization_id=scope.tenant, knowledge_base_id=scope.knowledge_base_id
+        ):
+            vectors = await run_blocking_settled(embedder.embed_document, document)
         statement = text(f"""
             INSERT INTO {table} (id, parent_doc_id, content, embedding, metadata)
             VALUES (:id, :parent_doc_id, :content, :embedding, :metadata)
@@ -1070,29 +1074,41 @@ class PgVectorStore(BaseVectorStore):
             return []
         embedder, dim = await self._for_collection(collection_name, query_filter.organization_id)
         overlay_params: dict[str, str] = {}
-        if documents:
-            if any(
-                (doc.embedding_model is not None and doc.embedding_model != embedder.provider.model)
-                or (doc.embedding_dim is not None and doc.embedding_dim != dim)
-                for doc in documents
-            ):
-                assert overlay is not None
-                overlay.failed = True
-                raise ValueError(
-                    "The embedding model changed since the knowledge check was confirmed"
+        async with capture_calls(
+            "search_embedding",
+            organization_id=query_filter.organization_id,
+            knowledge_base_id=query_filter.scope.knowledge_base_id
+            if isinstance(query_filter.scope, (AppScope, TenantScope))
+            else None,
+        ):
+            if documents:
+                if any(
+                    (
+                        doc.embedding_model is not None
+                        and doc.embedding_model != embedder.provider.model
+                    )
+                    or (doc.embedding_dim is not None and doc.embedding_dim != dim)
+                    for doc in documents
+                ):
+                    assert overlay is not None
+                    overlay.failed = True
+                    raise ValueError(
+                        "The embedding model changed since the knowledge check was confirmed"
+                    )
+                vectors = await run_blocking_settled(
+                    embedder.embed_query_and_chunks,
+                    query,
+                    [embedding_text(doc.content, EMBEDDING_TEXT_VERSION) for doc in documents],
                 )
-            vectors = await run_blocking_settled(
-                embedder.embed_query_and_chunks,
-                query,
-                [embedding_text(doc.content, EMBEDDING_TEXT_VERSION) for doc in documents],
-            )
-            if len(vectors) != len(documents) + 1 or any(len(vector) != dim for vector in vectors):
-                assert overlay is not None
-                overlay.failed = True
-                raise ValueError("The knowledge overlay's embedding dimensions do not match")
-            query_vector = vectors[0]
-        else:
-            query_vector = await run_blocking_settled(embedder.embed_query, query)
+                if len(vectors) != len(documents) + 1 or any(
+                    len(vector) != dim for vector in vectors
+                ):
+                    assert overlay is not None
+                    overlay.failed = True
+                    raise ValueError("The knowledge overlay's embedding dimensions do not match")
+                query_vector = vectors[0]
+            else:
+                query_vector = await run_blocking_settled(embedder.embed_query, query)
 
         conjuncts, filter_params = _retrieval_conjuncts(query_filter)
         where_clause = f"WHERE {' AND '.join(conjuncts)}" if conjuncts else ""

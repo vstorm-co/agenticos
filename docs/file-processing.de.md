@@ -1,5 +1,5 @@
 ---
-source_sha: "ef3b84dbfde7"
+source_sha: "9bf64a8e622f"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -569,6 +569,8 @@ Das Datenbankmodell `ChatFile` verfolgt hochgeladene Dateien:
   ziehen, an der er schon hängt.
 
 ## Ingestion von RAG-Dokumenten { #rag-document-ingestion }
+
+Unter [Aktivität → RAG](console.md#activity) erscheint jeder Stapel von Textabschnitten, den das Embedding-Modell erhält, als eine Anfrage. Jede Bildbeschreibung und jede an den visuellen Parser gesendete Seite hat eine eigene Zeile. Eine gespeicherte Beschreibung löst keinen neuen Modellaufruf aus. Die Ansicht zeigt die vom Anbieter gemeldete Nutzung. Die Abrechnung verwendet weiterhin die Daten der Läufe und der Indexierung.
 
 Wenn Dokumente in die RAG-Wissensdatenbank eingelesen werden (über CLI oder API),
 übernimmt eine andere Pipeline das Parsen, Chunken und Einbetten.

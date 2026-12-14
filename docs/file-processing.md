@@ -507,6 +507,8 @@ The `ChatFile` database model tracks uploaded files:
 
 ## RAG document ingestion
 
+In [Activity → RAG](console.md#activity), a batch of chunks sent to the embedding model appears as one request. A picture description or a page sent to a vision parser has its own row. A cached description makes no new model call. Activity shows usage when the provider reports it. The billing totals still come from the run and ingestion records.
+
 When documents are ingested into the RAG knowledge base (via CLI or API), a
 different pipeline handles parsing, chunking, and embedding.
 

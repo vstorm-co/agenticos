@@ -9484,7 +9484,25 @@
       "undeliveredWindowNoTemplate": "Chưa gửi: đã quá khung 24 giờ của WhatsApp và chưa đặt mẫu trả lời muộn.",
       "undeliveredWindowTemplateFailed": "Chưa gửi: đã quá khung 24 giờ của WhatsApp và không gửi được mẫu trả lời muộn.",
       "undeliveredOther": "Câu trả lời này đã không được giải đáp.",
-      "surfaceWhatsapp": "Áp dụng những gì"
+      "surfaceWhatsapp": "Áp dụng những gì",
+      "rag": {
+        "title": "RAG",
+        "operation": "Thao tác",
+        "all": "Tất cả thao tác",
+        "embedding": "Vectơ tài liệu",
+        "search_embedding": "Vectơ tìm kiếm",
+        "image_description": "Mô tả hình ảnh",
+        "vision": "Nhận dạng trang",
+        "embedding_probe": "Kiểm tra mô hình nhúng",
+        "query_expansion": "Mở rộng truy vấn",
+        "query_filters": "Bộ lọc truy vấn",
+        "topic_embedding": "Vectơ chủ đề",
+        "success": "Đã hoàn thành",
+        "empty": "Không có lệnh gọi RAG trong khoảng thời gian này",
+        "hint": "Các lệnh gọi mô hình xuất hiện ở đây khi lập chỉ mục, tìm kiếm trong kho kiến thức hoặc kiểm tra mô hình nhúng.",
+        "loadError": "Không thể tải hoạt động RAG",
+        "truncated": "Một phần dữ liệu vượt quá giới hạn ghi 16 MiB."
+      }
     },
     "sandboxes": {
       "noAccess": "Không có quyền truy cập kết nối sandbox",

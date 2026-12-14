@@ -34,6 +34,7 @@ import anyio.abc
 import httpx
 
 from app.core.office_convert import OfficeConversionError, OfficeConversionTimeout, convert_to_pdf
+from app.services.rag.activity import single_call
 from app.services.rag.config import VISION_IMAGE_FORMATS, VISION_PDF_FORMATS
 from app.services.rag.documents import BaseDocumentParser
 from app.services.rag.models import Document, DocumentPage
@@ -376,64 +377,89 @@ class VisionParser(BaseDocumentParser):
                 }
             ],
         }
-        try:
-            answer = await bounded_request(
-                client,
-                "POST",
-                f"{self.endpoint.base_url}/chat/completions",
-                headers=_headers(self.endpoint),
-                json_body=body,
-                max_bytes=ANSWER_MAX_BYTES,
-                timeout=min(remaining, PAGE_TIMEOUT_SECONDS),
-            )
-        except TimeoutError:
-            raise _unavailable(
-                "timeout", f"The vision model did not answer page {number} in time."
-            ) from None
-        except httpx.HTTPError as exc:
-            raise _unavailable(
-                type(exc).__name__.lower(), "The vision model could not be reached."
-            ) from None
-        status = answer.status
-        if status in (401, 403):
-            message = (
-                "The vision model refused the connection's key. Check it, or replace it on the connection."
-                if self.endpoint.api_key
-                else "The vision model needs a key and the connection has none. Add one to the connection."
-            )
-            raise _refused("key_refused", message, status)
-        if status == 404:
-            raise _refused(
-                "not_found",
-                "The vision server does not serve the connection's model at this address.",
-                status,
-            )
-        if status == 429 or status >= 500:
-            raise _unavailable(
-                "server_error", "The vision model is busy or failing; it will be retried.", status
-            )
-        if status >= 400:
-            raise _refused(
-                "page_refused", f"The vision model refused page {number} (HTTP {status}).", status
-            )
-        if answer.body is None:
-            raise _refused(
-                "too_large", f"The vision model's answer for page {number} was too large to read."
-            )
-        body = answer.json()
-        if _cut_short(body):
-            # A page longer than the server's output limit is the same length on a
-            # retry: refused rather than stored with its end missing (Codex on #3991).
-            raise _refused(
-                "page_cut_short",
-                f"The vision model stopped page {number} at its output limit, so its "
-                "text would be incomplete. Raise the model server's output token limit.",
-            )
-        text = _answer_text(body)
-        if text is None:
-            raise _unavailable(
-                "bad_body", f"The vision model's answer for page {number} was unreadable."
-            )
+        async with single_call(
+            "vision",
+            self.endpoint.model or "",
+            "openai_vision",
+            {
+                "prompt": self.options.prompt,
+                "temperature": 0,
+                "page": number,
+                "image": f"data:image/png;base64,{encoded}",
+            },
+        ) as call:
+            try:
+                answer = await bounded_request(
+                    client,
+                    "POST",
+                    f"{self.endpoint.base_url}/chat/completions",
+                    headers=_headers(self.endpoint),
+                    json_body=body,
+                    max_bytes=ANSWER_MAX_BYTES,
+                    timeout=min(remaining, PAGE_TIMEOUT_SECONDS),
+                )
+            except TimeoutError:
+                raise _unavailable(
+                    "timeout", f"The vision model did not answer page {number} in time."
+                ) from None
+            except httpx.HTTPError as exc:
+                raise _unavailable(
+                    type(exc).__name__.lower(), "The vision model could not be reached."
+                ) from None
+            status = answer.status
+            if status in (401, 403):
+                message = (
+                    "The vision model refused the connection's key. Check it, or replace it on the connection."
+                    if self.endpoint.api_key
+                    else "The vision model needs a key and the connection has none. Add one to the connection."
+                )
+                raise _refused("key_refused", message, status)
+            if status == 404:
+                raise _refused(
+                    "not_found",
+                    "The vision server does not serve the connection's model at this address.",
+                    status,
+                )
+            if status == 429 or status >= 500:
+                raise _unavailable(
+                    "server_error",
+                    "The vision model is busy or failing; it will be retried.",
+                    status,
+                )
+            if status >= 400:
+                raise _refused(
+                    "page_refused",
+                    f"The vision model refused page {number} (HTTP {status}).",
+                    status,
+                )
+            if answer.body is None:
+                raise _refused(
+                    "too_large",
+                    f"The vision model's answer for page {number} was too large to read.",
+                )
+            body = answer.json()
+            if isinstance(body, dict) and isinstance(usage := body.get("usage"), dict):
+                if isinstance(tokens := usage.get("prompt_tokens"), int) and 0 <= tokens < 2**31:
+                    call.input_tokens = tokens
+                if (
+                    isinstance(output := usage.get("completion_tokens"), int)
+                    and 0 <= output < 2**31
+                ):
+                    call.output_tokens = output
+            text = _answer_text(body)
+            call.response = text
+            if _cut_short(body):
+                # A page longer than the server's output limit is the same length on a
+                # retry: refused rather than stored with its end missing (Codex on #3991).
+                raise _refused(
+                    "page_cut_short",
+                    f"The vision model stopped page {number} at its output limit, so its "
+                    "text would be incomplete. Raise the model server's output token limit.",
+                )
+            if text is None:
+                raise _unavailable(
+                    "bad_body", f"The vision model's answer for page {number} was unreadable."
+                )
         return text
 
 

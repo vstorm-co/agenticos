@@ -6049,7 +6049,25 @@
       "approveNeedsItsAdminPerson": "Yalnızca bu çalıştırmanın adına işlem yaptığı kişi, dağıtım yöneticisi olarak oturum açtığında onaylayabilir. Reddedebilirsiniz.",
       "spendOverTimeHint": "Aralıktaki her günün maliyeti; UTC günlerine göre.",
       "outcomes": "Sonuçlar",
-      "outcomeVerdict": "{verdict, select, good {iyi} bad {kötü} other {nötr}}"
+      "outcomeVerdict": "{verdict, select, good {iyi} bad {kötü} other {nötr}}",
+      "rag": {
+        "title": "RAG",
+        "operation": "İşlem",
+        "all": "Tüm işlemler",
+        "embedding": "Belge vektörleri",
+        "search_embedding": "Arama vektörleri",
+        "image_description": "Görsel açıklaması",
+        "vision": "Sayfa tanıma",
+        "embedding_probe": "Vektör modeli testi",
+        "query_expansion": "Sorgu genişletme",
+        "query_filters": "Sorgu filtreleri",
+        "topic_embedding": "Konu vektörleri",
+        "success": "Tamamlandı",
+        "empty": "Bu dönemde RAG çağrısı yok",
+        "hint": "Bilgi tabanını dizine eklerken, arama yaparken veya bir vektör modelini test ederken yapılan model çağrıları burada görünür.",
+        "loadError": "RAG etkinliği yüklenemedi",
+        "truncated": "Verilerin bir kısmı 16 MiB kayıt sınırını aştı."
+      }
     },
     "adminSettingsLayout": {
       "title": "Dağıtım ayarları",

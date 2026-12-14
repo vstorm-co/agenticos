@@ -9523,7 +9523,25 @@
       "undeliveredWindowNoTemplate": "Not delivered: outside WhatsApp's 24-hour window and no late-answer template is set.",
       "undeliveredWindowTemplateFailed": "Not delivered: outside WhatsApp's 24-hour window and the late-answer template could not be sent.",
       "undeliveredOther": "This answer was not delivered.",
-      "surfaceWhatsapp": "WhatsApp"
+      "surfaceWhatsapp": "WhatsApp",
+      "rag": {
+        "title": "RAG",
+        "operation": "Operation",
+        "all": "All operations",
+        "embedding": "Document embeddings",
+        "search_embedding": "Search embeddings",
+        "image_description": "Image description",
+        "vision": "Page recognition",
+        "embedding_probe": "Embedding test",
+        "query_expansion": "Query expansion",
+        "query_filters": "Query filters",
+        "topic_embedding": "Topic embeddings",
+        "success": "Completed",
+        "empty": "No RAG calls in this period",
+        "hint": "Model calls appear here when you index or search a knowledge base, or test an embedding model.",
+        "loadError": "Could not load RAG activity",
+        "truncated": "Part of this exchange exceeded the recording limit of 16 MiB."
+      }
     },
     "sandboxes": {
       "noAccess": "No access to sandbox connections",

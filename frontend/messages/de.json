@@ -8693,7 +8693,25 @@
       "undeliveredWindowNoTemplate": "Nicht zugestellt: außerhalb des 24-Stunden-Fensters von WhatsApp und keine Vorlage für späte Antworten gesetzt.",
       "undeliveredWindowTemplateFailed": "Nicht zugestellt: außerhalb des 24-Stunden-Fensters von WhatsApp, und die Vorlage für späte Antworten konnte nicht gesendet werden.",
       "undeliveredOther": "Diese Antwort wurde nicht zugestellt.",
-      "surfaceWhatsapp": "WhatsApp"
+      "surfaceWhatsapp": "WhatsApp",
+      "rag": {
+        "title": "RAG",
+        "operation": "Vorgang",
+        "all": "Alle Vorgänge",
+        "embedding": "Dokument-Embeddings",
+        "search_embedding": "Such-Embeddings",
+        "image_description": "Bildbeschreibung",
+        "vision": "Seitenerkennung",
+        "embedding_probe": "Embedding-Test",
+        "query_expansion": "Suchanfrage erweitern",
+        "query_filters": "Suchfilter",
+        "topic_embedding": "Themen-Embeddings",
+        "success": "Abgeschlossen",
+        "empty": "Keine RAG-Aufrufe in diesem Zeitraum",
+        "hint": "Hier erscheinen Modellaufrufe beim Indexieren und Durchsuchen einer Wissensdatenbank oder beim Testen eines Embedding-Modells.",
+        "loadError": "RAG-Aktivität konnte nicht geladen werden",
+        "truncated": "Ein Teil der Daten überschritt das Aufzeichnungslimit von 16 MiB."
+      }
     },
     "sandboxes": {
       "noAccess": "Kein Zugriff auf Sandbox-Verbindungen",

@@ -1,5 +1,5 @@
 ---
-source_sha: "ef3b84dbfde7"
+source_sha: "9bf64a8e622f"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -530,6 +530,8 @@ Model bazodanowy `ChatFile` śledzi wgrane pliki:
   z komunikatu, na którym już wisi.
 
 ## Ingestia dokumentów RAG { #rag-document-ingestion }
+
+W widoku [Aktywność → RAG](console.md#activity) jedna paczka fragmentów wysłana do modelu embeddingów to jedno żądanie. Każdy opis obrazu i każda strona wysłana do parsera wizyjnego mają własny wpis. Odczyt zapisanego opisu nie wywołuje modelu. Aktywność pokazuje zużycie, jeśli dostawca je raportuje. Rozliczenia nadal korzystają z zapisów uruchomień i indeksowania.
 
 Kiedy dokumenty są wciągane do bazy wiedzy RAG (przez CLI albo API),
 parsowaniem, dzieleniem na chunki i embedowaniem zajmuje się inny pipeline.

@@ -9407,7 +9407,25 @@
       "surfaceWhatsapp": "WhatsApp",
       "undeliveredOther": "Dit antwoord is niet afgeleverd.",
       "undeliveredWindowNoTemplate": "Niet afgeleverd. Het 24-uursvenster van WhatsApp is gesloten en er is geen sjabloon voor late antwoorden ingesteld.",
-      "undeliveredWindowTemplateFailed": "Niet afgeleverd. Het 24-uursvenster van WhatsApp is gesloten en het bericht met het sjabloon voor late antwoorden kon niet worden verstuurd."
+      "undeliveredWindowTemplateFailed": "Niet afgeleverd. Het 24-uursvenster van WhatsApp is gesloten en het bericht met het sjabloon voor late antwoorden kon niet worden verstuurd.",
+      "rag": {
+        "title": "RAG",
+        "operation": "Bewerking",
+        "all": "Alle bewerkingen",
+        "embedding": "Documentembeddings",
+        "search_embedding": "Zoekembeddings",
+        "image_description": "Afbeeldingsbeschrijving",
+        "vision": "Paginaherkenning",
+        "embedding_probe": "Embeddingtest",
+        "query_expansion": "Zoekopdracht uitbreiden",
+        "query_filters": "Zoekfilters",
+        "topic_embedding": "Onderwerpembeddings",
+        "success": "Voltooid",
+        "empty": "Geen RAG-aanroepen in deze periode",
+        "hint": "Hier staan modelaanroepen voor het indexeren of doorzoeken van een kennisbank en het testen van een embeddingmodel.",
+        "loadError": "Kan RAG-activiteit niet laden",
+        "truncated": "Een deel van de gegevens overschreed de opnamelimiet van 16 MiB."
+      }
     },
     "sandboxes": {
       "noAccess": "Geen toegang tot sandboxkoppelingen",

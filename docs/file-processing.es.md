@@ -1,5 +1,5 @@
 ---
-source_sha: "ef3b84dbfde7"
+source_sha: "9bf64a8e622f"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -547,6 +547,8 @@ El modelo de base de datos `ChatFile` registra los archivos subidos:
   desconocido ni arrancar un adjunto del mensaje del que ya cuelga.
 
 ## Ingesta de documentos RAG { #rag-document-ingestion }
+
+En [Activity → RAG](console.md#activity), cada lote de fragmentos enviado al modelo de embeddings aparece como una solicitud. Cada descripción de imagen y cada página enviada al analizador visual tienen su propia fila. Una descripción en caché no genera una nueva llamada al modelo. La vista muestra el consumo que comunica el proveedor. La facturación sigue usando los registros de ejecución e indexación.
 
 Cuando se ingieren documentos en la base de conocimiento RAG (por CLI o por API),
 una pipeline distinta se encarga del parseo, la fragmentación y los embeddings.
