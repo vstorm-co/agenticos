@@ -13569,6 +13569,16 @@
     "dataSourceWhole": "mọi thứ nó chuyển tiếp",
     "dataSourceInsert": "Chèn dữ liệu từ bước trước vào {field}",
     "dataSourceRead": "Lấy {field} từ bước trước",
+    "messageButtons": {
+      "title": "Nút",
+      "label": "Nhãn nút",
+      "remove": "Xóa nút",
+      "url": "Địa chỉ HTTPS",
+      "choice": "Giá trị trả lời (tùy chọn)",
+      "reply": "Thêm trả lời",
+      "link": "Thêm liên kết",
+      "hint": "Câu trả lời đầu tiên đặt choice. Bước chờ tối đa 24 giờ. Nếu bỏ trống, nhãn sẽ được dùng."
+    },
     "dataSourceClear": "Nhập {field} thay vào đó",
     "dataSourceGone": "Một bước không còn nằm trước bước này",
     "category": {
@@ -13591,6 +13601,7 @@
       "slack": "Slack",
       "mattermost": "Mattermost",
       "telegram": "Telegram",
+      "whatsapp": "WhatsApp",
       "transform": "Biến đổi",
       "model": "Mô hình",
       "mcp": "Máy chủ MCP",

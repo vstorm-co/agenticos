@@ -13493,6 +13493,16 @@
     "dataSourceWhole": "alles wat hij doorgeeft",
     "dataSourceInsert": "Gegevens van een eerdere stap invoegen in {field}",
     "dataSourceRead": "{field} uit een eerdere stap nemen",
+    "messageButtons": {
+      "title": "Knoppen",
+      "label": "Knoptekst",
+      "remove": "Knop verwijderen",
+      "url": "HTTPS-adres",
+      "choice": "Antwoordwaarde (optioneel)",
+      "reply": "Antwoord toevoegen",
+      "link": "Link toevoegen",
+      "hint": "Het eerste antwoord bepaalt choice. De stap wacht maximaal 24 uur. Zonder waarde geldt de knoptekst."
+    },
     "dataSourceClear": "In plaats daarvan {field} typen",
     "dataSourceGone": "Een stap die niet meer voor deze komt",
     "category": {
@@ -13515,6 +13525,7 @@
       "slack": "Slack",
       "mattermost": "Mattermost",
       "telegram": "Telegram",
+      "whatsapp": "WhatsApp",
       "transform": "Transformeren",
       "model": "Modellen",
       "mcp": "MCP-servers",

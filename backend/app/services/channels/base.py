@@ -518,6 +518,7 @@ class ChannelChoice:
     value: str
     style: str | None = None
     """`primary` or `danger` where a platform colours buttons, `None` for neither."""
+    url: str | None = None
 
 
 @dataclass

@@ -47,7 +47,7 @@ from app.services.channels.whatsapp_graph import (
     WhatsAppWindowUnavailable,
     is_template_refusal,
 )
-from app.services.channels.whatsapp_interactive import plan_interactive
+from app.services.channels.whatsapp_interactive import plan_interactive, shorten
 from app.services.channels.whatsapp_payload import verify_signature
 from app.services.channels.whatsapp_window import fits, flatten, preview
 from app.services.transcription import MAX_BYTES as TRANSCRIPTION_MAX_BYTES
@@ -164,6 +164,10 @@ class WhatsAppAdapter(ChannelAdapter):
                 raise
             await self._close_window(creds, msg.platform_chat_id, at=attempted)
             await self._send_late(creds, msg, refused_by_meta=True)
+
+    async def window_open(self, bot_token: str, chat_id: str) -> bool:
+        """Workflow sends require a known customer and a confirmed open window."""
+        return await self._window_state(WhatsAppCredentials.decode(bot_token), chat_id) is True
 
     async def _window_state(self, creds: WhatsAppCredentials, chat_id: str) -> bool | None:
         """Whether the window is open; `None` when nothing is recorded or it cannot be read.
@@ -545,10 +549,42 @@ class WhatsAppAdapter(ChannelAdapter):
         creds = WhatsAppCredentials.decode(bot_token)
         if await self._window_state(creds, prompt.platform_chat_id) is False:
             await self._hold_prompt(creds, prompt, refused_by_meta=False)
-        plan = plan_interactive(to_whatsapp(prompt.text).strip(), prompt.choices)
+        links = [choice for choice in prompt.choices if choice.url]
+        replies = [choice for choice in prompt.choices if not choice.url]
+        body = to_whatsapp(prompt.text).strip()
+        plan = plan_interactive(body, replies)
         self._stop_typing((creds.bot_id, prompt.platform_chat_id))
         attempted = _now().replace(microsecond=0)
         try:
+            # Meta gives each URL its own interactive message.
+            for index, link in enumerate(links):
+                text = link.label
+                if not replies and not index:
+                    if utf16_units(body) > 1024:
+                        await self._send_text(
+                            creds, prompt.platform_chat_id, body, None, prompt.run_id
+                        )
+                    else:
+                        text = body
+                await self._graph.send_interactive(
+                    creds,
+                    recipient=prompt.platform_chat_id,
+                    interactive={
+                        "type": "cta_url",
+                        "body": {"text": text or link.label},
+                        "action": {
+                            "name": "cta_url",
+                            "parameters": {
+                                "display_text": shorten(link.label, 20),
+                                "url": link.url,
+                            },
+                        },
+                    },
+                    callback=prompt.run_id,
+                )
+            if links and not replies:
+                await self._record_sent(creds)
+                return
             if plan is None:
                 # The base class's text list, sent here: a refusal as outside the window
                 # must hold the run as a prompt, not as an answer (`send_message`).
@@ -578,7 +614,7 @@ class WhatsAppAdapter(ChannelAdapter):
                 callback=prompt.run_id,
             )
         except WhatsAppTokenRefused:
-            if plan is not None:  # `_send_now` has recorded it for the text list
+            if links or plan is not None:  # `_send_now` has recorded it for the text list
                 await connection_state.record_down(creds.bot_id, TOKEN_REFUSED)
             raise
         except WhatsAppGraphError as failure:

@@ -14424,6 +14424,16 @@
     "dataSourceWhole": "wszystko, co przekazuje",
     "dataSourceInsert": "Wstaw do pola {field} dane z wcześniejszego kroku",
     "dataSourceRead": "Weź {field} z wcześniejszego kroku",
+    "messageButtons": {
+      "title": "Przyciski",
+      "label": "Etykieta",
+      "remove": "Usuń przycisk",
+      "url": "Adres HTTPS",
+      "choice": "Wartość odpowiedzi (opcjonalna)",
+      "reply": "Dodaj odpowiedź",
+      "link": "Dodaj link",
+      "hint": "Pierwsza odpowiedź ustawia choice. Krok czeka do 24 godzin. Bez wartości używa etykiety."
+    },
     "dataSourceClear": "Zamiast tego wpisz {field}",
     "dataSourceGone": "Krok, który nie jest już przed tym",
     "category": {
@@ -14446,6 +14456,7 @@
       "slack": "Slack",
       "mattermost": "Mattermost",
       "telegram": "Telegram",
+      "whatsapp": "WhatsApp",
       "transform": "Przekształcenia",
       "model": "Modele",
       "mcp": "Serwery MCP",
