@@ -16,11 +16,12 @@ const mutateAsync = vi.fn();
 const success = vi.fn();
 const failure = vi.fn();
 const dismissAsync = vi.fn();
+const dismissQuietly = vi.fn();
 
 vi.mock("@/hooks/use-acting-credentials", () => ({
   useActingCredentials: () => useActingCredentialsMock(),
   useRevokeActingCredentials: () => ({ mutateAsync, isPending: false }),
-  useDismissCredentialReview: () => ({ mutateAsync: dismissAsync }),
+  useDismissCredentialReview: () => ({ mutateAsync: dismissAsync, mutate: dismissQuietly }),
 }));
 vi.mock("sonner", () => ({
   toast: { success: (m: string) => success(m), error: (m: string) => failure(m) },
@@ -152,12 +153,22 @@ describe("CredentialReviewPrompt", () => {
     expect(useActingCredentialsMock).not.toHaveBeenCalled();
   });
 
-  it("shows nothing once nothing acts as the person", () => {
+  it("shows nothing once nothing acts as the person, and settles the review", () => {
     reviewing();
-    useActingCredentialsMock.mockReturnValue({ data: { items: [], total: 0 } });
+    useActingCredentialsMock.mockReturnValue({ data: { items: [], total: 0 }, isSuccess: true });
     render(<CredentialReviewPrompt />);
 
     expect(screen.queryByRole("dialog")).toBeNull();
+    expect(dismissQuietly).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves the review open while the list is still loading", () => {
+    reviewing();
+    useActingCredentialsMock.mockReturnValue({ isLoading: true });
+    render(<CredentialReviewPrompt />);
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(dismissQuietly).not.toHaveBeenCalled();
   });
 
   it("names what still acts as the person, and keeps it on their word", async () => {

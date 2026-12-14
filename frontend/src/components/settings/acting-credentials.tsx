@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -174,6 +174,12 @@ function CredentialReview() {
   const dismiss = useDismissCredentialReview();
   const [closed, setClosed] = useState(false);
   const items = credentials.data?.items ?? [];
+  const nothingLeft = credentials.isSuccess && items.length === 0;
+  const settle = dismiss.mutate;
+  // Revoked one by one since the change: there is nothing left to review.
+  useEffect(() => {
+    if (nothingLeft) settle();
+  }, [nothingLeft, settle]);
   if (closed || items.length === 0) return null;
 
   const keep = async () => {

@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api-client";
 import { qk } from "@/lib/query-keys";
 import { useAuthStore } from "@/stores/auth-store";
+import type { User } from "@/types";
 import type { ActingCredentialList, CredentialsRevoked } from "@/types/credentials";
 
 /** What acts as the signed-in person without a session, in every organization. */
@@ -43,4 +44,27 @@ export function useDismissCredentialReview() {
     mutationFn: () => apiClient.post<void>("/users/me/credentials/review/dismiss"),
     onSuccess: closeCredentialReview,
   });
+}
+
+/**
+ * Settle the console after the person changed their password: drop every cached
+ * read when the change revoked what acts as them, or read back whether it left a
+ * review open, which the layout then shows.
+ */
+export function useAfterPasswordChange() {
+  const queryClient = useQueryClient();
+  return async (revoked: boolean) => {
+    if (revoked) {
+      closeCredentialReview();
+      await queryClient.invalidateQueries();
+      return;
+    }
+    try {
+      const me = await apiClient.get<User>("/users/me");
+      const { user, setUser } = useAuthStore.getState();
+      if (user) setUser({ ...user, credential_review_at: me.credential_review_at ?? null });
+    } catch {
+      // The password did change; the review opens with the next read of the account.
+    }
+  };
 }

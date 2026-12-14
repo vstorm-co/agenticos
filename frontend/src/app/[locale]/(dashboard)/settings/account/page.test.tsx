@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { toast } from "sonner";
@@ -61,6 +62,17 @@ beforeEach(() => {
   useAuthStore.setState({ user: null });
 });
 
+let queryClient: QueryClient;
+
+function renderPage() {
+  queryClient = new QueryClient();
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <AccountSettingsPage />
+    </QueryClientProvider>,
+  );
+}
+
 /** The password form stays a one-line row until somebody asks to change it. */
 function openPasswordForm() {
   fireEvent.click(screen.getByRole("button", { name: "Change password" }));
@@ -76,7 +88,7 @@ function fill(next: string, confirmation = next) {
 
 describe("account security form", () => {
   it("leads with two-step verification, the password and sessions, and folds the rest", () => {
-    render(<AccountSettingsPage />);
+    renderPage();
     expect(screen.getByText("Session list")).toBeVisible();
     expect(screen.getByText("Authenticator settings")).toBeVisible();
     expect(screen.queryByLabelText("Current password")).toBeNull();
@@ -102,7 +114,7 @@ describe("account security form", () => {
 
   it("does not allow authenticator management during impersonation", () => {
     auth.impersonation = true;
-    render(<AccountSettingsPage />);
+    renderPage();
     expect(screen.queryByText("Authenticator settings")).not.toBeInTheDocument();
   });
 
@@ -110,7 +122,7 @@ describe("account security form", () => {
     ["short", "short"],
     ["new-secret", "different-secret"],
   ])("refuses invalid password pair %s", async (next, confirmation) => {
-    render(<AccountSettingsPage />);
+    renderPage();
     openPasswordForm();
     fill(next, confirmation);
     fireEvent.click(screen.getByRole("button", { name: "Update password" }));
@@ -120,7 +132,7 @@ describe("account security form", () => {
 
   it("submits its form once and closes it, cleared, only on success", async () => {
     vi.mocked(apiClient.post).mockResolvedValue({});
-    const { container } = render(<AccountSettingsPage />);
+    const { container } = renderPage();
     openPasswordForm();
     fill("new-secret");
     const form = container.querySelector("form");
@@ -142,7 +154,7 @@ describe("account security form", () => {
 
   it("retains the draft after a failed password update", async () => {
     vi.mocked(apiClient.post).mockRejectedValue(new Error("offline"));
-    render(<AccountSettingsPage />);
+    renderPage();
     openPasswordForm();
     fill("new-secret");
     fireEvent.click(screen.getByRole("button", { name: "Update password" }));
@@ -155,7 +167,7 @@ describe("account security form", () => {
     useAuthStore.setState({ user });
     vi.mocked(apiClient.post).mockResolvedValue({});
     vi.mocked(apiClient.get).mockResolvedValue({ credential_review_at: "2026-12-14T10:00:00Z" });
-    render(<AccountSettingsPage />);
+    renderPage();
     openPasswordForm();
     expect(screen.getByRole("checkbox", { name: "Also revoke" })).not.toBeChecked();
     fill("new-secret");
@@ -170,7 +182,8 @@ describe("account security form", () => {
 
   it("revokes what acts as the person in the same change when they choose it", async () => {
     vi.mocked(apiClient.post).mockResolvedValue({});
-    render(<AccountSettingsPage />);
+    renderPage();
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
     openPasswordForm();
     fill("new-secret");
     fireEvent.click(screen.getByRole("checkbox", { name: "Also revoke" }));
@@ -189,11 +202,27 @@ describe("account security form", () => {
       ),
     );
     expect(apiClient.get).not.toHaveBeenCalled();
+    await waitFor(() => expect(invalidate).toHaveBeenCalledWith());
+  });
+
+  it("does not call a changed password a failure when reading the account back fails", async () => {
+    useAuthStore.setState({ user: { id: "u1", email: "ada@example.com" } as User });
+    vi.mocked(apiClient.post).mockResolvedValue({});
+    vi.mocked(apiClient.get).mockRejectedValue(new Error("offline"));
+    renderPage();
+    openPasswordForm();
+    fill("new-secret");
+    fireEvent.click(screen.getByRole("button", { name: "Update password" }));
+
+    await waitFor(() => expect(apiClient.get).toHaveBeenCalledWith("/users/me"));
+    expect(toast.success).toHaveBeenCalledWith("Password updated");
+    expect(toast.error).not.toHaveBeenCalled();
+    expect(useAuthStore.getState().user?.credential_review_at).toBeUndefined();
   });
 
   it("does not offer the choice to an administrator acting as the person", () => {
     auth.impersonation = true;
-    render(<AccountSettingsPage />);
+    renderPage();
     openPasswordForm();
     expect(screen.getByRole("checkbox", { name: "Also revoke" })).toBeDisabled();
   });

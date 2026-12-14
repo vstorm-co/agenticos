@@ -36,8 +36,7 @@ import { PreConfirmationReview } from "@/components/settings/pre-confirmation-re
 import { TotpSettings } from "@/components/settings/totp-settings";
 import { SectionCard, SettingsFold } from "@/components/settings/settings-section";
 import { useAuth } from "@/hooks";
-import { useAuthStore } from "@/stores/auth-store";
-import type { User } from "@/types";
+import { useAfterPasswordChange } from "@/hooks/use-acting-credentials";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { useTranslations } from "next-intl";
 
@@ -55,6 +54,7 @@ export default function AccountSettingsPage() {
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [revokeCredentials, setRevokeCredentials] = useState(false);
+  const afterPasswordChange = useAfterPasswordChange();
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
@@ -74,29 +74,21 @@ export default function AccountSettingsPage() {
         new_password: newPassword,
         revoke_credentials: revokeCredentials,
       });
-      toast.success(revokeCredentials ? tc("passwordChangedAndRevoked") : t("passwordUpdated"));
-      setCurrentPassword("");
-      setChangingPassword(false);
-      setNewPassword("");
-      setConfirmPassword("");
-      setRevokeCredentials(false);
-      if (!revokeCredentials) {
-        // What the change left acting as the person is shown by the console's layout.
-        const me = await apiClient.get<User>("/users/me");
-        const current = useAuthStore.getState().user;
-        if (current) {
-          useAuthStore
-            .getState()
-            .setUser({ ...current, credential_review_at: me.credential_review_at ?? null });
-        }
-      }
     } catch (err) {
       toast.error(
         err instanceof ApiError ? getErrorMessage(err, tErrors) : t("failedUpdatePassword"),
       );
+      return;
     } finally {
       setSaving(false);
     }
+    toast.success(revokeCredentials ? tc("passwordChangedAndRevoked") : t("passwordUpdated"));
+    setCurrentPassword("");
+    setChangingPassword(false);
+    setNewPassword("");
+    setConfirmPassword("");
+    setRevokeCredentials(false);
+    await afterPasswordChange(revokeCredentials);
   };
 
   const handleDeleteAccount = async () => {
