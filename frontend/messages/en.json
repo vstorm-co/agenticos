@@ -7135,6 +7135,10 @@
         "title": "Choose your organization",
         "body": "The name here is the organization you're working in. Open the menu to switch organizations, manage them or create another. Agents, knowledge and activity follow your selection."
       },
+      "my-status": {
+        "title": "Your status",
+        "body": "Open this menu to set Focus or Away until a time, with a line of text if you like. Colleagues see it on your face, Focus keeps mention notifications quiet, and “Show meetings from my calendar” decides whether they see you in a meeting."
+      },
       "workflow-run-id": {
         "title": "Identify this run",
         "body": "Copy the full run ID to look up this run in logs or share it with someone on your team."

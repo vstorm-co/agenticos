@@ -61,6 +61,7 @@ export function SidebarUser({ compact = false }: { compact?: boolean }) {
         <DropdownMenuTrigger asChild>
           <button
             type="button"
+            data-tour="my-status"
             aria-label={compact ? user.full_name || user.email : undefined}
             title={compact ? user.email : undefined}
             className={cn(

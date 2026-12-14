@@ -9352,6 +9352,10 @@
         "title": "Wybierz swoją organizację",
         "body": "Ta nazwa wskazuje organizację, w której pracujesz. Otwórz menu, aby zmienić organizację, zarządzać organizacjami lub utworzyć nową. Agenty, wiedza i aktywność zmieniają się wraz z wyborem."
       },
+      "my-status": {
+        "title": "Twój status",
+        "body": "Otwórz to menu, aby ustawić Skupienie lub Nieobecność do wybranej godziny, z krótkim opisem, jeśli chcesz. Inni widzą status przy Twoim awatarze, Skupienie wycisza powiadomienia o wzmiankach, a „Pokazuj spotkania z mojego kalendarza” decyduje, czy widzą Cię na spotkaniu."
+      },
       "workflow-run-id": {
         "title": "Identyfikacja runu",
         "body": "Skopiuj pełne ID runu, aby znaleźć go w logach lub udostępnić zespołowi."

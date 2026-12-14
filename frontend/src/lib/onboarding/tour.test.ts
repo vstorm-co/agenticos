@@ -784,6 +784,17 @@ describe("every step's copy", () => {
   });
 });
 
+describe("the Status stop (#3902)", () => {
+  it("shows where a member sets Focus or Away, on the dashboard's help tour like the other sidebar controls", () => {
+    const step = TOUR_STEPS.find((s) => s.id === "my-status");
+
+    // Optional like the organization switcher: the phone's drawer may be closed.
+    expect(step).toMatchObject({ page: ROUTES.DASHBOARD, target: "my-status", optional: true });
+    expect(step?.permission).toBeUndefined();
+    expect(step?.inTour).toBeFalsy();
+  });
+});
+
 describe("voice call stops (#54)", () => {
   it("spotlights the composer's call button, optionally, because readiness loads late", () => {
     const step = TOUR_STEPS.find((s) => s.id === "chat-voice-call");

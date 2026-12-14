@@ -6803,6 +6803,10 @@
         "title": "Choisir votre organisation",
         "body": "Le nom affiché ici est l’organisation dans laquelle vous travaillez. Ouvrez le menu pour changer d’organisation, les gérer ou en créer une autre. Les agents, les connaissances et l’activité suivent votre sélection."
       },
+      "my-status": {
+        "title": "Votre statut",
+        "body": "Ouvrez ce menu pour passer en Concentration ou Absent jusqu’à une heure donnée, avec une courte note si vous le souhaitez. Vos collègues le voient sur votre avatar, Concentration rend les notifications de mention silencieuses, et « Afficher les réunions de mon agenda » décide s’ils vous voient en réunion."
+      },
       "workflow-run-id": {
         "title": "Identifier ce run",
         "body": "Copiez l’ID complet du run pour le retrouver dans les logs ou le communiquer à votre équipe."

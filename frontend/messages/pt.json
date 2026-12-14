@@ -6999,6 +6999,10 @@
         "title": "Escolha sua organização",
         "body": "O nome aqui é a organização em que você está trabalhando. Abra o menu para trocar de organização, gerenciá-las ou criar outra. Agentes, base de conhecimento e atividade seguem a sua seleção."
       },
+      "my-status": {
+        "title": "Seu status",
+        "body": "Abra este menu para definir Foco ou Ausente até um horário, com uma nota curta se quiser. Seus colegas o veem no seu avatar, o Foco silencia as notificações de menções e “Mostrar reuniões da minha agenda” decide se eles veem você em reunião."
+      },
       "workflow-run-id": {
         "title": "Identificar esta execução",
         "body": "Copie o ID completo da execução para encontrá-la nos registros ou compartilhá-la com sua equipe."

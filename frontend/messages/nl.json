@@ -6999,6 +6999,10 @@
         "title": "Kies je organisatie",
         "body": "De naam hier is de organisatie waarin je werkt. Open het menu om van organisatie te wisselen, ze te beheren of er nog een aan te maken. Agents, kennis en activiteit volgen je keuze."
       },
+      "my-status": {
+        "title": "Je status",
+        "body": "Open dit menu om Focus of Afwezig tot een tijdstip in te stellen, met een korte notitie als je wilt. Collega’s zien hem bij je avatar, Focus maakt meldingen van vermeldingen stil, en ‘Vergaderingen uit mijn agenda tonen’ bepaalt of ze zien dat je in een vergadering zit."
+      },
       "workflow-run-id": {
         "title": "Deze run identificeren",
         "body": "Kopieer de volledige run-ID om deze run in de logs terug te vinden of met je team te delen."

@@ -6943,6 +6943,10 @@
         "title": "Wählen Sie Ihre Organisation",
         "body": "Der Name zeigt die Organisation, in der Sie arbeiten. Öffnen Sie das Menü, um die Organisation zu wechseln, Organisationen zu verwalten oder eine neue anzulegen. Agents, Wissen und Aktivität folgen Ihrer Auswahl."
       },
+      "my-status": {
+        "title": "Ihr Status",
+        "body": "Öffnen Sie dieses Menü, um Fokus oder Abwesend bis zu einer Uhrzeit festzulegen, auf Wunsch mit einer kurzen Notiz. Andere sehen ihn an Ihrem Profilbild, Fokus stellt Benachrichtigungen über Erwähnungen stumm, und „Besprechungen aus meinem Kalender zeigen“ entscheidet, ob man Sie in einer Besprechung sieht."
+      },
       "workflow-run-id": {
         "title": "Diesen Run identifizieren",
         "body": "Kopiere die vollständige Run-ID, um den Run in Logs zu finden oder im Team zu teilen."

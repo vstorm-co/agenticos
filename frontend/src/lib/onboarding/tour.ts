@@ -412,6 +412,9 @@ export const TOUR_STEPS: readonly TourStep[] = [
     target: "organization-switcher",
     optional: true,
   },
+  // Where Focus, Away and the calendar switch are set: the account button at the
+  // foot of the sidebar, optional for the same reason (#3902).
+  { id: "my-status", page: ROUTES.DASHBOARD, target: "my-status", optional: true },
   { id: "dashboard-filters", page: ROUTES.DASHBOARD, target: "dashboard-filters", inTour: true },
   // "?"-only: arranging the dashboard is detail the exhaustive walk covers, not a
   // first-run essential. Ungated — the layout is the reader's own, not org-scoped.

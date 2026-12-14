@@ -121,6 +121,15 @@ describe("SidebarUser", () => {
     expect(screen.getByRole("button")).toHaveAttribute("aria-haspopup", "menu");
   });
 
+  it("is where the help tour points to set a status", () => {
+    // The dashboard's "?" tour shows where Focus and Away are set (#3902).
+    currentUser.mockReturnValue(OWNER);
+
+    render(<SidebarUser />);
+
+    expect(screen.getByRole("button")).toHaveAttribute("data-tour", "my-status");
+  });
+
   it("renders nothing while the session is still being checked", () => {
     // `AuthGuard` holds the page back until /auth/me answers, so a missing user
     // is that moment - not a signed-out visitor to offer a login button to. An

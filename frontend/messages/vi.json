@@ -7060,6 +7060,10 @@
         "title": "Chọn tổ chức của bạn",
         "body": "Tên ở đây là tổ chức bạn đang làm việc. Mở menu để chuyển tổ chức, quản lý chúng hoặc tạo thêm. Agent, tri thức và hoạt động theo lựa chọn của bạn."
       },
+      "my-status": {
+        "title": "Trạng thái của bạn",
+        "body": "Mở menu này để đặt Tập trung hoặc Vắng mặt đến một thời điểm, kèm một ghi chú ngắn nếu muốn. Đồng nghiệp thấy trạng thái trên ảnh đại diện của bạn, Tập trung làm im lặng thông báo nhắc đến bạn, và “Hiển thị cuộc họp từ lịch của tôi” quyết định họ có thấy bạn đang họp hay không."
+      },
       "workflow-run-id": {
         "title": "Nhận diện run này",
         "body": "Sao chép ID đầy đủ để tìm run này trong nhật ký hoặc chia sẻ với nhóm."

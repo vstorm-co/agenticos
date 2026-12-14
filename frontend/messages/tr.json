@@ -10702,6 +10702,10 @@
         "title": "Gelişmelerden haberdar olun",
         "body": "Başarısız bir run, onayınızı bekleyen bir işlem, tükenmek üzere olan budget veya dağıtım yöneticisinden gelen bir mesaj burada görünür. Ayarlar’da kapatabildiğiniz bildirim türleri için uygulama içi ve e-posta seçenekleri bulunur."
       },
+      "my-status": {
+        "title": "Durumunuz",
+        "body": "Odak veya Uzakta durumunu bir saate kadar, isterseniz kısa bir notla ayarlamak için bu menüyü açın. İş arkadaşlarınız bunu avatarınızda görür, Odak bahsedilme bildirimlerini sessize alır ve “Takvimimdeki toplantıları göster” sizi toplantıda görüp görmeyeceklerini belirler."
+      },
       "org-assistant": {
         "title": "AI Architect",
         "body": "Kuruluşun AI Architect asistanını açın veya kapatın. Modelini, talimatlarını ve bilgisini diğer aracılar gibi Agent'lar bölümünden düzenleyin."
