@@ -32270,7 +32270,15 @@
     "cancel": "Cancel",
     "revoked": "{count, plural, =0 {Nothing to revoke} =1 {Revoked 1 credential} other {Revoked # credentials}}",
     "failedRevoke": "Couldn't revoke them. Try again.",
-    "failedLoad": "Couldn't load what acts as you."
+    "failedLoad": "Couldn't load what acts as you.",
+    "alsoRevoke": "Also revoke everything that acts as me",
+    "alsoRevokeHint": "API keys, connected applications, linked chat accounts and the signing secrets of routines and workflow webhooks stop working, in every organization.",
+    "passwordChangedAndRevoked": "Password updated. Everything that acted as you was revoked.",
+    "passwordResetAndRevoked": "Password reset. Everything that acted as you was revoked.",
+    "reviewTitle": "Your password changed. These can still act as you",
+    "reviewDescription": "Changing the password ended your sessions, not these. If you don't recognise one of them, revoke them all.",
+    "keep": "Keep them",
+    "failedDismiss": "Couldn't close this. Try again."
   },
   "housekeeping": {
     "reasons": {

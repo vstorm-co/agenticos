@@ -1,5 +1,5 @@
 ---
-source_sha: "0e6923fe51c0"
+source_sha: "2ce8569397ae"
 ---
 
 # La API HTTP { #the-http-api }
@@ -198,7 +198,16 @@ siguen funcionando. `GET /api/v1/users/me/credentials` las enumera en todas las
 organizaciones, y `POST /api/v1/users/me/credentials/revoke` las termina juntas.
 Solo se revocan mediante esa acción explícita. Cambiar la contraseña
 (`POST /auth/password/change`) o restablecerla (`POST /auth/password-reset/confirm`)
-termina las sesiones existentes y conserva estas integraciones.
+termina las sesiones existentes y conserva estas integraciones, salvo que la
+solicitud indique `"revoke_credentials": true`, que las revoca en la misma
+transacción.
+
+Cuando un cambio o restablecimiento las conserva, la cuenta recibe
+`credential_review_at` y la consola muestra a la persona, una sola vez, lo que sigue
+actuando como ella, con **Revocar todo**.
+`POST /api/v1/users/me/credentials/review/dismiss` las conserva y lo borra. Revocarlas
+también lo borra. Un administrador que actúa como la persona no puede revocarlas
+mediante un cambio de contraseña ni cerrar esa revisión.
 
 El secreto reemplazado de una rutina no se
 muestra a nadie: rótalo otra vez para leer uno que pegar en el emisor. Los webhooks

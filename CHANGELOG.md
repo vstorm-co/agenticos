@@ -49,6 +49,11 @@ Two things are versioned separately from this file and worth knowing about:
     who is also notified. The member's card lists what they own and marks what others
     still use, and **Wind down** archives, pauses or revokes the rest in one step, with
     Undo. The Members tab marks the member, and the threshold is set beside the others.
+- **Changing or resetting your password can also revoke everything that acts as
+  you.** An unticked **Also revoke everything that acts as me** in both forms ends API
+  keys, connected applications, chat accounts and automation secrets in every
+  organization, in the same request. A change that keeps them shows you once what
+  still acts as you, with **Revoke all**. See [the API](docs/api.md).
 
 ### Changed
 
@@ -72,6 +77,9 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Upgrading
 
+- `0483_credential_review` adds a nullable `users.credential_review_at` column. It is
+  null for every existing account, so nobody is shown the review until their next
+  password change or reset.
 - Housekeeping adds migrations `0463_routine_archive` to
   `0482_housekeeping_detail_indexes`. `0464_resource_last_uses` backfills each
   resource's last use by reading the run, search, tool-call and channel history once.

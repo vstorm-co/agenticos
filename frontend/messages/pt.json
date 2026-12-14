@@ -32154,7 +32154,15 @@
     "cancel": "Cancelar",
     "revoked": "{count, plural, =0 {Nada para revogar} =1 {1 credencial revogada} other {# credenciais revogadas}}",
     "failedRevoke": "Não foi possível revogá-las. Tente novamente.",
-    "failedLoad": "Não foi possível carregar o que age em seu nome."
+    "failedLoad": "Não foi possível carregar o que age em seu nome.",
+    "alsoRevoke": "Revogar também tudo o que age em meu nome",
+    "alsoRevokeHint": "As chaves de API, as aplicações ligadas, as contas de chat associadas e os segredos de assinatura de rotinas e webhooks de fluxos deixam de funcionar, em todas as organizações.",
+    "passwordChangedAndRevoked": "Palavra-passe atualizada. Tudo o que agia em seu nome foi revogado.",
+    "passwordResetAndRevoked": "Palavra-passe redefinida. Tudo o que agia em seu nome foi revogado.",
+    "reviewTitle": "A sua palavra-passe mudou. Estes ainda podem agir em seu nome",
+    "reviewDescription": "Mudar a palavra-passe terminou as suas sessões, não isto. Se não reconhecer algum, revogue tudo.",
+    "keep": "Manter",
+    "failedDismiss": "Não foi possível fechar. Tente novamente."
   },
   "housekeeping": {
     "reasons": {

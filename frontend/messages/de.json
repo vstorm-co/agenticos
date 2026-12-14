@@ -31584,7 +31584,15 @@
     "cancel": "Abbrechen",
     "revoked": "{count, plural, =0 {Nichts zu widerrufen} =1 {1 Zugangsdaten widerrufen} other {# Zugangsdaten widerrufen}}",
     "failedRevoke": "Widerrufen fehlgeschlagen. Versuchen Sie es erneut.",
-    "failedLoad": "Konnte nicht laden, was in Ihrem Namen handelt."
+    "failedLoad": "Konnte nicht laden, was in Ihrem Namen handelt.",
+    "alsoRevoke": "Auch alles widerrufen, was in meinem Namen handelt",
+    "alsoRevokeHint": "API-Schlüssel, verbundene Anwendungen, verknüpfte Chat-Konten und die Signaturgeheimnisse von Routinen und Workflow-Webhooks funktionieren in keiner Organisation mehr.",
+    "passwordChangedAndRevoked": "Passwort geändert. Alles, was in deinem Namen gehandelt hat, wurde widerrufen.",
+    "passwordResetAndRevoked": "Passwort zurückgesetzt. Alles, was in deinem Namen gehandelt hat, wurde widerrufen.",
+    "reviewTitle": "Dein Passwort wurde geändert. Diese können weiterhin in deinem Namen handeln",
+    "reviewDescription": "Die Passwortänderung hat deine Sitzungen beendet, nicht diese. Wenn du etwas davon nicht kennst, widerrufe alles.",
+    "keep": "Behalten",
+    "failedDismiss": "Konnte nicht geschlossen werden. Versuch es erneut."
   },
   "housekeeping": {
     "reasons": {

@@ -32037,7 +32037,15 @@
     "cancel": "Anuluj",
     "revoked": "{count, plural, =0 {Nie było czego odciąć} one {Odcięto 1 poświadczenie} few {Odcięto # poświadczenia} many {Odcięto # poświadczeń} other {Odcięto # poświadczenia}}",
     "failedRevoke": "Nie udało się ich odciąć. Spróbuj ponownie.",
-    "failedLoad": "Nie udało się wczytać tego, co działa w Twoim imieniu."
+    "failedLoad": "Nie udało się wczytać tego, co działa w Twoim imieniu.",
+    "alsoRevoke": "Unieważnij też wszystko, co działa w moim imieniu",
+    "alsoRevokeHint": "Klucze API, połączone aplikacje, powiązane konta czatu i sekrety podpisujące rutyn oraz webhooków przepływów przestaną działać we wszystkich organizacjach.",
+    "passwordChangedAndRevoked": "Hasło zmienione. Wszystko, co działało w Twoim imieniu, zostało unieważnione.",
+    "passwordResetAndRevoked": "Hasło zresetowane. Wszystko, co działało w Twoim imieniu, zostało unieważnione.",
+    "reviewTitle": "Hasło zostało zmienione. Te elementy nadal mogą działać w Twoim imieniu",
+    "reviewDescription": "Zmiana hasła zakończyła Twoje sesje, ale nie to. Jeśli czegoś nie rozpoznajesz, unieważnij wszystko.",
+    "keep": "Zachowaj",
+    "failedDismiss": "Nie udało się tego zamknąć. Spróbuj ponownie."
   },
   "housekeeping": {
     "reasons": {
