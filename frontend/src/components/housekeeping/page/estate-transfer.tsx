@@ -119,7 +119,6 @@ export function EstateTransfer({
   const chosen = candidates.find(
     (candidate) => encodeSubject({ kind: "user", id: candidate.user_id }) === subject,
   );
-  // Only ever closes: the button is what opens it.
   const close = () => {
     setOpen(false);
     setSubject("");
