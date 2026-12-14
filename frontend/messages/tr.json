@@ -16070,7 +16070,8 @@
     "dropboxPreviousKept": "Önceki Dropbox yetkilendirmesi geçerli bırakıldı, çünkü buradaki başka bir kimlik bilgisi onu kullanıyor.",
     "dropboxPreviousRevoking": "AgenticOS, Dropbox’tan önceki yetkilendirmeyi iptal etmesini istiyor. Dropbox bunu onaylamazsa bu kuruluşun yöneticilerine, yetkilendirmeyi Dropbox’ta sonlandırmaları bildirilir.",
     "secretDeletedDropbox": "Secret silindi. Onu kullanan her agent bir sonraki run’ında başarısız olur. AgenticOS, buradaki başka bir kimlik bilgisi kullanmıyorsa Dropbox’tan bu yetkilendirmeyi iptal etmesini ister.",
-    "usedByEntry": "{name} ({kind, select, agent {agent} mcp_connection {MCP bağlantısı} channel_bot {kanal botu} other {}})",
+    "usedByEntry": "{name} ({kind, select, agent {agent} agent_environment {ortam} routine {rutin} workflow {iş akışı} knowledge_base {bilgi tabanı} sync_source {eşitleme kaynağı} model_profile {model profili} mcp_connection {MCP bağlantısı} channel_bot {kanal botu} service_connection {hizmet bağlantısı} sandbox_connection {sandbox bağlantısı} external_agent {uzak agent} organization {kuruluş} watch {izleme} conversation_task {görev} other {}})",
+    "usedByHidden": "{kind, select, agent {gizli bir agent} agent_environment {gizli bir ortam} routine {gizli bir rutin} workflow {gizli bir iş akışı} knowledge_base {gizli bir bilgi tabanı} sync_source {gizli bir eşitleme kaynağı} model_profile {gizli bir model profili} mcp_connection {gizli bir MCP bağlantısı} channel_bot {gizli bir kanal botu} service_connection {gizli bir hizmet bağlantısı} sandbox_connection {gizli bir sandbox bağlantısı} external_agent {gizli bir uzak agent} organization {kuruluş ayarları} watch {bir üyenin izlemesi} conversation_task {bir üyenin sohbetindeki görev} other {}}",
     "usedByMore": "+{count}"
   },
   "portals": {

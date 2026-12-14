@@ -6,7 +6,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { VaultTable } from "./vault-table";
-import type { Secret, SecretPurpose } from "@/types/secrets";
+import type { Secret, SecretPurpose, SecretUsage } from "@/types/secrets";
 
 /** The app mounts one provider at its root; a tooltip cannot render without it. */
 const render = (ui: ReactElement) => baseRender(ui, { wrapper: TooltipProvider });
@@ -331,6 +331,136 @@ it("names the first user of a key on one line and every one of them in its toolt
   expect(screen.queryByText("Linear")).toBeNull();
   expect(screen.getByText("not used yet")).toBeVisible();
   await userEvent.hover(screen.getByLabelText(everyone));
+  expect(await screen.findByRole("tooltip")).toHaveTextContent(everyone);
+});
+
+it("links the first user of a key to its page, and a sync source to its knowledge base", () => {
+  render(
+    <VaultTable
+      secrets={[
+        secret({
+          name: "Drive key",
+          used_by: [
+            { kind: "sync_source", id: "src-1", name: "Wiki", parent_id: "kb-1" },
+            { kind: "agent", id: "agent-1", name: "Support" },
+          ],
+        }),
+        secret({
+          id: "s-2",
+          name: "Embedding key",
+          used_by: [{ kind: "model_profile", id: "mp-1", name: "Fast" }],
+        }),
+      ]}
+      purposes={[]}
+      onShare={noop}
+      onRotate={noop}
+      onDelete={noop}
+    />,
+  );
+
+  expect(screen.getByRole("link", { name: "Wiki (sync source), Support (agent)" })).toHaveAttribute(
+    "href",
+    "/rag/kb-1",
+  );
+  expect(screen.getByRole("button", { name: "Fast (model profile)" })).toBeVisible();
+});
+
+it.each([
+  [{ kind: "agent", id: "a-1", name: "Support" }, "/agents/a-1"],
+  [
+    { kind: "agent_environment", id: "e-1", name: "Support · staging", parent_id: "a-1" },
+    "/agents/a-1",
+  ],
+  [{ kind: "routine", id: "r-1", name: "Digest" }, "/routines"],
+  [{ kind: "workflow", id: "w-1", name: "Invoices" }, "/workflows/w-1"],
+  [{ kind: "knowledge_base", id: "kb-1", name: "Handbook" }, "/rag/kb-1"],
+  [{ kind: "mcp_connection", id: "m-1", name: "Linear" }, "/mcp-servers"],
+  [{ kind: "channel_bot", id: "b-1", name: "Helpdesk" }, "/channels"],
+  [{ kind: "sandbox_connection", id: "sb-1", name: "Builder" }, "/sandboxes"],
+  [{ kind: "external_agent", id: "x-1", name: "Partner" }, "/remote-agents"],
+  [{ kind: "organization", id: "o-1", name: "Acme" }, "/orgs/o-1/members?tab=voice"],
+] satisfies [SecretUsage, string][])("links a %o user to %s", (use, href) => {
+  render(
+    <VaultTable
+      secrets={[secret({ name: "Key", used_by: [use] })]}
+      purposes={[]}
+      onShare={noop}
+      onRotate={noop}
+      onDelete={noop}
+    />,
+  );
+
+  expect(screen.getByRole("link")).toHaveAttribute("href", href);
+});
+
+it.each([
+  { kind: "sync_source", id: "src-1", name: "Wiki", parent_id: null },
+  { kind: "agent_environment", id: "e-1", name: "staging" },
+  { kind: "service_connection", id: "sc-1", name: "Mailer" },
+] satisfies SecretUsage[])("leaves a %o user with no page of its own unlinked", (use) => {
+  render(
+    <VaultTable
+      secrets={[secret({ name: "Key", used_by: [use] })]}
+      purposes={[]}
+      onShare={noop}
+      onRotate={noop}
+      onDelete={noop}
+    />,
+  );
+
+  expect(screen.queryByRole("link")).toBeNull();
+});
+
+it("names a user in a member's own space by its kind alone, with no link", async () => {
+  render(
+    <VaultTable
+      secrets={[
+        secret({
+          name: "Search key",
+          used_by: [
+            { kind: "watch", id: null, name: null },
+            { kind: "conversation_task", id: null, name: null },
+          ],
+        }),
+      ]}
+      purposes={[]}
+      onShare={noop}
+      onRotate={noop}
+      onDelete={noop}
+    />,
+  );
+  const everyone = "a member's watch, a task in a member's chat";
+
+  expect(screen.getByText("a member's watch")).toBeVisible();
+  expect(screen.queryByRole("link")).toBeNull();
+  await userEvent.hover(screen.getByRole("button", { name: everyone }));
+  expect(await screen.findByRole("tooltip")).toHaveTextContent(everyone);
+});
+
+it("names a user the viewer may not open by its kind alone, without claiming an owner", async () => {
+  render(
+    <VaultTable
+      secrets={[
+        secret({
+          name: "Mail key",
+          used_by: [
+            { kind: "workflow", id: null, name: null },
+            { kind: "organization", id: null, name: null },
+          ],
+        }),
+      ]}
+      purposes={[]}
+      onShare={noop}
+      onRotate={noop}
+      onDelete={noop}
+    />,
+  );
+  const everyone = "a hidden workflow, the organization's settings";
+
+  expect(screen.getByText("a hidden workflow")).toBeVisible();
+  expect(screen.queryByText(/a member's/)).toBeNull();
+  expect(screen.queryByRole("link")).toBeNull();
+  await userEvent.hover(screen.getByRole("button", { name: everyone }));
   expect(await screen.findByRole("tooltip")).toHaveTextContent(everyone);
 });
 

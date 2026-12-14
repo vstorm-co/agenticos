@@ -11761,7 +11761,8 @@
     "endpointsLine": "Ligne {line} : {message}",
     "sentTo": "Envoyée à {endpoints}",
     "storedForEndpoint": "Enregistrée pour {endpoint}, l'adresse à laquelle ce formulaire l'envoie.",
-    "usedByEntry": "{name} ({kind, select, agent {agent} mcp_connection {connexion MCP} channel_bot {bot de canal} other {}})",
+    "usedByEntry": "{name} ({kind, select, agent {agent} agent_environment {environnement} routine {routine} workflow {workflow} knowledge_base {base de connaissances} sync_source {source de synchronisation} model_profile {profil de modèle} mcp_connection {connexion MCP} channel_bot {bot de canal} service_connection {connexion de service} sandbox_connection {connexion sandbox} external_agent {agent distant} organization {organisation} watch {veille} conversation_task {tâche} other {}})",
+    "usedByHidden": "{kind, select, agent {un agent masqué} agent_environment {un environnement masqué} routine {une routine masquée} workflow {un workflow masqué} knowledge_base {une base de connaissances masquée} sync_source {une source de synchronisation masquée} model_profile {un profil de modèle masqué} mcp_connection {une connexion MCP masquée} channel_bot {un bot de canal masqué} service_connection {une connexion de service masquée} sandbox_connection {une connexion sandbox masquée} external_agent {un agent distant masqué} organization {les paramètres de l'organisation} watch {la veille d'un membre} conversation_task {une tâche dans le chat d'un membre} other {}}",
     "usedByMore": "+{count}"
   },
   "context": {

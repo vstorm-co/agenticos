@@ -1,5 +1,5 @@
 ---
-source_sha: "77d742e8c78d"
+source_sha: "d91771b00ae4"
 ---
 
 # Sekrety i vault { #secrets-and-the-vault }
@@ -461,6 +461,14 @@ w organizacji, Member edytuje tylko własne. Sekret można też udostępnić
 konkretnemu członkowi albo agentowi przez resource grant, który poszerza dostęp
 do tego jednego wiersza, nie awansując nikogo. Zobacz
 [Uprawnienia](permissions.md).
+
+Kolumna **Używany przez** w Vaulcie pokazuje wszystko, co teraz odwołuje się do
+klucza: agentów, środowiska, rutyny, workflow, bazy wiedzy i ich źródła
+synchronizacji, profile modeli, połączenia, boty kanałów i ustawienia samej
+organizacji. Coś w prywatnej przestrzeni jednego członka, na przykład jego
+obserwacja albo zadanie w jego czacie, widać tylko jako „obserwacja członka”, bez
+nazwy i linku. Wszystko inne, czego nie możesz sam otworzyć, na przykład prywatny
+workflow innego członka, widać jako „ukryty workflow”. Wcześniejsze uruchomienia opłacone kluczem nie liczą się jako użycie.
 
 Klucz, do którego nic się nie odwołuje, jest proponowany do usunięcia, gdy
 zapisano go ponad 30 dni temu. Zobacz

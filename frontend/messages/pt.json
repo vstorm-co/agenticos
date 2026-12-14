@@ -12243,7 +12243,8 @@
     "dropboxPreviousKept": "A autorização anterior do Dropbox foi mantida válida porque outra credencial aqui a usa.",
     "dropboxPreviousRevoking": "O AgenticOS está pedindo ao Dropbox que revogue a autorização anterior. Se o Dropbox não confirmar, os administradores desta organização serão avisados para encerrá-la no Dropbox.",
     "secretDeletedDropbox": "Segredo excluído. Qualquer agente que o usar falhará na próxima execução. O AgenticOS pede ao Dropbox que revogue esta autorização, a menos que outra credencial aqui a use.",
-    "usedByEntry": "{name} ({kind, select, agent {agent} mcp_connection {conexão MCP} channel_bot {bot de canal} other {}})",
+    "usedByEntry": "{name} ({kind, select, agent {agent} agent_environment {ambiente} routine {rotina} workflow {workflow} knowledge_base {base de conhecimento} sync_source {fonte de sincronização} model_profile {perfil de modelo} mcp_connection {conexão MCP} channel_bot {bot de canal} service_connection {conexão de serviço} sandbox_connection {conexão de sandbox} external_agent {agente remoto} organization {organização} watch {monitoramento} conversation_task {tarefa} other {}})",
+    "usedByHidden": "{kind, select, agent {um agente oculto} agent_environment {um ambiente oculto} routine {uma rotina oculta} workflow {um workflow oculto} knowledge_base {uma base de conhecimento oculta} sync_source {uma fonte de sincronização oculta} model_profile {um perfil de modelo oculto} mcp_connection {uma conexão MCP oculta} channel_bot {um bot de canal oculto} service_connection {uma conexão de serviço oculta} sandbox_connection {uma conexão de sandbox oculta} external_agent {um agente remoto oculto} organization {as configurações da organização} watch {monitoramento de um membro} conversation_task {tarefa no chat de um membro} other {}}",
     "usedByMore": "+{count}"
   },
   "context": {

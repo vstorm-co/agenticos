@@ -176,11 +176,31 @@ export interface SecretKindList {
 }
 
 /** A stored secret, identified by everything except what it holds. */
-/** One place a secret is bound, so "can I delete this" has an answer. */
+/**
+ * One place a secret is used, so "can I delete this" has an answer. Something in a
+ * member's own space comes with its kind alone: no id, name or parent.
+ */
 export interface SecretUsage {
-  kind: "agent" | "mcp_connection" | "channel_bot";
-  id: string;
-  name: string;
+  kind:
+    | "agent"
+    | "agent_environment"
+    | "routine"
+    | "workflow"
+    | "knowledge_base"
+    | "sync_source"
+    | "model_profile"
+    | "mcp_connection"
+    | "channel_bot"
+    | "service_connection"
+    | "sandbox_connection"
+    | "external_agent"
+    | "organization"
+    | "watch"
+    | "conversation_task";
+  id: string | null;
+  name: string | null;
+  /** What it belongs to: a sync source's knowledge base, an environment's or a routine's agent. */
+  parent_id?: string | null;
 }
 
 /** One thing a secret can be for. Mirrors `app/core/secret_purposes.py`. */

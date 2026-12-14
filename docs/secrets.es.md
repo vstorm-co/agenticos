@@ -1,5 +1,5 @@
 ---
-source_sha: "77d742e8c78d"
+source_sha: "d91771b00ae4"
 ---
 
 # Secretos y el vault { #secrets-and-the-vault }
@@ -467,6 +467,15 @@ organización, un Member solo los suyos. Un secreto también se puede compartir 
 un miembro o un agent concretos mediante una concesión sobre el recurso, que
 amplía el acceso a esa única fila sin ascender a nadie. Mira
 [Permisos](permissions.md).
+
+La columna **Usada por** del Vault muestra todo lo que hace referencia a una clave
+ahora: agentes, entornos, rutinas, workflows, bases de conocimiento y sus fuentes
+de sincronización, perfiles de modelo, conexiones, bots de canal y la
+configuración de la propia organización. Algo en el espacio propio de un miembro,
+como su seguimiento o una tarea en su chat, aparece solo como «el seguimiento de un
+miembro», sin nombre ni enlace. Todo lo demás que no puedes abrir tú, como el
+workflow privado de otro miembro, aparece como «un workflow oculto». Las ejecuciones anteriores pagadas con una clave no
+cuentan como uso.
 
 Una clave a la que nada hace referencia se sugiere para eliminar una vez
 guardada hace 30 días. Consulta

@@ -1,5 +1,5 @@
 ---
-source_sha: "77d742e8c78d"
+source_sha: "d91771b00ae4"
 ---
 
 # Secrets und der Vault { #secrets-and-the-vault }
@@ -488,6 +488,16 @@ der Organisation, ein Member nur seine eigenen. Ein Secret kann außerdem über
 einen Resource Grant an ein bestimmtes Mitglied oder einen bestimmten Agent
 freigegeben werden, was den Zugriff auf genau diese eine Zeile erweitert, ohne
 jemanden zu befördern. Siehe [Berechtigungen](permissions.md).
+
+Die Spalte **Verwendet von** im Vault listet alles, was jetzt auf einen Schlüssel
+verweist: Agents, Umgebungen, Routinen, Workflows, Wissensdatenbanken und ihre
+Synchronisationsquellen, Modellprofile, Verbindungen, Kanal-Bots und die
+Einstellungen der Organisation selbst. Etwas im eigenen Bereich eines Mitglieds,
+etwa seine Beobachtung oder eine Aufgabe in seinem Chat, erscheint nur als
+„Beobachtung eines Mitglieds“, ohne Namen und ohne Link. Alles andere, was Sie
+selbst nicht öffnen dürfen, etwa der private Workflow eines anderen Mitglieds,
+erscheint als „ein verborgener Workflow“. Frühere Läufe, die mit
+einem Schlüssel bezahlt wurden, zählen nicht als Verwendung.
 
 Ein Schlüssel, auf den nichts verweist, wird zum Löschen vorgeschlagen, sobald
 er vor 30 Tagen gespeichert wurde. Siehe

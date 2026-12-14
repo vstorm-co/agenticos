@@ -12320,7 +12320,8 @@
     "dropboxPreviousKept": "Quyền Dropbox cũ vẫn có hiệu lực vì một thông tin xác thực khác đang sử dụng quyền này.",
     "dropboxPreviousRevoking": "AgenticOS đang yêu cầu Dropbox thu hồi quyền đã cấp trước đó. Nếu Dropbox không xác nhận, quản trị viên của tổ chức sẽ được yêu cầu thu hồi quyền trên Dropbox.",
     "secretDeletedDropbox": "Đã xóa bí mật. Agent dùng bí mật này sẽ gặp lỗi trong lần chạy kế tiếp. AgenticOS yêu cầu Dropbox thu hồi quyền nếu không còn thông tin xác thực nào khác sử dụng quyền này.",
-    "usedByEntry": "{name} ({kind, select, agent {agent} mcp_connection {kết nối MCP} channel_bot {bot kênh} other {}})",
+    "usedByEntry": "{name} ({kind, select, agent {agent} agent_environment {môi trường} routine {tác vụ định kỳ} workflow {quy trình} knowledge_base {kho tri thức} sync_source {nguồn đồng bộ} model_profile {hồ sơ mô hình} mcp_connection {kết nối MCP} channel_bot {bot kênh} service_connection {kết nối dịch vụ} sandbox_connection {kết nối sandbox} external_agent {agent từ xa} organization {tổ chức} watch {theo dõi} conversation_task {tác vụ} other {}})",
+    "usedByHidden": "{kind, select, agent {một agent bị ẩn} agent_environment {một môi trường bị ẩn} routine {một tác vụ định kỳ bị ẩn} workflow {một quy trình bị ẩn} knowledge_base {một kho tri thức bị ẩn} sync_source {một nguồn đồng bộ bị ẩn} model_profile {một hồ sơ mô hình bị ẩn} mcp_connection {một kết nối MCP bị ẩn} channel_bot {một bot kênh bị ẩn} service_connection {một kết nối dịch vụ bị ẩn} sandbox_connection {một kết nối sandbox bị ẩn} external_agent {một agent từ xa bị ẩn} organization {cài đặt của tổ chức} watch {theo dõi của một thành viên} conversation_task {tác vụ trong chat của một thành viên} other {}}",
     "usedByMore": "+{count}"
   },
   "context": {
