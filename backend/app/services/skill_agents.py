@@ -357,7 +357,7 @@ class SkillAgentService:
     async def unused_forks(
         self, organization_id: UUID, forks: Sequence[SkillFork], *, now: datetime
     ) -> set[UUID]:
-        """The forks to offer for archiving, for the skill's fork list and for Clean-up alike.
+        """The forks to offer for archiving, in the skill's fork list and by Housekeeping alike.
 
         A fork is unused when it is not archived, is older than `ARCHIVE_AFTER`, no run
         was served one of its versions in that time, and no live agent reads it in a

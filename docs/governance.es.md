@@ -1,5 +1,5 @@
 ---
-source_sha: "64f55dac93e5"
+source_sha: "be941879054b"
 ---
 
 # Governance { #governance }
@@ -2931,7 +2931,9 @@ Hoy se generan estas sugerencias:
   run en los últimos 30 días y que ningún agent lee, ni en una versión servida
   ni en su borrador. Sigue el interruptor del umbral de skills y mantiene sus
   propios 30 días fijos. Un fork espera mientras su skill está sugerido, y nunca
-  se sugiere para borrar.
+  se sugiere para borrar. Un fork sin versión propia nunca se sugiere: sirve su
+  base, y un run registra solo la versión que se le sirvió. La lista de forks del
+  skill ofrece exactamente los forks que esta regla sugiere.
 - **Archivar** un servidor MCP de la organización cuyas herramientas ningún
   agent ha llamado durante el umbral de conexiones MCP. Solo cuenta una llamada
   a una herramienta en un run que cuenta para un agent. Nunca se sugiere un

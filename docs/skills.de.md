@@ -1,5 +1,5 @@
 ---
-source_sha: "2e8b9a4ae096"
+source_sha: "96d6b8c1ca9a"
 ---
 
 # Skills { #skills }
@@ -540,9 +540,13 @@ eigene Version hat, liefert er die Main-Version aus, von der er ausging.
 - Die Dateien eines Forks sind die der Version, aus der er entstand. Dateien werden
   nur auf main bearbeitet und erreichen einen Fork, wenn er aufholt.
 - **Archive** sorgt dafür, dass ein Fork keine neuen Versionen mehr annimmt. Er
-  behält seine Versionen und wird nie gelöscht. Ein Fork, den 30 Tage lang kein Run
-  gelesen hat, wird zum Archivieren vorgeschlagen, in der Fork-Liste und unter
-  dem Filter **Zu prüfen** der Bibliothek; nichts wird automatisch archiviert. Eine ältere Version eines Agents, die noch einen archivierten Fork
+  behält seine Versionen und wird nie gelöscht. Ein Fork, der älter als 30 Tage
+  ist, den in dieser Zeit kein Run gelesen hat und den kein Agent liest, weder in
+  einer bedienten Version noch in seinem Entwurf, wird zum Archivieren
+  vorgeschlagen, in der Fork-Liste und unter dem Filter **Zu prüfen** der
+  Bibliothek; nichts wird automatisch archiviert. Ein Fork ohne eigene Version
+  wird nie vorgeschlagen: Er bedient seine Basis, und ein Run hält nur die
+  Version fest, die ihm bedient wurde. Eine ältere Version eines Agents, die noch einen archivierten Fork
   liest, wird in keine Umgebung befördert: Verschieben Sie den Agent auf eine
   andere Version und befördern Sie die Version, die dabei veröffentlicht wird.
 - **Wiederherstellen** holt einen archivierten Fork unter seinem eigenen Namen

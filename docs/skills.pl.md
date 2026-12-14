@@ -1,5 +1,5 @@
 ---
-source_sha: "2e8b9a4ae096"
+source_sha: "96d6b8c1ca9a"
 ---
 
 # Skille { #skills }
@@ -500,9 +500,12 @@ wystartował.
 - Pliki forka to pliki wersji, z której powstał. Pliki edytuje się tylko na main,
   a do forka trafiają, gdy dogania main.
 - **Archive** sprawia, że fork nie przyjmuje nowych wersji. Zachowuje swoje wersje
-  i nigdy nie jest usuwany. Fork, którego żaden run nie czytał od 30 dni, jest
-  proponowany do archiwizacji, na liście forków i w filtrze **Do przejrzenia**
-  biblioteki; nic nie archiwizuje się samo. Starsza wersja agenta,
+  i nigdy nie jest usuwany. Fork starszy niż 30 dni, którego w tym czasie nie
+  czytał żaden run i którego nie czyta żaden agent, ani w serwowanej wersji, ani
+  w wersji roboczej, jest proponowany do archiwizacji, na liście forków i w
+  filtrze **Do przejrzenia** biblioteki; nic nie archiwizuje się samo. Fork bez
+  własnej wersji nigdy nie jest proponowany: serwuje swoją bazę, a run zapisuje
+  tylko wersję, którą mu serwowano. Starsza wersja agenta,
   która wciąż czyta zarchiwizowany fork, nie zostanie promowana do środowiska:
   przesuń agenta na inną wersję i promuj wersję, która się opublikuje.
 - **Przywróć** przywraca zarchiwizowany fork pod jego własną nazwą, z sekcji

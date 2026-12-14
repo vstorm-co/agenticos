@@ -46,6 +46,10 @@ Two things are versioned separately from this file and worth knowing about:
   - **The Architect** lists what can be cleaned up and, when asked, archives, pauses or
     keeps it, each change on its own approval card.
 
+### Fixed
+
+- A skill's fork list no longer offers to archive a fork that has no version of its own, whose runs are recorded against the base it serves, or one only an agent's draft reads, which archiving refuses. The list and Housekeeping now decide with the same test.
+
 ### Upgrading
 
 - Housekeeping adds migrations `0432_routine_archive` to
