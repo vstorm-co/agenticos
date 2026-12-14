@@ -356,6 +356,11 @@ export interface ArtifactView {
   actions_enabled: boolean;
   /** The workflows the served version declares that this viewer may run now. */
   actions: ArtifactActionView[];
+  /**
+   * A public link's or an embed's address of a version that declares a form: its
+   * frame may ask the page around it to send values to that form.
+   */
+  form_enabled?: boolean;
 }
 
 /** The input type a workflow's trigger declares for one field. */
