@@ -329,6 +329,12 @@ export function wordedSummary(
         kind: v("resource_kind"),
         name: v("resource_name"),
       });
+    case "housekeeping_member_inactive":
+      return t("kind.housekeepingMemberInactive", {
+        name: v("member_name"),
+        days: Number(v("days")),
+        owned: Number(v("owned")),
+      });
     case "housekeeping_digest":
     case "housekeeping_digest_org":
       return t(

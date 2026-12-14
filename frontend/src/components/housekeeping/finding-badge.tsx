@@ -33,6 +33,7 @@ const REASONS = [
   "model_never_used",
   "expensive_model",
   "archived_bindings",
+  "member_inactive",
 ] as const;
 
 type Reason = (typeof REASONS)[number];
@@ -154,6 +155,7 @@ export function FindingEvidence({
         alerts: count(params.outage_alerts),
         changed: count(params.changed),
         count: count(params.count),
+        owned: count(params.owned),
         profile: text(params.profile),
         cheaper: text(params.cheaper_profile),
         source: modelSource(params),

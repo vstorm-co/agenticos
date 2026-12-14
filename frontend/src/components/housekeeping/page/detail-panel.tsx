@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils";
 import { Perm } from "@/types/permissions";
 import { DetailActions } from "./detail-actions";
 import { DetailActivity } from "./detail-activity";
+import { DetailEstate } from "./detail-estate";
 import { DetailHeader, DetailHistory, DetailNext, DetailWhy } from "./detail-sections";
 import { hiddenHref } from "./hidden-tab";
 import { itemRef, type ItemRef } from "./tabs";
@@ -298,6 +299,11 @@ function Body({
       {suggestions.length > 0 && (
         <div className="p-5">
           <DetailWhy suggestions={suggestions} moneyVisible={moneyVisible} />
+        </div>
+      )}
+      {item.resource_type === "member" && (
+        <div className="p-5">
+          <DetailEstate membershipId={item.resource_id} />
         </div>
       )}
       <div className="p-5">

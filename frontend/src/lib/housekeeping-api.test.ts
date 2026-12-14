@@ -3,7 +3,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { apiClient } from "@/lib/api-client";
 import {
   ANY_HISTORY,
+  dayBounds,
   getHousekeepingItem,
+  getMemberEstate,
   getHousekeepingSummary,
   listHousekeepingHistory,
   getHousekeepingWeekly,
@@ -15,6 +17,7 @@ import {
   archivedBindingsOf,
   stillApplies,
   unsnoozeFinding,
+  windDownMember,
   type HousekeepingFinding,
 } from "./housekeeping-api";
 
@@ -117,6 +120,27 @@ describe("reading one resource", () => {
     expect(apiClient.get).toHaveBeenNthCalledWith(2, "/housekeeping/history", {
       params: { ...base, resource_type: "routine", resource_id: "r1" },
     });
+  });
+});
+
+describe("an inactive member", () => {
+  it("reads their estate and winds items down, answering with each outcome", async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ items: [] });
+    vi.mocked(apiClient.post).mockResolvedValue({ outcomes: [{ done: true }] });
+    await getMemberEstate("m1");
+    const outcomes = await windDownMember("m1", [
+      { resource_type: "agent", resource_id: "a1", action: "archive" },
+    ]);
+
+    expect(apiClient.get).toHaveBeenCalledWith("/housekeeping/members/m1/estate");
+    expect(apiClient.post).toHaveBeenCalledWith("/housekeeping/members/m1/wind-down", {
+      items: [{ resource_type: "agent", resource_id: "a1", action: "archive" }],
+    });
+    expect(outcomes).toEqual([{ done: true }]);
+  });
+
+  it("bounds the inactivity threshold as the server does", () => {
+    expect(dayBounds("member_inactive")).toEqual({ min: 14, max: 365 });
   });
 });
 

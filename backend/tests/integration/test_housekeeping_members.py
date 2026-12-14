@@ -250,6 +250,19 @@ class TestComingBack:
         assert item.resource_name == user.full_name
         assert item.owner is not None and item.owner.user_id == person.user_id
 
+    async def test_the_detail_panel_reads_the_member(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        person = await tenant.person("member")
+        membership = await _seen(db, person, active_days=90)
+        await HousekeepingService(db).compute(tenant.org.id, now=NOW)
+
+        item = await HousekeepingService(db).item(tenant.owner, "member", membership.id, now=NOW)
+
+        assert [finding.rule for finding in item.suggestions] == ["member_inactive"]
+        assert item.activity is None
+        assert item.timeline[0].kind == "created"
+
 
 class TestTheNotice:
     async def test_those_who_manage_members_are_told_once_and_never_the_member(

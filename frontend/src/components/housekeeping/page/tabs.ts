@@ -34,6 +34,7 @@ export const ITEM_TYPES: readonly HousekeepingResourceType[] = [
   "secret",
   "eval_suite",
   "model_profile",
+  "member",
 ];
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

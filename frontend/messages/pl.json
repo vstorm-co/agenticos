@@ -4704,7 +4704,9 @@
       "prefMemoryDeadlineChange": "Zmiany terminów w pamięci",
       "prefMemoryDeadlineChangeTrigger": "Wspólne zobowiązanie, do którego masz dostęp, zmienia termin, zostaje anulowane lub wymaga sprawdzenia.",
       "prefApiKeyRevocation": "Nieużywane klucze API",
-      "prefApiKeyRevocationTrigger": "Twój klucz API zaraz zostanie unieważniony albo został unieważniony, bo nikt go nie używał."
+      "prefApiKeyRevocationTrigger": "Twój klucz API zaraz zostanie unieważniony albo został unieważniony, bo nikt go nie używał.",
+      "prefHousekeepingMemberInactive": "Członkowie, którzy przestali działać",
+      "prefHousekeepingMemberInactiveTrigger": "Ktoś w organizacji, w której zarządzasz członkami, nie był aktywny przez próg Porządków."
     },
     "tables": {
       "title": "Tabele",
@@ -7131,7 +7133,8 @@
           "api_key": "Klucze API",
           "secret": "Klucze w vaulcie",
           "eval_suite": "Suity ewaluacji",
-          "model_profile": "Modele"
+          "model_profile": "Modele",
+          "member": "Członkowie"
         },
         "open": "Otwórz",
         "unnamed": "Rutyna bez nazwy",
@@ -7819,7 +7822,8 @@
         "eval_schedule_unchanged": "Zaplanowana suita, której runy nie sprawdzają niczego, co się zmieniło",
         "model_profile": "Model nieużyty od dodania",
         "agent_expensive_model": "Rzadko używany agent na jednym z najdroższych modeli",
-        "auto_pause": "Automatycznie wstrzymuj nieczytane rutyny i nieprzeszukiwane synchronizacje"
+        "auto_pause": "Automatycznie wstrzymuj nieczytane rutyny i nieprzeszukiwane synchronizacje",
+        "member_inactive": "Członek, który przestał tu działać"
       },
       "autoPauseHint": "Wyłączone, dopóki ktoś tego nie włączy. Gdy nikt nie czytał wyników rutyny ani nie przeszukiwał bazy wiedzy przez jej próg, osoba odpowiedzialna dostaje ostrzeżenie, a tydzień później zasób zostaje wstrzymany, chyba że ktoś wcześniej go zachowa lub użyje. Porządki nigdy niczego nie archiwizują ani nie usuwają, a zwykły przełącznik wznawia działanie.",
       "keyAutoRevokeHint": "Wyłączone, dopóki ktoś tego nie włączy. Unieważnionego klucza nie można przywrócić. Zachowaj, aby temu zapobiec; Przypomnij później tego nie zatrzyma.",
@@ -7860,7 +7864,8 @@
           "api_key": "Klucz API",
           "secret": "Klucz w vaulcie",
           "eval_suite": "Suita ewaluacji",
-          "model_profile": "Model"
+          "model_profile": "Model",
+          "member": "Członek"
         },
         "calledOff": {
           "kept": "Zostało zachowane",
@@ -9837,6 +9842,10 @@
       "models-review-banner": {
         "title": "Modele, których nic nie używa",
         "body": "Porządki wymieniają modele, których od utworzenia nie użył żaden agent, workflow ani run. Usuń model po wpisaniu jego nazwy, zachowaj go albo wróć do niego później."
+      },
+      "housekeeping-member-estate": {
+        "title": "Wygaś to, co zostawił członek",
+        "body": "Przegląd członka pokazuje, co do niego należy, i oznacza to, z czego korzystają inni. Resztę wygasisz jednym krokiem, a Cofnij ją przywraca."
       }
     },
     "chooseLanguage": "Język",
@@ -14600,7 +14609,8 @@
       "housekeepingPauseCalledOff": "{kind, select, routine {Porządki nie wstrzymają już rutyny „{name}”: {reason, select, kept {ktoś ją zachował} paused {wstrzymano ją ręcznie} policy_off {automatyczne wstrzymywanie wyłączono} used {jej wyniki znów ktoś przeczytał} gone {zarchiwizowano ją lub usunięto} other {podpowiedź już jej nie dotyczy}}.} other {Porządki nie wstrzymają już zaplanowanych synchronizacji „{name}”: {reason, select, kept {ktoś ją zachował} paused {wstrzymano je ręcznie} policy_off {automatyczne wstrzymywanie wyłączono} used {znów ją ktoś przeszukał} gone {zarchiwizowano ją lub usunięto} other {podpowiedź już jej nie dotyczy}}.}}",
       "housekeepingPauseFailed": "Porządkom nie udało się wstrzymać {kind, select, routine {rutyny „{name}”} other {zaplanowanych synchronizacji „{name}”}}. Spróbują ponownie przy następnym przebiegu.",
       "apiKeyRevocationCalledOff": "Twój klucz API „{key}” nie zostanie już unieważniony: {reason, select, kept {ktoś go zachował} used {znów go użyto} policy_off {automatyczne unieważnianie wyłączono} other {jego unieważnienie przesunęło się o ponad tydzień}}.",
-      "apiKeyRevokeFailed": "Porządkom nie udało się unieważnić klucza API „{key}”. Spróbują ponownie przy następnym przebiegu."
+      "apiKeyRevokeFailed": "Porządkom nie udało się unieważnić klucza API „{key}”. Spróbują ponownie przy następnym przebiegu.",
+      "housekeepingMemberInactive": "{name} nie był(a) tu aktywny(a) od {days, plural, one {# dnia} few {# dni} many {# dni} other {# dnia}}. {owned, plural, =0 {Przejrzyj członkostwo.} one {Przejrzyj # element tej osoby.} few {Przejrzyj # elementy tej osoby.} many {Przejrzyj # elementów tej osoby.} other {Przejrzyj # elementu tej osoby.}}"
     },
     "needsAttention": "Wymaga uwagi",
     "repeated": "Powtórzone {count, plural, one {# raz} few {# razy} many {# razy} other {# razy}}"
@@ -32055,7 +32065,8 @@
       "no_run": "Bez runu od {days, plural, one {# dnia} other {# dni}}",
       "model_never_used": "Nigdy nieużywany",
       "expensive_model": "Drogi model, {runs, plural, one {# run} few {# runy} many {# runów} other {# runu}} w 30 dni",
-      "archived_bindings": "Używa {count, plural, one {# zarchiwizowanego elementu} other {# zarchiwizowanych elementów}}"
+      "archived_bindings": "Używa {count, plural, one {# zarchiwizowanego elementu} other {# zarchiwizowanych elementów}}",
+      "member_inactive": "Nieaktywny od {days, plural, one {# dnia} few {# dni} many {# dni} other {# dnia}}"
     },
     "details": {
       "output_unread": "Nikt nie otworzył jej wyników od {days, plural, one {# dnia} other {# dni}}.",
@@ -32081,7 +32092,8 @@
       "no_run": "Nic go nie uruchomiło od {days, plural, one {# dnia} other {# dni}}. Testowe runy z edytora się nie liczą. Archiwizacja wstrzymuje jego wyzwalacze.",
       "model_never_used": "Nic nie użyło tego modelu przez {days, plural, one {# dzień} other {# dni}} od jego dodania: nie wskazuje go żaden agent, workflow, baza wiedzy ani run.",
       "expensive_model": "{runs, plural, one {# run} few {# runy} many {# runów} other {# runu}} w {days} dni na {profile}{perRun, select, none {} other { (około {perRun} za run)}}. {cheaper}{source, select, own {, od tego samego dostawcy,} add {, od tego samego dostawcy i jeszcze niedodany,} elsewhere {, od innego dostawcy, do którego organizacja ma klucz,} other {}} {cheaperPerRun, select, none {kosztuje mniej} other {kosztuje około {cheaperPerRun} za run}} przy tej samej liczbie tokenów. Nic się nie zmienia, dopóki nie przełączysz modelu.",
-      "archived_bindings": "Wciąż używa {count, plural, one {# zarchiwizowanego skilla, bazy wiedzy lub serwera MCP} other {# zarchiwizowanych skilli, baz wiedzy lub serwerów MCP}}. Usuń je z agenta i opublikuj."
+      "archived_bindings": "Wciąż używa {count, plural, one {# zarchiwizowanego skilla, bazy wiedzy lub serwera MCP} other {# zarchiwizowanych skilli, baz wiedzy lub serwerów MCP}}. Usuń je z agenta i opublikuj.",
+      "member_inactive": "Nie działa w tej organizacji od {days, plural, one {# dnia} few {# dni} many {# dni} other {# dnia}}{owned, plural, =0 {.} one { i ma tu # element.} few { i ma tu # elementy.} many { i ma tu # elementów.} other { i ma tu # elementu.}}"
     },
     "saving": "Oszczędza około {amount} miesięcznie",
     "spends": "Kosztuje około {amount} miesięcznie",
@@ -32350,7 +32362,8 @@
         "apiKeys": "Klucze API",
         "models": "Modele",
         "evalSuites": "Suity ewaluacji",
-        "vault": "Vault"
+        "vault": "Vault",
+        "people": "Ludzie"
       },
       "rules": {
         "archived_long": "Długo w archiwum",
@@ -32375,7 +32388,8 @@
         "api_key_unused": "Klucz API, którego nikt nie używa",
         "secret_unreferenced": "Klucz w vaulcie, do którego nic się nie odwołuje",
         "eval_schedule_unchanged": "Zaplanowana ewaluacja powtarzana bez zmian",
-        "model_profile_no_history": "Model, którego nic nie używa"
+        "model_profile_no_history": "Model, którego nic nie używa",
+        "member_inactive": "Członek, który przestał tu działać"
       },
       "rail": {
         "couldSave": "Możliwa oszczędność",
@@ -32426,18 +32440,20 @@
           "snoozed": "<actor>{actor}</actor> · Odłożono na później <resource></resource>",
           "unsnoozed": "<actor>{actor}</actor> · Przywrócono teraz <resource></resource>",
           "switchedOn": "<actor>{actor}</actor> · Włączono porządki",
-          "switchedOff": "<actor>{actor}</actor> · Wyłączono porządki"
+          "switchedOff": "<actor>{actor}</actor> · Wyłączono porządki",
+          "wound_down": "<actor>{actor}</actor> wygasił(a) to, co należało do <resource></resource>"
         },
         "actor": "{who, select, you {Ty} policy {Porządki} system {System} former {Były członek} other {{name}}}",
         "caption": "kto co zdecydował i co zrobiły porządki",
         "today": "Dzisiaj",
         "yesterday": "Wczoraj"
-      }
+      },
+      "memberToReview": "Nieaktywny · przejrzyj"
     },
     "detail": {
       "label": "Szczegóły sugestii",
       "unnamed": "Zasób bez nazwy",
-      "open": "Otwórz {type, select, agent {agenta} workflow {workflow} routine {rutynę} watch {obserwację} knowledge_base {bazę wiedzy} skill {skill} skill_fork {skill} mcp_connection {integrację} channel_bot {kanał} api_key {klucze API} secret {vault} eval_suite {suitę ewaluacji} model_profile {modele} other {zasób}}",
+      "open": "Otwórz {type, select, agent {agenta} workflow {workflow} routine {rutynę} watch {obserwację} knowledge_base {bazę wiedzy} skill {skill} skill_fork {skill} mcp_connection {integrację} channel_bot {kanał} api_key {klucze API} secret {vault} eval_suite {suitę ewaluacji} model_profile {modele} member {członków} other {zasób}}",
       "noSaving": "bez oszczędności",
       "couldSave": "możliwa oszczędność miesięcznie",
       "resize": "Zmień rozmiar szczegółów",
@@ -32468,7 +32484,8 @@
           "api_key": "Porządki same unieważniają klucz tylko tam, gdzie ta reguła jest włączona, i dopiero po ostrzeżeniu.",
           "secret": "Porządki nigdy same nie usuwają klucza z vaulta.",
           "eval_suite": "Porządki nigdy same nie wstrzymują suity ewaluacji.",
-          "model_profile": "Porządki nigdy same nie usuwają modelu."
+          "model_profile": "Porządki nigdy same nie usuwają modelu.",
+          "member": "Porządki nigdy same nie usuwają członka ani nie wygaszają tego, co do niego należy."
         },
         "kept": "{until, select, never {Zachowane, dopóki ktoś tego nie wyłączy} other {Zachowane do {until}}}{who, select, you { · przez Ciebie} nobody {} other { · przez: {name}}}",
         "muted": "Przypomnienia o tym są dla Ciebie wyłączone na stałe.",
@@ -32542,7 +32559,8 @@
         "lead": {
           "api_key": "Klucze API nie zapisują użycia dzień po dniu, więc nie ma wykresu. Oto, co jest zapisane.",
           "secret": "Vault nie zapisuje użycia dzień po dniu, więc nie ma wykresu. Oto, co jest zapisane.",
-          "skill_fork": "Użycie forka nie jest zapisywane dzień po dniu, więc nie ma wykresu. Oto, co jest zapisane."
+          "skill_fork": "Użycie forka nie jest zapisywane dzień po dniu, więc nie ma wykresu. Oto, co jest zapisane.",
+          "member": "Aktywność członka nie jest pokazywana na wykresie. Oto, co jest zapisane."
         },
         "kind": {
           "created": "Utworzono",
@@ -32585,6 +32603,21 @@
         "title": "Historia",
         "all": "Wszystko w Historii ({count})",
         "none": "Jeszcze nic się z tym nie stało."
+      },
+      "estate": {
+        "title": "Co jest jego lub jej",
+        "loadFailed": "Nie udało się wczytać tego, co należy do tej osoby.",
+        "empty": "Ta osoba nie ma tu niczego, co Porządki mogą wygasić.",
+        "choose": "Wybierz: {name}",
+        "line": "{kind} · {action, select, pause {zostanie wstrzymane} revoke {zostanie unieważnione} other {zostanie zarchiwizowane}}",
+        "othersUse": "Inni nadal z tego korzystają. Zanim to wygasisz, przekaż to nowemu właścicielowi na jego stronie albo udostępnij.",
+        "personal": "{count, plural, one {# obserwacja lub osobista baza wiedzy należy} few {# obserwacje lub osobiste bazy wiedzy należą} many {# obserwacji lub osobistych baz wiedzy należy} other {# obserwacji lub osobistych baz wiedzy należy}} tylko do tej osoby i tylko ona może je zatrzymać.",
+        "refused": "Nie zmieniono „{name}”: {reason}",
+        "revokeWarning": "Unieważnionego klucza API nie da się przywrócić. Cofnij przywraca całą resztę.",
+        "windDown": "{count, plural, =0 {Wygaś} one {Wygaś # element} few {Wygaś # elementy} many {Wygaś # elementów} other {Wygaś # elementu}}",
+        "done": "{count, plural, =0 {Niczego nie wygaszono} one {Wygaszono # element} few {Wygaszono # elementy} many {Wygaszono # elementów} other {Wygaszono # elementu}}",
+        "restored": "{count, plural, =0 {Niczego nie przywrócono} one {Przywrócono # element} few {Przywrócono # elementy} many {Przywrócono # elementów} other {Przywrócono # elementu}}",
+        "remove": "Usuń tę osobę na karcie Członkowie"
       }
     }
   },

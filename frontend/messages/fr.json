@@ -4179,7 +4179,8 @@
           "api_key": "Clés API",
           "secret": "Clés du vault",
           "eval_suite": "Suites d'évaluation",
-          "model_profile": "Modèles"
+          "model_profile": "Modèles",
+          "member": "Membres"
         },
         "open": "Ouvrir",
         "unnamed": "Routine sans nom",
@@ -7196,6 +7197,10 @@
       "models-review-banner": {
         "title": "Modèles que rien n'utilise",
         "body": "Le rangement liste les modèles qu'aucun agent, workflow ni run n'a utilisés depuis leur création. Supprimez-en un en saisissant son nom, gardez-le ou revenez-y plus tard."
+      },
+      "housekeeping-member-estate": {
+        "title": "Mettre en sommeil ce qu'un membre a laissé",
+        "body": "L'examen d'un membre liste ce qui lui appartient et signale ce que d'autres utilisent encore. Mettez le reste en sommeil en une étape ; Annuler le rétablit."
       }
     },
     "chooseLanguage": "Langue",
@@ -9582,7 +9587,9 @@
       "prefMemoryDeadlineChange": "Changements d’échéance en mémoire",
       "prefMemoryDeadlineChangeTrigger": "L’échéance d’un engagement partagé auquel vous avez accès change, est annulée ou requiert une vérification.",
       "prefApiKeyRevocation": "Clés API inutilisées",
-      "prefApiKeyRevocationTrigger": "Une de vos clés API va être révoquée, ou l’a été, parce que personne ne l’utilisait."
+      "prefApiKeyRevocationTrigger": "Une de vos clés API va être révoquée, ou l’a été, parce que personne ne l’utilisait.",
+      "prefHousekeepingMemberInactive": "Membres qui n'agissent plus",
+      "prefHousekeepingMemberInactiveTrigger": "Une personne d'une organisation dont vous gérez les membres n'a pas été active pendant le seuil du rangement."
     },
     "skills": {
       "allCategories": "Toutes les catégories",
@@ -11449,7 +11456,8 @@
         "eval_schedule_unchanged": "Suite d'évaluation planifiée dont les runs ne vérifient rien de changé",
         "model_profile": "Modèle jamais utilisé depuis son ajout",
         "agent_expensive_model": "Agent peu utilisé sur l'un des modèles les plus coûteux",
-        "auto_pause": "Mettre en pause automatiquement les routines non lues et les synchronisations non consultées"
+        "auto_pause": "Mettre en pause automatiquement les routines non lues et les synchronisations non consultées",
+        "member_inactive": "Membre qui n'agit plus ici"
       },
       "autoPauseHint": "Désactivé tant que personne ne l'active. Quand personne n'a lu les résultats d'une routine, ou interrogé une base de connaissances, pendant son seuil, la personne responsable est prévenue et la ressource est mise en pause une semaine plus tard, sauf si quelqu'un la conserve ou l'utilise avant. Le rangement n'archive ni ne supprime jamais rien, et l'interrupteur habituel la relance.",
       "keyAutoRevokeHint": "Désactivé tant que personne ne l'active. Une clé révoquée ne peut pas être restaurée. Conserver l'empêche ; Me le rappeler plus tard, non.",
@@ -11490,7 +11498,8 @@
           "api_key": "Clé API",
           "secret": "Clé du vault",
           "eval_suite": "Suite d'évaluation",
-          "model_profile": "Modèle"
+          "model_profile": "Modèle",
+          "member": "Membre"
         },
         "calledOff": {
           "kept": "Il a été conservé",
@@ -13115,7 +13124,8 @@
       "housekeepingPauseCalledOff": "{kind, select, routine {Le rangement ne mettra plus en pause la routine « {name} » : {reason, select, kept {quelqu'un l'a conservée} paused {elle a été mise en pause à la main} policy_off {la mise en pause automatique a été désactivée} used {ses résultats ont été relus} gone {elle a été archivée ou supprimée} other {la suggestion ne s'applique plus}}.} other {Le rangement ne mettra plus en pause les synchronisations planifiées de « {name} » : {reason, select, kept {quelqu'un l'a conservée} paused {elles ont été mises en pause à la main} policy_off {la mise en pause automatique a été désactivée} used {elle a de nouveau été interrogée} gone {elle a été archivée ou supprimée} other {la suggestion ne s'applique plus}}.}}",
       "housekeepingPauseFailed": "Le rangement n’a pas pu mettre en pause {kind, select, routine {la routine « {name} »} other {les synchronisations planifiées de « {name} »}}. Il réessaiera lors de son prochain passage.",
       "apiKeyRevocationCalledOff": "Votre clé API « {key} » ne sera plus révoquée : {reason, select, kept {quelqu'un l'a conservée} used {elle a de nouveau été utilisée} policy_off {la révocation automatique a été désactivée} other {sa révocation a été repoussée de plus d'une semaine}}.",
-      "apiKeyRevokeFailed": "Le rangement n’a pas pu révoquer la clé API « {key} ». Il réessaiera lors de son prochain passage."
+      "apiKeyRevokeFailed": "Le rangement n’a pas pu révoquer la clé API « {key} ». Il réessaiera lors de son prochain passage.",
+      "housekeepingMemberInactive": "{name} n'a pas été actif ici depuis {days, plural, one {# jour} other {# jours}}. {owned, plural, =0 {Examinez son adhésion.} one {Examinez l'élément qui lui appartient.} other {Examinez les # éléments qui lui appartiennent.}}"
     },
     "needsAttention": "Requiert votre attention",
     "repeated": "Répété {count} fois"
@@ -30329,7 +30339,8 @@
       "no_run": "Aucun run depuis {days, plural, one {# jour} other {# jours}}",
       "model_never_used": "Jamais utilisé",
       "expensive_model": "Modèle coûteux, {runs, plural, one {# run} other {# runs}} en 30 jours",
-      "archived_bindings": "Utilise {count, plural, one {# élément archivé} other {# éléments archivés}}"
+      "archived_bindings": "Utilise {count, plural, one {# élément archivé} other {# éléments archivés}}",
+      "member_inactive": "Inactif depuis {days, plural, one {# jour} other {# jours}}"
     },
     "details": {
       "output_unread": "Personne n’a ouvert ses résultats depuis {days, plural, one {# jour} other {# jours}}.",
@@ -30355,7 +30366,8 @@
       "no_run": "Rien ne l'a démarré depuis {days, plural, one {# jour} other {# jours}}. Les runs de test depuis l'éditeur ne comptent pas. L'archiver met ses déclencheurs en pause.",
       "model_never_used": "Rien n'a utilisé ce modèle depuis son ajout il y a {days, plural, one {# jour} other {# jours}} : aucun agent, workflow, base de connaissances ni run ne le nomme.",
       "expensive_model": "{runs, plural, one {# run} other {# runs}} en {days} jours sur {profile}{perRun, select, none {} other { (environ {perRun} par run)}}. {cheaper}{source, select, own {, du même fournisseur,} add {, du même fournisseur et pas encore ajouté,} elsewhere {, d’un autre fournisseur pour lequel votre organisation a une clé,} other {}} {cheaperPerRun, select, none {coûte moins} other {coûte environ {cheaperPerRun} par run}} pour les mêmes nombres de tokens. Rien ne change tant que vous ne changez pas de modèle.",
-      "archived_bindings": "Utilise encore {count, plural, one {# skill, base de connaissances ou serveur MCP archivé} other {# skills, bases de connaissances ou serveurs MCP archivés}}. Retirez-les de l’agent et publiez."
+      "archived_bindings": "Utilise encore {count, plural, one {# skill, base de connaissances ou serveur MCP archivé} other {# skills, bases de connaissances ou serveurs MCP archivés}}. Retirez-les de l’agent et publiez.",
+      "member_inactive": "N'a rien fait dans cette organisation depuis {days, plural, one {# jour} other {# jours}}{owned, plural, =0 {.} one { et possède # élément ici.} other { et possède # éléments ici.}}"
     },
     "saving": "Économise environ {amount} par mois",
     "spends": "Coûte environ {amount} par mois",
@@ -30624,7 +30636,8 @@
         "apiKeys": "Clés API",
         "models": "Modèles",
         "evalSuites": "Suites d'évaluation",
-        "vault": "Vault"
+        "vault": "Vault",
+        "people": "Personnes"
       },
       "rules": {
         "archived_long": "Archivé depuis longtemps",
@@ -30649,7 +30662,8 @@
         "api_key_unused": "Clé API que personne n'utilise",
         "secret_unreferenced": "Clé du vault que rien ne référence",
         "eval_schedule_unchanged": "Évaluation planifiée relancée sans changement",
-        "model_profile_no_history": "Modèle que rien n'utilise"
+        "model_profile_no_history": "Modèle que rien n'utilise",
+        "member_inactive": "Membre qui n'agit plus ici"
       },
       "rail": {
         "couldSave": "Économie possible",
@@ -30700,18 +30714,20 @@
           "snoozed": "<actor>{actor}</actor> · Reporté à plus tard <resource></resource>",
           "unsnoozed": "<actor>{actor}</actor> · Rappelé maintenant <resource></resource>",
           "switchedOn": "<actor>{actor}</actor> · Rangement activé",
-          "switchedOff": "<actor>{actor}</actor> · Rangement désactivé"
+          "switchedOff": "<actor>{actor}</actor> · Rangement désactivé",
+          "wound_down": "<actor>{actor}</actor> a mis en sommeil ce qui appartenait à <resource></resource>"
         },
         "actor": "{who, select, you {Vous} policy {Le rangement} system {Le système} former {Un ancien membre} other {{name}}}",
         "caption": "qui a décidé quoi, et ce qu'a fait le rangement",
         "today": "Aujourd'hui",
         "yesterday": "Hier"
-      }
+      },
+      "memberToReview": "Inactif · à examiner"
     },
     "detail": {
       "label": "Détails de la suggestion",
       "unnamed": "Ressource sans nom",
-      "open": "{type, select, agent {Ouvrir l'agent} workflow {Ouvrir le workflow} routine {Ouvrir la routine} watch {Ouvrir la veille} knowledge_base {Ouvrir la base de connaissances} skill {Ouvrir le skill} skill_fork {Ouvrir le skill} mcp_connection {Ouvrir l'intégration} channel_bot {Ouvrir le canal} api_key {Ouvrir les clés API} secret {Ouvrir le vault} eval_suite {Ouvrir la suite d'évaluation} model_profile {Ouvrir les modèles} other {Ouvrir la ressource}}",
+      "open": "{type, select, agent {Ouvrir l'agent} workflow {Ouvrir le workflow} routine {Ouvrir la routine} watch {Ouvrir la veille} knowledge_base {Ouvrir la base de connaissances} skill {Ouvrir le skill} skill_fork {Ouvrir le skill} mcp_connection {Ouvrir l'intégration} channel_bot {Ouvrir le canal} api_key {Ouvrir les clés API} secret {Ouvrir le vault} eval_suite {Ouvrir la suite d'évaluation} model_profile {Ouvrir les modèles} member {les membres} other {Ouvrir la ressource}}",
       "noSaving": "aucune économie",
       "couldSave": "économie possible par mois",
       "resize": "Redimensionner les détails",
@@ -30742,7 +30758,8 @@
           "api_key": "Le rangement ne révoque une clé de lui-même que là où la règle est activée, après un avertissement.",
           "secret": "Le rangement ne supprime jamais une clé du vault de lui-même.",
           "eval_suite": "Le rangement ne met jamais une suite d'évaluation en pause de lui-même.",
-          "model_profile": "Le rangement ne retire jamais un modèle de lui-même."
+          "model_profile": "Le rangement ne retire jamais un modèle de lui-même.",
+          "member": "Le rangement ne retire jamais un membre et ne met jamais en sommeil ce qui lui appartient de lui-même."
         },
         "kept": "{until, select, never {Conservé jusqu'à ce que quelqu'un l'arrête} other {Conservé jusqu'au {until}}}{who, select, you { · par vous} nobody {} other { · par {name}}}",
         "muted": "Vous avez choisi de ne plus recevoir de rappel à ce sujet.",
@@ -30816,7 +30833,8 @@
         "lead": {
           "api_key": "Les clés API n'enregistrent pas leur utilisation jour par jour, il n'y a donc pas de graphique. Voici ce qui est enregistré.",
           "secret": "Le vault n'enregistre pas l'utilisation jour par jour, il n'y a donc pas de graphique. Voici ce qui est enregistré.",
-          "skill_fork": "L'utilisation d'un fork n'est pas enregistrée jour par jour, il n'y a donc pas de graphique. Voici ce qui est enregistré."
+          "skill_fork": "L'utilisation d'un fork n'est pas enregistrée jour par jour, il n'y a donc pas de graphique. Voici ce qui est enregistré.",
+          "member": "L'activité d'un membre n'est pas représentée en graphique. Voici ce qui est enregistré."
         },
         "kind": {
           "created": "Création",
@@ -30859,6 +30877,21 @@
         "title": "Historique",
         "all": "Tout voir dans Historique ({count})",
         "none": "Rien ne lui est encore arrivé."
+      },
+      "estate": {
+        "title": "Ce qui lui appartient",
+        "loadFailed": "Impossible de charger ce qui appartient à ce membre.",
+        "empty": "Rien ne lui appartient ici que le rangement puisse mettre en sommeil.",
+        "choose": "Choisir {name}",
+        "line": "{kind} · {action, select, pause {sera mis en pause} revoke {sera révoqué} other {sera archivé}}",
+        "othersUse": "D'autres l'utilisent encore. Donnez-lui un nouveau propriétaire depuis sa page, ou partagez-le, avant de le mettre en sommeil.",
+        "personal": "{count, plural, one {# veille ou base de connaissances personnelle n'appartient} other {# veilles ou bases de connaissances personnelles n'appartiennent}} qu'à cette personne, et elle seule peut les arrêter.",
+        "refused": "« {name} » n'a pas été modifié : {reason}",
+        "revokeWarning": "Une clé API révoquée ne peut pas être restaurée. Annuler rétablit tout le reste.",
+        "windDown": "{count, plural, =0 {Mettre en sommeil} one {Mettre en sommeil # élément} other {Mettre en sommeil # éléments}}",
+        "done": "{count, plural, =0 {Rien n'a été mis en sommeil} one {# élément mis en sommeil} other {# éléments mis en sommeil}}",
+        "restored": "{count, plural, =0 {Rien n'a été rétabli} one {# élément rétabli} other {# éléments rétablis}}",
+        "remove": "Retirer le membre dans l'onglet Membres"
       }
     }
   },

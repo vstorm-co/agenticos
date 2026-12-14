@@ -15,9 +15,13 @@ export const TYPES: readonly HousekeepingResourceType[] = [
   "secret",
   "eval_suite",
   "model_profile",
+  "member",
 ];
 
-/** The tab whose To review filter lists a type; models are reviewed in AI & services. */
+/**
+ * The tab whose To review filter lists a type; models are reviewed in AI & services, and
+ * members on the Housekeeping page itself.
+ */
 const TYPE_HREF: Record<Exclude<HousekeepingResourceType, "model_profile">, string> = {
   agent: `${ROUTES.AGENTS}?show=review`,
   workflow: `${ROUTES.WORKFLOWS}?show=review`,
@@ -31,11 +35,17 @@ const TYPE_HREF: Record<Exclude<HousekeepingResourceType, "model_profile">, stri
   api_key: `${ROUTES.SETTINGS_API_KEYS}?show=review`,
   secret: `${ROUTES.VAULT}?show=review`,
   eval_suite: ROUTES.EVALS_SUITES,
+  member: `${ROUTES.HOUSEKEEPING}?type=member`,
 };
 
 /** The organization's AI & services tab, where the models nothing uses are listed. */
 function modelsHref(orgId: string | null): string {
   return orgId ? `${ROUTES.ORG_MEMBERS(orgId)}?tab=assistant` : ROUTES.ORGS;
+}
+
+/** The organization's Members tab, where a member is removed. */
+export function membersHref(orgId: string | null): string {
+  return orgId ? ROUTES.ORG_MEMBERS(orgId) : ROUTES.ORGS;
 }
 
 /** Where a type's suggestions are listed for review, in the organization `orgId`. */
@@ -78,6 +88,8 @@ export function resourceHref(finding: HousekeepingFinding, orgId: string | null)
         : ROUTES.EVALS_SUITES;
     case "model_profile":
       return modelsHref(orgId);
+    case "member":
+      return membersHref(orgId);
   }
 }
 
