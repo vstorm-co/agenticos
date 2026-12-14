@@ -73,6 +73,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 - The members list returns each member's last action time only to a caller who may read the audit log (`audit:read`). For any other member, or an API key without `audit:read`, `last_action_at` is null.
 
+- **Connection settings** in the add-model form no longer close by themselves when the vault's keys finish loading. A section that opened because something in it needed an answer stays open until it is closed.
+
 ### Upgrading
 
 - `0488_credential_review` adds a nullable `users.credential_review_at` column. It is
