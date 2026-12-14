@@ -833,18 +833,14 @@ async def test_routine_findings_deliver_new_revisions_once_and_respect_shared_se
     await service.publish(**args, item=item)
     notices = list(await db.scalars(select(Notification).where(Notification.outcome_id == case.id)))
     assert len(notices) == 1
+    first = notices[0].id
     await OutcomeService(db).settle(contexts[0], case.id, "resolve", via="chat")
     await service.publish(**args, item=item.model_copy(update={"revision": "mail-2"}))
-    notices = list(
-        await db.scalars(
-            select(Notification)
-            .where(Notification.outcome_id == case.id)
-            .order_by(Notification.created_at)
-        )
-    )
-    assert len(notices) == 2
-    assert notices[0].dismissed_at is not None
-    assert notices[1].dismissed_at is None
+    notices = list(await db.scalars(select(Notification).where(Notification.outcome_id == case.id)))
+    dismissed = {notice.id: notice.dismissed_at is not None for notice in notices}
+    assert len(dismissed) == 2
+    assert dismissed.pop(first) is True
+    assert list(dismissed.values()) == [False]
     assert case.status == "open"
 
 
