@@ -1,5 +1,5 @@
 ---
-source_sha: "d511904b1c59"
+source_sha: "ece416bbd1db"
 ---
 
 # Befehle { #commands }
@@ -167,7 +167,7 @@ Der Worker läuft im Dev-Stack als ein Container und startet mit `make dev`:
 Job-Arten sind in `app/worker/jobs.py` deklariert, ihre Handler liegen in
 `app/worker/tasks/` und werden in `app/worker/handlers.py` gebunden, die
 Zeitpläne stehen in `app/worker/schedules.py`. Beobachten, wiederholen,
-abbrechen und fortsetzen Sie auf der Konsolenseite **Admin → Background jobs**,
+abbrechen und fortsetzen Sie auf der Konsolenseite **Admin → System → Background jobs**,
 als Eigentümer des Deployments.
 
 ### Docker (Entwicklung) { #docker-development }

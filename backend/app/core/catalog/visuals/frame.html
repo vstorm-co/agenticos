@@ -29,6 +29,38 @@ html, body, #stage { height: 100%; }
   var mermaidBusy = false;
   var mermaidPending = null;
   var mermaidCount = 0;
+  var drawn = false;
+  var calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // What arrives while it streams eases in rather than snapping into place. The
+  // animation is the browser's own, never a class or style on the drawing, so
+  // nothing of it is left behind in the markup.
+  function arrive(node) {
+    if (calm || node.nodeType !== 1 || typeof node.animate !== "function") return;
+    var name = node.nodeName.toLowerCase();
+    if (name === "style" || name === "link") return;
+    node.animate(
+      [{ opacity: 0, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }],
+      { duration: 320, easing: "cubic-bezier(0.2, 0, 0, 1)" }
+    );
+  }
+
+  // Whether anything is on the page yet: until then the console keeps its
+  // placeholder up, rather than showing an empty page - a scene that is nearly
+  // all script has nothing to show before it runs.
+  function painted() {
+    if (drawn) return true;
+    if (stage.querySelector("svg, img, canvas, video, picture")) return (drawn = true);
+    if ((stage.innerText || "").trim() !== "") return (drawn = true);
+    var nodes = stage.querySelectorAll("*");
+    for (var i = 0; i < nodes.length && i < 400; i++) {
+      var style = getComputedStyle(nodes[i]);
+      var filled = style.backgroundImage !== "none" ||
+        !/^(transparent|rgba\(0, 0, 0, 0\))$/.test(style.backgroundColor);
+      if (filled && nodes[i].getBoundingClientRect().height > 0) return (drawn = true);
+    }
+    return false;
+  }
 
   function post(message) {
     try { parent.postMessage(message, "*"); } catch (error) { /* no parent */ }
@@ -67,9 +99,11 @@ html, body, #stage { height: 100%; }
 
   function morph(holder) {
     if (typeof Idiomorph === "undefined") {
-      stage.replaceChildren.apply(stage, Array.prototype.slice.call(holder.childNodes));
+      var nodes = Array.prototype.slice.call(holder.childNodes);
+      stage.replaceChildren.apply(stage, nodes);
+      nodes.forEach(arrive);
     } else {
-      Idiomorph.morph(stage, holder, { morphStyle: "innerHTML" });
+      Idiomorph.morph(stage, holder, { morphStyle: "innerHTML", callbacks: { afterNodeAdded: arrive } });
     }
     report();
   }
@@ -118,7 +152,11 @@ html, body, #stage { height: 100%; }
   }
 
   function report() {
-    post({ type: "agenticos:visual-size", height: Math.ceil(document.documentElement.scrollHeight) });
+    post({
+      type: "agenticos:visual-size",
+      height: Math.ceil(document.documentElement.scrollHeight),
+      drawn: painted()
+    });
   }
 
   window.addEventListener("message", function (event) {

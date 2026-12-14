@@ -16,17 +16,17 @@ vi.mock("./connected-apps", () => ({ ConnectedApps: () => <p>Connected clients</
 afterEach(() => window.history.replaceState(null, "", "/"));
 
 it.each([
-  ["", "API keys"],
-  ["?access=mcp", "MCP clients"],
+  ["", "MCP clients"],
+  ["?access=api", "API keys"],
 ])("opens the intended access method at the API route %s", (query, selected) => {
   window.history.replaceState(null, "", `/settings/api-keys${query}`);
   render(<AccessSettingsPage />);
   expect(screen.getByRole("tab", { name: selected })).toHaveAttribute("aria-selected", "true");
 });
 
-it("keeps legacy MCP entry points on MCP and records a switch to API in the URL", async () => {
+it("opens on MCP clients and records a switch to API in the URL", async () => {
   window.history.replaceState(null, "", "/settings/mcp");
-  render(<DeveloperAccess initial="mcp" />);
+  render(<DeveloperAccess />);
   expect(screen.getByRole("tabpanel", { name: "MCP clients" })).toHaveTextContent(
     "Connected clients",
   );
@@ -39,6 +39,6 @@ it("keeps legacy MCP entry points on MCP and records a switch to API in the URL"
 
 it("ignores an unknown inner view without hiding the requested access method", () => {
   window.history.replaceState(null, "", "/settings/mcp?access=unknown");
-  render(<DeveloperAccess initial="mcp" />);
+  render(<DeveloperAccess />);
   expect(screen.getByRole("tab", { name: "MCP clients" })).toHaveAttribute("aria-selected", "true");
 });

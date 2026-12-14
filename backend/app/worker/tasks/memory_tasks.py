@@ -2,9 +2,10 @@
 
 Memory is consolidated only where it changed: every write bumps its scope's
 revision, and this sweep folds the scopes whose revision is ahead of the last
-consolidation. The pass is deterministic - it merges agreement and flags
-disagreement, it does not call a model - so an unchanged scope costs nothing and a
-retry or a second worker finds the work already done.
+consolidation. The pass is deterministic - it merges agreement, lets a newer
+sourced claim supersede the agents' older ones and flags the rest of disagreement,
+it does not call a model - so an unchanged scope costs nothing and a retry or a
+second worker finds the work already done.
 """
 
 import logging
@@ -12,8 +13,14 @@ import logging
 from app.agents.audience import RunAudience
 from app.db.session import get_db_context
 from app.repositories import memory_claim as claim_repo
-from app.services.memory import claims, extraction
-from app.worker.jobs import ExtractMemory
+from app.services.memory import MemoryService, claims, corrections, extraction
+from app.services.memory_inbox import classify_memory_inbox, deliver_memory_inbox
+from app.worker.jobs import (
+    BackfillMemoryObjects,
+    DeliverMemoryInbox,
+    ExtractMemory,
+    LearnFromCorrection,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -21,7 +28,7 @@ SCOPES_PER_SWEEP = 200
 """How many changed scopes one sweep folds; the rest wait for the next."""
 
 
-async def extract_memory(payload: ExtractMemory) -> int:
+async def extract_memory(payload: ExtractMemory, *, write_notes: bool = True) -> int:
     """Read one finished chat for what is worth remembering. Returns how many claims it recorded."""
     async with get_db_context() as db:
         if payload.audience_user_id is not None:
@@ -33,8 +40,32 @@ async def extract_memory(payload: ExtractMemory) -> int:
                     user_id=payload.audience_user_id,
                     room_key=payload.audience_room_key,
                 ),
+                write_notes=write_notes,
             )
-        return await extraction.extract(db, payload.organization_id, payload.run_id)
+        return await extraction.extract(
+            db, payload.organization_id, payload.run_id, write_notes=write_notes
+        )
+
+
+async def learn_from_correction(payload: LearnFromCorrection) -> bool:
+    """Read a person's edit of a draft for a writing preference to remember."""
+    async with get_db_context() as db:
+        return await corrections.learn(db, payload)
+
+
+async def notify_memory_change(payload: DeliverMemoryInbox) -> int:
+    async with get_db_context() as db:
+        return await deliver_memory_inbox(db, payload)
+
+
+async def shadow_memory_change(payload: DeliverMemoryInbox) -> int:
+    async with get_db_context() as db:
+        return await classify_memory_inbox(db, payload)
+
+
+async def backfill_memory_objects(payload: BackfillMemoryObjects) -> int:
+    async with get_db_context() as db:
+        return await MemoryService(db).continue_object_backfill(payload)
 
 
 async def consolidate_memory() -> int:

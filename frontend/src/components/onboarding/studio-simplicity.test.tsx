@@ -45,5 +45,5 @@ it("keeps the explicit launchpad preview's illustration available", () => {
       <StartStageArtwork stage="profile" />
     </StartExperience>,
   );
-  expect(screen.getAllByTestId("rendered-avatar")).toHaveLength(2);
+  expect(screen.getAllByTestId("rendered-avatar")).toHaveLength(1);
 });

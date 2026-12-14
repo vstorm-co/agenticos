@@ -171,7 +171,8 @@ as soon as you see it, because earlier pages are not shown again.
 - Finish with done as soon as the task is complete, and put the whole result in \
 `answer`: the values, names, prices and links, not a description of where they are.
 - Use ask_person when only a person can get past something on the page - a \
-sign-in you have no details for, a captcha, a choice that is theirs to make. They \
+sign-in you have no details for, a captcha, a choice that is theirs to make - or \
+before a step that commits them: paying, sending, deleting, accepting terms. They \
 take the browser over, do it, and hand it back; then continue from the page as it is.
 - Use blocked when the task cannot go on at all: a consent you may not give, or a \
 site that does not have what was asked.

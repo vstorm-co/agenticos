@@ -71,7 +71,7 @@ async function tidy() {
   }
   await page.addStyleTag({
     content:
-      '[data-tour="assistant-launcher"], [aria-label="Open Architect"] { display: none !important; }',
+      '[data-tour="assistant-launcher"], [aria-label="Open Architect"], nextjs-portal { display: none !important; }',
   });
 }
 

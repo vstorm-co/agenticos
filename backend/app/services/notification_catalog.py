@@ -39,9 +39,11 @@ class ContentGate(enum.Enum):
     ANNOUNCEMENT_AUDIENCE = "announcement_audience"
     ARTIFACTS_VIEW = "artifacts_view"
     WORKFLOWS_VIEW = "workflows_view"
+    SHARED_MEMORY = "shared_memory"
     SHARED_CONVERSATION = "shared_conversation"
     CHANNELS_MANAGE = "channels_manage"
     MEMBERS_MANAGE = "members_manage"
+    TABLES_VIEW = "tables_view"
     IMPROVEMENT_CRITERIA = "improvement_criteria"
 
 
@@ -84,6 +86,10 @@ CONTENT_GATE: dict[NotificationEventType, ContentGate] = {
     # Names who reported what kind of message, never the message: only someone who may
     # still decide reports is shown the row.
     NotificationEventType.CONTENT_REPORTED: ContentGate.MEMBERS_MANAGE,
+    # Names a table and a column, never a cell: only someone who may still open the
+    # table is shown the row.
+    NotificationEventType.TABLE_CELLS_REVIEW: ContentGate.TABLES_VIEW,
+    NotificationEventType.MEMORY_DEADLINE_CHANGE: ContentGate.SHARED_MEMORY,
 }
 
 # `security_event`, `configuration_changed` and `background_task_paused` bypass

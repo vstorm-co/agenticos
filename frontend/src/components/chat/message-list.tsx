@@ -9,7 +9,7 @@ import { appLinkFromChat } from "@/lib/app-return";
 import { consoleLink, pointAt } from "@/lib/assistant-highlight";
 import { canonicalParts, mergeToolCall } from "@/lib/turn-timeline";
 import { buildAssistantParts } from "@/lib/conversation-to-chat";
-import { dayLabel, startsADay } from "@/lib/day-separator";
+import { dayLabel, startsAStretch } from "@/lib/day-separator";
 import type { AskedBefore } from "@/components/datasets/follows-on";
 import type { ChatMessage, TurnUsage, Delegation, ToolCall } from "@/types";
 import type { PinnedPrompts } from "./chat-container";
@@ -287,7 +287,7 @@ export function MessageList({
       {layout.map(({ message, ...row }, index) => (
         <Fragment key={message.renderKey ?? message.id}>
           {/* Never inside a turn: a run that crossed midnight is still one answer. */}
-          {!row.continuesTurn && startsADay(timestamps, index, now) && (
+          {!row.continuesTurn && startsAStretch(timestamps, index) && (
             <DaySeparator at={message.timestamp} now={now} />
           )}
           <MessageItem
@@ -331,14 +331,15 @@ export function MessageList({
   );
 }
 
-/** Where the transcript crosses into another day: a small pill, centred. */
+/** Where the transcript picks up again - a new day, or after a pause: the day and the time, centred. */
 function DaySeparator({ at, now }: { at: Date; now: Date }) {
   const t = useTranslations("chat.days");
   const locale = useLocale();
   return (
-    <div role="separator" className="flex justify-center py-4">
-      <span className="bg-foreground/[0.06] text-muted-foreground rounded-full px-3 py-1 text-xs font-medium">
-        {dayLabel(at, now, locale, t)}
+    <div role="separator" className="flex justify-center py-3">
+      <span className="text-muted-foreground text-xs font-medium tabular-nums">
+        {dayLabel(at, now, locale, t)}{" "}
+        {at.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" })}
       </span>
     </div>
   );

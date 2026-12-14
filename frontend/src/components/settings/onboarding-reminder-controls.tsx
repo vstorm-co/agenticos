@@ -3,6 +3,7 @@
 import { useId } from "react";
 import { useTranslations } from "next-intl";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui";
+import { InheritedSwitch } from "./inherited-switch";
 import { SettingsRow } from "./settings-section";
 import type {
   OnboardingReminderOptions,
@@ -14,18 +15,20 @@ export function OnboardingReminderControls({
   defaults = { enabled: true, snooze_days: 1 },
   available = true,
   disabled = false,
+  className,
   onChange,
 }: {
   value: OnboardingReminderOverrides | null | undefined;
   defaults?: OnboardingReminderOptions;
   available?: boolean;
   disabled?: boolean;
+  className?: string;
   onChange: (changes: OnboardingReminderOverrides) => void;
 }) {
   const t = useTranslations("consoleExperience");
   const id = useId();
   return (
-    <div>
+    <div className={className}>
       {!available && (
         <SettingsRow>
           <p className="text-muted-foreground text-xs">{t("unavailable")}</p>
@@ -35,24 +38,14 @@ export function OnboardingReminderControls({
         label={t("remindersEnabled")}
         htmlFor={`${id}-enabled`}
         control={
-          <Select
-            value={value?.enabled == null ? "inherit" : value.enabled ? "show" : "hide"}
+          <InheritedSwitch
+            id={`${id}-enabled`}
+            label={t("remindersEnabled")}
+            override={value?.enabled}
+            inherited={available && defaults.enabled}
             disabled={disabled || !available}
-            onValueChange={(next) =>
-              onChange({ enabled: next === "inherit" ? null : next === "show" })
-            }
-          >
-            <SelectTrigger id={`${id}-enabled`} className="w-56 max-w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="inherit">
-                {t(defaults.enabled ? "inheritShown" : "inheritHidden")}
-              </SelectItem>
-              <SelectItem value="show">{t("show")}</SelectItem>
-              <SelectItem value="hide">{t("hide")}</SelectItem>
-            </SelectContent>
-          </Select>
+            onChange={(enabled) => onChange({ enabled })}
+          />
         }
       />
       <SettingsRow
@@ -68,7 +61,7 @@ export function OnboardingReminderControls({
                 onChange({ snooze_days: next === "1" ? 1 : next === "3" ? 3 : 7 });
             }}
           >
-            <SelectTrigger id={`${id}-days`} className="w-56 max-w-full">
+            <SelectTrigger id={`${id}-days`} className="w-40 max-w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

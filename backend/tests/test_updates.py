@@ -108,3 +108,31 @@ async def test_network_outage_is_an_explicit_unreachable_state(monkeypatch):
     monkeypatch.setattr(httpx, "AsyncHTTPTransport", lambda **kwargs: httpx.MockTransport(fail))
     status = await UpdateService().status()
     assert status.configured and not status.reachable
+
+
+@pytest.mark.parametrize(
+    "body,reason",
+    [
+        ({"error": "insufficient_disk"}, "insufficient_disk"),
+        ({"error": "Not A Code; rm -rf"}, None),
+        ("x" * 4096, None),
+    ],
+)
+async def test_refusal_carries_only_the_updaters_closed_code(monkeypatch, body, reason):
+    monkeypatch.setattr(settings, "UPDATE_AGENT_SOCKET", Path("/run/updater.sock"))
+    monkeypatch.setattr(
+        httpx,
+        "AsyncHTTPTransport",
+        lambda **kwargs: httpx.MockTransport(lambda req: httpx.Response(409, json=body)),
+    )
+    with pytest.raises(BadRequestError) as caught:
+        await UpdateService().prepare(UpdatePrepare(version="1.33.0"), actor_user_id=uuid4())
+    assert caught.value.details == {"reason": reason}
+
+
+async def test_desktop_managed_stack_says_so_without_an_updater(monkeypatch):
+    monkeypatch.setattr(settings, "UPDATE_AGENT_SOCKET", None)
+    monkeypatch.setattr(settings, "UPDATE_MANAGED_BY", "desktop")
+    status = await UpdateService().status()
+    assert status.managed_by == "desktop"
+    assert not status.configured

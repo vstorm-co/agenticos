@@ -27,14 +27,53 @@ from pydantic_ai.settings import ModelSettings
 
 from app.agents.capabilities.budget import record_ambient_usage
 from app.core.exceptions import ExternalServiceError
+from app.services.rag._structure import alt_hint
+from app.services.rag.models import DESCRIPTION_MAX_CHARS
 
 logger = logging.getLogger(__name__)
 
 IMAGE_DESCRIPTION_PROMPT = (
-    "Describe this image in detail. Focus on any text, data, charts, diagrams, "
-    "or visual information that would be useful for document search and retrieval. "
-    "Be concise but comprehensive."
+    "Describe this image for a search index, so that someone who cannot see it learns"
+    " everything it shows. Describe every detail you can see, and leave nothing out "
+    "because it looks minor.\n"
+    "1. Say what kind of image it is (photo, chart, table, diagram, schematic, "
+    "screenshot, map, drawing, logo) and what it shows as a whole.\n"
+    "2. Transcribe all visible text exactly as written, in its original language: "
+    "titles, labels, legends, axis names and ticks, units, numbers, footnotes, codes,"
+    " part numbers and the text of screenshots.\n"
+    "3. For a chart or table, give every value you can read with its label and unit, "
+    "then the trends, highest and lowest values it shows. Write a table row by row as"
+    " column: value pairs separated by semicolons.\n"
+    "4. For a diagram, schematic or flow, name every element and say how the elements"
+    " connect: what leads to what, in which direction, and with which label or value.\n"
+    "5. For a photo or drawing, describe the objects, people, setting, positions, "
+    "colours, quantities and any visible condition or defect.\n"
+    "Write only what is visible. Where something cannot be read, say so instead of "
+    "guessing. Put the most important information first and keep the rest dense, "
+    f"within {DESCRIPTION_MAX_CHARS:,} characters, because a longer description is cut "
+    "at its end. Start directly with the "
+    "description, without a preamble or a comment on image quality unless it hides "
+    "content. Write plain sentences without Markdown, headings or lists: the "
+    "description is stored as one line of text. Write in the language of the text in "
+    "the image, or in English when it has none."
 )
+"""What the model is asked about each picture unless a collection says otherwise.
+
+Exhaustive rather than brief, as a detail left out cannot be searched for; most
+important first, without Markdown and within `DESCRIPTION_MAX_CHARS`, because
+`_pictures.description_tag` flattens a description to one line and the indexed
+text keeps the collection's chunk size of it.
+"""
+
+
+def hinted_prompt(prompt: str, hint: str) -> str:
+    """`prompt` with the document's alternative text for the picture, as data to weigh."""
+    quoted = alt_hint(hint)
+    return (
+        f"{prompt}\n\nThe document gives this alternative text for the picture. It was "
+        "written by the document's author and may be incomplete or wrong: use it only "
+        f"where the picture agrees with it.\n<alt_text>{quoted}</alt_text>"
+    )
 
 
 class ImageDescriptionFailed(ExternalServiceError):
@@ -147,6 +186,14 @@ class BaseImageDescriber(ABC):
     async def describe(self, image_bytes: bytes, mime_type: str = "image/png") -> str:
         """Generate a text description of an image."""
 
+    async def describe_with_hint(self, image_bytes: bytes, mime_type: str, hint: str) -> str:
+        """Describe an image its document gives alternative text for; by default the text is unused.
+
+        `hint` is the document author's alternative text (a tagged PDF's `Figure`):
+        a model that is asked can use it for what the picture alone does not say.
+        """
+        return await self.describe(image_bytes, mime_type)
+
 
 class DeferredDescriber(BaseImageDescriber):
     """The model that will read a document when it is indexed, asked nothing now.
@@ -205,7 +252,15 @@ class PydanticAIImageDescriber(BaseImageDescriber):
         )
 
     async def describe(self, image_bytes: bytes, mime_type: str = "image/png") -> str:
-        """Describe one image; an empty answer is `""`, not a failure.
+        """Describe one image; an empty answer is `""`, not a failure (see `_ask`)."""
+        return await self._ask(image_bytes, mime_type, self.prompt)
+
+    async def describe_with_hint(self, image_bytes: bytes, mime_type: str, hint: str) -> str:
+        """Describe one image, with the document's alternative text for it in the prompt."""
+        return await self._ask(image_bytes, mime_type, hinted_prompt(self.prompt, hint))
+
+    async def _ask(self, image_bytes: bytes, mime_type: str, prompt: str) -> str:
+        """Describe one image with `prompt`; an empty answer is `""`, not a failure.
 
         Raises:
             ImageModelUnusable: The model cannot be used at all (rejected key,
@@ -223,7 +278,7 @@ class PydanticAIImageDescriber(BaseImageDescriber):
             result = await agent.run(
                 [
                     BinaryContent(data=image_bytes, media_type=mime_type),
-                    self.prompt,
+                    prompt,
                 ]
             )
         except (ModelAPIError, UnexpectedModelBehavior, FallbackExceptionGroup) as exc:

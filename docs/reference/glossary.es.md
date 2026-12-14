@@ -1,5 +1,5 @@
 ---
-source_sha: "53ffcf631f77"
+source_sha: "8eddd0270d18"
 ---
 
 # Glosario { #glossary }
@@ -35,7 +35,7 @@ tal como se ven en pantalla.
 | Knowledge base | Documentos que un agent busca y cita | `collection` |
 | Knowledge gap | Un tema de preguntas que una knowledge base no pudo responder, agrupadas por significado; Improve las cuenta como **Missing from the knowledge base** | `knowledge_gap_topic` |
 | App | Una página que publica un agent, como un informe o un pequeño panel | `artifact` |
-| Architect | El asistente en la esquina de cada página, que puede construir agents contigo | `platform-assistant` |
+| Architect | El asistente opcional en la esquina de cada página, desactivado por defecto, que puede construir agents contigo | `platform-assistant` |
 | System agent | Un agent que ejecuta la propia plataforma, como un juez, el gap drafter o el gap classifier; aparece aparte en **System agents** | `kind` distinto de `agent` |
 | Asistente de autoría | Sugiere cambios a un agent, un skill o un archivo de contexto a partir de respuestas valoradas negativamente; una persona decide cada uno | `authoring` |
 | Sugerencia | Un cambio propuesto al draft, que se acepta, edita o descarta por separado | `spec_proposal_hunk` |

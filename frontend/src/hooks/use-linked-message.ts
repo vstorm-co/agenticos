@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 import { jumpToMessage } from "@/lib/jump-to-message";
 import { setUrlParam } from "@/lib/utils";
@@ -13,10 +13,17 @@ const WAIT_MS = 15_000;
  * notice opens the chat (#3746) - once the transcript has drawn it, then drops
  * the parameter so a later reload lands where the reader left off.
  */
-export function useLinkedMessage(messageId: string | null): void {
+export function useLinkedMessage(
+  messageId: string | null,
+  firstMessageId?: string,
+  loadEarlierMessages?: () => Promise<void>,
+): void {
+  const request = useRef<{ messageId: string; requestedBefore?: string } | null>(null);
   useEffect(() => {
     if (!messageId) return;
+    request.current = { messageId };
     const settle = () => {
+      request.current = null;
       observer.disconnect();
       window.clearTimeout(timer);
       setUrlParam("message", null);
@@ -31,8 +38,26 @@ export function useLinkedMessage(messageId: string | null): void {
     }
     observer.observe(document.body, { childList: true, subtree: true });
     return () => {
+      request.current = null;
       observer.disconnect();
       window.clearTimeout(timer);
     };
   }, [messageId]);
+
+  useEffect(() => {
+    const active = request.current;
+    if (
+      !active ||
+      active.messageId !== messageId ||
+      !firstMessageId ||
+      !loadEarlierMessages ||
+      active.requestedBefore === firstMessageId
+    ) {
+      return;
+    }
+    // Backward pagination only advances when a different first message arrives.
+    // A failed request or an unchanged cursor must not trigger a retry loop.
+    active.requestedBefore = firstMessageId;
+    void loadEarlierMessages();
+  }, [messageId, firstMessageId, loadEarlierMessages]);
 }

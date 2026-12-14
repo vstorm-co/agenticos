@@ -2670,6 +2670,38 @@ class TestPreparingAnEventFire:
 
 
 class TestFiringAnEvent:
+    async def test_a_fire_names_its_own_occurrence_in_the_prompt(self):
+        """A repeating task's copy is keyed by the occurrence, so an hourly routine
+        makes a copy every hour and a retried occurrence finds the one it made."""
+        agent = _agent()
+        service = _service(agent)
+        trigger = _trigger(
+            agent_id=agent.id,
+            prompt='Copy with `external_id` "repeat:t:{{occurrence_id}}".',
+            conversation_id=uuid.uuid4(),
+        )
+        run = MagicMock(id=uuid.uuid4(), status=RunStatus.COMPLETED.value)
+        activations = (uuid.uuid4(), uuid.uuid4())
+        with (
+            patch("app.services.agent_trigger.agent_trigger_repo") as repo,
+            patch("app.services.agent_trigger.member_repo") as members,
+            patch("app.services.agent_trigger.conversation_repo"),
+            patch("app.services.agent_trigger.record_audit", new=AsyncMock()),
+            patch("app.services.agent_runner.AgentRunnerService") as runner_cls,
+        ):
+            repo.get_by_id = AsyncMock(return_value=trigger)
+            members.get_active = AsyncMock(return_value=MagicMock(role=OrgRoleName.OWNER))
+            runner = runner_cls.return_value
+            runner.execute = AsyncMock(return_value=("done", run))
+            for activation_id in (*activations, activations[0]):
+                await service.fire(trigger.id, activation_id=activation_id)
+        messages = [call.args[2] for call in runner.execute.call_args_list]
+        assert messages == [
+            f'Copy with `external_id` "repeat:t:{activation_id}".'
+            for activation_id in (*activations, activations[0])
+        ]
+        assert trigger.prompt.endswith('{{occurrence_id}}".')
+
     async def test_an_event_fire_appends_its_context_to_the_prompt(self):
         """A scheduled fire sends the prompt as-is; an event fire appends the
         rendered payload, so the agent sees which issue or email set it off."""
@@ -4308,6 +4340,31 @@ class TestPortalCatalogConnectionState:
         gmail = await self._gmail(monkeypatch, grant=self._connection(oauth_payload=None))
 
         assert gmail.connection_state == "needs_authorization"
+
+    async def test_an_outlook_grant_from_before_writing_stays_connected(self, monkeypatch):
+        """The write scopes are checked apart from the read ones: a grant consented
+        before Outlook asked for them keeps its triggers and its Create, and only
+        reports that it cannot change mail until it is reconnected."""
+        read = [
+            "https://graph.microsoft.com/Mail.Read",
+            "https://graph.microsoft.com/Mail.Read.Shared",
+            "offline_access",
+        ]
+        before = await self._gmail(
+            monkeypatch, grant=self._connection(granted_scopes=read), key="microsoft"
+        )
+        # Microsoft may grant them bare as well as with Graph's prefix.
+        after = await self._gmail(
+            monkeypatch,
+            grant=self._connection(
+                granted_scopes=[*read, "Mail.ReadWrite", "Mail.ReadWrite.Shared"]
+            ),
+            key="microsoft",
+        )
+
+        assert before.connection_state == after.connection_state == "connected"
+        assert before.connection_covers_write_scopes is False
+        assert after.connection_covers_write_scopes is True
 
 
 class TestListingPortalTargets:

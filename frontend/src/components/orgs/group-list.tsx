@@ -1,30 +1,21 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import { Pencil, Search, Trash2, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 
-import {
-  CatalogLoading,
-  GROUP_CATALOG_CARD,
-  GROUP_CATALOG_GRID,
-} from "@/components/states/catalog-loading";
 import { GroupIcon } from "@/components/groups/group-icon";
 import { ErrorState } from "@/components/states";
 import {
   Button,
-  ResourceCard,
-  ResourceCardHeader,
-  ResourceCardDescription,
-  ResourceCardFooter,
+  DataTable,
   IconButton,
   ListCard,
   ListCardEmpty,
-  Pager,
   SearchInput,
-  useListControls,
+  type Column,
 } from "@/components/ui";
 import { ROUTES } from "@/lib/constants";
 import { getErrorMessage } from "@/lib/api-error";
@@ -44,7 +35,10 @@ interface GroupListProps {
   action?: ReactNode;
 }
 
-/** A department's identity and people stay together at every screen width. */
+/**
+ * An organization's groups as a table, like its members and directory mappings: one
+ * full-height card per list, a row per group with its people and actions.
+ */
 export function GroupList({
   groups,
   isLoading,
@@ -60,33 +54,104 @@ export function GroupList({
   const t = useTranslations("groups");
   const tc = useTranslations("common");
   const tErrors = useTranslations("errors");
-  const list = useListControls({
-    items: groups,
-    pageSize: 12,
-    matches: (group, query) =>
-      group.name.toLowerCase().includes(query) ||
-      (group.description ?? "").toLowerCase().includes(query),
-  });
+  const [query, setQuery] = useState("");
+  const needle = query.trim().toLowerCase();
+  const visible = groups.filter(
+    (group) =>
+      group.name.toLowerCase().includes(needle) ||
+      (group.description ?? "").toLowerCase().includes(needle),
+  );
+
+  const columns: Column<Group>[] = [
+    {
+      key: "group",
+      header: t("title"),
+      className: "pl-5 @max-md/table:w-full @max-md/table:pe-24 @max-md/table:pb-1",
+      cell: (group) => (
+        <div className="flex min-w-0 items-center gap-3">
+          <GroupIcon icon={group.icon} className="size-9 shrink-0 rounded-lg [&_svg]:size-4" />
+          <div className="min-w-0">
+            <Link
+              href={ROUTES.GROUP_DETAIL(group.id)}
+              className="text-foreground font-medium [overflow-wrap:anywhere] underline-offset-4 hover:underline"
+            >
+              {group.name}
+            </Link>
+            {group.description && (
+              <p className="text-muted-foreground line-clamp-1 text-xs" title={group.description}>
+                {group.description}
+              </p>
+            )}
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: "members",
+      header: t("membersHeader"),
+      className: "@max-md/table:ps-5 @max-md/table:pt-1",
+      cell: (group) => (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="-ms-2"
+          onClick={() => onOpenMembers(group)}
+          aria-label={t("membersOf", { name: group.name })}
+        >
+          <Users aria-hidden className="size-4" />
+          {t("memberCount", { count: group.member_count })}
+        </Button>
+      ),
+    },
+  ];
+  if (canManage) {
+    columns.push({
+      key: "actions",
+      header: "",
+      align: "right",
+      className:
+        "w-0 pe-5 @max-md/table:absolute @max-md/table:end-2 @max-md/table:top-2 @max-md/table:w-auto @max-md/table:p-0",
+      cell: (group) => (
+        <div className="flex items-center justify-end gap-0.5">
+          <IconButton
+            onClick={() => onEdit(group)}
+            aria-label={t("editNamed", { name: group.name })}
+          >
+            <Pencil />
+          </IconButton>
+          <IconButton
+            className="text-muted-foreground hover:text-destructive"
+            onClick={() => onDelete(group)}
+            aria-label={tc("removeNamed", { name: group.name })}
+          >
+            <Trash2 />
+          </IconButton>
+        </div>
+      ),
+    });
+  }
+
   return (
     <ListCard
       data-tour="org-groups"
       fill
       namedByPage
-      layout="grid"
       title={t("title")}
       counted={isLoading || error ? null : t("groupCount", { count: groups.length })}
       empty={!isLoading && !error && groups.length === 0}
       contentClassName="p-0"
-      action={action}
+      action={groups.length > 0 && action}
       controls={
         (isLoading || groups.length > 0) &&
         !error && (
-          <SearchInput
-            value={list.query}
-            onChange={list.setQuery}
-            placeholder={t("searchGroups")}
-            className="w-full sm:w-64"
-          />
+          <search className="min-w-0 flex-1 sm:max-w-sm">
+            <SearchInput
+              value={query}
+              onChange={setQuery}
+              placeholder={t("searchGroups")}
+              className="w-full"
+            />
+          </search>
         )
       }
     >
@@ -96,91 +161,43 @@ export function GroupList({
           cta={onRetry ? { label: tc("retry"), onClick: onRetry } : undefined}
           className="m-5"
         />
-      ) : isLoading ? (
-        <CatalogLoading kind="group" />
-      ) : groups.length === 0 ? (
-        <ListCardEmpty
-          icon={Users}
-          title={t("emptyTitle")}
-          description={t("emptyBody")}
-          cta={
-            canManage
-              ? {
-                  label: <span data-tour="org-groups-new">{t("newGroup")}</span>,
-                  onClick: onCreate,
-                }
-              : undefined
-          }
-        />
-      ) : list.visible.length === 0 ? (
-        <ListCardEmpty
-          onClearFilters={() => list.setQuery("")}
-          icon={Search}
-          title={t("noMatches")}
-          description={t("searchHint")}
-        />
       ) : (
-        <div className="space-y-4">
-          <ul className={GROUP_CATALOG_GRID}>
-            {list.visible.map((group) => (
-              <li key={group.id} className="min-w-0">
-                <ResourceCard className={GROUP_CATALOG_CARD}>
-                  <ResourceCardHeader>
-                    <GroupIcon icon={group.icon} className="size-11 rounded-xl [&_svg]:size-5" />
-                    <div className="min-w-0 flex-1">
-                      <Link
-                        href={ROUTES.GROUP_DETAIL(group.id)}
-                        className="text-foreground text-base font-semibold [overflow-wrap:anywhere] underline-offset-4 hover:underline"
-                      >
-                        {group.name}
-                      </Link>
-                    </div>
-                  </ResourceCardHeader>
-                  <ResourceCardDescription className="my-1" title={group.description ?? undefined}>
-                    {group.description}
-                  </ResourceCardDescription>
-                  <ResourceCardFooter className="justify-between pt-2">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="-ml-2 min-w-0"
-                      onClick={() => onOpenMembers(group)}
-                      aria-label={t("membersOf", { name: group.name })}
-                    >
-                      <Users aria-hidden className="size-4" />
-                      {t("memberCount", { count: group.member_count })}
-                    </Button>
-                    {canManage && (
-                      <div className="flex shrink-0 items-center gap-0.5">
-                        <IconButton
-                          onClick={() => onEdit(group)}
-                          aria-label={t("editNamed", { name: group.name })}
-                        >
-                          <Pencil />
-                        </IconButton>
-                        <IconButton
-                          className="text-muted-foreground hover:text-destructive"
-                          onClick={() => onDelete(group)}
-                          aria-label={tc("removeNamed", { name: group.name })}
-                        >
-                          <Trash2 />
-                        </IconButton>
-                      </div>
-                    )}
-                  </ResourceCardFooter>
-                </ResourceCard>
-              </li>
-            ))}
-          </ul>
-          <Pager
-            page={list.page}
-            pageCount={list.pageCount}
-            matched={list.matched}
-            total={list.total}
-            onPage={list.setPage}
-            counted={t("groupCount", { count: list.total })}
-          />
-        </div>
+        <DataTable<Group>
+          key={needle}
+          clientPagination
+          empty={
+            groups.length > 0 ? (
+              <ListCardEmpty
+                onClearFilters={() => setQuery("")}
+                icon={Search}
+                title={t("noMatches")}
+                description={t("searchHint")}
+              />
+            ) : (
+              <ListCardEmpty
+                icon={Users}
+                title={t("emptyTitle")}
+                description={t("emptyBody")}
+                cta={
+                  canManage
+                    ? {
+                        label: <span data-tour="org-groups-new">{t("newGroup")}</span>,
+                        onClick: onCreate,
+                      }
+                    : undefined
+                }
+              />
+            )
+          }
+          columns={columns}
+          rows={visible}
+          loading={isLoading}
+          skeletonRows={3}
+          fillHeight
+          stackOnNarrow
+          getRowKey={(group) => group.id}
+          className="rounded-none border-0 bg-transparent [&_tbody>tr]:relative"
+        />
       )}
     </ListCard>
   );

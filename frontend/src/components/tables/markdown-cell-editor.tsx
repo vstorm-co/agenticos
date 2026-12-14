@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FocusEvent } from "react";
+import { useContext, useState, type FocusEvent } from "react";
 import { Bold, Italic, Link2, ImagePlus, Video, Eye, Code2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -10,6 +10,7 @@ import { DocumentProperties, type DocumentMetadata } from "./document-properties
 import { withDocumentBody } from "@/lib/document-properties";
 import { DocumentTemplates } from "./document-templates";
 import { MarkdownInput } from "./markdown-input";
+import { RecordDraftTarget } from "./directives/agent-draft";
 import { markdownDocument } from "@/lib/markdown-document";
 
 /** Metadata and Markdown share one buffered cell; body edits preserve the header. */
@@ -50,6 +51,16 @@ export function MarkdownCellEditor({
   );
   const [replacement, setReplacement] = useState<string | null>(null);
   const parts = markdownDocument(value);
+  const draftTarget = useContext(RecordDraftTarget);
+  const draft =
+    draftTarget && columnId && !disabled
+      ? {
+          tableId: draftTarget.tableId,
+          recordId: draftTarget.recordId,
+          onAccept: (body: string, runId: string) =>
+            draftTarget.accept(columnId, withDocumentBody(value, body), runId),
+        }
+      : undefined;
 
   const commitOnLeave = (event: FocusEvent<HTMLDivElement>) => {
     const next = event.relatedTarget;
@@ -57,8 +68,10 @@ export function MarkdownCellEditor({
       next instanceof Node &&
       (event.currentTarget.contains(next) ||
         (next instanceof Element &&
-          next.closest("[data-document-templates]")?.getAttribute("data-document-templates") ===
-            columnId))
+          (next.closest("[data-document-templates]")?.getAttribute("data-document-templates") ===
+            columnId ||
+            // A picker or a draft opened from the text keeps the edit open.
+            next.closest("[data-editor-for]")?.getAttribute("data-editor-for") === id)))
     )
       return;
     onCommit();
@@ -176,6 +189,7 @@ export function MarkdownCellEditor({
         ) : (
           <MarkdownInput
             tableId={tableId}
+            draft={draft}
             id={id}
             aria-label={label}
             aria-invalid={invalid}

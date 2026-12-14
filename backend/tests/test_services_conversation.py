@@ -2194,6 +2194,7 @@ class TestSayingATurnWasStopped:
                 "app.services.conversation.conversation_share_repo.get_share",
                 AsyncMock(return_value=SimpleNamespace(permission="view")),
             ),
+            patch("app.services.conversation.reactions_by_message", AsyncMock(return_value={})),
         ):
             ratings.get_user_ratings_for_messages = AsyncMock(return_value={})
             ratings.get_rating_counts_for_messages = AsyncMock(return_value={})

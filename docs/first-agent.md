@@ -298,8 +298,8 @@ Four things people go looking for and do not find on their own:
 - **Share it like a document** - **Share** in the Builder's header adds a person
   or a group and sets who else finds it. See [Permissions](permissions.md).
 
-The **Architect**, in the corner of every page, answers the same questions and
-links to the control.
+**AgenticOS**, in **Chat**, answers the same questions and links to the
+control.
 
 ## Next
 

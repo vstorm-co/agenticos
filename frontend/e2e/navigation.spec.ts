@@ -11,6 +11,7 @@ import {
   json,
   openAgent,
   pageHeading,
+  pageStatus,
   SEEDED_AGENT_HANDLE,
   SEEDED_AGENT_NAME,
   SEEDED_KB_NAME,
@@ -122,7 +123,7 @@ test.describe("Dashboard navigation", () => {
     // piece of context that decides what every tab below it is allowed to do. The
     // state is the ring round the avatar: green, with the word for a screen reader.
     await expect(pageHeading(page)).toContainText(SEEDED_AGENT_NAME);
-    const state = page.locator("[data-status-ring]:has(+ h1)");
+    const state = pageStatus(page);
     await expect(state).toHaveAttribute("data-status-ring", "live");
     await expect(state).toContainText("published");
     await expect(page.getByRole("tab", { name: "Build" })).toBeVisible();

@@ -129,6 +129,16 @@ function escaped(name: string): string {
   return name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+/** `@name` where an `@` opens the text or follows whitespace, ending at a non-word. */
+function tokenPattern(names: readonly string[]): RegExp {
+  return new RegExp(`(^|\\s)@(${names.map(escaped).join("|")})(?=$|[^\\p{L}\\p{N}_])`, "gu");
+}
+
+/** Whether `text` still names `name` as a whole token: `@Anna` does not name `Ann`. */
+export function hasMentionToken(text: string, name: string): boolean {
+  return tokenPattern([name]).test(text);
+}
+
 /**
  * The text cut at each picked mention's token - `@Notion` where an `@` opens the
  * text or follows whitespace, and nothing but punctuation or space comes after.
@@ -138,10 +148,7 @@ export function mentionSegments(text: string, picked: readonly Mentionable[]): M
   if (picked.length === 0) return text ? [{ text }] : [];
   const byName = new Map(picked.map((item) => [item.name, item]));
   const names = [...byName.keys()].sort((left, right) => right.length - left.length);
-  const pattern = new RegExp(
-    `(^|\\s)@(${names.map(escaped).join("|")})(?=$|[^\\p{L}\\p{N}_])`,
-    "gu",
-  );
+  const pattern = tokenPattern(names);
   const segments: MentionSegment[] = [];
   let cursor = 0;
   for (const match of text.matchAll(pattern)) {

@@ -64,6 +64,15 @@ def test_what_names_no_live_option_is_left_for_the_validator_to_refuse():
         COLUMN_TYPES["single_select"].validate("Old", STAGE, True)
 
 
+def test_a_choice_that_is_not_text_or_names_several_options_is_left_as_it_came():
+    twins = STAGE.model_copy(
+        update={"options": [OptionDef(id=WON, label="won"), OptionDef(id=LOST, label="WON")]}
+    )
+    table = TABLE.model_copy(update={"columns": [twins]})
+    assert column_keyed(table, {"Stage": "Won"}) == {str(STAGE.id): "Won"}
+    assert column_keyed(table, {"Stage": 3}) == {str(STAGE.id): 3}
+
+
 def test_a_record_reads_its_choices_by_label_an_archived_one_too():
     record = RecordRead(
         id=UUID("00000000-0000-4000-8000-0000000000c1"),

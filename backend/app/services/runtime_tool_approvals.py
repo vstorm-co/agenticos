@@ -95,6 +95,7 @@ async def decide_live(
                 agent_id=channel.agent_id,
                 tool_id=parked.tool_name,
                 tool_args=parked.tool_args,
+                tool_call_id=parked.tool_call_id,
                 capability_tool_id=parked.capability_tool_id,
                 context=parked.context,
                 account=parked.account,

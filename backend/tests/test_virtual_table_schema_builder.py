@@ -791,3 +791,21 @@ def test_initial_required_column_does_not_need_a_default():
 def test_schema_extension_still_requires_a_default_for_required_columns():
     with pytest.raises(InvalidSchemaError, match="needs a default"):
         build_columns([ColumnInput(label="Contact ID", type="text", nullable=False)], [_existing()])
+
+
+def test_an_automatic_number_keeps_its_prefix_and_only_it_has_one():
+    assert _built(type="autonumber", prefix="AOS").prefix == "AOS"
+    with pytest.raises(InvalidSchemaError, match="Only an automatic number column"):
+        _built(type="integer", prefix="AOS")
+
+
+@pytest.mark.parametrize("rest", [{"nullable": False}, {"default": 3}])
+def test_an_automatic_number_has_no_default_and_is_not_required(rest):
+    with pytest.raises(InvalidSchemaError, match="numbers every record itself"):
+        _built(type="autonumber", **rest)
+
+
+@pytest.mark.parametrize("prefix", ["", "1AB", "A-B", "ABCDEFGHIJK"])
+def test_a_prefix_is_a_few_letters_and_digits(prefix):
+    with pytest.raises(ValueError):
+        ColumnInput(label="Key", type="autonumber", prefix=prefix)

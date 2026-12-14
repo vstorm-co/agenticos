@@ -872,8 +872,8 @@ class MicrosoftOAuthAppSecret(_SecretBase):
     The fields of `entra_app` and deliberately not that kind. An `entra_app` is
     spent through the client credentials flow, with application permissions an
     administrator granted for the whole tenant; this one through a sign-in, with
-    the delegated `Mail.Read` of whoever connects - so it reaches their mailbox and
-    the shared ones they can already open, nothing more. Filing both under one kind
+    the delegated `Mail.Read` and `Mail.ReadWrite` of whoever connects - so it reaches
+    their mailbox and the shared ones they can already open, nothing more. Filing both under one kind
     would put a tenant-wide credential in a consent flow, or the reverse.
     """
 

@@ -651,6 +651,7 @@ class TaskExecution:
             revision=record.revision,
             operation="update",
             actor_user_id=actor,
+            source=source.stored(),
             before=before,
             after=values,
         )

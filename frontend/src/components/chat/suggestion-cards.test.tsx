@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SuggestionCards } from "./suggestion-cards";
 import type { Suggestion } from "@/lib/suggestions-api";
 import { useAuthStore } from "@/stores";
-import { useArchitectAskStore } from "@/stores/architect-ask-store";
+import { useAgenticOSAskStore } from "@/stores/agenticos-ask-store";
 import type { TriggerTemplate } from "@/types/trigger-templates";
 import type { User } from "@/types";
 
@@ -23,6 +23,15 @@ const state = vi.hoisted(() => ({
 const toastSuccess = vi.hoisted(() => vi.fn());
 const toastError = vi.hoisted(() => vi.fn());
 
+vi.mock("@/hooks/use-ask-agenticos", async () => {
+  const { useAgenticOSAskStore } = await import("@/stores/agenticos-ask-store");
+  return {
+    useAskAgenticOS:
+      () =>
+      (text = "") =>
+        useAgenticOSAskStore.getState().ask(text),
+  };
+});
 vi.mock("@/hooks/use-suggestions", () => ({
   useSuggestions: () => ({
     suggestions: state.suggestions,
@@ -79,7 +88,7 @@ beforeEach(() => {
   state.dialogs = [];
   toastSuccess.mockReset();
   toastError.mockReset();
-  useArchitectAskStore.setState({ request: null });
+  useAgenticOSAskStore.setState({ request: null });
   useAuthStore.setState({ user: { id: "u-1", job_title: null } as User });
 });
 
@@ -164,13 +173,13 @@ describe("SuggestionCards", () => {
     });
   });
 
-  it("asks the Architect to build an agent for the request", async () => {
+  it("asks AgenticOS to build an agent for the request", async () => {
     state.suggestions = [suggestion("agent", { request: "Answer refund emails" })];
     render(<SuggestionCards agentId="a-1" />);
 
-    await userEvent.click(screen.getByRole("button", { name: "Build it with the Architect" }));
+    await userEvent.click(screen.getByRole("button", { name: "Build it with AgenticOS" }));
 
-    expect(useArchitectAskStore.getState().request?.text).toContain("Answer refund emails");
+    expect(useAgenticOSAskStore.getState().request?.text).toContain("Answer refund emails");
   });
 
   it("saves a profile update and keeps the session's account in step", async () => {

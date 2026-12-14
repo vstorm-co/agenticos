@@ -1,5 +1,6 @@
 "use client";
 
+import { clientUuid } from "@/lib/ids";
 import type { ReactNode } from "react";
 import { TriangleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -71,11 +72,11 @@ export function NativeConversationControl({
           onChange={(event) => {
             const harness = event.target.value;
             if (harness === "codex" || harness === "claude_code")
-              choose({ harness, session_epoch: crypto.randomUUID(), access: "read_only" });
+              choose({ harness, session_epoch: clientUuid(), access: "read_only" });
             else if (harness === "external" && firstRegistration !== undefined)
               choose({
                 harness,
-                session_epoch: crypto.randomUUID(),
+                session_epoch: clientUuid(),
                 access: "edit",
                 registration_id: firstRegistration,
               });
@@ -104,7 +105,7 @@ export function NativeConversationControl({
         <ExternalChoices
           runtime={runtime}
           registrations={registrations}
-          onChange={(next) => choose({ ...next, session_epoch: crypto.randomUUID() })}
+          onChange={(next) => choose({ ...next, session_epoch: clientUuid() })}
         />
       )}
       {runtime && (
@@ -126,7 +127,7 @@ export function NativeConversationControl({
                       conversation_runtime: {
                         ...runtime,
                         access,
-                        session_epoch: crypto.randomUUID(),
+                        session_epoch: clientUuid(),
                       },
                     });
                 }}
@@ -149,7 +150,7 @@ export function NativeConversationControl({
                     conversation_runtime: {
                       ...runtime,
                       model_id: event.target.value || null,
-                      session_epoch: crypto.randomUUID(),
+                      session_epoch: clientUuid(),
                     },
                   })
                 }
@@ -163,7 +164,7 @@ export function NativeConversationControl({
             onClick={() =>
               onChange({
                 ...target,
-                conversation_runtime: { ...runtime, session_epoch: crypto.randomUUID() },
+                conversation_runtime: { ...runtime, session_epoch: clientUuid() },
               })
             }
           >

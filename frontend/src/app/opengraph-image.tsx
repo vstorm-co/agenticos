@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { ImageResponse } from "next/og";
 
-import { LOGO_DATA_URI } from "@/lib/logo.generated";
+import { MARK_DARK_DATA_URI, WORDMARK_DARK_DATA_URI, WORDMARK_RATIO } from "@/lib/logo.generated";
 import { readBranding } from "@/lib/branding-server";
 import { SITE } from "@/lib/seo";
 
@@ -34,7 +34,7 @@ export default async function OpengraphImage() {
         flexDirection: "column",
         justifyContent: "space-between",
         padding: "64px 80px",
-        backgroundColor: "#100E18",
+        backgroundColor: "#1D1931",
         backgroundImage:
           "radial-gradient(circle at 82% 50%, rgba(129,112,214,0.30), transparent 45%)",
         color: "#F4F2FB",
@@ -42,11 +42,18 @@ export default async function OpengraphImage() {
       }}
     >
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-          {/* The same mark as the favicon and the sidebar, from the same data URI. */}
-          <img src={LOGO_DATA_URI} alt="" width={44} height={44} />
+        {/* The built-in name is the full logo, its character the first letter; a
+            renamed deployment keeps its name in type. */}
+        {appName === SITE.name ? (
+          <img
+            src={WORDMARK_DARK_DATA_URI}
+            alt=""
+            width={Math.round(44 * WORDMARK_RATIO)}
+            height={44}
+          />
+        ) : (
           <span style={{ fontSize: 26, fontWeight: 700, letterSpacing: "-0.01em" }}>{appName}</span>
-        </div>
+        )}
         <span
           style={{
             fontSize: 18,
@@ -82,8 +89,8 @@ export default async function OpengraphImage() {
             mark: (chunks) => <span style={{ color: "#BBD1FF" }}>{chunks}</span>,
           })}
         </div>
-        {/* The mark, large: what the link is a link to, before anybody reads it. */}
-        <img src={LOGO_DATA_URI} alt="" width={210} height={210} />
+        {/* The character, large: what the link is a link to, before anybody reads it. */}
+        <img src={MARK_DARK_DATA_URI} alt="" width={210} height={210} />
       </div>
 
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>

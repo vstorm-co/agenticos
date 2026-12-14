@@ -1178,7 +1178,8 @@ class TestThePublicOrigin:
             patch(f"{FACADE_PATH}.events.append", new=AsyncMock()),
         ):
             await start(WorkflowExecutionService(MagicMock()))
-        return create_run.await_args.kwargs
+        # The row itself too, for what `start` sets on it after it is created.
+        return {**create_run.await_args.kwargs, "row": created}
 
     @pytest.mark.security
     async def test_a_door_run_is_stored_public(self):
@@ -1231,6 +1232,14 @@ class TestThePublicOrigin:
             set_impersonator(None)
 
         assert stored["impersonated"] is True
+
+    @pytest.mark.parametrize("asked", [True, False])
+    async def test_a_start_says_whether_its_person_is_told_when_it_ends(self, asked: bool):
+        stored = await self._stored_row(
+            lambda service: service.start(_ctx(), uuid.uuid4(), notify_when_done=asked)
+        )
+
+        assert stored["row"].notify_when_done is asked
 
     async def test_an_ordinary_run_is_stored_not_impersonated(self):
         stored = await self._stored_row(lambda service: service.start(_ctx(), uuid.uuid4()))
@@ -1715,3 +1724,74 @@ async def test_resource_records_exclude_switched_off_binding_targets(disabled: b
     assert record.await_count == (0 if disabled else 2)
     if not disabled:
         assert {call.kwargs["kind"] for call in record.await_args_list} == {"file", "table"}
+
+
+class TestNotifyWhenDone:
+    """#3959 review: an agent that stops waiting on its run leaves its person told."""
+
+    async def test_only_a_person_has_a_run_to_be_told_about(self):
+        ctx = AuthContext(user_id=None, organization_id=_ORGANIZATION_ID, role="member")
+        with patch(
+            f"{FACADE_PATH}.workflow_run_repo.notify_principal_when_done", new=AsyncMock()
+        ) as mark:
+            told = await WorkflowExecutionService(MagicMock()).notify_when_done(ctx, uuid.uuid4())
+        assert told is False
+        mark.assert_not_awaited()
+
+    async def test_the_run_is_marked_for_the_caller_in_their_organization(self):
+        ctx, run_id = _ctx(), uuid.uuid4()
+        service = WorkflowExecutionService(MagicMock())
+        with patch(
+            f"{FACADE_PATH}.workflow_run_repo.notify_principal_when_done",
+            new=AsyncMock(return_value=True),
+        ) as mark:
+            assert await service.notify_when_done(ctx, run_id) is True
+        mark.assert_awaited_once_with(
+            service.db, run_id=run_id, organization_id=ctx.organization_id, user_id=ctx.user_id
+        )
+
+
+class TestTellingThePersonWhenARunEnds:
+    """The ending path hears the mark: the person is told once the run is over."""
+
+    @staticmethod
+    def _ended(*, notify: bool) -> MagicMock:
+        run = _run_row(status=WorkflowRunStatus.SUCCEEDED.value)
+        run.notify_when_done = notify
+        run.parent_node_run_id = None
+        run.app_task_id = None
+        run.reply_conversation_id = None
+        return run
+
+    @pytest.mark.parametrize("notify", [True, False])
+    async def test_a_marked_run_tells_its_person_with_the_workflows_name(self, notify: bool):
+        from app.services.workflow_execution import delivery
+
+        run = self._ended(notify=notify)
+        told = AsyncMock()
+        with (
+            patch.object(
+                delivery.workflow_repo, "get", new=AsyncMock(return_value=MagicMock(name="w"))
+            ) as get,
+            patch("app.services.notifications.NotificationService.workflow_finished", new=told),
+        ):
+            get.return_value.name = "Invoices"
+            await delivery.deliver_result(MagicMock(), run=run)
+
+        if notify:
+            told.assert_awaited_once_with(run, workflow_name="Invoices")
+        else:
+            told.assert_not_awaited()
+
+    async def test_a_workflow_gone_since_is_still_told_by_kind(self):
+        from app.services.workflow_execution import delivery
+
+        run = self._ended(notify=True)
+        told = AsyncMock()
+        with (
+            patch.object(delivery.workflow_repo, "get", new=AsyncMock(return_value=None)),
+            patch("app.services.notifications.NotificationService.workflow_finished", new=told),
+        ):
+            await delivery.deliver_result(MagicMock(), run=run)
+
+        told.assert_awaited_once_with(run, workflow_name="A workflow")
