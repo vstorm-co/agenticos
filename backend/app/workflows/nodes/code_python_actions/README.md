@@ -25,3 +25,8 @@ not the step output. If the interpreter worker exits, the configured retry
 policy can repeat the segment without repeating a completed action. An
 unreadable checkpoint fails rather than restarting the script from source. Calls are sequential, at most 100 per script. Triggers and
 workflow outputs stay on the graph.
+
+Checkpoints store up to 512 KiB before base64 encoding. The interpreter compresses
+larger states up to 4 MiB and checks the restored size and digest before resuming.
+In pagination loops, keep only the fields you need. Release the previous page
+and loop variables before requesting the next one.
