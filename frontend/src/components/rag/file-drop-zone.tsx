@@ -40,12 +40,15 @@ function mayCarryFiles(transfer: DataTransfer | null): boolean {
 export function FileDropZone({
   collectionName,
   onFiles,
+  onTransfer,
   children,
   className,
 }: {
   /** Named in the overlay, so a drop says which collection it will land in. */
   collectionName: string;
   onFiles: (files: FileList) => void;
+  /** Project folders need access to the browser's entry handles during the drop. */
+  onTransfer?: (transfer: DataTransfer) => void;
   children: ReactNode;
   /** Replaces the default bottom padding: a pane that fills the page lays itself out. */
   className?: string;
@@ -114,6 +117,7 @@ export function FileDropZone({
       onDrop={(e) => {
         if (!mayCarryFiles(e.dataTransfer)) return;
         e.preventDefault();
+        if (onTransfer && e.dataTransfer) return onTransfer(e.dataTransfer);
         const files = e.dataTransfer?.files;
         if (files && files.length > 0) onFiles(files);
       }}

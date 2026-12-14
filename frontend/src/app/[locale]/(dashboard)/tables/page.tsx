@@ -144,7 +144,7 @@ export default function TablesPage() {
         <ListCard
           fill
           namedByPage
-          contentClassName="p-0"
+          layout="grid"
           aria-label={th("recent")}
           title={th("recent")}
           counted={isLoading ? null : t("shownCount", { count: total })}

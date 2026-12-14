@@ -414,7 +414,6 @@
     "name2": "Nome",
     "name4": "Nome",
     "name5": "Nome",
-    "nameSomethingElse": "Dê outro nome",
     "namedEnabled": "{name} ativado",
     "namedSoOrganizationCan": "Nomeada, para que uma organização possa rotacionar uma chave ou apontar todos os agentes para outro destino de uma só vez.",
     "nativeClientOriginNote": "Um navegador envia um cabeçalho Origin por você. Um cliente próprio precisa definir um que esteja na lista de sites permitidos abaixo, ou o socket será fechado com 4003.",
@@ -698,13 +697,11 @@
     "use": "Usar",
     "useCustomModel": "Usar <mono>{name}</mono>",
     "useSavedModelCount": "Usar um modelo salvo ({count})",
-    "modelInUse": "Em uso",
     "modelApi": "API",
     "modelApiResponses": "Responses",
     "modelApiChat": "Chat Completions",
     "modelApiHint": "A própria API da OpenAI serve todos os modelos pelo Responses, e seus modelos mais novos apenas por ele. A maioria dos servidores compatíveis com OpenAI (vLLM, LM Studio) implementa somente o Chat Completions.",
     "modelApiHintAzure": "O Responses exige um api_version recente na chave do Azure; o Chat Completions funciona com qualquer um.",
-    "usingKey": "Usando <strong>{name}</strong>",
     "variableDescription": "Descrição da variável {index}",
     "variableDescriptionPlaceholder": "Qual plano este visitante possui",
     "variableName": "Nome da variável {index}",
@@ -1263,7 +1260,8 @@
     "attachmentReaderConnection": "{name} · {style}",
     "attachmentReaderMissing": "Um servidor do analisador que já não está disponível",
     "attachmentReaderOrganization": "Como na organização",
-    "attachmentReaderHint": "O que lê os documentos anexados nos chats deste agente, em vez da escolha da organização. Um servidor do analisador é verificado quando o agente é publicado."
+    "attachmentReaderHint": "O que lê os documentos anexados nos chats deste agente, em vez da escolha da organização. Um servidor do analisador é verificado quando o agente é publicado.",
+    "profileSettings": "Configurações do perfil"
   },
   "auth": {
     "mfa": {
@@ -4583,7 +4581,10 @@
       "unavailable": "Indisponível: foi removido ou já não tem acesso",
       "missing": "Já não está em {place}: eliminado ou movido",
       "inTask": "Arquivos desta tarefa"
-    }
+    },
+    "selectAll": "Selecionar tudo",
+    "selectNamed": "Selecionar {name}",
+    "selectedCount": "Seleção ({count})"
   },
   "hosted": {
     "placeholder": "Faça uma pergunta…",
@@ -5129,7 +5130,9 @@
     "whereVisionStops": "Onde o modelo para. Cada página é uma chamada ao modelo, por isso é isto que limita o custo de um documento.",
     "howLongVisionMay": "Quanto tempo a plataforma espera pelo modelo num documento.",
     "whereMarkdownStops": "Onde o servidor para. É isto que limita o custo de um documento.",
-    "howLongMarkdownMay": "Quanto tempo a plataforma espera pelo servidor num documento."
+    "howLongMarkdownMay": "Quanto tempo a plataforma espera pelo servidor num documento.",
+    "previewParseSelected": "Analisar seleção ({count})",
+    "selectStored": "Selecionar todos os originais salvos nesta página"
   },
   "knowledgeBases": {
     "active": "Ativa",
@@ -8279,7 +8282,11 @@
       "passwordSignInForced": "A configuração de recuperação do operador está habilitando o acesso local.",
       "emailConfirmationRequired": "Exigir endereços de e-mail confirmados",
       "emailConfirmationRequiredHint": "Quando ativado, uma conta cujo endereço não foi confirmado não pode iniciar sessão nem usar a API até abrir a ligação de início de sessão enviada por e-mail. Os administradores do app estão isentos. Marque primeiro como confirmadas as pessoas que você conhece na lista de usuários. Ao ativar esta opção, a implantação envia-lhe um e-mail de teste.",
-      "help": "Toda a implantação, em todas as organizações: contas, organizações, estado do sistema, tarefas em segundo plano e as definições que se aplicam a tudo. Só os administradores da implantação veem isto."
+      "help": "Toda a implantação, em todas as organizações: contas, organizações, estado do sistema, tarefas em segundo plano e as definições que se aplicam a tudo. Só os administradores da implantação veem isto.",
+      "limitsProject": "Arquivos por projeto (MiB)",
+      "limitsChat": "Anexos por chat (MiB)",
+      "limitsKnowledge": "Arquivos por base de conhecimento (MiB)",
+      "limitsFilesHint": "Deixe em branco para não limitar. Para 3 GiB, digite 3072. Os limites valem para novos envios. O armazenamento do host, os limites do banco e as gravações pelo shell são independentes."
     },
     "agentDetail": {
       "perMonth": "${amount} por mês"
@@ -8816,10 +8823,8 @@
       "documentCount": "{count, plural, =1 {1 documento} other {# documentos}}",
       "documents": "Documentos",
       "downloadFile": "Baixar arquivo",
-      "downloadFile2": "Baixar arquivo",
       "editSource": "Editar fonte",
       "dragFilesAnywherePage": "Arraste arquivos para qualquer lugar desta página ou escolha no seu computador.",
-      "dragFilesToAdd": "arraste arquivos para qualquer lugar para adicionar",
       "dropUpload": "Solte para enviar",
       "embeddedWith": "Incorporado com {model}",
       "everyMinutes": "a cada {minutes} min",
@@ -8849,14 +8854,12 @@
       "parsedWith": "Analisado com",
       "parsedWithOverrides": "Os próximos arquivos que você adicionar, e os arquivos com falha que tentar novamente, serão analisados com <strong>{count, plural, =1 {1 alteração} other {# alterações}}</strong> das configurações desta coleção, e isso será indicado.",
       "previewFile": "Visualizar arquivo",
-      "previewFile2": "Visualizar arquivo",
       "processing": "Processando…",
       "refresh": "Atualizar",
       "refreshFailedDescription": "O que você vê abaixo é a última resposta carregada, e pode estar desatualizada.",
       "refreshFailedTitle": "Não foi possível atualizar esta base de conhecimento",
       "remove": "Remover",
       "removeDocument": "Remover documento",
-      "removeDocument2": "Remover documento",
       "removeDocumentTitle": "Remover {filename}?",
       "removeDocumentWarning": "O arquivo e tudo o que foi indexado a partir dele serão removidos desta base de conhecimento.",
       "removeSource": "Remover fonte",
@@ -8876,15 +8879,9 @@
       "sourcePaused": "Esta fonte está pausada. Ative-a para sincronizar.",
       "triggerSyncNow": "Iniciar sincronização agora",
       "triggerSyncNow2": "Iniciar sincronização agora",
-      "typeSize": "Tipo / tamanho",
       "upload": "Enviar",
       "uploading": "Enviando…",
       "uploading2": "Enviando…",
-      "vectorCount": "{count, plural, =1 {1 vetor} other {# vetores}}",
-      "vectorCountLoaded": "{count, plural, =1 {1 vetor} other {# vetores}} nos documentos carregados",
-      "indexingInProgress": "{count, plural, =1 {Indexando: 1 documento em andamento} other {Indexando: # documentos em andamento}}",
-      "indexingComplete": "Indexação concluída",
-      "indexingFailed": "{count, plural, =1 {1 documento falhou} other {# documentos falharam}}",
       "moreUploads": "{count, plural, one {# arquivo a mais na fila de envio} other {# arquivos a mais na fila de envio}}",
       "indexDocument": "Indexar",
       "retryDocument": "Tentar novamente",
@@ -9028,8 +9025,7 @@
       "rag": "RAG",
       "search": "Pesquisar",
       "sync": "Sincronizar",
-      "syncSources": "Sincronizar fontes",
-      "vectorCount": "{count, plural, =1 {1 vetor} other {# vetores}}"
+      "syncSources": "Sincronizar fontes"
     },
     "root": {
       "completingSignIn": "Concluindo o login…",
@@ -10203,9 +10199,6 @@
           }
         },
         "column": {
-          "name": "Nome",
-          "belongsTo": "Pertence a",
-          "views": "Vistas",
           "lastChange": "Última alteração"
         },
         "belongs": {
@@ -10647,7 +10640,9 @@
       "sandboxdMaxSessionsPer": "SANDBOXD_MAX_SESSIONS_PER_TENANT",
       "sandboxdPersistContainers": "SANDBOXD_PERSIST_CONTAINERS",
       "serviceAllowsNoRuntime": "Este serviço não permite nenhum runtime, então nenhuma sandbox pode iniciar nele. Sua lista de permissões está vazia.",
-      "whatConnectionAllows": "O que {name} permite"
+      "whatConnectionAllows": "O que {name} permite",
+      "fileTransfer": "Transferência por arquivo",
+      "sandboxdMaxReadBytes": "SANDBOXD_MAX_READ_BYTES"
     },
     "readFromServiceItself": "Lido do próprio serviço e alterável somente ali. Estes são os limites em vigor para todos os agentes desta conexão.",
     "readSoManyWorkspaces": "Foram lidos {count} workspaces - há mais. ",
@@ -11348,7 +11343,7 @@
       "description": "Escolha uma pasta de habilidade ou ZIP com SKILL.md. Ficheiros e metadados são preservados. A importação não executa scripts, testes ou instalações.",
       "directory": "Escolher pasta",
       "zip": "Escolher ZIP",
-      "limits": "8 MiB por ficheiro · 32 MiB por pacote · 1.024 ficheiros.",
+      "limits": "100 MiB por ficheiro · 100 MiB por pacote · 1.024 ficheiros.",
       "reading": "A ler o pacote…",
       "summary": "{count} ficheiros de recursos · {size}",
       "private": "Cria uma habilidade privada com a primeira versão completa. As habilidades existentes não são substituídas.",
@@ -15132,7 +15127,7 @@
       "insertBlock": "Inserir um bloco",
       "noBlocks": "Nenhum bloco encontrado",
       "uploadingImage": "Enviando imagem…",
-      "imageUploadError": "Não foi possível colar a imagem. Use PNG, JPEG, GIF ou WebP de até 5 MiB e tente novamente.",
+      "imageUploadError": "Não foi possível colar a imagem. Use PNG, JPEG, GIF ou WebP de até 100 MiB e tente novamente.",
       "blocks": {
         "todo": "Lista de tarefas",
         "heading": "Título",
@@ -17904,7 +17899,9 @@
       "save": "Salvar alterações",
       "discardTitle": "Descartar alterações?",
       "discardBody": "Suas edições não foram salvas. Fechar o editor e descartá-las?",
-      "discard": "Descartar alterações"
+      "discard": "Descartar alterações",
+      "moving": "Movendo ({count})",
+      "folderReadFailed": "Não foi possível ler os arquivos desta pasta. Tente usar a opção de enviar pasta."
     },
     "sandbox": {
       "label": "Sandbox do projeto",
@@ -17925,7 +17922,7 @@
       "executionHelp": "Em um projeto com contêiner, os agentes recebem as ferramentas Sandbox do projeto e podem executar código nesse ambiente. Os requisitos existentes de aprovação de ferramentas continuam valendo. Os arquivos armazenados não têm shell, então os agentes podem ler e gravar arquivos, mas não podem executar código ali.",
       "change": "Trocar sandbox",
       "move": "Mover arquivos do projeto",
-      "transferHint": "Copia os arquivos existentes e as pastas vazias e, em seguida, verifica a cópia antes de trocar. Novas execuções e alterações de arquivos são pausadas durante a transferência. Em caso de falha, o workspace atual continua selecionado. Até 10.000 itens, 64 MiB por arquivo e 1 GiB no total; links simbólicos precisam ser removidos antes. Pacotes instalados e processos em execução não são transferidos.",
+      "transferHint": "Copia os arquivos existentes e as pastas vazias e, em seguida, verifica a cópia antes de trocar. Novas execuções e alterações de arquivos são pausadas durante a transferência. Em caso de falha, o workspace atual continua selecionado. Até 10.000 itens. Links simbólicos precisam ser removidos antes. Pacotes instalados e processos em execução não são transferidos.",
       "moving": "Movendo arquivos para {name}",
       "progress": "{copied} de {total} arquivos copiados",
       "paused": "Você pode ler os arquivos existentes. Novas execuções e alterações de arquivos são retomadas quando a transferência terminar.",
@@ -17933,7 +17930,13 @@
       "moved": "Arquivos verificados e novo workspace ativado.",
       "computer": "Computador · seus arquivos",
       "computerHint": "Use uma pasta deste computador para seus chats. Esta é uma escolha pessoal; os demais membros do projeto continuam usando o workspace compartilhado do projeto.",
-      "sharedWorkspace": "Workspace compartilhado do projeto"
+      "sharedWorkspace": "Workspace compartilhado do projeto",
+      "filesDetail": "Arquivos no banco de dados, sem shell.",
+      "containerDetail": "Arquivos compartilhados e execução de código.",
+      "desktopDetail": "Pasta pessoal no aplicativo para computador.",
+      "autoHint": "Automático usa o sandbox padrão se estiver disponível. Caso contrário, o projeto usa Arquivos.",
+      "connectHost": "Nenhuma conexão ativa na lista. Configure um host em Sandboxes.",
+      "restrictedHosts": "Peça ao administrador acesso à lista de conexões."
     },
     "tracking": {
       "title": "Automatizar a atualização de tarefas",

@@ -1991,7 +1991,7 @@ function AgentBuilderPage({ params }: PageProps) {
                 framed={false}
                 className="scroll-mt-4"
               >
-                <div className="space-y-4">
+                <div className="space-y-2">
                   <div className="space-y-2" data-tour="agent-model-picker">
                     <ModelProfilePicker
                       // A model profile is `connections:manage`, which somebody who
@@ -2019,67 +2019,73 @@ function AgentBuilderPage({ params }: PageProps) {
                       </p>
                     )}
                   </div>
-                  <MoreOptions
-                    label={`${t("modelCredentialMode")} · ${t(spec.model_credential_mode === "personal" ? "personalModelKey" : "organizationModelKey")}`}
-                  >
-                    <fieldset className="space-y-2" data-tour="agent-model-credentials">
-                      <legend className="text-sm font-medium">{t("modelCredentialMode")}</legend>
-                      <div className="grid gap-1 sm:grid-cols-2">
-                        {(["organization", "personal"] as const).map((mode) => (
-                          <label key={mode} className="flex min-h-10 items-center gap-2 text-sm">
-                            <input
-                              type="radio"
-                              className={NATIVE_CHOICE}
-                              name="model-credential-mode"
-                              value={mode}
-                              checked={(spec.model_credential_mode ?? "organization") === mode}
-                              disabled={!canEdit}
-                              onChange={() => update({ model_credential_mode: mode })}
-                            />
-                            {t(
-                              mode === "organization" ? "organizationModelKey" : "personalModelKey",
-                            )}
-                          </label>
-                        ))}
-                      </div>
-                      {spec.model_credential_mode === "personal" && (
-                        <p className="text-muted-foreground text-xs">{t("personalModelLimits")}</p>
-                      )}
-                    </fieldset>
-                  </MoreOptions>
-                  <MoreOptions label={t("modelSettings")}>
-                    <ModelSettingsForm
-                      value={spec.model_settings}
-                      onChange={(model_settings) => update({ model_settings })}
-                      disabled={!canEdit}
-                    />
-                    {capabilities
-                      .filter((entry) => entry.id === THINKING_ID)
-                      .map((definition) => (
-                        <div key={definition.id} className="border-t pt-4">
-                          <ThinkingSetting
-                            definition={definition}
-                            binding={spec.capabilities.find(
-                              (binding) => binding.id === THINKING_ID,
-                            )}
-                            onToggle={() => toggleCapability(THINKING_ID)}
-                            onChange={updateCapability}
-                            disabled={!canEdit}
-                          />
+                  <div className="space-y-2">
+                    <MoreOptions
+                      label={`${t("modelCredentialMode")} · ${t(spec.model_credential_mode === "personal" ? "personalModelKey" : "organizationModelKey")}`}
+                    >
+                      <fieldset className="space-y-2" data-tour="agent-model-credentials">
+                        <legend className="text-sm font-medium">{t("modelCredentialMode")}</legend>
+                        <div className="grid gap-1 sm:grid-cols-2">
+                          {(["organization", "personal"] as const).map((mode) => (
+                            <label key={mode} className="flex min-h-10 items-center gap-2 text-sm">
+                              <input
+                                type="radio"
+                                className={NATIVE_CHOICE}
+                                name="model-credential-mode"
+                                value={mode}
+                                checked={(spec.model_credential_mode ?? "organization") === mode}
+                                disabled={!canEdit}
+                                onChange={() => update({ model_credential_mode: mode })}
+                              />
+                              {t(
+                                mode === "organization"
+                                  ? "organizationModelKey"
+                                  : "personalModelKey",
+                              )}
+                            </label>
+                          ))}
                         </div>
-                      ))}
-                    <div data-tour="agent-answer-format" className="space-y-3 border-t pt-4">
-                      <div>
-                        <h3 className="text-sm font-medium">{tAnswer("title")}</h3>
-                        <p className="text-muted-foreground text-xs">{tAnswer("description")}</p>
-                      </div>
-                      <AnswerFormatForm
-                        value={spec.output_schema ?? null}
-                        onChange={(output_schema) => update({ output_schema })}
+                        {spec.model_credential_mode === "personal" && (
+                          <p className="text-muted-foreground text-xs">
+                            {t("personalModelLimits")}
+                          </p>
+                        )}
+                      </fieldset>
+                    </MoreOptions>
+                    <MoreOptions label={t("modelSettings")}>
+                      <ModelSettingsForm
+                        value={spec.model_settings}
+                        onChange={(model_settings) => update({ model_settings })}
                         disabled={!canEdit}
                       />
-                    </div>
-                  </MoreOptions>
+                      {capabilities
+                        .filter((entry) => entry.id === THINKING_ID)
+                        .map((definition) => (
+                          <div key={definition.id} className="border-t pt-4">
+                            <ThinkingSetting
+                              definition={definition}
+                              binding={spec.capabilities.find(
+                                (binding) => binding.id === THINKING_ID,
+                              )}
+                              onToggle={() => toggleCapability(THINKING_ID)}
+                              onChange={updateCapability}
+                              disabled={!canEdit}
+                            />
+                          </div>
+                        ))}
+                      <div data-tour="agent-answer-format" className="space-y-3 border-t pt-4">
+                        <div>
+                          <h3 className="text-sm font-medium">{tAnswer("title")}</h3>
+                          <p className="text-muted-foreground text-xs">{tAnswer("description")}</p>
+                        </div>
+                        <AnswerFormatForm
+                          value={spec.output_schema ?? null}
+                          onChange={(output_schema) => update({ output_schema })}
+                          disabled={!canEdit}
+                        />
+                      </div>
+                    </MoreOptions>
+                  </div>
                 </div>
               </BuildSection>
 

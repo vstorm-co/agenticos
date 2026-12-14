@@ -150,7 +150,7 @@ and nothing is stored, when:
   bomb. Sizes are measured while the members are read, not taken from the
   archive's headers, which can be false;
 - one file in it unpacks to more than `WORKSPACE_ARCHIVE_MAX_MEMBER_BYTES`
-  (50 MiB), since an unpack holds one file in memory at a time.
+  (100 MiB), since an unpack holds one file in memory at a time.
 
 The upload limit, `CHAT_MAX_UPLOAD_SIZE_MB`, applies to the archive itself.
 
@@ -387,18 +387,18 @@ not define.
 
 !!! warning "Two ceilings, and the browser has its own copy of one"
 
-    A chat attachment is refused by `CHAT_MAX_UPLOAD_SIZE_MB` (10 MB); a
-    knowledge-base document by `MAX_UPLOAD_SIZE_MB` (50 MB). The frontend
+    A chat attachment is refused by `CHAT_MAX_UPLOAD_SIZE_MB` (100 MiB); a
+    knowledge-base document by `MAX_UPLOAD_SIZE_MB` (100 MiB). The frontend
     container reads the same `CHAT_MAX_UPLOAD_SIZE_MB` at runtime, so give both
     containers one value: too high on the browser's side and the composer accepts
     a file the API refuses, too low and it refuses one the API would take.
 
-- Maximum attachment size: `CHAT_MAX_UPLOAD_SIZE_MB` (default: **10 MB**). This is
+- Maximum attachment size: `CHAT_MAX_UPLOAD_SIZE_MB` (default: **100 MiB**). This is
   the section's own limit — a chat attachment is refused by this number, not by the
-  knowledge base's larger `MAX_UPLOAD_SIZE_MB`, and the two are separate settings
+  knowledge base's `MAX_UPLOAD_SIZE_MB`, and the two are separate settings
   because an attachment to an agent with no workspace is pasted whole into the prompt
   while a knowledge-base document is chunked and embedded.
-- A knowledge-base document is capped by `MAX_UPLOAD_SIZE_MB` (default: **50 MB**)
+- A knowledge-base document is capped by `MAX_UPLOAD_SIZE_MB` (default: **100 MiB**)
   instead.
 - The whole request body is capped above both, at the larger of them plus a multipart
   allowance, so raising either ceiling raises that with it.

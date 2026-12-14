@@ -187,6 +187,9 @@ class DeploymentSettingsRead(BrandingRead):
     announcement_level: NoticeLevel = "info"
     max_organizations_per_user: int | None = None
     max_agents_per_organization: int | None = None
+    max_project_files_mb: int | None = None
+    max_chat_files_mb: int | None = None
+    max_knowledge_base_files_mb: int | None = None
     email_confirmation_required: bool = False
     """Whether an account must confirm its address before it can sign in or use the API."""
     notify_impersonated_users: bool = False
@@ -268,6 +271,9 @@ class DeploymentSettingsUpdate(BaseSchema):
     # cannot own the personal organization sign-up creates for it.
     max_organizations_per_user: int | None = Field(default=None, ge=1, le=10_000)
     max_agents_per_organization: int | None = Field(default=None, ge=1, le=10_000)
+    max_project_files_mb: int | None = Field(default=None, ge=1, le=2_147_483_647)
+    max_chat_files_mb: int | None = Field(default=None, ge=1, le=2_147_483_647)
+    max_knowledge_base_files_mb: int | None = Field(default=None, ge=1, le=2_147_483_647)
 
     notify_impersonated_users: bool | None = None
     dictation_compressed_audio: bool | None = None

@@ -111,6 +111,22 @@ beforeEach(() => {
 });
 
 describe("the upload preview", () => {
+  it("parses and indexes just the checked files without changing the open preview", async () => {
+    const second = { ...STORED, key: "1", filename: "second.pdf", documentId: "doc-2" };
+    const { onIndexed } = show([STORED, second]);
+    const preview = await screen.findByText("original of manual.pdf");
+    const all = screen.getByRole("checkbox", { name: "Select all" });
+    await userEvent.click(all);
+    expect(screen.getByRole("button", { name: "Parse selected (0)" })).toBeDisabled();
+    await userEvent.click(screen.getByRole("checkbox", { name: "Select second.pdf" }));
+    expect(all).toBePartiallyChecked();
+    await userEvent.click(screen.getByRole("button", { name: "Parse selected (1)" }));
+    expect(apiClient.post).toHaveBeenCalledExactlyOnceWith("/rag/documents/doc-2/parse");
+    expect(preview).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Index 1 file" }));
+    expect(onIndexed).toHaveBeenCalledWith([second]);
+  });
+
   it("parses a stored file on request and shows its chunks numbered beside the original", async () => {
     show([STORED]);
     expect(await screen.findByText("original of manual.pdf")).toBeInTheDocument();

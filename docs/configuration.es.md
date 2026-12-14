@@ -1,5 +1,5 @@
 ---
-source_sha: "46553edbffc4"
+source_sha: "d4bf6ca2c1e4"
 ---
 
 # Configuración { #configuration }
@@ -62,11 +62,11 @@ La configuración rechaza un `VAULT_MASTER_KEY` sin fijar fuera de
 | `TIMEZONE` | `UTC` | Zona horaria IANA (p. ej. `UTC`, `Europe/Warsaw`, `America/New_York`) |
 | `MODELS_CACHE_DIR` | `./models_cache` | Directorio para los modelos de ML cacheados |
 | `MEDIA_DIR` | `./media` | Directorio para los archivos subidos |
-| `MAX_UPLOAD_SIZE_MB` | `50` | Tope de un documento de la base de conocimiento, y el número del que se deriva el techo de la petición completa que se describe abajo. Un documento de este tamaño se trocea y se convierte en embeddings, no se guarda de una pieza |
+| `MAX_UPLOAD_SIZE_MB` | `100` | Por archivo de proyecto o base de conocimiento en MiB |
 | `APP_TASK_SCRATCH_DAYS` | `0` | Días que una [tarea de App](artifacts.md#app-tasks) puede quedar sin tocar antes de que se eliminen sus propias copias de los archivos de entrada. `0` las conserva hasta que se borra la tarea. Las respuestas, el historial y los archivos entregados se conservan; los archivos de un proyecto nunca se tocan |
-| `CHAT_MAX_UPLOAD_SIZE_MB` | `10` | Lo que se puede adjuntar en el chat. Tiene su propio ajuste y no el de arriba, porque un adjunto a un agent sin workspace se pega entero en el prompt — así que las dos superficies fallan de forma distinta con el mismo tamaño. Eran 10 MiB fijos que ningún operador podía subir ([#498](https://github.com/vstorm-co/agenticos/issues/498)); el contenedor del frontend lee el mismo `CHAT_MAX_UPLOAD_SIZE_MB` en tiempo de ejecución, así que dale un solo valor a los dos contenedores o el composer rechazará un archivo que el servidor sí aceptaría |
-| `EMBED_MAX_UPLOAD_SIZE_MB` | `5` | Lo que un **desconocido** puede subir a una página alojada. Un techo por encima de `CHAT_MAX_UPLOAD_SIZE_MB`, nunca una forma de saltárselo |
-| `ML_MAX_UPLOAD_SIZE_MB` | `25` | Lo que puede enviar una llamada a los [servicios de ML](ml-services.md) — un documento a parsear, un escaneo a reconocer, una grabación a transcribir. Un ajuste propio porque los bytes se parsean o se mandan a un motor dentro de una petición en vez de escribirse a disco, así que el techo trata de lo que puede ocupar una sola llamada síncrona. Está en los 25 MB del cliente de transcripción, el menor techo de motor detrás de esa superficie |
+| `CHAT_MAX_UPLOAD_SIZE_MB` | `100` | MiB por adjunto de chat. Usa el mismo valor en la API y en la interfaz |
+| `EMBED_MAX_UPLOAD_SIZE_MB` | `100` | Lo que un **desconocido** puede subir a una página alojada. Un techo por encima de `CHAT_MAX_UPLOAD_SIZE_MB`, nunca una forma de saltárselo |
+| `ML_MAX_UPLOAD_SIZE_MB` | `100` | MiB por subida a un [servicio ML](ml-services.md). El motor puede imponer un límite inferior |
 | `ML_MAX_CONCURRENT_PARSES` | `4` | Cuántos documentos parsea a la vez un worker para los [servicios de ML](ml-services.md). Un límite de tasa cuenta arranques y no ve lo que sigue en marcha, así que sin esto la asignación de un minuto de llamadas OCR son otros tantos reconocimientos en vuelo. Por encima, el llamante recibe un rechazo con `Retry-After` en lugar de una cola |
 | `DOCLING_MAX_RESULT_MB` | `256` | El mayor resultado de Docling que lee un worker, al menos `1`. Con la descripción de imágenes activada, las imágenes llegan dentro del resultado y este se analiza entero en memoria, a unas dos veces su tamaño; un documento de 40 páginas con 30 imágenes son unos 90 MB. Un resultado mayor rechaza el documento y nombra este ajuste. Consulta [Descripción de imágenes](file-processing.md#image-description) |
 | `BROWSER_CDP_ALLOWED_HOSTS` | `[]` (empty) | Hostnames en los que un agent que navega puede dirigir un Chromium. Un `cdp_url` viene del spec de un agent, que escribe cualquiera con permiso `edit` sobre él, así que la dirección la controla el tenant y la petición es de este deployment: la razón de que aquí haya una lista de permitidos y no la protección SSRF por la que pasa cualquier otra URL suministrada por un tenant. Esa protección solo admite direcciones _públicas_, de modo que rechaza el servicio de navegador aislado en la propia red del deployment que [la capability](reference/capabilities.md#browser-automation) pide ejecutar, y acepta un depurador CDP expuesto a internet, que es peor. La coincidencia es exacta y sin distinguir mayúsculas, sin globs. Vacío rechaza la automatización del navegador por completo |
@@ -86,13 +86,13 @@ La configuración rechaza un `VAULT_MASTER_KEY` sin fijar fuera de
 | `CHAT_CONVERT_OUTPUT_MAX_BYTES` | `20971520` (20 MiB) | Tope del archivo de salida de una conversión, comprobado antes de leerlo |
 | `CHAT_TIFF_MAX_INLINE_PAGES` | `10` | Cuántas páginas de un TIFF de varias páginas se convierten a PNG y se muestran al modelo |
 | `CHAT_IMAGE_MAX_PIXELS` | `40000000` (~40 MP) | Cota de píxeles por imagen comprobada antes de decodificar una página TIFF — una protección contra bombas de descompresión |
-| `CHAT_ARCHIVE_MEMBER_MAX_BYTES` | `52428800` (50 MiB) | Tope del tamaño descomprimido por miembro de un archivo de oficina basado en ZIP (ODF, PPTX) |
+| `CHAT_ARCHIVE_MEMBER_MAX_BYTES` | `104857600` (100 MiB) | Tope del tamaño descomprimido por miembro de un archivo de oficina basado en ZIP (ODF, PPTX) |
 | `CHAT_ARCHIVE_TOTAL_MAX_BYTES` | `104857600` (100 MiB) | Tope del tamaño descomprimido total de un archivo de oficina basado en ZIP |
 | `CHAT_ARCHIVE_MAX_MEMBERS` | `2000` | Tope del número de miembros de un archivo de oficina basado en ZIP |
 | `WORKSPACE_ARCHIVE_MAX_ENTRIES` | `5000` | Máximo de archivos y carpetas que puede contener un `.zip`/`.tar.gz` adjunto, y de archivos en el zip de una carpeta del workspace |
 | `WORKSPACE_ARCHIVE_MAX_BYTES` | `209715200` (200 MiB) | Máximo que puede ocupar un archivo comprimido adjunto una vez descomprimido, y que puede llevar el zip de una carpeta del workspace |
 | `WORKSPACE_ARCHIVE_MAX_RATIO` | `100` | Máximo que puede ocupar un archivo comprimido adjunto una vez descomprimido, como múltiplo de su tamaño comprimido; por encima se rechaza como bomba de descompresión |
-| `WORKSPACE_ARCHIVE_MAX_MEMBER_BYTES` | `52428800` (50 MiB) | Máximo que puede ocupar un archivo dentro de un archivo comprimido adjunto una vez descomprimido; es lo que la descompresión mantiene en memoria a la vez |
+| `WORKSPACE_ARCHIVE_MAX_MEMBER_BYTES` | `104857600` (100 MiB) | Máximo que puede ocupar un archivo dentro de un archivo comprimido adjunto una vez descomprimido; es lo que la descompresión mantiene en memoria a la vez |
 | `CHAT_PARSED_TEXT_MAX_CHARS` | `1000000` | Tope del texto extraído almacenado, para que un ZIP/OLE pequeño no infle la fila |
 | `CHAT_PROMPT_TEXT_MAX_CHARS` | `200000` | Tope por archivo del texto parseado que se pega en un prompt sin workspace |
 | `CHAT_ATTACHMENT_READ_WAIT_SECONDS` | `120` | Cuánto espera un turno a un adjunto que una conexión de parser de documentos aún está leyendo, de 0 a 900. Pasado ese tiempo el turno sigue y se le dice al agent que el texto aún se está leyendo. Es corto porque el turno mantiene su transacción de base de datos mientras espera; la consola retiene Enviar hasta que termina la lectura, así que esta espera es para la API, los canales y los widgets |
@@ -135,7 +135,7 @@ El cliente proporciona `Content-Length`; las peticiones chunked no declaran
 longitud y quedan sujetas a los límites por ruta que miden los bytes reales.
 Fija también un límite en el proxy para esas peticiones. En Nginx es necesario
 además para permitir cargas por encima del valor predeterminado de 1 MiB:
-la plantilla fija `client_max_body_size 55m;` en el host de la API y las rutas
+la plantilla fija `client_max_body_size 105m;` en el host de la API y las rutas
 multipart de la consola. Las páginas de la consola, la autenticación y el JSON
 ordinario conservan el límite de 1 MiB. Sube ambos límites de carga al aumentar
 el mayor ajuste. Consulta el
@@ -1015,7 +1015,7 @@ Los casos de prueba sobre los que corren los evals. Consulta [Datasets](datasets
 | Variable | Por defecto | Descripción |
 | --- | --- | --- |
 | `DATASET_MAX_VERSION_ROWS_PER_ORG` | `5000000` | Cuántas revisiones de casos pueden guardar juntos los datasets de una organización. Cada caso añadido y cada edición es una revisión, guardada para las versiones que la contienen; una versión guarda solo lo que cambió, así que un dataset de 10.000 casos editado 500 veces guarda 10.500, no 5 millones. Añadir o editar por encima del límite se rechaza indicando cuántas hay guardadas; quitar un caso no guarda nada y siempre está permitido, y borrar los datasets que nadie necesita libera sus revisiones. El nombre es anterior a este significado: contaba cada caso de cada versión mientras las versiones copiaban sus casos. El límite es aproximado: cada cambio se comprueba por separado, así que cambios simultáneos en datasets distintos pueden superarlo un poco. Protege el almacenamiento; no sirve para facturar |
-| `DATASET_IMPORT_MAX_BYTES` | `10485760` | El archivo más grande que lee una importación de dataset (10 MB). Un archivo mayor se lee solo un byte más allá del límite y se rechaza por demasiado grande, nombrando el campo del archivo; divídelo en varias importaciones |
+| `DATASET_IMPORT_MAX_BYTES` | `104857600` | El archivo más grande que lee una importación de dataset (100 MiB). Un archivo mayor se lee solo un byte más allá del límite y se rechaza por demasiado grande, nombrando el campo del archivo; divídelo en varias importaciones |
 | `DATASET_IMPORT_MAX_ROWS` | `10000` | Cuántas filas puede tener una importación de dataset. El archivo se lee fila a fila y se rechaza en la primera fila que supera el límite, así que un archivo de muchas filas pequeñas no cuesta más que uno en el límite. El techo propio de un dataset, 10.000 casos, sigue aplicándose a lo que añade una importación |
 
 ## Workspaces de los agents { #agent-workspaces }
@@ -1026,7 +1026,8 @@ los ajustes de abajo son solo para uno respaldado por contenedor.
 
 | Variable | Por defecto | Notas |
 | --- | --- | --- |
-| `SANDBOX_STATE_MAX_BYTES` | 32 MiB | Por workspace **guardado**. Pasado ese punto una escritura se rechaza con un mensaje que el modelo lee |
+| `SANDBOXD_MAX_READ_BYTES` | `104857600` | Bytes por lectura o escritura nativa en un host sandboxd con los archivos Compose incluidos. Revisa los hosts remotos por separado |
+| `SANDBOX_STATE_MAX_BYTES` | 160 MiB | Por workspace **guardado**. Pasado ese punto una escritura se rechaza con un mensaje que el modelo lee |
 | `SANDBOX_INLINE_IMAGE_MAX_BYTES` | 5 MiB | Por encima de esto una imagen adjunta se escribe en el workspace y no se envía además en línea |
 
 **El porcentaje del chat son dos techos distintos, y dice cuál es.** Un workspace

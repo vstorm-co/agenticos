@@ -1,5 +1,5 @@
 ---
-source_sha: "a1d5ded1026f"
+source_sha: "1476ac6b0e64"
 title: "Datasets"
 description: "Los datasets guardan las preguntas con las que se prueba un agent: casos versionados escritos a mano, importados de CSV o JSONL o tomados de una respuesta valorada."
 ---
@@ -149,7 +149,7 @@ Detenga los procesos antiguos de API y workers antes de la migración `0374_case
 **Importar** lee un archivo `.csv` o `.jsonl` y añade todos sus casos como una
 única versión nueva. La importación es todo o nada: si una fila no es válida, no
 se añade ninguna, y el rechazo nombra cada fila no válida para que puedas
-corregir el archivo y volver a intentarlo. Un archivo tiene como máximo 10 MB y
+corregir el archivo y volver a intentarlo. Un archivo tiene como máximo 100 MiB y
 10.000 filas (`DATASET_IMPORT_MAX_BYTES`, `DATASET_IMPORT_MAX_ROWS`), y un
 dataset guarda como máximo 10.000 casos. Un valor anidado demasiado para leerlo
 rechaza su fila. En la consola, **Importar** primero

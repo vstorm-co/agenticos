@@ -458,6 +458,7 @@ from app.services.conversation import (
 )
 from app.services.deployment_settings import DeploymentSettingsService
 from app.services.device_hub import LocalTarget
+from app.services.file_limits import check_chat_files
 from app.services.mcp_catalog import get_entry as mcp_catalog_entry
 from app.services.mcp_connection import (
     AccountNote,
@@ -9210,6 +9211,8 @@ class AgentRunnerService:
         caller learns which run to read (#2121). The other surfaces answer a
         failure their own way and keep the original exception.
         """
+        if attachments and conversation_id is not None:
+            await check_chat_files(self.db, attachments, conversation_id=conversation_id)
         if aside:
             # Said as the person asked it; told to the model as a side question.
             said = prompt if said is None else said

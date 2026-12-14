@@ -1,5 +1,5 @@
 ---
-source_sha: "a4e4381f50f5"
+source_sha: "13b398356c6c"
 ---
 
 # Postawić agenta tam, gdzie ludzie już są { #putting-an-agent-where-people-already-are }
@@ -575,13 +575,12 @@ dokładnie, co odwiedzający może gdzie położyć.
 
 **Może zapisać plik**, i tylko wtedy, gdy operator zaznaczył przełącznik. Bajty
 idą tą samą ścieżką co upload członka — lista dozwolonych typów MIME,
-`CHAT_MAX_UPLOAD_SIZE_MB` (domyślnie 10 MB — własny sufit powierzchni czatu, a
-nie większy `MAX_UPLOAD_SIZE_MB` knowledge base), parser, backend storage, wiersz
+`CHAT_MAX_UPLOAD_SIZE_MB` (100 MiB), parser, backend storage, wiersz
 `ChatFile` — z trzema zawężeniami przed nią:
 
 | | |
 |---|---|
-| **Własny limit tej powierzchni** | `EMBED_MAX_UPLOAD_SIZE_MB`, domyślnie 5 MB. Członek wgrywający pięćdziesięciomegabajtowy eksport to ktoś, kogo organizacja zatrudnia; to samo przyzwolenie na publicznym linku to sposób na zapełnienie dysku z adresu, którego nikt nie zna. To sufit *na wierzchu* `CHAT_MAX_UPLOAD_SIZE_MB`, nigdy droga obok niego |
+| **Własny limit tej powierzchni** | `EMBED_MAX_UPLOAD_SIZE_MB`. Domyślnie 100 MiB na plik. Obniż tę wartość, aby ograniczyć przesyłanie plików na stronach publicznych. Obowiązuje również limit czatu. |
 | **Limit na adres i na odwiedzającego** | `RATE_LIMIT_EMBED_UPLOAD_PER_MINUTE`, we wspólnym Redisie, i **oba** muszą na to pozwolić. Liczenie samego klucza ciągłości nie ogranicza niczego: wybija go przeglądarka, a poprawne jest dowolne 32 znaki szesnastkowe, więc skrypt zmienia go przy każdym pliku. Liczenie samego adresu pozwala jednej przeglądarce na adresie współdzielonym wydać limit wszystkich |
 | **Trzy pliki do jednej wiadomości** | Co ogranicza, jak duża część promptu jednej tury to cudzy dokument |
 

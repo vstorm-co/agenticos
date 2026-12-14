@@ -1,5 +1,5 @@
 ---
-source_sha: "0596a4556c4b"
+source_sha: "03dedf3b2679"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -133,7 +133,7 @@ Der Code-Modus erhält diese Stopps über die Sandbox-Grenze hinweg.
 | `knowledge` | Wissenssuche | knowledge | `search_documents`, `view_picture` | `knowledge:read` | — | unverändert |
 | `skills` | Skills | knowledge | `read_skill_resource` | `knowledge:read` | — | angepasst |
 | `context` | Kontext | knowledge | `list_context`, `read_context` | — | — | unverändert |
-| `projects` | Projects | knowledge | `search_projects`, `select_project_context`, `list_project_files`, `read_project_file`, `write_project_file`, `present_project_file` | `projects:read`, `projects:write` | — | as-is |
+| `projects` | Projects | knowledge | `search_projects`, `select_project_context`, `list_project_files`, `read_project_file`, `inspect_current_project_csv`, `write_project_file`, `present_project_file` | `projects:read`, `projects:write` | — | as-is |
 | `memory_files` | Gedächtnis | knowledge | `list_memory`, `read_memory`, `write_memory`, `edit_memory`, `delete_memory`, `remember`, `recall`, `correct_memory`, `share_memory` | — | — | unverändert |
 | `conversation_search` | Frühere Gespräche | knowledge | `search_conversations`, `read_conversation` | `conversations:read` | — | unverändert |
 | `workflows` | Workflows | automation | `list_workflows`, `run_workflow`, `get_workflow_run` | `workflows:run` | — | unverändert |
@@ -1574,11 +1574,13 @@ und Speicher die einzigen Grenzen, die zu setzen sich lohnt.
 
 ## Projekte { #projects }
 
-`search_projects`, `select_project_context`, `list_project_files`, `read_project_file`,
+`search_projects`, `select_project_context`, `list_project_files`, `read_project_file`, `inspect_current_project_csv`,
 `write_project_file` und `present_project_file` nutzen Projekte, auf die das aktuelle
 Mitglied zugreifen darf.
 Die Capability deklariert `projects:read` und `projects:write`; der Lauf prüft den Schreib-Scope erneut.
 Nur `write_project_file` verändert Inhalte; Shellausführung wird nicht gewährt.
+
+Das Projects-Tool `inspect_current_project_csv` liefert die Spaltennamen, die Größe in Bytes und den SHA-256-Hash einer UTF-8-CSV-Datei im gewählten Projekt. Übergeben Sie dasselbe Trennzeichen und denselben Hash an `import_project_csv_batch`, um Zeilen zu importieren, ohne ihren Inhalt an das Modell zu senden.
 
 `present_project_file` zeigt eine vorhandene Datei des gewählten Projekts unter der
 Antwort als Karte mit **Open** und **Download**: eine Arbeitsmappe oder ein PDF, das ein

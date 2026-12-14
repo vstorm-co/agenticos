@@ -20,6 +20,8 @@ before the upload began - or when the member it runs as loses the table.
 """
 
 import csv
+import hashlib
+import io
 import logging
 import math
 import re
@@ -29,6 +31,7 @@ from datetime import UTC, datetime, timedelta, tzinfo
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
+from pydantic import JsonValue
 from pydantic import ValidationError as PydanticValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -43,6 +46,7 @@ from app.repositories.table_column_fill import Runner
 from app.schemas.virtual_table import (
     IMPORT_EXTERNAL_ID,
     MAX_BATCH,
+    MAX_IMPORT_COLUMNS,
     CellValue,
     ColumnDef,
     ImportCreate,
@@ -316,6 +320,64 @@ def _rows(
     except csv.Error as error:
         problem = f"is not CSV: {error}"
     return rows, problem
+
+
+def project_csv_page(
+    data: bytes, delimiter: str, offset: int, limit: int
+) -> tuple[str, list[str], list[list[str]], bool]:
+    """Read an Outlook-style export without sending its records to the model.
+
+    Offsets count nonempty CSV records, including quoted multiline records once.
+    A zero limit reads just the header. The digest binds the mapping and every
+    continuation to the same original, even if a file is replaced in the project.
+    """
+    if len(data) > settings.TABLES_MAX_IMPORT_BYTES:
+        raise BadRequestError(message="The file is larger than an import takes")
+    try:
+        with io.TextIOWrapper(io.BytesIO(data), encoding="utf-8-sig", newline="") as stream:
+            reader = csv.reader(stream, delimiter=delimiter, strict=True)
+            header = next(reader, [])
+            if not header or len(header) > MAX_IMPORT_COLUMNS or any(len(h) > 255 for h in header):
+                raise BadRequestError(message="Choose a CSV with a valid header")
+            rows: list[list[str]] = []
+            more = False
+            if limit:
+                for index, row in enumerate(r for r in reader if any(c.strip() for c in r)):
+                    if index < offset:
+                        continue
+                    if len(rows) == limit:
+                        more = True
+                        break
+                    if len(row) != len(header):
+                        raise BadRequestError(
+                            message=f"Record {index + 1} does not match the CSV header"
+                        )
+                    rows.append(row)
+    except (UnicodeDecodeError, csv.Error) as exc:
+        raise BadRequestError(message="The file must be valid UTF-8 CSV") from exc
+    return hashlib.sha256(data).hexdigest(), header, rows, more
+
+
+def project_csv_metadata(data: bytes, delimiter: str) -> dict[str, JsonValue]:
+    """Describe the exact bytes that an approved batch can import without returning rows."""
+    digest, header, _, _ = project_csv_page(data, delimiter, 0, 0)
+    return {"sha256": digest, "size_bytes": len(data), "untrusted": {"columns": list(header)}}
+
+
+def project_csv_records(
+    rows: list[list[str]], mapping: list[str | None], columns: list[ColumnDef], offset: int
+) -> list[RecordCreate]:
+    """Apply the same writable columns and conversion rules as a background import."""
+    ImportOperations._check_mapping(mapping, columns)
+    plan = _plan(mapping, columns, UTC)
+    assert plan is not None  # The mapping was checked against these exact columns above.
+    records: list[RecordCreate] = []
+    for index, row in enumerate(rows, start=offset + 1):
+        try:
+            records.append(plan.record(row))
+        except CellProblem as exc:
+            raise BadRequestError(message=f"Record {index} cannot be imported: {exc}") from exc
+    return records
 
 
 async def _read(storage: BaseFileStorage, row: TableImport, start: int, length: int) -> bytes:

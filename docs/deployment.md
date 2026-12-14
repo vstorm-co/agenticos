@@ -724,6 +724,8 @@ the switch is an outage.
 
 ## How much one account may take up
 
+In **Deployment → Access & accounts → Limits**, set the total MiB of files per project, chat or knowledge base. Leave a field empty for no aggregate upload quota. For a 3 GiB project, enter `3072` and choose a container with enough disk space. Files mode still stores a single encoded workspace in the database. Per-file limits and host policies apply separately. Commands in a container can write directly to disk. Use a host filesystem quota to limit those writes.
+
 Two ceilings, both on the same row and both **null by default — and null is no
 limit rather than "not configured"**. A self-hosted deployment for one company
 wants neither; a deployment open to sign-ups wants both, because one account can

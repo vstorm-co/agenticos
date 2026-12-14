@@ -88,6 +88,7 @@ def _session() -> AsyncMock:
     proved against a database in `tests/integration/test_transcript_savepoint.py`.
     """
     db = AsyncMock()
+    db.scalar.return_value = None
     db.begin_nested = MagicMock(side_effect=_noop_savepoint)
     return db
 

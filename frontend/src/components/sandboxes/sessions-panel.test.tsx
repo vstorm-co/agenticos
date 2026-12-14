@@ -137,7 +137,8 @@ describe("SessionsPanel", () => {
   });
 
   it("explains that nothing can be listed without a container connection", () => {
-    render(<SessionsPanel connections={[]} />);
+    const { container } = render(<SessionsPanel connections={[]} />);
+    expect(container.firstElementChild).toHaveClass("flex", "flex-1", "flex-col", "min-h-0");
 
     expect(screen.getByText("No container connection registered")).toBeVisible();
     // A tab that opens onto nothing is worse than silence, so the empty state

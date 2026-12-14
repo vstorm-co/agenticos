@@ -49,6 +49,9 @@ export interface DeploymentSettings extends BrandingResponse {
    */
   max_organizations_per_user: number | null;
   max_agents_per_organization: number | null;
+  max_project_files_mb: number | null;
+  max_chat_files_mb: number | null;
+  max_knowledge_base_files_mb: number | null;
   /**
    * Whether a person is emailed when an administrator acts as their account. A
    * policy the operator sets, off until they do - the audit trail records the
@@ -106,6 +109,9 @@ export interface DeploymentSettingsPatch {
   maintenance_message?: string | null;
   max_organizations_per_user?: number | null;
   max_agents_per_organization?: number | null;
+  max_project_files_mb?: number | null;
+  max_chat_files_mb?: number | null;
+  max_knowledge_base_files_mb?: number | null;
   notify_impersonated_users?: boolean;
   personal_organizations?: boolean;
   default_organization_id?: string | null;

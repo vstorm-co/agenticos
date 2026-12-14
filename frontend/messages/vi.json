@@ -381,7 +381,6 @@
     "name2": "Tên",
     "name4": "Tên",
     "name5": "Tên",
-    "nameSomethingElse": "Đặt tên khác",
     "namedEnabled": "Đã bật {name}",
     "namedSoOrganizationCan": "Được đặt tên, để tổ chức có thể xoay key hoặc trỏ lại mọi agent cùng lúc.",
     "nativeClientOriginNote": "Trình duyệt tự gửi header Origin cho bạn. Client của riêng bạn phải đặt một giá trị nằm trong danh sách các trang được phép bên dưới, nếu không socket sẽ đóng với mã 4003.",
@@ -661,13 +660,11 @@
     "use": "Dùng",
     "useCustomModel": "Dùng <mono>{name}</mono>",
     "useSavedModelCount": "Dùng mô hình đã lưu ({count})",
-    "modelInUse": "Đang dùng",
     "modelApi": "API",
     "modelApiResponses": "Responses",
     "modelApiChat": "Chat Completions",
     "modelApiHint": "API riêng của OpenAI phục vụ mọi mô hình trên Responses, và các mô hình mới nhất của họ chỉ có ở đó. Hầu hết máy chủ tương thích OpenAI (vLLM, LM Studio) chỉ triển khai Chat Completions.",
     "modelApiHintAzure": "Responses cần api_version mới trên key Azure; Chat Completions dùng được với mọi phiên bản.",
-    "usingKey": "Đang dùng <strong>{name}</strong>",
     "variableDescription": "Mô tả biến {index}",
     "variableDescriptionPlaceholder": "Khách truy cập này đang dùng gói nào",
     "variableName": "Tên biến {index}",
@@ -1236,7 +1233,8 @@
     "attachmentReaderConnection": "{name} · {style}",
     "attachmentReaderMissing": "Máy chủ trình phân tích không còn khả dụng",
     "attachmentReaderOrganization": "Theo cài đặt của tổ chức",
-    "attachmentReaderHint": "Thứ đọc tài liệu đính kèm trong các cuộc chat của tác nhân này thay cho lựa chọn của tổ chức. Máy chủ trình phân tích được kiểm tra khi xuất bản tác nhân."
+    "attachmentReaderHint": "Thứ đọc tài liệu đính kèm trong các cuộc chat của tác nhân này thay cho lựa chọn của tổ chức. Máy chủ trình phân tích được kiểm tra khi xuất bản tác nhân.",
+    "profileSettings": "Cài đặt hồ sơ"
   },
   "auth": {
     "agreeToTerms": "Khi tạo tài khoản, bạn đồng ý với <terms>Điều khoản</terms> và <privacy>Chính sách quyền riêng tư</privacy> của chúng tôi.",
@@ -4544,7 +4542,10 @@
       "unavailable": "Không khả dụng: đã bị xóa hoặc bạn không còn quyền truy cập",
       "missing": "Không còn trong {place}: đã xóa hoặc di chuyển",
       "inTask": "Tệp của nhiệm vụ này"
-    }
+    },
+    "selectAll": "Chọn tất cả",
+    "selectNamed": "Chọn {name}",
+    "selectedCount": "Đã chọn ({count})"
   },
   "hosted": {
     "placeholder": "Đặt một câu hỏi…",
@@ -5090,7 +5091,9 @@
     "whereVisionStops": "Nơi mô hình dừng lại. Mỗi trang là một lần gọi mô hình, nên đây là giới hạn chi phí của một tài liệu.",
     "howLongVisionMay": "Thời gian nền tảng chờ mô hình cho một tài liệu.",
     "whereMarkdownStops": "Nơi máy chủ dừng lại. Đây là giới hạn chi phí của một tài liệu.",
-    "howLongMarkdownMay": "Thời gian nền tảng chờ máy chủ cho một tài liệu."
+    "howLongMarkdownMay": "Thời gian nền tảng chờ máy chủ cho một tài liệu.",
+    "previewParseSelected": "Phân tích tệp đã chọn ({count})",
+    "selectStored": "Chọn tất cả bản gốc đã lưu trên trang này"
   },
   "knowledgeBases": {
     "active": "Đang hoạt động",
@@ -8356,7 +8359,11 @@
       "passwordSignInForced": "Cơ chế khôi phục của người vận hành hiện đang bật đăng nhập cục bộ.",
       "emailConfirmationRequired": "Yêu cầu địa chỉ email đã xác nhận",
       "emailConfirmationRequiredHint": "Khi bật, tài khoản có địa chỉ chưa được xác nhận không thể đăng nhập hay dùng API cho đến khi mở liên kết đăng nhập được gửi tới địa chỉ đó. Quản trị viên ứng dụng được miễn. Hãy đánh dấu những người bạn biết là đã xác nhận trong danh sách người dùng trước. Khi bật cài đặt này, hệ thống sẽ gửi cho bạn một email thử nghiệm.",
-      "help": "Toàn bộ bản triển khai, trên mọi tổ chức: tài khoản, tổ chức, tình trạng hệ thống, tác vụ nền và các cài đặt áp dụng ở mọi nơi. Chỉ quản trị viên bản triển khai thấy phần này."
+      "help": "Toàn bộ bản triển khai, trên mọi tổ chức: tài khoản, tổ chức, tình trạng hệ thống, tác vụ nền và các cài đặt áp dụng ở mọi nơi. Chỉ quản trị viên bản triển khai thấy phần này.",
+      "limitsProject": "Tệp mỗi dự án (MiB)",
+      "limitsChat": "Tệp đính kèm mỗi cuộc trò chuyện (MiB)",
+      "limitsKnowledge": "Tệp mỗi cơ sở kiến thức (MiB)",
+      "limitsFilesHint": "Để trống để không giới hạn. Nhập 3072 cho 3 GiB. Giới hạn áp dụng cho tệp mới tải lên. Dung lượng máy chủ, giới hạn cơ sở dữ liệu và thao tác ghi qua shell là riêng biệt."
     },
     "agentDetail": {
       "perMonth": "${amount} mỗi tháng"
@@ -8893,10 +8900,8 @@
       "documentCount": "{count, plural, =1 {1 tài liệu} other {# tài liệu}}",
       "documents": "Tài liệu",
       "downloadFile": "Tải tệp xuống",
-      "downloadFile2": "Tải tệp xuống",
       "editSource": "Sửa nguồn",
       "dragFilesAnywherePage": "Kéo thả tệp vào bất kỳ đâu trên trang này, hoặc chọn từ máy tính của bạn.",
-      "dragFilesToAdd": "kéo thả tệp vào bất kỳ đâu để thêm",
       "dropUpload": "Thả để tải lên",
       "embeddedWith": "Được embed bằng {model}",
       "everyMinutes": "mỗi {minutes} phút",
@@ -8926,14 +8931,12 @@
       "parsedWith": "Được phân tích bằng",
       "parsedWithOverrides": "Các tệp tiếp theo bạn thêm sẽ được phân tích với <strong>{count, plural, =1 {1 thay đổi} other {# thay đổi}}</strong> từ cài đặt của bộ sưu tập này, và sẽ ghi rõ điều đó.",
       "previewFile": "Xem trước tệp",
-      "previewFile2": "Xem trước tệp",
       "processing": "Đang xử lý…",
       "refresh": "Làm mới",
       "refreshFailedDescription": "Những gì bạn thấy bên dưới là câu trả lời gần nhất đã tải được và có thể đã cũ.",
       "refreshFailedTitle": "Không thể làm mới kho tri thức này",
       "remove": "Gỡ",
       "removeDocument": "Gỡ tài liệu",
-      "removeDocument2": "Gỡ tài liệu",
       "removeDocumentTitle": "Gỡ {filename}?",
       "removeDocumentWarning": "Tệp và mọi thứ được lập chỉ mục từ tệp sẽ bị gỡ khỏi kho tri thức này.",
       "removeSource": "Gỡ nguồn",
@@ -8953,15 +8956,9 @@
       "sourcePaused": "Nguồn này đang tạm dừng. Hãy kích hoạt để đồng bộ.",
       "triggerSyncNow": "Đồng bộ ngay",
       "triggerSyncNow2": "Đồng bộ ngay",
-      "typeSize": "Loại / kích thước",
       "upload": "Tải lên",
       "uploading": "Đang tải lên…",
       "uploading2": "Đang tải lên…",
-      "vectorCount": "{count, plural, =1 {1 vector} other {# vector}}",
-      "vectorCountLoaded": "{count, plural, =1 {1 vector} other {# vector}} trong các tài liệu đã tải",
-      "indexingInProgress": "{count, plural, =1 {Đang lập chỉ mục: 1 tài liệu đang xử lý} other {Đang lập chỉ mục: # tài liệu đang xử lý}}",
-      "indexingComplete": "Đã lập chỉ mục xong",
-      "indexingFailed": "{count, plural, =1 {1 tài liệu thất bại} other {# tài liệu thất bại}}",
       "moreUploads": "{count, plural, other {Còn # tệp nữa trong hàng đợi tải lên}}",
       "indexDocument": "Lập chỉ mục",
       "retryDocument": "Thử lại",
@@ -9105,8 +9102,7 @@
       "rag": "RAG",
       "search": "Tìm kiếm",
       "sync": "Đồng bộ",
-      "syncSources": "Nguồn đồng bộ",
-      "vectorCount": "{count, plural, =1 {1 vector} other {# vector}}"
+      "syncSources": "Nguồn đồng bộ"
     },
     "root": {
       "completingSignIn": "Đang hoàn tất đăng nhập…",
@@ -10280,9 +10276,6 @@
           }
         },
         "column": {
-          "name": "Tên",
-          "belongsTo": "Thuộc về",
-          "views": "Chế độ xem",
           "lastChange": "Thay đổi gần nhất"
         },
         "belongs": {
@@ -10724,7 +10717,9 @@
       "sandboxdMaxSessionsPer": "SANDBOXD_MAX_SESSIONS_PER_TENANT",
       "sandboxdPersistContainers": "SANDBOXD_PERSIST_CONTAINERS",
       "serviceAllowsNoRuntime": "Dịch vụ này không cho phép runtime nào, nên không sandbox nào có thể khởi động trên đó. Danh sách cho phép của nó đang trống.",
-      "whatConnectionAllows": "{name} cho phép những gì"
+      "whatConnectionAllows": "{name} cho phép những gì",
+      "fileTransfer": "Truyền mỗi tệp",
+      "sandboxdMaxReadBytes": "SANDBOXD_MAX_READ_BYTES"
     },
     "readFromServiceItself": "Đọc từ chính dịch vụ và chỉ thay đổi được ở đó. Đây là các mức trần có hiệu lực với mọi agent trên kết nối này.",
     "readSoManyWorkspaces": "Đã đọc {count} workspace - còn nhiều hơn nữa. ",
@@ -11425,7 +11420,7 @@
       "description": "Chọn thư mục skill hoặc ZIP có SKILL.md. Các tệp và frontmatter được giữ nguyên. Việc nhập không chạy script, kiểm thử hay cài đặt phần phụ thuộc.",
       "directory": "Chọn thư mục",
       "zip": "Chọn ZIP",
-      "limits": "8 MiB mỗi tệp · 32 MiB mỗi gói · 1.024 tệp.",
+      "limits": "100 MiB mỗi tệp · 100 MiB mỗi gói · 1.024 tệp.",
       "reading": "Đang đọc gói…",
       "summary": "{count} tệp tài nguyên · {size}",
       "private": "Tạo skill riêng tư với phiên bản đầu tiên đầy đủ. Không ghi đè các skill hiện có.",
@@ -15209,7 +15204,7 @@
       "insertBlock": "Chèn một khối",
       "noBlocks": "Không có khối nào khớp",
       "uploadingImage": "Đang tải ảnh lên…",
-      "imageUploadError": "Không thể dán ảnh. Hãy dùng PNG, JPEG, GIF hoặc WebP tối đa 5 MiB rồi thử lại.",
+      "imageUploadError": "Không thể dán ảnh. Hãy dùng PNG, JPEG, GIF hoặc WebP tối đa 100 MiB rồi thử lại.",
       "blocks": {
         "todo": "Danh sách việc cần làm",
         "heading": "Tiêu đề",
@@ -17981,7 +17976,9 @@
       "save": "Lưu thay đổi",
       "discardTitle": "Bỏ các thay đổi?",
       "discardBody": "Các chỉnh sửa của bạn chưa được lưu. Đóng trình soạn thảo và bỏ chúng?",
-      "discard": "Bỏ thay đổi"
+      "discard": "Bỏ thay đổi",
+      "moving": "Đang di chuyển ({count})",
+      "folderReadFailed": "Không đọc được tệp nào trong thư mục. Hãy thử dùng tùy chọn tải thư mục lên."
     },
     "sandbox": {
       "label": "Sandbox dự án",
@@ -18002,7 +17999,7 @@
       "executionHelp": "Trong một dự án chạy bằng container, agent nhận các công cụ Sandbox của dự án và có thể chạy code trong môi trường đó. Các yêu cầu phê duyệt công cụ hiện có vẫn áp dụng. Các tệp đã lưu không có shell, nên agent đọc và ghi tệp được nhưng không chạy được code ở đó.",
       "change": "Đổi sandbox",
       "move": "Chuyển tệp dự án",
-      "transferHint": "Sao chép các tệp và thư mục rỗng hiện có, rồi xác minh bản sao trước khi chuyển. Các run mới và thay đổi tệp bị tạm dừng trong lúc chuyển. Nếu thất bại, workspace hiện tại vẫn được chọn. Tối đa 10.000 mục, 64 MiB mỗi tệp và tổng 1 GiB; phải gỡ các liên kết tượng trưng trước. Các gói đã cài và tiến trình đang chạy không được chuyển.",
+      "transferHint": "Sao chép các tệp và thư mục rỗng hiện có, rồi xác minh bản sao trước khi chuyển. Các run mới và thay đổi tệp bị tạm dừng trong lúc chuyển. Nếu thất bại, workspace hiện tại vẫn được chọn. Tối đa 10.000 mục. Phải gỡ các liên kết tượng trưng trước. Các gói đã cài và tiến trình đang chạy không được chuyển.",
       "moving": "Đang chuyển tệp sang {name}",
       "progress": "Đã sao chép {copied} trên {total} tệp",
       "paused": "Bạn có thể đọc các tệp hiện có. Các run mới và thay đổi tệp sẽ tiếp tục khi việc chuyển xong.",
@@ -18010,7 +18007,13 @@
       "moved": "Đã xác minh tệp và kích hoạt workspace mới.",
       "computer": "Máy tính · tệp của bạn",
       "computerHint": "Dùng một thư mục trên máy tính này cho các cuộc trò chuyện của bạn. Đây là lựa chọn cá nhân của bạn; các thành viên khác của dự án tiếp tục dùng workspace dự án dùng chung.",
-      "sharedWorkspace": "Workspace dự án dùng chung"
+      "sharedWorkspace": "Workspace dự án dùng chung",
+      "filesDetail": "Tệp trong cơ sở dữ liệu, không có shell.",
+      "containerDetail": "Tệp dùng chung và thực thi mã.",
+      "desktopDetail": "Thư mục cá nhân trong ứng dụng máy tính.",
+      "autoHint": "Tự động dùng sandbox mặc định nếu có. Nếu không, dự án dùng chế độ Tệp.",
+      "connectHost": "Không có kết nối nào đang hoạt động trong danh sách. Cấu hình máy chủ trong Sandbox.",
+      "restrictedHosts": "Yêu cầu quản trị viên cấp quyền xem danh sách kết nối."
     },
     "tracking": {
       "title": "Theo dõi dự án tự động",

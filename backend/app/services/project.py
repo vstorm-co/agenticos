@@ -35,6 +35,7 @@ from app.repositories import (
     agent_repo,
     agent_workspace_repo,
     conversation_repo,
+    deployment_settings_repo,
     organization_assistant_repo,
     personal_data_repo,
     project_repo,
@@ -58,6 +59,7 @@ from app.services.access import (
     visible_resource_ids,
 )
 from app.services.conversation import ConversationService
+from app.services.file_limits import check_capacity
 from app.services.file_storage import delete_files_best_effort
 from app.services.project_workspace_guard import require_available, workspace_move_read
 from app.services.resource_usage import groups_sharing, shared_with_group
@@ -111,6 +113,49 @@ def _in_platform_folder(path: str) -> bool:
     normal = posixpath.normpath(f"/{path.strip()}").lstrip("/")
     reserved = tuple(prefix.strip("/") for prefix in NOT_BROWSABLE)
     return any(normal == prefix or normal.startswith(f"{prefix}/") for prefix in reserved)
+
+
+async def _check_project_upload(
+    db: AsyncSession, workspace: Workspace, target: str, size: int
+) -> None:
+    """Measure under the project's existing write lock, only for a configured quota.
+
+    Directory listings carry file sizes on sandboxd. Avoid a round trip for
+    every file and never open the contents to work out how much space is left.
+    """
+    limit = await deployment_settings_repo.file_limit_mb(db, "project")
+    if limit is None:
+        return
+    root = posixpath.normpath(await workspace.working_dir())
+    pending = [root]
+    used = previous = 0
+    while pending:
+        parent = pending.pop()
+        for entry in await workspace.list_dir(parent):
+            path = posixpath.normpath(posixpath.join(parent, entry.path))
+            if posixpath.dirname(path) != parent or path == parent:
+                raise BadRequestError(message="Cannot measure this project safely", details={})
+            relative = posixpath.relpath(path, root)
+            if _in_platform_folder(relative):
+                continue
+            if entry.is_dir:
+                if posixpath.normpath(await workspace.realpath(path)) != path:
+                    raise BadRequestError(
+                        message="Cannot measure a linked folder", details={"path": relative}
+                    )
+                pending.append(path)
+                continue
+            length = entry.size
+            if length is None:
+                length = (await workspace.stat(path)).size
+            if length is None or length < 0:
+                raise BadRequestError(
+                    message="Cannot measure a project file", details={"path": relative}
+                )
+            used += length
+            if relative == target:
+                previous = length
+    check_capacity("project", limit, used, size - previous)
 
 
 async def _holds(workspace: Workspace, path: str, data: bytes) -> bool:
@@ -281,7 +326,7 @@ class ProjectService:
         return reads
 
     async def create(self, ctx: AuthContext, data: ProjectCreate) -> Project:
-        """Create a shared file workspace; a sandbox requires an explicit selection.
+        """Create the shared workspace and pin the selected backend.
 
         Raises:
             BadRequestError: For a default agent the caller may not run, or an
@@ -289,7 +334,7 @@ class ProjectService:
         """
         if data.default_agent_id is not None:
             await self._check_default_agent(ctx, data.default_agent_id)
-        # Explicit automatic selection pins its current connection. Registering
+        # Automatic selection pins its current connection. Registering
         # or changing a default host later must not move a project's files.
         connection = None
         if data.backend == "state":
@@ -540,6 +585,8 @@ class ProjectService:
                     message="This file changed since you opened it. Reopen it before saving.",
                     details={"path": target},
                 )
+            if len(data) > len(current):
+                await _check_project_upload(self.db, opened.workspace, target, len(data))
             await opened.workspace.write_bytes(target, data)
             completed = True
         except FileNotFoundError as exc:
@@ -620,6 +667,7 @@ class ProjectService:
         opened = await self.workspaces.open_project(ctx, project)
         completed = False
         try:
+            await _check_project_upload(self.db, opened.workspace, target, len(data))
             parent = posixpath.dirname(target)
             if parent:
                 await opened.workspace.make_dir(parent)
@@ -669,7 +717,6 @@ class ProjectService:
         opened = await self.workspaces.open_project(ctx, project)
         completed = False
         try:
-            await opened.workspace.make_dir(parent)
             target = posixpath.join(parent, name)
             copy = 1
             reused = False
@@ -681,6 +728,8 @@ class ProjectService:
                 numbered = f"{stem} ({copy})" + (f".{suffix}" if suffix else "")
                 target = posixpath.join(parent, numbered)
             if not reused:
+                await _check_project_upload(self.db, opened.workspace, target, len(data))
+                await opened.workspace.make_dir(parent)
                 await opened.workspace.write_bytes(target, data)
             completed = True
         finally:

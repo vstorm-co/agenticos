@@ -18,7 +18,7 @@ export function KBDetailSkeleton({
   const gaps = useTranslations("knowledgeGaps");
   return (
     <div aria-busy="true" className="flex min-w-0 flex-1 flex-col">
-      <div aria-hidden="true" className="mb-6 flex flex-wrap items-start justify-between gap-4">
+      <div aria-hidden="true" className="mb-4 flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0 flex-1 space-y-3">
           <Skeleton className="h-3 w-40 max-w-full" />
           <Skeleton className="h-8 w-56 max-w-full" />
@@ -28,11 +28,6 @@ export function KBDetailSkeleton({
           <Skeleton className="size-9 rounded-lg" />
           <Skeleton className="h-9 w-24 rounded-lg" />
         </div>
-      </div>
-      <div aria-hidden="true" className="mb-6 flex flex-wrap gap-4">
-        {["w-16", "w-24", "w-20"].map((width) => (
-          <Skeleton key={width} className={`h-4 ${width}`} />
-        ))}
       </div>
       <div
         aria-hidden="true"
@@ -61,6 +56,7 @@ export function KBDetailSkeleton({
           onPage={pending}
           onPreview={pending}
           onRemove={pending}
+          onParse={async () => []}
           onRetry={() => Promise.resolve()}
           onChooseFiles={pending}
         />

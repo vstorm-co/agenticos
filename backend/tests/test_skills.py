@@ -1140,7 +1140,7 @@ class TestResourceContents:
             == "a" * MAX_RESOURCE_BYTES
         )
 
-        with pytest.raises(BadRequestError, match="8 MiB") as refused:
+        with pytest.raises(BadRequestError, match="100 MiB") as refused:
             _encode_resource("big.md", b"a" * (MAX_RESOURCE_BYTES + 1))
 
         assert refused.value.details == {"name": "big.md"}

@@ -1,5 +1,5 @@
 ---
-source_sha: "4487bc85dcbd"
+source_sha: "ef3b84dbfde7"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -168,7 +168,7 @@ abgelehnt und nichts gespeichert, wenn:
   `WORKSPACE_ARCHIVE_MAX_RATIO`-mal seine eigene Größe (100) — eine
   Dekompressionsbombe. Größen werden beim Lesen der Members gemessen, nicht aus
   den Kopfdaten des Archivs übernommen, die falsch sein können;
-- eine Datei darin auf mehr als `WORKSPACE_ARCHIVE_MAX_MEMBER_BYTES` (50 MiB)
+- eine Datei darin auf mehr als `WORKSPACE_ARCHIVE_MAX_MEMBER_BYTES` (100 MiB)
   entpackt, denn beim Entpacken liegt immer eine Datei auf einmal im Speicher.
 
 Die Upload-Grenze `CHAT_MAX_UPLOAD_SIZE_MB` gilt für das Archiv selbst.
@@ -437,21 +437,21 @@ Methode `parse_async` auf, die die Anbindung nicht definiert.
 
 !!! warning "Zwei Obergrenzen, und der Browser hat seine eigene Kopie der einen"
 
-    Ein Chat-Anhang wird von `CHAT_MAX_UPLOAD_SIZE_MB` (10 MB) abgelehnt, ein
-    Dokument der Wissensdatenbank von `MAX_UPLOAD_SIZE_MB` (50 MB). Der
+    Ein Chat-Anhang wird von `CHAT_MAX_UPLOAD_SIZE_MB` (100 MiB) abgelehnt, ein
+    Dokument der Wissensdatenbank von `MAX_UPLOAD_SIZE_MB` (100 MiB). Der
     Frontend-Container liest dasselbe `CHAT_MAX_UPLOAD_SIZE_MB` zur Laufzeit,
     geben Sie also beiden Containern einen Wert: zu hoch auf der Browser-Seite und
     das Eingabefeld nimmt eine Datei an, die die API ablehnt, zu niedrig und es
     lehnt eine ab, die die API genommen hätte.
 
-- Maximale Anhangsgröße: `CHAT_MAX_UPLOAD_SIZE_MB` (Vorgabe: **10 MB**). Das ist
+- Maximale Anhangsgröße: `CHAT_MAX_UPLOAD_SIZE_MB` (Vorgabe: **100 MiB**). Das ist
   die eigene Grenze dieses Abschnitts — ein Chat-Anhang wird von dieser Zahl
-  abgelehnt, nicht vom größeren `MAX_UPLOAD_SIZE_MB` der Wissensdatenbank, und die
+  abgelehnt, nicht vom `MAX_UPLOAD_SIZE_MB` der Wissensdatenbank, und die
   beiden sind getrennte Einstellungen, weil ein Anhang an einen Agent ohne
   Workspace ganz in den Prompt eingefügt wird, während ein Dokument der
   Wissensdatenbank gechunkt und eingebettet wird.
 - Ein Dokument der Wissensdatenbank ist stattdessen durch `MAX_UPLOAD_SIZE_MB`
-  gedeckelt (Vorgabe: **50 MB**).
+  gedeckelt (Vorgabe: **100 MiB**).
 - Der ganze Anfragekörper ist über beiden gedeckelt, beim größeren der beiden plus
   einem Zuschlag für Multipart, das Anheben einer der Obergrenzen hebt also diese
   mit an.

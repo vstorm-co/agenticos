@@ -2,8 +2,9 @@
 
 import { isChatGPTSignInKind, type SecretPurpose } from "@/types/secrets";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { Check, KeyRound, Loader2, Pencil, Plus, Save } from "lucide-react";
+import { ExternalLink, Loader2, Plus, Save } from "lucide-react";
 
+import { ROUTES } from "@/lib/constants";
 import { canonicalJson } from "@/lib/canonical-json";
 import { cn } from "@/lib/utils";
 import { ApiError, NO_FAILURE, fieldProblems, submitFailure } from "@/lib/api-error";
@@ -335,7 +336,7 @@ export function AddModel({
     profiles = [],
   } = useModelProviders({ silentCreate: purpose === "chat" });
   const { purposes } = useSecretPurposes();
-  const { secrets } = useSecrets();
+  const { secrets, listError, isLoading: loadingKeys, refetch: refreshKeys } = useSecrets();
   const { can } = usePermissions();
   // Storing a key is `secrets:edit`, which is a different permission from the
   // `connections:manage` that lets this form exist at all: somebody may define a
@@ -368,7 +369,12 @@ export function AddModel({
       : selected?.provider;
   const [model, setModel] = useState(selected?.model ?? "");
   const [label, setLabel] = useState("");
-  const [secretId, setSecretId] = useState(selected?.secret_id ?? "");
+  // An unavailable saved key requires an explicit replacement, even if only one is visible.
+  const [secretId, setSecretId] = useState<string | null>(
+    selected?.missing_key && selected.provider !== "subscription_accounts"
+      ? null
+      : (selected?.secret_id ?? ""),
+  );
   const [baseUrl, setBaseUrl] = useState(selected?.base_url ?? "");
   const [gatewayDiscovery, setGatewayDiscovery] = useState<{
     endpoint: string;
@@ -482,7 +488,13 @@ export function AddModel({
     selected.secret_id === null &&
     hasKey(selected) &&
     providerId === selected.provider;
-  const chosenKey = secretId || (offersNoKey ? "" : (keys[0]?.id ?? ""));
+  const keyUnavailable =
+    secretId === null || (secretId !== "" && !keys.some((key) => key.id === secretId));
+  const chosenKey = keyUnavailable ? "" : secretId || (offersNoKey ? "" : (keys[0]?.id ?? ""));
+  const showKey = provider !== undefined && !personal && keys.length > 0;
+  const keyError =
+    failure.fields.secret_id ??
+    (keyUnavailable && showKey && !loadingKeys ? tVault("speechKey.stale") : undefined);
   const endpoint = baseUrl.trim().replace(/\/+$/, "");
   const keyNeedsEndpoint = (capabilities?.requires_base_url ?? false) && endpoint === "";
   const manualDiscovery =
@@ -577,18 +589,6 @@ export function AddModel({
   const derivedLabel =
     provider && model.trim() ? `${provider.label} · ${model.trim()}` : t("howAgentsReferModel");
 
-  // Whether the form is still showing the model it *started* on, untouched.
-  //
-  // What makes pre-filling safe: untouched, the form is showing the model in
-  // use, so the form says so in place of a button - it used to offer "Use
-  // this model", which selected the model already selected. Narrowed to `selected` rather
-  // than "any profile with this pair", which was the first attempt and was wrong
-  // twice over. It renamed the button whenever the organization happened to
-  // already have the pair - so a flow that deliberately re-adds one found no
-  // "Add model" to press - and worse, it would then have *selected the old
-  // profile* while ignoring the endpoint, the key and the name somebody had
-  // just typed. A form with any of those filled in is creating something,
-  // whatever its first two fields say.
   // A refetch can rotate shared defaults; refresh an untouched form without erasing edits.
   if (previousParams !== savedParams) {
     if (
@@ -600,6 +600,8 @@ export function AddModel({
     setPreviousParams(savedParams);
   }
 
+  // Match the exact selected profile. Another profile can use the same provider
+  // and model with a different key or endpoint.
   const unchanged =
     selected !== undefined &&
     !pricingChanged &&
@@ -612,11 +614,7 @@ export function AddModel({
     // A Stav profile stored with no region runs in the default one, which is
     // where the form starts, so that is not a change.
     region === (selected.region ?? regions[0] ?? null) &&
-    // The key is part of "changed" too: an organization with two keys for one
-    // provider can re-point a model at the other, and a submit that ignored this
-    // would select the old profile and silently drop the key just picked. A model
-    // whose key was deleted is changed by the key this form offers it, too -
-    // "In use" above a model nothing can run on would be the wrong answer.
+    // A replacement for a deleted key still needs to be saved.
     (secretId === ""
       ? hasKey(selected) || chosenKey === ""
       : secretId === (selected.secret_id ?? ""));
@@ -676,7 +674,9 @@ export function AddModel({
     provider !== undefined &&
     canSubmitPricing &&
     model.trim() !== "" &&
+    !keyUnavailable &&
     (chosenKey !== "" || keyOptional) &&
+    (!chosenKey || !listError) &&
     modelIdIsWellFormed(provider.id, model.trim()) &&
     (!(capabilities?.requires_base_url ?? false) || baseUrl.trim() !== "") &&
     (!loadingModels || customEndpoint);
@@ -687,6 +687,20 @@ export function AddModel({
     setSecretId(id);
     setFailure(NO_FAILURE);
     armed.current = true;
+  };
+
+  const showSaveError = (error: unknown) => {
+    // Access or membership can change between listing the vault and saving the profile.
+    if (
+      error instanceof ApiError &&
+      error.status === 400 &&
+      error.details?.secret_id === chosenKey
+    ) {
+      setSecretId(null);
+      void refreshKeys();
+      return;
+    }
+    setFailure(submitFailure(error, markable(acceptsEndpoint), tErrors));
   };
 
   const settingsValid = (): boolean =>
@@ -717,7 +731,7 @@ export function AddModel({
         },
       });
     } catch (error) {
-      setFailure(submitFailure(error, markable(acceptsEndpoint), tErrors));
+      showSaveError(error);
     } finally {
       onCreationPendingChange?.(false);
     }
@@ -779,20 +793,20 @@ export function AddModel({
       }
       onCreated(profile);
     } catch (error) {
-      // Caught, not left to reject: an unhandled rejection here is Next.js's
-      // full-screen error overlay for what is a typo in one field. Which field
-      // is the server's to say, and it names one for every refusal this endpoint
-      // gives (#898) - so what is left for the line above the button is a
-      // permission, a fault, or a conflict on the derived name.
-      setFailure(submitFailure(error, markable(acceptsEndpoint), tErrors));
+      showSaveError(error);
     } finally {
       onCreationPendingChange?.(false);
     }
   };
 
-  // Typed fields - a name of its own, an endpoint - are finished when the reader
-  // says so, so those keep their button; a pick from a list saves itself.
-  const typedChoice = !autoSave || naming || customEndpoint || endpointRequired;
+  // A new key for the same shared profile affects every agent using it. Keep
+  // the confirmation button for that edit, as well as for typed fields.
+  const typedChoice =
+    !autoSave ||
+    naming ||
+    customEndpoint ||
+    endpointRequired ||
+    (editing && chosenKey !== (selected?.secret_id ?? ""));
   const busy = createProfile.isPending || updateProfile.isPending;
   useEffect(() => {
     if (!armed.current || typedChoice || disabled || busy || !canSubmit || unchanged) return;
@@ -884,11 +898,17 @@ export function AddModel({
     );
 
   return (
-    <div className={cn("space-y-4", framed && "border-border bg-muted/20 rounded-xl border p-4")}>
+    <div
+      className={cn(
+        "@container flex flex-col gap-2",
+        framed && "border-border bg-muted/20 rounded-xl border p-4",
+      )}
+    >
       <div
-        className={
-          showProvider ? "grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]" : "grid gap-4"
-        }
+        className={cn(
+          "grid gap-x-4 gap-y-2",
+          showProvider && "@md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]",
+        )}
       >
         {showProvider && (
           <FormField htmlFor={`${fieldId}-add-model-provider`} label={t("provider")}>
@@ -943,7 +963,60 @@ export function AddModel({
             placeholder={placeholderWords(modelPlaceholder(provider?.id), tRoot)}
           />
         </FormField>
+        {showKey && (
+          <div className="col-span-full min-w-0 space-y-1.5">
+            <div className="flex min-h-6 items-center justify-between gap-2">
+              <Label htmlFor={`${fieldId}-add-model-key`}>{t("key")}</Label>
+              <a
+                href={ROUTES.VAULT}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-xs"
+              >
+                {tVault("openVault")}
+                <ExternalLink className="size-3" aria-hidden />
+              </a>
+            </div>
+            <Select
+              disabled={disabled || busy || !!listError}
+              value={keyUnavailable ? "" : chosenKey || NO_KEY}
+              onOpenChange={(open) => {
+                if (open) void refreshKeys();
+              }}
+              onValueChange={(value) => chooseKey(value === NO_KEY ? "" : value)}
+            >
+              <SelectTrigger
+                id={`${fieldId}-add-model-key`}
+                aria-invalid={!!keyError}
+                aria-describedby={keyError ? `${fieldId}-key-error` : undefined}
+              >
+                <SelectValue placeholder={tVault("speechKey.choose")} />
+              </SelectTrigger>
+              <SelectContent empty={tVault("noKeysYet")}>
+                {offersNoKey && <SelectItem value={NO_KEY}>{t("noKeyForEndpoint")}</SelectItem>}
+                {keys.map((secret) => (
+                  <SelectItem key={secret.id} value={secret.id} textValue={secret.name}>
+                    <ProviderRow provider={provider.id} name={secret.name} hint={secret.hint} />
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {keyError && !listError && (
+              <p id={`${fieldId}-key-error`} role="alert" className="text-destructive-ink text-xs">
+                {keyError}
+              </p>
+            )}
+          </div>
+        )}
       </div>
+      {provider && !personal && listError && (
+        <div role="alert" className="flex items-center gap-2 text-xs">
+          {t("vaultCouldNotBeRead")}
+          <Button type="button" size="sm" variant="outline" onClick={() => void refreshKeys()}>
+            {tRoot("ui.retry")}
+          </Button>
+        </div>
+      )}
       {listingError && (
         <p role="alert" className="text-destructive text-xs">
           {listingMessage(
@@ -966,93 +1039,60 @@ export function AddModel({
             ((endpointRequired && !baseUrl.trim()) ||
               (keys.length === 0 && !offersNoKey) ||
               failure.fields.base_url !== undefined ||
-              failure.fields.secret_id !== undefined))
+              (!showKey && failure.fields.secret_id !== undefined)))
         }
         onOpenChange={setConnectionOpen}
       >
-        {provider !== undefined && !personal && (
+        {provider !== undefined && !personal && !showKey && !listError && (
           <div className="space-y-1.5">
-            {/* One key needs no question. The vault has exactly one OpenRouter
-              key in most organizations, and a select with a single option is a
-              decision somebody has to make about nothing. */}
-            {keys.length === 1 && !offersNoKey && (
-              <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
-                <KeyRound className="h-3.5 w-3.5" />
-                {t.rich("usingKey", {
-                  name: keys[0]!.name,
-                  strong: (chunks) => <span className="text-foreground font-medium">{chunks}</span>,
-                })}
-                <span className="font-mono">····{keys[0]?.hint}</span>
-              </p>
-            )}
-
-            {(keys.length > 1 || (offersNoKey && keys.length > 0)) && (
-              <>
-                <Label htmlFor={`${fieldId}-add-model-key`}>{t("key")}</Label>
-                <Select
-                  value={chosenKey || NO_KEY}
-                  onValueChange={(value) => chooseKey(value === NO_KEY ? "" : value)}
-                >
-                  <SelectTrigger id={`${fieldId}-add-model-key`}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent empty={tVault("noKeysYet")}>
-                    {offersNoKey && <SelectItem value={NO_KEY}>{t("noKeyForEndpoint")}</SelectItem>}
-                    {keys.map((secret) => (
-                      <SelectItem key={secret.id} value={secret.id} textValue={secret.name}>
-                        {/* The provider is the filter this list was built with, so
-                          it is also every row's mark - no `purpose` lookup. */}
-                        <ProviderRow provider={provider.id} name={secret.name} hint={secret.hint} />
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </>
-            )}
-
-            {keys.length === 0 && (!selfHosted || (proxyKeyOptional && canStoreKey)) && (
-              <div className="space-y-2">
-                {/* The sentence stays either way: a panel that simply drops the
+            {loadingKeys ? (
+              <p className="text-muted-foreground text-xs">{t("readingVault")}</p>
+            ) : (
+              (!selfHosted || (proxyKeyOptional && canStoreKey)) && (
+                <div className="space-y-2">
+                  {/* The sentence stays either way: a panel that simply drops the
                   form leaves somebody staring at a submit they cannot enable
                   with nothing saying why. What changes is what it points at -
                   a field here, or the person who may fill one in. */}
-                <p className="text-muted-foreground text-xs">
-                  {proxyKeyOptional
-                    ? t("proxyKeyOptional", { provider: provider.label })
-                    : canStoreKey
-                      ? t("noProviderKeyAddOneHere", { provider: provider.label })
-                      : t("noProviderKeyAskSomebody", { provider: provider.label })}
-                </p>
-                {canStoreKey && isChatGPTSignInKind(provider.kind) && (
-                  <InlineChatGPTSignIn
-                    key={provider.id}
-                    kind={isChatGPTSignInKind(provider.kind) ? provider.kind : "openai_codex"}
-                    suggestedName={provider.label}
-                    onCreated={chooseKey}
-                    disabled={disabled}
-                  />
-                )}
-                {canStoreKey && !isChatGPTSignInKind(provider.kind) && keyNeedsEndpoint && (
-                  <p className="text-muted-foreground text-xs">{t("endpointBeforeKey")}</p>
-                )}
-                {canStoreKey && !isChatGPTSignInKind(provider.kind) && (
-                  <InlineSecret
-                    kind="api_key"
-                    purpose={provider.id}
-                    suggestedName={provider.label}
-                    helpUrl={provider.help_url ?? undefined}
-                    endpoint={acceptsEndpoint ? endpoint : undefined}
-                    onCreated={chooseKey}
-                    // Passed on rather than left to the submit button. This writes
-                    // an organization-wide secret, and a caller that disabled the
-                    // form - a dialog mid-save, a panel somebody may only read -
-                    // did not mean "except the vault". A custom endpoint's key is
-                    // only ever sent to the addresses stored with it, so one stored
-                    // before the address is typed could never be used.
-                    disabled={disabled || keyNeedsEndpoint}
-                  />
-                )}
-              </div>
+                  <p className="text-muted-foreground text-xs">
+                    {proxyKeyOptional
+                      ? t("proxyKeyOptional", { provider: provider.label })
+                      : canStoreKey
+                        ? t("noProviderKeyAddOneHere", { provider: provider.label })
+                        : t("noProviderKeyAskSomebody", { provider: provider.label })}
+                  </p>
+                  {canStoreKey && isChatGPTSignInKind(provider.kind) && (
+                    <InlineChatGPTSignIn
+                      key={provider.id}
+                      kind={isChatGPTSignInKind(provider.kind) ? provider.kind : "openai_codex"}
+                      suggestedName={provider.label}
+                      onCreated={chooseKey}
+                      disabled={disabled}
+                    />
+                  )}
+                  {canStoreKey && !isChatGPTSignInKind(provider.kind) && keyNeedsEndpoint && (
+                    <p className="text-muted-foreground text-xs">{t("endpointBeforeKey")}</p>
+                  )}
+                  {canStoreKey && !isChatGPTSignInKind(provider.kind) && (
+                    <InlineSecret
+                      key={provider.id}
+                      kind="api_key"
+                      purpose={provider.id}
+                      suggestedName={provider.label}
+                      helpUrl={provider.help_url ?? undefined}
+                      endpoint={acceptsEndpoint ? endpoint : undefined}
+                      onCreated={chooseKey}
+                      // Passed on rather than left to the submit button. This writes
+                      // an organization-wide secret, and a caller that disabled the
+                      // form - a dialog mid-save, a panel somebody may only read -
+                      // did not mean "except the vault". A custom endpoint's key is
+                      // only ever sent to the addresses stored with it, so one stored
+                      // before the address is typed could never be used.
+                      disabled={disabled || keyNeedsEndpoint}
+                    />
+                  )}
+                </div>
+              )
             )}
 
             {/* No control to mark: the server refuses `secret_id` for being null,
@@ -1192,48 +1232,49 @@ export function AddModel({
         )}
       </ConnectionSettings>
 
-      {provider !== undefined && canManagePricing && (
-        <ModelPricing
-          value={customPricing}
-          currencies={pricingCurrencies}
-          automatic={
-            suggestions.find((entry) => entry.id === model.trim())?.automatic_pricing ??
-            (selected?.provider === providerId && selected.model === model.trim()
-              ? selected.automatic_pricing
-              : null)
-          }
-          disabled={disabled}
-          onChange={(value) => {
-            setCustomPricing(value);
-            setFailure(NO_FAILURE);
-          }}
-        />
-      )}
-
-      {generationSettings && provider !== undefined && model.trim() !== "" && (
-        <div ref={settingsFields}>
-          <ProfileModelSettings
-            value={params}
-            onChange={setParams}
-            disabled={disabled || createProfile.isPending || updateProfile.isPending}
-          />
-        </div>
-      )}
-
-      {/* The name is derived and almost never worth changing - it exists so an
-          organization can run the same model twice under two keys and tell them
-          apart. Behind a disclosure rather than in the way. */}
-      {naming && (
-        <div className="space-y-1.5">
-          <Label htmlFor={`${fieldId}-add-model-label`}>{t("name")}</Label>
+      <MoreOptions label={t("profileSettings")}>
+        <FormField label={t("name")} htmlFor={`${fieldId}-add-model-label`}>
           <Input
             id={`${fieldId}-add-model-label`}
+            disabled={disabled}
             value={label}
-            onChange={(event) => setLabel(event.target.value)}
+            onChange={(event) => {
+              // Once naming a profile explicitly, wait for the user to confirm the new model.
+              setNaming(true);
+              setLabel(event.target.value);
+            }}
             placeholder={derivedLabel}
           />
-        </div>
-      )}
+        </FormField>
+        {provider !== undefined && canManagePricing && (
+          <ModelPricing
+            inline
+            value={customPricing}
+            currencies={pricingCurrencies}
+            automatic={
+              suggestions.find((entry) => entry.id === model.trim())?.automatic_pricing ??
+              (selected?.provider === providerId && selected.model === model.trim()
+                ? selected.automatic_pricing
+                : null)
+            }
+            disabled={disabled}
+            onChange={(value) => {
+              setCustomPricing(value);
+              setFailure(NO_FAILURE);
+            }}
+          />
+        )}
+
+        {generationSettings && provider !== undefined && model.trim() !== "" && (
+          <div ref={settingsFields}>
+            <ProfileModelSettings
+              value={params}
+              onChange={setParams}
+              disabled={disabled || createProfile.isPending || updateProfile.isPending}
+            />
+          </div>
+        )}
+      </MoreOptions>
 
       {/* Whatever this form has no input for - a permission, a fault, a
           conflict on a name it derived. It sat under the model id while that was
@@ -1256,7 +1297,7 @@ export function AddModel({
       {editing && !rebindLocked && endpointChanged && (
         <p className="text-muted-foreground text-xs">{t("separateEndpointHint")}</p>
       )}
-      <div className="flex flex-wrap items-center gap-2 pt-1">
+      <div className="flex flex-wrap items-center gap-2 empty:hidden">
         {editing && (endpointChanged || rebindLocked) && (
           <Button
             type="button"
@@ -1267,13 +1308,6 @@ export function AddModel({
             <Plus className="h-4 w-4" />
             {t("addSeparateModel")}
           </Button>
-        )}
-        {unchanged && (
-          // A state, not an action: there is nothing to add until a field changes.
-          <span className="text-muted-foreground inline-flex h-8 items-center gap-1.5 text-sm">
-            <Check className="text-success h-4 w-4" />
-            {t("modelInUse")}
-          </span>
         )}
         {editing && !rebindLocked && (
           <Button
@@ -1307,19 +1341,6 @@ export function AddModel({
         {onCancel && (
           <Button type="button" size="sm" variant="ghost" onClick={onCancel}>
             {t("cancel")}
-          </Button>
-        )}
-        {/* A secondary act at the row's far end, not a stray link of its own. */}
-        {!naming && (
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            className="text-muted-foreground ml-auto"
-            onClick={() => setNaming(true)}
-          >
-            <Pencil className="h-3.5 w-3.5" aria-hidden />
-            {t("nameSomethingElse")}
           </Button>
         )}
       </div>

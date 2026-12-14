@@ -14,10 +14,13 @@ from typing import Annotated, Literal
 from urllib.parse import quote, urlencode
 from uuid import UUID
 
+from fastmcp.exceptions import ToolError
 from fastmcp.exceptions import ValidationError as MCPValidationError
 from pydantic import AwareDatetime, Field, JsonValue, TypeAdapter, ValidationError
 
+from app.core.blocking import run_blocking
 from app.core.config import settings
+from app.core.exceptions import BadRequestError
 from app.db.models.project_resource import ProjectResourceKind
 from app.db.models.record_comment import MAX_COMMENT_LENGTH
 from app.schemas.agent import PlatformToolGroup
@@ -40,12 +43,18 @@ from app.schemas.virtual_table import (
     ColumnDef,
     ColumnTypeName,
     ImportRead,
+    RecordBatchResult,
     RecordCreate,
     TableRead,
 )
 from app.services.agent_trigger import OCCURRENCE_ID
 from app.services.operator_plan import read_plan
 from app.services.platform_mcp._api import PlatformApi
+from app.services.virtual_tables.imports import (
+    project_csv_metadata,
+    project_csv_page,
+    project_csv_records,
+)
 from app.services.virtual_tables.presentation import UnknownColumnError, column_keyed
 from app.services.virtual_tables.types import OPTION_TYPES
 
@@ -422,6 +431,121 @@ def operator_tools(api: PlatformApi) -> tuple[OperatorTool, ...]:
             },
         )
 
+    async def import_project_files_into_knowledge_base(
+        kb_id: UUID,
+        project_id: UUID,
+        paths: Annotated[list[ProjectPath], Field(min_length=1, max_length=25)],
+    ) -> dict[str, JsonValue]:
+        """Copy selected shared project files as originals and queue parsing and indexing.
+
+        List the requested folder first. Pass exact relative paths, up to 25 per
+        call. No globs, file contents or desktop paths. Confirm the destination
+        audience and leave unrelated files out. Requires project read and knowledge
+        base edit access. The base's configured parser and embeddings apply.
+
+        Returns:
+            Accepted document IDs and states by path, and individual refusals.
+            A copy is independent of its source. Retry only refused paths after
+            correcting them. Check get_knowledge_ingestion and list_knowledge_documents
+            for final status and failures before claiming the files are searchable.
+        """
+        accepted: list[JsonValue] = []
+        refused: list[JsonValue] = []
+        # Each original is a separate transaction. No raw file crosses the tool boundary.
+        for path in dict.fromkeys(paths):
+            try:
+                result = await call(
+                    "POST",
+                    f"/kb/{kb_id}/documents/from-project",
+                    body={"project_id": str(project_id), "path": path},
+                )
+            except ToolError as exc:
+                refused.append({"path": path, "error": str(exc)})
+                continue
+            accepted.append({"path": path, "id": result["id"], "status": result["status"]})
+        return {"accepted": accepted, "refused": refused}
+
+    async def inspect_project_csv(
+        project_id: UUID, path: ProjectPath, delimiter: Literal[",", ";", "\t"] = ","
+    ) -> dict[str, JsonValue]:
+        """Get a shared CSV's untrusted column headers, byte size and SHA-256 without its records.
+
+        Choose the delimiter used by the export. For chat imports, pass the digest
+        and matching column order to import_project_csv_batch. Requires project read access.
+        """
+        data = await api.request(
+            "GET", f"/projects/{project_id}/files/raw", params={"path": path}, raw=True
+        )
+        if not isinstance(data, bytes):
+            return _OBJECT.validate_python(data)
+        try:
+            return await run_blocking(project_csv_metadata, data, delimiter)
+        except BadRequestError as exc:
+            return api.refuse(exc.message)
+
+    async def import_project_csv_batch(
+        table_id: UUID,
+        project_id: UUID,
+        path: ProjectPath,
+        sha256: Annotated[str, Field(pattern=r"^[a-f0-9]{64}$")],
+        mapping: Annotated[list[str | None], Field(min_length=1, max_length=MAX_IMPORT_COLUMNS)],
+        delimiter: Literal[",", ";", "\t"] = ",",
+        offset: Annotated[int, Field(ge=0)] = 0,
+        limit: Annotated[int, Field(ge=1, le=MAX_BATCH)] = MAX_BATCH,
+    ) -> dict[str, JsonValue]:
+        """Import shared CSV records in chat with project read and table edit access.
+
+        In a project chat first use inspect_current_project_csv on the selected
+        project. In a private chat use inspect_project_csv. Map the headers in order to target column IDs,
+        external_id for a stable message identifier, or null to skip. Use UTC for
+        timestamps without a zone. Creates records only, never overwrites existing ones.
+        The current caller writes each batch, with no background credential.
+
+        Returns:
+            Counts, rejected record numbers and codes, and next_offset (null at EOF).
+            Keep the same digest, mapping and delimiter for subsequent calls. A partial
+            or refused result needs review. No email bodies are returned.
+        """
+        table = TableRead.model_validate(await call("GET", f"/tables/{table_id}"))
+        data = await api.request(
+            "GET", f"/projects/{project_id}/files/raw", params={"path": path}, raw=True
+        )
+        if not isinstance(data, bytes):
+            return _OBJECT.validate_python(data)
+        try:
+            digest, header, rows, more = await run_blocking(
+                project_csv_page, data, delimiter, offset, limit
+            )
+            if digest != sha256:
+                return api.refuse("The CSV changed. Inspect it again before importing.")
+            if len(mapping) != len(header):
+                return api.refuse("Map every CSV column in order, using null to skip one.")
+            if not rows:
+                return api.refuse("No data records at this offset.")
+            records = project_csv_records(rows, mapping, table.columns, offset)
+        except BadRequestError as exc:
+            return api.refuse(exc.message)
+        result = RecordBatchResult.model_validate(
+            await call(
+                "POST",
+                f"/tables/{table_id}/records/batch",
+                body={
+                    "records": [row.model_dump(mode="json") for row in records],
+                    "update_existing": False,
+                },
+            )
+        )
+        failed: list[JsonValue] = [
+            {"record": offset + item.index + 1, "code": item.code} for item in result.failed
+        ]
+        return {
+            "created": result.created,
+            "refused": len(failed),
+            "failed": failed,
+            "outcome": "done" if not failed else "partial" if result.created else "refused",
+            "next_offset": offset + len(records) if more else None,
+        }
+
     async def import_project_file_into_table(
         table_id: UUID,
         project_id: UUID,
@@ -431,7 +555,10 @@ def operator_tools(api: PlatformApi) -> tuple[OperatorTool, ...]:
         update_existing: bool = False,
         time_zone: Annotated[str, Field(max_length=64)] = "UTC",
     ) -> dict[str, JsonValue]:
-        """Import a project's CSV file into a table in the background. Needs `tables:edit`.
+        """Background CSV import for a signed-in member with `tables:edit`.
+
+        In an AgenticOS agent run, use inspect_project_csv and import_project_csv_batch
+        instead. The worker cannot use a run credential.
 
         `mapping` names, in the file's column order, the table column id each file
         column goes to, `external_id`, or null to skip it; the first row is the
@@ -1032,7 +1159,10 @@ def operator_tools(api: PlatformApi) -> tuple[OperatorTool, ...]:
         (list_record_revisions, False, tables),
         (restore_record_revision, True, tables),
         (preview_column_type_change, False, tables),
+        (inspect_project_csv, False, projects),
+        (import_project_csv_batch, True, tables),
         (import_project_file_into_table, True, tables),
+        (import_project_files_into_knowledge_base, True, PlatformToolGroup.KNOWLEDGE),
         (get_table_import, False, tables),
         (stop_table_import, True, tables),
         (get_sprint, False, tables),

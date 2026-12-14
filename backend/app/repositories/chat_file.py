@@ -11,7 +11,7 @@ from sqlalchemy.orm import aliased
 
 from app.db.models.agent_run import AgentRun, ApprovalDecidedVia, RunStatus, ToolApproval
 from app.db.models.chat_file import ChatFile
-from app.db.models.conversation import Message
+from app.db.models.conversation import Conversation, Message
 
 _INTERRUPTED = [
     RunStatus.FAILED.value,
@@ -268,6 +268,32 @@ def _left_by_interrupted_turns[*Ts](
             ~closed,
         )
     )
+
+
+async def attachment_bytes(
+    db: AsyncSession, *, message_id: UUID | None, conversation_id: UUID | None
+) -> int:
+    """Count committed links after acquiring the chat lock, including concurrent sends.
+
+    NO KEY UPDATE serializes writers without blocking the foreign key checks
+    of turns that already created a message. The next statement gets a fresh
+    snapshot after a waiting writer acquires the lock.
+    """
+    if message_id is not None:
+        conversation_id = (
+            await db.execute(
+                select(Conversation.id)
+                .join(Message, Message.conversation_id == Conversation.id)
+                .where(Message.id == message_id)
+                .with_for_update(of=Conversation, key_share=True)
+            )
+        ).scalar_one()
+    total = await db.scalar(
+        select(func.sum(ChatFile.size))
+        .join(Message, Message.id == ChatFile.message_id)
+        .where(Message.conversation_id == conversation_id)
+    )
+    return total or 0
 
 
 async def link_to_message(

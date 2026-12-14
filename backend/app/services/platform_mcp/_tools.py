@@ -1433,9 +1433,12 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
         skill_ids: list[UUID] | None = None,
         collection_ids: list[UUID] | None = None,
         context_ids: list[UUID] | None = None,
+        visibility: Literal["private", "org"] | None = None,
     ) -> dict[str, Any]:
         """Create an agent draft from a name and instructions. Needs `agents:edit`.
 
+        For private project work set visibility="private". Omitting it makes
+        this agent visible to the organization.
         `capabilities` accepts ids from `list_capabilities` or objects with `id`,
         `config`, approval settings and secret references. Read get_authoring_schema(contract="agent") and the selected capability's
         config_schema before choosing settings. For code execution use sandbox
@@ -1482,7 +1485,10 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
             spec["collection_ids"] = [str(collection_id) for collection_id in collection_ids]
         if context_ids is not None:
             spec["context_ids"] = [str(context_id) for context_id in context_ids]
-        return await api.request("POST", "/agents", json={"spec": spec})
+        body: dict[str, JsonValue] = {"spec": spec}
+        if visibility is not None:
+            body["visibility"] = visibility
+        return await api.request("POST", "/agents", json=body)
 
     async def update_agent_draft(
         agent_id: UUID,
@@ -1995,8 +2001,16 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
         embedding_endpoint_id: UUID | None = None,
         embedding_model: str | None = None,
         description: str | None = None,
+        ingestion_config: dict[str, JsonValue] | None = None,
+        visibility: Literal["private", "org"] | None = None,
     ) -> dict[str, Any]:
         """Create an organization knowledge base. Needs `collections:edit`.
+
+        For private project work set visibility="private". Omitting it makes
+        this base visible to the organization.
+        For local PDF parsing, use ingestion_config={"pdf_parser": "pymupdf"}
+        (the default) or {"pdf_parser": "liteparse"}. Use
+        import_project_files_into_knowledge_base for original project files.
 
         There is no deployment-wide embedding default: name the provider, and the
         vault key that pays for it (`embedding_secret_id`) - or, for a keyless
@@ -2021,12 +2035,18 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
             "description": description,
         }
         body.update({key: str(value) for key, value in optional.items() if value})
+        if ingestion_config is not None:
+            body["ingestion_config"] = ingestion_config
+        if visibility is not None:
+            body["visibility"] = visibility
         return await api.request("POST", "/kb", json=body)
 
     async def add_document(kb_id: UUID, filename: str, content: str) -> dict[str, Any]:
         """Add a text document to a knowledge base; it is parsed and indexed in the background.
 
         `filename` decides the format by its extension - `.md` or `.txt` for text.
+        For existing project files use import_project_files_into_knowledge_base
+        with their paths instead of reading and retyping them here.
         Needs `collections:edit` on that knowledge base.
         """
         return await api.request(

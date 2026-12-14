@@ -22,6 +22,7 @@ def port() -> SimpleNamespace:
         select=AsyncMock(return_value="selected"),
         files=AsyncMock(return_value="files"),
         read_file=AsyncMock(return_value="text"),
+        csv_header=AsyncMock(return_value="header"),
         write_file=AsyncMock(return_value="saved"),
         transfer_file=AsyncMock(return_value="receipt"),
     )
@@ -34,6 +35,7 @@ def port() -> SimpleNamespace:
         ("select_project_context", (uuid4(),), "select"),
         ("list_project_files", ("notes",), "files"),
         ("read_project_file", ("notes/a.md",), "read_file"),
+        ("inspect_current_project_csv", ("mail.csv", ";"), "csv_header"),
         ("write_project_file", ("notes/a.md", "agreed"), "write_file"),
         ("transfer_project_file", ("to_agent", "input.bin", "input.bin", None), "transfer_file"),
     ],

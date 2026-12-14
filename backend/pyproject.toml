@@ -756,6 +756,7 @@ include = [
     # held to rather than reporting it.
     "app/services/rate_limit.py",
     "app/services/agent_chat.py",
+    "app/services/file_limits.py",
     "app/services/follow_ups.py",
     "app/services/mentions.py",
     "app/services/conversation_mentions.py",
@@ -1908,6 +1909,7 @@ include = [
     # held to rather than reporting it.
     "app/services/rate_limit.py",
     "app/services/agent_chat.py",
+    "app/services/file_limits.py",
     "app/services/follow_ups.py",
     "app/services/mentions.py",
     "app/services/conversation_mentions.py",

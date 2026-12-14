@@ -313,6 +313,10 @@ describe("ModelProfilePicker", () => {
   it("deletes a saved model only where models are managed", async () => {
     mount({ allowAdd: true, allowRemove: true });
 
+    const saved = screen.getByRole("button", { name: "Use a saved model (1)" });
+    expect(saved).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(saved);
+    expect(saved).toHaveAttribute("aria-expanded", "true");
     await userEvent.click(screen.getByRole("button", { name: "Remove openai default" }));
 
     expect(deleteProfile.mutate).toHaveBeenCalledWith("p1");
@@ -477,6 +481,7 @@ describe("a model an agent cannot run on (#2487)", () => {
     const onChange = vi.fn();
     mount({ allowAdd: true, allowRemove: true, onChange, profiles: [profile(), speech] });
 
+    await userEvent.click(screen.getByRole("button", { name: "Use a saved model (1)" }));
     const row = screen.getByRole("radio", { name: "OpenAI · gpt-4o-mini-tts" });
     expect(row).toBeDisabled();
     // Counted as what can be chosen, though it is listed for removal.

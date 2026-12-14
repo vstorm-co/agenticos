@@ -2033,7 +2033,9 @@ class TestConversationServiceLinkFiles:
     @pytest.fixture
     def mock_db(self) -> AsyncMock:
         """Create mock database session."""
-        return AsyncMock()
+        db = AsyncMock()
+        db.scalar.return_value = None
+        return db
 
     @pytest.fixture
     def service(self, mock_db: AsyncMock) -> ConversationService:

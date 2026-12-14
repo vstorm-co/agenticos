@@ -123,7 +123,7 @@ across the sandbox boundary.
 | `knowledge` | Knowledge search | knowledge | `search_documents`, `view_picture` | `knowledge:read` | — | as-is |
 | `skills` | Skills | knowledge | `read_skill_resource` | `knowledge:read` | — | adapted |
 | `context` | Context | knowledge | `list_context`, `read_context` | — | — | as-is |
-| `projects` | Projects | knowledge | `search_projects`, `select_project_context`, `list_project_files`, `read_project_file`, `write_project_file`, `present_project_file` | `projects:read`, `projects:write` | — | as-is |
+| `projects` | Projects | knowledge | `search_projects`, `select_project_context`, `list_project_files`, `read_project_file`, `inspect_current_project_csv`, `write_project_file`, `present_project_file` | `projects:read`, `projects:write` | — | as-is |
 | `memory_files` | Memory | knowledge | `list_memory`, `read_memory`, `write_memory`, `edit_memory`, `delete_memory`, `remember`, `recall`, `correct_memory`, `share_memory` | — | — | as-is |
 | `conversation_search` | Past conversations | knowledge | `search_conversations`, `read_conversation` | `conversations:read` | — | as-is |
 | `workflows` | Workflows | automation | `list_workflows`, `run_workflow`, `get_workflow_run` | `workflows:run` | — | as-is |
@@ -1432,11 +1432,13 @@ memory are the only limits worth setting.
 
 ## Projects
 
-`search_projects`, `select_project_context`, `list_project_files`, `read_project_file`,
+`search_projects`, `select_project_context`, `list_project_files`, `read_project_file`, `inspect_current_project_csv`,
 `write_project_file` and `present_project_file` work with projects the current member
 may use. The capability declares `projects:read` and `projects:write`; the run rechecks
 the write scope. Only `write_project_file` changes content. It does not grant shell
 execution.
+
+The Projects tool `inspect_current_project_csv` returns the column names, byte size and SHA-256 digest of a UTF-8 CSV in the selected project. Use the same delimiter and digest with `import_project_csv_batch` to import rows without passing their contents through the model.
 
 `present_project_file` shows an existing file of the selected project under the answer
 as a card with **Open** and **Download**: a workbook or PDF a script saved, without

@@ -102,6 +102,9 @@ const SAVED: DeploymentSettings = {
   announcement_level: "info",
   max_organizations_per_user: null,
   max_agents_per_organization: null,
+  max_project_files_mb: null,
+  max_chat_files_mb: null,
+  max_knowledge_base_files_mb: null,
   notify_impersonated_users: false,
   personal_organizations: true,
   default_organization_id: null,
@@ -149,6 +152,25 @@ describe("deployment settings loading", () => {
     fireEvent.change(name, { target: { value: "Updated" } });
     fireEvent.click(screen.getByRole("button", { name: /save/i }));
     expect(save).toHaveBeenCalledWith({ app_name: "Updated" }, expect.any(Object));
+  });
+
+  it("sets a 3 GiB project allowance, clears a chat limit and leaves knowledge bases unlimited", async () => {
+    settings = { ...SAVED, max_chat_files_mb: 5 };
+    loading = false;
+    render(<DeploymentSettingsPage />, { wrapper: queryWrapper() });
+    await userEvent.click(screen.getByRole("tab", { name: "Access & accounts" }));
+    expect(screen.getByLabelText("Files per knowledge base (MiB)")).toHaveValue(null);
+    fireEvent.change(screen.getByLabelText("Files per project (MiB)"), {
+      target: { value: "3072" },
+    });
+    fireEvent.change(screen.getByLabelText("Attachments per chat (MiB)"), {
+      target: { value: "" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /^Save$/ }));
+    expect(save).toHaveBeenCalledWith(
+      { max_project_files_mb: 3072, max_chat_files_mb: null },
+      expect.any(Object),
+    );
   });
 
   it("keeps drafts across sections and discards them without saving", async () => {

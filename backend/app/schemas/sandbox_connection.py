@@ -204,6 +204,7 @@ class SandboxPolicyRead(BaseSchema):
     max_open_sessions: int | None = None
     max_sessions_per_tenant: int | None = None
     idle_timeout: int | None = None
+    max_read_bytes: int | None = None
     workspace_root: str | None = None
     persist_containers: bool | None = None
     interactive_environments: bool = False

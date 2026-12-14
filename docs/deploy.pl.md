@@ -1,5 +1,5 @@
 ---
-source_sha: "bea7bc691289"
+source_sha: "dc5347c2b4fb"
 ---
 
 # Wdrożenie na serwer { #deploy-to-a-server }
@@ -424,7 +424,7 @@ Umieść szablon w kontekście `http`, np. jako
 `/etc/nginx/conf.d/agenticos.conf`, i uruchom `nginx -t` przed przeładowaniem.
 
 Host API i wymienione trasy uploadu multipart konsoli mają
-`client_max_body_size 55m;`: największy z limitów
+`client_max_body_size 105m;`: największy z limitów
 `MAX_UPLOAD_SIZE_MB`, `CHAT_MAX_UPLOAD_SIZE_MB`, `EMBED_MAX_UPLOAD_SIZE_MB` i
 `ML_MAX_UPLOAD_SIZE_MB` plus 5 MiB na opakowanie multipart. Zwiększ limity proxy
 na **obu** hostach, gdy podnosisz największe ustawienie. Domyślny limit Nginx

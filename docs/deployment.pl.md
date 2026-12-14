@@ -1,5 +1,5 @@
 ---
-source_sha: "15628304971e"
+source_sha: "74a4c639f9b4"
 ---
 
 # Samo wdrożenie { #the-deployment-itself }
@@ -751,6 +751,8 @@ która może zakończyć okno, a tryb konserwacji, który ukrywa także przełą
 jest awarią.
 
 ## Ile jedno konto może zająć { #how-much-one-account-may-take-up }
+
+W sekcji **Wdrożenie → Dostęp i konta → Limity** możesz ustawić łączny rozmiar plików w MiB dla jednego projektu, czatu lub bazy wiedzy. Puste pole wyłącza limit sumy przesłanych plików. Dla projektu o pojemności 3 GiB wpisz `3072` i wybierz kontener z odpowiednią ilością miejsca na dysku. Tryb Pliki przechowuje zakodowaną przestrzeń roboczą w jednym rekordzie bazy. Nadal obowiązują limity pojedynczego pliku i hosta. Zapisy wykonywane przez polecenia w kontenerze ograniczysz na poziomie systemu plików hosta.
 
 Dwa pułapy, oba w tym samym wierszu i oba **domyślnie null — a null oznacza brak
 limitu, a nie „nieskonfigurowane”**. Samodzielnie hostowane wdrożenie dla jednej

@@ -1,5 +1,5 @@
 ---
-source_sha: "15628304971e"
+source_sha: "74a4c639f9b4"
 ---
 
 # El despliegue en sí { #the-deployment-itself }
@@ -776,6 +776,8 @@ la única persona que puede terminar la ventana, y un modo de mantenimiento que
 además esconde el interruptor es una caída.
 
 ## Cuánto puede ocupar una sola cuenta { #how-much-one-account-may-take-up }
+
+En **Despliegue → Acceso y cuentas → Límites** puedes fijar el total de MiB por proyecto, chat o base de conocimiento. Deja el campo en blanco para quitar el límite total de subidas. Para 3 GiB por proyecto, indica `3072` y elige un contenedor con suficiente disco. El modo Archivos guarda el espacio codificado en un registro de la base de datos. Se mantienen los límites por archivo y del host. Para limitar las escrituras directas de comandos del contenedor, usa cuotas en el sistema de archivos del host.
 
 Dos techos, ambos en la misma fila y ambos **nulos por defecto, y nulo significa
 sin límite en lugar de «sin configurar»**. Un despliegue autoalojado para una

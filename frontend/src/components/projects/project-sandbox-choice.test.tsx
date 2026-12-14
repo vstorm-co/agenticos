@@ -111,8 +111,9 @@ it("offers active named sandbox connections and an explicit files-only mode", as
   expect(screen.queryByRole("option", { name: "Offline host" })).not.toBeInTheDocument();
   await userEvent.click(screen.getByRole("option", { name: "Cloud sandbox" }));
   expect(screen.getByRole("combobox")).toHaveTextContent("Cloud sandbox");
-  await userEvent.click(screen.getByRole("combobox"));
-  await userEvent.click(screen.getByRole("option", { name: "Stored files only" }));
+  await userEvent.click(screen.getByRole("button", { name: "Files" }));
+  expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Computer" })).toBeDisabled();
   expect(screen.getAllByText(/cannot run code/).length).toBeGreaterThan(0);
 });
 it("keeps automatic and storage choices available without connection-list permission", async () => {
@@ -120,7 +121,8 @@ it("keeps automatic and storage choices available without connection-list permis
   mount();
   await userEvent.click(screen.getByRole("combobox"));
   expect(screen.getByRole("option", { name: "Automatic" })).toBeInTheDocument();
-  expect(screen.getByRole("option", { name: "Stored files only" })).toBeInTheDocument();
+  await userEvent.keyboard("{Escape}");
+  expect(screen.getByRole("button", { name: "Files" })).toBeEnabled();
   expect(listSandboxConnections).not.toHaveBeenCalled();
 });
 it("reports a failed list rather than implying no sandbox exists", async () => {
@@ -176,7 +178,8 @@ it("confirms an explicit destination before queuing an existing project's transf
     </QueryClientProvider>,
   );
   await userEvent.click(screen.getByRole("button", { name: "Change sandbox" }));
-  await userEvent.click(screen.getByRole("combobox"));
+  await userEvent.click(screen.getByRole("button", { name: "Container" }));
+  await userEvent.click(await screen.findByRole("combobox"));
   await userEvent.click(await screen.findByRole("option", { name: "Cloud sandbox" }));
   expect(moveWorkspace.mutateAsync).not.toHaveBeenCalled();
   await userEvent.click(screen.getByRole("button", { name: "Move project files" }));
@@ -280,8 +283,7 @@ it("keeps the shared workspace separate from personal Computer connections", asy
   );
   expect(screen.getByText("Shared project workspace")).toBeVisible();
   await userEvent.click(screen.getByRole("button", { name: "Change sandbox" }));
-  await userEvent.click(screen.getByRole("combobox", { name: "Project sandbox" }));
-  expect(screen.queryByRole("option", { name: "Computer · your files" })).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Computer" })).toBeDisabled();
   expect(computer.bind).not.toHaveBeenCalled();
   expect(moveWorkspace.mutateAsync).not.toHaveBeenCalled();
 });

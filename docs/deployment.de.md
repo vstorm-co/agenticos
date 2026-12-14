@@ -1,5 +1,5 @@
 ---
-source_sha: "15628304971e"
+source_sha: "74a4c639f9b4"
 ---
 
 # Das Deployment selbst { #the-deployment-itself }
@@ -814,6 +814,8 @@ Seite. Er ist die einzige Person, die das Fenster beenden kann, und ein
 Wartungsmodus, der auch den Schalter verbirgt, ist ein Ausfall.
 
 ## Wie viel ein Konto belegen darf { #how-much-one-account-may-take-up }
+
+Unter **Bereitstellung → Zugriff und Konten → Limits** lässt sich die Gesamtgröße der Dateien pro Projekt, Chat oder Wissensdatenbank in MiB begrenzen. Ein leeres Feld hebt dieses Upload-Limit auf. Für 3 GiB pro Projekt gib `3072` ein und wähle einen Container mit ausreichend Speicherplatz. Der Modus Dateien speichert den kodierten Arbeitsbereich in einem Datenbankeintrag. Datei- und Hostgrenzen gelten weiterhin. Für direkte Schreibzugriffe von Befehlen im Container brauchst du ein Dateisystemkontingent auf dem Host.
 
 Zwei Obergrenzen, beide auf derselben Zeile und beide **standardmäßig null — und
 null heißt keine Grenze statt „nicht konfiguriert"**. Ein selbst gehostetes

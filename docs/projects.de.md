@@ -2,7 +2,7 @@
 title: Projekte
 seo_title: Projekte - gemeinsame Dateien und Anweisungen
 description: Ein Projekt gibt laufender Arbeit einen Container mit Dateien und eine Reihe von Anweisungen, die jeder Chat darin teilt, egal welcher Agent antwortet.
-source_sha: "749d831db7a6"
+source_sha: "b390223b07c8"
 ---
 
 # Projekte { #projects }
@@ -164,7 +164,7 @@ besteht. Öffne den Desktop nach Upgrade oder Rollback neu, statt den alten Pfad
 wiederzubeleben.
 
 `transfer_project_file` bleibt eine optionale explizite Bytekopie für ein getrenntes
-Ergebnis oder ein anderes unterstütztes Speicherziel. Binärdateien bis 8 MiB liefern
+Ergebnis oder ein anderes unterstütztes Speicherziel. Binärdateien bis 100 MiB liefern
 Pfade, Größe und SHA-256-Beleg. Ein vorhandenes Ziel benötigt den aktuellen
 `expected_sha256`. Anders als beim Live-Mount werden spätere Änderungen nicht
 übertragen; die Hash-Prüfung sperrt normale Shellschreibvorgänge nicht transaktional.
@@ -192,11 +192,7 @@ Aufräumen werden neue Datei- und Befehlsoperationen abgelehnt. Bereits zugelass
 Remote-Operationen behalten bisherige Abbruchfristen und Anbieter-Lebenszeiten;
 Aufräumen garantiert nicht, dass sie bereits beendet sind.
 
-Neue Projekte verwenden standardmäßig **Nur Dateien speichern**: gemeinsame Dateien
-und Anweisungen benötigen keinen laufenden Container, auch wenn die Organisation eine
-verfügbare Sandbox hat. Wenn das Projekt eine eigene Ausführungsumgebung benötigt,
-wähle unter **Projekt-Sandbox** ausdrücklich eine registrierte Verbindung oder die
-automatische Auswahl.
+Neue Projekte starten mit **Container → Automatisch**. Wähle eine aktive Verbindung für einen bestimmten Host oder **Dateien** für Speicher ohne Shell. **Computer** nutzt einen persönlichen Ordner in der Desktop-App. Bestehende Projekte behalten ihren Speicher bis zu einem Umzug.
 
 Diese behält die beim Erstellen gewählte Verbindung; ohne verfügbare Verbindung
 werden Dateien gespeichert. Eine benannte Verbindung erfordert `connections:view` und
@@ -211,7 +207,7 @@ der Übertragung; bestehende Dateien bleiben lesbar. Bei Fehlern bleibt die Quel
 ausgewählt. Der Fortschritt steht in den Projekteinstellungen. Erst nach geprüfter
 Aktivierung wird die Quelle entfernt; ein dauerhafter Auftrag räumt den Container auf.
 
-Grenzen: 10.000 Einträge, 64 MiB pro Datei, 1 GiB insgesamt; symbolische Links vorher
+Grenzen: 10.000 Einträge, 100 MiB pro Datei; symbolische Links vorher
 entfernen. Installierte Pakete und laufende Prozesse werden nicht kopiert. Beim Wechsel
 zu gespeicherten Dateien gilt zusätzlich das Größenlimit der Plattform.
 

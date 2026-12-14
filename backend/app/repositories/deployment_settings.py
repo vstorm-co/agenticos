@@ -9,7 +9,7 @@ and the loser gets an `IntegrityError` no handler translates.
 """
 
 from collections.abc import Collection
-from typing import Any
+from typing import Any, Literal
 
 from sqlalchemy import cast, func, select
 from sqlalchemy.dialects.postgresql import JSONB, insert
@@ -31,6 +31,18 @@ async def get(db: AsyncSession, *, for_update: bool = False) -> DeploymentSettin
         statement = statement.with_for_update()
     result = await db.execute(statement)
     return result.scalar_one_or_none()
+
+
+async def file_limit_mb(
+    db: AsyncSession, resource: Literal["project", "chat", "knowledge_base"]
+) -> int | None:
+    """Read only the requested quota. A missing row or NULL means unlimited."""
+    column = {
+        "project": DeploymentSettings.max_project_files_mb,
+        "chat": DeploymentSettings.max_chat_files_mb,
+        "knowledge_base": DeploymentSettings.max_knowledge_base_files_mb,
+    }[resource]
+    return await db.scalar(select(column))
 
 
 async def mfa_required(db: AsyncSession) -> bool:

@@ -2,7 +2,7 @@
 title: Proyectos
 seo_title: Proyectos - archivos e instrucciones compartidos
 description: Un proyecto da al trabajo en curso un contenedor de archivos y unas instrucciones que comparte cada chat iniciado en él, responda el agent que responda.
-source_sha: "749d831db7a6"
+source_sha: "b390223b07c8"
 ---
 
 # Proyectos { #projects }
@@ -163,7 +163,7 @@ Vuelve a abrir el escritorio después de actualizar o revertir, en vez de reacti
 ruta anterior.
 
 `transfer_project_file` sigue disponible como copia explícita opcional de bytes para
-un resultado separado u otro destino compatible. Admite binarios de hasta 8 MiB y
+un resultado separado u otro destino compatible. Admite binarios de hasta 100 MiB y
 devuelve rutas, tamaño y recibo SHA-256. Un destino existente necesita su
 `expected_sha256` actual. A diferencia del montaje en vivo, esta copia no propaga
 cambios posteriores; el hash no bloquea transaccionalmente escrituras shell normales.
@@ -191,11 +191,7 @@ Tras la limpieza se rechazan nuevas operaciones de archivos y comandos. Las oper
 remotas ya admitidas conservan los plazos de cancelación y vida útil del proveedor;
 la limpieza no garantiza que hayan terminado.
 
-Los proyectos nuevos usan **Solo almacenar archivos** por defecto: los archivos
-compartidos y las instrucciones no necesitan un contenedor en ejecución, aunque la
-organización tenga un sandbox disponible. Si el proyecto necesita su propio entorno
-de ejecución, elige explícitamente una conexión registrada o la selección automática
-en **Sandbox del proyecto**.
+Los proyectos nuevos empiezan con **Contenedor → Automático**. Elige una conexión activa para usar un host concreto o **Archivos** para guardar archivos sin shell. **Ordenador** usa una carpeta personal en la aplicación de escritorio. Los proyectos existentes conservan su almacenamiento hasta que se trasladen.
 
 La selección automática conserva la conexión elegida al crear el proyecto; si no hay ninguna, almacena archivos. Elegir una conexión requiere `connections:view` y una conexión
 activa de tu organización. Los ajustes muestran su nombre y entorno de ejecución.
@@ -210,7 +206,7 @@ del proyecto; los archivos existentes siguen disponibles para lectura. Un fallo
 mantiene seleccionado el origen. Los ajustes muestran el progreso. Solo una
 activación verificada retira el origen; la limpieza del contenedor remoto es duradera.
 
-Límites: 10 000 entradas, 64 MiB por archivo y 1 GiB total; elimina antes los enlaces
+Límites: 10 000 entradas, 100 MiB por archivo; elimina antes los enlaces
 simbólicos. No se copian paquetes instalados ni procesos en ejecución. El destino de
 archivos almacenados también debe respetar el límite de tamaño de la plataforma.
 

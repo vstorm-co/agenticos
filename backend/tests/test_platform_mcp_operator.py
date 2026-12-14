@@ -1,5 +1,6 @@
 """The operator's platform tools: each one public API call, made as the caller (#3904)."""
 
+import hashlib
 import re
 import uuid
 from typing import Any
@@ -1459,3 +1460,156 @@ def test_what_only_the_person_may_read_is_never_read_into_a_room() -> None:
         "get_column_fill",
     } <= PERSONAL_READERS
     assert not {"read_timeline_view", "get_sprint", "list_cells_to_review"} & PERSONAL_READERS
+
+
+async def test_import_project_originals_reports_each_path_without_replaying_successes(
+    server: FastMCP, api: MagicMock
+) -> None:
+    api.request.side_effect = [
+        {"id": str(DOC), "status": "processing", "content": "must not reach the caller"},
+        ToolError("Invalid format"),
+    ]
+    name = "import_project_files_into_knowledge_base"
+    assert name in ALWAYS_ASKS
+    result = await server.call_tool(
+        name,
+        {
+            "project_id": str(PROJECT),
+            "kb_id": str(KB),
+            "paths": ["kb/handbook.pdf", "kb/handbook.pdf", "kb/unknown.xyz"],
+        },
+    )
+    assert result.structured_content == {
+        "accepted": [{"path": "kb/handbook.pdf", "id": str(DOC), "status": "processing"}],
+        "refused": [{"path": "kb/unknown.xyz", "error": "Invalid format"}],
+    }
+    assert api.request.await_count == 2
+    first = api.request.await_args_list[0]
+    assert first.args == ("POST", f"/kb/{KB}/documents/from-project")
+    assert first.kwargs == {
+        "json": {"project_id": str(PROJECT), "path": "kb/handbook.pdf"},
+        "params": None,
+    }
+
+
+async def test_set_the_parser_when_creating_a_base(server: FastMCP, api: MagicMock) -> None:
+    await server.call_tool(
+        "create_knowledge_base",
+        {
+            "name": "Guides",
+            "embedding_provider": "ollama",
+            "ingestion_config": {"pdf_parser": "pymupdf"},
+            "visibility": "private",
+        },
+    )
+    body = api.request.await_args.kwargs["json"]
+    assert body["ingestion_config"] == {"pdf_parser": "pymupdf"}
+    assert body["visibility"] == "private"
+
+
+async def test_private_agent_audience_is_not_a_spec_setting(
+    server: FastMCP, api: MagicMock
+) -> None:
+    await server.call_tool(
+        "create_agent_draft",
+        {"name": "Writer", "instructions": "Draft only", "visibility": "private"},
+    )
+    body = api.request.await_args.kwargs["json"]
+    assert body["visibility"] == "private"
+    assert "visibility" not in body["spec"]
+
+
+_CSV = '\ufeff"ID";"Body"\r\n"1";"Hello;\nthere"\r\n;\r\n"2";"bye"'.encode()
+_SOURCE = {"project_id": str(PROJECT), "path": "mail/outlook.csv", "delimiter": ";"}
+_BATCH = {
+    **_SOURCE,
+    "table_id": str(TABLE),
+    "sha256": hashlib.sha256(_CSV).hexdigest(),
+    "mapping": ["external_id", str(VIEW)],
+    "limit": 1,
+}
+
+
+async def test_csv_inspection_and_import_keep_message_bodies_out_of_mcp(
+    server: FastMCP, api: MagicMock
+) -> None:
+    api.request.return_value = _CSV
+    result = await server.call_tool("inspect_project_csv", _SOURCE)
+    assert result.structured_content == {
+        "untrusted": {"columns": ["ID", "Body"]},
+        "size_bytes": len(_CSV),
+        "sha256": _BATCH["sha256"],
+    }
+    api.request.assert_awaited_once_with(
+        "GET", f"/projects/{PROJECT}/files/raw", params={"path": "mail/outlook.csv"}, raw=True
+    )
+    assert "import_project_csv_batch" in ALWAYS_ASKS
+    written = {"as_of": "2026-12-01T00:00:00Z", "created": 1, "failed": []}
+    api.request.side_effect = [_LEADS, _CSV, written]
+    result = await server.call_tool("import_project_csv_batch", _BATCH)
+    assert api.request.await_args.args == ("POST", f"/tables/{TABLE}/records/batch")
+    assert api.request.await_args.kwargs["json"] == {
+        "records": [{"external_id": "1", "values": {str(VIEW): "Hello;\nthere"}}],
+        "update_existing": False,
+    }
+    assert result.structured_content == {
+        "outcome": "done",
+        "created": 1,
+        "refused": 0,
+        "failed": [],
+        "next_offset": 1,
+    }
+    failed = {"index": 0, "code": "ALREADY_EXISTS", "message": "do not expose the body"}
+    api.request.side_effect = [_LEADS, _CSV, {**written, "created": 0, "failed": [failed]}]
+    result = await server.call_tool("import_project_csv_batch", {**_BATCH, "offset": 1})
+    assert api.request.await_args.kwargs["json"]["records"][0]["external_id"] == "2"
+    assert result.structured_content == {
+        "outcome": "refused",
+        "created": 0,
+        "refused": 1,
+        "failed": [{"record": 2, "code": "ALREADY_EXISTS"}],
+        "next_offset": None,
+    }
+
+
+@pytest.mark.parametrize(
+    ("data", "changes", "message"),
+    [
+        (_CSV, {"sha256": "0" * 64}, "changed"),
+        (_CSV, {"mapping": [str(VIEW)]}, "every CSV column"),
+        (_CSV, {"offset": 2}, "No data"),
+        (_CSV, {"mapping": [None, str(COLUMN)]}, "Record 1"),
+        (b"Id;Body\n1;2;x", {}, "does not match"),
+        (b"\xff", {}, "UTF-8"),
+        (b"", {}, "valid header"),
+    ],
+)
+async def test_csv_refusals_never_write(
+    server: FastMCP, api: MagicMock, data: bytes, changes: dict[str, object], message: str
+) -> None:
+    api.request.side_effect = [_LEADS, data]
+    api.refuse.side_effect = _refuse_csv
+    with pytest.raises(ToolError, match=message):
+        await server.call_tool("import_project_csv_batch", {**_BATCH, **changes})
+    assert api.request.await_count == 2
+
+
+def _refuse_csv(message: str) -> None:
+    raise ToolError(message)
+
+
+async def test_csv_inspection_refuses_bad_files_and_respects_access(
+    server: FastMCP, api: MagicMock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "TABLES_MAX_IMPORT_BYTES", 1)
+    api.refuse.side_effect = _refuse_csv
+    api.request.return_value = _CSV
+    with pytest.raises(ToolError, match="larger"):
+        await server.call_tool("inspect_project_csv", _SOURCE)
+    denied = {"error": "not found"}
+    api.request.return_value = denied
+    assert (await server.call_tool("inspect_project_csv", _SOURCE)).structured_content == denied
+    api.request.side_effect = [_LEADS, denied]
+    assert (await server.call_tool("import_project_csv_batch", _BATCH)).structured_content == denied

@@ -136,13 +136,14 @@ describe("the tables home", () => {
     expect(await screen.findByText("Orders")).toBeVisible();
   });
 
-  it("holds the list's own table rows while the first page loads, not cards", async () => {
+  it("reserves the card grid while the first page loads", async () => {
     serve();
     vi.mocked(apiClient.get).mockImplementation(() => new Promise(() => {}));
     const view = render(<TablesPage />, { wrapper });
     const busy = view.container.querySelector("[aria-busy='true']");
-    expect(busy?.tagName).toBe("TABLE");
-    expect(screen.getByRole("columnheader", { name: "Name" })).toBeInTheDocument();
+    expect(busy?.tagName).toBe("UL");
+    expect(busy?.querySelectorAll('[data-slot="resource-card"]')).toHaveLength(3);
+    expect(screen.queryByRole("table")).toBeNull();
   });
 
   it("lists every table newest change first, with no tabs to pick from", async () => {
@@ -207,11 +208,16 @@ describe("the tables home", () => {
           name: "Backlog",
           belongs_to: { kind: "project", id: "p-1", name: "Product" },
         }),
+        table({
+          id: "t-3",
+          name: "Referrals",
+          belongs_to: { kind: "person", id: "u-2", name: "Maria" },
+        }),
       ]),
     });
     render(<TablesPage />, { wrapper });
 
-    const leads = (await screen.findByRole("link", { name: "Open Leads" })).closest("tr");
+    const leads = (await screen.findByRole("link", { name: "Open Leads" })).closest("li");
     expect(leads).not.toBeNull();
     const row = within(leads as HTMLElement);
     expect(row.getByText("Agent: Scout")).toBeInTheDocument();
@@ -222,29 +228,22 @@ describe("the tables home", () => {
     expect(row.getAllByText("Scout")).toHaveLength(2);
     expect(row.getByText("· 2m ago")).toBeInTheDocument();
     expect(screen.getByText("Project: Product")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open Referrals" }).closest("li")).toHaveTextContent(
+      "Maria",
+    );
     expect(screen.getByRole("link", { name: "Open Leads" })).toHaveAttribute("href", "/tables/t-1");
   });
 
-  it("opens a table from its row, its name link staying a plain link, and dashes no views", async () => {
-    serve({ list: listed([table({ id: "t-9", name: "Bare", view_kinds: [] })]) });
+  it("uses a single linked card even without views or activity", async () => {
+    serve({
+      list: listed([table({ id: "t-9", name: "Bare", view_kinds: [], description: "My notes" })]),
+    });
     render(<TablesPage />, { wrapper });
-
     const link = await screen.findByRole("link", { name: "Open Bare" });
-    const row = within(link.closest("tr") as HTMLElement);
-    expect(row.getAllByText("—").length).toBeGreaterThan(0);
-    fireEvent.click(link);
-    expect(push).not.toHaveBeenCalled();
-    fireEvent.click(row.getAllByText("—")[0]!);
-    expect(push).toHaveBeenCalledWith("/tables/t-9");
-  });
-
-  it("opens a table from the row's arrow once, not again through the row", async () => {
-    serve({ list: listed([table({ id: "t-9", name: "Bare", view_kinds: [] })]) });
-    render(<TablesPage />, { wrapper });
-
-    fireEvent.click(await screen.findByRole("button", { name: "Open Bare" }));
-    expect(push).toHaveBeenCalledTimes(1);
-    expect(push).toHaveBeenCalledWith("/tables/t-9");
+    expect(link).toHaveAttribute("href", "/tables/t-9");
+    expect(link.closest("li")).toHaveTextContent("My notes");
+    expect(screen.queryByRole("button", { name: "Open Bare" })).toBeNull();
+    expect(screen.queryByRole("table")).toBeNull();
   });
 
   it("starts a table from a template in New table, numbering a taken name, and opens it", async () => {

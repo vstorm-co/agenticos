@@ -1,5 +1,5 @@
 ---
-source_sha: "4487bc85dcbd"
+source_sha: "ef3b84dbfde7"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -160,7 +160,7 @@ kodem 400 i nic nie zostaje zapisane, gdy:
   dekompresyjna. Rozmiary są mierzone podczas czytania elementów, a nie brane z
   nagłówków archiwum, które mogą kłamać;
 - jeden plik w nim rozpakowuje się do więcej niż
-  `WORKSPACE_ARCHIVE_MAX_MEMBER_BYTES` (50 MiB), bo rozpakowywanie trzyma w pamięci
+  `WORKSPACE_ARCHIVE_MAX_MEMBER_BYTES` (100 MiB), bo rozpakowywanie trzyma w pamięci
   jeden plik naraz.
 
 Limit przesyłania, `CHAT_MAX_UPLOAD_SIZE_MB`, dotyczy samego archiwum.
@@ -406,21 +406,21 @@ zadziałać w ogóle, bo wołała metodę `parse_async`, której binding nie def
 
 !!! warning "Dwa sufity, a przeglądarka ma własną kopię jednego z nich"
 
-    Załącznik w czacie jest odrzucany przez `CHAT_MAX_UPLOAD_SIZE_MB` (10 MB);
-    dokument bazy wiedzy przez `MAX_UPLOAD_SIZE_MB` (50 MB). Kontener frontendu
+    Załącznik w czacie jest odrzucany przez `CHAT_MAX_UPLOAD_SIZE_MB` (100 MiB);
+    dokument bazy wiedzy przez `MAX_UPLOAD_SIZE_MB` (100 MiB). Kontener frontendu
     czyta w czasie działania tę samą zmienną `CHAT_MAX_UPLOAD_SIZE_MB`, więc daj
     obu kontenerom jedną wartość: za wysoka po stronie przeglądarki i pole edycji
     przyjmuje plik, który API odrzuca, za niska i odrzuca taki, który API by
     przyjęło.
 
-- Maksymalny rozmiar załącznika: `CHAT_MAX_UPLOAD_SIZE_MB` (domyślnie: **10 MB**).
+- Maksymalny rozmiar załącznika: `CHAT_MAX_UPLOAD_SIZE_MB` (domyślnie: **100 MiB**).
   To jest własny limit tej sekcji — załącznik w czacie jest odrzucany przez tę
-  liczbę, a nie przez większe `MAX_UPLOAD_SIZE_MB` bazy wiedzy, i są to dwa
+  liczbę, a nie przez `MAX_UPLOAD_SIZE_MB` bazy wiedzy, i są to dwa
   osobne ustawienia, bo załącznik do agenta bez workspace'u jest wklejany
   w całości do promptu, a dokument bazy wiedzy jest dzielony na chunki
   i embedowany.
 - Dokument bazy wiedzy jest ograniczany zamiast tego przez `MAX_UPLOAD_SIZE_MB`
-  (domyślnie: **50 MB**).
+  (domyślnie: **100 MiB**).
 - Całe ciało requestu ma sufit powyżej obu, na poziomie większego z nich plus
   zapas na multipart, więc podniesienie któregokolwiek sufitu podnosi i ten.
 - Limit jest egzekwowany po stronie serwera, po odczytaniu zawartości pliku.

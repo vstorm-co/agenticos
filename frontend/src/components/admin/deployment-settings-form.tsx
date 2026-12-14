@@ -146,6 +146,9 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
     maintenance_message: settings?.maintenance_message,
     max_organizations_per_user: settings?.max_organizations_per_user,
     max_agents_per_organization: settings?.max_agents_per_organization,
+    max_project_files_mb: settings?.max_project_files_mb,
+    max_chat_files_mb: settings?.max_chat_files_mb,
+    max_knowledge_base_files_mb: settings?.max_knowledge_base_files_mb,
     notify_impersonated_users: settings?.notify_impersonated_users,
     personal_organizations: settings?.personal_organizations,
     default_organization_id: settings?.default_organization_id,
@@ -171,7 +174,14 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
    * would leave an account that cannot own the personal organization sign-up
    * creates for it, and the schema refuses it.
    */
-  const ceiling = (key: "max_organizations_per_user" | "max_agents_per_organization") => ({
+  const ceiling = (
+    key:
+      | "max_organizations_per_user"
+      | "max_agents_per_organization"
+      | "max_project_files_mb"
+      | "max_chat_files_mb"
+      | "max_knowledge_base_files_mb",
+  ) => ({
     type: "number",
     min: 1,
     value: draft[key] === null || draft[key] === undefined ? "" : String(draft[key]),
@@ -670,6 +680,34 @@ export function DeploymentSettingsForm({ onContinue }: { onContinue?: () => void
                     id="max-agents"
                     placeholder={t("limitsUnlimited")}
                     {...ceiling("max_agents_per_organization")}
+                  />
+                </FormField>
+                <p className="text-muted-foreground text-xs leading-relaxed">
+                  {t("limitsFilesHint")}
+                </p>
+                <FormField layout="row" label={t("limitsProject")} htmlFor="max_project_files_mb">
+                  <Input
+                    id="max_project_files_mb"
+                    placeholder={t("limitsUnlimited")}
+                    {...ceiling("max_project_files_mb")}
+                  />
+                </FormField>
+                <FormField layout="row" label={t("limitsChat")} htmlFor="max_chat_files_mb">
+                  <Input
+                    id="max_chat_files_mb"
+                    placeholder={t("limitsUnlimited")}
+                    {...ceiling("max_chat_files_mb")}
+                  />
+                </FormField>
+                <FormField
+                  layout="row"
+                  label={t("limitsKnowledge")}
+                  htmlFor="max_knowledge_base_files_mb"
+                >
+                  <Input
+                    id="max_knowledge_base_files_mb"
+                    placeholder={t("limitsUnlimited")}
+                    {...ceiling("max_knowledge_base_files_mb")}
                   />
                 </FormField>
               </div>

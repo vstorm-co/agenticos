@@ -132,6 +132,26 @@ describe("useProjectFiles", () => {
     expect(toast.success).toHaveBeenLastCalledWith("Removed");
   });
 
+  it("serializes rapid moves and refreshes the listing only once at the end", async () => {
+    const first = Promise.withResolvers<void>();
+    vi.mocked(api.moveProjectPath).mockImplementationOnce(async () => {
+      await first.promise;
+      return { path: "out/a" };
+    });
+    const { result } = renderHook(() => useProjectFiles("p-1"), { wrapper });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    vi.mocked(api.listProjectFiles).mockClear();
+    await act(async () => {
+      const a = result.current.move.mutateAsync({ source: "a", destination: "out/a" });
+      const b = result.current.move.mutateAsync({ source: "b", destination: "out/b" });
+      await waitFor(() => expect(api.moveProjectPath).toHaveBeenCalledTimes(1));
+      first.resolve();
+      await Promise.all([a, b]);
+    });
+    expect(api.moveProjectPath).toHaveBeenCalledTimes(2);
+    expect(api.listProjectFiles).toHaveBeenCalledOnce();
+  });
+
   it("names a refused write and an unreadable listing", async () => {
     vi.mocked(api.listProjectFiles).mockRejectedValue(new Error("down"));
     vi.mocked(api.uploadProjectFile).mockRejectedValue(new Error("too big"));
@@ -184,6 +204,7 @@ describe("uploadPath", () => {
     const nested = new File(["x"], "a.md");
     Object.defineProperty(nested, "webkitRelativePath", { value: "brand/a.md" });
     expect(uploadPath(nested, "")).toBe("brand/a.md");
+    expect(uploadPath({ file: nested, relativePath: "a/b.md" }, "dest")).toBe("dest/a/b.md");
     expect(uploadPath(new File(["x"], "b.md"), "")).toBe("b.md");
   });
 });
