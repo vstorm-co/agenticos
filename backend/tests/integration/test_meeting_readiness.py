@@ -204,6 +204,7 @@ class TestReadiness:
             "organization",
         )
 
+    @pytest.mark.security
     async def test_only_a_member_reads_it_and_only_for_an_agent_they_may_run(self, db, world):
         nobody = AuthContext(user_id=None, organization_id=world.ctx.organization_id, role="")
 

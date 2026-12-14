@@ -20,6 +20,9 @@ const state = vi.hoisted(() => ({
   tab: null as string | null,
   admin: true,
   account: { account_id: null as string | null, can_connect: true },
+  accountError: null as Error | null,
+  fetchingAccount: false,
+  refetchAccount: vi.fn(),
   connect: vi.fn(),
   disconnect: vi.fn(),
   setTab: vi.fn(),
@@ -39,7 +42,7 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/hooks/use-console-router", () => ({ useConsoleRouter: () => ({ push }) }));
 vi.mock("@/hooks/use-projects", () => ({ useProjects: () => ({ projects: [] }) }));
-const accounts = vi.hoisted(() => ({ connect: vi.fn() }));
+const accounts = vi.hoisted(() => ({ connect: vi.fn(), bridge: false }));
 vi.mock("@/hooks/use-connected-accounts", () => ({
   useConnectedAccounts: () => ({ connect: accounts.connect, isConnecting: false }),
 }));
@@ -47,14 +50,20 @@ vi.mock("@/hooks/use-connected-accounts", () => ({
 vi.mock("@/hooks/use-integration-setup", () => ({
   useIntegrationSetup: (provider: string) => ({
     data: {
-      bridge_status: "disabled",
+      bridge_status: accounts.bridge ? "ready" : "disabled",
       oauth_client_status: provider === "google" ? "ready" : "missing",
     },
   }),
 }));
 vi.mock("@/components/vault/connected-account-setup", () => ({
-  ConnectedAccountSetup: ({ target }: { target: { provider: string; products: string[] } }) => (
-    <p>{`setup ${target.provider} ${target.products.join(",")}`}</p>
+  ConnectedAccountSetup: ({
+    target,
+    onClose,
+  }: {
+    target: { provider: string; products: string[] };
+    onClose: () => void;
+  }) => (
+    <button onClick={onClose}>{`setup ${target.provider} ${target.products.join(",")}`}</button>
   ),
 }));
 vi.mock("@/hooks/use-url-state", () => ({ useUrlState: () => [state.tab, state.setTab] }));
@@ -87,7 +96,12 @@ vi.mock("@/hooks/use-meetings", () => ({
     refetch: vi.fn(),
   }),
   useMeetingAccount: () => ({
-    status: { data: state.account },
+    status: {
+      data: state.account,
+      error: state.accountError,
+      isFetching: state.fetchingAccount,
+      refetch: state.refetchAccount,
+    },
     connect: { mutateAsync: state.connect },
     disconnect: { mutateAsync: state.disconnect },
   }),
@@ -142,6 +156,9 @@ const calendar = (changes: Partial<UpcomingMeetings> = {}): UpcomingMeetings => 
 beforeEach(() => {
   state.admin = true;
   state.account = { account_id: null, can_connect: true };
+  state.accountError = null;
+  state.fetchingAccount = false;
+  accounts.bridge = false;
   vi.clearAllMocks();
   state.removals = undefined;
   state.tab = null;
@@ -263,8 +280,24 @@ describe("the calendar tab", () => {
 
     // With no sign-in app for the provider, its setup opens instead.
     fireEvent.click(row("Outlook Calendar").getByRole("button", { name: "Connect" }));
-    expect(screen.getByText("setup microsoft outlook_calendar")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "setup microsoft outlook_calendar" }));
+    expect(screen.queryByText("setup microsoft outlook_calendar")).not.toBeInTheDocument();
     expect(accounts.connect).toHaveBeenCalledTimes(1);
+  });
+
+  it("uses the bridge for calendar read access when available", () => {
+    accounts.bridge = true;
+    state.upcoming = calendar({ calendars: 0, items: [] });
+    render(<UpcomingCalls />);
+    fireEvent.click(screen.getByRole("button", { name: "Connect an account" }));
+    const row = screen.getByText("Google Calendar").closest("li")!;
+    fireEvent.click(within(row).getByRole("button", { name: "Connect" }));
+    expect(accounts.connect).toHaveBeenCalledWith("/", {
+      credentials_source: "agenticos",
+      provider: "google",
+      products: ["google_calendar"],
+      write: false,
+    });
   });
 
   it("waits while the calendar is read", () => {
@@ -307,6 +340,45 @@ describe("the Meetings page", () => {
     fireEvent.click(screen.getByRole("button", { name: "Disconnect account" }));
     await waitFor(() => expect(state.disconnect).toHaveBeenCalledWith("a1"));
   });
+  it("waits for the account and retries a failed status check", () => {
+    state.fetchingAccount = true;
+    const { rerender } = render(<MeetingsPage />);
+    fireEvent.click(screen.getByRole("button", { name: "Google Meet account" }));
+    const dialog = within(screen.getByRole("dialog"));
+    expect(dialog.getByRole("status")).toBeVisible();
+    expect(dialog.queryByRole("button", { name: "Connect account" })).toBeNull();
+
+    state.fetchingAccount = false;
+    state.accountError = new Error("offline");
+    rerender(<MeetingsPage />);
+    expect(dialog.getByRole("alert")).toBeVisible();
+    fireEvent.click(dialog.getByRole("button", { name: "Retry" }));
+    expect(state.refetchAccount).toHaveBeenCalledOnce();
+  });
+
+  it("refreshes account settings if opening the sign-in browser fails", async () => {
+    state.connect.mockRejectedValueOnce(new ApiError(409, "Account changed"));
+    render(<MeetingsPage />);
+    fireEvent.click(screen.getByRole("button", { name: "Google Meet account" }));
+    fireEvent.click(screen.getByRole("button", { name: "Connect account" }));
+    await waitFor(() => expect(state.refetchAccount).toHaveBeenCalledOnce());
+    expect(toast.error).toHaveBeenCalledOnce();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("requires confirmation again when the account could not be disconnected", async () => {
+    state.account.account_id = "a1";
+    state.disconnect.mockRejectedValueOnce(new ApiError(409, "Account changed"));
+    render(<MeetingsPage />);
+    fireEvent.click(screen.getByRole("button", { name: "Google Meet account" }));
+    fireEvent.click(screen.getByRole("button", { name: "Disconnect" }));
+    fireEvent.click(screen.getByRole("button", { name: "Disconnect account" }));
+    await waitFor(() => expect(state.refetchAccount).toHaveBeenCalledOnce());
+    expect(toast.error).toHaveBeenCalledOnce();
+    expect(screen.getByRole("button", { name: "Disconnect" })).toBeVisible();
+    expect(state.disconnect).toHaveBeenCalledOnce();
+  });
+
   it("explains a missing administrator browser", () => {
     state.account.can_connect = false;
     render(<MeetingsPage />);

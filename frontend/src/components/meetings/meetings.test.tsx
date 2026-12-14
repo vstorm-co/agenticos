@@ -55,6 +55,10 @@ const state = vi.hoisted(() => ({
   lines: undefined as unknown[] | undefined,
   noTranscript: false,
   readiness: undefined as MeetingReadiness | undefined,
+  readinessError: null as Error | null,
+  membersError: null as Error | null,
+  fetchMembers: vi.fn(),
+  canConfigure: true,
   readinessAsked: null as [string | null, string | null] | null,
   followed: undefined as FileRemoval | undefined,
   retryRemoval: undefined as unknown as ReturnType<typeof mutation>,
@@ -77,10 +81,10 @@ vi.mock("@/hooks", () => ({
       { user_id: "u3", email: "cy@example.com" },
       { user_id: "u4", email: "di@example.com", full_name: "Di" },
     ],
-    error: null,
-    fetchMembers: vi.fn(),
+    error: state.membersError,
+    fetchMembers: state.fetchMembers,
   }),
-  usePermissions: () => ({ can: () => true }),
+  usePermissions: () => ({ can: () => state.canConfigure }),
   useAgents: () => ({
     agents: [
       {
@@ -207,7 +211,12 @@ vi.mock("@/hooks/use-meetings", () => ({
   useRetryFileRemoval: () => state.retryRemoval,
   useMeetingReadiness: (agentId: string | null, platform: string | null) => {
     state.readinessAsked = [agentId, platform];
-    return { data: state.readiness };
+    return {
+      data: state.readiness,
+      isError: Boolean(state.readinessError),
+      error: state.readinessError,
+      refetch: state.refetch,
+    };
   },
   useUpcomingMeetings: () => state.upcoming,
   useCalendarSettings: () => ({
@@ -427,6 +436,10 @@ beforeEach(() => {
     checks: [{ key: "join", status: "ok", code: "guest", limit: null }],
   };
   state.readinessAsked = null;
+  state.readinessError = null;
+  state.membersError = null;
+  state.fetchMembers.mockClear();
+  state.canConfigure = true;
   state.followed = undefined;
   state.retryRemoval = mutation();
   state.upcoming = { send: mutation(), skip: mutation() };
@@ -450,6 +463,17 @@ describe("the meeting list", () => {
     expect(teams).toHaveTextContent("Microsoft Teams · Shared with you");
     fireEvent.click(within(meet!).getByText("Weekly sync"));
     expect(push).toHaveBeenCalledWith("/meetings/m1");
+  });
+
+  it("lets the link handle navigation without triggering the row a second time", () => {
+    state.meetings = [{ ...item, joined_at: null, ended_at: null, status: "joining" }];
+    render(<MeetingList />);
+    const link = screen.getByRole("link", { name: "Open Weekly sync" });
+    expect(link).toHaveAttribute("href", "/meetings/m1");
+    link.addEventListener("click", (event) => event.preventDefault(), { once: true });
+    fireEvent.click(link);
+    expect(push).not.toHaveBeenCalled();
+    expect(screen.getByText("—")).toBeVisible();
   });
 
   it("counts every meeting and loads the older ones on request", () => {
@@ -530,6 +554,33 @@ describe("sending a bot", () => {
       target: { value: "https://meet.google.com/abc-defg-hij" },
     });
     expect(screen.getByRole("button", { name: "Send bot" })).toBeDisabled();
+  });
+
+  it("retries a failed identity check without submitting a guest bot", () => {
+    state.readinessError = new Error("offline");
+    render(<SendBotDialog onClose={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText(/Call link/), {
+      target: { value: "https://meet.google.com/abc-defg-hij" },
+    });
+    const retry = within(screen.getByRole("alert")).getByRole("button", { name: "Retry" });
+    fireEvent.click(retry);
+    expect(state.refetch).toHaveBeenCalledOnce();
+    expect(screen.getByRole("button", { name: "Send bot" })).toBeDisabled();
+    fireEvent.submit(screen.getByLabelText(/Call link/).closest("form")!);
+    expect(state.sendBot.mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it("explains missing speech to text without offering settings a reader cannot edit", () => {
+    state.canConfigure = false;
+    useOrgStore.setState({ activeOrgId: "o1" });
+    state.readiness = {
+      ready: true,
+      checks: [{ key: "speech_to_text", status: "warning", code: "none", limit: null }],
+    };
+    render(<SendBotDialog onClose={vi.fn()} />);
+    const warnings = within(screen.getByRole("list", { name: "Before you send" }));
+    expect(warnings.getByText(/No speech to text is set up/)).toBeVisible();
+    expect(warnings.queryByRole("link")).toBeNull();
   });
 
   it("says before sending what would stop the bot and what it would miss", () => {
@@ -780,6 +831,20 @@ describe("the meeting page", () => {
     state.summary = { ...summary, since_last: since };
     render(<MeetingPage id="m1" />);
     expect(screen.queryByText("Since the last meeting")).not.toBeInTheDocument();
+  });
+
+  it("shows confirmed deliveries and decisions without a transcript link", () => {
+    state.summary = {
+      ...summary,
+      decision_lines: [],
+      deliveries: [
+        { effect: "notification", status: "delivered", detail: null, at: summary.created_at },
+      ],
+    };
+    render(<MeetingPage id="m1" />);
+    expect(screen.getByText("You were notified")).toBeVisible();
+    const decision = screen.getByText("Release on Friday").closest("li")!;
+    expect(within(decision).queryByRole("link")).toBeNull();
   });
 
   it("lists where the first summary went and tries a failed place again", async () => {
@@ -1237,7 +1302,17 @@ describe("the meeting page", () => {
     expect(screen.getByLabelText(/Call link/)).toHaveValue(detail.url);
     expect(screen.getByLabelText("Project")).toHaveValue("pr1");
     expect(screen.getByLabelText("Join as")).toHaveValue("organization");
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByLabelText(/Call link/)).toBeNull();
     expect(state.sendBot.mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it("keeps the existing project on a retry even when it is missing from the list", () => {
+    render(
+      <SendBotDialog onClose={vi.fn()} initial={{ url: detail.url, project_id: "unlisted" }} />,
+    );
+    expect(screen.getByLabelText("Project")).toHaveValue("unlisted");
+    expect(screen.getByRole("option", { name: "Its current project" })).toBeInTheDocument();
   });
 
   it("explains an unanswered request without offering a reader a resend", () => {
@@ -1485,6 +1560,22 @@ describe("the edges of the meetings pages", () => {
     fireEvent.click(screen.getByRole("button", { name: "Ask an agent" }));
     await waitFor(() => expect(state.actions.ask!.mutateAsync).toHaveBeenCalled());
     expect(push).not.toHaveBeenCalled();
+  });
+
+  it("shows the identity used to join and the removed summary in history", () => {
+    onTab("history");
+    state.detail = {
+      ...detail,
+      joined_as_account: true,
+      records_audio: true,
+      current_summary: null,
+      summary_erased_at: "2026-12-12T12:00:00Z",
+      kept: { ...detail.kept, summary: false },
+    };
+    render(<MeetingPage id="m1" />);
+    const facts = within(screen.getByText("Captions").closest("dl")!);
+    expect(facts.getByText("Organization account")).toBeVisible();
+    expect(facts.getByText("Summaries and action items")).toBeVisible();
   });
 
   it("states the bot's settings that are off, its error and what was deleted", () => {
@@ -1880,6 +1971,13 @@ describe("what only the owner decides", () => {
     );
   });
 
+  it("waits for saved instructions before offering to edit them", () => {
+    state.owner.assistant = { data: undefined };
+    render(<MeetingPage id="m1" />);
+    expect(screen.queryByRole("button", { name: "Add instructions" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Instructions for the assistant" })).toBeNull();
+  });
+
   it("shows the project's and series' instructions and saves the meeting's own", async () => {
     render(<MeetingPage id="m1" />);
     fireEvent.click(screen.getByRole("button", { name: "Add instructions" }));
@@ -1916,6 +2014,19 @@ describe("what only the owner decides", () => {
     state.detail = { ...detail, owned: false };
     render(<MeetingPage id="m1" />);
     expect(screen.queryByRole("button", { name: "Add instructions" })).not.toBeInTheDocument();
+  });
+
+  it("discards unsaved instructions when the owner presses Escape", async () => {
+    render(<MeetingPage id="m1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Add instructions" }));
+    fireEvent.change(screen.getByLabelText("Instructions for this meeting"), {
+      target: { value: "Draft" },
+    });
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    fireEvent.click(screen.getByRole("button", { name: "Add instructions" }));
+    expect(screen.getByLabelText("Instructions for this meeting")).toHaveValue("");
+    expect(owner().configure!.mutateAsync).not.toHaveBeenCalled();
   });
 
   it("keeps the instructions as they were when editing is cancelled or saving refused", async () => {
@@ -1957,16 +2068,35 @@ describe("what only the owner decides", () => {
   });
 
   it("shares read access with another member through the chat picker and keeps the link internal", async () => {
+    useOrgStore.setState({ activeOrgId: "o1" });
     render(<MeetingPage id="m1" />);
     fireEvent.click(screen.getByRole("button", { name: "Share" }));
     const box = within(screen.getByRole("dialog"));
-    expect(box.getByDisplayValue(/\/meetings\/m1/)).toBeVisible();
+    expect(box.getByDisplayValue(/\/meetings\/m1\?org=o1/)).toBeVisible();
     expect(box.queryByText("Anyone with the link")).not.toBeInTheDocument();
     fireEvent.click(box.getByRole("button", { name: "Choose someone" }));
     fireEvent.click(screen.getByRole("option", { name: /cy@example.com/ }));
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
     fireEvent.click(box.getAllByRole("button", { name: "Share" })[0]!);
     await waitFor(() => expect(owner().share!.mutateAsync).toHaveBeenCalledWith("u3"));
+  });
+
+  it("retries reading the members inside the sharing dialog", () => {
+    state.membersError = new Error("offline");
+    render(<MeetingPage id="m1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Share" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Retry" }));
+    expect(state.fetchMembers).toHaveBeenCalledOnce();
+  });
+
+  it("retries reading shares before offering recognized participants", () => {
+    state.owner.shares = { error: new Error("offline"), refetch: state.refetch };
+    render(<MeetingPage id="m1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Share" }));
+    const box = within(screen.getByRole("dialog"));
+    expect(box.queryByText("Recognized in the call")).not.toBeInTheDocument();
+    fireEvent.click(within(box.getByRole("alert")).getByRole("button", { name: "Retry" }));
+    expect(state.refetch).toHaveBeenCalledOnce();
   });
 
   it("lists who it is shared with, and stops sharing with one", () => {

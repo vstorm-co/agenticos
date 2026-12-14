@@ -20,7 +20,7 @@ from app.services.meetings import accounts
 from app.services.meetings.accounts import MeetingAccountService, account_for_bot, save_account
 from app.services.meetings.runner import _holds_sign_ins
 
-pytestmark = pytest.mark.anyio
+pytestmark = [pytest.mark.anyio, pytest.mark.security]
 ADMIN = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="admin")
 ORG = ADMIN.organization_id
 MEET = SignIn(
