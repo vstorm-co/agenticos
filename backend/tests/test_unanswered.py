@@ -113,6 +113,7 @@ def _returns(result: Any) -> dict[str, ToolReturnPart]:
 
 
 class TestAnUnattendedRunThatCarriesOn:
+    @pytest.mark.security
     async def test_an_approval_nobody_can_give_is_denied_in_the_gates_words(self) -> None:
         seen, count = _counter()
         agent = _agent(
@@ -155,6 +156,7 @@ class TestAnUnattendedRunThatCarriesOn:
         assert result.output.approvals == []
         assert seen == []
 
+    @pytest.mark.security
     async def test_approvals_questions_and_system_work_in_one_response(self) -> None:
         """Each is settled by what it waits on: a person who is not there, or the system."""
         seen, count = _counter()
@@ -172,6 +174,7 @@ class TestAnUnattendedRunThatCarriesOn:
         assert [call.tool_call_id for call in result.output.calls] == ["x1"]
         assert seen == [1]
 
+    @pytest.mark.security
     async def test_approvals_and_a_question_together_finish_the_run(self) -> None:
         seen, count = _counter()
         agent = _agent(
@@ -192,6 +195,7 @@ class TestAnUnattendedRunThatCarriesOn:
 
 
 class TestAnEval:
+    @pytest.mark.security
     async def test_an_approval_and_a_question_read_as_the_isolation_guard_s(self) -> None:
         agent = _agent(
             _call("send_email", "c1", to="a@example.com"),
@@ -211,6 +215,7 @@ class TestAnEval:
 
 
 class TestARunAPersonMayAnswer:
+    @pytest.mark.security
     async def test_an_approval_still_parks_the_run(self) -> None:
         """A chat or an operator-assisted routine: nothing here, so the run waits."""
         agent = _agent(_call("send_email", "c1", to="a@example.com"), capabilities=[])
