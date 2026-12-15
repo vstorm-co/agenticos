@@ -38,9 +38,11 @@ Two things are versioned separately from this file and worth knowing about:
   answer format uses one of those constructs keeps running, including a
   workflow step's own agent spec that first runs after the upgrade and a script
   action checked again when it is called. Only that keyword is left unchecked,
-  and the rest of the schema is still enforced. Where it sits under a `not`, an
-  `if`, a `oneOf` branch or a `contains` with `maxContains`, that construct is
-  relaxed instead, so an answer the stored schema allowed is never refused.
+  and the rest of the schema is still enforced. A `not` or an `if` around it is
+  also left unchecked, a `oneOf` around it is checked as `anyOf`, a `contains`
+  around it loses its `maxContains`, and `unevaluatedProperties` and
+  `unevaluatedItems` are left unchecked, so an answer the stored schema allowed
+  is never refused.
   Each run lists the unchecked keyword in its manifest and logs `output_schema_relaxed` with the agent,
   version and schema path. Republish with a supported schema to enforce it
   again.
