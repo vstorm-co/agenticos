@@ -17,7 +17,13 @@ import pytest
 
 from app.services.rag.config import RAGSettings
 from app.services.rag.documents import DocumentProcessor, PyMuPDFParser
-from app.services.rag.image_describer import BaseImageDescriber, DeferredDescriber
+from app.services.rag.image_describer import (
+    BaseImageDescriber,
+    DeferredDescriber,
+    ImageDescriptionFailed,
+)
+from app.services.rag.models import PictureFailures
+from app.services.rag.parser_errors import ParserRefused
 
 pytestmark = pytest.mark.anyio
 
@@ -66,7 +72,7 @@ async def test_a_page_that_cannot_render_skips_ocr_without_failing_the_parse() -
         get_pixmap=lambda dpi: (_ for _ in ()).throw(RuntimeError("render failed")),
     )
 
-    assert await parser._ocr_page(page, describer) == ""
+    assert await parser._ocr_page(page, describer) is None
     assert describer.loops == []
 
 
@@ -152,3 +158,16 @@ async def test_a_scan_nobody_reads_is_still_refused(tmp_path: Path) -> None:
 
     with pytest.raises(ValueError, match="produced no indexable text"):
         await processor.process_file(_scanned_pdf(tmp_path / "scan.pdf"))
+
+
+async def test_picture_retry_cannot_replace_text_after_ocr_failure(tmp_path: Path) -> None:
+    class BrokenOCR(BaseImageDescriber):
+        async def describe(self, image_bytes: bytes, mime_type: str = "image/png") -> str:
+            raise ImageDescriptionFailed()
+
+    describer = BrokenOCR()
+    processor = DocumentProcessor(RAGSettings(), describer)
+    processor.pdf_parser = PyMuPDFParser(enable_ocr=True, image_describer=describer)
+    processor.retry_failures = PictureFailures(failed=1, total=1)
+    with pytest.raises(ParserRefused, match="OCR failed"):
+        await processor.process_file(_scan_with_a_picture(tmp_path / "scan.pdf"))

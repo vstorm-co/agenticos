@@ -21,7 +21,13 @@ from app.services.rag.image_describer import (
     ImageModelUnusable,
     PydanticAIImageDescriber,
 )
-from app.services.rag.models import Document, DocumentImage, DocumentMetadata, DocumentPage
+from app.services.rag.models import (
+    Document,
+    DocumentImage,
+    DocumentMetadata,
+    DocumentPage,
+    PictureFailures,
+)
 from app.services.rag_document import RAGDocumentService
 from app.worker.tasks import rag_tasks
 from tests.rag_processing import process
@@ -214,6 +220,24 @@ class TestWhatTheProcessorAsksTheCache:
 
         assert describer.calls == 1
         assert [found for _, found, _ in cache.saves if found] == []
+
+    async def test_an_empty_answer_alongside_a_failure_is_already_answered(self) -> None:
+        cache = _Cache()
+        pictures = (b"a", b"b", b"c")
+        first = await _place(
+            _document(*pictures), _Describer("Kept", "", ImageDescriptionFailed()), cache
+        )
+        assert first.picture_outcome and first.picture_outcome.failed == 1
+        for _, found, _ in cache.saves:
+            cache.kept.update(found)
+        assert cache.kept == {_sha(b"a"): "Kept", _sha(b"b"): ""}
+        model = _Describer("Recovered")
+        processor = DocumentProcessor(RAGSettings(), model, description_cache=cache)
+        processor.retry_failures = PictureFailures(failed=1, total=3)
+        retried = await process(processor, _document(*pictures))
+        assert model.calls == 1
+        assert retried.picture_outcome and retried.picture_outcome.failed == 0
+        assert _tag("Recovered") in retried.pages[0].content
 
     async def test_a_retry_that_succeeds_is_kept(self) -> None:
         cache = _Cache()

@@ -17,6 +17,7 @@ import pytest
 from sqlalchemy.exc import DBAPIError
 
 from app.core.exceptions import ConcurrentChangeError, NotFoundError
+from app.db.models.rag_document import DocumentStatus
 from app.db.models.user import User
 from app.services.rag_document import RAGDocumentService
 from app.services.user import UserService, _LockedAccount
@@ -369,7 +370,11 @@ async def test_a_failed_ingest_holds_its_organization_and_uploader_before_its_st
     come first (#2682)."""
     order: list[str] = []
     doc = SimpleNamespace(
-        id=uuid.uuid4(), organization_id=organization_id, initiated_by_user_id=uploader_id
+        id=uuid.uuid4(),
+        organization_id=organization_id,
+        initiated_by_user_id=uploader_id,
+        status=DocumentStatus.PROCESSING,
+        vector_document_id=None,
     )
 
     def step(name: str) -> AsyncMock:
