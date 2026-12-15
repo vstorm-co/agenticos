@@ -313,6 +313,7 @@ from app.agents.subagent_runtime import (
 )
 from app.agents.system_agents import for_the_platform, refuse_system_agent, searches
 from app.agents.tool_names import taken_tool_names
+from app.agents.unanswered import NobodyAnswers
 from app.agents.voice import VoiceOptions, handed_off, without_voice_unavailable
 from app.agents.watch_sources import WatchReadReceipt, WatchSourceTools
 from app.core.audit import current_impersonator, record_audit
@@ -1636,7 +1637,7 @@ class ApprovalChannel:
             # the request's: repair may legitimately change them on replay.
             return ApprovalGranted(request.tool_args)
         if self.nobody_waits and (request.always_asks or request.routine_consented_by is None):
-            self.held_back += 1
+            self.hold_back()
             return ApprovalRejected(NOBODY_WAITS)
         # Described only now that a row will be written - parked, or recorded under
         # standing consent - and never for a call the resume already decided.
@@ -1689,6 +1690,10 @@ class ApprovalChannel:
         if consenting is not None:
             return ApprovalGranted(request.tool_args)
         return ApprovalPending()
+
+    def hold_back(self) -> None:
+        """Count one gated call refused because nobody follows the run."""
+        self.held_back += 1
 
     async def ran_unasked(self, request: ApprovalRequest) -> Callable[[object | None], None] | None:
         """Count a platform call that needs no approval as its plan's next step (#3959 review).
@@ -1856,6 +1861,21 @@ def _unattended(ctx: AuthContext, *, surface: RunSurface, routine: bool) -> bool
         or ctx.fired_as_creator is not None
         or surface in _UNATTENDED
     )
+
+
+def _nobody_answers(
+    approvals: ApprovalChannel, isolation: RunIsolation | None
+) -> NobodyAnswers | None:
+    """What denies, inside the run, a deferral nobody will answer, or `None`.
+
+    Only for the runs that declared nobody will: an eval, and an unattended run
+    whose agent carries on. Every other run keeps parking for a person.
+    """
+    if isolation is not None:
+        return NobodyAnswers.for_eval()
+    if approvals.nobody_waits:
+        return NobodyAnswers.for_unattended(held_back=approvals.hold_back)
+    return None
 
 
 _NOBODY_WRITING = frozenset(
@@ -4002,6 +4022,7 @@ def _delegate_builder(
             isolation=delegation.isolation,
             test_bindings=test_bindings,
             answering_call=delegation.answering_call,
+            nobody_answers=_nobody_answers(delegation.approvals, delegation.isolation),
         )
         # Kept so `finish` counts its cache busts on the row of the agent that hit them.
         delegation.recorders.append((agent_id, built.recorder))
@@ -6833,6 +6854,7 @@ class AgentRunnerService:
             test_bindings=test_bindings,
             voice=None if voice is None else voice.options,
             offer_setup_tools=not (answer_only or organization_mcp_only),
+            nobody_answers=_nobody_answers(channel, isolation),
         )
 
         # Both only assignable now, and both before the run starts. The guard and
