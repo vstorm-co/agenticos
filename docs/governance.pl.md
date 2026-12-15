@@ -1,5 +1,5 @@
 ---
-source_sha: "59ba9edbc02e"
+source_sha: "8f05ab2d4d42"
 ---
 
 # Governance { #governance }
@@ -1715,6 +1715,11 @@ tak jak każdy agent przed pojawieniem się tego ustawienia; dostaje je specyfik
 bez tego pola. `continue` od razu odrzuca wywołanie, a agent pracuje dalej: kończy
 resztę i umieszcza w odpowiedzi to, co wywołanie by wysłało lub zapisało, żeby osoba
 mogła to zrobić sama. Żadna karta nie czeka i nic nie jest później odtwarzane.
+To samo dotyczy każdego delegata, którego przebieg uruchamia, oraz akceptacji lub
+pytania, które dotrze do końca kroku inną drogą - na przykład z serwera MCP: zostaje
+odrzucone wewnątrz przebiegu, tymi samymi słowami, zamiast zostawiać przebieg
+wstrzymany. Wywołanie, które system kończy później, na przykład eksport, o którego
+wyniku zadanie da znać, nadal na to czeka.
 Przejrzane uprawnienie rutyny nadal uruchamia to, co nazywa; wywołanie, które zawsze
 pyta, zostaje odrzucone. Agenci utworzeni z szablonu lub przez **Nowy agent**, w tym
 AgenticOS, zaczynają od `continue`; zmienia to przełącznik Buildera **Czekaj na

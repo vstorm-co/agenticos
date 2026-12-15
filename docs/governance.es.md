@@ -1,5 +1,5 @@
 ---
-source_sha: "59ba9edbc02e"
+source_sha: "8f05ab2d4d42"
 ---
 
 # Governance { #governance }
@@ -1729,7 +1729,12 @@ eventos, una programación o una celda de tabla. `wait` detiene la ejecución ha
 una persona decide, como hacía todo agent antes de este ajuste, y es lo que recibe
 una spec sin el campo. `continue` rechaza la llamada al instante y el agent sigue:
 termina el resto y pone en su respuesta lo que la llamada habría enviado o guardado,
-para que la persona lo haga. Ninguna tarjeta espera y nada se repite después. La
+para que la persona lo haga. Ninguna tarjeta espera y nada se repite después. Lo
+mismo vale dentro de cada delegado que inicia la ejecución, y para una aprobación o
+una pregunta que llegue al final de un paso por otro camino - desde un servidor MCP,
+por ejemplo: se rechaza dentro de la ejecución, con las mismas palabras, en lugar de
+dejar la ejecución detenida. Una llamada que el sistema termina más tarde, como una
+exportación sobre la que informa un trabajo, sigue esperándolo. La
 concesión revisada de una rutina sigue ejecutando lo que nombra; una llamada que
 siempre pregunta se rechaza. Los agents creados desde una plantilla o con **Nuevo
 agent**, AgenticOS incluido, empiezan con `continue`; el interruptor **Esperar

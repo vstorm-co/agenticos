@@ -1,5 +1,5 @@
 ---
-source_sha: "ebfd737abb92"
+source_sha: "223774ef7847"
 title: "Eval-Runs"
 description: "Ein Eval-Run beantwortet jeden Fall eines Datasets mit einer Agent-Version oder ihrem Entwurf, bewertet jede Antwort und vergleicht das Ergebnis mit einer Baseline."
 ---
@@ -798,6 +798,8 @@ Regression oder ein Minimum, das die Bestehensquote verfehlt, selbst wenn jeder
 unentschiedene Fall bestünde. Es nennt die Fälle, die unentschieden blieben.
 
 Eine Guardrail-Blockade wird als Ablehnung mit der gespeicherten Begründung bewertet; vom Ausgabe-Guardrail zurückgehaltener Inhalt wird nicht bewertet. Das Warten auf eine Freigabe oder Antwort, ein Abbruch und ein unvollendeter Lauf lassen den Fall unvollständig. Ein fehlgeschlagener Lauf, eine gestoppte Schleife oder eine Schrittgrenze zählt als Ausfall. Die Ausfälle erster Antworten werden unabhängig von der Mehrheit der Versuche gezählt: Jeder solche Ausfall lässt die Suite scheitern, auch wenn Wiederholungen bestehen oder unentschieden enden.
+
+Ein isolierter Fall wartet nie auf eine Person: Eine Freigabe oder Frage, die das Ende eines Schritts erreicht, im Agenten oder in einem Delegierten, wird im Lauf mit den Worten des Isolationswächters abgelehnt, und die Antwort wird mit dieser Ablehnung bewertet.
 
 Ein Wächter hält die Veröffentlichung des Bewerters zusammen mit Dataset und Bewertung fest. Eine neue Veröffentlichung ändert weder seine Läufe noch deren erneute Bewertung. Das Verschieben braucht `promotions:override` und protokolliert alte und neue Bewerterversion in `agent.environment_guards_changed`. Ein fehlender angehefteter Bewerter lässt die Bewertung unvollständig; eine neue Veröffentlichung wird nie automatisch gewählt. Nach dem Upgrade öffnen alte Läufe ohne gespeicherte Bewerteranheftung kein Tor.
 
