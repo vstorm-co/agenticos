@@ -22,8 +22,11 @@ from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from pydantic import SecretStr
-from pydantic_ai import Agent
+from pydantic_ai import Agent, UsageLimits
 from pydantic_ai.exceptions import (
     ModelHTTPError,
     UnexpectedModelBehavior,
@@ -42,6 +45,7 @@ from pydantic_ai.messages import (
 )
 from pydantic_ai.models import Model
 from pydantic_ai.models.function import AgentInfo, FunctionModel
+from pydantic_ai.models.instrumented import InstrumentationSettings
 from pydantic_ai.models.test import TestModel
 from pydantic_ai.tools import DeferredToolRequests
 from pydantic_ai.usage import RequestUsage, RunUsage
@@ -14512,16 +14516,9 @@ class TestPreparedRunConversationId:
     @staticmethod
     def _instrumented_prepared(
         conversation_id: uuid.UUID | None,
-    ) -> tuple[PreparedRun, Any]:
-        from opentelemetry.sdk.trace import TracerProvider
-        from opentelemetry.sdk.trace.export import SimpleSpanProcessor
-        from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
-        from pydantic_ai import Agent, UsageLimits
-        from pydantic_ai.models.instrumented import InstrumentationSettings
-        from pydantic_ai.models.test import TestModel
-
+    ) -> tuple[PreparedRun, InMemorySpanExporter]:
         exporter = InMemorySpanExporter()
-        provider = TracerProvider()
+        provider = TracerProvider(shutdown_on_exit=False)
         provider.add_span_processor(SimpleSpanProcessor(exporter))
         agent = Agent(TestModel(custom_output_text="pong"))
         agent.instrument = InstrumentationSettings(tracer_provider=provider)
@@ -14533,15 +14530,23 @@ class TestPreparedRunConversationId:
         prepared.built.deps.impersonated = False
         return prepared, exporter
 
+    @staticmethod
+    def _span_conversation_id(exporter: InMemorySpanExporter) -> str:
+        runs = [s for s in exporter.get_finished_spans() if s.name.startswith("invoke_agent")]
+        assert runs
+        attributes = runs[-1].attributes
+        assert attributes is not None
+        conversation_id = attributes.get("gen_ai.conversation.id")
+        assert isinstance(conversation_id, str)
+        return conversation_id
+
     async def test_execute_passes_conversation_id_to_agent_run_span(self) -> None:
         conversation_id = uuid.uuid4()
         prepared, exporter = self._instrumented_prepared(conversation_id)
 
         await prepared.execute("ping", message_history=None, deferred_tool_results=None)
 
-        runs = [s for s in exporter.get_finished_spans() if s.name.startswith("invoke_agent")]
-        assert runs
-        assert runs[-1].attributes.get("gen_ai.conversation.id") == str(conversation_id)
+        assert self._span_conversation_id(exporter) == str(conversation_id)
 
     async def test_iterate_passes_conversation_id_to_agent_iter_span(self) -> None:
         conversation_id = uuid.uuid4()
@@ -14551,15 +14556,24 @@ class TestPreparedRunConversationId:
             async for _node in iteration:
                 pass
 
-        runs = [s for s in exporter.get_finished_spans() if s.name.startswith("invoke_agent")]
-        assert runs
-        assert runs[-1].attributes.get("gen_ai.conversation.id") == str(conversation_id)
+        assert self._span_conversation_id(exporter) == str(conversation_id)
+
+    async def test_a_fork_uses_its_own_id_over_the_original_checkpoint(self) -> None:
+        source_id = str(uuid.uuid4())
+        fork_id = uuid.uuid4()
+        prepared, exporter = self._instrumented_prepared(fork_id)
+        history: list[ModelMessage] = [
+            ModelRequest(parts=[UserPromptPart("ping")], conversation_id=source_id),
+            ModelResponse(parts=[TextPart("pong")], conversation_id=source_id),
+        ]
+
+        await prepared.execute("again", message_history=history, deferred_tool_results=None)
+
+        assert self._span_conversation_id(exporter) == str(fork_id)
 
     async def test_execute_allows_missing_conversation_id(self) -> None:
         prepared, exporter = self._instrumented_prepared(None)
 
         await prepared.execute("ping", message_history=None, deferred_tool_results=None)
 
-        runs = [s for s in exporter.get_finished_spans() if s.name.startswith("invoke_agent")]
-        assert runs
-        assert isinstance(runs[-1].attributes.get("gen_ai.conversation.id"), str)
+        assert self._span_conversation_id(exporter)
