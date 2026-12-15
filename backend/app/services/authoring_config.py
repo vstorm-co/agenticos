@@ -42,7 +42,7 @@ from app.services.authoring_evidence import EvidencePack
 from app.services.context import ContextService
 from app.services.currency import CurrencyService
 from app.services.knowledge_base import KnowledgeBaseService
-from app.services.platform_mcp import platform_tool_catalog
+from app.services.platform_mcp import agent_platform_tool_catalog
 
 COST_SAMPLE = 20
 """How many recent runs a model change is priced on."""
@@ -207,7 +207,7 @@ class ConfigurationService:
         if account == "platform":
             return [
                 {"name": tool.name, "read_only": not tool.writes}
-                for tool in platform_tool_catalog()
+                for tool in agent_platform_tool_catalog()
             ]
         if account != "organization":
             return []

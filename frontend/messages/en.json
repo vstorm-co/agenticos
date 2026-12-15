@@ -16337,14 +16337,6 @@
       "needs": "Desktop app, a registered and signed-in ACP program, and an approved full-access folder.",
       "never": "Runs with your local account’s access. No read-only confinement or platform tool forwarding. Set Human approval to Always ask to approve each task."
     },
-    "projects": {
-      "name": "Projects",
-      "does": "Find accessible projects, select their reference guidance, and read or update their shared text files.",
-      "example1": "Find project Atlas and summarize its brief",
-      "example2": "Update the agreed project report without running commands",
-      "needs": "Current access to the project and its files. Command execution separately needs Sandbox and an available executor.",
-      "never": "Selecting context does not move the chat, mount files into the agent workspace or grant command execution. Access and approvals still apply."
-    },
     "run_limits": {
       "name": "Run limits",
       "does": "Lets the agent give an answer with what it has when it reaches its step limit, tells it how many steps are left, and can cap how often it uses a tool.",

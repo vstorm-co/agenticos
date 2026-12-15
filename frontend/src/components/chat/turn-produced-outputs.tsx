@@ -29,9 +29,14 @@ const OUTPUT_TOOLS = new Set([
   "edit_file",
   "present_file",
   "present_project_file",
+  "agenticos_present_project_file",
 ]);
 
-const PRESENT_TOOLS = new Set(["present_file", "present_project_file"]);
+const PRESENT_TOOLS = new Set([
+  "present_file",
+  "present_project_file",
+  "agenticos_present_project_file",
+]);
 
 const WORKSPACE_WRITES = new Set(["write_file", "edit_file"]);
 

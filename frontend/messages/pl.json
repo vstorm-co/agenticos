@@ -17158,14 +17158,6 @@
       "needs": "Aplikacja Desktop, zarejestrowany i zalogowany program ACP oraz folder z zatwierdzonym pełnym dostępem.",
       "never": "Działa z dostępem Twojego konta lokalnego. Bez gwarancji trybu tylko do odczytu i bez przekazywania narzędzi platformy. Włącz zatwierdzanie każdego zadania przez człowieka."
     },
-    "projects": {
-      "name": "Projekty",
-      "does": "Wyszukuje dostępne projekty, wybiera ich kontekst referencyjny oraz czyta i aktualizuje wspólne pliki tekstowe.",
-      "example1": "Znajdź projekt Atlas i podsumuj jego brief",
-      "example2": "Zaktualizuj uzgodniony raport projektu bez uruchamiania poleceń",
-      "needs": "Aktualny dostęp do projektu i jego plików. Wykonywanie poleceń wymaga osobno Sandboxa i dostępnego środowiska.",
-      "never": "Wybór kontekstu nie przenosi czatu, nie montuje plików w przestrzeni agenta i nie daje prawa do wykonywania poleceń. Uprawnienia i zgody nadal obowiązują."
-    },
     "run_limits": {
       "name": "Limity przebiegu",
       "does": "Pozwala agentowi odpowiedzieć tym, co ma, gdy dojdzie do limitu kroków, mówi mu, ile kroków zostało, i może ograniczyć, jak często używa narzędzia.",

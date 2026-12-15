@@ -323,24 +323,27 @@ vi.mock("@/components/files", () => ({
   PresentedFileCard: ({ file }: { file: { path: string } }) => <span>presented:{file.path}</span>,
 }));
 
-it("draws a presented file once, and no card for a refusal", () => {
-  const presented = JSON.stringify({
-    presented_file: {
-      origin: { kind: "project", project_id: "p-1" },
-      path: "Quotes/proposal.xlsx",
-      name: "proposal.xlsx",
-      size: 10,
-    },
-    note: "shown",
-  });
-  render(
-    <TurnProducedOutputs
-      calls={[
-        call("present_file", presented, { id: "a" }),
-        call("present_project_file", presented, { id: "b" }),
-        call("present_file", "No file exists at that path.", { id: "c" }),
-      ]}
-    />,
-  );
-  expect(screen.getAllByText("presented:Quotes/proposal.xlsx")).toHaveLength(1);
-});
+it.each(["present_project_file", "agenticos_present_project_file"])(
+  "draws a file from %s once, and no card for a refusal",
+  (tool) => {
+    const presented = JSON.stringify({
+      presented_file: {
+        origin: { kind: "project", project_id: "p-1" },
+        path: "Quotes/proposal.xlsx",
+        name: "proposal.xlsx",
+        size: 10,
+      },
+      note: "shown",
+    });
+    render(
+      <TurnProducedOutputs
+        calls={[
+          call(tool, presented, { id: "a" }),
+          call(tool, presented, { id: "b" }),
+          call("present_file", "No file exists at that path.", { id: "c" }),
+        ]}
+      />,
+    );
+    expect(screen.getAllByText("presented:Quotes/proposal.xlsx")).toHaveLength(1);
+  },
+);
