@@ -700,3 +700,28 @@ it("says when the newest message is out of view, and goes back to it and follows
   act(() => resized?.());
   expect(scrolling.scrollTop).toBe(1044);
 });
+it("keeps a reader's spacer when it would shrink by one rounded pixel, and shrinks it past that", () => {
+  // At 150% scaling the browser snaps scrollTop to device pixels and rounds
+  // scrollHeight, so one anchor asked for 204px, then 205px, then 204px - each
+  // change resized the transcript and asked again, and the room shook (#3902).
+  const view = render(<Harness />);
+  const scrolling = view.getByTestId("scroll");
+  const space = view.getByTestId("space");
+  scrolling.scrollTop = 200;
+  fireEvent.pointerDown(view.getByText("History control"));
+  fireEvent.click(view.getByText("History control"));
+
+  bodyHeight = 500;
+  act(() => resized?.());
+  expect(space.style.height).toBe("156px");
+
+  bodyHeight = 501;
+  act(() => resized?.());
+  expect(space.style.height).toBe("156px");
+  expect(scrolling.scrollTop).toBe(200);
+
+  bodyHeight = 502;
+  act(() => resized?.());
+  expect(space.style.height).toBe("154px");
+  expect(scrolling.scrollTop).toBe(200);
+});

@@ -170,7 +170,13 @@ export function useChatViewport(options: ViewportOptions) {
           anchor.offset;
         // Collapsing a card must not clamp away the reader's existing position.
         const withoutReserve = scrolling.scrollHeight - space.offsetHeight - scrolling.clientHeight;
-        space.style.height = `${Math.max(reserve, Math.ceil(desired - withoutReserve))}px`;
+        const needed = Math.max(reserve, Math.ceil(desired - withoutReserve));
+        // At a fractional device pixel ratio the browser snaps scrollTop and rounds
+        // scrollHeight, so one anchor can ask for a pixel less, then a pixel more:
+        // each change resizes the transcript and asks again, shaking the page until
+        // the reader scrolls. A spacer one pixel too tall shows nothing.
+        const kept = space.offsetHeight;
+        space.style.height = `${needed === kept - 1 ? kept : needed}px`;
         write(desired);
       } else {
         space.style.height = `${reserve}px`;
