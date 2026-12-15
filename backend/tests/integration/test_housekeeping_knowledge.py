@@ -7,7 +7,7 @@ a finding reaches only whoever may write to the base.
 """
 
 import uuid
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta, timezone
 from decimal import Decimal
 
 import pytest
@@ -18,14 +18,16 @@ from app.agents.spec import AgentSpec
 from app.core.permissions import AuthContext
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_environment import AgentEnvironment
+from app.db.models.agent_run import RunStatus, RunSurface
 from app.db.models.housekeeping import HousekeepingFinding, HousekeepingReadDay
 from app.db.models.ingestion_spend import IngestionSpend
 from app.db.models.knowledge_base import KnowledgeBase
+from app.db.models.knowledge_gap import KnowledgeSearch
 from app.db.models.resource_grant import GrantLevel, ResourceGrant
 from app.db.models.resource_last_use import ResourceLastUse
 from app.db.models.sync_log import SyncLog
 from app.db.models.sync_source import SyncSource
-from app.repositories import resource_last_use_repo
+from app.repositories import agent_run_repo, resource_last_use_repo
 from app.schemas.housekeeping import HousekeepingKeepCreate, HousekeepingSettingsUpdate
 from app.services.housekeeping import HousekeepingService
 from app.services.usage import UsageService
@@ -33,6 +35,8 @@ from tests.integration.test_housekeeping import NOW, Tenant, _days_ago, _open
 from tests.integration.test_housekeeping_routines import _reads_started
 
 pytestmark = pytest.mark.anyio
+
+_PLUS_TWO = timezone(timedelta(hours=2))
 
 
 @pytest.fixture
@@ -657,6 +661,104 @@ class TestWhoSeesIt:
         )
 
         assert await _compute(db, tenant) == set()
+
+
+MONDAY_NOON = (NOW - timedelta(days=2)).replace(hour=12, minute=0, second=0)
+TUESDAY_ONE = (NOW - timedelta(days=1)).replace(hour=1, minute=0, second=0)
+TUESDAY_PASS = TUESDAY_ONE.replace(hour=3)
+
+
+async def _searched_in_run(tenant: Tenant, base: KnowledgeBase, at: datetime) -> None:
+    agent = await tenant.agent(published=True)
+    run = await agent_run_repo.create_run(
+        tenant.db,
+        organization_id=tenant.org.id,
+        agent_id=agent.id,
+        agent_version_id=agent.current_version_id,
+        user_id=tenant.owner.user_id,
+        conversation_id=None,
+        surface=RunSurface.WEB.value,
+        model_label="m",
+        started_at=at,
+    )
+    run.status = RunStatus.COMPLETED.value
+    tenant.db.add(
+        KnowledgeSearch(
+            organization_id=tenant.org.id,
+            run_id=run.id,
+            agent_id=agent.id,
+            knowledge_base_ids=[base.id],
+            query="refund policy",
+            result_count=1,
+            created_at=at,
+        )
+    )
+    await tenant.db.flush()
+
+
+async def _search_days_of(db: AsyncSession, base: KnowledgeBase) -> list[object]:
+    return list(
+        (
+            await db.scalars(
+                select(HousekeepingReadDay.day)
+                .where(HousekeepingReadDay.resource_id == base.id)
+                .order_by(HousekeepingReadDay.day)
+            )
+        ).all()
+    )
+
+
+class TestSearchDays:
+    async def test_every_day_searched_since_the_last_pass_is_recorded(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        base = await _base(tenant)
+        await _searched_in_run(tenant, base, MONDAY_NOON)
+        await _searched_in_run(tenant, base, TUESDAY_ONE)
+
+        await UsageService(db).aggregate(now=TUESDAY_PASS)
+        await HousekeepingService(db).compute(tenant.org.id, now=TUESDAY_PASS)
+
+        assert await _search_days_of(db, base) == [MONDAY_NOON.date(), TUESDAY_ONE.date()]
+
+    async def test_a_repeated_pass_records_each_day_once(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        base = await _base(tenant)
+        await _searched_in_run(tenant, base, MONDAY_NOON)
+        await _searched_in_run(tenant, base, TUESDAY_ONE)
+        usage, housekeeping = UsageService(db), HousekeepingService(db)
+
+        for at in (TUESDAY_PASS, TUESDAY_PASS + timedelta(hours=1)):
+            await usage.aggregate(now=at)
+            await housekeeping.compute(tenant.org.id, now=at)
+
+        assert await _search_days_of(db, base) == [MONDAY_NOON.date(), TUESDAY_ONE.date()]
+
+    async def test_searches_recorded_outside_a_run_keep_each_day(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        base = await _base(tenant)
+        usage = UsageService(db)
+
+        await usage.record_searches(tenant.org.id, [base], user_id=None, now=MONDAY_NOON)
+        await usage.record_searches(tenant.org.id, [base], user_id=None, now=TUESDAY_ONE)
+        await usage.record_searches(tenant.org.id, [base], user_id=None, now=TUESDAY_ONE)
+        await HousekeepingService(db).compute(tenant.org.id, now=TUESDAY_PASS)
+
+        assert await _search_days_of(db, base) == [MONDAY_NOON.date(), TUESDAY_ONE.date()]
+
+    async def test_a_day_is_the_utc_day_of_the_search(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        base = await _base(tenant)
+        late = datetime(2026, 12, 7, 23, 30, tzinfo=UTC)
+
+        await UsageService(db).record_searches(
+            tenant.org.id, [base], user_id=None, now=late.astimezone(_PLUS_TWO)
+        )
+
+        assert await _search_days_of(db, base) == [late.date()]
 
 
 class TestReadDaysAndUsage:

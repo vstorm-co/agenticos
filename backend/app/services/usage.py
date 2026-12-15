@@ -165,20 +165,35 @@ class UsageService:
         return uses
 
     async def record_searches(
-        self, organization_id: UUID, bases: Iterable[KnowledgeBase], *, user_id: UUID | None
+        self,
+        organization_id: UUID,
+        bases: Iterable[KnowledgeBase],
+        *,
+        user_id: UUID | None,
+        now: datetime | None = None,
     ) -> None:
         """Record that these bases were searched now, by `user_id` when a person did.
 
-        Only the organization's own bases: an app-wide base, or a personal one
-        held outside it, has no use to record here.
+        The day counts as a search day of each base as well. Only the organization's
+        own bases: an app-wide base, or a personal one held outside it, has no use to
+        record here.
         """
+        at = now or datetime.now(UTC)
+        ids = [base.id for base in bases if base.organization_id == organization_id]
         await resource_last_use_repo.touch(
             self.db,
             organization_id=organization_id,
             resource_type="knowledge_base",
-            resource_ids=[base.id for base in bases if base.organization_id == organization_id],
+            resource_ids=ids,
             user_id=user_id,
-            at=datetime.now(UTC),
+            at=at,
+        )
+        await resource_last_use_repo.record_read_day(
+            self.db,
+            organization_id=organization_id,
+            resource_type="knowledge_base",
+            resource_ids=ids,
+            day=at.astimezone(UTC).date(),
         )
 
     async def _since(self) -> datetime:
