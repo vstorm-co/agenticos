@@ -400,6 +400,7 @@ async def update_status(
     ingestion_warnings: dict[str, object] | None = None,
     clear_ingestion_warnings: bool = False,
     unless_parsing: bool = False,
+    only_processing: bool = False,
 ) -> RAGDocument | None:
     """Update the processing status of a RAG document.
 
@@ -449,6 +450,8 @@ async def update_status(
         elif ingestion_warnings is not None:
             values["ingestion_warnings"] = ingestion_warnings
         claim = [RAGDocument.id == doc_id, RAGDocument.ingestion_attempt == expected_attempt]
+        if only_processing:
+            claim.append(RAGDocument.status == DocumentStatus.PROCESSING)
         if unless_parsing:
             claim.append(
                 or_(
@@ -1309,7 +1312,12 @@ async def stored_vector_ids_at_clear(
 
 
 async def hold_for_vector_write(
-    db: AsyncSession, document_id: UUID, *, collection: str, knowledge_base_id: UUID | None
+    db: AsyncSession,
+    document_id: UUID,
+    *,
+    collection: str,
+    knowledge_base_id: UUID | None,
+    refresh: tuple[str, int] | None = None,
 ) -> VectorWriterKind | None:
     """Hold the tracking row through the chunk commit, or refuse a cleared document.
 
@@ -1320,16 +1328,21 @@ async def hold_for_vector_write(
     in any other state refuses it: a last holder's teardown fails another
     tenant's rows under the name it drops (`mark_unindexed`, #2568).
     """
-    result = await db.execute(
-        select(RAGDocument.writer_kind)
-        .where(
-            RAGDocument.id == document_id,
-            RAGDocument.collection_name == collection,
-            RAGDocument.knowledge_base_id == knowledge_base_id,
-            RAGDocument.status == DocumentStatus.PROCESSING,
-        )
-        .with_for_update(read=True, key_share=True)
+    statement = select(RAGDocument.writer_kind).where(
+        RAGDocument.id == document_id,
+        RAGDocument.collection_name == collection,
+        RAGDocument.knowledge_base_id == knowledge_base_id,
+        RAGDocument.status == DocumentStatus.PROCESSING,
     )
+    if refresh is not None:
+        # Serialize in-place replacements and keep the attempt current until
+        # the new chunks commit. A duplicate upload owns its own vector id.
+        vector_id, attempt = refresh
+        statement = statement.where(
+            RAGDocument.vector_document_id == vector_id,
+            RAGDocument.ingestion_attempt == attempt,
+        )
+    result = await db.execute(statement.with_for_update(read=refresh is None, key_share=True))
     kind = result.scalar_one_or_none()
     return VectorWriterKind(kind) if kind is not None else None
 
