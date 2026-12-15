@@ -290,6 +290,24 @@ class TestRewindingAReplacedResponse:
 
         assert [part.text for part in timeline.parts] == ["First response.", "Second response."]
 
+    def test_a_correction_recorded_during_the_replaced_response_stays(self):
+        timeline = TurnTimeline()
+        timeline.add_text("Before. ")
+        timeline.next_response()
+        mark = timeline.mark()
+        timeline.add_text("A draft.")
+        timeline.add_steer("Use metric units.")
+        timeline.add_text(" More draft.")
+
+        timeline.rewind(mark)
+        timeline.add_text("The answer.")
+
+        assert [(part.type, part.text) for part in timeline.parts] == [
+            ("text", "Before. "),
+            ("steer", "Use metric units."),
+            ("text", "The answer."),
+        ]
+
     def test_an_empty_turn_rewinds_to_empty(self):
         timeline = TurnTimeline()
         mark = timeline.mark()

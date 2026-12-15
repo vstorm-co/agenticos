@@ -767,6 +767,22 @@ describe("taking back a replaced model response", () => {
     expect(store().messages[0]?.thinking).toBeUndefined();
   });
 
+  it("keeps a correction that reached the model during the replaced response", () => {
+    store().addMessage(message());
+    store().appendTextDelta("m-1", "Before. ");
+    const mark = messageMark(store().messages[0]!);
+    store().appendTextDelta("m-1", "A draft.");
+    store().updateMessage("m-1", (msg) => ({
+      ...msg,
+      parts: [...(msg.parts ?? []), { id: "s-1", type: "steer", content: "Use metric units." }],
+    }));
+
+    store().rewindMessage("m-1", mark);
+
+    expect(timeline()).toEqual(["text:Before. ", "steer:Use metric units."]);
+    expect(store().messages[0]?.content).toBe("Before. ");
+  });
+
   it("empties a message that had nothing when the request began", () => {
     store().addMessage(message());
     store().addMessage(message({ id: "m-2", content: "Another turn." }));

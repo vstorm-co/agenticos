@@ -306,9 +306,11 @@ const chatState: StateCreator<ChatState> = (set) => ({
         const last = parts[parts.length - 1];
         if (last?.content !== undefined && mark.lastPart !== null)
           parts[parts.length - 1] = { ...last, content: last.content.slice(0, mark.lastPart) };
+        // A correction reached the model whichever response stands.
+        const steers = (msg.parts ?? []).slice(mark.parts).filter((part) => part.type === "steer");
         return {
           ...msg,
-          parts,
+          parts: [...parts, ...steers],
           content: msg.content.slice(0, mark.content),
           thinking: mark.thinking === null ? undefined : msg.thinking?.slice(0, mark.thinking),
           toolCalls: msg.toolCalls?.slice(0, mark.toolCalls),

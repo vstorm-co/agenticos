@@ -110,12 +110,16 @@ class TurnTimeline:
         """Drop what was recorded after `mark`: a model response that another replaced.
 
         The part open at the mark is cut back to the length it had, so a response
-        that extended the previous one's reasoning loses only what it added.
+        that extended the previous one's reasoning loses only what it added. A
+        correction recorded since stays: it reached the model whichever response
+        stands.
         """
+        steers = [part for part in self.parts[mark.parts :] if part.type == "steer"]
         del self.parts[mark.parts :]
         if self.parts and mark.last_text is not None:
             last = self.parts[-1]
             last.text = (last.text or "")[: mark.last_text]
+        self.parts.extend(steers)
         self._sealed = mark.sealed
 
     def _append(self, kind: str, delta: str) -> None:
