@@ -97,6 +97,8 @@ async def test_filters_and_order_apply_before_pagination(db) -> None:
         limit=1,
     )
     assert total == 2 and rows[0].filename == "a_1.md"
+    counts = await rag_document_repo.ingestion_counts_for_kb(db, kb_id)
+    assert counts.parsing == 1 and counts.processing == 0
     for status, expected in (("parsing", "a_3.md"), ("missing_pictures", "a_2.md")):
         rows, total = await rag_document_repo.get_for_kb(db, kb_id, status=status, sort_by="status")
         assert total == 1 and rows[0].filename == expected

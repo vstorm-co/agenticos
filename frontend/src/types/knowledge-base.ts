@@ -393,6 +393,7 @@ export interface KBDocumentList {
 export interface KBIngestion {
   indexing_status: "indexing" | "complete";
   processing_count: number;
+  parsing_count?: number;
   indexed_count: number;
   failed_count: number;
 }

@@ -150,6 +150,7 @@ def _ingestion_status(counts: IngestionCounts) -> RAGIngestionStatus:
     return RAGIngestionStatus(
         indexing_status="indexing" if counts.processing else "complete",
         processing_count=counts.processing,
+        parsing_count=counts.parsing,
         indexed_count=counts.indexed,
         failed_count=counts.failed,
     )

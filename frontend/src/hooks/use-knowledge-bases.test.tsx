@@ -175,6 +175,7 @@ describe("parsing a selection", () => {
   it("refreshes only queued originals and continues after one refusal", async () => {
     const first = qk.kb.documentParsed("kb-1", "first");
     const refused = qk.kb.documentParsed("kb-1", "refused");
+    client.setQueryData(qk.kb.ingestion("kb-1"), "cached");
     const page = [...qk.kb.documents("kb-1"), 1];
     const other = [...qk.kb.documents("kb-2"), 1];
     for (const key of [first, refused, page, other]) client.setQueryData(key, "cached");
@@ -184,6 +185,7 @@ describe("parsing a selection", () => {
     expect(toast.error).toHaveBeenCalledOnce();
     expect(client.getQueryData(first)).toBeUndefined();
     expect(client.getQueryData(refused)).toBe("cached");
+    expect(client.getQueryState(qk.kb.ingestion("kb-1"))?.isInvalidated).toBe(true);
     expect(client.getQueryState(page)?.isInvalidated).toBe(true);
     expect(client.getQueryState(other)?.isInvalidated).toBe(false);
   });
@@ -547,6 +549,39 @@ describe("one collection's page", () => {
     ).toBe(true);
     await act(async () => result.current.goToDocumentsPage(0, {}));
     expect(result.current.documentQuery).toEqual({});
+  });
+
+  it("keeps polling for preview parses outside the visible page", async () => {
+    serveDetail({
+      documents: [],
+      ingestion: () => ({ indexing_status: "complete", parsing_count: 1 }),
+    });
+    const { result } = renderHook(() => useKBDetail("kb-1"), { wrapper });
+    await waitFor(() => expect(result.current.ingestionPending).toBe(true));
+  });
+
+  it("composes a second filter with the one still loading", async () => {
+    serveDetail({ documents: [document("old")] });
+    const { result } = renderHook(() => useKBDetail("kb-1"), { wrapper });
+    await waitFor(() => expect(result.current.documents).toHaveLength(1));
+    const slow = Promise.withResolvers<unknown>();
+    vi.mocked(apiClient.get).mockImplementationOnce(() => slow.promise);
+    let first!: Promise<void>;
+    act(() => {
+      first = result.current.goToDocumentsPage(0, { parser: "pymupdf" });
+    });
+    expect(result.current.documentQuery).toEqual({ parser: "pymupdf" });
+    await act(async () =>
+      result.current.goToDocumentsPage(0, { ...result.current.documentQuery, status: "done" }),
+    );
+    await act(async () => {
+      slow.resolve({ items: [], total: 0 });
+      await first;
+    });
+    expect(result.current.documentQuery).toEqual({ parser: "pymupdf", status: "done" });
+    expect(apiClient.get).toHaveBeenCalledWith(
+      "/kb/kb-1/documents?skip=0&limit=20&parser=pymupdf&status=done",
+    );
   });
 
   it("shows the next page in place of this one", async () => {
@@ -1034,6 +1069,9 @@ describe("uploading a document", () => {
 
     expect(xhr(0).open).toHaveBeenCalledWith("POST", "/api/kb/kb-1/documents?index=false");
     expect(documentId).toBe("doc-7");
+    expect(
+      vi.mocked(apiClient.get).mock.calls.filter(([url]) => url === "/kb/kb-1").length,
+    ).toBeGreaterThan(1);
     expect(toast.success).not.toHaveBeenCalled();
   });
 

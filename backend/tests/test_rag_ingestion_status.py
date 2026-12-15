@@ -76,6 +76,7 @@ class TestIndexingStatus:
             "dim": 1536,
             "indexing_status": status,
             "processing_count": processing,
+            "parsing_count": 0,
             "indexed_count": indexed,
             "failed_count": failed,
         }
@@ -103,6 +104,7 @@ class TestIndexingStatus:
         assert ingestion.model_dump() == {
             "indexing_status": status,
             "processing_count": processing,
+            "parsing_count": 0,
             "indexed_count": indexed,
             "failed_count": failed,
         }

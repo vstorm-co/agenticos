@@ -72,6 +72,7 @@ class IngestionCounts:
     processing: int
     indexed: int
     failed: int
+    parsing: int = 0
 
 
 @dataclass(frozen=True)
@@ -1014,10 +1015,13 @@ async def _count_by_status(db: AsyncSession, scope: ColumnElement[bool]) -> Inge
             func.count().filter(RAGDocument.status == DocumentStatus.PROCESSING),
             func.count().filter(RAGDocument.status == DocumentStatus.DONE),
             func.count().filter(RAGDocument.status == DocumentStatus.ERROR),
+            func.count().filter(RAGDocument.parse_state == ParseState.PARSING),
         ).where(scope)
     )
-    processing, indexed, failed = result.one()
-    return IngestionCounts(processing=int(processing), indexed=int(indexed), failed=int(failed))
+    processing, indexed, failed, parsing = result.one()
+    return IngestionCounts(
+        processing=int(processing), indexed=int(indexed), failed=int(failed), parsing=int(parsing)
+    )
 
 
 async def delete_by_collection(db: AsyncSession, collection_name: str) -> list[str]:

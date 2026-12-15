@@ -120,6 +120,10 @@ class RAGIngestionStatus(BaseSchema):
             "not hold it at `indexing`; it is counted in `failed_count`."
         ),
     )
+    parsing_count: int = Field(
+        default=0,
+        description="Originals being parsed for preview, independent of indexing and document list filters.",
+    )
     processing_count: int = Field(
         default=0, description="Documents queued or being ingested - neither finished nor failed"
     )
