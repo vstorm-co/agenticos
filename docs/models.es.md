@@ -1,5 +1,5 @@
 ---
-source_sha: "5572fb742ac8"
+source_sha: "dc12c7132932"
 ---
 
 # Modelos y providers { #models-and-providers }
@@ -243,19 +243,47 @@ primero los demás agents a otro modelo. Para cambiar solo la clave, edita el pe
 
 El runner usa solo los tres primeros fallbacks; solo esos se comprueban al publicar.
 
-Un perfil puede listar perfiles de fallback, probados en orden. La caída de un
-provider no debería tumbar los agents de una organización cuando esta tiene una
-segunda clave o un segundo provider configurados.
+Un perfil puede listar perfiles de respaldo, que se prueban en orden. La caída de
+un provider no debería tumbar los agentes de una organización cuando tiene una
+segunda clave o un segundo provider configurado.
 
-!!! warning "Un fallback es invisible en el registro del run"
+Una petición pasa al siguiente perfil cuando el provider la rechaza - un 5xx, un
+límite de peticiones, un tiempo agotado, una conexión perdida - o cuando el modelo
+ignoraría en silencio un ajuste del que depende la petición, como
+`stop_sequences` o `parallel_tool_calls: false`; ese perfil se salta antes de
+enviar nada. Dos respuestas se conservan y nunca se reintentan en otro provider:
 
-    La fila del run se escribe antes de la primera petición, y lleva la etiqueta,
-    el provider y el id de secreto del perfil **primario**. Si un fallback
-    atendió el turno, el run sigue nombrando al primario.
+- **Un rechazo** (`finish_reason` `content_filter`). Se juzgó el contenido, no el
+  provider; enviar la misma conversación al siguiente provider hasta que uno
+  acceda no es para lo que sirve un rechazo.
+- **Una respuesta cortada en `max_tokens`**. Sus tokens ya costaron, y el
+  siguiente perfil los pagaría otra vez por una respuesta igual de larga.
 
-    Así que «cuánto gastamos en OpenAI» y «qué clave está costando más» responden
-    con el perfil al que se *preguntó* primero, no con el que respondió. Conviene
-    saberlo antes de fiarte de esos números durante una caída.
+Cada perfil de respaldo recibe sus propios ajustes - su temperatura, su límite de
+tokens, su caché - con los `model_settings` del agente encima, como el primario.
+Cada run vuelve a empezar por el primario; un fallback que atendió una petición no
+se recuerda para la siguiente. Una respuesta en streaming solo pasa al respaldo
+antes de su primer evento: una vez que el texto ha llegado al lector, un error
+termina el turno.
+
+El presupuesto se comprueba antes de cada perfil, no solo del primero, así que un
+presupuesto agotado detiene la cadena. Una respuesta que el provider rechazó
+después de contar sus tokens también se carga al presupuesto. Un plan personal de
+ChatGPT no puede estar en una cadena, y un fallback sobre un inicio de sesión
+personal solo se usa en el chat de su propietario, nunca en trabajo programado o
+en segundo plano.
+
+El manifiesto del run registra cada intento, el perfil que falló y por qué, y la
+cascada de peticiones y el desglose de costes nombran el modelo que respondió,
+con las tarifas de su propio provider.
+
+!!! warning "La fila del run nombra al primario"
+
+    La fila del run se escribe antes de la primera petición, con la etiqueta, el
+    provider y el id del secreto del perfil **primario**, y los conserva si un
+    fallback atendió el turno. Así que «qué clave cuesta más» cuenta el gasto de un
+    fallback contra la clave del primario. Abra el manifiesto del run para ver qué
+    perfil respondió.
 
 ### Ajustes del modelo { #model-settings }
 
@@ -272,9 +300,9 @@ explícita - Anthropic, los modelos Anthropic de Bedrock, los modelos Anthropic 
 Gemini de OpenRouter, OpenAI desde GPT-5.6 - y no cambia nada en uno que cachea
 por su cuenta, como Google. Los demás modelos de Bedrock, Nova entre ellos,
 rechazan un punto de caché dentro de un mensaje, así que en ellos solo se cachean
-las instrucciones y las herramientas. Si una cadena de modelos de respaldo incluye
-uno de estos modelos, todos sus candidatos usan solo la caché del prefijo, incluso
-si un perfil solicita la caché completa. `cache: false` sigue desactivándola; se
+las instrucciones y las herramientas. Esto se mantiene incluso si el
+perfil, o un perfil de respaldo, pide la caché completa; los demás perfiles de la
+misma cadena conservan la suya. `cache: false` sigue desactivándola; se
 desactiva cualquier `bedrock_cache_messages` incompatible.
 
 Un perfil lo apaga con `cache: false`, o
@@ -903,8 +931,7 @@ correcto cuando un agent se muda a otro modelo.
     Ese snapshot registra 1.000.000 para `anthropic:claude-sonnet-4-5` frente a
     unos 200.000 reales, así que un disparo al 90 % cae por encima del techo real
     y la compactación nunca se activa antes de que el provider rechace la
-    petición. Un perfil con fallbacks es peor: construye un `FallbackModel` cuyo
-    id compuesto no resuelve a nada en absoluto.
+    petición.
 
 Nulo significa **no anotado**, no cero: un perfil más antiguo que la columna, un
 provider que no publica longitud, una lista curada, o un listado al que no se
@@ -915,9 +942,9 @@ Si sabes más que las dos, pon `context_window` en el binding. Un provider publi
 el máximo que se *puede* hacer aceptar a un modelo, y un despliegue limitado por
 beta o por nivel obtiene menos.
 
-Una cadena de fallbacks lleva el número del **primario**. Un `FallbackModel` no
-tiene ventana propia, y a qué modelo llega un run no se sabe hasta que uno ha
-rechazado.
+Una cadena de fallbacks lleva el número del **primario**. La compactación se
+ajusta al modelo con el que empieza un run, porque a qué modelo llega una petición
+no se sabe hasta que uno ha rechazado.
 
 ## Lo que cuesta un run { #what-a-run-costs }
 
