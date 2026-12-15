@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -302,5 +302,51 @@ describe("paging", () => {
 
     expect(screen.queryByRole("button", { name: "Next page" })).toBeNull();
     expect(screen.queryByRole("button", { name: /Load more/ })).toBeNull();
+  });
+});
+
+describe("document column menus", () => {
+  const open = (name: RegExp) =>
+    userEvent.click(within(screen.getByRole("columnheader", { name })).getByRole("button"));
+  it("combines a name, parser and status with the existing sort", async () => {
+    const onQuery = vi.fn();
+    const query = { sort_by: "filename", direction: "asc", status: "processing" } as const;
+    show({ onQuery, query });
+    await open(/Name/);
+    await userEvent.type(screen.getByRole("searchbox"), "  A_&% B{Enter}");
+    expect(onQuery).toHaveBeenLastCalledWith({ ...query, name_contains: "A_&% B" });
+    await open(/Parsed with/);
+    await userEvent.click(screen.getByRole("button", { name: "pymupdf" }));
+    expect(onQuery).toHaveBeenLastCalledWith({ ...query, parser: "pymupdf" });
+    await open(/Status/);
+    await userEvent.click(screen.getByRole("button", { name: "Missing picture descriptions" }));
+    expect(onQuery).toHaveBeenLastCalledWith({ ...query, status: "missing_pictures" });
+    await open(/Status/);
+    await userEvent.click(screen.getByRole("button", { name: "All" }));
+    expect(onQuery).toHaveBeenLastCalledWith({ ...query, status: undefined });
+  });
+  it("switches the sort column and clears the active order on a second click", async () => {
+    const onQuery = vi.fn();
+    show({ onQuery, query: { sort_by: "parser", direction: "desc", name_contains: "guide" } });
+    await open(/Status/);
+    await userEvent.click(screen.getByRole("button", { name: "Sort ascending" }));
+    expect(onQuery).toHaveBeenLastCalledWith({
+      sort_by: "status",
+      direction: "asc",
+      name_contains: "guide",
+    });
+    await open(/Parsed with/);
+    await userEvent.click(screen.getByRole("button", { name: "Sort descending" }));
+    expect(onQuery).toHaveBeenLastCalledWith({
+      name_contains: "guide",
+      sort_by: undefined,
+      direction: undefined,
+    });
+  });
+  it("offers a reset when no document matches", async () => {
+    const onQuery = vi.fn();
+    show({ onQuery, query: { status: "error" }, documents: [], documentsTotal: 0 });
+    await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(onQuery).toHaveBeenCalledWith({});
   });
 });

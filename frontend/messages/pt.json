@@ -8903,6 +8903,7 @@
       "moreUploads": "{count, plural, one {# arquivo a mais na fila de envio} other {# arquivos a mais na fila de envio}}",
       "indexDocument": "Indexar",
       "retryDocument": "Tentar novamente",
+      "missingPictures": "Descrições de imagens em falta",
       "indexDocumentNamed": "Indexar {name}",
       "retryPictures": "Tentar novamente as descrições em falta",
       "retryPicturesNamed": "Tentar novamente as descrições de imagens em falta em {name}",

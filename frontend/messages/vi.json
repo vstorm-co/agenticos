@@ -8980,6 +8980,7 @@
       "moreUploads": "{count, plural, other {Còn # tệp nữa trong hàng đợi tải lên}}",
       "indexDocument": "Lập chỉ mục",
       "retryDocument": "Thử lại",
+      "missingPictures": "Thiếu mô tả hình ảnh",
       "indexDocumentNamed": "Lập chỉ mục {name}",
       "retryPictures": "Thử lại các mô tả còn thiếu",
       "retryPicturesNamed": "Thử lại các mô tả ảnh còn thiếu trong {name}",

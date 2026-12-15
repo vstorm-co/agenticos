@@ -3729,6 +3729,7 @@
       "moreUploads": "Yükleme kuyruğunda {count, plural, one {# dosya daha} other {# dosya daha}}",
       "indexDocument": "Dizine ekle",
       "retryDocument": "Yeniden dene",
+      "missingPictures": "Eksik resim açıklamaları",
       "indexDocumentNamed": "{name} dosyasını dizine ekle",
       "retryPictures": "Eksik açıklamaları yeniden dene",
       "retryPicturesNamed": "{name} dosyasındaki eksik görsel açıklamalarını yeniden dene",

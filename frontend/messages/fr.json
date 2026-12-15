@@ -8568,6 +8568,7 @@
       "moreUploads": "{count, plural, one {# fichier de plus dans la file de téléversement} other {# fichiers de plus dans la file de téléversement}}",
       "indexDocument": "Indexer",
       "retryDocument": "Réessayer",
+      "missingPictures": "Descriptions d’images manquantes",
       "indexDocumentNamed": "Indexer {name}",
       "retryPictures": "Réessayer les descriptions manquantes",
       "retryPicturesNamed": "Réessayer les descriptions d’images manquantes dans {name}",

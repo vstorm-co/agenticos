@@ -9019,6 +9019,7 @@
       "moreUploads": "{count, plural, one {# more file in the upload queue} other {# more files in the upload queue}}",
       "indexDocument": "Index",
       "retryDocument": "Retry",
+      "missingPictures": "Missing picture descriptions",
       "indexDocumentNamed": "Index {name}",
       "retryPictures": "Retry missing descriptions",
       "retryPicturesNamed": "Retry missing picture descriptions in {name}",

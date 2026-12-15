@@ -19,6 +19,8 @@ export interface Column<T> {
   /** Stable key for the column. Server-side sorting and filtering send it as-is. */
   key: string;
   header: ReactNode;
+  /** Plain label for stacked cells when the header contains interactive controls. */
+  stackedLabel?: string;
   cell: (row: T) => ReactNode;
   align?: "left" | "right" | "center";
   /** Extra classes for the <td>/<th> (e.g. width, hidden on mobile). */
@@ -378,7 +380,7 @@ export function DataTable<T>({
                           data-slot="stacked-column-label"
                           className="text-muted-foreground mb-1 hidden text-xs font-medium @max-md/table:block"
                         >
-                          {col.header}
+                          {col.stackedLabel ?? col.header}
                         </span>
                       )}
                       {index === 0 ? (
@@ -465,7 +467,7 @@ export function DataTable<T>({
                           data-slot="stacked-column-label"
                           className="text-muted-foreground mb-1 hidden text-xs font-medium @max-md/table:block"
                         >
-                          {col.header}
+                          {col.stackedLabel ?? col.header}
                         </span>
                       )}
                       {col.cell(row)}
