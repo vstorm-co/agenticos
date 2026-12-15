@@ -14,7 +14,7 @@ cannot take, at the node it is on, and everything else in the schema is still
 enforced. The copy only ever accepts more than the stored schema: where that
 node sits under a `not`, an `if`, a `oneOf` branch or a `contains` with
 `maxContains`, dropping a keyword would refuse more, so that construct is
-taken out instead. Each change is reported so the run can say which constraint
+loosened instead. Each change is reported so the run can say which constraint
 went unchecked until the agent is republished.
 
 The walk mirrors the validator's own: the values of `enum`, `const`,
@@ -44,8 +44,8 @@ class RelaxedKeyword:
     Attributes:
         path: JSON Pointer to the schema node the keyword was on; empty for the root.
         keyword: The keyword dropped. For `patternProperties`, `path` ends at the
-            pattern taken out of it; `oneOf` was kept as `anyOf`, and `if` went with
-            its `then` and `else`.
+            pattern taken out of it; `oneOf` was kept as `anyOf`, and `if` was
+            rewritten as `anyOf` of `if` with `then`, and `else`.
     """
 
     path: str
@@ -172,31 +172,39 @@ def _unsupported(schema: dict[str, Any]) -> list[_Unsupported]:
 
 
 def _neutralize(schema: dict[str, Any]) -> list[RelaxedKeyword]:
-    """Take out each `not`, `if`, `oneOf` or `maxContains` above a keyword about to be dropped.
+    """Loosen each `not`, `if`, `oneOf` or `maxContains` above a keyword about to be dropped.
 
     Dropping a keyword loosens its own node, which tightens the schema wherever
-    that node is used through one of those, so the outermost such use is taken
-    out instead: the whole `not` or `if`/`then`/`else`, `oneOf` as `anyOf`, or
-    `maxContains`.
+    that node is used through one of those, so the outermost such use is
+    loosened instead: `not` and `maxContains` are taken out, `oneOf` is kept as
+    `anyOf`, and `if` becomes `anyOf` of `if` with `then`, and `else`. That
+    rewrite still collects every annotation the stored `if` could, so an
+    `unevaluatedProperties` beside it refuses nothing new.
     """
     relaxed: list[RelaxedKeyword] = []
     while (edge := _first_flip(schema)) is not None:
         path, keyword = edge
         owner = _index(schema)[0][path]
         if keyword == "oneOf":
-            branches = owner.pop("oneOf")
-            if "anyOf" in owner:
-                owner.setdefault("allOf", []).append({"anyOf": branches})
-            else:
-                owner["anyOf"] = branches
+            _add_any_of(owner, owner.pop("oneOf"))
+        elif keyword == "if":
+            condition = owner.pop("if")
+            then = owner.pop("then", True)
+            _add_any_of(owner, [{"allOf": [condition, then]}, owner.pop("else", True)])
         elif keyword == "contains":
             del owner["maxContains"]
             keyword = "maxContains"
         else:
-            for name in ("if", "then", "else") if keyword == "if" else (keyword,):
-                owner.pop(name, None)
+            del owner["not"]
         relaxed.append(RelaxedKeyword(path, keyword))
     return relaxed
+
+
+def _add_any_of(owner: dict[str, Any], branches: list[Any]) -> None:
+    if "anyOf" in owner:
+        owner.setdefault("allOf", []).append({"anyOf": branches})
+    else:
+        owner["anyOf"] = branches
 
 
 def _first_flip(schema: dict[str, Any]) -> _Edge | None:
@@ -205,12 +213,12 @@ def _first_flip(schema: dict[str, Any]) -> _Edge | None:
     for item in _unsupported(schema):
         if item.keyword.keyword == "$schema":
             continue
-        chain = next((chain for chain in _chains(item.path, edges, refs) if chain), None)
+        chain = _flipping_use(item.path, edges, refs, set())
         if chain is None:
             continue
         edge, seen = chain[0], {chain[0]}
         # Taking the edge out loosens its owner, so the owner's own uses must not flip either.
-        while (outer := next((c for c in _chains(edge[0], edges, refs) if c), None)) is not None:
+        while (outer := _flipping_use(edge[0], edges, refs, set())) is not None:
             if outer[0] in seen:
                 break
             edge = outer[0]
@@ -219,21 +227,26 @@ def _first_flip(schema: dict[str, Any]) -> _Edge | None:
     return None
 
 
-def _chains(
+def _flipping_use(
     path: str,
     edges: dict[str, tuple[_Edge, ...]],
     refs: list[tuple[str, str]],
-    seen: frozenset[str] = frozenset(),
-) -> list[tuple[_Edge, ...]]:
-    """The flipping edges on each way the node at `path` is reached: directly or by `$ref`."""
-    own = edges[path]
-    chains = [own]
+    visited: set[str],
+) -> tuple[_Edge, ...] | None:
+    """The flipping edges on one way the node at `path` is reached, directly or by `$ref`.
+
+    `None` when no way flips. Any one is enough, since `_neutralize` repeats
+    until none does; each `$ref` site is expanded once, so this stays linear.
+    """
+    if edges[path]:
+        return edges[path]
     for site, target in refs:
-        if site in seen or not _within(path, target):
+        if site in visited or not _within(path, target):
             continue
-        inside = tuple(edge for edge in own if _within(edge[0], target))
-        chains += [chain + inside for chain in _chains(site, edges, refs, seen | {site})]
-    return chains
+        visited.add(site)
+        if (chain := _flipping_use(site, edges, refs, visited)) is not None:
+            return chain
+    return None
 
 
 def _within(path: str, ancestor: str) -> bool:

@@ -9,8 +9,10 @@ whose arguments arrive as a JSON string, and native JSON schema output as text.
 
 import json
 import logging
+import time
 import uuid
 from importlib import import_module
+from typing import Any
 
 import pytest
 from jsonschema import Draft202012Validator
@@ -346,8 +348,24 @@ _FLIPPED = {
             "then": {"required": ["extra"]},
             "else": {"required": ["code"]},
         },
-        [RelaxedKeyword("", "if")],
+        [RelaxedKeyword("", "if"), RelaxedKeyword("/anyOf/0/allOf/0/properties/code", "pattern")],
         {"code": "b"},
+    ),
+    "if-beside-unevaluated-properties": (
+        {
+            "type": "object",
+            "properties": {"kind": {"type": "string"}},
+            "if": {"properties": {"code": {"type": "string", "pattern": "^(?=a)"}}},
+            "then": {},
+            "unevaluatedProperties": False,
+        },
+        [RelaxedKeyword("", "if"), RelaxedKeyword("/anyOf/0/allOf/0/properties/code", "pattern")],
+        {"kind": "k", "code": "abc"},
+    ),
+    "if-without-then": (
+        {"type": "object", "if": _STARTS_WITH_A, "else": {"required": ["extra"]}},
+        [RelaxedKeyword("", "if"), RelaxedKeyword("/anyOf/0/allOf/0/properties/code", "pattern")],
+        {"code": "ab"},
     ),
     "contains-with-max": (
         {
@@ -422,6 +440,22 @@ class TestAStoredSchemaTheValidatorCannotTake:
         assert TypeAdapter(StructuredDict(runnable, validate=True)).validate_python(accepted)
         problems = output_schema_problems(schema)
         assert len(problems) == 1 and "linear time" in problems[0]
+
+    def test_a_definition_reached_many_ways_is_relaxed_in_linear_time(self):
+        """Each definition is reachable twice from the one above it: 2**30 ways to the last."""
+        depth = 30
+        defs: dict[str, Any] = {
+            f"d{level}": {"anyOf": [{"$ref": f"#/$defs/d{level + 1}"}] * 2}
+            for level in range(depth)
+        }
+        defs[f"d{depth}"] = {"type": "string", "pattern": "(a)\\1"}
+        schema = {"type": "object", "$defs": defs, "properties": {"x": {"$ref": "#/$defs/d0"}}}
+        started = time.monotonic()
+
+        _, dropped = runnable_output_schema(schema)
+
+        assert list(dropped) == [RelaxedKeyword(f"/$defs/d{depth}", "pattern")]
+        assert time.monotonic() - started < 5
 
     def test_a_recursive_negation_is_taken_out_once(self):
         schema = {
