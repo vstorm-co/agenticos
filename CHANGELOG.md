@@ -19,6 +19,12 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- A browse step traces to the agent's own Logfire project and keeps its
+  `content: none` setting. It was sent to the deployment's project with the
+  browse goal and the page it read.
+
 ### Security
 
 - FastMCP moves from 4.2.6 to 4.2.10, which fixes GHSA-53cj-f5h2-r9x2,
@@ -37,6 +43,27 @@ Two things are versioned separately from this file and worth knowing about:
 - Use Straitly as an OpenAI-compatible provider with a vault key and the
   default endpoint or your own URL. The model picker lists models available
   to that key. Set token prices on the profile to use a spending limit.
+
+### Changed
+
+- Pydantic AI moves to 2.81 and its harness to 0.81. An agent that compacts
+  now also compacts a request the provider refuses as too long, and sends it
+  once more instead of failing the turn. A summary request counts towards the
+  run's request limit. Compaction still starts at the same share of the window
+  as before. Channel metadata stays on the request that compacts.
+
+### Fixed
+
+- A system reminder, a completion check and a run review now trace to the
+  agent's own Logfire project and keep its `content: none` setting. They were
+  sent to the deployment's project with their prompts and answers included.
+
+### Upgrading
+
+- Finish paused code executions before upgrading. A code execution waiting for
+  an approval was saved by harness 0.80 and is rejected after the upgrade: the
+  approved call does not run, completed calls are not repeated, and the agent is
+  told that the execution cannot continue. Restart the run instead.
 
 ## [1.124.0] - 2026-12-15
 

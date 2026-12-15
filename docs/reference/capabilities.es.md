@@ -1,5 +1,5 @@
 ---
-source_sha: "22c9c854fa47"
+source_sha: "4dc37661339b"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -3168,17 +3168,16 @@ jamás. `context_window` lo sobrescribe todo y es la respuesta a ambos: un provi
 publica el máximo que un modelo _puede_ llegar a aceptar, y un despliegue limitado por
 beta o por nivel recibe menos.
 
-**El disparador tiene en cuenta lo que lleva cada petición.** Mide las partes del
-mensaje; una petición lleva además las instrucciones y el esquema de cada herramienta.
-En un agent real el estimador vio 60 tokens donde el provider cobró por 3.865, así que
-el sobrecoste se mide contra cada respuesta y la ventana del disparador se baja en esa
-cantidad, que es lo que mantiene al indicador y al disparador describiendo un solo
-techo en vez de dos.
+**El disparador cuenta lo que lleva cada petición.** Una petición lleva además las
+instrucciones y el esquema de cada herramienta, que las partes del mensaje por sí
+solas no muestran: en un agent real el estimador vio 60 tokens donde el provider
+cobró por 3.865. Así que el disparador mide a partir de la cifra que el provider dio
+para la última petición, que los incluye, y estima solo lo que vino después.
 
-Espera a tener una respuesta desde la que medir, así que la primera petición de un run
-se dispara solo con los mensajes. Y se rinde cuando el sobrecoste por sí solo pasa del
-disparador: ningún resumen puede bajar de ahí, los esquemas no están en el historial,
-y una ventana corregida compraría un resumen en cada petición para siempre.
+Antes de la primera respuesta de un run no hay nada desde lo que medir, así que su
+primera petición cuenta solo los mensajes. Y se rinde cuando el sobrecoste por sí
+solo pasa del disparador: ningún resumen puede bajar de ahí, porque los esquemas no
+están en el historial, y pedirlo compraría un resumen en cada petición para siempre.
 
 **Cuando se rinde, lo dice.** Un `context_window` menor que el propio sobrecoste del
 agent es ese caso, y no hacer nada al respecto es indistinguible en pantalla de un
@@ -3186,6 +3185,11 @@ ajuste que funciona, así que el chat muestra cuál es el sobrecoste y contra qu
 ventana se midió, que es el par que alguien necesita para elegir un número que
 funcione. Una vez por run, porque describe una configuración y no un evento, y queda
 desplazado en cuanto se ejecuta un resumen de verdad.
+
+**Una petición que el provider rechaza por demasiado larga se compacta y se envía
+una vez más**, diga lo que diga el disparador, así que una ventana sobrestimada en el
+perfil cuesta una compactación y no el turno. Una petición de resumen cuenta para el
+límite de peticiones del run.
 
 **Un resumen dice que está ocurriendo.** Es una petición al modelo entera entre dos de
 las del propio turno, en la que no se transmite nada más: el chat se quedaba parado
@@ -3195,11 +3199,11 @@ mientras ocurre. Solo la estrategia que resume: las demás editan una lista y
 devuelven.
 
 **Un resumen se contabiliza.** La estrategia lo escribe mediante un agente que
-construye ella misma, al que no envuelve ningún guardián de budget, así que la
-capability mide el uso del run a lo largo del hook y anota la diferencia en el libro
-del run. Se registra en vez de impedirse: el guardián se niega en la _siguiente_
-petición, así que una compactación que cruza un tope detiene el run después de ella,
-no durante.
+construye ella misma, al que no envuelve ningún guardián de budget, así que cada
+respuesta que se le cobra a ese agente se anota en el libro del run, con la factura
+del propio provider cuando la da. Un resumen se omite cuando el run ya está en un
+tope, y uno que cruza un tope detiene el run antes de que salga la petición para la
+que se hizo.
 
 **El indicador que hay al lado no forma parte de esta vinculación.** Lo llena que
 estaba la ventana lo informa cada agent, compacte o no; consulta
