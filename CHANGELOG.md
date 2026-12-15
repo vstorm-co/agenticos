@@ -58,14 +58,16 @@ Two things are versioned separately from this file and worth knowing about:
   to every table, including your board.
 - AgenticOS and Architect now use AgenticOS MCP to select projects and work
   with their files. Projects no longer appears in the capability picker.
-
-### Upgrading
-
-- For custom agents that used the Projects capability, enable the required
-  project tools on the built-in AgenticOS MCP connection and review tool
-  names and approvals. Older specs still load. The upgrade does not add a
-  connection or expand an explicit tool list. Replace custom aliases in
-  instructions with the MCP tool names and republish the agent.
+- Structured answers are validated by Pydantic AI's own JSON Schema check.
+  Patterns are matched in linear time, so a crafted answer can no longer stall
+  a run, and a model sent back to fix its answer is told every problem at once.
+  A run that spends its retries still stores only that the answer did not match
+  its schema, never the answer itself.
+- Publishing an agent, or a workflow with an `agent.run`, `ai.prompt` or
+  `ai.extract` step or a Python script action bound to one, refuses an answer
+  format the validator cannot check: a pattern with a lookaround or a
+  backreference, a `$ref` outside the schema, a `$schema` below the root, or
+  `unevaluatedProperties` beside `patternProperties`.
 
 ### Security
 
@@ -84,6 +86,23 @@ Two things are versioned separately from this file and worth knowing about:
   an approval was saved by harness 0.77 and is rejected after the upgrade: the
   approved call does not run, completed calls are not repeated, and the agent is
   told that the execution cannot continue.
+- For custom agents that used the Projects capability, enable the required
+  project tools on the built-in AgenticOS MCP connection and review tool
+  names and approvals. Older specs still load. The upgrade does not add a
+  connection or expand an explicit tool list. Replace custom aliases in
+  instructions with the MCP tool names and republish the agent.
+- An agent version or workflow version published before this release whose
+  answer format uses one of those constructs keeps running, including a
+  workflow step's own agent spec that first runs after the upgrade and a script
+  action checked again when it is called. Only that keyword is left unchecked,
+  and the rest of the schema is still enforced. A `not` or an `if` around it is
+  also left unchecked, a `oneOf` around it is checked as `anyOf`, a `contains`
+  around it loses its `maxContains`, and `unevaluatedProperties` and
+  `unevaluatedItems` are left unchecked, so an answer the stored schema allowed
+  is never refused.
+  Each run lists the unchecked keyword in its manifest and logs `output_schema_relaxed` with the agent,
+  version and schema path. Republish with a supported schema to enforce it
+  again.
 
 ## [1.123.2] - 2026-12-15
 

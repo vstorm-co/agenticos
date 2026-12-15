@@ -537,3 +537,23 @@ def test_an_agent_runs_ending_is_read_the_same_by_every_step(status, code):
     run = SimpleNamespace(id=uuid.uuid4(), status=status.value, error=None)
     failed = _model_step.outcome(cast(AgentRun, run))
     assert (failed.error.code if failed else None) == code
+
+
+_BACKREFERENCE = {
+    "type": "object",
+    "properties": {"pair": {"type": "string", "pattern": "^(a)\\1$"}},
+}
+
+
+def test_publishing_refuses_an_answer_format_the_validator_cannot_check():
+    asked = prompt.AiPromptConfig(model_profile_id=MODEL, structured_output_schema=_BACKREFERENCE)
+    extracted = extract.AiExtractConfig(model_profile_id=MODEL, output_schema=_BACKREFERENCE)
+
+    assert [field for field, _ in prompt.check_config(asked)] == ["structured_output_schema"]
+    assert [field for field, _ in extract.check_config(extracted)] == ["output_schema"]
+
+
+def test_a_model_step_without_a_refused_schema_has_no_config_problems():
+    assert prompt.check_config(prompt.AiPromptConfig(model_profile_id=MODEL)) == []
+    assert prompt.check_config(MagicMock()) == []
+    assert extract.check_config(MagicMock()) == []

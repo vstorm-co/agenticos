@@ -11,10 +11,11 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, TypeAdapter, ValidationError
+from pydantic_ai import StructuredDict
 from pydantic_ai.exceptions import UnexpectedModelBehavior
 
-from app.agents.factory import OUTPUT_RETRIES, OutputSchemaRetry, _fits_schema
+from app.agents.failures import OUTPUT_RETRIES, SCHEMA_MISMATCH
 from app.agents.isolation import RunIsolation
 from app.agents.system_agents import IMPROVER, JUDGE
 from app.core.exceptions import (
@@ -488,12 +489,13 @@ async def test_protocol_and_tool_failures_keep_their_original_cause(
     system_agent_runner.agent_run_repo.set_error.assert_not_awaited()
 
 
-async def test_output_retry_diagnosis_keeps_only_the_schema_location(
+async def test_output_retry_diagnosis_says_the_schema_refused_it_and_never_the_answer(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     runner, execute = _runner(monkeypatch)
-    with pytest.raises(OutputSchemaRetry) as refused:
-        _fits_schema(output_schema(Verdict))({"passed": "PRIVATE_ANSWER", "reason": "x"})
+    answer = StructuredDict(output_schema(Verdict), validate=True)
+    with pytest.raises(ValidationError) as refused:
+        TypeAdapter(answer).validate_python({"passed": "PRIVATE_ANSWER", "reason": "x"})
     wrapped = RuntimeError("output dispatch")
     wrapped.__cause__ = refused.value
     exhausted = UnexpectedModelBehavior(f"Exceeded maximum output retries ({OUTPUT_RETRIES})")
@@ -504,7 +506,7 @@ async def test_output_retry_diagnosis_keeps_only_the_schema_location(
     with pytest.raises(SystemAgentOutputError):
         await runner.run(_ctx(), key=JUDGE.key, prompt="Grade it", output_type=Verdict)
     diagnosis = system_agent_runner.agent_run_repo.set_error.call_args.kwargs["error"]
-    assert "properties/passed/type" in diagnosis
+    assert diagnosis == SCHEMA_MISMATCH
     assert "PRIVATE_ANSWER" not in diagnosis
 
 

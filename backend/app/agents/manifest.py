@@ -198,6 +198,8 @@ class RunRecorder:
     #: Each `run_code` script code mode ran, and every tool call it made (#2107) -
     #: one `run_code` step otherwise hides all of them.
     code_runs: list[dict[str, Any]] = field(default_factory=list)
+    #: Keywords of a stored answer schema the run could not enforce; never an answer value.
+    relaxed_output_schema: list[dict[str, str]] = field(default_factory=list)
     _packed_tokens: int = field(default=0, repr=False)
 
     def observe_request(
@@ -515,6 +517,7 @@ def as_payload(recorder: RunRecorder) -> dict[str, Any]:
         "messages": recorder.messages,
         "reviews": list(recorder.reviews),
         "code_runs": list(recorder.code_runs),
+        "relaxed_output_schema": list(recorder.relaxed_output_schema),
     }
 
 
