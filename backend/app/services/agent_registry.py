@@ -177,6 +177,7 @@ from app.services.access import (
     visible_resource_ids,
 )
 from app.services.agent_defaults import ARCHITECT
+from app.services.authz import PrincipalService
 from app.services.channels.base import ROOM_HANDLES
 from app.services.channels.public_line import refuse_unbounded_bindings, served_versions
 from app.services.deployment_settings import DeploymentSettingsService
@@ -518,7 +519,7 @@ def _may_change_system_agent(ctx: AuthContext, agent: Agent) -> bool:
     serves, so changing one is an organization setting, whoever owns the row: a
     Builder reaches the seeded ones through their organization-wide visibility.
     """
-    return agent.kind == AgentKind.AGENT.value or ctx.has(Perm.ORG_SETTINGS)
+    return agent.kind == AgentKind.AGENT.value or PrincipalService.holds(ctx, Perm.ORG_SETTINGS)
 
 
 def _refuse_system_agent_change(agent: Agent) -> None:
@@ -1487,7 +1488,7 @@ class AgentRegistryService:
                 self.db, ctx, agent, perm, resource_type=AGENT
             ):
                 raise NotFoundError(message="Agent not found", details={"agent_id": str(agent_id)})
-        if perm not in _READ_PERMS and not ctx.has(Perm.ORG_SETTINGS):
+        if perm not in _READ_PERMS and not PrincipalService.holds(ctx, Perm.ORG_SETTINGS):
             await self._refuse_the_assistant(agent)
             _refuse_system_agent_change(agent)
         return agent
@@ -1602,7 +1603,7 @@ class AgentRegistryService:
         Same rule as `_refuse_the_assistant` on write paths (F-211): affordances
         must not offer edit/publish the API then refuses.
         """
-        if ctx.has(Perm.ORG_SETTINGS):
+        if PrincipalService.holds(ctx, Perm.ORG_SETTINGS):
             return True
         return await organization_assistant_repo.for_agent(self.db, agent.id) is None
 
@@ -1747,7 +1748,7 @@ class AgentRegistryService:
             shared_with_me=shared_with_me,
             include_archived=include_archived,
             archive_shared_ids=archive_ids,
-            archive_owner=ctx.scope_for(Perm.AGENTS_CONFIGURATION) >= Scope.OWN,
+            archive_owner=PrincipalService.scope_for(ctx, Perm.AGENTS_CONFIGURATION) >= Scope.OWN,
             kind=kind,
         )
 
@@ -1810,7 +1811,7 @@ class AgentRegistryService:
             shared_with_me=shared_with_me,
             include_archived=include_archived,
             archive_shared_ids=archive_ids,
-            archive_owner=ctx.scope_for(Perm.AGENTS_CONFIGURATION) >= Scope.OWN,
+            archive_owner=PrincipalService.scope_for(ctx, Perm.AGENTS_CONFIGURATION) >= Scope.OWN,
             kind=kind,
             categories=norm_categories,
             tags=norm_tags,
@@ -1888,10 +1889,10 @@ class AgentRegistryService:
                 agent.shipped_template and agent.shipped_template.get("key") == ARCHITECT
                 for agent in agents
             )
-            or not ctx.has(Perm.ORG_SETTINGS)
+            or not PrincipalService.holds(ctx, Perm.ORG_SETTINGS)
             else None
         )
-        if assistant is not None and not ctx.has(Perm.ORG_SETTINGS):
+        if assistant is not None and not PrincipalService.holds(ctx, Perm.ORG_SETTINGS):
             # F-211: listing affordances match the assistant refusal on get.
             editable.discard(assistant.agent_id)
             publishable.discard(assistant.agent_id)
@@ -2401,7 +2402,7 @@ class AgentRegistryService:
             AlreadyExistsError: If the derived handle is taken.
         """
         source = await self.get(ctx, agent_id)
-        if not ctx.has(Perm.AGENTS_EDIT):
+        if not PrincipalService.holds(ctx, Perm.AGENTS_EDIT):
             raise AuthorizationError(
                 message="Cloning an agent creates one, which your role does not allow"
             )
@@ -4389,7 +4390,7 @@ class AgentRegistryService:
             Perm.AGENTS_PUBLISH,
             resource_type=AGENT,
         )
-        if publishable and not ctx.has(Perm.ORG_SETTINGS):
+        if publishable and not PrincipalService.holds(ctx, Perm.ORG_SETTINGS):
             assistant = await organization_assistant_repo.get(self.db, ctx.organization_id)
             if assistant is not None:
                 publishable.discard(assistant.agent_id)
@@ -5356,7 +5357,7 @@ class AgentRegistryService:
         if limit is None:
             return AgentCeiling(limit=None, held=None, at_limit=False)
         held = await agent_repo.count_for_organization(self.db, organization_id=ctx.organization_id)
-        sees_every_agent = ctx.scope_for(Perm.AGENTS_VIEW) is Scope.ALL
+        sees_every_agent = PrincipalService.scope_for(ctx, Perm.AGENTS_VIEW) is Scope.ALL
         return AgentCeiling(
             limit=limit, held=held if sees_every_agent else None, at_limit=held >= limit
         )

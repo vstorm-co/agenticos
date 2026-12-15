@@ -33,7 +33,7 @@ from app.agents.mcp import PLATFORM_MCP_PREFIX, tool_prefix
 from app.core.background import spawn_after_commit
 from app.core.config import PRODUCT_NAME
 from app.core.exceptions import AppException, AuthorizationError
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import AuthContext, Perm
 from app.core.tool_identity import ToolIdentity
 from app.db.models.agent_run import AgentRun, ApprovalStatus, RunStatus
 from app.db.models.channel_bot import ChannelBot
@@ -44,10 +44,11 @@ from app.repositories import (
     channel_identity_repo,
     channel_prompt_repo,
     conversation_repo,
-    member_repo,
 )
 from app.services.agent_runner import AgentRunnerService, PausedRunState, RunSegment
 from app.services.approvals import ApprovalService, may_decide
+from app.services.authz import PrincipalService
+from app.services.authz.types import Execution
 from app.services.background_jobs import enqueue
 from app.services.channel_bot import unseal_bot_token
 from app.services.channels import get_adapter
@@ -165,17 +166,16 @@ async def linked_member(
         or await vouch_requires_manual_link(db, bot.organization_id, identity)
     ):
         return None
-    membership = await member_repo.get_active(
-        db, organization_id=bot.organization_id, user_id=identity.user_id
+    # Linked chat approval: channel execution, never the app admin bypass (F-646).
+    member = await PrincipalService(db).for_member(
+        organization_id=bot.organization_id, user_id=identity.user_id
     )
-    if membership is None:
+    if member is None:
         return None
-    # Linked chat approval: member role only, never the app admin bypass (F-646).
-    return AuthContext(
-        user_id=identity.user_id,
-        organization_id=bot.organization_id,
-        role=membership.role,
+    return replace(
+        member,
         channel_identity_id=identity.id,
+        execution=Execution.CHANNEL.value,
     )
 
 
@@ -412,13 +412,12 @@ class ChannelPrompts:
         run = await agent_run_repo.get_run(self.db, run_id, organization_id=bot.organization_id)
         if run is None:
             return
-        reader = AuthContext(
-            # Whose questions they are: the questions are read back for the person
-            # the run asked, and the approvals for the organization. A run nobody
-            # is named on has no questions anybody here can answer.
-            user_id=run.user_id or NOBODY,
+        # Whose questions they are: the questions are read back for the person
+        # the run asked, and the approvals for the organization. A run nobody
+        # is named on has no questions anybody here can answer.
+        reader = PrincipalService(self.db).for_channel_prompt_reader(
             organization_id=bot.organization_id,
-            role=OrgRoleName.VIEWER,
+            user_id=run.user_id or NOBODY,
         )
         adapter = get_adapter(platform)
         token = unseal_bot_token(bot)
@@ -978,7 +977,7 @@ class ChannelPrompts:
 
     async def _may_decide(self, ctx: AuthContext, approval_id: UUID, run_id: UUID) -> bool:
         """`approvals:decide`, or the run's own person pressing on their own platform call."""
-        if ctx.has(Perm.APPROVALS_DECIDE):
+        if PrincipalService.holds(ctx, Perm.APPROVALS_DECIDE):
             return True
         approval = await agent_run_repo.get_approval(
             self.db, approval_id, organization_id=ctx.organization_id

@@ -12,6 +12,7 @@ from app.api import deps
 from app.core.permissions import AuthContext, Perm
 from app.main import app
 from app.schemas.portability_operation import PortabilityOperationRead
+from app.services.authz import PrincipalService
 from app.services.portability import PortableTransferService
 
 pytestmark = pytest.mark.anyio
@@ -91,8 +92,8 @@ async def test_transfer_routes_preserve_tickets_streams_and_review_revisions() -
                 api_key_id=uuid4(),
                 key_scopes=frozenset({Perm.WORKFLOWS_CREATE}),
             )
-            assert workflow_key.has(Perm.WORKFLOWS_CREATE)
-            assert not workflow_key.has(Perm.AGENTS_EDIT)
+            assert PrincipalService.holds(workflow_key, Perm.WORKFLOWS_CREATE)
+            assert not PrincipalService.holds(workflow_key, Perm.AGENTS_EDIT)
             app.dependency_overrides[deps.get_auth_context] = lambda: workflow_key
             workflow_export = await client.post(
                 "/api/v1/portability/exports",

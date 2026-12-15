@@ -56,6 +56,7 @@ from app.schemas.channel_binding_request import BindingDeferred
 from app.schemas.channel_bot import UsageReporting
 from app.schemas.channel_observer import ChannelObservationConfig
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz import PrincipalService
 from app.services.capability_contracts import ToolContract, tool_contracts
 from app.services.channel_binding_requests import (
     file_request,
@@ -397,7 +398,7 @@ class AgentExposureService:
                 ),
                 channel_bot_id=bot.id,
             )
-            if not ctx.has(Perm.CHANNELS_MANAGE):
+            if not PrincipalService.holds(ctx, Perm.CHANNELS_MANAGE):
                 return await self._defer(
                     ctx,
                     bot,
@@ -528,7 +529,11 @@ class AgentExposureService:
                 changes["tools"], ExposureSurface(exposure.surface)
             )
         served = await self._refuse_unbounded_line(ctx, exposure, bot, changes)
-        if served is not None and bot is not None and not ctx.has(Perm.CHANNELS_MANAGE):
+        if (
+            served is not None
+            and bot is not None
+            and not PrincipalService.holds(ctx, Perm.CHANNELS_MANAGE)
+        ):
             return await self._defer(
                 ctx,
                 bot,
@@ -589,7 +594,7 @@ class AgentExposureService:
             ),
             channel_bot_id=bot.id,
         )
-        if not ctx.has(Perm.CHANNELS_MANAGE):
+        if not PrincipalService.holds(ctx, Perm.CHANNELS_MANAGE):
             if moves and resumes:
                 raise BadRequestError(
                     message="Change the environment and resume the binding as two requests.",

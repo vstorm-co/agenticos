@@ -507,7 +507,7 @@ class KeyCoverageService:
         reasons = all(UUID(source) in visible for source in report.judged_sources)
         readable = (
             None
-            if ctx.has(Perm.RUNS_VIEW)
+            if PrincipalService.holds(ctx, Perm.RUNS_VIEW)
             else {
                 label.casefold()
                 for label in await self._labels(ctx, dataset, report.dataset_version)

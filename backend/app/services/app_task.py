@@ -171,7 +171,7 @@ class AppTaskService:
                 raise missing
             # A key needs a named scope for personal App data (F-961), same idea
             # as personal_key_needs for settings - creator alone is not enough.
-            if not ctx.key_allows(Perm.ARTIFACTS_VIEW):
+            if not PrincipalService.key_allows(ctx, Perm.ARTIFACTS_VIEW):
                 raise missing
             return task, None
         try:
@@ -342,7 +342,7 @@ class AppTaskService:
             organization_id=ctx.organization_id,
             user_id=ctx.user_id,
             project_ids=project_ids,
-            include_personal=ctx.key_allows(Perm.ARTIFACTS_VIEW),
+            include_personal=PrincipalService.key_allows(ctx, Perm.ARTIFACTS_VIEW),
             **filters,
         )
         counts = await task_repo.counts(self.db, [row.id for row in rows])

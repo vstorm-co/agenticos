@@ -1553,7 +1553,7 @@ class NotificationCenterService:
         (Decision 1): the knowledge base an ingestion outcome is about, read
         back via `cache` (built by `_build_gate_cache`) rather than trusted
         from anywhere else."""
-        if ctx.is_app_admin:
+        if PrincipalService.app_admin_bypass_for(ctx):
             # The same admission every other gate in `gate_for` gives an app
             # admin, and the one this gate cannot reach through
             # `readable_kb`: an ingestion outcome with no initiator is
@@ -1631,7 +1631,7 @@ class NotificationCenterService:
         about, rechecked against the reader's standing now - one they may no longer view,
         or that is gone, hides the row. An app admin was sent it as one of the `admins`
         audience and holds no membership to check, so it stays visible to them."""
-        if ctx.is_app_admin:
+        if PrincipalService.app_admin_bypass_for(ctx):
             return True
         try:
             workflow_id = uuid.UUID(str((notification.render_context or {}).get("workflow_id")))

@@ -279,7 +279,7 @@ def _runs_view_required() -> AuthorizationError:
 
 def _require_runs_view(ctx: AuthContext) -> None:
     """Refuse a caller who may not read every run: a topic is made of people's questions."""
-    if ctx.scope_for(Perm.RUNS_VIEW) < Scope.ALL:
+    if PrincipalService.scope_for(ctx, Perm.RUNS_VIEW) < Scope.ALL:
         raise _runs_view_required()
 
 

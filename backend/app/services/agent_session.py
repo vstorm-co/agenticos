@@ -139,7 +139,7 @@ def _pick_an_agent(ctx: AuthContext) -> str:
     Frames without an agent or an eligible, explicitly requested setup path
     cannot execute a turn. Ordinary drafts never become an execution fallback.
     """
-    if ctx.has(Perm.AGENTS_PUBLISH):
+    if PrincipalService.holds(ctx, Perm.AGENTS_PUBLISH):
         return "Pick an agent to chat with. If none is listed, publish one under Agents first."
     return (
         "Pick an agent to chat with. If none is listed, ask your administrator "
@@ -850,17 +850,12 @@ class AgentSession:
 
     async def _chat_context(self, db: AsyncSession) -> AuthContext:
         """The socket's current membership, refreshed before paid work starts."""
-        membership = await member_repo.get(
-            db, organization_id=self.organization_id, user_id=self.user.id
+        ctx = await PrincipalService(db).for_socket_member(
+            organization_id=self.organization_id, user=self.user
         )
-        if membership is None:
+        if ctx is None:
             raise AuthorizationError(message="You are no longer a member of this organization")
-        return PrincipalService._context(
-            user_id=self.user.id,
-            organization_id=self.organization_id,
-            role=membership.role,
-            app_admin=self.user.is_app_admin,
-        )
+        return ctx
 
     async def _answer_context(
         self, db: AsyncSession, run_id: UUID

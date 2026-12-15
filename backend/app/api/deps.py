@@ -1665,7 +1665,7 @@ PathOrgAuth = Annotated[AuthContext, Depends(get_path_org_context)]
 
 
 def _refuse_missing(ctx: AuthContext, perms: tuple[Perm, ...]) -> AuthContext:
-    missing = [perm.value for perm in perms if not ctx.has(perm)]
+    missing = [perm.value for perm in perms if not PrincipalService.holds(ctx, perm)]
     if missing:
         raise AuthorizationError(
             message="Insufficient permissions",
@@ -1713,7 +1713,7 @@ def require_any(*perms: Perm) -> Callable[..., Awaitable[AuthContext]]:
     """Admit a collection action shared by any listed resource creator."""
 
     async def dependency(ctx: Auth) -> AuthContext:
-        if not any(ctx.has(perm) for perm in perms):
+        if not any(PrincipalService.holds(ctx, perm) for perm in perms):
             raise AuthorizationError(
                 message="Insufficient permissions",
                 details={"required_any": [perm.value for perm in perms]},
@@ -1734,7 +1734,7 @@ def key_needs(perm: Perm) -> Callable[..., Awaitable[None]]:
     async def dependency(ctx: Auth) -> None:
         # Through the auth context, as every public route goes: it is the narrowed
         # one for a key, and `key_allows` is always true for a session.
-        if not ctx.key_allows(perm):
+        if not PrincipalService.key_allows(ctx, perm):
             raise AuthorizationError(
                 message=f"This API key was not issued for {perm.value}",
                 details={"permission": perm.value},
@@ -1756,7 +1756,7 @@ def personal_key_needs(perm: Perm) -> Callable[..., Awaitable[None]]:
 
     async def dependency(request: Request, _user: CurrentUser) -> None:
         caller = _key_caller(request)
-        if caller is not None and not caller.context.key_allows(perm):
+        if caller is not None and not PrincipalService.key_allows(caller.context, perm):
             raise AuthorizationError(
                 message=f"This API key was not issued for {perm.value}",
                 details={"permission": perm.value},
@@ -2245,7 +2245,9 @@ async def require_deployment_mcp_scope(request: Request, user: CurrentUser) -> N
     caller = _key_caller(request)
     if caller is not None and not user.is_app_admin:
         raise AuthorizationError(message="App admin privileges required")
-    if caller is not None and (caller.surface != "mcp" or not caller.context.is_app_admin):
+    if caller is not None and (
+        caller.surface != "mcp" or not PrincipalService.app_admin_bypass_for(caller.context)
+    ):
         raise AuthorizationError(
             message="This operation requires an external OAuth grant with deployment:admin",
             details={"required_scope": "deployment:admin"},

@@ -40,6 +40,7 @@ from app.repositories import sync_log as sync_log_repo
 from app.repositories import sync_source as sync_source_repo
 from app.schemas.rag import RAGSyncLogList
 from app.services.rag_sync import as_log_item, sync_run_live
+from app.services.authz import PrincipalService
 from app.schemas.sync_source import (
     ConnectorInfo,
     ConnectorList,
@@ -313,7 +314,9 @@ class SyncSourceService:
                 without its knowledge base or with another organization's.
             NotFoundError: The knowledge base was deleted meanwhile.
         """
-        if data.collection_name is None and not ctx.has(Perm.CONNECTIONS_MANAGE):
+        if data.collection_name is None and not PrincipalService.holds(
+            ctx, Perm.CONNECTIONS_MANAGE
+        ):
             raise AuthorizationError(
                 message="Creating an unassigned connection template requires Manage connections"
             )
@@ -677,7 +680,7 @@ class SyncSourceService:
         if (
             existing.collection_name is None
             or ("collection_name" in data.model_fields_set and data.collection_name is None)
-        ) and not ctx.has(Perm.CONNECTIONS_MANAGE):
+        ) and not PrincipalService.holds(ctx, Perm.CONNECTIONS_MANAGE):
             raise AuthorizationError(
                 message="Managing unassigned connection templates requires Manage connections"
             )

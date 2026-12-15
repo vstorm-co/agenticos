@@ -149,7 +149,9 @@ class TestForApiKey:
     ) -> None:
         ctx = self._context(_key(scopes=[]), app_admin=app_admin, granted=granted)
 
-        assert ctx.is_app_admin is bypass
+        assert ctx.is_app_admin is app_admin
+        assert ctx.deployment_admin_granted is granted
+        assert PrincipalService.app_admin_bypass_for(ctx) is bypass
 
 
 class TestForMember:
@@ -173,15 +175,47 @@ class TestForMember:
 
 class TestForDeferredMember:
     async def test_deferred_work_never_carries_the_app_admin_bypass(self) -> None:
-        with _rows(active=_member("viewer")):
+        with _rows(user=_user(app_admin=True), active=_member("viewer")):
             ctx = await _service().for_deferred_member(organization_id=_ORG, user_id=_USER)
 
         assert ctx is not None
-        assert (ctx.role, ctx.is_app_admin) == ("viewer", False)
+        assert (ctx.role, ctx.is_app_admin) == ("viewer", True)
+        assert PrincipalService.app_admin_bypass_for(ctx) is False
 
     async def test_a_removed_member_is_nobody(self) -> None:
         with _rows(active=None):
             assert await _service().for_deferred_member(organization_id=_ORG, user_id=_USER) is None
+
+
+class TestForSocketMember:
+    async def test_live_socket_carries_socket_execution_and_admin_bypass(self) -> None:
+        with _rows(active=_member("viewer")):
+            ctx = await _service().for_socket_member(
+                organization_id=_ORG, user=_user(app_admin=True)
+            )
+
+        assert ctx is not None
+        assert (ctx.role, ctx.is_app_admin, ctx.execution) == ("viewer", True, "socket")
+        assert PrincipalService.app_admin_bypass_for(ctx) is True
+
+    async def test_inactive_membership_is_nobody(self) -> None:
+        with _rows(active=None):
+            assert await _service().for_socket_member(organization_id=_ORG, user=_user()) is None
+
+
+class TestForToolMember:
+    async def test_tool_reads_force_the_admin_fact_off(self) -> None:
+        with _rows(user=_user(app_admin=True), active=_member("admin")):
+            ctx = await _service().for_tool_member(organization_id=_ORG, user_id=_USER)
+
+        assert ctx is not None
+        assert (ctx.role, ctx.is_app_admin) == ("admin", False)
+        assert PrincipalService.app_admin_bypass_for(ctx) is False
+
+
+class TestAuthContextHasNoDecisionMethods:
+    def test_auth_context_has_no_has(self) -> None:
+        assert not hasattr(AuthContext, "has")
 
 
 class TestForAgentTool:
@@ -212,7 +246,7 @@ class TestForAgentTool:
 
 class TestForJob:
     async def test_the_starter_acts_with_their_role_and_no_personal_memory(self) -> None:
-        with _rows(active=_member("builder")):
+        with _rows(user=_user(), active=_member("builder")):
             ctx = await _service().for_job(organization_id=_ORG, user_id=_USER, api_key_id=None)
 
         assert ctx is not None
@@ -222,6 +256,7 @@ class TestForJob:
             False,
             True,
         )
+        assert PrincipalService.app_admin_bypass_for(ctx) is False
 
     async def test_a_departed_starter_is_nobody(self) -> None:
         with _rows(active=None):
@@ -330,9 +365,10 @@ class TestForWorkflowDispatch:
         assert (ctx.user_id, ctx.role, ctx.is_app_admin, ctx.key_scopes) == (
             _USER,
             "admin",
-            False,
+            True,
             None,
         )
+        assert PrincipalService.app_admin_bypass_for(ctx) is False
 
     @pytest.mark.parametrize(
         ("principal", "user", "member"),
@@ -444,6 +480,52 @@ class TestForContinuation:
             assert await _service().for_continuation(organization_id=_ORG, user_id=_USER) is None
 
 
+class TestForProvisioningOwner:
+    def test_named_owner_gets_owner_role_without_membership_read(self) -> None:
+        with _rows(user=_user(), active=_member("builder")) as reads:
+            ctx = _service().for_provisioning_owner(organization_id=_ORG, owner_id=_USER)
+
+        assert (ctx.user_id, ctx.organization_id, ctx.role, ctx.is_app_admin) == (
+            _USER,
+            _ORG,
+            OrgRoleName.OWNER,
+            False,
+        )
+        reads["get_active"].assert_not_awaited()
+        reads["user"].assert_not_awaited()
+
+    def test_account_admin_fact_is_carried(self) -> None:
+        ctx = _service().for_provisioning_owner(
+            organization_id=_ORG, owner_id=_USER, account_is_app_admin=True
+        )
+        assert ctx.is_app_admin is True
+
+
+class TestForNotificationVisibility:
+    def test_recipient_standing_for_content_gate(self) -> None:
+        recipient = _user(app_admin=True)
+        ctx = _service().for_notification_visibility(
+            recipient=recipient, organization_id=_ORG, role="admin"
+        )
+        assert (ctx.user_id, ctx.role, ctx.is_app_admin, ctx.execution) == (
+            _USER,
+            "admin",
+            True,
+            "request",
+        )
+
+
+class TestForChannelPromptReader:
+    def test_synthetic_viewer_on_channel_execution(self) -> None:
+        ctx = _service().for_channel_prompt_reader(organization_id=_ORG, user_id=_USER)
+        assert (ctx.user_id, ctx.role, ctx.execution, ctx.is_app_admin) == (
+            _USER,
+            OrgRoleName.VIEWER,
+            "channel",
+            False,
+        )
+
+
 class TestForAgentIdentity:
     def test_the_agent_reaches_its_own_use_and_the_grants_named_and_nothing_else(self) -> None:
         agent, table, asker = uuid4(), uuid4(), uuid4()
@@ -489,6 +571,7 @@ def test_context_facts_key_effective_bypass_without_explicit_account_fact() -> N
         organization_id=_ORG,
         role=OrgRoleName.OPERATOR.value,
         is_app_admin=True,
+        deployment_admin_granted=True,
         api_key_id=uuid4(),
         key_scopes=frozenset({Perm.APPROVALS_DECIDE}),
     )

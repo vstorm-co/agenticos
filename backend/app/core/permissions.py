@@ -543,6 +543,20 @@ class AuthContext:
     organization_id: UUID
     role: str
     is_app_admin: bool = False
+    """Whether the subject's *account* is an app admin (a fact).
+
+    Not the bypass decision. Live vs deferred and key `deployment:admin` are
+    :attr:`execution` and :attr:`deployment_admin_granted`; the engine's
+    `app_admin_bypass` decides from those facts.
+    """
+
+    deployment_admin_granted: bool = False
+    """Whether a presented API key carries `deployment:admin` (fact)."""
+
+    execution: Literal[
+        "request", "job", "trigger_fire", "workflow_dispatch", "socket", "channel"
+    ] = "request"
+    """How this context was built; feeds `app_admin_bypass` via context facts."""
 
     channel_identity_id: UUID | None = None
     """The chat account that asked, when the asker is not a person.
@@ -683,18 +697,6 @@ class AuthContext:
         )
 
     @property
-    def acts_in_person(self) -> bool:
-        """Whether this caller is the person themselves, deciding for themselves.
-
-        Owned by :mod:`app.services.personal_policy` (M5). Impersonation lives in
-        the request context, so callers check `current_impersonator()` beside this
-        - or use :func:`~app.services.personal_policy.consenting_for`.
-        """
-        from app.services.personal_policy import in_person_for
-
-        return in_person_for(self)
-
-    @property
     def acts_as_agent(self) -> bool:
         """Whether this run is the agent itself rather than a member or a visitor.
 
@@ -702,16 +704,6 @@ class AuthContext:
         It grants nothing by itself: reach comes from `agent_grants`.
         """
         return self.principal_agent_id is not None
-
-    @property
-    def may_delegate_personal_mcp(self) -> bool:
-        """An external credential explicitly delegated its issuer's MCP accounts.
-
-        Owned by :mod:`app.services.personal_policy` (M5).
-        """
-        from app.services.personal_policy import delegates_personal_mcp_for
-
-        return delegates_personal_mcp_for(self)
 
     @property
     def is_anonymous(self) -> bool:
@@ -744,46 +736,3 @@ class AuthContext:
                 details={"org_id": str(self.organization_id)},
             )
         return self.user_id
-
-    @property
-    def permissions(self) -> dict[Perm, Scope]:
-        """Effective permissions from the role alone, before resource grants.
-
-        Owned by :mod:`app.services.authz.policies` (M5). `is_app_admin` on this
-        context is the effective bypass flag constructors set; unmigrated readers
-        may use it here. Migrated `Decision` paths must not use this property for
-        policy — use :func:`~app.services.authz.policies.app_admin_bypass` on
-        :class:`~app.services.authz.types.Principal` facts instead.
-        """
-        if self.is_anonymous:
-            return {}
-        from app.services.authz.policies import effective_permissions
-
-        return effective_permissions(
-            role=self.role, key_scopes=self.key_scopes, bypass=self.is_app_admin
-        )
-
-    def key_allows(self, perm: Perm) -> bool:
-        """Whether the credential behind this request was issued for `perm` at all.
-
-        Always true for a session. For an API key it is the check a resource grant
-        has to pass before it may widen access: a grant answers "what may this
-        person do to this row", and a read-only key held by somebody with an edit
-        grant must still not edit.
-        """
-        from app.services.authz.policies import key_allows as _key_allows
-
-        return _key_allows(self.key_scopes, perm)
-
-    def scope_for(self, perm: Perm) -> Scope:
-        """How far this permission reaches, or `Scope.NONE` if not held."""
-        return self.permissions.get(perm, Scope.NONE)
-
-    def has(self, perm: Perm) -> bool:
-        """Whether the permission is held at all, at any scope.
-
-        For a resource permission this only says "may touch this kind of thing";
-        whether they may touch *a given row* is
-        :func:`app.services.access.resolve_access`.
-        """
-        return self.scope_for(perm) is not Scope.NONE

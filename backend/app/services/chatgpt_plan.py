@@ -37,6 +37,7 @@ from app.db.session import get_db_context
 from app.repositories import chatgpt_registration as registrations
 from app.repositories import member_repo, organization_secret_repo
 from app.services.access import SECRET, resolve_access
+from app.services.authz import PrincipalService
 from app.services.organization_secret import OrganizationSecretService
 from app.services.personal_model_key import personal_connection_owner
 
@@ -231,7 +232,7 @@ class ChatGPTPlanService:
         description: str | None,
         visibility: Visibility,
     ) -> ConnectedChatGPT:
-        if visibility != Visibility.PRIVATE or not ctx.has(Perm.SECRETS_EDIT):
+        if visibility != Visibility.PRIVATE or not PrincipalService.holds(ctx, Perm.SECRETS_EDIT):
             raise BadRequestError(
                 message="An official ChatGPT grant must be stored privately by its owner"
             )
@@ -315,14 +316,11 @@ class VaultChatGPTCredentials(OpenAIChatGPTCredentialSource):
                 or row.authorization_generation != self.generation
             ):
                 return False
-            member = await member_repo.get_active(
-                db, organization_id=self.organization_id, user_id=user_id
+            ctx = await PrincipalService(db).for_member(
+                organization_id=self.organization_id, user_id=user_id
             )
-            if member is None:
+            if ctx is None:
                 return False
-            ctx = AuthContext(
-                user_id=user_id, organization_id=self.organization_id, role=member.role
-            )
             return await resolve_access(db, ctx, row, Perm.SECRETS_VIEW, resource_type=SECRET)
 
     async def assert_current(self) -> None:

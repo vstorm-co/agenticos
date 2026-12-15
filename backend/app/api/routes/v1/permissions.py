@@ -21,6 +21,7 @@ from app.schemas.permissions import (
     RoleDefinition,
 )
 from app.services.api_key import KeyCaller
+from app.services.authz import PrincipalService
 
 router = APIRouter(dependencies=[PUBLIC])
 
@@ -53,7 +54,7 @@ async def get_platform_context(request: Request, ctx: Auth) -> Any:
             if ctx.key_scopes is not None
             else None
         ),
-        deployment_admin=ctx.is_app_admin,
+        deployment_admin=PrincipalService.app_admin_bypass_for(ctx),
         features=[
             "dependency_setup",
             "quality_lifecycle",
@@ -79,7 +80,9 @@ async def get_my_permissions(ctx: Auth, api_keys: ApiKeySvc) -> Any:
         is_app_admin=ctx.is_app_admin,
         permissions=[
             PermissionEntry(permission=perm.value, scope=scope.value)
-            for perm, scope in sorted(ctx.permissions.items(), key=lambda kv: kv[0].value)
+            for perm, scope in sorted(
+                PrincipalService.effective_permissions(ctx).items(), key=lambda kv: kv[0].value
+            )
         ],
         run_agent_id=await api_keys.run_agent_id(ctx),
     )

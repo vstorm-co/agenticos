@@ -43,6 +43,7 @@ from app.repositories import (
 )
 from app.schemas.discord_role_mapping import DiscordRoleMappingCreate
 from app.services import rate_limit
+from app.services.authz import PrincipalService
 from app.services.channel_bot import unseal_bot_token
 from app.services.channels.discord_protocol import Server
 from app.services.channels.discord_roles import PLATFORM, discord_adapter
@@ -60,7 +61,7 @@ class DiscordRoleMappingService:
 
     async def _bot(self, ctx: AuthContext, bot_id: UUID) -> ChannelBot:
         """One of the organization's Discord bots, for somebody who may manage who is in groups."""
-        if not ctx.has(Perm.MEMBERS_MANAGE):
+        if not PrincipalService.holds(ctx, Perm.MEMBERS_MANAGE):
             raise AuthorizationError(message="You cannot manage Discord role mappings here")
         bot = await channel_bot_repo.get_for_org(
             self.db, bot_id, organization_id=ctx.organization_id
@@ -83,7 +84,7 @@ class DiscordRoleMappingService:
         """
         if role is None:
             return
-        if not ctx.has(Perm.ROLES_MANAGE):
+        if not PrincipalService.holds(ctx, Perm.ROLES_MANAGE):
             raise AuthorizationError(message="You cannot assign roles in this organization")
         if role not in assignable_roles(ctx.role):
             raise AuthorizationError(

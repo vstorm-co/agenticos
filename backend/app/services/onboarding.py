@@ -38,6 +38,7 @@ from app.schemas.onboarding import (
 )
 from app.services.agent_defaults import STARTER
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz import PrincipalService
 from app.services.model_profile import ModelProfileService, choosable_for_others
 from app.services.shipped_agents import ShippedAgentService
 
@@ -79,7 +80,7 @@ class OnboardingService:
         setup_agent = await self._setup_agent(ctx) if not agents else None
         starter_ready = (
             setup_agent is not None
-            and not ctx.has(Perm.CONNECTIONS_MANAGE)
+            and not PrincipalService.holds(ctx, Perm.CONNECTIONS_MANAGE)
             and policy.hide_models
             and policy.default_model_profile_id is not None
             and (setup_agent.shipped_template or {}).get("key") == STARTER
@@ -131,8 +132,9 @@ class OnboardingService:
             current_step=None if completed else member.onboarding_current_step,
             updated_at=member.onboarding_updated_at,
             snoozed_until=snoozed_until,
-            can_prepare=ctx.has(Perm.AGENTS_EDIT) and ctx.has(Perm.AGENTS_PUBLISH),
-            can_configure_model=ctx.has(Perm.CONNECTIONS_MANAGE),
+            can_prepare=PrincipalService.holds(ctx, Perm.AGENTS_EDIT)
+            and PrincipalService.holds(ctx, Perm.AGENTS_PUBLISH),
+            can_configure_model=PrincipalService.holds(ctx, Perm.CONNECTIONS_MANAGE),
             support_email=owner.email if owner is not None else None,
             agents=agents,
             hide_member_models=policy.hide_models,
@@ -242,7 +244,11 @@ class OnboardingService:
         scopes: list[OnboardingScopeRead] = []
         for scope, applicable, row in (
             ("deployment", session and fresh.is_app_admin, deployment),
-            ("organization", session and fresh.has(Perm.ORG_SETTINGS), organization),
+            (
+                "organization",
+                session and PrincipalService.holds(fresh, Perm.ORG_SETTINGS),
+                organization,
+            ),
         ):
             scopes.append(
                 OnboardingScopeRead(
@@ -309,7 +315,7 @@ class OnboardingService:
                 self.db
             )
         else:
-            if not fresh.has(Perm.ORG_SETTINGS):
+            if not PrincipalService.holds(fresh, Perm.ORG_SETTINGS):
                 raise AuthorizationError(
                     message="Organization setup requires org:settings", details={}
                 )
@@ -335,7 +341,7 @@ class OnboardingService:
         if not current_person.is_active or (
             not current.is_app_admin
             if scope == "deployment"
-            else not current.has(Perm.ORG_SETTINGS)
+            else not PrincipalService.holds(current, Perm.ORG_SETTINGS)
         ):
             raise AuthorizationError(
                 message="Shared setup authority changed; reload before continuing", details={}
@@ -352,7 +358,10 @@ class OnboardingService:
 
     async def member_chat_model(self, ctx: AuthContext, agent: Agent) -> UUID | None:
         """A centrally chosen model for the model-independent starter in member chat."""
-        if ctx.has(Perm.CONNECTIONS_MANAGE) or (agent.shipped_template or {}).get("key") != STARTER:
+        if (
+            PrincipalService.holds(ctx, Perm.CONNECTIONS_MANAGE)
+            or (agent.shipped_template or {}).get("key") != STARTER
+        ):
             return None
         org = await organization_repo.get_by_id(self.db, ctx.organization_id)
         if org is None or org.member_setup is None:
@@ -401,24 +410,15 @@ class OnboardingService:
     async def preview_member(self, ctx: AuthContext, user_id: UUID) -> MemberStartRead:
         """Check a current teammate without impersonation or disclosing their private resources."""
         await self._member(ctx)
-        if not ctx.has(Perm.MEMBERS_MANAGE):
+        if not PrincipalService.holds(ctx, Perm.MEMBERS_MANAGE):
             raise AuthorizationError(
                 message="Only a member manager can preview team readiness", details={}
             )
-        target = await member_repo.get_active(
-            self.db, organization_id=ctx.organization_id, user_id=user_id
+        member_ctx = await PrincipalService(self.db).for_member(
+            organization_id=ctx.organization_id, user_id=user_id
         )
-        if target is None:
+        if member_ctx is None:
             raise NotFoundError(message="Member not found", details={})
-        user = await user_repo.get_by_id(self.db, user_id)
-        if user is None:
-            raise NotFoundError(message="Member not found", details={})
-        member_ctx = AuthContext(
-            user_id=user_id,
-            organization_id=ctx.organization_id,
-            role=target.role,
-            is_app_admin=user.is_app_admin,
-        )
         mine = {agent.id for agent in await self._agents(ctx)}
         theirs = {agent.id for agent in await self._agents(member_ctx)}
         return MemberStartRead(has_common_agent=bool(mine & theirs))
@@ -439,7 +439,9 @@ class OnboardingService:
         and scope validation.
         """
         await self._member(ctx)
-        if not ctx.has(Perm.AGENTS_EDIT) or not ctx.has(Perm.AGENTS_PUBLISH):
+        if not PrincipalService.holds(ctx, Perm.AGENTS_EDIT) or not PrincipalService.holds(
+            ctx, Perm.AGENTS_PUBLISH
+        ):
             raise AuthorizationError(
                 message="You cannot prepare an agent for this organization", details={}
             )

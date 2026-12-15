@@ -382,7 +382,7 @@ async def test_conversation_updates_require_current_private_access_and_a_console
         actor_user_id=world.user.id,
         actor_name=None,
     )
-    assert not ctx.has(Perm.RUNS_VIEW)
+    assert not PrincipalService.holds(ctx, Perm.RUNS_VIEW)
     assert await change_feed.visible(db, ctx, event)
     assert not await change_feed.visible(db, replace(ctx, api_key_id=uuid4()), event)
     assert not await change_feed.visible(

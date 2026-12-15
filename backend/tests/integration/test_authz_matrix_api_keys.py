@@ -645,7 +645,9 @@ async def _(w: World) -> Outcome:
 @case("M-KEY-062")
 async def _(w: World) -> Outcome:
     ctx = await w.setup_ctx("P-VIEWER")
-    assert not ctx.has(Perm.AGENTS_RUN), "a Viewer is expected to lack agents:run"
+    assert not PrincipalService.holds(ctx, Perm.AGENTS_RUN), (
+        "a Viewer is expected to lack agents:run"
+    )
     return await outcome(lambda: w.call("P-VIEWER", "GET", "/users/me/preferences"))
 
 

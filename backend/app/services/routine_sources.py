@@ -64,6 +64,7 @@ from app.services.access import (
     accessible_ids,
 )
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz import PrincipalService
 from app.services.collection_access import readable_kb
 from app.services.mcp_connection import reviewed_personal_sources
 from app.services.project import ProjectService
@@ -1432,7 +1433,7 @@ async def trust_blocked(
     """Why this routine may not trust its agent, as `ctx` (its creator) would run it."""
     if trigger.trigger_type != "schedule":
         return "event"
-    if not ctx.has(Perm.APPROVALS_DECIDE):
+    if not PrincipalService.holds(ctx, Perm.APPROVALS_DECIDE):
         return "permission"
     organization = await organization_repo.get_by_id(db, ctx.organization_id)
     if organization is None or not organization.routines_may_trust_agent:

@@ -24,7 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.exceptions import AppException
-from app.core.permissions import ROLE_PERMS, AuthContext, Perm
+from app.core.permissions import ROLE_PERMS, Perm
 from app.db.models.notification import (
     CHAT_NOTIFICATION_CHANNELS,
     NOTIFICATION_OUTER_RETENTION_DAYS,
@@ -39,6 +39,7 @@ from app.repositories import member as member_repo
 from app.repositories import notification as notification_repo
 from app.repositories import outcome as outcome_repo
 from app.repositories import user as user_repo
+from app.services.authz import PrincipalService
 from app.services.channels.notification_send import NotificationRateLimited
 from app.services.deployment_settings import DeploymentSettingsService
 from app.services.email.service import EmailKey, get_email_service
@@ -230,11 +231,10 @@ class NotificationDeliveryService:
         # is a placeholder when the notification itself is deployment-wide
         # (`gate_for` never reads it for the branches reachable with a null
         # notification org - `is_app_admin`/`role` alone decide those).
-        ctx = AuthContext(
-            user_id=recipient.id,
+        ctx = PrincipalService(self.db).for_notification_visibility(
+            recipient=recipient,
             organization_id=notification.organization_id or uuid.UUID(int=0),
             role=role or "",
-            is_app_admin=recipient.is_app_admin,
         )
         gate = await self._center.gate_for(ctx, notification)
         if not gate.visible:

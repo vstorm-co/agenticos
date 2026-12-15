@@ -295,7 +295,7 @@ class InvitationService:
         skip: int = 0,
         limit: int = 100,
     ):
-        if not ctx.has(Perm.MEMBERS_MANAGE):
+        if not PrincipalService.holds(ctx, Perm.MEMBERS_MANAGE):
             raise AuthorizationError(message="Only Owner or Admin can view invitations")
 
         return await invitation_repo.list_for_org(
@@ -524,7 +524,7 @@ class InvitationService:
         if not invite or invite.organization_id != organization_id:
             raise NotFoundError(message="Invitation not found")
 
-        if not ctx.has(Perm.MEMBERS_MANAGE):
+        if not PrincipalService.holds(ctx, Perm.MEMBERS_MANAGE):
             raise AuthorizationError(message="Only Owner or Admin can revoke invitations")
 
         if invite.status != InvitationStatus.PENDING.value:

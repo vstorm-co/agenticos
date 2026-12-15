@@ -2562,7 +2562,8 @@ class ArtifactService:
             may_confirm=confirms,
             may_withdraw=can_edit and as_themselves(ctx),
             may_enable_auto_consent=owner and as_themselves(ctx),
-            may_disable_auto_consent=owner or ctx.scope_for(Perm.ARTIFACTS_EDIT) is Scope.ALL,
+            may_disable_auto_consent=owner
+            or PrincipalService.scope_for(ctx, Perm.ARTIFACTS_EDIT) is Scope.ALL,
         )
 
     @staticmethod
@@ -2652,7 +2653,7 @@ class ArtifactService:
             shared_ids=grant_ids,
             shared_with_me=shared_with_me,
             include_archived=include_archived,
-            edit_scope=ctx.scope_for(Perm.ARTIFACTS_EDIT),
+            edit_scope=PrincipalService.scope_for(ctx, Perm.ARTIFACTS_EDIT),
             edit_ids=edit_ids,
             search=search,
             agent_id=agent_id,
@@ -3495,7 +3496,9 @@ class ArtifactService:
                 message="Only the page's owner, signed in as themselves, can turn this on.",
                 details={"artifact_id": artifact.id},
             )
-        if not data.enabled and not (owner or ctx.scope_for(Perm.ARTIFACTS_EDIT) is Scope.ALL):
+        if not data.enabled and not (
+            owner or PrincipalService.scope_for(ctx, Perm.ARTIFACTS_EDIT) is Scope.ALL
+        ):
             raise AuthorizationError(
                 message="Only the page's owner or an admin can turn this off.",
                 details={"artifact_id": artifact.id},

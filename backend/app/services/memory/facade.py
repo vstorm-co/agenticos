@@ -60,6 +60,7 @@ from app.schemas.memory import (
     MemoryNoteRead,
 )
 from app.services.access import AGENT, resolve_access
+from app.services.authz import PrincipalService
 from app.services.dataset import DatasetService
 from app.services.memory import _claims
 
@@ -289,7 +290,7 @@ class MemoryService:
         - and no content, because an audit entry holding what it looked at is a
         second copy of the thing being protected.
         """
-        if not ctx.is_app_admin:
+        if not PrincipalService.app_admin_bypass_for(ctx):
             raise AuthorizationError(
                 message="Only a deployment administrator may read another person's memory"
             )
@@ -490,7 +491,7 @@ class MemoryService:
         somebody who may edit one agent should not thereby be able to reach into
         what every other agent learned about a colleague.
         """
-        if ctx.user_id != user_id and not ctx.has(Perm.MEMBERS_MANAGE):
+        if ctx.user_id != user_id and not PrincipalService.holds(ctx, Perm.MEMBERS_MANAGE):
             raise AuthorizationError(message="You may only erase your own memory")
         await hold_subject(self.db, LockScope.PERSONAL_DATA_PER_USER, user_id)
         owner_key = person_owner_key(user_id)

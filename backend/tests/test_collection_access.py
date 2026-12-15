@@ -34,6 +34,7 @@ from app.repositories import collection_teardown_repo, rag_document_repo
 from app.repositories.knowledge_base import choose_for_collection
 from app.repositories.rag_document import CollectionScope
 from app.repositories.sync_log import SyncLogScope
+from app.services.authz import PrincipalService
 from app.services.collection_access import (
     _CLAIM_WAIT_MS,
     CollectionAccessService,
@@ -1562,7 +1563,7 @@ async def test_org_integration_mutations_do_not_bypass_personal_base_access(
     from app.main import app
 
     ctx = _ctx(role=OrgRoleName.BUILDER.value)
-    assert ctx.has(Perm.CONNECTIONS_MANAGE)
+    assert PrincipalService.holds(ctx, Perm.CONNECTIONS_MANAGE)
     base = _kb("private-source", scope=KBScope.PERSONAL, owner_user_id=STRANGER)
     source = _source(organization_id=HOME_ORG, knowledge_base=base)
     rows.collections, rows.sources = [base], [source]

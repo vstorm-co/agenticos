@@ -73,6 +73,7 @@ from app.schemas.workflow import (
     WorkflowVersionRestore,
 )
 from app.services.access import TABLE, WORKFLOW, resolve_access, visible_resource_ids
+from app.services.authz import PrincipalService
 from app.services.file_storage import delete_files_best_effort
 from app.services.mcp_connection import McpConnectionService
 from app.services.monetary import MonetaryService
@@ -472,14 +473,14 @@ class WorkflowRegistryService:
             AuthorizationError: The caller lacks `workflows:create`.
             AlreadyExistsError: The handle and every numbered variant are taken.
         """
-        if not ctx.has(Perm.WORKFLOWS_CREATE):
+        if not PrincipalService.holds(ctx, Perm.WORKFLOWS_CREATE):
             raise AuthorizationError(
                 message="You cannot create workflows",
                 details={"required": [Perm.WORKFLOWS_CREATE.value]},
             )
         if data.template_id in ("publicApi", "markdownNotes"):
             required = {Perm.TABLES_CREATE, Perm.TABLES_VIEW, Perm.TABLES_EDIT}
-            if not all(ctx.has(permission) for permission in required):
+            if not all(PrincipalService.holds(ctx, permission) for permission in required):
                 raise AuthorizationError(
                     message="This template needs permission to create and edit tables",
                     details={"required": sorted(permission.value for permission in required)},
@@ -529,7 +530,7 @@ class WorkflowRegistryService:
         self, ctx: AuthContext, data: WorkflowPreparationCreate
     ) -> WorkflowPreparationRead:
         """Create reviewed resources atomically; no execution or publication."""
-        if not ctx.has(Perm.WORKFLOWS_EDIT):
+        if not PrincipalService.holds(ctx, Perm.WORKFLOWS_EDIT):
             raise AuthorizationError(message="Preparing a workflow requires workflows:edit")
         async with self.db.begin_nested():
             table = None

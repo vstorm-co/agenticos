@@ -40,7 +40,6 @@ from app.repositories import (
     channel_identity_repo,
     channel_link_request_repo,
     channel_session_repo,
-    member_repo,
     message_rating_repo,
     oidc_username_repo,
     user_repo,
@@ -510,17 +509,8 @@ class ChannelLinkService:
         reaches whichever organizations they belong to - not the one whose
         header happened to be on the request.
         """
-        membership = await member_repo.get(
-            self.db, organization_id=organization_id, user_id=user_id
-        )
-        if membership is None:
-            return None
-        user = await user_repo.get_by_id(self.db, user_id)
-        return PrincipalService._context(
-            user_id=user_id,
-            organization_id=organization_id,
-            role=membership.role,
-            app_admin=user.is_app_admin if user is not None else False,
+        return await PrincipalService(self.db).for_member(
+            organization_id=organization_id, user_id=user_id
         )
 
     async def _visible_agents(self, ctx: AuthContext, bot_id: UUID) -> list[LinkedAgent]:

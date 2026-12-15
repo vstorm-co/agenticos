@@ -373,7 +373,6 @@ from app.repositories import (
     intercepted_tool_call_repo,
     knowledge_base_repo,
     knowledge_gap_repo,
-    member_repo,
     message_rating_repo,
     organization_repo,
     run_manifest_repo,
@@ -417,6 +416,7 @@ from app.services.attachments import (
     find_earlier_attachments,
     restore_earlier_attachments,
 )
+from app.services.authz import PrincipalService
 from app.services.channel_link import mcp_servers_link
 from app.services.channels.attachments import (
     ChannelFileBudget,
@@ -484,6 +484,7 @@ from app.services.personal_model_policy import (
     personal_delegate_problem,
     require_personal_model_run,
 )
+from app.services.personal_policy import delegates_personal_mcp_for
 from app.services.project import ProjectService
 from app.services.rag.filters import bind_collection, can_union
 from app.services.rag.overlay import with_overlay
@@ -4055,7 +4056,9 @@ def _key_may_continue(ctx: AuthContext, run: AgentRun) -> bool:
     running tools in their name. So a key needs `agents:run`, as starting the run did,
     and the run must be one a key started: see :func:`started_by_a_person`.
     """
-    return ctx.api_key_id is None or (ctx.has(Perm.AGENTS_RUN) and not started_by_a_person(run))
+    return ctx.api_key_id is None or (
+        PrincipalService.holds(ctx, Perm.AGENTS_RUN) and not started_by_a_person(run)
+    )
 
 
 def started_by_a_person(run: AgentRun) -> bool:
@@ -4235,16 +4238,15 @@ class AgentRunnerService:
                 return own
             narrowed = ceiling if ctx.key_scopes is None else ceiling & ctx.key_scopes
             return replace(own, key_scopes=narrowed)
-        membership = await member_repo.get_active(
-            self.db, organization_id=ctx.organization_id, user_id=existing_run.user_id
+        # Deferred resume: for_deferred_member (execution=job) so app_admin_bypass
+        # does not apply; account admin stays a fact (F-646 / M6).
+        resumed = await PrincipalService(self.db).for_deferred_member(
+            organization_id=ctx.organization_id, user_id=existing_run.user_id
         )
-        if membership is None:
+        if resumed is None:
             return None
-        # Deferred resume: member role only, never the app admin bypass (F-646).
-        return AuthContext(
-            user_id=existing_run.user_id,
-            organization_id=ctx.organization_id,
-            role=membership.role,
+        return replace(
+            resumed,
             subject_is_publisher_fallback=existing_run.initiated_by_publisher_fallback,
             key_scopes=ceiling,
         )
@@ -4572,7 +4574,7 @@ class AgentRunnerService:
         if (
             surface is RunSurface.WEB
             and spec.model_profile_id is not None
-            and not ctx.has(Perm.CONNECTIONS_MANAGE)
+            and not PrincipalService.holds(ctx, Perm.CONNECTIONS_MANAGE)
         ):
             model_profile_id = None
         new_run = _NewRunRow()
@@ -4752,7 +4754,7 @@ class AgentRunnerService:
                 message="Approvals can only be waived from a chat session.",
                 details={"surface": surface.value},
             )
-        if not ctx.has(Perm.APPROVALS_DECIDE):
+        if not PrincipalService.holds(ctx, Perm.APPROVALS_DECIDE):
             raise AuthorizationError(
                 message="You may not waive approvals; ask somebody who can decide them.",
                 details={"permission": Perm.APPROVALS_DECIDE.value},
@@ -5286,7 +5288,7 @@ class AgentRunnerService:
             else None
         )
         personal_mcp = None
-        if existing_run is None and surface is RunSurface.API and ctx.may_delegate_personal_mcp:
+        if existing_run is None and surface is RunSurface.API and delegates_personal_mcp_for(ctx):
             personal_mcp_key_id = ctx.api_key_id
         if personal_mcp_key_id is not None:
             person = owner_user_id or ctx.user_id
@@ -5295,7 +5297,10 @@ class AgentRunnerService:
                 or person is None
                 or subject_is_publisher_fallback
                 or current_impersonator() is not None
-                or (existing_run is None and not ctx.key_allows(Perm.MCP_PERSONAL_USE))
+                or (
+                    existing_run is None
+                    and not PrincipalService.key_allows(ctx, Perm.MCP_PERSONAL_USE)
+                )
             ):
                 raise AuthorizationError(message="This run cannot use delegated personal MCP")
             personal_mcp = _PersonalMcpDelegation(
@@ -8979,7 +8984,7 @@ class AgentRunnerService:
         """
         if (
             for_decision
-            and not ctx.has(Perm.APPROVALS_DECIDE)
+            and not PrincipalService.holds(ctx, Perm.APPROVALS_DECIDE)
             and not answers_for(ctx, run.user_id)
         ):
             raise AuthorizationError(
@@ -9550,7 +9555,7 @@ class AgentRunnerService:
                 run.user_id == ctx.user_id
                 or (
                     run.status == RunStatus.AWAITING_APPROVAL.value
-                    and ctx.has(Perm.APPROVALS_DECIDE)
+                    and PrincipalService.holds(ctx, Perm.APPROVALS_DECIDE)
                 )
             )
         )
@@ -9572,7 +9577,7 @@ class AgentRunnerService:
         )
         if run is None:
             raise NotFoundError(message="Run not found", details={"run_id": run_id})
-        decider = ctx.has(Perm.APPROVALS_DECIDE) and run.status in (
+        decider = PrincipalService.holds(ctx, Perm.APPROVALS_DECIDE) and run.status in (
             RunStatus.AWAITING_APPROVAL.value,
             RunStatus.CANCELLED.value,
         )
@@ -10592,7 +10597,7 @@ class AgentRunnerService:
         self, ctx: AuthContext, run_ids: Sequence[UUID]
     ) -> dict[UUID, ChatAskerRead]:
         """The channel account that asked, without attributing it to the publisher."""
-        if not ctx.has(Perm.RUNS_VIEW):
+        if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             raise AuthorizationError(
                 message="Insufficient permissions", details={"required": [Perm.RUNS_VIEW.value]}
             )
@@ -10804,7 +10809,7 @@ class AgentRunnerService:
         run = await agent_run_repo.get_run(self.db, run_id, organization_id=ctx.organization_id)
         if run is None:
             raise NotFoundError(message="Run not found", details={"run_id": str(run_id)})
-        if not ctx.has(Perm.RUNS_VIEW):
+        if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             raise AuthorizationError(
                 message="Insufficient permissions",
                 details={"required": [Perm.RUNS_VIEW.value], "run_id": str(run_id)},
@@ -10866,7 +10871,7 @@ class AgentRunnerService:
         run = await agent_run_repo.get_run(self.db, run_id, organization_id=ctx.organization_id)
         if run is None:
             raise NotFoundError(message="Run not found", details={"run_id": str(run_id)})
-        if not ctx.has(Perm.RUNS_VIEW):
+        if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             raise AuthorizationError(
                 message="Insufficient permissions",
                 details={"required": [Perm.RUNS_VIEW.value], "run_id": str(run_id)},
@@ -10916,7 +10921,7 @@ class AgentRunnerService:
         run = await agent_run_repo.get_run(self.db, run_id, organization_id=ctx.organization_id)
         if run is None:
             raise NotFoundError(message="Run not found", details={"run_id": str(run_id)})
-        if not ctx.has(Perm.RUNS_VIEW):
+        if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             raise AuthorizationError(
                 message="Insufficient permissions",
                 details={"required": [Perm.RUNS_VIEW.value], "run_id": str(run_id)},
@@ -10930,7 +10935,8 @@ class AgentRunnerService:
         configuration_allowed = (
             await self.registry.may_view_configuration(ctx, agent)
             if agent is not None
-            else ctx.user_id is not None and ctx.scope_for(Perm.AGENTS_CONFIGURATION) is Scope.ALL
+            else ctx.user_id is not None
+            and PrincipalService.scope_for(ctx, Perm.AGENTS_CONFIGURATION) is Scope.ALL
         )
         if not configuration_allowed:
             return RunManifest(
@@ -10986,7 +10992,7 @@ class AgentRunnerService:
         and their prompts carry a dataset's name, guidance and knowledge. A run records
         no dataset, so reading any of it needs view access to every dataset.
         """
-        if ctx.scope_for(Perm.DATASETS_VIEW) is Scope.ALL:
+        if PrincipalService.scope_for(ctx, Perm.DATASETS_VIEW) is Scope.ALL:
             return {}
         sent: dict[str, Any] = {"messages": [], "transcript": [], "code_runs": [], "reviews": []}
         agent = await agent_repo.get(self.db, run.agent_id, organization_id=ctx.organization_id)

@@ -22,6 +22,7 @@ from app.schemas.organization import (
     OrganizationMemberUpdate,
     TransferOwnershipRequest,
 )
+from app.services.authz import PrincipalService
 from app.services.impersonation import current_impersonation
 
 router = APIRouter(dependencies=[PUBLIC])
@@ -44,7 +45,7 @@ async def list_members(
         ctx,
         skip=skip,
         limit=limit,
-        include_mfa=ctx.key_scopes is None and ctx.has(Perm.ORG_SETTINGS),
+        include_mfa=ctx.key_scopes is None and PrincipalService.holds(ctx, Perm.ORG_SETTINGS),
     )
     items = [
         OrganizationMemberRead(

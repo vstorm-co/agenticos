@@ -82,11 +82,14 @@ class PersonalCodingSessionFactory:
         if row is None or not row.enabled or row.generation != generation:
             return False
         if self.project_id is not None:
-            fresh = AuthContext(
-                user_id=self.ctx.user_id,
+            from app.services.authz import PrincipalService
+
+            fresh = await PrincipalService(db).for_member(
                 organization_id=self.ctx.organization_id,
-                role=membership.role,
+                user_id=account_owner(self.ctx),
             )
+            if fresh is None:
+                return False
             try:
                 await project_for_workspace(db, fresh, self.project_id)
             except NotFoundError, AuthorizationError:

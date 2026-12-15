@@ -1823,7 +1823,7 @@ class SkillImprovementService:
             edits_skill=await resolve_access(
                 self.db, ctx, line.skill, Perm.SKILLS_EDIT, resource_type=SKILL
             ),
-            views_runs=ctx.has(Perm.RUNS_VIEW),
+            views_runs=PrincipalService.holds(ctx, Perm.RUNS_VIEW),
         )
         moved = rules.checked(
             stage,
@@ -3065,7 +3065,7 @@ class SkillImprovementService:
         }
         people = (
             await user_repo.get_many(self.db, list(set(actors.values())))
-            if ctx.has(Perm.MEMBERS_VIEW)
+            if PrincipalService.holds(ctx, Perm.MEMBERS_VIEW)
             else {}
         )
         timeline: list[ImprovementEvent] = []
@@ -3108,7 +3108,7 @@ class SkillImprovementService:
         An eval answer quotes a dataset's question, and a run does not record which
         dataset it answered.
         """
-        if ctx.scope_for(Perm.DATASETS_VIEW) is Scope.ALL:
+        if PrincipalService.scope_for(ctx, Perm.DATASETS_VIEW) is Scope.ALL:
             return run_ids
         return run_ids - await agent_run_repo.eval_answers(
             self.db, list(run_ids), organization_id=ctx.organization_id
@@ -3409,11 +3409,13 @@ class SkillImprovementService:
 
     @staticmethod
     def _may_discard(ctx: AuthContext, run: SkillImprovementRun) -> bool:
-        return ctx.user_id == run.created_by_user_id or ctx.has(Perm.ORG_SETTINGS)
+        return ctx.user_id == run.created_by_user_id or PrincipalService.holds(
+            ctx, Perm.ORG_SETTINGS
+        )
 
     @staticmethod
     def _require_runs_view(ctx: AuthContext) -> None:
-        if not ctx.has(Perm.RUNS_VIEW):
+        if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             raise AuthorizationError(
                 message="A skill session reads runs, which needs runs:view",
                 details={"permission": Perm.RUNS_VIEW.value},

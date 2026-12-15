@@ -171,7 +171,7 @@ async def _may_write_wide(
     if member is None:
         raise ShareRefused("Nobody who may change this is behind the run.")
     if scope_key.startswith(ORGANIZATION_PREFIX):
-        if member.scope_for(Perm.CONTEXT_EDIT) != Scope.ALL:
+        if PrincipalService.scope_for(member, Perm.CONTEXT_EDIT) != Scope.ALL:
             raise ShareRefused("Changing what the whole organization reads needs context:edit.")
         return
     project = await db.get(Project, UUID(scope_key.removeprefix(PROJECT_PREFIX)))

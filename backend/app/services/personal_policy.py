@@ -10,6 +10,7 @@ from uuid import UUID
 
 from app.core.audit import current_impersonator
 from app.core.permissions import AuthContext, Perm, Scope
+from app.services.authz.principals import PrincipalService
 
 
 def in_person(
@@ -147,7 +148,7 @@ def in_person_for(ctx: AuthContext) -> bool:
         api_key_id=ctx.api_key_id,
         key_scopes=ctx.key_scopes,
         key_internal=ctx.key_internal,
-        holds_personal_consent=ctx.has(Perm.PERSONAL_CONSENT),
+        holds_personal_consent=PrincipalService.holds(ctx, Perm.PERSONAL_CONSENT),
     )
 
 
@@ -173,8 +174,8 @@ def delegates_personal_mcp_for(ctx: AuthContext) -> bool:
         fired_as_creator=ctx.fired_as_creator,
         routine_id=ctx.routine_id,
         source_conversation_id=ctx.source_conversation_id,
-        holds_mcp_personal_use=ctx.has(Perm.MCP_PERSONAL_USE),
-        key_allows_agents_run=ctx.key_allows(Perm.AGENTS_RUN),
+        holds_mcp_personal_use=PrincipalService.holds(ctx, Perm.MCP_PERSONAL_USE),
+        key_allows_agents_run=PrincipalService.key_allows(ctx, Perm.AGENTS_RUN),
     )
 
 
@@ -208,5 +209,5 @@ def may_confirm_page_data_for(ctx: AuthContext, *, owner_user_id: UUID | None) -
         as_themselves=as_themselves(ctx),
         user_id=ctx.user_id,
         owner_user_id=owner_user_id,
-        artifacts_edit_scope=ctx.scope_for(Perm.ARTIFACTS_EDIT),
+        artifacts_edit_scope=PrincipalService.scope_for(ctx, Perm.ARTIFACTS_EDIT),
     )

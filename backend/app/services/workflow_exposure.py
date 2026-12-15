@@ -619,7 +619,7 @@ class WorkflowExposureService:
         """
         node = WorkflowGraph.model_validate(version.graph).node_by_id[node_id]
         mailbox = OutlookTriggerConfig.model_validate(node.config).mailbox
-        if not mailbox or ctx.has(Perm.MCP_MANAGE):
+        if not mailbox or PrincipalService.holds(ctx, Perm.MCP_MANAGE):
             return
         message = "Reading a shared mailbox needs mcp:manage, the permission to manage connections"
         raise AuthorizationError(
@@ -1844,10 +1844,12 @@ class WorkflowExposureService:
         self, ctx: AuthContext, exposure: WorkflowExposure, version: WorkflowVersion
     ) -> bool:
         if exposure.adapter == ExposureAdapter.CHANNEL.value:
-            return ctx.has(Perm.CHANNELS_MANAGE)
+            return PrincipalService.holds(ctx, Perm.CHANNELS_MANAGE)
         if exposure.adapter == ExposureAdapter.OUTLOOK.value:
             config = self._mail_config(exposure, version, OutlookTriggerConfig, source="outlook")
-            return config is None or not config.mailbox or ctx.has(Perm.MCP_MANAGE)
+            return (
+                config is None or not config.mailbox or PrincipalService.holds(ctx, Perm.MCP_MANAGE)
+            )
         return True
 
     async def _last_run_live(self, exposure: WorkflowExposure) -> bool:

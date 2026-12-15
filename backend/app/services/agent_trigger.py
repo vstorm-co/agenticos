@@ -445,7 +445,7 @@ def _guard_shared_mailbox(
     if event_source == EventSource.MICROSOFT_FILES.value:
         site = str(config.get("site_url") or "").strip().rstrip("/").casefold()
         previous = str((before or {}).get("site_url") or "").strip().rstrip("/").casefold()
-        if site and site != previous and not ctx.has(Perm.MCP_MANAGE):
+        if site and site != previous and not PrincipalService.holds(ctx, Perm.MCP_MANAGE):
             message = "Choosing a SharePoint site needs the permission to manage connections"
             raise AuthorizationError(
                 message=message, details=field_details("event_config.site_url", message)
@@ -456,7 +456,7 @@ def _guard_shared_mailbox(
     mailbox = str(config.get("mailbox") or "").casefold()
     if not mailbox or mailbox == str((before or {}).get("mailbox") or "").casefold():
         return
-    if not ctx.has(Perm.MCP_MANAGE):
+    if not PrincipalService.holds(ctx, Perm.MCP_MANAGE):
         message = "Reading a shared mailbox needs the permission to manage connections"
         raise AuthorizationError(
             message=message, details=field_details("event_config.mailbox", message)

@@ -57,6 +57,7 @@ from app.schemas.service_connection import (
     ServiceConnectionUpdate,
 )
 from app.services.access import SECRET, resolve_access
+from app.services.authz import PrincipalService
 from app.services.embedding_probe_token import ProbeBinding, ProbePurpose, read_probe_token
 from app.services.embedding_resolution import identify_connection, public_address
 from app.services.rag import docling, embedding_providers
@@ -510,7 +511,7 @@ class ServiceConnectionService:
         """A row this caller may change: the organization's own, or the
         deployment's for its administrator. A visible row is not an editable one."""
         row = await self.get_visible(ctx, service_id, for_update=for_update)
-        if row.organization_id is None and not ctx.is_app_admin:
+        if row.organization_id is None and not PrincipalService.app_admin_bypass_for(ctx):
             raise AuthorizationError(
                 message="Only the deployment's administrator can change a deployment-wide service",
                 details={"service_id": service_id},
@@ -521,7 +522,7 @@ class ServiceConnectionService:
     def _owner_for(ctx: AuthContext, *, deployment_wide: bool) -> UUID | None:
         if not deployment_wide:
             return ctx.organization_id
-        if not ctx.is_app_admin:
+        if not PrincipalService.app_admin_bypass_for(ctx):
             raise AuthorizationError(
                 message="Only the deployment's administrator can register a deployment-wide service"
             )
@@ -557,7 +558,7 @@ def authorize_priced_connection_move(
 
 
 def _require_price_authority(ctx: AuthContext) -> None:
-    if not ctx.has(Perm.BUDGETS_MANAGE):
+    if not PrincipalService.holds(ctx, Perm.BUDGETS_MANAGE):
         raise AuthorizationError(
             message="Changing the price or endpoint of a priced connection requires budgets:manage",
             details={"permission": Perm.BUDGETS_MANAGE.value},

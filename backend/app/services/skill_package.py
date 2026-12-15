@@ -26,6 +26,7 @@ from app.core.skill_files import (
 from app.db.models.skill_version import SkillVersionSource
 from app.schemas.skill import SkillCreate
 from app.schemas.skill_package import SkillPackageApplied, SkillPackageFile, SkillPackagePreview
+from app.services.authz import PrincipalService
 from app.services.skill_library import split_frontmatter
 
 
@@ -204,7 +205,7 @@ class SkillPackageService:
     async def _parse(
         ctx: AuthContext, files: Sequence[tuple[str, bytes]], *, archive: bool
     ) -> SkillPackage:
-        if not ctx.has(Perm.SKILLS_EDIT):
+        if not PrincipalService.holds(ctx, Perm.SKILLS_EDIT):
             raise AuthorizationError(message="Creating a skill requires skills:edit")
         if archive:
             if len(files) != 1:

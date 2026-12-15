@@ -15,6 +15,7 @@ import pytest
 from app.core.exceptions import AuthorizationError, NotFoundError
 from app.core.memory_keys import person_owner_key
 from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.services.authz import PrincipalService
 from app.services.memory import MemoryService
 
 pytestmark = pytest.mark.anyio
@@ -79,7 +80,7 @@ class TestForgettingAPerson:
     async def test_a_member_manager_may_erase_a_colleague(self):
         service = _service()
         ctx = _ctx(ADMIN, role=OrgRoleName.ADMIN)
-        assert ctx.has(Perm.MEMBERS_MANAGE), "the fixture must actually hold it"
+        assert PrincipalService.holds(ctx, Perm.MEMBERS_MANAGE), "the fixture must actually hold it"
 
         with (
             patch(f"{REPO}.delete_for_person", new=AsyncMock(return_value=1)) as deleted,

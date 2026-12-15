@@ -1,13 +1,15 @@
 # AgenticOS – Centralizing Access Control: Analysis and Migration Plan
 
-Status: in progress · Date: 2026-12-03 · Updated: 2026-12-14 (M5 domain
-backlog complete on `worktree-authz-principals-m5`; M6 sequenced as reader /
-bypass unification then AuthContext↔Principal collapse) · Target repo:
+Status: in progress · Date: 2026-12-03 · Updated: 2026-12-14 (M6 started on
+`authz-centralization` from m5 tip: `PrincipalService.holds` /
+`app_admin_bypass_for`; `AuthContext.permissions` uses engine bypass;
+`require` + F-208 groups/directory/discord migrated) · Target repo:
 `agenticos` (backend: `backend/app`)
 
 M0–M3 are done. M4 (execution identities / `org:act` / F-106–F-108) is
 snapshotted as the m5 base; remaining M4 exit items stay on the m4 worktree.
-M5 domain backlog is complete; M6 is next (not cleanup-only — see §6 M6).
+M5 domain backlog is complete; **M6 in progress** on `authz-centralization`
+(reader + bypass unification, then AuthContext↔Principal collapse — §6 M6).
 
 All numbers below are approximate `grep` counts over `backend/app` (tests excluded),
 taken on 2026-12-03. They indicate scale, not exact totals. Re-check them before
@@ -911,6 +913,42 @@ shape (`subject_id`, `active_member_role`, `account_is_app_admin`, `execution`,
 `AuthContext`; make the request-scoped bag map 1:1 onto those facts (or become
 them), with `context_facts` as the bridge while both exist.
 
+**Started on `authz-centralization` (2026-12-14):**
+
+- `PrincipalService.holds` / `app_admin_bypass_for` bridge thin readers to engine
+  helpers; pass `execution=` for deferred contexts.
+- `AuthContext.permissions` / `has` / `scope_for` use `app_admin_bypass` via
+  `context_facts` (compatibility path while call sites migrate).
+- Migrated: `require` / `require_any` / `_refuse_missing`; F-208
+  `group.py`, `directory/mappings.py`, `discord_role_mapping.py`.
+- Wave 2: `onboarding`, `assistant`, `agent_registry`, `knowledge_base`,
+  `dataset`, `collection_access`, `authoring`, `improvement_pipeline`,
+  `agent_runner` → `PrincipalService.holds`.
+- Wave 3: remaining `*.has(Perm…)` plus `scope_for` / `key_allows` call sites
+  → `PrincipalService.holds` / `scope_for` / `key_allows` (engine helpers).
+  Policy modules imported by the engine use `authz.principals` (not the package)
+  to avoid import cycles; `access` lazy-imports `PrincipalService`.
+- Harness: `scripts/authz_m6_mutation_sweep.py` breaks `app_admin_bypass` /
+  `holds_permission`.
+- Phase 1 thin permission readers done (`has` / `scope_for` / `key_allows` →
+  engine bridges).
+- Phase 2: `AuthContext` carries account / `deployment_admin_granted` /
+  `execution` facts; `_context` no longer sets an effective bypass.
+  `context_facts` / `holds` / projections use those facts; policy readers use
+  `app_admin_bypass_for`.
+- **Phase 3 done:** decision methods removed from `AuthContext`
+  (`has` / `permissions` / `scope_for` / `key_allows` / `acts_in_person` /
+  `may_delegate_personal_mcp`). Call sites and tests use
+  `PrincipalService.holds` / `scope_for` / `key_allows` /
+  `effective_permissions` and `personal_policy` helpers.
+- **Phase 4 (construction allowlist):** guard test
+  `test_authz_construction_allowlist.py` + empty
+  `docs/plans/authz/m6/construction_allowlist.yaml`. Remaining hand-built sites
+  moved onto `for_provisioning_owner`, `for_deferred_member` (agent_runner
+  resume), `for_notification_visibility`, `for_channel_prompt_reader`, and
+  `AuthContext.anonymous` (project teardown). Exit still needs full M0 green,
+  `inventory --final`, and §9 Q5/Q7/Q2 carve-outs listed or closed.
+
 **Sequence (required order):**
 
 1. **Migrate remaining thin readers.** Move `ctx.has` / `permissions` /
@@ -938,13 +976,15 @@ them), with `context_facts` as the bridge while both exist.
 
 **Carve-outs (do not claim full §1 purity without them):**
 
+Listed in `docs/plans/authz/m6/carve_outs.yaml` (open until product closes them):
+
 - §9 question 5: early `org:act` / every data access through the engine.
 - §9 question 7: agent-tool live vs deferred bypass.
 - §9 question 2 limits: what deployment admin may read / modify / act-as.
 
 Until those land, holding an `AuthContext` may still mean "admitted", and some
-origins may still reconstruct authority the old way — document each carve-out
-in the inventory.
+origins may still reconstruct authority the old way — keep each carve-out listed
+here and in the inventory.
 
 **Harness:** rebuild variant contexts through the principal service; assert
 outcomes through the engine (not via `ctx.has`). Mutation sweep breaks

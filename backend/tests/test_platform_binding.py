@@ -12,6 +12,7 @@ from app.core.permissions import AuthContext, Perm
 from app.db.models.agent_run import AgentRun, RunSurface
 from app.services.agent_registry import AgentRegistryService
 from app.services.agent_runner import AgentRunnerService, _routine_source
+from app.services.authz import PrincipalService
 
 pytestmark = pytest.mark.anyio
 
@@ -114,7 +115,7 @@ class TestTheCredential:
             rebuilt = await runner._run_owner_context(CTX, run)
         assert rebuilt is not None
         assert rebuilt.key_scopes == frozenset({Perm.AGENTS_RUN})
-        assert not rebuilt.has(Perm.MEMBERS_MANAGE)
+        assert not PrincipalService.holds(rebuilt, Perm.MEMBERS_MANAGE)
 
         # The owner resuming it themselves stays under it too, and a key they
         # resume with narrows it further.

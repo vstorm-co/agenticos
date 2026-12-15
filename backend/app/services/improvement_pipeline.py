@@ -351,7 +351,7 @@ class ImprovementPipelineService:
     async def _inputs(self, ctx: AuthContext, agent_id: UUID, target: ImprovementTarget) -> Inputs:
         agent = await self.registry.get(ctx, agent_id, perm=Perm.AGENTS_EDIT)
         refuse_system_agent(agent, action="an improvement session")
-        if not ctx.has(Perm.RUNS_VIEW):
+        if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             raise AuthorizationError(
                 message="Improving an agent needs runs:view",
                 details={"permission": Perm.RUNS_VIEW.value},
@@ -425,7 +425,7 @@ class ImprovementPipelineService:
         Its chat answers rated down or unfinished, and its failed training answers from
         evals: a session learning from evals alone has those to sort.
         """
-        if ctx.scope_for(Perm.RUNS_VIEW) < Scope.ALL:
+        if PrincipalService.scope_for(ctx, Perm.RUNS_VIEW) < Scope.ALL:
             return KnowledgeSources([], [], [], [])
         pack = await self.authoring.evidence.forget_erased(
             await self.authoring.evidence.for_improvement(ctx, evidence)
@@ -939,7 +939,7 @@ class ImprovementPipelineService:
         classification, rather than an inferred knowledge gap.
         """
         agent = await self.registry.get(ctx, agent_id)
-        if not ctx.has(Perm.RUNS_VIEW):
+        if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             raise AuthorizationError(message="Reading improvement evidence needs runs:view")
         if run_id is not None:
             await self._row(ctx, agent_id, run_id)
@@ -1138,7 +1138,7 @@ class ImprovementPipelineService:
 
     @staticmethod
     def _require_runs(ctx: AuthContext) -> None:
-        if not ctx.has(Perm.RUNS_VIEW):
+        if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             raise AuthorizationError(
                 message="Reading what an improvement found needs runs:view",
                 details={"permission": Perm.RUNS_VIEW.value},
@@ -1154,7 +1154,7 @@ class ImprovementPipelineService:
         `open_sessions`, every session not yet closed is listed - running, stopped
         and failed ones too.
         """
-        if not ctx.has(Perm.RUNS_VIEW):
+        if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             raise AuthorizationError(message="Reading improvement sessions needs runs:view")
         statuses = (
             tuple(status.value for status in OPEN_STATUSES) if open_sessions else _AWAITING_PERSON
@@ -1260,7 +1260,9 @@ class ImprovementPipelineService:
     ) -> ImprovementRead:
         self._require_runs(ctx)
         result = ImprovementRead.model_validate(run)
-        result.can_discard = ctx.user_id == run.created_by_user_id or ctx.has(Perm.ORG_SETTINGS)
+        result.can_discard = ctx.user_id == run.created_by_user_id or PrincipalService.holds(
+            ctx, Perm.ORG_SETTINGS
+        )
         iterations = await improvement_repo.list_iterations(
             self.db, organization_id=ctx.organization_id, run_id=run.id
         )
@@ -1338,7 +1340,7 @@ class ImprovementPipelineService:
         }
         people = (
             await user_repo.get_many(self.db, list(actors.values()))
-            if ctx.has(Perm.MEMBERS_VIEW)
+            if PrincipalService.holds(ctx, Perm.MEMBERS_VIEW)
             else {}
         )
         result.timeline = [
@@ -1534,7 +1536,9 @@ class ImprovementPipelineService:
         self, ctx: AuthContext, agent_id: UUID, run_id: UUID
     ) -> ImprovementRead | ImprovementStopRead:
         run = await self._row(ctx, agent_id, run_id, lock=True, settled=Status.CANCELLED)
-        if ctx.subject_id != run.created_by_user_id and not ctx.has(Perm.ORG_SETTINGS):
+        if ctx.subject_id != run.created_by_user_id and not PrincipalService.holds(
+            ctx, Perm.ORG_SETTINGS
+        ):
             raise AuthorizationError(
                 message="Only the creator or an organization administrator can stop this session"
             )
@@ -1546,7 +1550,7 @@ class ImprovementPipelineService:
                 rules.Transition(Status.CANCELLED, Stage(run.stage) if run.stage else None),
                 actor_user_id=ctx.subject_id,
             )
-        if not ctx.has(Perm.RUNS_VIEW):
+        if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             return ImprovementStopRead(id=run.id, status=Status(run.status))
         return await self._read(ctx, run)
 
@@ -1790,7 +1794,7 @@ class ImprovementPipelineService:
         return (
             agent is not None
             and agent.status != AgentStatus.ARCHIVED.value
-            and ctx.has(Perm.RUNS_VIEW)
+            and PrincipalService.holds(ctx, Perm.RUNS_VIEW)
             and await self.registry.may_edit(ctx, agent)
         )
 
@@ -2329,7 +2333,9 @@ class ImprovementPipelineService:
         if await agent_repo.lock(self.db, agent_id, organization_id=ctx.organization_id) is None:
             raise NotFoundError(message="Agent not found")
         run = await self._row(ctx, agent_id, run_id, lock=True, settled=Status.REJECTED)
-        if ctx.user_id != run.created_by_user_id and not ctx.has(Perm.ORG_SETTINGS):
+        if ctx.user_id != run.created_by_user_id and not PrincipalService.holds(
+            ctx, Perm.ORG_SETTINGS
+        ):
             raise AuthorizationError(
                 message="Only the creator or an organization administrator can discard this session"
             )

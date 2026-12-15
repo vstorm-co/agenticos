@@ -51,6 +51,7 @@ from app.services.approval_policy import (
 from app.services.approval_policy import (
     personal_session as _is_personal_session,
 )
+from app.services.authz import PrincipalService
 from app.services.workflow_execution import dispatch_queue
 from app.services.workflow_execution.approval_audience import (
     group_approvers,
@@ -134,7 +135,7 @@ class WorkflowApprovalService:
         page and the count alike, with the caller's groups read once, because
         the console polls this for every decider.
         """
-        organization_decider = ctx.has(Perm.APPROVALS_DECIDE)
+        organization_decider = PrincipalService.holds(ctx, Perm.APPROVALS_DECIDE)
         if not may_read_workflow_approvals(ctx):
             raise AuthorizationError(message="This credential cannot read workflow approvals")
         my_groups: set[str] = set()
@@ -170,7 +171,7 @@ class WorkflowApprovalService:
         named_users = {str(user_id) for user_id in approval.approver_user_ids}
         groups = [UUID(group_id) for group_id in approval.approver_group_ids or []]
         named_via_groups: set[str] = set()
-        if ctx.has(Perm.APPROVALS_DECIDE) and groups:
+        if PrincipalService.holds(ctx, Perm.APPROVALS_DECIDE) and groups:
             named_via_groups = {
                 str(user_id)
                 for user_id in await group_approvers(
@@ -178,7 +179,7 @@ class WorkflowApprovalService:
                 )
             }
         return may_decide_workflow_step(
-            holds_approvals_decide=ctx.has(Perm.APPROVALS_DECIDE),
+            holds_approvals_decide=PrincipalService.holds(ctx, Perm.APPROVALS_DECIDE),
             personal_session=_is_personal_session(ctx),
             subject_id=ctx.subject_id,
             named_user_ids=named_users,
@@ -216,7 +217,7 @@ class WorkflowApprovalService:
                 its time has run out - a decision after the step stopped
                 waiting would decide nothing.
         """
-        operates_queue = ctx.has(Perm.APPROVALS_DECIDE)
+        operates_queue = PrincipalService.holds(ctx, Perm.APPROVALS_DECIDE)
         if not may_read_workflow_approvals(ctx):
             raise AuthorizationError(message="This credential cannot decide workflow approvals")
         approval = await approval_repo.get_for_update(

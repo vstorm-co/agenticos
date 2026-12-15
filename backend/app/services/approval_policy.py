@@ -9,6 +9,8 @@ from uuid import UUID
 
 from app.core.audit import current_impersonator
 from app.core.permissions import AuthContext, Perm
+from app.services.authz.principals import PrincipalService
+from app.services.personal_policy import in_person_for
 
 
 def own_run(
@@ -159,7 +161,7 @@ def may_decide(
     that always asks, which needs no permission beyond being that person.
     """
     return may_decide_call(
-        holds_approvals_decide=ctx.has(Perm.APPROVALS_DECIDE),
+        holds_approvals_decide=PrincipalService.holds(ctx, Perm.APPROVALS_DECIDE),
         always_asks=always_asks,
         platform_call=platform_call,
         answers_as_person=answers_for(ctx, person_id, impersonator_id=impersonator_id),
@@ -178,8 +180,8 @@ def may_approve(
 ) -> bool:
     """Whether an approval from `ctx` would be accepted, so a surface offers Approve."""
     return may_approve_call(
-        holds_approvals_decide=ctx.has(Perm.APPROVALS_DECIDE),
-        is_app_admin=ctx.is_app_admin,
+        holds_approvals_decide=PrincipalService.holds(ctx, Perm.APPROVALS_DECIDE),
+        is_app_admin=PrincipalService.app_admin_bypass_for(ctx),
         tool_id=tool_id,
         always_asks=always_asks,
         platform_call=platform_call,
@@ -197,7 +199,7 @@ def personal_session(ctx: AuthContext, *, impersonator_id: UUID | None = None) -
     if impersonator_id is None:
         impersonator_id = current_impersonator()
     return (
-        ctx.acts_in_person
+        in_person_for(ctx)
         and ctx.api_key_id is None
         and ctx.key_scopes is None
         and ctx.source_conversation_id is None
@@ -207,7 +209,9 @@ def personal_session(ctx: AuthContext, *, impersonator_id: UUID | None = None) -
 
 def may_read_workflow_approvals(ctx: AuthContext, *, impersonator_id: UUID | None = None) -> bool:
     """Whether the caller may open the workflow approval queue at all."""
-    return ctx.has(Perm.APPROVALS_DECIDE) or personal_session(ctx, impersonator_id=impersonator_id)
+    return PrincipalService.holds(ctx, Perm.APPROVALS_DECIDE) or personal_session(
+        ctx, impersonator_id=impersonator_id
+    )
 
 
 def may_decide_workflow_step(

@@ -25,6 +25,7 @@ from app.db.models.resource_grant import ResourceGrant
 from app.db.models.user import User
 from app.repositories import agent_presence_repo, agent_run_repo
 from app.services.agent_presence import AgentPresenceService
+from app.services.authz import PrincipalService
 
 pytestmark = pytest.mark.anyio
 
@@ -315,7 +316,7 @@ async def test_an_explicit_grant_allows_a_pin_without_org_wide_agent_view(db: As
     db.add(grant)
     await db.flush()
     ctx = AuthContext(user_id=person.id, organization_id=org.id, role="no-agent-view")
-    assert not ctx.has(Perm.AGENTS_VIEW)
+    assert not PrincipalService.holds(ctx, Perm.AGENTS_VIEW)
     service = AgentPresenceService(db)
 
     await service.set_pin(ctx, shared.id, pinned=True)

@@ -284,17 +284,21 @@ class AuthorizationService:
             user_id=principal.subject_id,
             organization_id=principal.organization_id,
             role=principal.active_member_role,
-            app_admin=_admin_bypass(principal),
+            account_is_app_admin=principal.account_is_app_admin,
+            deployment_admin_granted=principal.deployment_admin_granted,
+            execution=principal.execution,
         )
 
     @staticmethod
     def project_context(principal: Principal) -> AuthContext:
-        """Facts → AuthContext for migrated origins; `is_app_admin` follows `_admin_bypass`."""
+        """Facts → AuthContext for migrated origins (account/execution facts, not bypass)."""
         return PrincipalService._context(
             user_id=principal.subject_id,
             organization_id=principal.organization_id,
             role=principal.active_member_role or "",
-            app_admin=_admin_bypass(principal),
+            account_is_app_admin=principal.account_is_app_admin,
+            deployment_admin_granted=principal.deployment_admin_granted,
+            execution=principal.execution,
         )
 
     @staticmethod
@@ -306,7 +310,9 @@ class AuthorizationService:
             user_id=principal.subject_id,
             organization_id=principal.organization_id,
             role=principal.active_member_role,
-            app_admin=_admin_bypass(principal),
+            account_is_app_admin=principal.account_is_app_admin,
+            deployment_admin_granted=principal.deployment_admin_granted,
+            execution=principal.execution,
         )
         # key_scopes alone ceilings the credential; KB policy does not read api_key_id.
         return replace(ctx, key_scopes=principal.key_scopes)

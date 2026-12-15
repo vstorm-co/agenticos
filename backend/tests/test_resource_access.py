@@ -520,7 +520,7 @@ class TestTheAnonymousContext:
     def test_it_holds_no_permission_at_all(self):
         ctx = AuthContext.anonymous(uuid.uuid4())
 
-        assert not any(ctx.has(perm) for perm in Perm)
+        assert not any(PrincipalService.holds(ctx, perm) for perm in Perm)
 
     def test_its_role_names_no_real_role(self):
         """Otherwise a future edit to ROLE_PERMS could hand it permissions."""
@@ -608,9 +608,15 @@ class TestWhatAnAnonymousSurfaceRunsAs:
     async def test_a_publisher_who_is_still_a_member_lends_their_role(self):
         organization, publisher = uuid.uuid4(), uuid.uuid4()
 
-        with patch(
-            "app.repositories.member.get_active",
-            new=AsyncMock(return_value=MagicMock(role=OrgRoleName.BUILDER.value)),
+        with (
+            patch(
+                "app.repositories.member.get_active",
+                new=AsyncMock(return_value=MagicMock(role=OrgRoleName.BUILDER.value)),
+            ),
+            patch(
+                "app.repositories.user.get_by_id",
+                new=AsyncMock(return_value=MagicMock(is_app_admin=False)),
+            ),
         ):
             ctx = await PrincipalService(MagicMock()).for_public_surface(
                 organization_id=organization, publisher_user_id=publisher
@@ -626,7 +632,13 @@ class TestWhatAnAnonymousSurfaceRunsAs:
     async def test_a_publisher_who_left_drops_the_turn_to_viewer(self):
         """Their departure must not silently *widen* what a public surface reaches.
         A widget on a customer's site outlives the person who pasted it."""
-        with patch("app.repositories.member.get_active", new=AsyncMock(return_value=None)):
+        with (
+            patch("app.repositories.member.get_active", new=AsyncMock(return_value=None)),
+            patch(
+                "app.repositories.user.get_by_id",
+                new=AsyncMock(return_value=MagicMock(is_app_admin=False)),
+            ),
+        ):
             ctx = await PrincipalService(MagicMock()).for_public_surface(
                 organization_id=uuid.uuid4(), publisher_user_id=uuid.uuid4()
             )
@@ -645,6 +657,10 @@ class TestWhatAnAnonymousSurfaceRunsAs:
         with (
             patch("app.repositories.member.get_active", new=read),
             patch("app.repositories.member.get", new=AsyncMock(side_effect=AssertionError)),
+            patch(
+                "app.repositories.user.get_by_id",
+                new=AsyncMock(return_value=MagicMock(is_app_admin=False)),
+            ),
         ):
             ctx = await PrincipalService(MagicMock()).for_public_surface(
                 organization_id=uuid.uuid4(), publisher_user_id=uuid.uuid4()
@@ -816,8 +832,8 @@ class TestAnAgentPrincipal:
         assert ctx.is_anonymous is True
         assert ctx.role == AuthContext.anonymous(ctx.organization_id).role
         assert ctx.role not in ROLE_PERMS
-        assert ctx.permissions == {}
-        assert ctx.has(Perm.CHANNELS_MANAGE) is False
+        assert PrincipalService.effective_permissions(ctx) == {}
+        assert PrincipalService.holds(ctx, Perm.CHANNELS_MANAGE) is False
         assert ctx.subject_is_publisher_fallback is True
         with pytest.raises(AuthorizationError):
             _ = ctx.subject_id

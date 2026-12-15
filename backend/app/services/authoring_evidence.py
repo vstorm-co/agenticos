@@ -43,6 +43,7 @@ from app.schemas.authoring import (
 )
 from app.schemas.scoring import ScorerResult
 from app.services.access import AGENT, DATASET, accessible_ids
+from app.services.authz import PrincipalService
 from app.services.conversation import ConversationService
 from app.services.dataset import redact_credentials
 from app.services.eval_comparison import Attempt, Outcome
@@ -392,7 +393,7 @@ class EvidenceService:
         from app.repositories import improvement_repo
         from app.services.dataset import DatasetService
 
-        if not ctx.has(Perm.RUNS_VIEW):
+        if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             raise AuthorizationError(
                 message="Reading improvement evidence needs runs:view",
                 details={"permission": Perm.RUNS_VIEW.value},
@@ -666,7 +667,7 @@ class EvidenceService:
             shown = (
                 run.conversation_id in readable
                 if run.conversation_id is not None
-                else ctx.has(Perm.RUNS_VIEW)
+                else PrincipalService.holds(ctx, Perm.RUNS_VIEW)
             )
             marked.append(run if shown else _masked(run))
         return EvidencePack(

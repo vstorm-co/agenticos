@@ -50,6 +50,7 @@ from app.schemas.skill import SkillUpdate
 from app.schemas.skill_proposal import SkillProposalRead
 from app.services import proposal_reach
 from app.services.access import SKILL, accessible_ids, resolve_access
+from app.services.authz import PrincipalService
 from app.services.dataset import redact_credentials
 from app.services.notifications import NotificationService
 from app.services.skill_versions import SkillVersionService, manifest_of
@@ -171,7 +172,7 @@ class SkillProposalService:
         A proposal for a skill nobody has written yet is one anybody who may create
         skills could accept - the route's own `skills:edit` - so it is listed for them.
         """
-        if not ctx.has(Perm.RUNS_VIEW):
+        if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             return []
         proposals = await skill_proposal_repo.list_for_organization(
             self.db, organization_id=ctx.organization_id, status=status
@@ -276,7 +277,7 @@ class SkillProposalService:
             raise NotFoundError(
                 message="Skill change not found", details={"proposal_id": str(proposal_id)}
             )
-        if not ctx.has(Perm.RUNS_VIEW):
+        if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             raise AuthorizationError(message="Reading assistant suggestions requires runs:view")
         return proposal
 

@@ -178,9 +178,9 @@ async def _refusal(
     """Why the continuation must not run, or None. Only a definite no counts."""
     if decider is None:
         return "decider_unavailable"
-    if not decider.has(Perm.APPROVALS_DECIDE) and not await past_own_platform_call(
-        db, decider, run
-    ):
+    if not PrincipalService.holds(
+        decider, Perm.APPROVALS_DECIDE
+    ) and not await past_own_platform_call(db, decider, run):
         return "decider_cannot_decide"
     incoming = await incoming_for_run(
         db, run, bot_id=bot.id, platform_chat_id=destination.platform_chat_id

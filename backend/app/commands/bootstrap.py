@@ -38,6 +38,7 @@ from app.schemas.user import UserCreate
 from app.services import agent_templates, mcp_audit
 from app.services.agent_registry import AgentRegistryService, slugify
 from app.services.assistant import AssistantService
+from app.services.authz import PrincipalService
 from app.services.mcp_registry import seed_entries
 from app.services.model_profile import ModelProfileService
 from app.services.organization import OrganizationService
@@ -126,7 +127,11 @@ async def _bootstrap(
             success(f"Granted platform admin to {email}")
 
         org = await _resolve_organization(db, user.id, org_name, new_owner=new_owner)
-        ctx = AuthContext(user_id=user.id, organization_id=org.id, role=OrgRoleName.OWNER)
+        ctx = PrincipalService(db).for_provisioning_owner(
+            organization_id=org.id,
+            owner_id=user.id,
+            account_is_app_admin=user.is_app_admin,
+        )
         landing = await OrganizationService(db).fallback_for(user.id)
         if landing is not None and landing.id != org.id:
             # A deployment's default organization comes before any other at sign-in.

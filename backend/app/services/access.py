@@ -25,6 +25,12 @@ from app.repositories import project as project_repo
 from app.repositories import resource_grant_repo
 
 
+def _principal_service():
+    from app.services.authz.principals import PrincipalService
+
+    return PrincipalService
+
+
 class OwnedResource(Protocol):
     """The shape every shareable resource has: an owner and a visibility.
 
@@ -156,7 +162,7 @@ def platform_skill_write_allowed(ctx: AuthContext, name: str) -> bool:
         name in {entry.name for entry in skill_library.library()}
         or name in skill_library.architect_names()
     )
-    return not protected or ctx.scope_for(Perm.AGENTS_EDIT) is Scope.ALL
+    return not protected or _principal_service().scope_for(ctx, Perm.AGENTS_EDIT) is Scope.ALL
 
 
 def _agent_allows(
@@ -229,11 +235,11 @@ async def resolve_access(
         if managed is not None:
             return managed
 
-    if _scope_allows(ctx.scope_for(perm), resource, subject):
+    if _scope_allows(_principal_service().scope_for(ctx, perm), resource, subject):
         return True
 
     required = _PERM_MIN_GRANT.get(perm)
-    if required is None or not ctx.key_allows(perm):
+    if required is None or not _principal_service().key_allows(ctx, perm):
         return False
 
     granted = await resource_grant_repo.get_level(
@@ -259,7 +265,7 @@ async def can_read_workflow_task(db: AsyncSession, ctx: AuthContext, run: Workfl
         return True
     if ctx.api_key_id is not None and not run.public_origin:
         return False
-    if ctx.has(Perm.RUNS_VIEW):
+    if _principal_service().holds(ctx, Perm.RUNS_VIEW):
         return True
     if run.project_id is None:
         return ctx.user_id is not None and run.execution_principal_user_id == ctx.user_id
@@ -310,7 +316,7 @@ async def accessible_ids(
     if not resources:
         return set()
 
-    scope = ctx.scope_for(perm)
+    scope = _principal_service().scope_for(ctx, perm)
     shared = await visible_resource_ids(db, ctx, resource_type=resource_type, perm=perm)
     granted = set(shared) if shared is not None else set()
     allowed = {
@@ -358,9 +364,9 @@ async def visible_resource_ids(
     subject = ctx.user_id
     if subject is None:
         return []
-    if ctx.scope_for(perm) is Scope.ALL:
+    if _principal_service().scope_for(ctx, perm) is Scope.ALL:
         return None
-    if not ctx.key_allows(perm):
+    if not _principal_service().key_allows(ctx, perm):
         return []
     required = _PERM_MIN_GRANT.get(perm, GrantLevel.READ)
     return await resource_grant_repo.list_shared_ids(

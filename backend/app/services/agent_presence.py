@@ -43,6 +43,7 @@ from app.schemas.agent_presence import (
 from app.services import live_browse
 from app.services.access import AGENT, resolve_access, visible_resource_ids
 from app.services.agent_runner import AgentRunnerService
+from app.services.authz import PrincipalService
 
 ACTIVE = (
     RunStatus.RUNNING.value,
@@ -290,7 +291,7 @@ class AgentPresenceService:
 
     async def set_pin(self, ctx: AuthContext, agent_id: UUID, *, pinned: bool) -> None:
         """Pin a visible agent or remove the caller's own pin, even after losing access."""
-        if not ctx.key_allows(Perm.AGENTS_VIEW):
+        if not PrincipalService.key_allows(ctx, Perm.AGENTS_VIEW):
             raise AuthorizationError(
                 message="Insufficient permissions",
                 details={"required": [Perm.AGENTS_VIEW.value], "org_id": ctx.organization_id},

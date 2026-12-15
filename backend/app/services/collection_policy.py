@@ -9,6 +9,7 @@ from app.core.permissions import AuthContext, Perm
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.repositories import member_repo
 from app.services.access import COLLECTION, resolve_access, visible_resource_ids
+from app.services.authz.principals import PrincipalService
 
 
 def owns(ctx: AuthContext, kb: KnowledgeBase) -> bool:
@@ -34,11 +35,13 @@ async def personal_owner_is_member(db: AsyncSession, kb: KnowledgeBase) -> bool:
 async def allows_kb(db: AsyncSession, ctx: AuthContext, kb: KnowledgeBase, *, edit: bool) -> bool:
     """One row policy for collections:view / collections:edit."""
     if kb.scope == KBScope.APP.value:
-        return ctx.is_app_admin if edit else True
+        return PrincipalService.app_admin_bypass_for(ctx) if edit else True
     if kb.scope == KBScope.PERSONAL.value:
         if not owns(ctx, kb):
             return False
-        if not ctx.key_allows(Perm.COLLECTIONS_EDIT if edit else Perm.COLLECTIONS_VIEW):
+        if not PrincipalService.key_allows(
+            ctx, Perm.COLLECTIONS_EDIT if edit else Perm.COLLECTIONS_VIEW
+        ):
             return False
         if edit:
             return await personal_owner_is_member(db, kb)

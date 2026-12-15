@@ -51,7 +51,8 @@ async def approval_status(
         else None
     )
     return McpAppApprovalRead(
-        status=status, can_decide=current is not None and current.has(Perm.APPROVALS_DECIDE)
+        status=status,
+        can_decide=current is not None and PrincipalService.holds(current, Perm.APPROVALS_DECIDE),
     )
 
 
@@ -136,7 +137,7 @@ async def authorize_app_action(
             decider = await PrincipalService(db).for_continuation(
                 organization_id=ctx.organization_id, user_id=approval.decided_by_user_id
             )
-            if decider is None or not decider.has(Perm.APPROVALS_DECIDE):
+            if decider is None or not PrincipalService.holds(decider, Perm.APPROVALS_DECIDE):
                 raise AuthorizationError(
                     message="The member who approved this action may no longer decide approvals"
                 )
@@ -158,7 +159,7 @@ async def authorize_app_action(
             details={
                 "approval_required": True,
                 "approval_id": str(pending.id),
-                "can_decide": ctx.has(Perm.APPROVALS_DECIDE),
+                "can_decide": PrincipalService.holds(ctx, Perm.APPROVALS_DECIDE),
                 "account": account,
             },
         )

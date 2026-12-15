@@ -40,6 +40,7 @@ from app.repositories.channel_prompt import SettledBy
 from app.schemas.agent import AgentRunResult, RunStep, SettledCall, SettledDelegation
 from app.services.agent_runner import AgentRunnerService, RunSegment, started_by_a_person
 from app.services.approvals import ApprovalService, past_own_platform_call
+from app.services.authz import PrincipalService
 from app.services.background_jobs import enqueue
 from app.services.channels.continuation import continue_in_chat
 from app.services.channels.handback import chat_destination, continues_in_chat, decided_by_a_person
@@ -299,7 +300,7 @@ class ParkedRunService:
 
         run = await self.runner.get_run(ctx, run_id)
         if not may_resume_parked(
-            holds_approvals_decide=ctx.has(Perm.APPROVALS_DECIDE),
+            holds_approvals_decide=PrincipalService.holds(ctx, Perm.APPROVALS_DECIDE),
             past_own_platform_call=await past_own_platform_call(self.db, ctx, run),
         ):
             raise AuthorizationError(

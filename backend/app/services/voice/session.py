@@ -151,37 +151,38 @@ async def still_allowed(
     voice switch on, and still on this agent - pausing the page, switching calls
     off or pointing it at another agent ends calls on it - and runs under the publisher's role as it stands now (`PrincipalService.for_public_surface`).
     """
-    # Read again, with the session when there is one and off the account when there
-    # is not (a telephone call): an app administrator revoked mid-call loses every
-    # permission the flag granted at the next heartbeat, not at hang-up.
-    is_app_admin = caller.ctx.is_app_admin
-    if caller.auth_token is not None:
-        try:
-            user = await authenticate_socket_token(
-                db,
-                caller.auth_token,
-                allow_expired=True,
-                organization_id=caller.ctx.organization_id,
-            )
-        except AuthenticationError:
-            return None
-        is_app_admin = user.is_app_admin
-    elif is_app_admin and caller.user_id is not None:
-        account = await user_repo.get_by_id(db, caller.user_id)
-        is_app_admin = account is not None and account.is_app_admin
+    from dataclasses import replace
+
+    from app.services.authz.types import Execution
+
+    # Re-read membership and account admin so a revoked flag drops mid-call.
     organization_id = caller.ctx.organization_id
     ctx = caller.ctx
     if caller.user_id is not None and not caller.anonymous:
+        if caller.auth_token is not None:
+            try:
+                user = await authenticate_socket_token(
+                    db,
+                    caller.auth_token,
+                    allow_expired=True,
+                    organization_id=organization_id,
+                )
+            except AuthenticationError:
+                return None
+        else:
+            user = await user_repo.get_by_id(db, caller.user_id)
+            if user is None or not user.is_active:
+                return None
         membership = await member_repo.get(
             db, organization_id=organization_id, user_id=caller.user_id
         )
         if membership is None:
             return None
-        ctx = AuthContext(
-            user_id=caller.user_id,
-            organization_id=organization_id,
-            role=membership.role,
-            is_app_admin=is_app_admin,
+        ctx = replace(
+            PrincipalService(db).from_request(
+                user=user, membership=membership, organization_id=organization_id
+            ),
+            execution=Execution.SOCKET.value,
         )
     if caller.embed_id is not None:
         embed = await agent_embed_repo.get(db, caller.embed_id, organization_id=organization_id)
@@ -217,16 +218,14 @@ async def socket_caller(
     """
     async with get_db_context() as db:
         membership = await member_repo.get(db, organization_id=organization.id, user_id=user.id)
-    if membership is None:
-        return None
-    return VoiceCaller(
+        if membership is None:
+            return None
         # The same context `deps.get_auth_context` builds, app-admin flag included.
-        ctx=AuthContext(
-            user_id=user.id,
-            organization_id=organization.id,
-            role=membership.role,
-            is_app_admin=user.is_app_admin,
-        ),
+        ctx = PrincipalService(db).from_request(
+            user=user, membership=membership, organization_id=organization.id
+        )
+    return VoiceCaller(
+        ctx=ctx,
         user_id=user.id,
         user_name=user.full_name,
         surface="web",
@@ -608,7 +607,8 @@ class VoiceCallSession:
                         return
                     started.bridge.refresh_decider(
                         now_ctx
-                        if not self._caller.anonymous and now_ctx.has(Perm.APPROVALS_DECIDE)
+                        if not self._caller.anonymous
+                        and PrincipalService.holds(now_ctx, Perm.APPROVALS_DECIDE)
                         else None
                     )
                     own_row = await voice_call_repo.get(

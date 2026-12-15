@@ -23,7 +23,6 @@ from app.core.exceptions import (
 from app.core.permissions import AuthContext, Perm
 from app.db.models.portability_operation import PortabilityOperation
 from app.repositories import background_job as jobs
-from app.repositories import member_repo, user_repo
 from app.repositories import portability_operation as operations
 from app.schemas.portability_operation import (
     BundleApplyCreate,
@@ -41,6 +40,7 @@ from app.schemas.resource_bundle import (
     ResourceBundle,
 )
 from app.services.api_key import ApiKeyService
+from app.services.authz import PrincipalService
 from app.services.background_jobs import enqueue
 from app.services.file_storage import BaseFileStorage, get_file_storage
 from app.services.portability.archive import BundleLimits, open_bundle, write_bundle
@@ -111,7 +111,10 @@ class PortableTransferService:
 
     @staticmethod
     def _require(ctx: AuthContext) -> None:
-        if ctx.user_id is None or not (ctx.has(Perm.AGENTS_EDIT) or ctx.has(Perm.WORKFLOWS_CREATE)):
+        if ctx.user_id is None or not (
+            PrincipalService.holds(ctx, Perm.AGENTS_EDIT)
+            or PrincipalService.holds(ctx, Perm.WORKFLOWS_CREATE)
+        ):
             raise AuthorizationError(
                 message="Resource transfers require a signed-in agent or workflow creator"
             )
@@ -351,18 +354,11 @@ class PortableTransferService:
             if ctx.subject_id != row.user_id:
                 raise AuthenticationError(message="The transfer key no longer identifies its owner")
         else:
-            membership = await member_repo.get_active(
-                self.db, organization_id=row.organization_id, user_id=row.user_id
+            ctx = await PrincipalService(self.db).for_deferred_member(
+                organization_id=row.organization_id, user_id=row.user_id
             )
-            user = await user_repo.get_by_id(self.db, row.user_id)
-            if membership is None or user is None or not user.is_active:
+            if ctx is None:
                 raise AuthenticationError(message="The transfer owner no longer has access")
-            ctx = AuthContext(
-                user_id=row.user_id,
-                organization_id=row.organization_id,
-                role=membership.role,
-                is_app_admin=user.is_app_admin,
-            )
         self._require(ctx)
         return ctx
 

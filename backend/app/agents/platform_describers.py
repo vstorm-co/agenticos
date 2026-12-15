@@ -51,7 +51,7 @@ async def _accept_improvement(
     from app.services.agent_registry import AgentRegistryService
     from app.services.improvement_pipeline import ImprovementPipelineService
 
-    if not ctx.has(Perm.RUNS_VIEW):
+    if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
         raise AuthorizationError(
             message="Reading an improvement session requires runs:view", details={}
         )

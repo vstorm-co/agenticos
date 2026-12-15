@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from uuid import UUID
 
 from app.core.permissions import AuthContext, Perm
+from app.services.authz.principals import PrincipalService
 
 # Owner and admin roles both carry `org:settings` in `ROLE_PERMS`; security-event
 # visibility and the deleted-collection ingestion fallback use it so API key scopes
@@ -54,23 +55,25 @@ def org_admin_or_app_admin_visible(
 
 def org_escalation_visible(ctx: AuthContext) -> bool:
     """Deleted-collection ingestion fallback and other org-admin escalation checks."""
-    return ctx.is_app_admin or ctx.has(_ORG_ADMIN_NOTIFICATION_PERM)
+    return PrincipalService.app_admin_bypass_for(ctx) or PrincipalService.holds(
+        ctx, _ORG_ADMIN_NOTIFICATION_PERM
+    )
 
 
 def app_admin_visible(ctx: AuthContext) -> bool:
-    return ctx.is_app_admin
+    return PrincipalService.app_admin_bypass_for(ctx)
 
 
 def runs_view_visible(ctx: AuthContext) -> bool:
-    return ctx.has(Perm.RUNS_VIEW)
+    return PrincipalService.holds(ctx, Perm.RUNS_VIEW)
 
 
 def channels_manage_visible(ctx: AuthContext) -> bool:
-    return ctx.has(Perm.CHANNELS_MANAGE)
+    return PrincipalService.holds(ctx, Perm.CHANNELS_MANAGE)
 
 
 def members_manage_visible(ctx: AuthContext) -> bool:
-    return ctx.has(Perm.MEMBERS_MANAGE)
+    return PrincipalService.holds(ctx, Perm.MEMBERS_MANAGE)
 
 
 def degrade_presentation_for(
@@ -80,7 +83,7 @@ def degrade_presentation_for(
     agent_name: str,
 ) -> DegradePresentation:
     return degrade_presentation(
-        holds_approvals_decide=ctx.has(Perm.APPROVALS_DECIDE),
+        holds_approvals_decide=PrincipalService.holds(ctx, Perm.APPROVALS_DECIDE),
         answers_own_call=answers_own_call,
         agent_name=agent_name,
     )

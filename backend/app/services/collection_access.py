@@ -50,6 +50,7 @@ from app.repositories import (
 )
 from app.repositories.rag_document import CollectionScope
 from app.repositories.sync_log import SyncLogScope
+from app.services.authz import PrincipalService
 from app.services.authz.engine import AuthorizationService
 from app.services.collection_policy import personal_owner_is_member as personal_owner_is_member
 
@@ -115,7 +116,9 @@ def _reaches_source(ctx: AuthContext, source: SyncSource) -> bool:
     organization's, so a source is the caller organization's or, for a
     platform admin, anyone's (#2745).
     """
-    return ctx.is_app_admin or source.organization_id == ctx.organization_id
+    return (
+        PrincipalService.app_admin_bypass_for(ctx) or source.organization_id == ctx.organization_id
+    )
 
 
 def _taken(name: str) -> AlreadyExistsError:
@@ -246,7 +249,7 @@ class CollectionAccessService:
             organization_id=ctx.organization_id,
             knowledge_base_ids=tuple(kb.id for kb in visible),
             sync_source_ids=[source.id for source in sources if _reaches_source(ctx, source)],
-            all_organizations=ctx.is_app_admin,
+            all_organizations=PrincipalService.app_admin_bypass_for(ctx),
         )
 
     async def readable_sync_sources(self, ctx: AuthContext, name: str | None) -> list[SyncSource]:
@@ -264,7 +267,7 @@ class CollectionAccessService:
         sources = await sync_source_repo.get_all(
             self.db, organization_id=ctx.organization_id, collection_name=name
         )
-        if ctx.has(Perm.CONNECTIONS_MANAGE):
+        if PrincipalService.holds(ctx, Perm.CONNECTIONS_MANAGE):
             return sources
         kbs = await self._readable_kbs_for(ctx, name)
         return [source for source in sources if any(_feeds(source, kb) for kb in kbs)]
@@ -368,7 +371,7 @@ class CollectionAccessService:
         # A caller who may write every holder may already delete or clear them all,
         # so a held name has nothing more to refuse: the teardown spares what is not
         # theirs.
-        if ctx.is_app_admin or holders:
+        if PrincipalService.app_admin_bypass_for(ctx) or holders:
             return
         if await rag_document_repo.holds_unfiled_outside(
             self.db, collection_name=name, tenant=ctx.organization_id
@@ -632,7 +635,7 @@ class CollectionAccessService:
         if source is None:
             raise NotFoundError(message="Sync source not found", details={"source_id": source_id})
         if source.collection_name is None:
-            if not ctx.has(Perm.CONNECTIONS_MANAGE):
+            if not PrincipalService.holds(ctx, Perm.CONNECTIONS_MANAGE):
                 raise NotFoundError(
                     message="Sync source not found", details={"source_id": source_id}
                 )
@@ -642,7 +645,7 @@ class CollectionAccessService:
             if source.knowledge_base_id is None
             else await knowledge_base_repo.get_by_id(self.db, source.knowledge_base_id)
         )
-        if target is None and not ctx.has(Perm.CONNECTIONS_MANAGE):
+        if target is None and not PrincipalService.holds(ctx, Perm.CONNECTIONS_MANAGE):
             raise NotFoundError(message="Sync source not found", details={"source_id": source_id})
         if target is not None and not await writable_kb(self.db, ctx, target):
             raise NotFoundError(message="Sync source not found", details={"source_id": source_id})
@@ -676,10 +679,13 @@ class CollectionAccessService:
             else await sync_source_repo.get_by_id(self.db, log.sync_source_id)
         )
         if log.knowledge_base_id is not None:
-            if log.organization_id is None and not ctx.is_app_admin:
+            if log.organization_id is None and not PrincipalService.app_admin_bypass_for(ctx):
                 if source is None or not _reaches_source(ctx, source):
                     return False
-            elif log.organization_id != ctx.organization_id and not ctx.is_app_admin:
+            elif (
+                log.organization_id != ctx.organization_id
+                and not PrincipalService.app_admin_bypass_for(ctx)
+            ):
                 return False
             kb = await knowledge_base_repo.get_by_id(self.db, log.knowledge_base_id)
             return (

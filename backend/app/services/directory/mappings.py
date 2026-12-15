@@ -27,6 +27,7 @@ from app.core.permissions import ROLE_PERMS, AuthContext, Perm, assignable_roles
 from app.db.models.directory_mapping import DirectoryGroupMapping
 from app.repositories import directory_mapping_repo, group_repo, organization_repo
 from app.schemas.directory import DirectoryMappingCreate
+from app.services.authz import PrincipalService
 
 
 class DirectoryMappingService:
@@ -36,16 +37,16 @@ class DirectoryMappingService:
         self.db = db
 
     def _require_members_manage(self, ctx: AuthContext) -> None:
-        if not ctx.has(Perm.MEMBERS_MANAGE):
+        if not PrincipalService.holds(ctx, Perm.MEMBERS_MANAGE):
             raise AuthorizationError(message="You cannot manage directory mappings here")
 
     def _require_roles_manage(self, ctx: AuthContext) -> None:
-        if not ctx.has(Perm.ROLES_MANAGE):
+        if not PrincipalService.holds(ctx, Perm.ROLES_MANAGE):
             raise AuthorizationError(message="You cannot assign roles in this organization")
 
     @staticmethod
     def _role_ceiling(ctx: AuthContext) -> frozenset[str]:
-        if ctx.is_app_admin:
+        if PrincipalService.app_admin_bypass_for(ctx):
             return frozenset(ROLE_PERMS)
         return assignable_roles(ctx.role)
 

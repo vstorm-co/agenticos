@@ -35,6 +35,7 @@ from app.db.models.workflow_run import (
     WorkflowRunTrigger,
 )
 from app.repositories import workflow_run as workflow_run_repo_module
+from app.services.authz import PrincipalService
 from app.services.workflow_execution import context, dispatcher
 from app.services.workflow_execution.exceptions import (
     PrincipalRevokedError,
@@ -460,7 +461,7 @@ class TestPrincipalContext:
         load.assert_awaited_once_with(run.execution_api_key_id, organization_id=run.organization_id)
         assert auth.api_key_id == run.execution_api_key_id
         assert auth.key_scopes == frozenset({Perm.WORKFLOWS_RUN})
-        assert not auth.has(Perm.TABLES_EDIT)
+        assert not PrincipalService.holds(auth, Perm.TABLES_EDIT)
 
     async def test_a_stored_scope_ceiling_also_narrows_a_session_context(self, lookups):
         run = _run(key_scopes=["workflows:run"])

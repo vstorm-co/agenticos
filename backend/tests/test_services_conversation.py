@@ -386,7 +386,6 @@ class TestATriggerRunLogReadsThroughItsAgent:
         conv = MockConversation(id=conv_id, user_id=None)
         trigger = MagicMock(agent_id=uuid4())
         ctx = MagicMock()
-        ctx.has.return_value = True
         with (
             patch("app.services.conversation.conversation_repo") as repo,
             patch("app.services.conversation.conversation_share_repo") as share,
@@ -394,6 +393,7 @@ class TestATriggerRunLogReadsThroughItsAgent:
             patch("app.services.conversation.agent_trigger_repo") as triggers,
             patch("app.services.conversation.agent_repo") as agents,
             patch("app.services.conversation.resolve_access") as resolve,
+            patch("app.services.conversation.PrincipalService.holds", return_value=True),
         ):
             repo.get_conversation_by_id = AsyncMock(return_value=conv)
             repo.favourite_ids = AsyncMock(return_value=set())
@@ -419,7 +419,6 @@ class TestATriggerRunLogReadsThroughItsAgent:
         """
         conv = MockConversation(user_id=None)
         ctx = MagicMock()
-        ctx.has.return_value = True
         with (
             patch("app.services.conversation.conversation_repo") as repo,
             patch("app.services.conversation.conversation_share_repo") as share,
@@ -427,6 +426,7 @@ class TestATriggerRunLogReadsThroughItsAgent:
             patch("app.services.conversation.agent_trigger_repo") as triggers,
             patch("app.services.conversation.agent_repo") as agents,
             patch("app.services.conversation.resolve_access") as resolve,
+            patch("app.services.conversation.PrincipalService.holds", return_value=True),
         ):
             repo.get_conversation_by_id = AsyncMock(return_value=conv)
             repo.favourite_ids = AsyncMock(return_value=set())
@@ -461,12 +461,12 @@ class TestATriggerRunLogReadsThroughItsAgent:
         is even resolved (Codex security P2, #537)."""
         conv = MockConversation(user_id=None)
         ctx = MagicMock()
-        ctx.has.return_value = False
         with (
             patch("app.services.conversation.conversation_repo") as repo,
             patch("app.services.conversation.conversation_share_repo") as share,
             patch("app.services.conversation.channel_membership") as membership,
             patch("app.services.conversation.agent_trigger_repo") as triggers,
+            patch("app.services.conversation.PrincipalService.holds", return_value=False),
         ):
             repo.get_conversation_by_id = AsyncMock(return_value=conv)
             share.get_share = AsyncMock(return_value=None)

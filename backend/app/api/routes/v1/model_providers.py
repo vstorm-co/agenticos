@@ -50,6 +50,7 @@ from app.schemas.model_profile import (
     VideoProviderRead,
 )
 from app.services import realtime_models
+from app.services.authz import PrincipalService
 from app.services.image_models import image_providers
 from app.services.model_catalog import CUSTOM_LISTINGS, models_for
 from app.services.model_outputs import stated_outputs
@@ -509,7 +510,7 @@ async def list_provider_models(
                 "Custom model listing endpoints are supported only for "
                 + ", ".join(sorted(CUSTOM_LISTINGS)),
             )
-        if not ctx.has(Perm.CONNECTIONS_MANAGE):
+        if not PrincipalService.holds(ctx, Perm.CONNECTIONS_MANAGE):
             raise AuthorizationError(
                 message="Managing connections is required for a custom endpoint"
             )

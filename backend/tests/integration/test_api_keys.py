@@ -36,6 +36,7 @@ from app.main import app
 from app.schemas.api_key import ApiKeyCreate
 from app.services import rate_limit
 from app.services.api_key import ApiKeyService
+from app.services.authz import PrincipalService
 from app.services.platform_mcp import PlatformApi, platform_tools
 
 pytestmark = pytest.mark.anyio
@@ -805,9 +806,9 @@ class TestTheAssistantsCredential:
         assert minted is not None
         caller = await service.authenticate(minted)
         # Everything the member holds, except minting keys: no key manages keys.
-        assert caller.context.permissions == {
+        assert PrincipalService.effective_permissions(caller.context) == {
             perm: scope
-            for perm, scope in ctx.permissions.items()
+            for perm, scope in PrincipalService.effective_permissions(ctx).items()
             if perm is not Perm.API_KEYS_CREATE
         }
         rows = (await db.execute(select(ApiKey))).scalars().all()
@@ -840,7 +841,7 @@ class TestTheAssistantsCredential:
         assert key.source_agent_id == agent_id
         assert caller.context.source_conversation_id == conversation.id
         assert caller.context.subject_id == member.id
-        assert not caller.context.has(Perm.API_KEYS_CREATE)
+        assert not PrincipalService.holds(caller.context, Perm.API_KEYS_CREATE)
 
     @pytest.mark.security
     async def test_only_a_run_credential_names_its_agent_on_me_permissions(

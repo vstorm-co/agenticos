@@ -54,6 +54,7 @@ from app.services.authz import (
 )
 from app.services.authz.types import Reason
 from app.services.email_confirmation import require_confirmed_address
+from app.services.personal_policy import delegates_personal_mcp_for
 from app.services.security_notice import queue_security_notice
 
 KEY_PREFIX = "aos_"
@@ -399,7 +400,9 @@ class ApiKeyService:
 
         mine_only = (
             None
-            if may_list_all_org_keys(holds_api_keys_manage=ctx.has(Perm.API_KEYS_MANAGE))
+            if may_list_all_org_keys(
+                holds_api_keys_manage=PrincipalService.holds(ctx, Perm.API_KEYS_MANAGE)
+            )
             else ctx.subject_id
         )
         rows = await api_key_repo.list_for_organization(
@@ -421,7 +424,7 @@ class ApiKeyService:
 
         key = await api_key_repo.get(self.db, key_id, organization_id=ctx.organization_id)
         if key is None or not may_revoke_key(
-            holds_api_keys_manage=ctx.has(Perm.API_KEYS_MANAGE),
+            holds_api_keys_manage=PrincipalService.holds(ctx, Perm.API_KEYS_MANAGE),
             caller_user_id=ctx.subject_id,
             key_user_id=key.user_id,
         ):
@@ -512,7 +515,7 @@ class ApiKeyService:
         if key is None:
             raise AuthenticationError(message=_REFUSED)
         ctx = (await self._caller(key, datetime.now(UTC))).context
-        if ctx.user_id != user_id or not ctx.may_delegate_personal_mcp:
+        if ctx.user_id != user_id or not delegates_personal_mcp_for(ctx):
             raise AuthorizationError(message="Personal MCP delegation is no longer authorized")
         return ctx
 

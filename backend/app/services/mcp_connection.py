@@ -3331,7 +3331,7 @@ class McpConnectionService:
                 )
                 if (
                     authority is None
-                    or not authority.has(Perm.MCP_MANAGE)
+                    or not PrincipalService.holds(authority, Perm.MCP_MANAGE)
                     or (
                         payload.account_reconnect_id is not None
                         and not await resolve_access(

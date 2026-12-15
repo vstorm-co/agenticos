@@ -755,7 +755,9 @@ async def test_project_use_does_not_grant_operator_table_edits(db: AsyncSession)
     operator = AuthContext(
         user_id=data.users[1].id, organization_id=data.org.id, role=OrgRoleName.OPERATOR
     )
-    assert operator.has(Perm.PROJECTS_USE) and not operator.has(Perm.TABLES_EDIT)
+    assert PrincipalService.holds(operator, Perm.PROJECTS_USE) and not PrincipalService.holds(
+        operator, Perm.TABLES_EDIT
+    )
     assert (await service.get(operator, task.id)).id == task.id
     table = await db.get(TaskBoard, task.board_id)
     tables = VirtualTableService(db)

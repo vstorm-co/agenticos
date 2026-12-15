@@ -485,7 +485,7 @@ class EvalRunWorker:
         agent = await agent_repo.get(db, run.agent_id, organization_id=org)
         dataset = await dataset_repo.get(db, run.dataset_id, organization_id=org)
         return (
-            ctx.has(Perm.RUNS_VIEW)
+            PrincipalService.holds(ctx, Perm.RUNS_VIEW)
             and agent is not None
             and dataset is not None
             and await resolve_access(db, ctx, agent, Perm.AGENTS_RUN, resource_type=AGENT)

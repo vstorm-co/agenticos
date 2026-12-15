@@ -52,6 +52,7 @@ from app.schemas.resource_grant import as_visibility
 from app.schemas.scoring import DatasetScoring, DatasetScoringUpdate
 from app.services.access import DATASET, resolve_access
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz import PrincipalService
 from app.services.case_generation import CaseGenerationService
 from app.services.dataset import DatasetService
 from app.services.rag.vectorstore import BaseVectorStore
@@ -155,7 +156,7 @@ class AgentTestSetService:
             AuthorizationError: The caller's role may not edit datasets.
             NotFoundError: The agent is not one the caller may see.
         """
-        if not ctx.has(Perm.DATASETS_EDIT):
+        if not PrincipalService.holds(ctx, Perm.DATASETS_EDIT):
             raise AuthorizationError(
                 message="Building a test set creates a dataset, which your role does not allow"
             )
@@ -249,7 +250,7 @@ class AgentTestSetService:
             AuthorizationError: The caller's role may not edit datasets.
             NotFoundError: The agent is not one the caller may see.
         """
-        if not ctx.has(Perm.DATASETS_EDIT):
+        if not PrincipalService.holds(ctx, Perm.DATASETS_EDIT):
             raise AuthorizationError(
                 message="Building a test set creates a dataset, which your role does not allow"
             )

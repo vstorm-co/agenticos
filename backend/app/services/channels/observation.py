@@ -81,7 +81,11 @@ async def validate_configuration(
     exposure: AgentExposure,
     config: ChannelObservationConfig,
 ) -> None:
-    if ctx.user_id is None or ctx.key_scopes is not None or not ctx.has(Perm.CHANNELS_MANAGE):
+    if (
+        ctx.user_id is None
+        or ctx.key_scopes is not None
+        or not PrincipalService.holds(ctx, Perm.CHANNELS_MANAGE)
+    ):
         raise AuthorizationError(
             message="Managing automatic channel participation requires Manage channels"
         )
@@ -241,7 +245,7 @@ async def _authority(
         publisher_user_id=exposure.observation_user_id,
         organization_id=payload.organization_id,
     )
-    if not ctx.has(Perm.CHANNELS_MANAGE):
+    if not PrincipalService.holds(ctx, Perm.CHANNELS_MANAGE):
         raise AuthorizationError(message="The execution account can no longer manage channels")
     return exposure, bot, ctx, window.platform_chat_id
 

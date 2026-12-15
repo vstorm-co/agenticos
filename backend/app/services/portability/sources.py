@@ -11,6 +11,7 @@ from app.core.exceptions import AuthorizationError, BadRequestError
 from app.core.permissions import AuthContext, Perm
 from app.schemas.resource_bundle import BundleResource, BundleResourceKind
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz import PrincipalService
 from app.services.context import ContextService
 from app.services.knowledge_base import KnowledgeBaseService
 from app.services.mcp_connection import McpConnectionService
@@ -257,7 +258,7 @@ class BundleSources:
 
     @staticmethod
     def _require(ctx: AuthContext, permission: Perm) -> None:
-        if not ctx.has(permission):
+        if not PrincipalService.holds(ctx, permission):
             raise AuthorizationError(
                 message="You may not read this resource configuration",
                 details={"permission": permission.value},

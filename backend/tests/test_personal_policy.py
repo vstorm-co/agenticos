@@ -66,13 +66,13 @@ def test_may_confirm_page_data_owner_or_edit_all() -> None:
 
 def test_auth_context_thin_wrappers() -> None:
     ctx = _ctx(api_key_id=uuid4(), key_scopes=frozenset({Perm.PERSONAL_CONSENT}))
-    assert ctx.acts_in_person is policy.in_person_for(ctx)
-    assert not ctx.may_delegate_personal_mcp
+    assert policy.in_person_for(ctx)
+    assert not policy.delegates_personal_mcp_for(ctx)
     delegated = _ctx(
         api_key_id=uuid4(),
         key_scopes=frozenset({Perm.MCP_PERSONAL_USE, Perm.AGENTS_RUN}),
     )
-    assert delegated.may_delegate_personal_mcp is policy.delegates_personal_mcp_for(delegated)
+    assert policy.delegates_personal_mcp_for(delegated)
 
 
 @pytest.mark.parametrize(

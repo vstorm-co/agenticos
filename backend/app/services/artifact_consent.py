@@ -43,6 +43,7 @@ from app.repositories import artifact_repo, member_repo, resource_grant_repo
 from app.schemas.artifact import ArtifactBinding, StoredBinding, WorkflowLogBinding, stored_binding
 from app.services.access import ARTIFACT, accessible_ids
 from app.services.artifact_log_bindings import workflow_of
+from app.services.authz import PrincipalService
 from app.services.virtual_tables import VirtualTableService
 
 PAGE_ROLES: tuple[str, ...] = tuple(
@@ -140,12 +141,17 @@ class VersionConsent:
 
 def reads_every_table(ctx: AuthContext) -> bool:
     """Whether `ctx`'s role reads every table anyway, so a page's data hides nothing from it."""
-    return ctx.user_id is not None and ctx.scope_for(Perm.TABLES_VIEW) is Scope.ALL
+    return (
+        ctx.user_id is not None and PrincipalService.scope_for(ctx, Perm.TABLES_VIEW) is Scope.ALL
+    )
 
 
 def reads_every_workflow(ctx: AuthContext) -> bool:
     """Whether `ctx`'s role views every workflow, so a page's log hides nothing from it."""
-    return ctx.user_id is not None and ctx.scope_for(Perm.WORKFLOWS_VIEW) is Scope.ALL
+    return (
+        ctx.user_id is not None
+        and PrincipalService.scope_for(ctx, Perm.WORKFLOWS_VIEW) is Scope.ALL
+    )
 
 
 def reads_a_log(version: ArtifactVersion) -> bool:
@@ -187,7 +193,7 @@ def may_confirm(ctx: AuthContext, artifact: Artifact) -> bool:
         ArtifactConsentTarget(
             organization_id=ctx.organization_id,
             owner_user_id=artifact.owner_user_id,
-            artifacts_edit_scope=ctx.scope_for(Perm.ARTIFACTS_EDIT),
+            artifacts_edit_scope=PrincipalService.scope_for(ctx, Perm.ARTIFACTS_EDIT),
         ),
     )
     return decision.allowed

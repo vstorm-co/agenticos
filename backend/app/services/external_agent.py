@@ -35,6 +35,7 @@ from app.schemas.external_agent import (
 )
 from app.services.a2a_client import A2AClientError, fetch_card
 from app.services.agent_registry import slugify
+from app.services.authz import PrincipalService
 from app.services.organization_secret import OrganizationSecretService
 
 MAX_DESCRIPTION_CHARS = 1000
@@ -74,7 +75,7 @@ def _described(card: AgentCard) -> str:
 
 def _may_change(ctx: AuthContext, agent: ExternalAgent) -> bool:
     return agent.created_by_user_id == ctx.subject_id or (
-        ctx.scope_for(Perm.AGENTS_EDIT) is Scope.ALL
+        PrincipalService.scope_for(ctx, Perm.AGENTS_EDIT) is Scope.ALL
     )
 
 

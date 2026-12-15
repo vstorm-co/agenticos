@@ -111,7 +111,7 @@ async def _attempt(
         organization_id=organization_id, user_id=decider_user_id
     )
     if decider is None or (
-        not decider.has(Perm.APPROVALS_DECIDE)
+        not PrincipalService.holds(decider, Perm.APPROVALS_DECIDE)
         and not await past_own_platform_call(db, decider, run)
     ):
         logger.info("web_chat_continuation_refused run_id=%s", run_id)

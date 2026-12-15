@@ -75,3 +75,37 @@ def test_issuance_ignores_app_admin() -> None:
     assert Perm.RUNS_VIEW not in grantable_for_issuance(
         role=OrgRoleName.VIEWER.value, account_is_app_admin=True
     )
+
+
+def test_holds_uses_engine_bypass_not_construction_flag() -> None:
+    """M6: account admin is a fact; execution decides bypass (not construction flag)."""
+    from app.core.permissions import AuthContext
+    from app.services.authz import PrincipalService
+    from app.services.authz.types import Execution
+
+    ctx = AuthContext(
+        user_id=_USER,
+        organization_id=_ORG,
+        role=OrgRoleName.VIEWER.value,
+        is_app_admin=True,
+    )
+    assert PrincipalService.holds(ctx, Perm.RUNS_VIEW)
+    assert PrincipalService.app_admin_bypass_for(ctx)
+    job = AuthContext(
+        user_id=_USER,
+        organization_id=_ORG,
+        role=OrgRoleName.VIEWER.value,
+        is_app_admin=True,
+        execution=Execution.JOB.value,
+    )
+    assert not PrincipalService.holds(job, Perm.RUNS_VIEW)
+    assert not PrincipalService.app_admin_bypass_for(job)
+    # Explicit override still wins when the bag says request.
+    assert not PrincipalService.holds(ctx, Perm.RUNS_VIEW, execution=Execution.JOB)
+
+
+def test_holds_anonymous_is_false() -> None:
+    from app.core.permissions import AuthContext
+    from app.services.authz import PrincipalService
+
+    assert not PrincipalService.holds(AuthContext.anonymous(_ORG), Perm.MEMBERS_VIEW)

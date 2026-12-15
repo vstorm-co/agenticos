@@ -64,6 +64,7 @@ from app.services.approval_policy import (
 # Re-export for callers that still import from this module (ty needs the bind).
 may_decide = may_decide
 may_approve = may_approve
+from app.services.authz import PrincipalService
 from app.services.channels.handback import (
     EXPIRED_NOTICE,
     STRANDED_NOTICE,
@@ -311,7 +312,7 @@ class ApprovalService:
         that always ask, signed in as themselves: nobody else may approve those, and
         a run asked in no conversation has no other place to show them.
         """
-        if not ctx.has(Perm.APPROVALS_DECIDE):
+        if not PrincipalService.holds(ctx, Perm.APPROVALS_DECIDE):
             if not answers_for(ctx, ctx.user_id):
                 return [], 0
             filters = replace(
@@ -419,7 +420,7 @@ class ApprovalService:
 
         if not agent_ids:
             return set()
-        if ctx.scope_for(Perm.RUNS_VIEW) is not Scope.ALL:
+        if PrincipalService.scope_for(ctx, Perm.RUNS_VIEW) is not Scope.ALL:
             return agent_ids
         agents = await agent_repo.get_many(
             self.db, list(agent_ids), organization_id=ctx.organization_id
@@ -642,7 +643,7 @@ class ApprovalService:
         organization = await organization_repo.get_by_id(self.db, ctx.organization_id)
         return (
             current is not None
-            and current.has(Perm.APPROVALS_DECIDE)
+            and PrincipalService.holds(current, Perm.APPROVALS_DECIDE)
             and organization is not None
             and organization.chat_may_waive_approvals
         )

@@ -209,7 +209,7 @@ class PhonePolicyService:
         self, ctx: AuthContext, bot_id: UUID, data: PhoneEndpointConfig
     ) -> PhoneEndpointRead:
         _human(ctx)
-        if not ctx.has(Perm.CHANNELS_MANAGE):
+        if not PrincipalService.holds(ctx, Perm.CHANNELS_MANAGE):
             raise AuthorizationError(message="Managing telephone routing requires channels:manage")
         await hold_subject(self.db, LockScope.PHONE_CALLS_PER_ORG, ctx.organization_id)
         bot = await channel_bot_repo.get_for_org(
@@ -361,7 +361,7 @@ class PhonePolicyService:
         bots = []
         embeds = []
         targets = []
-        if ctx.has(Perm.CHANNELS_MANAGE):
+        if PrincipalService.holds(ctx, Perm.CHANNELS_MANAGE):
             for bot in await channel_bot_repo.list_for_org(
                 self.db, organization_id=ctx.organization_id, limit=100
             ):

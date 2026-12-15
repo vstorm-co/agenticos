@@ -40,6 +40,7 @@ from app.services.artifact_consent import (
 )
 from app.services.artifact_public_data import PublicDataVoid, void_public_data
 from app.services.artifact_requests import held_level, name_of, void_all
+from app.services.authz import PrincipalService
 from app.services.notifications import NotificationService
 from app.services.sharing import Deferred, ShareChange, register_sharing_guard
 
@@ -52,7 +53,10 @@ def may_change_owner(ctx: AuthContext, artifact: Artifact) -> bool:
     """
     if not as_themselves(ctx):
         return False
-    return ctx.user_id == artifact.owner_user_id or ctx.scope_for(Perm.ARTIFACTS_EDIT) is Scope.ALL
+    return (
+        ctx.user_id == artifact.owner_user_id
+        or PrincipalService.scope_for(ctx, Perm.ARTIFACTS_EDIT) is Scope.ALL
+    )
 
 
 def require_may_change_owner(ctx: AuthContext, artifact: Artifact) -> None:

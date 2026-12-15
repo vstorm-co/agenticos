@@ -40,7 +40,7 @@ import asyncio
 import logging
 import re
 from collections.abc import AsyncGenerator, Set
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from decimal import Decimal
 from functools import partial
 from io import BytesIO
@@ -61,10 +61,11 @@ from app.db.models.agent_exposure import AgentExposure
 from app.db.models.agent_run import RunStatus, RunSurface
 from app.db.models.chat_file import ChatFile
 from app.db.models.organization import Organization
-from app.repositories import agent_exposure_repo, agent_repo, member_repo
+from app.repositories import agent_exposure_repo, agent_repo
 from app.services import generated_media, visual_render
 from app.services.agent_runner import AgentRunnerService, RunSegment, RunStream
 from app.services.authz import PrincipalService
+from app.services.authz.types import Execution
 from app.services.channels.attachments import MAX_OUTBOUND_BYTES
 from app.services.channels.base import (
     ROOM_HANDLES,
@@ -836,16 +837,15 @@ class ChannelAgentRouter:
         nobody had unlinked - refused everywhere they sign in, except here.
         """
         if user_id is not None:
-            membership = await member_repo.get_active(
-                self.db, organization_id=organization_id, user_id=user_id
+            # No deployment credential at the keyboard: channel execution (F-646).
+            member = await PrincipalService(self.db).for_member(
+                organization_id=organization_id, user_id=user_id
             )
-            if membership is not None:
-                # No deployment credential at the keyboard: member role only (F-646).
-                return AuthContext(
-                    user_id=user_id,
-                    organization_id=organization_id,
-                    role=membership.role,
+            if member is not None:
+                return replace(
+                    member,
                     channel_identity_id=channel_identity_id,
+                    execution=Execution.CHANNEL.value,
                 )
 
         if not admit_unlinked:

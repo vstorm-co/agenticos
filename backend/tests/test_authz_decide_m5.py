@@ -156,7 +156,7 @@ def test_artifact_confirm_context_facts_adapter() -> None:
         ArtifactConsentTarget(
             organization_id=ctx.organization_id,
             owner_user_id=_OWNER,
-            artifacts_edit_scope=ctx.scope_for(Perm.ARTIFACTS_EDIT),
+            artifacts_edit_scope=PrincipalService.scope_for(ctx, Perm.ARTIFACTS_EDIT),
         ),
     )
     assert decision.allowed

@@ -1115,22 +1115,26 @@ entries:
     resource: security event notice for P-ADMIN; key issued by P-ADMIN for agents:view; a usage report notice is hidden from the same key
     action: read inbox
     entry_point: NotificationCenterService.list_inbox
-    expected: allowed
+    expected: filtered_out
     source:
       - R-039
-    pinned_as: suspicious
+    pinned_as: current
     finding_ids:
       - F-207
     test: backend/tests/integration/test_authz_matrix_platform.py::test_platform_matrix[M-PLT-065]
-    note: The service is handed the key context directly. The notification routes are not public, so no key reaches them (M-PLT-078 is the answer over HTTP); the case pins the gate's own reading of the role name.
+    note: >-
+      F-207 fixed in M5: ORG_ADMIN_OR_APP_ADMIN goes through
+      NOTIFICATION_ORG_ADMIN_CONTENT / org:settings, so a narrow agents:view key
+      no longer sees security events. The service is handed the key context
+      directly (HTTP keys still stop at M-PLT-078).
     filled_by: agent:platform-matrix-filler-2
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/notification_center.py:1510
-        shows: The security gate reads the role name, not a permission or the key scopes.
-      - ref: backend/app/services/notification_center.py:1514
-        shows: The runs:view gate beside it uses ctx.has and hides the usage report from the same key.
+      - ref: backend/app/services/notification_center.py:1523
+        shows: The security gate asks the engine for NOTIFICATION_ORG_ADMIN_CONTENT.
+      - ref: backend/app/services/notification_content_policy.py:90
+        shows: Visibility requires org:settings (or app-admin bypass), so key scopes narrow it.
   - id: M-PLT-066
     principal: P-MEMBER
     resource: security event notice for P-MEMBER, beside an ungated notice (control)

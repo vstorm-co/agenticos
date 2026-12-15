@@ -60,6 +60,7 @@ from app.schemas.virtual_table import ColumnInput, ColumnTypeName, TableCreate, 
 from app.schemas.workflow import WorkflowCreate, WorkflowDraftUpdate, WorkflowPublish
 from app.services.agent_registry import AgentRegistryService
 from app.services.api_key import ApiKeyService
+from app.services.authz import PrincipalService
 from app.services.file_storage import LocalFileStorage
 from app.services.rag.models import SearchResult
 from app.services.virtual_tables.facade import VirtualTableService
@@ -927,7 +928,7 @@ async def test_a_key_started_workflow_keeps_its_scope_ceiling_and_stops_after_re
         async with world.factory() as db:
             auth = await dispatcher._principal_context(db, run)
             assert auth.key_scopes == frozenset(scopes)
-            assert not auth.has(Perm.TABLES_EDIT)
+            assert not PrincipalService.holds(auth, Perm.TABLES_EDIT)
             if revoked:
                 await ApiKeyService(db).revoke(world.ctx, run.execution_api_key_id)
                 await db.commit()

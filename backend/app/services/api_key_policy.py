@@ -44,7 +44,7 @@ def refused_scopes(
 def may_list_all_org_keys(*, holds_api_keys_manage: bool) -> bool:
     """Whether the caller sees every org key (else only their own).
 
-    Pass the effective hold from `ctx.has(API_KEYS_MANAGE)` so key scopes apply.
+    Pass the effective hold from `PrincipalService.holds(ctx, API_KEYS_MANAGE)` so key scopes apply.
     """
     return holds_api_keys_manage
 

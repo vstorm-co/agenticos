@@ -43,7 +43,7 @@ async def test_a_member_decider_is_rebuilt_with_their_role() -> None:
         "admin",
         False,
     )
-    assert ctx.has(Perm.APPROVALS_DECIDE) is True
+    assert PrincipalService.holds(ctx, Perm.APPROVALS_DECIDE) is True
 
 
 async def test_an_app_admin_outside_the_organization_is_rebuilt_as_their_request_was() -> None:
@@ -53,7 +53,7 @@ async def test_an_app_admin_outside_the_organization_is_rebuilt_as_their_request
 
     assert ctx is not None
     assert ctx.role == "" and ctx.is_app_admin is True
-    assert ctx.has(Perm.APPROVALS_DECIDE) is True
+    assert PrincipalService.holds(ctx, Perm.APPROVALS_DECIDE) is True
 
 
 @pytest.mark.parametrize("user", [None, SimpleNamespace(is_active=False, is_app_admin=True)])

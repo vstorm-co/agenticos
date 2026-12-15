@@ -5,10 +5,10 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import AuthContext
-from app.repositories import agent_trigger_repo, member_repo
+from app.repositories import agent_trigger_repo
 from app.schemas.agent_trigger import TriggerCreate
 from app.services.agent_trigger import AgentTriggerService
+from app.services.authz import PrincipalService
 from app.services.proactive._thinker import ProactiveThinker
 from app.services.role_packs import pack, routines_of
 
@@ -25,12 +25,13 @@ async def install(db: AsyncSession, organization_id: UUID, user_id: UUID, pack_i
     starter agent.
     """
     role_pack = pack(pack_id)
-    member = await member_repo.get_active(db, organization_id=organization_id, user_id=user_id)
+    # Worker install with nobody at the keyboard: deferred member (F-646).
+    ctx = await PrincipalService(db).for_deferred_member(
+        organization_id=organization_id, user_id=user_id
+    )
     agent = await ProactiveThinker(db).starter_agent(organization_id)
-    if role_pack is None or member is None or agent is None:
+    if role_pack is None or ctx is None or agent is None:
         return 0
-    # Worker install with nobody at the keyboard: member role only (F-646).
-    ctx = AuthContext(user_id=user_id, organization_id=organization_id, role=member.role)
     existing = set(
         await agent_trigger_repo.prompts_created_by(
             db, organization_id=organization_id, user_id=user_id

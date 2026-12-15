@@ -24,6 +24,7 @@ from app.schemas.project_tracking import (
 )
 from app.services.agent_registry import AgentRegistryService
 from app.services.agent_trigger import AgentTriggerService
+from app.services.authz import PrincipalService
 from app.services.project import ProjectService
 from app.services.routine_sources import RoutineSourceService, RoutineSourceSnapshot, read_policy
 from app.services.virtual_tables import VirtualTableService
@@ -93,7 +94,9 @@ class ProjectTrackingService:
 
     @staticmethod
     def _can_create(ctx: AuthContext) -> None:
-        if not ctx.has(Perm.AGENTS_EDIT) or not ctx.has(Perm.TABLES_CREATE):
+        if not PrincipalService.holds(ctx, Perm.AGENTS_EDIT) or not PrincipalService.holds(
+            ctx, Perm.TABLES_CREATE
+        ):
             raise AuthorizationError(
                 message="Creating a project tracker requires creating agents and tables"
             )

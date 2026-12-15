@@ -35,7 +35,6 @@ from app.agents.person_briefing import LANGUAGE_NAMES
 from app.agents.spec import AgentSpec
 from app.core.cron import cron_has_next
 from app.core.memory_keys import person_owner_key
-from app.core.permissions import AuthContext
 from app.db.locks import LockScope, hold_subject, hold_subject_shared
 from app.db.models.agent_run import AgentRun, RunStatus
 from app.db.models.conversation import Message
@@ -60,6 +59,7 @@ from app.repositories import (
 from app.repositories.conversation import PersonRequest
 from app.schemas.user import WorkingHours
 from app.services.agent_runner import input_screen_for
+from app.services.authz import PrincipalService
 from app.services.notifications import NotificationService
 from app.services.proactive._thinker import ProactiveThinker
 from app.services.role_packs import PACKS
@@ -465,8 +465,12 @@ class NightlyLook:
                 for pack in PACKS
             ],
         }
-        # Scheduled look with nobody signed in: member role only (F-646).
-        ctx = AuthContext(user_id=user_id, organization_id=organization_id, role=member.role)
+        # Scheduled look with nobody signed in: deferred member (F-646).
+        ctx = await PrincipalService(self.db).for_deferred_member(
+            organization_id=organization_id, user_id=user_id
+        )
+        if ctx is None:
+            return 0
         reading = await self.thinker.think(
             ctx,
             feature="nightly",

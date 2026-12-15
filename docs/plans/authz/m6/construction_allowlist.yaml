@@ -1,0 +1,17 @@
+# Remaining hand-built `AuthContext(` sites outside `services/authz/` (M6 Phase 4).
+# Shrink this list as each flow moves onto PrincipalService. Guard:
+# `backend/tests/test_authz_construction_allowlist.py` (also bans direct
+# `PrincipalService._context(` outside authz — use named facts methods).
+meta:
+  kind: m6_construction_allowlist
+  schema_version: 1
+  note: >
+    Canonical construction is PrincipalService._context / named facts methods.
+    Entries here are justified leftovers. Empty after Phase 4 migration onto
+    for_provisioning_owner / for_deferred_member / for_notification_visibility /
+    for_channel_prompt_reader / for_socket_member / for_tool_member /
+    AuthContext.anonymous. Do not add a site without a reason; prefer a
+    PrincipalService method when one fits. Direct `_context(` outside authz is
+    refused by the guard test (no YAML entries for that pattern).
+
+entries: []

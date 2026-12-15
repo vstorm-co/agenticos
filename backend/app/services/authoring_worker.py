@@ -684,7 +684,7 @@ class AuthoringRun:
     async def execute(self) -> None:
         # Authority is read as it is now: what the starter could do when they
         # asked may have been taken away while the request waited.
-        if not self.ctx.has(Perm.RUNS_VIEW):
+        if not PrincipalService.holds(self.ctx, Perm.RUNS_VIEW):
             raise Stopped("no_runs_view", "Whoever started this may no longer read runs.")
         if self.request.skill_improvement_run_id is not None:
             await self._skill_session()

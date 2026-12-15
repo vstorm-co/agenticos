@@ -52,6 +52,7 @@ from app.schemas.promotion_gate import (
     PromotionOverrideRead,
 )
 from app.services import change_feed
+from app.services.authz import PrincipalService
 
 if TYPE_CHECKING:
     from app.db.models.promotion_gate import PromotionOverride
@@ -685,7 +686,7 @@ class PromotionGateService:
             ctx.user_id is not None
             and ctx.api_key_id is None
             and current_impersonator() is None
-            and ctx.has(Perm.PROMOTIONS_OVERRIDE)
+            and PrincipalService.holds(ctx, Perm.PROMOTIONS_OVERRIDE)
         )
 
     async def _environment(

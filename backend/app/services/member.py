@@ -128,7 +128,7 @@ class MemberService:
         organization_id = ctx.organization_id
         # Path-org app admins hold `members:view` via bypass without a membership
         # row (F-208); refuse everyone else the same way a missing org reads.
-        if not ctx.has(Perm.MEMBERS_VIEW):
+        if not PrincipalService.holds(ctx, Perm.MEMBERS_VIEW):
             raise NotFoundError(
                 message="Organization not found", details={"org_id": str(organization_id)}
             )
@@ -139,12 +139,12 @@ class MemberService:
         # than in the client: the rule is catalog-derived (`assignable_roles`), so
         # a client reimplementing it would drift, and a selector offered on a row
         # the server then refuses is a control whose only result is a 403 (#700).
-        # Match `change_role`: `ctx.has(roles:manage)` (bypass included) and the
+        # Match `change_role`: `PrincipalService.holds(ctx, roles:manage)` (bypass included) and the
         # same ceiling the engine uses for app admins (owner's assignable set).
-        may_manage = ctx.has(Perm.ROLES_MANAGE)
+        may_manage = PrincipalService.holds(ctx, Perm.ROLES_MANAGE)
         assignable = (
             assignable_roles(OrgRole.OWNER.value)
-            if ctx.is_app_admin
+            if PrincipalService.app_admin_bypass_for(ctx)
             else assignable_roles(ctx.role)
         )
         activity = await audit_log_repo.latest_member_actions(
@@ -246,7 +246,7 @@ class MemberService:
                 ceiling_role = (
                     requester.role
                     if requester is not None
-                    else (OrgRole.OWNER.value if ctx.is_app_admin else "")
+                    else (OrgRole.OWNER.value if PrincipalService.app_admin_bypass_for(ctx) else "")
                 )
                 if target.role not in assignable_roles(ceiling_role):
                     raise AuthorizationError(

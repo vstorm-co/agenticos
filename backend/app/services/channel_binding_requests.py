@@ -52,6 +52,7 @@ from app.schemas.agent_exposure import ExposureCreate, ExposureUpdate
 from app.schemas.channel_binding_request import ChannelBindingRequestRead
 from app.services import rate_limit
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz import PrincipalService
 from app.services.notifications import NotificationService
 
 CHANNELS_MANAGE_ROLES: tuple[str, ...] = tuple(
@@ -253,7 +254,7 @@ class ChannelBindingRequestService:
 
     @staticmethod
     def _require_manager(ctx: AuthContext) -> None:
-        if not ctx.has(Perm.CHANNELS_MANAGE):
+        if not PrincipalService.holds(ctx, Perm.CHANNELS_MANAGE):
             raise AuthorizationError(
                 message="Only someone who manages channels can decide this request.",
                 details={"permission": Perm.CHANNELS_MANAGE.value},
@@ -313,7 +314,9 @@ class ChannelBindingRequestService:
             self.db,
             organization_id=ctx.organization_id,
             agent_id=agent.id,
-            requester_user_id=None if ctx.has(Perm.CHANNELS_MANAGE) else ctx.user_id,
+            requester_user_id=None
+            if PrincipalService.holds(ctx, Perm.CHANNELS_MANAGE)
+            else ctx.user_id,
         )
         return await self._reads(pending)
 

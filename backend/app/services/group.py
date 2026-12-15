@@ -51,6 +51,7 @@ from app.services.access import (
     SKILL,
     accessible_ids,
 )
+from app.services.authz import PrincipalService
 from app.services.monetary import MonetaryService
 
 
@@ -80,11 +81,11 @@ class GroupService:
         """`members:manage` to shape a group, and `budgets:manage` to set its cap.
 
         Decided from the request context (F-208), so a path-org app admin and the
-        route gate agree. `ctx.has` already applies an API key's scopes.
+        route gate agree. Engine `holds` applies an API key's scopes.
         """
-        if not ctx.has(Perm.MEMBERS_MANAGE):
+        if not PrincipalService.holds(ctx, Perm.MEMBERS_MANAGE):
             raise AuthorizationError(message="You cannot manage groups in this organization")
-        if budget and not ctx.has(Perm.BUDGETS_MANAGE):
+        if budget and not PrincipalService.holds(ctx, Perm.BUDGETS_MANAGE):
             raise AuthorizationError(
                 message="Setting a department's spending cap requires 'budgets:manage'"
             )
@@ -93,10 +94,10 @@ class GroupService:
     def _role_ceiling(ctx: AuthContext) -> frozenset[str]:
         """Roles the caller may displace when deleting a group that holds mappings.
 
-        An app admin outranks every organization role; otherwise the membership
+        App-admin bypass outranks every organization role; otherwise the membership
         role's assignable ceiling applies.
         """
-        if ctx.is_app_admin:
+        if PrincipalService.app_admin_bypass_for(ctx):
             return frozenset(ROLE_PERMS)
         return assignable_roles(ctx.role)
 
@@ -110,7 +111,7 @@ class GroupService:
         is a person's standing, not a permission a key can carry: a key needs
         `members:manage`.
         """
-        if ctx.has(Perm.MEMBERS_MANAGE):
+        if PrincipalService.holds(ctx, Perm.MEMBERS_MANAGE):
             return
         await self._membership(organization_id, ctx.subject_id)
         if ctx.api_key_id is not None:
@@ -138,7 +139,7 @@ class GroupService:
         organization_id = ctx.organization_id
         # Path-org app admins hold `members:view` via bypass without a membership
         # row (F-208); refuse everyone else the same way a missing org reads.
-        if not ctx.has(Perm.MEMBERS_VIEW):
+        if not PrincipalService.holds(ctx, Perm.MEMBERS_VIEW):
             raise NotFoundError(
                 message="Organization not found", details={"org_id": str(organization_id)}
             )
@@ -276,13 +277,14 @@ class GroupService:
         for discord_mapping in await discord_role_mapping_repo.list_for_group(
             self.db, group_id=group.id
         ):
-            if not ctx.has(Perm.CHANNELS_MANAGE):
+            if not PrincipalService.holds(ctx, Perm.CHANNELS_MANAGE):
                 raise AuthorizationError(
                     message="Remove this group's Discord mappings with channel management permission first",
                     details={"group_id": str(group_id)},
                 )
             if discord_mapping.role is not None and (
-                not ctx.has(Perm.ROLES_MANAGE) or discord_mapping.role not in ceiling
+                not PrincipalService.holds(ctx, Perm.ROLES_MANAGE)
+                or discord_mapping.role not in ceiling
             ):
                 raise AuthorizationError(
                     message=(
@@ -311,7 +313,7 @@ class GroupService:
     ) -> list[tuple[GroupMember, str, str | None]]:
         """Who is in one group. Any member of the organization may call this."""
         organization_id = ctx.organization_id
-        if not ctx.has(Perm.MEMBERS_VIEW):
+        if not PrincipalService.holds(ctx, Perm.MEMBERS_VIEW):
             raise NotFoundError(
                 message="Organization not found", details={"org_id": str(organization_id)}
             )
@@ -325,7 +327,7 @@ class GroupService:
         by the caller's own view permission, so a department's page never names
         an agent or a collection its reader could not open.
         """
-        if not ctx.has(Perm.MEMBERS_VIEW):
+        if not PrincipalService.holds(ctx, Perm.MEMBERS_VIEW):
             raise NotFoundError(
                 message="Organization not found",
                 details={"org_id": str(ctx.organization_id)},
@@ -462,7 +464,7 @@ class GroupService:
             raise NotFoundError(
                 message="Not a member of this group", details={"user_id": str(user_id)}
             )
-        if member.is_lead and not ctx.has(Perm.MEMBERS_MANAGE):
+        if member.is_lead and not PrincipalService.holds(ctx, Perm.MEMBERS_MANAGE):
             # Removing a lead takes their lead with the row, and naming or
             # removing a lead is `members:manage`'s - a lead may not unseat another.
             raise AuthorizationError(message="Only someone who manages members can remove a lead")

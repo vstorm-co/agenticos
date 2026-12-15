@@ -386,9 +386,13 @@ class RoutineAuthority:
         await self._actor_in(db, agent_id)
         if trigger is not None:
             assert self.source_policy is not None
-            actor = AuthContext(
-                user_id=self.user_id, organization_id=self.organization_id, role=self.role
+            from app.services.authz import PrincipalService
+
+            actor = await PrincipalService(db).for_deferred_member(
+                organization_id=self.organization_id, user_id=self.user_id
             )
+            if actor is None or actor.role != self.role:
+                raise _refused()
             if self.source_policy.mode == "trust_agent":
                 reason = await trust_blocked(db, actor, trigger)
                 if reason is not None:
@@ -537,14 +541,13 @@ class RoutineAuthority:
             raise _refused()
 
     async def _actor_in(self, db: AsyncSession, agent_id: UUID) -> None:
-        member = await member_repo.get_active(
-            db, organization_id=self.organization_id, user_id=self.user_id
+        from app.services.authz import PrincipalService
+
+        current = await PrincipalService(db).for_deferred_member(
+            organization_id=self.organization_id, user_id=self.user_id
         )
-        if member is None or member.role != self.role:
+        if current is None or current.role != self.role:
             raise _refused()
-        current = AuthContext(
-            user_id=self.user_id, organization_id=self.organization_id, role=member.role
-        )
         if self.source_policy is not None and self.source_policy.project_id is not None:
             try:
                 await ProjectService(db).source_for_routine(current, self.source_policy.project_id)
