@@ -2978,15 +2978,18 @@ results say how many of its scheduled runs in 30 days followed a change, with
 the suggestion and its **Review** menu.
 
 A routine's results count as read when somebody opens a conversation that
-holds them. Each nightly pass records the day of the latest read, at most one
-per routine per day, and keeps 90 days of them. To compare answers, each
+holds them. Each daily pass records every day with a read since the one
+before, at most one per routine per day, and keeps 90 days of them. To compare answers, each
 completed run stores a sha256 digest of its final answer, with whitespace collapsed. The answer itself is not copied, and
 the digest cannot be turned back into it.
 
 A knowledge base counts as searched when an agent's run searches it, when
 somebody searches it through `POST /api/v1/rag/search` (the Knowledge page's
 search uses it too), and when a workflow's knowledge search step does. Search
-days are recorded like read days. The estimate for a knowledge base comes from
+days are recorded like read days, and a search through that endpoint or a
+workflow's step records its day as it happens.
+
+The estimate for a knowledge base comes from
 the embedding spend linked to its syncs in the last 30 days: what an unsearched
 base spent, or the share of it a less frequent schedule saves. A base whose
 syncs have no linked spend shows no amount.

@@ -1,5 +1,5 @@
 ---
-source_sha: "c13b9527f7e7"
+source_sha: "45a7d58bc55d"
 ---
 
 # Governance { #governance }
@@ -3359,8 +3359,9 @@ Vorschlag, und ihre Ergebnisse sagen, wie viele ihrer geplanten Runs in 30 Tagen
 auf eine Änderung folgten, mit dem Vorschlag und seinem Menü **Prüfen**.
 
 Die Ergebnisse einer Routine gelten als gelesen, wenn jemand eine Unterhaltung
-öffnet, die sie enthält. Jeder nächtliche Durchlauf hält den Tag des letzten
-Lesens fest, höchstens einen pro Routine und Tag, und bewahrt sie 90 Tage auf.
+öffnet, die sie enthält. Jeder tägliche Durchlauf hält jeden Tag mit einem
+Lesen seit dem vorigen fest, höchstens einen pro Routine und Tag, und bewahrt
+sie 90 Tage auf.
 Um Antworten zu vergleichen, speichert jeder abgeschlossene Lauf einen
 sha256-Hash seiner Schlussantwort, mit zusammengefassten Leerzeichen. Die
 Antwort selbst wird nicht kopiert, und aus dem Hash lässt sie sich nicht
@@ -3369,7 +3370,10 @@ zurückgewinnen.
 Eine Wissensdatenbank gilt als durchsucht, wenn der Run eines Agents sie
 durchsucht, wenn jemand sie über `POST /api/v1/rag/search` durchsucht (die Suche
 auf der Seite Wissen nutzt es auch) und wenn der Wissenssuche-Schritt eines
-Workflows es tut. Suchtage werden wie Lesetage festgehalten. Die Schätzung für
+Workflows es tut. Suchtage werden wie Lesetage festgehalten, und eine Suche über
+diesen Endpunkt oder den Schritt eines Workflows hält ihren Tag sofort fest.
+
+Die Schätzung für
 eine Wissensdatenbank stammt aus den Embedding-Kosten, die in den letzten 30
 Tagen mit ihren Syncs verknüpft sind: was eine nicht durchsuchte Datenbank
 ausgegeben hat, oder der Anteil davon, den ein seltenerer Zeitplan spart. Eine
