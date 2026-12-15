@@ -1149,6 +1149,11 @@ class AdmittedAs(BaseModel):
             "and on an API key it is the key's holder (#1343)."
         ),
     )
+    provenance_user_id: UUID | None = Field(
+        default=None,
+        exclude_if=lambda user_id: user_id is None,
+        description="Original caller ID for the history fingerprint only. Grants no personal access.",
+    )
     audience_user_id: UUID | None = Field(
         default=None,
         description=(
@@ -5100,6 +5105,7 @@ class AgentRunnerService:
         owner_user_id: UUID | None = None,
         memory_room_key: str | None = None,
         personal_mcp_key_id: UUID | None = None,
+        restored_provenance_user_id: UUID | None = None,
         restored_audience: RunAudience | None = None,
         restored_publisher_fallback: bool | None = None,
         restored_runs_as_agent: bool | None = None,
@@ -5333,9 +5339,9 @@ class AgentRunnerService:
                     details={"model_profile_id": str(model_spec.profile_id)},
                 )
 
-        # Bind history to the identity recorded on the run at admission. An API
-        # key has an owner even though its restored personal audience is empty.
-        provenance_user_id = ctx.user_id if existing_run is None else existing_run.user_id
+        # A key's audience can be empty and account deletion clears the run's
+        # owner. Keep the original caller for the fingerprint across every pause.
+        provenance_user_id = ctx.user_id if existing_run is None else restored_provenance_user_id
         history_provenance = (
             None
             if model_spec is None
@@ -6969,6 +6975,7 @@ class AgentRunnerService:
                 personal_mcp_key_id=personal_mcp_key_id
                 if personal_mcp is not None and personal_mcp.required
                 else None,
+                provenance_user_id=provenance_user_id,
                 audience_user_id=audience.user_id,
                 audience_room_key=audience.room_key,
                 audience_writes_memory=audience.writes_memory,
@@ -9791,6 +9798,13 @@ class AgentRunnerService:
             project_execution_target=state.admitted_as.project_execution_target,
             model_profile_id=state.admitted_as.model_profile_id,
             expected_history_provenance=state.history_provenance,
+            # Older pauses only have the run owner or, for a deleted session
+            # owner, the saved audience. Never substitute the approver.
+            restored_provenance_user_id=(
+                state.admitted_as.provenance_user_id
+                or run.user_id
+                or state.admitted_as.audience_user_id
+            ),
             acts_for_sender=state.admitted_as.acts_for_sender and run.user_id is not None,
             personal_mcp_key_id=state.admitted_as.personal_mcp_key_id,
             # Whose run this is, not who is resuming it. An approver is allowed
