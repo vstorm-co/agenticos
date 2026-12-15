@@ -84,13 +84,18 @@ async def test_worker_rechecks_the_starters_authority_after_enqueue(
 
     verdict = await w.db.get(KnowledgeGapClassification, (answer.id, kb_id))
     if change == "unchanged":
+        from app.services.authz import PrincipalService
+
         model.assert_awaited_once()
         acting = model.await_args.args[0]
-        assert (acting.user_id, acting.role, acting.is_app_admin) == (
+        assert (acting.user_id, acting.role, acting.execution) == (
             ctx.subject_id,
             OrgRoleName.OPERATOR.value,
-            False,
+            "job",
         )
+        # Account-admin may be a fact; deferred execution refuses bypass.
+        assert acting.is_app_admin is True
+        assert PrincipalService.app_admin_bypass_for(acting) is False
         assert misses == 1
         assert verdict is not None and verdict.signal == "answer"
     else:

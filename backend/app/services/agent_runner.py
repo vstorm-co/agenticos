@@ -3676,12 +3676,16 @@ def _catalog_delegate_access(ctx: AuthContext, agent_id: UUID) -> Callable[[], A
             # Only a loss refuses. The chat socket builds its context from the
             # membership row alone, so a deployment admin runs there without the
             # flag; reading it back from the user must neither refuse them nor
-            # lend the delegate more than the run itself holds.
+            # lend the delegate more than the run itself holds. Keep the run's
+            # execution (and deployment-admin fact): for_member defaults to
+            # request, which would re-admit app-admin bypass on a deferred job.
             if current.role != ctx.role or (ctx.is_app_admin and not current.is_app_admin):
                 raise AuthorizationError(message="Delegation authority changed; start a new run")
             current = replace(
                 current,
                 is_app_admin=ctx.is_app_admin,
+                deployment_admin_granted=ctx.deployment_admin_granted,
+                execution=ctx.execution,
                 api_key_id=ctx.api_key_id,
                 key_scopes=ctx.key_scopes,
                 key_internal=ctx.key_internal,

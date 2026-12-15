@@ -8,7 +8,13 @@ import pytest
 from app.core.permissions import AuthContext, OrgRoleName, Perm
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.resource_grant import Visibility
-from app.services.authz import Action, AuthorizationService, KnowledgeBaseTarget, Principal
+from app.services.authz import (
+    Action,
+    AuthorizationService,
+    KnowledgeBaseTarget,
+    Principal,
+    PrincipalService,
+)
 from app.services.authz.types import Credential, Execution, Reason
 from app.services.collection_access import readable_kb, writable_kb
 
@@ -96,17 +102,17 @@ async def test_personal_key_ceiling_blocks_owner_without_collections_scope() -> 
 
 async def test_principal_authorize_projects_key_ceiling_onto_kb_context() -> None:
     org, subject, kb_id = uuid4(), uuid4(), uuid4()
-    kb = _kb(scope=KBScope.APP, organization_id=org)
+    kb = _kb(scope=KBScope.PERSONAL, organization_id=org, owner_user_id=subject)
     kb.id = kb_id
     principal = Principal(
         subject_id=subject,
         organization_id=org,
         active_member_role="owner",
-        account_is_app_admin=True,
+        account_is_app_admin=False,
         execution=Execution.REQUEST,
         credential=Credential.API_KEY,
         impersonator_id=None,
-        key_scopes=frozenset({Perm.COLLECTIONS_VIEW}),
+        key_scopes=frozenset({Perm.AGENTS_VIEW}),
         deployment_admin_granted=False,
     )
     engine = AuthorizationService(MagicMock())
@@ -116,8 +122,25 @@ async def test_principal_authorize_projects_key_ceiling_onto_kb_context() -> Non
     edit = await engine.authorize(
         principal, Action.COLLECTIONS_EDIT, KnowledgeBaseTarget(kb_id, kb)
     )
-    assert view.allowed
+    assert not view.allowed and view.reason is Reason.KB_NOT_FOUND
     assert not edit.allowed and edit.reason is Reason.KB_NOT_FOUND
+
+
+async def test_listing_omits_personal_rows_when_key_lacks_collections_view() -> None:
+    """SQL-visible personal IDs must match allows_kb under an API-key ceiling."""
+    org, user = uuid4(), uuid4()
+    ctx = _ctx(
+        user_id=user,
+        organization_id=org,
+        role=OrgRoleName.OWNER.value,
+        key_scopes=frozenset({Perm.AGENTS_VIEW}),
+    )
+    personal = _kb(scope=KBScope.PERSONAL, organization_id=org, owner_user_id=user)
+    app = _kb(scope=KBScope.APP, organization_id=None)
+    engine = AuthorizationService(MagicMock())
+    assert not await engine.allows_kb(ctx, personal, edit=False)
+    assert await engine.allows_kb(ctx, app, edit=False)
+    assert not PrincipalService.key_allows(ctx, Perm.COLLECTIONS_VIEW)
 
 
 async def test_listing_reach_matches_visible_resource_ids_none_as_see_all() -> None:

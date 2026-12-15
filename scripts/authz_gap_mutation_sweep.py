@@ -26,6 +26,9 @@ CATCHES = {
         "test_platform_matrix[M-PLT-072]",
         "test_platform_matrix[M-PLT-073]",
         f"{WORKER}[demoted]",
+        # A bypass that restores job admin for KB write must also break the
+        # grant-revoked refusal (not only demotion / platform matrix).
+        f"{WORKER}[edit_grant_revoked]",
     },
     "skip_execution_recheck": {f"{WORKER}[edit_grant_revoked]"},
 }
@@ -45,13 +48,17 @@ def gap_mutation(request, monkeypatch):
     from app.services.authz.types import Action, Execution
 
     if name == "job_admin_bypass":
-        original_bypass = engine._admin_bypass
+        from app.services.authz import policies
+
+        original_bypass = policies.app_admin_bypass
 
         def bypass(principal):
             if principal.execution is Execution.JOB:
                 return principal.account_is_app_admin
             return original_bypass(principal)
 
+        # Patch both the policies helper and the engine alias (M6 readers use either).
+        monkeypatch.setattr(policies, "app_admin_bypass", bypass)
         monkeypatch.setattr(engine, "_admin_bypass", bypass)
     else:
         original_authorize = engine.AuthorizationService.authorize

@@ -2267,8 +2267,8 @@ entries:
         shows: "Every app-scoped base is listed."
       - ref: "backend/app/repositories/knowledge_base.py:136"
         shows: "Organization bases go through visible_to_caller unless see_all_org."
-      - ref: "backend/app/services/authz/engine.py:105"
-        shows: "allows_kb also admits a personal base only to its owner, so the listing and row agree."
+      - ref: "backend/app/services/collection_policy.py:35"
+        shows: "allows_kb admits a personal base only to its owner (with the key ceiling), so listing and row agree."
   - id: R-056
     name: "agent listing archived reach"
     location:

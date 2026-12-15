@@ -205,6 +205,7 @@ class CollectionAccessService:
             organization_id=ctx.organization_id,
             see_all_org=see_all_org,
             shared_org_ids=shared_org_ids,
+            include_personal=PrincipalService.key_allows(ctx, Perm.COLLECTIONS_VIEW),
         )
 
     async def readable_scopes_for(

@@ -1200,8 +1200,8 @@ entries:
     evidence:
       - ref: "backend/app/services/collection_access.py:103"
         shows: "writable_kb admitted a personal base to its owner (and a key with collections:edit) and read nothing else; it now also requires the owner to be an active member (line 105)."
-      - ref: "backend/app/services/collection_access.py:127"
-        shows: "_owns compares owner_user_id with the caller only, not the base's organization with the caller's."
+      - ref: "backend/app/services/collection_policy.py:15"
+        shows: "owns compares owner_user_id with the caller only, not the base's organization with the caller's."
       - ref: "backend/app/services/knowledge_base.py:812"
         shows: "create stamps a personal base with the creator's active organization."
       - ref: "backend/app/services/embedding_resolution.py:276"

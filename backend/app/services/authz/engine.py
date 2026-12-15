@@ -143,11 +143,24 @@ def _authorize_member_remove(principal: Principal, target: MembershipTarget) -> 
         return Decision(Reason.NOT_ADMITTED)
     if target.target_role is None:
         return Decision(Reason.NOT_ADMITTED)
-    if app_admin_bypass(principal):
-        # Removing an owner stays owner-only (same as may_remove_member); bypass
-        # covers non-owner membership management only.
-        if target.target_role == OrgRole.OWNER.value:
+    # Owner removals always use membership rules. Bypass must not replace the
+    # owner-only path — an Owner who is also an app admin may still remove a
+    # co-owner when owner_count > 1.
+    if target.target_role == OrgRole.OWNER.value:
+        if not may_manage_members(requester_role=principal.active_member_role):
+            return Decision(
+                Reason.TARGET_IS_OWNER if app_admin_bypass(principal) else Reason.MISSING_PERMISSION
+            )
+        role = principal.active_member_role
+        assert role is not None
+        if not may_remove_member(
+            requester_role=role, target_role=target.target_role, owner_count=target.owner_count
+        ):
+            if target.owner_count <= 1:
+                return Decision(Reason.LAST_OWNER)
             return Decision(Reason.TARGET_IS_OWNER)
+        return Decision(Reason.ALLOWED)
+    if app_admin_bypass(principal):
         if target.target_role in assignable_roles(OrgRole.OWNER.value):
             return Decision(Reason.ALLOWED)
         return Decision(Reason.ROLE_CEILING)
@@ -158,10 +171,6 @@ def _authorize_member_remove(principal: Principal, target: MembershipTarget) -> 
     if not may_remove_member(
         requester_role=role, target_role=target.target_role, owner_count=target.owner_count
     ):
-        if target.target_role == OrgRole.OWNER.value and target.owner_count <= 1:
-            return Decision(Reason.LAST_OWNER)
-        if target.target_role == OrgRole.OWNER.value:
-            return Decision(Reason.TARGET_IS_OWNER)
         return Decision(Reason.ROLE_CEILING)
     return Decision(Reason.ALLOWED)
 

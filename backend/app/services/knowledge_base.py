@@ -258,6 +258,7 @@ class KnowledgeBaseService:
             see_all_org=see_all_org,
             shared_org_ids=grant_ids,
             shared_with_me=shared_with_me,
+            include_personal=PrincipalService.key_allows(ctx, Perm.COLLECTIONS_VIEW),
         )
 
     async def counts_for(self, bases: list[KnowledgeBase]) -> dict[UUID, CollectionCounts]:

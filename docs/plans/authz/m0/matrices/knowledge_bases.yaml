@@ -23,10 +23,10 @@ entries:
     evidence:
       - ref: backend/app/services/knowledge_base.py:625
         shows: get answers not found for a base readable_kb refuses, as for an absent one.
-      - ref: backend/app/services/collection_access.py:81
-        shows: readable_kb admits a personal base only to its owner, and through a key only one allowing collections:view; no role or grant is read.
-      - ref: backend/app/services/collection_access.py:127
-        shows: '_owns compares owner_user_id with the caller and nothing else: not the base''s organization.'
+      - ref: backend/app/services/collection_policy.py:35
+        shows: allows_kb admits a personal base only to its owner, and through a key only one allowing collections:view; no role or grant is read.
+      - ref: backend/app/services/collection_policy.py:15
+        shows: 'owns compares owner_user_id with the caller and nothing else: not the base''s organization.'
   - id: M-KB-002
     principal: P-MEMBER
     resource: personal KB owned by P-MEMBER in org A
@@ -44,8 +44,8 @@ entries:
     evidence:
       - ref: backend/app/services/knowledge_base.py:659
         shows: get_for_write answers not found when the caller cannot read the base.
-      - ref: backend/app/services/collection_access.py:81
-        shows: readable_kb admits a personal base only to its owner, and through a key only one allowing collections:view; no role or grant is read.
+      - ref: backend/app/services/collection_policy.py:35
+        shows: allows_kb admits a personal base only to its owner, and through a key only one allowing collections:view; no role or grant is read.
       - ref: backend/app/services/knowledge_base.py:661
         shows: get_for_write returns the base when writable_kb allows.
       - ref: backend/app/services/collection_access.py:103
@@ -67,10 +67,10 @@ entries:
     evidence:
       - ref: backend/app/services/knowledge_base.py:625
         shows: get answers not found for a base readable_kb refuses, as for an absent one.
-      - ref: backend/app/services/collection_access.py:81
-        shows: readable_kb admits a personal base only to its owner, and through a key only one allowing collections:view; no role or grant is read.
-      - ref: backend/app/services/collection_access.py:127
-        shows: '_owns compares owner_user_id with the caller and nothing else: not the base''s organization.'
+      - ref: backend/app/services/collection_policy.py:35
+        shows: allows_kb admits a personal base only to its owner, and through a key only one allowing collections:view; no role or grant is read.
+      - ref: backend/app/services/collection_policy.py:15
+        shows: 'owns compares owner_user_id with the caller and nothing else: not the base''s organization.'
   - id: M-KB-004
     principal: P-OWNER
     resource: personal KB owned by P-MEMBER in org A
@@ -90,8 +90,8 @@ entries:
     evidence:
       - ref: backend/app/services/knowledge_base.py:659
         shows: get_for_write answers not found when the caller cannot read the base.
-      - ref: backend/app/services/collection_access.py:81
-        shows: readable_kb admits a personal base only to its owner, and through a key only one allowing collections:view; no role or grant is read.
+      - ref: backend/app/services/collection_policy.py:35
+        shows: allows_kb admits a personal base only to its owner, and through a key only one allowing collections:view; no role or grant is read.
       - ref: backend/app/core/permissions.py:277
         shows: Owner holds collections:edit at ALL.
   - id: M-KB-005
@@ -131,8 +131,8 @@ entries:
     evidence:
       - ref: backend/app/services/knowledge_base.py:659
         shows: get_for_write answers not found when the caller cannot read the base.
-      - ref: backend/app/services/collection_access.py:81
-        shows: readable_kb admits a personal base only to its owner, and through a key only one allowing collections:view; no role or grant is read.
+      - ref: backend/app/services/collection_policy.py:35
+        shows: allows_kb admits a personal base only to its owner, and through a key only one allowing collections:view; no role or grant is read.
       - ref: backend/app/core/permissions.py:762
         shows: An app admin context holds every permission at ALL.
   - id: M-KB-007
@@ -154,8 +154,8 @@ entries:
     evidence:
       - ref: backend/app/services/knowledge_base.py:659
         shows: get_for_write answers not found when the caller cannot read the base.
-      - ref: backend/app/services/collection_access.py:81
-        shows: readable_kb admits a personal base only to its owner, and through a key only one allowing collections:view; no role or grant is read.
+      - ref: backend/app/services/collection_policy.py:35
+        shows: allows_kb admits a personal base only to its owner, and through a key only one allowing collections:view; no role or grant is read.
       - ref: backend/app/services/collection_access.py:103
         shows: writable_kb admits a personal base only to its owner while a member, and through a key only one allowing collections:edit; no role, grant or app admin flag is read.
   - id: M-KB-008
@@ -177,8 +177,8 @@ entries:
         shows: GET /kb/{id} has no require(...) and resolves the base through KnowledgeBaseService.get.
       - ref: backend/app/services/knowledge_base.py:625
         shows: get answers not found for a base readable_kb refuses, as for an absent one.
-      - ref: backend/app/services/collection_access.py:81
-        shows: readable_kb admits a personal base only to its owner, and through a key only one allowing collections:view; no role or grant is read.
+      - ref: backend/app/services/collection_policy.py:35
+        shows: allows_kb admits a personal base only to its owner, and through a key only one allowing collections:view; no role or grant is read.
       - ref: backend/app/services/api_key.py:72
         shows: The read-only preset holds collections:view, not collections:edit.
   - id: M-KB-009
@@ -200,8 +200,8 @@ entries:
         shows: PATCH /kb/{id} has no require(...) and calls KnowledgeBaseService.update.
       - ref: backend/app/services/knowledge_base.py:1064
         shows: update resolves the base through get_for_write before reading the body.
-      - ref: backend/app/services/collection_access.py:81
-        shows: readable_kb admits a personal base only to its owner, and through a key only one allowing collections:view; no role or grant is read.
+      - ref: backend/app/services/collection_policy.py:35
+        shows: allows_kb admits a personal base only to its owner, and through a key only one allowing collections:view; no role or grant is read.
       - ref: backend/app/services/collection_access.py:103
         shows: writable_kb admits a personal base only to its owner while a member, and through a key only one allowing collections:edit; no role, grant or app admin flag is read.
       - ref: backend/app/services/api_key.py:72
@@ -252,10 +252,10 @@ entries:
     evidence:
       - ref: backend/app/services/knowledge_base.py:625
         shows: get answers not found for a base readable_kb refuses, as for an absent one.
-      - ref: backend/app/services/collection_access.py:81
-        shows: readable_kb admits a personal base only to its owner, and through a key only one allowing collections:view; no role or grant is read.
-      - ref: backend/app/services/collection_access.py:127
-        shows: '_owns compares owner_user_id with the caller and nothing else: not the base''s organization.'
+      - ref: backend/app/services/collection_policy.py:35
+        shows: allows_kb admits a personal base only to its owner, and through a key only one allowing collections:view; no role or grant is read.
+      - ref: backend/app/services/collection_policy.py:15
+        shows: 'owns compares owner_user_id with the caller and nothing else: not the base''s organization.'
       - ref: docs/file-processing.md:1295
         shows: The docs state the owner may read a personal base they made in another organization.
   - id: M-KB-012

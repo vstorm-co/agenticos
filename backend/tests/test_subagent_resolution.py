@@ -2707,6 +2707,48 @@ async def test_discovered_delegate_authorization_only_refuses_a_lost_app_admin_f
 
 
 @pytest.mark.security
+async def test_discovered_delegate_authorization_keeps_deferred_execution(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A deferred job bag must not become a live REQUEST principal on re-admit."""
+    from contextlib import asynccontextmanager
+
+    from app.services.agent_runner import _catalog_delegate_access
+    from app.services.authz import PrincipalService
+
+    ctx = replace(_ctx(), is_app_admin=True, execution="job")
+    db = _db()
+
+    @asynccontextmanager
+    async def session():
+        yield db
+
+    monkeypatch.setattr(f"{RUNNER}.get_db_context", session)
+    monkeypatch.setattr(
+        PrincipalService,
+        "for_member",
+        AsyncMock(
+            return_value=replace(
+                _ctx(),
+                user_id=ctx.user_id,
+                organization_id=ctx.organization_id,
+                role=ctx.role,
+                is_app_admin=True,
+                execution="request",
+            )
+        ),
+    )
+    get = AsyncMock(return_value=MagicMock(status="published"))
+    monkeypatch.setattr(AgentRegistryService, "get", get)
+    await _catalog_delegate_access(ctx, uuid.uuid4())()
+
+    refreshed = get.await_args.args[0]
+    assert refreshed.execution == "job"
+    assert refreshed.is_app_admin is True
+    assert PrincipalService.app_admin_bypass_for(refreshed) is False
+
+
+@pytest.mark.security
 @pytest.mark.parametrize("linked", [False, True])
 @pytest.mark.parametrize(
     "surface", [RunSurface.SLACK, RunSurface.MATTERMOST, RunSurface.TEAMS, RunSurface.TELEGRAM]

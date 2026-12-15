@@ -67,12 +67,20 @@ async def test_a_non_member_app_admin_on_a_live_request_is_admitted() -> None:
     assert decision.allowed
 
 
-def test_trigger_fire_and_job_never_project_admin_bypass() -> None:
+def test_deferred_executions_never_get_admin_bypass() -> None:
     admin = _principal(app_admin=True, role="owner")
-    for execution in (Execution.TRIGGER_FIRE, Execution.JOB, Execution.WORKFLOW_DISPATCH):
+    for execution in (
+        Execution.TRIGGER_FIRE,
+        Execution.JOB,
+        Execution.WORKFLOW_DISPATCH,
+        Execution.CHANNEL,
+    ):
         facts = replace(admin, execution=execution, credential=Credential.NONE)
         assert _admin_bypass(facts) is False
-        assert _Engine.project_context(facts).is_app_admin is False
+        # Account-admin remains a fact on the bag; bypass does not.
+        projected = _Engine.project_context(facts)
+        assert projected.is_app_admin is True
+        assert projected.execution == execution.value
 
 
 def test_socket_and_request_with_admin_project_bypass() -> None:
@@ -85,6 +93,21 @@ def test_socket_and_request_with_admin_project_bypass() -> None:
         )
         assert _admin_bypass(facts) is True
         assert _Engine.project_context(facts).is_app_admin is True
+
+
+async def test_a_non_member_app_admin_on_deferred_work_is_refused() -> None:
+    for execution in (
+        Execution.TRIGGER_FIRE,
+        Execution.JOB,
+        Execution.WORKFLOW_DISPATCH,
+        Execution.CHANNEL,
+    ):
+        decision = await AuthorizationService(MagicMock()).authorize(
+            _principal(role=None, app_admin=True, execution=execution),
+            Action.ORG_ACT,
+            OrganizationTarget(organization_id=_ORG),
+        )
+        assert not decision.allowed and decision.reason is Reason.NOT_ADMITTED
 
 
 def test_socket_refresh_facts_match_the_socket_execution() -> None:

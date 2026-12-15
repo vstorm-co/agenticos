@@ -389,8 +389,8 @@ _TASKS = "app.worker.tasks.knowledge_gap_tasks"
 _ASKER = uuid.uuid4()
 
 
-def _check_patches(*, held: bool = True, batches: list[Any], acting: Any = "ctx") -> Any:
-    """Patch what a check touches; `batches` is what each `classify_batch` returns or raises."""
+def _check_patches(*, held: bool = True, batches: list[Any], inactive: bool = False) -> Any:
+    """Patch what a check touches; `batches` is what each `classify_direct_batch` returns or raises."""
     stack = ExitStack()
     stack.enter_context(patch(f"{_TASKS}.get_worker_db_context", new=_Context))
     stack.enter_context(patch(f"{_TASKS}.get_worker_connection", new=_Context))
@@ -401,15 +401,12 @@ def _check_patches(*, held: bool = True, batches: list[Any], acting: Any = "ctx"
     told = stack.enter_context(
         patch.object(change_feed, "publish_knowledge_gaps_grouped", new=AsyncMock())
     )
-    stack.enter_context(
-        patch.object(
-            KnowledgeGapService,
-            "acting_as",
-            new=AsyncMock(return_value=MagicMock() if acting == "ctx" else acting),
-        )
-    )
+    # Inactive members stop quietly with (0, 0) from classify_direct_batch.
+    side_effect: list[Any] = [(0, 0)] if inactive else batches
     batch = stack.enter_context(
-        patch.object(KnowledgeGapService, "classify_batch", new=AsyncMock(side_effect=batches))
+        patch.object(
+            KnowledgeGapService, "classify_direct_batch", new=AsyncMock(side_effect=side_effect)
+        )
     )
     group = stack.enter_context(
         patch.object(KnowledgeGapService, "group_pending", new=AsyncMock(return_value=1))
@@ -465,7 +462,10 @@ class TestTheCheck:
             misses = await _run_check(message_ids=wanted)
 
         assert misses == 1
-        assert batch.await_args.kwargs == {"message_ids": wanted}
+        assert batch.await_args.kwargs["message_ids"] == wanted
+        assert batch.await_args.kwargs["user_id"] == _ASKER
+        assert batch.await_args.kwargs["organization_id"] == ORG
+        assert batch.await_args.kwargs["knowledge_base_id"] == KB
 
     async def test_a_run_ending_without_an_answer_stops_the_check_and_keeps_what_was_read(
         self, caplog
@@ -481,12 +481,12 @@ class TestTheCheck:
         assert "knowledge_gaps_check_stopped" in caplog.text
 
     async def test_an_asker_who_left_reads_nothing_and_nothing_is_announced(self):
-        stack, told, batch, group = _check_patches(batches=[], acting=None)
+        stack, told, batch, group = _check_patches(batches=[], inactive=True)
         with stack:
             misses = await _run_check()
 
         assert misses == 0
-        batch.assert_not_awaited()
+        assert batch.await_count == 1
         group.assert_not_awaited()
         told.assert_not_awaited()
 

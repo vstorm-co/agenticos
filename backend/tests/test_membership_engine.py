@@ -127,3 +127,16 @@ async def test_app_admin_cannot_remove_an_owner() -> None:
     )
     assert not decision.allowed
     assert decision.reason is Reason.TARGET_IS_OWNER
+
+
+async def test_owner_who_is_app_admin_may_remove_a_co_owner() -> None:
+    decision = _engine().decide(
+        _principal(role=OrgRoleName.OWNER.value, app_admin=True),
+        Action.MEMBER_REMOVE,
+        MembershipTarget(
+            organization_id=_ORG,
+            target_role=OrgRole.OWNER.value,
+            owner_count=2,
+        ),
+    )
+    assert decision.allowed

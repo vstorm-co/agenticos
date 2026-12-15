@@ -16,11 +16,12 @@ from app.core.exceptions import (
     BadRequestError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import DEPLOYMENT_ADMIN_SCOPE, AuthContext, OrgRoleName, Perm
 from app.db.models.api_key import ApiKey
 from app.db.models.user import User
 from app.schemas.api_key import ApiKeyCreate
 from app.services.api_key import ApiKeyService, is_api_key
+from app.services.authz import PrincipalService
 
 pytestmark = pytest.mark.anyio
 
@@ -340,3 +341,41 @@ class TestRunAgent:
             patch(f"{PATH}.agent_repo.get", new=AsyncMock(return_value=MagicMock(id=agent_id))),
         ):
             assert await ApiKeyService(MagicMock()).run_agent_id(ctx) == agent_id
+
+
+class TestContextForKey:
+    @pytest.mark.security
+    async def test_deferred_rebuild_drops_deployment_admin_even_for_app_admin_issuer(
+        self,
+    ) -> None:
+        """F-108: context_for_key must not re-admit deployment-admin bypass."""
+        ctx = _ctx(OrgRoleName.OWNER)
+        row = _key(
+            ctx,
+            scopes=[Perm.AGENTS_RUN.value, DEPLOYMENT_ADMIN_SCOPE],
+            oauth_grant_id=uuid.uuid4(),
+            internal=False,
+        )
+        issuer = User(
+            id=ctx.user_id,
+            email="admin@example.com",
+            hashed_password="x",
+            is_active=True,
+            is_app_admin=True,
+        )
+        membership = MagicMock(role=OrgRoleName.OWNER.value)
+        organization = MagicMock(id=ctx.organization_id)
+        with (
+            patch(f"{PATH}.api_key_repo.get", new=AsyncMock(return_value=row)),
+            patch(f"{PATH}.member_repo.get_active", new=AsyncMock(return_value=membership)),
+            patch(f"{PATH}.user_repo.get_by_id", new=AsyncMock(return_value=issuer)),
+            patch(f"{PATH}.organization_repo.get_by_id", new=AsyncMock(return_value=organization)),
+            patch(f"{PATH}.require_confirmed_address", new=AsyncMock()),
+        ):
+            rebuilt = await ApiKeyService(MagicMock()).context_for_key(
+                row.id, organization_id=ctx.organization_id
+            )
+
+        assert rebuilt.is_app_admin is True
+        assert rebuilt.deployment_admin_granted is False
+        assert PrincipalService.app_admin_bypass_for(rebuilt) is False
