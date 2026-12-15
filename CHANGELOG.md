@@ -33,6 +33,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 - Knowledge base search aligns its button with the query field. Document
   actions sit beside their status when space allows.
+- Editing a workflow note highlights the card once and keeps the text clear
+  of the resize handle.
 - Editing a cell keeps the column width stable. The person picker truncates
   long labels and keeps its arrow and focus outline inside the cell.
 
