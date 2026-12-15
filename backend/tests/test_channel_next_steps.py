@@ -496,7 +496,9 @@ async def test_post_answer_writer_reloads_the_bot_before_delivering(monkeypatch,
     monkeypatch.setattr(ChannelNextSteps, "offer", offer)
     await offer_after_answer(ORG, RUN, incoming)
     if outcome == "steps":
-        offer.assert_awaited_once_with(second, incoming, run_id=RUN, steps=["Make a table"])
+        offer.assert_awaited_once_with(
+            second, incoming, run_id=RUN, steps=["Make a table"], buttons=None
+        )
         assert write.await_args.kwargs["channel"] is incoming
     else:
         offer.assert_not_awaited()
@@ -741,3 +743,48 @@ class TestTheSenderRebuiltForARun:
         _, incoming = await self._rebuild(monkeypatch, run_identity=False)
 
         assert incoming is None
+
+
+@pytest.mark.parametrize("authorized", [True, False])
+async def test_resumed_explicit_choices_skip_generation_and_recheck_access(monkeypatch, authorized):
+    from contextlib import asynccontextmanager
+
+    from app.agents.capabilities.follow_ups._buttons import MessageButton
+    from app.db import session as sessions
+    from app.repositories import agent_run_repo, channel_bot_repo
+    from app.services.channels import next_steps as module
+    from app.services.channels.router import ChannelMessageRouter
+
+    bot = _bot()
+    incoming = IncomingMessage(
+        platform="slack",
+        bot_id=str(bot.id),
+        platform_user_id="U1",
+        platform_chat_id="C1",
+        chat_type="group",
+        text="",
+    )
+    buttons = [
+        MessageButton(label="Open", url="https://example.org"),
+        MessageButton(label="Try again"),
+    ]
+
+    @asynccontextmanager
+    async def context():
+        yield AsyncMock()
+
+    monkeypatch.setattr(sessions, "get_db_context", context)
+    monkeypatch.setattr(agent_run_repo, "get_run", AsyncMock(return_value=MagicMock()))
+    monkeypatch.setattr(channel_bot_repo, "get_for_org", AsyncMock(return_value=bot))
+    monkeypatch.setattr(module, "incoming_for_run", AsyncMock(return_value=incoming))
+    monkeypatch.setattr(ChannelMessageRouter, "may_continue", AsyncMock(return_value=authorized))
+    automatic = AsyncMock()
+    offer = AsyncMock()
+    monkeypatch.setattr(module, "offer_after_answer", automatic)
+    monkeypatch.setattr(ChannelNextSteps, "offer", offer)
+    await module.offer_after_resume(ORG, RUN, bot.id, "C1", buttons=buttons)
+    automatic.assert_not_awaited()
+    if authorized:
+        offer.assert_awaited_once_with(bot, incoming, run_id=RUN, steps=[], buttons=buttons)
+    else:
+        offer.assert_not_awaited()

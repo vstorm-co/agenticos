@@ -128,7 +128,9 @@ class WhatsAppAdapter(ChannelAdapter):
         if task is not None:
             task.cancel()
 
-    async def send_message(self, bot_token: str, msg: OutgoingMessage) -> None:
+    async def send_message(
+        self, bot_token: str, msg: OutgoingMessage, *, require_open_window: bool = False
+    ) -> None:
         """Send the answer, then its chart and files, as WhatsApp messages.
 
         Inside the customer's 24-hour window (or when nothing is recorded for them)
@@ -136,6 +138,8 @@ class WhatsAppAdapter(ChannelAdapter):
         when it fits and otherwise as a preview, with its run held until the
         customer writes again; see `_send_late`. Meta's 131047 is the authority:
         a send it refuses as outside the window takes the late path too.
+        With `require_open_window`, only confirmed open windows qualify and
+        the adapter never substitutes a late-answer template.
 
         Raises:
             WhatsAppTokenRefused: Meta refused the access token; the bot is marked
@@ -150,10 +154,15 @@ class WhatsAppAdapter(ChannelAdapter):
         """
         creds = WhatsAppCredentials.decode(bot_token)
         self._stop_typing((creds.bot_id, msg.platform_chat_id))
-        if not (to_whatsapp(msg.text).strip() or msg.image_png or msg.attachments):
+        if not require_open_window and not (
+            to_whatsapp(msg.text).strip() or msg.image_png or msg.attachments
+        ):
             await self._send_now(creds, msg)
             return
-        if await self._window_state(creds, msg.platform_chat_id) is False:
+        window = await self._window_state(creds, msg.platform_chat_id)
+        if require_open_window and window is not True:
+            raise WhatsAppWindowClosed()
+        if window is False:
             await self._send_late(creds, msg)
             return
         attempted = _now().replace(microsecond=0)
@@ -163,6 +172,8 @@ class WhatsAppAdapter(ChannelAdapter):
             if _code_of(failure) != CLOSED_WINDOW_CODE:
                 raise
             await self._close_window(creds, msg.platform_chat_id, at=attempted)
+            if require_open_window:
+                raise WhatsAppWindowClosed() from failure
             await self._send_late(creds, msg, refused_by_meta=True)
 
     async def window_open(self, bot_token: str, chat_id: str) -> bool:

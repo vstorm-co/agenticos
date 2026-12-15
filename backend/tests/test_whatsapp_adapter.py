@@ -1036,6 +1036,26 @@ class TestTheWindow:
         assert window.held == []
         graph.upload_media.assert_not_awaited()
 
+    @pytest.mark.parametrize("state", ["open", "closed", "unknown", "refused"])
+    async def test_strict_workflow_text_never_falls_back_to_a_template(self, graph, state):
+        window = OpenWindow(template=TEMPLATE)
+        if state == "closed":
+            window = _closed(template=TEMPLATE)
+        if state == "unknown":
+            window = FakeWindowStore(record=False, template=TEMPLATE)
+        if state == "refused":
+            graph.send_text.side_effect = _refusal(CLOSED_WINDOW_CODE)
+        adapter = _late_adapter(graph, window)
+        if state == "open":
+            await adapter.send_message(TOKEN, _message("short"), require_open_window=True)
+        else:
+            with pytest.raises(WhatsAppWindowClosed):
+                await adapter.send_message(TOKEN, _message("short"), require_open_window=True)
+        assert window.closures == ([NOW] if state == "refused" else [])
+        assert graph.send_text.await_count == int(state in ("open", "refused"))
+        graph.send_template.assert_not_awaited()
+        assert window.held == []
+
     async def test_a_synchronous_131047_closes_the_window_and_takes_the_template_path(self, graph):
         graph.send_text.side_effect = _refusal(CLOSED_WINDOW_CODE)
         window = OpenWindow(template=TEMPLATE)

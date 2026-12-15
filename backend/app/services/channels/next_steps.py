@@ -218,8 +218,7 @@ async def offer_after_answer(
     A session and the bot credential are acquired here, never borrowed from the turn.
     """
     from app.db.session import get_db_context
-    from app.repositories import agent_run_repo, conversation_repo
-    from app.services.channels.router import ChannelMessageRouter
+    from app.repositories import conversation_repo
     from app.services.follow_ups import FollowUpService, suggestion_slots
 
     if suggestion_slots.locked():
@@ -239,6 +238,22 @@ async def offer_after_answer(
         steps = await FollowUpService(db).write(message.id, organization_id, channel=incoming)
     if not steps:
         return
+    await _deliver_offer(organization_id, run_id, incoming, steps=steps)
+
+
+async def _deliver_offer(
+    organization_id: UUID,
+    run_id: UUID,
+    incoming: IncomingMessage,
+    *,
+    steps: list[str],
+    buttons: MessageButtons | None = None,
+) -> None:
+    """Check current bot and sender access before posting a deferred offer."""
+    from app.db.session import get_db_context
+    from app.repositories import agent_run_repo
+    from app.services.channels.router import ChannelMessageRouter
+
     # Reload authority after the model call: the bot may have been disabled
     # while it was reading. No ORM identity from that session is reused.
     async with get_db_context() as delivery_db:
@@ -252,7 +267,9 @@ async def offer_after_answer(
             delivery_db, parent, incoming
         ):
             return
-        await ChannelNextSteps(delivery_db).offer(bot, incoming, run_id=run_id, steps=steps)
+        await ChannelNextSteps(delivery_db).offer(
+            bot, incoming, run_id=run_id, steps=steps, buttons=buttons
+        )
 
 
 async def incoming_for_run(
@@ -285,7 +302,12 @@ async def incoming_for_run(
 
 
 async def offer_after_resume(
-    organization_id: UUID, run_id: UUID, bot_id: UUID, platform_chat_id: str
+    organization_id: UUID,
+    run_id: UUID,
+    bot_id: UUID,
+    platform_chat_id: str,
+    *,
+    buttons: MessageButtons | None = None,
 ) -> None:
     """Resolve the original sender after a resumed answer commits, in our own session.
 
@@ -302,4 +324,8 @@ async def offer_after_resume(
         incoming = await incoming_for_run(db, run, bot_id=bot_id, platform_chat_id=platform_chat_id)
         if incoming is None:
             return
-    await offer_after_answer(organization_id, run_id, incoming)
+    if buttons:
+        # Explicit choices need neither a suggestion model nor an available model slot.
+        await _deliver_offer(organization_id, run_id, incoming, steps=[], buttons=buttons)
+    else:
+        await offer_after_answer(organization_id, run_id, incoming)

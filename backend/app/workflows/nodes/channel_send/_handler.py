@@ -133,12 +133,18 @@ def handler_on(platform: Platform) -> NodeHandler:
                     if wait := channel_buttons.wait_for_choice(buttons):
                         return wait
                 else:
-                    await adapter.send_message(
-                        token,
-                        OutgoingMessage(
-                            platform_chat_id=chat, text=node_input.text, api_base_url=base_url
-                        ),
+                    message = OutgoingMessage(
+                        platform_chat_id=chat, text=node_input.text, api_base_url=base_url
                     )
+                    if isinstance(adapter, WhatsAppAdapter):
+                        try:
+                            await adapter.send_message(token, message, require_open_window=True)
+                        except WhatsAppWindowClosed:
+                            return failed(
+                                "CHANNEL_WINDOW_CLOSED", "WhatsApp no longer accepts this reply"
+                            )
+                    else:
+                        await adapter.send_message(token, message)
             if platform == "mattermost":
                 return Completed[ChannelSendOutput](
                     output=ChannelSendOutput(

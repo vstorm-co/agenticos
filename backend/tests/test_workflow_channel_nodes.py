@@ -540,6 +540,23 @@ async def test_whatsapp_requires_a_known_open_window(adapter, mode):
     assert sender.send_prompt.await_count == int(mode in ("open", "late"))
 
 
+@pytest.mark.parametrize("late", [True, False])
+async def test_plain_whatsapp_text_requires_an_open_window_at_send_time(adapter, late):
+    adapter.bot.platform = "whatsapp"
+    sender = MagicMock(spec=WhatsAppAdapter)
+    sender.window_open = AsyncMock(return_value=True)
+    sender.send_message = AsyncMock(side_effect=WhatsAppWindowClosed() if late else None)
+    with patch.object(_channels, "whatsapp_adapter", return_value=sender):
+        result = await _run(
+            send_on("whatsapp"), ChannelBotConfig.model_validate(BOT), _interactive(buttons=[])
+        )
+    assert sender.send_message.await_args.kwargs["require_open_window"] is True
+    if late:
+        assert isinstance(result, Failed) and result.error.code == "CHANNEL_WINDOW_CLOSED"
+    else:
+        assert isinstance(result, Completed)
+
+
 async def test_a_worker_without_a_registered_adapter_starts_one(adapter):
     adapter.send_message = AsyncMock()
     with (
