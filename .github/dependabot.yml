@@ -68,7 +68,7 @@ updates:
       backend-everything-else:
         applies-to: version-updates
         patterns: ["*"]
-        # Mirror the group above, wildcards included. Keep Monty updates separate
+        # Mirror the groups above, wildcards included. Keep Monty updates separate
         # so releases can account for paused workflow checkpoints.
         exclude-patterns:
           - fastapi
