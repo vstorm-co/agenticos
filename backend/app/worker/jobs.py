@@ -305,6 +305,7 @@ class IngestDocument(Payload):
     """Which dispatch of the document this is (#1598) - not the job's attempt."""
     replace_own_only: bool = False
     """A retry's replace: only what no *other* row tracks, never another upload's copy."""
+    retry_pictures: bool = False
 
 
 class ReadChatFile(Payload):

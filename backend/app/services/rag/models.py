@@ -105,6 +105,7 @@ class DocumentPage(BaseModel):
         exclude=True,
         description="Pictures the page names that the parser could not extract; counted as failed.",
     )
+    ocr_failed: bool = Field(default=False, exclude=True)
     scan_deferred: bool = Field(
         default=False,
         exclude=True,
@@ -265,6 +266,14 @@ class Document(BaseModel):
         exclude=True,
         description="Every picture the parser found, described or not, in page order.",
     )
+
+    def ingestion_warnings(self) -> IngestionWarnings | None:
+        outcome = self.picture_outcome
+        if outcome is None or not outcome.failed:
+            return None
+        return IngestionWarnings(
+            image_description=PictureFailures(failed=outcome.failed, total=outcome.total)
+        )
 
     @computed_field  # type: ignore[prop-decorator]
     @property

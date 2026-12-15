@@ -73,7 +73,7 @@ export function DocumentsTable({
   onPage: (page: number) => void;
   onPreview: (doc: KBDocument) => void;
   onRemove: (doc: KBDocument) => void;
-  /** Index an imported original or retry a failed file with the pending upload settings. */
+  /** Done rows retry only missing picture descriptions with their original settings. */
   onRetry: (doc: KBDocument) => Promise<void>;
   onParse: (ids: string[]) => Promise<string[]>;
   onChooseFiles: () => void;
@@ -210,21 +210,36 @@ export function DocumentsTable({
             />
           )}
           <PictureWarning document={doc} />
+          {doc.status === "done" &&
+          doc.ingestion_warnings?.image_description?.failed &&
+          doc.error_message ? (
+            <span className="text-destructive">{doc.error_message}</span>
+          ) : null}
           {mayEdit &&
             doc.has_file &&
             doc.parse_state !== "parsing" &&
-            (doc.status === "stored" || doc.status === "error") && (
+            (doc.status === "stored" ||
+              doc.status === "error" ||
+              (doc.status === "done" &&
+                (doc.ingestion_warnings?.image_description?.failed ?? 0) > 0)) && (
               <Button
                 variant="outline"
                 size="sm"
                 className="h-auto min-h-7 max-w-full gap-1 px-2 py-1 text-xs whitespace-normal"
                 onClick={() => void handleRetry(doc)}
                 disabled={retryingId !== null || parsing}
-                aria-label={t(
-                  doc.status === "stored" ? "indexDocumentNamed" : "retryDocumentNamed",
-                  { name: doc.filename },
-                )}
-                title={t(doc.status === "stored" ? "indexDocumentHint" : "retryDocumentHint")}
+                aria-label={
+                  doc.status === "done"
+                    ? t("retryPicturesNamed", { name: doc.filename })
+                    : t(doc.status === "stored" ? "indexDocumentNamed" : "retryDocumentNamed", {
+                        name: doc.filename,
+                      })
+                }
+                title={
+                  doc.status === "done"
+                    ? t("retryPicturesHint")
+                    : t(doc.status === "stored" ? "indexDocumentHint" : "retryDocumentHint")
+                }
               >
                 {retryingId === doc.id ? (
                   <Loader2 className="size-3 animate-spin" aria-hidden />
@@ -233,7 +248,9 @@ export function DocumentsTable({
                 ) : (
                   <RotateCw className="size-3" aria-hidden />
                 )}
-                {t(doc.status === "stored" ? "indexDocument" : "retryDocument")}
+                {doc.status === "done"
+                  ? t("retryPictures")
+                  : t(doc.status === "stored" ? "indexDocument" : "retryDocument")}
               </Button>
             )}
         </div>

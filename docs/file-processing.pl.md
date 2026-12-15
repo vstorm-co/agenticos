@@ -1,5 +1,5 @@
 ---
-source_sha: "fdb2f2890ba8"
+source_sha: "56df8e0d92ee"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -2708,9 +2708,15 @@ więc ten sam obraz z innym tekstem alternatywnym jest opisywany od nowa.
 
 Ukończony dokument, którego obrazów nie udało się opisać w całości, pokazuje pod
 statusem na stronie bazy wiedzy **Nieopisane obrazy: 2 z 6**, a API dokumentów
-zwraca `ingestion_warnings.image_description` z polami `failed` i `total`. Ponowienie
-to czyści. Obraz, który parser wskazuje, ale nie zdołał go wyciągnąć, liczy się jako
-nieopisany.
+zwraca `ingestion_warnings.image_description` z polami `failed` i `total`. Do nieopisanych obrazów zaliczają się też te, których parser nie zdołał wyodrębnić.
+
+Jeśli możesz edytować dokument i baza przechowuje oryginał, wybierz pod ostrzeżeniem
+**Ponów brakujące opisy** lub wywołaj `POST /rag/documents/{id}/retry-pictures`.
+Worker czyta oryginał z zapisanymi ustawieniami i wykorzystuje zachowane opisy.
+Zmiana zestawu obrazów lub brak zapisanych opisów może zatrzymać próbę.
+Gdy pojawią się nowe opisy, worker ponownie indeksuje dokument i aktualizuje licznik.
+W przeciwnym razie dotychczasowy indeks i ostrzeżenie pozostają bez zmian.
+Dostawca może naliczyć opłaty za opisy i embeddingi.
 
 #### Minimalny i maksymalny rozmiar obrazu { #minimum-and-maximum-picture-size }
 
@@ -2744,8 +2750,10 @@ model go poda. Dokument, który zakończy się błędem później, albo zostanie
 lub zaindeksowany ponownie, opisuje tylko brakujące obrazy. Odpowiedź jest zapisana
 pod bajtami obrazu, modelem, endpointem, który go serwuje, oraz promptem
 i ustawieniami modelu, więc zmiana
-któregokolwiek z nich opisuje obrazy od nowa. Nieudane i puste odpowiedzi nigdy nie
-są przechowywane.
+któregokolwiek z nich opisuje obrazy od nowa. System nie zapisuje nieudanych odpowiedzi.
+Jeśli opisanie części obrazów się nie uda, system oznacza też poprawne puste
+odpowiedzi, żeby pominąć te obrazy przy ponowieniu. W razie błędu OCR przy
+ponowieniu poprzedni indeks pozostaje dostępny.
 
 Każdy opisany obraz jest też zapisywany w magazynie plików wdrożenia, pod id, które
 niesie jego znacznik. Narzędzie `view_picture` capability Knowledge otwiera obraz po
