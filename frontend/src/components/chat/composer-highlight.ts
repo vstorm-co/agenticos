@@ -8,7 +8,8 @@ export function highlightComposer(root: HTMLElement) {
   if (!globalThis.CSS?.highlights) return;
   // Chromium can put characters typed after Shift+Enter in a sibling of
   // the opening fence. Merge adjacent text nodes while keeping live ranges.
-  if (root.textContent?.includes("```")) root.normalize();
+  if (!/`{3}|~{3}/.test(root.textContent)) return;
+  root.normalize();
   const painted: [string, Range][] = [];
   let active = true;
   function paint(node: Text, start: number, length: number, token: string) {
@@ -22,7 +23,7 @@ export function highlightComposer(root: HTMLElement) {
   }
 
   for (const node of root.childNodes) {
-    if (!(node instanceof Text) || node.length > 20_000 || !node.data.includes("```")) continue;
+    if (!(node instanceof Text) || node.length > 20_000) continue;
     const target = node;
     const source = node.data;
     for (const block of codeBlocks(source)) {

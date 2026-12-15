@@ -1,19 +1,26 @@
-/** A fenced block includes the opening line while the closing fence is still being typed. */
+/** The closing fence must use the same marker and be at least as long as the opening fence. */
 export function* codeBlocks(text: string) {
-  for (const match of text.matchAll(
-    /^ {0,3}```([^\n`]*)\n([\s\S]*?)(?:^ {0,3}```[ \t]*$|(?![\s\S]))/gm,
-  )) {
-    yield {
-      start: match.index,
-      end: match.index + match[0].length,
-      contentStart: match.index + match[0].indexOf("\n") + 1,
-      language: match[1]!
-        .trim()
-        .replace(/\s[\s\S]*$/, "")
-        .toLowerCase(),
-      code: match[2]!,
-    };
+  let open: { start: number; contentStart: number; language: string; fence: string } | null = null;
+  for (const match of text.matchAll(/^ {0,3}(`{3,}|~{3,})([^\r\n]*)(?:\r\n?|\n|$)/gm)) {
+    const fence = match[1]!;
+    const info = match[2]!;
+    const end = match.index + match[0].length;
+    if (open) {
+      if (fence.startsWith(open.fence) && /^[ \t]*$/.test(info)) {
+        yield { ...open, end, code: text.slice(open.contentStart, match.index) };
+        open = null;
+      }
+    } else if (!fence.startsWith("`") || !info.includes("`")) {
+      open = {
+        start: match.index,
+        contentStart: end,
+        language: info.trim().replace(/\s.*$/, "").toLowerCase(),
+        fence,
+      };
+    }
   }
+  // An unfinished draft has code all the way to its last character.
+  if (open) yield { ...open, end: text.length, code: text.slice(open.contentStart) };
 }
 
 /** Plain Markdown edits. A null result leaves the key to the browser or the usual newline. */
