@@ -876,10 +876,14 @@ export function ChatContainer({
       for (let i = idx; i >= 0; i--) {
         const m = messages[i];
         if (m?.role === "user") {
+          const ownPrompt = !m.sender || m.sender.user_id === meId;
+          if (!ownPrompt && m.fileIds?.length) return;
           const answer = messages[idx];
           const target = answer?.runFailed ? answer.agentId : undefined;
           const retryOf =
-            !m.isTemporaryId && (answer?.runFailed || m.fileIds?.length) ? m.id : undefined;
+            ownPrompt && !m.isTemporaryId && (answer?.runFailed || m.fileIds?.length)
+              ? m.id
+              : undefined;
           // Participant mentions take priority over the picker on the server.
           // Replaying them would start the chain again at its first agent.
           const mentions = target
@@ -900,8 +904,13 @@ export function ChatContainer({
         }
       }
     },
-    [messages, sendMessage, selectedAgentId, selectAgent],
+    [messages, sendMessage, selectedAgentId, selectAgent, meId],
   );
+
+  // Only the original sender may reuse a saved attachment in a shared chat.
+  const lastPrompt = messages.findLast((message) => message.role === "user");
+  const otherMembersFile =
+    lastPrompt?.sender && lastPrompt.sender.user_id !== meId && lastPrompt.fileIds?.length;
 
   const canForkOpenConversation =
     ownsOpenConversation || openConversation?.can_fork_routine_log === true;
@@ -1040,7 +1049,7 @@ export function ChatContainer({
         // Only into the hook: nothing on screen is a share of it, unlike the
         // context gauge the model switch has to move.
         onApprovalModeChange={setApprovalMode}
-        onRegenerate={readOnly ? undefined : handleRegenerate}
+        onRegenerate={readOnly || otherMembersFile ? undefined : handleRegenerate}
         onFork={canForkOpenConversation && accessKnown ? handleFork : undefined}
         forkingMessageId={forkingMessageId}
         forkedFrom={openConversation?.forked_from ?? null}
