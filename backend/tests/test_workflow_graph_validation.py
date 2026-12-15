@@ -280,6 +280,53 @@ async def test_a_node_requiring_an_ungranted_scope_is_refused(mock_db_session, r
     assert any("not granted" in f["message"] for f in excinfo.value.details["fields"])
 
 
+class _NoteConfig(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    note: str
+
+
+async def test_a_config_breaking_a_publish_rule_is_refused_on_its_field(
+    mock_db_session, registered_node
+):
+    definition = registered_node(
+        NodeDefinition(
+            id="test.ruled",
+            version=1,
+            name="Ruled",
+            category="test",
+            description="refuses a note with a lookahead",
+            kind="action",
+            config_schema=_NoteConfig,
+            input_schema=None,
+            output_schema=None,
+            ports=(),
+            effect_kind="pure",
+            retry_guarantee="idempotent",
+            config_check=lambda config: (
+                [("note", "Not this note")]
+                if isinstance(config, _NoteConfig) and config.note == "(?=x)"
+                else []
+            ),
+        )
+    )
+    node = NodeInstance(
+        id=uuid4(),
+        definition_id=definition.id,
+        definition_version=1,
+        config={"note": "(?=x)"},
+        layout=_pos(),
+    )
+    graph = WorkflowGraph(entry_node_id=node.id, nodes=(node,))
+
+    with pytest.raises(GraphValidationError) as excinfo:
+        await validate_graph(mock_db_session, _owner_ctx(), graph)
+
+    assert {"field": f"nodes.{node.id}.config.note", "message": "Not this note"} in (
+        excinfo.value.details["fields"]
+    )
+
+
 async def test_config_that_fails_its_schema_is_refused(mock_db_session):
     node = _echo_node(config={"message": 12345, "extra": "nope"})
     graph = WorkflowGraph(entry_node_id=node.id, nodes=(node,))

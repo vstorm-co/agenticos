@@ -342,52 +342,27 @@ def test_a_step_published_with_a_lookahead_pattern_still_checks_the_rest():
     assert isinstance(missing, Failed) and missing.error.code == "STRUCTURED_OUTPUT_MISMATCH"
 
 
-async def test_publishing_refuses_a_step_schema_the_validator_cannot_take(monkeypatch):
-    registry = _registry(
-        monkeypatch, get_pinned_spec=AsyncMock(return_value=(MagicMock(), MagicMock()))
-    )
-    ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="owner")
+_LOOKAHEAD_OVERRIDE = {
+    "type": "object",
+    "properties": {"code": {"type": "string", "pattern": "(a)\\1"}},
+}
+
+
+def test_publishing_refuses_a_step_schema_the_validator_cannot_take():
     config = AgentRunConfig.model_validate(
-        {
-            "agent": _AGENT,
-            "structured_output_schema": {
-                "type": "object",
-                "properties": {"code": {"type": "string", "pattern": "(a)\\1"}},
-            },
-        }
+        {"agent": _AGENT, "structured_output_schema": _LOOKAHEAD_OVERRIDE}
     )
 
-    problems = await agent_node.check_resources(MagicMock(), ctx, config)
+    problems = agent_node.check_config(config)
 
     assert [field for field, _ in problems] == ["structured_output_schema"]
     assert "/properties/code" in problems[0][1]
-    registry.get_pinned_spec.assert_awaited_once()
 
 
-async def test_a_refused_step_schema_is_reported_beside_an_unreachable_agent(monkeypatch):
-    _registry(monkeypatch, get_pinned_spec=AsyncMock(side_effect=NotFoundError(message="Gone")))
-    ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="owner")
+def test_publishing_refuses_an_inline_agents_answer_format_on_the_inline_field():
     config = AgentRunConfig.model_validate(
         {
-            "agent": _AGENT,
-            "structured_output_schema": {
-                "type": "object",
-                "properties": {"x": {"$ref": "https://example.test/x.json"}},
-            },
-        }
-    )
-
-    problems = await agent_node.check_resources(MagicMock(), ctx, config)
-
-    assert [field for field, _ in problems] == ["structured_output_schema", "agent"]
-
-
-async def test_publishing_refuses_an_inline_agents_step_schema_beside_its_spec(monkeypatch):
-    service = MagicMock(problems=AsyncMock(return_value=[]))
-    monkeypatch.setattr(agent_node, "WorkflowAgentService", lambda _db: service)
-    config = AgentRunConfig.model_validate(
-        {
-            "inline": _SPEC,
+            "inline": {**_SPEC, "output_schema": _LOOKAHEAD_OVERRIDE},
             "structured_output_schema": {
                 "type": "object",
                 "properties": {"x": {"$schema": "http://json-schema.org/draft-07/schema#"}},
@@ -395,9 +370,30 @@ async def test_publishing_refuses_an_inline_agents_step_schema_beside_its_spec(m
         }
     )
 
-    problems = await agent_node.check_resources(MagicMock(), _dispatch().auth, config)
+    problems = agent_node.check_config(config)
 
-    assert [field for field, _ in problems] == ["structured_output_schema"]
+    assert [field for field, _ in problems] == ["structured_output_schema", "inline"]
+
+
+def test_a_step_with_a_schema_the_validator_takes_has_no_config_problems():
+    assert agent_node.check_config(AgentRunConfig.model_validate({"agent": _AGENT})) == []
+    assert agent_node.check_config(MagicMock()) == []
+
+
+async def test_a_stored_override_the_validator_cannot_take_still_passes_the_run_time_check(
+    monkeypatch,
+):
+    """The dispatcher re-runs `check_resources` for a script call; the schema is not its subject."""
+    registry = _registry(
+        monkeypatch, get_pinned_spec=AsyncMock(return_value=(MagicMock(), MagicMock()))
+    )
+    ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="owner")
+    config = AgentRunConfig.model_validate(
+        {"agent": _AGENT, "structured_output_schema": _LOOKAHEAD_OVERRIDE}
+    )
+
+    assert await agent_node.check_resources(MagicMock(), ctx, config) == []
+    registry.get_pinned_spec.assert_awaited_once()
 
 
 _SPEC = {"name": "Lead scorer", "instructions": "Score the lead from 0 to 10."}

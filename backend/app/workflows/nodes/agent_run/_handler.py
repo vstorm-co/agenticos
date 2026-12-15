@@ -66,7 +66,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.capabilities.guardrails import GuardrailBlocked
 from app.agents.failures import run_failure_summary
-from app.agents.output_schema import output_schema_problems, runnable_output_schema
+from app.agents.output_schema import runnable_output_schema
 from app.agents.spec import AgentSpec, checked_output_schema
 from app.core.exceptions import AppException, BadRequestError
 from app.core.permissions import AuthContext
@@ -91,7 +91,7 @@ from app.workflows.contracts.results import (
     WorkflowError,
 )
 from app.workflows.nodes._approvals import notify_question
-from app.workflows.nodes._model_step import outcome
+from app.workflows.nodes._model_step import outcome, schema_problems
 
 logger = logging.getLogger(__name__)
 
@@ -215,19 +215,11 @@ async def check_resources(
     not publish."""
     if not isinstance(config, AgentRunConfig):
         return []
-    schema_problems = (
-        [
-            ("structured_output_schema", problem)
-            for problem in output_schema_problems(config.structured_output_schema)
-        ]
-        if config.structured_output_schema is not None
-        else []
-    )
     if config.inline is not None:
         problems = await WorkflowAgentService(db).problems(ctx, config.inline)
-        return schema_problems + [("inline", problem) for problem in problems]
+        return [("inline", problem) for problem in problems]
     if config.agent is None:  # pragma: no cover - `_one_agent` holds one of the two
-        return schema_problems
+        return []
     registry = AgentRegistryService(db)
     try:
         if config.agent.version_id is None:  # `follow_live`: `_one_version` holds one of the two
@@ -235,8 +227,18 @@ async def check_resources(
         else:
             await registry.get_pinned_spec(ctx, config.agent.agent_id, config.agent.version_id)
     except AppException as exc:
-        return [*schema_problems, ("agent", exc.message)]
-    return schema_problems
+        return [("agent", exc.message)]
+    return []
+
+
+def check_config(config: BaseModel) -> list[tuple[str, str]]:
+    """Refuse an answer format the validator cannot check, asked for here or by the
+    agent configured here."""
+    if not isinstance(config, AgentRunConfig):
+        return []
+    return schema_problems("structured_output_schema", config.structured_output_schema) + (
+        schema_problems("inline", config.inline.output_schema) if config.inline is not None else []
+    )
 
 
 def _prompt(node_input: AgentRunInput) -> str:
