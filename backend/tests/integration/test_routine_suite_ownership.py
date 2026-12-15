@@ -93,20 +93,48 @@ class TestRoutine:
         given = next(row.render_context for row in told if row.recipient_user_id == taker.user_id)
         assert given["paused"] == "true"
 
-    async def test_one_not_acting_as_its_creator_keeps_running_as_the_new_one(
+    async def test_a_reviewed_routine_waits_for_its_new_creators_review(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:
+        """The stored review names who consented; it cannot run as anybody else."""
         creator = await tenant.person("builder")
         taker = await tenant.person("builder")
         agent = await tenant.agent()
-        trigger = await tenant.routine(agent, creator=creator, is_active=True)
+        trigger = await tenant.routine(
+            agent,
+            creator=creator,
+            is_active=True,
+            approved_sources={"mode": "fixed", "consented_by": str(creator.user_id)},
+        )
 
         await _hand_routine(db, creator, trigger, taker)
 
         await db.refresh(trigger)
         assert trigger.created_by_user_id == taker.user_id
-        assert trigger.is_active is True
-        assert trigger.setup_required is False
+        assert trigger.is_active is False
+        assert trigger.setup_required is True
+        assert trigger.approved_sources == {"pending_review": True, "unavailable_sources": []}
+        entry = await _audit(db, trigger.id)
+        assert entry.details is not None
+        assert entry.details["acted_as_creator"] is False
+        assert entry.details["paused"] is True
+
+    async def test_a_paused_routine_stays_paused_and_says_nothing_was_paused(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        creator = await tenant.person("builder")
+        taker = await tenant.person("builder")
+        agent = await tenant.agent()
+        trigger = await tenant.routine(agent, creator=creator, is_active=False)
+
+        await _hand_routine(db, creator, trigger, taker)
+
+        await db.refresh(trigger)
+        assert trigger.is_active is False
+        assert trigger.setup_required is True
+        entry = await _audit(db, trigger.id)
+        assert entry.details is not None
+        assert entry.details["paused"] is False
 
     async def test_a_tool_the_previous_creator_let_run_freely_asks_the_new_one_again(
         self, db: AsyncSession, tenant: Tenant

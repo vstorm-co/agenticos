@@ -11305,7 +11305,7 @@
       "collection": "Từ giờ {name} là chủ sở hữu kho tri thức này và quản lý tài liệu cùng nguồn của nó.",
       "skill": "Từ giờ {name} là chủ sở hữu skill này và quản lý skill cùng các phiên bản.",
       "dataset": "Từ giờ {name} là chủ sở hữu dataset này và quản lý các trường hợp của nó.",
-      "routine": "Từ giờ {name} là chủ sở hữu tác vụ định kỳ này và nó chạy dưới danh nghĩa {name}. Một tác vụ từng hành động thay người tạo, hoặc cho phép một công cụ chạy mà không cần hỏi, sẽ thôi làm vậy và tạm dừng cho đến khi {name} xem lại những gì nó được truy cập. Chủ sở hữu trước chỉ giữ quyền truy cập agent mà họ vốn có.",
+      "routine": "Từ giờ {name} là chủ sở hữu tác vụ định kỳ này và nó chạy dưới danh nghĩa {name}. Nó tạm dừng cho đến khi {name} xem lại những gì nó được truy cập, và nếu từng hành động thay người tạo thì sẽ thôi làm vậy. Chủ sở hữu trước chỉ giữ quyền truy cập agent mà họ vốn có.",
       "eval_suite": "Từ giờ {name} là chủ sở hữu bộ kiểm thử này và các run theo lịch chạy dưới danh nghĩa {name}. Chủ sở hữu trước chỉ giữ quyền truy cập agent mà họ vốn có."
     }
   },
@@ -32957,7 +32957,7 @@
         "windDown": "{count, plural, =0 {Ngừng} other {Ngừng # mục}}",
         "transferTo": "Chuyển giao cho…",
         "transferTitle": "{count, plural, other {Giao # mục cho một thành viên khác}}",
-        "transferWhy": "Từ giờ những gì bạn chọn thuộc về chủ sở hữu mới, và {name} không còn quyền truy cập. Tác vụ định kỳ từng chạy dưới danh nghĩa {name}, hoặc cho phép một công cụ chạy mà không cần hỏi, sẽ tạm dừng cho đến khi chủ sở hữu mới xem lại.",
+        "transferWhy": "Từ giờ những gì bạn chọn thuộc về chủ sở hữu mới, và {name} không còn quyền truy cập. Tác vụ định kỳ sẽ tạm dừng cho đến khi chủ sở hữu mới xem lại.",
         "transferSkipped": "{count, plural, other {# mục bạn chọn không thể đổi chủ sở hữu và được giữ nguyên.}}",
         "transferSubmit": "{count, plural, other {Giao # mục cho {name}}}",
         "handedOver": "{count, plural, =0 {Không có gì được chuyển giao} other {# mục giờ thuộc về {name}}}",

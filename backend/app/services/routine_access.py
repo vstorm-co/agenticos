@@ -114,15 +114,6 @@ def restrictions_of(
     return kept
 
 
-def consents(value: dict[str, object] | None) -> bool:
-    """Whether a stored review lets any tool run without asking (an `allow`)."""
-    tools = (value or {}).get("tools")
-    return any(
-        isinstance(entry, dict) and entry.get("setting") == "allow"
-        for entry in (tools if isinstance(tools, list) else [])
-    )
-
-
 def pending_review(value: dict[str, object] | None) -> dict[str, object]:
     """A review waiting for the creator that keeps `value`'s restrictions."""
     pending: dict[str, object] = {"pending_review": True, "unavailable_sources": []}

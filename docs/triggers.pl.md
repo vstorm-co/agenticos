@@ -1,5 +1,5 @@
 ---
-source_sha: "16492893f5af"
+source_sha: "0c434515c1e3"
 ---
 
 # Konfigurowanie triggera zdarzeniowego { #setting-up-an-event-trigger }
@@ -171,7 +171,7 @@ wstrzymane; zobacz [Archiwizowanie agenta](concepts.md#archiving-an-agent).
 Rutynę można przekazać innemu członkowi, który może uruchomić jej agenta, ikoną przekazania w jej
 wierszu. Rutyna, która działała jako jej twórca, przestaje tak działać: **Uruchamiaj jako ja** się
 wyłącza, to, do czego sięgała na komputerze lub w czacie twórcy, zostaje odcięte, a ona jest
-wstrzymana, dopóki nowy właściciel nie przejrzy, do czego ma dostęp. Tak samo rutyna, która pozwalała narzędziu działać bez pytania, bo była to zgoda poprzedniego twórcy. Każda inna działa dalej jako nowy właściciel. Oddanie jej z powrotem nie włącza ponownie **Uruchamiaj jako ja**;
+wstrzymana, dopóki nowy właściciel nie przejrzy, do czego ma dostęp. Tak samo każda inna rutyna, bo jej przegląd był zgodą poprzedniego twórcy. Oddanie jej z powrotem nie włącza ponownie **Uruchamiaj jako ja**;
 zobacz [Zmiana właściciela](permissions.md#changing-the-owner).
 
 ## Porządki w rutynach { #housekeeping }

@@ -440,18 +440,3 @@ def test_a_review_names_at_most_the_supported_number_of_tools() -> None:
         RoutineAccessUpdate(review_token="c" * 64, tools=[setting] * (MAX_ROUTINE_TOOLS + 1))
     with pytest.raises(ValidationError):
         RoutineAccessUpdate(review_token="c" * 64, mode="follow_agent")
-
-
-@pytest.mark.parametrize(
-    ("stored", "consented"),
-    [
-        (None, False),
-        ({"tools": "unreadable"}, False),
-        ({"tools": ["unreadable", {"tool_id": "execute", "setting": "ask"}]}, False),
-        ({"tools": [{"capability_id": "sandbox", "tool_id": "execute", "setting": "allow"}]}, True),
-    ],
-)
-def test_only_an_allow_in_a_stored_review_is_consent(
-    stored: dict[str, object] | None, consented: bool
-) -> None:
-    assert routine_access.consents(stored) is consented

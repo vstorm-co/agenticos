@@ -1,5 +1,5 @@
 ---
-source_sha: "16492893f5af"
+source_sha: "0c434515c1e3"
 ---
 
 # Einen Event-Trigger einrichten { #setting-up-an-event-trigger }
@@ -178,7 +178,7 @@ bringt sie pausiert zurück; siehe [Einen Agent archivieren](concepts.md#archivi
 Eine Routine lässt sich über das Übertragen-Symbol in ihrer Zeile an ein anderes Mitglied übergeben,
 das ihren Agent ausführen darf. Eine, die als ihr Ersteller handelte, tut das nicht mehr: **Als ich
 ausführen** wird ausgeschaltet, was sie auf dem Computer oder im Chat des Erstellers erreichte, fällt
-weg, und sie wird pausiert, bis der neue Eigentümer prüft, worauf sie zugreifen darf. Ebenso eine, die ein Werkzeug ohne Rückfrage laufen ließ, denn diese Zustimmung war die des bisherigen Erstellers. Jede andere läuft als der neue Eigentümer weiter. Sie zurückzugeben schaltet **Als ich ausführen**
+weg, und sie wird pausiert, bis der neue Eigentümer prüft, worauf sie zugreifen darf. Ebenso jede andere Routine, denn ihre Prüfung war die Zustimmung des bisherigen Erstellers. Sie zurückzugeben schaltet **Als ich ausführen**
 nicht wieder ein; siehe [Den Eigentümer ändern](permissions.md#changing-the-owner).
 
 ## Aufräumen bei Routinen { #housekeeping }

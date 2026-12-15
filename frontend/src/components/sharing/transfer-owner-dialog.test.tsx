@@ -169,7 +169,7 @@ describe("the transfer ownership dialog", () => {
     expect(screen.queryByRole("checkbox")).toBeNull();
     await pickAndContinue("bea@example.com");
     expect(
-      screen.getByText(/let a tool run without asking, .* pauses until bea@example.com reviews/),
+      screen.getByText(/It pauses until bea@example.com reviews what it may reach/),
     ).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Transfer ownership" }));
     await waitFor(() =>

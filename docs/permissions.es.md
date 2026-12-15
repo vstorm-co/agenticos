@@ -1,5 +1,5 @@
 ---
-source_sha: "53230f2000dc"
+source_sha: "cadb205e2c5f"
 ---
 
 # Permisos { #permissions }
@@ -356,13 +356,13 @@ pasan desde su propia fila. El cambio es inmediato; nadie tiene que aceptarlo.
 | | |
 | --- | --- |
 | Quién puede | su propietario, o quien tenga el permiso de edición de ese tipo con alcance `ALL` (un Owner o Admin). Nunca mediante una concesión y nunca durante una suplantación |
-| Quién puede recibirlo | un miembro activo de la misma organización cuyo rol pueda editar ese tipo. Una rutina necesita además a alguien que pueda ejecutar su agent; una suite de evaluación, a alguien que pueda editar y ejecutar el agent y ejecutar su dataset |
+| Quién puede recibirlo | un miembro activo de la misma organización cuyo rol pueda editar ese tipo. Una rutina necesita además a alguien que pueda ejecutar su agent; una suite de evaluación, a alguien que pueda editar y ejecutar el agent, ejecutar su dataset y ver ejecuciones |
 | Qué conserva el propietario anterior | una concesión `edit`, salvo que quien hizo el cambio la desactivara. Las rutinas y las suites de evaluación no tienen concesiones: el propietario anterior conserva solo el acceso al agent que ya tenía |
 | Qué nunca se mueve | las credenciales. Las conexiones que usa el elemento se quedan con quien las guardó |
 
 Una rutina que actuaba como su creador (**Ejecutar como yo**) deja de hacerlo,
 pierde el equipo y el chat del creador y queda en pausa hasta que el nuevo
-propietario revise a qué puede acceder. Lo mismo ocurre con una que dejaba una herramienta ejecutarse sin preguntar: era el consentimiento del creador anterior, y el nuevo propietario da el suyo. Cualquier otra sigue ejecutándose, ahora como el nuevo propietario. Una suite de evaluación conserva su programación
+propietario revise a qué puede acceder. Lo mismo ocurre con cualquier otra rutina: su revisión era el consentimiento del creador anterior, y el nuevo propietario da el suyo. Una suite de evaluación conserva su programación
 y se ejecuta como el nuevo propietario.
 
 Se avisa a ambos propietarios, salvo a quien hizo el cambio. El registro de

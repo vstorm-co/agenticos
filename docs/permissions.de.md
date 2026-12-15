@@ -1,5 +1,5 @@
 ---
-source_sha: "53230f2000dc"
+source_sha: "cadb205e2c5f"
 ---
 
 # Berechtigungen { #permissions }
@@ -363,13 +363,13 @@ annehmen.
 | | |
 | --- | --- |
 | Wer darf | der Eigentümer oder wer die Bearbeitungsberechtigung der Art im Umfang `ALL` hat (ein Owner oder Admin). Nie über einen Grant und nie beim Impersonieren |
-| Wer kann es erhalten | ein aktives Mitglied derselben Organisation, dessen Rolle diese Art bearbeiten darf. Eine Routine braucht außerdem jemanden, der ihren Agent ausführen darf; eine Eval-Suite jemanden, der den Agent bearbeiten und ausführen und ihr Dataset ausführen darf |
+| Wer kann es erhalten | ein aktives Mitglied derselben Organisation, dessen Rolle diese Art bearbeiten darf. Eine Routine braucht außerdem jemanden, der ihren Agent ausführen darf; eine Eval-Suite jemanden, der den Agent bearbeiten und ausführen, ihr Dataset ausführen und Läufe sehen darf |
 | Was der bisherige Eigentümer behält | einen `edit`-Grant, außer wer die Änderung vornahm, hat ihn abgewählt. Routinen und Eval-Suites haben keine Grants: Der bisherige Eigentümer behält nur den Zugriff auf den Agent, den er schon hat |
 | Was nie mitgeht | Zugangsdaten. Verbindungen, die das Element nutzt, bleiben bei dem, der sie gespeichert hat |
 
 Eine Routine, die als ihr Ersteller handelte (**Als ich ausführen**), tut das nicht
 mehr, verliert den Computer und Chat des Erstellers und wird pausiert, bis der neue
-Eigentümer prüft, worauf sie zugreifen darf. Ebenso eine, die ein Werkzeug ohne Rückfrage laufen ließ: Das war die Zustimmung des bisherigen Erstellers, und der neue Eigentümer gibt seine eigene. Jede andere läuft weiter, jetzt als der neue Eigentümer. Eine Eval-Suite behält ihren Zeitplan und läuft als
+Eigentümer prüft, worauf sie zugreifen darf. Ebenso jede andere Routine: Ihre Prüfung war die Zustimmung des bisherigen Erstellers, und der neue Eigentümer gibt seine eigene. Eine Eval-Suite behält ihren Zeitplan und läuft als
 der neue Eigentümer.
 
 Beide Eigentümer werden benachrichtigt, außer wer die Änderung vornahm. Das

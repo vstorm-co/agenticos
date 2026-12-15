@@ -324,13 +324,13 @@ change is immediate; nobody has to accept it.
 | | |
 | --- | --- |
 | Who may | its owner, or a holder of the kind's edit permission at scope `ALL` (an Owner or Admin). Never through a grant, and never while impersonating |
-| Who may receive it | an active member of the same organization whose role can edit that kind. A routine also needs a recipient who can run its agent; an eval suite, one who can edit and run the agent and run its dataset |
+| Who may receive it | an active member of the same organization whose role can edit that kind. A routine also needs a recipient who can run its agent; an eval suite, one who can edit and run the agent, run its dataset and see runs |
 | What the previous owner keeps | an `edit` grant, unless whoever made the change turned that off. Routines and eval suites have no grants: the previous owner keeps only the access they already have to the agent |
 | What never moves | credentials. Connections the item uses stay with whoever stored them |
 
 A routine that acted as its creator (**Run as me**) stops doing so, leaves the
 creator's computer and chat, and pauses until the new owner reviews what it may
-reach. So does one that let a tool run without asking: that was the previous creator's consent, and the new owner gives their own. Any other keeps running, now as the new owner. An eval suite keeps
+reach. So does any other routine: its review was the previous creator's consent, and the new owner gives their own. An eval suite keeps
 its schedule and runs as the new owner.
 
 Both owners are notified, except whoever made the change. The audit log records

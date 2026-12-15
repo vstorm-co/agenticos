@@ -1,5 +1,5 @@
 ---
-source_sha: "53230f2000dc"
+source_sha: "cadb205e2c5f"
 ---
 
 # Uprawnienia { #permissions }
@@ -342,13 +342,13 @@ Zmiana działa od razu; nikt nie musi jej przyjmować.
 | | |
 | --- | --- |
 | Kto może | właściciel albo osoba z uprawnieniem do edycji danego rodzaju w zakresie `ALL` (Owner lub Admin). Nigdy przez grant i nigdy podczas impersonacji |
-| Kto może przyjąć | aktywny członek tej samej organizacji, którego rola może edytować ten rodzaj. Rutyna wymaga też odbiorcy, który może uruchomić jej agenta; suita ewaluacji — takiego, który może edytować i uruchomić agenta oraz uruchomić jej dataset |
+| Kto może przyjąć | aktywny członek tej samej organizacji, którego rola może edytować ten rodzaj. Rutyna wymaga też odbiorcy, który może uruchomić jej agenta; suita ewaluacji — takiego, który może edytować i uruchomić agenta, uruchomić jej dataset i widzieć uruchomienia |
 | Co zachowuje poprzedni właściciel | grant `edit`, chyba że osoba zmieniająca właściciela go wyłączyła. Rutyny i suity ewaluacji nie mają grantów: poprzedni właściciel zachowuje tylko taki dostęp do agenta, jaki już miał |
 | Co nigdy się nie przenosi | dane uwierzytelniające. Połączenia, których element używa, zostają u tego, kto je zapisał |
 
 Rutyna, która działała jako jej twórca (**Uruchamiaj jako ja**), przestaje tak
 działać, traci dostęp do komputera i czatu twórcy i zostaje wstrzymana, dopóki nowy
-właściciel nie przejrzy, do czego ma dostęp. Tak samo rutyna, która pozwalała narzędziu działać bez pytania: była to zgoda poprzedniego twórcy, a nowy właściciel daje własną. Każda inna działa dalej, teraz jako nowy właściciel. Suita ewaluacji zachowuje harmonogram i
+właściciel nie przejrzy, do czego ma dostęp. Tak samo każda inna rutyna: jej przegląd był zgodą poprzedniego twórcy, a nowy właściciel daje własną. Suita ewaluacji zachowuje harmonogram i
 działa jako nowy właściciel.
 
 Obaj właściciele dostają powiadomienie, poza osobą, która dokonała zmiany. Dziennik

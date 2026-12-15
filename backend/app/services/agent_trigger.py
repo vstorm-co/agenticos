@@ -164,7 +164,7 @@ from app.services.portal_catalog import DeliveryMode
 from app.services.portals.github_app import GitHubAppPortalAdapter
 from app.services.primary_conversation import PrimaryConversationService
 from app.services.project import ProjectService
-from app.services.routine_access import RoutineAccessService, consents, pending_review
+from app.services.routine_access import RoutineAccessService, pending_review
 from app.services.routine_devices import (
     RoutineActivationObsolete,
     RoutineDeviceOffline,
@@ -2107,10 +2107,9 @@ class AgentTriggerService:
         Nothing of the previous creator's carries over: "Run as me" goes off, with the
         folder on their computer, the Teams group chat they chose and the chat of
         theirs it answered in (it answers in the new creator's own conversation with the
-        agent instead). An `allow` in its review was the previous creator's consent, so
-        none survives. A routine that acted as its creator, or held one, has its sources
-        reviewed again by the new one and stops if it was running. Any other keeps
-        running as the new creator.
+        agent instead). Its source review was the previous creator's consent and names
+        them, so it goes back to waiting for the new creator, keeping only the `off` and
+        `ask` chosen, and the routine stops if it was running.
         Audited `resource.owner_changed`.
 
         Raises:
@@ -2138,8 +2137,7 @@ class AgentTriggerService:
         ):
             raise refused_field("user_id", "The new owner can't run this routine's agent.")
         acted_as_creator = trigger.runs_as_creator
-        review_again = acted_as_creator or consents(trigger.approved_sources)
-        paused = review_again and trigger.is_active
+        paused = trigger.is_active
         changes: dict[str, Any] = {
             "created_by_user_id": to_user_id,
             "runs_as_creator": False,
@@ -2149,7 +2147,7 @@ class AgentTriggerService:
         if trigger.answer_to == "conversation":
             changes["answer_to"] = "primary"
             changes["delivery_conversation_id"] = None
-        if review_again and not trigger.setup_required:
+        if not trigger.setup_required:
             changes["approved_sources"] = pending_review(trigger.approved_sources)
         if paused:
             changes["is_active"] = False

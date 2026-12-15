@@ -10826,7 +10826,7 @@
       "collection": "Od teraz właścicielem tej bazy wiedzy jest {name} i zarządza jej dokumentami i źródłami.",
       "skill": "Od teraz właścicielem tego skilla jest {name} i zarządza nim oraz jego wersjami.",
       "dataset": "Od teraz właścicielem tego datasetu jest {name} i zarządza jego przypadkami.",
-      "routine": "Od teraz właścicielem tej rutyny jest {name} i rutyna działa w imieniu tej osoby. Rutyna, która działała jako jej twórca albo pozwalała narzędziu działać bez pytania, przestaje tak działać i zostaje wstrzymana, dopóki {name} nie przejrzy, do czego ma dostęp. Poprzedni właściciel zachowuje tylko taki dostęp do agenta, jaki już miał.",
+      "routine": "Od teraz właścicielem tej rutyny jest {name} i rutyna działa w imieniu tej osoby. Zostaje wstrzymana, dopóki {name} nie przejrzy, do czego ma dostęp, a jeśli działała jako jej twórca, przestaje tak działać. Poprzedni właściciel zachowuje tylko taki dostęp do agenta, jaki już miał.",
       "eval_suite": "Od teraz właścicielem tej suity ewaluacji jest {name}, a jej zaplanowane runy działają w imieniu tej osoby. Poprzedni właściciel zachowuje tylko taki dostęp do agenta, jaki już miał."
     }
   },
@@ -32724,7 +32724,7 @@
         "windDown": "{count, plural, =0 {Wygaś} one {Wygaś # element} few {Wygaś # elementy} many {Wygaś # elementów} other {Wygaś # elementu}}",
         "transferTo": "Przekaż…",
         "transferTitle": "{count, plural, one {Przekaż # element innemu członkowi} few {Przekaż # elementy innemu członkowi} many {Przekaż # elementów innemu członkowi} other {Przekaż # elementu innemu członkowi}}",
-        "transferWhy": "Od teraz to, co wybrano, należy do nowego właściciela, a {name} traci do tego dostęp. Rutyna działająca jako {name} albo pozwalająca narzędziu działać bez pytania zostaje wstrzymana, dopóki nowy właściciel jej nie przejrzy.",
+        "transferWhy": "Od teraz to, co wybrano, należy do nowego właściciela, a {name} traci do tego dostęp. Rutyna zostaje wstrzymana, dopóki nowy właściciel jej nie przejrzy.",
         "transferSkipped": "{count, plural, one {# wybrany element nie może zmienić właściciela i zostaje bez zmian.} few {# wybrane elementy nie mogą zmienić właściciela i zostają bez zmian.} many {# wybranych elementów nie może zmienić właściciela i zostaje bez zmian.} other {# wybranego elementu nie można przekazać; zostaje bez zmian.}}",
         "transferSubmit": "{count, plural, one {Przekaż # element: {name}} few {Przekaż # elementy: {name}} many {Przekaż # elementów: {name}} other {Przekaż # elementu: {name}}}",
         "handedOver": "{count, plural, =0 {Nic nie zmieniło właściciela} one {# element należy teraz do: {name}} few {# elementy należą teraz do: {name}} many {# elementów należy teraz do: {name}} other {# elementu należy teraz do: {name}}}",

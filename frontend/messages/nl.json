@@ -11228,7 +11228,7 @@
       "collection": "{name} is vanaf nu eigenaar van deze kennisbank en beheert de documenten en bronnen.",
       "skill": "{name} is vanaf nu eigenaar van deze skill en beheert hem en zijn versies.",
       "dataset": "{name} is vanaf nu eigenaar van deze dataset en beheert de cases.",
-      "routine": "{name} is vanaf nu eigenaar van deze routine, en die draait namens {name}. Een routine die als haar maker handelde of een tool zonder te vragen liet draaien, doet dat niet meer en wordt gepauzeerd tot {name} controleert waar ze bij mag. De vorige eigenaar houdt alleen de toegang tot de agent die hij al had.",
+      "routine": "{name} is vanaf nu eigenaar van deze routine, en die draait namens {name}. Ze wordt gepauzeerd tot {name} controleert waar ze bij mag, en handelt niet langer als haar maker als ze dat deed. De vorige eigenaar houdt alleen de toegang tot de agent die hij al had.",
       "eval_suite": "{name} is vanaf nu eigenaar van deze eval-suite, en de geplande runs draaien namens {name}. De vorige eigenaar houdt alleen de toegang tot de agent die hij al had."
     }
   },
@@ -32841,7 +32841,7 @@
         "windDown": "{count, plural, =0 {Afbouwen} one {# item afbouwen} other {# items afbouwen}}",
         "transferTo": "Overdragen aan…",
         "transferTitle": "{count, plural, one {# item aan een ander lid geven} other {# items aan een ander lid geven}}",
-        "transferWhy": "Wat u koos, is vanaf nu van de nieuwe eigenaar, en {name} houdt er geen toegang toe. Een routine die namens {name} handelde of een tool zonder te vragen liet draaien, wordt gepauzeerd tot de nieuwe eigenaar haar controleert.",
+        "transferWhy": "Wat u koos, is vanaf nu van de nieuwe eigenaar, en {name} houdt er geen toegang toe. Een routine wordt gepauzeerd tot de nieuwe eigenaar haar controleert.",
         "transferSkipped": "{count, plural, one {# gekozen item kan niet van eigenaar wisselen en blijft zoals het is.} other {# gekozen items kunnen niet van eigenaar wisselen en blijven zoals ze zijn.}}",
         "transferSubmit": "{count, plural, one {# item aan {name} geven} other {# items aan {name} geven}}",
         "handedOver": "{count, plural, =0 {Er is niets van eigenaar gewisseld} one {# item is nu van {name}} other {# items zijn nu van {name}}}",
