@@ -19,6 +19,12 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Choose a Google account when connecting a Gmail mailbox in Workflows.
+  **Use another account** now asks which account to use even if the browser
+  has only one active Google session.
+
 ### Security
 
 - FastMCP moves from 4.2.6 to 4.2.10, which fixes GHSA-53cj-f5h2-r9x2,

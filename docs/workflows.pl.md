@@ -1,5 +1,5 @@
 ---
-source_sha: "e73de8c4d62c"
+source_sha: "b353004a29b6"
 ---
 
 # Workflows { #workflows }
@@ -1321,7 +1321,7 @@ oraz **Label** dokładnie - uruchamia run jako członek, który opublikował wor
 
 **Check for new mail every** w bloku skrzynki w kroku zmienia ten takt (1, 5, 15, 30 lub 60 minut). To ustawienie skrzynki i dotyczy każdego triggera na niej.
 
-**Use another account** w tym samym bloku podłącza skrzynkę ponownie innym kontem, po potwierdzeniu. Użyj go, gdy podłączone konto nie może otworzyć skrzynki, którą czytają wyzwalacze, na przykład konto gościa. Nowe konto zastępuje stare dla każdego wyzwalacza i kroku na tym portalu. Wymaga uprawnienia do zarządzania połączeniami.
+**Use another account** w tym samym bloku podłącza skrzynkę ponownie innym kontem, po potwierdzeniu. Użyj go, gdy podłączone konto nie może otworzyć skrzynki, którą czytają wyzwalacze, na przykład konto gościa. Nowe konto zastępuje stare dla każdego wyzwalacza i kroku na tym portalu. Wymaga uprawnienia do zarządzania połączeniami. Google prosi o wybór konta, nawet gdy w przeglądarce aktywne jest tylko jedno konto.
 
 **Sender contains** czyta adres nadawcy, nigdy nazwę wyświetlaną: `@acme.com`
 pasuje dokładnie do tej domeny, a nie do jej poddomen, pełny adres pasuje do tego
