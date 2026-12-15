@@ -24,6 +24,9 @@ Two things are versioned separately from this file and worth knowing about:
 - Knowledge base editors can retry missing picture descriptions on a finished
   document. The worker reuses saved descriptions and keeps the previous index
   if the retry cannot recover any more pictures.
+- Chat shows an animated notice when the agent summarises older messages to
+  stay within its context limit. Bots show the same activity in editable
+  replies and in Slack's native progress timeline.
 
 ## [1.123.2] - 2026-12-15
 

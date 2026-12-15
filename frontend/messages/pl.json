@@ -410,9 +410,10 @@
       "summarizeDescription": "Podsumuj ten czat",
       "summarizePrompt": "Daj mi zwięzłe podsumowanie naszej dotychczasowej rozmowy - główne tematy, decyzje i otwarte pytania."
     },
-    "compacting": "Podsumowuję dotychczasową rozmowę, żeby zmieściła się w limicie modelu…",
+    "compactingReason": "Rozmowa zbliża się do limitu kontekstu modelu.",
+    "compacting": "Podsumowuję wcześniejsze wiadomości…",
     "sandboxPreparing": "Przygotowuję sandbox. Pierwszy run po aktualizacji go buduje, co może potrwać kilka minut…",
-    "compactingCount": "{count, plural, one {Podsumowuję 1 wcześniejszą wiadomość…} few {Podsumowuję # wcześniejsze wiadomości…} many {Podsumowuję # wcześniejszych wiadomości…} other {Podsumowuję # wcześniejszej wiadomości…}}",
+    "compactingCount": "Wiadomości w kontekście · {count, number}",
     "compactionImpossible": "Zarządzanie kontekstem jest wyłączone: instrukcje i narzędzia zajmują {overhead, number} z {window, number} tokenów okna. Zwiększ okno albo próg w Toolboksie.",
     "personalServices": {
       "intro": "Ten agent pracuje w tych usługach przez Twoje własne konta. Połącz je i zapytaj ponownie.",
