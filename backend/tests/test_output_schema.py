@@ -65,6 +65,21 @@ _NARROWED = {
         },
         [RelaxedKeyword("/properties/note", "$schema")],
     ),
+    "nested-schema-under-not-beside-a-pattern": (
+        {
+            "type": "object",
+            "properties": {
+                "pair": {"type": "string", "pattern": "^(a)\\1$"},
+                "note": {
+                    "not": {"$schema": "http://json-schema.org/draft-07/schema#", "type": "integer"}
+                },
+            },
+        },
+        [
+            RelaxedKeyword("/properties/pair", "pattern"),
+            RelaxedKeyword("/properties/note/not", "$schema"),
+        ],
+    ),
     "unevaluated-beside-pattern-properties": (
         {
             "type": "object",
@@ -409,6 +424,39 @@ _FLIPPED = {
         ],
         {"x": "ab"},
     ),
+    "anchor-under-not": (
+        {
+            "type": "object",
+            "$defs": {"d": {"$anchor": "dee", "type": "string", "pattern": "^(?=a)"}},
+            "properties": {"x": {"not": {"$ref": "#dee"}}},
+        },
+        [RelaxedKeyword("/$defs/d", "pattern"), RelaxedKeyword("/properties/x", "not")],
+        {"x": "b"},
+    ),
+    "dynamic-reference-under-not": (
+        {
+            "type": "object",
+            "$defs": {"d": {"$dynamicAnchor": "dee", "type": "string", "pattern": "^(?=a)"}},
+            "properties": {"x": {"not": {"$dynamicRef": "#dee"}}},
+        },
+        [RelaxedKeyword("/$defs/d", "pattern"), RelaxedKeyword("/properties/x", "not")],
+        {"x": "b"},
+    ),
+    "pointer-below-a-nested-id-under-not": (
+        {
+            "type": "object",
+            "$defs": {
+                "d": {
+                    "$id": "inner",
+                    "$defs": {"p": {"type": "string", "pattern": "^(?=a)"}},
+                    "not": {"$ref": "#/$defs/p"},
+                }
+            },
+            "properties": {"x": {"$ref": "#/$defs/d"}},
+        },
+        [RelaxedKeyword("/$defs/d/$defs/p", "pattern"), RelaxedKeyword("/$defs/d", "not")],
+        {"x": "b"},
+    ),
     "double-negation": (
         {"type": "object", "not": {"not": _STARTS_WITH_A}},
         [
@@ -483,7 +531,8 @@ class TestAStoredSchemaTheValidatorCannotTake:
         assert list(dropped) == relaxed
         assert TypeAdapter(StructuredDict(runnable, validate=True)).validate_python(accepted)
         problems = output_schema_problems(schema)
-        assert len(problems) == 1 and "linear time" in problems[0]
+        assert [problem for problem in problems if "linear time" in problem]
+        assert all("linear time" in problem or "`$ref`" in problem for problem in problems)
 
     def test_a_definition_reached_many_ways_is_relaxed_in_linear_time(self):
         """Each definition is reachable twice from the one above it: 2**30 ways to the last."""

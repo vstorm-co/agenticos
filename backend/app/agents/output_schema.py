@@ -31,6 +31,7 @@ from pydantic_ai.exceptions import UserError
 from pydantic_core import SchemaError, SchemaValidator, core_schema
 
 _DATA_KEYWORDS = frozenset({"enum", "const", "default", "examples", "dependentRequired"})
+_REFERENCES = ("$ref", "$dynamicRef", "$recursiveRef")
 _NAME_MAPS = frozenset(
     {"properties", "patternProperties", "$defs", "definitions", "dependentSchemas", "dependencies"}
 )
@@ -119,7 +120,8 @@ def _relax(schema: dict[str, Any]) -> tuple[RelaxedKeyword, ...]:
 
     1. The unsupported keyword itself is dropped.
     2. A `not` with a dropped keyword inside it, directly or through `$ref`, is
-       dropped whole: loosening what it negates would tighten it.
+       dropped whole: loosening what it negates would tighten it. A reference
+       that cannot be followed counts as reaching one.
     3. Likewise an `if` with one in its `if`, `then` or `else` goes with both.
     4. A `oneOf` with one in a branch becomes `anyOf`, which more than one
        branch may match.
@@ -139,7 +141,8 @@ def _relax(schema: dict[str, Any]) -> tuple[RelaxedKeyword, ...]:
         for keyword in ("unevaluatedProperties", "unevaluatedItems")
         if keyword in node and RelaxedKeyword(path, keyword) not in already
     ]
-    marked = _marked(schema, nodes, [item.path for item in found])
+    points = [item.path for item in found if item.keyword.keyword != "$schema"]
+    marked = _marked(schema, nodes, points + _opaque(schema, nodes))
     loosened: list[tuple[dict[str, Any], RelaxedKeyword]] = []
     for node, path in nodes:
         if f"{path}/not" in marked:
@@ -218,6 +221,21 @@ def _unsupported(nodes: list[tuple[dict[str, Any], str]]) -> list[_Unsupported]:
             if "unevaluatedProperties" in node
         ]
     return found
+
+
+def _opaque(schema: dict[str, Any], nodes: list[tuple[dict[str, Any], str]]) -> list[str]:
+    """Every reference `_marked` cannot follow, which may reach a dropped keyword.
+
+    An anchor, a `$dynamicRef` or a `$recursiveRef` names its target without a
+    pointer, and a nested `$id` moves the base a `#/...` pointer resolves against.
+    """
+    moved = any(path and "$id" in node for node, path in nodes)
+    return [
+        path
+        for node, path in nodes
+        for keyword in _REFERENCES
+        if keyword in node and (keyword != "$ref" or moved or not _resolves(schema, node[keyword]))
+    ]
 
 
 def _marked(
