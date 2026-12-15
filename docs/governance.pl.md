@@ -1,5 +1,5 @@
 ---
-source_sha: "c13b9527f7e7"
+source_sha: "45a7d58bc55d"
 ---
 
 # Governance { #governance }
@@ -3140,8 +3140,8 @@ zaplanowanych runów w 30 dni poprzedziła zmiana, z podpowiedzią i jej menu
 **Przejrzyj**.
 
 Wyniki rutyny liczą się jako przeczytane, gdy ktoś otworzy rozmowę, która je
-zawiera. Każdy nocny przebieg zapisuje dzień ostatniego odczytu, najwyżej jeden
-na rutynę dziennie, i przechowuje je przez 90 dni. Do porównania odpowiedzi
+zawiera. Każdy dzienny przebieg zapisuje każdy dzień z odczytem od poprzedniego,
+najwyżej jeden na rutynę dziennie, i przechowuje je przez 90 dni. Do porównania odpowiedzi
 każde ukończone uruchomienie zapisuje skrót sha256 swojej końcowej odpowiedzi,
 ze zwiniętymi białymi znakami. Sama odpowiedź nie jest kopiowana, a ze skrótu
 nie da się jej odtworzyć.
@@ -3149,7 +3149,10 @@ nie da się jej odtworzyć.
 Baza wiedzy liczy się jako przeszukana, gdy przeszukuje ją run agenta, gdy ktoś
 przeszukuje ją przez `POST /api/v1/rag/search` (korzysta z niego też
 wyszukiwanie na stronie Wiedza) i gdy robi to krok wyszukiwania w wiedzy w
-workflow. Dni wyszukiwań zapisuje się tak jak dni odczytów. Szacunek dla bazy
+workflow. Dni wyszukiwań zapisuje się tak jak dni odczytów, a wyszukiwanie przez ten
+endpoint albo krok workflow zapisuje swój dzień od razu.
+
+Szacunek dla bazy
 wiedzy pochodzi z wydatków na embeddingi powiązanych z jej synchronizacjami w
 ostatnich 30 dniach: ile wydała baza, której nikt nie przeszukuje, albo jaką
 część tej kwoty oszczędzi rzadszy harmonogram. Baza, której synchronizacje nie

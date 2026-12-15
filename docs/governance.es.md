@@ -1,5 +1,5 @@
 ---
-source_sha: "c13b9527f7e7"
+source_sha: "45a7d58bc55d"
 ---
 
 # Governance { #governance }
@@ -3172,8 +3172,9 @@ sugerencia, y sus resultados dicen cuántos de sus runs programados en 30 días
 siguieron a un cambio, con la sugerencia y su menú **Review**.
 
 Los resultados de una rutina cuentan como leídos cuando alguien abre una
-conversación que los contiene. Cada pasada nocturna registra el día de la
-última lectura, como mucho uno por rutina y día, y los conserva 90 días. Para
+conversación que los contiene. Cada pasada diaria registra cada día con una
+lectura desde la anterior, como mucho uno por rutina y día, y los conserva 90
+días. Para
 comparar respuestas, cada ejecución completada guarda un resumen sha256 de su
 respuesta final, con los espacios en blanco colapsados. La respuesta en sí no
 se copia, y el resumen no permite reconstruirla.
@@ -3182,7 +3183,10 @@ Una base de conocimiento cuenta como consultada cuando el run de un agent la
 consulta, cuando alguien la consulta a través de `POST /api/v1/rag/search` (la
 búsqueda de la página Knowledge también lo usa) y cuando lo hace el paso de
 búsqueda de conocimiento de un workflow. Los días de búsqueda se registran como
-los días de lectura. La estimación para una base de conocimiento sale del gasto
+los días de lectura, y una búsqueda a través de ese endpoint o del paso de un
+workflow registra su día en el momento.
+
+La estimación para una base de conocimiento sale del gasto
 en embeddings vinculado a sus sincronizaciones en los últimos 30 días: lo que
 gastó una base que nadie consulta, o la parte de ese gasto que ahorra un horario
 menos frecuente. Una base cuyas sincronizaciones no tienen gasto vinculado no

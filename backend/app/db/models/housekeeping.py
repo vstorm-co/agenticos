@@ -219,11 +219,12 @@ class HousekeepingMute(Base):
 
 
 class HousekeepingReadDay(Base):
-    """A day somebody read a routine's or a watch's output.
+    """A UTC day somebody read a routine's or a watch's output, or searched a knowledge base.
 
-    Written by the nightly pass from `resource_last_uses`, so reading a routine
-    costs no write; "read every ~N days" is counted from these rows. No foreign
-    key to the resource: the same pass removes the days of one that is gone.
+    Written by the daily copy of last uses, one row for each day in its window with
+    a use, so reading a routine costs no write; a search outside a run records its
+    day as it happens. "Read every ~N days" is counted from these rows. No foreign
+    key to the resource: the housekeeping pass removes the days of one that is gone.
     """
 
     __tablename__ = "housekeeping_read_days"
