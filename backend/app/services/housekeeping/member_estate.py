@@ -251,15 +251,16 @@ async def act(
             change = await SharingService(db).transfer_owner(
                 ctx, row, resource_type=kind, to_user_id=to_user_id, keep_previous_owner=False
             )
-            # A grant the member already held on their own item would outlive the hand-over.
-            if change.previous_owner_id is not None:
-                await resource_grant_repo.revoke(
-                    db,
-                    organization_id=ctx.organization_id,
-                    subject_user_id=change.previous_owner_id,
-                    resource_type=kind.key,
-                    resource_id=row.id,
-                )
+            # A review only reaches the member's own items, so there is always a previous owner,
+            # and a grant they already held on it would outlive the hand-over.
+            assert change.previous_owner_id is not None
+            await resource_grant_repo.revoke(
+                db,
+                organization_id=ctx.organization_id,
+                subject_user_id=change.previous_owner_id,
+                resource_type=kind.key,
+                resource_id=row.id,
+            )
             return
 
     match row, action:
