@@ -16300,14 +16300,6 @@
       "needs": "Ứng dụng máy tính, chương trình ACP đã đăng ký và đăng nhập, cùng thư mục được phê duyệt truy cập đầy đủ.",
       "never": "Chạy với quyền của tài khoản cục bộ. Không bị giới hạn chỉ đọc và không chuyển tiếp công cụ nền tảng. Đặt Phê duyệt của con người thành Luôn hỏi để phê duyệt từng công việc."
     },
-    "projects": {
-      "name": "Dự án",
-      "does": "Tìm dự án được phép truy cập, chọn hướng dẫn tham chiếu và đọc hoặc cập nhật tệp văn bản dùng chung.",
-      "example1": "Tìm dự án Atlas và tóm tắt đề bài",
-      "example2": "Cập nhật báo cáo dự án đã thống nhất mà không chạy lệnh",
-      "needs": "Quyền truy cập hiện tại vào dự án và tệp của dự án. Thực thi lệnh cần riêng Sandbox và môi trường thực thi khả dụng.",
-      "never": "Chọn ngữ cảnh không di chuyển cuộc trò chuyện, gắn tệp vào workspace của agent hay cấp quyền thực thi lệnh. Quyền truy cập và phê duyệt vẫn áp dụng."
-    },
     "run_limits": {
       "name": "Giới hạn run",
       "does": "Cho phép agent đưa ra câu trả lời với những gì đang có khi đạt giới hạn bước, cho nó biết còn bao nhiêu bước và có thể giới hạn tần suất dùng một công cụ.",

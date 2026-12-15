@@ -15933,14 +15933,6 @@
       "needs": "Desktop-App, ein registriertes und angemeldetes ACP-Programm sowie ein Ordner mit genehmigtem Vollzugriff.",
       "never": "Läuft mit den Rechten deines lokalen Kontos. Keine Nur-Lese-Isolierung und keine Weiterleitung von Plattformwerkzeugen. Aktiviere die menschliche Genehmigung für jede Aufgabe."
     },
-    "projects": {
-      "name": "Projekte",
-      "does": "Findet zugängliche Projekte, wählt deren Referenzkontext und liest oder aktualisiert gemeinsame Textdateien.",
-      "example1": "Projekt Atlas finden und sein Briefing zusammenfassen",
-      "example2": "Den vereinbarten Projektbericht ohne Befehle aktualisieren",
-      "needs": "Aktueller Zugriff auf Projekt und Dateien. Befehle benötigen zusätzlich Sandbox und eine verfügbare Ausführungsumgebung.",
-      "never": "Die Kontextwahl verschiebt keinen Chat, bindet keine Dateien in den Agentenarbeitsbereich ein und erlaubt keine Befehle. Zugriffsrechte und Genehmigungen gelten weiterhin."
-    },
     "run_limits": {
       "name": "Laufgrenzen",
       "does": "Lässt den Agenten mit dem antworten, was er hat, wenn er sein Schrittlimit erreicht, sagt ihm, wie viele Schritte übrig sind, und kann begrenzen, wie oft er ein Werkzeug nutzt.",

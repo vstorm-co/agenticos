@@ -140,6 +140,8 @@ ALWAYS_ASKS: frozenset[str] = frozenset(
         "update_watch",
         "use_attempt",
         "write_project_file",
+        "write_current_project_file",
+        "transfer_project_file",
     }
 )
 """Each call needs personal approval. Explicit full web chat consent qualifies.
@@ -166,6 +168,8 @@ WAIVABLE: frozenset[str] = frozenset(
         "run_agent",
         "update_project",
         "write_project_file",
+        "write_current_project_file",
+        "transfer_project_file",
         "import_virtual_table_records",
         "import_project_file_into_table",
         "add_document",

@@ -1,5 +1,5 @@
 ---
-source_sha: "e48c404cf735"
+source_sha: "22c9c854fa47"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -133,7 +133,6 @@ Der Code-Modus erhält diese Stopps über die Sandbox-Grenze hinweg.
 | `knowledge` | Wissenssuche | knowledge | `search_documents`, `view_picture` | `knowledge:read` | — | unverändert |
 | `skills` | Skills | knowledge | `read_skill_resource` | `knowledge:read` | — | angepasst |
 | `context` | Kontext | knowledge | `list_context`, `read_context` | — | — | unverändert |
-| `projects` | Projects | knowledge | `search_projects`, `select_project_context`, `list_project_files`, `read_project_file`, `inspect_current_project_csv`, `write_project_file`, `present_project_file` | `projects:read`, `projects:write` | — | as-is |
 | `memory_files` | Gedächtnis | knowledge | `list_memory`, `read_memory`, `write_memory`, `edit_memory`, `delete_memory`, `remember`, `recall`, `correct_memory`, `share_memory` | — | — | unverändert |
 | `conversation_search` | Frühere Gespräche | knowledge | `search_conversations`, `read_conversation` | `conversations:read` | — | unverändert |
 | `workflows` | Workflows | automation | `list_workflows`, `run_workflow`, `get_workflow_run` | `workflows:run` | — | unverändert |
@@ -264,7 +263,6 @@ ein Eval anhält und aufzeichnet:
 | `outlook_calendar` | `outlook_calendar_create_event`, `outlook_calendar_update_event` |
 | `outlook_mail` | `outlook_mail_create_draft`, `outlook_mail_send_mail` |
 | `phone_calls` | `get_phone_contact_policy`, `list_phone_transfer_contacts`, `call_me`, `transfer_phone_call`, `end_phone_call` |
-| `projects` | `write_project_file`, `transfer_project_file` |
 | `sandbox` | `write_file`, `edit_file`, `execute` |
 | `slack` | `slack_open_dm`, `slack_post_message`, `slack_react` |
 | `teams` | `teams_post_channel`, `teams_post_message` |
@@ -1571,28 +1569,6 @@ und Speicher die einzigen Grenzen, die zu setzen sich lohnt.
     Wer eine Grenze für einen datenintensiven Agent anhebt, sollte dafür weder
     einen Betreiber noch ein erneutes Deployment brauchen — und die Obergrenzen
     sind gedeckelt statt offen.
-
-## Projekte { #projects }
-
-`search_projects`, `select_project_context`, `list_project_files`, `read_project_file`, `inspect_current_project_csv`,
-`write_project_file` und `present_project_file` nutzen Projekte, auf die das aktuelle
-Mitglied zugreifen darf.
-Die Capability deklariert `projects:read` und `projects:write`; der Lauf prüft den Schreib-Scope erneut.
-Nur `write_project_file` verändert Inhalte; Shellausführung wird nicht gewährt.
-
-Das Projects-Tool `inspect_current_project_csv` liefert die Spaltennamen, die Größe in Bytes und den SHA-256-Hash einer UTF-8-CSV-Datei im gewählten Projekt. Übergeben Sie dasselbe Trennzeichen und denselben Hash an `import_project_csv_batch`, um Zeilen zu importieren, ohne ihren Inhalt an das Modell zu senden.
-
-`present_project_file` zeigt eine vorhandene Datei des gewählten Projekts unter der
-Antwort als Karte mit **Open** und **Download**: eine Arbeitsmappe oder ein PDF, das ein
-Skript gespeichert hat, ohne Kopie und ohne Neuschreiben. Die Karte verweist auf die
-gespeicherte Projektdatei, sodass jeder Leser sie mit seinem eigenen Projektzugriff
-öffnet, und sie sagt, wenn die Datei gelöscht wurde oder nicht mehr geöffnet werden kann.
-
-Die Auswahl startet keine Laufzeit, gilt für einen Lauf und meldet den separaten
-Befehls-Executor. Verknüpfte private Kanalsender können sie nutzen, ungeprüfte
-Raumpublika nicht. Grenzen: 100 Verzeichniseinträge und 256 KB UTF-8. Reservierte Pfade,
-ausbrechende Symlinks und Änderungen seit dem Lesen werden abgelehnt.
-[Projekte](../projects.md) erklärt Executor-Auswahl und Dateiherkunft.
 
 ## Sandbox { #files-shell }
 
@@ -4154,8 +4130,6 @@ geprüft wird, wenn der Agent zusammengebaut wird:
 | `web:fetch` | `web_fetch` |
 | `web:browse` | `browser_use` |
 | `code:execute` | `code_execution` |
-| `projects:read` | `projects` |
-| `projects:write` | `projects` |
 | `sandbox:execute` | `sandbox` |
 | `agents:delegate` | `subagents` |
 | `tables:read` | `virtual_tables` und jeder [Workflow-Knoten für Tabellen](workflow-nodes.md#virtual-tables) |

@@ -1611,6 +1611,24 @@ class TestToolsetsForAgent:
         assert resolved.unavailable == [UnavailablePlatformServer()]
 
     @pytest.mark.anyio
+    @pytest.mark.parametrize("allowed", [None, ["get_project"], ["search_projects"]])
+    async def test_project_workspace_follows_the_platform_allowlist(self, monkeypatch, allowed):
+        self._capture(monkeypatch)
+        monkeypatch.setattr(
+            mcp_connection_service.mcp_connection_repo,
+            "get_org_scoped_by_ids",
+            AsyncMock(return_value={}),
+        )
+        resolved = await mcp_connection_service.build_toolsets_for_agent(
+            AsyncMock(),
+            organization_id=uuid4(),
+            refs=[PlatformMcpServerRef(account="platform", allowed_tools=allowed)],
+            platform_credential="test",
+            include_project_workspace=True,
+        )
+        assert (resolved.project_context is not None) == (allowed != ["get_project"])
+
+    @pytest.mark.anyio
     @pytest.mark.security
     async def test_the_platform_keeps_its_floor_and_carries_each_tools_own_approval(
         self, monkeypatch

@@ -15597,14 +15597,6 @@
       "needs": "Une liaison de bot active, des actions sélectionnées et l’appartenance à chaque destination. Les routines exigent une revue de la source et de l’action.",
       "never": "Ne rejoint jamais un canal, n’emprunte jamais le bot d’un autre agent et ne retente jamais en silence un envoi incertain."
     },
-    "projects": {
-      "name": "Projets",
-      "does": "Recherche les projets accessibles, sélectionne leur contexte de référence et lit ou met à jour leurs fichiers texte partagés.",
-      "example1": "Trouver le projet Atlas et résumer son brief",
-      "example2": "Mettre à jour le rapport convenu sans exécuter de commandes",
-      "needs": "Un accès actuel au projet et à ses fichiers. Les commandes nécessitent séparément Sandbox et un environnement disponible.",
-      "never": "Sélectionner un contexte ne déplace pas le chat, ne monte pas de fichiers dans l’espace de l’agent et n’autorise pas de commandes. Accès et approbations restent applicables."
-    },
     "run_limits": {
       "name": "Limites d’exécution",
       "does": "Permet à l’agent de donner une réponse avec ce qu’il a quand il atteint sa limite d’étapes, lui indique combien d’étapes restent et peut plafonner la fréquence d’utilisation d’un outil.",

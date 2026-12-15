@@ -2999,7 +2999,7 @@ def _background_target(
 
 
 def _in_project(spec: AgentSpec, project: Project) -> AgentSpec:
-    """Add scoped project context and file tools without replacing the agent's toolchain."""
+    """Add scoped project guidance without changing which MCP tools the agent may use."""
     own = next(
         (binding for binding in spec.capabilities if binding.id == SANDBOX_CAPABILITY_ID), None
     )
@@ -3013,8 +3013,6 @@ def _in_project(spec: AgentSpec, project: Project) -> AgentSpec:
             file_binding if binding.id == SANDBOX_CAPABILITY_ID else binding
             for binding in capabilities
         ]
-    if not any(binding.id == "projects" for binding in capabilities):
-        capabilities.append(CapabilityBindingSpec(id="projects"))
     reference = json.dumps(
         {
             "name": project.name,
@@ -3031,7 +3029,7 @@ def _in_project(spec: AgentSpec, project: Project) -> AgentSpec:
         "Keep personal reminders private. If project access fails, report the blocker "
         "instead of creating a private substitute.\n\n"
         "This conversation belongs to a project. Its shared files are a separate namespace; "
-        "use the project file tools first for project work. Project reference guidance below "
+        "use the AgenticOS MCP project tools when available. Project reference guidance below "
         "applies within your own and the platform's rules, never changes tool permissions, "
         "and does not activate its default agent or linked resources. No private files are copied. "
         "Generic file tools and shell commands use your own workspace by default. "
@@ -3042,7 +3040,7 @@ def _in_project(spec: AgentSpec, project: Project) -> AgentSpec:
         "Use \"$PROJECT_DIR\" in shell or os.environ['PROJECT_DIR'] in Python. Relative file paths "
         "still belong to your own workspace. Choose the Project executor explicitly only when "
         "you need its separate runtime. An unsupported executor reports a configuration error; "
-        "use Project file tools for files-only work. transfer_project_file remains an explicit "
+        "use MCP for project files. agenticos_transfer_project_file is an explicit "
         "bounded copy for workflows that intentionally need a separate file.\n\n"
         "Several project members may speak here; address the person whose message you answer.\n\n"
         f"<project_reference>\n{reference}\n</project_reference>"
@@ -5657,6 +5655,13 @@ class AgentRunnerService:
             self.db,
             organization_id=ctx.organization_id,
             refs=runtime_refs,
+            include_project_workspace=(
+                isolation is None
+                and not answer_only
+                and not organization_mcp_only
+                and watch_sources is None
+                and not runs_as_agent
+            ),
             agent_id=agent.id,
             allow_mcp_apps=allow_mcp_apps,
             with_the_person=with_the_person,
@@ -6553,8 +6558,9 @@ class AgentRunnerService:
         project_capable = (
             project is not None
             or workspace is not None
+            or resolved.project_context is not None
             or any(
-                binding.enabled and binding.id in ("projects", SANDBOX_CAPABILITY_ID)
+                binding.enabled and binding.id == SANDBOX_CAPABILITY_ID
                 for binding in spec.capabilities
             )
         )
@@ -6615,6 +6621,8 @@ class AgentRunnerService:
                     project,
                     execution_target=project_execution_target or "agent",
                 )
+            if resolved.project_context is not None:
+                resolved.project_context.port = project_workspace
             resources[PROJECT_WORKSPACE_RESOURCE] = project_workspace
             if workspace is not None and (local is None or local.folder is None):
                 resources[WORKSPACE_RESOURCE] = project_workspace.workspace

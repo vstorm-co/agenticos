@@ -16223,14 +16223,6 @@
       "needs": "Aplicativo de desktop, um programa ACP registrado e com login feito, e uma pasta aprovada com acesso total.",
       "never": "Executa com o acesso da sua conta local. Sem confinamento somente leitura nem encaminhamento de ferramentas da plataforma. Defina a Aprovação humana como Sempre perguntar para aprovar cada tarefa."
     },
-    "projects": {
-      "name": "Projetos",
-      "does": "Encontra projetos acessíveis, seleciona seu contexto de referência e lê ou atualiza arquivos de texto compartilhados.",
-      "example1": "Encontre o projeto Atlas e resuma seu briefing",
-      "example2": "Atualize o relatório combinado sem executar comandos",
-      "needs": "Acesso atual ao projeto e aos arquivos. Comandos precisam separadamente de Sandbox e de um ambiente disponível.",
-      "never": "Selecionar contexto não move o chat, não monta arquivos na área do agente nem permite comandos. Permissões e aprovações continuam valendo."
-    },
     "run_limits": {
       "name": "Limites de execução",
       "does": "Permite que o agente dê uma resposta com o que tem ao atingir o limite de etapas, informa quantas etapas restam e pode limitar a frequência de uso de uma ferramenta.",

@@ -61,6 +61,19 @@ Two things are versioned separately from this file and worth knowing about:
 - After sending a chat message, you can scroll through history and return
   to the same position while a short answer arrives or the composer resizes.
 
+### Changed
+
+- AgenticOS and Architect now use AgenticOS MCP to select projects and work
+  with their files. Projects no longer appears in the capability picker.
+
+### Upgrading
+
+- For custom agents that used the Projects capability, enable the required
+  project tools on the built-in AgenticOS MCP connection and review tool
+  names and approvals. Older specs still load. The upgrade does not add a
+  connection or expand an explicit tool list. Replace custom aliases in
+  instructions with the MCP tool names and republish the agent.
+
 ## [1.123.2] - 2026-12-15
 
 ### Fixed

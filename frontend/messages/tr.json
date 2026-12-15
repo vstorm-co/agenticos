@@ -8021,14 +8021,6 @@
       "needs": "Desktop uygulaması, kayıtlı ve oturum açılmış bir ACP programı ve tam erişimi onaylanmış bir klasör.",
       "never": "Yerel hesabınızın erişimiyle çalışır. Salt okunur yalıtım veya platform araçlarının iletimi yoktur. Her görev için insan onayını etkinleştirin."
     },
-    "projects": {
-      "name": "Projeler",
-      "does": "Erişilebilir projeleri bulur, referans bağlamlarını seçer ve paylaşılan metin dosyalarını okur veya günceller.",
-      "example1": "Atlas projesini bul ve özetini çıkar",
-      "example2": "Kararlaştırılan proje raporunu komut çalıştırmadan güncelle",
-      "needs": "Projeye ve dosyalarına güncel erişim. Komut çalıştırmak ayrıca Sandbox ve kullanılabilir bir yürütme ortamı gerektirir.",
-      "never": "Bağlam seçmek sohbeti taşımaz, dosyaları agent çalışma alanına bağlamaz veya komut yetkisi vermez. Erişim kuralları ve onaylar geçerliliğini korur."
-    },
     "run_limits": {
       "name": "Run sınırları",
       "does": "Agent’ın adım sınırına ulaştığında elindekiyle yanıt vermesini sağlar, kaç adımı kaldığını söyler ve bir aracı ne sıklıkla kullanabileceğini sınırlayabilir.",
