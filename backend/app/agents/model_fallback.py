@@ -231,8 +231,8 @@ def inherited_model(ctx: RunContext[Any]) -> AbstractModel:
 
     The chain is a capability of the host agent, which a nested agent does not
     carry, so the nested call gets the profile's fallbacks as a `FallbackModel`.
-    Every candidate is sent the run's settings there, as before profiles had
-    their own.
+    Each candidate still adds its own profile's settings, beneath what the call
+    sends: send it `inherited_settings`, not the step's settings.
     """
     chain = _chain_of(ctx)
     if chain is None or ctx.model is not chain.primary.model:
@@ -242,6 +242,19 @@ def inherited_model(ctx: RunContext[Any]) -> AbstractModel:
         *(candidate.model for candidate in chain.fallbacks),
         fallback_on=FALLBACK_ON,
     )
+
+
+def inherited_settings(ctx: RunContext[Any]) -> ModelSettings | None:
+    """The settings to send with `inherited_model`, or `None` for a run without a chain.
+
+    The step's settings hold the profile of the model that served it, which would
+    win over every other candidate's own; the agent's settings alone leave each
+    candidate its profile.
+    """
+    chain = _chain_of(ctx)
+    if chain is None or ctx.model is not chain.primary.model:
+        return None
+    return chain.agent_settings
 
 
 def _chain_of(ctx: RunContext[Any]) -> FallbackChain | None:

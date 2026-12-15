@@ -34,6 +34,7 @@ from pydantic_ai.tools import RunContext
 from pydantic_ai.usage import RequestUsage, RunUsage
 
 from app.agents.capabilities import load_builtins
+from app.agents.capabilities._ambient import run_model_settings
 from app.agents.capabilities.budget import (
     BudgetExceeded,
     BudgetGuard,
@@ -441,11 +442,54 @@ class TestACallOfTheRunsOwn:
         assert (await Agent(model).run("summarise")).output == "The answer."
         assert calls == ["primary", "fallback"]
 
-    def test_without_a_chain_is_the_run_s_model(self):
+    async def test_sends_each_fallback_its_own_profile_not_the_step_s(self):
+        sent: list[ModelSettings | None] = []
+        calls: list[str] = []
+
+        def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+            sent.append(info.model_settings)
+            return ModelResponse(parts=[TextPart("ok")])
+
+        primary = ModelSettings(extra_headers={"x-gateway-a": "1"}, temperature=0.1)
+        chain = FallbackChain(
+            _candidate(_failing(calls, "primary"), "a", primary),
+            (
+                _candidate(
+                    FunctionModel(respond),
+                    "b",
+                    ModelSettings(extra_headers={"x-provider-b": "2"}, temperature=0.9),
+                ),
+            ),
+            ModelSettings(max_tokens=64),
+        )
+        context = RunContext(
+            deps=None,
+            model=chain.primary.model,
+            usage=RunUsage(),
+            agent=_agent(chain),
+            model_settings={**primary, "max_tokens": 64},
+        )
+
+        await Agent(inherited_model(context)).run(
+            "summarise", model_settings=run_model_settings(context)
+        )
+
+        assert sent == [
+            {"extra_headers": {"x-provider-b": "2"}, "temperature": 0.9, "max_tokens": 64}
+        ]
+
+    def test_without_a_chain_is_the_run_s_model_and_settings(self):
         model = _idle()
         for agent in (Agent(model), None):
-            context = RunContext(deps=None, model=model, usage=RunUsage(), agent=agent)
+            context = RunContext(
+                deps=None,
+                model=model,
+                usage=RunUsage(),
+                agent=agent,
+                model_settings=ModelSettings(temperature=0.3),
+            )
             assert inherited_model(context) is model
+            assert run_model_settings(context) == {"temperature": 0.3}
 
 
 class _CountsTokens(FunctionModel):
