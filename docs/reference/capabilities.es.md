@@ -1,5 +1,5 @@
 ---
-source_sha: "e48c404cf735"
+source_sha: "22c9c854fa47"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -133,7 +133,6 @@ contabilidad. El modo de código mantiene esas paradas al cruzar el límite del 
 | `knowledge` | Búsqueda de conocimiento | knowledge | `search_documents`, `view_picture` | `knowledge:read` | — | tal cual |
 | `skills` | Skills | knowledge | `read_skill_resource` | `knowledge:read` | — | adaptada |
 | `context` | Contexto | knowledge | `list_context`, `read_context` | — | — | tal cual |
-| `projects` | Projects | knowledge | `search_projects`, `select_project_context`, `list_project_files`, `read_project_file`, `inspect_current_project_csv`, `write_project_file`, `present_project_file` | `projects:read`, `projects:write` | — | as-is |
 | `memory_files` | Memoria | knowledge | `list_memory`, `read_memory`, `write_memory`, `edit_memory`, `delete_memory`, `remember`, `recall`, `correct_memory`, `share_memory` | — | — | tal cual |
 | `conversation_search` | Conversaciones anteriores | knowledge | `search_conversations`, `read_conversation` | `conversations:read` | — | tal cual |
 | `workflows` | Workflows | automation | `list_workflows`, `run_workflow`, `get_workflow_run` | `workflows:run` | — | tal cual |
@@ -265,7 +264,6 @@ y que un eval retiene y registra:
 | `outlook_calendar` | `outlook_calendar_create_event`, `outlook_calendar_update_event` |
 | `outlook_mail` | `outlook_mail_create_draft`, `outlook_mail_send_mail` |
 | `phone_calls` | `get_phone_contact_policy`, `list_phone_transfer_contacts`, `call_me`, `transfer_phone_call`, `end_phone_call` |
-| `projects` | `write_project_file`, `transfer_project_file` |
 | `sandbox` | `write_file`, `edit_file`, `execute` |
 | `slack` | `slack_open_dm`, `slack_post_message`, `slack_react` |
 | `teams` | `teams_post_channel`, `teams_post_message` |
@@ -1507,27 +1505,6 @@ que el tiempo y la memoria son los únicos límites que merece la pena fijar.
     Un autor que sube un límite para un único agent con mucho tratamiento de datos
     no debería necesitar a un operador ni un redespliegue, y los topes están
     acotados en vez de ser abiertos.
-
-## Proyectos { #projects }
-
-`search_projects`, `select_project_context`, `list_project_files`, `read_project_file`, `inspect_current_project_csv`,
-`write_project_file` y `present_project_file` usan proyectos accesibles al miembro actual. La capability
-declara `projects:read` y `projects:write`; la ejecución vuelve a comprobar el scope de escritura. Solo `write_project_file`
-modifica contenido y no se concede ejecución shell.
-
-La herramienta de Projects `inspect_current_project_csv` devuelve los nombres de las columnas, el tamaño en bytes y el hash SHA-256 de un CSV en UTF-8 del proyecto seleccionado. Usa el mismo delimitador y hash con `import_project_csv_batch` para importar filas sin enviar su contenido al modelo.
-
-`present_project_file` muestra un archivo existente del proyecto seleccionado bajo la
-respuesta como una tarjeta con **Open** y **Download**: un libro de cálculo o un PDF que
-guardó un script, sin copiarlo ni reescribirlo. La tarjeta apunta al archivo guardado del
-proyecto, así que cada lector lo abre con su propio acceso al proyecto, y avisa cuando el
-archivo se borró o ya no se puede abrir.
-
-Seleccionar no inicia un entorno, dura una ejecución e informa del ejecutor separado.
-Funciona para remitentes vinculados en canales privados, no para salas de audiencia
-sin verificar. Límites: 100 entradas y archivos UTF-8 de 256 KB. Se rechazan rutas
-reservadas, enlaces fuera del proyecto y cambios desde la lectura.
-[Proyectos](../projects.md) explica ejecutores y orígenes de archivos.
 
 ## Sandbox { #files-shell }
 
@@ -3981,8 +3958,6 @@ comprobados cuando se ensambla el agent:
 | `web:fetch` | `web_fetch` |
 | `web:browse` | `browser_use` |
 | `code:execute` | `code_execution` |
-| `projects:read` | `projects` |
-| `projects:write` | `projects` |
 | `sandbox:execute` | `sandbox` |
 | `agents:delegate` | `subagents` |
 | `tables:read` | `virtual_tables` y cada [nodo de workflow para tablas](workflow-nodes.md#virtual-tables) |

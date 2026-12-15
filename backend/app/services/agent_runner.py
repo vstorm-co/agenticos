@@ -1456,7 +1456,7 @@ class ParkedApproval:
     """The approved plan that stood in for this call's click, with `tool_consented_by`
     naming the person who approved it (#3904)."""
     always_asks: bool = False
-    """Only a person's answer to this call may let it run - see `ApprovalRequest.always_asks`."""
+    """The tool requires a personal decision. See `ApprovalRequest.always_asks`."""
     platform_call: bool = False
     """One of the platform's own tools - see `ApprovalRequest.platform_call`."""
     standing: bool = False
@@ -1545,7 +1545,7 @@ class ApprovalChannel:
     briefing tells the person a run left them something to do by hand."""
 
     standing_consent_by: UUID | None = None
-    """Who granted every gated call on this run in advance, or `None`.
+    """Who granted optional approvals on this run in advance, or `None`.
 
     Set only for a web chat turn whose session asked for
     `ApprovalMode.APPROVE_ALL`, and only after `prepare` has checked that this
@@ -1556,6 +1556,11 @@ class ApprovalChannel:
     Never set anywhere unattended: `ApprovalGate` already refuses a run with no
     approval channel, and standing consent must not become the way a schedule
     approves itself."""
+
+    full_chat_consent: AuthContext | None = None
+    """The signed-in person who selected full approval in the web composer.
+    Keep the old optional grant separate so older clients and parked runs
+    cannot acquire broader consent during an upgrade."""
 
     tool_consent: Callable[[ApprovalRequest], Awaitable[UUID | None]] | None = None
 
@@ -1660,7 +1665,21 @@ class ApprovalChannel:
         # added to `parked`, because nothing is waiting - `paused_state` names the
         # calls a resume has to answer, and this one already ran (#925).
         consenting = None
-        if not request.always_asks:
+        if self.full_chat_consent is not None:
+            person = self.full_chat_consent
+            # The same authority as a click by the run owner. The tool still
+            # checks its own permissions when it executes.
+            if not may_approve(
+                person,
+                tool_id=request.tool_name,
+                always_asks=request.always_asks,
+                platform_call=request.platform_call,
+                person_id=person.user_id,
+                content_hidden=False,
+            ):
+                return ApprovalRejected("You cannot approve this tool call.")
+            consenting = person.user_id
+        elif not request.always_asks:
             consenting = self.standing_consent_by or request.routine_consented_by
             if consenting is None and delegate is None and self.tool_consent is not None:
                 consenting = await self.tool_consent(request)
@@ -2980,7 +2999,7 @@ def _background_target(
 
 
 def _in_project(spec: AgentSpec, project: Project) -> AgentSpec:
-    """Add scoped project context and file tools without replacing the agent's toolchain."""
+    """Add scoped project guidance without changing which MCP tools the agent may use."""
     own = next(
         (binding for binding in spec.capabilities if binding.id == SANDBOX_CAPABILITY_ID), None
     )
@@ -2994,8 +3013,6 @@ def _in_project(spec: AgentSpec, project: Project) -> AgentSpec:
             file_binding if binding.id == SANDBOX_CAPABILITY_ID else binding
             for binding in capabilities
         ]
-    if not any(binding.id == "projects" for binding in capabilities):
-        capabilities.append(CapabilityBindingSpec(id="projects"))
     reference = json.dumps(
         {
             "name": project.name,
@@ -3012,7 +3029,7 @@ def _in_project(spec: AgentSpec, project: Project) -> AgentSpec:
         "Keep personal reminders private. If project access fails, report the blocker "
         "instead of creating a private substitute.\n\n"
         "This conversation belongs to a project. Its shared files are a separate namespace; "
-        "use the project file tools first for project work. Project reference guidance below "
+        "use the AgenticOS MCP project tools when available. Project reference guidance below "
         "applies within your own and the platform's rules, never changes tool permissions, "
         "and does not activate its default agent or linked resources. No private files are copied. "
         "Generic file tools and shell commands use your own workspace by default. "
@@ -3023,7 +3040,7 @@ def _in_project(spec: AgentSpec, project: Project) -> AgentSpec:
         "Use \"$PROJECT_DIR\" in shell or os.environ['PROJECT_DIR'] in Python. Relative file paths "
         "still belong to your own workspace. Choose the Project executor explicitly only when "
         "you need its separate runtime. An unsupported executor reports a configuration error; "
-        "use Project file tools for files-only work. transfer_project_file remains an explicit "
+        "use MCP for project files. agenticos_transfer_project_file is an explicit "
         "bounded copy for workflows that intentionally need a separate file.\n\n"
         "Several project members may speak here; address the person whose message you answer.\n\n"
         f"<project_reference>\n{reference}\n</project_reference>"
@@ -4981,7 +4998,7 @@ class AgentRunnerService:
         is running - so a mode this caller may not set is an error with a reason,
         not a silent fallback (#925).
 
-        Three things have to hold for `APPROVE_ALL`, and each is a different
+        Three things have to hold for both waiver modes, each with a different
         failure if it does not:
 
         - the caller holds `approvals:decide`. A standing consent *is* the
@@ -4999,8 +5016,10 @@ class AgentRunnerService:
         `ASK_ALL` passes all three by construction: it only ever tightens, so it
         needs no permission, no ceiling and no surface check.
         """
-        if requested is not ApprovalMode.APPROVE_ALL:
+        if requested not in (ApprovalMode.APPROVE_ALL, ApprovalMode.APPROVE_EVERYTHING):
             return requested
+        if requested is ApprovalMode.APPROVE_EVERYTHING and not answers_for(ctx, ctx.user_id):
+            raise AuthorizationError(message="Only a signed-in person can approve every call.")
         if surface is not RunSurface.WEB:
             raise AuthorizationError(
                 message="Approvals can only be waived from a chat session.",
@@ -5637,6 +5656,13 @@ class AgentRunnerService:
             self.db,
             organization_id=ctx.organization_id,
             refs=runtime_refs,
+            include_project_workspace=(
+                isolation is None
+                and not answer_only
+                and not organization_mcp_only
+                and watch_sources is None
+                and not runs_as_agent
+            ),
             agent_id=agent.id,
             allow_mcp_apps=allow_mcp_apps,
             with_the_person=with_the_person,
@@ -6377,6 +6403,7 @@ class AgentRunnerService:
                 and run.conversation_id is not None
                 else None
             ),
+            full_chat_consent=ctx if approval_mode is ApprovalMode.APPROVE_EVERYTHING else None,
             # Only ever set by a checked `APPROVE_ALL` - `_allowed_approval_mode`
             # has already refused a caller who may not waive, an organization that
             # does not allow it, and every surface but the web chat.
@@ -6532,8 +6559,9 @@ class AgentRunnerService:
         project_capable = (
             project is not None
             or workspace is not None
+            or resolved.project_context is not None
             or any(
-                binding.enabled and binding.id in ("projects", SANDBOX_CAPABILITY_ID)
+                binding.enabled and binding.id == SANDBOX_CAPABILITY_ID
                 for binding in spec.capabilities
             )
         )
@@ -6594,6 +6622,8 @@ class AgentRunnerService:
                     project,
                     execution_target=project_execution_target or "agent",
                 )
+            if resolved.project_context is not None:
+                resolved.project_context.port = project_workspace
             resources[PROJECT_WORKSPACE_RESOURCE] = project_workspace
             if workspace is not None and (local is None or local.folder is None):
                 resources[WORKSPACE_RESOURCE] = project_workspace.workspace
@@ -9620,6 +9650,14 @@ class AgentRunnerService:
                 details={"run_id": str(run_id)},
             )
         state = PausedRunState.model_validate(run.paused_state)
+        if state.admitted_as.approval_mode is ApprovalMode.APPROVE_EVERYTHING:
+            if not answers_for(ctx, run.user_id):
+                raise AuthorizationError(
+                    message="Only the person who approved this run can resume it."
+                )
+            await self._allowed_approval_mode(
+                ctx, state.admitted_as.approval_mode, surface=RunSurface(run.surface)
+            )
         if state.delegations and "project_delegation_pinned" not in state.model_fields_set:
             raise BadRequestError(
                 message="This delegated run paused before workspace target pinning was available. Start a new turn instead of replaying its pending tools.",

@@ -2,7 +2,7 @@
 title: Projekty
 seo_title: Projekty - wspólne pliki i instrukcje czatów
 description: Projekt daje bieżącej pracy jeden kontener plików i jeden zestaw instrukcji, wspólne dla każdego czatu w nim, niezależnie od tego, który agent odpowiada.
-source_sha: "76e3c655a748"
+source_sha: "7bd4c131f31f"
 ---
 
 # Projekty { #projects }
@@ -74,8 +74,13 @@ Dwie drogi:
 Czat zostaje w projekcie, w którym został rozpoczęty. W istniejącym czacie menu
 **+** nazywa projekt i go otwiera.
 
-Capability **Projects** pozwala agentowi wyszukać dostępne projekty, wybrać zwrócone
-ID oraz czytać i zapisywać pliki. AgenticOS i Architect mają ją w zestawie.
+AgenticOS i Architect korzystają z wbudowanego połączenia AgenticOS MCP,
+aby wyszukać projekt, wybrać go na czas uruchomienia i pracować z plikami.
+Jeśli własny agent używał Projects, włącz potrzebne narzędzia projektowe
+w połączeniu MCP i sprawdź reguły zatwierdzania. Aktualizacja nie dodaje połączenia.
+Narzędzie `agenticos_inspect_current_project_csv` sprawdza nagłówek CSV,
+a `agenticos_present_project_file` pokazuje plik w czacie.
+
 W połączonej prywatnej rozmowie Mattermost lub Slack poproś o użycie projektu XYZ:
 agent wyszukuje i wybiera go narzędziami; sama nazwa nie daje dostępu. Niepołączeni
 nadawcy i pokoje o niezweryfikowanej publiczności nie dostają prywatnego kontekstu.
@@ -156,7 +161,7 @@ zachowane pulpity i poczekaj na zadania ich sprzątania; migracja odmawia, gdy p
 dziennik zasobu pulpitu. Po aktualizacji lub rollbacku otwórz pulpit ponownie zamiast
 przywracać starą ścieżkę.
 
-`transfer_project_file` pozostaje opcjonalną jawną kopią bajtów dla osobnego wyniku
+`agenticos_transfer_project_file` pozostaje opcjonalną jawną kopią bajtów dla osobnego wyniku
 lub innego obsługiwanego magazynu. Obsługuje pliki binarne do 100 MiB i zwraca ścieżki,
 rozmiar oraz potwierdzenie SHA-256. Istniejący cel wymaga aktualnego `expected_sha256`.
 W przeciwieństwie do dostępu przez montowanie kopia nie przenosi późniejszych zmian;

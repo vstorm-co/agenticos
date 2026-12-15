@@ -1769,7 +1769,7 @@ Five properties worth knowing:
 
 ### How much one conversation wants to be asked
 
-The approval card also offers **Allow this tool in this chat** and **Always allow this tool for this agent**. These remember only the named tool and account, for the consenting person and the published agent version. They require the same permission and organization switch as **Approve everything**. They never authorize a delegate or an unattended run. Changing the agent version requires a new choice. A tool that asks every time, such as `share_memory`, is never remembered and is not answered by **Approve everything**: its card offers neither option, and the server refuses to remember it.
+The approval card also offers **Allow this tool in this chat** and **Always allow this tool for this agent**. These remember only the named tool and account, for the consenting person and the published agent version. They require the same permission and organization switch as **Approve everything**. They never authorize a delegate or an unattended run. Changing the agent version requires a new choice. The server never remembers individual choices for tools such as `share_memory` that require a personal decision.
 
 Remembered choices are stored on the server. **Chat controls → Preferences → Remembered tool approvals → Ask again** withdraws one without erasing the original approval. Current membership, approval permission and organization policy are checked again before each remembered grant. **Ask about everything** overrides remembered choices. Each automatic grant still records who consented and the actual call arguments.
 
@@ -1799,7 +1799,7 @@ override and read into the run:
 | Mode                           | What it does                                                                                                            |
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
 | **Follow the agent** (default) | The spec decides. Exactly the behaviour that existed before the control did, and what a client that sends nothing gets  |
-| **Approve everything**         | Standing consent for this conversation: every gated call is granted without parking — and each one still writes its row |
+| **Approve everything** | The browser saves full consent for your account and organization across chats until you change it. Each call you may approve runs with a recorded decision, including sharing and deletion. Select this mode again after upgrading from the optional-only mode. |
 | **Ask about everything**       | Gate every tool the agent can reach, including the ones the spec left ungated and the ones no capability owns           |
 
 Four things make it a session setting rather than a hole in the model:

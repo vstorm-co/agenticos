@@ -303,15 +303,15 @@ class ApprovalService:
             subagent_agent_id: That delegate's own agent, or `None` for an inline
                 specialist, which has no agent of its own to name.
             standing_consent_by: Who granted this call in advance, for a chat
-                session running under `ApprovalMode.APPROVE_ALL`. The row is
+                session with standing approval. The row is
                 written `approved` and names them, because a waived run has to be
                 distinguishable from an agent that was never gated - that
                 distinction is the audit trail (#925). `None` is every other
                 approval: pending, waiting for somebody.
             plan_approval_id: The approved plan that stood in for this call's click,
                 with `standing_consent_by` naming the person who approved it (#3904).
-            always_asks: Whether only a person's answer to this call could let it
-                run, which also means it can never be remembered.
+            always_asks: Whether the tool requires a personal decision and
+                cannot use a remembered tool choice.
             platform_call: Whether the tool is one of the platform's own, as its
                 binding marked it.
         """

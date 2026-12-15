@@ -146,6 +146,11 @@ def run_failure_summary(exc: BaseException) -> str:
                 "each key on its own. A new conversation also carries less history."
             )
         diagnosis = f"{diagnosis}, HTTP {cause.status_code}"
+        if cause.status_code == 404:
+            return (
+                f"The run did not finish ({diagnosis}) - check the answering agent's model "
+                "profile and provider endpoint, or select an available model before retrying."
+            )
     return (
         f"The run did not finish ({diagnosis}) - retry it, and check the agent's model "
         "profile if it keeps failing. The server log has the full error."

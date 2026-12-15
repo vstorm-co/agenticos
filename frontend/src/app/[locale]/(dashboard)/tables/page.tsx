@@ -77,7 +77,7 @@ export default function TablesPage() {
   const { tables, total, scopes, isLoading, error, refetch, create } = useTables({
     search,
     includeArchived: shown === "all",
-    sort: "last_change",
+    sort: "home",
     scope,
     skip: page * PAGE_SIZE,
     limit: PAGE_SIZE,

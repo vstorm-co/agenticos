@@ -544,14 +544,23 @@ async def presented_by_run(db: AsyncSession, run_id: UUID) -> list[str]:
     without a script may hold JSON `null` rather than SQL `NULL` in `script_calls`,
     which the query's second arm admits.
     """
+    # Platform MCP calls have no capability id. Only trust their name when
+    # the runtime also recorded the platform origin.
+    presents = or_(
+        ToolCall.tool_id.in_(PRESENTING_TOOLS),
+        and_(
+            ToolCall.presentation_kind == "platform",
+            ToolCall.tool_name == "agenticos_present_project_file",
+        ),
+    )
     result = await db.execute(
-        select(ToolCall.tool_id, ToolCall.status, ToolCall.result, ToolCall.script_calls)
+        select(presents, ToolCall.status, ToolCall.result, ToolCall.script_calls)
         .join(Message, Message.id == ToolCall.message_id)
         .where(
             Message.run_id == run_id,
             or_(
                 and_(
-                    ToolCall.tool_id.in_(PRESENTING_TOOLS),
+                    presents,
                     ToolCall.status == "completed",
                     ToolCall.result.is_not(None),
                 ),
@@ -561,8 +570,8 @@ async def presented_by_run(db: AsyncSession, run_id: UUID) -> list[str]:
         .order_by(ToolCall.started_at, ToolCall.id)
     )
     answers: list[str] = []
-    for tool_id, status, answer, script in result.tuples().all():
-        if tool_id in PRESENTING_TOOLS and status == "completed" and answer is not None:
+    for presented, status, answer, script in result.tuples().all():
+        if presented and status == "completed" and answer is not None:
             answers.append(answer)
         for call in [] if script is None else script["calls"]:
             if call["tool_name"] in PRESENTING_TOOLS and call["outcome"] == "success":

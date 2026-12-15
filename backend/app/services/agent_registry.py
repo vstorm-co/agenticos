@@ -1446,9 +1446,9 @@ def _platform_tool_approval_problems(ref: PlatformMcpServerRef) -> list[str]:
     """
     # Imported here: the platform's tools reach workflow execution, whose node
     # handlers import this module back.
-    from app.services.platform_mcp import platform_tool_catalog
+    from app.services.platform_mcp import agent_platform_tool_catalog
 
-    catalog = platform_tool_catalog()
+    catalog = agent_platform_tool_catalog()
     offered = {tool.name for tool in catalog}
     always = {tool.name for tool in catalog if tool.always_asks and not tool.waivable}
     problems: list[str] = []

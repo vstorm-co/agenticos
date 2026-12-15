@@ -228,7 +228,7 @@ export function PendingMessages({
                         {t("queuedRetry")}
                       </button>
                     )}
-                    {onSendNow && !paused && (
+                    {onSendNow && !paused && !message.retryOf && (
                       <button
                         type="button"
                         onClick={() => onSendNow(message.id)}
