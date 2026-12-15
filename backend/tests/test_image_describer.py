@@ -259,7 +259,7 @@ async def test_ocr_lets_an_unusable_model_through_and_swallows_a_failed_picture(
 
     with pytest.raises(ImageModelUnusable):
         await parser._ocr_page(page, _Scripted(ImageModelUnusable()))
-    assert await parser._ocr_page(page, _Scripted(ImageDescriptionFailed())) == ""
+    assert await parser._ocr_page(page, _Scripted(ImageDescriptionFailed())) is None
 
 
 async def test_ingest_file_refuses_without_retry_when_the_model_is_unusable(
