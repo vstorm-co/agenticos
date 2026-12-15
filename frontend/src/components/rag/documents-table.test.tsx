@@ -92,6 +92,8 @@ describe("stored knowledge content", () => {
     show({ onRetry });
     expect(screen.getByText("Stored · not indexed")).toBeInTheDocument();
     const index = screen.getByRole("button", { name: "Index handbook.pdf" });
+    expect(index.parentElement).toHaveClass("items-center", "flex-wrap");
+    expect(index.parentElement).toContainElement(screen.getByText("Stored · not indexed"));
     expect(onRetry).not.toHaveBeenCalled();
     await userEvent.click(index);
     expect(index).toBeDisabled();

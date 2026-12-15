@@ -27,7 +27,7 @@ function Chosen({
 }) {
   const t = useTranslations("tables.principals");
   return (
-    <span className="flex flex-wrap gap-x-3 gap-y-1.5">
+    <span className="flex min-w-0 flex-wrap gap-x-3 gap-y-1.5">
       {ids.map((id) => (
         <RecordSourceBadge
           key={id}
@@ -138,7 +138,7 @@ function PrincipalInput({
           {selected.length ? (
             <Chosen ids={selected} items={items} kind={kind} />
           ) : (
-            <span className="text-muted-foreground">
+            <span className="text-muted-foreground min-w-0 truncate">
               {t(kind === "user" ? "choosePeople" : "chooseAgents")}
             </span>
           )}
