@@ -50,10 +50,14 @@ def test_dependabot_groups_every_framework_package() -> None:
         assert any(_matches(pattern, name) for pattern in patterns), f"{name} is not grouped"
 
 
-def test_everything_else_excludes_the_group_and_monty_alone() -> None:
+def test_everything_else_excludes_both_groups_and_monty() -> None:
     groups = _backend_groups()
     excluded = groups["backend-everything-else"]["exclude-patterns"]
-    assert excluded == [*groups["agent-frameworks"]["patterns"], "pydantic-monty"]
+    assert excluded == [
+        *groups["agent-frameworks"]["patterns"],
+        *groups["mcp-server"]["patterns"],
+        "pydantic-monty",
+    ]
 
 
 def test_the_workflow_runs_a_locked_and_a_next_leg() -> None:

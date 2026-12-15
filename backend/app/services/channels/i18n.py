@@ -317,6 +317,39 @@ PHRASES: dict[str, dict[str, str]] = {
         "en": "Working on it…",
         "fr": "Je m'en occupe…",
     },
+    "status.summarising": {
+        "en": "Summarising earlier messages… The conversation is approaching the model's context limit.",
+        "pl": "Podsumowuję wcześniejsze wiadomości… Rozmowa zbliża się do limitu kontekstu modelu.",
+        "fr": "Résumé des messages précédents en cours… La conversation approche de la limite de contexte du modèle.",  # codespell:ignore approche,limite
+        "de": "Ältere Nachrichten werden zusammengefasst… Das Gespräch nähert sich dem Kontextlimit.",
+        "nl": "Eerdere berichten worden samengevat… Het gesprek nadert de contextlimiet van het model.",
+        "pt": "Resumindo mensagens anteriores… A conversa está chegando ao limite de contexto do modelo.",  # codespell:ignore limite
+        "tr": "Önceki mesajlar özetleniyor… Sohbet, modelin bağlam sınırına yaklaşıyor.",  # codespell:ignore modelin
+        "uk": "Підсумовую попередні повідомлення… Розмова наближається до межі контексту моделі.",
+        "vi": "Đang tóm tắt các tin nhắn trước… Cuộc trò chuyện sắp đạt giới hạn ngữ cảnh của mô hình.",
+    },
+    "status.summarised": {
+        "en": "Earlier messages summarised",
+        "pl": "Podsumowano wcześniejsze wiadomości",
+        "fr": "Messages précédents résumés",
+        "de": "Ältere Nachrichten zusammengefasst",
+        "nl": "Eerdere berichten samengevat",
+        "pt": "Mensagens anteriores resumidas",
+        "tr": "Önceki mesajlar özetlendi",
+        "uk": "Попередні повідомлення підсумовано",
+        "vi": "Đã tóm tắt các tin nhắn trước",
+    },
+    "status.summary_failed": {
+        "en": "Couldn't summarise earlier messages",
+        "pl": "Nie udało się podsumować wcześniejszych wiadomości",
+        "fr": "Impossible de résumer les messages précédents",
+        "de": "Ältere Nachrichten konnten nicht zusammengefasst werden",
+        "nl": "Eerdere berichten konden niet worden samengevat",
+        "pt": "Não foi possível resumir as mensagens anteriores",
+        "tr": "Önceki mesajlar özetlenemedi",
+        "uk": "Підсумок попередніх повідомлень створити не вдалося",
+        "vi": "Không thể tóm tắt các tin nhắn trước",
+    },
     "status.preparing_answer": {
         "en": "Preparing the answer…",
         "fr": "Je prépare la réponse…",

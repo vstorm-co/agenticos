@@ -4,7 +4,7 @@ import { persist } from "zustand/middleware";
 import { useAuthStore } from "./auth-store";
 import { useOrgStore } from "./org-store";
 import type { LocalTarget } from "@/lib/desktop/commands";
-export type ApprovalMode = "follow_agent" | "approve_all" | "ask_all";
+export type ApprovalMode = "follow_agent" | "approve_everything" | "ask_all";
 export interface ChatControlPreferences {
   modelProfileId: string | null;
   approvalMode: ApprovalMode;

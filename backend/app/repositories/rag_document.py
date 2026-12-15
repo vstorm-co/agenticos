@@ -6,7 +6,7 @@ Contains database operations for RAGDocument entities.
 import logging
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Any, Self, cast
+from typing import Any, Literal, Self, cast
 from uuid import UUID
 
 from sqlalchemy import (
@@ -72,6 +72,7 @@ class IngestionCounts:
     processing: int
     indexed: int
     failed: int
+    parsing: int = 0
 
 
 @dataclass(frozen=True)
@@ -220,6 +221,11 @@ async def get_for_kb(
     skip: int = 0,
     limit: int = 50,
     filename: str | None = None,
+    name_contains: str | None = None,
+    parser: str | None = None,
+    status: str | None = None,
+    sort_by: Literal["filename", "parser", "status"] | None = None,
+    direction: Literal["asc", "desc"] = "asc",
 ) -> tuple[list[RAGDocument], int]:
     """Page through documents linked to a Knowledge Base. Returns (rows, total).
 
@@ -229,7 +235,29 @@ async def get_for_kb(
     base = select(RAGDocument).where(RAGDocument.knowledge_base_id == kb_id)
     if filename is not None:
         base = base.where(RAGDocument.filename == filename)
+    if name_contains:
+        base = base.where(RAGDocument.filename.icontains(name_contains, autoescape=True))
+    parsed_with = RAGDocument.ingestion_config["pdf_parser"].as_string()
+    if parser:
+        base = base.where(
+            parsed_with.is_(None) if parser == "unrecorded" else parsed_with == parser
+        )
+    shown_status = case((RAGDocument.parse_state == "parsing", "parsing"), else_=RAGDocument.status)
+    if status == "missing_pictures":
+        base = base.where(
+            shown_status == DocumentStatus.DONE,
+            RAGDocument.ingestion_warnings["image_description"]["failed"].as_integer() > 0,
+        )
+    elif status:
+        base = base.where(shown_status == status)
     total = (await db.execute(select(func.count()).select_from(base.subquery()))).scalar_one()
+    if sort_by:
+        key = {
+            "filename": func.lower(RAGDocument.filename),
+            "parser": parsed_with,
+            "status": shown_status,
+        }[sort_by]
+        base = base.order_by((key.desc() if direction == "desc" else key.asc()).nulls_last())
     rows = (
         (
             await db.execute(
@@ -987,10 +1015,13 @@ async def _count_by_status(db: AsyncSession, scope: ColumnElement[bool]) -> Inge
             func.count().filter(RAGDocument.status == DocumentStatus.PROCESSING),
             func.count().filter(RAGDocument.status == DocumentStatus.DONE),
             func.count().filter(RAGDocument.status == DocumentStatus.ERROR),
+            func.count().filter(RAGDocument.parse_state == ParseState.PARSING),
         ).where(scope)
     )
-    processing, indexed, failed = result.one()
-    return IngestionCounts(processing=int(processing), indexed=int(indexed), failed=int(failed))
+    processing, indexed, failed, parsing = result.one()
+    return IngestionCounts(
+        processing=int(processing), indexed=int(indexed), failed=int(failed), parsing=int(parsing)
+    )
 
 
 async def delete_by_collection(db: AsyncSession, collection_name: str) -> list[str]:
