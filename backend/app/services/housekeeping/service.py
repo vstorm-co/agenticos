@@ -15,8 +15,9 @@ from pydantic import JsonValue
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import record_audit
-from app.core.exceptions import AlreadyExistsError, AppException, NotFoundError
-from app.core.permissions import AuthContext, Perm
+from app.core.exceptions import AlreadyExistsError, AppException, BadRequestError, NotFoundError
+from app.core.field_errors import refused_field
+from app.core.permissions import AuthContext, Perm, assignable_roles
 from app.db.locks import LockScope, hold_subject
 from app.db.models.agent import Agent
 from app.db.models.agent_trigger import AgentTrigger
@@ -30,7 +31,7 @@ from app.db.models.housekeeping import (
     HousekeepingSnooze,
 )
 from app.db.models.mcp_connection import McpConnection
-from app.db.models.organization import OrganizationMember
+from app.db.models.organization import MembershipSource, OrganizationMember, OrgRole
 from app.db.models.skill_version import SkillFork
 from app.db.models.watch import Watch
 from app.db.models.workflow import Workflow
@@ -40,6 +41,7 @@ from app.repositories import (
     eval_suite_repo,
     housekeeping_repo,
     member_estate_repo,
+    member_repo,
     organization_repo,
     secret_references_repo,
     user_repo,
@@ -50,6 +52,7 @@ from app.repositories import workflow_run as workflow_run_repo
 from app.repositories.housekeeping import HousekeepingResource, McpHolders
 from app.schemas.housekeeping import (
     AUTO_REVOKE_KEY,
+    MEMBER_REMOVAL_KEY,
     EvalSuiteUsage,
     HousekeepingChange,
     HousekeepingDependant,
@@ -62,6 +65,7 @@ from app.schemas.housekeeping import (
     HousekeepingKeepList,
     HousekeepingKeepRead,
     HousekeepingMemberEstate,
+    HousekeepingMemberRemoval,
     HousekeepingMuteList,
     HousekeepingMuteRead,
     HousekeepingPlanned,
@@ -102,6 +106,7 @@ from app.services.housekeeping.api_key_policy import revocation
 from app.services.housekeeping.describe import Description, describe
 from app.services.housekeeping.history import (
     KEEP_EXPIRED,
+    MEMBER_REMOVED_ON_REVIEW,
     MUTED,
     RESOLVED,
     SNOOZED,
@@ -113,7 +118,7 @@ from app.services.housekeeping.history import (
     winding_down,
 )
 from app.services.housekeeping.mcp_rules import OUTAGE_WINDOW, checks_per_day
-from app.services.housekeeping.member_estate import act, estate_of, is_theirs
+from app.services.housekeeping.member_estate import act, estate_of, is_theirs, removal_steps
 from app.services.housekeeping.member_rules import MemberInactive
 from app.services.housekeeping.model_rules import AgentExpensiveModel
 from app.services.housekeeping.policy import (
@@ -130,6 +135,7 @@ from app.services.housekeeping.registry import RULES, RULES_BY_KEY
 from app.services.housekeeping.routine_rules import ACTIVE_ONLY
 from app.services.housekeeping.rules import ArchivedLong, Candidate, Rule, RuleInput
 from app.services.housekeeping.visibility import actionable_ids, keepable_ids, may_see_money
+from app.services.member import MemberService
 from app.services.notifications import NotificationService
 from app.services.resource_usage import agents_binding, agents_binding_mcp
 from app.services.usage import UsageService
@@ -172,6 +178,49 @@ def _not_found(resource_type: str, resource_id: UUID) -> NotFoundError:
         message="Resource not found",
         details={"resource_type": resource_type, "resource_id": resource_id},
     )
+
+
+def _check_removal_threshold(resolved: HousekeepingSettingsRead, changed: list[str]) -> None:
+    """Refuse a removal threshold shorter than the review's, which removal follows."""
+    removal, review = resolved.member_removal, resolved.member_inactive
+    if not removal.enabled or removal.days >= review.days:
+        return
+    field = MEMBER_REMOVAL_KEY if MEMBER_REMOVAL_KEY in changed else "member_inactive"
+    raise refused_field(
+        f"{field}.days",
+        "Removing a member must wait at least as long as reviewing them",
+        member_removal_days=removal.days,
+        member_inactive_days=review.days,
+    )
+
+
+def _inactive_days(member: OrganizationMember, now: datetime) -> int:
+    return (now - (member.last_active_at or member.joined_at)).days
+
+
+def _removal_refusal(
+    ctx: AuthContext,
+    member: OrganizationMember,
+    review: HousekeepingFinding,
+    settings: HousekeepingSettingsRead,
+    now: datetime,
+) -> str | None:
+    """Why the caller may not remove this reviewed member from here now; `None` when they may."""
+    if not settings.member_removal.enabled:
+        return "Removing members from Housekeeping is switched off"
+    if ctx.user_id is None or ctx.api_key_id is not None:
+        return "A member is removed by a person signed in"
+    if member.role == OrgRole.OWNER.value:
+        return "An Owner is never removed from Housekeeping"
+    if member.source != MembershipSource.MANUAL.value:
+        return "The member's membership follows the directory or Discord"
+    if member.role not in assignable_roles(ctx.role):
+        return "You cannot remove a member your own role does not outrank"
+    if _acted_since(review, member.last_active_at):
+        return "The member has acted here again since the review opened"
+    if _inactive_days(member, now) < settings.member_removal.days:
+        return "The member has not been inactive for the removal threshold yet"
+    return None
 
 
 def _acted_since(finding: HousekeepingFinding, last_active_at: datetime | None) -> bool:
@@ -298,6 +347,7 @@ class HousekeepingService:
             stored[key] = entry
             changed.append(key)
         resolved = resolve_settings(stored)
+        _check_removal_threshold(resolved, changed)
         if changed:
             await organization_repo.set_housekeeping_settings(
                 self.db, organization, settings=stored
@@ -1538,13 +1588,11 @@ class HousekeepingService:
             NotFoundError: The caller may not review the member, or no open suggestion
                 says the member stopped acting here.
         """
-        member, _review = await self._inactive_member(ctx, membership_id)
+        member, review = await self._inactive_member(ctx, membership_id)
         now = now or datetime.now(UTC)
         organization = await organization_repo.get_by_id(self.db, ctx.organization_id)
-        days = resolve_settings(
-            organization.housekeeping_settings if organization else None
-        ).member_inactive.days
-        since = now - timedelta(days=days)
+        settings = resolve_settings(organization.housekeeping_settings if organization else None)
+        since = now - timedelta(days=settings.member_inactive.days)
         estate = await estate_of(
             self.db,
             organization_id=ctx.organization_id,
@@ -1552,11 +1600,22 @@ class HousekeepingService:
             since=since,
             now=now,
         )
+        removal = None
+        if _removal_refusal(ctx, member, review, settings, now) is None:
+            removal = HousekeepingMemberRemoval(
+                days_inactive=_inactive_days(member, now),
+                threshold_days=settings.member_removal.days,
+                revokes=await removal_steps(
+                    self.db, organization_id=ctx.organization_id, user_id=member.user_id
+                ),
+                owned=len(estate.entries) + estate.personal,
+            )
         return HousekeepingMemberEstate(
             membership_id=member.id,
             user_id=member.user_id,
             name=housekeeping_repo.resource_name(member),
             since=since,
+            removal=removal,
             items=[
                 HousekeepingEstateItem(
                     resource_type=entry.resource_type,
@@ -1568,6 +1627,47 @@ class HousekeepingService:
                 for entry in estate.entries
             ],
             personal=estate.personal,
+        )
+
+    async def remove_member(
+        self, ctx: AuthContext, membership_id: UUID, *, now: datetime | None = None
+    ) -> None:
+        """Remove a reviewed inactive member from the organization, as the caller.
+
+        Every condition the review offered removal on is checked again here, then the
+        members page's own removal runs, with its rank and last-Owner checks and its audit
+        entry. History records it against the review, which closes on the next pass.
+
+        Raises:
+            NotFoundError: The caller may not review the member, or no open suggestion
+                says the member stopped acting here.
+            BadRequestError: Removal is not offered for this member now.
+        """
+        member, review = await self._inactive_member(ctx, membership_id)
+        name = member.user.full_name
+        # The same locks MemberService.remove takes, in its order, taken before the checks
+        # so a member who acts again or moves to the directory meanwhile is not removed.
+        if ctx.user_id is not None:
+            await user_repo.hold_key_share(self.db, [ctx.user_id])
+        locked = await member_repo.get(
+            self.db, organization_id=ctx.organization_id, user_id=member.user_id, for_update=True
+        )
+        if locked is None:
+            raise _not_found("member", membership_id)
+        organization = await organization_repo.get_by_id(self.db, ctx.organization_id)
+        settings = resolve_settings(organization.housekeeping_settings if organization else None)
+        refusal = _removal_refusal(ctx, locked, review, settings, now or datetime.now(UTC))
+        if refusal is not None:
+            raise BadRequestError(message=refusal, details={"membership_id": membership_id})
+        await MemberService(self.db).remove(ctx.organization_id, member.user_id, ctx.subject_id)
+        await record_audit(
+            self.db,
+            actor_user_id=ctx.subject_id,
+            organization_id=ctx.organization_id,
+            action=MEMBER_REMOVED_ON_REVIEW,
+            target_type="member",
+            target_id=str(membership_id),
+            details={"finding_id": str(review.id), **({"name": name} if name else {})},
         )
 
     async def _tell_member_inactive(self, finding: HousekeepingFinding) -> None:

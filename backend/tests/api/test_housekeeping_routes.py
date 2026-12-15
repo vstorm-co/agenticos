@@ -564,3 +564,25 @@ async def test_a_wind_down_the_caller_may_not_make_is_a_404() -> None:
             )
 
     assert response.status_code == 404
+
+
+async def test_removing_a_reviewed_member_answers_no_content() -> None:
+    membership_id = uuid4()
+    remove = AsyncMock(return_value=None)
+    with patch(f"{SERVICE}.remove_member", new=remove):
+        async with _client() as client:
+            response = await client.post(f"{BASE}/members/{membership_id}/remove")
+
+    assert response.status_code == 204
+    assert remove.await_args is not None and remove.await_args.args[1] == membership_id
+
+
+async def test_removing_a_member_the_caller_may_not_review_is_a_404() -> None:
+    missing = AsyncMock(
+        side_effect=NotFoundError(message="Resource not found", details={"resource_id": "x"})
+    )
+    with patch(f"{SERVICE}.remove_member", new=missing):
+        async with _client(OrgRoleName.VIEWER) as client:
+            response = await client.post(f"{BASE}/members/{uuid4()}/remove")
+
+    assert response.status_code == 404

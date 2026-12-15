@@ -415,6 +415,9 @@ function RuleRow({
       {rule === "key_auto_revoke_policy" && (
         <p className="text-muted-foreground w-full text-xs">{t("keyAutoRevokeHint")}</p>
       )}
+      {rule === "member_removal" && (
+        <p className="text-muted-foreground w-full text-xs">{t("memberRemovalHint")}</p>
+      )}
     </li>
   );
 }

@@ -149,6 +149,7 @@ export function DetailPanel({
         moneyVisible={moneyVisible}
         headingRef={heading}
         settling={settling}
+        onRemoved={onClose}
       />
     );
 
@@ -263,11 +264,13 @@ function Body({
   moneyVisible,
   headingRef,
   settling,
+  onRemoved,
 }: {
   item: HousekeepingItem;
   moneyVisible: boolean;
   headingRef: React.Ref<HTMLHeadingElement>;
   settling: boolean;
+  onRemoved: () => void;
 }) {
   const tWidget = useTranslations("dashboard.widgets.housekeeping");
   const orgId = useTenantId();
@@ -303,7 +306,7 @@ function Body({
       )}
       {item.resource_type === "member" && (
         <div className="p-5">
-          <DetailEstate membershipId={item.resource_id} />
+          <DetailEstate membershipId={item.resource_id} onRemoved={onRemoved} />
         </div>
       )}
       <div className="p-5">

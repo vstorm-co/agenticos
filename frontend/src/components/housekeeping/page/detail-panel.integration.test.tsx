@@ -207,6 +207,7 @@ function serve() {
           },
         ],
         personal: 0,
+        removal: null,
       };
     switch (read) {
       case "/housekeeping/summary":

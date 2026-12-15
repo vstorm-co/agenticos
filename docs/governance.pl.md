@@ -1,5 +1,5 @@
 ---
-source_sha: "6d233cd3dfec"
+source_sha: "208f7c94b984"
 ---
 
 # Governance { #governance }
@@ -2911,6 +2911,7 @@ audytu.
 | Klucz API nieużyty od utworzenia | 30 dni | 7–730 |
 | Klucz w vaulcie, do którego nic się nie odwołuje od zapisania | 30 dni | 7–730 |
 | Członek, który przestał tu działać | 30 dni | 14–365 |
+| Usuń przejrzanego członka nieaktywnego tak długo (domyślnie wyłączone) | 90 dni | 30–730 |
 | Unieważnij klucz API nieużywany tak długo (domyślnie wyłączone) | 90 dni | 30–365 |
 | W archiwum, zanim pojawi się podpowiedź usunięcia | 180 dni | 90–1095 |
 
@@ -3243,8 +3244,28 @@ rutyny, i wracają pierwsi. **Cofnij** przywraca wszystko poza unieważnionym
 kluczem. Rutyna, która wraca do działania, może jeszcze czekać na przegląd
 swoich źródeł. Historia zapisuje wygaszenie raz, obok wpisu każdego elementu.
 
-Porządki nigdy nie usuwają członka. To pozostaje decyzją na karcie
-**Członkowie**.
+**Usuń z organizacji** pojawia się w przeglądzie, gdy członek jest nieaktywny
+także przez próg *Usuń przejrzanego członka nieaktywnego tak długo*. Jest
+domyślnie wyłączone i nie może być krótsze niż próg samego przeglądu. Widzi je
+tylko zalogowana osoba z `members:manage`, której rola przewyższa rolę
+członka, i nigdy dla właściciela ani członka, którego trzyma katalog lub
+Discord, bo jego następne logowanie lub synchronizacja dodałyby go z powrotem.
+Nigdy nie dzieje się samo.
+
+Potwierdzenie wymienia z liczbami, co usunięcie kończy: członek opuszcza swoje
+grupy, jego połączone aplikacje i połączenia kont zostają odłączone, jego klucze
+API unieważnione, osobiste workspace'y i konta do kodowania usunięte, utworzone
+przez niego rutyny zatrzymują się i czekają na przegląd, jego kontakt
+telefoniczny i logowania do subskrypcji w tej organizacji zostają usunięte, a
+edytorzy jego stron nie mogą ich już ponownie publikować. To, co do niego
+należy, zostaje jego i nic nie zmienia właściciela, więc najpierw wygaś to,
+czego nikt nie potrzebuje. Usunięcia nie da się cofnąć: ponowne zaproszenie
+niczego z tego nie przywraca.
+
+Usunięcie przechodzi przez te same sprawdzenia co karta **Członkowie**, więc
+ostatni właściciel i członek, którego rangi wywołujący nie przewyższa, są
+odrzucani także tam. Jest odrzucane, gdy członek znów tu działał od otwarcia
+przeglądu. Historia zapisuje je przy przeglądzie, a przegląd się zamyka.
 
 ### Kto widzi podpowiedź { #housekeeping-visibility }
 

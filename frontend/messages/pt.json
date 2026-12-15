@@ -11948,10 +11948,12 @@
         "model_profile": "Modelo nunca usado desde que foi adicionado",
         "agent_expensive_model": "Agent pouco usado em um dos modelos mais caros",
         "auto_pause": "Pausar automaticamente rotinas não lidas e sincronizações não pesquisadas",
-        "member_inactive": "Membro que deixou de agir aqui"
+        "member_inactive": "Membro que deixou de agir aqui",
+        "member_removal": "Remover um membro revisado inativo há esse tempo"
       },
       "autoPauseHint": "Desligado até alguém o ligar. Quando ninguém leu os resultados de uma rotina, ou pesquisou uma base de conhecimento, durante o seu limite, quem responde por ela é avisado e ela é pausada uma semana depois, a menos que alguém a mantenha ou a use antes. A arrumação nunca arquiva nem apaga nada, e o interruptor habitual retoma-a.",
       "keyAutoRevokeHint": "Desligado até alguém o ligar. Uma chave revogada não pode ser restaurada. Manter impede isto; Lembrar mais tarde não.",
+      "memberRemovalHint": "Desativado, a menos que seja ativado. Oferece a remoção na revisão do membro; nunca acontece sozinha, nunca para um Owner ou um membro mantido pelo diretório ou pelo Discord, e não pode ser desfeita.",
       "customise": "Personalizar regras",
       "offHint": "Desligado, nada é sugerido, nada é pausado e nenhuma chave de API é revogada. As sugestões já abertas voltam quando você o religar.",
       "keysSuspended": "A arrumação está desligada nesta organização, então nenhuma chave é avisada ou revogada até que seja religada.",
@@ -32634,7 +32636,8 @@
           "unsnoozed": "<actor>{actor}</actor> · Trazido de volta agora <resource></resource>",
           "switchedOn": "<actor>{actor}</actor> · Arrumação ativada",
           "switchedOff": "<actor>{actor}</actor> · Arrumação desativada",
-          "wound_down": "<actor>{actor}</actor> desativou o que pertencia a <resource></resource>"
+          "wound_down": "<actor>{actor}</actor> desativou o que pertencia a <resource></resource>",
+          "member_removed": "<actor>{actor}</actor> removeu <resource></resource> da organização"
         },
         "actor": "{who, select, you {Você} policy {A arrumação} system {O sistema} former {Um ex-membro} other {{name}}}",
         "caption": "quem decidiu o quê e o que a arrumação fez",
@@ -32811,6 +32814,29 @@
         "done": "{count, plural, =0 {Nada foi desativado} one {# item desativado} other {# itens desativados}}",
         "restored": "{count, plural, =0 {Nada foi reposto} one {# item reposto} other {# itens repostos}}",
         "remove": "Remover o membro no separador Membros"
+      },
+      "removal": {
+        "title": "Remover da organização",
+        "past": "Inativo há {days, plural, one {# dia} other {# dias}}, além dos {threshold, plural, one {# dia} other {# dias}} que a organização definiu para remoção.",
+        "open": "Remover {name}…",
+        "confirmTitle": "Remover {name} da organização?",
+        "ends": "A remoção encerra aqui o seguinte:",
+        "confirm": "Remover",
+        "removed": "{name} foi removido da organização",
+        "stays": "{count, plural, =0 {Nada aqui pertence a essa pessoa} one {# item dessa pessoa continua sendo dela} other {# itens dessa pessoa continuam sendo dela}}. Nada é reatribuído; desative acima primeiro o que ninguém precisa.",
+        "irreversible": "Isso não pode ser desfeito. Convidá-la de novo não restaura nada disso.",
+        "steps": {
+          "groups": "{count, plural, one {Sai de # grupo} other {Sai de # grupos}}",
+          "connected_apps": "{count, plural, one {# app conectado é desconectado} other {# apps conectados são desconectados}}",
+          "api_keys": "{count, plural, one {# chave de API é revogada} other {# chaves de API são revogadas}}",
+          "coding_workspaces": "{count, plural, one {# workspace de código pessoal é excluído} other {# workspaces de código pessoais são excluídos}}",
+          "coding_accounts": "{count, plural, one {# conta de código é desconectada} other {# contas de código são desconectadas}}",
+          "account_connections": "{count, plural, one {# conexão de conta é excluída} other {# conexões de conta são excluídas}}",
+          "routines": "{count, plural, one {# rotina que a pessoa criou para e aguarda revisão} other {# rotinas que a pessoa criou param e aguardam revisão}}",
+          "phone_contact": "O contato telefônico dela aqui é excluído",
+          "subscription_sign_ins": "Os logins de assinatura dela aqui são excluídos",
+          "page_edit_consents": "{count, plural, one {Editores de # página dela não podem mais republicá-la} other {Editores de # páginas dela não podem mais republicá-las}}"
+        }
       }
     }
   },

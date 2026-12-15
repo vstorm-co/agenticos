@@ -274,3 +274,23 @@ async def wind_down_housekeeping_member(
     is open.
     """
     return await service.wind_down(ctx, membership_id, data)
+
+
+@router.post(
+    "/members/{membership_id}/remove",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_model=None,
+)
+async def remove_housekeeping_member(
+    membership_id: UUID, service: HousekeepingSvc, ctx: Auth
+) -> Any:
+    """Remove a reviewed inactive member from the organization; this cannot be undone.
+
+    Offered only past the organization's removal threshold, which is off by default, and
+    never for an Owner, a member the directory or Discord keeps, or a role the caller does
+    not outrank. Removal revokes the member's keys, connected apps and account
+    connections and stops the routines they created; what they own stays theirs.
+    Answers 404 unless the caller may review the member and the suggestion to is open,
+    and 400 when removal is not offered for them now.
+    """
+    await service.remove_member(ctx, membership_id)

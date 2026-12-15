@@ -49,6 +49,7 @@ function settings(overrides: Partial<HousekeepingSettings> = {}): HousekeepingSe
     channel_bot: rule(60),
     model_profile: rule(30),
     member_inactive: rule(30),
+    member_removal: { enabled: false, days: 90 },
     api_access_unused: rule(90),
     api_access_never_used: rule(30),
     vault_key: rule(30),
@@ -87,7 +88,7 @@ describe("the housekeeping thresholds card", () => {
     expect(
       await screen.findByRole("spinbutton", { name: "Agent with no real runs days" }),
     ).toHaveValue(60);
-    expect(screen.getAllByRole("switch")).toHaveLength(22);
+    expect(screen.getAllByRole("switch")).toHaveLength(23);
     expect(
       within(row("Archived, before suggesting to delete it")).getByRole("spinbutton"),
     ).toHaveValue(180);
@@ -169,6 +170,26 @@ describe("the housekeeping thresholds card", () => {
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(client.getQueryState(planned)?.isInvalidated).toBe(true));
+  });
+
+  it("offers member removal off by default, after the member review, and says it is never automatic", async () => {
+    render(<OrgHousekeeping org={ORG} />, { wrapper });
+    await screen.findAllByRole("switch");
+    const names = screen.getAllByRole("listitem").map((item) => item.textContent ?? "");
+    const review = names.findIndex((name) => name.startsWith("Member who stopped acting here"));
+    const removal = within(row("Remove a reviewed member inactive this long"));
+
+    expect(names[review + 1]).toMatch(/^Remove a reviewed member inactive this long/);
+    expect(removal.getByRole("switch")).not.toBeChecked();
+    expect(removal.getByText(/never done on its own/)).toBeInTheDocument();
+    await userEvent.click(removal.getByRole("switch"));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() =>
+      expect(apiClient.patch).toHaveBeenCalledWith("/housekeeping/settings", {
+        member_removal: { enabled: true },
+      }),
+    );
   });
 
   it("lists the knowledge base sync patterns right under the knowledge base threshold", async () => {
@@ -377,7 +398,7 @@ describe("the housekeeping thresholds card", () => {
     ).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Retry" }));
 
-    expect(await screen.findAllByRole("switch")).toHaveLength(22);
+    expect(await screen.findAllByRole("switch")).toHaveLength(23);
   });
 
   it("puts the Housekeeping switch in the card header and the rules behind a closed Customise rules", async () => {
