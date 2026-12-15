@@ -377,7 +377,9 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
             onPage={(page) => void goToDocumentsPage(page)}
             onPreview={setViewerDoc}
             onRemove={setRemovingDocument}
-            onRetry={(doc) => retryDocument(doc.id, uploadOverride)}
+            onRetry={(doc) =>
+              retryDocument(doc.id, doc.status === "done" ? "pictures" : uploadOverride)
+            }
             onChooseFiles={() => fileInputRef.current?.click()}
           />
         </TabsContent>

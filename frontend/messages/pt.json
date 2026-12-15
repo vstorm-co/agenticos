@@ -5165,6 +5165,7 @@
     "updated": "Base de conhecimento atualizada",
     "uploadFailed": "Falha no envio",
     "uploaded": "{name} enviado",
+    "pictureRetryQueued": "Descrições de imagens na fila para nova tentativa",
     "documentIndexingQueued": "Indexação do documento na fila"
   },
   "layout": {
@@ -8902,6 +8903,9 @@
       "indexDocument": "Indexar",
       "retryDocument": "Tentar novamente",
       "indexDocumentNamed": "Indexar {name}",
+      "retryPictures": "Tentar novamente as descrições em falta",
+      "retryPicturesNamed": "Tentar novamente as descrições de imagens em falta em {name}",
+      "retryPicturesHint": "As descrições guardadas são mantidas. Novas descrições atualizam o índice. Podem ser cobradas taxas.",
       "retryDocumentNamed": "Tentar {name} novamente",
       "indexDocumentHint": "Indexa este original com as configurações atuais da base de conhecimento e alterações pendentes de upload. Podem existir custos do provedor.",
       "revertPendingChanges": "Reverter",
