@@ -92,6 +92,9 @@ class NodeOutputRef(BaseModel):
     node_id: UUID
     port: str
     field_path: tuple[str, ...] = ()
+    # Drafts may hold incomplete expressions. Publish checks syntax and the allowed functions.
+    expression: str | None = Field(default=None, exclude_if=lambda value: value is None)
+    """Optional expression whose root is the selected value, including the whole port."""
 
 
 class LiteralValue(BaseModel):

@@ -117,8 +117,8 @@ names no author is in the evidence column below.
 | executing | 2.3.0 | MIT | https://github.com/alexmojaki/executing | License field |
 | fastapi | 0.168.0 | MIT | https://github.com/fastapi/fastapi | License-Expression; no licence file, attributed to Sebastián Ramírez |
 | fastavro | 1.13.1 | MIT | https://github.com/fastavro/fastavro | License field |
-| fastmcp | 4.2.6 | Apache-2.0 | https://github.com/PrefectHQ/fastmcp | License-Expression |
-| fastmcp-slim | 4.2.6 | Apache-2.0 | https://github.com/PrefectHQ/fastmcp | License-Expression; no licence file, attributed to Jeremiah Lowin, Nate Nowack |
+| fastmcp | 4.2.10 | Apache-2.0 | https://github.com/PrefectHQ/fastmcp | License-Expression |
+| fastmcp-slim | 4.2.10 | Apache-2.0 | https://github.com/PrefectHQ/fastmcp | License-Expression; no licence file, attributed to Jeremiah Lowin, Nate Nowack |
 | filelock | 4.3.1 | MIT | https://github.com/tox-dev/filelock | License-Expression |
 | frozenlist | 1.8.0 | Apache-2.0 | https://github.com/aio-libs/frozenlist | License field |
 | fsspec | 2026.9.0 | BSD-3-Clause | https://github.com/fsspec/filesystem_spec | License-Expression |
@@ -220,11 +220,11 @@ names no author is in the evidence column below.
 | pycparser | 3.12 | BSD-3-Clause | https://github.com/eliben/pycparser | License-Expression |
 | pydantic | 2.14.4 | MIT | https://github.com/pydantic/pydantic | License-Expression |
 | pydantic-ai-backend | 0.3.0 | MIT | https://github.com/vstorm-co/pydantic-ai-backend | License-Expression |
-| pydantic-ai-harness | 0.77.0 | MIT | https://github.com/pydantic/pydantic-ai | License-Expression; no licence file, attributed to Douwe Maan, David SF, Aditya Vardhan |
+| pydantic-ai-harness | 0.81.0 | MIT | https://github.com/pydantic/pydantic-ai | License-Expression; no licence file, attributed to Douwe Maan, David SF, Aditya Vardhan |
 | pydantic-ai-skills | 2.1.3 | MIT | https://github.com/dougtrajano/pydantic-ai-skills | License-Expression; no licence file, attributed to Douglas Trajano |
-| pydantic-ai-slim | 2.77.0 | MIT | https://github.com/pydantic/pydantic-ai/tree/main/pydantic_ai_slim | License-Expression; no licence file, attributed to Douwe Maan, David Sanchez, Aditya Vardhan, David Montague, Marcelo Trylesinski, Alex Hall, Samuel Colvin |
+| pydantic-ai-slim | 2.81.0 | MIT | https://github.com/pydantic/pydantic-ai/tree/main/pydantic_ai_slim | License-Expression; no licence file, attributed to Douwe Maan, David Sanchez, Aditya Vardhan, David Montague, Marcelo Trylesinski, Alex Hall, Samuel Colvin |
 | pydantic-core | 2.50.5 | MIT | https://github.com/pydantic/pydantic/tree/main/pydantic-core | License-Expression |
-| pydantic-graph | 2.77.0 | MIT | https://github.com/pydantic/pydantic-ai | License-Expression; no licence file, attributed to Samuel Colvin, Marcelo Trylesinski, David Montague, Alex Hall, Douwe Maan |
+| pydantic-graph | 2.81.0 | MIT | https://github.com/pydantic/pydantic-ai | License-Expression; no licence file, attributed to Samuel Colvin, Marcelo Trylesinski, David Montague, Alex Hall, Douwe Maan |
 | pydantic-monty | 1.7.0 | MIT | https://github.com/pydantic/monty | License-Expression; no licence file, attributed to Pydantic Services Inc. |
 | pydantic-monty-client | 1.7.0 | MIT | https://github.com/pydantic/monty | License field; no licence file, attributed to Pydantic Services Inc. |
 | pydantic-monty-runtime | 1.7.0 | MIT AND Python-2.0.1 AND Apache-2.0 | https://github.com/pydantic/monty | License-Expression |

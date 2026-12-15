@@ -9337,6 +9337,12 @@
       "cacheExpired": "cache expired",
       "cacheBustDetail": "{missed, number} cached tokens not read back from the cache - something before them in the prompt changed",
       "cacheExpiredDetail": "{missed, number} cached tokens not read back from the cache - the provider's cache had expired",
+      "responseIncomplete": "incomplete",
+      "responseIncompleteDetail": "The stream ended before the provider's final event, so this response may be cut short. The run carried on with it.",
+      "responseReplaced": "replaced",
+      "responseReplacedDetail": "A later attempt at this step replaced this response.",
+      "earlierAttempts": "{count, plural, one {# earlier attempt} other {# earlier attempts}}",
+      "earlierAttemptDetail": "{model}: {outcome, select, error {failed with {error}} other {response rejected}}",
       "requestIndex": "#{index}",
       "requests": "{count, plural, =0 {Requests} =1 {1 request} other {# requests}}",
       "resizeRunDetail": "Resize the run detail",
@@ -9359,6 +9365,8 @@
       "spend": "Spend",
       "spendCouldNotBeRead": "Spend could not be read",
       "spendFacet": "Slice spend by",
+      "organizationSpendIncludes": "Includes indexing and workflow charges.",
+      "retainedMonthlySpend": "Includes {amount} for deleted runs across whole months. The selected period may cost less.",
       "spendWindow": "Spend",
       "started": "Started",
       "status": "Status",
@@ -9562,7 +9570,7 @@
       "undeliveredOther": "This answer was not delivered.",
       "surfaceWhatsapp": "WhatsApp",
       "rag": {
-        "title": "RAG",
+        "title": "RAG & summaries",
         "operation": "Operation",
         "all": "All operations",
         "embedding": "Document embeddings",
@@ -9574,10 +9582,13 @@
         "query_filters": "Query filters",
         "topic_embedding": "Topic embeddings",
         "success": "Completed",
-        "empty": "No RAG calls in this period",
-        "hint": "Model calls appear here when you index or search a knowledge base, or test an embedding model.",
-        "loadError": "Could not load RAG activity",
-        "truncated": "Part of this exchange exceeded the recording limit of 16 MiB."
+        "empty": "No calls in this period",
+        "hint": "Indexing, searches, embedding tests and conversation summaries appear here.",
+        "loadError": "Could not load model calls",
+        "truncated": "Part of this exchange exceeded the recording limit of 16 MiB.",
+        "agentRuns": "Agent runs",
+        "context_summary": "Conversation summary",
+        "accounting": "Summary costs are included in run totals. A dash means usage or price is unknown."
       }
     },
     "sandboxes": {
@@ -13919,7 +13930,8 @@
     "dataView": {
       "table": "Table",
       "json": "JSON",
-      "schema": "Fields"
+      "schema": "Fields",
+      "record": "Record"
     },
     "dataEmpty": "Nothing in it",
     "dataMoreRows": "{count, plural, one {Show # more row} other {Show # more rows}}",
@@ -14363,7 +14375,26 @@
     "pickerVersionAlwaysLive": "Always the live version",
     "stepOpenAgentRun": "Open agent run",
     "stepErrorReference": "Error reference",
-    "stepErrorReferenceCopy": "Copy the error reference"
+    "stepErrorReferenceCopy": "Copy the error reference",
+    "dataFind": "Search fields or paths",
+    "dataPreviousRecord": "Previous record",
+    "dataNextRecord": "Next record",
+    "dataNoMatch": "No matching fields",
+    "dataWholeOutput": "Whole output",
+    "testChangeNextRun": "This change applies to the next test. The current run uses the draft it started with.",
+    "dataRefine": "Showing the first {count} matches. Refine your search to see others.",
+    "nodeSortBy": "Sort by",
+    "nodeSortCreated": "Created",
+    "nodeSortUpdated": "Last updated",
+    "stepTestRerun": "These steps have too much data to reuse and will run again: {steps}.",
+    "bindingTypes": "{field} expects {target}. {path} provides {source}.",
+    "exprAction": "Expression for {field}",
+    "exprFrom": "Expression on {step}",
+    "exprRoot": "Use {root}. List items start at {first}.",
+    "exprOutput": "Use @ for the output or enter a path. You can use + - * / %.",
+    "exprWrapper": "@ refers to the wrapper. Use {root} for the bound data.",
+    "exprUnknown": "Path not found in the available data",
+    "exprUnavailable": "Could not check the expression."
   },
   "artifacts": {
     "title": "Apps",

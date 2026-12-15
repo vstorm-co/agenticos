@@ -249,9 +249,16 @@ describe("the Input pane's hint", () => {
         />,
       );
     const { unmount } = pane(false);
+    const setData = vi.fn();
+    fireEvent.dragStart(screen.getByTitle("Whole output"), { dataTransfer: { setData } });
+    expect(setData).toHaveBeenCalledWith(
+      "application/x-agenticos-step-field",
+      JSON.stringify({ nodeId: "a", path: [], type: "object" }),
+    );
     expect(screen.getByText(/Drag a field onto a parameter/)).toBeTruthy();
     unmount();
     pane(true);
+    expect(screen.queryByTitle("Whole output")).toBeNull();
     expect(screen.queryByText(/Drag a field onto a parameter/)).toBeNull();
   });
 });
@@ -281,6 +288,9 @@ describe("the fields a step declares, before any run", () => {
       type: "string",
     });
     expect(screen.getByText("number")).toBeTruthy();
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "EMAIL" } });
+    expect(screen.queryByText("number")).toBeNull();
+    expect(screen.getByText("email")).toBeTruthy();
   });
 
   it("lists a step's own declared output, naming the port when it has several", () => {
@@ -597,6 +607,41 @@ describe("OutputPane", () => {
     );
     expect(store.getState().watchedRunId).toBe("run-2");
     expect(store.getState().testingNodeId).toBe("b");
+  });
+
+  it("tests a step while a later step still points to a deleted source", async () => {
+    const draft = line();
+    seed({
+      ...draft,
+      nodes: [...draft.nodes, node("later", "test.step")],
+      edges: [...draft.edges, edge("after", "b", "out", "later", "in")],
+      bindings: [
+        {
+          target_node_id: "later",
+          target_field: "message",
+          source: { kind: "node_output", node_id: "gone", port: "out", field_path: [] },
+        },
+      ],
+    });
+    renderOutput();
+    await userEvent.click(screen.getByRole("button", { name: "Test step" }));
+    expect(mutate).toHaveBeenCalledOnce();
+  });
+
+  it("asks before rerunning a named upstream step whose output is too large", async () => {
+    seed(line({}, { ...node("a", "test.step"), label: "Load recipes" }));
+    store.getState().mergeStepData({
+      a: { output: { echoed: "x".repeat(64_000) }, error: null, runId: "r" },
+    });
+    renderOutput();
+    await userEvent.click(screen.getByRole("button", { name: "Test step" }));
+    expect(mutate).not.toHaveBeenCalled();
+    expect(screen.getByText(/will run again: Load recipes/)).toBeVisible();
+    await userEvent.click(screen.getAllByRole("button", { name: "Test step" }).at(-1)!);
+    expect(mutate).toHaveBeenCalledWith(
+      expect.objectContaining({ step: { node_id: "b", outputs: {} } }),
+      expect.anything(),
+    );
   });
 
   it("asks before testing a step that writes, and starts with the trigger's sample", async () => {

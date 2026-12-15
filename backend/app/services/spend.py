@@ -21,6 +21,7 @@ raises the same :class:`~app.agents.capabilities.budget.BudgetExceeded` so a
 refusal reads identically wherever it surfaces.
 """
 
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from uuid import UUID
@@ -97,6 +98,28 @@ async def organization_spend_since(
     :func:`app.repositories.agent_run.sum_cost_since` for what counting it twice
     did to a resumed run (#15).
     """
+    return (
+        await organization_spend_breakdown(
+            db, organization_id, since, until=until, exclude_run_id=exclude_run_id
+        )
+    ).total
+
+
+@dataclass(frozen=True)
+class OrganizationSpend:
+    total: Decimal
+    retained: Decimal
+
+
+async def organization_spend_breakdown(
+    db: AsyncSession,
+    organization_id: UUID,
+    since: datetime,
+    *,
+    until: datetime | None = None,
+    exclude_run_id: UUID | None = None,
+) -> OrganizationSpend:
+    """Keep the monthly retention component visible without querying it twice."""
     run_spend = await agent_run_repo.sum_cost_since(
         db,
         organization_id=organization_id,
@@ -117,7 +140,10 @@ async def organization_spend_since(
     workflow_spend = await workflow_run_repo.node_spend_since(
         db, organization_id=organization_id, since=since, until=until
     )
-    return sum_usd((run_spend, ingestion_spend, purged_spend, workflow_spend))
+    return OrganizationSpend(
+        total=sum_usd((run_spend, ingestion_spend, purged_spend, workflow_spend)),
+        retained=purged_spend,
+    )
 
 
 async def organization_monthly_spend(

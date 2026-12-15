@@ -1,5 +1,5 @@
 ---
-source_sha: "7923423b810a"
+source_sha: "6dd29c892364"
 ---
 
 # Einen Agent dorthin bringen, wo die Menschen schon sind { #putting-an-agent-where-people-already-are }
@@ -329,6 +329,7 @@ Jeder Frame trägt `{ "type": …, "data": { … } }`.
 | `call_tools_start` | — | Der Agent ist im Begriff, Tools zu benutzen. |
 | `tool_call` | `tool_call_id`, `tool_name`, `args` | Ein Schritt. `args` nur, wenn der Betreiber Ergebnisse zeigt. |
 | `tool_call_delta` | `index`, `args_delta` | Die Argumente eines Aufrufs, während sie streamen. |
+| `response_replaced` | `attempt` | Ein späterer Versuch hat die gerade streamende Antwort ersetzt, etwa ein Guardrail, der sie angehalten und selbst geantwortet hat. Verwerfen Sie alles, was diese Anfrage seit `model_request_start` gestreamt hat; der Ersatz streamt danach. Wird immer gesendet: Er trägt keinen Inhalt. |
 | `tool_result` | `tool_call_id`, `content` | Was der Schritt zurückgegeben hat. |
 | `sources` | `names` | Die Dokumente, die eine Suche in der Wissensbasis geliefert hat, beim Namen. **Nur bei einem Widget, dessen Betreiber Quellen eingeschaltet hat**, und nie die Passagen. |
 | `final_result_start` | `tool_name` | Die Antwort wird von einem Output-Tool erzeugt. |
@@ -357,7 +358,7 @@ eine verschlechterte Antwort, kein geparkter Run.
 
 **Ein Client ignoriert, was er nicht zeichnet**, und `widget.js` ist das
 durchgearbeitete Beispiel: es liest `model_request_start`, `text_delta`,
-`final_result`, `complete` und `error` für die Antwort, `tool_call` und
+`response_replaced`, `final_result`, `complete` und `error` für die Antwort, `tool_call` und
 `tool_result`, um jeden Schritt als Chip zu zeigen (*Durchsucht die
 Wissensbasis*), und `sources` für die Dokumente, die eine Antwort genannt hat. Das
 Reasoning ignoriert es mit Absicht. Es trägt das Gesicht des Agents, rendert die
@@ -390,8 +391,11 @@ Ein minimaler Client:
 ```js
 const socket = new WebSocket(`${BASE}/api/v1/embed/${KEY}/ws`);
 let answer = "";
+let mark = 0;
 socket.onmessage = (event) => {
   const { type, data } = JSON.parse(event.data);
+  if (type === "model_request_start") mark = answer.length;
+  if (type === "response_replaced") render((answer = answer.slice(0, mark)));
   if (type === "text_delta") render((answer += data.content));
   if (type === "final_result" && data.output) render((answer = data.output));
   if (type === "complete") answer = "";

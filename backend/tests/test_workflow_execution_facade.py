@@ -31,7 +31,7 @@ from app.db.models.workflow_run import (
     WorkflowRunTrigger,
 )
 from app.repositories.workflow_run import TaskWorkReader
-from app.schemas.workflow_run import WorkflowStepResolve
+from app.schemas.workflow_run import WorkflowStepResolve, WorkflowStepTest
 from app.services.workflow_execution.exceptions import (
     WorkflowAdmissionQuotaError,
     WorkflowArchivedError,
@@ -285,8 +285,32 @@ class TestStart:
         assert create_run.await_args.kwargs["workflow_version_id"] == version.id
         assert create_run.await_args.kwargs["budget_limit"] == version.budget_limit
 
-    async def test_a_test_run_snapshots_the_current_draft_and_has_no_version(self):
-        workflow = _workflow()
+    @pytest.mark.parametrize("one_step", [False, True])
+    async def test_a_test_run_snapshots_only_the_part_that_can_run(self, one_step: bool):
+        entry, old = _graph().nodes[0], _graph().nodes[0]
+        draft = WorkflowGraph(
+            entry_node_id=entry.id,
+            nodes=(entry, old),
+            edges=(
+                Edge(
+                    id=uuid.uuid4(),
+                    source_node_id=entry.id,
+                    source_port="out",
+                    target_node_id=old.id,
+                    target_port="in",
+                ),
+            )
+            if one_step
+            else (),
+            bindings=(
+                Binding(
+                    target_node_id=old.id,
+                    target_field="no_such_field",
+                    source=LiteralValue(value="x"),
+                ),
+            ),
+        )
+        workflow = _workflow(draft_graph=draft.model_dump(mode="json"))
         created = _run_row(
             workflow_id=workflow.id, mode=WorkflowRunMode.TEST.value, workflow_version_id=None
         )
@@ -315,11 +339,21 @@ class TestStart:
             ),
             patch(f"{FACADE_PATH}.events.append", new=AsyncMock()),
         ):
-            result = await service.start(_ctx(), workflow.id, mode=WorkflowRunMode.TEST)
+            result = await service.start(
+                _ctx(),
+                workflow.id,
+                mode=WorkflowRunMode.TEST,
+                step=WorkflowStepTest(node_id=entry.id) if one_step else None,
+            )
 
+        assert create_run.await_args is not None
+        snapshot = WorkflowGraph.model_validate(
+            create_run.await_args.kwargs["draft_graph_snapshot"]
+        )
+        assert snapshot.nodes == (entry,)
+        assert snapshot.bindings == ()
         assert result.mode == WorkflowRunMode.TEST.value
         assert create_run.await_args.kwargs["workflow_version_id"] is None
-        assert create_run.await_args.kwargs["draft_graph_snapshot"] is not None
 
     async def test_a_test_run_from_a_second_trigger_snapshots_only_that_branch(self):
         def _step(definition_id: str) -> NodeInstance:
@@ -569,6 +603,19 @@ class TestStart:
             pytest.raises(NotFoundError),
         ):
             await service.start(_ctx(), workflow.id, mode=WorkflowRunMode.TEST)
+
+    async def test_global_size_limits_apply_before_the_test_graph_is_narrowed(self):
+        workflow = _workflow()
+        service = WorkflowExecutionService(MagicMock())
+        with (
+            patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
+            patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(f"{FACADE_PATH}.graph_size_problems", return_value=[("nodes", "Too many")]),
+            patch(f"{FACADE_PATH}.entry_graph") as traverse,
+            pytest.raises(GraphValidationError),
+        ):
+            await service.start(_ctx(), workflow.id, mode=WorkflowRunMode.TEST)
+        traverse.assert_not_called()
 
     async def test_a_structurally_invalid_draft_is_refused_with_the_publish_time_error(self):
         """A draft that parses as a `WorkflowGraph` but fails a publish-time

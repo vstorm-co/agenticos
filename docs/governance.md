@@ -1084,6 +1084,10 @@ nesting belongs in that rather than in one bespoke run table.
 
 ### What the cost screen shows
 
+The **Spend** figure uses `window_cost_usd` for the selected period. It includes agent runs, indexing, direct workflow charges and costs retained after run deletion. The average per run and the breakdowns cover agent runs only. The organization total already includes any summaries charged to those runs.
+
+The API reports the retained portion in `window_retained_usd`. Only monthly totals survive deletion. For partial months, Activity marks the total with ≈ and shows how much comes from those monthly totals. The actual cost may be lower.
+
 `GET /spend` takes its window two ways, because the page asks for both kinds:
 `days` for the _last N days_ presets, and `from`/`to` for _this month_, _last
 month_ and a calendar range. `from` wins when both arrive — an explicit range is a
@@ -1104,7 +1108,7 @@ this page's rule throughout:
 
 |                     |                                                                                                                                                                                  |
 | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `cost_usd`          | Its share of the window, **top-level runs only**, so the column sums to the total above it                                                                                       |
+| `cost_usd`          | Its share of the window, **top-level runs only** |
 | `month_to_date_usd` | Its **own** calendar month, delegated rows **included** — the spend its `monthly_cap_usd` is a cap on. It does not sum to the organization's month and is not drawn as if it did |
 
 `partial_run_count` says how much of any of it is a fact: how many **top-level
@@ -1615,7 +1619,11 @@ parks the run until a person decides, as every agent did before the setting
 existed, and is what a spec without it gets. `continue` refuses the call at once
 and the agent carries on: it finishes the rest and puts what the call would have
 sent or saved in its answer, so the person can do it. No card waits and nothing is
-replayed later. A routine's reviewed grant still runs what it names; a call that
+replayed later. The same applies inside every delegate the run starts, and to an
+approval or a question that reaches the end of a step some other way - from an MCP
+server, say: it is refused inside the run, in the same words, rather than leaving
+the run parked. A call the system finishes later, such as an export a job reports
+back on, still waits for it. A routine's reviewed grant still runs what it names; a call that
 always asks is refused. Agents made from a template or with **New agent**,
 AgenticOS included, start with `continue`; the Builder's **Wait for approval when
 nobody is following** switch changes it. Chats, channels, the API and workflow

@@ -211,7 +211,7 @@ export function rule3TypeCompatibility(
     }
     // A placeholder becomes text whatever it holds; the field taking text is
     // checked once per template, below.
-    if (templated) continue;
+    if (templated || ref.expression != null) continue;
     const targetType = fieldType(targetDefinition, binding.target_field);
     if (targetType !== UNKNOWN && !typesCompatible(sourceType, targetType)) {
       problems.push(

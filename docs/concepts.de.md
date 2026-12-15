@@ -1,5 +1,5 @@
 ---
-source_sha: "927faafdcf24"
+source_sha: "e4c2570c1374"
 ---
 
 # Begriffe { #concepts }
@@ -553,6 +553,16 @@ Eine Anfrage, die **fehlgeschlagen** ist, ist ein Eintrag in diesem Wasserfall
 wie jeder andere, gestreamt oder nicht. Sie trägt die Klasse der Ausnahme und nie
 deren Meldung, denn ein Provider-SDK schreibt die fehlschlagende URL — und damit
 einen Schlüssel in ihrem Query-String — in diesen String.
+
+Eine Antwort, deren Stream **vor dem abschließenden Ereignis des Providers endete**,
+ist als `incomplete` markiert. Der Run arbeitet mit ihr, als wäre sie vollständig,
+und sein Status lautet abgeschlossen, daher zeigt sich eine abgeschnittene Antwort
+an dieser Markierung. Jeder Eintrag nennt außerdem den Anfrageschritt, den er
+beantwortet hat, und der wievielte Versuch er war. Hat ein Fallback oder eine
+Wiederholung den Schritt vorher versucht, listet der Eintrag diese Versuche auf —
+das Modell, ob er eine Ausnahme warf oder seine Antwort abgelehnt wurde, und die
+Klasse der Ausnahme — und eine Antwort, die ein späterer Versuch ersetzt hat, ist
+als `replaced` markiert.
 
 ---
 

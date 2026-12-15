@@ -1,5 +1,5 @@
 ---
-source_sha: "34548d3306b1"
+source_sha: "309966b751a3"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1288,7 +1288,9 @@ Wiersz pokoju na liście liczy wiadomości, których nie przeczytałeś od ostat
 
 ## Aktywność { #activity }
 
-Otwórz kartę **RAG**, aby zobaczyć wywołania modeli podczas indeksowania, wyszukiwania i testów embeddingów. Wybierz okres i operację, a potem wiersz, aby sprawdzić dane wejściowe, obraz, wygenerowany tekst lub wektory. Wywołania sprzed aktualizacji nie mają osobnych wpisów. Lista wymaga `runs:view` i sprawdza aktualny dostęp do źródłowej bazy wiedzy.
+Otwórz widok **Uruchomienia → RAG i podsumowania**, aby zobaczyć wywołania modeli podczas indeksowania, wyszukiwania i testów embeddingów. Wybierz okres i operację, a potem wiersz, aby sprawdzić dane wejściowe, obraz, wygenerowany tekst lub wektory. Wywołania sprzed aktualizacji nie mają osobnych wpisów. Lista wymaga `runs:view` i sprawdza aktualny dostęp do źródłowej bazy wiedzy.
+
+Tu znajdziesz również rozliczone podsumowania rozmów. Z treści żądania i odpowiedzi zapisujemy tylko liczbę wiadomości. Koszt podsumowania jest już wliczony w uruchomienie. Eksport CSV obejmuje wszystkie strony dla wybranego okresu i operacji, bez treści żądań i odpowiedzi.
 
 **Aktywność** (Activity) wymienia każdy run w organizacji osobie z `runs:view`:
 rozmowy, agentów organizacji odpowiadających na przypadki ewaluacji i agentów

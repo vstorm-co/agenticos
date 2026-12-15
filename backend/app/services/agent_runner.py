@@ -313,6 +313,7 @@ from app.agents.subagent_runtime import (
 )
 from app.agents.system_agents import for_the_platform, refuse_system_agent, searches
 from app.agents.tool_names import taken_tool_names
+from app.agents.unanswered import NobodyAnswers
 from app.agents.voice import VoiceOptions, handed_off, without_voice_unavailable
 from app.agents.watch_sources import WatchReadReceipt, WatchSourceTools
 from app.core.audit import current_impersonator, record_audit
@@ -516,10 +517,12 @@ from app.services.skill_workspace import SKILLS_ROOT, MaterialisedSkills, collec
 from app.services.skill_workspace import materialise as materialise_skills
 from app.services.skills import SkillService
 from app.services.spend import (
+    OrganizationSpend,
     budget_window,
     hour_start,
     month_start,
     organization_monthly_spend,
+    organization_spend_breakdown,
     organization_spend_since,
 )
 from app.services.text_to_speech_settings import TextToSpeechSettingsService
@@ -1147,6 +1150,11 @@ class AdmittedAs(BaseModel):
             "and on an API key it is the key's holder (#1343)."
         ),
     )
+    provenance_user_id: UUID | None = Field(
+        default=None,
+        exclude_if=lambda user_id: user_id is None,
+        description="Original caller ID for the history fingerprint only. Grants no personal access.",
+    )
     audience_user_id: UUID | None = Field(
         default=None,
         description=(
@@ -1642,7 +1650,7 @@ class ApprovalChannel:
             # the request's: repair may legitimately change them on replay.
             return ApprovalGranted(request.tool_args)
         if self.nobody_waits and (request.always_asks or request.routine_consented_by is None):
-            self.held_back += 1
+            self.hold_back()
             return ApprovalRejected(NOBODY_WAITS)
         # Described only now that a row will be written - parked, or recorded under
         # standing consent - and never for a call the resume already decided.
@@ -1709,6 +1717,10 @@ class ApprovalChannel:
         if consenting is not None:
             return ApprovalGranted(request.tool_args)
         return ApprovalPending()
+
+    def hold_back(self) -> None:
+        """Count one gated call refused because nobody follows the run."""
+        self.held_back += 1
 
     async def ran_unasked(self, request: ApprovalRequest) -> Callable[[object | None], None] | None:
         """Count a platform call that needs no approval as its plan's next step (#3959 review).
@@ -1876,6 +1888,21 @@ def _unattended(ctx: AuthContext, *, surface: RunSurface, routine: bool) -> bool
         or ctx.fired_as_creator is not None
         or surface in _UNATTENDED
     )
+
+
+def _nobody_answers(
+    approvals: ApprovalChannel, isolation: RunIsolation | None
+) -> NobodyAnswers | None:
+    """What denies, inside the run, a deferral nobody will answer, or `None`.
+
+    Only for the runs that declared nobody will: an eval, and an unattended run
+    whose agent carries on. Every other run keeps parking for a person.
+    """
+    if isolation is not None:
+        return NobodyAnswers.for_eval()
+    if approvals.nobody_waits:
+        return NobodyAnswers.for_unattended(held_back=approvals.hold_back)
+    return None
 
 
 _NOBODY_WRITING = frozenset(
@@ -2703,7 +2730,10 @@ def _history_provenance(
             if credential.authorization_generation
             else None,
         }
-        for credential, name in [(model.credential, model.model), *model.fallbacks]
+        for credential, name in [
+            (model.credential, model.model),
+            *((entry.credential, entry.model) for entry in model.fallbacks),
+        ]
     ]
     configuration = {
         "spec": spec.model_dump(mode="json"),
@@ -2713,6 +2743,8 @@ def _history_provenance(
         "params": model.params,
         "destinations": destinations,
     }
+    if model.fallbacks:
+        configuration["fallback_params"] = [dict(entry.params) for entry in model.fallbacks]
     return HistoryProvenance(
         agent_id=agent_id,
         mcp_destination_digest=_mcp_destination_digest({}) if not spec.mcp_servers else None,
@@ -3989,6 +4021,7 @@ def _delegate_builder(
             model,
             organization_id=delegation.ctx.organization_id,
             agent_id=agent_id,
+            agent_version_id=version_id,
             run_id=delegation.run.id,
             run_started_at=delegation.run.started_at or delegation.run.created_at,
             conversation_id=delegation.run.conversation_id,
@@ -4020,6 +4053,7 @@ def _delegate_builder(
             isolation=delegation.isolation,
             test_bindings=test_bindings,
             answering_call=delegation.answering_call,
+            nobody_answers=_nobody_answers(delegation.approvals, delegation.isolation),
         )
         # Kept so `finish` counts its cache busts on the row of the agent that hit them.
         delegation.recorders.append((agent_id, built.recorder))
@@ -5081,6 +5115,7 @@ class AgentRunnerService:
         owner_user_id: UUID | None = None,
         memory_room_key: str | None = None,
         personal_mcp_key_id: UUID | None = None,
+        restored_provenance_user_id: UUID | None = None,
         restored_audience: RunAudience | None = None,
         restored_publisher_fallback: bool | None = None,
         restored_runs_as_agent: bool | None = None,
@@ -5324,10 +5359,13 @@ class AgentRunnerService:
                     details={"model_profile_id": str(model_spec.profile_id)},
                 )
 
+        # A key's audience can be empty and account deletion clears the run's
+        # owner. Keep the original caller for the fingerprint across every pause.
+        provenance_user_id = ctx.user_id if existing_run is None else restored_provenance_user_id
         history_provenance = (
             None
             if model_spec is None
-            else _history_provenance(agent.id, spec, model_spec, models_ctx.user_id)
+            else _history_provenance(agent.id, spec, model_spec, provenance_user_id)
         )
         if model_spec is not None and expected_history_provenance is not None:
             assert history_provenance is not None
@@ -6179,7 +6217,7 @@ class AgentRunnerService:
                 service = await describe_service(session_id, service_id, "model")
                 model_spec = local_model_spec(profile_id, session_id, service)
                 history_provenance = _bind_mcp_provenance(
-                    _history_provenance(agent.id, spec, model_spec, models_ctx.user_id),
+                    _history_provenance(agent.id, spec, model_spec, provenance_user_id),
                     resolved.sources,
                 )
                 _require_history_provenance(expected_history_provenance, history_provenance)
@@ -6661,6 +6699,7 @@ class AgentRunnerService:
                     model_spec,
                     organization_id=ctx.organization_id,
                     agent_id=agent.id,
+                    agent_version_id=run.agent_version_id,
                     run_id=run.id,
                     run_started_at=run.started_at or run.created_at,
                     conversation_id=run.conversation_id,
@@ -6825,6 +6864,7 @@ class AgentRunnerService:
             organization_id=ctx.organization_id,
             conversation_project_id=project.id if project is not None else None,
             agent_id=agent.id,
+            agent_version_id=run.agent_version_id,
             run_id=run.id,
             run_started_at=run.started_at or run.created_at,
             conversation_id=run.conversation_id,
@@ -6883,6 +6923,7 @@ class AgentRunnerService:
             test_bindings=test_bindings,
             voice=None if voice is None else voice.options,
             offer_setup_tools=not (answer_only or organization_mcp_only),
+            nobody_answers=_nobody_answers(channel, isolation),
         )
 
         # Both only assignable now, and both before the run starts. The guard and
@@ -6954,6 +6995,7 @@ class AgentRunnerService:
                 personal_mcp_key_id=personal_mcp_key_id
                 if personal_mcp is not None and personal_mcp.required
                 else None,
+                provenance_user_id=provenance_user_id,
                 audience_user_id=audience.user_id,
                 audience_room_key=audience.room_key,
                 audience_writes_memory=audience.writes_memory,
@@ -9785,6 +9827,13 @@ class AgentRunnerService:
             project_execution_target=state.admitted_as.project_execution_target,
             model_profile_id=state.admitted_as.model_profile_id,
             expected_history_provenance=state.history_provenance,
+            # Older pauses only have the run owner or, for a deleted session
+            # owner, the saved audience. Never substitute the approver.
+            restored_provenance_user_id=(
+                state.admitted_as.provenance_user_id
+                or run.user_id
+                or state.admitted_as.audience_user_id
+            ),
             acts_for_sender=state.admitted_as.acts_for_sender and run.user_id is not None,
             personal_mcp_key_id=state.admitted_as.personal_mcp_key_id,
             # Whose run this is, not who is resuming it. An approver is allowed
@@ -11551,6 +11600,17 @@ class AgentRunnerService:
         return (
             f"{settings.LOGFIRE_BASE_URL.rstrip('/')}/{organization}/{project}"
             f"?q=trace_id%3D%27{run.logfire_trace_id}%27"
+        )
+
+    async def window_spend(
+        self, ctx: AuthContext, *, since: datetime, until: datetime | None
+    ) -> OrganizationSpend:
+        """Use UTC month boundaries for charges retained after run deletion."""
+        return await organization_spend_breakdown(
+            self.db,
+            ctx.organization_id,
+            since.astimezone(UTC) if since.tzinfo else since.replace(tzinfo=UTC),
+            until=until,
         )
 
     async def monthly_spend(self, ctx: AuthContext, *, agent_id: UUID | None = None) -> Decimal:

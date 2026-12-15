@@ -25,6 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.capabilities.guardrails import GuardrailBlocked
 from app.agents.failures import run_failure_summary
+from app.agents.output_schema import output_schema_problems
 from app.agents.spec import AgentSpec, CapabilityBindingSpec, ModelSettingsSpec
 from app.core.exceptions import AppException
 from app.core.permissions import AuthContext
@@ -99,6 +100,17 @@ def spec_for(
         # that broke its shape.
         max_steps=3,
     )
+
+
+def schema_problems(field: str, schema: dict[str, Any] | None) -> list[tuple[str, str]]:
+    """An answer format the validator cannot check, refused on `field` when a graph is published.
+
+    A `ConfigCheck`, not part of `problems`: a step stored before the rule runs
+    with the unsupported keyword relaxed, so nothing re-checks it at run time.
+    """
+    if schema is None:
+        return []
+    return [(field, problem) for problem in output_schema_problems(schema)]
 
 
 async def problems(db: AsyncSession, ctx: AuthContext, spec: AgentSpec) -> list[tuple[str, str]]:

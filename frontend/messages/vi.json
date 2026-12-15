@@ -9294,6 +9294,12 @@
       "cacheExpired": "cache hết hạn",
       "cacheBustDetail": "{missed, number} token đã cache không được đọc lại từ cache - có thứ gì đó phía trước chúng trong prompt đã thay đổi",
       "cacheExpiredDetail": "{missed, number} token đã cache không được đọc lại từ cache - cache của provider đã hết hạn",
+      "responseIncomplete": "chưa hoàn tất",
+      "responseIncompleteDetail": "Luồng đã kết thúc trước sự kiện cuối cùng của provider, nên phản hồi này có thể bị cắt ngắn. Run vẫn tiếp tục với nó.",
+      "responseReplaced": "đã bị thay thế",
+      "responseReplacedDetail": "Một lần thử sau ở bước này đã thay thế phản hồi này.",
+      "earlierAttempts": "{count, plural, other {# lần thử trước đó}}",
+      "earlierAttemptDetail": "{model}: {outcome, select, error {lỗi {error}} other {phản hồi bị từ chối}}",
       "requestIndex": "#{index}",
       "requests": "{count, plural, =0 {Yêu cầu} =1 {1 yêu cầu} other {# yêu cầu}}",
       "resizeRunDetail": "Đổi kích thước chi tiết run",
@@ -9316,6 +9322,8 @@
       "spend": "Chi phí",
       "spendCouldNotBeRead": "Không thể đọc chi phí",
       "spendFacet": "Chia chi phí theo",
+      "organizationSpendIncludes": "Bao gồm chi phí lập chỉ mục và quy trình làm việc.",
+      "retainedMonthlySpend": "Bao gồm {amount} cho các lượt chạy đã xóa tính theo tháng trọn vẹn. Chi phí trong khoảng đã chọn có thể thấp hơn.",
       "spendWindow": "Chi phí",
       "started": "Bắt đầu lúc",
       "status": "Trạng thái",
@@ -9523,7 +9531,7 @@
       "undeliveredOther": "Câu trả lời này đã không được giải đáp.",
       "surfaceWhatsapp": "Áp dụng những gì",
       "rag": {
-        "title": "RAG",
+        "title": "RAG và tóm tắt",
         "operation": "Thao tác",
         "all": "Tất cả thao tác",
         "embedding": "Vectơ tài liệu",
@@ -9535,10 +9543,13 @@
         "query_filters": "Bộ lọc truy vấn",
         "topic_embedding": "Vectơ chủ đề",
         "success": "Đã hoàn thành",
-        "empty": "Không có lệnh gọi RAG trong khoảng thời gian này",
-        "hint": "Các lệnh gọi mô hình xuất hiện ở đây khi lập chỉ mục, tìm kiếm trong kho kiến thức hoặc kiểm tra mô hình nhúng.",
-        "loadError": "Không thể tải hoạt động RAG",
-        "truncated": "Một phần dữ liệu vượt quá giới hạn ghi 16 MiB."
+        "empty": "Không có lệnh gọi trong khoảng này",
+        "hint": "Tại đây có các lần lập chỉ mục, tìm kiếm, kiểm thử embedding và tóm tắt.",
+        "loadError": "Không tải được lệnh gọi mô hình",
+        "truncated": "Một phần dữ liệu vượt quá giới hạn ghi 16 MiB.",
+        "agentRuns": "Lượt chạy tác nhân",
+        "context_summary": "Tóm tắt cuộc trò chuyện",
+        "accounting": "Chi phí tóm tắt đã nằm trong tổng chi phí lượt chạy. Dấu gạch ngang cho biết mức dùng hoặc giá chưa rõ."
       }
     },
     "sandboxes": {
@@ -13879,7 +13890,8 @@
     "dataView": {
       "table": "Bảng",
       "json": "JSON",
-      "schema": "Trường"
+      "schema": "Trường",
+      "record": "Bản ghi"
     },
     "dataEmpty": "Không có gì trong đó",
     "dataMoreRows": "{count, plural, other {Hiện thêm # hàng}}",
@@ -14324,7 +14336,26 @@
     "pickerVersionAlwaysLive": "Luôn dùng phiên bản trực tiếp",
     "stepOpenAgentRun": "Mở run của agent",
     "stepErrorReference": "Mã tham chiếu lỗi",
-    "stepErrorReferenceCopy": "Sao chép mã tham chiếu lỗi"
+    "stepErrorReferenceCopy": "Sao chép mã tham chiếu lỗi",
+    "dataFind": "Tìm trường hoặc đường dẫn",
+    "dataPreviousRecord": "Bản ghi trước",
+    "dataNextRecord": "Bản ghi tiếp theo",
+    "dataNoMatch": "Không có trường phù hợp",
+    "dataWholeOutput": "Toàn bộ đầu ra",
+    "testChangeNextRun": "Thay đổi này sẽ áp dụng cho lần kiểm thử tiếp theo. Lần chạy hiện tại dùng bản nháp lúc bắt đầu.",
+    "dataRefine": "Đang hiển thị {count} kết quả đầu tiên. Hãy thu hẹp phạm vi tìm kiếm để xem kết quả khác.",
+    "nodeSortBy": "Sắp xếp theo",
+    "nodeSortCreated": "Ngày tạo",
+    "nodeSortUpdated": "Cập nhật lần cuối",
+    "stepTestRerun": "Kết quả của các bước này quá lớn. Các bước sẽ chạy lại: {steps}.",
+    "bindingTypes": "{field} yêu cầu {target}. {path} trả về {source}.",
+    "exprAction": "Biểu thức cho {field}",
+    "exprFrom": "Biểu thức trên {step}",
+    "exprRoot": "Dùng {root}. Danh sách bắt đầu từ {first}.",
+    "exprOutput": "Dùng @ cho đầu ra hoặc nhập đường dẫn. Có thể dùng + - * / %.",
+    "exprWrapper": "@ chỉ toàn bộ đối tượng. Dùng {root} cho dữ liệu đã liên kết.",
+    "exprUnknown": "Không tìm thấy đường dẫn trong dữ liệu hiện có",
+    "exprUnavailable": "Không thể kiểm tra biểu thức."
   },
   "artifacts": {
     "title": "Ứng dụng",

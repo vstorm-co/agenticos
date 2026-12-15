@@ -1,7 +1,7 @@
 # table.record.query
 
 Reads one page of the pinned table's records, filtered by column conditions and
-sorted by `created_at`, `updated_at` or a column.
+sorted by `created_at` (the default when blank), `updated_at` or a sortable live column. The editor saves its ID. A unique column label also works, ignoring case.
 
 | Port | Kind | Schema | What it carries |
 |---|---|---|---|

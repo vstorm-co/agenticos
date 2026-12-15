@@ -57,6 +57,7 @@ from app.schemas.workflow import (
     WorkflowDraftCheck,
     WorkflowDraftUpdate,
     WorkflowEntryInputSchema,
+    WorkflowExpressionResult,
     WorkflowInputSchema,
     WorkflowLastRun,
     WorkflowList,
@@ -99,6 +100,7 @@ from app.workflows.graph.model import (
     jsonb_value_fits,
 )
 from app.workflows.graph.validate import derive_scopes, graph_size_problems, validate_graph
+from app.workflows.nodes import _expr
 from app.workflows.nodes._triggers import WebhookTriggerConfig
 from app.workflows.nodes.core_input._handler import TriggerInputConfig, effective_input_schema
 from app.workflows.python_actions import (
@@ -415,6 +417,15 @@ class WorkflowRegistryService:
 
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
+
+    @staticmethod
+    def check_expression(expression: str) -> WorkflowExpressionResult:
+        """Parse using the same restricted language as publication, without reading any output."""
+        try:
+            _expr.check(expression)
+        except _expr.ExpressionError as exc:
+            return WorkflowExpressionResult(error=str(exc))
+        return WorkflowExpressionResult(error=None)
 
     async def node_catalog(
         self, *, definition_id: str | None = None, compact: bool = False

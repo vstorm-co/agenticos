@@ -53,6 +53,18 @@ beforeEach(() => {
 afterEach(() => store.getState().teardown());
 
 describe("RunButton", () => {
+  it("blocks draft tests when the entry itself is missing", () => {
+    store.getState().seedGraph({
+      entry_node_id: "gone",
+      nodes: [echo("a")],
+      edges: [],
+      bindings: [],
+      scopes: [],
+    });
+    render(<RunButton workflowId="wf" catalog={[DEBUG_ECHO]} onStarted={vi.fn()} />);
+    expect(screen.getByRole("button", { name: "Test draft" })).toBeDisabled();
+  });
+
   it("opens the real form preview instead of testing sample answers", async () => {
     seed({ fields: [{ name: "name", type: "text" }] }, "trigger.form");
     const form = makeDefinition({
@@ -80,7 +92,7 @@ describe("RunButton", () => {
     expect(mutate).not.toHaveBeenCalled();
   });
 
-  it("runs the live path beside a disconnected chain of disabled steps", async () => {
+  it("runs the live path beside disconnected steps even when they are enabled", async () => {
     seed();
     const draft = store.getState().graph!;
     const agent = { ...node("draft", "agent.run"), disabled: true };
@@ -106,7 +118,7 @@ describe("RunButton", () => {
         nodes: [...draft.nodes, active, agent, { ...off, disabled: false }],
       }),
     );
-    expect(button).toBeDisabled();
+    expect(button).toBeEnabled();
   });
 
   it("starts a test run of the draft at once, and on Ctrl or Cmd + Enter", async () => {

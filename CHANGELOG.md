@@ -22,10 +22,65 @@ Two things are versioned separately from this file and worth knowing about:
 ### Added
 
 - **Rooms**: conversations people share by membership. The chat list's **Rooms** section lists yours; **New room** opens an open or private one with the people you choose, and **Browse rooms** finds the open ones to join. Only members read a room, whatever their role. Owners add and remove people, rename, change visibility and archive; when the owner leaves, the earliest member takes over, and the last one out archives it. Leaving the organization leaves its rooms. `GET/POST /rooms`, `GET/PATCH /rooms/{id}`, `/rooms/{id}/members`, `/join` and `/leave` do the same over the API, and the new `rooms:create` permission is held by every role but viewer. `ConversationRead.kind` says whether a conversation is a `chat`, a `room` or a `direct` message. Members write to each other in a room: a message reaches every member at once over the chat socket (a `room_message` frame), and no agent answers it. Naming a member with `@` tells them; somebody outside the room is only named. The room list counts each room's unread messages and marks one that names you (`RoomRead.unread_count` and `mentioned`). Naming an agent with `@` in a room asks it: any agent the asker can use answers there for everyone to read, runs as the asker, remembers the room rather than the person, uses none of the asker's own memory or accounts, and waits for the asker to approve platform changes. Replying to a room's message opens its thread in a side panel; a reply to a reply stays in that thread. Every reply in the thread under an agent's answer asks that agent again without `@`, and an agent answering in a thread reads that thread and the room before it, never another thread. An open room has a header with its name, description, people and the agents that answered there, and **Add an agent** starts an `@` in the message box; every message sits on the left under its author's name and the time, and a line over the box says who is typing and which agent is answering (#3902).
+
+### Security
+
+- FastMCP moves from 4.2.6 to 4.2.10, which fixes GHSA-53cj-f5h2-r9x2,
+  GHSA-97m6-p7v2-w9h7, GHSA-j4mm-jcg5-fw93, GHSA-8wrm-97hg-3347,
+  GHSA-6gh9-rqmj-453h, GHSA-g3qv-ccc3-7v63, GHSA-4wv4-fj64-gpmg,
+  GHSA-39xr-fv37-m88f, GHSA-cvh9-vvj6-7pf6, GHSA-6755-568w-5m9m and
+  GHSA-jqv4-p99g-86r2. None of them reaches AgenticOS. Its MCP server uses its
+  own OAuth provider and serves tools only. It runs inside the API app rather
+  than through `run()`, and every request to it carries a bearer token. It
+  connects to MCP servers over Streamable HTTP. It does not use OpenAPI tools,
+  proxies or mounted servers, MCP resources, per-user session state,
+  multi-round-trip requests or `fastmcp dev apps`.
+
+### Changed
+
+- Pydantic AI moves to 2.81 and its harness to 0.81. An agent that compacts
+  now also compacts a request the provider refuses as too long, and sends it
+  once more instead of failing the turn. A summary request counts towards the
+  run's request limit. Compaction still starts at the same share of the window
+  as before. Channel metadata stays on the request that compacts.
+
+### Fixed
+
+- A system reminder, a completion check and a run review now trace to the
+  agent's own Logfire project and keep its `content: none` setting. They were
+  sent to the deployment's project with their prompts and answers included.
+
+### Upgrading
+
+- Finish paused code executions before upgrading. A code execution waiting for
+  an approval was saved by harness 0.80 and is rejected after the upgrade: the
+  approved call does not run, completed calls are not repeated, and the agent is
+  told that the execution cannot continue. Restart the run instead.
+- Migration `0468_rooms.py` adds `conversations.kind`, `description` and `visibility`, a unique room name per organization and the `conversation_members` table. Existing conversations become `chat`; no rows are copied into rooms.
+
+## [1.124.0] - 2026-12-15
+
+### Added
+
+- Activity groups RAG requests and metered conversation summaries under
+  Runs. Export the filtered model calls as CSV without prompts or results.
 - Filter and sort knowledge base documents by name, parser or status across all pages. The status menu can also find files with missing picture descriptions.
+- When a guardrail or another capability replaces a model response while it
+  streams, chat, embeds, hosted pages and channel replies drop the replaced
+  text, reasoning and tool previews and show the replacement. The saved turn
+  keeps only the replacement. Socket clients receive a new `response_replaced`
+  frame that tells them to discard what the request streamed.
+- The run's request waterfall marks a response whose stream ended before the
+  provider's final event as incomplete. It also marks a response that a later
+  attempt replaced, and lists what a fallback or a retry tried first by model,
+  outcome and exception class.
 - Knowledge base editors can retry missing picture descriptions on a finished
   document. The worker reuses saved descriptions and keeps the previous index
   if the retry cannot recover any more pictures.
+- Workflow parameters can calculate values from earlier outputs. The editor
+  suggests paths into lists and checks expression syntax as you type.
+- Search workflow inputs and outputs, read one record at a time and drag an
+  entire output into a parameter. List records can sort by column name.
 - Chat shows an animated notice when the agent summarises older messages to
   stay within its context limit. Bots show the same activity in editable
   replies and in Slack's native progress timeline.
@@ -34,47 +89,101 @@ Two things are versioned separately from this file and worth knowing about:
 
 - Knowledge base search aligns its button with the query field. Document
   actions sit beside their status when space allows.
+- Workflow export keeps filters on List records, record checks and table
+  triggers. Invalid resource references identify the affected step.
+- Workflow tests check the selected branch or step without blocking on
+  disconnected work. The editor warns before repeating steps with large
+  results and explains when changes apply to the next test.
+- Publishing points to the step and field behind a broken binding. List
+  slices work in expressions, dropping a field respects the insertion
+  point and starting a draft test keeps the canvas in place.
+- Editing a workflow note highlights the card once and keeps the text clear
+  of the resize handle.
 - Editing a cell keeps the column width stable. The person picker truncates
   long labels and keeps its arrow and focus outline inside the cell.
-
-### Changed
-
-- **Approve everything** in web chat now approves every tool call you can authorize,
-  including imports into knowledge bases, sharing and deletion. Select it again
-  after upgrading. The browser remembers it across chats for your account and
-  organization. Each approval still appears in the audit history.
-
-### Fixed
-
 - **Retry** in chat reuses your saved message and attachments. If an agent fails
   after another agent hands it the turn, Retry addresses the agent that failed.
   A model provider returning HTTP 404 now prompts you to check the profile or
   choose an available model before retrying.
+- After sending a chat message, you can scroll through history and return
+  to the same position while a short answer arrives or the composer resizes.
+- Activity includes indexing, direct workflow charges and retained costs from deleted runs in the selected period. Activity marks estimates for partial months when deleted runs contribute monthly totals. The per-run average still covers agent runs alone.
 
 ### Changed
 
+- An unattended run whose agent carries on rather than waits, and an isolated
+  eval, no longer end parked on an approval or a question that reached the end of
+  a step some other way than through the agent's own approval check - from an MCP
+  server, say, or a delegate at any depth. It is refused inside the run, in the
+  same words the run's own refusals use, and an unattended run counts it among
+  the calls it held back. A call the system finishes later still waits for it,
+  and chats, operator-assisted routines and every other run park as before.
+- **Approve everything** in web chat now approves every tool call you can authorize,
+  including imports into knowledge bases, sharing and deletion. Select it again
+  after upgrading. The browser remembers it across chats for your account and
+  organization. Each approval still appears in the audit history.
+- A model profile's fallbacks are sent their own settings, such as temperature,
+  token limit and caching, under the agent's `model_settings`. Before, every
+  fallback received the primary profile's settings. A Bedrock Nova profile in a
+  chain no longer narrows caching for the other profiles in it.
+- Fallbacks no longer retry a refusal or an answer cut off at `max_tokens` on
+  another provider. A profile that would silently ignore a setting the request
+  depends on, such as `stop_sequences`, is skipped before anything is sent.
+- The budget is checked before each fallback profile is tried, so an exhausted
+  budget stops the chain. A response the provider rejected after counting its
+  tokens is charged to the budget. A response a fallback served is priced at
+  that fallback provider's rates, and the run's manifest records each attempt
+  under its own model.
 - Tables shows your private task board first, even when it is empty. The other
   tables still appear in order of their latest change. Search and filters apply
   to every table, including your board.
-
-### Fixed
-
-- After sending a chat message, you can scroll through history and return
-  to the same position while a short answer arrives or the composer resizes.
-
-### Changed
-
 - AgenticOS and Architect now use AgenticOS MCP to select projects and work
   with their files. Projects no longer appears in the capability picker.
+- Structured answers are validated by Pydantic AI's own JSON Schema check.
+  Patterns are matched in linear time, so a crafted answer can no longer stall
+  a run, and a model sent back to fix its answer is told every problem at once.
+  A run that spends its retries still stores only that the answer did not match
+  its schema, never the answer itself.
+- Publishing an agent, or a workflow with an `agent.run`, `ai.prompt` or
+  `ai.extract` step or a Python script action bound to one, refuses an answer
+  format the validator cannot check: a pattern with a lookaround or a
+  backreference, a `$ref` outside the schema, a `$schema` below the root, or
+  `unevaluatedProperties` beside `patternProperties`.
+
+### Security
+
+- The bundled agent framework moves to Pydantic AI 2.80 and harness 0.80, which
+  fix GHSA-985j-fggj-xw7r, GHSA-h696-j8vf-685g, GHSA-hhg5-78fg-8wp7 and
+  GHSA-7rc6-jpf2-2wcw. The first two reach AgenticOS: a value a code execution
+  or a deferred tool returns is no longer turned back into a file the next model
+  request fetches, and an MCP App page receives only the arguments the model
+  sent, never one added on the way. fastmcp stays at 4.2.6: Pydantic AI caps it
+  below that for MCP servers started as local processes, which AgenticOS never
+  starts.
 
 ### Upgrading
 
+- Finish paused code executions before upgrading. A code execution waiting for
+  an approval was saved by harness 0.77 and is rejected after the upgrade: the
+  approved call does not run, completed calls are not repeated, and the agent is
+  told that the execution cannot continue.
 - For custom agents that used the Projects capability, enable the required
   project tools on the built-in AgenticOS MCP connection and review tool
   names and approvals. Older specs still load. The upgrade does not add a
   connection or expand an explicit tool list. Replace custom aliases in
   instructions with the MCP tool names and republish the agent.
-- Migration `0468_rooms.py` adds `conversations.kind`, `description` and `visibility`, a unique room name per organization and the `conversation_members` table. Existing conversations become `chat`; no rows are copied into rooms.
+- An agent version or workflow version published before this release whose
+  answer format uses one of those constructs keeps running, including a
+  workflow step's own agent spec that first runs after the upgrade and a script
+  action checked again when it is called. Only that keyword is left unchecked,
+  and the rest of the schema is still enforced. A `not` or an `if` around it is
+  also left unchecked, a `oneOf` around it is checked as `anyOf`, a `contains`
+  around it loses its `maxContains`, and `unevaluatedProperties` and
+  `unevaluatedItems` are left unchecked, so an answer the stored schema allowed
+  is never refused.
+  Each run lists the unchecked keyword in its manifest and logs `output_schema_relaxed` with the agent,
+  version and schema path. Republish with a supported schema to enforce it
+  again.
 
 ## [1.123.2] - 2026-12-15
 
@@ -25030,7 +25139,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.123.2...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.124.0...HEAD
+[1.124.0]: https://github.com/vstorm-co/agenticos/compare/v1.123.2...v1.124.0
 [1.123.2]: https://github.com/vstorm-co/agenticos/compare/v1.123.1...v1.123.2
 [1.123.1]: https://github.com/vstorm-co/agenticos/compare/v1.123.0...v1.123.1
 [1.123.0]: https://github.com/vstorm-co/agenticos/compare/v1.122.0...v1.123.0

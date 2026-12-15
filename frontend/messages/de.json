@@ -8507,6 +8507,12 @@
       "cacheExpired": "Cache abgelaufen",
       "cacheBustDetail": "{missed, number} gecachte Tokens nicht aus dem Cache gelesen - davor im Prompt hat sich etwas geändert",
       "cacheExpiredDetail": "{missed, number} gecachte Tokens nicht aus dem Cache gelesen - der Cache des Anbieters war abgelaufen",
+      "responseIncomplete": "unvollständig",
+      "responseIncompleteDetail": "Der Stream endete vor dem abschließenden Ereignis des Anbieters, daher kann diese Antwort abgeschnitten sein. Der Run hat mit ihr weitergearbeitet.",
+      "responseReplaced": "ersetzt",
+      "responseReplacedDetail": "Ein späterer Versuch in diesem Schritt hat diese Antwort ersetzt.",
+      "earlierAttempts": "{count, plural, one {# früherer Versuch} other {# frühere Versuche}}",
+      "earlierAttemptDetail": "{model}: {outcome, select, error {Fehler {error}} other {Antwort abgelehnt}}",
       "requestIndex": "#{index}",
       "requests": "{count, plural, =0 {Anfragen} =1 {1 Anfrage} other {# Anfragen}}",
       "resizeRunDetail": "Die Größe der Run-Details ändern",
@@ -8529,6 +8535,8 @@
       "spend": "Ausgaben",
       "spendCouldNotBeRead": "Die Ausgaben konnten nicht gelesen werden",
       "spendFacet": "Ausgaben aufschlüsseln nach",
+      "organizationSpendIncludes": "Enthält Kosten für Indexierung und Workflows.",
+      "retainedMonthlySpend": "Enthält {amount} für gelöschte Läufe aus ganzen Monaten. Der gewählte Zeitraum kann weniger kosten.",
       "spendWindow": "Ausgaben",
       "started": "Gestartet",
       "status": "Status",
@@ -8732,7 +8740,7 @@
       "undeliveredOther": "Diese Antwort wurde nicht zugestellt.",
       "surfaceWhatsapp": "WhatsApp",
       "rag": {
-        "title": "RAG",
+        "title": "RAG und Zusammenfassungen",
         "operation": "Vorgang",
         "all": "Alle Vorgänge",
         "embedding": "Dokument-Embeddings",
@@ -8744,10 +8752,13 @@
         "query_filters": "Suchfilter",
         "topic_embedding": "Themen-Embeddings",
         "success": "Abgeschlossen",
-        "empty": "Keine RAG-Aufrufe in diesem Zeitraum",
-        "hint": "Hier erscheinen Modellaufrufe beim Indexieren und Durchsuchen einer Wissensdatenbank oder beim Testen eines Embedding-Modells.",
-        "loadError": "RAG-Aktivität konnte nicht geladen werden",
-        "truncated": "Ein Teil der Daten überschritt das Aufzeichnungslimit von 16 MiB."
+        "empty": "Keine Aufrufe in diesem Zeitraum",
+        "hint": "Hier erscheinen Indexierung, Suche, Embedding-Tests und Zusammenfassungen.",
+        "loadError": "Modellaufrufe konnten nicht geladen werden",
+        "truncated": "Ein Teil der Daten überschritt das Aufzeichnungslimit von 16 MiB.",
+        "agentRuns": "Agentenläufe",
+        "context_summary": "Gesprächszusammenfassung",
+        "accounting": "Die Laufkosten enthalten die Zusammenfassungen. Ein Strich steht für fehlende Verbrauchs- oder Preisangaben."
       }
     },
     "sandboxes": {
@@ -13525,7 +13536,8 @@
     "dataView": {
       "table": "Tabelle",
       "json": "JSON",
-      "schema": "Felder"
+      "schema": "Felder",
+      "record": "Datensatz"
     },
     "dataEmpty": "Nichts darin",
     "dataMoreRows": "{count, plural, one {# weitere Zeile zeigen} other {# weitere Zeilen zeigen}}",
@@ -13969,7 +13981,26 @@
     "pickerVersionAlwaysLive": "Immer die Live-Version",
     "stepOpenAgentRun": "Agent-Run öffnen",
     "stepErrorReference": "Fehlerreferenz",
-    "stepErrorReferenceCopy": "Fehlerreferenz kopieren"
+    "stepErrorReferenceCopy": "Fehlerreferenz kopieren",
+    "dataFind": "Felder oder Pfade suchen",
+    "dataPreviousRecord": "Vorheriger Datensatz",
+    "dataNextRecord": "Nächster Datensatz",
+    "dataNoMatch": "Keine passenden Felder",
+    "dataWholeOutput": "Gesamte Ausgabe",
+    "testChangeNextRun": "Diese Änderung gilt für den nächsten Test. Der aktuelle Lauf verwendet den Entwurf vom Startzeitpunkt.",
+    "dataRefine": "Die ersten {count} Treffer werden angezeigt. Grenzen Sie die Suche ein, um weitere zu sehen.",
+    "nodeSortBy": "Sortieren nach",
+    "nodeSortCreated": "Erstellt",
+    "nodeSortUpdated": "Zuletzt aktualisiert",
+    "stepTestRerun": "Die Ergebnisse dieser Schritte sind zu groß. Sie werden erneut ausgeführt: {steps}.",
+    "bindingTypes": "{field} erwartet {target}. {path} liefert {source}.",
+    "exprAction": "Ausdruck für {field}",
+    "exprFrom": "Ausdruck für {step}",
+    "exprRoot": "Verwende {root}. Listen beginnen bei {first}.",
+    "exprOutput": "Nutze @ für die Ausgabe oder gib einen Pfad ein. Möglich sind + - * / %.",
+    "exprWrapper": "@ bezeichnet den gesamten Eingabecontainer. Verwende {root} für die gebundenen Daten.",
+    "exprUnknown": "Pfad in den verfügbaren Daten nicht gefunden",
+    "exprUnavailable": "Ausdruck konnte nicht geprüft werden."
   },
   "artifacts": {
     "title": "Apps",

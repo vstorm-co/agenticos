@@ -36,6 +36,7 @@ from app.agents.capabilities.budget import (
     metered_nested_run,
     reserved_limits,
 )
+from app.agents.model_fallback import inherited_settings
 from app.agents.observability import auxiliary_model
 
 
@@ -60,7 +61,13 @@ def run_model_settings(ctx: RunContext[Any]) -> ModelSettings | None:
     :class:`~pydantic_ai.models.Model` - the caller has already excluded a realtime
     run before asking - so the settings are a `ModelSettings` there, narrowed with
     a cast the caller's guard makes safe.
+
+    On a profile with fallbacks they are the agent's own settings, for the
+    `FallbackModel` the call runs on: see `model_fallback.inherited_settings`.
     """
+    in_chain = inherited_settings(ctx)
+    if in_chain is not None:
+        return in_chain
     return cast(ModelSettings | None, ctx.model_settings)
 
 
@@ -96,12 +103,10 @@ async def run_ambient_agent[OutputT](
     """
     if not await can_afford_ambient_call():
         raise AmbientCallSkipped("The run has reached a budget cap")
-    chosen = auxiliary_model(ctx, model)
+    chosen = auxiliary_model(ctx, model, beneath=MeteredModel)
     if not isinstance(chosen, Model):
         raise TypeError(f"{type(ctx.model).__name__} cannot run an auxiliary agent")
-    agent = Agent[None, OutputT](
-        MeteredModel(chosen), instructions=instructions, output_type=output_type
-    )
+    agent = Agent[None, OutputT](chosen, instructions=instructions, output_type=output_type)
     # RunUsage aggregation drops request-specific billing metadata. The model
     # wrapper books each response, including those before a later request fails.
     with metered_nested_run(ctx.usage, None) as usage:

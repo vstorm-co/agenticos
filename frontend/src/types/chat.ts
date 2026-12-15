@@ -340,6 +340,7 @@ export type WSEventType =
   | "thinking_delta"
   | "part_start"
   | "tool_call_delta"
+  | "response_replaced"
   | "visual_images"
   | "tool_call"
   | "tool_result"

@@ -1,0 +1,215 @@
+{
+ "history": [
+  {
+   "parts": [
+    {
+     "content": "work",
+     "timestamp": "2026-12-15T12:19:42.723551Z",
+     "part_kind": "user-prompt"
+    },
+    {
+     "instructions": [
+      {
+       "content": "The following functions are available inside the sandbox. These functions are already defined in the sandbox; call them by name without redefining or importing them. All parameters are keyword-only. All tool functions are async: invoke them with `await`, e.g. `await tool_name(arg=value)`. Calling without `await` returns an unresolved future, not the value.\n\nTo run calls concurrently, first `import asyncio`, then use `await asyncio.gather(...)` with positional awaitables. Monty does not support `asyncio.gather` keyword arguments or other task creation and wait APIs.\n\n```python\nasync def write(*, i: int) -> int:\n    ...\n\nasync def read(*, i: int) -> str:\n    ...\n```",
+       "dynamic": true,
+       "on_change": "append",
+       "name": "catalog",
+       "id": "toolset:code_mode:catalog",
+       "part_kind": "instruction"
+      }
+     ],
+     "part_kind": "instruction-baseline"
+    }
+   ],
+   "timestamp": "2026-12-15T12:19:42.723821Z",
+   "instructions": "The following functions are available inside the sandbox. These functions are already defined in the sandbox; call them by name without redefining or importing them. All parameters are keyword-only. All tool functions are async: invoke them with `await`, e.g. `await tool_name(arg=value)`. Calling without `await` returns an unresolved future, not the value.\n\nTo run calls concurrently, first `import asyncio`, then use `await asyncio.gather(...)` with positional awaitables. Monty does not support `asyncio.gather` keyword arguments or other task creation and wait APIs.\n\n```python\nasync def write(*, i: int) -> int:\n    ...\n\nasync def read(*, i: int) -> str:\n    ...\n```",
+   "kind": "request",
+   "run_id": "01a279a4-f200-7305-bc9b-6d7832ef5dae",
+   "conversation_id": "01a279a4-f200-7305-bc9b-6d79bad5af04",
+   "metadata": null,
+   "state": "complete"
+  },
+  {
+   "parts": [
+    {
+     "tool_name": "run_code",
+     "args": {
+      "code": "data = await read(i=0)\nawait write(i=1)\nlen(data)"
+     },
+     "tool_call_id": "script",
+     "tool_kind": "code_mode.run_code",
+     "id": null,
+     "provider_name": null,
+     "provider_details": null,
+     "part_kind": "tool-call"
+    }
+   ],
+   "usage": {
+    "input_tokens": 51,
+    "cache_write_tokens": 0,
+    "cache_write_1h_tokens": 0,
+    "cache_read_tokens": 0,
+    "output_tokens": 9,
+    "output_reasoning_tokens": 0,
+    "input_audio_tokens": 0,
+    "cache_audio_read_tokens": 0,
+    "output_audio_tokens": 0,
+    "audio_seconds": 0.0,
+    "details": {},
+    "cost": null
+   },
+   "model_name": "function:respond:",
+   "model_id": "function:function:respond:",
+   "timestamp": "2026-12-15T12:19:52.541709Z",
+   "kind": "response",
+   "provider_name": null,
+   "provider_url": null,
+   "canonical_system": null,
+   "provider_details": null,
+   "provider_response_id": null,
+   "finish_reason": null,
+   "run_id": "01a279a4-f200-7305-bc9b-6d7832ef5dae",
+   "conversation_id": "01a279a4-f200-7305-bc9b-6d79bad5af04",
+   "metadata": null,
+   "workspace_ref": null,
+   "history_digest": null,
+   "failed_attempts": null,
+   "state": "complete"
+  }
+ ],
+ "checkpoints": {
+  "script": {
+   "format": 1,
+   "parent_tool_call_id": "script",
+   "task_id": null,
+   "runtime": "harness/0.75.0;monty/1.6.0",
+   "code_hash": "98bce8022eb58c146c66303c3df8aee232bfd99fd91ccd8975fd99a4b4f473bb",
+   "snapshot_hash": "d1dbfe57739c0b523a900cdedc4a2331a6ce98d55ffea096862ee2278b352636",
+   "snapshot": "TU9OVFkADwCka3NjcmlwdF9uYW1lZ21haW4ucHlqdHlwZV9jaGVja6ZvY29tbWl0dGVkX3N0dWJzeM1pbXBvcnQgYXN5bmNpbwpmcm9tIHR5cGluZyBpbXBvcnQgQW55LCBUeXBlZERpY3QsIE5vdFJlcXVpcmVkLCBMaXRlcmFsCgphc3luYyBkZWYgd3JpdGUoKiwgaTogaW50KSAtPiBpbnQ6CiAgICByYWlzZSBOb3RJbXBsZW1lbnRlZEVycm9yKCkKCmFzeW5jIGRlZiByZWFkKCosIGk6IGludCkgLT4gc3RyOgogICAgcmFpc2UgTm90SW1wbGVtZW50ZWRFcnJvcigpb3BlbmRpbmdfc25pcHBldHgxZGF0YSA9IGF3YWl0IHJlYWQoaT0wKQphd2FpdCB3cml0ZShpPTEpCmxlbihkYXRhKWZjb25maWeiZmZvcm1hdGRGdWxsZWNvbG9y9HFjb21taXR0ZWRfaW1wb3J0c2BvcGVuZGluZ19pbXBvcnRzYG1hc2tlZF9tb2R1bGVzgGxtb2R1bGVfc3R1YnOAZXN0YXRloWlTdXNwZW5kZWShblJlc29sdmVGdXR1cmVzpWRyZXBsrWtzY3JpcHRfbmFtZWdtYWluLnB5bW5leHRfaW5wdXRfaWQBbGdsb2JhbF9uYW1lc6Flc2xvdHOAZ2ludGVybnOnZ3N0cmluZ3OAZWJ5dGVzgGlsb25nX2ludHOAaWZ1bmN0aW9uc4BwZnJvemVuX2Z1bmN0aW9uc6BsZXZhbF9zb3VyY2VzgGxmaWxlX3NvdXJjZXOAZ3NvdXJjZXOhcDxweXRob24taW5wdXQtMD54MWRhdGEgPSBhd2FpdCByZWFkKGk9MCkKYXdhaXQgd3JpdGUoaT0xKQpsZW4oZGF0YSlnb3B0aW9uc6J4GmFzc2VydF9tZXNzYWdlX2Fubm90YXRpb25zoWhNYXhCeXRlcxh4dXNvdXJjZV9zY2FuX3RocmVzaG9sZBkQAGlvc19wb2xpY3mlaGRhdGV0aW1laENhbGxIb3N0aHRpbWV6b25loWVGaXhlZKJub2Zmc2V0X3NlY29uZHMAZG5hbWVjVVRDZXNsZWVwaENhbGxIb3N0bHByb2Nlc3NfdGltZWRaZXJvbHJhbmRvbV9zdGFydGhDYWxsSG9zdGNjd2RhL2ZyYW5kb22iZm1vZHVsZaJjcm5n9mpnYXVzc19uZXh09mdkZXJpdmVk9mdtb2R1bGVzoHJmdXR1cmVfYW5ub3RhdGlvbnP0ZGhlYXCmZ2VudHJpZXODo2FSAWFEoWFUomFJgGFD9GFDYUKjYVICYUShbkV4dGVybmFsRnV0dXJlo2djYWxsX2lkAWVzdGF0ZaFnUGVuZGluZ6FnYXdhaXRlcqFkVGFzawBsc2xlZXBfcmVzdWx09mFDYVCjYVIBYUShYUJFZG9uZTBhQ2FCZ3RyYWNrZXKlb2V4ZWN1dGlvbl9jbG9ja2R3YWxsZmxpbWl0c6dxbWF4X2ZlZWRfZHVyYXRpb26iZHNlY3MYHmVuYW5vcwBxbWF4X3R1cm5fZHVyYXRpb272am1heF9tZW1vcnkaEAAAAGtnY19pbnRlcnZhbPZzbWF4X3JlY3Vyc2lvbl9kZXB0aBkD6G9tYXhfc3VzcGVuc2lvbnMZA+hvbWF4X3RvdGFsX3NsZWVw9nR0b3RhbF9leGVjdXRpb25fdGltZaJkc2VjcwBlbmFub3MaAAPzZXNmZWVkX2V4ZWN1dGlvbl90aW1lomRzZWNzAGVuYW5vcxoAA/NleBhyZWN1cnNpb25fbGltaXRfb3ZlcnJpZGX2bHB1cnBsZV9jb3VudAF0YWxsb2NhdGlvbnNfc2luY2VfZ2MCbHRpbWV6b25lX3V0Y/ZwZGVjaW1hbF9jb250ZXh0c4T29vb2Z2dsb2JhbHOAaGV4ZWN1dG9yo2Z0YWJsZXOibGdsb2JhbF9uYW1lc6Flc2xvdHODGIsYihiMZ2ludGVybnOnZ3N0cmluZ3ONaDxtb2R1bGU+ZE5vbmVkVHJ1ZWVGYWxzZWhFbGxpcHNpc25Ob3RJbXBsZW1lbnRlZGhfX21haW5fX2dfX2RvY19fcDxweXRob24taW5wdXQtMD5kZGF0YWRyZWFkZXdyaXRlY2xlbmVieXRlc4BpbG9uZ19pbnRzgGlmdW5jdGlvbnOAcGZyb3plbl9mdW5jdGlvbnOgbGV2YWxfc291cmNlc4BsZmlsZV9zb3VyY2VzgGdwcm9ncmFtqGttb2R1bGVfY29kZaVhQlglFgAAiwAIAFMAAWkAZhIBABYCAIwACAFTAAFpAGYAEQEAUQ4BZWFDgGFMWCEBAokBGgQoDgEQDQkoCw8gLAUoEAEQDwooCxAQKgQYBwlhRYBhToMYixiKGIxkY29kZXgxZGF0YSA9IGF3YWl0IHJlYWQoaT0wKQphd2FpdCB3cml0ZShpPTEpCmxlbihkYXRhKWtpbnB1dF9zbG90c4B1YXNzZXJ0X3JlcHJfbWF4X2J5dGVzGHhnb3B0aW9uc6J4GmFzc2VydF9tZXNzYWdlX2Fubm90YXRpb25zoWhNYXhCeXRlcxh4dXNvdXJjZV9zY2FuX3RocmVzaG9sZBkQAGlvc19wb2xpY3mlaGRhdGV0aW1laENhbGxIb3N0aHRpbWV6b25loWVGaXhlZKJub2Zmc2V0X3NlY29uZHMAZG5hbWVjVVRDZXNsZWVwaENhbGxIb3N0bHByb2Nlc3NfdGltZWRaZXJvbHJhbmRvbV9zdGFydGhDYWxsSG9zdGtzY3JpcHRfbmFtZWdtYWluLnB5Y2N3ZGEvbWhlYXBfY2FwYWNpdHkAaHZtX3N0YXRlq2VzdGFja4BnZ2xvYmFsc4NhVaFhQwJhVWZmcmFtZXOBqWFG9mFQGB1hUwBhTABhRQBhQ/ZhSfRhTvZhTfZvZXhjZXB0aW9uX3N0YWNrgG5pbnN0cnVjdGlvbl9pcBgcaXNjaGVkdWxlcqdldGFza3OhAKhiaWQAZmZyYW1lc4Blc3RhY2uAb2V4Y2VwdGlvbl9zdGFja4BuaW5zdHJ1Y3Rpb25faXAAbGNvcm91dGluZV9pZPZnYXdhaXRlcvZlc3RhdGWhZ0Jsb2NrZWQBa3JlYWR5X3F1ZXVlgGxjdXJyZW50X3Rhc2sAbG5leHRfdGFza19pZAFsbmV4dF9jYWxsX2lkAnFwZW5kaW5nX2V4dGVybmFsc6EBAXFjb3JvdXRpbmVfdG9fdGFza6BucGVuZGluZ19lZmZlY3T2dXBlbmRpbmdfbG9va3VwX2VmZmVjdPZjY3dkYS9mcmFuZG9tomZtb2R1bGWiY3JuZ/ZqZ2F1c3NfbmV4dPZnZGVyaXZlZPZnbW9kdWxlc6BwcGVuZGluZ19jYWxsX2lkc4EBaHBvc2l0aW9uo2hmaWxlbmFtZXA8cHl0aG9uLWlucHV0LTA+ZXN0YXJ0F2NlbmQYJw==",
+   "call_count": 2,
+   "usage_calls": 1,
+   "calls": [
+    {
+     "monty_id": 1,
+     "tool_call_id": "script__2",
+     "tool_name": "write",
+     "definition_hash": "f133a2aab09ab2378926e13daf14d579705b8f7918d5a712a0fb96c12ff19bfc",
+     "args": [
+      "dict",
+      {
+       "i": 1
+      }
+     ],
+     "settled": false,
+     "awaiting_approval": true,
+     "value": null,
+     "error": null,
+     "delay_secs": null
+    }
+   ],
+   "history": [
+    {
+     "parts": [
+      {
+       "tool_name": "read",
+       "args": {
+        "i": 0
+       },
+       "tool_call_id": "script__1",
+       "tool_kind": null,
+       "id": null,
+       "provider_name": null,
+       "provider_details": null,
+       "part_kind": "tool-call"
+      },
+      {
+       "tool_name": "write",
+       "args": {
+        "i": 1
+       },
+       "tool_call_id": "script__2",
+       "tool_kind": null,
+       "id": null,
+       "provider_name": null,
+       "provider_details": null,
+       "part_kind": "tool-call"
+      }
+     ],
+     "usage": {
+      "input_tokens": 0,
+      "cache_write_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 0,
+      "output_tokens": 0,
+      "output_reasoning_tokens": 0,
+      "input_audio_tokens": 0,
+      "cache_audio_read_tokens": 0,
+      "output_audio_tokens": 0,
+      "audio_seconds": 0.0,
+      "details": {},
+      "cost": null
+     },
+     "model_name": null,
+     "model_id": null,
+     "timestamp": "2026-12-15T12:19:53.391880Z",
+     "kind": "response",
+     "provider_name": null,
+     "provider_url": null,
+     "canonical_system": null,
+     "provider_details": null,
+     "provider_response_id": null,
+     "finish_reason": null,
+     "run_id": null,
+     "conversation_id": null,
+     "metadata": null,
+     "workspace_ref": null,
+     "history_digest": null,
+     "failed_attempts": null,
+     "state": "complete"
+    },
+    {
+     "parts": [
+      {
+       "tool_name": "read",
+       "content": "ZG9uZTA=",
+       "tool_call_id": "script__1",
+       "tool_kind": null,
+       "metadata": null,
+       "timestamp": "2026-12-15T12:19:53.390749Z",
+       "outcome": "success",
+       "retry": null,
+       "part_kind": "tool-return",
+       "content_file_digests": []
+      }
+     ],
+     "timestamp": null,
+     "instructions": null,
+     "kind": "request",
+     "run_id": null,
+     "conversation_id": null,
+     "metadata": null,
+     "state": "complete"
+    }
+   ],
+   "content": {
+    "script__1": [],
+    "script__2": []
+   },
+   "printed": "",
+   "slept_secs": 0.0,
+   "manifest": {
+    "tool_call_id": "script",
+    "code": "data = await read(i=0)\nawait write(i=1)\nlen(data)",
+    "calls": [
+     {
+      "tool_call_id": "script__1",
+      "tool": "read",
+      "args": "{\"i\": 0}",
+      "status": "returned"
+     }
+    ],
+    "omitted_calls": 0
+   }
+  }
+ }
+}

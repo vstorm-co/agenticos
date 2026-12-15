@@ -9221,6 +9221,12 @@
       "cacheExpired": "cache verlopen",
       "cacheBustDetail": "{missed, number} gecachete tokens niet uit de cache teruggelezen - iets ervoor in de prompt is veranderd",
       "cacheExpiredDetail": "{missed, number} gecachete tokens niet uit de cache teruggelezen - de cache van de provider was verlopen",
+      "responseIncomplete": "onvolledig",
+      "responseIncompleteDetail": "De stream eindigde vóór de laatste gebeurtenis van de provider, dus dit antwoord is mogelijk afgekapt. De run ging ermee verder.",
+      "responseReplaced": "vervangen",
+      "responseReplacedDetail": "Een latere poging in deze stap heeft dit antwoord vervangen.",
+      "earlierAttempts": "{count, plural, one {# eerdere poging} other {# eerdere pogingen}}",
+      "earlierAttemptDetail": "{model}: {outcome, select, error {mislukt met {error}} other {antwoord afgewezen}}",
       "requestIndex": "#{index}",
       "requests": "{count, plural, =0 {Verzoeken} =1 {1 verzoek} other {# verzoeken}}",
       "resizeRunDetail": "Grootte van de rundetails wijzigen",
@@ -9243,6 +9249,8 @@
       "spend": "Uitgaven",
       "spendCouldNotBeRead": "Uitgaven konden niet worden gelezen",
       "spendFacet": "Uitgaven opdelen per",
+      "organizationSpendIncludes": "Inclusief kosten voor indexering en workflows.",
+      "retainedMonthlySpend": "Inclusief {amount} voor verwijderde runs over hele maanden. De gekozen periode kan minder kosten.",
       "spendWindow": "Uitgaven",
       "started": "Gestart",
       "status": "Status",
@@ -9446,7 +9454,7 @@
       "undeliveredWindowNoTemplate": "Niet afgeleverd. Het 24-uursvenster van WhatsApp is gesloten en er is geen sjabloon voor late antwoorden ingesteld.",
       "undeliveredWindowTemplateFailed": "Niet afgeleverd. Het 24-uursvenster van WhatsApp is gesloten en het bericht met het sjabloon voor late antwoorden kon niet worden verstuurd.",
       "rag": {
-        "title": "RAG",
+        "title": "RAG en samenvattingen",
         "operation": "Bewerking",
         "all": "Alle bewerkingen",
         "embedding": "Documentembeddings",
@@ -9458,10 +9466,13 @@
         "query_filters": "Zoekfilters",
         "topic_embedding": "Onderwerpembeddings",
         "success": "Voltooid",
-        "empty": "Geen RAG-aanroepen in deze periode",
-        "hint": "Hier staan modelaanroepen voor het indexeren of doorzoeken van een kennisbank en het testen van een embeddingmodel.",
-        "loadError": "Kan RAG-activiteit niet laden",
-        "truncated": "Een deel van de gegevens overschreed de opnamelimiet van 16 MiB."
+        "empty": "Geen aanroepen in deze periode",
+        "hint": "Hier staan indexering, zoekopdrachten, embeddingtests en samenvattingen.",
+        "loadError": "Modelaanroepen laden mislukt",
+        "truncated": "Een deel van de gegevens overschreed de opnamelimiet van 16 MiB.",
+        "agentRuns": "Agentuitvoeringen",
+        "context_summary": "Gesprekssamenvatting",
+        "accounting": "Samenvattingen zijn al in de kosten van de uitvoering opgenomen. Een streepje betekent dat gebruik of prijs onbekend is."
       }
     },
     "sandboxes": {
@@ -13803,7 +13814,8 @@
     "dataView": {
       "table": "Tabel",
       "json": "JSON",
-      "schema": "Velden"
+      "schema": "Velden",
+      "record": "Record"
     },
     "dataEmpty": "Er zit niets in",
     "dataMoreRows": "{count, plural, one {Nog # rij tonen} other {Nog # rijen tonen}}",
@@ -14247,7 +14259,26 @@
     "pickerVersionAlwaysLive": "Altijd de live versie",
     "stepOpenAgentRun": "Agentrun openen",
     "stepErrorReference": "Foutreferentie",
-    "stepErrorReferenceCopy": "Foutreferentie kopiëren"
+    "stepErrorReferenceCopy": "Foutreferentie kopiëren",
+    "dataFind": "Velden of paden zoeken",
+    "dataPreviousRecord": "Vorig record",
+    "dataNextRecord": "Volgend record",
+    "dataNoMatch": "Geen overeenkomende velden",
+    "dataWholeOutput": "Volledige uitvoer",
+    "testChangeNextRun": "Deze wijziging geldt voor de volgende test. De huidige test gebruikt het concept van bij de start.",
+    "dataRefine": "De eerste {count} resultaten worden getoond. Verfijn je zoekopdracht om andere te zien.",
+    "nodeSortBy": "Sorteren op",
+    "nodeSortCreated": "Aangemaakt",
+    "nodeSortUpdated": "Laatst bijgewerkt",
+    "stepTestRerun": "De resultaten van deze stappen zijn te groot. Ze worden opnieuw uitgevoerd: {steps}.",
+    "bindingTypes": "{field} verwacht {target}. {path} geeft {source}.",
+    "exprAction": "Expressie voor {field}",
+    "exprFrom": "Expressie op {step}",
+    "exprRoot": "Gebruik {root}. Lijsten beginnen bij {first}.",
+    "exprOutput": "Gebruik @ voor de uitvoer of vul een pad in. Je kunt + - * / % gebruiken.",
+    "exprWrapper": "@ verwijst naar de container. Gebruik {root} voor de gekoppelde gegevens.",
+    "exprUnknown": "Pad niet gevonden in de beschikbare gegevens",
+    "exprUnavailable": "Kan de expressie niet controleren."
   },
   "artifacts": {
     "title": "Apps",

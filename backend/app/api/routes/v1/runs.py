@@ -319,9 +319,30 @@ async def list_rag_calls(
     skip: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=100),
 ) -> Any:
-    """List RAG model calls in Activity without loading prompts, pictures or vectors."""
+    """List retrieval and summary model calls in Activity without loading prompts, pictures or vectors."""
     return await service.list_model_calls(
         ctx, since=started_from, until=started_to, operation=operation, skip=skip, limit=limit
+    )
+
+
+@router.get(
+    "/runs/rag/export",
+    response_model=None,
+    openapi_extra=INTERNAL,
+    dependencies=[Depends(require(Perm.RUNS_VIEW))],
+)
+async def export_model_calls(
+    service: KnowledgeBaseSvc,
+    ctx: Auth,
+    started_from: datetime | None = None,
+    started_to: datetime | None = None,
+    operation: RagOperation | None = None,
+) -> Any:
+    """Download model call metadata as CSV within a required date range."""
+    return csv_response(
+        await service.export_model_calls(
+            ctx, since=started_from, until=started_to, operation=operation
+        )
     )
 
 
@@ -870,12 +891,15 @@ async def get_spend(
     """
     since = from_date if from_date is not None else datetime.now(UTC) - timedelta(days=days)
     agents = await service.spend_by_agent(ctx, since=since, until=to_date)
+    window = await service.window_spend(ctx, since=since, until=to_date)
     return CostSummary(
         # Null once a range is explicit: "30 days" beside a `from`/`to` that says
         # otherwise is a second answer to a question already answered.
         period_days=None if from_date is not None else days,
         from_date=since,
         to_date=to_date,
+        window_cost_usd=window.total,
+        window_retained_usd=window.retained,
         month_to_date_usd=await service.monthly_spend(ctx),
         # How much of everything below is a fact. Summed from the per-agent rows
         # rather than queried again, so this figure and `by_agent` cannot

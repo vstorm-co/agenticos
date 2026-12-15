@@ -280,6 +280,8 @@ _ALWAYS = frozenset(
         "model_request_start",
         "part_start",
         "text_delta",
+        # Carries no content: it takes back what this socket already sent.
+        "response_replaced",
         "final_result",
         "complete",
         "error",
@@ -1739,14 +1741,18 @@ WIDGET_JS = r"""(function () {
       var token = window.AgenticOSToken;
       if (token) url += "?token=" + encodeURIComponent(token);
       socket = new WebSocket(url);
-      // The dashboard's own frame vocabulary, of which this reads seven: the
+      // The dashboard's own frame vocabulary, of which this reads a few: the
       // answer as it streams, the steps the agent takes ("tool_call", without
       // their arguments), the documents it drew on when the operator shows them,
       // and the frames that end a turn. The reasoning is ignored on purpose.
       socket.onmessage = function (event) {
         var frame = JSON.parse(event.data);
         var data = frame.data || {};
-        if (frame.type === "model_request_start") { current(); return; }
+        if (frame.type === "model_request_start") { var r = current(); r.mark = r.answer.length; return; }
+        if (frame.type === "response_replaced") {
+          if (turn) { turn.answer = turn.answer.slice(0, turn.mark || 0); draw(turn, true); }
+          return;
+        }
         if (frame.type === "tool_call") { step(current(), data); return; }
         if (frame.type === "tool_result") {
           var chip = turn && turn.chips[data.tool_call_id];

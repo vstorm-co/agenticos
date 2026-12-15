@@ -112,13 +112,15 @@ def entry_graph(graph: WorkflowGraph, node_id: UUID) -> WorkflowGraph:
     return graph.model_copy(
         update={
             "entry_node_id": node_id,
-            "nodes": [node for node in graph.nodes if node.id in active],
-            "edges": [
+            "nodes": tuple(node for node in graph.nodes if node.id in active),
+            "edges": tuple(
                 edge
                 for edge in graph.edges
                 if edge.source_node_id in active and edge.target_node_id in active
-            ],
-            "bindings": [binding for binding in graph.bindings if binding.target_node_id in active],
-            "scopes": [scope for scope in graph.scopes if scope.scope_node_id in active],
+            ),
+            "bindings": tuple(
+                binding for binding in graph.bindings if binding.target_node_id in active
+            ),
+            "scopes": tuple(scope for scope in graph.scopes if scope.scope_node_id in active),
         }
     )
