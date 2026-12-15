@@ -39,6 +39,13 @@ Two things are versioned separately from this file and worth knowing about:
   of the resize handle.
 - Editing a cell keeps the column width stable. The person picker truncates
   long labels and keeps its arrow and focus outline inside the cell.
+- **Retry** in chat reuses your saved message and attachments. If an agent fails
+  after another agent hands it the turn, Retry addresses the agent that failed.
+  A model provider returning HTTP 404 now prompts you to check the profile or
+  choose an available model before retrying.
+- After sending a chat message, you can scroll through history and return
+  to the same position while a short answer arrives or the composer resizes.
+- Activity includes indexing, direct workflow charges and retained costs from deleted runs in the selected period. Activity marks estimates for partial months when deleted runs contribute monthly totals. The per-run average still covers agent runs alone.
 
 ### Changed
 
@@ -46,27 +53,9 @@ Two things are versioned separately from this file and worth knowing about:
   including imports into knowledge bases, sharing and deletion. Select it again
   after upgrading. The browser remembers it across chats for your account and
   organization. Each approval still appears in the audit history.
-
-### Fixed
-
-- **Retry** in chat reuses your saved message and attachments. If an agent fails
-  after another agent hands it the turn, Retry addresses the agent that failed.
-  A model provider returning HTTP 404 now prompts you to check the profile or
-  choose an available model before retrying.
-
-### Changed
-
 - Tables shows your private task board first, even when it is empty. The other
   tables still appear in order of their latest change. Search and filters apply
   to every table, including your board.
-
-### Fixed
-
-- After sending a chat message, you can scroll through history and return
-  to the same position while a short answer arrives or the composer resizes.
-
-### Changed
-
 - AgenticOS and Architect now use AgenticOS MCP to select projects and work
   with their files. Projects no longer appears in the capability picker.
 

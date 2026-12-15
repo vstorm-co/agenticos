@@ -1,5 +1,5 @@
 ---
-source_sha: "39cc67164dc5"
+source_sha: "33ea8d12f78a"
 ---
 
 # Governance { #governance }
@@ -1222,6 +1222,10 @@ Run-Tabelle.
 
 ### Was der Kostenbildschirm zeigt { #what-the-cost-screen-shows }
 
+Die Ausgaben für den gewählten Zeitraum stammen aus `window_cost_usd`. Sie umfassen Agentenläufe, Indexierung, direkte Workflow-Kosten und gespeicherte Kosten gelöschter Läufe. Der Durchschnitt pro Lauf und die Aufschlüsselungen beziehen sich nur auf Agentenläufe. Darin abgerechnete Zusammenfassungen sind im Gesamtbetrag enthalten.
+
+Das Feld `window_retained_usd` enthält die Kosten gelöschter Läufe. Nach dem Löschen bleiben nur Monatssummen erhalten. Bei Teilmonaten kennzeichnet die Aktivitätsansicht den Gesamtbetrag mit ≈ und zeigt den Anteil aus Monatssummen. Die tatsächlichen Kosten können niedriger sein.
+
 `GET /spend` nimmt sein Fenster auf zwei Wegen, weil die Seite nach beiden Arten
 fragt: `days` für die Voreinstellungen _letzte N Tage_ und `from`/`to` für
 _diesen Monat_, _letzten Monat_ und einen Kalenderbereich. `from` gewinnt, wenn
@@ -1246,7 +1250,7 @@ und das ist die Regel dieser Seite durchgehend:
 
 |  |  |
 | --- | --- |
-| `cost_usd` | Sein Anteil am Fenster, **nur Runs der obersten Ebene**, sodass sich die Spalte auf die Summe darüber addiert |
+| `cost_usd` | Sein Anteil am Fenster, **nur Runs der obersten Ebene** |
 | `month_to_date_usd` | Sein **eigener** Kalendermonat, delegierte Zeilen **eingeschlossen** — die Ausgaben, auf die sein `monthly_cap_usd` ein Cap ist. Er addiert sich nicht auf den Monat der Organisation und wird auch nicht so gezeichnet |
 
 `partial_run_count` sagt, wie viel davon überhaupt eine Tatsache ist: wie viele

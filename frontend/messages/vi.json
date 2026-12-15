@@ -9300,6 +9300,8 @@
       "spend": "Chi phí",
       "spendCouldNotBeRead": "Không thể đọc chi phí",
       "spendFacet": "Chia chi phí theo",
+      "organizationSpendIncludes": "Bao gồm chi phí lập chỉ mục và quy trình làm việc.",
+      "retainedMonthlySpend": "Bao gồm {amount} cho các lượt chạy đã xóa tính theo tháng trọn vẹn. Chi phí trong khoảng đã chọn có thể thấp hơn.",
       "spendWindow": "Chi phí",
       "started": "Bắt đầu lúc",
       "status": "Trạng thái",

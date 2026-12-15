@@ -1,5 +1,5 @@
 ---
-source_sha: "39cc67164dc5"
+source_sha: "33ea8d12f78a"
 ---
 
 # Governance { #governance }
@@ -1154,6 +1154,10 @@ i zagnieżdżanie należy do niego, a nie do jednej szytej na miarę tabeli run�
 
 ### Co pokazuje ekran kosztów { #what-the-cost-screen-shows }
 
+Kwota w zakładce **Koszty** pochodzi z pola `window_cost_usd` dla wybranego okresu. Obejmuje uruchomienia agentów, indeksowanie, bezpośrednie koszty workflow oraz koszty zachowane po usunięciu uruchomień. Średnia i zestawienia szczegółowe dotyczą tylko uruchomień agentów. Suma już uwzględnia podsumowania rozliczone w tych uruchomieniach.
+
+Pole `window_retained_usd` podaje koszt usuniętych uruchomień. Po usunięciu pozostają tylko sumy miesięczne. Dla niepełnych miesięcy widok Aktywność oznacza wynik symbolem ≈ i pokazuje, jaka część pochodzi z sum miesięcznych. Faktyczny koszt może być niższy.
+
 `GET /spend` przyjmuje swoje okno na dwa sposoby, bo strona pyta o oba rodzaje:
 `days` dla presetów _ostatnich N dni_ oraz `from`/`to` dla _tego miesiąca_,
 _poprzedniego miesiąca_ i zakresu z kalendarza. Gdy przychodzą oba, wygrywa
@@ -1176,7 +1180,7 @@ co jest regułą tej strony na całej jej długości:
 
 |  |  |
 | --- | --- |
-| `cost_usd` | Jego udział w oknie, **wyłącznie runy najwyższego poziomu**, więc kolumna sumuje się do sumy nad nią |
+| `cost_usd` | Jego udział w oknie, **wyłącznie runy najwyższego poziomu** |
 | `month_to_date_usd` | Jego **własny** miesiąc kalendarzowy, ze zdelegowanymi wierszami **włącznie** — wydatki, na które `monthly_cap_usd` jest limitem. Nie sumuje się do miesiąca organizacji i nie jest rysowany, jakby się sumował |
 
 `partial_run_count` mówi, ile z tego wszystkiego jest faktem: ilu **runów

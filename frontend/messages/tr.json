@@ -5919,6 +5919,8 @@
       "spend": "Harcama",
       "spendCouldNotBeRead": "Harcama okunamadı",
       "spendFacet": "Harcamayı gruplandır",
+      "organizationSpendIncludes": "Dizin oluşturma ve iş akışı ücretleri dahildir.",
+      "retainedMonthlySpend": "Silinen çalıştırmaların tam aylara ait {amount} tutarındaki maliyeti dahildir. Seçilen dönemin maliyeti daha düşük olabilir.",
       "spendWindow": "Harcama",
       "started": "Başlangıç",
       "status": "Durum",

@@ -1849,6 +1849,37 @@ class TestSpendReporting:
         assert total.call_args.kwargs["agent_id"] == agent_id
 
     @pytest.mark.anyio
+    async def test_window_spend_includes_ingestion_and_direct_workflow_fees(self) -> None:
+        ctx = _ctx()
+        db = _db()
+        since = month_start()
+        with (
+            patch(
+                "app.services.spend.workflow_run_repo.node_spend_since",
+                new=AsyncMock(return_value=Decimal("0.4")),
+            ),
+            patch(
+                "app.services.spend.agent_run_repo.sum_cost_since",
+                new=AsyncMock(return_value=Decimal("10")),
+            ),
+            patch(
+                "app.services.spend.ingestion_spend_repo.sum_cost_since",
+                new=AsyncMock(return_value=Decimal("2.5")),
+            ) as ingestion,
+            patch(
+                "app.services.spend.retention_repo.sum_purged_cost_since",
+                new=AsyncMock(return_value=Decimal("1")),
+            ),
+        ):
+            until = since.replace(day=5)
+            window = await AgentRunnerService(db).window_spend(ctx, since=since, until=until)
+        assert window.total == Decimal("13.9")
+        assert window.retained == Decimal("1")
+        ingestion.assert_awaited_once_with(
+            db, organization_id=ctx.organization_id, since=since, until=until
+        )
+
+    @pytest.mark.anyio
     async def test_the_organizations_month_includes_what_ingestion_embedded(self):
         """The organization's cap is a cap on the bill, not on one kind of line
         item - and ingestion spend is the half of the bill runs cannot see."""

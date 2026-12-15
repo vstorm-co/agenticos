@@ -9343,6 +9343,8 @@
       "spend": "Spend",
       "spendCouldNotBeRead": "Spend could not be read",
       "spendFacet": "Slice spend by",
+      "organizationSpendIncludes": "Includes indexing and workflow charges.",
+      "retainedMonthlySpend": "Includes {amount} for deleted runs across whole months. The selected period may cost less.",
       "spendWindow": "Spend",
       "started": "Started",
       "status": "Status",
