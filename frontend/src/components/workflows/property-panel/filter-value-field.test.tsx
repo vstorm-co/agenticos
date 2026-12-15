@@ -17,6 +17,9 @@ beforeEach(() => {
     table: {
       columns: [
         { id: "email", label: "Email", type: "text", archived: false, options: [] },
+        { id: "number", type: "number" },
+        { id: "integer", type: "integer" },
+        { id: "flag", type: "boolean" },
         {
           id: "status",
           label: "Status",
@@ -46,7 +49,7 @@ function mount(props: { columnId: unknown; op: unknown; value?: unknown; error?:
     <FilterValueField
       id="v"
       tableId="table-id"
-      fallback={<span>typed value</span>}
+      fallback={(type) => <span data-type={type}>typed value</span>}
       onChange={onChange}
       value={props.value}
       columnId={props.columnId}
@@ -58,6 +61,18 @@ function mount(props: { columnId: unknown; op: unknown; value?: unknown; error?:
 }
 
 describe("FilterValueField", () => {
+  it.each([
+    ["email", "eq", "string"],
+    ["email", "in", null],
+    ["number", "gt", "number"],
+    ["integer", "lt", "integer"],
+    ["flag", "eq", "boolean"],
+    ["email", "is_null", "boolean"],
+  ])("types the operand for %s %s", (columnId, op, type) => {
+    mount({ columnId, op });
+    expect(screen.getByText("typed value").getAttribute("data-type")).toBe(type);
+  });
+
   it.each([
     ["a column with no options", "email", "eq"],
     ["an emptiness test", "status", "is_null"],

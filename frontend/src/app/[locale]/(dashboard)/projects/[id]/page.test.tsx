@@ -92,6 +92,14 @@ describe("project loading layout", () => {
     },
   );
 
+  it("reserves the task toolbar and lanes on a direct link before project data arrives", async () => {
+    tab = "tasks";
+    await mount(<ProjectPage params={Promise.resolve({ id: "p-1" })} />);
+    const panel = await screen.findByRole("tabpanel", { name: "Tasks" });
+    expect(panel.querySelector(".border-b .h-9")).toBeInTheDocument();
+    expect(panel.querySelectorAll(".grid-flow-col .w-80")).toHaveLength(6);
+  });
+
   it("preserves the header and tabs while the files fill the same two-pane grid", async () => {
     const params = Promise.resolve({ id: "p-1" });
     const { container, rerender } = await mount(<ProjectPage params={params} />);

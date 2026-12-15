@@ -5,6 +5,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Binding, NodeDefinition } from "@/lib/workflows/types";
 import {
+  DEBUG_ECHO,
+  echo,
+  edge,
   graph,
   makeCatalog,
   makeDefinition,
@@ -1976,12 +1979,21 @@ describe("a record filter's column", () => {
           filters: {
             type: "array",
             title: "Filters",
+            "x-bindable-filter-values": id !== "trigger.table_record",
             items: {
               type: "object",
               properties: {
                 column_id: { type: "string", format: "uuid", title: "Column Id" },
                 op: { type: "string", enum: ["eq", "ne"], title: "Op" },
-                value: { type: "string", title: "Typed value" },
+                value: {
+                  title: "Typed value",
+                  anyOf: [
+                    { type: "string" },
+                    { type: "boolean" },
+                    { type: "array", items: { type: "string" } },
+                    { type: "null" },
+                  ],
+                },
               },
               required: ["column_id", "op"],
             },
@@ -1989,6 +2001,94 @@ describe("a record filter's column", () => {
         },
       },
     });
+
+  const tablePin = { table_id: "table-id", schema_version: 1, column_ids: null };
+  const filter = { column_id: "name-col", op: "eq" };
+  const bound: Binding = {
+    target_node_id: "N",
+    target_field: "filters/0/value",
+    source: { kind: "node_output", node_id: "A", port: "out", field_path: ["echoed"] },
+  };
+
+  it("binds only the value of an existing filter to an earlier step", async () => {
+    const def = filterStep("table.record.query");
+    const target = node("N", def.id, { table: tablePin, filters: [filter] });
+    const upsertBinding = vi.fn();
+    render(
+      <NodeForm
+        definition={def}
+        node={target}
+        graph={graph({
+          entry: "A",
+          nodes: [echo("A"), target],
+          edges: [edge("e", "A", "out", "N", "in")],
+        })}
+        catalog={makeCatalog([DEBUG_ECHO, def])}
+        bindings={[]}
+        errors={new Map()}
+        updateNodeConfig={vi.fn()}
+        upsertBinding={upsertBinding}
+        removeBinding={vi.fn()}
+      />,
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Take Typed value from an earlier step" }),
+    );
+    await userEvent.click(screen.getByRole("option", { name: /^Echo/ }));
+    await userEvent.click(screen.getByRole("option", { name: /echoed/ }));
+    expect(upsertBinding).toHaveBeenCalledWith(bound);
+  });
+
+  it("edits a literal imported in bindings without leaving a stale override", () => {
+    const { removeBinding, updateNodeConfig } = renderForm({
+      config: { table: tablePin, filters: [filter] },
+      definition: filterStep(),
+      bindings: [{ ...bound, source: { kind: "literal", value: "original" } }],
+    });
+    const input = screen.getByLabelText("Typed value");
+    expect(input).toHaveValue("original");
+    fireEvent.change(input, { target: { value: "changed" } });
+    expect(removeBinding).toHaveBeenCalledWith("N", "filters/0/value");
+    expect(updateNodeConfig).toHaveBeenCalledWith("N", {
+      table: tablePin,
+      filters: [{ ...filter, value: "changed" }],
+    });
+  });
+
+  it("clears a bound operand and its old literal together", async () => {
+    const { removeBinding, updateNodeConfig } = renderForm({
+      config: { table: tablePin, filters: [{ ...filter, value: "old" }] },
+      definition: filterStep(),
+      bindings: [bound],
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Type Typed value instead" }));
+    expect(removeBinding).toHaveBeenCalledWith("N", "filters/0/value");
+    expect(updateNodeConfig).toHaveBeenCalledWith("N", { table: tablePin, filters: [filter] });
+  });
+
+  it("drops the old binding when choosing a new column", async () => {
+    const { removeBinding } = renderForm({
+      config: { table: tablePin, filters: [{ column_id: "old", op: "eq" }] },
+      definition: filterStep(),
+      bindings: [bound],
+    });
+    await userEvent.click(screen.getByRole("combobox", { name: "Column" }));
+    await userEvent.click(screen.getByRole("option", { name: "Full name" }));
+    expect(removeBinding).toHaveBeenCalledWith("N", "filters/0/value");
+  });
+
+  it("keeps a comma inside an equality operand, and a trigger filter static", () => {
+    const { updateNodeConfig } = renderForm({
+      config: { table: tablePin, filters: [filter] },
+      definition: filterStep("trigger.table_record"),
+    });
+    expect(screen.queryByRole("button", { name: /from an earlier step/ })).toBeNull();
+    fireEvent.change(screen.getByLabelText("Typed value"), { target: { value: "Smith, Jo" } });
+    expect(updateNodeConfig).toHaveBeenLastCalledWith("N", {
+      table: tablePin,
+      filters: [{ ...filter, value: "Smith, Jo" }],
+    });
+  });
 
   it("offers a select column's options as the value, and leaves any other column typed", async () => {
     tableColumns.columns = [

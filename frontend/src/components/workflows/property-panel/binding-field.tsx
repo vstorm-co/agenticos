@@ -64,6 +64,8 @@ export interface BindingFieldProps {
    * typed value; editing writes a binding, which takes its place.
    */
   configValue?: unknown;
+  /** A typed configuration control, e.g. a table column's option picker. */
+  literalControl?: React.ReactNode;
 }
 
 /**
@@ -96,6 +98,7 @@ export function BindingField({
   onUpsert,
   onRemove,
   configValue,
+  literalControl,
 }: BindingFieldProps) {
   const t = useTranslations("workflows");
   // A template or an imported graph may set the value in `config`; blank here,
@@ -130,7 +133,9 @@ export function BindingField({
   const [dropProblem, setDropProblem] = useState<string | null>(null);
   const reads = isNodeOutput(binding);
   const fileLiteral = literalValueOf(binding);
-  const textual = !reads && (takesText(schema) || binding?.source.kind === "template");
+  const textual =
+    !reads &&
+    ((literalControl === undefined && takesText(schema)) || binding?.source.kind === "template");
   const drop = (event: DragEvent) => {
     event.preventDefault();
     setDropping(false);
@@ -253,6 +258,13 @@ export function BindingField({
           </div>
         )}
         {error !== undefined && <p className="text-destructive text-xs">{error}</p>}
+      </div>
+    );
+  } else if (literalControl !== undefined && !textual) {
+    control = (
+      <div className="flex items-start gap-2">
+        <div className="min-w-0 flex-1">{literalControl}</div>
+        {!disabled && menu}
       </div>
     );
   } else if (own["x-workflow-file"] === true) {

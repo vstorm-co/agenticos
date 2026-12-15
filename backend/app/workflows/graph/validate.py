@@ -80,7 +80,7 @@ from app.repositories import virtual_table_repo
 from app.repositories import workflow as workflow_repo
 from app.repositories import workflow_file as workflow_file_repo
 from app.repositories import workflow_run as workflow_run_repo
-from app.schemas.virtual_table import ColumnDef
+from app.schemas.virtual_table import ColumnDef, FilterValue
 from app.services.access import TABLE, WORKFLOW, can_read_workflow_task, resolve_access
 from app.workflows import _registry
 from app.workflows.contracts.definition import TRIGGER_CATEGORY, NodeDefinition, Port
@@ -92,6 +92,7 @@ from app.workflows.contracts.io import (
     TableIORef,
     TemplateValue,
     file_refs,
+    filter_value_index,
     output_refs,
     target_path,
 )
@@ -1011,11 +1012,21 @@ def _binding_target_field_problems(graph: WorkflowGraph, definitions: Definition
     `input_schema`/`config_schema` passed unnoticed.
     """
     problems: Problems = []
+    nodes = graph.node_by_id
     for index, binding in graph.active_bindings():
         target_definition = definitions.get(binding.target_node_id)
         if target_definition is None:
             continue
-        if (
+        row = filter_value_index(target_definition.id, binding.target_field)
+        if row is not None:
+            filters = nodes[binding.target_node_id].config.get("filters")
+            if (
+                not isinstance(filters, list)
+                or row >= len(filters)
+                or not isinstance(filters[row], dict)
+            ):
+                problems.append((f"bindings.{index}", "Bind the value of an existing filter row"))
+        elif (
             target_definition.id == PYTHON_ACTIONS
             and target_path(binding.target_field)[0] != "args"
         ):
@@ -1069,6 +1080,8 @@ def _type_name(annotation: Any) -> str:
 def _field_type(definition: NodeDefinition, field_name: str) -> Any:
     """What a binding's `target_field` takes: its field's type, or `Any` for one
     key of a field that takes an open object. `_UNKNOWN` when neither exists."""
+    if filter_value_index(definition.id, field_name) is not None:
+        return FilterValue
     field, key = target_path(field_name)
     for schema in (definition.input_schema, definition.config_schema):
         if schema is not None and field in schema.model_fields:

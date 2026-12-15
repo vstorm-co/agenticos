@@ -1396,6 +1396,13 @@ leave by exactly one port, and a `logic.merge` can join the branches again.
 
 `table.record.exists` and `table.record.query` accept select option labels as well as IDs in saved filters. They resolve labels against the current table before querying; unknown or ambiguous labels remain validation errors.
 
+A filter can take its value from an earlier step. Select the column and operator,
+then choose **Data** next to **Value**. For example, to read one email thread,
+use `eq` on the thread ID column. In the graph, bind `filters/0/value` to the
+manual trigger's `out` port with `field_path` set to `["payload", "thread_id"]`.
+The first row has index 0. A missing value stops the step before the query.
+Text in the configuration is literal. Filters inside a Python action stay fixed.
+
 ::: app.workflows.nodes.table_list._handler.TableListOutput
 
 ::: app.workflows.nodes.table_describe._handler.TableDescribeOutput

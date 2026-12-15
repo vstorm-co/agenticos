@@ -1,5 +1,5 @@
 ---
-source_sha: "eda708d1db83"
+source_sha: "29ddb4095af9"
 ---
 
 # Workflow-Knoten { #workflow-nodes }
@@ -1513,6 +1513,14 @@ danach wiederverwenden kann. Beide Fragen verlassen den Schritt über genau eine
 Port, und ein `logic.merge` kann die Zweige wieder zusammenführen.
 
 `table.record.exists` und `table.record.query` akzeptieren in gespeicherten Filtern Optionsnamen von Auswahlspalten sowie IDs. Sie lösen Namen anhand der aktuellen Tabelle vor der Abfrage auf; unbekannte oder mehrdeutige Namen bleiben Validierungsfehler.
+
+Ein Filter kann seinen Wert aus einem früheren Schritt übernehmen. Wähle die
+Spalte und den Operator und dann **Daten** neben **Wert**. Für einen einzelnen
+E-Mail-Verlauf verwende `eq` für die Spalte mit der Thread-ID. Verbinde im Graphen
+`filters/0/value` mit dem Port `out` des manuellen Auslösers und setze `field_path`
+auf `["payload", "thread_id"]`. Die erste Zeile hat den Index 0. Fehlt der Wert,
+hält der Schritt vor der Abfrage an. Text in der Konfiguration gilt wörtlich.
+Filter in einer Python-Aktion bleiben fest.
 
 ::: app.workflows.nodes.table_list._handler.TableListOutput
 

@@ -6,7 +6,7 @@ import { toolLookupName } from "@/lib/tool-identity";
 
 import { memo, useMemo } from "react";
 import { ChartNoAxesColumn, Lightbulb } from "lucide-react";
-import { personBubble, useBubbleVoice } from "./chat-bubble";
+import { BubbleVoiceProvider, personBubble, useBubbleVoice } from "./chat-bubble";
 import { useTranslations } from "next-intl";
 
 import { useSmoothText } from "@/hooks/use-smooth-text";
@@ -407,7 +407,9 @@ export function SteerBlock({ text }: { text: string }) {
         </span>
       </div>
       <div className="max-w-[85%]">
-        <TextBubble text={text} showCursor={false} isUser />
+        <BubbleVoiceProvider value={{ kind: "self" }}>
+          <TextBubble text={text} showCursor={false} isUser />
+        </BubbleVoiceProvider>
       </div>
     </div>
   );

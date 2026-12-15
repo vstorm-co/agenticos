@@ -8,7 +8,7 @@ update it instead of adding a second.
 from typing import Any
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.permissions import AuthContext
@@ -17,7 +17,13 @@ from app.services.virtual_tables.facade import VirtualTableService
 from app.services.virtual_tables.presentation import filters_by_label
 from app.workflows.contracts.io import TableIORef
 from app.workflows.contracts.results import Completed, NodeResult
-from app.workflows.nodes._tables import TABLE_FIELD, check_table, not_configured, with_service
+from app.workflows.nodes._tables import (
+    RECORD_FILTERS_FIELD,
+    TABLE_FIELD,
+    check_table,
+    not_configured,
+    with_service,
+)
 
 
 class TableRecordExistsConfig(BaseModel):
@@ -26,7 +32,7 @@ class TableRecordExistsConfig(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     table: TableIORef = TABLE_FIELD
-    filters: list[RecordFilter] = Field(default_factory=list, max_length=20)
+    filters: list[RecordFilter] = RECORD_FILTERS_FIELD
 
 
 class TableRecordExistsOutput(BaseModel):

@@ -21,6 +21,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- A project's Tasks tab reserves the board toolbar and full-width lanes while
+  the project, board and records load, including when you open a direct link.
 - The agent sidebar now shows the latest turn in each chat. An earlier failure
   can no longer turn a later answer red. Other chats still show their own alerts.
 - Chat reuses the workspace summary for the Files button and reads file
@@ -30,6 +32,8 @@ Two things are versioned separately from this file and worth knowing about:
 - Chat keeps tool results when a partial history arrives and shows a new approval
   request when a resumed run pauses again. A step with no recorded result no
   longer says it was interrupted.
+- A follow-up sent with Send now keeps the same rounded bubble as your other
+  messages during a reply and when you reopen the chat.
 - Reopening a chat shows the available text immediately. Checking a missing
   reply reconnects to the live turn and reads the saved chat without sending
   the question twice. If the server loses a turn before saving its reply, the
@@ -52,6 +56,11 @@ Two things are versioned separately from this file and worth knowing about:
 - Python with actions now compresses large checkpoints before the next call.
   Scripts can resume with up to 4 MiB of state when it fits the 512 KiB storage
   limit. A script that exceeds either bound stops before dispatching that call.
+- The `table.record.query` and `table.record.exists` steps can filter by an earlier step's value.
+  In the editor, a comma in a text filter stays part of that value.
+  MCP shows how to bind a filter and includes incoming bindings when you read
+  a saved step. Looking up one step type loads only its matching definitions.
+- The project file tool warns when it cannot read the complete listing.
 
 ## [1.123.1] - 2026-12-14
 

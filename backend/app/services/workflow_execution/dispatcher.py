@@ -118,6 +118,7 @@ from app.workflows.contracts.io import (
     NodeOutputRef,
     TableIORef,
     TemplateValue,
+    filter_value_index,
     output_refs,
     target_path,
 )
@@ -557,6 +558,21 @@ def _resolve_io(
             if isinstance(binding.source, TemplateValue)
             else _resolve_source(binding.source, outputs)
         )
+        row = filter_value_index(definition.id, binding.target_field)
+        if row is not None:
+            # Copy on write. Different iterations share the saved graph, never their operands.
+            filters = config_overrides.get("filters", node.config.get("filters"))
+            if (
+                value is None
+                or not isinstance(filters, list)
+                or row >= len(filters)
+                or not isinstance(filters[row], dict)
+            ):
+                raise InvalidBindingError(node_instance_id=node.id, field=binding.target_field)
+            updated = list(filters)
+            updated[row] = {**filters[row], "value": value}
+            config_overrides["filters"] = updated
+            continue
         field, key = target_path(binding.target_field)
         # No owner cannot happen for a published graph - rule 9
         # (`_binding_target_field_problems`) already refused it at publish.

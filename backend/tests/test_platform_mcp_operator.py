@@ -659,6 +659,16 @@ async def test_a_refused_task_read_deletes_nothing(server: FastMCP, api: MagicMo
     api.request.assert_awaited_once()
 
 
+@pytest.mark.parametrize("reason, truncated", [("host offline", False), (None, True)])
+async def test_an_incomplete_project_listing_is_explicit(
+    server: FastMCP, api: MagicMock, reason: str | None, truncated: bool
+) -> None:
+    api.request.return_value = {"items": [], "unreadable_reason": reason, "truncated": truncated}
+    result = await server.call_tool("list_project_files", {"project_id": str(PROJECT)})
+    assert "incomplete" in result.structured_content["warning"]
+    assert result.structured_content["unreadable_reason"] == reason
+
+
 async def test_a_project_file_is_read_as_data_with_its_revision(
     server: FastMCP, api: MagicMock
 ) -> None:

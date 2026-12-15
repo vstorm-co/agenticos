@@ -848,6 +848,7 @@ function ConfigUnion({
 
 /** An array of objects: add / remove / reorder repeatable rows over the recursive renderer. */
 function ConfigArray({
+  bindFilterValues,
   shape,
   label,
   path,
@@ -856,6 +857,7 @@ function ConfigArray({
   value,
   onChange,
 }: {
+  bindFilterValues: boolean;
   shape: { items: Schema };
   label: string;
   path: (string | number)[];
@@ -937,13 +939,21 @@ function ConfigArray({
           </div>
           {fields.map((child) => {
             const childPath = [...path, index, child.name];
-            const childValue = record(row)[child.name];
-            const childChange = (next: unknown) =>
+            const field = bindingFieldPath(childPath);
+            const operandSource =
+              bindFilterValues && child.name === "value"
+                ? bindingFor(ctx.bindings, ctx.node.id, field)?.source
+                : undefined;
+            const childValue =
+              operandSource?.kind === "literal" ? operandSource.value : record(row)[child.name];
+            const childChange = (next: unknown) => {
+              if (operandSource?.kind === "literal") ctx.removeBinding(ctx.node.id, field);
               onChange(replaceAt(rows, index, setKey(record(row), child.name, next)));
-            const node = (
+            };
+            const renderField = (schema = child.schema) => (
               <ConfigNode
                 key={child.name}
-                schema={child.schema}
+                schema={schema}
                 name={child.name}
                 required={child.required}
                 path={childPath}
@@ -953,8 +963,7 @@ function ConfigArray({
                 onChange={childChange}
               />
             );
-            if (prefix.join("/") !== "filters") return node;
-            const field = bindingFieldPath(childPath);
+            if (prefix.join("/") !== "filters") return renderField();
             const fieldId = `cfg-${field.replace(/[^a-zA-Z0-9]+/g, "-")}`;
             const tableId = strOrNull(record(ctx.node.config["table"])["table_id"]);
             if (child.name === "column_id") {
@@ -969,6 +978,10 @@ function ConfigArray({
                   // Another column starts the row afresh: the old operator or
                   // operand may not suit it, and would stay where nobody sees it.
                   onPick={(column) => {
+                    const target = bindingFieldPath([...path, index, "value"]);
+                    if (bindFilterValues && bindingFor(ctx.bindings, ctx.node.id, target)) {
+                      ctx.removeBinding(ctx.node.id, target);
+                    }
                     const { value: operand, ...fresh } = newFilter(column);
                     onChange(
                       replaceAt(
@@ -981,8 +994,8 @@ function ConfigArray({
                 />
               );
             }
-            if (child.name !== "value") return node;
-            return (
+            if (child.name !== "value") return renderField();
+            const control = (
               <FilterValueField
                 key={child.name}
                 id={fieldId}
@@ -992,8 +1005,34 @@ function ConfigArray({
                 value={childValue}
                 error={ctx.errors.get(field)}
                 disabled={ctx.disabled}
-                fallback={node}
+                fallback={(type) =>
+                  renderField(
+                    type === undefined ? child.schema : { type, title: child.schema["title"] },
+                  )
+                }
                 onChange={childChange}
+              />
+            );
+            if (!bindFilterValues) return control;
+            return (
+              <BindingField
+                key={child.name}
+                targetNodeId={ctx.node.id}
+                targetField={field}
+                name={child.name}
+                schema={child.schema}
+                required={child.required}
+                bindings={ctx.bindings}
+                graph={ctx.graph}
+                catalog={ctx.catalog}
+                error={ctx.errors.get(field)}
+                disabled={ctx.disabled}
+                literalControl={control}
+                onUpsert={ctx.upsertBinding}
+                onRemove={(id, target) => {
+                  ctx.removeBinding(id, target);
+                  if (childValue !== undefined) childChange(undefined);
+                }}
               />
             );
           })}
@@ -1137,6 +1176,7 @@ function ConfigNode({
   if (shape.kind === "array") {
     return (
       <ConfigArray
+        bindFilterValues={!ctx.actionAlias && schema["x-bindable-filter-values"] === true}
         shape={shape}
         label={label}
         path={path}
