@@ -80,7 +80,11 @@ export function producedCalls(calls: readonly ToolCall[]): ToolCall[] {
   const files = new Set<string>();
   const apps = publishedSources(calls);
   return calls.filter((call) => {
-    if (call.status !== "completed" || !OUTPUT_TOOLS.has(toolLookupName(call))) return false;
+    const name = toolLookupName(call);
+    if (call.status !== "completed" || !OUTPUT_TOOLS.has(name)) return false;
+    if (name === "agenticos_present_project_file" && call.presentation_kind !== "platform") {
+      return false;
+    }
     if (WORKSPACE_WRITES.has(toolLookupName(call))) {
       if (failedWorkspaceWrite(call.result)) return false;
       const path = pathArg(call.args);

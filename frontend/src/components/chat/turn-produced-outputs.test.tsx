@@ -5,7 +5,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { MediaSurfaceContext } from "@/lib/generated-media";
 import { useOrgStore } from "@/stores/org-store";
 import type { ToolCall } from "@/types";
-import { TurnProducedOutputs } from "./turn-produced-outputs";
+import { producedCalls, TurnProducedOutputs } from "./turn-produced-outputs";
 vi.mock("./tool-results/workspace", () => ({
   WorkspaceFileCard: ({ path }: { path: string }) => <span>{path}</span>,
 }));
@@ -335,11 +335,21 @@ it.each(["present_project_file", "agenticos_present_project_file"])(
       },
       note: "shown",
     });
+    const fromPlatform = tool === "agenticos_present_project_file";
+    const presentation_kind = fromPlatform ? "platform" : null;
+    if (fromPlatform) {
+      expect(
+        producedCalls([
+          call(tool, presented),
+          call(tool, presented, { presentation_kind: "generic" }),
+        ]),
+      ).toEqual([]);
+    }
     render(
       <TurnProducedOutputs
         calls={[
-          call(tool, presented, { id: "a" }),
-          call(tool, presented, { id: "b" }),
+          call(tool, presented, { id: "a", presentation_kind }),
+          call(tool, presented, { id: "b", presentation_kind }),
           call("present_file", "No file exists at that path.", { id: "c" }),
         ]}
       />,
