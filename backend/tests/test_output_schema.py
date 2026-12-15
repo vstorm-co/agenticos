@@ -66,6 +66,18 @@ _NARROWED = {
         },
         [RelaxedKeyword("", "unevaluatedProperties")],
     ),
+    "dropped-pattern-beside-unevaluated": (
+        {
+            "type": "object",
+            "properties": {"id": {"type": "string"}},
+            "patternProperties": {"^(?=x)": {"type": "string"}},
+            "unevaluatedProperties": False,
+        },
+        [
+            RelaxedKeyword("/patternProperties/^(?=x)", "patternProperties"),
+            RelaxedKeyword("", "unevaluatedProperties"),
+        ],
+    ),
     "pattern-property-name": (
         {
             "type": "object",
@@ -301,6 +313,14 @@ class TestAStoredSchemaTheValidatorCannotTake:
         assert list(dropped) == relaxed
         assert json.dumps(schema) == stored
         StructuredDict(runnable, validate=True)
+
+    def test_dropping_a_pattern_never_refuses_a_name_it_allowed(self):
+        schema = _NARROWED["dropped-pattern-beside-unevaluated"][0]
+        runnable, _ = runnable_output_schema(schema)
+
+        answer = TypeAdapter(StructuredDict(runnable, validate=True))
+
+        assert answer.validate_python({"id": "a", "xray": "b"}) == {"id": "a", "xray": "b"}
 
     @pytest.mark.parametrize(("schema", "relaxed"), _NARROWED.values(), ids=_NARROWED.keys())
     def test_publishing_refuses_it_on_the_answer_format_field(self, schema, relaxed):

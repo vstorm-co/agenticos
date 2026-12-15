@@ -134,7 +134,10 @@ def _relax(schema: dict[str, Any]) -> tuple[RelaxedKeyword, ...]:
         if path and "$schema" in node:
             del node["$schema"]
             relaxed.append(RelaxedKeyword(path, "$schema"))
-    if any("patternProperties" in node for node, _ in nodes):
+    dropped_pattern = any(keyword.keyword == "patternProperties" for keyword in relaxed)
+    if dropped_pattern or any("patternProperties" in node for node, _ in nodes):
+        # Refused beside `patternProperties`; and after a dropped pattern it would
+        # refuse names that pattern allowed.
         for node, path in nodes:
             if "unevaluatedProperties" in node:
                 del node["unevaluatedProperties"]
