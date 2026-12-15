@@ -4213,6 +4213,7 @@
       "spendCouldNotBeRead": "Nie udało się odczytać wydatków",
       "spendFacet": "Podziel wydatki według",
       "organizationSpendIncludes": "Uwzględnia koszty indeksowania i workflow.",
+      "retainedMonthlySpend": "Kwota obejmuje {amount} za usunięte uruchomienia z całych miesięcy. Koszt wybranego okresu może być niższy.",
       "spendWindow": "Wydatki",
       "started": "Rozpoczęto",
       "status": "Status",

@@ -1864,8 +1864,9 @@ class TestSpendReporting:
             ),
         ):
             until = since.replace(day=5)
-            total = await AgentRunnerService(db).window_spend(ctx, since=since, until=until)
-        assert total == Decimal("13.9")
+            window = await AgentRunnerService(db).window_spend(ctx, since=since, until=until)
+        assert window.total == Decimal("13.9")
+        assert window.retained == Decimal("1")
         ingestion.assert_awaited_once_with(
             db, organization_id=ctx.organization_id, since=since, until=until
         )

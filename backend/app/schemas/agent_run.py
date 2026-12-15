@@ -733,6 +733,10 @@ class CostSummary(BaseSchema):
     window_cost_usd: Decimal = Field(
         description="Organization spend in the selected window, including ingestion, direct workflow charges and retained costs from deleted runs."
     )
+    window_retained_usd: Decimal = Field(
+        description="Part of window_cost_usd retained by month after run deletion. "
+        "A partial month includes all retained charges for that month and can overstate the total."
+    )
     month_to_date_usd: Decimal
     partial_run_count: int = Field(
         default=0,

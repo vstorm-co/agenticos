@@ -327,6 +327,29 @@ describe("the agent facet, which is the tab's opening view", () => {
 });
 
 describe("the window these figures cover", () => {
+  it("explains monthly retained charges in a shorter window", async () => {
+    serve({ window_cost_usd: "9.80", window_retained_usd: "3.75" });
+    render(<SpendTab period={PERIOD} />, { wrapper });
+    expect(await screen.findByText("≈ $9.80")).toBeVisible();
+    expect(screen.getByText(/\$3.75 for deleted runs/)).toBeVisible();
+  });
+
+  it.each<[string | null, string]>([
+    [null, "$9.80"],
+    ["2026-07-31T23:59:59.999Z", "$9.80"],
+    ["2026-08-01T00:00:00Z", "$9.80"],
+    ["2026-07-05T00:00:00Z", "≈ $9.80"],
+  ])("checks the end of the month for retained costs through %s", async (end, label) => {
+    serve({
+      window_cost_usd: "9.80",
+      window_retained_usd: "3.75",
+      from_date: "2026-07-01T00:00:00Z",
+      to_date: end,
+    });
+    render(<SpendTab period={PERIOD} />, { wrapper });
+    expect(await screen.findByText(label)).toBeVisible();
+  });
+
   it("uses the organization total for the period and agent spend for the average", async () => {
     serve({ window_cost_usd: "9.80", by_agent: [agentRow()] });
     render(<SpendTab period={PERIOD} />, { wrapper });

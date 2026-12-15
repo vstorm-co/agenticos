@@ -9226,6 +9226,7 @@
       "spendCouldNotBeRead": "Não foi possível ler os gastos",
       "spendFacet": "Filtrar gastos por",
       "organizationSpendIncludes": "Inclui custos de indexação e workflows.",
+      "retainedMonthlySpend": "Inclui {amount} de execuções excluídas em meses inteiros. O período escolhido pode custar menos.",
       "spendWindow": "Gastos",
       "started": "Iniciada",
       "status": "Status",

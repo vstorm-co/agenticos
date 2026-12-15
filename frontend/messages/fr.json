@@ -8886,6 +8886,7 @@
       "spendCouldNotBeRead": "Les dépenses n’ont pas pu être lues",
       "spendFacet": "Répartir les dépenses par",
       "organizationSpendIncludes": "Inclut les frais d’indexation et des workflows.",
+      "retainedMonthlySpend": "Inclut {amount} pour les exécutions supprimées sur des mois entiers. Le coût de la période peut être inférieur.",
       "spendWindow": "Dépense",
       "started": "Démarré",
       "status": "Statut",

@@ -9084,6 +9084,7 @@
       "spendCouldNotBeRead": "Витрати неможливо прочитати",
       "spendFacet": "Клейкі витрати",
       "organizationSpendIncludes": "Включає витрати на індексацію та робочі процеси.",
+      "retainedMonthlySpend": "Включає {amount} за видалені запуски за повні місяці. Вартість вибраного періоду може бути нижчою.",
       "spendWindow": "Витрати",
       "started": "Почато",
       "status": "Стан",

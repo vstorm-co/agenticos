@@ -607,6 +607,8 @@ export interface CostSummary {
   month_to_date_usd: string;
   /** Organization ledger total. Older servers only expose the per-agent rows. */
   window_cost_usd?: string;
+  /** Included in the total at calendar-month granularity after retention. */
+  window_retained_usd?: string;
   /**
    * How many of the window's runs ran on a model with no price. The breakdowns
    * are a floor by exactly this many, and the Spend tab says so once at the top.

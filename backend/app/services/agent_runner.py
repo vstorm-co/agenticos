@@ -515,10 +515,12 @@ from app.services.skill_workspace import SKILLS_ROOT, MaterialisedSkills, collec
 from app.services.skill_workspace import materialise as materialise_skills
 from app.services.skills import SkillService
 from app.services.spend import (
+    OrganizationSpend,
     budget_window,
     hour_start,
     month_start,
     organization_monthly_spend,
+    organization_spend_breakdown,
     organization_spend_since,
 )
 from app.services.text_to_speech_settings import TextToSpeechSettingsService
@@ -11488,9 +11490,14 @@ class AgentRunnerService:
 
     async def window_spend(
         self, ctx: AuthContext, *, since: datetime, until: datetime | None
-    ) -> Decimal:
-        """Use the same organization ledger as the monthly cap for the selected period."""
-        return await organization_spend_since(self.db, ctx.organization_id, since, until=until)
+    ) -> OrganizationSpend:
+        """Use UTC month boundaries for charges retained after run deletion."""
+        return await organization_spend_breakdown(
+            self.db,
+            ctx.organization_id,
+            since.astimezone(UTC) if since.tzinfo else since.replace(tzinfo=UTC),
+            until=until,
+        )
 
     async def monthly_spend(self, ctx: AuthContext, *, agent_id: UUID | None = None) -> Decimal:
         """Spend so far this calendar month, for the org or one agent.

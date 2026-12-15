@@ -27,7 +27,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
-- Activity includes indexing, direct workflow charges and retained costs from deleted runs in the selected period. The per-run average still covers agent runs alone.
+- Activity includes indexing, direct workflow charges and retained costs from deleted runs in the selected period. Activity marks estimates for partial months when deleted runs contribute monthly totals. The per-run average still covers agent runs alone.
 
 ## [1.123.2] - 2026-12-15
 

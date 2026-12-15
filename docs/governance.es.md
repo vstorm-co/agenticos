@@ -1,5 +1,5 @@
 ---
-source_sha: "0f44ccca0aa4"
+source_sha: "2ecdbd42386a"
 ---
 
 # Governance { #governance }
@@ -1170,6 +1170,8 @@ pertenece a ese y no a una tabla de runs hecha a medida.
 ### Qué muestra la pantalla de coste { #what-the-cost-screen-shows }
 
 El gasto del periodo seleccionado procede de `window_cost_usd`. Incluye las ejecuciones de agentes, la indexación, los costes directos de los workflows y los costes conservados tras eliminar ejecuciones. La media por ejecución y los desgloses solo incluyen ejecuciones de agentes. El total ya incluye los resúmenes cobrados en esas ejecuciones.
+
+El campo `window_retained_usd` indica el coste de las ejecuciones eliminadas. Tras la eliminación solo quedan totales mensuales. Para meses parciales, Actividad marca el total con ≈ y muestra la parte que procede de esos totales mensuales. El coste real puede ser menor.
 
 `GET /spend` toma su ventana de dos maneras, porque la página pide las dos: `days`
 para los preajustes de _últimos N días_, y `from`/`to` para _este mes_, _el mes

@@ -13,6 +13,7 @@ import { WorkflowApprovalsCard } from "@/components/runs/workflow-approvals-card
 import { RunDetailPanel } from "@/components/runs/run-detail-panel";
 import { RagActivityTab } from "@/components/runs/rag-activity-tab";
 import { RunHistoryTab } from "@/components/runs/run-history-tab";
+import { hasPartialMonthSpend } from "@/lib/spend-series";
 import { SpendTab } from "@/components/runs/spend-tab";
 import { ErrorState, LoadingState } from "@/components/states";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui";
@@ -278,7 +279,12 @@ export default function RunsPage() {
               <TabsTrigger value="spend" data-tour="activity-tab-spend">
                 <Wallet className="size-4 shrink-0" aria-hidden />
                 {t("spend")}
-                {spent > 0 && <TabCount>{money.format(spent, locale)}</TabCount>}
+                {spent > 0 && (
+                  <TabCount>
+                    {spend && hasPartialMonthSpend(spend) ? "≈ " : ""}
+                    {money.format(spent, locale)}
+                  </TabCount>
+                )}
               </TabsTrigger>
             </TabsList>
 

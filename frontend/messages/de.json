@@ -8512,6 +8512,7 @@
       "spendCouldNotBeRead": "Die Ausgaben konnten nicht gelesen werden",
       "spendFacet": "Ausgaben aufschlüsseln nach",
       "organizationSpendIncludes": "Enthält Kosten für Indexierung und Workflows.",
+      "retainedMonthlySpend": "Enthält {amount} für gelöschte Läufe aus ganzen Monaten. Der gewählte Zeitraum kann weniger kosten.",
       "spendWindow": "Ausgaben",
       "started": "Gestartet",
       "status": "Status",

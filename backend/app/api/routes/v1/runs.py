@@ -870,13 +870,15 @@ async def get_spend(
     """
     since = from_date if from_date is not None else datetime.now(UTC) - timedelta(days=days)
     agents = await service.spend_by_agent(ctx, since=since, until=to_date)
+    window = await service.window_spend(ctx, since=since, until=to_date)
     return CostSummary(
         # Null once a range is explicit: "30 days" beside a `from`/`to` that says
         # otherwise is a second answer to a question already answered.
         period_days=None if from_date is not None else days,
         from_date=since,
         to_date=to_date,
-        window_cost_usd=await service.window_spend(ctx, since=since, until=to_date),
+        window_cost_usd=window.total,
+        window_retained_usd=window.retained,
         month_to_date_usd=await service.monthly_spend(ctx),
         # How much of everything below is a fact. Summed from the per-agent rows
         # rather than queried again, so this figure and `by_agent` cannot
