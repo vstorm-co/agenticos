@@ -26,11 +26,16 @@ from uuid import uuid4
 import anyio
 import httpx
 import pytest
+from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from pydantic import SecretStr, ValidationError
-from pydantic_ai import BinaryContent
+from pydantic_ai import Agent, BinaryContent
 from pydantic_ai._run_context import RunContext
 from pydantic_ai.messages import ModelMessage, ModelRequest, ModelResponse, ToolCallPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
+from pydantic_ai.models.instrumented import InstrumentationSettings
+from pydantic_ai.models.test import TestModel
 from pydantic_ai.usage import RunUsage
 
 from app.agents.audience import RunAudience
@@ -2602,6 +2607,60 @@ class TestAFasterModelForEachStep:
     def test_the_step_model_is_an_advanced_choice_of_profile(self):
         field = WebBrowserConfig.model_json_schema()["properties"]["step_model_profile_id"]
         assert (field["x-widget"], field["x-advanced"]) == ("model-profile", True)
+
+
+class TestABrowseStepIsTracedTheWayItsRunIs:
+    """The step agent is an `Agent` of its own. Global instrumentation is on in a
+    deployment, content included, so the step takes the host's policy or leaks."""
+
+    @staticmethod
+    def _exporter() -> tuple[InMemorySpanExporter, TracerProvider]:
+        exporter = InMemorySpanExporter()
+        provider = TracerProvider()
+        provider.add_span_processor(SimpleSpanProcessor(exporter))
+        return exporter, provider
+
+    @pytest.mark.security
+    @pytest.mark.parametrize("include_content", [False, True], ids=["content-none", "content-on"])
+    async def test_a_browse_step_goes_to_the_agents_project_under_its_content_mode(
+        self, include_content: bool
+    ):
+        global_spans, global_provider = self._exporter()
+        host_spans, host_provider = self._exporter()
+        host = Agent(TestModel())
+        host.instrument = InstrumentationSettings(
+            tracer_provider=host_provider, include_content=include_content
+        )
+        page = _FakePage(_snapshot(_element(0), text="PRIVATE-PAGE-TEXT"))
+        toolset = build_toolset(
+            cdp_url="http://browser:9222",
+            page_policy=PagePolicy(allowed_domains=None, candidate_cap=60, preview_width=1024),
+            loop_policy=_policy(),
+            page_factory=_Opener(page),
+        )
+        ctx = RunContext(
+            deps=AgentDeps(),
+            model=_browsing_model(DONE_ARGS),
+            usage=RunUsage(),
+            tool_call_id="call-42",
+            agent=host,
+        )
+        before = Agent._instrument_default
+        Agent.instrument_all(InstrumentationSettings(tracer_provider=global_provider))
+        try:
+            tools = await toolset.get_tools(ctx)
+            args = {"task": "find the PRIVATE-GOAL", "start_url": "https://example.test/"}
+            await toolset.call_tool("browse_web", args, ctx, tools["browse_web"])
+        finally:
+            Agent.instrument_all(before)
+
+        recorded = json.dumps(
+            [dict(span.attributes or {}) for span in host_spans.get_finished_spans()], default=str
+        )
+        assert global_spans.get_finished_spans() == ()
+        assert host_spans.get_finished_spans()
+        assert ("PRIVATE-GOAL" in recorded) is include_content
+        assert ("PRIVATE-PAGE-TEXT" in recorded) is include_content
 
 
 class TestAPlanIsWhatThePageShowed:
