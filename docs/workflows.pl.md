@@ -1,5 +1,5 @@
 ---
-source_sha: "bbc5445af8ab"
+source_sha: "edc628f87544"
 ---
 
 # Workflows { #workflows }
@@ -402,13 +402,13 @@ U wyłączonego kroku, połączonego czy nie, nie sprawdza się wejść ani usta
 czyta ani jednych, ani drugich. Ponowne włączenie to zmiana do opublikowania, a
 publikacja sprawdza je wtedy.
 
-Wyłączony krok bez żadnego połączenia jest odstawiony: może stać obok workflow albo
-wewnątrz pętli - na przykład **Combine lists** z danymi testowymi - bez osiągalności.
-Przebieg go pomija i nie wlicza go do limitu kroków runu. Gdy połączysz go z
-czymkolwiek, znowu musi być osiągalny. Odstawić można każdy krok,
-także taki, który decyduje o drodze, jak **If**: bez połączeń nie ma między czym
-wybierać. Zawsze włączone zostają tylko trigger oraz **Loop item** i **Loop result**
-pętli.
+Możesz odłożyć pojedynczy krok lub grupę kroków, również wewnątrz pętli.
+Wyłącz wszystkie kroki w grupie i odłącz ją od aktywnych kroków. Zachowasz
+połączenia wewnątrz grupy i zapisane powiązania. **Test draft** i uruchomienia
+opublikowanego workflow pominą te kroki, w tym **If** i **Combine lists**.
+Nie wliczają się one do limitu kroków. Po podłączeniu grupy do aktywnego kroku
+musi do niej znów prowadzić ścieżka od wyzwalacza. Wyzwalacze, **Loop item**
+i **Loop result** muszą być zawsze włączone.
 
 
 Wyłączony krok może zachować politykę błędów i powiązania z plikami lub tabelami, nawet gdy zasób nie jest już dostępny. Nie odczytuje ich; po ponownym włączeniu zostaną sprawdzone. Odstawiony krok pojawia się jako **Wyłączony** na karcie kroków przebiegu, bez rekordu wykonania. Przed użyciem **Test step** połącz go z wyzwalaczem.

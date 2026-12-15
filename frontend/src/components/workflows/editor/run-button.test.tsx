@@ -2,7 +2,15 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { makeDefinition, port } from "@/components/workflows/validation/fixtures";
+import {
+  echo,
+  node,
+  nodeOutputBinding,
+  edge,
+  DEBUG_ECHO,
+  makeDefinition,
+  port,
+} from "@/components/workflows/validation/fixtures";
 import { ApiError } from "@/lib/api-error";
 import type { NodeInstance } from "@/lib/workflows/types";
 import { useWorkflowEditorStore } from "@/stores/workflow-editor-store";
@@ -70,6 +78,35 @@ describe("RunButton", () => {
     await userEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("textbox", { name: "Message" })).not.toBeInTheDocument();
     expect(mutate).not.toHaveBeenCalled();
+  });
+
+  it("runs the live path beside a disconnected chain of disabled steps", async () => {
+    seed();
+    const draft = store.getState().graph!;
+    const agent = { ...node("draft", "agent.run"), disabled: true };
+    const off = { ...echo("store"), disabled: true };
+    const active = echo("query");
+    const graph = {
+      ...draft,
+      nodes: [...draft.nodes, active, agent, off],
+      edges: [edge("first", "t", "out", "query", "in"), edge("old", "draft", "out", "store", "in")],
+      bindings: [nodeOutputBinding("store", "message", "draft", "out", ["obsolete"])],
+    };
+    store.getState().seedGraph(graph);
+    const catalog = [MANUAL, DEBUG_ECHO, makeDefinition({ id: "agent.run" })];
+    render(<RunButton workflowId="wf" catalog={catalog} onStarted={vi.fn()} />);
+    const button = screen.getByRole("button", { name: "Test draft" });
+    expect(button).toBeEnabled();
+    await userEvent.click(button);
+    expect(mutate).toHaveBeenCalledOnce();
+    expect(store.getState().graph?.bindings).toEqual(graph.bindings);
+    act(() =>
+      store.getState().seedGraph({
+        ...graph,
+        nodes: [...draft.nodes, active, agent, { ...off, disabled: false }],
+      }),
+    );
+    expect(button).toBeDisabled();
   });
 
   it("starts a test run of the draft at once, and on Ctrl or Cmd + Enter", async () => {

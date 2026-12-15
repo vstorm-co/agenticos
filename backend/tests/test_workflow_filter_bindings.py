@@ -104,6 +104,24 @@ def test_only_canonical_operands_on_existing_rows_are_allowed(field: str) -> Non
     )
 
 
+def test_only_enabled_record_reads_need_an_existing_filter_row() -> None:
+    graph = _graph()
+    trigger, query = graph.nodes
+    parked = query.model_copy(update={"id": uuid4(), "config": {}, "disabled": True})
+    stale = graph.bindings[0].model_copy(update={"target_node_id": parked.id})
+    graph = graph.model_copy(
+        update={"nodes": (trigger, parked, query), "bindings": (stale, *graph.bindings)}
+    )
+    definition = _registry.get(query.definition_id, 1)
+    definitions = {query.id: definition, parked.id: definition}
+    assert not validate._binding_target_field_problems(graph, definitions)
+    restored = parked.model_copy(update={"disabled": False})
+    active = graph.model_copy(update={"nodes": (trigger, restored, query)})
+    assert validate._binding_target_field_problems(active, definitions) == [
+        ("bindings.0", "Bind the value of an existing filter row")
+    ]
+
+
 def test_missing_source_and_missing_row_cannot_drop_a_filter() -> None:
     graph = _graph()
     node = graph.nodes[1]

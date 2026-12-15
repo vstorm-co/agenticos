@@ -167,7 +167,7 @@ def _reads_attachments(graph: WorkflowGraph, trigger_id: UUID) -> bool:
     """Whether some binding reads the trigger's `attachments`, or its whole output."""
     return any(
         ref.node_id == trigger_id and (not ref.field_path or ref.field_path[0] == "attachments")
-        for binding in graph.bindings
+        for _, binding in graph.active_bindings()
         for ref in output_refs(binding.source)
     )
 

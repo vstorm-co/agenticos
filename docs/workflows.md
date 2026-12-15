@@ -394,13 +394,13 @@ A step that is off, connected or not, is not checked for its inputs or its setti
 it reads neither. Switching it back on is a change to publish, and publishing checks
 them then.
 
-A step that is off with no connection at all is set aside: it can sit beside the
-workflow or inside a loop - a **Combine lists** holding test data, say - without
-being reachable. A run ignores it, and it does not count towards the run's step
-limit. Connect it to anything and it must be reachable again. Any step can be set
-aside, even one that decides the way, such as **If**: with no connection it has no
-way to choose. Only the trigger and a loop's **Loop item** and **Loop result**
-always stay on.
+You can set aside a single step or a group of steps, even inside a loop.
+Switch all of them off and disconnect the group from every active step.
+You can keep the connections within the group and any saved bindings.
+**Test draft** and published runs skip these steps, including **If** and
+**Combine lists**. They do not count toward the run's step limit. Once you
+connect the group to an active step, the steps must be reachable again.
+Triggers, **Loop item** and **Loop result** must always stay on.
 
 
 A switched-off step may keep its saved error policy and file or table bindings even when the resource is no longer accessible. It reads none of them; switching it back on checks them again. A step set aside appears as **Switched off** in the run's Steps tab without an execution row. Connect it to a trigger before using **Test step**.
