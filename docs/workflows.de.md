@@ -1,5 +1,5 @@
 ---
-source_sha: "5be05aeac405"
+source_sha: "f140c756af04"
 ---
 
 # Workflows { #workflows }
@@ -447,13 +447,14 @@ Bei einem abgeschalteten Schritt, verbunden oder nicht, werden weder Eingaben no
 Einstellungen geprüft: Er liest keine von beiden. Ihn wieder einzuschalten ist eine
 Änderung, die veröffentlicht werden muss, und die Veröffentlichung prüft sie dann.
 
-Ein abgeschalteter Schritt ganz ohne Verbindung ist beiseitegestellt: Er kann neben dem
-Workflow oder in einer Schleife stehen - etwa ein **Combine lists** mit Testdaten -,
-ohne erreichbar zu sein. Ein Run übergeht ihn, und er zählt nicht zum Schrittlimit des
-Runs. Wird er mit irgendetwas verbunden, muss er wieder erreichbar sein. Jeder Schritt
-lässt sich so beiseitestellen, auch einer, der den Weg
-entscheidet, etwa **If**: Ohne Verbindung hat er nichts zu wählen. Nur der Trigger
-sowie **Loop item** und **Loop result** einer Schleife bleiben immer eingeschaltet.
+Sie können einen Schritt oder eine Gruppe von Schritten auch in einer Schleife
+beiseitelegen. Schalten Sie alle Schritte der Gruppe aus und trennen Sie die
+Gruppe von allen aktiven Schritten. Interne Verbindungen und gespeicherte
+Bindungen können bleiben. **Test draft** und veröffentlichte Workflows überspringen
+diese Schritte, auch **If** und **Combine lists**. Sie zählen nicht zum
+Schrittlimit. Sobald Sie die Gruppe mit einem aktiven Schritt verbinden,
+müssen die Schritte wieder erreichbar sein. Trigger, **Loop item** und
+**Loop result** müssen immer eingeschaltet bleiben.
 
 
 Ein ausgeschalteter Schritt darf seine Fehlerstrategie und Datei- oder Tabellenbindungen behalten, auch wenn die Ressource nicht mehr zugänglich ist. Er liest nichts davon; beim erneuten Einschalten wird alles geprüft. Ein beiseitegelegter Schritt erscheint im Schritte-Tab als **Ausgeschaltet**, ohne Ausführungsdatensatz. Verbinden Sie ihn vor **Test step** mit einem Trigger.
@@ -476,10 +477,15 @@ connected yet**. Eine Tabelle zeigt ihre ersten 50 Zeilen, bis **Show more** den
 auslegt, und eine auf ihre Spaltenbreite gekürzte Zelle zeigt beim Überfahren den ganzen
 Wert.
 
-Eine Spalte oder ein Feld aus **Input** lässt sich auf einen Parameter ziehen, der es
-dann aus jenem Schritt liest, als wäre es unter **Data** gewählt - in Text als
-Platzhalter. Ein Feld, das nicht passt, wird mit Grund abgelehnt: ein Typ, den der
-Parameter nicht nimmt, oder ein Schritt, der nicht immer vor diesem läuft.
+In **Input** und **Output** kannst du ein Feld ziehen oder über die Schaltfläche
+daneben einen Verweis wie `{{Manual trigger.payload.thread_id}}` kopieren. Füge
+ihn in einen passenden Parameter ein, etwa den Wert eines `eq`-Filters. Der
+Schritt liest bei jedem Lauf den aktuellen Wert. Du kannst **Output** in einem
+späteren Schritt verwenden. Ein Schritt kann sein eigenes Ergebnis nicht lesen.
+Kopiere oder ziehe in einer Liste die gewünschte Zelle.
+`{{Lookup.records.1.fields.name}}` liest die zweite Zeile in der aktuellen
+Reihenfolge. Fehlt die Zeile, ist der Wert `null`. Ein Pflichtfeld kann ihn
+ablehnen.
 
 Innerhalb eines Werts ohne festgelegte Form, etwa den `values` einer Zuordnung oder dem
 `payload` eines Triggers, gilt der Typ, den der Lauf zeigte. **Data** bietet solche Werte

@@ -1,4 +1,5 @@
 import { act, createEvent, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { useState } from "react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
@@ -1100,4 +1101,34 @@ it("lists a folder beside the tree once the top of the project's files is clicke
   if (!brief) throw new Error("Missing file tile");
   await userEvent.click(brief);
   expect(screen.queryByRole("button", { name: "Project files", current: "location" })).toBeNull();
+});
+
+it("keeps project uploads closed by default and respects folder choices across tab switches", async () => {
+  function Project({ filesTab }: { filesTab: boolean }) {
+    const folders = useState<Set<string> | null>(null);
+    return filesTab ? (
+      <FileExplorer
+        source={{ kind: "project", id: "p-1" }}
+        folders={folders}
+        files={listing([file("uploads/image.png"), file("docs/uploads/guide.md")])}
+        isLoading={false}
+        error={null}
+      />
+    ) : null;
+  }
+  const view = render(<Project filesTab />);
+  const switchTabs = () => {
+    view.rerender(<Project filesTab={false} />);
+    view.rerender(<Project filesTab />);
+  };
+  expect(screen.queryByText("image.png")).toBeNull();
+  expect(screen.getByText("guide.md")).toBeVisible();
+  await userEvent.click(screen.getAllByText("uploads").at(-1)!);
+  switchTabs();
+  expect(screen.getByText("image.png")).toBeVisible();
+  await userEvent.click(screen.getAllByText("uploads").at(-1)!);
+  await userEvent.click(screen.getByText("docs"));
+  switchTabs();
+  expect(screen.queryByText("image.png")).toBeNull();
+  expect(screen.queryByText("guide.md")).toBeNull();
 });

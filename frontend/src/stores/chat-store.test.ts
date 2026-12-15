@@ -717,3 +717,21 @@ it("uses authoritative saved question corrections while keeping receipts scoped 
   ]);
   expect(store().messages[0]?.toolCalls?.[0]?.result).toBe("{}");
 });
+
+it("keeps witnessed outcomes through a partial reread without restoring omitted output", () => {
+  const done = toolCall({ status: "completed", result: "live" });
+  const pending = toolCall({ status: "unfinished" });
+  store().addMessage(message({ toolCalls: [done] }));
+  store().rereadMessages([
+    message({
+      toolCalls: [pending, { ...pending, id: "different" }],
+      parts: [{ type: "tool", id: "part", toolCall: pending }],
+    }),
+  ]);
+  const saved = store().messages[0];
+  expect(saved?.toolCalls?.map((call) => call.status)).toEqual(["completed", "unfinished"]);
+  expect(saved?.parts?.[0]?.toolCall?.status).toBe("completed");
+  expect(saved?.toolCalls?.[0]?.result).toBeUndefined();
+  store().rereadMessages([message({ toolCalls: [toolCall({ status: "error" })] })]);
+  expect(store().messages[0]?.toolCalls?.[0]?.status).toBe("error");
+});

@@ -50,6 +50,13 @@ def output_failure(cause: BaseException | None) -> str | None:
     return f"The model did not give its answer in the form asked for after {OUTPUT_RETRIES} retries"
 
 
+# Stored on `agent_runs.error` and rendered in run history, so it is a
+# controlled sentence about the run, never anything a process wrote on the way
+# down (the log carries nothing extra either - the process that knew more died).
+REAPED_ERROR = (
+    "The process running this run died before recording an outcome; ended by the stale-run sweep."
+)
+
 CONTENT_FILTER_SUMMARY = (
     "The model provider blocked this response with its content filter. "
     "The run stopped without a final answer."
@@ -63,6 +70,8 @@ def stored_failure_summary(error: str | None) -> str | None:
     stored messages may predate redaction; shared transcripts get a generic
     failure state rather than copying an unknown error into another audience.
     """
+    if error == REAPED_ERROR:
+        return "The server lost contact with the running agent before it recorded an outcome. Check for changes before retrying."
     if error == CONTENT_FILTER_SUMMARY or (
         error is not None and error.startswith("The run did not finish (ContentFilterError) -")
     ):

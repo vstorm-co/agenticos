@@ -1,6 +1,9 @@
 """A workflow host call is a durable yield, not an in-process Python callback."""
 
+import base64
+import hashlib
 import shutil
+import zlib
 from functools import partial
 from unittest.mock import AsyncMock, Mock, patch
 from uuid import uuid4
@@ -162,6 +165,103 @@ async def test_overlarge_snapshot_stops_before_dispatch(monkeypatch):
     result = await segment("echo()")
     assert isinstance(result, Failed)
     assert result.error.code == "PYTHON_CHECKPOINT_TOO_LARGE"
+
+
+async def test_compressed_call_keeps_resolved_tool_arguments():
+    config = PythonActionsConfig(
+        code="page = 'row' * 200000\nmcp__tools__echo(message=page[:3])",
+        resolved_tools={
+            "mcp__tools__echo": {
+                "type": "mcp.call",
+                "config": {"connection_id": str(uuid4()), "tool": "echo"},
+            }
+        },
+    )
+    with patch.object(
+        context, "current", return_value=Mock(node_run_id=uuid4(), script_resume=None)
+    ):
+        call = await _handler.handle(config, PythonSimpleInput(args={}))
+    assert isinstance(call, ScriptActionRequest)
+    assert ":z1:" in call.checkpoint
+    assert call.inputs == {"arguments": {"message": "row"}}
+
+
+async def test_next_page_restores_a_large_live_page_once():
+    code = """
+page = echo(skip=0)
+first = page['records'][0]['fields']['body']
+page = echo(skip=len(page['records']))
+[first[-5:], page['records'][0]['fields']['body']]
+"""
+    first = await segment(code)
+    assert isinstance(first, ScriptActionRequest)
+    assert first.inputs == {"skip": 0}
+    records = [{"fields": {"body": "sample message " * 480 + str(i)}} for i in range(100)]
+    second = await segment(
+        code,
+        resume=ScriptResume(
+            checkpoint=first.checkpoint,
+            index=0,
+            alias="echo",
+            stdout="",
+            output={"records": records},
+        ),
+    )
+    assert isinstance(second, ScriptActionRequest)
+    assert second.inputs == {"skip": 100}
+    assert second.index == 1
+    assert ":z1:" in second.checkpoint
+    final = await segment(
+        code,
+        resume=ScriptResume(
+            checkpoint=second.checkpoint,
+            index=1,
+            alias="echo",
+            stdout="",
+            output={"records": [{"fields": {"body": "last"}}]},
+        ),
+    )
+    assert isinstance(final, Completed)
+    assert final.output.result == ["age 0", "last"]
+
+
+@pytest.mark.parametrize("damage", ["truncated", "trailing", "invalid", "overflow", "digest"])
+async def test_invalid_compressed_state_never_invokes_an_action(monkeypatch, damage: str):
+    raw = b"state" * 100
+    packed = zlib.compress(raw)
+    digest = hashlib.sha256(raw).hexdigest()
+    if damage == "truncated":
+        packed = packed[:-1]
+    elif damage == "trailing":
+        packed += b"extra"
+    elif damage == "invalid":
+        packed = b"broken"
+    elif damage == "overflow":
+        monkeypatch.setattr(_handler, "_MAX_RAW_SNAPSHOT", len(raw) - 1)
+    else:
+        digest = "0" * 64
+    checkpoint = f"{_handler._RUNTIME}:{digest}:z1:{base64.b64encode(packed).decode('ascii')}"
+    response = await segment(
+        "echo()",
+        resume=ScriptResume(checkpoint=checkpoint, index=0, alias="echo", stdout="", output={}),
+    )
+    assert isinstance(response, Failed)
+    assert response.error.code == "PYTHON_CHECKPOINT_INVALID"
+    assert not response.error.bypassable
+
+
+async def test_padding_does_not_allow_an_extra_stored_byte(monkeypatch):
+    monkeypatch.setattr(_handler, "_MAX_SNAPSHOT", 2)
+    with pytest.raises(ValueError, match="Oversized"):
+        _handler._decode("runtime:digest:YWJj")
+
+
+async def test_excessive_raw_state_fails_before_dispatch(monkeypatch):
+    monkeypatch.setattr(_handler, "_MAX_RAW_SNAPSHOT", 1)
+    result = await segment("echo()")
+    assert isinstance(result, Failed)
+    assert result.error.code == "PYTHON_CHECKPOINT_TOO_LARGE"
+    assert "page" in result.error.message
 
 
 async def test_no_script_fails_cleanly():

@@ -87,6 +87,7 @@ export interface ChatMessage {
   runWaitingFor?: "approval" | "answer";
   runStartedAt?: Date;
   runFailed?: boolean;
+  runStepNames?: string[];
   /** Safe run failure explanation, shown separately from the assistant's words. */
   runError?: string;
   /** Group ID for related messages in a multi-agent chain. */

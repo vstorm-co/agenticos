@@ -57,7 +57,7 @@ export function SettingsSaveBar({
           <div
             role="region"
             aria-label={t("unsaved")}
-            className="bg-card border-border pointer-events-auto flex max-w-4xl flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border px-4 py-3 shadow-lg"
+            className="bg-card border-border pointer-events-auto mx-auto flex w-full max-w-4xl flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border px-4 py-3 shadow-lg"
           >
             <p
               aria-hidden

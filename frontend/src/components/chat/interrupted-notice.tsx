@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Unplug } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -23,8 +24,8 @@ interface InterruptedNoticeProps {
    * saying something is and offers to ask again.
    */
   lost?: boolean;
-  /** Read the transcript again. The turn lands there, not on the socket. */
-  onRecheck?: () => void;
+  /** Recover the live stream and look for the persisted reply. */
+  onRecheck?: () => Promise<boolean | undefined>;
   /** Ask the unanswered question again. */
   onAskAgain?: () => void;
 }
@@ -81,11 +82,30 @@ export function InterruptedNotice({
             ? t("turnStillArriving")
             : t("turnLeftRunning")}
       </span>
-      {onRecheck && (
-        <button type="button" onClick={onRecheck} className="underline underline-offset-2">
-          {t("turnInterruptedRecheck")}
-        </button>
-      )}
+      {onRecheck && <Recheck check={onRecheck} />}
     </div>
+  );
+}
+
+function Recheck({ check }: { check: () => Promise<boolean | undefined> }) {
+  const t = useTranslations("chat");
+  const [status, setStatus] = useState<"idle" | "checking" | "checked" | "failed">("idle");
+  return (
+    <>
+      {status === "checked" && <span>{t("turnChecked")}</span>}
+      {status === "failed" && <span>{t("turnCheckFailed")}</span>}
+      <button
+        type="button"
+        disabled={status === "checking"}
+        onClick={async () => {
+          setStatus("checking");
+          const result = await check();
+          setStatus(result === undefined ? "idle" : result ? "checked" : "failed");
+        }}
+        className="underline underline-offset-2"
+      >
+        {status === "checking" ? t("loading") : t("turnInterruptedRecheck")}
+      </button>
+    </>
   );
 }

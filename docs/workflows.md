@@ -405,13 +405,13 @@ A step that is off, connected or not, is not checked for its inputs or its setti
 it reads neither. Switching it back on is a change to publish, and publishing checks
 them then.
 
-A step that is off with no connection at all is set aside: it can sit beside the
-workflow or inside a loop - a **Combine lists** holding test data, say - without
-being reachable. A run ignores it, and it does not count towards the run's step
-limit. Connect it to anything and it must be reachable again. Any step can be set
-aside, even one that decides the way, such as **If**: with no connection it has no
-way to choose. Only the trigger and a loop's **Loop item** and **Loop result**
-always stay on.
+You can set aside a single step or a group of steps, even inside a loop.
+Switch all of them off and disconnect the group from every active step.
+You can keep the connections within the group and any saved bindings.
+**Test draft** and published runs skip these steps, including **If** and
+**Combine lists**. They do not count toward the run's step limit. Once you
+connect the group to an active step, the steps must be reachable again.
+Triggers, **Loop item** and **Loop result** must always stay on.
 
 
 A switched-off step may keep its saved error policy and file or table bindings even when the resource is no longer accessible. It reads none of them; switching it back on checks them again. A step set aside appears as **Switched off** in the run's Steps tab without an execution row. Connect it to a trigger before using **Test step**.
@@ -432,10 +432,13 @@ can be dragged too; a step that nothing leads to says **Not connected yet**. A t
 shows its first 50 rows until **Show more** lays out the rest, and a cell cut to its
 column shows the whole value on hover.
 
-A column or a field of **Input** can be dragged onto a parameter, which then reads
-it from that step, as if it were picked from **Data** - into text, as a placeholder.
-A field that does not fit is refused with the reason: a type the parameter does not
-take, or a step that does not always run before this one.
+In **Input** and **Output**, drag a field or use its copy button to copy a
+reference such as `{{Manual trigger.payload.thread_id}}`. Paste it into a
+compatible parameter, such as the value of an `eq` filter. The step reads the
+current value on each run. You can use **Output** in a later step. A step
+cannot read its own result. In a list, copy or drag the cell you want.
+`{{Lookup.records.1.fields.name}}` reads the second row in the current order.
+If the row is missing, the value is null. A required field can reject it.
 
 Inside a free-form value,
 such as a mapping's `values` or a trigger's `payload`, the type is the one the run

@@ -21,6 +21,7 @@ from uuid import UUID
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.agents.failures import REAPED_ERROR
 from app.core.config import settings
 from app.db.models.eval_run import EvalRun
 from app.repositories import agent_run_repo, authoring_repo, eval_run_repo
@@ -30,13 +31,6 @@ from app.services.routine_health import RoutineHealthService
 from app.worker.jobs import RUN_EVAL, SettleLater
 
 logger = logging.getLogger(__name__)
-
-# Stored on `agent_runs.error` and rendered in run history, so it is a
-# controlled sentence about the run, never anything a process wrote on the way
-# down (the log carries nothing extra either - the process that knew more died).
-_REAPED_ERROR = (
-    "The process running this run died before recording an outcome; ended by the stale-run sweep."
-)
 
 _LOCK_NOT_AVAILABLE = "55P03"
 
@@ -100,7 +94,7 @@ class RunReaperService:
             self.db,
             older_than=now - timedelta(seconds=seconds),
             ended_at=now,
-            error=_REAPED_ERROR,
+            error=REAPED_ERROR,
         )
         for run in reaped:
             await RoutineHealthService(self.db).run_result(run)

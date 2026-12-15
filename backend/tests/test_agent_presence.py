@@ -224,6 +224,56 @@ async def test_turns_of_one_chat_are_that_chat_once(repos: SimpleNamespace) -> N
     ]
 
 
+@pytest.mark.parametrize(
+    ("latest", "unread", "expected"),
+    [
+        (RunStatus.RUNNING, False, "thinking"),
+        (RunStatus.AWAITING_APPROVAL, True, "waiting"),
+        (RunStatus.COMPLETED, True, "done"),
+        (RunStatus.COMPLETED, False, "idle"),
+        (RunStatus.FAILED, False, "stopped"),
+    ],
+)
+async def test_old_failure_cannot_resurface_after_a_new_turn_in_the_same_chat(
+    repos: SimpleNamespace, latest: RunStatus, unread: bool, expected: str
+) -> None:
+    agent = _agent("Writer")
+    _known(repos, agent)
+    chat = uuid4()
+    previous = _row(agent, RunStatus.FAILED, conversation_id=chat, age=timedelta(hours=1))
+    # A stale-run sweep may close the older turn after the new reply has been read.
+    previous.run.ended_at = NOW + timedelta(seconds=1)
+    current = _row(agent, latest, conversation_id=chat)
+    repos.rows = [current, previous]
+    repos.recent = [agent.id]
+    repos.unread = {chat} if unread else set()
+
+    (item,) = (await AgentPresenceService(AsyncMock()).for_person(_ctx())).items
+
+    assert item.state == expected
+    assert [run.run_id for run in item.runs] == ([] if expected == "idle" else [current.run.id])
+
+
+async def test_new_reply_only_supersedes_failures_for_that_agent_and_chat(
+    repos: SimpleNamespace,
+) -> None:
+    author, reviewer = _agent("Writer"), _agent("Reviewer")
+    _known(repos, author, reviewer)
+    chat, other = uuid4(), uuid4()
+    repos.rows = [
+        _row(author, RunStatus.COMPLETED, conversation_id=chat),
+        _row(reviewer, RunStatus.FAILED, conversation_id=chat),
+        _row(author, RunStatus.FAILED, conversation_id=other),
+    ]
+
+    result = await AgentPresenceService(AsyncMock()).for_person(_ctx())
+
+    assert {(item.agent_id, item.runs[0].conversation_id) for item in result.items} == {
+        (author.id, other),
+        (reviewer.id, chat),
+    }
+
+
 async def test_runs_with_no_chat_each_stand_for_themselves(repos: SimpleNamespace) -> None:
     agent = _agent("Scheduler")
     _known(repos, agent)

@@ -1,5 +1,5 @@
 ---
-source_sha: "5be05aeac405"
+source_sha: "f140c756af04"
 ---
 
 # Workflows { #workflows }
@@ -431,13 +431,14 @@ En un paso apagado, conectado o no, no se comprueban ni las entradas ni los ajus
 no lee ni unas ni otros. Volver a encenderlo es un cambio que hay que publicar, y la
 publicación los comprueba entonces.
 
-Un paso apagado sin ninguna conexión queda apartado: puede estar junto al workflow o
-dentro de un bucle - un **Combine lists** con datos de prueba, por ejemplo - sin ser
-alcanzable. Un run lo ignora y no cuenta para el límite de pasos del run. Si lo
-conectas a algo, vuelve a tener que ser alcanzable. Cualquier
-paso puede quedar apartado, incluso uno que decide el camino, como **If**: sin
-conexiones no tiene entre qué elegir. Solo el trigger y el **Loop item** y el
-**Loop result** de un bucle siguen siempre encendidos.
+Puedes apartar un paso o un grupo de pasos, incluso dentro de un bucle.
+Apaga todos los pasos del grupo y desconéctalo de los pasos activos.
+Puedes conservar las conexiones internas y los enlaces guardados.
+**Test draft** y las ejecuciones del workflow publicado omiten estos pasos,
+incluidos **If** y **Combine lists**. No cuentan para el límite de pasos.
+Al conectar el grupo a un paso activo, todos sus pasos deben volver a ser
+accesibles desde el disparador. Los disparadores, **Loop item** y
+**Loop result** deben permanecer activos.
 
 
 Un paso apagado puede conservar su política de errores y sus enlaces a archivos o tablas, aunque el recurso ya no sea accesible. No los lee; al volver a encenderlo se comprueban de nuevo. Un paso apartado aparece como **Apagado** en la pestaña de pasos del run, sin un registro de ejecución. Conéctalo a un trigger antes de usar **Test step**.
@@ -458,10 +459,14 @@ y también se pueden arrastrar; un paso al que nada lleva dice **Not connected y
 tabla muestra sus primeras 50 filas hasta que **Show more** despliega el resto, y una
 celda recortada a su columna muestra el valor entero al pasar el ratón.
 
-Una columna o un campo de **Input** se puede arrastrar sobre un parámetro, que entonces
-lo lee de ese paso, como si se hubiera elegido en **Data** - en un texto, como marcador.
-Un campo que no encaja se rechaza con el motivo: un tipo que el parámetro no acepta, o
-un paso que no siempre se ejecuta antes que este.
+En **Input** y **Output** puedes arrastrar un campo o usar el botón de copia
+para copiar una referencia como `{{Manual trigger.payload.thread_id}}`. Pégala
+en un parámetro compatible, como el valor de un filtro `eq`. El paso lee el
+valor actual en cada ejecución. Puedes usar **Output** en un paso posterior.
+Un paso no puede leer su propio resultado. En una lista, copia o arrastra
+la celda que quieras. `{{Lookup.records.1.fields.name}}` lee la segunda fila
+en el orden actual. Si falta la fila, el valor es `null`. Un campo obligatorio
+puede rechazarlo.
 
 Dentro de un valor sin forma
 declarada, como los `values` de un mapeo o el `payload` de un trigger, el tipo es el que

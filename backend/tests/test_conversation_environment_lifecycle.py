@@ -141,6 +141,8 @@ async def test_capacity_refuses_before_any_provider_job(case, monkeypatch):
     monkeypatch.setattr(lifecycle.environments, "active_count", AsyncMock(return_value=100))
     result = await case.service.ensure(case.ctx, case.row.conversation_id, "browser", case.request)
     assert result.id is None and result.refusal.code == "capacity_reached"
+    assert "browser and desktop" in result.refusal.message
+    assert f"({lifecycle.settings.CONVERSATION_ENVIRONMENTS_PER_USER})" in result.refusal.message
     lifecycle.enqueue.assert_not_awaited()
 
 

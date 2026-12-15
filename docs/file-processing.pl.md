@@ -1,5 +1,5 @@
 ---
-source_sha: "9b5328e2c2a3"
+source_sha: "fdb2f2890ba8"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -405,6 +405,8 @@ zadziałać w ogóle, bo wołała metodę `parse_async`, której binding nie def
 ### Limity rozmiaru { #size-limits }
 
 Podłączony kontener sandboxd przyjmuje pliki powyżej 100 MiB w częściach po 8 MiB. Zostaw kartę otwartą. Przeglądarka pokazuje postęp, a kontener udostępnia plik dopiero po odebraniu ostatniej części. Plik musi się zmieścić w pozostałym limicie projektu lub czatu. Jeśli nazwa jest zajęta, wybierz inną.
+
+Jeśli podczas przesyłania wygaśnie token dostępu, konsola odświeży sesję i jeden raz wyśle ponownie tylko odrzuconą część. Zamknięcie karty lub wylogowanie przerywa transfer.
 
 Na czacie projektu potwierdź udostępnienie pliku w projekcie. Na osobnym czacie najpierw rozpocznij rozmowę z własnym środowiskiem sandboxd. W szkicu wiadomości pojawi się ścieżka. Usunięcie ścieżki lub pliku w powłoce nie zwraca limitu czatu. Duże pliki przetwarzaj w kontenerze. Zwykłe załączniki, import do bazy wiedzy, podgląd i pobieranie mają osobne ograniczenia.
 

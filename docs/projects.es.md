@@ -2,7 +2,7 @@
 title: Proyectos
 seo_title: Proyectos - archivos e instrucciones compartidos
 description: Un proyecto da al trabajo en curso un contenedor de archivos y unas instrucciones que comparte cada chat iniciado en él, responda el agent que responda.
-source_sha: "78158e2f9558"
+source_sha: "76e3c655a748"
 ---
 
 # Proyectos { #projects }
@@ -139,11 +139,11 @@ propietario. Reiniciar el exportador invalida los handles NFS: la ejecución se 
 hasta recuperar explícitamente el sistema de archivos del sandbox, conservando su
 workspace propio sin sustituirlo silenciosamente por uno vacío.
 
-Para un escritorio de Computer use conservado por conversación en un workspace Docker
-privado con montaje, la interfaz recibe una ruta de entorno independiente e inmutable
-desde el primer uso. La primera herramienta real de archivos o ejecución del proyecto
-puede preparar el escritorio; ver el chat o iniciar un modelo no lo hace. `PROJECT_DIR`
-indica esa misma ruta antes de abrir una aplicación gráfica desde la shell.
+El agente puede listar, leer y escribir archivos compartidos del proyecto sin iniciar
+su escritorio. En un espacio privado de Docker que monta los archivos del proyecto
+y conserva el escritorio entre turnos, el primer comando en el espacio del agente
+puede preparar el escritorio. La terminal y las aplicaciones gráficas usan la misma
+ruta fija del proyecto en `PROJECT_DIR`.
 
 Terminar la ejecución revoca su concesión independiente, mientras un editor abierto en
 el escritorio activo puede seguir guardando mediante la ruta del entorno. Cada solicitud

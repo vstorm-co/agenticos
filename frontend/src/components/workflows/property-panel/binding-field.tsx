@@ -11,13 +11,14 @@ import { JsonProblemMessage } from "@/components/ui/json-problem-message";
 import { SchemaForm } from "@/components/agents/schema-form";
 import { availableSourceNodes, isDynamic } from "@/components/workflows/validation";
 import { carriesField, droppedField, observedFits } from "@/lib/workflows/field-drag";
+import { fieldPathText, parseFieldPath, parseTemplate } from "@/lib/workflows/template-text";
 import { plainType } from "@/lib/workflows/plain-types";
 import type { Binding, NodeCatalog, Uuid, WorkflowGraph } from "@/lib/workflows/types";
 
 import {
   bindingFor,
   candidateForBinding,
-  candidateForField,
+  referenceCandidate,
   isNodeOutput,
   literalBinding,
   literalValueOf,
@@ -64,6 +65,8 @@ export interface BindingFieldProps {
    * typed value; editing writes a binding, which takes its place.
    */
   configValue?: unknown;
+  /** A typed configuration control, e.g. a table column's option picker. */
+  literalControl?: React.ReactNode;
 }
 
 /**
@@ -96,6 +99,7 @@ export function BindingField({
   onUpsert,
   onRemove,
   configValue,
+  literalControl,
 }: BindingFieldProps) {
   const t = useTranslations("workflows");
   // A template or an imported graph may set the value in `config`; blank here,
@@ -112,8 +116,17 @@ export function BindingField({
   const own = unwrapOptional(schema);
   const names = useMemo(() => nodeNames(graph, catalog), [graph, catalog]);
   const candidates = useMemo(
-    () => sourceCandidates(graph, catalog, targetNodeId, schema),
-    [graph, catalog, targetNodeId, schema],
+    () =>
+      sourceCandidates(
+        graph,
+        catalog,
+        targetNodeId,
+        schema,
+        binding?.source.kind === "node_output"
+          ? { nodeId: binding.source.node_id, path: binding.source.field_path }
+          : undefined,
+      ),
+    [graph, catalog, targetNodeId, schema, binding],
   );
   const idPrefix = `bind-${targetField.replace(/[^a-zA-Z0-9]+/g, "-")}`;
 
@@ -130,15 +143,40 @@ export function BindingField({
   const [dropProblem, setDropProblem] = useState<string | null>(null);
   const reads = isNodeOutput(binding);
   const fileLiteral = literalValueOf(binding);
-  const textual = !reads && (takesText(schema) || binding?.source.kind === "template");
+  const textual =
+    !reads &&
+    ((literalControl === undefined && takesText(schema)) || binding?.source.kind === "template");
+  const resolve = (nodeId: Uuid, path: string[]) =>
+    referenceCandidate(candidates, graph, catalog, targetNodeId, schema, nodeId, path);
+  // A typed field consumes the whole value. Text templates keep their own
+  // cursor-aware editing, including mixed text and several placeholders.
+  const acceptReference = (text: string): boolean => {
+    if (disabled || textual || !/^\s*\{\{[^{}]*\}\}\s*$/.test(text)) return false;
+    const parsed = parseTemplate(text.trim(), names, (nodeId, path) => {
+      const match = resolve(nodeId, path);
+      return match
+        ? { kind: "node_output", node_id: nodeId, port: match.candidate.port, field_path: path }
+        : null;
+    });
+    if ("unknown" in parsed) {
+      setDropProblem(t("templateUnknown", { placeholder: parsed.unknown }));
+      return true;
+    }
+    const source = parsed.parts[0];
+    if (source && typeof source !== "string") {
+      setDropProblem(null);
+      onUpsert({ target_node_id: targetNodeId, target_field: targetField, source });
+    }
+    return true;
+  };
   const drop = (event: DragEvent) => {
     event.preventDefault();
     setDropping(false);
     // Text takes a dropped field as a placeholder instead (`TextValueField`).
-    if (textual) return;
+    if (disabled || textual) return;
     const field = droppedField(event);
     if (field === null) return;
-    const found = candidateForField(candidates, field.nodeId, field.path);
+    const found = resolve(field.nodeId, field.path);
     // A field inside a free-form value has no declared type: the run it came from
     // says what it holds.
     const fits =
@@ -239,20 +277,26 @@ export function BindingField({
               className="font-mono text-base md:text-xs"
               placeholder={t("bindingPathPlaceholder")}
               disabled={disabled}
-              defaultValue={current.extraPath.join(".")}
+              defaultValue={fieldPathText(current.extraPath)}
               onBlur={(event) =>
                 bindTo(
                   current.candidate,
-                  event.target.value
-                    .split(".")
+                  parseFieldPath(event.target.value)
                     .map((part) => part.trim())
-                    .filter((part) => part.length > 0),
+                    .filter(Boolean),
                 )
               }
             />
           </div>
         )}
         {error !== undefined && <p className="text-destructive text-xs">{error}</p>}
+      </div>
+    );
+  } else if (literalControl !== undefined && !textual) {
+    control = (
+      <div className="flex items-start gap-2">
+        <div className="min-w-0 flex-1">{literalControl}</div>
+        {!disabled && menu}
       </div>
     );
   } else if (own["x-workflow-file"] === true) {
@@ -362,6 +406,17 @@ export function BindingField({
       onDragOver={over}
       onDragLeave={() => setDropping(false)}
       onDrop={drop}
+      onPaste={(event) => {
+        if (acceptReference(event.clipboardData.getData("text/plain"))) event.preventDefault();
+      }}
+      onChangeCapture={(event) => {
+        if (
+          literalControl !== undefined &&
+          event.target instanceof HTMLInputElement &&
+          acceptReference(event.target.value)
+        )
+          event.stopPropagation();
+      }}
     >
       {control}
       {dropProblem !== null && <p className="text-destructive text-xs">{dropProblem}</p>}

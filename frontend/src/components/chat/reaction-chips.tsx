@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 
 import { avatarInitials, avatarPalette } from "@/lib/avatar-color";
+import { useAuthStore } from "@/stores";
 import { cn } from "@/lib/utils";
 import type { ReactionGroup } from "@/types";
 
@@ -27,6 +28,7 @@ interface ReactionChipsProps {
  */
 export function ReactionChips({ groups, onToggle, end = false, className }: ReactionChipsProps) {
   const t = useTranslations("chat.reactions");
+  const reader = useAuthStore((state) => state.user);
   if (groups.length === 0) return null;
   return (
     <div
@@ -35,6 +37,13 @@ export function ReactionChips({ groups, onToggle, end = false, className }: Reac
       aria-label={t("label")}
     >
       {groups.map((group) => {
+        // Groups carry display names only. Only a group marked mine can use my profile.
+        const mine =
+          group.mine && reader
+            ? group.count === 1
+              ? 0
+              : group.people.indexOf(reader.full_name || reader.email)
+            : -1;
         const names = group.people.join(", ");
         const label = t("chip", { emoji: group.emoji, count: group.count, names });
         return (
@@ -57,8 +66,16 @@ export function ReactionChips({ groups, onToggle, end = false, className }: Reac
             </span>
             {group.count <= FACES && group.people.length === group.count ? (
               <span aria-hidden className="flex -space-x-1">
-                {group.people.map((name) => (
-                  <Face key={name} name={name} />
+                {group.people.map((name, index) => (
+                  <Face
+                    key={index}
+                    name={name}
+                    palette={
+                      reader && index === mine
+                        ? avatarPalette(reader.id, reader.avatar_color)
+                        : avatarPalette(name)
+                    }
+                  />
                 ))}
               </span>
             ) : (
@@ -73,8 +90,7 @@ export function ReactionChips({ groups, onToggle, end = false, className }: Reac
   );
 }
 
-function Face({ name }: { name: string }) {
-  const palette = avatarPalette(name);
+function Face({ name, palette }: { name: string; palette: ReturnType<typeof avatarPalette> }) {
   return (
     <span
       className={cn(

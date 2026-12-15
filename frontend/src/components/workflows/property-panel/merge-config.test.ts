@@ -137,6 +137,18 @@ describe("fittingMergeConfig", () => {
     expect(fit(ifElse({ wait_for: "all" }))).toEqual({ wait_for: "one" });
   });
 
+  it("ignores a parked cycle when fitting a parallel merge", () => {
+    const g = split2();
+    const off = (id: string) => ({ ...echo(id), disabled: true });
+    expect(
+      fit({
+        ...g,
+        nodes: [...g.nodes, off("x"), off("y")],
+        edges: [...g.edges, edge("x1", "x", "out", "y", "in"), edge("y1", "y", "out", "x", "in")],
+      }),
+    ).toEqual(fit(g));
+  });
+
   it("leaves a merge that already fits", () => {
     const fitted = fit(split2()) as Record<string, unknown>;
     expect(fit(split2(fitted))).toBeNull();

@@ -461,6 +461,46 @@ describe("drift parity — graphs the backend refuses", () => {
     ]);
   });
 
+  it("ignores stale inputs to a bypassed step but still validates reads from it", () => {
+    const g = graph({
+      entry: "a",
+      nodes: [
+        echo("a"),
+        { ...node("b", "test.consumer_noreq"), disabled: true },
+        node("c", "test.consumer_noreq"),
+      ],
+      edges: [edge("ab", "a", "out", "b", "in"), edge("bc", "b", "out", "c", "in")],
+      bindings: [nodeOutputBinding("b", "message", "c", "out", ["old"])],
+    });
+    expect(codesOf(run(g))).toEqual([]);
+    const activeRead = nodeOutputBinding("c", "message", "b", "out", ["missing"]);
+    expect(codesOf(run({ ...g, bindings: [...g.bindings, activeRead] }))).toContain(
+      "binding-reads-switched-off",
+    );
+  });
+
+  it("keeps every disabled link feeding a live step in reachability checks", () => {
+    const g = graph({
+      entry: "a",
+      nodes: [
+        echo("a"),
+        { ...echo("b"), disabled: true },
+        { ...echo("c"), disabled: true },
+        echo("d"),
+      ],
+      edges: [
+        edge("bc", "b", "out", "c", "in"),
+        edge("cd", "c", "out", "d", "in"),
+        edge("ad", "a", "out", "d", "in"),
+      ],
+    });
+    expect(
+      run(g)
+        .filter((p) => p.code === "unreachable-node")
+        .map((p) => p.nodeId),
+    ).toEqual(["b", "c"]);
+  });
+
   it("rule 2 — a step switched off that feeds the line is still unreachable", () => {
     const g = graph({
       entry: "entry",
@@ -1220,6 +1260,21 @@ describe("binding-picker helpers", () => {
     expect(precede.get("a")).toEqual(new Set(["a"]));
     expect(precede.get("w")).toEqual(new Set(["w"]));
     expect(precede.get("s")).toEqual(new Set(["s"]));
+  });
+
+  it("a parked cycle does not hide active sources from the picker", () => {
+    const off = (id: string) => ({ ...node(id, "test.consumer_noreq"), disabled: true });
+    const g = graph({
+      entry: "a",
+      nodes: [echo("a"), node("c", "test.consumer_noreq"), off("x"), off("y")],
+      edges: [
+        edge("e", "a", "out", "c", "in"),
+        edge("x1", "x", "out", "y", "in"),
+        edge("y1", "y", "out", "x", "in"),
+      ],
+    });
+    expect(run(g)).toEqual([]);
+    expect(availableSourceNodes(g, CATALOG, "c")).toEqual(new Set(["a"]));
   });
 
   it("availableSourceNodes is what precedes the node, minus the node itself", () => {
