@@ -1,4 +1,4 @@
-<!-- source_sha: d4aa722c1242 -->
+<!-- source_sha: bc50e24ba45e -->
 
 <div align="center">
 
@@ -6,7 +6,7 @@
 
 <p>
   <b>AgenticOS to platforma open source do pracy z agentami AI w całej firmie.</b><br>
-  Uruchamiaj agentów na własnych serwerach. Na podstawie firmowych plików i danych z aplikacji sprawdzą faktury, napiszą odpowiedzi i przygotują oferty. Ty decydujesz, co wymaga zatwierdzenia.<br>
+  Uruchamiaj agentów na własnych serwerach. Ty decydujesz, z jakich narzędzi i plików może korzystać każdy agent i które działania wymagają akceptacji.<br>
   <sub>Apache-2.0 &middot; zbudowany na Pydantic AI</sub>
 </p>
 
@@ -64,7 +64,7 @@
 
 <a href="docs/assets/readme/highlight-hero.webp"><img src="docs/assets/readme/highlight-hero.webp" alt="Czat projektu w ciemnym motywie: wycena Sales Desk dla Aster Retail, odpowiedź Jona Lee z prośbą o cenę z rabatem 10%, sprawdzenie marży przez Finance Analyst i aplikacja Client quote od App Buildera." width="100%"></a>
 
-Czy możemy dać klientowi 10% rabatu? Na wspólnym czacie projektu jeden agent AI sprawdza marżę, członek zespołu zatwierdza warunki, a drugi agent buduje kalkulator ofert. W AgenticOS na własnych serwerach zespół może tworzyć i udostępniać agentów w przeglądarce, przeszukiwać firmowe dokumenty dzięki RAG i podłączać narzędzia przez MCP. Dla każdego agenta wybierasz model i ustalasz budżet. Działania sprawdzisz w dzienniku audytu. Agent może też zlecić programowanie narzędziom Claude Code lub Codex w ramach obecnej subskrypcji.
+W AgenticOS na własnych serwerach zespół może tworzyć i udostępniać agentów w przeglądarce, przeszukiwać firmowe dokumenty dzięki RAG i podłączać narzędzia przez MCP. Dla każdego agenta wybierasz model i ustalasz budżet. Działania sprawdzisz w dzienniku audytu. Agent może też zlecić programowanie narzędziom Claude Code lub Codex w ramach obecnej subskrypcji.
 
 **Pierwszy raz tutaj?** Przejdź przez [17-slajdowe wprowadzenie](https://vstorm-co.github.io/agenticos/presentation/) (po angielsku): problem, pomysł, produkt na prawdziwych ekranach, jego kontrole i ograniczenia oraz pierwsze kroki. Każdy ekran z bliska pokazuje [47-slajdowy przegląd produktu](https://vstorm-co.github.io/agenticos/presentation/tour/). Strzałki przełączają kroki w obu prezentacjach, `O` pokazuje listę slajdów.
 
@@ -105,7 +105,7 @@ Agent rysuje w trakcie pisania: diagram z Twoich dokumentów, kalkulator z suwak
 
 ### Napisz do agenta i wyjdź
 
-Poproś agenta o porównanie czterech dostawców i zamknij kartę. Agent pracuje w tle. Gdy tabela z cenami i linkami do źródeł trafi na czat, dostaniesz powiadomienie.
+Możesz zamknąć kartę, a agent będzie pracował w tle. Gdy wynik pojawi się na czacie, otrzymasz powiadomienie.
 
 <a href="docs/assets/readme/highlight-research.webp"><img src="docs/assets/readme/highlight-research.webp" alt="Porównanie czterech firm przewozowych dla ładunków masowych z Riverside od agenta Logistics: cena za tonę, minimalny ładunek, najwcześniejszy start i link do źródła w każdym wierszu." width="100%"></a>
 
@@ -129,7 +129,7 @@ Obserwuj w czacie, jak agent przegląda strony. Możesz przejąć przeglądarkę
 
 ### Buduj, wyposażaj i testuj w jednym oknie
 
-Przetestuj agenta na przykładowej fakturze. Zanim udostępnisz go zespołowi, sprawdź obliczenia i narzędzia, których użył.
+Przetestuj agenta, zanim udostępnisz go zespołowi. Sprawdź jego odpowiedź i narzędzia, których użył.
 
 <a href="docs/assets/readme/highlight-builder-test.webp"><img src="docs/assets/readme/highlight-builder-test.webp" alt="Finance Analyst sprawdza fakturę INV-0091 w panelu testu wersji roboczej: 48 łożysk po $125, dostawa $180, podatek 8% i suma $6,674.40." width="100%"></a>
 
@@ -172,7 +172,7 @@ AgenticOS jest serwerem MCP. Dodajesz go jednym poleceniem i logujesz się przez
 
 ## 📸 Zobacz, jak to działa
 
-Zobacz [aktualną galerię produktu](https://vstorm-co.github.io/agenticos/pl/screens/). Client quote poniżej to przygotowana App: suwak liczby miejsc, kwota miesięczna i przycisk, który prosi dział finansów o rabat 10%. Dane są fikcyjne.
+Zobacz [aktualną galerię produktu](https://vstorm-co.github.io/agenticos/pl/screens/). Przykładowa aplikacja poniżej korzysta z fikcyjnych danych.
 
 <a href="docs/assets/readme/highlight-quote.webp"><img src="docs/assets/readme/highlight-quote.webp" alt="Aplikacja Client quote: 160 miejsc na suwaku, $7,200 miesięcznie i przycisk Request 10% off." width="100%"></a>
 
