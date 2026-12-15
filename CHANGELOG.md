@@ -25,6 +25,19 @@ Two things are versioned separately from this file and worth knowing about:
   `content: none` setting. It was sent to the deployment's project with the
   browse goal and the page it read.
 
+### Security
+
+- FastMCP moves from 4.2.6 to 4.2.10, which fixes GHSA-53cj-f5h2-r9x2,
+  GHSA-97m6-p7v2-w9h7, GHSA-j4mm-jcg5-fw93, GHSA-8wrm-97hg-3347,
+  GHSA-6gh9-rqmj-453h, GHSA-g3qv-ccc3-7v63, GHSA-4wv4-fj64-gpmg,
+  GHSA-39xr-fv37-m88f, GHSA-cvh9-vvj6-7pf6, GHSA-6755-568w-5m9m and
+  GHSA-jqv4-p99g-86r2. None of them reaches AgenticOS. Its MCP server uses its
+  own OAuth provider and serves tools only. It runs inside the API app rather
+  than through `run()`, and every request to it carries a bearer token. It
+  connects to MCP servers over Streamable HTTP. It does not use OpenAPI tools,
+  proxies or mounted servers, MCP resources, per-user session state,
+  multi-round-trip requests or `fastmcp dev apps`.
+
 ## [1.124.0] - 2026-12-15
 
 ### Added
