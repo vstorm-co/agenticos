@@ -10,7 +10,7 @@ import { useTranslations } from "next-intl";
 
 import { Button, Popover, PopoverContent, PopoverTrigger } from "@/components/ui";
 import { StartRunDialog } from "@/components/workflows/runs/start-run-dialog";
-import { validateGraph, withTableDrift } from "@/components/workflows/validation";
+import { testProblems } from "@/components/workflows/validation";
 import { useWorkflowRuns } from "@/hooks";
 import { keptInput, holdsFileRef, triggerPin } from "@/lib/workflows/test-input";
 import {
@@ -72,17 +72,17 @@ export function RunButton({ workflowId, catalog, onStarted }: RunButtonProps) {
   const [pending, setPending] = useState<StartRequest | null>(null);
   const { start } = useWorkflowRuns(workflowId, asking, { startFeedback: "inline" });
 
-  const problems = useMemo(
-    () =>
-      graph === null
-        ? []
-        : withTableDrift(
-            validateGraph(graph, { items: catalog, total: catalog.length }, tw),
-            tableDrift,
-            tw,
-          ),
-    [graph, catalog, tw, tableDrift],
-  );
+  const problems = useMemo(() => {
+    if (graph === null) return [];
+    const index = { items: catalog, total: catalog.length };
+    const entries = entryNodes(graph);
+    if (!entries.length) return testProblems(graph, index, tableDrift, tw);
+    // Let authors choose a working trigger even while another branch is incomplete.
+    const all = entries.map((entry) =>
+      testProblems(entryGraph(graph, entry.id), index, tableDrift, tw),
+    );
+    return all.some((branch) => branch.length === 0) ? [] : all.flat();
+  }, [graph, catalog, tw, tableDrift]);
   const fields = declaredFields(graph);
   const inputSchema = declaredInputSchema(graph);
   const entries =

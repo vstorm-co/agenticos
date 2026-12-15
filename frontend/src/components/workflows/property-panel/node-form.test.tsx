@@ -464,6 +464,23 @@ describe("NodeForm sections", () => {
     expect(updateNodeConfig).toHaveBeenLastCalledWith("N", { condition: "item.ok" });
   });
 
+  it("writes a custom condition with the value root", () => {
+    const { updateNodeConfig } = renderForm({
+      definition: makeDefinition({
+        id: "logic.if",
+        config_schema: {
+          type: "object",
+          properties: { condition: { title: "Condition", type: "string", "x-condition": "value" } },
+          required: ["condition"],
+        },
+      }),
+      config: { condition: "length(value) + 1" },
+    });
+    fireEvent.change(screen.getByRole("textbox", { name: /^Condition/ }), {
+      target: { value: "length(value) + 2" },
+    });
+    expect(updateNodeConfig).toHaveBeenLastCalledWith("N", { condition: "length(value) + 2" });
+  });
   it("draws a merge's own panel in place of its raw config", () => {
     renderForm({
       definition: makeDefinition({ id: "logic.merge", kind: "control" }),
@@ -2207,6 +2224,28 @@ describe("a record filter's column", () => {
     expect(updateNodeConfig).toHaveBeenCalledWith("N", { table: tablePin, filters: [filter] });
   });
 
+  it("defaults to created time and stores the sortable column id", async () => {
+    const definition = makeDefinition({
+      id: "table.record.query",
+      config_schema: {
+        type: "object",
+        properties: { sort: { type: "object", properties: { by: { type: "string" } } } },
+      },
+    });
+    const { updateNodeConfig } = renderForm({
+      config: { table: tablePin, sort: { by: "" } },
+      definition,
+    });
+    const picker = screen.getByRole("combobox", { name: "Sort by" });
+    expect(picker).toHaveTextContent("Created");
+    await userEvent.click(picker);
+    await userEvent.click(screen.getByRole("option", { name: "Full name" }));
+    expect(updateNodeConfig).toHaveBeenCalledWith("N", {
+      table: tablePin,
+      sort: { by: "name-col" },
+    });
+  });
+
   it("drops the old binding when choosing a new column", async () => {
     const { removeBinding } = renderForm({
       config: { table: tablePin, filters: [{ column_id: "old", op: "eq" }] },
@@ -2476,7 +2515,7 @@ it("replaces legacy decision credentials with the selected decision model profil
 });
 
 it("opens a saved condition and retains it when switching to its expression with help", async () => {
-  renderForm({
+  const { updateNodeConfig } = renderForm({
     definition: makeDefinition({
       id: "data.filter",
       config_schema: {
@@ -2498,6 +2537,33 @@ it("opens a saved condition and retains it when switching to its expression with
   await userEvent.click(screen.getByRole("button", { name: "Write it as an expression" }));
   expect(screen.getByRole("textbox", { name: /^Condition/ })).toHaveValue("item.active");
   expect(screen.getByText("Keep only active rows.")).toBeVisible();
+  const input = screen.getByRole("textbox", { name: /^Condition/ });
+  fireEvent.change(input, { target: { value: "" } });
+  expect(updateNodeConfig).toHaveBeenLastCalledWith("N", {});
+});
+
+it.each(["source", "item"])("updates and clears an expression rooted at %s", (root) => {
+  const { updateNodeConfig } = renderForm({
+    definition: makeDefinition({
+      id: "data.map",
+      config_schema: {
+        type: "object",
+        properties: { path: { type: "string", title: "Path", "x-expression": root } },
+        required: ["path"],
+      },
+    }),
+    config: root === "item" ? { path: "item.value" } : {},
+    errors: new Map([["path", "Invalid path"]]),
+  });
+  const input = screen.getByRole("textbox", { name: "Path" });
+  expect(screen.getByText("Invalid path")).toBeVisible();
+  expect(input).toHaveValue(root === "item" ? "item.value" : "");
+  fireEvent.change(input, { target: { value: root + ".price * 2" } });
+  expect(updateNodeConfig).toHaveBeenLastCalledWith("N", { path: root + ".price * 2" });
+  if (root === "item") {
+    fireEvent.change(input, { target: { value: "" } });
+    expect(updateNodeConfig).toHaveBeenLastCalledWith("N", {});
+  }
 });
 
 it("explains the input contract of a workflow called by another workflow", () => {

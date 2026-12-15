@@ -1,5 +1,5 @@
 ---
-source_sha: "927faafdcf24"
+source_sha: "e4c2570c1374"
 ---
 
 # Conceptos { #concepts }
@@ -530,6 +530,15 @@ Una petición que **falló** es una entrada más de esa cascada, con streaming o
 él. Lleva la clase de la excepción y nunca su mensaje, ya que el SDK de un
 provider pone la URL que falla — y por tanto una clave en su query string — en
 esa cadena.
+
+Una respuesta cuyo stream **terminó antes del evento final del provider** se marca
+como `incomplete`. El run actúa sobre ella como si estuviera entera, y su estado
+dice completado, así que esta marca es donde se ve una respuesta cortada. Cada
+entrada indica además el paso de la petición al que respondió y qué intento fue.
+Cuando un fallback o un reintento probó el paso antes, la entrada enumera esos
+intentos — el modelo, si lanzó una excepción o su respuesta fue rechazada, y la
+clase de la excepción — y una respuesta que un intento posterior reemplazó se marca
+como `replaced`.
 
 ---
 

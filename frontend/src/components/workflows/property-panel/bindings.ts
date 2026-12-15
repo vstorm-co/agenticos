@@ -37,6 +37,8 @@ import {
   type WorkflowGraph,
 } from "@/lib/workflows/types";
 
+import { seenPaths } from "./output-sample";
+import type { StepData } from "@/lib/workflows/step-data";
 import { unwrapOptional, type Schema } from "./schema-model";
 
 /** The current binding on one field, or undefined when nothing targets it. */
@@ -137,7 +139,8 @@ export function outputFieldPaths(
   portId: string,
   prefix: readonly string[] = [],
 ): string[][] {
-  if (prefix.length >= MAX_FIELD_DEPTH) return [];
+  if (prefix.length >= 6 || prefix.filter((key) => key !== "0").length >= MAX_FIELD_DEPTH)
+    return [];
   return outputFieldNames(definition, portId, prefix).flatMap((name) => {
     const path = [...prefix, name];
     return [path, ...outputFieldPaths(definition, portId, path)];
@@ -161,6 +164,7 @@ export function sourceCandidates(
   targetSchema: Schema,
   /** A particular row can be referenced without enumerating every item in the picker. */
   indexed?: { nodeId: Uuid; path: string[] },
+  stepData?: Readonly<Record<Uuid, StepData>>,
 ): SourceCandidate[] {
   const available = availableSourceNodes(graph, catalog, targetNodeId);
   const definitions = resolveDefinitions(graph, catalog);
@@ -173,6 +177,18 @@ export function sourceCandidates(
     for (const port of definition.ports) {
       if (port.kind !== "output") continue;
       const paths = [[], ...outputFieldPaths(definition, port.id)];
+      const sample = node.pinned_output ?? stepData?.[node.id]?.output;
+      if (sample) {
+        const known = new Set(paths.map((path) => candidateKey(node.id, port.id, path)));
+        for (const { path } of seenPaths(sample)) {
+          if (
+            path.includes("0") &&
+            !known.has(candidateKey(node.id, port.id, path)) &&
+            isDynamic(resolveFieldType(definition, port.id, path))
+          )
+            paths.push(path);
+        }
+      }
       if (
         indexed?.nodeId === node.id &&
         indexed.path.some((part) => /^\d+$/.test(part)) &&

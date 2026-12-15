@@ -103,9 +103,13 @@ describe("a note on the canvas", () => {
     await userEvent.click(screen.getByRole("menuitem", { name: "Edit note" }));
     const field = screen.getByLabelText("Note");
     expect(field).toHaveFocus();
+    const card = field.closest("[data-note-id]");
+    expect(card).toHaveClass("ring-inset", "ring-2");
+    expect(field).toHaveClass("focus-visible:outline-none", "min-h-0", "max-h-none");
     fireEvent.change(field, { target: { value: "Changed" } });
     fireEvent.blur(field);
 
+    expect(card).not.toHaveClass("ring-inset");
     expect(stored()).toBe("Changed");
   });
 

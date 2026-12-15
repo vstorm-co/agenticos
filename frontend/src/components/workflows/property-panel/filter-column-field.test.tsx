@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 
-import { FilterColumnField } from "./filter-column-field";
+import { FilterColumnField, SortColumnField } from "./filter-column-field";
 
 const useWorkflowTableMock = vi.fn();
 
@@ -70,4 +70,37 @@ it.each([
 ])("keeps an unavailable saved column %s visible until replaced", (value, label) => {
   render(<FilterColumnField id="f" tableId="t1" value={value} onPick={vi.fn()} />);
   expect(screen.getByRole("combobox", { name: "Column" })).toHaveTextContent(label);
+});
+
+it.each(["c1", " email "])("shows the live column saved as %s", async (value) => {
+  const onChange = vi.fn();
+  render(<SortColumnField tableId="recipes" value={value} onChange={onChange} />);
+  const picker = screen.getByRole("combobox", { name: "Sort by" });
+  expect(picker).toHaveTextContent("Email");
+  await userEvent.click(picker);
+  expect(screen.queryByRole("option", { name: "Total" })).toBeNull();
+  expect(screen.queryByRole("option", { name: "Retired" })).toBeNull();
+  await userEvent.click(screen.getByRole("option", { name: "Last updated" }));
+  expect(onChange).toHaveBeenCalledWith("updated_at");
+});
+
+it("keeps a removed column visible with the server error until replaced", () => {
+  render(
+    <SortColumnField tableId="recipes" value="removed" onChange={vi.fn()} error="Column missing" />,
+  );
+  const picker = screen.getByRole("combobox", { name: "Sort by" });
+  expect(picker).toHaveTextContent("removed");
+  expect(picker).toHaveAccessibleDescription("Column missing");
+});
+
+it("offers timestamps while a table is unavailable", () => {
+  useWorkflowTableMock.mockReturnValue({ table: null });
+  render(
+    <>
+      <SortColumnField tableId={null} value="updated_at" onChange={vi.fn()} />
+      <FilterColumnField id="filter" tableId={null} value={undefined} onPick={vi.fn()} />
+    </>,
+  );
+  expect(screen.getByRole("combobox", { name: "Sort by" })).toHaveTextContent("Last updated");
+  expect(screen.getByRole("combobox", { name: "Column" })).toBeDisabled();
 });

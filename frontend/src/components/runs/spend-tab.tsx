@@ -39,7 +39,7 @@ import { ProviderIcon } from "@/components/vault/provider-icon";
 import { usePermissions, useSpend } from "@/hooks";
 import { periodEnd, periodStart, type Period } from "@/lib/dashboard/period";
 import { cn, formatDate } from "@/lib/utils";
-import { dailySpend } from "@/lib/spend-series";
+import { dailySpend, hasPartialMonthSpend } from "@/lib/spend-series";
 import { TrendChart } from "@/components/dashboard/primitives/trend-chart";
 import { Perm } from "@/types/permissions";
 import type { CostByAgent, CostByKey, CostByProvider, CostSummary } from "@/types/runs";
@@ -327,7 +327,8 @@ export function SpendTab({
     },
   ];
 
-  const windowTotal = spend.by_agent.reduce((sum, row) => sum + Number(row.cost_usd), 0);
+  const approximate = hasPartialMonthSpend(spend);
+  const agentTotal = spend.by_agent.reduce((sum, row) => sum + Number(row.cost_usd), 0);
   const runCount = spend.by_agent.reduce((sum, row) => sum + row.run_count, 0);
   // An agent that spent nothing is nobody's dearest: "$0.00" there named a winner of nothing.
   const dearest = spend.by_agent
@@ -344,12 +345,24 @@ export function SpendTab({
       <Card>
         {periodControl ? <ListCardControlsRow>{periodControl}</ListCardControlsRow> : null}
         <CardContent className="grid grid-cols-2 gap-5 p-5 lg:grid-cols-4">
-          <Figure label={t("spendWindow")} value={formatMoney(windowTotal, locale)} />
+          <Figure
+            label={t("spendWindow")}
+            value={`${approximate ? "≈ " : ""}${formatMoney(spend.window_cost_usd ?? agentTotal, locale)}`}
+            caption={
+              approximate && spend.window_retained_usd
+                ? t("retainedMonthlySpend", {
+                    amount: formatMoney(spend.window_retained_usd, locale),
+                  })
+                : spend.window_cost_usd !== undefined
+                  ? t("organizationSpendIncludes")
+                  : undefined
+            }
+          />
           <Figure label={t("monthToDate")} value={formatMoney(spend.month_to_date_usd, locale)} />
           <Figure
             label={t("perRun")}
             caption={t("overRunsInWindow", { count: runCount })}
-            value={runCount === 0 ? "\u2014" : formatMoney(windowTotal / runCount, locale)}
+            value={runCount === 0 ? "\u2014" : formatMoney(agentTotal / runCount, locale)}
           />
           <Figure
             label={t("dearestAgent")}

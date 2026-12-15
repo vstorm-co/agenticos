@@ -23,10 +23,12 @@ from app.workflows.graph.errors import GraphValidationError
 from app.workflows.graph.model import NodeInstance, NodePosition, WorkflowGraph
 from app.workflows.graph.portable import portable
 from app.workflows.graph.validate import graph_size_problems, validate_graph
+from app.workflows.nodes import _model_step
 from app.workflows.python_actions import (
     PYTHON_ACTIONS,
     ActionBinding,
     PythonActionsConfig,
+    action_resource_problems,
     catalog_call_names,
     resolve_workflow_tools,
     without_resolved_tools,
@@ -412,6 +414,33 @@ async def test_publish_checks_each_bound_table_as_the_author(
     lookup.assert_awaited_once_with(
         mock_db_session, table.table_id, organization_id=ctx.organization_id
     )
+
+
+async def test_publish_refuses_a_bound_answer_format_the_validator_cannot_check(
+    monkeypatch: pytest.MonkeyPatch, mock_db_session: AsyncSession
+):
+    monkeypatch.setattr(_model_step, "problems", AsyncMock(return_value=[]))
+    schema = {"type": "object", "properties": {"code": {"type": "string", "pattern": "(a)\\1"}}}
+    config = PythonActionsConfig.model_validate(
+        {
+            "code": "args",
+            "actions": {
+                "link": {"type": "flow.resume_link"},
+                "score": {
+                    "type": "ai.prompt",
+                    "config": {
+                        "model_profile_id": str(uuid4()),
+                        "structured_output_schema": schema,
+                    },
+                },
+            },
+        }
+    )
+
+    problems = await action_resource_problems(mock_db_session, _ctx(), config)
+
+    assert [field for field, _ in problems] == ["actions.score.config.structured_output_schema"]
+    assert "linear time" in problems[0][1]
 
 
 @pytest.mark.security

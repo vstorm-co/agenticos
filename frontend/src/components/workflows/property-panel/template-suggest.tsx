@@ -7,6 +7,7 @@ import { placeholderText } from "@/lib/workflows/template-text";
 import type { Uuid } from "@/lib/workflows/types";
 import { cn } from "@/lib/utils";
 
+import { seenPaths } from "./output-sample";
 import type { SourceCandidate } from "./bindings";
 
 /** One value a placeholder can name, as the list under a template box offers it. */
@@ -22,26 +23,8 @@ export interface Suggestion {
   typedOnly?: boolean;
 }
 
-/** How deep a run's data is offered inside a value with no declared shape. */
-const OBSERVED_DEPTH = 3;
 /** The most the list shows at once; typing narrows it. */
 export const SHOWN_SUGGESTIONS = 50;
-
-function typeOfSeen(value: unknown): string {
-  if (Array.isArray(value)) return "array";
-  if (value === null) return "null";
-  return typeof value;
-}
-
-/** Every path a run's value has inside it, a few levels deep, with what it held. */
-function seenPaths(value: unknown, depth = 0): { path: string[]; type: string }[] {
-  if (depth >= OBSERVED_DEPTH || typeof value !== "object" || value === null) return [];
-  if (Array.isArray(value)) return [];
-  return Object.entries(value).flatMap(([key, inner]) => [
-    { path: [key], type: typeOfSeen(inner) },
-    ...seenPaths(inner, depth + 1).map((found) => ({ ...found, path: [key, ...found.path] })),
-  ]);
-}
 
 /**
  * What a placeholder in this field can name: the values the **Data** menu offers,

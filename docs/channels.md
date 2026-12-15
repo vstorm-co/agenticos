@@ -308,6 +308,7 @@ Every frame carries `{ "type": …, "data": { … } }`.
 | `call_tools_start` | — | The agent is about to use tools. |
 | `tool_call` | `tool_call_id`, `tool_name`, `args` | A step. `args` only when the operator shows results. |
 | `tool_call_delta` | `index`, `args_delta` | A call's arguments as they stream. |
+| `response_replaced` | `attempt` | A later attempt replaced the response being streamed, for example a guardrail that stopped it and answered instead. Discard everything this request streamed since `model_request_start`; the replacement streams next. Always sent: it carries no content. |
 | `tool_result` | `tool_call_id`, `content` | What the step returned. |
 | `sources` | `names` | The documents a knowledge search returned, by name. **Only on a widget whose operator turned sources on**, and never the passages. |
 | `final_result_start` | `tool_name` | The answer is being produced by an output tool. |
@@ -332,8 +333,8 @@ who can open it and here they are a stranger holding a link. `ask_user` does
 on to answer without the input — a degraded answer, not a parked run.
 
 **A client ignores what it does not draw**, and `widget.js` is the worked example:
-it reads `model_request_start`, `text_delta`, `final_result`, `complete` and
-`error` for the answer, `tool_call` and `tool_result` to show each step as a chip
+it reads `model_request_start`, `text_delta`, `response_replaced`, `final_result`,
+`complete` and `error` for the answer, `tool_call` and `tool_result` to show each step as a chip
 (*Searching the knowledge base*), and `sources` for the documents an answer named.
 It ignores the reasoning on purpose. It wears the agent's face, renders the answer
 as Markdown into nodes rather than HTML, follows the visitor's light or dark
@@ -363,8 +364,11 @@ A minimal client:
 ```js
 const socket = new WebSocket(`${BASE}/api/v1/embed/${KEY}/ws`);
 let answer = "";
+let mark = 0;
 socket.onmessage = (event) => {
   const { type, data } = JSON.parse(event.data);
+  if (type === "model_request_start") mark = answer.length;
+  if (type === "response_replaced") render((answer = answer.slice(0, mark)));
   if (type === "text_delta") render((answer += data.content));
   if (type === "final_result" && data.output) render((answer = data.output));
   if (type === "complete") answer = "";

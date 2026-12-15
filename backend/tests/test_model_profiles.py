@@ -26,6 +26,7 @@ from pydantic_ai.models.openrouter import OpenRouterModel
 from app.agents.model_resolver import (
     PROVIDERS,
     ModelRequestSpec,
+    ProfileFallback,
     ProviderSpec,
     ResolvedCredential,
     build_model,
@@ -1662,6 +1663,7 @@ class TestResolution:
         ctx = _ctx()
         secret = _vault_secret(ctx)
         fallback = _profile(ctx, secret, model="gpt-4o-mini")
+        fallback.params = {"temperature": 0.9}
         profile = _profile(ctx, secret, fallbacks=[fallback.id])
 
         with (
@@ -1680,7 +1682,9 @@ class TestResolution:
         ):
             spec = await ModelProfileService(_db()).resolve(ctx, profile_id=profile.id)
 
-        assert [model for _, model in spec.fallbacks] == ["gpt-4o-mini"]
+        assert [(entry.model, entry.params) for entry in spec.fallbacks] == [
+            ("gpt-4o-mini", {"temperature": 0.9})
+        ]
         assert isinstance(spec.build(), FallbackModel)
 
     @pytest.mark.anyio
@@ -1715,7 +1719,7 @@ class TestResolution:
         ):
             spec = await ModelProfileService(_db()).resolve(ctx, profile_id=profile.id)
 
-        assert [model for _, model in spec.fallbacks] == ["whisper-1"]
+        assert [entry.model for entry in spec.fallbacks] == ["whisper-1"]
 
     @pytest.mark.anyio
     async def test_a_fallback_whose_key_is_gone_is_skipped_not_raised(self):
@@ -1770,7 +1774,7 @@ class TestResolution:
             spec = await ModelProfileService(_db()).resolve(ctx, profile_id=profile.id)
 
         assert fetch.call_args.args[1] == [link.id for link in chain[:MAX_FALLBACK_DEPTH]]
-        assert [model for _, model in spec.fallbacks] == ["gpt-0", "gpt-1", "gpt-2"]
+        assert [entry.model for entry in spec.fallbacks] == ["gpt-0", "gpt-1", "gpt-2"]
 
 
 class TestASignInIsItsOwnersAlone:
@@ -1787,7 +1791,7 @@ class TestASignInIsItsOwnersAlone:
             params={},
             credential=primary,
             secret_id=None,
-            fallbacks=[(fallback, "gpt-5.6") for fallback in fallbacks],
+            fallbacks=[ProfileFallback(fallback, "gpt-5.6") for fallback in fallbacks],
         )
 
     @staticmethod
@@ -1832,7 +1836,7 @@ class TestASignInIsItsOwnersAlone:
     async def test_a_fallback_on_somebody_s_sign_in_is_left_out_of_the_chain(self):
         key = self._key()
         resolved = await self._resolve(self._spec(key, self._sign_in(), key), sees=False)
-        assert [credential for credential, _ in resolved.fallbacks] == [key]
+        assert [entry.credential for entry in resolved.fallbacks] == [key]
 
     @pytest.mark.anyio
     @pytest.mark.parametrize(
@@ -1871,7 +1875,7 @@ class TestASignInIsItsOwnersAlone:
         )
         key = self._key()
         resolved = await self._resolve(self._spec(key, self._sign_in(), key), sees=True, ctx=ctx)
-        assert [credential for credential, _ in resolved.fallbacks] == [key]
+        assert [entry.credential for entry in resolved.fallbacks] == [key]
 
     @pytest.mark.anyio
     async def test_background_work_never_runs_on_one(self):
@@ -1895,7 +1899,7 @@ class TestASignInIsItsOwnersAlone:
             AsyncMock(return_value=self._spec(key, self._sign_in(), key)),
         ):
             resolved = await ModelProfileService(_db()).resolve_for_organization(uuid.uuid4())
-        assert [credential for credential, _ in resolved.fallbacks] == [key]
+        assert [entry.credential for entry in resolved.fallbacks] == [key]
 
     @pytest.mark.anyio
     async def test_a_key_is_the_agent_s_whoever_runs_it(self):
@@ -3154,7 +3158,7 @@ async def test_fallback_resolution_keeps_its_own_vault_identity_and_generation()
     ):
         resolved = await ModelProfileService(_db()).resolve(ctx, profile_id=primary.id)
     assert resolved.credential.credential_id == primary_key.id
-    [(credential, model)] = resolved.fallbacks
+    [(credential, model, _)] = resolved.fallbacks
     assert model == fallback.model
     assert credential.credential_id == fallback_key.id != resolved.credential.credential_id
     assert credential.authorization_generation == fallback_key.authorization_generation

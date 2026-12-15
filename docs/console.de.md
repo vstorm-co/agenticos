@@ -1,5 +1,5 @@
 ---
-source_sha: "31d63768d95c"
+source_sha: "fbe163114bb6"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1347,7 +1347,9 @@ Die Board-Schaltfläche oben in der Liste öffnet das **Chat-Board**: eine Spalt
 
 ## Aktivität { #activity }
 
-Unter **RAG** stehen Modellaufrufe für Indexierung, Suche und Embedding-Tests. Filtern Sie nach Zeitraum und Vorgang. Wählen Sie eine Zeile aus, um Eingaben, Bilder, erzeugten Text oder Embedding-Vektoren zu prüfen. Für Aufrufe vor dem Update gibt es keine Einzelaufzeichnung. Die Liste erfordert `runs:view` und prüft den aktuellen Zugriff auf die Wissensdatenbank.
+Unter **Läufe → RAG und Zusammenfassungen** stehen Modellaufrufe für Indexierung, Suche und Embedding-Tests. Filtern Sie nach Zeitraum und Vorgang. Wählen Sie eine Zeile aus, um Eingaben, Bilder, erzeugten Text oder Embedding-Vektoren zu prüfen. Für Aufrufe vor dem Update gibt es keine Einzelaufzeichnung. Die Liste erfordert `runs:view` und prüft den aktuellen Zugriff auf die Wissensdatenbank.
+
+Hier erscheinen auch abgerechnete Gesprächszusammenfassungen. Vom Austausch wird nur die Anzahl der Nachrichten erfasst. Der Lauf enthält diese Kosten bereits. Der CSV-Export berücksichtigt Zeitraum und Vorgang auf allen Seiten und lässt die Inhalte der Anfragen und Antworten aus.
 
 **Aktivität** (Activity) zeigt Inhabern von `runs:view` jeden Run der
 Organisation: Unterhaltungen, die Agents der Organisation beim Beantworten von

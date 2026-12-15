@@ -1,5 +1,5 @@
 ---
-source_sha: "39cc67164dc5"
+source_sha: "16ef02a9510a"
 ---
 
 # Governance { #governance }
@@ -1169,6 +1169,10 @@ pertenece a ese y no a una tabla de runs hecha a medida.
 
 ### Qué muestra la pantalla de coste { #what-the-cost-screen-shows }
 
+El gasto del periodo seleccionado procede de `window_cost_usd`. Incluye las ejecuciones de agentes, la indexación, los costes directos de los workflows y los costes conservados tras eliminar ejecuciones. La media por ejecución y los desgloses solo incluyen ejecuciones de agentes. El total ya incluye los resúmenes cobrados en esas ejecuciones.
+
+El campo `window_retained_usd` indica el coste de las ejecuciones eliminadas. Tras la eliminación solo quedan totales mensuales. Para meses parciales, Actividad marca el total con ≈ y muestra la parte que procede de esos totales mensuales. El coste real puede ser menor.
+
 `GET /spend` toma su ventana de dos maneras, porque la página pide las dos: `days`
 para los preajustes de _últimos N días_, y `from`/`to` para _este mes_, _el mes
 pasado_ y un rango de calendario. `from` gana cuando llegan ambos — un rango
@@ -1190,7 +1194,7 @@ la regla de esta página de principio a fin:
 
 |  |  |
 | --- | --- |
-| `cost_usd` | Su parte de la ventana, **solo runs de nivel superior**, así que la columna suma el total de encima |
+| `cost_usd` | Su parte de la ventana, **solo runs de nivel superior** |
 | `month_to_date_usd` | Su **propio** mes natural, filas delegadas **incluidas** — el gasto del que su `monthly_cap_usd` es tope. No suma el mes de la organización y no se dibuja como si lo hiciera |
 
 `partial_run_count` dice cuánto de todo eso es un hecho: cuántos **runs de nivel
@@ -1729,7 +1733,12 @@ eventos, una programación o una celda de tabla. `wait` detiene la ejecución ha
 una persona decide, como hacía todo agent antes de este ajuste, y es lo que recibe
 una spec sin el campo. `continue` rechaza la llamada al instante y el agent sigue:
 termina el resto y pone en su respuesta lo que la llamada habría enviado o guardado,
-para que la persona lo haga. Ninguna tarjeta espera y nada se repite después. La
+para que la persona lo haga. Ninguna tarjeta espera y nada se repite después. Lo
+mismo vale dentro de cada delegado que inicia la ejecución, y para una aprobación o
+una pregunta que llegue al final de un paso por otro camino - desde un servidor MCP,
+por ejemplo: se rechaza dentro de la ejecución, con las mismas palabras, en lugar de
+dejar la ejecución detenida. Una llamada que el sistema termina más tarde, como una
+exportación sobre la que informa un trabajo, sigue esperándolo. La
 concesión revisada de una rutina sigue ejecutando lo que nombra; una llamada que
 siempre pregunta se rechaza. Los agents creados desde una plantilla o con **Nuevo
 agent**, AgenticOS incluido, empiezan con `continue`; el interruptor **Esperar

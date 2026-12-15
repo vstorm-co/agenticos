@@ -7,6 +7,7 @@ export const ragOperations = [
   "query_expansion",
   "query_filters",
   "topic_embedding",
+  "context_summary",
 ] as const;
 
 export type RagOperation = (typeof ragOperations)[number];

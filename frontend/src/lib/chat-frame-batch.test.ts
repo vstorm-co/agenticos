@@ -48,6 +48,19 @@ describe("chat frame coalescing", () => {
     expect(result[5].data.content).toBe("cd");
   });
 
+  it("never joins a replaced response's text with its replacement's", () => {
+    const events = [
+      frame("text_delta", { index: 0, content: "A draft" }),
+      frame("response_replaced", { attempt: 2 }),
+      frame("text_delta", { index: 0, content: "The answer." }),
+    ];
+    expect(read(coalesceChatFrames(events))).toEqual([
+      { type: "text_delta", data: { index: 0, content: "A draft" } },
+      { type: "response_replaced", data: { attempt: 2 } },
+      { type: "text_delta", data: { index: 0, content: "The answer." } },
+    ]);
+  });
+
   it("preserves unexpected payloads for the existing handler instead of discarding them", () => {
     const events = [
       new MessageEvent("message", { data: null }),

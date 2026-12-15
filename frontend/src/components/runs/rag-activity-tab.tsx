@@ -5,6 +5,8 @@ import { useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { CircleCheck, CircleAlert, Database } from "lucide-react";
 
+import { ExportMenu } from "@/components/runs/export-menu";
+import { Perm } from "@/types/permissions";
 import { CopyButton } from "@/components/chat/copy-button";
 import { useMoney } from "@/components/providers/currency-provider";
 import { ErrorState, LoadingState } from "@/components/states";
@@ -295,6 +297,15 @@ export function RagActivityTab({
             ))}
           </SelectContent>
         </Select>
+        <ExportMenu
+          permission={Perm.runsView}
+          endpoint="/runs/rag/export"
+          kind="model_calls"
+          params={operation === "all" ? undefined : { operation }}
+          rangeParams={{ from: "started_from", to: "started_to" }}
+          range={{ from, to }}
+        />
+        <p className="text-muted-foreground w-full text-xs">{t("rag.accounting")}</p>
       </CardHeader>
       <CardContent className="flex min-h-0 flex-1 flex-col p-0">
         {isError ? (

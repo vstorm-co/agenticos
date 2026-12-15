@@ -111,6 +111,28 @@ function retainToolOutcomes(saved: ChatMessage, previous: ChatMessage): ChatMess
   };
 }
 
+/** Where a streaming message stood when a model request began, for `rewindMessage`. */
+export interface MessageMark {
+  parts: number;
+  /** The trailing part's text length, or `null` when it holds none. */
+  lastPart: number | null;
+  content: number;
+  thinking: number | null;
+  toolCalls: number;
+}
+
+export function messageMark(message: ChatMessage): MessageMark {
+  const parts = message.parts ?? [];
+  const last = parts[parts.length - 1];
+  return {
+    parts: parts.length,
+    lastPart: last?.content === undefined ? null : last.content.length,
+    content: message.content.length,
+    thinking: message.thinking === undefined ? null : message.thinking.length,
+    toolCalls: message.toolCalls?.length ?? 0,
+  };
+}
+
 export interface ChatState {
   messages: ChatMessage[];
   isStreaming: boolean;
@@ -135,6 +157,8 @@ export interface ChatState {
   addToolCallPart: (messageId: string, toolCall: ToolCall) => void;
   /** Update a tool call inside its part and the flat `toolCalls`. */
   updateToolCallPart: (messageId: string, toolCallId: string, update: Partial<ToolCall>) => void;
+  /** Take back what a replaced model response streamed since `mark`. */
+  rewindMessage: (messageId: string, mark: MessageMark) => void;
   setStreaming: (streaming: boolean) => void;
   clearMessages: () => void;
   /** Reconcile stored rows while retaining later turns and unsaved local outcomes. */
@@ -272,6 +296,26 @@ const chatState: StateCreator<ChatState> = (set) => ({
             }
           : msg,
       ),
+    })),
+
+  rewindMessage: (messageId, mark) =>
+    set((state) => ({
+      messages: state.messages.map((msg) => {
+        if (msg.id !== messageId) return msg;
+        const parts = (msg.parts ?? []).slice(0, mark.parts);
+        const last = parts[parts.length - 1];
+        if (last?.content !== undefined && mark.lastPart !== null)
+          parts[parts.length - 1] = { ...last, content: last.content.slice(0, mark.lastPart) };
+        // A correction reached the model whichever response stands.
+        const steers = (msg.parts ?? []).slice(mark.parts).filter((part) => part.type === "steer");
+        return {
+          ...msg,
+          parts: [...parts, ...steers],
+          content: msg.content.slice(0, mark.content),
+          thinking: mark.thinking === null ? undefined : msg.thinking?.slice(0, mark.thinking),
+          toolCalls: msg.toolCalls?.slice(0, mark.toolCalls),
+        };
+      }),
     })),
 
   setStreaming: (streaming) => set({ isStreaming: streaming }),

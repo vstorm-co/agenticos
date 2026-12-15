@@ -111,15 +111,11 @@ An absolute token trigger is only correct for the model it was measured against.
 The same agent here runs on whichever profile its spec points at, so the trigger
 is a fraction resolved per request against the model's real window.
 
-Resolution fails, or is wrong, in two ways that matter here — both in the
-direction that breaks a run rather than the one that wastes a summary:
-
-- **A spec with fallbacks builds a `FallbackModel`**, whose `model_id` is a
-  composite `fallback:...` that resolves to nothing. The fraction is then taken
-  of `fallback_context_window`.
-- **`genai-prices` records 1,000,000 for `anthropic:claude-sonnet-4-5` against a
-  real 200,000.** `max_fraction=0.9` there resolves to a 900,000-token trigger,
-  compaction never fires, and the provider refuses the request instead.
+Resolution can be wrong in the direction that breaks a run rather than the one
+that wastes a summary. **`genai-prices` records 1,000,000 for
+`anthropic:claude-sonnet-4-5` against a real 200,000.** `max_fraction=0.9` there
+resolves to a 900,000-token trigger, compaction never fires, and the provider
+refuses the request instead. With fallback profiles, the window is the primary's.
 
 The window is taken from the model profile, which recorded it from the provider's
 own listing when somebody added the model (#773). Where the profile recorded

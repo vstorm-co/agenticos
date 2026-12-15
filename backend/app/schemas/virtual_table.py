@@ -994,7 +994,8 @@ class FillStatus(_Schema):
 class RecordFilter(_Request):
     """One condition on one column. All the filters of a query must hold."""
 
-    column_id: UUID
+    # A filter names a field within its table, never an independently selectable resource.
+    column_id: UUID = Field(json_schema_extra={"x-table-column-id": True})
     op: FilterOp
     value: FilterValue = Field(
         default=None,

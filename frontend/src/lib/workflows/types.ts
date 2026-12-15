@@ -105,6 +105,7 @@ export interface TableIORef {
  * `NodeOutputRef`. `field_path` empty means "the whole port value".
  */
 export interface NodeOutputRef {
+  expression?: string | null;
   kind: "node_output";
   node_id: Uuid;
   port: string;
