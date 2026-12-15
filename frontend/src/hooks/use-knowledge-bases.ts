@@ -614,11 +614,13 @@ export function useKBDetail(id: string | null) {
   );
 
   const retryDocument = useCallback(
-    async (docId: string, override?: IngestionOverride) => {
+    async (docId: string, override?: IngestionOverride | "pictures") => {
       if (!id) return;
       const startedIn = activeOrgId;
       try {
-        if (override === undefined) {
+        if (override === "pictures") {
+          await apiClient.post(`/rag/documents/${docId}/retry-pictures`);
+        } else if (override === undefined) {
           await apiClient.post(`/rag/documents/${docId}/retry`);
         } else {
           await retryKBDocument(docId, override);
@@ -626,7 +628,10 @@ export function useKBDetail(id: string | null) {
         if (!stillSameTenant(startedIn)) return;
         queryClient.removeQueries({ queryKey: qk.kb.documentParsed(id, docId) });
         await refreshIngestion();
-        if (stillSameTenant(startedIn)) toast.success(t("documentIndexingQueued"));
+        if (stillSameTenant(startedIn))
+          toast.success(
+            t(override === "pictures" ? "pictureRetryQueued" : "documentIndexingQueued"),
+          );
       } catch (error) {
         if (stillSameTenant(startedIn)) toast.error(getErrorMessage(error, tErrors));
       }

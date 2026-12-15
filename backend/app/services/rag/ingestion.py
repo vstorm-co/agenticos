@@ -34,6 +34,30 @@ class _CollectionRemoved(AppException):
 
 
 @dataclass(frozen=True)
+class PictureRetry:
+    """The published index and counts a picture retry must improve on."""
+
+    vector_id: str
+    attempt: int
+    previous: PictureFailures
+
+    def prepare_replacement(self, document: Document) -> None:
+        """Keep the original vector id, and refuse a replacement with no gain."""
+        outcome = document.picture_outcome
+        if (
+            outcome is None
+            or outcome.total != self.previous.total
+            or outcome.failed >= self.previous.failed
+        ):
+            raise ParserRefused(
+                message="No additional pictures were described. The previous index was kept."
+            )
+        document.id = self.vector_id
+        for chunk in document.chunked_pages or []:
+            chunk.parent_doc_id = document.id
+
+
+@dataclass(frozen=True)
 class StoredDocument:
     """What a collection already holds for the file being ingested.
 
@@ -189,6 +213,7 @@ class IngestionService:
         *,
         still_wanted: Callable[[], Awaitable[bool]] | None = None,
         may_replace: Callable[[str], Awaitable[bool]] | None = None,
+        picture_retry: PictureRetry | None = None,
         rag_document_id: UUID | None = None,
         source: str | None = None,
         organizational_unit: str | None = None,
@@ -241,6 +266,8 @@ class IngestionService:
         try:
             document: Document = await self.processor.process_file(filepath)
             document.metadata.rag_document_id = rag_document_id
+            if picture_retry is not None:
+                picture_retry.prepare_replacement(document)
         except ParserRefused as exc:
             # The server's own refusal: retrying the same file against the same
             # server says the same thing, so the worker ends the document instead.
@@ -290,7 +317,7 @@ class IngestionService:
             document.metadata.document_type = filetype.lower() if filetype else None
 
             existing_id = None
-            if replace:
+            if replace and picture_retry is None:
                 existing_id = (
                     await self.existing_document(
                         collection_name,
@@ -329,11 +356,19 @@ class IngestionService:
 
             try:
                 document.metadata.writer_kind = self._writer_kind
-                await self.store.insert_document(
-                    collection_name=collection_name,
-                    document=document,
-                    scope=self._scope,
-                )
+                if picture_retry is not None:
+                    await self.store.insert_document(
+                        collection_name=collection_name,
+                        document=document,
+                        scope=self._scope,
+                        refresh_attempt=picture_retry.attempt,
+                    )
+                else:
+                    await self.store.insert_document(
+                        collection_name=collection_name,
+                        document=document,
+                        scope=self._scope,
+                    )
             except KnowledgeBaseRemovedError as exc:
                 # Lost the race with a delete (#2561, #2747): expected, no traceback.
                 logger.info(

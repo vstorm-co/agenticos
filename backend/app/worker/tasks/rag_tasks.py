@@ -64,8 +64,8 @@ from app.services.rag.embeddings import EmbeddingService
 from app.services.rag.failures import IngestionStage, failure_summary
 from app.services.rag.filters import Source
 from app.services.rag.image_describer import DescriptionKey
-from app.services.rag.ingestion import IngestionService
-from app.services.rag.models import IngestionResult, IngestionStatus
+from app.services.rag.ingestion import IngestionService, PictureRetry
+from app.services.rag.models import IngestionResult, IngestionStatus, IngestionWarnings
 from app.services.rag.provenance import iso_doc_date
 from app.services.rag.vectorstore import EmbeddingResolver
 from app.services.rag.vectorstore import PgVectorStore as VectorStore
@@ -352,6 +352,7 @@ async def ingest_document(job: IngestDocument) -> dict[str, Any]:
             job.replace,
             job.attempt,
             replace_own_only=job.replace_own_only,
+            retry_pictures=job.retry_pictures,
         )
         ended = True
         return outcome
@@ -699,6 +700,7 @@ async def _run_ingestion(
     attempt: int,
     *,
     replace_own_only: bool = False,
+    retry_pictures: bool = False,
 ) -> dict[str, Any]:
     """Parse and index one uploaded document, exactly as its record says to.
 
@@ -719,6 +721,10 @@ async def _run_ingestion(
             # retry could change, so the job ends here (#2681).
             logger.info("Document %s was deleted before it was parsed", rag_document_id)
             return {"status": "deleted", "filename": source_path}
+        if retry_pictures and (
+            record.ingestion_attempt != attempt or record.status != DocumentStatus.PROCESSING
+        ):
+            return {"status": "ended", "filename": source_path}
         organization_id = record.organization_id
         storage_path = record.storage_path if settings.FILE_STORAGE_BACKEND == "s3" else None
         # Checked again here, not only at upload: the budget can be reached by
@@ -739,6 +745,15 @@ async def _run_ingestion(
             description_cache=_DocumentDescriptionCache(rag_document_id),
             picture_store=_DocumentPictures(rag_document_id),
         )
+        picture_retry = None
+        if retry_pictures:
+            previous = IngestionWarnings.model_validate(
+                record.ingestion_warnings or {}
+            ).image_description
+            if not previous or not record.vector_document_id or processor.image_describer is None:
+                raise RuntimeError("The document is no longer available for picture retry")
+            processor.retry_failures = previous
+            picture_retry = PictureRetry(record.vector_document_id, attempt, previous)
         # The collection's own scope, off the knowledge base this document is
         # tracked under: the base itself (#2537) and its tenant - its organization
         # for an org base, None for an app-scoped one every organization reads.
@@ -767,6 +782,7 @@ async def _run_ingestion(
                     rag_document_id=UUID(rag_document_id),
                     collection_name=collection_name,
                     replace=replace,
+                    picture_retry=picture_retry,
                     source_path=source_path,
                     still_wanted=lambda: _still_ingestable(rag_document_id, collection_name),
                     may_replace=(
@@ -1195,9 +1211,9 @@ async def _fail_document(
     the rescuer runs it again. Swallowed, the job was marked settled over a row
     left `processing` for good, which the document's own retry refuses (#2681).
 
-    Failure is the only status this records. Reaching `DONE` needs the vector
-    document's id, which only `_run_ingestion` holds, so it calls
-    `complete_ingestion` itself.
+    A failed picture retry restores the previous indexed document to `DONE`
+    with its warning and the retry error. Other failed ingestions end in
+    `ERROR`. Only `_run_ingestion` can publish a new index.
     """
     from app.services.rag_document import RAGDocumentService
 

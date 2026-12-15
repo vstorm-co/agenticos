@@ -141,13 +141,14 @@ from app.services.rag.models import (
     DocumentMetadata,
     DocumentPage,
     DocumentPageChunk,
+    PictureFailures,
     PictureFate,
     PictureOutcome,
     PictureRecord,
     SkippedPicture,
     SkipReason,
 )
-from app.services.rag.parser_errors import ParserEndpoint
+from app.services.rag.parser_errors import ParserEndpoint, ParserRefused
 
 if TYPE_CHECKING:
     from pymupdf import Document as PDFDocument
@@ -1918,6 +1919,7 @@ class DocumentProcessor:
         self.docx_parser = DocxDocumentParser()
         self.image_describer = image_describer
         self.description_cache = description_cache
+        self.retry_failures: PictureFailures | None = None
         self.picture_store = picture_store
         self.pdf_parser = PdfParserFactory.create(
             parser_name=settings.pdf_parser.method,
@@ -2072,6 +2074,23 @@ class DocumentProcessor:
             deferred: set[str] = set()
             # Pictures the parser saw named but could not extract are lost to the reader.
             failed = total = sum(page.missing_pictures for page in document.pages)
+            if self.retry_failures is not None:
+                # The warning counts occurrences, while the cache deduplicates
+                # by picture and alt text. Never turn a cache outage or changed
+                # model into another paid pass over already described pictures.
+                questions = [
+                    _answer_id(digests[image.image_bytes], image.alt_text)
+                    for page in document.pages
+                    for image in page.images
+                ]
+                if (
+                    len(questions) + failed != self.retry_failures.total
+                    or sum(q not in answers for q in questions) + failed
+                    > self.retry_failures.failed
+                ):
+                    raise ParserRefused(
+                        message="The original pictures or saved descriptions changed. The previous index was kept."
+                    )
             position = {image_id: index for index, image_id in enumerate(order)}
             try:
                 for page in document.pages:
@@ -2102,8 +2121,9 @@ class DocumentProcessor:
                         if answer is None or not description_tag(
                             answer, picture_id=None, limit=self._description_limit
                         ):
-                            # An empty answer is not a failure, but it says nothing.
-                            failed += answer is None
+                            # An empty answer on the first pass is not a failure.
+                            # On retry it cannot count as a recovered description.
+                            failed += answer is None or self.retry_failures is not None
                             records[image.image_id] = picture_record(
                                 page, image, PictureFate.FAILED
                             )
@@ -2124,7 +2144,7 @@ class DocumentProcessor:
                 if cache is not None and key is not None:
                     # Drops what an earlier parse kept for a picture no longer here.
                     await cache.save(key, {}, asked)
-            if self.picture_store is not None and not deferred:
+            if self.picture_store is not None and not deferred and self.retry_failures is None:
                 # Not for a preview, which keeps nothing and must not drop what is kept.
                 await self.picture_store.retain(set(digests.values()))
         document.picture_outcome = PictureOutcome(failed=failed, total=total) if total else None

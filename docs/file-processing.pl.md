@@ -1,5 +1,5 @@
 ---
-source_sha: "e1d8c32454b9"
+source_sha: "16c395254419"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -2673,9 +2673,15 @@ więc ten sam obraz z innym tekstem alternatywnym jest opisywany od nowa.
 
 Ukończony dokument, którego obrazów nie udało się opisać w całości, pokazuje pod
 statusem na stronie bazy wiedzy **Nieopisane obrazy: 2 z 6**, a API dokumentów
-zwraca `ingestion_warnings.image_description` z polami `failed` i `total`. Ponowienie
-to czyści. Obraz, który parser wskazuje, ale nie zdołał go wyciągnąć, liczy się jako
-nieopisany.
+zwraca `ingestion_warnings.image_description` z polami `failed` i `total`. Do nieopisanych obrazów zaliczają się też te, których parser nie zdołał wyodrębnić.
+
+Jeśli możesz edytować dokument i baza przechowuje oryginał, wybierz pod ostrzeżeniem
+**Ponów brakujące opisy** lub wywołaj `POST /rag/documents/{id}/retry-pictures`.
+Worker czyta oryginał z zapisanymi ustawieniami i wykorzystuje zachowane opisy.
+Zmiana zestawu obrazów lub brak zapisanych opisów może zatrzymać próbę.
+Gdy pojawią się nowe opisy, worker ponownie indeksuje dokument i aktualizuje licznik.
+W przeciwnym razie dotychczasowy indeks i ostrzeżenie pozostają bez zmian.
+Dostawca może naliczyć opłaty za opisy i embeddingi.
 
 #### Minimalny i maksymalny rozmiar obrazu { #minimum-and-maximum-picture-size }
 

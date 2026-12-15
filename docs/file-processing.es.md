@@ -1,5 +1,5 @@
 ---
-source_sha: "e1d8c32454b9"
+source_sha: "16c395254419"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -2745,8 +2745,15 @@ misma imagen con otro texto alternativo se describe de nuevo.
 Un documento terminado cuyas imágenes no se describieron todas muestra **Pictures
 not described: 2 of 6** bajo su estado en la página de la base de conocimiento, y
 la API de documentos devuelve `ingestion_warnings.image_description` con `failed`
-y `total`. Un reintento lo borra. Una imagen que un parser nombra pero no pudo
-extraer cuenta como no descrita.
+y `total`. Las imágenes que el analizador no pudo extraer también cuentan como no descritas.
+
+Si puedes editar el documento y se conserva el original, elige **Retry missing
+descriptions** bajo el aviso o llama a `POST /rag/documents/{id}/retry-pictures`.
+El proceso lee el original con los ajustes guardados y reutiliza las descripciones
+existentes. Puede detenerse si cambian las imágenes o faltan descripciones guardadas.
+Si consigue más descripciones, vuelve a indexar el documento y actualiza el contador.
+En caso contrario, se mantienen el índice anterior y el aviso. El proveedor puede
+cobrar por las descripciones y los embeddings.
 
 #### Tamaño mínimo y máximo de imagen { #minimum-and-maximum-picture-size }
 

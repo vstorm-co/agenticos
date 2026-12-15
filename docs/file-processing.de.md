@@ -1,5 +1,5 @@
 ---
-source_sha: "e1d8c32454b9"
+source_sha: "16c395254419"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -2854,8 +2854,16 @@ dasselbe Bild mit anderem Alternativtext wird also neu beschrieben.
 Ein fertiges Dokument, dessen Bilder nicht alle beschrieben wurden, zeigt auf der
 Seite der Wissensbasis unter seinem Status **Nicht beschriebene Bilder: 2 von 6**,
 und die Dokument-API liefert `ingestion_warnings.image_description` mit `failed`
-und `total`. Ein erneuter Versuch setzt das zurück. Ein Bild, das ein Parser nennt,
-aber nicht extrahieren konnte, zählt als nicht beschrieben.
+und `total`. Auch Bilder, die der Parser nicht extrahieren konnte, zählen als fehlend.
+
+Wenn Sie das Dokument bearbeiten dürfen und das Original gespeichert ist,
+wählen Sie unter der Warnung **Fehlende Beschreibungen erneut versuchen**
+oder rufen Sie `POST /rag/documents/{id}/retry-pictures` auf.
+Der Worker liest das Original mit den gespeicherten Einstellungen und verwendet
+vorhandene Beschreibungen erneut. Bei veränderten Bildern oder zu wenigen
+gespeicherten Beschreibungen kann der Vorgang abbrechen. Bei neuen Beschreibungen
+indexiert der Worker das Dokument erneut und aktualisiert den Zähler. Sonst bleiben
+Index und Warnung erhalten. Für Modell und Einbettungen können Kosten anfallen.
 
 #### Minimale und maximale Bildgröße { #minimum-and-maximum-picture-size }
 
