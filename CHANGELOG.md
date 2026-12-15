@@ -21,6 +21,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- A project's Tasks tab reserves the board toolbar and full-width lanes while
+  the project, board and records load, including when you open a direct link.
 - The agent sidebar now shows the latest turn in each chat. An earlier failure
   can no longer turn a later answer red. Other chats still show their own alerts.
 - Chat reuses the workspace summary for the Files button and reads file

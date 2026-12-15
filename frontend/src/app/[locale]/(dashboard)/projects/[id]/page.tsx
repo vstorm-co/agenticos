@@ -195,7 +195,7 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
           {project ? (
             <ProjectTasks project={project} actionsSlot={taskActions} />
           ) : (
-            <LoadingState variant="skeleton-list" rows={4} />
+            <LoadingState variant="skeleton-board" />
           )}
         </TabsContent>
         <TabsContent value="resources" className="flex min-h-0 flex-1 flex-col overflow-hidden">
