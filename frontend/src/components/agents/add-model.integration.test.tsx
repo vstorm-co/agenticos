@@ -49,6 +49,7 @@ const state = {
   catalog: [] as ProviderCapabilities[],
   secrets: [] as Secret[],
   listError: null as Error | null,
+  loadingKeys: false,
   refreshKeys: vi.fn(),
   profiles: [] as { label: string }[],
   models: [] as {
@@ -110,6 +111,7 @@ vi.mock("@/hooks", () => ({
     secrets: state.secrets,
     refetch: state.refreshKeys,
     listError: state.listError,
+    isLoading: state.loadingKeys,
   }),
   useProviderModels: (
     providerId: string,
@@ -250,6 +252,7 @@ beforeEach(() => {
   state.canRefresh = true;
   state.listingError = null;
   state.listError = null;
+  state.loadingKeys = false;
   state.refreshKeys.mockReset();
   refreshModels.mockReset();
   state.createProfile = { mutateAsync: vi.fn().mockResolvedValue({ id: "p-1" }), isPending: false };
@@ -1738,6 +1741,38 @@ describe("the model the agent is already on", () => {
       screen.getByRole("button", { name: "Connection settings · OpenRouter · Custom endpoint" }),
     );
     expect(endpoint).toHaveValue("https://router.example/v1");
+  });
+
+  it("does not open connection settings while the keys load", () => {
+    state.loadingKeys = true;
+    const view = render(<AddModel onCreated={vi.fn()} selected={inUse()} collapseConnection />);
+    const fold = () => screen.getByRole("button", { name: /Connection settings/ });
+    expect(fold()).toHaveAttribute("aria-expanded", "false");
+
+    state.loadingKeys = false;
+    state.secrets = [secret({ id: "s-1", purpose: "openrouter", name: "Router key" })];
+    view.rerender(<AddModel onCreated={vi.fn()} selected={inUse()} collapseConnection />);
+    expect(fold()).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByLabelText("Endpoint")).toBeNull();
+  });
+
+  it("keeps connection settings it opened by itself open until they are closed", async () => {
+    state.loadingKeys = true;
+    const view = render(<AddModel onCreated={vi.fn()} selected={inUse()} collapseConnection />);
+    const fold = () => screen.getByRole("button", { name: /Connection settings/ });
+
+    state.loadingKeys = false;
+    view.rerender(<AddModel onCreated={vi.fn()} selected={inUse()} collapseConnection />);
+    expect(fold()).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByLabelText("Endpoint")).toBeVisible();
+
+    state.secrets = [secret({ id: "s-1", purpose: "openrouter", name: "Router key" })];
+    view.rerender(<AddModel onCreated={vi.fn()} selected={inUse()} collapseConnection />);
+    expect(fold()).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByLabelText("Endpoint")).toBeVisible();
+
+    await userEvent.click(fold());
+    expect(fold()).toHaveAttribute("aria-expanded", "false");
   });
 
   it("reveals missing authorization even when connection details were requested collapsed", () => {

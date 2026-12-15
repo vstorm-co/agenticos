@@ -1,5 +1,5 @@
 ---
-source_sha: "8f33e4330a76"
+source_sha: "c13b9527f7e7"
 ---
 
 # Governance { #governance }
@@ -2935,6 +2935,7 @@ pueda cambiarlo. El registro de auditoría anota cada cambio.
 | Clave de API nunca usada desde su creación | 30 días | 7–730 |
 | Clave del vault a la que nada hace referencia desde que se guardó | 30 días | 7–730 |
 | Miembro que dejó de actuar aquí | 30 días | 14–365 |
+| Eliminar a un miembro revisado inactivo tanto tiempo (desactivado por defecto) | 90 días | 30–730 |
 | Revocar una clave de API sin uso durante este tiempo (desactivado por defecto) | 90 días | 30–365 |
 | Archivado, antes de sugerir borrarlo | 180 días | 90–1095 |
 
@@ -3289,8 +3290,29 @@ ofrece como nuevo propietario, y el servidor rechaza ambos casos. Las claves y l
 servidores MCP no pueden cambiar de propietario y se quedan como están.
 **Deshacer** devuelve los elementos, si quien revisa puede pasar los de cualquiera.
 
-La limpieza nunca elimina al miembro. Eso sigue siendo una decisión en la
-pestaña **Miembros**.
+**Eliminar de la organización** se ofrece en la revisión cuando el miembro
+también lleva inactivo el umbral *Eliminar a un miembro revisado inactivo tanto
+tiempo*. Está desactivado por defecto y no puede ser más corto que el umbral de
+la propia revisión. Solo se ofrece a una persona con sesión iniciada que tenga
+`members:manage` y cuyo rol supere al del miembro, y nunca para un Owner ni para
+un miembro que mantiene el directorio o Discord, porque su próximo inicio de
+sesión o sincronización lo volvería a añadir. Nunca ocurre por sí solo.
+
+La confirmación enumera, con cifras, lo que termina la eliminación: el miembro
+sale de sus grupos, sus apps conectadas y conexiones de cuenta se desconectan,
+sus claves de API se revocan, sus workspaces y cuentas de código personales se
+eliminan, las rutinas que creó se detienen y esperan revisión, su contacto
+telefónico y sus inicios de sesión de suscripción aquí se eliminan, y los
+editores de sus páginas ya no pueden volver a publicarlas. Lo que es suyo sigue
+siendo suyo y nada se reasigna, así que primero desactiva lo que nadie necesita.
+La eliminación no se puede deshacer: volver a invitar a la persona no restaura
+nada de esto.
+
+La eliminación pasa por las mismas comprobaciones que la pestaña **Miembros**,
+así que el último Owner y un miembro al que quien llama no supera también se
+rechazan allí. Se rechaza si el miembro volvió a actuar aquí desde que se abrió
+la revisión. El historial la registra junto a la revisión, y la revisión se
+cierra.
 
 ### Quién ve una sugerencia { #housekeeping-visibility }
 

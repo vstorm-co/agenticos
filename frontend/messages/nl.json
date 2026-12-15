@@ -11977,10 +11977,12 @@
         "model_profile": "Model nooit gebruikt sinds het werd toegevoegd",
         "agent_expensive_model": "Weinig gebruikte agent op een van de duurste modellen",
         "auto_pause": "Ongelezen routines en niet-doorzochte synchronisaties automatisch pauzeren",
-        "member_inactive": "Lid dat hier niets meer doet"
+        "member_inactive": "Lid dat hier niets meer doet",
+        "member_removal": "Een beoordeeld lid verwijderen dat zo lang inactief is"
       },
       "autoPauseHint": "Uit tot iemand het aanzet. Als niemand de uitvoer van een routine heeft gelezen, of een kennisbank heeft doorzocht, gedurende de drempel, krijgt de verantwoordelijke een waarschuwing en wordt het een week later gepauzeerd, tenzij iemand het eerst behoudt of gebruikt. Opruimen archiveert of verwijdert nooit iets, en de gewone schakelaar hervat het.",
       "keyAutoRevokeHint": "Uit tot iemand het aanzet. Een ingetrokken sleutel kan niet worden hersteld. Behouden voorkomt dit; Herinner me later niet.",
+      "memberRemovalHint": "Uit tenzij ingeschakeld. Biedt verwijderen aan in de beoordeling van het lid; het gebeurt nooit vanzelf, nooit voor een Owner of een lid dat de directory of Discord beheert, en kan niet ongedaan worden gemaakt.",
       "customise": "Regels aanpassen",
       "offHint": "Uitgeschakeld wordt er niets voorgesteld, niets gepauzeerd en geen API-sleutel ingetrokken. Openstaande voorstellen komen terug zodra u het weer inschakelt.",
       "keysSuspended": "Opruimen staat uit voor deze organisatie, dus geen enkele sleutel wordt gemeld of ingetrokken tot het weer aanstaat.",
@@ -32665,7 +32667,8 @@
           "unsnoozed": "<actor>{actor}</actor> · Nu teruggehaald <resource></resource>",
           "switchedOn": "<actor>{actor}</actor> · Opruimen ingeschakeld",
           "switchedOff": "<actor>{actor}</actor> · Opruimen uitgeschakeld",
-          "wound_down": "<actor>{actor}</actor> heeft afgebouwd wat van <resource></resource> was"
+          "wound_down": "<actor>{actor}</actor> heeft afgebouwd wat van <resource></resource> was",
+          "member_removed": "<actor>{actor}</actor> heeft <resource></resource> uit de organisatie verwijderd"
         },
         "actor": "{who, select, you {Jij} policy {Opruimen} system {Het systeem} former {Een voormalig lid} other {{name}}}",
         "caption": "wie wat besliste en wat opruimen deed",
@@ -32849,6 +32852,29 @@
         "done": "{count, plural, =0 {Niets afgebouwd} one {# item afgebouwd} other {# items afgebouwd}}",
         "restored": "{count, plural, =0 {Niets teruggebracht} one {# item teruggebracht} other {# items teruggebracht}}",
         "remove": "Verwijder het lid op het tabblad Leden"
+      },
+      "removal": {
+        "title": "Uit de organisatie verwijderen",
+        "past": "Al {days, plural, one {# dag} other {# dagen}} inactief, langer dan de {threshold, plural, one {# dag} other {# dagen}} die de organisatie voor verwijderen heeft ingesteld.",
+        "open": "{name} verwijderen…",
+        "confirmTitle": "{name} uit de organisatie verwijderen?",
+        "ends": "Verwijderen beëindigt hier het volgende:",
+        "confirm": "Verwijderen",
+        "removed": "{name} is uit de organisatie verwijderd",
+        "stays": "{count, plural, =0 {Hier is niets van hen} one {# item van hen blijft van hen} other {# items van hen blijven van hen}}. Niets krijgt een nieuwe eigenaar; bouw eerst hierboven af wat niemand nodig heeft.",
+        "irreversible": "Dit kan niet ongedaan worden gemaakt. Een nieuwe uitnodiging herstelt hier niets van.",
+        "steps": {
+          "groups": "{count, plural, one {Ze verlaten # groep} other {Ze verlaten # groepen}}",
+          "connected_apps": "{count, plural, one {# gekoppelde app wordt losgekoppeld} other {# gekoppelde apps worden losgekoppeld}}",
+          "api_keys": "{count, plural, one {# API-sleutel wordt ingetrokken} other {# API-sleutels worden ingetrokken}}",
+          "coding_workspaces": "{count, plural, one {# persoonlijke coding-workspace wordt verwijderd} other {# persoonlijke coding-workspaces worden verwijderd}}",
+          "coding_accounts": "{count, plural, one {# coding-account wordt losgekoppeld} other {# coding-accounts worden losgekoppeld}}",
+          "account_connections": "{count, plural, one {# accountkoppeling wordt verwijderd} other {# accountkoppelingen worden verwijderd}}",
+          "routines": "{count, plural, one {# routine die ze maakten stopt en wacht op beoordeling} other {# routines die ze maakten stoppen en wachten op beoordeling}}",
+          "phone_contact": "Hun telefooncontact hier wordt verwijderd",
+          "subscription_sign_ins": "Hun abonnementsaanmeldingen hier worden verwijderd",
+          "page_edit_consents": "{count, plural, one {Bewerkers van # pagina van hen kunnen die niet meer opnieuw publiceren} other {Bewerkers van # pagina's van hen kunnen die niet meer opnieuw publiceren}}"
+        }
       }
     }
   },

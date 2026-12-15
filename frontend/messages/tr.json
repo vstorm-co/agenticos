@@ -14822,10 +14822,12 @@
         "model_profile": "Eklendiğinden beri hiç kullanılmamış model",
         "agent_expensive_model": "En pahalı modellerden birinde nadiren kullanılan agent",
         "auto_pause": "Okunmayan rutinleri ve aranmayan eşitlemeleri otomatik olarak duraklat",
-        "member_inactive": "Burada artık işlem yapmayan üye"
+        "member_inactive": "Burada artık işlem yapmayan üye",
+        "member_removal": "Bu kadar süredir etkin olmayan incelenmiş bir üyeyi çıkar"
       },
       "autoPauseHint": "Açılana kadar kapalıdır. Bir rutinin çıktısını eşiği boyunca kimse okumadığında veya bir bilgi tabanında kimse arama yapmadığında, sorumlu kişi uyarılır ve biri daha önce saklamaz ya da kullanmazsa bir hafta sonra duraklatılır. Temizlik hiçbir şeyi arşivlemez veya silmez; olağan anahtar onu yeniden başlatır.",
       "keyAutoRevokeHint": "Açılana kadar kapalıdır. İptal edilen bir anahtar geri yüklenemez. Bunu durdurmak için Sakla'yı kullanın; Daha sonra hatırlat durdurmaz.",
+      "memberRemovalHint": "Açılmadıkça kapalıdır. Üyenin incelemesinde çıkarmayı önerir; asla kendiliğinden yapılmaz, asla bir Owner için ya da dizinin veya Discord'un yönettiği bir üye için önerilmez ve geri alınamaz.",
       "customise": "Kuralları özelleştir",
       "offHint": "Kapalıyken hiçbir şey önerilmez, hiçbir şey duraklatılmaz ve hiçbir API anahtarı iptal edilmez. Açık öneriler yeniden açtığınızda geri gelir.",
       "keysSuspended": "Bu kuruluşta temizlik kapalı; yeniden açılana kadar hiçbir anahtar için uyarı verilmez veya iptal edilmez.",
@@ -29559,7 +29561,8 @@
           "unsnoozed": "<actor>{actor}</actor> · Şimdi geri getirildi <resource></resource>",
           "switchedOn": "<actor>{actor}</actor> · Temizlik açıldı",
           "switchedOff": "<actor>{actor}</actor> · Temizlik kapatıldı",
-          "wound_down": "<actor>{actor}</actor>, <resource></resource> kişisine ait olanları kapattı"
+          "wound_down": "<actor>{actor}</actor>, <resource></resource> kişisine ait olanları kapattı",
+          "member_removed": "<actor>{actor}</actor>, <resource></resource> kişisini kuruluştan çıkardı"
         },
         "actor": "{who, select, you {Siz} policy {Temizlik} system {Sistem} former {Eski bir üye} other {{name}}}",
         "caption": "kim neye karar verdi ve temizlik ne yaptı",
@@ -29743,6 +29746,29 @@
         "done": "{count, plural, =0 {Hiçbir şey kapatılmadı} one {# öğe kapatıldı} other {# öğe kapatıldı}}",
         "restored": "{count, plural, =0 {Hiçbir şey geri getirilmedi} one {# öğe geri getirildi} other {# öğe geri getirildi}}",
         "remove": "Üyeyi Üyeler sekmesinden çıkarın"
+      },
+      "removal": {
+        "title": "Kuruluştan çıkar",
+        "past": "{days, plural, one {# gündür} other {# gündür}} etkin değil; kuruluşun çıkarma için belirlediği {threshold, plural, one {# günü} other {# günü}} geçti.",
+        "open": "{name} kişisini çıkar…",
+        "confirmTitle": "{name} kuruluştan çıkarılsın mı?",
+        "ends": "Çıkarma burada şunları sona erdirir:",
+        "confirm": "Çıkar",
+        "removed": "{name} kuruluştan çıkarıldı",
+        "stays": "{count, plural, =0 {Burada ona ait bir şey yok} one {Ona ait # öğe onda kalır} other {Ona ait # öğe onda kalır}}. Hiçbir şey yeniden atanmaz; kimsenin ihtiyacı olmayanları önce yukarıda kapatın.",
+        "irreversible": "Bu geri alınamaz. Yeniden davet etmek bunların hiçbirini geri getirmez.",
+        "steps": {
+          "groups": "{count, plural, one {# gruptan ayrılır} other {# gruptan ayrılır}}",
+          "connected_apps": "{count, plural, one {# bağlı uygulamanın bağlantısı kesilir} other {# bağlı uygulamanın bağlantısı kesilir}}",
+          "api_keys": "{count, plural, one {# API anahtarı iptal edilir} other {# API anahtarı iptal edilir}}",
+          "coding_workspaces": "{count, plural, one {# kişisel kodlama workspace'i silinir} other {# kişisel kodlama workspace'i silinir}}",
+          "coding_accounts": "{count, plural, one {# kodlama hesabının bağlantısı kesilir} other {# kodlama hesabının bağlantısı kesilir}}",
+          "account_connections": "{count, plural, one {# hesap bağlantısı silinir} other {# hesap bağlantısı silinir}}",
+          "routines": "{count, plural, one {Oluşturduğu # rutin durur ve incelemeyi bekler} other {Oluşturduğu # rutin durur ve incelemeyi bekler}}",
+          "phone_contact": "Buradaki telefon kişisi silinir",
+          "subscription_sign_ins": "Buradaki abonelik oturumları silinir",
+          "page_edit_consents": "{count, plural, one {Ona ait # sayfanın düzenleyicileri onu artık yeniden yayımlayamaz} other {Ona ait # sayfanın düzenleyicileri onları artık yeniden yayımlayamaz}}"
+        }
       }
     }
   },

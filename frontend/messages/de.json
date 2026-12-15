@@ -11887,10 +11887,12 @@
         "model_profile": "Modell seit dem Hinzufügen nie genutzt",
         "agent_expensive_model": "Selten genutzter Agent auf einem der teuersten Modelle",
         "auto_pause": "Ungelesene Routinen und nicht durchsuchte Synchronisierungen automatisch pausieren",
-        "member_inactive": "Mitglied, das hier nicht mehr handelt"
+        "member_inactive": "Mitglied, das hier nicht mehr handelt",
+        "member_removal": "Ein geprüftes Mitglied entfernen, das so lange inaktiv ist"
       },
       "autoPauseHint": "Aus, bis es eingeschaltet wird. Hat niemand die Ergebnisse einer Routine gelesen oder eine Wissensdatenbank durchsucht, bis ihr Schwellenwert erreicht ist, wird die verantwortliche Person gewarnt und eine Woche später pausiert, sofern niemand sie vorher behält oder nutzt. Das Aufräumen archiviert oder löscht nie etwas, und der normale Schalter setzt sie fort.",
       "keyAutoRevokeHint": "Aus, bis es eingeschaltet wird. Ein widerrufener Schlüssel kann nicht wiederhergestellt werden. Behalten verhindert das; Später erinnern nicht.",
+      "memberRemovalHint": "Aus, bis jemand es einschaltet. Bietet das Entfernen in der Prüfung des Mitglieds an; es geschieht nie von selbst, nie für einen Owner oder ein Mitglied, das das Verzeichnis oder Discord verwaltet, und lässt sich nicht rückgängig machen.",
       "customise": "Regeln anpassen",
       "offHint": "Ausgeschaltet wird nichts vorgeschlagen, nichts pausiert und kein API-Schlüssel widerrufen. Offene Vorschläge kommen zurück, wenn Sie es wieder einschalten.",
       "keysSuspended": "Aufräumen ist für diese Organisation ausgeschaltet, daher wird bis zum erneuten Einschalten kein Schlüssel gewarnt oder widerrufen.",
@@ -32095,7 +32097,8 @@
           "unsnoozed": "<actor>{actor}</actor> · Jetzt zurückgeholt <resource></resource>",
           "switchedOn": "<actor>{actor}</actor> · Aufräumen eingeschaltet",
           "switchedOff": "<actor>{actor}</actor> · Aufräumen ausgeschaltet",
-          "wound_down": "<actor>{actor}</actor> hat stillgelegt, was <resource></resource> gehörte"
+          "wound_down": "<actor>{actor}</actor> hat stillgelegt, was <resource></resource> gehörte",
+          "member_removed": "<actor>{actor}</actor> hat <resource></resource> aus der Organisation entfernt"
         },
         "actor": "{who, select, you {Du} policy {Aufräumen} system {Das System} former {Ein ehemaliges Mitglied} other {{name}}}",
         "caption": "wer was entschieden hat und was Aufräumen getan hat",
@@ -32279,6 +32282,29 @@
         "done": "{count, plural, =0 {Nichts wurde stillgelegt} one {# Element stillgelegt} other {# Elemente stillgelegt}}",
         "restored": "{count, plural, =0 {Nichts wurde zurückgeholt} one {# Element zurückgeholt} other {# Elemente zurückgeholt}}",
         "remove": "Mitglied auf dem Tab Mitglieder entfernen"
+      },
+      "removal": {
+        "title": "Aus der Organisation entfernen",
+        "past": "Seit {days, plural, one {# Tag} other {# Tagen}} inaktiv, länger als die {threshold, plural, one {# Tag} other {# Tage}}, die die Organisation für das Entfernen festgelegt hat.",
+        "open": "{name} entfernen…",
+        "confirmTitle": "{name} aus der Organisation entfernen?",
+        "ends": "Das Entfernen beendet hier Folgendes:",
+        "confirm": "Entfernen",
+        "removed": "{name} wurde aus der Organisation entfernt",
+        "stays": "{count, plural, =0 {Hier gehört der Person nichts} one {# Element, das der Person gehört, bleibt ihres} other {# Elemente, die der Person gehören, bleiben ihre}}. Nichts wird neu zugewiesen; was niemand braucht, zuerst oben herunterfahren.",
+        "irreversible": "Das lässt sich nicht rückgängig machen. Eine neue Einladung stellt nichts davon wieder her.",
+        "steps": {
+          "groups": "{count, plural, one {Sie verlässt # Gruppe} other {Sie verlässt # Gruppen}}",
+          "connected_apps": "{count, plural, one {# verbundene App wird getrennt} other {# verbundene Apps werden getrennt}}",
+          "api_keys": "{count, plural, one {# API-Schlüssel wird widerrufen} other {# API-Schlüssel werden widerrufen}}",
+          "coding_workspaces": "{count, plural, one {# persönlicher Coding-Workspace wird gelöscht} other {# persönliche Coding-Workspaces werden gelöscht}}",
+          "coding_accounts": "{count, plural, one {# Coding-Konto wird getrennt} other {# Coding-Konten werden getrennt}}",
+          "account_connections": "{count, plural, one {# Kontoverbindung wird gelöscht} other {# Kontoverbindungen werden gelöscht}}",
+          "routines": "{count, plural, one {# von ihr angelegte Routine stoppt und wartet auf Prüfung} other {# von ihr angelegte Routinen stoppen und warten auf Prüfung}}",
+          "phone_contact": "Ihr Telefonkontakt hier wird gelöscht",
+          "subscription_sign_ins": "Ihre Abo-Anmeldungen hier werden gelöscht",
+          "page_edit_consents": "{count, plural, one {Bearbeiter von # ihrer Seiten können sie nicht mehr neu veröffentlichen} other {Bearbeiter von # ihrer Seiten können sie nicht mehr neu veröffentlichen}}"
+        }
       }
     }
   },

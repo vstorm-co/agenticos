@@ -1,5 +1,5 @@
 ---
-source_sha: "8f33e4330a76"
+source_sha: "c13b9527f7e7"
 ---
 
 # Governance { #governance }
@@ -3100,6 +3100,7 @@ für alle, die sie ändern dürfen. Das Audit-Log hält jedes Umschalten fest.
 | API-Schlüssel, seit der Erstellung nie genutzt | 30 Tage | 7–730 |
 | Vault-Schlüssel, auf den seit dem Speichern nichts verweist | 30 Tage | 7–730 |
 | Mitglied, das hier nicht mehr handelt | 30 Tage | 14–365 |
+| Ein geprüftes Mitglied entfernen, das so lange inaktiv ist (standardmäßig aus) | 90 Tage | 30–730 |
 | API-Schlüssel widerrufen, die so lange ungenutzt sind (standardmäßig aus) | 90 Tage | 30–365 |
 | Archiviert, bevor das Löschen vorgeschlagen wird | 180 Tage | 90–1095 |
 
@@ -3483,8 +3484,30 @@ Schlüssel und MCP-Server können nicht übertragen werden und bleiben, wie sie 
 **Rückgängig** gibt die Elemente zurück, wenn der Prüfende die Elemente anderer
 übergeben darf.
 
-Das Aufräumen entfernt nie das Mitglied. Das bleibt eine Entscheidung im Tab
-**Mitglieder**.
+**Aus der Organisation entfernen** wird in der Prüfung angeboten, sobald das
+Mitglied auch die Schwelle *Ein geprüftes Mitglied entfernen, das so lange
+inaktiv ist* erreicht hat. Sie ist standardmäßig aus und darf nicht kürzer sein
+als die Schwelle der Prüfung selbst. Angeboten wird es nur einer angemeldeten
+Person mit `members:manage`, deren Rolle die des Mitglieds übertrifft, und nie
+für einen Owner oder ein Mitglied, das das Verzeichnis oder Discord verwaltet,
+weil die nächste Anmeldung oder Synchronisierung es wieder hinzufügen würde. Es
+geschieht nie von selbst.
+
+Die Bestätigung zählt auf, was das Entfernen beendet: Das Mitglied verlässt
+seine Gruppen, seine verbundenen Apps und Kontoverbindungen werden getrennt,
+seine API-Schlüssel widerrufen, seine persönlichen Coding-Workspaces und
+-Konten gelöscht, die von ihm angelegten Routinen stoppen und warten auf
+Prüfung, sein Telefonkontakt und seine Abo-Anmeldungen hier werden gelöscht,
+und Bearbeiter seiner Seiten können sie nicht mehr neu veröffentlichen. Was ihm
+gehört, bleibt seins, und nichts wird neu zugewiesen; was niemand braucht,
+zuerst herunterfahren. Das Entfernen lässt sich nicht rückgängig machen: Eine
+neue Einladung stellt nichts davon wieder her.
+
+Das Entfernen durchläuft die Prüfungen des Tabs **Mitglieder**, sodass der
+letzte Owner und ein Mitglied, das die aufrufende Person nicht übertrifft, auch
+dort abgelehnt werden. Es wird abgelehnt, wenn das Mitglied seit dem Öffnen der
+Prüfung wieder hier gehandelt hat. Der Verlauf hält es bei der Prüfung fest,
+und die Prüfung wird geschlossen.
 
 ### Wer einen Vorschlag sieht { #housekeeping-visibility }
 

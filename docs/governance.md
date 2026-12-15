@@ -2758,6 +2758,7 @@ setting for whoever may change it. The audit log records each switch.
 | API key never used since it was created | 30 days | 7–730 |
 | Vault key nothing refers to since it was stored | 30 days | 7–730 |
 | Member who stopped acting here | 30 days | 14–365 |
+| Remove a reviewed member inactive this long (off by default) | 90 days | 30–730 |
 | Revoke an API key unused this long (off by default) | 90 days | 30–365 |
 | Archived, before suggesting to delete it | 180 days | 90–1095 |
 
@@ -3081,8 +3082,27 @@ else past the threshold is offered as the new owner, and the server refuses both
 Keys and MCP servers cannot change hands and are left as they are. **Undo** hands
 the items back, for a reviewer who may hand over anybody's.
 
-Housekeeping never removes the member. That stays a decision on the
-**Members** tab.
+**Remove from the organization** is offered on the review once the member has
+also been inactive for the *Remove a reviewed member inactive this long*
+threshold. It is off by default and may not be shorter than the review's own
+threshold. It is offered only to a person signed in who holds `members:manage`
+and whose role outranks the member's, and never for an Owner or for a member
+the directory or Discord keeps, since their next sign-in or sync would add
+them back. It is never done on its own.
+
+The confirmation lists what removal ends, counted: the member leaves their
+groups, their connected apps and account connections are disconnected, their
+API keys are revoked, their personal coding workspaces and accounts are
+deleted, the routines they created stop and wait for review, their phone
+contact and subscription sign-ins here are deleted, and editors of their pages
+can no longer republish them. What they own stays theirs and nothing is
+reassigned, so wind down what nobody needs first. Removal cannot be undone:
+inviting the person back restores none of it.
+
+Removal runs through the **Members** tab's own checks, so the last Owner and a
+member the caller does not outrank are refused there too. It is refused when
+the member acted here again since the review opened. History records it
+against the review, and the review closes.
 
 ### Who sees a suggestion { #housekeeping-visibility }
 

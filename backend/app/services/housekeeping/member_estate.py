@@ -22,7 +22,13 @@ from app.db.models.skill import Skill
 from app.db.models.workflow import Workflow
 from app.repositories import housekeeping_repo, member_estate_repo, resource_grant_repo
 from app.schemas.agent_trigger import TriggerUpdate
-from app.schemas.housekeeping import EstateAction, EstateResourceType, WindDownAction
+from app.schemas.housekeeping import (
+    EstateAction,
+    EstateResourceType,
+    HousekeepingRemovalStep,
+    RemovalStepKind,
+    WindDownAction,
+)
 from app.services.access import AGENT, COLLECTION, SKILL, WORKFLOW, ResourceType
 from app.services.resource_usage import live_agents_binding_each, live_agents_binding_mcp_each
 
@@ -37,6 +43,42 @@ ACTIONS: dict[EstateResourceType, tuple[EstateAction, ...]] = {
 }
 """What the review offers for each kind, its wind-down step first; a paused routine is not
 offered a pause."""
+
+
+END_MEMBERSHIP_STEPS: dict[str, RemovalStepKind | None] = {
+    "hold_subject": None,
+    "delete_memberships_in_org": "groups",
+    "revoke_grants_for_member": "connected_apps",
+    "revoke_for_member": "api_keys",
+    "purge_personal_coding": "coding_workspaces",
+    "delete_for_member": "coding_accounts",
+    "delete_accounts_for_member": "account_connections",
+    "revoke_member_authority": "routines",
+    "delete_member_contact": "phone_contact",
+    "queue_wipe": "subscription_sign_ins",
+    "delete": None,
+    "lower_edit_data": "page_edit_consents",
+    "audit_member_removed": None,
+}
+"""What each call `end_membership` awaits does to the member, as removal's summary names it.
+
+`None` is bookkeeping: the lock, the membership row itself and the audit of the keys.
+A test reads `end_membership` and fails when a call is missing here, or listed and gone.
+"""
+
+
+async def removal_steps(
+    db: AsyncSession, *, organization_id: UUID, user_id: UUID
+) -> list[HousekeepingRemovalStep]:
+    """Every step removing the member takes, in order, counted where the database can."""
+    counts = await member_estate_repo.removal_counts(
+        db, organization_id=organization_id, user_id=user_id
+    )
+    return [
+        HousekeepingRemovalStep(what=what, count=counts.get(what))
+        for what in END_MEMBERSHIP_STEPS.values()
+        if what is not None
+    ]
 
 
 @dataclass(frozen=True)

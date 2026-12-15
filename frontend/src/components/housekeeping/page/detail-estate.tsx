@@ -23,6 +23,7 @@ import {
 import { displayName } from "@/components/orgs/member-identity";
 import type { OrganizationMember } from "@/types";
 import { SectionTitle } from "./detail-activity";
+import { DetailRemoval } from "./detail-removal";
 import { EstateTransfer, transferable, useHandBack } from "./estate-transfer";
 
 /** The most items one wind-down request takes, as the server caps it. */
@@ -67,7 +68,13 @@ export function undoSteps(outcomes: readonly WindDownOutcome[]): WindDownItem[] 
  * An inactive member's review: what they own, which of it others still use, and one step
  * that winds down the items selected. What others use starts unselected.
  */
-export function DetailEstate({ membershipId }: { membershipId: string }) {
+export function DetailEstate({
+  membershipId,
+  onRemoved,
+}: {
+  membershipId: string;
+  onRemoved: () => void;
+}) {
   const t = useTranslations("housekeeping.detail.estate");
   const tc = useTranslations("common");
   const read = useMemberEstate(membershipId);
@@ -88,12 +95,32 @@ export function DetailEstate({ membershipId }: { membershipId: string }) {
       <SectionTitle tone="bg-[var(--series-2)]">
         <span id="hk-detail-estate">{t("title")}</span>
       </SectionTitle>
-      <Estate membershipId={membershipId} estate={read.data} />
+      <Estate
+        membershipId={membershipId}
+        estate={read.data}
+        removable={read.data.removal !== null}
+      />
+      {read.data.removal !== null && (
+        <DetailRemoval
+          membershipId={membershipId}
+          name={read.data.name}
+          removal={read.data.removal}
+          onRemoved={onRemoved}
+        />
+      )}
     </section>
   );
 }
 
-function Estate({ membershipId, estate }: { membershipId: string; estate: MemberEstate }) {
+function Estate({
+  membershipId,
+  estate,
+  removable,
+}: {
+  membershipId: string;
+  estate: MemberEstate;
+  removable: boolean;
+}) {
   const { items, personal } = estate;
   const t = useTranslations("housekeeping.detail.estate");
   const tType = useTranslations("teams.housekeeping.history.types");
@@ -236,12 +263,14 @@ function Estate({ membershipId, estate }: { membershipId: string; estate: Member
           pending={windDown.isPending}
           onTransfer={(to) => void transfer(to)}
         />
-        <Link
-          href={membersHref(orgId)}
-          className="text-muted-foreground text-xs underline-offset-2 hover:underline"
-        >
-          {t("remove")}
-        </Link>
+        {!removable && (
+          <Link
+            href={membersHref(orgId)}
+            className="text-muted-foreground text-xs underline-offset-2 hover:underline"
+          >
+            {t("remove")}
+          </Link>
+        )}
       </div>
     </div>
   );

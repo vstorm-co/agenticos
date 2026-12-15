@@ -58,6 +58,11 @@ Two things are versioned separately from this file and worth knowing about:
     who is also notified. The member's card lists what they own and marks what others
     still use, and **Wind down** archives, pauses or revokes the rest in one step, with
     Undo. The Members tab marks the member, and the threshold is set beside the others.
+  - **Removing a long-inactive member** can be offered on their review past a second,
+    longer threshold, off by default. The confirmation counts what removal revokes,
+    says what stays theirs and that it cannot be undone. It is never offered for an
+    Owner or a member the directory or Discord keeps, and nobody is removed
+    automatically.
 - **Changing or resetting your password can also revoke everything that acts as
   you.** An unticked **Also revoke everything that acts as me** in both forms ends API
   keys, connected applications, chat accounts and automation secrets in every
@@ -81,6 +86,8 @@ Two things are versioned separately from this file and worth knowing about:
 - A skill's fork list no longer offers to archive a fork that has no version of its own, whose runs are recorded against the base it serves, or one only an agent's draft reads, which archiving refuses. The list and Housekeeping now decide with the same test.
 
 - The members list returns each member's last action time only to a caller who may read the audit log (`audit:read`). For any other member, or an API key without `audit:read`, `last_action_at` is null.
+
+- **Connection settings** in the add-model form no longer close by themselves when the vault's keys finish loading. A section that opened because something in it needed an answer stays open until it is closed.
 
 ### Upgrading
 

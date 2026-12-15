@@ -17,6 +17,7 @@ import {
   archivedBindingsOf,
   stillApplies,
   unsnoozeFinding,
+  removeMember,
   windDownMember,
   type HousekeepingFinding,
 } from "./housekeeping-api";
@@ -139,8 +140,17 @@ describe("an inactive member", () => {
     expect(outcomes).toEqual([{ done: true }]);
   });
 
-  it("bounds the inactivity threshold as the server does", () => {
+  it("bounds the inactivity and removal thresholds as the server does", () => {
     expect(dayBounds("member_inactive")).toEqual({ min: 14, max: 365 });
+    expect(dayBounds("member_removal")).toEqual({ min: 30, max: 730 });
+  });
+
+  it("removes a reviewed member through their review", async () => {
+    vi.mocked(apiClient.post).mockResolvedValue(undefined);
+
+    await removeMember("m1");
+
+    expect(apiClient.post).toHaveBeenCalledWith("/housekeeping/members/m1/remove");
   });
 });
 

@@ -12054,10 +12054,12 @@
         "model_profile": "Mô hình chưa từng dùng kể từ khi được thêm",
         "agent_expensive_model": "Agent ít dùng trên một trong những mô hình đắt nhất",
         "auto_pause": "Tự động tạm dừng các tác vụ định kỳ không ai đọc và các lần đồng bộ không ai tìm kiếm",
-        "member_inactive": "Thành viên đã ngừng hoạt động ở đây"
+        "member_inactive": "Thành viên đã ngừng hoạt động ở đây",
+        "member_removal": "Xóa thành viên đã xem xét không hoạt động lâu như vậy"
       },
       "autoPauseHint": "Tắt cho đến khi được bật. Khi không ai đọc kết quả của một tác vụ định kỳ, hoặc tìm kiếm trong một cơ sở tri thức, trong suốt ngưỡng của nó, người chịu trách nhiệm sẽ được cảnh báo và nó bị tạm dừng một tuần sau đó, trừ khi có người giữ lại hoặc dùng nó trước. Dọn dẹp không bao giờ lưu trữ hay xóa bất cứ thứ gì, và công tắc thông thường sẽ tiếp tục nó.",
       "keyAutoRevokeHint": "Tắt cho đến khi được bật. Khóa đã thu hồi không thể khôi phục. Chọn Giữ lại để ngăn việc này; Nhắc tôi sau thì không.",
+      "memberRemovalHint": "Tắt trừ khi được bật. Đề xuất xóa trong phần xem xét thành viên; không bao giờ tự thực hiện, không bao giờ áp dụng cho Owner hoặc thành viên do thư mục hay Discord quản lý, và không thể hoàn tác.",
       "customise": "Tùy chỉnh quy tắc",
       "offHint": "Khi tắt, không có gợi ý nào, không có gì bị tạm dừng và không khóa API nào bị thu hồi. Các gợi ý đang mở sẽ quay lại khi bạn bật lại.",
       "keysSuspended": "Dọn dẹp đang tắt cho tổ chức này, nên không khóa nào bị cảnh báo hay thu hồi cho đến khi bật lại.",
@@ -32781,7 +32783,8 @@
           "unsnoozed": "<actor>{actor}</actor> · Đã đưa trở lại ngay <resource></resource>",
           "switchedOn": "<actor>{actor}</actor> · Đã bật dọn dẹp",
           "switchedOff": "<actor>{actor}</actor> · Đã tắt dọn dẹp",
-          "wound_down": "<actor>{actor}</actor> đã ngừng những gì <resource></resource> sở hữu"
+          "wound_down": "<actor>{actor}</actor> đã ngừng những gì <resource></resource> sở hữu",
+          "member_removed": "<actor>{actor}</actor> đã xóa <resource></resource> khỏi tổ chức"
         },
         "actor": "{who, select, you {Bạn} policy {Dọn dẹp} system {Hệ thống} former {Một cựu thành viên} other {{name}}}",
         "caption": "ai đã quyết định gì và dọn dẹp đã làm gì",
@@ -32965,6 +32968,29 @@
         "done": "{count, plural, =0 {Không có mục nào bị ngừng} other {Đã ngừng # mục}}",
         "restored": "{count, plural, =0 {Không có mục nào được đưa trở lại} other {Đã đưa # mục trở lại}}",
         "remove": "Xóa thành viên trong thẻ Thành viên"
+      },
+      "removal": {
+        "title": "Xóa khỏi tổ chức",
+        "past": "Không hoạt động {days, plural, other {# ngày}}, quá {threshold, plural, other {# ngày}} tổ chức đặt cho việc xóa.",
+        "open": "Xóa {name}…",
+        "confirmTitle": "Xóa {name} khỏi tổ chức?",
+        "ends": "Việc xóa chấm dứt những điều sau tại đây:",
+        "confirm": "Xóa",
+        "removed": "Đã xóa {name} khỏi tổ chức",
+        "stays": "{count, plural, =0 {Ở đây họ không sở hữu gì} other {# mục họ sở hữu vẫn thuộc về họ}}. Không gì được chuyển giao; hãy thu hẹp những gì không ai cần ở trên trước.",
+        "irreversible": "Không thể hoàn tác. Mời họ quay lại cũng không khôi phục được gì trong số này.",
+        "steps": {
+          "groups": "{count, plural, other {Rời # nhóm}}",
+          "connected_apps": "{count, plural, other {# ứng dụng đã kết nối bị ngắt kết nối}}",
+          "api_keys": "{count, plural, other {# khóa API bị thu hồi}}",
+          "coding_workspaces": "{count, plural, other {# workspace lập trình cá nhân bị xóa}}",
+          "coding_accounts": "{count, plural, other {# tài khoản lập trình bị ngắt kết nối}}",
+          "account_connections": "{count, plural, other {# kết nối tài khoản bị xóa}}",
+          "routines": "{count, plural, other {# routine họ tạo dừng lại và chờ xem xét}}",
+          "phone_contact": "Liên hệ điện thoại của họ ở đây bị xóa",
+          "subscription_sign_ins": "Các lần đăng nhập gói đăng ký của họ ở đây bị xóa",
+          "page_edit_consents": "{count, plural, other {Người chỉnh sửa # trang của họ không thể tái xuất bản nữa}}"
+        }
       }
     }
   },
