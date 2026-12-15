@@ -407,6 +407,22 @@ A switched-off step may keep its saved error policy and file or table bindings e
 
 ### A step's data, test data and testing one step { #a-steps-data-pinning-and-testing-one-step }
 
+Search either pane by field name or path. In **Record**, move between rows to read long
+values in full. Drag the handle in a heading for the whole output or drop a field at the
+cursor in a text box. In **Data** and placeholders, `records.0.fields.number` selects a
+column of the first row.
+
+For a calculation, choose **Expression** beside **Data**, pick the source step and enter
+`records[0].fields.number + 1`. The path starts at the selected output. The editor checks
+syntax as you type. In **List records**, pick a sort column or enter a unique column label.
+An empty sort key uses `created_at`.
+
+**Test draft** checks the branch from the selected trigger. **Test step** checks the portion
+needed for the test. Publishing still checks the full workflow. If a previous result exceeds
+64,000 bytes or the combined results would exceed 262,144 bytes, review the steps listed
+before confirming. They may run again, including writes. Changing pins or switching steps
+off during a test affects the next run.
+
 Editing a workflow, the dialog puts a step's parameters between two panes. **Input**
 shows what one earlier step handed on, the nearest first; when there are more, its
 heading picks any step this one may read from. **Output** shows what the step itself

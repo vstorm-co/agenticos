@@ -13903,7 +13903,8 @@
     "dataView": {
       "table": "Table",
       "json": "JSON",
-      "schema": "Fields"
+      "schema": "Fields",
+      "record": "Record"
     },
     "dataEmpty": "Nothing in it",
     "dataMoreRows": "{count, plural, one {Show # more row} other {Show # more rows}}",
@@ -14347,7 +14348,26 @@
     "pickerVersionAlwaysLive": "Always the live version",
     "stepOpenAgentRun": "Open agent run",
     "stepErrorReference": "Error reference",
-    "stepErrorReferenceCopy": "Copy the error reference"
+    "stepErrorReferenceCopy": "Copy the error reference",
+    "dataFind": "Search fields or paths",
+    "dataPreviousRecord": "Previous record",
+    "dataNextRecord": "Next record",
+    "dataNoMatch": "No matching fields",
+    "dataWholeOutput": "Whole output",
+    "testChangeNextRun": "This change applies to the next test. The current run uses the draft it started with.",
+    "dataRefine": "Showing the first {count} matches. Refine your search to see others.",
+    "nodeSortBy": "Sort by",
+    "nodeSortCreated": "Created",
+    "nodeSortUpdated": "Last updated",
+    "stepTestRerun": "These steps have too much data to reuse and will run again: {steps}.",
+    "bindingTypes": "{field} expects {target}. {path} provides {source}.",
+    "exprAction": "Expression for {field}",
+    "exprFrom": "Expression on {step}",
+    "exprRoot": "Use {root}. List items start at {first}.",
+    "exprOutput": "Use @ for the output or enter a path. You can use + - * / %.",
+    "exprWrapper": "@ refers to the wrapper. Use {root} for the bound data.",
+    "exprUnknown": "Path not found in the available data",
+    "exprUnavailable": "Could not check the expression."
   },
   "artifacts": {
     "title": "Apps",

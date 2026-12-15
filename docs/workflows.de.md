@@ -1,5 +1,5 @@
 ---
-source_sha: "edc628f87544"
+source_sha: "4ba60eab19e7"
 ---
 
 # Workflows { #workflows }
@@ -447,6 +447,23 @@ müssen die Schritte wieder erreichbar sein. Trigger, **Loop item** und
 Ein ausgeschalteter Schritt darf seine Fehlerstrategie und Datei- oder Tabellenbindungen behalten, auch wenn die Ressource nicht mehr zugänglich ist. Er liest nichts davon; beim erneuten Einschalten wird alles geprüft. Ein beiseitegelegter Schritt erscheint im Schritte-Tab als **Ausgeschaltet**, ohne Ausführungsdatensatz. Verbinden Sie ihn vor **Test step** mit einem Trigger.
 
 ### Die Daten eines Schritts, Testdaten und einen Schritt testen { #a-steps-data-pinning-and-testing-one-step }
+
+Beide Bereiche lassen sich nach Feldnamen oder Pfaden durchsuchen. In **Record** wechseln
+Sie zwischen Zeilen und lesen lange Werte vollständig. Ziehen Sie den Griff in der Kopfzeile
+für die gesamte Ausgabe oder legen Sie ein Feld an der gewünschten Textstelle ab. In
+**Data** und Platzhaltern wählt `records.0.fields.number` eine Spalte der ersten Zeile.
+
+Für eine Berechnung wählen Sie **Expression** neben **Data**, wählen den Quellschritt und
+geben `records[0].fields.number + 1` ein. Der Pfad beginnt bei der gewählten Ausgabe. Der
+Editor prüft die Syntax beim Tippen. Wählen Sie in **List records** eine Sortierspalte oder
+geben Sie einen eindeutigen Spaltennamen ein. Ein leeres Feld verwendet `created_at`.
+
+**Test draft** prüft den Zweig ab dem gewählten Auslöser. **Test step** prüft den für den
+Test benötigten Teil. Beim Veröffentlichen wird weiterhin der gesamte Workflow geprüft.
+Übersteigt ein Ergebnis 64 000 Bytes oder würden alle Ergebnisse zusammen 262 144 Bytes
+überschreiten, prüfen Sie vor dem Bestätigen die aufgeführten Schritte. Auch Schreibvorgänge
+können erneut laufen. Änderungen an angehefteten Daten und das Abschalten von Schritten
+während des Tests gelten ab dem nächsten Lauf.
 
 Beim Bearbeiten legt der Dialog die Parameter eines Schritts zwischen zwei Bereiche.
 **Input** zeigt, was ein früherer Schritt weitergegeben hat, zunächst der

@@ -123,8 +123,10 @@ from app.workflows.graph.errors import GraphValidationError
 from app.workflows.graph.model import WorkflowGraph, jsonb_value_fits
 from app.workflows.graph.step import step_subgraph
 from app.workflows.graph.validate import (
+    derive_scopes,
     file_binding_problems,
     graph_file_refs,
+    graph_size_problems,
     graph_table_refs,
     set_aside,
     validate_graph,
@@ -440,7 +442,7 @@ class WorkflowExecutionService:
         ):
             raise NotFoundError(message="Workflow not found", details={"workflow_id": workflow_id})
         graph, workflow_version_id, draft_snapshot, budget_limit = await self._resolve_start_graph(
-            ctx, workflow, mode=mode
+            workflow, mode=mode
         )
         candidates = entry_nodes(graph)
         if mode is WorkflowRunMode.REAL:
@@ -464,9 +466,20 @@ class WorkflowExecutionService:
             raise WorkflowTriggerMismatchError(
                 workflow_id=workflow.id, trigger=workflow.live_trigger, door=triggered_by.value
             )
-        if len(entry_nodes(graph)) > 1 or selected.id != graph.entry_node_id:
+        if (
+            mode is WorkflowRunMode.TEST
+            or len(entry_nodes(graph)) > 1
+            or selected.id != graph.entry_node_id
+        ):
             graph = entry_graph(graph, selected.id)
-            if mode is WorkflowRunMode.TEST:
+        if mode is WorkflowRunMode.TEST:
+            # Check all publish-time rules on exactly the graph we will dispatch.
+            # Unrelated drafts can still be incomplete. Never validate against
+            # caller-supplied output in place of a step's own configuration.
+            if step is not None:
+                graph, _ = step_subgraph(derive_scopes(graph), step.node_id, {}, onward=step.onward)
+            graph = await validate_graph(self.db, ctx, graph)
+            if step is None:
                 draft_snapshot = graph.model_dump(mode="json")
         reused: frozenset[UUID] = frozenset()
         if step is not None:
@@ -1751,7 +1764,7 @@ class WorkflowExecutionService:
         )
 
     async def _resolve_start_graph(
-        self, ctx: AuthContext, workflow: Workflow, *, mode: WorkflowRunMode
+        self, workflow: Workflow, *, mode: WorkflowRunMode
     ) -> tuple[WorkflowGraph, UUID | None, dict[str, Any] | None, Decimal | None]:
         if mode is WorkflowRunMode.REAL:
             if workflow.current_version_id is None:
@@ -1775,15 +1788,11 @@ class WorkflowExecutionService:
             graph = WorkflowGraph.model_validate(workflow.draft_graph)
         except PydanticValidationError as exc:
             raise WorkflowNotRunnableError(workflow_id=workflow.id) from exc
-        # Unlike a published version, a draft is never required to have
-        # passed `validate_graph` - autosave writes it after every edit, not
-        # only valid ones. Run the same publish-time check here, so an invalid
-        # draft is refused at the start with the same field-scoped
-        # `GraphValidationError` `publish` itself raises - naming what the
-        # author has to fix - instead of a run being admitted only to fail at
-        # its first dispatch.
-        graph = await validate_graph(self.db, ctx, graph)
-        return graph, None, graph.model_dump(mode="json"), None
+        # Apply the global bounds before traversing even one branch of the draft.
+        problems = graph_size_problems(graph)
+        if problems:
+            raise GraphValidationError(problems)
+        return graph, None, None, None
 
     async def _record_resource_refs(self, run: WorkflowRun, graph: WorkflowGraph) -> None:
         """Record file and table bindings after admission rechecks file access."""

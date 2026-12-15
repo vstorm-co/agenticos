@@ -411,7 +411,29 @@ export function ancestorsOf(graph: WorkflowGraph, nodeId: Uuid): Set<Uuid> {
 export function testEntryGraph(graph: WorkflowGraph, nodeId: Uuid): WorkflowGraph | null {
   for (const entry of entryNodes(graph)) {
     const branch = entryGraph(graph, entry.id);
-    if (branch.nodes.some((node) => node.id === nodeId)) return branch;
+    if (!branch.nodes.some((node) => node.id === nodeId)) continue;
+    // A test stops at its target, keeping every earlier loop's entire body.
+    const kept = ancestorsOf(branch, nodeId).add(nodeId);
+    const children = new Map<Uuid, Uuid[]>();
+    for (const node of branch.nodes) {
+      if (node.scope_id != null) {
+        const body = children.get(node.scope_id) ?? [];
+        body.push(node.id);
+        children.set(node.scope_id, body);
+      }
+    }
+    for (const parent of kept) {
+      for (const child of children.get(parent) ?? []) kept.add(child);
+    }
+    return {
+      ...branch,
+      nodes: branch.nodes.filter((node) => kept.has(node.id)),
+      edges: branch.edges.filter(
+        (edge) => kept.has(edge.source_node_id) && kept.has(edge.target_node_id),
+      ),
+      bindings: branch.bindings.filter((binding) => kept.has(binding.target_node_id)),
+      scopes: branch.scopes.filter((scope) => kept.has(scope.scope_node_id)),
+    };
   }
   return null;
 }
@@ -431,6 +453,32 @@ export function knownOutputs(
     if (output != null) outputs[ancestor] = output;
   }
   return outputs;
+}
+
+/** Mirror WorkflowStepTest's compact UTF-8 array of values, including brackets and commas. */
+export function stepTestOutputs(
+  graph: WorkflowGraph,
+  nodeId: Uuid,
+  stepData: Record<Uuid, StepData>,
+  maxBytes = 262_144,
+) {
+  const outputs: Record<Uuid, Record<string, unknown>> = {};
+  const rerun: Uuid[] = [];
+  const nodes = new Map(graph.nodes.map((node) => [node.id, node]));
+  let used = 2;
+  for (const [id, output] of Object.entries(knownOutputs(graph, nodeId, stepData))) {
+    const node = nodes.get(id);
+    if (!node || node.disabled || node.pinned_output != null) continue;
+    const bytes = jsonBytes(output);
+    const next = used + (used > 2 ? 1 : 0) + bytes;
+    if (bytes > MAX_PINNED_BYTES || next > maxBytes) {
+      rerun.push(id);
+      continue;
+    }
+    outputs[id] = output;
+    used = next;
+  }
+  return { outputs, rerun };
 }
 
 /** What the trigger handed on as the run's input last time, when that is known. */

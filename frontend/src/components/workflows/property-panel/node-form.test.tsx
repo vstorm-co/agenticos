@@ -2207,6 +2207,28 @@ describe("a record filter's column", () => {
     expect(updateNodeConfig).toHaveBeenCalledWith("N", { table: tablePin, filters: [filter] });
   });
 
+  it("defaults to created time and stores the sortable column id", async () => {
+    const definition = makeDefinition({
+      id: "table.record.query",
+      config_schema: {
+        type: "object",
+        properties: { sort: { type: "object", properties: { by: { type: "string" } } } },
+      },
+    });
+    const { updateNodeConfig } = renderForm({
+      config: { table: tablePin, sort: { by: "" } },
+      definition,
+    });
+    const picker = screen.getByRole("combobox", { name: "Sort by" });
+    expect(picker).toHaveTextContent("Created");
+    await userEvent.click(picker);
+    await userEvent.click(screen.getByRole("option", { name: "Full name" }));
+    expect(updateNodeConfig).toHaveBeenCalledWith("N", {
+      table: tablePin,
+      sort: { by: "name-col" },
+    });
+  });
+
   it("drops the old binding when choosing a new column", async () => {
     const { removeBinding } = renderForm({
       config: { table: tablePin, filters: [{ column_id: "old", op: "eq" }] },

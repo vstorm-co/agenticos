@@ -80,7 +80,7 @@ describe("RunButton", () => {
     expect(mutate).not.toHaveBeenCalled();
   });
 
-  it("runs the live path beside a disconnected chain of disabled steps", async () => {
+  it("runs the live path beside disconnected steps even when they are enabled", async () => {
     seed();
     const draft = store.getState().graph!;
     const agent = { ...node("draft", "agent.run"), disabled: true };
@@ -106,7 +106,7 @@ describe("RunButton", () => {
         nodes: [...draft.nodes, active, agent, { ...off, disabled: false }],
       }),
     );
-    expect(button).toBeDisabled();
+    expect(button).toBeEnabled();
   });
 
   it("starts a test run of the draft at once, and on Ctrl or Cmd + Enter", async () => {

@@ -25,6 +25,16 @@ function candidate(over: Partial<SourceCandidate>): SourceCandidate {
 const NAMES = new Map([["t", "Manual"]]);
 
 describe("templateSuggestions", () => {
+  it("reaches the columns of the first observed record", () => {
+    const suggestions = templateSuggestions(
+      [candidate({ fieldPath: ["records"], dynamic: true })],
+      { t: { output: { records: [{ fields: { number: 3 } }] }, runId: "r", error: null } },
+      NAMES,
+    );
+    expect(matchSuggestions(suggestions, "Manual.records.0.fields.")).toContainEqual(
+      expect.objectContaining({ text: "{{Manual.records.0.fields.number}}", type: "number" }),
+    );
+  });
   it("offers what the Data menu offers, and inside a free-form value what a run saw", () => {
     const suggestions = templateSuggestions(
       [
@@ -54,6 +64,7 @@ describe("templateSuggestions", () => {
       ["{{Manual.payload.customer}}", "string"],
       ["{{Manual.payload.seats}}", "number"],
       ["{{Manual.payload.tags}}", "array"],
+      ["{{Manual.payload.tags.0}}", "string"],
       ["{{Manual.payload.note}}", "null"],
       ["{{Manual.payload.deep}}", "object"],
       ["{{Manual.payload.deep.a}}", "object"],

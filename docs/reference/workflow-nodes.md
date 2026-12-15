@@ -368,6 +368,12 @@ browser-policy headers.
 
 ## data.map { #data-map }
 
+Workflow expressions support numeric `+`, `-`, `*`, `/` and `%` and list slices such as
+`source[1:]`. Map exposes `source`, If and Switch expose `value`, and Filter and Edit fields
+expose `item` and `index`. In these steps a top-level `@` means the wrapper. To check for
+results, use `length(value) > 0`. In a node output binding, `expression` applies to the
+selected value after `field_path`.
+
 Builds a small typed record from earlier outputs. Each mapping reads one value
 with a JMESPath expression and converts it to `string`, `number`, `integer`,
 `boolean`, `json`, `file_ref` or `table_ref`. A value that cannot be converted

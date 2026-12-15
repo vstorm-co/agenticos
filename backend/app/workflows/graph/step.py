@@ -63,13 +63,12 @@ def step_subgraph(
             nodes.append(node.model_copy(update={"pinned_output": None, "pin_digest": None}))
             continue
         known = known_outputs.get(node.id)
-        is_control = _registry.get(node.definition_id, node.definition_version).kind == "control"
         if (
             node.id not in start
             and node.pinned_output is None
             and known is not None
-            and not is_control
             and not node.disabled
+            and _registry.get(node.definition_id, node.definition_version).kind != "control"
         ):
             node = node.model_copy(update={"pinned_output": known})
             reused.add(node.id)

@@ -21,6 +21,7 @@ import {
   jsonBytes,
   knownInput,
   knownOutputs,
+  stepTestOutputs,
   ranIn,
   schemaOf,
   sourcesOf,
@@ -509,5 +510,25 @@ describe("stepDataOf with the run's graph", () => {
       stepSettingsDigest(runGraph, "a"),
     );
     expect(stepDataOf("r1", [row])["a"]?.settings).toBeUndefined();
+  });
+});
+
+describe("step test scope and data budget", () => {
+  it("drops downstream bindings before validation", () => {
+    const branch = testEntryGraph(LINE, "b");
+    expect(branch?.nodes.map((n) => n.id)).toEqual(["a", "b"]);
+    expect(branch?.bindings).toEqual([]);
+  });
+
+  it("omits oversized UTF-8 output and counts the compact JSON array", () => {
+    const small = { x: 1 };
+    const data = {
+      a: { runId: "r", output: { x: "ą".repeat(32_000) }, error: null },
+      b: { runId: "r", output: small, error: null },
+    };
+    expect(stepTestOutputs(LINE, "c", data)).toEqual({ outputs: { b: small }, rerun: ["a"] });
+    const both = { a: data.b, b: data.b };
+    expect(stepTestOutputs(LINE, "c", both, 17).rerun).toEqual([]);
+    expect(stepTestOutputs(LINE, "c", both, 16).rerun).toEqual(["a"]);
   });
 });

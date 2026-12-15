@@ -14724,7 +14724,8 @@
     "dataView": {
       "table": "Tabela",
       "json": "JSON",
-      "schema": "Pola"
+      "schema": "Pola",
+      "record": "Rekord"
     },
     "dataEmpty": "Nic tu nie ma",
     "dataMoreRows": "{count, plural, one {Pokaż jeszcze # wiersz} few {Pokaż jeszcze # wiersze} many {Pokaż jeszcze # wierszy} other {Pokaż jeszcze # wiersza}}",
@@ -15168,7 +15169,26 @@
     "pickerVersionAlwaysLive": "Zawsze wersja live",
     "stepOpenAgentRun": "Otwórz run agenta",
     "stepErrorReference": "Numer referencyjny błędu",
-    "stepErrorReferenceCopy": "Skopiuj numer referencyjny błędu"
+    "stepErrorReferenceCopy": "Skopiuj numer referencyjny błędu",
+    "dataFind": "Szukaj pól lub ścieżek",
+    "dataPreviousRecord": "Poprzedni rekord",
+    "dataNextRecord": "Następny rekord",
+    "dataNoMatch": "Brak pasujących pól",
+    "dataWholeOutput": "Cały wynik",
+    "testChangeNextRun": "Ta zmiana zadziała przy następnym teście. Trwający test korzysta z wersji roboczej z chwili uruchomienia.",
+    "dataRefine": "Wyświetlono pierwsze {count} wyników. Zawęź wyszukiwanie, aby zobaczyć pozostałe.",
+    "nodeSortBy": "Sortuj według",
+    "nodeSortCreated": "Data utworzenia",
+    "nodeSortUpdated": "Ostatnia aktualizacja",
+    "stepTestRerun": "Wyniki tych kroków są za duże do ponownego użycia. Kroki wykonają się ponownie: {steps}.",
+    "bindingTypes": "Pole {field} wymaga typu {target}. Ścieżka {path} zwraca typ {source}.",
+    "exprAction": "Wyrażenie dla pola {field}",
+    "exprFrom": "Wyrażenie dla kroku {step}",
+    "exprRoot": "Użyj {root}. Pierwszy element listy to {first}.",
+    "exprOutput": "Wpisz @ dla całego wyniku lub podaj ścieżkę. Możesz użyć + - * / %.",
+    "exprWrapper": "@ oznacza cały obiekt wejściowy. Użyj {root}, aby odczytać powiązane dane.",
+    "exprUnknown": "Nie znaleziono ścieżki w dostępnych danych",
+    "exprUnavailable": "Nie udało się sprawdzić wyrażenia."
   },
   "artifacts": {
     "title": "Aplikacje",

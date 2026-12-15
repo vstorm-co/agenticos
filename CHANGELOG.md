@@ -25,6 +25,10 @@ Two things are versioned separately from this file and worth knowing about:
 - Knowledge base editors can retry missing picture descriptions on a finished
   document. The worker reuses saved descriptions and keeps the previous index
   if the retry cannot recover any more pictures.
+- Workflow parameters can calculate values from earlier outputs. The editor
+  suggests paths into lists and checks expression syntax as you type.
+- Search workflow inputs and outputs, read one record at a time and drag an
+  entire output into a parameter. List records can sort by column name.
 - Chat shows an animated notice when the agent summarises older messages to
   stay within its context limit. Bots show the same activity in editable
   replies and in Slack's native progress timeline.
@@ -33,6 +37,12 @@ Two things are versioned separately from this file and worth knowing about:
 
 - Knowledge base search aligns its button with the query field. Document
   actions sit beside their status when space allows.
+- Workflow tests check the selected branch or step without blocking on
+  disconnected work. The editor warns before repeating steps with large
+  results and explains when changes apply to the next test.
+- Publishing points to the step and field behind a broken binding. List
+  slices work in expressions, dropping a field respects the insertion
+  point and starting a draft test keeps the canvas in place.
 - Editing a workflow note highlights the card once and keeps the text clear
   of the resize handle.
 - Editing a cell keeps the column width stable. The person picker truncates

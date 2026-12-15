@@ -13192,7 +13192,8 @@
     "dataView": {
       "table": "Table",
       "json": "JSON",
-      "schema": "Champs"
+      "schema": "Champs",
+      "record": "Enregistrement"
     },
     "dataEmpty": "Rien dedans",
     "dataMoreRows": "{count, plural, one {Afficher # ligne de plus} other {Afficher # lignes de plus}}",
@@ -13636,7 +13637,26 @@
     "pickerVersionAlwaysLive": "Toujours la version en production",
     "stepOpenAgentRun": "Ouvrir le run de l’agent",
     "stepErrorReference": "Référence de l’erreur",
-    "stepErrorReferenceCopy": "Copier la référence de l’erreur"
+    "stepErrorReferenceCopy": "Copier la référence de l’erreur",
+    "dataFind": "Rechercher des champs ou chemins",
+    "dataPreviousRecord": "Enregistrement précédent",
+    "dataNextRecord": "Enregistrement suivant",
+    "dataNoMatch": "Aucun champ correspondant",
+    "dataWholeOutput": "Sortie complète",
+    "testChangeNextRun": "Cette modification prendra effet au prochain test. Le test en cours utilise le brouillon de départ.",
+    "dataRefine": "Les {count} premiers résultats sont affichés. Affinez votre recherche pour en voir d’autres.",
+    "nodeSortBy": "Trier par",
+    "nodeSortCreated": "Création",
+    "nodeSortUpdated": "Dernière mise à jour",
+    "stepTestRerun": "Les résultats de ces étapes sont trop volumineux. Elles seront relancées : {steps}.",
+    "bindingTypes": "{field} attend {target}. {path} renvoie {source}.",
+    "exprAction": "Expression pour {field}",
+    "exprFrom": "Expression sur {step}",
+    "exprRoot": "Utilisez {root}. Les listes commencent à {first}.",
+    "exprOutput": "Utilisez @ pour la sortie ou saisissez un chemin. Opérateurs disponibles + - * / %.",
+    "exprWrapper": "@ désigne le conteneur. Utilisez {root} pour les données liées.",
+    "exprUnknown": "Chemin absent des données disponibles",
+    "exprUnavailable": "Impossible de vérifier l’expression."
   },
   "artifacts": {
     "title": "Apps",

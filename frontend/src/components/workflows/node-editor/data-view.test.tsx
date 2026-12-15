@@ -83,6 +83,42 @@ describe("dragging a field out of the data", () => {
     expect(screen.getByText("list.0.a").closest("li")).toHaveAttribute("draggable", "true");
   });
 
+  it("reveals draggable paths in later records, including folded fields", () => {
+    render(<DataView value={{ records: [{}, {}, { fields: { reorder_level: 5 } }] }} source="s" />);
+    const search = screen.getByRole("searchbox");
+    const path = "records.2.fields.reorder_level";
+    fireEvent.change(search, { target: { value: "REORDER" } });
+    expect(dragFrom(screen.getByText(path))).toEqual([
+      { nodeId: "s", path: path.split("."), type: "number" },
+    ]);
+    fireEvent.change(search, { target: { value: path } });
+    expect(screen.getByText(path)).toBeTruthy();
+    fireEvent.change(search, { target: { value: "missing" } });
+    expect(screen.getByText("No matching fields")).toBeTruthy();
+    fireEvent.change(search, { target: { value: "" } });
+    expect(screen.getByRole("table")).toBeTruthy();
+  });
+
+  it("pages through full record values and drags their original paths", () => {
+    const long = "instructions".repeat(90);
+    render(
+      <DataView
+        value={{ records: [{ fields: { name: "first" } }, { fields: { name: long } }] }}
+        source="s"
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Record" }));
+    expect(screen.getByRole("button", { name: "Previous record" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Next record" }));
+    expect(screen.queryByText("first")).toBeNull();
+    expect(dragFrom(screen.getByText(long))).toEqual([
+      { nodeId: "s", path: ["records", "1", "fields", "name"], type: "string" },
+    ]);
+    expect(screen.getByRole("button", { name: "Next record" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Previous record" }));
+    expect(screen.getByText("first")).toBeTruthy();
+  });
+
   it("carries nothing when it is not a step's input", () => {
     render(<DataView value={{ name: "Ada" }} />);
     expect(screen.getByRole("columnheader", { name: "name" })).toHaveAttribute(

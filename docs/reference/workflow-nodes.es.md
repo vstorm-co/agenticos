@@ -1,5 +1,5 @@
 ---
-source_sha: "29ddb4095af9"
+source_sha: "b7bf1b683607"
 ---
 
 # Nodos de workflow { #workflow-nodes }
@@ -386,6 +386,12 @@ CORS y de políticas del navegador.
 ::: app.workflows.nodes.webhook_respond.WebhookRespondConfig
 
 ## data.map { #data-map }
+
+Las expresiones admiten las operaciones numéricas `+`, `-`, `*`, `/` y `%` y segmentos de
+listas como `source[1:]`. Map ofrece `source`, If y Switch ofrecen `value`, y Filter y Edit
+fields ofrecen `item` e `index`. En estos pasos, `@` en el nivel superior representa el
+objeto que contiene los datos. Usa `length(value) > 0` para comprobar si hay resultados. En
+un enlace de salida, `expression` se aplica al valor seleccionado mediante `field_path`.
 
 Construye un registro pequeño y tipado a partir de salidas anteriores. Cada
 mapeo lee un valor con una expresión JMESPath y lo convierte a `string`,

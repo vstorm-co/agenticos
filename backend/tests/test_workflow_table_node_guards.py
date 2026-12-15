@@ -15,6 +15,7 @@ import pytest
 from pydantic import BaseModel, ValidationError
 
 from app.core.permissions import AuthContext
+from app.schemas.virtual_table import ColumnDef, RecordSort
 from app.services.virtual_tables.exceptions import InvalidSchemaError
 from app.services.virtual_tables.tables import _checked_key
 from app.services.workflow_registry import _table_references
@@ -123,3 +124,51 @@ def test_a_stored_graph_naming_a_table_it_cannot_parse_names_no_table():
         "bindings": [{"source": {"kind": "table", "table_id": "nope"}}],
     }
     assert _table_references(graph) == [(table_id, None)]
+
+
+@pytest.mark.parametrize("by", [" prep_MINUTES ", "id", "", "updated_at"])
+async def test_list_records_resolves_a_sort_for_publish_and_execution(by: str):
+    column = ColumnDef(id=uuid.uuid4(), label="prep_minutes", type="number")
+    table = SimpleNamespace(id=uuid.uuid4(), columns=[column])
+    service = MagicMock(
+        describe_table=AsyncMock(return_value=table),
+        list_records=AsyncMock(return_value=SimpleNamespace(items=[], has_more=False)),
+    )
+    config = record_query.TableRecordQueryConfig(
+        table=TableIORef(table_id=table.id, schema_version=1),
+        sort=RecordSort(by=str(column.id) if by == "id" else by, direction="desc"),
+    )
+
+    async def run(work):
+        return await work(service, _ctx())
+
+    with (
+        patch.object(record_query, "check_table", new=AsyncMock(return_value=[])),
+        patch.object(record_query, "VirtualTableService", return_value=service),
+        patch.object(record_query, "with_service", new=run),
+    ):
+        assert await record_query.check_resources(MagicMock(), _ctx(), config) == []
+        assert isinstance(await record_query.handle(config, None), Completed)
+    expected = str(column.id) if by in {"id", " prep_MINUTES "} else by or "created_at"
+    assert service.list_records.await_args.args[2].sort == RecordSort(by=expected, direction="desc")
+
+
+async def test_list_records_refuses_missing_sort_columns_after_checking_access():
+    config = record_query.TableRecordQueryConfig(
+        table=TableIORef(table_id=uuid.uuid4(), schema_version=1),
+        sort=RecordSort(by="removed"),
+    )
+    describe = AsyncMock(return_value=SimpleNamespace(columns=[]))
+    with (
+        patch.object(
+            record_query, "check_table", new=AsyncMock(return_value=[("table", "denied")])
+        ) as check,
+        patch.object(record_query.VirtualTableService, "describe_table", new=describe),
+    ):
+        assert await record_query.check_resources(MagicMock(), _ctx(), config) == [
+            ("table", "denied")
+        ]
+        describe.assert_not_awaited()
+        check.return_value = []
+        problems = await record_query.check_resources(MagicMock(), _ctx(), config)
+        assert problems[0][0] == "sort.by"

@@ -13509,7 +13509,8 @@
     "dataView": {
       "table": "Tabelle",
       "json": "JSON",
-      "schema": "Felder"
+      "schema": "Felder",
+      "record": "Datensatz"
     },
     "dataEmpty": "Nichts darin",
     "dataMoreRows": "{count, plural, one {# weitere Zeile zeigen} other {# weitere Zeilen zeigen}}",
@@ -13953,7 +13954,26 @@
     "pickerVersionAlwaysLive": "Immer die Live-Version",
     "stepOpenAgentRun": "Agent-Run öffnen",
     "stepErrorReference": "Fehlerreferenz",
-    "stepErrorReferenceCopy": "Fehlerreferenz kopieren"
+    "stepErrorReferenceCopy": "Fehlerreferenz kopieren",
+    "dataFind": "Felder oder Pfade suchen",
+    "dataPreviousRecord": "Vorheriger Datensatz",
+    "dataNextRecord": "Nächster Datensatz",
+    "dataNoMatch": "Keine passenden Felder",
+    "dataWholeOutput": "Gesamte Ausgabe",
+    "testChangeNextRun": "Diese Änderung gilt für den nächsten Test. Der aktuelle Lauf verwendet den Entwurf vom Startzeitpunkt.",
+    "dataRefine": "Die ersten {count} Treffer werden angezeigt. Grenzen Sie die Suche ein, um weitere zu sehen.",
+    "nodeSortBy": "Sortieren nach",
+    "nodeSortCreated": "Erstellt",
+    "nodeSortUpdated": "Zuletzt aktualisiert",
+    "stepTestRerun": "Die Ergebnisse dieser Schritte sind zu groß. Sie werden erneut ausgeführt: {steps}.",
+    "bindingTypes": "{field} erwartet {target}. {path} liefert {source}.",
+    "exprAction": "Ausdruck für {field}",
+    "exprFrom": "Ausdruck für {step}",
+    "exprRoot": "Verwende {root}. Listen beginnen bei {first}.",
+    "exprOutput": "Nutze @ für die Ausgabe oder gib einen Pfad ein. Möglich sind + - * / %.",
+    "exprWrapper": "@ bezeichnet den gesamten Eingabecontainer. Verwende {root} für die gebundenen Daten.",
+    "exprUnknown": "Pfad in den verfügbaren Daten nicht gefunden",
+    "exprUnavailable": "Ausdruck konnte nicht geprüft werden."
   },
   "artifacts": {
     "title": "Apps",
