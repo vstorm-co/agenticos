@@ -19,6 +19,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+## [1.123.2] - 2026-12-15
+
 ### Fixed
 
 - A project's Tasks tab reserves the board toolbar and full-width lanes while
@@ -24971,7 +24973,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.123.1...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.123.2...HEAD
+[1.123.2]: https://github.com/vstorm-co/agenticos/compare/v1.123.1...v1.123.2
 [1.123.1]: https://github.com/vstorm-co/agenticos/compare/v1.123.0...v1.123.1
 [1.123.0]: https://github.com/vstorm-co/agenticos/compare/v1.122.0...v1.123.0
 [1.122.0]: https://github.com/vstorm-co/agenticos/compare/v1.121.0...v1.122.0
