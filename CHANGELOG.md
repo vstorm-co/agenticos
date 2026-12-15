@@ -19,6 +19,26 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Changed
+
+- Structured answers are validated by Pydantic AI's own JSON Schema check.
+  Patterns are matched in linear time, so a crafted answer can no longer stall
+  a run, and a model sent back to fix its answer is told every problem at once.
+  A run that spends its retries still stores only that the answer did not match
+  its schema, never the answer itself.
+- Publishing an agent, or a workflow's `agent.run` step, refuses an answer
+  format the validator cannot check: a pattern with a lookaround or a
+  backreference, a `$ref` outside the schema, a `$schema` below the root, or
+  `unevaluatedProperties` beside `patternProperties`.
+
+### Upgrading
+
+- A version published before this release whose answer format uses one of
+  those constructs keeps running. Only that keyword is left unchecked, and the
+  rest of the schema is still enforced. Each run lists the unchecked keyword in
+  its manifest and logs `output_schema_relaxed` with the agent, version and
+  schema path. Republish the agent with a supported schema to enforce it again.
+
 ## [1.123.2] - 2026-12-15
 
 ### Fixed
