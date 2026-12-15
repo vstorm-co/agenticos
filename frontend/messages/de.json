@@ -5094,6 +5094,7 @@
     "updated": "Wissensdatenbank aktualisiert",
     "uploadFailed": "Upload fehlgeschlagen",
     "uploaded": "{name} hochgeladen",
+    "pictureRetryQueued": "Bildbeschreibungen zur Wiederholung vorgemerkt",
     "documentIndexingQueued": "Dokumentindexierung eingereiht"
   },
   "layout": {
@@ -8191,6 +8192,9 @@
       "indexDocument": "Indexieren",
       "retryDocument": "Wiederholen",
       "indexDocumentNamed": "{name} indexieren",
+      "retryPictures": "Fehlende Beschreibungen erneut versuchen",
+      "retryPicturesNamed": "Fehlende Bildbeschreibungen in {name} erneut versuchen",
+      "retryPicturesHint": "Gespeicherte Beschreibungen bleiben erhalten. Neue Beschreibungen aktualisieren den Index. Es können Kosten anfallen.",
       "retryDocumentNamed": "{name} erneut versuchen",
       "indexDocumentHint": "Indexiert das Original mit den aktuellen Wissensbasis-Einstellungen und ausstehenden Upload-Änderungen. Provider-Kosten können anfallen.",
       "revertPendingChanges": "Zurücksetzen",
