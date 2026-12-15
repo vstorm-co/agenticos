@@ -14,6 +14,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
 
+import type { RawMessage } from "@/lib/conversation-to-chat";
 import { announceChange } from "@/lib/live-updates";
 import type { ChangeEvent } from "@/types/change-events";
 import { messageOf } from "./composer-editor";
@@ -1790,6 +1791,92 @@ describe("the chat container - an answer still being written after its person le
 });
 
 describe("the chat container - @-mentions (#2189)", () => {
+  it.each(["own", "other-text", "other-file"])(
+    "retries the failed participant respecting prompt ownership (%s)",
+    async (source) => {
+      useAgentSelectionStore.setState({ selectedAgentId: "a-first" });
+      useConversationStore.getState().setCurrentConversationId("c-handoff");
+      const common = { conversation_id: "c-handoff", created_at: "2026-10-01T12:00:00Z" };
+      const history = [
+        {
+          ...common,
+          id: "question",
+          role: "user",
+          content: "Review @First",
+          sender: {
+            user_id: source === "own" ? SIGNED_IN.id : "other",
+            name: "Sender",
+            has_avatar: false,
+            avatar_color: null,
+          },
+          parts: [
+            {
+              type: "mention",
+              mention_kind: "participant",
+              mention_id: "a-first",
+              text: "First",
+            },
+          ],
+          files:
+            source === "other-text"
+              ? []
+              : [
+                  {
+                    id: "file-1",
+                    filename: "paste.txt",
+                    mime_type: "text/plain",
+                    file_type: "text",
+                  },
+                ],
+        },
+        {
+          ...common,
+          id: "answer",
+          role: "assistant",
+          agent_id: "a-first",
+          content: "Passing it on",
+        },
+        {
+          ...common,
+          id: "failure",
+          role: "assistant",
+          agent_id: "a-second",
+          content: "",
+          run_status: "failed",
+          run_error: "Model not found",
+        },
+      ] satisfies RawMessage[];
+      useConversationStore.getState().setCurrentMessages(history);
+      mount();
+      if (source === "other-file") {
+        await screen.findByText("Model not found");
+        expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
+        return;
+      }
+      const retry = await screen.findByRole("button", { name: "Retry" });
+      act(() => useAgentSelectionStore.getState().select("a-first"));
+      await userEvent.click(retry);
+      await waitFor(() =>
+        expect(socket.send).toHaveBeenCalledWith(
+          expect.objectContaining({
+            ...(source === "own" ? { retry_of: "question", file_ids: ["file-1"] } : {}),
+            agent_id: "a-second",
+            message: "Review @First",
+          }),
+        ),
+      );
+      const sent = socket.send.mock.calls
+        .map(([frame]) => frame as Record<string, unknown>)
+        .find((frame) => frame.message === "Review @First");
+      if (source === "other-text") {
+        expect(sent).not.toHaveProperty("retry_of");
+        return;
+      }
+      expect(sent).not.toHaveProperty("mentions");
+      expect(useChatStore.getState().messages.filter((m) => m.role === "user")).toHaveLength(1);
+    },
+  );
+
   it("sends what was picked with the message and draws it on the question", async () => {
     // Found live: the composer held the chip, and the container's send dropped it.
     const base = get.getMockImplementation()!;

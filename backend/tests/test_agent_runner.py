@@ -3834,6 +3834,7 @@ class TestWhatAFailedRunIsAllowedToSay:
         summary = run_failure_summary(raised)
 
         assert summary.startswith("The run did not finish (ModelHTTPError, HTTP 404) - ")
+        assert "select an available model before retrying" in summary
         assert "sk-live-9f2c" not in summary
 
     def test_a_task_group_is_unwrapped_to_the_failure_it_is_hiding(self):
