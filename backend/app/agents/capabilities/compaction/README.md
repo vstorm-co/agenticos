@@ -156,11 +156,13 @@ is a capability on *our* agent, not on the one the strategy builds. Core adds th
 summary's cost to the run's usage as a response of its own, which no guard hook
 sees either.
 
-So the summary agent carries `_SummaryMeter`, which books each response it is
-billed for through `record_ambient_usage`, with the provider's own bill where the
-response has one. The runner's `metered_by(built.ledger)` block routes that to the
-run's ledger. A response the summary rejected, or a summary that was declined, was
-billed all the same and is booked all the same.
+So the summary's model is wrapped in `_MeteredSummaryModel`, which books each
+response the provider returns through `record_ambient_usage`, with the provider's
+own bill where the response has one. The runner's `metered_by(built.ledger)`
+block routes that to the run's ledger. It books at the model rather than in a
+hook on the summary agent, because that agent rejects a summary cut off at its
+token cap before a later hook sees it. A rejected response, or a summary that was
+declined, was billed all the same and is booked all the same.
 
 `MeteredCompaction` wraps every strategy, so the activity log and the budget see
 every compaction the same way. It wraps the zero-LLM strategies too: an allowlist

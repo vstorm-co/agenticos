@@ -34,7 +34,8 @@ window the gauge showed at 77% sat beside a trigger that had noticed nothing.
 """
 
 import logging
-from collections.abc import Sequence
+from collections.abc import AsyncGenerator, Sequence
+from contextlib import asynccontextmanager
 from dataclasses import dataclass, replace
 from typing import Any, Literal, cast
 
@@ -46,7 +47,15 @@ from pydantic_ai.capabilities import (
     WrapperCapability,
 )
 from pydantic_ai.messages import ModelMessage, ModelRequest, ModelResponse, ToolReturnPart
-from pydantic_ai.models import AbstractModel, Model, ModelRequestContext
+from pydantic_ai.models import (
+    AbstractModel,
+    Model,
+    ModelRequestContext,
+    ModelRequestParameters,
+    StreamedResponse,
+)
+from pydantic_ai.models.wrapper import WrapperModel
+from pydantic_ai.settings import ModelSettings
 from pydantic_ai.tools import AgentDepsT, RunContext
 from pydantic_ai_harness.compaction import (
     DEFAULT_CONTEXT_WINDOW,
@@ -69,6 +78,7 @@ from app.agents.capabilities.budget import (
 )
 from app.agents.compaction_events import CompactionEvent
 from app.agents.observability import auxiliary_model
+from app.agents.stream_usage import final_stream_usage
 from app.agents.tool_errors import controlled_tool_error
 
 logger = logging.getLogger(__name__)
@@ -227,29 +237,49 @@ class CompactionConfig(BaseModel):
         return prompt
 
 
-@dataclass
-class _SummaryMeter(AbstractCapability[None]):
-    """Books each response the summary agent is billed for, as it arrives.
+class _MeteredSummaryModel(WrapperModel):
+    """The summary's model, booking every response the provider bills for it.
 
     The summary runs on its own `Agent`, which no `BudgetGuard` wraps, and what
     core hands back for it is a token count stripped of the provider's own bill.
-    Booked here instead, response by response, with whatever the model stamped on
-    its usage - a response whose answer is then rejected was billed all the same.
+    Booked here, at the model, because the summary agent's own hooks reject a
+    response cut off at its token cap before any later hook sees it - billed all
+    the same, and retried.
     """
 
-    async def after_model_request(
-        self,
-        ctx: RunContext[None],
-        *,
-        request_context: ModelRequestContext,
-        response: ModelResponse,
-    ) -> ModelResponse:
+    def _book(self, response: ModelResponse) -> None:
         for attempt in response.failed_attempts or ():
             if attempt.usage is not None:
                 record_ambient_usage(attempt.model_name, attempt.usage, attempt.provider_name)
-        name = response.model_name or request_context.model.model_name or "unknown"
+        name = response.model_name or self.model_name or "unknown"
         record_ambient_usage(name, response.usage, response.provider_name)
+
+    async def request(
+        self,
+        messages: list[ModelMessage],
+        model_settings: ModelSettings | None,
+        model_request_parameters: ModelRequestParameters,
+    ) -> ModelResponse:
+        response = await self.wrapped.request(messages, model_settings, model_request_parameters)
+        self._book(response)
         return response
+
+    @asynccontextmanager
+    async def request_stream(
+        self,
+        messages: list[ModelMessage],
+        model_settings: ModelSettings | None,
+        model_request_parameters: ModelRequestParameters,
+        run_context: RunContext[Any] | None = None,
+    ) -> AsyncGenerator[StreamedResponse]:
+        async with self.wrapped.request_stream(
+            messages, model_settings, model_request_parameters, run_context
+        ) as stream:
+            try:
+                yield stream
+            finally:
+                final_stream_usage(stream)
+                self._book(stream.get())
 
 
 @dataclass
@@ -280,10 +310,6 @@ class NotifyingSummarizingCompaction(SummarizingCompaction[AgentDepsT]):
     surface needs the answer after the run has finished and nothing else carries
     it that far. `None` in a test that builds a strategy on its own."""
 
-    def __post_init__(self) -> None:
-        super().__post_init__()
-        self.summarization_capabilities = (*self.summarization_capabilities, _SummaryMeter())
-
     async def compact_history(
         self, ctx: RunContext[AgentDepsT], request: CompactionRequest
     ) -> CompactionResult | None:
@@ -291,7 +317,7 @@ class NotifyingSummarizingCompaction(SummarizingCompaction[AgentDepsT]):
             # A content-free copy of the run's model, on the run's settings. A realtime
             # run is left alone, and the harness raises its own error.
             if self.model is None:
-                self.model = cast(Model, auxiliary_model(ctx))
+                self.model = _MeteredSummaryModel(cast(Model, auxiliary_model(ctx)))
             self.model_settings = run_model_settings(ctx)
         if not await can_afford_ambient_call():
             # The summary would spend past the cap. A zero-LLM tier of `tiered` is a
@@ -597,11 +623,11 @@ class MeteredCompaction(WrapperCapability[AgentDepsT]):
     Wrapped around every strategy, including the two that provably never call a
     model, so the activity log and the budget see every compaction the same way.
 
-    **What is billed, and where.** The summary is booked by the summary agent
-    itself, response by response, with the provider's own bill on it - see
-    `_SummaryMeter`. Core also adds the summary's cost to the run's usage, as a
-    response of its own that `BudgetGuard.wrap_model_request` never sees, so
-    nothing here books it a second time.
+    **What is billed, and where.** The summary is booked by its own model, response
+    by response, with the provider's own bill on it - see `_MeteredSummaryModel`.
+    Core also adds the summary's cost to the run's usage, as a response of its own
+    that `BudgetGuard.wrap_model_request` never sees, so nothing here books it a
+    second time.
 
     **What stops it.** :meth:`NotifyingSummarizingCompaction.compact_history` asks
     :func:`~app.agents.capabilities.budget.can_afford_ambient_call` before the

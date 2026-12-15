@@ -7,6 +7,7 @@ and compaction never leaves a tool return without the call it answers - which is
 what a resumed approval replays through.
 """
 
+from collections.abc import AsyncIterator
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
@@ -68,7 +69,7 @@ from app.agents.capabilities.compaction import (
     build_strategy,
     build_trigger,
 )
-from app.agents.capabilities.compaction._capability import _SummaryMeter
+from app.agents.capabilities.compaction._capability import _MeteredSummaryModel
 from app.agents.compaction_events import CompactionEvent
 
 pytestmark = pytest.mark.anyio
@@ -578,9 +579,9 @@ class TestMetering:
         assert ledger.has_unpriced_models
         assert ledger.input_tokens == 100
 
-    async def test_an_attempt_the_summary_moved_past_is_booked_too(self):
-        """A fallback model that failed after the provider billed it, or a response
-        a hook rejected, rides on the response that finally answered."""
+    async def test_a_fallback_attempt_the_summary_moved_past_is_booked_too(self):
+        """A fallback model that failed after the provider billed it rides on the
+        response that finally answered."""
         ledger = SpendLedger()
         failed = ModelRequestAttempt(
             model_name="gpt-4o",
@@ -590,19 +591,77 @@ class TestMetering:
             usage=RequestUsage(input_tokens=30),
         )
         unbilled = replace(failed, usage=None)
-        response = ModelResponse(
-            parts=[TextPart("SUMMARY")],
-            usage=RequestUsage(input_tokens=100, output_tokens=7),
-            model_name="gpt-4o",
-            failed_attempts=[failed, unbilled],
-        )
+
+        def answer(_messages: list[ModelMessage], _info: AgentInfo) -> ModelResponse:
+            return ModelResponse(
+                parts=[TextPart("SUMMARY")],
+                usage=RequestUsage(input_tokens=100, output_tokens=7),
+                model_name="gpt-4o",
+                failed_attempts=[failed, unbilled],
+            )
 
         with metered_by(ledger):
-            await _SummaryMeter().after_model_request(
-                _run_context(), request_context=_request_context([]), response=response
+            await _MeteredSummaryModel(FunctionModel(answer)).request(
+                [_user("x")], None, ModelRequestParameters()
             )
 
         assert [entry.input_tokens for entry in ledger.entries] == [30, 100]
+
+    @pytest.mark.parametrize(
+        ("cut_off", "booked"),
+        [
+            pytest.param(1, [(100, 50), (120, 10)], id="cut-off-then-complete"),
+            pytest.param(None, [(100, 50), (100, 50)], id="always-cut-off"),
+        ],
+    )
+    async def test_a_summary_cut_off_at_its_token_cap_is_booked(self, cut_off, booked):
+        """The summary agent rejects a summary that hit its token cap and asks again.
+
+        The provider billed the rejected one, and the summary agent's own hooks
+        drop it before any later hook sees it - so it is booked at the model. A
+        summary cut off every time is declined after its retries, and every
+        attempt is still booked, once.
+        """
+        ledger = SpendLedger()
+        answered: list[int] = []
+
+        def answer(_messages: list[ModelMessage], _info: AgentInfo) -> ModelResponse:
+            answered.append(1)
+            cut = cut_off is None or len(answered) <= cut_off
+            return ModelResponse(
+                parts=[TextPart("SUMMARY")],
+                usage=RequestUsage(
+                    input_tokens=100 if cut else 120, output_tokens=50 if cut else 10
+                ),
+                model_name="gpt-4o",
+                finish_reason="length" if cut else "stop",
+            )
+
+        capability = MeteredCompaction(wrapped=build_strategy(CompactionConfig(keep_messages=2)))
+        with metered_by(ledger):
+            result = await _compact(
+                capability, _long_history(), FunctionModel(answer, model_name="gpt-4o")
+            )
+
+        assert (result is None) is (cut_off is None)
+        assert [(entry.input_tokens, entry.output_tokens) for entry in ledger.entries] == booked
+
+    async def test_a_streamed_summary_is_booked_when_its_stream_closes(self):
+        ledger = SpendLedger()
+
+        async def stream(_messages: list[ModelMessage], _info: AgentInfo) -> AsyncIterator[str]:
+            yield "SUMMARY"
+
+        model = _MeteredSummaryModel(FunctionModel(stream_function=stream, model_name="gpt-4o"))
+        with metered_by(ledger):
+            async with model.request_stream(
+                [_user("x")], None, ModelRequestParameters()
+            ) as response:
+                async for _event in response:
+                    pass
+
+        assert len(ledger.entries) == 1
+        assert ledger.entries[0].model_name == "gpt-4o"
 
     async def test_a_model_that_names_itself_with_nothing_is_booked_as_unknown(self):
         """A blank name prices against nothing and reads in a log as an absent field.
@@ -1136,8 +1195,9 @@ class TestTheSummaryInheritsTheRun:
             # A second pass leaves the wrapped model in place rather than re-wrapping.
             await strategy.compact_history(ctx, _compaction([_user("x")]))
         assert strategy.model is first
-        assert isinstance(strategy.model, InstrumentedModel)
-        assert strategy.model.instrumentation_settings.include_content is False
+        assert isinstance(strategy.model, _MeteredSummaryModel)
+        assert isinstance(strategy.model.wrapped, InstrumentedModel)
+        assert strategy.model.wrapped.instrumentation_settings.include_content is False
 
     async def test_the_summary_inherits_the_runs_model_settings(self):
         strategy = self._summariser()
