@@ -56,6 +56,11 @@ Two things are versioned separately from this file and worth knowing about:
   tables still appear in order of their latest change. Search and filters apply
   to every table, including your board.
 
+### Fixed
+
+- After sending a chat message, you can scroll through history and return
+  to the same position while a short answer arrives or the composer resizes.
+
 ## [1.123.2] - 2026-12-15
 
 ### Fixed
