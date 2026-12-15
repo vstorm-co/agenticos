@@ -6,6 +6,9 @@ type Token = ReturnType<Awaited<ReturnType<typeof highlighter>>["highlight"]>["c
 /** Paint over plain text. Wrapping tokens in spans breaks browser editing and selection offsets. */
 export function highlightComposer(root: HTMLElement) {
   if (!globalThis.CSS?.highlights) return;
+  // Chromium can put characters typed after Shift+Enter in a sibling of
+  // the opening fence. Merge adjacent text nodes while keeping live ranges.
+  if (root.textContent?.includes("```")) root.normalize();
   const painted: [string, Range][] = [];
   let active = true;
   function paint(node: Text, start: number, length: number, token: string) {

@@ -12,7 +12,8 @@ it("highlights fenced code without editing the draft or clearing another compose
   vi.stubGlobal("CSS", { highlights });
   vi.stubGlobal("Highlight", Set);
   const draft = document.createElement("div");
-  draft.textContent = "Review this\n```python\ndef total(x):\n    return x + 2\n```";
+  draft.append("Review this\n```python\n", "def total(x):\n    return x + 2\n```");
+  expect(draft.childNodes).toHaveLength(2);
   const original = draft.innerHTML;
   const clear = highlightComposer(draft);
   const unknown = document.createElement("div");
