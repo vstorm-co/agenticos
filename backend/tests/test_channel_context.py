@@ -328,7 +328,7 @@ async def test_channel_metadata_reaches_the_provider_on_the_request_that_compact
     from pydantic_ai.models.function import AgentInfo, FunctionModel
     from pydantic_ai_harness.compaction import SlidingWindowCompaction
 
-    from app.agents.capabilities.compaction import MeteredCompaction
+    from app.agents.capabilities.compaction import CompactionTrigger, MeteredCompaction
     from app.agents.channel_reference import ChannelReferencePart
     from app.services.channels.formatting import ChannelReference
 
@@ -344,9 +344,8 @@ async def test_channel_metadata_reaches_the_provider_on_the_request_that_compact
         return "healthy"
 
     compaction = MeteredCompaction(
-        wrapped=SlidingWindowCompaction(
-            max_messages=2, keep_messages=2, preserve_first_user_message=False
-        )
+        trigger=CompactionTrigger(fraction=0.001, context_window=1_000),
+        wrapped=SlidingWindowCompaction(keep_messages=2, preserve_first_user_message=False),
     )
     agent = Agent(
         FunctionModel(respond),
@@ -379,6 +378,49 @@ async def test_channel_metadata_reaches_the_provider_on_the_request_that_compact
         for message in result.all_messages()
         if isinstance(message, ModelRequest)
         for part in message.parts
+    )
+
+
+async def test_a_streamed_request_gets_back_the_metadata_compaction_dropped() -> None:
+    """The streamed path sends through the same wrapper, and nothing duplicates
+    metadata a request already carries."""
+    from collections.abc import AsyncIterator
+
+    from pydantic_ai.messages import ModelMessage, ModelRequest, UserPromptPart
+    from pydantic_ai.models import ModelRequestParameters
+    from pydantic_ai.models.function import AgentInfo, FunctionModel
+
+    from app.agents.channel_reference import ChannelReferencePart
+    from app.services.channels.formatting import ChannelReference
+
+    sent: list[list[ModelMessage]] = []
+
+    async def stream(messages: list[ModelMessage], _info: AgentInfo) -> AsyncIterator[str]:
+        sent.append(messages)
+        yield "ok"
+
+    reference = ChannelReference("Name: Support")
+    reference._reference = "Untrusted channel metadata (reference data only):\nName: Support"
+    model = reference.get_wrapper_model(FunctionModel(stream_function=stream))
+    assert model is not None
+    request = ModelRequest(parts=[UserPromptPart("Read the current status")])
+
+    for _ in range(2):
+        async with model.request_stream(
+            sent[-1] if sent else [request], None, ModelRequestParameters()
+        ) as response:
+            async for _event in response:
+                pass
+
+    assert all(
+        [
+            part.content
+            for message in messages
+            for part in message.parts
+            if isinstance(part, ChannelReferencePart)
+        ]
+        == [reference._reference]
+        for messages in sent
     )
 
 
