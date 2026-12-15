@@ -9205,6 +9205,12 @@
       "cacheExpired": "cache expirado",
       "cacheBustDetail": "{missed, number} tokens em cache não lidos de volta do cache - algo anterior a eles no prompt mudou",
       "cacheExpiredDetail": "{missed, number} tokens em cache não lidos de volta do cache - o cache do provedor havia expirado",
+      "responseIncomplete": "incompleta",
+      "responseIncompleteDetail": "O stream terminou antes do evento final do provedor, então esta resposta pode estar cortada. O run continuou com ela.",
+      "responseReplaced": "substituída",
+      "responseReplacedDetail": "Uma tentativa posterior nesta etapa substituiu esta resposta.",
+      "earlierAttempts": "{count, plural, one {# tentativa anterior} other {# tentativas anteriores}}",
+      "earlierAttemptDetail": "{model}: {outcome, select, error {falhou com {error}} other {resposta rejeitada}}",
       "requestIndex": "#{index}",
       "requests": "{count, plural, =0 {Requisições} =1 {1 requisição} other {# requisições}}",
       "resizeRunDetail": "Redimensionar o detalhe da execução",
@@ -9227,6 +9233,8 @@
       "spend": "Gastos",
       "spendCouldNotBeRead": "Não foi possível ler os gastos",
       "spendFacet": "Filtrar gastos por",
+      "organizationSpendIncludes": "Inclui custos de indexação e workflows.",
+      "retainedMonthlySpend": "Inclui {amount} de execuções excluídas em meses inteiros. O período escolhido pode custar menos.",
       "spendWindow": "Gastos",
       "started": "Iniciada",
       "status": "Status",
@@ -9430,7 +9438,7 @@
       "undeliveredWindowNoTemplate": "Resposta não entregue. A janela de 24 horas do WhatsApp encerrou e não há um modelo de resposta tardia configurado.",
       "undeliveredWindowTemplateFailed": "Resposta não entregue. A janela de 24 horas do WhatsApp encerrou e não foi possível enviar a mensagem com o modelo de resposta tardia.",
       "rag": {
-        "title": "RAG",
+        "title": "RAG e resumos",
         "operation": "Operação",
         "all": "Todas as operações",
         "embedding": "Embeddings de documentos",
@@ -9442,10 +9450,13 @@
         "query_filters": "Filtros da consulta",
         "topic_embedding": "Embeddings de tópicos",
         "success": "Concluído",
-        "empty": "Nenhuma chamada RAG neste período",
-        "hint": "Aqui aparecem as chamadas de modelos ao indexar ou pesquisar uma base de conhecimento e ao testar um modelo de embeddings.",
-        "loadError": "Não foi possível carregar a atividade RAG",
-        "truncated": "Parte dos dados excedeu o limite de registro de 16 MiB."
+        "empty": "Nenhuma chamada no período",
+        "hint": "Aqui aparecem indexação, buscas, testes de embeddings e resumos.",
+        "loadError": "Falha ao carregar chamadas",
+        "truncated": "Parte dos dados excedeu o limite de registro de 16 MiB.",
+        "agentRuns": "Execuções de agentes",
+        "context_summary": "Resumo da conversa",
+        "accounting": "Os resumos já estão incluídos no custo da execução. Um traço indica uso ou preço desconhecido."
       }
     },
     "sandboxes": {

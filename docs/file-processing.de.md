@@ -1,5 +1,5 @@
 ---
-source_sha: "aa21e4a2d75d"
+source_sha: "f4e9665c6f35"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -578,7 +578,7 @@ Das Datenbankmodell `ChatFile` verfolgt hochgeladene Dateien:
 
 Öffne unter **Dokumente** das Menü für Name, Parser oder Status, um die gesamte Wissensbasis zu filtern oder zu sortieren. Du kannst einen Teil des Namens mit einem Parser und einem Status kombinieren. **Fehlende Bildbeschreibungen** zeigt abgeschlossene Dateien mit Bildern für einen neuen Versuch. Wähle dieselbe Sortierrichtung erneut, um die neuesten Dateien wieder zuerst zu sehen.
 
-Unter [Aktivität → RAG](console.md#activity) erscheint jeder Stapel von Textabschnitten, den das Embedding-Modell erhält, als eine Anfrage. Jede Bildbeschreibung und jede an den visuellen Parser gesendete Seite hat eine eigene Zeile. Eine gespeicherte Beschreibung löst keinen neuen Modellaufruf aus. Die Ansicht zeigt die vom Anbieter gemeldete Nutzung. Die Abrechnung verwendet weiterhin die Daten der Läufe und der Indexierung.
+Unter [Aktivität → Läufe → RAG und Zusammenfassungen](console.md#activity) erscheint jeder Stapel von Textabschnitten, den das Embedding-Modell erhält, als eine Anfrage. Jede Bildbeschreibung und jede an den visuellen Parser gesendete Seite hat eine eigene Zeile. Eine gespeicherte Beschreibung löst keinen neuen Modellaufruf aus. Die Ansicht zeigt die vom Anbieter gemeldete Nutzung. Die Abrechnung verwendet weiterhin die Daten der Läufe und der Indexierung.
 
 Wenn Dokumente in die RAG-Wissensdatenbank eingelesen werden (über CLI oder API),
 übernimmt eine andere Pipeline das Parsen, Chunken und Einbetten.

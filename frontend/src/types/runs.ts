@@ -343,6 +343,26 @@ export interface ManifestRequest {
   cache_missed_tokens: number;
   /** Estimated tokens the pack action took out of this request's tool results. */
   packed_tokens?: number;
+  /** The run's request step it answered; absent or null on older recordings. */
+  step?: number | null;
+  /** Which attempt at that step, from 1. */
+  attempt?: number;
+  /** A later attempt at the same step replaced this response. */
+  replaced?: boolean;
+  /** `incomplete` when the stream ended before the provider's final event. */
+  state?: "complete" | "incomplete" | "suspended" | "interrupted" | null;
+  /** What a fallback or a retry tried before this response, in order. */
+  failed_attempts?: ManifestAttempt[];
+}
+
+/** An earlier attempt at a request that a fallback or a retry moved on from. */
+export interface ManifestAttempt {
+  model: string;
+  provider: string | null;
+  outcome: "error" | "rejected";
+  /** The exception class - never its message. */
+  error: string | null;
+  duration_ms: number;
 }
 
 /**
@@ -605,6 +625,10 @@ export interface CostSummary {
   to_date: string | null;
   /** Calendar-aligned, so it can be reconciled against an invoice. */
   month_to_date_usd: string;
+  /** Organization ledger total. Older servers only expose the per-agent rows. */
+  window_cost_usd?: string;
+  /** Included in the total at calendar-month granularity after retention. */
+  window_retained_usd?: string;
   /**
    * How many of the window's runs ran on a model with no price. The breakdowns
    * are a floor by exactly this many, and the Spend tab says so once at the top.

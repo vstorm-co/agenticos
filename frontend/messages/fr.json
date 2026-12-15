@@ -8865,6 +8865,12 @@
       "cacheExpired": "cache expiré",
       "cacheBustDetail": "{missed, number} tokens en cache non relus depuis le cache - quelque chose avant eux dans le prompt a changé",
       "cacheExpiredDetail": "{missed, number} tokens en cache non relus depuis le cache - le cache du provider avait expiré",
+      "responseIncomplete": "incomplète",
+      "responseIncompleteDetail": "Le flux s'est terminé avant l'événement final du provider : cette réponse est peut-être tronquée. Le run a continué avec elle.",
+      "responseReplaced": "remplacée",
+      "responseReplacedDetail": "Une tentative ultérieure à cette étape a remplacé cette réponse.",
+      "earlierAttempts": "{count, plural, one {# tentative précédente} other {# tentatives précédentes}}",
+      "earlierAttemptDetail": "{model} : {outcome, select, error {échec {error}} other {réponse rejetée}}",
       "requestIndex": "#{index}",
       "requests": "{count, plural, =0 {Requêtes} =1 {1 requête} other {# requêtes}}",
       "resizeRunDetail": "Redimensionner le détail du run",
@@ -8887,6 +8893,8 @@
       "spend": "Dépense",
       "spendCouldNotBeRead": "Les dépenses n’ont pas pu être lues",
       "spendFacet": "Répartir les dépenses par",
+      "organizationSpendIncludes": "Inclut les frais d’indexation et des workflows.",
+      "retainedMonthlySpend": "Inclut {amount} pour les exécutions supprimées sur des mois entiers. Le coût de la période peut être inférieur.",
       "spendWindow": "Dépense",
       "started": "Démarré",
       "status": "Statut",
@@ -9084,7 +9092,7 @@
       "approveNeedsItsAdminPerson": "Seule la personne pour laquelle ce run agit, connectée en tant qu’administrateur du déploiement, peut approuver. Vous pouvez refuser.",
       "spendOverTimeHint": "Ce qu’a coûté chaque jour de la période, en jours UTC.",
       "rag": {
-        "title": "RAG",
+        "title": "RAG et résumés",
         "operation": "Opération",
         "all": "Toutes les opérations",
         "embedding": "Embeddings du document",
@@ -9096,10 +9104,13 @@
         "query_filters": "Filtres de requête",
         "topic_embedding": "Embeddings des thèmes",
         "success": "Terminé",
-        "empty": "Aucun appel RAG sur cette période",
-        "hint": "Les appels apparaissent ici lors de l’indexation ou de la recherche dans une base de connaissances et des tests de modèles d’embeddings.",
-        "loadError": "Impossible de charger l’activité RAG",
-        "truncated": "Une partie des données a dépassé la limite d’enregistrement de 16 Mio."
+        "empty": "Aucun appel sur cette période",
+        "hint": "Indexation, recherches, tests d’embeddings et résumés apparaissent ici.",
+        "loadError": "Impossible de charger les appels",
+        "truncated": "Une partie des données a dépassé la limite d’enregistrement de 16 Mio.",
+        "agentRuns": "Exécutions des agents",
+        "context_summary": "Résumé de conversation",
+        "accounting": "Le coût du résumé est inclus dans celui de l’exécution. Un tiret indique un prix ou une consommation inconnus."
       }
     },
     "sandboxes": {

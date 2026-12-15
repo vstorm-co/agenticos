@@ -21,7 +21,18 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
+- Activity groups RAG requests and metered conversation summaries under
+  Runs. Export the filtered model calls as CSV without prompts or results.
 - Filter and sort knowledge base documents by name, parser or status across all pages. The status menu can also find files with missing picture descriptions.
+- When a guardrail or another capability replaces a model response while it
+  streams, chat, embeds, hosted pages and channel replies drop the replaced
+  text, reasoning and tool previews and show the replacement. The saved turn
+  keeps only the replacement. Socket clients receive a new `response_replaced`
+  frame that tells them to discard what the request streamed.
+- The run's request waterfall marks a response whose stream ended before the
+  provider's final event as incomplete. It also marks a response that a later
+  attempt replaced, and lists what a fallback or a retry tried first by model,
+  outcome and exception class.
 - Knowledge base editors can retry missing picture descriptions on a finished
   document. The worker reuses saved descriptions and keeps the previous index
   if the retry cannot recover any more pictures.
@@ -47,6 +58,13 @@ Two things are versioned separately from this file and worth knowing about:
   of the resize handle.
 - Editing a cell keeps the column width stable. The person picker truncates
   long labels and keeps its arrow and focus outline inside the cell.
+- **Retry** in chat reuses your saved message and attachments. If an agent fails
+  after another agent hands it the turn, Retry addresses the agent that failed.
+  A model provider returning HTTP 404 now prompts you to check the profile or
+  choose an available model before retrying.
+- After sending a chat message, you can scroll through history and return
+  to the same position while a short answer arrives or the composer resizes.
+- Activity includes indexing, direct workflow charges and retained costs from deleted runs in the selected period. Activity marks estimates for partial months when deleted runs contribute monthly totals. The per-run average still covers agent runs alone.
 
 ### Changed
 
@@ -54,37 +72,21 @@ Two things are versioned separately from this file and worth knowing about:
   including imports into knowledge bases, sharing and deletion. Select it again
   after upgrading. The browser remembers it across chats for your account and
   organization. Each approval still appears in the audit history.
-
-### Fixed
-
-- **Retry** in chat reuses your saved message and attachments. If an agent fails
-  after another agent hands it the turn, Retry addresses the agent that failed.
-  A model provider returning HTTP 404 now prompts you to check the profile or
-  choose an available model before retrying.
-
-### Changed
-
 - Tables shows your private task board first, even when it is empty. The other
   tables still appear in order of their latest change. Search and filters apply
   to every table, including your board.
-
-### Fixed
-
-- After sending a chat message, you can scroll through history and return
-  to the same position while a short answer arrives or the composer resizes.
-
-### Changed
-
 - AgenticOS and Architect now use AgenticOS MCP to select projects and work
   with their files. Projects no longer appears in the capability picker.
-
-### Upgrading
-
-- For custom agents that used the Projects capability, enable the required
-  project tools on the built-in AgenticOS MCP connection and review tool
-  names and approvals. Older specs still load. The upgrade does not add a
-  connection or expand an explicit tool list. Replace custom aliases in
-  instructions with the MCP tool names and republish the agent.
+- Structured answers are validated by Pydantic AI's own JSON Schema check.
+  Patterns are matched in linear time, so a crafted answer can no longer stall
+  a run, and a model sent back to fix its answer is told every problem at once.
+  A run that spends its retries still stores only that the answer did not match
+  its schema, never the answer itself.
+- Publishing an agent, or a workflow with an `agent.run`, `ai.prompt` or
+  `ai.extract` step or a Python script action bound to one, refuses an answer
+  format the validator cannot check: a pattern with a lookaround or a
+  backreference, a `$ref` outside the schema, a `$schema` below the root, or
+  `unevaluatedProperties` beside `patternProperties`.
 
 ### Security
 
@@ -103,6 +105,23 @@ Two things are versioned separately from this file and worth knowing about:
   an approval was saved by harness 0.77 and is rejected after the upgrade: the
   approved call does not run, completed calls are not repeated, and the agent is
   told that the execution cannot continue.
+- For custom agents that used the Projects capability, enable the required
+  project tools on the built-in AgenticOS MCP connection and review tool
+  names and approvals. Older specs still load. The upgrade does not add a
+  connection or expand an explicit tool list. Replace custom aliases in
+  instructions with the MCP tool names and republish the agent.
+- An agent version or workflow version published before this release whose
+  answer format uses one of those constructs keeps running, including a
+  workflow step's own agent spec that first runs after the upgrade and a script
+  action checked again when it is called. Only that keyword is left unchecked,
+  and the rest of the schema is still enforced. A `not` or an `if` around it is
+  also left unchecked, a `oneOf` around it is checked as `anyOf`, a `contains`
+  around it loses its `maxContains`, and `unevaluatedProperties` and
+  `unevaluatedItems` are left unchecked, so an answer the stored schema allowed
+  is never refused.
+  Each run lists the unchecked keyword in its manifest and logs `output_schema_relaxed` with the agent,
+  version and schema path. Republish with a supported schema to enforce it
+  again.
 
 ## [1.123.2] - 2026-12-15
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "b7bf1b683607"
+source_sha: "5e39d0913119"
 ---
 
 # Workflow-Knoten { #workflow-nodes }
@@ -940,10 +940,15 @@ Ein Agent mit eigenem Antwortformat gibt sein Objekt als `structured` weiter.
 mit diesem Schema, und eine Antwort, die es verletzt, geht zum Korrigieren an das
 Modell zurück. Das Objekt wird noch einmal geprüft, bevor irgendetwas danach läuft.
 Ein Agent, der nie ein passendes liefert, lässt den Schritt mit `AGENT_RUN_FAILED`
-fehlschlagen, und die Fehlermeldung nennt die Regel, die die letzte Antwort
-verletzt hat, oder sagt, dass das Modell weiter in einer anderen Form antwortete.
-Sie zitiert die Antwort nie. Eine Antwort ohne Objekt, wo eines verlangt war, lässt
-den Schritt mit `STRUCTURED_OUTPUT_MISMATCH` fehlschlagen.
+fehlschlagen, und die Fehlermeldung sagt, dass die letzte Antwort nicht zum Schema
+passte, oder dass das Modell weiter in einer anderen Form antwortete. Sie zitiert
+die Antwort nie. Eine Antwort ohne Objekt, wo eines verlangt war, lässt den Schritt
+mit `STRUCTURED_OUTPUT_MISMATCH` fehlschlagen.
+
+Das Veröffentlichen lehnt ein Schema
+ab, das der Validator nicht prüfen kann, etwa ein Muster mit Lookaround oder
+Rückverweis; ein Schritt, der vor dieser Ablehnung veröffentlicht wurde, läuft mit
+diesem Schlüsselwort ungeprüft.
 
 Ein Modell, das sich beim Denken nicht zu einem Tool-Aufruf zwingen lässt, etwa
 Claude, das ab der 5er-Familie standardmäßig denkt, bekommt das Schema über die

@@ -1,5 +1,5 @@
 ---
-source_sha: "7923423b810a"
+source_sha: "6dd29c892364"
 ---
 
 # Poner un agent donde la gente ya está { #putting-an-agent-where-people-already-are }
@@ -316,6 +316,7 @@ Cada frame lleva `{ "type": …, "data": { … } }`.
 | `call_tools_start` | — | El agent va a usar herramientas. |
 | `tool_call` | `tool_call_id`, `tool_name`, `args` | Un paso. `args` solo cuando el operador muestra los resultados. |
 | `tool_call_delta` | `index`, `args_delta` | Los argumentos de una llamada según llegan. |
+| `response_replaced` | `attempt` | Un intento posterior reemplazó la respuesta que se estaba transmitiendo, por ejemplo un guardrail que la detuvo y respondió en su lugar. Descarta todo lo que esta petición transmitió desde `model_request_start`; el reemplazo llega a continuación. Se envía siempre: no lleva contenido. |
 | `tool_result` | `tool_call_id`, `content` | Lo que devolvió el paso. |
 | `sources` | `names` | Los documentos que devolvió una búsqueda en la base de conocimiento, por nombre. **Solo en un widget cuyo operador activó las fuentes**, y nunca los pasajes. |
 | `final_result_start` | `tool_name` | La respuesta la está produciendo una output tool. |
@@ -341,8 +342,8 @@ llama (`app/agents/ask_user.py`) y el modelo sigue adelante y responde sin esa
 entrada — una respuesta degradada, no un run aparcado.
 
 **Un cliente ignora lo que no dibuja**, y `widget.js` es el ejemplo resuelto: lee
-`model_request_start`, `text_delta`, `final_result`, `complete` y `error` para la
-respuesta, `tool_call` y `tool_result` para mostrar cada paso como una etiqueta
+`model_request_start`, `text_delta`, `response_replaced`, `final_result`, `complete`
+y `error` para la respuesta, `tool_call` y `tool_result` para mostrar cada paso como una etiqueta
 (*Buscando en la base de conocimiento*), y `sources` para los documentos que
 nombró una respuesta. Ignora el razonamiento a propósito. Lleva la cara del agent,
 convierte la respuesta de Markdown en nodos y no en HTML, sigue el tema claro u
@@ -373,8 +374,11 @@ Un cliente mínimo:
 ```js
 const socket = new WebSocket(`${BASE}/api/v1/embed/${KEY}/ws`);
 let answer = "";
+let mark = 0;
 socket.onmessage = (event) => {
   const { type, data } = JSON.parse(event.data);
+  if (type === "model_request_start") mark = answer.length;
+  if (type === "response_replaced") render((answer = answer.slice(0, mark)));
   if (type === "text_delta") render((answer += data.content));
   if (type === "final_result" && data.output) render((answer = data.output));
   if (type === "complete") answer = "";

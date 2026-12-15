@@ -1,5 +1,5 @@
 ---
-source_sha: "31d63768d95c"
+source_sha: "fbe163114bb6"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1316,7 +1316,9 @@ El botón del tablero, en la parte superior de la lista, abre el **Chat board**:
 
 ## Activity { #activity }
 
-Abre **RAG** para ver las llamadas a modelos durante la indexación, la búsqueda y las pruebas de embeddings. Filtra por periodo y operación y selecciona una fila para consultar la entrada, la imagen, el texto generado o los vectores. Las llamadas anteriores a la actualización no tienen un registro individual. La lista requiere `runs:view` y comprueba el acceso actual a la base de conocimiento.
+Abre **Ejecuciones → RAG y resúmenes** para ver las llamadas a modelos durante la indexación, la búsqueda y las pruebas de embeddings. Filtra por periodo y operación y selecciona una fila para consultar la entrada, la imagen, el texto generado o los vectores. Las llamadas anteriores a la actualización no tienen un registro individual. La lista requiere `runs:view` y comprueba el acceso actual a la base de conocimiento.
+
+También aparecen los resúmenes de conversación con consumo registrado. Del intercambio solo se guarda el número de mensajes. La ejecución ya incluye su coste. La exportación CSV aplica los filtros de periodo y operación a todas las páginas y omite el contenido de las solicitudes y respuestas.
 
 **Activity** muestra a quien tiene `runs:view` cada run de la organización: las
 conversaciones, los agents de la organización respondiendo casos de eval y los

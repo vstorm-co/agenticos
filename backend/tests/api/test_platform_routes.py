@@ -394,6 +394,12 @@ CALLS: tuple[Call, ...] = (
     # exactly what lets them create the trigger there.
     Call("GET", "/runs", Perm.RUNS_VIEW),
     Call("GET", "/runs/rag", Perm.RUNS_VIEW),
+    Call(
+        "GET",
+        "/runs/rag/export",
+        Perm.RUNS_VIEW,
+        query="?started_from=2020-01-01T00:00:00&started_to=2020-01-02T00:00:00",
+    ),
     Call("GET", "/runs/rag/{call_id}", Perm.RUNS_VIEW),
     Call(
         "GET",

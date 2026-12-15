@@ -1084,6 +1084,10 @@ nesting belongs in that rather than in one bespoke run table.
 
 ### What the cost screen shows
 
+The **Spend** figure uses `window_cost_usd` for the selected period. It includes agent runs, indexing, direct workflow charges and costs retained after run deletion. The average per run and the breakdowns cover agent runs only. The organization total already includes any summaries charged to those runs.
+
+The API reports the retained portion in `window_retained_usd`. Only monthly totals survive deletion. For partial months, Activity marks the total with ≈ and shows how much comes from those monthly totals. The actual cost may be lower.
+
 `GET /spend` takes its window two ways, because the page asks for both kinds:
 `days` for the _last N days_ presets, and `from`/`to` for _this month_, _last
 month_ and a calendar range. `from` wins when both arrive — an explicit range is a
@@ -1104,7 +1108,7 @@ this page's rule throughout:
 
 |                     |                                                                                                                                                                                  |
 | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `cost_usd`          | Its share of the window, **top-level runs only**, so the column sums to the total above it                                                                                       |
+| `cost_usd`          | Its share of the window, **top-level runs only** |
 | `month_to_date_usd` | Its **own** calendar month, delegated rows **included** — the spend its `monthly_cap_usd` is a cap on. It does not sum to the organization's month and is not drawn as if it did |
 
 `partial_run_count` says how much of any of it is a fact: how many **top-level

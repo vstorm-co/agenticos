@@ -125,6 +125,15 @@ class TestAnAnswerArrivesAsItIsWritten:
             ("text_delta", {"index": 0, "content": "Thirty "}),
         ]
 
+    @pytest.mark.parametrize("kind", ["page", "widget", "socket"])
+    async def test_a_replaced_response_is_taken_back_on_every_embed(self, kind: str) -> None:
+        """It carries no content, only that what was streamed no longer stands."""
+        session = _session(_embed(kind=kind))
+
+        await session._emit("response_replaced", {"attempt": 2})
+
+        assert _sent(session) == [("response_replaced", {"attempt": 2})]
+
 
 class TestTheReasoningIsNeverSentUnlessItWasAgreedTo:
     async def test_a_page_that_shows_no_thinking_sends_no_thinking_frame(self) -> None:

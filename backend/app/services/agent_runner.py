@@ -515,10 +515,12 @@ from app.services.skill_workspace import SKILLS_ROOT, MaterialisedSkills, collec
 from app.services.skill_workspace import materialise as materialise_skills
 from app.services.skills import SkillService
 from app.services.spend import (
+    OrganizationSpend,
     budget_window,
     hour_start,
     month_start,
     organization_monthly_spend,
+    organization_spend_breakdown,
     organization_spend_since,
 )
 from app.services.text_to_speech_settings import TextToSpeechSettingsService
@@ -3988,6 +3990,7 @@ def _delegate_builder(
             model,
             organization_id=delegation.ctx.organization_id,
             agent_id=agent_id,
+            agent_version_id=version_id,
             run_id=delegation.run.id,
             run_started_at=delegation.run.started_at or delegation.run.created_at,
             conversation_id=delegation.run.conversation_id,
@@ -6641,6 +6644,7 @@ class AgentRunnerService:
                     model_spec,
                     organization_id=ctx.organization_id,
                     agent_id=agent.id,
+                    agent_version_id=run.agent_version_id,
                     run_id=run.id,
                     run_started_at=run.started_at or run.created_at,
                     conversation_id=run.conversation_id,
@@ -6805,6 +6809,7 @@ class AgentRunnerService:
             organization_id=ctx.organization_id,
             conversation_project_id=project.id if project is not None else None,
             agent_id=agent.id,
+            agent_version_id=run.agent_version_id,
             run_id=run.id,
             run_started_at=run.started_at or run.created_at,
             conversation_id=run.conversation_id,
@@ -11522,6 +11527,17 @@ class AgentRunnerService:
         return (
             f"{settings.LOGFIRE_BASE_URL.rstrip('/')}/{organization}/{project}"
             f"?q=trace_id%3D%27{run.logfire_trace_id}%27"
+        )
+
+    async def window_spend(
+        self, ctx: AuthContext, *, since: datetime, until: datetime | None
+    ) -> OrganizationSpend:
+        """Use UTC month boundaries for charges retained after run deletion."""
+        return await organization_spend_breakdown(
+            self.db,
+            ctx.organization_id,
+            since.astimezone(UTC) if since.tzinfo else since.replace(tzinfo=UTC),
+            until=until,
         )
 
     async def monthly_spend(self, ctx: AuthContext, *, agent_id: UUID | None = None) -> Decimal:

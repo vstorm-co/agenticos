@@ -76,7 +76,7 @@ from app.agents.code_checkpoint import CodeContinuations
 from app.agents.computer_on_use import RequestComputerOnUse
 from app.agents.connect_on_use import ConnectionRequest, ConnectOnUse
 from app.agents.deps import AgentDeps
-from app.agents.failures import OUTPUT_RETRIES, OutputSchemaRetry
+from app.agents.failures import OUTPUT_RETRIES, SCHEMA_MISMATCH
 from app.agents.isolation import InterceptedCall, RecordedCall, RunIsolation, ToolRecording
 from app.agents.loop_guard import ToolLoopStopped
 from app.agents.memory_scope import may_inject_memory, memory_owner_key
@@ -1847,6 +1847,37 @@ class TestSpendReporting:
         assert total.call_args.kwargs["organization_id"] == ctx.organization_id
         assert total.call_args.kwargs["since"] == month_start()
         assert total.call_args.kwargs["agent_id"] == agent_id
+
+    @pytest.mark.anyio
+    async def test_window_spend_includes_ingestion_and_direct_workflow_fees(self) -> None:
+        ctx = _ctx()
+        db = _db()
+        since = month_start()
+        with (
+            patch(
+                "app.services.spend.workflow_run_repo.node_spend_since",
+                new=AsyncMock(return_value=Decimal("0.4")),
+            ),
+            patch(
+                "app.services.spend.agent_run_repo.sum_cost_since",
+                new=AsyncMock(return_value=Decimal("10")),
+            ),
+            patch(
+                "app.services.spend.ingestion_spend_repo.sum_cost_since",
+                new=AsyncMock(return_value=Decimal("2.5")),
+            ) as ingestion,
+            patch(
+                "app.services.spend.retention_repo.sum_purged_cost_since",
+                new=AsyncMock(return_value=Decimal("1")),
+            ),
+        ):
+            until = since.replace(day=5)
+            window = await AgentRunnerService(db).window_spend(ctx, since=since, until=until)
+        assert window.total == Decimal("13.9")
+        assert window.retained == Decimal("1")
+        ingestion.assert_awaited_once_with(
+            db, organization_id=ctx.organization_id, since=since, until=until
+        )
 
     @pytest.mark.anyio
     async def test_the_organizations_month_includes_what_ingestion_embedded(self):
@@ -3786,11 +3817,13 @@ class TestWhatAFailedRunIsAllowedToSay:
         assert "max_steps" in summary
         assert "retry it" not in summary
 
-    def test_spent_output_retries_name_the_broken_rule_and_never_the_answer(self):
-        from app.agents.factory import _fits_schema
+    def test_spent_output_retries_say_the_schema_refused_it_and_never_the_answer(self):
+        from pydantic import TypeAdapter, ValidationError
+        from pydantic_ai import StructuredDict
 
-        with pytest.raises(OutputSchemaRetry) as refused:
-            _fits_schema({"type": "object", "properties": {"tier": {"enum": ["hot"]}}})(
+        schema = {"type": "object", "properties": {"tier": {"enum": ["hot"]}}}
+        with pytest.raises(ValidationError) as refused:
+            TypeAdapter(StructuredDict(schema, validate=True)).validate_python(
                 {"tier": "PRIVATE_VALUE"}
             )
         exhausted = UnexpectedModelBehavior(f"Exceeded maximum output retries ({OUTPUT_RETRIES})")
@@ -3798,7 +3831,7 @@ class TestWhatAFailedRunIsAllowedToSay:
 
         summary = run_failure_summary(exhausted)
 
-        assert "properties/tier/enum" in summary
+        assert summary.startswith(SCHEMA_MISMATCH)
         assert "PRIVATE_VALUE" not in summary
 
     def test_spent_output_retries_with_no_schema_refusal_say_the_form_was_wrong(self):

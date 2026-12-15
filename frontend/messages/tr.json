@@ -5917,6 +5917,12 @@
       "cacheExpired": "önbellek süresi doldu",
       "cacheBustDetail": "Önbellekteki {missed, number} token okunmadı; promptun öncesindeki bir şey değişti.",
       "cacheExpiredDetail": "Önbellekteki {missed, number} token okunmadı; provider önbelleğinin süresi dolmuştu.",
+      "responseIncomplete": "eksik",
+      "responseIncompleteDetail": "Akış, provider'ın son olayından önce sona erdi; bu yanıt kesik olabilir. Run bu yanıtla devam etti.",
+      "responseReplaced": "değiştirildi",
+      "responseReplacedDetail": "Bu adımdaki sonraki bir deneme bu yanıtın yerini aldı.",
+      "earlierAttempts": "{count, plural, one {# önceki deneme} other {# önceki deneme}}",
+      "earlierAttemptDetail": "{model}: {outcome, select, error {{error} hatası} other {yanıt reddedildi}}",
       "requestIndex": "#{index}",
       "requests": "{count, plural, =0 {İstekler} =1 {1 istek} other {# istek}}",
       "resizeRunDetail": "Run ayrıntıları panelini yeniden boyutlandır",
@@ -5939,6 +5945,8 @@
       "spend": "Harcama",
       "spendCouldNotBeRead": "Harcama okunamadı",
       "spendFacet": "Harcamayı gruplandır",
+      "organizationSpendIncludes": "Dizin oluşturma ve iş akışı ücretleri dahildir.",
+      "retainedMonthlySpend": "Silinen çalıştırmaların tam aylara ait {amount} tutarındaki maliyeti dahildir. Seçilen dönemin maliyeti daha düşük olabilir.",
       "spendWindow": "Harcama",
       "started": "Başlangıç",
       "status": "Durum",
@@ -6092,7 +6100,7 @@
       "outcomes": "Sonuçlar",
       "outcomeVerdict": "{verdict, select, good {iyi} bad {kötü} other {nötr}}",
       "rag": {
-        "title": "RAG",
+        "title": "RAG ve özetler",
         "operation": "İşlem",
         "all": "Tüm işlemler",
         "embedding": "Belge vektörleri",
@@ -6104,10 +6112,13 @@
         "query_filters": "Sorgu filtreleri",
         "topic_embedding": "Konu vektörleri",
         "success": "Tamamlandı",
-        "empty": "Bu dönemde RAG çağrısı yok",
-        "hint": "Bilgi tabanını dizine eklerken, arama yaparken veya bir vektör modelini test ederken yapılan model çağrıları burada görünür.",
-        "loadError": "RAG etkinliği yüklenemedi",
-        "truncated": "Verilerin bir kısmı 16 MiB kayıt sınırını aştı."
+        "empty": "Bu dönemde çağrı yok",
+        "hint": "Dizinleme, arama, gömme testleri ve özetler burada görünür.",
+        "loadError": "Model çağrıları yüklenemedi",
+        "truncated": "Verilerin bir kısmı 16 MiB kayıt sınırını aştı.",
+        "agentRuns": "Ajan çalıştırmaları",
+        "context_summary": "Konuşma özeti",
+        "accounting": "Özet maliyeti çalıştırmaya dahildir. Çizgi, kullanım veya fiyatın bilinmediğini gösterir."
       }
     },
     "adminSettingsLayout": {

@@ -1,5 +1,5 @@
 ---
-source_sha: "b7bf1b683607"
+source_sha: "5e39d0913119"
 ---
 
 # Węzły workflow { #workflow-nodes }
@@ -896,9 +896,14 @@ Agent z własnym formatem odpowiedzi przekazuje swój obiekt jako `structured`.
 z tym schematem, a odpowiedź, która go łamie, wraca do modelu do poprawki. Obiekt
 jest sprawdzany jeszcze raz, zanim cokolwiek dalej się wykona. Agent, który nigdy
 nie da pasującego obiektu, kończy krok błędem `AGENT_RUN_FAILED`, a komunikat błędu
-wskazuje regułę złamaną przez ostatnią odpowiedź albo mówi, że model wciąż odpowiadał
+mówi, że ostatnia odpowiedź nie pasowała do schematu, albo że model wciąż odpowiadał
 w innej formie. Nigdy nie cytuje odpowiedzi. Odpowiedź bez obiektu tam, gdzie o niego
 proszono, kończy krok błędem `STRUCTURED_OUTPUT_MISMATCH`.
+
+Publikacja odrzuca schemat,
+którego walidator nie umie sprawdzić, na przykład wzorzec z lookaroundem albo
+odwołaniem wstecznym; krok opublikowany przed tą zmianą działa z tym słowem
+kluczowym niesprawdzanym.
 
 Model, któremu nie da się wymusić wywołania narzędzia, gdy myśli - na przykład
 Claude, który od rodziny 5 myśli domyślnie - dostaje schemat przez natywne wyjście
