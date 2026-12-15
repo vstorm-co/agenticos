@@ -1,5 +1,5 @@
 ---
-source_sha: "6a5cef59a0fe"
+source_sha: "fbe163114bb6"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1240,6 +1240,8 @@ Cada mensaje es una burbuja: la de un agent en un tono claro del color de su ava
 
 Señale un mensaje para reaccionar: la cara abre seis emoji (**+** ofrece más). En la misma fila puede elegir **Responder** o abrir **⋯**: copiar, regenerar, crear un skill, bifurcar, ejecutar la petición con una programación o crear un agent a partir de ella, valorar la respuesta, añadirla a un dataset o denunciarla. El pie de **⋯** muestra cuándo se escribió el mensaje y cuánto costó la respuesta.
 
+Si una respuesta falla después de un traspaso, **Reintentar** dirige la pregunta guardada y sus archivos adjuntos al agente que falló. Si el modelo devuelve HTTP 404, selecciona un modelo disponible antes de reintentar.
+
 Una respuesta larga repite la fila al final, para que no tenga que volver a subir: primero copiar, luego las reacciones, **Responder** y **⋯**, con la hora y el coste al lado. En el teléfono, mantenga un dedo sobre un mensaje para las mismas reacciones y acciones, y deslícelo hacia un lado para responder.
 
 Las reacciones son sociales. Se muestran en el mensaje con las caras de quienes reaccionaron, y cualquiera que pueda leer el chat puede añadir una. Una reacción nunca cuenta como valoración. El agent que escribió una respuesta lee sus reacciones al inicio de su siguiente turno, como cada emoji, cuántas personas lo añadieron y quiénes, apartado como datos de la consola para que un nombre nunca se lea como palabras de la propia persona. Las valoraciones siguen donde las leen los dashboards, las evaluaciones y los datasets: el chat pregunta **¿Te ha ayudado?** bajo la respuesta más reciente mientras el puntero está sobre ella, y **Valorar esta respuesta** en **⋯** pregunta bajo cualquier otra.
@@ -1314,7 +1316,9 @@ El botón del tablero, en la parte superior de la lista, abre el **Chat board**:
 
 ## Activity { #activity }
 
-Abre **RAG** para ver las llamadas a modelos durante la indexación, la búsqueda y las pruebas de embeddings. Filtra por periodo y operación y selecciona una fila para consultar la entrada, la imagen, el texto generado o los vectores. Las llamadas anteriores a la actualización no tienen un registro individual. La lista requiere `runs:view` y comprueba el acceso actual a la base de conocimiento.
+Abre **Ejecuciones → RAG y resúmenes** para ver las llamadas a modelos durante la indexación, la búsqueda y las pruebas de embeddings. Filtra por periodo y operación y selecciona una fila para consultar la entrada, la imagen, el texto generado o los vectores. Las llamadas anteriores a la actualización no tienen un registro individual. La lista requiere `runs:view` y comprueba el acceso actual a la base de conocimiento.
+
+También aparecen los resúmenes de conversación con consumo registrado. Del intercambio solo se guarda el número de mensajes. La ejecución ya incluye su coste. La exportación CSV aplica los filtros de periodo y operación a todas las páginas y omite el contenido de las solicitudes y respuestas.
 
 **Activity** muestra a quien tiene `runs:view` cada run de la organización: las
 conversaciones, los agents de la organización respondiendo casos de eval y los

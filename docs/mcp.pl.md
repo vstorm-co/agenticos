@@ -1,5 +1,5 @@
 ---
-source_sha: "2834023cea70"
+source_sha: "bc33017c3920"
 ---
 
 # MCP — narzędzia, których nikt tutaj nie musi pisać { #mcp-the-tools-nobody-here-has-to-write }
@@ -272,8 +272,7 @@ publiczny link App, rozstrzygnięcie Inboxa, wykonanie lub płatna operacja wyma
 nowej odpowiedzi. Dotyczy to testów, ewaluacji i kroków ulepszania, ingestii/sync,
 testów połączeń, definicji automatyzacji i uruchamiania rutyn, środowisk agentów,
 zmian profilu/modeli/embeddingów, zaproszeń oraz ustawień administracji i proaktywności.
-Tryb zatwierdzania wszystkiego, zapamiętane decyzje i ustawienie rutyny **Bez pytania** nie omijają
-tego minimum. Własny język i preferencje interfejsu nadal nie wymagają zgody.
+W czacie internetowym tryb **Zatwierdzaj wszystko** zatwierdza każde dozwolone dla Ciebie wywołanie, w tym import plików projektu. Zapamiętane decyzje dla narzędzi i zgody rutyn tego nie umożliwiają. Własny język i preferencje interfejsu nadal nie wymagają zgody.
 
 W Builderze użyj tarczy narzędzia lub kontroli grupy, aby wymagać zgody na operację
 domyślnie wykonywaną bez pytania. `tool_approval`, z oryginalną nazwą narzędzia na
@@ -1655,8 +1654,7 @@ nazwana jak to wdrożenie; jej włączenie wiąże go jako
   działają z uprawnieniami osoby, dla której agent działa, nie jego autora - więc
   agent opublikowany przez Buildera nie zaprosi Admina bez pytania w runie
   Ownera. Ich tarczy nie da się wyłączyć, a publikacja odrzuca dla nich `never`.
-  Każde wywołanie czeka na osobną odpowiedź: ani **Zatwierdzaj wszystko**, ani
-  zapamiętana decyzja go nie przepuszcza.
+  W czacie możesz wyrazić zgodę przez **Zatwierdzaj wszystko**. Sama zapamiętana decyzja dla narzędzia nie wystarcza.
 - **Część z nich może działać bez pytania w rozmowie.** Narzędzie, które osoba
   widzi i może cofnąć - jej własne rutyny i obserwacje, testy, pliki projektu,
   importy, synchronizacje, edycja skilla lub pliku Context, uruchomienie agenta
@@ -1759,8 +1757,7 @@ uprawnienia i zatwierdzenia zapisów.
 
 `update_skill`, `add_skill_resource` i
 `update_context_file` zmieniają to, co działające agenty czytają przy kolejnym
-uruchomieniu, więc każde wywołanie najpierw pyta osobę, także przy stałej zgodzie;
-utworzenie nowego skilla lub pliku Context działa domyślnie.
+uruchomieniu, więc wymagają zgody, chyba że wybierzesz **Zatwierdzaj wszystko**. Utworzenie nowego skilla lub pliku Context działa domyślnie.
 
 ### Uprawnienia źródłowe połączonego konta { #connected-account-source-authority }
 

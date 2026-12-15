@@ -12,12 +12,12 @@ from uuid import uuid4
 import httpx
 import pytest
 
-from app.agents.capabilities.projects._toolset import project_tools
 from app.core.exceptions import EnvironmentCapacityError
 from app.db.models.project import Project
 from app.services import conversation_environment_agent as adapter
 from app.services import conversation_environment_project_files as files
 from app.services.conversation_environment_policy import EnvironmentNotReady
+from app.services.platform_mcp._projects import ProjectMcpContext, project_tools
 from tests.test_conversation_environment_agent_coordinator import case as case
 from tests.test_run_project_workspace import setup as setup
 
@@ -139,7 +139,8 @@ async def test_project_listing_is_independent_of_desktop_availability(
     )
     selector.environment_project_directory = prepare
     await setup.project.write_text("demo.md", "synthetic")
-    result = await project_tools(selector).tools["list_project_files"].function(path=".")
+    tools = {tool.name: tool for tool in project_tools(ProjectMcpContext(selector))}
+    result = await tools["list_current_project_files"].function(path=".")
     prepare.assert_not_awaited()
     assert [entry["name"] for entry in json.loads(result)["items"]] == ["demo.md"]
     setup.service.open_project.assert_awaited_once()

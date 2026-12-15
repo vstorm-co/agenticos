@@ -1,5 +1,5 @@
 ---
-source_sha: "6a5cef59a0fe"
+source_sha: "fbe163114bb6"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1194,6 +1194,8 @@ Każda wiadomość jest dymkiem: wiadomość agenta w jasnym odcieniu koloru jeg
 
 Najedź na wiadomość, żeby zareagować: buźka otwiera sześć emoji (**+** pokazuje więcej). W tym samym rzędzie możesz wybrać **Odpowiedz** albo otworzyć **⋯**: kopiowanie, ponowne wygenerowanie, utworzenie skilla, rozgałęzienie, uruchamianie prośby według harmonogramu albo zrobienie z niej agenta, ocenę odpowiedzi, dodanie jej do datasetu i zgłoszenie. Dół menu **⋯** pokazuje, kiedy wiadomość powstała i ile kosztowała odpowiedź.
 
+Jeśli po przekazaniu rozmowy wystąpi błąd, **Ponów** kieruje pytanie do agenta, który przerwał odpowiedź. Używa zapisanej wiadomości i jej załączników. Przy błędzie modelu (HTTP 404) przed ponowieniem wybierz dostępny model.
+
 Długa odpowiedź powtarza ten rząd na końcu, więc nie trzeba przewijać do góry: najpierw kopiowanie, potem reakcje, **Odpowiedz** i **⋯**, a obok czas i koszt. Na telefonie przytrzymaj palec na wiadomości, żeby dostać te same reakcje i akcje, a przeciągnij ją w bok, żeby odpowiedzieć.
 
 Reakcje są społeczne. Siedzą na wiadomości z twarzami osób, które zareagowały, a dodać je może każdy, kto może czytać czat. Reakcja nigdy nie liczy się jako ocena. Agent, który napisał odpowiedź, czyta reakcje na nią na początku swojej następnej tury, jako każde emoji, liczbę osób, które je dodały, i ich imiona, wydzielone jako dane z konsoli, więc imię nigdy nie czyta się jak słowa tej osoby. Oceny zostają tam, gdzie czytają je dashboardy, ewaluacje i datasety: czat pyta **Czy to pomogło?** pod najnowszą odpowiedzią, gdy wskaźnik na niej spoczywa, a **Oceń tę odpowiedź** w **⋯** pyta pod każdą inną.
@@ -1264,7 +1266,9 @@ Przycisk tablicy u góry listy otwiera **Tablicę czatów**: kolumnę na każdy 
 
 ## Aktywność { #activity }
 
-Otwórz kartę **RAG**, aby zobaczyć wywołania modeli podczas indeksowania, wyszukiwania i testów embeddingów. Wybierz okres i operację, a potem wiersz, aby sprawdzić dane wejściowe, obraz, wygenerowany tekst lub wektory. Wywołania sprzed aktualizacji nie mają osobnych wpisów. Lista wymaga `runs:view` i sprawdza aktualny dostęp do źródłowej bazy wiedzy.
+Otwórz widok **Uruchomienia → RAG i podsumowania**, aby zobaczyć wywołania modeli podczas indeksowania, wyszukiwania i testów embeddingów. Wybierz okres i operację, a potem wiersz, aby sprawdzić dane wejściowe, obraz, wygenerowany tekst lub wektory. Wywołania sprzed aktualizacji nie mają osobnych wpisów. Lista wymaga `runs:view` i sprawdza aktualny dostęp do źródłowej bazy wiedzy.
+
+Tu znajdziesz również rozliczone podsumowania rozmów. Z treści żądania i odpowiedzi zapisujemy tylko liczbę wiadomości. Koszt podsumowania jest już wliczony w uruchomienie. Eksport CSV obejmuje wszystkie strony dla wybranego okresu i operacji, bez treści żądań i odpowiedzi.
 
 **Aktywność** (Activity) wymienia każdy run w organizacji osobie z `runs:view`:
 rozmowy, agentów organizacji odpowiadających na przypadki ewaluacji i agentów

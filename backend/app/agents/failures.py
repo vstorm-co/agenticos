@@ -6,7 +6,7 @@ there, from the handle the subagents library settles. It lives here so both
 layers write the same sentence for the same failure (#699).
 """
 
-from pydantic_ai import ModelRetry
+from pydantic import ValidationError
 from pydantic_ai.exceptions import (
     ContentFilterError,
     ModelHTTPError,
@@ -21,21 +21,20 @@ from app.core.exceptions import AppException
 OUTPUT_RETRIES = 2
 
 
-class OutputSchemaRetry(ModelRetry):
-    """Schema feedback whose stored diagnosis never includes the model's values."""
+SCHEMA_MISMATCH = "The answer did not match its output schema"
+"""The stored diagnosis of an answer `StructuredDict(validate=True)` refused.
 
-    def __init__(self, message: str, *, schema_path: str) -> None:
-        super().__init__(message)
-        self.diagnosis = f"The answer did not match its output schema at {schema_path}"
+The validator's own message quotes the answer's values, and a run's error is
+read by everyone who reads runs, so only this sentence is stored."""
 
 
 def output_failure(cause: BaseException | None) -> str | None:
     """Why a run spent its output retries, or `None` for any other failure.
 
     Pydantic AI raises the same `UnexpectedModelBehavior` for every way out of
-    the budget, so its message is matched against the pinned SDK's. The last
-    schema refusal names the rule broken, never the answer; with none, the
-    model kept answering in the wrong form - prose where an object was asked
+    the budget, so its message is matched against the pinned SDK's. A schema
+    refusal anywhere in its causes says so, never with the answer; with none,
+    the model kept answering in the wrong form - prose where an object was asked
     for, or JSON that is not one.
     """
     if not isinstance(cause, UnexpectedModelBehavior) or str(cause) != (
@@ -44,8 +43,11 @@ def output_failure(cause: BaseException | None) -> str | None:
         return None
     nested = cause.__cause__
     while nested is not None:
-        if isinstance(nested, OutputSchemaRetry):
-            return nested.diagnosis
+        if isinstance(nested, ValidationError) and any(
+            error["type"] == "json_schema_mismatch"
+            for error in nested.errors(include_url=False, include_input=False)
+        ):
+            return SCHEMA_MISMATCH
         nested = nested.__cause__
     return f"The model did not give its answer in the form asked for after {OUTPUT_RETRIES} retries"
 
@@ -144,6 +146,11 @@ def run_failure_summary(exc: BaseException) -> str:
                 "each key on its own. A new conversation also carries less history."
             )
         diagnosis = f"{diagnosis}, HTTP {cause.status_code}"
+        if cause.status_code == 404:
+            return (
+                f"The run did not finish ({diagnosis}) - check the answering agent's model "
+                "profile and provider endpoint, or select an available model before retrying."
+            )
     return (
         f"The run did not finish ({diagnosis}) - retry it, and check the agent's model "
         "profile if it keeps failing. The server log has the full error."

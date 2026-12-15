@@ -897,7 +897,6 @@ def load_builtins() -> None:
         outlook_mail,
         phone_calls,
         planning,
-        projects,
         require_verification,
         run_limits,
         sandbox,

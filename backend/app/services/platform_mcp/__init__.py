@@ -353,7 +353,7 @@ async def _unreachable(scope: Scope, receive: Receive, send: Send) -> None:
 
 
 def platform_tool_catalog() -> tuple[PlatformTool, ...]:
-    """Every tool the platform's server offers, for the Builder to list beside a binding.
+    """Tools on the public platform server, independent of any running agent.
 
     Read off the same definitions `/mcp` serves - names, first lines and which
     ones change something - so the list a person picks from is the list a run
@@ -363,11 +363,19 @@ def platform_tool_catalog() -> tuple[PlatformTool, ...]:
     return platform_tools(PlatformApi(_unreachable, token=lambda: None, on_refusal=_tool_error))
 
 
+def agent_platform_tool_catalog() -> tuple[PlatformTool | PlatformTool[str], ...]:
+    """The agent binding also serves the current run's project workspace over MCP."""
+    from app.services.platform_mcp._projects import ProjectMcpContext, project_tools
+
+    return (*platform_tool_catalog(), *project_tools(ProjectMcpContext()))
+
+
 __all__ = [
     "MCP_PATH",
     "ROUTE_PATHS",
     "PlatformApi",
     "PlatformTool",
+    "agent_platform_tool_catalog",
     "build_platform_mcp",
     "forward",
     "platform_tool_catalog",

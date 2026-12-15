@@ -865,9 +865,14 @@ An agent with an answer format of its own hands its object on as `structured`.
 with that schema, and an answer that breaks it is sent back to the model to be
 fixed. The object is checked once more before anything downstream runs. An
 agent that never produces one that fits fails the step with `AGENT_RUN_FAILED`,
-and the error message names the rule the last answer broke, or says the model
-kept answering in another form. It never quotes the answer. An answer with no
-object where one was asked for fails the step with `STRUCTURED_OUTPUT_MISMATCH`.
+and the error message says the last answer did not match the schema, or that
+the model kept answering in another form. It never quotes the answer. An answer
+with no object where one was asked for fails the step with
+`STRUCTURED_OUTPUT_MISMATCH`.
+
+Publishing refuses a schema the validator cannot check, such as a pattern with a
+lookaround or a backreference. A step published before that refusal runs with
+that keyword left unchecked.
 
 A model that cannot be forced to call a tool while it thinks, such as Claude,
 which thinks by default from the 5 family, gets the schema through its

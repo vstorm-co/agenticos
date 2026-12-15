@@ -1195,6 +1195,29 @@ class PlatformMcpServerRef(BaseModel):
     )
 
 
+def _project_policy(
+    ref: PlatformMcpServerRef, legacy: CapabilityBindingSpec
+) -> PlatformMcpServerRef:
+    """Keep disabled workspace operations and explicit approval requirements on upgrade."""
+    from app.services.platform_mcp import platform_tool_catalog
+    from app.services.platform_mcp._projects import ProjectMcpContext, project_tools
+
+    names = {tool.name for tool in project_tools(ProjectMcpContext())}
+    if not legacy.enabled:
+        existing = ref.allowed_tools
+        if existing is None:
+            existing = [tool.name for tool in platform_tool_catalog()]
+        return ref.model_copy(update={"allowed_tools": [n for n in existing if n not in names]})
+    approvals = dict(ref.tool_approval)
+    for name in sorted(names):
+        previous = name.replace("_current_project_file", "_project_file")
+        if (ref.allowed_tools is None or name in ref.allowed_tools) and legacy.tool_approval.get(
+            previous, legacy.approval
+        ) == "required":
+            approvals[name] = "required"
+    return ref.model_copy(update={"tool_approval": approvals})
+
+
 McpServerRef = Annotated[
     OrgMcpServerRef | PersonalMcpServerRef | PlatformMcpServerRef,
     Field(discriminator="account"),
@@ -1458,6 +1481,13 @@ class SpecialistSpec(BaseModel):
     @classmethod
     def _withdraw_tables_capability(cls, data: Any) -> Any:
         return _without_table_capability(data, keep_grants=False)
+
+    @field_validator("capabilities")
+    @classmethod
+    def _withdraw_projects(
+        cls, bindings: list[CapabilityBindingSpec]
+    ) -> list[CapabilityBindingSpec]:
+        return [binding for binding in bindings if binding.id != "projects"]
 
     @model_validator(mode="before")
     @classmethod
@@ -1859,7 +1889,10 @@ class AgentSpec(BaseModel):
             "rather than prose. The model is asked for an object of this shape "
             "and its answer is validated against it before the run ends, on every "
             "surface: the API returns it as `structured`, the chat shows it, and "
-            "an `agent.run` step hands it on. Null is a free-text answer."
+            "an `agent.run` step hands it on. Null is a free-text answer. Patterns "
+            "are matched in linear time, so publishing refuses a lookaround or a "
+            "backreference, a `$ref` outside the schema, a `$schema` below its root "
+            "and `unevaluatedProperties` beside `patternProperties`."
         ),
     )
 
@@ -1982,6 +2015,22 @@ class AgentSpec(BaseModel):
         Reached only by delegating, so none while `subagents` is off.
         """
         return list(self.external_agents) if self._serves(_DELEGATION_CAPABILITY) else []
+
+    @model_validator(mode="after")
+    def _withdraw_projects(self) -> AgentSpec:
+        """Read old versions without ever connecting MCP or widening a tool list."""
+        legacy = next((item for item in self.capabilities if item.id == "projects"), None)
+        if legacy is None:
+            return self
+        logger.warning(
+            "Removing withdrawn Projects capability. Use AgenticOS MCP for project operations."
+        )
+        self.capabilities = [item for item in self.capabilities if item.id != "projects"]
+        self.mcp_servers = [
+            _project_policy(ref, legacy) if isinstance(ref, PlatformMcpServerRef) else ref
+            for ref in self.mcp_servers
+        ]
+        return self
 
     @model_validator(mode="before")
     @classmethod

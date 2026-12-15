@@ -200,6 +200,24 @@ class ManifestCodeRun(BaseSchema):
     omitted_calls: int = 0
 
 
+class ManifestRelaxedKeyword(BaseSchema):
+    """A keyword of the agent's answer schema this run could not enforce.
+
+    The version was published before publishing refused schemas the answer
+    validator cannot take, so the run dropped that keyword and validated the
+    rest. Republishing with a supported schema enforces it again.
+
+    Attributes:
+        path: JSON Pointer to the schema node the keyword was on; empty for the root.
+        keyword: The keyword that went unchecked.
+        note: The same, as a sentence for the agent's author.
+    """
+
+    path: str
+    keyword: str
+    note: str
+
+
 class RunManifestRead(BaseSchema):
     """The whole record, as `GET /runs/{run_id}/manifest` answers it.
 
@@ -219,6 +237,8 @@ class RunManifestRead(BaseSchema):
             model saw at the end of the run, retries and tool returns included,
             excluding request-only channel reference parts with personal
             transport metadata. Channel author references remain opaque.
+        relaxed_output_schema: Keywords of the answer schema the run could not
+            enforce, on a version published before they were refused.
         truncated: Whether the record was trimmed to fit its size ceiling. A
             reader must be able to tell a run that sent little from a record that
             was cut.
@@ -240,4 +260,5 @@ class RunManifestRead(BaseSchema):
     )
     reviews: list[ManifestReview] = Field(default_factory=list)
     code_runs: list[ManifestCodeRun] = Field(default_factory=list)
+    relaxed_output_schema: list[ManifestRelaxedKeyword] = Field(default_factory=list)
     truncated: bool = False

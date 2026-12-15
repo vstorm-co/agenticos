@@ -19,6 +19,7 @@ type RagOperation = Literal[
     "query_expansion",
     "query_filters",
     "topic_embedding",
+    "context_summary",
 ]
 
 

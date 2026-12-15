@@ -1,5 +1,5 @@
 ---
-source_sha: "21cd00e9f2b7"
+source_sha: "d4d26e7d1cb1"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -96,15 +96,18 @@ ya existe. El backlog se abre en su **Sprint board**, que funciona por sprints,
 junto a **Backlog** (registros sin sprint), **By person**, **Timeline** y
 **All work**.
 
-**Recientes** lista todas las tablas que puedes abrir, el cambio más reciente primero,
-incluida la escritura de un registro, con a qué pertenece cada una, sus vistas, su
-tamaño y quién la cambió por última vez, con un agente nombrado como tal; **Filters**
-la limita según de quién son las tablas. La búsqueda filtra la lista y, sobre las
-tablas que encuentra, muestra **Pages**: registros cuyo título coincide, de tus tablas
-con una columna de documento, el cambio más reciente primero, cada uno abierto como su
-[página](#record-page).
+En **Tablas**, tu tablero privado de tareas aparece primero si coincide con la
+búsqueda y los filtros. Las demás tablas se ordenan por el cambio más reciente,
+incluidos los cambios en los registros. Cada tarjeta muestra el propietario,
+las vistas, el tamaño y quién hizo el último cambio. Si fue un agente, verás su
+nombre. Usa **Filters** para filtrar por propietario.
 
-Las rutas detrás: `GET /tables?scope=` con `sort=last_change` y los recuentos
+Encima de las tablas, **Pages** muestra los registros cuyos títulos coinciden
+con la búsqueda, empezando por los modificados más recientemente. Cada resultado
+se abre como una [página](#record-page). Solo se incluyen registros de tablas
+con una columna de documento.
+
+Las rutas detrás: `GET /tables?scope=` con `sort=home` y los recuentos
 `scopes`, `GET /tables/templates`, `POST /tables` con `template`, y `GET /tables/pages?search=` para páginas por título. El
 título de una página es la primera columna de texto de su tabla; la búsqueda lee las 200
 tablas cambiadas más recientemente.

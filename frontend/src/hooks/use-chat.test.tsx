@@ -306,6 +306,32 @@ describe("useChat - attributing the answer", () => {
     expect(assistant?.agentId).toBe("agent-1");
   });
 
+  it("retries a saved prompt once without posting a second copy of the user's file", () => {
+    useAgentSelectionStore.getState().select("agent-legal");
+    const { result } = renderHook(() => useChat({ conversationId: "c-1" }), { wrapper });
+    act(() => {
+      result.current.sendMessage("review", ["file-1"], undefined, undefined, "prompt-id");
+      result.current.sendMessage("review", ["file-1"], undefined, undefined, "prompt-id");
+    });
+    expect(frame()).toMatchObject({
+      retry_of: "prompt-id",
+      agent_id: "agent-legal",
+      file_ids: ["file-1"],
+      conversation_id: "c-1",
+    });
+    expect(frame()).not.toHaveProperty("client_message_id");
+    expect(result.current.messages).toHaveLength(0);
+    expect(result.current.queuedMessages).toHaveLength(0);
+    receive("user_prompt", { message_id: "prompt-id" });
+    receive("error", { message: "Model unavailable" });
+    expect(result.current.messages.at(-1)).toMatchObject({
+      role: "assistant",
+      agentId: "agent-legal",
+      runFailed: true,
+      runError: "Model unavailable",
+    });
+  });
+
   it("draws the answer of an agent handed the turn as its own bubble", () => {
     useAgentSelectionStore.getState().select("agent-1");
     const { result } = renderHook(() => useChat(), { wrapper });
@@ -1867,6 +1893,13 @@ describe("useChat - the summary of its own history", () => {
     });
 
     expect(result.current.compacting).toMatchObject({ messages_before: 62 });
+  });
+
+  it("clears an interrupted summary even if the finish frame never arrives", () => {
+    const { result } = renderHook(() => useChat(), { wrapper });
+    receive("compaction_started", { kind: "compaction_started", messages_before: 62 });
+    receive("error", { message: "Run failed" });
+    expect(result.current.compacting).toBeNull();
   });
 
   it("clears it when the summary finishes", () => {
@@ -3711,9 +3744,9 @@ describe("useChat - what goes out with a turn", () => {
 
   it("stops carrying it when the mode goes back to the agent's", () => {
     const { result } = renderHook(() => useChat(), { wrapper });
-    act(() => result.current.setApprovalMode("approve_all"));
+    act(() => result.current.setApprovalMode("approve_everything"));
     act(() => result.current.sendMessage("first"));
-    expect(frame(0)).toMatchObject({ approval_mode: "approve_all" });
+    expect(frame(0)).toMatchObject({ approval_mode: "approve_everything" });
 
     act(() => result.current.setApprovalMode("follow_agent"));
     receive("complete", {});

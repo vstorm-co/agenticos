@@ -2,7 +2,7 @@
 title: Proyectos
 seo_title: Proyectos - archivos e instrucciones compartidos
 description: Un proyecto da al trabajo en curso un contenedor de archivos y unas instrucciones que comparte cada chat iniciado en él, responda el agent que responda.
-source_sha: "76e3c655a748"
+source_sha: "7bd4c131f31f"
 ---
 
 # Proyectos { #projects }
@@ -77,8 +77,14 @@ Dos formas de entrar:
 Un chat se queda en el proyecto en el que empezó. En un chat existente, el menú
 **+** nombra el proyecto y lo abre.
 
-La capability **Projects** busca proyectos accesibles, selecciona un ID devuelto y
-lee o escribe sus archivos. AgenticOS y Architect la incluyen. En una conversación
+AgenticOS y Architect usan la conexión integrada de AgenticOS MCP para buscar
+un proyecto, seleccionarlo durante la ejecución y trabajar con sus archivos.
+Si un agente personalizado usaba Projects, activa las herramientas necesarias
+en la conexión MCP y revisa las aprobaciones. La actualización no añade conexiones.
+Usa `agenticos_inspect_current_project_csv` para comprobar la cabecera de un CSV
+y `agenticos_present_project_file` para mostrar un archivo en el chat.
+
+En una conversación
 privada vinculada de Mattermost o Slack puedes pedir usar el proyecto XYZ: el agente
 lo busca y selecciona mediante herramientas; el nombre no concede acceso. Los
 remitentes no vinculados y salas con audiencia no verificada no reciben contexto
@@ -162,7 +168,7 @@ de revertir; la migración lo impide mientras quede un registro de recurso de es
 Vuelve a abrir el escritorio después de actualizar o revertir, en vez de reactivar su
 ruta anterior.
 
-`transfer_project_file` sigue disponible como copia explícita opcional de bytes para
+`agenticos_transfer_project_file` sigue disponible como copia explícita opcional de bytes para
 un resultado separado u otro destino compatible. Admite binarios de hasta 100 MiB y
 devuelve rutas, tamaño y recibo SHA-256. Un destino existente necesita su
 `expected_sha256` actual. A diferencia del montaje en vivo, esta copia no propaga

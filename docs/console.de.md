@@ -1,5 +1,5 @@
 ---
-source_sha: "6a5cef59a0fe"
+source_sha: "fbe163114bb6"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1275,6 +1275,8 @@ Jede Nachricht ist eine Sprechblase: die eines Agenten in einem hellen Ton seine
 
 Zeigen Sie auf eine Nachricht, um zu reagieren: Das Gesicht öffnet sechs Emoji (**+** bietet mehr). In derselben Leiste können Sie **Antworten** wählen oder **⋯** öffnen: kopieren, neu erzeugen, einen Skill daraus machen, abzweigen, die Anfrage nach Zeitplan ausführen oder einen Agenten daraus machen, die Antwort bewerten, sie zu einem Dataset hinzufügen oder sie melden. Unten in **⋯** stehen der Zeitpunkt der Nachricht und die Kosten der Antwort.
 
+Nach einer fehlgeschlagenen Übergabe richtet **Erneut versuchen** die gespeicherte Frage mit ihren Anhängen an den Agenten, dessen Antwort fehlgeschlagen ist. Wählen Sie bei einem Modellfehler (HTTP 404) zuerst ein verfügbares Modell.
+
 Eine lange Antwort wiederholt die Leiste an ihrem Ende, sodass Sie nicht zurückscrollen müssen: zuerst Kopieren, dann die Reaktionen, **Antworten** und **⋯**, daneben Zeitpunkt und Kosten. Auf dem Smartphone halten Sie einen Finger auf eine Nachricht für dieselben Reaktionen und Aktionen und ziehen sie zur Seite, um zu antworten.
 
 Reaktionen sind sozial. Sie stehen mit den Gesichtern der Reagierenden an der Nachricht, und jeder, der den Chat lesen darf, kann eine hinzufügen. Eine Reaktion zählt nie als Bewertung. Der Agent, der eine Antwort geschrieben hat, liest die Reaktionen darauf zu Beginn seines nächsten Zugs, als jedes Emoji, wie viele es gesetzt haben und wer, als Daten aus der Konsole abgesetzt, damit ein Name nie wie die eigenen Worte der Person gelesen wird. Bewertungen bleiben dort, wo Dashboards, Evals und Datasets sie lesen: Der Chat fragt **War das hilfreich?** unter der neuesten Antwort, solange der Zeiger darauf ruht, und **Diese Antwort bewerten** in **⋯** fragt unter jeder anderen.
@@ -1345,7 +1347,9 @@ Die Board-Schaltfläche oben in der Liste öffnet das **Chat-Board**: eine Spalt
 
 ## Aktivität { #activity }
 
-Unter **RAG** stehen Modellaufrufe für Indexierung, Suche und Embedding-Tests. Filtern Sie nach Zeitraum und Vorgang. Wählen Sie eine Zeile aus, um Eingaben, Bilder, erzeugten Text oder Embedding-Vektoren zu prüfen. Für Aufrufe vor dem Update gibt es keine Einzelaufzeichnung. Die Liste erfordert `runs:view` und prüft den aktuellen Zugriff auf die Wissensdatenbank.
+Unter **Läufe → RAG und Zusammenfassungen** stehen Modellaufrufe für Indexierung, Suche und Embedding-Tests. Filtern Sie nach Zeitraum und Vorgang. Wählen Sie eine Zeile aus, um Eingaben, Bilder, erzeugten Text oder Embedding-Vektoren zu prüfen. Für Aufrufe vor dem Update gibt es keine Einzelaufzeichnung. Die Liste erfordert `runs:view` und prüft den aktuellen Zugriff auf die Wissensdatenbank.
+
+Hier erscheinen auch abgerechnete Gesprächszusammenfassungen. Vom Austausch wird nur die Anzahl der Nachrichten erfasst. Der Lauf enthält diese Kosten bereits. Der CSV-Export berücksichtigt Zeitraum und Vorgang auf allen Seiten und lässt die Inhalte der Anfragen und Antworten aus.
 
 **Aktivität** (Activity) zeigt Inhabern von `runs:view` jeden Run der
 Organisation: Unterhaltungen, die Agents der Organisation beim Beantworten von

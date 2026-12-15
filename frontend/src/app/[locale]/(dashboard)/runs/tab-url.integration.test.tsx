@@ -188,6 +188,20 @@ describe("the open tab in the URL", () => {
     );
   });
 
+  it("opens existing RAG links inside Runs and returns to agent runs", async () => {
+    serve(["runs:view"]);
+    arriveAt("tab=rag");
+    render(<RunsPage />, { wrapper });
+    expect(await screen.findByRole("button", { name: "RAG & summaries" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(tab(/^Runs/)).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("combobox", { name: "Operation" })).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Agent runs" }));
+    expect(url().searchParams.get("tab")).toBeNull();
+  });
+
   it("opens the run history for a link naming a tab the reader may not open", async () => {
     // A blank page under a live strip is what the alternative looks like: a
     // selected value with no trigger and no content.

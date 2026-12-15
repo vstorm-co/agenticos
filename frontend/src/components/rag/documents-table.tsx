@@ -30,6 +30,8 @@ import {
 } from "@/components/ui";
 import { FileIcon } from "@/components/files/file-icon";
 import { PageNavigation, PaginationFooter } from "@/components/ui/pagination-bar";
+import { DocumentColumnMenu } from "./document-column-menu";
+import type { KBDocumentQuery } from "@/types/knowledge-base";
 import { DocumentProvenance } from "@/components/rag/document-cells";
 import { PictureWarning, RagStatusBadge } from "@/components/rag/rag-status-badge";
 import { kbDocumentAccess } from "@/lib/rag-api";
@@ -50,6 +52,8 @@ export function DocumentsTable({
   kbId,
   documents,
   documentsTotal,
+  query = {},
+  onQuery,
   page,
   pageSize,
   isLoading,
@@ -63,7 +67,9 @@ export function DocumentsTable({
 }: {
   kbId: string;
   documents: KBDocument[];
-  /** The collection's count, not the table's. */
+  query?: KBDocumentQuery;
+  onQuery?: (next: KBDocumentQuery) => void;
+  /** Matching documents across all pages. */
   documentsTotal: number;
   /** The page on screen, from 0. */
   page: number;
@@ -128,10 +134,26 @@ export function DocumentsTable({
     }
   };
 
+  const filtered = query.name_contains || query.parser || query.status;
+  const header = (field: NonNullable<KBDocumentQuery["sort_by"]>, label: string) =>
+    onQuery ? (
+      <DocumentColumnMenu
+        field={field}
+        label={label}
+        query={query}
+        onQuery={(next) => {
+          setChecked(new Set());
+          onQuery(next);
+        }}
+      />
+    ) : (
+      label
+    );
   const columns: Column<KBDocument>[] = [
     {
       key: "filename",
-      header: t("name"),
+      header: header("filename", t("name")),
+      stackedLabel: t("name"),
       className:
         "min-w-0 ps-4 @max-md/table:w-full @max-md/table:pb-1 [&>[data-slot=stacked-column-label]]:sr-only",
       cell: (doc) => (
@@ -185,36 +207,40 @@ export function DocumentsTable({
     },
     {
       key: "parser",
-      header: t("parsedWith"),
+      header: header("parser", t("parsedWith")),
+      stackedLabel: t("parsedWith"),
       className:
         "w-[22%] wrap-anywhere whitespace-normal @max-3xl/table:hidden [&_span]:max-w-full [&_span]:whitespace-normal",
       cell: (doc) => <DocumentProvenance doc={doc} />,
     },
     {
       key: "status",
-      header: t("status2"),
+      header: header("status", t("status2")),
+      stackedLabel: t("status2"),
       className:
         "w-[37%] @3xl/table:w-[30%] @max-md/table:min-w-0 @max-md/table:flex-1 @max-md/table:ps-4 [&>[data-slot=stacked-column-label]]:sr-only",
       cell: (doc) => (
-        <div className="flex flex-col items-start gap-1 text-xs wrap-anywhere whitespace-normal [&_span]:max-w-full [&_span]:whitespace-normal">
-          {doc.parse_state === "parsing" ? (
-            <span className="flex items-center gap-1">
-              <Loader2 className="size-3 animate-spin" />
-              {tk("previewParsing")}
-            </span>
-          ) : (
-            <RagStatusBadge
-              status={doc.status}
-              message={doc.error_message}
-              className="max-w-full whitespace-normal [&>svg]:shrink-0"
-            />
-          )}
-          <PictureWarning document={doc} />
-          {doc.status === "done" &&
-          doc.ingestion_warnings?.image_description?.failed &&
-          doc.error_message ? (
-            <span className="text-destructive">{doc.error_message}</span>
-          ) : null}
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <div className="flex min-w-0 flex-col items-start gap-1 text-xs wrap-anywhere whitespace-normal [&_span]:max-w-full [&_span]:whitespace-normal">
+            {doc.parse_state === "parsing" ? (
+              <span className="flex items-center gap-1">
+                <Loader2 className="size-3 animate-spin" />
+                {tk("previewParsing")}
+              </span>
+            ) : (
+              <RagStatusBadge
+                status={doc.status}
+                message={doc.error_message}
+                className="max-w-full whitespace-normal [&>svg]:shrink-0"
+              />
+            )}
+            <PictureWarning document={doc} />
+            {doc.status === "done" &&
+            doc.ingestion_warnings?.image_description?.failed &&
+            doc.error_message ? (
+              <span className="text-destructive">{doc.error_message}</span>
+            ) : null}
+          </div>
           {mayEdit &&
             doc.has_file &&
             doc.parse_state !== "parsing" &&
@@ -225,7 +251,7 @@ export function DocumentsTable({
               <Button
                 variant="outline"
                 size="sm"
-                className="h-auto min-h-7 max-w-full gap-1 px-2 py-1 text-xs whitespace-normal"
+                className="h-auto min-h-7 max-w-full shrink-0 gap-1 px-2 py-1 text-xs whitespace-normal"
                 onClick={() => void handleRetry(doc)}
                 disabled={retryingId !== null || parsing}
                 aria-label={
@@ -315,8 +341,15 @@ export function DocumentsTable({
       namedByPage
       data-tour="kb-documents"
       title={t("documents")}
-      contentClassName="p-0"
+      contentClassName="@container/documents p-0"
     >
+      {onQuery && documents.length > 0 && (
+        <div className="flex flex-wrap gap-4 border-b px-4 py-1 @3xl/documents:hidden">
+          <div className="@md/documents:hidden">{header("filename", t("name"))}</div>
+          {header("parser", t("parsedWith"))}
+          <div className="@md/documents:hidden">{header("status", t("status2"))}</div>
+        </div>
+      )}
       <DataTable<KBDocument>
         fillHeight
         stackOnNarrow
@@ -328,6 +361,7 @@ export function DocumentsTable({
         empty={
           <ListCardEmpty
             icon={Upload}
+            onClearFilters={filtered && onQuery ? () => onQuery({}) : undefined}
             title={t("noDocumentsYet")}
             description={mayEdit ? t("dragFilesAnywherePage") : t("nothingHasBeenUploaded")}
             cta={mayEdit ? { label: t("chooseFiles"), onClick: onChooseFiles } : undefined}

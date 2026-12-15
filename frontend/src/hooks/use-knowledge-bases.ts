@@ -31,6 +31,7 @@ import type {
   KnowledgeBaseList,
   KnowledgeBaseUpdateInput,
 } from "@/types";
+import type { KBDocumentQuery } from "@/types/knowledge-base";
 import { Perm } from "@/types/permissions";
 import { useCreatedToast } from "./use-created-toast";
 
@@ -138,7 +139,7 @@ const DOCS_PAGE_SIZE = 20;
 function isDocumentsPage(id: string): (query: { queryKey: readonly unknown[] }) => boolean {
   const prefix = qk.kb.documents(id);
   return ({ queryKey }) =>
-    queryKey.length === prefix.length + 1 &&
+    (queryKey.length === prefix.length + 1 || queryKey.length === prefix.length + 2) &&
     prefix.every((part, index) => queryKey[index] === part) &&
     typeof queryKey[prefix.length] === "number";
 }
@@ -166,7 +167,10 @@ export function useParseDocuments(kbId: string) {
       }
     }
     if (queued.length && stillSameTenant(organizationId)) {
-      await queryClient.invalidateQueries({ predicate: isDocumentsPage(kbId) });
+      await Promise.all([
+        queryClient.invalidateQueries({ predicate: isDocumentsPage(kbId) }),
+        queryClient.invalidateQueries({ queryKey: qk.kb.ingestion(kbId) }),
+      ]);
     }
     return queued;
   };
@@ -262,16 +266,24 @@ export function useKBDetail(id: string | null) {
   // list. Each page is its own query under the documents prefix, so one
   // invalidation of that prefix re-reads the page on screen.
   const [documentsPage, setDocumentsPage] = useState(0);
+  const [documentQuery, setDocumentQuery] = useState<KBDocumentQuery>({});
   const documentsPageQuery = useCallback(
-    (page: number) => ({
-      queryKey: qk.kb.documentsPage(id ?? "none", page),
-      queryFn: () =>
-        apiClient.get<KBDocumentList>(
-          `/kb/${id}/documents?skip=${page * DOCS_PAGE_SIZE}&limit=${DOCS_PAGE_SIZE}`,
-        ),
-      retry: false,
-    }),
-    [id],
+    (page: number, query = documentQuery) => {
+      const params = new URLSearchParams();
+      for (const [key, value] of Object.entries(query)) {
+        if (value) params.set(key, value);
+      }
+      const suffix = params.toString();
+      return {
+        queryKey: qk.kb.documentsPage(id ?? "none", page, suffix),
+        queryFn: () =>
+          apiClient.get<KBDocumentList>(
+            `/kb/${id}/documents?skip=${page * DOCS_PAGE_SIZE}&limit=${DOCS_PAGE_SIZE}${suffix ? "&" + suffix : ""}`,
+          ),
+        retry: false,
+      };
+    },
+    [id, documentQuery],
   );
   const documentsQuery = useQuery({
     ...documentsPageQuery(documentsPage),
@@ -332,7 +344,10 @@ export function useKBDetail(id: string | null) {
   // would keep the strip spinning, so a failure shows no state. It still keeps
   // the poll going: with `retry: false`, the poll is what reads it again.
   const ingestion = ingestionQuery.isError ? null : (ingestionQuery.data ?? null);
-  const ingestionPending = ingestionQuery.isError || ingestion?.indexing_status === "indexing";
+  const ingestionPending =
+    ingestionQuery.isError ||
+    ingestion?.indexing_status === "indexing" ||
+    (ingestion?.parsing_count ?? 0) > 0;
 
   // Flattened and de-duplicated across pages: a poll can re-read a page the
   // append had already fetched, and two copies of one document would list it
@@ -360,6 +375,7 @@ export function useKBDetail(id: string | null) {
   const wasSyncing = useRef(false);
   useEffect(() => {
     if (wasSyncing.current && !syncing && id) {
+      void queryClient.invalidateQueries({ queryKey: qk.kb.detail(id), exact: true });
       void queryClient.invalidateQueries({ queryKey: qk.kb.documents(id) });
       void queryClient.invalidateQueries({ queryKey: qk.kb.ingestion(id) });
     }
@@ -429,6 +445,9 @@ export function useKBDetail(id: string | null) {
   // The latest page asked for: Next then Previous before the first page loads
   // must end on the page clicked last, whichever request answers last.
   const pageAsked = useRef(0);
+  // Compose fast successive selections while the last successful page stays visible.
+  const [pendingQuery, setPendingQuery] = useState<KBDocumentQuery>();
+  const requestedQuery = pendingQuery ?? documentQuery;
 
   /**
    * Show another page of documents, once it has loaded: a page that cannot be read
@@ -436,19 +455,25 @@ export function useKBDetail(id: string | null) {
    * A page asked for before another one is dropped when it answers.
    */
   const goToDocumentsPage = useCallback(
-    async (page: number) => {
+    async (page: number, query = requestedQuery) => {
       if (!id) return;
       const asked = ++pageAsked.current;
+      setPendingQuery(query);
       try {
-        await queryClient.fetchQuery(documentsPageQuery(page));
-        if (asked === pageAsked.current) setDocumentsPage(page);
+        await queryClient.fetchQuery(documentsPageQuery(page, query));
+        if (asked === pageAsked.current) {
+          setDocumentQuery(query);
+          setDocumentsPage(page);
+        }
       } catch (e) {
         if (asked === pageAsked.current) {
           toast.error(getErrorMessage(e, tErrors, failedLoadMoreMessage));
         }
+      } finally {
+        if (asked === pageAsked.current) setPendingQuery(undefined);
       }
     },
-    [id, queryClient, documentsPageQuery, failedLoadMoreMessage, tErrors],
+    [id, queryClient, documentsPageQuery, requestedQuery, failedLoadMoreMessage, tErrors],
   );
 
   /**
@@ -599,7 +624,10 @@ export function useKBDetail(id: string | null) {
           await refresh();
         } else {
           // A sibling upload changes the listing, never the open original or its page images.
-          await queryClient.invalidateQueries({ predicate: isDocumentsPage(id) });
+          await Promise.all([
+            queryClient.invalidateQueries({ predicate: isDocumentsPage(id) }),
+            queryClient.invalidateQueries({ queryKey: qk.kb.detail(id), exact: true }),
+          ]);
         }
         return documentId;
       } catch (e) {
@@ -649,7 +677,7 @@ export function useKBDetail(id: string | null) {
         if (!stillSameTenant(startedIn)) return;
         // A deletion that empties a later page leaves its reader on the one before.
         const onScreen = queryClient.getQueryData<KBDocumentList>(
-          qk.kb.documentsPage(id, documentsPage),
+          documentsPageQuery(documentsPage).queryKey,
         );
         if (documentsPage > 0 && onScreen?.items.every((d) => d.id === docId))
           setDocumentsPage(documentsPage - 1);
@@ -659,13 +687,14 @@ export function useKBDetail(id: string | null) {
         // a settled page has no poll to correct its counts.
         // Pages only: a document's file, parse and pictures share the prefix.
         queryClient.setQueriesData<KBDocumentList>({ predicate: isDocumentsPage(id) }, (prev) =>
-          prev
+          prev?.items.some((d) => d.id === docId)
             ? {
                 items: prev.items.filter((d) => d.id !== docId),
                 total: Math.max(0, prev.total - 1),
               }
             : prev,
         );
+        void queryClient.invalidateQueries({ queryKey: qk.kb.detail(id), exact: true });
         // The page fills up again from the one after it.
         void queryClient.invalidateQueries({ queryKey: qk.kb.documents(id) });
         void queryClient.invalidateQueries({ queryKey: qk.kb.ingestion(id) });
@@ -674,7 +703,7 @@ export function useKBDetail(id: string | null) {
         toast.error(getErrorMessage(e, tErrors, t("failedDeleteDocument")));
       }
     },
-    [id, activeOrgId, stillSameTenant, queryClient, documentsPage, t, tErrors],
+    [id, activeOrgId, stillSameTenant, queryClient, documentsPage, documentsPageQuery, t, tErrors],
   );
 
   /**
@@ -859,6 +888,7 @@ export function useKBDetail(id: string | null) {
     documents,
     documentsTotal,
     documentsPage,
+    documentQuery: requestedQuery,
     documentsPageSize: DOCS_PAGE_SIZE,
     goToDocumentsPage,
     /** Whether some documents are on other pages than the one on screen. */

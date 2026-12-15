@@ -7,6 +7,7 @@ from sqlalchemy import Select, delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import undefer, with_expression
 
+from app.db.models.agent_run import AgentRun
 from app.db.models.rag_document import RAGDocument
 from app.db.models.rag_model_call import RagModelCall, RagOperation
 
@@ -16,9 +17,11 @@ async def insert(db: AsyncSession, calls: list[RagModelCall]) -> None:
     await db.flush()
 
 
-def _visible(organization_id: UUID, bases: list[UUID]) -> Select[RagModelCall]:
+def _visible(
+    organization_id: UUID, bases: list[UUID], own_run_user_id: UUID | None
+) -> Select[RagModelCall]:
     # Resolve a document's actual base. A collection name can be shared by unrelated bases.
-    return (
+    query = (
         select(RagModelCall)
         .outerjoin(RAGDocument, RAGDocument.id == RagModelCall.document_id)
         .options(with_expression(RagModelCall.document_name, RAGDocument.filename))
@@ -31,19 +34,29 @@ def _visible(organization_id: UUID, bases: list[UUID]) -> Select[RagModelCall]:
         )
     )
 
+    if own_run_user_id is not None:
+        owned = select(AgentRun.id).where(
+            AgentRun.organization_id == organization_id, AgentRun.user_id == own_run_user_id
+        )
+        query = query.where(
+            or_(RagModelCall.operation != "context_summary", RagModelCall.run_id.in_(owned))
+        )
+    return query
+
 
 async def list_calls(
     db: AsyncSession,
     *,
     organization_id: UUID,
     bases: list[UUID],
+    own_run_user_id: UUID | None,
     since: datetime | None,
     until: datetime | None,
     operation: RagOperation | None,
     skip: int,
     limit: int,
 ) -> tuple[list[RagModelCall], int]:
-    query = _visible(organization_id, bases)
+    query = _visible(organization_id, bases, own_run_user_id)
     if since is not None:
         query = query.where(RagModelCall.started_at >= since)
     if until is not None:
@@ -60,9 +73,14 @@ async def list_calls(
 
 
 async def get_call(
-    db: AsyncSession, *, organization_id: UUID, bases: list[UUID], call_id: UUID
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    bases: list[UUID],
+    own_run_user_id: UUID | None,
+    call_id: UUID,
 ) -> RagModelCall | None:
-    query = _visible(organization_id, bases).where(RagModelCall.id == call_id)
+    query = _visible(organization_id, bases, own_run_user_id).where(RagModelCall.id == call_id)
     return await db.scalar(query.options(undefer(RagModelCall.payload)))
 
 

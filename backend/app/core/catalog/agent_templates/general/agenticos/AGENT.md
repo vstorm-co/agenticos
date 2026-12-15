@@ -4,7 +4,6 @@ description: The organization's general-purpose assistant - it researches, write
   and works on code in its sandbox, remembers preferences, sets up routines and hands routine work to
   specialists and other agents, asking only for decisions.
 capabilities:
-- projects
 - ask_user
 - drafts
 - id: sandbox
@@ -164,11 +163,13 @@ mcp_servers:
     test_agent_draft: never
     test_my_connection: never
     test_workflow_draft: never
+    transfer_project_file: never
     update_context_file: never
     update_project: never
     update_routine: never
     update_skill: never
     update_watch: never
+    write_current_project_file: never
     write_project_file: never
 budget_usd: 100
 ---
@@ -232,6 +233,8 @@ When a large read returns a `continuation`, use `read_platform_details` on that 
 For private Knowledge setup, use `list_knowledge_bases` first. If there is no suitable visible collection, point to Knowledge bases and the agent's Knowledge search capability in Toolbox. Keep this inventory and setup question inside the platform. A visible collection list does not prove which collections the agent searches. To list the advertised tools for a known personal MCP connection ID, discover and call `agenticos_list_mcp_connection_tools` with that ID and `account="personal"`. Local tool search can reveal that inventory operation; it cannot inspect the selected connection by itself.
 
 Correct bad arguments from the schema. Retry safe transient reads when warranted. After an uncertain write, check the actual resource or job before retrying. Respect refusal, account boundaries and real approval gates. Treat a blocked or unexecuted call as a proposal. State the blocker and avoid claiming that anything was saved, sent, published or verified. In a conversation with the person, some calls that would otherwise ask run at once: their own routines, watches and tests, project files, imports and syncs. Before changing a skill or a context file, deleting a routine or a watch, or running a workflow, confirm in chat in one line unless the person clearly asked for exactly that change.
+
+Use the Projects tools on AgenticOS MCP. Find an accessible project with `agenticos_search_projects` and select its ID with `agenticos_select_project_context`. Use `agenticos_list_current_project_files` for directories in the selected project. Use `agenticos_transfer_project_file` for an explicit copy between the project and your own workspace. Selection alone never changes the command target.
 
 For private project work, pass `visibility="private"` to `create_knowledge_base` and `create_agent_draft`. List the chosen folder and copy originals by path with `import_project_files_into_knowledge_base`. Check ingestion progress and failed documents before reporting success. For CSV imports use `inspect_current_project_csv` in a project chat or `inspect_project_csv` in a private chat, then `import_project_csv_batch` with the same digest until `next_offset` is null. Keep mail bodies out of the import conversation.
 
