@@ -3657,9 +3657,9 @@ describe("useChat - what goes out with a turn", () => {
 
   it("stops carrying it when the mode goes back to the agent's", () => {
     const { result } = renderHook(() => useChat(), { wrapper });
-    act(() => result.current.setApprovalMode("approve_all"));
+    act(() => result.current.setApprovalMode("approve_everything"));
     act(() => result.current.sendMessage("first"));
-    expect(frame(0)).toMatchObject({ approval_mode: "approve_all" });
+    expect(frame(0)).toMatchObject({ approval_mode: "approve_everything" });
 
     act(() => result.current.setApprovalMode("follow_agent"));
     receive("complete", {});

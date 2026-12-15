@@ -1529,12 +1529,12 @@
       "moreActions": "Weitere Aktionen",
       "mode": {
         "follow_agent": "Dem Agent folgen",
-        "approve_all": "Alles freigeben",
+        "approve_everything": "Alles freigeben",
         "ask_all": "Zu allem fragen"
       },
       "modeHint": {
         "follow_agent": "Freigaberegeln des Agents verwenden.",
-        "approve_all": "Optionale Freigaben in diesem Chat überspringen. Verpflichtende Freigaben gelten weiterhin.",
+        "approve_everything": "Alle Aktionen freigeben, die du genehmigen darfst, auch Löschen und Teilen. Bleibt in weiteren Chats aktiv, bis du den Modus änderst.",
         "ask_all": "Vor jedem Tool-Aufruf fragen."
       },
       "modelTitle": "Modell: {model}",
@@ -1648,7 +1648,7 @@
       "activeApprovalMode": "Genehmigungsmodus: {mode}",
       "compactMode": {
         "follow_agent": "Agent-Regeln",
-        "approve_all": "Alles erlauben",
+        "approve_everything": "Alles erlauben",
         "ask_all": "Immer fragen"
       },
       "afterFirstMessage": "Nach der ersten Nachricht verfügbar.",

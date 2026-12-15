@@ -18,10 +18,13 @@ export function useSavedChatControls(mayWaive?: boolean) {
   const update = useChatControlsStore((s) => s.update);
   return {
     ...prefs,
+    // Older browsers saved "approve_all" for optional prompts only. Only
+    // restore full consent after the person selected the new mode.
     approvalMode:
-      prefs.approvalMode === "approve_all" && mayWaive === false
-        ? ("follow_agent" as const)
-        : prefs.approvalMode,
+      prefs.approvalMode === "ask_all" ||
+      (prefs.approvalMode === "approve_everything" && mayWaive !== false)
+        ? prefs.approvalMode
+        : ("follow_agent" as const),
     update: (patch: Parameters<typeof update>[1]) => update(scope, patch),
   };
 }

@@ -1506,12 +1506,12 @@
       "moreActions": "Thao tác khác",
       "mode": {
         "follow_agent": "Theo agent",
-        "approve_all": "Phê duyệt tất cả",
+        "approve_everything": "Phê duyệt tất cả",
         "ask_all": "Hỏi về mọi thứ"
       },
       "modeHint": {
         "follow_agent": "Dùng quy tắc phê duyệt của agent.",
-        "approve_all": "Bỏ qua các phê duyệt tuỳ chọn trong chat này. Các phê duyệt bắt buộc vẫn áp dụng.",
+        "approve_everything": "Phê duyệt mọi thao tác bạn có quyền cho phép, kể cả xóa và chia sẻ. Chế độ này vẫn bật trong các cuộc trò chuyện khác cho đến khi bạn thay đổi.",
         "ask_all": "Hỏi trước mỗi lệnh gọi công cụ."
       },
       "modelTitle": "Mô hình: {model}",
@@ -1625,7 +1625,7 @@
       "activeApprovalMode": "Chế độ quyền: {mode}",
       "compactMode": {
         "follow_agent": "Quy tắc của agent",
-        "approve_all": "Phê duyệt tất cả",
+        "approve_everything": "Phê duyệt tất cả",
         "ask_all": "Luôn hỏi"
       },
       "afterFirstMessage": "Khả dụng sau tin nhắn đầu tiên.",

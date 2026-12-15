@@ -1521,12 +1521,12 @@
       "moreActions": "Plus d’actions",
       "mode": {
         "follow_agent": "Suivre l’agent",
-        "approve_all": "Tout approuver",
+        "approve_everything": "Tout approuver",
         "ask_all": "Tout demander"
       },
       "modeHint": {
         "follow_agent": "Utiliser les règles d’approbation de l’agent.",
-        "approve_all": "Ignorer les approbations facultatives dans ce chat. Les approbations requises s’appliquent toujours.",
+        "approve_everything": "Approuver toutes les actions que vous pouvez autoriser, y compris la suppression et le partage. Ce mode reste actif dans les autres chats jusqu’à ce que vous le changiez.",
         "ask_all": "Demander avant chaque appel d’outil."
       },
       "modelTitle": "Modèle : {model}",
@@ -1614,7 +1614,7 @@
       "activeApprovalMode": "Mode de permission : {mode}",
       "compactMode": {
         "follow_agent": "Règles de l’agent",
-        "approve_all": "Tout approuver",
+        "approve_everything": "Tout approuver",
         "ask_all": "Toujours demander"
       },
       "afterFirstMessage": "Disponible après le premier message.",

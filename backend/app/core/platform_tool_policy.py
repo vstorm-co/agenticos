@@ -142,7 +142,7 @@ ALWAYS_ASKS: frozenset[str] = frozenset(
         "write_project_file",
     }
 )
-"""A fresh human answer is required for every call, including under standing consent.
+"""Each call needs personal approval. Explicit full web chat consent qualifies.
 
 Except where a binding names a tool in :data:`WAIVABLE` `never`, in a conversation
 with the person the agent runs for.

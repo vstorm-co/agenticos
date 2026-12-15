@@ -455,12 +455,12 @@
       "moreActions": "Więcej akcji",
       "mode": {
         "follow_agent": "Zgodnie z agentem",
-        "approve_all": "Zatwierdzaj wszystko",
+        "approve_everything": "Zatwierdzaj wszystko",
         "ask_all": "Pytaj o wszystko"
       },
       "modeHint": {
         "follow_agent": "Stosuj reguły zatwierdzania agenta.",
-        "approve_all": "Pomijaj opcjonalne zgody w tym czacie. Obowiązkowe zgody nadal działają.",
+        "approve_everything": "Zatwierdzaj wszystkie dozwolone działania, w tym usuwanie i udostępnianie. Tryb działa też w kolejnych czatach, dopóki go nie zmienisz.",
         "ask_all": "Pytaj przed każdym wywołaniem narzędzia."
       },
       "modelTitle": "Model: {model}",
@@ -574,7 +574,7 @@
       "activeApprovalMode": "Tryb akceptacji: {mode}",
       "compactMode": {
         "follow_agent": "Zasady agenta",
-        "approve_all": "Zatwierdzaj wszystko",
+        "approve_everything": "Zatwierdzaj wszystko",
         "ask_all": "Zawsze pytaj"
       },
       "afterFirstMessage": "Dostępne po pierwszej wiadomości.",

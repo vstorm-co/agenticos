@@ -1533,12 +1533,12 @@
       "moreActions": "Meer acties",
       "mode": {
         "follow_agent": "De agent volgen",
-        "approve_all": "Alles goedkeuren",
+        "approve_everything": "Alles goedkeuren",
         "ask_all": "Altijd vragen"
       },
       "modeHint": {
         "follow_agent": "De goedkeuringsregels van de agent gebruiken.",
-        "approve_all": "Optionele goedkeuringen in deze chat overslaan. Verplichte goedkeuringen blijven gelden.",
+        "approve_everything": "Keur alle toegestane acties goed, ook verwijderen en delen. Blijft actief in andere chats totdat je de modus wijzigt.",
         "ask_all": "Vragen voor elke toolaanroep."
       },
       "modelTitle": "Model: {model}",
@@ -1652,7 +1652,7 @@
       "activeApprovalMode": "Rechtenmodus: {mode}",
       "compactMode": {
         "follow_agent": "Regels van de agent",
-        "approve_all": "Alles goedkeuren",
+        "approve_everything": "Alles goedkeuren",
         "ask_all": "Altijd vragen"
       },
       "afterFirstMessage": "Beschikbaar na het eerste bericht.",

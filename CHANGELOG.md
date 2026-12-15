@@ -36,6 +36,13 @@ Two things are versioned separately from this file and worth knowing about:
 - Editing a cell keeps the column width stable. The person picker truncates
   long labels and keeps its arrow and focus outline inside the cell.
 
+### Changed
+
+- **Approve everything** in web chat now approves every tool call you can authorize,
+  including imports into knowledge bases, sharing and deletion. Select it again
+  after upgrading. The browser remembers it across chats for your account and
+  organization. Each approval still appears in the audit history.
+
 ## [1.123.2] - 2026-12-15
 
 ### Fixed
