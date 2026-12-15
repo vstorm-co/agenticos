@@ -162,9 +162,9 @@ def test_every_catalog_write_has_an_explicit_approval_classification() -> None:
         DEFAULT_APPROVAL_FREE,
         UNGATED,
     )
-    from app.services.platform_mcp import platform_tool_catalog
+    from app.services.platform_mcp import agent_platform_tool_catalog
 
-    writes = {tool.name for tool in platform_tool_catalog() if tool.writes}
+    writes = {tool.name for tool in agent_platform_tool_catalog() if tool.writes}
     assert writes == ALWAYS_ASKS | DEFAULT_APPROVAL_FREE | UNGATED
     assert not ALWAYS_ASKS & DEFAULT_APPROVAL_FREE
     assert not UNGATED & (ALWAYS_ASKS | DEFAULT_APPROVAL_FREE)

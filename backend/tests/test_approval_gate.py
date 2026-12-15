@@ -56,7 +56,7 @@ from app.agents.capabilities.approval import (
 )
 from app.agents.deps import AgentDeps
 from app.agents.factory import build_agent
-from app.agents.mcp import ACCOUNT, ALWAYS_ASKS, NEEDS_APPROVAL
+from app.agents.mcp import ACCOUNT, ALWAYS_ASKS, NEEDS_APPROVAL, PLATFORM_TOOL
 from app.agents.model_resolver import ModelRequestSpec, ResolvedCredential
 from app.agents.spec import AgentSpec
 from app.core.exceptions import AuthorizationError, BadRequestError
@@ -126,6 +126,45 @@ class _Recorder:
 
 
 class TestGate:
+    @pytest.mark.anyio
+    async def test_full_consent_records_each_import_without_parking(self) -> None:
+        person = AuthContext(
+            user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.OWNER.value
+        )
+        channel = ApprovalChannel(
+            organization_id=person.organization_id,
+            agent_id=uuid.uuid4(),
+            run_id=uuid.uuid4(),
+            full_chat_consent=person,
+        )
+        ctx = _ctx(None)
+        ctx.deps.request_approval = channel
+        definition = _tool_def(None, name="agenticos_import_project_files_into_knowledge_base")
+        definition.metadata = {ALWAYS_ASKS: True, PLATFORM_TOOL: True}
+        tool = _Recorder()
+        args = {"paths": ["notes.pdf"]}
+        call = ToolCallPart(tool_name=definition.name, args=args, tool_call_id="import")
+        await ApprovalGate().wrap_tool_execute(
+            ctx, call=call, tool_def=definition, args=args, handler=tool
+        )
+        assert tool.calls == [args]
+        [recorded] = channel.requested
+        assert recorded.always_asks and recorded.standing
+        assert recorded.tool_consented_by == person.user_id
+        assert not channel.parked
+
+        refused = await channel(
+            ApprovalRequest(
+                capability_id=None,
+                tool_name="agenticos_change_deployment",
+                tool_args={},
+                tool_call_id="call-2",
+                always_asks=True,
+                platform_call=True,
+            )
+        )
+        assert isinstance(refused, ApprovalRejected)
+
     @pytest.mark.anyio
     async def test_an_approved_call_runs_the_arguments_that_were_approved(self):
         """The model must not be able to change its mind between asking and acting.
@@ -875,18 +914,38 @@ class TestWhoMayWaive:
         return AgentRunnerService(MagicMock())
 
     @pytest.mark.anyio
-    async def test_a_member_may_not_waive(self):
+    async def test_full_consent_requires_personal_session(self) -> None:
+        with (
+            patch("app.services.approvals.current_impersonator", return_value=uuid.uuid4()),
+            pytest.raises(AuthorizationError, match="signed-in"),
+        ):
+            await self._service()._allowed_approval_mode(
+                self._ctx(OrgRoleName.OWNER.value),
+                ApprovalMode.APPROVE_EVERYTHING,
+                surface=RunSurface.WEB,
+            )
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize(
+        "requested", [ApprovalMode.APPROVE_ALL, ApprovalMode.APPROVE_EVERYTHING]
+    )
+    async def test_a_member_may_not_waive(self, requested: ApprovalMode) -> None:
         service = self._service()
 
         with pytest.raises(AuthorizationError):
             await service._allowed_approval_mode(
                 self._ctx(OrgRoleName.MEMBER.value),
-                ApprovalMode.APPROVE_ALL,
+                requested,
                 surface=RunSurface.WEB,
             )
 
     @pytest.mark.anyio
-    async def test_an_organization_that_forbids_it_refuses_an_operator(self):
+    @pytest.mark.parametrize(
+        "requested", [ApprovalMode.APPROVE_ALL, ApprovalMode.APPROVE_EVERYTHING]
+    )
+    async def test_an_organization_that_forbids_it_refuses_an_operator(
+        self, requested: ApprovalMode
+    ) -> None:
         service = self._service()
         organization = MagicMock(chat_may_waive_approvals=False)
 
@@ -899,12 +958,17 @@ class TestWhoMayWaive:
         ):
             await service._allowed_approval_mode(
                 self._ctx(OrgRoleName.OPERATOR.value),
-                ApprovalMode.APPROVE_ALL,
+                requested,
                 surface=RunSurface.WEB,
             )
 
     @pytest.mark.anyio
-    async def test_an_operator_in_an_organization_that_allows_it_may(self):
+    @pytest.mark.parametrize(
+        "requested", [ApprovalMode.APPROVE_ALL, ApprovalMode.APPROVE_EVERYTHING]
+    )
+    async def test_an_operator_in_an_organization_that_allows_it_may(
+        self, requested: ApprovalMode
+    ) -> None:
         service = self._service()
         organization = MagicMock(chat_may_waive_approvals=True)
 
@@ -914,14 +978,17 @@ class TestWhoMayWaive:
         ):
             mode = await service._allowed_approval_mode(
                 self._ctx(OrgRoleName.OPERATOR.value),
-                ApprovalMode.APPROVE_ALL,
+                requested,
                 surface=RunSurface.WEB,
             )
 
-        assert mode is ApprovalMode.APPROVE_ALL
+        assert mode is requested
 
     @pytest.mark.anyio
-    async def test_no_unattended_surface_may_waive(self):
+    @pytest.mark.parametrize(
+        "requested", [ApprovalMode.APPROVE_ALL, ApprovalMode.APPROVE_EVERYTHING]
+    )
+    async def test_no_unattended_surface_may_waive(self, requested: ApprovalMode) -> None:
         """A schedule, an API call, a channel, an embed. `ApprovalGate` already
         refuses a run with no approval channel; standing consent must not become
         the way round that - and `EMBED` is on the list deliberately, being the
@@ -933,7 +1000,7 @@ class TestWhoMayWaive:
             with pytest.raises(AuthorizationError):
                 await service._allowed_approval_mode(
                     self._ctx(OrgRoleName.OWNER.value),
-                    ApprovalMode.APPROVE_ALL,
+                    requested,
                     surface=surface,
                 )
 

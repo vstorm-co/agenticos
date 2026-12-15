@@ -22,7 +22,10 @@ describe("CompactionNotice", () => {
       />,
     );
 
-    expect(screen.getByText(/Summarising 62 earlier messages/)).toBeVisible();
+    expect(screen.getByText(/Summarising earlier messages/)).toBeVisible();
+    expect(screen.getByText(/approaching the model’s context limit/)).toBeVisible();
+    expect(screen.getByText(/Messages in context · 62/)).toBeVisible();
+    expect(screen.getByRole("status").querySelector("svg")).toHaveClass("motion-safe:animate-spin");
   });
 
   it("counts one message as one", () => {
@@ -32,7 +35,7 @@ describe("CompactionNotice", () => {
       />,
     );
 
-    expect(screen.getByText(/Summarising 1 earlier message\b/)).toBeVisible();
+    expect(screen.getByText(/Messages in context · 1\b/)).toBeVisible();
   });
 
   it("still says something when the count is missing", () => {
@@ -44,7 +47,7 @@ describe("CompactionNotice", () => {
       />,
     );
 
-    expect(screen.getByText(/Summarising the conversation/)).toBeVisible();
+    expect(screen.getByText(/Summarising earlier messages/)).toBeVisible();
   });
 
   it("says why nothing is being summarised, when nothing can be", () => {
@@ -83,7 +86,7 @@ describe("CompactionNotice", () => {
       />,
     );
 
-    expect(screen.getByText(/Summarising 8 earlier messages/)).toBeVisible();
+    expect(screen.getByText(/Messages in context · 8/)).toBeVisible();
     expect(screen.queryByText(/cannot run/)).toBeNull();
   });
 

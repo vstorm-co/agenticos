@@ -41,6 +41,7 @@ from app.schemas.knowledge_base import (
     ProjectDocumentImport,
 )
 from app.schemas.rag import (
+    KBDocumentQuery,
     RAGDocumentPages,
     RAGIngestionStatus,
     RAGIngestResponse,
@@ -217,18 +218,18 @@ async def list_kb_documents(
     service: KnowledgeBaseSvc,
     rag_doc_service: RAGDocumentSvc,
     ctx: Auth,
-    skip: int = Query(0, ge=0),
-    limit: int = Query(50, ge=1, le=100),
-    filename: str | None = Query(None, max_length=255),
+    query: Annotated[KBDocumentQuery, Query()],
 ) -> Any:
     """List documents ingested into a Knowledge Base.
 
     `filename` returns only the documents with exactly that name: a search
     result or an agent's citation names its file, and this is how the console
-    opens the original from one.
+    opens the original from one. Use `name_contains` for a literal substring,
+    `parser=unrecorded` for legacy files and `status=missing_pictures` for partial
+    results. Sorting defaults to newest first and applies before pagination.
     """
     await service.get(kb_id, ctx=ctx)
-    return await rag_doc_service.list_for_kb(kb_id=kb_id, skip=skip, limit=limit, filename=filename)
+    return await rag_doc_service.list_for_kb(kb_id=kb_id, query=query)
 
 
 @router.get("/{kb_id}/ingestion", response_model=RAGIngestionStatus)

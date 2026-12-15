@@ -151,6 +151,7 @@ async def test_recent_orders_by_the_latest_change_a_record_write_included(db) ->
     # Mine's table is the oldest, but an agent wrote to its records on 9 December.
     assert await order("last_change") == ["Mine", "Everyone", "Shared"]
     assert await order("updated_at") == ["Everyone", "Shared", "Mine"]
+    assert await order("home") == await order("last_change")
 
 
 @pytest.mark.security
@@ -180,6 +181,23 @@ async def test_a_task_board_belongs_to_its_scope(db) -> None:
 
     items = {item.name: item for item in (await service.list_tables(ctx)).items}
     assert items["Shared"].belongs_to.kind == "me"
+
+    # Even a renamed, empty board older than every other visible table is
+    # first on page one. Other pages and searches keep their normal membership.
+    await db.execute(
+        update(VirtualTable)
+        .where(VirtualTable.id == tables["shared"].id)
+        .values(created_at=datetime(2020, 1, 1, tzinfo=UTC), updated_at=None)
+    )
+    recent = await service.list_tables(ctx, sort="last_change")
+    assert recent.items[-1].name == "Shared"
+    first = await service.list_tables(ctx, sort="home", limit=1)
+    assert first.total == recent.total
+    assert [item.name for item in first.items] == ["Shared"]
+    rest = await service.list_tables(ctx, sort="home", skip=1)
+    assert [item.name for item in rest.items] == [item.name for item in recent.items[:-1]]
+    filtered = await service.list_tables(ctx, sort="home", search="Everyone")
+    assert [item.name for item in filtered.items] == ["Everyone"]
 
 
 @pytest.mark.security

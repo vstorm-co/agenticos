@@ -410,9 +410,10 @@
       "summarizeDescription": "Podsumuj ten czat",
       "summarizePrompt": "Daj mi zwięzłe podsumowanie naszej dotychczasowej rozmowy - główne tematy, decyzje i otwarte pytania."
     },
-    "compacting": "Podsumowuję dotychczasową rozmowę, żeby zmieściła się w limicie modelu…",
+    "compactingReason": "Rozmowa zbliża się do limitu kontekstu modelu.",
+    "compacting": "Podsumowuję wcześniejsze wiadomości…",
     "sandboxPreparing": "Przygotowuję sandbox. Pierwszy run po aktualizacji go buduje, co może potrwać kilka minut…",
-    "compactingCount": "{count, plural, one {Podsumowuję 1 wcześniejszą wiadomość…} few {Podsumowuję # wcześniejsze wiadomości…} many {Podsumowuję # wcześniejszych wiadomości…} other {Podsumowuję # wcześniejszej wiadomości…}}",
+    "compactingCount": "Wiadomości w kontekście · {count, number}",
     "compactionImpossible": "Zarządzanie kontekstem jest wyłączone: instrukcje i narzędzia zajmują {overhead, number} z {window, number} tokenów okna. Zwiększ okno albo próg w Toolboksie.",
     "personalServices": {
       "intro": "Ten agent pracuje w tych usługach przez Twoje własne konta. Połącz je i zapytaj ponownie.",
@@ -454,12 +455,12 @@
       "moreActions": "Więcej akcji",
       "mode": {
         "follow_agent": "Zgodnie z agentem",
-        "approve_all": "Zatwierdzaj wszystko",
+        "approve_everything": "Zatwierdzaj wszystko",
         "ask_all": "Pytaj o wszystko"
       },
       "modeHint": {
         "follow_agent": "Stosuj reguły zatwierdzania agenta.",
-        "approve_all": "Pomijaj opcjonalne zgody w tym czacie. Obowiązkowe zgody nadal działają.",
+        "approve_everything": "Zatwierdzaj wszystkie dozwolone działania, w tym usuwanie i udostępnianie. Tryb działa też w kolejnych czatach, dopóki go nie zmienisz.",
         "ask_all": "Pytaj przed każdym wywołaniem narzędzia."
       },
       "modelTitle": "Model: {model}",
@@ -573,7 +574,7 @@
       "activeApprovalMode": "Tryb akceptacji: {mode}",
       "compactMode": {
         "follow_agent": "Zasady agenta",
-        "approve_all": "Zatwierdzaj wszystko",
+        "approve_everything": "Zatwierdzaj wszystko",
         "ask_all": "Zawsze pytaj"
       },
       "afterFirstMessage": "Dostępne po pierwszej wiadomości.",
@@ -3892,6 +3893,7 @@
       "moreUploads": "{count, plural, one {Jeszcze # plik w kolejce przesyłania} few {Jeszcze # pliki w kolejce przesyłania} many {Jeszcze # plików w kolejce przesyłania} other {Jeszcze # pliku w kolejce przesyłania}}",
       "indexDocument": "Indeksuj",
       "retryDocument": "Ponów",
+      "missingPictures": "Brak opisów obrazów",
       "indexDocumentNamed": "Indeksuj {name}",
       "retryPictures": "Ponów brakujące opisy",
       "retryPicturesNamed": "Ponów brakujące opisy obrazów w pliku {name}",
@@ -17163,14 +17165,6 @@
       "example2": "Kontynuuj nazwaną sesję kolejnym zadaniem",
       "needs": "Aplikacja Desktop, zarejestrowany i zalogowany program ACP oraz folder z zatwierdzonym pełnym dostępem.",
       "never": "Działa z dostępem Twojego konta lokalnego. Bez gwarancji trybu tylko do odczytu i bez przekazywania narzędzi platformy. Włącz zatwierdzanie każdego zadania przez człowieka."
-    },
-    "projects": {
-      "name": "Projekty",
-      "does": "Wyszukuje dostępne projekty, wybiera ich kontekst referencyjny oraz czyta i aktualizuje wspólne pliki tekstowe.",
-      "example1": "Znajdź projekt Atlas i podsumuj jego brief",
-      "example2": "Zaktualizuj uzgodniony raport projektu bez uruchamiania poleceń",
-      "needs": "Aktualny dostęp do projektu i jego plików. Wykonywanie poleceń wymaga osobno Sandboxa i dostępnego środowiska.",
-      "never": "Wybór kontekstu nie przenosi czatu, nie montuje plików w przestrzeni agenta i nie daje prawa do wykonywania poleceń. Uprawnienia i zgody nadal obowiązują."
     },
     "run_limits": {
       "name": "Limity przebiegu",

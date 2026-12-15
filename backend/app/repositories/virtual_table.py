@@ -59,6 +59,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.resource_icons import ResourceIconName
 from app.db.models.record_comment import RecordComment
 from app.db.models.resource_grant import Visibility
+from app.db.models.task_board import TaskBoard
 from app.db.models.virtual_table import (
     VirtualTable,
     VirtualTableCounter,
@@ -334,6 +335,7 @@ async def list_tables_visible(
     db: AsyncSession,
     *,
     where: Sequence[ColumnElement[bool]],
+    user_id: UUID,
     sort: TableSort = "name",
     skip: int = 0,
     limit: int = 50,
@@ -343,7 +345,7 @@ async def list_tables_visible(
     `last_change` also counts the latest write to one of a table's records, the
     change the Tables home shows; `updated_at` counts only the table's own.
     """
-    if sort == "last_change":
+    if sort in ("last_change", "home"):
         touched = func.coalesce(VirtualTable.updated_at, VirtualTable.created_at)
         # One probe of `virtual_table_records_table_changed_idx` per table.
         written = (
@@ -371,9 +373,21 @@ async def list_tables_visible(
         )
     else:
         order_by = (VirtualTable.name.asc(), VirtualTable.id.asc())
-    items = await db.execute(
-        select(VirtualTable).where(*where).order_by(*order_by).offset(skip).limit(limit)
-    )
+    # Rank inside the filtered set before pagination, including an empty board.
+    query = select(VirtualTable).where(*where)
+    if sort == "home":
+        mine = (
+            select(TaskBoard.table_id)
+            .where(
+                TaskBoard.organization_id == VirtualTable.organization_id,
+                TaskBoard.table_id == VirtualTable.id,
+                TaskBoard.scope_kind == "private",
+                TaskBoard.scope_id == user_id,
+            )
+            .exists()
+        )
+        query = query.order_by(mine.desc())
+    items = await db.execute(query.order_by(*order_by).offset(skip).limit(limit))
     total = await db.scalar(select(func.count(VirtualTable.id)).where(*where))
     return list(items.scalars().all()), total or 0
 

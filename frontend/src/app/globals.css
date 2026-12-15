@@ -3643,3 +3643,28 @@ button[data-press-feedback="surface"]:active {
 .theme-dark .brand-on-dark {
   display: revert;
 }
+
+/* The record form also runs inside a 36px spreadsheet row. Keep its
+   single-line controls within that row and its popup content independent. */
+.grid-cell-editor > div {
+  > :is(input, textarea, button:not([role="switch"])) {
+    border-radius: 0;
+    outline-offset: -2px;
+  }
+
+  > :is(input, button:not([role="switch"])) {
+    height: calc(var(--spacing) * 9);
+    min-height: 0;
+  }
+
+  > button:not([role="switch"]) {
+    overflow: hidden;
+    padding: 0 calc(var(--spacing) * 2);
+    flex-wrap: nowrap;
+  }
+
+  > [role="combobox"] > span:first-child {
+    flex-wrap: nowrap;
+    overflow: hidden;
+  }
+}

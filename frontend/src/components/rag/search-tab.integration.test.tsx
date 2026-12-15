@@ -46,6 +46,7 @@ describe("searching one knowledge base", () => {
     vi.mocked(searchDocuments).mockResolvedValue({ results: [] });
     const { user } = show();
 
+    expect(screen.getByRole("button", { name: "rag.search.button" })).toHaveClass("h-10");
     expect(screen.queryByRole("combobox")).toBeNull();
     await ask(user, "onboarding");
 

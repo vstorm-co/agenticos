@@ -16,9 +16,10 @@ from collections.abc import AsyncIterator
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
+from uuid import uuid4
 
 import pytest
-from pydantic_ai import Agent
+from pydantic_ai import Agent, RunContext
 from pydantic_ai.messages import (
     FunctionToolCallEvent,
     PartDeltaEvent,
@@ -29,14 +30,17 @@ from pydantic_ai.messages import (
     ToolCallPart,
 )
 from pydantic_ai.models.function import FunctionModel
+from pydantic_ai.models.test import TestModel
 
 from app.agents.capabilities import CapabilityBinding, build
+from app.agents.compaction_events import CompactionEvent
 from app.agents.deps import AgentDeps
 from app.services.agent_runner import AgentRunnerService
 from app.services.channels.live_reply import (
     EDIT_INTERVAL,
     WORKING,
     LiveReply,
+    StreamedReply,
     channel_stream,
     doing,
 )
@@ -970,3 +974,56 @@ class TestWhatReachesTheChatOfAnAgentTurn:
 
         assert "reports/q3.xlsx" in joined
         assert "AgenticOS conversation" in joined
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("native", [False, True])
+async def test_summary_steps_follow_the_run_and_preserve_the_observer(native: bool) -> None:
+    observer = AsyncMock() if native else None
+    deps = AgentDeps(run_id=uuid4(), organization_id=uuid4(), on_compaction=observer)
+    push = AsyncMock()
+    platform = AsyncMock()
+    reply = StreamedReply(platform) if native else LiveReply(push, locale="pl")
+    events = [
+        CompactionEvent(kind="compaction_impossible"),
+        CompactionEvent(kind="compaction_started", messages_before=62),
+        CompactionEvent(kind="compaction_finished", messages_before=62, messages_after=21),
+        CompactionEvent(kind="compaction_started", messages_before=43),
+        CompactionEvent(kind="compaction_finished", messages_before=43),
+    ]
+    agent = Agent(TestModel(), deps_type=AgentDeps)
+
+    @agent.tool
+    async def simulate_summary(ctx: RunContext[AgentDeps]) -> str:
+        assert ctx.deps.on_compaction is not None
+        await reply.add("Partial answer")
+        for event in events:
+            await ctx.deps.on_compaction(event)
+        return "Done"
+
+    async with agent.iter("Continue", deps=deps) as run:
+        await channel_stream(reply, "pl")(run)
+
+    assert deps.on_compaction is observer
+    if observer is not None:
+        assert [call.args[0] for call in observer.await_args_list] == events
+    assert "Podsumowuję" not in reply.text
+    if native:
+        steps = [
+            call.args[0]
+            for call in platform.step.await_args_list
+            if call.args[0].id.startswith("summary:")
+        ]
+        assert [step.status for step in steps] == [
+            "in_progress",
+            "complete",
+            "in_progress",
+            "error",
+        ]
+        assert steps[0].id == steps[1].id != steps[2].id == steps[3].id
+        assert "limitu kontekstu" in steps[0].title
+        assert "Nie udało" in steps[3].title
+    else:
+        edits = [call.args[0] for call in push.await_args_list]
+        assert sum("Partial answer\n\nPodsumowuję" in edit for edit in edits) == 2
+        assert "Podsumowuję" not in edits[-1]

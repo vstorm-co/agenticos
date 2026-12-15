@@ -85,11 +85,9 @@ def approval_required_tools(spec: AgentSpec) -> frozenset[str]:
 
 
 def always_asking_tools(spec: AgentSpec) -> frozenset[str]:
-    """The tools in a spec whose every call waits for a person, by the name the model calls.
+    """Tools requiring a personal decision, by the name the model calls.
 
-    Narrower than :func:`approval_required_tools`: these are the tools nothing a
-    person set in advance may answer for - not "Approve everything" on the session,
-    not a remembered "Always allow" - because the call is the decision.
+    Full web chat consent can answer these. A remembered tool choice cannot.
     """
     return frozenset(
         tool.name

@@ -1488,9 +1488,10 @@
       "summarizeDescription": "Deze chat samenvatten",
       "summarizePrompt": "Geef me een beknopte samenvatting van ons gesprek tot nu toe - belangrijkste onderwerpen, beslissingen en openstaande vragen."
     },
-    "compacting": "Het gesprek tot nu toe wordt samengevat, om binnen de limiet van het model te blijven…",
+    "compactingReason": "Het gesprek nadert de contextlimiet van het model.",
+    "compacting": "Eerdere berichten worden samengevat…",
     "sandboxPreparing": "De sandbox wordt voorbereid. De eerste run na een update bouwt hem, wat een paar minuten kan duren…",
-    "compactingCount": "{count, plural, =1 {1 eerder bericht samenvatten…} other {# eerdere berichten samenvatten…}}",
+    "compactingCount": "Berichten in de context · {count, number}",
     "compactionImpossible": "Contextbeheer staat uit: instructies en tools gebruiken {overhead, number} van het venster van {window, number} tokens. Vergroot het venster of de fractie in de Toolbox.",
     "personalServices": {
       "intro": "Deze agent werkt in deze services via je eigen accounts. Koppel ze en vraag het dan opnieuw.",
@@ -1532,12 +1533,12 @@
       "moreActions": "Meer acties",
       "mode": {
         "follow_agent": "De agent volgen",
-        "approve_all": "Alles goedkeuren",
+        "approve_everything": "Alles goedkeuren",
         "ask_all": "Altijd vragen"
       },
       "modeHint": {
         "follow_agent": "De goedkeuringsregels van de agent gebruiken.",
-        "approve_all": "Optionele goedkeuringen in deze chat overslaan. Verplichte goedkeuringen blijven gelden.",
+        "approve_everything": "Keur alle toegestane acties goed, ook verwijderen en delen. Blijft actief in andere chats totdat je de modus wijzigt.",
         "ask_all": "Vragen voor elke toolaanroep."
       },
       "modelTitle": "Model: {model}",
@@ -1651,7 +1652,7 @@
       "activeApprovalMode": "Rechtenmodus: {mode}",
       "compactMode": {
         "follow_agent": "Regels van de agent",
-        "approve_all": "Alles goedkeuren",
+        "approve_everything": "Alles goedkeuren",
         "ask_all": "Altijd vragen"
       },
       "afterFirstMessage": "Beschikbaar na het eerste bericht.",
@@ -8902,6 +8903,7 @@
       "moreUploads": "{count, plural, one {Nog # bestand in de uploadwachtrij} other {Nog # bestanden in de uploadwachtrij}}",
       "indexDocument": "Indexeren",
       "retryDocument": "Opnieuw",
+      "missingPictures": "Ontbrekende afbeeldingsbeschrijvingen",
       "indexDocumentNamed": "{name} indexeren",
       "retryPictures": "Ontbrekende beschrijvingen opnieuw proberen",
       "retryPicturesNamed": "Ontbrekende afbeeldingsbeschrijvingen in {name} opnieuw proberen",
@@ -16226,14 +16228,6 @@
       "example2": "Een benoemde sessie voortzetten met een andere taak",
       "needs": "De desktop-app, een geregistreerd en ingelogd ACP-programma, en een goedgekeurde map met volledige toegang.",
       "never": "Draait met de toegang van je lokale account. Geen beperking tot alleen lezen en geen doorgifte van platformtools. Zet Menselijke goedkeuring op Altijd vragen om elke taak goed te keuren."
-    },
-    "projects": {
-      "name": "Projecten",
-      "does": "Vindt toegankelijke projecten, kiest hun referentiecontext en leest of wijzigt gedeelde tekstbestanden.",
-      "example1": "Zoek project Atlas en vat de briefing samen",
-      "example2": "Werk het afgesproken projectrapport bij zonder opdrachten uit te voeren",
-      "needs": "Actuele toegang tot het project en de bestanden. Opdrachten vereisen apart Sandbox en een beschikbare uitvoeromgeving.",
-      "never": "Context kiezen verplaatst de chat niet, koppelt geen bestanden aan de agentwerkruimte en staat geen opdrachten toe. Toegang en goedkeuringen blijven gelden."
     },
     "run_limits": {
       "name": "Runlimieten",
