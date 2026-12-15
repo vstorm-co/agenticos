@@ -876,12 +876,31 @@ export function ChatContainer({
       for (let i = idx; i >= 0; i--) {
         const m = messages[i];
         if (m?.role === "user") {
-          sendMessage(m.content, m.fileIds, m.files, m.mentions);
+          const answer = messages[idx];
+          const target = answer?.runFailed ? answer.agentId : undefined;
+          const retryOf =
+            !m.isTemporaryId && (answer?.runFailed || m.fileIds?.length) ? m.id : undefined;
+          // Participant mentions take priority over the picker on the server.
+          // Replaying them would start the chain again at its first agent.
+          const mentions = target
+            ? m.mentions?.filter((item) => item.kind !== "participant")
+            : m.mentions;
+          const args: Parameters<typeof sendMessage> = [
+            m.content,
+            m.fileIds,
+            m.files,
+            mentions,
+            retryOf,
+          ];
+          if (target && target !== selectedAgentId) {
+            selectAgent(target);
+            held.current = args;
+          } else sendMessage(...args);
           return;
         }
       }
     },
-    [messages, sendMessage],
+    [messages, sendMessage, selectedAgentId, selectAgent],
   );
 
   const canForkOpenConversation =

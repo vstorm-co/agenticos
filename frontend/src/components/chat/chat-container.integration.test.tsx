@@ -14,6 +14,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
 
+import type { RawMessage } from "@/lib/conversation-to-chat";
 import { announceChange } from "@/lib/live-updates";
 import type { ChangeEvent } from "@/types/change-events";
 import { messageOf } from "./composer-editor";
@@ -1790,6 +1791,72 @@ describe("the chat container - an answer still being written after its person le
 });
 
 describe("the chat container - @-mentions (#2189)", () => {
+  it("retries the failed participant with the original prompt instead of restarting the handover", async () => {
+    useAgentSelectionStore.setState({ selectedAgentId: "a-first" });
+    useConversationStore.getState().setCurrentConversationId("c-handoff");
+    const common = { conversation_id: "c-handoff", created_at: "2026-10-01T12:00:00Z" };
+    const history = [
+      {
+        ...common,
+        id: "question",
+        role: "user",
+        content: "Review @First",
+        parts: [
+          {
+            type: "mention",
+            mention_kind: "participant",
+            mention_id: "a-first",
+            text: "First",
+          },
+        ],
+        files: [
+          {
+            id: "file-1",
+            filename: "paste.txt",
+            mime_type: "text/plain",
+            file_type: "text",
+          },
+        ],
+      },
+      {
+        ...common,
+        id: "answer",
+        role: "assistant",
+        agent_id: "a-first",
+        content: "Passing it on",
+      },
+      {
+        ...common,
+        id: "failure",
+        role: "assistant",
+        agent_id: "a-second",
+        content: "",
+        run_status: "failed",
+        run_error: "Model not found",
+      },
+    ] satisfies RawMessage[];
+    useConversationStore.getState().setCurrentMessages(history);
+    mount();
+    const retry = await screen.findByRole("button", { name: "Retry" });
+    act(() => useAgentSelectionStore.getState().select("a-first"));
+    await userEvent.click(retry);
+    await waitFor(() =>
+      expect(socket.send).toHaveBeenCalledWith(
+        expect.objectContaining({
+          retry_of: "question",
+          agent_id: "a-second",
+          file_ids: ["file-1"],
+          message: "Review @First",
+        }),
+      ),
+    );
+    const sent = socket.send.mock.calls
+      .map(([frame]) => frame as Record<string, unknown>)
+      .find((frame) => frame.retry_of === "question");
+    expect(sent).not.toHaveProperty("mentions");
+    expect(useChatStore.getState().messages.filter((m) => m.role === "user")).toHaveLength(1);
+  });
+
   it("sends what was picked with the message and draws it on the question", async () => {
     // Found live: the composer held the chip, and the container's send dropped it.
     const base = get.getMockImplementation()!;
