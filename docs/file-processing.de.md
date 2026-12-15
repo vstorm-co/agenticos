@@ -1,5 +1,5 @@
 ---
-source_sha: "16c395254419"
+source_sha: "d554ca3682bc"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -2899,7 +2899,10 @@ Moment gespeichert, in dem das Modell sie liefert. Ein Dokument, das später
 fehlschlägt, erneut versucht oder neu indiziert wird, beschreibt nur die Bilder,
 die noch fehlen. Eine Antwort wird unter den Bytes des Bildes, dem Modell, dem
 Endpunkt, der es bereitstellt, sowie Prompt und Modelleinstellungen abgelegt; ändert sich eines davon, werden die
-Bilder neu beschrieben. Fehlgeschlagene und leere Antworten werden nie behalten.
+Bilder neu beschrieben. Fehlgeschlagene Antworten werden nie gespeichert.
+Wenn die Beschreibung einiger Bilder fehlschlägt, merkt sich der Cache auch
+erfolgreiche leere Antworten. Diese Bilder werden beim nächsten Versuch
+übersprungen. Schlägt die OCR dabei fehl, bleibt der bisherige Index erhalten.
 
 Jedes beschriebene Bild wird außerdem im Dateispeicher des Deployments abgelegt,
 unter der ID, die sein Tag trägt. Das Werkzeug `view_picture` der Capability

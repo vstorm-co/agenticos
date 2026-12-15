@@ -447,4 +447,5 @@ async def test_terminal_picture_retry_failure_keeps_the_index_and_warning(monkey
         "status": "done",
         "error_message": "Not available",
         "expected_attempt": 2,
+        "only_processing": True,
     }

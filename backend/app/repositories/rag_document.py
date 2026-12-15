@@ -400,6 +400,7 @@ async def update_status(
     ingestion_warnings: dict[str, object] | None = None,
     clear_ingestion_warnings: bool = False,
     unless_parsing: bool = False,
+    only_processing: bool = False,
 ) -> RAGDocument | None:
     """Update the processing status of a RAG document.
 
@@ -449,6 +450,8 @@ async def update_status(
         elif ingestion_warnings is not None:
             values["ingestion_warnings"] = ingestion_warnings
         claim = [RAGDocument.id == doc_id, RAGDocument.ingestion_attempt == expected_attempt]
+        if only_processing:
+            claim.append(RAGDocument.status == DocumentStatus.PROCESSING)
         if unless_parsing:
             claim.append(
                 or_(

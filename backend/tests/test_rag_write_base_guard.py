@@ -57,6 +57,7 @@ class _Session:
     def __init__(self) -> None:
         self.statements: list[str] = []
         self.commits = 0
+        self.previous: object | None = MagicMock(doc_date="2026-01-02")
 
     async def __aenter__(self) -> _Session:
         return self
@@ -66,7 +67,7 @@ class _Session:
 
     async def execute(self, statement: object, params: object = None) -> MagicMock:
         self.statements.append(str(statement))
-        return MagicMock()
+        return MagicMock(first=MagicMock(return_value=self.previous))
 
     async def commit(self) -> None:
         self.commits += 1
@@ -561,10 +562,23 @@ async def test_picture_refresh_replaces_only_its_scoped_chunks_in_one_transactio
     monkeypatch.setattr(rag_document_repo, "hold_for_vector_write", hold)
     monkeypatch.setattr(rag_document_repo, "get_superseded", AsyncMock(return_value=[]))
     scope = VectorScope(tenant=uuid4(), knowledge_base_id=BASE)
+    publish = AsyncMock(return_value=True)
+    monkeypatch.setattr("app.services.rag_document.RAGDocumentService.complete_ingestion", publish)
+    doc.metadata.doc_date = "2026-12-01"
     await _store(session).insert_document("docs", doc, scope, refresh_attempt=2)
+    assert doc.metadata.doc_date == "2026-01-02"
+    publish.assert_awaited_once_with(
+        str(doc.metadata.rag_document_id),
+        doc.id,
+        chunk_count=1,
+        replaced_document_id=None,
+        warnings=None,
+        attempt=2,
+    )
     assert hold.await_args is not None
     assert hold.await_args.kwargs["refresh"] == (doc.id, 2)
-    _, delete, insert = session.statements
+    _, lock, delete, insert = session.statements
+    assert "pg_advisory_xact_lock" in lock
     assert "DELETE FROM" in delete and "parent_doc_id" in delete
     assert "organization_id" in delete and "knowledge_base_id" in delete
     assert insert.lstrip().startswith("INSERT INTO")
@@ -573,4 +587,11 @@ async def test_picture_refresh_replaces_only_its_scoped_chunks_in_one_transactio
     with pytest.raises(KnowledgeBaseRemovedError):
         await _store(session).insert_document("docs", doc, scope, refresh_attempt=2)
     assert session.commits == 1
-    assert len(session.statements) == 4
+    assert len(session.statements) == 5
+    hold.return_value = VectorWriterKind.DOCUMENT
+    session.previous = None
+    with pytest.raises(KnowledgeBaseRemovedError, match="replaced"):
+        await _store(session).insert_document("docs", doc, scope, refresh_attempt=2)
+    assert session.commits == 1
+    publish.assert_awaited_once()
+    assert "DELETE FROM" in session.statements[-1]

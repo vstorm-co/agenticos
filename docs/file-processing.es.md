@@ -1,5 +1,5 @@
 ---
-source_sha: "16c395254419"
+source_sha: "d554ca3682bc"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -2788,8 +2788,10 @@ momento en que el modelo la da. Un documento que falla después, o que se reinte
 o se reindexa, describe solo las imágenes que faltan. Una respuesta se guarda bajo
 los bytes de la imagen, el modelo, el endpoint que lo sirve y el prompt y los
 ajustes del modelo, así que
-cambiar cualquiera de ellos vuelve a describir las imágenes. Las respuestas
-fallidas o vacías nunca se guardan.
+cambiar cualquiera de ellos vuelve a describir las imágenes. Las respuestas fallidas nunca se guardan.
+Si falla la descripción de algunas imágenes, la caché también marca las respuestas
+vacías válidas para omitir esas imágenes en el siguiente intento. Si falla el OCR
+al reintentar, se conserva el índice anterior.
 
 Cada imagen descrita también se guarda en el almacenamiento de archivos del
 despliegue, bajo el id que lleva su etiqueta. La herramienta `view_picture` de la

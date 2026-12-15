@@ -1598,9 +1598,12 @@ it("queues missing pictures without an upload override and refreshes the parsed 
   const { result } = renderHook(() => useKBDetail("kb-1"), { wrapper });
   await waitFor(() => expect(result.current.kb?.id).toBe("kb-1"));
   client.setQueryData(qk.kb.documentParsed("kb-1", "d-1"), { content: "previous" });
+  const row = qk.kb.documentRow("kb-1", "d-1");
+  client.setQueryData(row, { status: "done" });
   await act(async () => {
     await result.current.retryDocument("d-1", "pictures");
   });
+  expect(client.getQueryState(row)?.isInvalidated).toBe(true);
   expect(apiClient.post).toHaveBeenCalledWith("/rag/documents/d-1/retry-pictures");
   expect(client.getQueryData(qk.kb.documentParsed("kb-1", "d-1"))).toBeUndefined();
   expect(toast.success).toHaveBeenCalledWith("Picture descriptions queued for retry");

@@ -1054,6 +1054,8 @@ class RAGDocumentService:
         uploader) while the notification waited for the deletion (#2682).
         """
         doc = await self.get_document(doc_id)
+        if doc.status == DocumentStatus.DONE:
+            return
         if (
             doc.status == DocumentStatus.PROCESSING
             and doc.vector_document_id
@@ -1067,6 +1069,7 @@ class RAGDocumentService:
                 status=DocumentStatus.DONE,
                 error_message=error_message,
                 expected_attempt=attempt,
+                only_processing=True,
             )
             return
         if doc.organization_id is not None:

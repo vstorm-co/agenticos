@@ -789,10 +789,12 @@ class PyMuPDFParser(BaseDocumentParser):
             assemble(_text_layer.render_blocks(raws, marks, "text")),
         )
 
-    async def _ocr_page(self, page: Any, image_describer: BaseImageDescriber | None = None) -> str:
+    async def _ocr_page(
+        self, page: Any, image_describer: BaseImageDescriber | None = None
+    ) -> str | None:
         """OCR a scanned page by rendering it as an image and sending it to LLM vision.
 
-        A page the model fails on comes back as `""`; a model that cannot be used
+        A page the model fails on returns `None`; a model that cannot be used
         at all raises `ImageModelUnusable`, which fails the document.
 
         Awaited on the caller's loop: a second loop via `run_until_complete`
@@ -800,19 +802,19 @@ class PyMuPDFParser(BaseDocumentParser):
         scanned page OCR'd to `""` and the document indexed empty (#550).
         """
         if not image_describer:
-            return ""
+            return None
         try:
             pix = page.get_pixmap(dpi=200)
             image_bytes = pix.tobytes("png")
         except Exception as e:
             logger.warning("Rendering page %d as an image for OCR failed: %s", page.number + 1, e)
-            return ""
+            return None
         try:
             return await image_describer.describe(image_bytes, "image/png")
         except ImageDescriptionFailed:
             # This page only: the model is usable (an unusable one is not caught
             # and fails the document), so the page is read without OCR.
-            return ""
+            return None
 
     def _find_figures(
         self,
@@ -1095,12 +1097,15 @@ class PyMuPDFParser(BaseDocumentParser):
 
                 bare = without_tokens(measured).strip()
                 scan_deferred = False
+                ocr_failed = False
                 if self.enable_ocr and len(bare) < self.MIN_TEXT_LENGTH:
                     try:
                         ocr_text = await self._ocr_page(page, self._image_describer)
                     except DescriptionDeferred:
                         scan_deferred, ocr_text = True, ""
-                    if len(ocr_text.strip()) > len(bare):
+                    if ocr_text is None:
+                        ocr_failed = True
+                    elif len(ocr_text.strip()) > len(bare):
                         # The model's own markdown, unescaped; the pictures follow it.
                         text = "\n\n".join([ocr_text, *tokens.values()])
                         logger.info("OCR fallback used for page %d", page.number + 1)
@@ -1114,6 +1119,7 @@ class PyMuPDFParser(BaseDocumentParser):
                         page_size=unrotated_size(page),
                         rotation=page.rotation,
                         scan_deferred=scan_deferred,
+                        ocr_failed=ocr_failed,
                         # Markdown mode writes markdown, and so does the describer
                         # model behind the OCR fallback; plain text mode writes none.
                         dialect=dialect,
@@ -2070,6 +2076,7 @@ class DocumentProcessor:
             answers: dict[str, str | None] = {}
             if cache is not None and key is not None:
                 answers.update(await cache.load(key, asked))
+            previously_answered = set(answers)
             stored: dict[str, str | None] = {}
             deferred: set[str] = set()
             # Pictures the parser saw named but could not extract are lost to the reader.
@@ -2123,7 +2130,10 @@ class DocumentProcessor:
                         ):
                             # An empty answer on the first pass is not a failure.
                             # On retry it cannot count as a recovered description.
-                            failed += answer is None or self.retry_failures is not None
+                            failed += answer is None or (
+                                self.retry_failures is not None
+                                and question not in previously_answered
+                            )
                             records[image.image_id] = picture_record(
                                 page, image, PictureFate.FAILED
                             )
@@ -2142,8 +2152,18 @@ class DocumentProcessor:
                         records[image.image_id] = picture_record(page, image, PictureFate.DESCRIBED)
             finally:
                 if cache is not None and key is not None:
-                    # Drops what an earlier parse kept for a picture no longer here.
-                    await cache.save(key, {}, asked)
+                    # Distinguish a deliberate empty answer from a missing one
+                    # when the document needs a later picture retry.
+                    empty = (
+                        {
+                            q: ""
+                            for q, answer in answers.items()
+                            if answer is not None and not answer.strip()
+                        }
+                        if failed and self.retry_failures is None
+                        else {}
+                    )
+                    await cache.save(key, empty, asked)
             if self.picture_store is not None and not deferred and self.retry_failures is None:
                 # Not for a preview, which keeps nothing and must not drop what is kept.
                 await self.picture_store.retain(set(digests.values()))
@@ -2199,6 +2219,8 @@ class DocumentProcessor:
                 f"Unsupported file type: {suffix}. "
                 f"{type(self.pdf_parser).__name__} reads {', '.join(self.pdf_parser.allowed)}"
             )
+        if self.retry_failures is not None and any(page.ocr_failed for page in document.pages):
+            raise ParserRefused(message="OCR failed on a page. The previous index was kept.")
         order = [image.image_id for page in document.pages for image in page.images]
         issued, records = self._mark_pictures(document)
         pages = document.pages

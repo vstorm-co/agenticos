@@ -14,7 +14,6 @@ from app.services.rag.models import (
     DocumentInfo,
     IngestionResult,
     IngestionStatus,
-    IngestionWarnings,
     PictureFailures,
 )
 from app.services.rag.parser_errors import ParserRefused
@@ -415,22 +414,13 @@ class IngestionService:
                 },
             )
 
-            outcome = document.picture_outcome
             return IngestionResult(
                 status=IngestionStatus.DONE,
                 document_id=document.id,
                 message=f"Successfully {action} '{filepath.name}'",
                 chunk_count=chunk_count,
                 replaced_document_id=existing_id,
-                warnings=(
-                    IngestionWarnings(
-                        image_description=PictureFailures(
-                            failed=outcome.failed, total=outcome.total
-                        )
-                    )
-                    if outcome is not None and outcome.failed
-                    else None
-                ),
+                warnings=document.ingestion_warnings(),
             )
 
         except EmbeddingBudgetError:

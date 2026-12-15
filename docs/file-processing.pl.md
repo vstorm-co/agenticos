@@ -1,5 +1,5 @@
 ---
-source_sha: "16c395254419"
+source_sha: "d554ca3682bc"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -2715,8 +2715,10 @@ model go poda. Dokument, który zakończy się błędem później, albo zostanie
 lub zaindeksowany ponownie, opisuje tylko brakujące obrazy. Odpowiedź jest zapisana
 pod bajtami obrazu, modelem, endpointem, który go serwuje, oraz promptem
 i ustawieniami modelu, więc zmiana
-któregokolwiek z nich opisuje obrazy od nowa. Nieudane i puste odpowiedzi nigdy nie
-są przechowywane.
+któregokolwiek z nich opisuje obrazy od nowa. System nie zapisuje nieudanych odpowiedzi.
+Jeśli opisanie części obrazów się nie uda, system oznacza też poprawne puste
+odpowiedzi, żeby pominąć te obrazy przy ponowieniu. W razie błędu OCR przy
+ponowieniu poprzedni indeks pozostaje dostępny.
 
 Każdy opisany obraz jest też zapisywany w magazynie plików wdrożenia, pod id, które
 niesie jego znacznik. Narzędzie `view_picture` capability Knowledge otwiera obraz po

@@ -627,6 +627,7 @@ export function useKBDetail(id: string | null) {
         }
         if (!stillSameTenant(startedIn)) return;
         queryClient.removeQueries({ queryKey: qk.kb.documentParsed(id, docId) });
+        await queryClient.invalidateQueries({ queryKey: qk.kb.documentRow(id, docId) });
         await refreshIngestion();
         if (stillSameTenant(startedIn))
           toast.success(

@@ -1046,11 +1046,24 @@ class PgVectorStore(BaseVectorStore):
             if refresh_attempt is not None:
                 # The delete and every insert share one transaction. Readers
                 # see either the old chunks or the complete replacement.
+                await hold_name(session, LockScope.VECTOR_DOCUMENT, document.id)
                 clause, params = _vector_scope_clause(scope)
-                await session.execute(
-                    text(f"DELETE FROM {table} WHERE parent_doc_id = :doc_id AND {clause}"),
+                old = await session.execute(
+                    text(f"""
+                        WITH removed AS (
+                            DELETE FROM {table} WHERE parent_doc_id = :doc_id AND {clause}
+                            RETURNING metadata->>'doc_date' AS doc_date
+                        )
+                        SELECT doc_date FROM removed LIMIT 1
+                    """),
                     {"doc_id": document.id, **params},
                 )
+                previous = old.first()
+                if previous is None:
+                    # An ordinary replacement can remove the vectors before
+                    # retiring their tracking row. Never recreate them here.
+                    raise KnowledgeBaseRemovedError(message="The indexed document was replaced")
+                document.metadata.doc_date = previous.doc_date
             for batch in batched(
                 enumerate(document.chunked_pages), _CHUNK_INSERT_BATCH, strict=False
             ):
@@ -1068,6 +1081,19 @@ class PgVectorStore(BaseVectorStore):
                         }
                         for i, chunk in batch
                     ],
+                )
+            if refresh_attempt is not None and row_id is not None:
+                # The row lock guards both writes. A second worker taking over
+                # the same attempt sees DONE and cannot publish a different result.
+                from app.services.rag_document import RAGDocumentService
+
+                await RAGDocumentService(session).complete_ingestion(
+                    str(row_id),
+                    document.id,
+                    chunk_count=len(document.chunked_pages),
+                    replaced_document_id=None,
+                    warnings=document.ingestion_warnings(),
+                    attempt=refresh_attempt,
                 )
             await session.commit()
 
@@ -1315,6 +1341,9 @@ class PgVectorStore(BaseVectorStore):
         # wrote (#2537).
         org_clause, org_params = _vector_scope_clause(scope)
         async with self.async_session() as session:
+            # Take this before DELETE obtains its snapshot, so it also sees
+            # any refreshed chunks that committed while waiting.
+            await hold_name(session, LockScope.VECTOR_DOCUMENT, sanitized)
             await session.execute(
                 text(f"DELETE FROM {table} WHERE parent_doc_id = :doc_id AND {org_clause}"),
                 {"doc_id": sanitized, **org_params},

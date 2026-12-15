@@ -2566,7 +2566,9 @@ Pictures are described **one after another**, and each description is saved the
 moment the model gives it. A document that fails later, or is retried or
 reindexed, describes only the pictures still missing. An answer is filed under
 the picture's bytes, the model, the endpoint serving it and the prompt and model
-settings, so changing any of them describes the pictures afresh. Failed and empty answers are never kept.
+settings, so changing any of them describes the pictures afresh. Failures are never cached.
+When some pictures fail, the cache also marks successful empty answers so that
+a retry skips those pictures. An OCR failure during a retry keeps the previous index.
 
 Each described picture is also stored, in the deployment's file storage, under
 the id its tag carries. The knowledge capability's `view_picture` tool opens a

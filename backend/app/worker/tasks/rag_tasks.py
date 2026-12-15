@@ -858,6 +858,9 @@ async def _run_ingestion(
     # `ingest_file` only sets `document_id` on the branch that returns `DONE` -
     # the two travel together in `IngestionResult`.
     assert result.document_id is not None
+    if picture_retry is not None:
+        # The store published the warning and chunks in one transaction.
+        return {"status": "done", "document_id": result.document_id, "filename": source_path}
 
     try:
         async with get_worker_db_context() as db:
