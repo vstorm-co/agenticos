@@ -45,7 +45,7 @@ A delivery to a graph holding one waits for its answer rather than taking `202`.
 
 def answers_webhook(graph: WorkflowGraph) -> bool:
     """Whether a delivery that starts `graph` is answered by one of its steps."""
-    return any(node.definition_id == WEBHOOK_RESPOND for node in graph.nodes)
+    return any(not node.disabled and node.definition_id == WEBHOOK_RESPOND for node in graph.nodes)
 
 
 def live_trigger(graph: WorkflowGraph) -> str | None:

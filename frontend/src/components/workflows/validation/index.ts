@@ -27,6 +27,7 @@
  */
 
 import type { TableDrift } from "@/lib/workflows/table-drift";
+import { graphForAnalysis } from "@/lib/workflows/switch-off";
 import { entryGraph, entryNodes } from "@/lib/workflows/triggers";
 import type { NodeCatalog, WorkflowGraph } from "@/lib/workflows/types";
 
@@ -55,7 +56,7 @@ import {
   loopBodyProblems,
 } from "./rules";
 import { analyse } from "./joins";
-import { deriveScopes, nodeScopeMap, resolveDefinitions, setAside } from "./topology";
+import { deriveScopes, nodeScopeMap, resolveDefinitions } from "./topology";
 import { MESSAGE_KEYS, type RawProblem, type ValidationTranslator } from "./types";
 
 export { UNKNOWN } from "./schema";
@@ -151,16 +152,7 @@ export function validateGraph(
   catalog: NodeCatalog,
   t: ValidationTranslator,
 ): ValidationProblem[] {
-  const disabled = new Set(draft.nodes.filter((node) => node.disabled).map((node) => node.id));
-  const parked = setAside(draft);
-  const graph =
-    disabled.size === 0
-      ? draft
-      : {
-          ...draft,
-          edges: draft.edges.filter((edge) => !parked.has(edge.source_node_id)),
-          bindings: draft.bindings.filter((binding) => !disabled.has(binding.target_node_id)),
-        };
+  const graph = graphForAnalysis(draft);
   const entries = entryNodes(graph);
   if (entries.length < 2) return validateSingleGraph(graph, catalog, t);
   const definitions = resolveDefinitions(graph, catalog);
@@ -228,9 +220,10 @@ function validateSingleGraph(
  * node, matching the server.
  */
 export function computePrecede(
-  graph: WorkflowGraph,
+  draft: WorkflowGraph,
   catalog: NodeCatalog,
 ): Map<string, Set<string>> {
+  const graph = graphForAnalysis(draft);
   const entries = entryNodes(graph);
   if (entries.length < 2) return computeSinglePrecede(graph, catalog);
   const merged = new Map<string, Set<string>>();

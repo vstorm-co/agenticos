@@ -198,12 +198,21 @@ async def validate_graph(db: AsyncSession, ctx: AuthContext, graph: WorkflowGrap
         problems += _rule_2_reachable_outputs(graph, analyze_graph(graph).node_scope, [])
         for entry in entries:
             branch = derive_scopes(entry_graph(graph, entry.id))
-            dangling = _dangling_reference_problems(branch)
-            problems += dangling
-            if not dangling:
-                problems += _structure_problems(
-                    branch, {node.id: definitions[node.id] for node in branch.nodes}
-                )
+            branch_definitions = {node.id: definitions[node.id] for node in branch.nodes}
+            issues = _dangling_reference_problems(branch) or _structure_problems(
+                branch, branch_definitions
+            )
+            # entry_graph keeps bindings in order but drops other branches.
+            # Report positions in the draft the editor will highlight.
+            retained = (
+                index
+                for index, binding in enumerate(graph.bindings)
+                if binding.target_node_id in branch_definitions
+            )
+            fields = {
+                f"bindings.{local}": f"bindings.{saved}" for local, saved in enumerate(retained)
+            }
+            problems.extend((fields.get(field, field), message) for field, message in issues)
     else:
         problems += _structure_problems(graph, definitions)
 
@@ -448,14 +457,6 @@ def _scope_exit_edges(graph: WorkflowGraph) -> dict[UUID, list[Edge]]:
 # Pass 0 - resource resolution
 
 
-def _active_bindings(graph: WorkflowGraph) -> Iterator[tuple[int, Binding]]:
-    """Only enabled consumers read bindings. Keep the saved indices in errors."""
-    disabled = {node.id for node in graph.nodes if node.disabled}
-    for index, binding in enumerate(graph.bindings):
-        if binding.target_node_id not in disabled:
-            yield index, binding
-
-
 def _dangling_reference_problems(graph: WorkflowGraph) -> Problems:
     """Every edge and binding must name nodes that are actually in the graph.
 
@@ -485,7 +486,7 @@ def _dangling_reference_problems(graph: WorkflowGraph) -> Problems:
             problems.append((f"edges.{edge.id}", "This edge's source node is not in this graph"))
         if edge.target_node_id not in node_ids:
             problems.append((f"edges.{edge.id}", "This edge's target node is not in this graph"))
-    for index, binding in _active_bindings(graph):
+    for index, binding in graph.active_bindings():
         if binding.target_node_id not in node_ids:
             problems.append(
                 (f"bindings.{index}", "This binding's target node is not in this graph")
@@ -564,7 +565,7 @@ def _config_schema_problems(graph: WorkflowGraph, definitions: DefinitionMap) ->
     """
     problems: Problems = []
     bound_fields_by_node: dict[UUID, set[str]] = {}
-    for _, binding in _active_bindings(graph):
+    for _, binding in graph.active_bindings():
         bound_fields_by_node.setdefault(binding.target_node_id, set()).add(
             target_path(binding.target_field)[0]
         )
@@ -677,7 +678,7 @@ async def _table_binding_problems(
 
 def graph_table_refs(graph: WorkflowGraph) -> Iterator[tuple[str, TableIORef]]:
     """Table bindings consumed by enabled steps; switched-off steps read no input."""
-    for index, binding in _active_bindings(graph):
+    for index, binding in graph.active_bindings():
         if isinstance(binding.source, TableIORef):
             yield f"bindings.{index}", binding.source
 
@@ -685,7 +686,7 @@ def graph_table_refs(graph: WorkflowGraph) -> Iterator[tuple[str, TableIORef]]:
 def graph_file_refs(graph: WorkflowGraph) -> Iterator[tuple[str, FileRef]]:
     """File imports consumed by enabled bindings and recursively by enabled pins."""
     seen: set[UUID] = set()
-    for index, binding in _active_bindings(graph):
+    for index, binding in graph.active_bindings():
         if isinstance(binding.source, FileRef) and binding.source.file_id not in seen:
             seen.add(binding.source.file_id)
             yield f"bindings.{index}", binding.source
@@ -947,7 +948,7 @@ def _literal_binding_type_problems(graph: WorkflowGraph, definitions: Definition
     directly rather than compared type-name to type-name.
     """
     problems: Problems = []
-    for index, binding in _active_bindings(graph):
+    for index, binding in graph.active_bindings():
         if not isinstance(binding.source, LiteralValue):
             continue
         target_definition = definitions.get(binding.target_node_id)
@@ -971,7 +972,7 @@ def _literal_binding_type_problems(graph: WorkflowGraph, definitions: Definition
 def _template_binding_problems(graph: WorkflowGraph, definitions: DefinitionMap) -> Problems:
     """A `TemplateValue` makes text, so the field it is bound to must take text."""
     problems: Problems = []
-    for index, binding in _active_bindings(graph):
+    for index, binding in graph.active_bindings():
         if not isinstance(binding.source, TemplateValue):
             continue
         target_definition = definitions.get(binding.target_node_id)
@@ -995,7 +996,7 @@ def _output_reads(graph: WorkflowGraph) -> list[tuple[int, Binding, NodeOutputRe
     """
     return [
         (index, binding, ref, isinstance(binding.source, TemplateValue))
-        for index, binding in _active_bindings(graph)
+        for index, binding in graph.active_bindings()
         for ref in output_refs(binding.source)
     ]
 
@@ -1010,7 +1011,7 @@ def _binding_target_field_problems(graph: WorkflowGraph, definitions: Definition
     `input_schema`/`config_schema` passed unnoticed.
     """
     problems: Problems = []
-    for index, binding in _active_bindings(graph):
+    for index, binding in graph.active_bindings():
         target_definition = definitions.get(binding.target_node_id)
         if target_definition is None:
             continue
@@ -1514,7 +1515,7 @@ def _merge_setting_binding_problems(graph: WorkflowGraph, definitions: Definitio
             f"nodes.{binding.target_node_id}.{binding.target_field}",
             "A Merge's setting cannot be bound",
         )
-        for _, binding in _active_bindings(graph)
+        for _, binding in graph.active_bindings()
         if (definition := definitions.get(binding.target_node_id)) is not None
         and definition.id == MERGE
         and target_path(binding.target_field)[0] in _MERGE_SETTINGS
@@ -1577,7 +1578,7 @@ def _rule_9_required_inputs_bound(graph: WorkflowGraph, definitions: DefinitionM
     # A field bound one key at a time is bound - and must not be bound whole too,
     # or which value a key holds would depend on the order the bindings ran in.
     keyed: set[tuple[UUID, str]] = set()
-    for _, binding in _active_bindings(graph):
+    for _, binding in graph.active_bindings():
         key = (binding.target_node_id, binding.target_field)
         bound_counts[key] = bound_counts.get(key, 0) + 1
         field, by_key = target_path(binding.target_field)

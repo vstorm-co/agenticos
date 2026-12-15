@@ -11,7 +11,7 @@
  */
 
 import { effectiveDefinition } from "@/lib/workflows/ports";
-import { entryNodes } from "@/lib/workflows/triggers";
+export { setAside } from "@/lib/workflows/switch-off";
 import type {
   NodeCatalog,
   NodeDefinition,
@@ -60,33 +60,6 @@ export function definitionFor(definitions: DefinitionMap, nodeId: string): NodeD
 /** The set of node ids actually present in the graph. */
 export function nodeIds(graph: WorkflowGraph): Set<string> {
   return new Set(graph.nodes.map((node) => node.id));
-}
-
-/**
- * Disabled components disconnected from every enabled step and trigger.
- * Walk in both directions like set_aside in the server graph validator.
- */
-export function setAside(graph: WorkflowGraph): Set<string> {
-  const parked = new Set(graph.nodes.filter((node) => node.disabled).map((node) => node.id));
-  if (parked.size === 0) return parked;
-  for (const entry of entryNodes(graph)) parked.delete(entry.id);
-  const neighbors = new Map<string, string[]>();
-  function link(from: string, to: string) {
-    const list = neighbors.get(from);
-    if (list) list.push(to);
-    else neighbors.set(from, [to]);
-  }
-  for (const edge of graph.edges) {
-    link(edge.source_node_id, edge.target_node_id);
-    link(edge.target_node_id, edge.source_node_id);
-  }
-  const queue = [...neighbors.keys()].filter((id) => !parked.has(id));
-  for (const current of queue) {
-    for (const other of neighbors.get(current) ?? []) {
-      if (parked.delete(other)) queue.push(other);
-    }
-  }
-  return parked;
 }
 
 /** Outgoing edges keyed by source node id. */

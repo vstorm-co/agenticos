@@ -1262,6 +1262,21 @@ describe("binding-picker helpers", () => {
     expect(precede.get("s")).toEqual(new Set(["s"]));
   });
 
+  it("a parked cycle does not hide active sources from the picker", () => {
+    const off = (id: string) => ({ ...node(id, "test.consumer_noreq"), disabled: true });
+    const g = graph({
+      entry: "a",
+      nodes: [echo("a"), node("c", "test.consumer_noreq"), off("x"), off("y")],
+      edges: [
+        edge("e", "a", "out", "c", "in"),
+        edge("x1", "x", "out", "y", "in"),
+        edge("y1", "y", "out", "x", "in"),
+      ],
+    });
+    expect(run(g)).toEqual([]);
+    expect(availableSourceNodes(g, CATALOG, "c")).toEqual(new Set(["a"]));
+  });
+
   it("availableSourceNodes is what precedes the node, minus the node itself", () => {
     expect(availableSourceNodes(linear, CATALOG, "c")).toEqual(new Set(["a", "b"]));
   });
