@@ -32,6 +32,12 @@ Two things are versioned separately from this file and worth knowing about:
   proxies or mounted servers, MCP resources, per-user session state,
   multi-round-trip requests or `fastmcp dev apps`.
 
+### Added
+
+- Use Straitly as an OpenAI-compatible provider with a vault key and the
+  default endpoint or your own URL. The model picker lists models available
+  to that key. Set token prices on the profile to use a spending limit.
+
 ## [1.124.0] - 2026-12-15
 
 ### Added
