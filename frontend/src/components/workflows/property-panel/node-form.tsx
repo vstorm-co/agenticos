@@ -256,6 +256,11 @@ function setKey(
   return next;
 }
 
+function operandShape(op: unknown) {
+  if (op === "in") return "list";
+  return op === "is_null" ? "boolean" : "scalar";
+}
+
 /** Replace one element of an array immutably. */
 function replaceAt<T>(items: readonly T[], index: number, value: T): T[] {
   return items.map((item, i) => (i === index ? value : item));
@@ -948,7 +953,18 @@ function ConfigArray({
               operandSource?.kind === "literal" ? operandSource.value : record(row)[child.name];
             const childChange = (next: unknown) => {
               if (operandSource?.kind === "literal") ctx.removeBinding(ctx.node.id, field);
-              onChange(replaceAt(rows, index, setKey(record(row), child.name, next)));
+              let updated = setKey(record(row), child.name, next);
+              if (
+                prefix.join("/") === "filters" &&
+                child.name === "op" &&
+                operandShape(childValue) !== operandShape(next)
+              ) {
+                const target = bindingFieldPath([...path, index, "value"]);
+                if (bindFilterValues && bindingFor(ctx.bindings, ctx.node.id, target))
+                  ctx.removeBinding(ctx.node.id, target);
+                updated = setKey(updated, "value", undefined);
+              }
+              onChange(replaceAt(rows, index, updated));
             };
             const renderField = (schema = child.schema) => (
               <ConfigNode
@@ -1028,7 +1044,11 @@ function ConfigArray({
                 error={ctx.errors.get(field)}
                 disabled={ctx.disabled}
                 literalControl={control}
-                onUpsert={ctx.upsertBinding}
+                onUpsert={(binding) => {
+                  if (record(row)["value"] !== undefined)
+                    onChange(replaceAt(rows, index, setKey(record(row), "value", undefined)));
+                  ctx.upsertBinding(binding);
+                }}
                 onRemove={(id, target) => {
                   ctx.removeBinding(id, target);
                   if (childValue !== undefined) childChange(undefined);

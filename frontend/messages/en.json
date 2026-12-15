@@ -13943,6 +13943,7 @@
     "stepPinNotObject": "Pinned data must be a JSON object.",
     "stepPinTooLarge": "Test data may take at most {limit} bytes.",
     "stepHasPinnedData": "Has pinned data: test runs use it instead of running the step",
+    "copyFieldReference": "Copy reference {reference}",
     "dataDragHint": "Drag a field onto a parameter to use it there.",
     "bindingDropIncompatible": "“{field}” is not a value {target} can take.",
     "bindingDropUnreachable": "This step cannot read that one: it does not always run before it.",

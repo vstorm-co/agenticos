@@ -13549,6 +13549,7 @@
     "stepPinNotObject": "Angeheftete Daten müssen ein JSON-Objekt sein.",
     "stepPinTooLarge": "Testdaten dürfen höchstens {limit} Bytes groß sein.",
     "stepHasPinnedData": "Hat angeheftete Daten: Testläufe verwenden sie, statt den Schritt auszuführen",
+    "copyFieldReference": "Verweis kopieren {reference}",
     "dataDragHint": "Ziehen Sie ein Feld auf einen Parameter, um es dort zu verwenden.",
     "bindingDropIncompatible": "„{field}“ ist kein Wert, den {target} annehmen kann.",
     "bindingDropUnreachable": "Dieser Schritt kann jenen nicht lesen: Er läuft nicht immer davor.",
