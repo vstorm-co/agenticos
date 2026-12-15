@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: 498b1a3423
+  commit: fc3c148c99
   scope: 'Runs and conversations: reading a run, its transcript and manifest, parked calls (read, stop, resume), routine logs, exports; a member deactivated mid-run'
   prefix: RUN
   not_pinned:
@@ -2032,9 +2032,9 @@ entries:
     status: verified
     verified_by: agent:m0-gaps-verifier
     evidence:
-      - ref: backend/app/services/authz/principals.py:for_deferred_agent_tool
+      - ref: backend/app/services/authz/principals.py:228
         shows: "Deferred agent-tool rebuild never carries is_app_admin (F-107)."
       - ref: backend/app/core/permissions.py:458
         shows: "Viewer holds no agents:run."
-      - ref: backend/app/services/conversation_tasks.py:authority
+      - ref: backend/app/services/conversation_tasks.py:260
         shows: "authority rebuilds through for_deferred_agent_tool."

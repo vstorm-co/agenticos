@@ -1,7 +1,7 @@
 meta:
   kind: searches
   schema_version: 1
-  commit: 498b1a3423
+  commit: fc3c148c99
   scope: "The searches that define a complete inventory, and the map from a path to its area"
 
 # `pattern` is a Python regular expression, matched against one line at a time.
@@ -15,42 +15,42 @@ searches:
     paths: ["backend/app/**/*.py"]
     purpose: completeness
     inventory: construction_sites
-    count_at_commit: 70
+    count_at_commit: 2
   - id: S-10
     description: "Direct permission checks on a context"
     pattern: '\.has\(Perm\.'
     paths: ["backend/app/**/*.py"]
     purpose: completeness
     inventory: rule_hits
-    count_at_commit: 208
+    count_at_commit: 0
   - id: S-11
     description: "Direct scope reads"
     pattern: 'scope_for\('
     paths: ["backend/app/**/*.py"]
     purpose: completeness
     inventory: rule_hits
-    count_at_commit: 42
+    count_at_commit: 43
   - id: S-12
     description: "Deployment app admin checks"
     pattern: 'is_app_admin'
     paths: ["backend/app/**/*.py"]
     purpose: completeness
     inventory: rule_hits
-    count_at_commit: 150
+    count_at_commit: 153
   - id: S-13
     description: "Manual ownership comparisons"
     pattern: 'owner_user_id =='
     paths: ["backend/app/**/*.py"]
     purpose: completeness
     inventory: rule_hits
-    count_at_commit: 40
+    count_at_commit: 41
   - id: S-14
     description: "Impersonation read outside the context"
     pattern: 'current_impersonator\('
     paths: ["backend/app/**/*.py"]
     purpose: completeness
     inventory: rule_hits
-    count_at_commit: 40
+    count_at_commit: 39
   - id: S-15
     description: "In-person checks"
     pattern: 'acts_in_person'
@@ -63,22 +63,22 @@ searches:
     pattern: 'resolve_access\('
     paths: ["backend/app/**/*.py"]
     purpose: metric
-    inventory: null
-    count_at_commit: 202
+    inventory:
+    count_at_commit: 201
   - id: S-21
     description: "Batch decisions through the core"
     pattern: 'accessible_ids\('
     paths: ["backend/app/**/*.py"]
     purpose: metric
-    inventory: null
-    count_at_commit: 100
+    inventory:
+    count_at_commit: 101
   - id: S-22
     description: "List filtering through the core"
     pattern: 'visible_resource_ids\('
     paths: ["backend/app/**/*.py"]
     purpose: metric
-    inventory: null
-    count_at_commit: 36
+    inventory:
+    count_at_commit: 35
 
 # Read by people and agents for bugs.yaml; the validator does not run them.
 history:

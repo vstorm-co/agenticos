@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: 498b1a3423
+  commit: fc3c148c99
   scope: "Impersonation: what an app admin acting as a member may and may not do"
   prefix: IMP
 # Read README.md before adding a case.
@@ -24,7 +24,11 @@ entries:
       - by: agent:impersonation-matrix-verifier
         field: source
         note: >-
-          R-414 is ImpersonationService.verify (the impersonation token's row and administrator re-checked); this request carries an ordinary session token, so verify returns at its first branch (impersonation.py:250-254) and R-414 decides nothing. The deciding rule is CurrentAppAdmin, R-073 (deps.py:2151), which the evidence already cites. expected and the test are right; source should be R-073 (plus the plan ref).
+          R-414 is ImpersonationService.verify (the impersonation token's row and administrator re-checked);
+          this request carries an ordinary session token, so verify returns at its first branch (impersonation.py:250-254)
+          and R-414 decides nothing. The deciding rule is CurrentAppAdmin, R-073 (deps.py:2151), which
+          the evidence already cites. expected and the test are right; source should be R-073 (plus the
+          plan ref).
         resolved: true
     evidence:
       - ref: backend/app/api/routes/v1/admin_users.py:219
@@ -52,7 +56,11 @@ entries:
       - by: agent:impersonation-matrix-verifier
         field: source
         note: >-
-          R-414 is ImpersonationService.verify (the impersonation token's row and administrator re-checked); this request carries an ordinary session token, so verify returns at its first branch (impersonation.py:250-254) and R-414 decides nothing. The deciding rule is CurrentAppAdmin, R-073 (deps.py:2151), which the evidence already cites. expected and the test are right; source should be R-073 (plus the plan ref).
+          R-414 is ImpersonationService.verify (the impersonation token's row and administrator re-checked);
+          this request carries an ordinary session token, so verify returns at its first branch (impersonation.py:250-254)
+          and R-414 decides nothing. The deciding rule is CurrentAppAdmin, R-073 (deps.py:2151), which
+          the evidence already cites. expected and the test are right; source should be R-073 (plus the
+          plan ref).
         resolved: true
     evidence:
       - ref: backend/app/api/routes/v1/admin_users.py:219
@@ -77,7 +85,11 @@ entries:
       - by: agent:impersonation-matrix-verifier
         field: source
         note: >-
-          R-414 is ImpersonationService.verify (the impersonation token's row and administrator re-checked); this request carries an ordinary session token, so verify returns at its first branch (impersonation.py:250-254) and R-414 decides nothing. The deciding rule is CurrentAppAdmin, R-073 (deps.py:2151), which the evidence already cites. expected and the test are right; source should be R-073 (plus the plan ref).
+          R-414 is ImpersonationService.verify (the impersonation token's row and administrator re-checked);
+          this request carries an ordinary session token, so verify returns at its first branch (impersonation.py:250-254)
+          and R-414 decides nothing. The deciding rule is CurrentAppAdmin, R-073 (deps.py:2151), which
+          the evidence already cites. expected and the test are right; source should be R-073 (plus the
+          plan ref).
         resolved: true
     evidence:
       - ref: backend/app/api/routes/v1/admin_users.py:219
@@ -103,7 +115,9 @@ entries:
       - by: agent:impersonation-matrix-verifier
         field: source
         note: >-
-          R-414 only accepts the impersonation token here; the refusal is CurrentAppAdmin, R-073 (deps.py:2151), reading is_app_admin from the target P-MEMBER. expected, evidence and the test are right; source should list R-073, the rule that decides the case.
+          R-414 only accepts the impersonation token here; the refusal is CurrentAppAdmin, R-073 (deps.py:2151),
+          reading is_app_admin from the target P-MEMBER. expected, evidence and the test are right; source
+          should list R-073, the rule that decides the case.
         resolved: true
     evidence:
       - ref: backend/app/api/deps.py:697
@@ -483,7 +497,12 @@ entries:
       - by: agent:impersonation-matrix-verifier
         field: source
         note: >-
-          R-090 is personal MCP delegation admission in AgentRunnerService._assemble (agent_runner.py:4980), a run-time rule this request never reaches. The decision here is McpConnectionService.create calling refuse_binding_while_impersonating when a token is supplied (mcp_connection.py:961-962 -> impersonation.py:116), and rules.yaml has no R- entry for that (current_impersonation() is not matched by the rule searches, so no rule_hits entry either). expected, evidence and the test are right; the source ID is wrong and the rule needs an R- entry from a filler.
+          R-090 is personal MCP delegation admission in AgentRunnerService._assemble (agent_runner.py:4980),
+          a run-time rule this request never reaches. The decision here is McpConnectionService.create
+          calling refuse_binding_while_impersonating when a token is supplied (mcp_connection.py:961-962
+          -> impersonation.py:116), and rules.yaml has no R- entry for that (current_impersonation() is
+          not matched by the rule searches, so no rule_hits entry either). expected, evidence and the
+          test are right; the source ID is wrong and the rule needs an R- entry from a filler.
         resolved: true
     evidence:
       - ref: backend/app/api/routes/v1/me_mcp_connections.py:63
@@ -513,7 +532,12 @@ entries:
       - by: agent:impersonation-matrix-verifier
         field: source
         note: >-
-          R-090 is personal MCP delegation admission in AgentRunnerService._assemble (agent_runner.py:4980), a run-time rule this request never reaches. The decision here is McpConnectionService.create calling refuse_binding_while_impersonating when a token is supplied (mcp_connection.py:961-962 -> impersonation.py:116), and rules.yaml has no R- entry for that (current_impersonation() is not matched by the rule searches, so no rule_hits entry either). expected, evidence and the test are right; the source ID is wrong and the rule needs an R- entry from a filler.
+          R-090 is personal MCP delegation admission in AgentRunnerService._assemble (agent_runner.py:4980),
+          a run-time rule this request never reaches. The decision here is McpConnectionService.create
+          calling refuse_binding_while_impersonating when a token is supplied (mcp_connection.py:961-962
+          -> impersonation.py:116), and rules.yaml has no R- entry for that (current_impersonation() is
+          not matched by the rule searches, so no rule_hits entry either). expected, evidence and the
+          test are right; the source ID is wrong and the rule needs an R- entry from a filler.
         resolved: true
     evidence:
       - ref: backend/app/api/routes/v1/me_mcp_connections.py:63
@@ -539,7 +563,12 @@ entries:
       - by: agent:impersonation-matrix-verifier
         field: source
         note: >-
-          R-090 is personal MCP delegation admission in AgentRunnerService._assemble (agent_runner.py:4980), a run-time rule this request never reaches. The decision here is McpConnectionService.create calling refuse_binding_while_impersonating when a token is supplied (mcp_connection.py:961-962 -> impersonation.py:116), and rules.yaml has no R- entry for that (current_impersonation() is not matched by the rule searches, so no rule_hits entry either). expected, evidence and the test are right; the source ID is wrong and the rule needs an R- entry from a filler.
+          R-090 is personal MCP delegation admission in AgentRunnerService._assemble (agent_runner.py:4980),
+          a run-time rule this request never reaches. The decision here is McpConnectionService.create
+          calling refuse_binding_while_impersonating when a token is supplied (mcp_connection.py:961-962
+          -> impersonation.py:116), and rules.yaml has no R- entry for that (current_impersonation() is
+          not matched by the rule searches, so no rule_hits entry either). expected, evidence and the
+          test are right; the source ID is wrong and the rule needs an R- entry from a filler.
         resolved: true
     evidence:
       - ref: backend/app/services/mcp_connection.py:963
@@ -842,7 +871,9 @@ entries:
       - by: agent:impersonation-matrix-verifier
         field: source
         note: >-
-          R-414 only accepts the impersonation token here; the refusal is CurrentAppAdmin, R-073 (deps.py:2151), reading is_app_admin from the target P-MEMBER. expected, evidence and the test are right; source should list R-073, the rule that decides the case.
+          R-414 only accepts the impersonation token here; the refusal is CurrentAppAdmin, R-073 (deps.py:2151),
+          reading is_app_admin from the target P-MEMBER. expected, evidence and the test are right; source
+          should list R-073, the rule that decides the case.
         resolved: true
     evidence:
       - ref: backend/app/api/routes/v1/admin_users.py:33
@@ -862,7 +893,10 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-040]
     note: >-
-      The nested-chain branch of start: the request's user is P-APP-ADMIN-MEMBER (is_app_admin), so CurrentAppAdmin passes. The new session's act claim, response impersonated_by and row impersonator_user_id all name P-APP-ADMIN-NON-MEMBER, the chain's first human, not P-APP-ADMIN-MEMBER (asserted in the setup). The new principal P-IMPERSONATED-APP-ADMIN is P-APP-ADMIN-NON-MEMBER impersonating P-APP-ADMIN-MEMBER.
+      The nested-chain branch of start: the request's user is P-APP-ADMIN-MEMBER (is_app_admin), so CurrentAppAdmin
+      passes. The new session's act claim, response impersonated_by and row impersonator_user_id all name
+      P-APP-ADMIN-NON-MEMBER, the chain's first human, not P-APP-ADMIN-MEMBER (asserted in the setup).
+      The new principal P-IMPERSONATED-APP-ADMIN is P-APP-ADMIN-NON-MEMBER impersonating P-APP-ADMIN-MEMBER.
     filled_by: agent:impersonation-matrix-filler-2
     status: verified
     verified_by: agent:impersonation-matrix-verifier-2
@@ -886,7 +920,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-041]
     note: >-
-      Control for M-IMP-036: the same read, on the account itself, is allowed; only the impersonation refuses it.
+      Control for M-IMP-036: the same read, on the account itself, is allowed; only the impersonation
+      refuses it.
     filled_by: agent:impersonation-matrix-filler-2
     status: verified
     verified_by: agent:impersonation-matrix-verifier-2
@@ -904,7 +939,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-042]
     note: >-
-      Comparison for M-IMP-037: a plain P-MEMBER is refused the same way, so impersonation adds nothing to this refusal; it is the target's role (no roles:manage) that decides.
+      Comparison for M-IMP-037: a plain P-MEMBER is refused the same way, so impersonation adds nothing
+      to this refusal; it is the target's role (no roles:manage) that decides.
     filled_by: agent:impersonation-matrix-filler-2
     status: verified
     verified_by: agent:impersonation-matrix-verifier-2
@@ -926,7 +962,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-043]
     note: >-
-      Comparison for M-IMP-039: a plain P-MEMBER is refused the same way, so impersonation adds nothing to this refusal; the request is the target's and the target is no app admin.
+      Comparison for M-IMP-039: a plain P-MEMBER is refused the same way, so impersonation adds nothing
+      to this refusal; the request is the target's and the target is no app admin.
     filled_by: agent:impersonation-matrix-filler-2
     status: verified
     verified_by: agent:impersonation-matrix-verifier-2
@@ -946,7 +983,10 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-044]
     note: >-
-      Forged through create_access_token (the signing key is the premise: R-414 is the defence when a token is forged or carried onto another row). The row is rebound to this token's hash in the setup, so the hash check cannot refuse it. Only the row's impersonator check can refuse: the named actor is an active app admin.
+      Forged through create_access_token (the signing key is the premise: R-414 is the defence when a
+      token is forged or carried onto another row). The row is rebound to this token's hash in the setup,
+      so the hash check cannot refuse it. Only the row's impersonator check can refuse: the named actor
+      is an active app admin.
     filled_by: agent:impersonation-matrix-filler-2
     status: verified
     verified_by: agent:impersonation-matrix-verifier-2
@@ -964,7 +1004,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-045]
     note: >-
-      The hash on the row is the only claim that differs, so deleting the compare_digest check would accept this token.
+      The hash on the row is the only claim that differs, so deleting the compare_digest check would accept
+      this token.
     filled_by: agent:impersonation-matrix-filler-2
     status: verified
     verified_by: agent:impersonation-matrix-verifier-2
@@ -1000,7 +1041,8 @@ entries:
     pinned_as: current
     test: backend/tests/integration/test_authz_matrix_impersonation.py::test_impersonation_matrix[M-IMP-047]
     note: >-
-      The row, actor and sid match and the row is rebound to this token's hash in the setup; only the subject differs, so the row's user check alone refuses it.
+      The row, actor and sid match and the row is rebound to this token's hash in the setup; only the
+      subject differs, so the row's user check alone refuses it.
     filled_by: agent:impersonation-matrix-filler-2
     status: verified
     verified_by: agent:impersonation-matrix-verifier-2

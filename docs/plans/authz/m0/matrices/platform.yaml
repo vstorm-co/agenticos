@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: 498b1a3423
+  commit: fc3c148c99
   scope: "Organization administration and other platform rules: members, groups, organization settings, model profiles, onboarding, notifications, usage stats, memory and sandbox"
   prefix: PLT
   not_pinned:
@@ -67,7 +67,7 @@ entries:
     evidence:
       - ref: backend/app/api/routes/v1/members.py:48
         shows: include_mfa is true only for a session (key_scopes None) holding org:settings.
-      - ref: backend/app/core/permissions.py:762
+      - ref: backend/app/services/authz/policies.py:15
         shows: An app admin holds every permission, org:settings included.
   - id: M-PLT-004
     principal: P-KEY-NARROW
@@ -198,6 +198,7 @@ entries:
     source:
       - R-065
       - R-064
+      - F-208
     pinned_as: current
     finding_ids:
       - F-208
@@ -207,7 +208,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/group.py:_require_manage
+      - ref: backend/app/services/group.py:80
         shows: Manage checks read the path-org context, where app admin holds members:manage.
   - id: M-PLT-012
     principal: P-APP-ADMIN-MEMBER
@@ -226,7 +227,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/group.py:_require_manage
+      - ref: backend/app/services/group.py:80
         shows: delete gates on ctx.has(members:manage), which app admin holds.
   - id: M-PLT-013
     principal: P-APP-ADMIN-MEMBER
@@ -245,7 +246,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/group.py:_require_manage
+      - ref: backend/app/services/group.py:80
         shows: create gates on the path-org context.
   - id: M-PLT-014
     principal: P-APP-ADMIN-NON-MEMBER
@@ -264,7 +265,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/group.py:create
+      - ref: backend/app/services/group.py:148
         shows: create no longer requires a membership row when ctx.has(members:manage).
   - id: M-PLT-015
     principal: P-OWNER
@@ -1208,6 +1209,7 @@ entries:
     expected: filtered_out
     source:
       - R-010
+      - F-203
     pinned_as: current
     finding_ids:
       - F-203
@@ -1219,7 +1221,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/repositories/agent_workspace.py:list_for_reader
+      - ref: backend/app/repositories/agent_workspace.py:325
         shows: see_all still requires the caller to be in a conversation-scoped workspace.
   - id: M-PLT-071
     principal: P-BUILDER
@@ -1238,7 +1240,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/sandbox_workspace.py:_may_read
+      - ref: backend/app/services/sandbox_workspace.py:2750
         shows: A conversation-scoped workspace goes to ConversationService before the connections:manage check.
   - id: M-PLT-072
     principal: P-APP-ADMIN-MEMBER

@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: 498b1a3423
+  commit: fc3c148c99
   scope: 'Published pages: who may edit, confirm data, change the owner and read which version; public links; a departed page owner'
   prefix: ART
 # Read README.md before adding a case.
@@ -903,9 +903,9 @@ entries:
     status: verified
     verified_by: agent:artifacts-matrix-verifier
     evidence:
-      - ref: backend/app/services/artifact_consent.py:served
+      - ref: backend/app/services/artifact_consent.py:253
         shows: 'served: log pages need workflows:view ALL for the latest version.'
-      - ref: backend/app/services/artifact_consent.py:served_many
+      - ref: backend/app/services/artifact_consent.py:279
         shows: 'served_many applies the same log downgrade.'
   - id: M-ART-043
     principal: P-KEY-OPERATOR-NARROW
@@ -915,6 +915,7 @@ entries:
     expected: filtered_out
     source:
       - R-227
+      - F-239
     pinned_as: current
     finding_ids:
       - F-239
@@ -926,7 +927,7 @@ entries:
     status: verified
     verified_by: agent:artifacts-matrix-verifier
     evidence:
-      - ref: backend/app/services/artifact_consent.py:served_many
+      - ref: backend/app/services/artifact_consent.py:279
         shows: 'listing demotes log pages without workflows:view ALL.'
   - id: M-ART-044
     principal: P-REMOVED-MIDRUN

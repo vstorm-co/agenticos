@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: 498b1a3423
+  commit: fc3c148c99
   scope: 'App tasks (#3712): who may read, continue, create, delete and list a task of a Project or a personal one, keys and impersonation, and the delivery of a run''s files as a member who may have left'
   prefix: ATK
   not_pinned: []
@@ -359,6 +359,7 @@ entries:
     expected: not_found
     source:
       - R-279
+      - F-961
     pinned_as: current
     finding_ids:
       - F-961
@@ -370,7 +371,7 @@ entries:
     status: verified
     verified_by: agent:app_tasks-matrix-verifier-2
     evidence:
-      - ref: backend/app/services/app_task.py:_task
+      - ref: backend/app/services/app_task.py:148
         shows: Personal tasks also require key_allows(artifacts:view).
   - id: M-ATK-018
     principal: P-KEY-MEMBER-NARROW
@@ -1002,5 +1003,5 @@ entries:
     status: verified
     verified_by: agent:app_tasks-matrix-verifier-2
     evidence:
-      - ref: backend/app/services/app_task.py:_list
+      - ref: backend/app/services/app_task.py:335
         shows: include_personal follows key_allows(artifacts:view).

@@ -1,7 +1,7 @@
 meta:
   kind: bugs
   schema_version: 1
-  commit: 498b1a3423
+  commit: fc3c148c99
   scope: "One past authorization bug, found with the history searches H-01 to H-04"
 # Read README.md before adding an entry.
 entries:
@@ -159,7 +159,7 @@ entries:
       after filling the form.
     root_cause: ui_backend_mismatch
     preventable_by: M5
-    regression_test: null
+    regression_test:
     filled_by: agent:bugs-filler
     status: verified
     verified_by: agent:bugs-verifier
@@ -181,7 +181,7 @@ entries:
       shown or hidden by the wrong organization's role.
     root_cause: ui_backend_mismatch
     preventable_by: none
-    regression_test: null
+    regression_test:
     filled_by: agent:bugs-filler
     status: verified
     verified_by: agent:bugs-verifier
@@ -198,7 +198,7 @@ entries:
       administration.
     root_cause: other
     preventable_by: none
-    regression_test: null
+    regression_test:
     filled_by: agent:bugs-filler
     status: verified
     verified_by: agent:bugs-verifier
@@ -375,7 +375,7 @@ entries:
       refused by POST /approvals and /runs/{id}/resume. Fixed in 63f250b6b7 (#442).
     root_cause: ui_backend_mismatch
     preventable_by: M5
-    regression_test: null
+    regression_test:
     filled_by: agent:bugs-filler
     status: verified
     verified_by: agent:bugs-verifier
@@ -392,7 +392,7 @@ entries:
       platform then refused. Fixed by PR #1280, which splits the mail by the permission.
     root_cause: scattered_rule
     preventable_by: M5
-    regression_test: null
+    regression_test:
     filled_by: agent:bugs-filler
     status: verified
     verified_by: agent:bugs-verifier
@@ -604,7 +604,7 @@ entries:
       agent runs as them for up to 12 hours.
     root_cause: wrong_principal
     preventable_by: M2
-    regression_test: null
+    regression_test:
     filled_by: agent:bugs-filler
     status: verified
     verified_by: agent:bugs-verifier
@@ -621,7 +621,7 @@ entries:
       whichever colleague took the last step.
     root_cause: wrong_principal
     preventable_by: none
-    regression_test: null
+    regression_test:
     filled_by: agent:bugs-filler
     status: verified
     verified_by: agent:bugs-verifier
@@ -652,7 +652,7 @@ entries:
       toolset with no check on the runner, so the behaviour looks unchanged (F-501).
     root_cause: scattered_rule
     preventable_by: none
-    regression_test: null
+    regression_test:
     finding_ids: [F-501]
     filled_by: agent:bugs-filler
     status: verified
@@ -838,7 +838,7 @@ entries:
       which scoring units did re-check. Fixed by PR #3412.
     root_cause: scattered_rule
     preventable_by: none
-    regression_test: null
+    regression_test:
     filled_by: agent:bugs-filler
     status: verified
     verified_by: agent:bugs-verifier
@@ -881,7 +881,7 @@ entries:
       passages from collections they may not open.
     root_cause: other
     preventable_by: none
-    regression_test: null
+    regression_test:
     filled_by: agent:bugs-filler
     status: verified
     verified_by: agent:bugs-verifier
@@ -944,7 +944,7 @@ entries:
       probeable where the rest of the platform reports them as not found.
     root_cause: other
     preventable_by: none
-    regression_test: null
+    regression_test:
     filled_by: agent:bugs-filler
     status: verified
     verified_by: agent:bugs-verifier
@@ -972,7 +972,7 @@ entries:
       reasoning to viewers without runs:view. Fixed in PR #2172.
     root_cause: other
     preventable_by: none
-    regression_test: null
+    regression_test:
     filled_by: agent:bugs-filler
     status: verified
     verified_by: agent:bugs-verifier
@@ -990,7 +990,7 @@ entries:
       Fixed in PR #2172.
     root_cause: scattered_rule
     preventable_by: none
-    regression_test: null
+    regression_test:
     filled_by: agent:bugs-filler
     status: verified
     verified_by: agent:bugs-verifier
@@ -1030,7 +1030,7 @@ entries:
       Fixed by PR #3062.
     root_cause: scattered_rule
     preventable_by: M4
-    regression_test: null
+    regression_test:
     filled_by: agent:bugs-filler
     status: verified
     verified_by: agent:bugs-verifier
@@ -1258,7 +1258,7 @@ entries:
       source of an owner's personal base.
     root_cause: scattered_rule
     preventable_by: M4
-    regression_test: null
+    regression_test:
     filled_by: agent:bugs-filler
     status: verified
     verified_by: agent:bugs-verifier
@@ -1389,7 +1389,7 @@ entries:
       not found. Fixed by PR #3286.
     root_cause: ui_backend_mismatch
     preventable_by: M4
-    regression_test: null
+    regression_test:
     filled_by: agent:bugs-filler
     status: verified
     verified_by: agent:bugs-verifier
@@ -1405,7 +1405,7 @@ entries:
       including app-scoped bases, which publish refuses.
     root_cause: ui_backend_mismatch
     preventable_by: M4
-    regression_test: null
+    regression_test:
     filled_by: agent:bugs-filler
     status: verified
     verified_by: agent:bugs-verifier
@@ -1476,7 +1476,7 @@ entries:
       1be92ba439.
     root_cause: ui_backend_mismatch
     preventable_by: none
-    regression_test: null
+    regression_test:
     filled_by: agent:bugs-filler
     status: verified
     verified_by: agent:bugs-verifier
@@ -1515,7 +1515,7 @@ entries:
       sandbox test, nothing) was enough to choose the host that received it.
     root_cause: scattered_rule
     preventable_by: none
-    regression_test: null
+    regression_test:
     filled_by: agent:bugs-filler
     status: verified
     verified_by: agent:bugs-verifier
@@ -1570,7 +1570,7 @@ entries:
       while scoring checks datasets:run on the chosen dataset, which a grant widens.
     root_cause: ui_backend_mismatch
     preventable_by: M4
-    regression_test: null
+    regression_test:
     filled_by: agent:bugs-filler
     status: verified
     verified_by: agent:bugs-verifier
@@ -1586,7 +1586,7 @@ entries:
       reader; a Viewer without runs:view followed each link to a refusal.
     root_cause: ui_backend_mismatch
     preventable_by: none
-    regression_test: null
+    regression_test:
     filled_by: agent:bugs-filler
     status: verified
     verified_by: agent:bugs-verifier
@@ -1603,7 +1603,7 @@ entries:
       its default comparison.
     root_cause: ui_backend_mismatch
     preventable_by: M4
-    regression_test: null
+    regression_test:
     filled_by: agent:bugs-filler
     status: verified
     verified_by: agent:bugs-verifier
@@ -1619,7 +1619,7 @@ entries:
       could open a conversation; the route requires connections:manage. Fixed by PR #442.
     root_cause: ui_backend_mismatch
     preventable_by: none
-    regression_test: null
+    regression_test:
     filled_by: agent:bugs-filler
     status: verified
     verified_by: agent:bugs-verifier
@@ -1635,7 +1635,7 @@ entries:
       and got a 403 from POST /secrets after the key had been pasted.
     root_cause: ui_backend_mismatch
     preventable_by: none
-    regression_test: null
+    regression_test:
     filled_by: agent:bugs-filler
     status: verified
     verified_by: agent:bugs-verifier

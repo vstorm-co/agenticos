@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: 498b1a3423
+  commit: fc3c148c99
   scope: 'Widgets, public links and channels: publisher authority, a departed publisher becomes viewer, memory routing (#788)'
   prefix: CHN
   not_pinned:
@@ -199,6 +199,7 @@ entries:
     expected: allowed
     source:
       - plan §M0 characterization tests (widgets/channels)
+      - F-924
     pinned_as: current
     finding_ids:
       - F-924
@@ -208,7 +209,7 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_embed.py:list_for_agent
+      - ref: backend/app/services/agent_embed.py:174
         shows: get is called with perm=agents:view.
   - id: M-CHN-010
     principal: P-KEY-READONLY
@@ -255,7 +256,7 @@ entries:
     evidence:
       - ref: backend/app/services/agent_embed.py:197
         shows: AgentEmbedService.create fetches the agent through get with agents:publish.
-      - ref: backend/app/core/permissions.py:762
+      - ref: backend/app/services/authz/policies.py:15
         shows: An app admin's context holds every permission at ALL, whatever their role (viewer here).
       - ref: backend/app/services/agent_embed.py:213
         shows: The widget records the app admin as owner_user_id.
@@ -560,7 +561,7 @@ entries:
     status: verified
     verified_by: agent:channels_widgets-matrix-verifier
     evidence:
-      - ref: backend/app/services/agent_exposure.py:list_for_agent
+      - ref: backend/app/services/agent_exposure.py:235
         shows: get is called with perm=agents:view.
   - id: M-CHN-024
     principal: P-BUILDER
@@ -865,7 +866,7 @@ entries:
         shows: The viewer block holds no agents:run, so its role scope reaches no agent to run.
       - ref: backend/app/services/agent_registry.py:1350
         shows: A refusal by resolve_access is raised as NotFoundError (Agent not found).
-      - ref: backend/app/core/permissions.py:762
+      - ref: backend/app/services/authz/policies.py:15
         shows: The same person signed in to web chat holds every permission as an app admin.
   - id: M-CHN-036
     principal: P-MEMBER
@@ -1060,7 +1061,7 @@ entries:
     evidence:
       - ref: backend/app/services/channels/observation.py:84
         shows: "validate_configuration asks ctx.has(CHANNELS_MANAGE) on the request context."
-      - ref: backend/app/core/permissions.py:762
+      - ref: backend/app/services/authz/policies.py:15
         shows: "An app admin's context holds every permission, whatever the role (viewer here)."
       - ref: backend/app/services/agent_exposure.py:414
         shows: "AgentExposureService.update calls validate_configuration, then stores the result."
@@ -2214,10 +2215,11 @@ entries:
     test: backend/tests/integration/test_authz_matrix_channels_widgets.py::test_channels_widgets_matrix[M-CHN-099]
     note: "The deactivated twin of M-CHN-092: a removed member has no row, so only a deactivated account exercises the active check. F-103 fixed: the membership is read with get_active, which also covers others during a run."
     filled_by: agent:fix-now
-    status: draft
+    status: verified
     disagreements: []
     evidence:
       - ref: backend/app/services/chat_participants.py:37
         shows: "The membership is read with member_repo.get_active, which joins User.is_active."
       - ref: backend/app/services/chat_participants.py:41
         shows: "No active membership refuses the person with an AuthorizationError."
+    verified_by: agent:m6-inventory-repin

@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: 498b1a3423
+  commit: fc3c148c99
   scope: "Workflows: edit, run and cancel; the starter is checked again at every node (PrincipalRevokedError)"
   prefix: WF
 # Read README.md before adding a case.
@@ -712,6 +712,7 @@ entries:
     source:
       - CS-051
       - 'plan §5 [A] for_workflow_dispatch: the starter is re-checked every node'
+      - F-107
     pinned_as: current
     finding_ids:
       - F-107
@@ -729,7 +730,7 @@ entries:
         shows: Admission pins the starter as the run's execution principal.
       - ref: backend/app/services/workflow_execution/dispatcher.py:1075
         shows: begin_attempt rebuilds the principal's context through _principal_context before every step.
-      - ref: backend/app/services/authz/principals.py:for_workflow_dispatch
+      - ref: backend/app/services/authz/principals.py:349
         shows: Deferred dispatch rebuilds the starter without is_app_admin (F-107).
       - ref: backend/app/core/permissions.py:458
         shows: Viewer holds neither workflows:edit nor workflows:run on a private workflow.
@@ -752,7 +753,7 @@ entries:
         shows: update loads the workflow through _load with workflows:edit.
       - ref: backend/app/api/deps.py:1564
         shows: get_auth_context carries the user's is_app_admin flag.
-      - ref: backend/app/core/permissions.py:762
+      - ref: backend/app/services/authz/policies.py:15
         shows: An app admin context holds every permission at ALL.
   - id: M-WF-033
     principal: P-OTHER-ORG-OWNER
@@ -861,7 +862,7 @@ entries:
         shows: update loads the workflow through _load with workflows:edit.
       - ref: backend/app/services/api_key.py:169
         shows: The full-access preset holds every grantable permission the issuer has but personal consent and personal MCP use.
-      - ref: backend/app/core/permissions.py:766
+      - ref: backend/app/services/authz/policies.py:61
         shows: A key's permissions are the issuer's role narrowed to the key's scopes.
       - ref: backend/app/core/permissions.py:436
         shows: Member holds workflows:edit at OWN.
@@ -887,9 +888,9 @@ entries:
         shows: get loads the workflow through _load with workflows:view.
       - ref: backend/app/services/api_key.py:68
         shows: The read-only preset holds no workflows permission at all.
-      - ref: backend/app/core/permissions.py:766
+      - ref: backend/app/services/authz/policies.py:61
         shows: A key's permissions are the issuer's role narrowed to the key's scopes.
-      - ref: backend/app/core/permissions.py:777
+      - ref: backend/app/services/authz/policies.py:61
         shows: key_allows is false for a permission outside the key's scopes, so no grant widens a key.
       - ref: backend/app/services/workflow_registry.py:1796
         shows: _load raises NotFoundError (Workflow not found) when resolve_access refuses.
@@ -912,7 +913,7 @@ entries:
         shows: start authorizes the workflow with workflows:run through _authorize.
       - ref: backend/app/services/api_key.py:68
         shows: The read-only preset holds no workflows permission at all.
-      - ref: backend/app/core/permissions.py:766
+      - ref: backend/app/services/authz/policies.py:61
         shows: A key's permissions are the issuer's role narrowed to the key's scopes.
       - ref: backend/app/services/workflow_execution/facade.py:1493
         shows: _authorize raises NotFoundError (Workflow not found) when the workflow is out of reach.
@@ -1411,6 +1412,7 @@ entries:
     source:
       - CS-006
       - CS-051
+      - F-108
     pinned_as: current
     finding_ids:
       - F-108
@@ -1420,13 +1422,13 @@ entries:
     status: verified
     verified_by: agent:m0-gaps-verifier
     evidence:
-      - ref: backend/app/services/api_key.py:_caller
+      - ref: backend/app/services/api_key.py:522
         shows: "started_earlier rebuilds drop deployment:admin bypass (F-108)."
       - ref: backend/app/services/workflow_execution/facade.py:770
         shows: "Admission records the key the run was started with."
       - ref: backend/app/services/workflow_execution/dispatcher.py:1075
         shows: "begin_attempt rebuilds the principal's context through _principal_context before every step."
-      - ref: backend/app/services/authz/principals.py:for_workflow_dispatch
+      - ref: backend/app/services/authz/principals.py:349
         shows: "A key-started run takes context_for_key and forces is_app_admin False on dispatch."
       - ref: backend/app/core/permissions.py:458
         shows: "Viewer alone lacks workflows:run on the private workflow."
@@ -1443,7 +1445,7 @@ entries:
     test: backend/tests/integration/test_authz_matrix_workflows.py::test_workflows_matrix[M-WF-065]
     note: 'Existing test: backend/tests/integration/test_workflow_run_dispatch.py::TestPrincipalRecheckedAtEveryDispatch::test_a_revoked_principal_stops_the_next_node[deactivated]. Deactivation keeps the membership row, so this is a different path from M-WF-029, where the row is gone.'
     filled_by: agent:workflows-deactivated-filler
-    status: draft
+    status: verified
     evidence:
       - ref: backend/app/services/workflow_execution/facade.py:769
         shows: Admission pins the starter as the run's execution principal.
@@ -1455,3 +1457,4 @@ entries:
         shows: The membership is read through get_active, which joins the account and requires it to be active (backend/app/repositories/member.py:94).
       - ref: backend/app/services/workflow_execution/dispatcher.py:1087
         shows: A refused dispatch fails the run with the refusal's code (PRINCIPAL_REVOKED).
+    verified_by: agent:m6-inventory-repin

@@ -1,7 +1,7 @@
 meta:
   kind: rules
   schema_version: 1
-  commit: 498b1a3423
+  commit: fc3c148c99
   scope: "One authorization rule outside the default max(scope, grant) of resolve_access"
 # Read README.md before adding an entry.
 entries:
@@ -9,9 +9,9 @@ entries:
     name: MemoryService.for_person
     location:
       file: backend/app/services/memory/facade.py
-      line: 292
+      line: 269
       symbol: MemoryService.for_person
-      anchor: "if not ctx.is_app_admin:"
+      anchor: "async def for_person("
     area: proactive
     kind: app_admin_check
     resource: memory_note
@@ -42,9 +42,9 @@ entries:
     name: MemoryService.forget_person
     location:
       file: backend/app/services/memory/facade.py
-      line: 493
+      line: 485
       symbol: MemoryService.forget_person
-      anchor: "if ctx.user_id != user_id and not ctx.has(Perm.MEMBERS_MANAGE):"
+      anchor: "async def forget_person(self, ctx: AuthContext, user_id: UUID) -> MemoryErasureResult:"
     area: proactive
     kind: composite
     resource: memory_note
@@ -69,9 +69,9 @@ entries:
     evidence:
       - ref: "backend/app/services/memory/facade.py:493"
         shows: "Self (ctx.user_id == user_id) passes unconditionally; otherwise ctx.has(MEMBERS_MANAGE) is required."
-      - ref: "backend/app/core/permissions.py:819"
+      - ref: "backend/app/services/authz/policies.py:35"
         shows: "has() is true at any scope, and permissions are filtered by key_scopes (line 751), so the other-person branch respects the key's scopes."
-      - ref: "backend/app/core/permissions.py:790"
+      - ref: "backend/app/services/authz/policies.py:15"
         shows: "An app admin context holds every permission, including members:manage."
       - ref: "backend/app/api/routes/v1/memory.py:180"
         shows: "DELETE /memory/person/{user_id} takes Auth, which can be a key-built context, and has no require(...) gate."
@@ -79,9 +79,9 @@ entries:
     name: _may_write_wide
     location:
       file: backend/app/services/memory/_runtime.py
-      line: 174
+      line: 148
       symbol: _may_write_wide
-      anchor: "if member.scope_for(Perm.CONTEXT_EDIT) != Scope.ALL:"
+      anchor: "async def _may_write_wide("
     area: proactive
     kind: composite
     resource: memory_claim
@@ -263,9 +263,9 @@ entries:
     name: live_browse.access_for
     location:
       file: backend/app/services/live_browse.py
-      line: 438
+      line: 373
       symbol: access_for
-      anchor: "if not (own or edits or ctx.has(Perm.RUNS_VIEW)):"
+      anchor: "async def access_for(meta: BrowseMeta, auth_token: str, *, recheck: bool = False) -> _Access | None:"
     area: sandbox
     kind: composite
     resource: live_browse
@@ -317,9 +317,9 @@ entries:
     name: authorize_app_action
     location:
       file: backend/app/services/mcp_app_approval.py
-      line: 139
+      line: 59
       symbol: authorize_app_action
-      anchor: "if decider is None or not decider.has(Perm.APPROVALS_DECIDE):"
+      anchor: "async def authorize_app_action("
     area: sandbox
     kind: composite
     resource: mcp_app_approval
@@ -370,9 +370,9 @@ entries:
     name: McpConnectionService.oauth_callback (account consent)
     location:
       file: backend/app/services/mcp_connection.py
-      line: 3322
+      line: 3280
       symbol: McpConnectionService.oauth_callback
-      anchor: or not authority.has(Perm.MCP_MANAGE)
+      anchor: async def oauth_callback(
     area: sandbox
     kind: composite
     resource: mcp_connection
@@ -434,9 +434,9 @@ entries:
     name: mcp_listing._connected
     location:
       file: backend/app/services/mcp_listing.py
-      line: 172
+      line: 155
       symbol: _connected
-      anchor: "if organization_only or ctx.has(Perm.MCP_MANAGE):"
+      anchor: "async def _connected("
     area: sandbox
     kind: composite
     resource: mcp_connection
@@ -475,9 +475,9 @@ entries:
     name: SandboxWorkspaceService._sees_every_workspace
     location:
       file: backend/app/services/sandbox_workspace.py
-      line: 2328
+      line: 2321
       symbol: SandboxWorkspaceService._sees_every_workspace
-      anchor: "return ctx.has(Perm.CONNECTIONS_MANAGE)"
+      anchor: "def _sees_every_workspace(ctx: AuthContext) -> bool:"
     area: sandbox
     kind: perm_check
     resource: agent_workspace
@@ -514,7 +514,7 @@ entries:
     name: settings_for (personal browser authentication)
     location:
       file: backend/app/services/conversation_environment_policy.py
-      line: 300
+      line: 294
       symbol: settings_for
       anchor: "if current_impersonator() is not None or run_impersonated():"
     area: sandbox
@@ -588,9 +588,9 @@ entries:
     name: WorkflowRegistryService.create
     location:
       file: backend/app/services/workflow_registry.py
-      line: 475
+      line: 465
       symbol: WorkflowRegistryService.create
-      anchor: "if not ctx.has(Perm.WORKFLOWS_CREATE):"
+      anchor: "async def create(self, ctx: AuthContext, data: WorkflowCreate) -> WorkflowRead:"
     area: workflows
     kind: perm_check
     resource: workflow
@@ -625,9 +625,9 @@ entries:
     name: WorkflowRegistryService.prepare
     location:
       file: backend/app/services/workflow_registry.py
-      line: 532
+      line: 529
       symbol: WorkflowRegistryService.prepare
-      anchor: "if not ctx.has(Perm.WORKFLOWS_EDIT):"
+      anchor: "async def prepare("
     area: workflows
     kind: perm_check
     resource: workflow
@@ -659,9 +659,9 @@ entries:
     name: WorkflowExecutionService.node_runs (decider name)
     location:
       file: backend/app/services/workflow_execution/facade.py
-      line: 1417
+      line: 1359
       symbol: WorkflowExecutionService.node_runs
-      anchor: "if ctx.has(Perm.MEMBERS_VIEW)"
+      anchor: "async def node_runs("
     area: workflows
     kind: perm_check
     resource: workflow_step_decision
@@ -692,9 +692,9 @@ entries:
     name: WorkflowExposureService._guard_shared_mailbox
     location:
       file: backend/app/services/workflow_exposure.py
-      line: 622
+      line: 609
       symbol: WorkflowExposureService._guard_shared_mailbox
-      anchor: "if not mailbox or ctx.has(Perm.MCP_MANAGE):"
+      anchor: "def _guard_shared_mailbox(ctx: AuthContext, version: WorkflowVersion, node_id: UUID) -> None:"
     area: workflows
     kind: perm_check
     resource: workflow_exposure
@@ -730,9 +730,9 @@ entries:
     name: _usable_bot (workflow channel bot)
     location:
       file: backend/app/workflows/nodes/_channels.py
-      line: 91
+      line: 88
       symbol: _usable_bot
-      anchor: "if not auth.has(Perm.CHANNELS_MANAGE):"
+      anchor: "async def _usable_bot("
     area: workflows
     kind: perm_check
     resource: channel_bot
@@ -768,9 +768,9 @@ entries:
     name: table_create.check_resources
     location:
       file: backend/app/workflows/nodes/table_create/_handler.py
-      line: 53
+      line: 51
       symbol: check_resources
-      anchor: "if isinstance(config, TableCreateConfig) and not ctx.has(Perm.TABLES_CREATE):"
+      anchor: "async def check_resources("
     area: workflows
     kind: perm_check
     resource: table
@@ -802,9 +802,9 @@ entries:
     name: task_access.scope_allows
     location:
       file: backend/app/services/task_access.py
-      line: 21
+      line: 14
       symbol: scope_allows
-      anchor: "return scope_id == ctx.user_id and ctx.has(Perm.TABLES_EDIT if edit else Perm.TABLES_VIEW)"
+      anchor: "async def scope_allows("
     area: routines
     kind: composite
     resource: task_board
@@ -833,7 +833,7 @@ entries:
     status: verified
     verified_by: agent:routines-verifier
     evidence:
-      - ref: "backend/app/core/permissions.py:790"
+      - ref: "backend/app/services/authz/policies.py:15"
         shows: "An app admin holds every permission at ALL."
       - ref: "backend/app/services/task_access.py:16"
         shows: "Subject-less contexts and publisher fallbacks are refused before any scope is considered."
@@ -863,9 +863,9 @@ entries:
     name: task_access.board_manages
     location:
       file: backend/app/services/task_access.py
-      line: 101
+      line: 94
       symbol: board_manages
-      anchor: "if ctx.scope_for(Perm.TABLES_EDIT) is Scope.ALL or board.scope_kind == \"private\":"
+      anchor: "async def board_manages(db: AsyncSession, ctx: AuthContext, board: TaskBoard) -> bool:"
     area: routines
     kind: composite
     resource: task_board
@@ -893,7 +893,7 @@ entries:
     status: verified
     verified_by: agent:routines-verifier
     evidence:
-      - ref: "backend/app/core/permissions.py:790"
+      - ref: "backend/app/services/authz/policies.py:15"
         shows: "An app admin holds every permission at ALL."
       - ref: "backend/app/services/task_access.py:99"
         shows: "Board edit access through board_allows/scope_allows is required first."
@@ -918,9 +918,9 @@ entries:
     name: _guard_shared_mailbox
     location:
       file: backend/app/services/agent_trigger.py
-      line: 463
+      line: 425
       symbol: _guard_shared_mailbox
-      anchor: "if not ctx.has(Perm.MCP_MANAGE):"
+      anchor: "def _guard_shared_mailbox("
     area: routines
     kind: perm_check
     resource: agent_trigger
@@ -943,9 +943,9 @@ entries:
     status: verified
     verified_by: agent:routines-verifier
     evidence:
-      - ref: "backend/app/core/permissions.py:790"
+      - ref: "backend/app/services/authz/policies.py:15"
         shows: "An app admin holds every permission at ALL."
-      - ref: "backend/app/core/permissions.py:795"
+      - ref: "backend/app/services/authz/policies.py:15"
         shows: "A key context drops every permission the key was not issued for."
       - ref: "backend/app/services/agent_trigger.py:452"
         shows: "A changed SharePoint site without mcp:manage raises AuthorizationError."
@@ -971,9 +971,9 @@ entries:
     name: _acts_as_themselves
     location:
       file: backend/app/services/agent_trigger.py
-      line: 380
+      line: 369
       symbol: _acts_as_themselves
-      anchor: and ctx.acts_in_person
+      anchor: 'def _acts_as_themselves(ctx: AuthContext, person: UUID | None) -> bool:'
     area: routines
     kind: composite
     resource: agent_trigger
@@ -1022,9 +1022,9 @@ entries:
     name: RoutineAccessService._human
     location:
       file: backend/app/services/routine_access.py
-      line: 382
+      line: 378
       symbol: RoutineAccessService._human
-      anchor: or not ctx.acts_in_person
+      anchor: 'def _human(ctx: AuthContext, trigger: AgentTrigger) -> None:'
     area: routines
     kind: composite
     resource: agent_trigger
@@ -1071,9 +1071,9 @@ entries:
     name: allow_blocked (console-only standing consent)
     location:
       file: backend/app/services/routine_access.py
-      line: 352
+      line: 345
       symbol: allow_blocked
-      anchor: 'if not ctx.has(Perm.APPROVALS_DECIDE):'
+      anchor: 'async def allow_blocked(db: AsyncSession, ctx: AuthContext) -> AllowBlockedReason | None:'
     area: routines
     kind: composite
     resource: agent_trigger
@@ -1107,7 +1107,7 @@ entries:
         shows: Without the organization setting the answer is "organization".
       - ref: backend/app/services/routine_access.py:634
         shows: replace raises AuthorizationError when an allow is chosen while allow_blocked says no.
-      - ref: backend/app/core/permissions.py:790
+      - ref: backend/app/services/authz/policies.py:15
         shows: An app admin context holds every permission, so the permission check passes for an app admin of any role.
     forbid_condition: 'The caller is not in a signed-in session of their own (in_console: an API key of any kind, a routine or fired-as-creator context, a publisher fallback or an impersonation): refused whatever role, approvals:decide or app-admin flag.'
     disagreements:
@@ -1123,7 +1123,7 @@ entries:
     name: allow_holds (creator may still allow, at call time)
     location:
       file: backend/app/services/routine_access.py
-      line: 366
+      line: 368
       symbol: allow_holds
       anchor: return await allow_blocked(db, ctx) is None
     area: routines
@@ -1171,9 +1171,9 @@ entries:
     name: RoutineFindingService.publish task projection
     location:
       file: backend/app/services/routine_delivery.py
-      line: 256
+      line: 140
       symbol: RoutineFindingService.publish
-      anchor: "if owner is not None and owner.has(Perm.TABLES_CREATE):"
+      anchor: "async def publish("
     area: routines
     kind: perm_check
     resource: task
@@ -1215,9 +1215,9 @@ entries:
     name: TableOperations.create_table
     location:
       file: backend/app/services/virtual_tables/tables.py
-      line: 112
+      line: 95
       symbol: TableOperations.create_table
-      anchor: "if not ctx.has(Perm.TABLES_CREATE):"
+      anchor: "async def create_table("
     area: routines
     kind: perm_check
     resource: table
@@ -1259,9 +1259,9 @@ entries:
     name: table_views._may_manage
     location:
       file: backend/app/services/virtual_tables/table_views.py
-      line: 131
+      line: 130
       symbol: _may_manage
-      anchor: "return view.owner_user_id == ctx.subject_id or ctx.scope_for(Perm.TABLES_EDIT) is Scope.ALL"
+      anchor: "def _may_manage(ctx: AuthContext, view: TableView) -> bool:"
     area: routines
     kind: composite
     resource: table_view
@@ -1290,7 +1290,7 @@ entries:
     name: TableViewOperations._visible_to
     location:
       file: backend/app/services/virtual_tables/table_views.py
-      line: 523
+      line: 527
       symbol: TableViewOperations._visible_to
       anchor: "return view.visibility == \"shared\" or view.owner_user_id == ctx.subject_id"
     area: routines
@@ -1324,9 +1324,9 @@ entries:
     name: WatchService._require_personal_consent
     location:
       file: backend/app/services/watches.py
-      line: 207
+      line: 200
       symbol: WatchService._require_personal_consent
-      anchor: "if not ctx.acts_in_person or current_impersonator() is not None:"
+      anchor: "def _require_personal_consent(ctx: AuthContext) -> None:"
     area: routines
     kind: auth_fact_check
     resource: watch
@@ -1360,9 +1360,9 @@ entries:
     name: RoutineSourceService._human
     location:
       file: backend/app/services/routine_sources.py
-      line: 428
+      line: 424
       symbol: RoutineSourceService._human
-      anchor: or not ctx.acts_in_person
+      anchor: 'def _human(ctx: AuthContext, trigger: AgentTrigger) -> None:'
     area: routines
     kind: composite
     resource: agent_trigger
@@ -1401,9 +1401,9 @@ entries:
     name: "ChannelBotService._refuse_unless_mappings_removable"
     location:
       file: backend/app/services/channel_bot.py
-      line: 1559
+      line: 1550
       symbol: ChannelBotService._refuse_unless_mappings_removable
-      anchor: "if not ctx.has(Perm.MEMBERS_MANAGE) or ("
+      anchor: "async def _refuse_unless_mappings_removable(self, bot: ChannelBot, ctx: AuthContext) -> None:"
     area: channels_voice
     kind: composite
     resource: channel_bot
@@ -1453,9 +1453,9 @@ entries:
     name: "channels.continuation._refusal"
     location:
       file: backend/app/services/channels/continuation.py
-      line: 181
+      line: 171
       symbol: _refusal
-      anchor: "if not decider.has(Perm.APPROVALS_DECIDE) and not await past_own_platform_call("
+      anchor: "async def _refusal("
     area: channels_voice
     kind: composite
     resource: agent_run
@@ -1496,9 +1496,9 @@ entries:
     name: "channels.observation.validate_configuration"
     location:
       file: backend/app/services/channels/observation.py
-      line: 84
+      line: 78
       symbol: validate_configuration
-      anchor: "if ctx.user_id is None or ctx.key_scopes is not None or not ctx.has(Perm.CHANNELS_MANAGE):"
+      anchor: "async def validate_configuration("
     area: channels_voice
     kind: composite
     resource: agent_exposure
@@ -1530,15 +1530,15 @@ entries:
         shows: "The caller is stored as the observation's execution account."
       - ref: "backend/app/services/agent_exposure.py:487"
         shows: "The exposure route itself requires only agents:publish on the agent."
-      - ref: "backend/app/core/permissions.py:790"
+      - ref: "backend/app/services/authz/policies.py:15"
         shows: "An app admin context holds every permission at scope ALL."
   - id: R-035
     name: "channels.observation._authority"
     location:
       file: backend/app/services/channels/observation.py
-      line: 244
+      line: 203
       symbol: _authority
-      anchor: "if not ctx.has(Perm.CHANNELS_MANAGE):"
+      anchor: "async def _authority("
     area: channels_voice
     kind: composite
     resource: agent_exposure
@@ -1576,9 +1576,9 @@ entries:
     name: "ChannelPrompts._may_decide"
     location:
       file: backend/app/services/channels/prompts.py
-      line: 980
+      line: 978
       symbol: ChannelPrompts._may_decide
-      anchor: "if ctx.has(Perm.APPROVALS_DECIDE):"
+      anchor: "async def _may_decide(self, ctx: AuthContext, approval_id: UUID, run_id: UUID) -> bool:"
     area: channels_voice
     kind: composite
     resource: approval
@@ -1608,7 +1608,7 @@ entries:
     name: "NotificationCenterService inbox (app admin spans organizations)"
     location:
       file: backend/app/services/notification_center.py
-      line: 977
+      line: 991
       symbol: NotificationCenterService.list_inbox
       anchor: "is_app_admin=ctx.is_app_admin,"
     area: channels_voice
@@ -1643,9 +1643,9 @@ entries:
     name: "NotificationCenterService.gate_for (DEGRADE)"
     location:
       file: backend/app/services/notification_center.py
-      line: 1498
+      line: 1463
       symbol: NotificationCenterService.gate_for
-      anchor: "if ctx.has(Perm.APPROVALS_DECIDE) or await self.answers_own_call(ctx, notification):"
+      anchor: "async def gate_for("
     area: channels_voice
     kind: composite
     resource: notification
@@ -1676,9 +1676,9 @@ entries:
     name: "NotificationCenterService.gate_for (ORG_ADMIN_OR_APP_ADMIN)"
     location:
       file: backend/app/services/notification_center.py
-      line: 1510
+      line: 1463
       symbol: NotificationCenterService.gate_for
-      anchor: "return _Gate(visible=ctx.is_app_admin or ctx.role in _ESCALATION_ROLES)"
+      anchor: "async def gate_for("
     area: channels_voice
     kind: composite
     resource: notification
@@ -1711,9 +1711,9 @@ entries:
     name: "NotificationCenterService.gate_for (APP_ADMIN)"
     location:
       file: backend/app/services/notification_center.py
-      line: 1512
+      line: 1463
       symbol: NotificationCenterService.gate_for
-      anchor: "return _Gate(visible=ctx.is_app_admin)"
+      anchor: "async def gate_for("
     area: channels_voice
     kind: app_admin_check
     resource: notification
@@ -1738,9 +1738,9 @@ entries:
     name: "NotificationCenterService.gate_for (RUNS_VIEW)"
     location:
       file: backend/app/services/notification_center.py
-      line: 1514
+      line: 1463
       symbol: NotificationCenterService.gate_for
-      anchor: "return _Gate(visible=ctx.has(Perm.RUNS_VIEW))"
+      anchor: "async def gate_for("
     area: channels_voice
     kind: perm_check
     resource: notification
@@ -1765,9 +1765,9 @@ entries:
     name: "NotificationCenterService._collections_visible"
     location:
       file: backend/app/services/notification_center.py
-      line: 1536
+      line: 1549
       symbol: NotificationCenterService._collections_visible
-      anchor: "if ctx.is_app_admin:"
+      anchor: "def _collections_visible("
     area: channels_voice
     kind: composite
     resource: notification
@@ -1800,9 +1800,9 @@ entries:
     name: "NotificationCenterService._workflow_visible"
     location:
       file: backend/app/services/notification_center.py
-      line: 1614
+      line: 1629
       symbol: NotificationCenterService._workflow_visible
-      anchor: "if ctx.is_app_admin:"
+      anchor: "def _workflow_visible(ctx: AuthContext, notification: Notification, cache: _GateCache) -> bool:"
     area: channels_voice
     kind: composite
     resource: notification
@@ -1971,7 +1971,7 @@ entries:
     name: "PhoneCallService.create"
     location:
       file: backend/app/services/telephony/calls.py
-      line: 36
+      line: 37
       symbol: PhoneCallService.create
       anchor: "or current_impersonator() is not None"
     area: channels_voice
@@ -2009,9 +2009,9 @@ entries:
     name: "PhoneCallService.readable"
     location:
       file: backend/app/services/telephony/calls.py
-      line: 306
+      line: 305
       symbol: PhoneCallService.readable
-      anchor: "if row is None or (row.user_id != ctx.user_id and not ctx.has(Perm.CHANNELS_MANAGE)):"
+      anchor: "async def readable(self, ctx: AuthContext, call_id: UUID, *, lock: bool = False) -> PhoneCall:"
     area: channels_voice
     kind: composite
     resource: phone_call
@@ -2042,7 +2042,7 @@ entries:
     name: "PhoneCallService.controllable"
     location:
       file: backend/app/services/telephony/calls.py
-      line: 318
+      line: 37
       symbol: PhoneCallService.controllable
       anchor: "or current_impersonator() is not None"
     area: channels_voice
@@ -2131,9 +2131,9 @@ entries:
     name: "PhonePolicyService.settings (operator choices)"
     location:
       file: backend/app/services/telephony/policy.py
-      line: 364
+      line: 328
       symbol: PhonePolicyService.settings
-      anchor: "if ctx.has(Perm.CHANNELS_MANAGE):"
+      anchor: "async def settings(self, ctx: AuthContext) -> PhoneSettingsRead:"
     area: channels_voice
     kind: perm_check
     resource: phone_settings
@@ -2161,9 +2161,9 @@ entries:
     name: "voice call approval decider"
     location:
       file: backend/app/services/voice/starter.py
-      line: 206
+      line: 141
       symbol: VoiceCallStarter._start
-      anchor: "decider=ctx if (not caller.anonymous and ctx.has(Perm.APPROVALS_DECIDE)) else None,"
+      anchor: "async def _start(self, caller: VoiceCaller, frame: StartFrame) -> StartedCall:"
     area: channels_voice
     kind: composite
     resource: approval
@@ -2242,9 +2242,9 @@ entries:
     name: "knowledge_base.get_accessible"
     location:
       file: backend/app/repositories/knowledge_base.py
-      line: 128
+      line: 82
       symbol: get_accessible
-      anchor: "(KnowledgeBase.scope == KBScope.PERSONAL.value) & (KnowledgeBase.owner_user_id == user_id),"
+      anchor: "async def get_accessible("
     area: data_layer
     kind: composite
     resource: "collection"
@@ -2395,9 +2395,9 @@ entries:
     name: platform_skill_write_allowed
     location:
       file: backend/app/services/access.py
-      line: 159
+      line: 157
       symbol: platform_skill_write_allowed
-      anchor: "return not protected or ctx.scope_for(Perm.AGENTS_EDIT) is Scope.ALL"
+      anchor: "def platform_skill_write_allowed(ctx: AuthContext, name: str) -> bool:"
     area: request
     kind: resolve_access_branch
     resource: skill
@@ -2432,7 +2432,7 @@ entries:
     name: get_auth_context (organization entry)
     location:
       file: backend/app/services/authz/principals.py
-      line: 53
+      line: 61
       symbol: PrincipalService.from_request
       anchor: "if membership is None and not user.is_app_admin:"
     area: request
@@ -2467,9 +2467,9 @@ entries:
     name: list_members (MFA columns)
     location:
       file: backend/app/api/routes/v1/members.py
-      line: 48
+      line: 36
       symbol: list_members
-      anchor: "include_mfa=ctx.key_scopes is None and ctx.has(Perm.ORG_SETTINGS),"
+      anchor: "async def list_members("
     area: request
     kind: composite
     resource: membership
@@ -2505,9 +2505,9 @@ entries:
     name: list_provider_models (custom endpoint)
     location:
       file: backend/app/api/routes/v1/model_providers.py
-      line: 512
+      line: 418
       symbol: list_provider_models
-      anchor: "if not ctx.has(Perm.CONNECTIONS_MANAGE):"
+      anchor: "async def list_provider_models("
     area: request
     kind: perm_check
     resource: model_provider
@@ -2534,9 +2534,9 @@ entries:
     name: GroupService._require_member_manager
     location:
       file: backend/app/services/group.py
-      line: 117
+      line: 104
       symbol: GroupService._require_member_manager
-      anchor: "if ctx.has(Perm.MEMBERS_MANAGE):"
+      anchor: "async def _require_member_manager("
     area: request
     kind: composite
     resource: group
@@ -2585,7 +2585,7 @@ entries:
     name: GroupService.delete (mapping guard)
     location:
       file: backend/app/services/group.py
-      line: 0
+      line: 262
       symbol: GroupService.delete
       anchor: "await self._require_manage(ctx)"
     area: request
@@ -2637,9 +2637,9 @@ entries:
     name: leads_group (department spend and quality)
     location:
       file: backend/app/services/group_spend.py
-      line: 66
+      line: 56
       symbol: GroupSpendService.export
-      anchor: "if not ctx.has(Perm.RUNS_VIEW) and not await leads_group(self.db, ctx, group_id):"
+      anchor: "async def export(self, ctx: AuthContext, group_id: UUID) -> ExportResult:"
     area: request
     kind: composite
     resource: group
@@ -2672,9 +2672,9 @@ entries:
     name: OrganizationSecretService custom-priced key rotation
     location:
       file: backend/app/services/organization_secret.py
-      line: 450
+      line: 369
       symbol: OrganizationSecretService.update
-      anchor: "if not ctx.has(Perm.BUDGETS_MANAGE):"
+      anchor: "async def update("
     area: request
     kind: composite
     resource: secret
@@ -2704,9 +2704,9 @@ entries:
     name: ApiKeyService.create (personal MCP delegation)
     location:
       file: backend/app/services/api_key.py
-      line: 187
+      line: 230
       symbol: ApiKeyService.create
-      anchor: "if Perm.MCP_PERSONAL_USE in data.scopes and current_impersonator() is not None:"
+      anchor: "async def create(self, ctx: AuthContext, data: ApiKeyCreate) -> ApiKeyCreated:"
     area: request
     kind: auth_fact_check
     resource: api_key
@@ -2740,7 +2740,7 @@ entries:
     name: ApiKeyService.issue_for_run (private chat hint)
     location:
       file: backend/app/services/api_key.py
-      line: 337
+      line: 390
       symbol: ApiKeyService.issue_for_run
       anchor: "and current_impersonator() is None"
     area: request
@@ -2780,9 +2780,9 @@ entries:
     name: ApiKeyService.list_keys
     location:
       file: backend/app/services/api_key.py
-      line: 346
+      line: 397
       symbol: ApiKeyService.list_keys
-      anchor: "mine_only = None if ctx.has(Perm.API_KEYS_MANAGE) else ctx.subject_id"
+      anchor: "async def list_keys(self, ctx: AuthContext) -> ApiKeyList:"
     area: request
     kind: composite
     resource: api_key
@@ -2810,9 +2810,9 @@ entries:
     name: ApiKeyService.revoke
     location:
       file: backend/app/services/api_key.py
-      line: 363
+      line: 415
       symbol: ApiKeyService.revoke
-      anchor: "if key is None or (key.user_id != ctx.subject_id and not ctx.has(Perm.API_KEYS_MANAGE)):"
+      anchor: "async def revoke(self, ctx: AuthContext, key_id: UUID) -> ApiKeyRead:"
     area: request
     kind: composite
     resource: api_key
@@ -2838,9 +2838,9 @@ entries:
     name: ApiKeyService._caller (deployment admin on a key)
     location:
       file: backend/app/services/authz/principals.py
-      line: 85
+      line: 94
       symbol: PrincipalService.for_api_key
-      anchor: "app_admin=bool(issuer.is_app_admin and deployment_admin_granted),"
+      anchor: "def for_api_key("
     area: request
     kind: composite
     resource: deployment
@@ -2910,9 +2910,9 @@ entries:
     name: require_deployment_mcp_scope
     location:
       file: backend/app/api/deps.py
-      line: 2248
+      line: 2239
       symbol: require_deployment_mcp_scope
-      anchor: "if caller is not None and (caller.surface != \"mcp\" or not caller.context.is_app_admin):"
+      anchor: "async def require_deployment_mcp_scope(request: Request, user: CurrentUser) -> None:"
     area: request
     kind: composite
     resource: deployment
@@ -2952,7 +2952,7 @@ entries:
     name: OrganizationService.update (public_live_data under impersonation)
     location:
       file: backend/app/services/organization.py
-      line: 626
+      line: 666
       symbol: OrganizationService.update
       anchor: "and current_impersonator() is not None"
     area: request
@@ -3001,7 +3001,7 @@ entries:
     name: OrganizationService.update (MFA policy editor)
     location:
       file: backend/app/services/organization.py
-      line: 637
+      line: 677
       symbol: OrganizationService.update
       anchor: "mfa_verified and key_scopes is None and current_impersonator() is None"
     area: request
@@ -3093,9 +3093,9 @@ entries:
     name: platform_describers._accept_improvement
     location:
       file: backend/app/agents/platform_describers.py
-      line: 54
+      line: 48
       symbol: _accept_improvement
-      anchor: "if not ctx.has(Perm.RUNS_VIEW):"
+      anchor: "async def _accept_improvement("
     area: agents
     kind: perm_check
     resource: improvement_run
@@ -3128,9 +3128,9 @@ entries:
     name: system agent and assistant change needs org:settings
     location:
       file: backend/app/services/agent_registry.py
-      line: 1490
+      line: 1459
       symbol: AgentRegistryService.get
-      anchor: "if perm not in _READ_PERMS and not ctx.has(Perm.ORG_SETTINGS):"
+      anchor: "async def get("
     area: agents
     kind: composite
     resource: agent
@@ -3168,9 +3168,9 @@ entries:
     name: AgentRegistryService.clone
     location:
       file: backend/app/services/agent_registry.py
-      line: 2385
+      line: 2386
       symbol: AgentRegistryService.clone
-      anchor: "if not ctx.has(Perm.AGENTS_EDIT):"
+      anchor: "async def clone(self, ctx: AuthContext, agent_id: UUID, *, name: str | None = None) -> Agent:"
     area: agents
     kind: perm_check
     resource: agent
@@ -3199,9 +3199,9 @@ entries:
     name: AgentRegistryService.ceiling
     location:
       file: backend/app/services/agent_registry.py
-      line: 5338
+      line: 5341
       symbol: AgentRegistryService.ceiling
-      anchor: "sees_every_agent = ctx.scope_for(Perm.AGENTS_VIEW) is Scope.ALL"
+      anchor: "async def ceiling(self, ctx: AuthContext) -> AgentCeiling:"
     area: agents
     kind: scope_check
     resource: agent
@@ -3228,9 +3228,9 @@ entries:
     name: AgentRegistryService.withdraw_creator_consent
     location:
       file: backend/app/services/agent_registry.py
-      line: 4624
+      line: 4619
       symbol: AgentRegistryService.withdraw_creator_consent
-      anchor: "in_person = ctx.acts_in_person and current_impersonator() is None"
+      anchor: "async def withdraw_creator_consent("
     area: agents
     kind: auth_fact_check
     resource: agent_trigger
@@ -3279,7 +3279,7 @@ entries:
     name: _catalog_delegate_access
     location:
       file: backend/app/services/agent_runner.py
-      line: 3679
+      line: 3682
       symbol: _catalog_delegate_access.check
       anchor: 'if current.role != ctx.role or (ctx.is_app_admin and not current.is_app_admin):'
     area: agents
@@ -3335,9 +3335,9 @@ entries:
     name: _key_may_continue (answer a run's question)
     location:
       file: backend/app/services/agent_runner.py
-      line: 4058
+      line: 4055
       symbol: _key_may_continue
-      anchor: "return ctx.api_key_id is None or (ctx.has(Perm.AGENTS_RUN) and not started_by_a_person(run))"
+      anchor: "def _key_may_continue(ctx: AuthContext, run: AgentRun) -> bool:"
     area: agents
     kind: composite
     resource: agent_run
@@ -3372,9 +3372,9 @@ entries:
     name: AgentRunnerService._allowed_approval_mode
     location:
       file: backend/app/services/agent_runner.py
-      line: 4754
+      line: 4725
       symbol: AgentRunnerService._allowed_approval_mode
-      anchor: "if not ctx.has(Perm.APPROVALS_DECIDE):"
+      anchor: "async def _allowed_approval_mode("
     area: agents
     kind: composite
     resource: agent_run
@@ -3411,9 +3411,9 @@ entries:
     name: AgentRunnerService.parked_calls (for_decision)
     location:
       file: backend/app/services/agent_runner.py
-      line: 8981
+      line: 8963
       symbol: AgentRunnerService.parked_calls
-      anchor: "and not ctx.has(Perm.APPROVALS_DECIDE)"
+      anchor: "async def parked_calls("
     area: agents
     kind: composite
     resource: agent_run
@@ -3442,9 +3442,9 @@ entries:
     name: AgentRunnerService.cancel_parked
     location:
       file: backend/app/services/agent_runner.py
-      line: 9574
+      line: 9567
       symbol: AgentRunnerService.cancel_parked
-      anchor: "decider = ctx.has(Perm.APPROVALS_DECIDE) and run.status in ("
+      anchor: "async def cancel_parked(self, ctx: AuthContext, run_id: UUID) -> str | None:"
     area: agents
     kind: composite
     resource: agent_run
@@ -3485,9 +3485,9 @@ entries:
     name: run review reads (transcript, attachment, manifest)
     location:
       file: backend/app/services/agent_runner.py
-      line: 10806
+      line: 10755
       symbol: AgentRunnerService.get_run_transcript
-      anchor: "if not ctx.has(Perm.RUNS_VIEW):"
+      anchor: "async def get_run_transcript("
     area: agents
     kind: perm_check
     resource: agent_run
@@ -3519,9 +3519,9 @@ entries:
     name: AgentRunnerService.get_run_manifest redaction
     location:
       file: backend/app/services/agent_runner.py
-      line: 10932
+      line: 10894
       symbol: AgentRunnerService.get_run_manifest
-      anchor: "else ctx.user_id is not None and ctx.scope_for(Perm.AGENTS_CONFIGURATION) is Scope.ALL"
+      anchor: "async def get_run_manifest(self, ctx: AuthContext, run_id: UUID) -> RunManifest:"
     area: agents
     kind: composite
     resource: agent_run
@@ -3552,7 +3552,7 @@ entries:
     name: personal MCP delegation admission
     location:
       file: backend/app/services/agent_runner.py
-      line: 5296
+      line: 5303
       symbol: AgentRunnerService._assemble
       anchor: "or current_impersonator() is not None"
     area: agents
@@ -3594,7 +3594,7 @@ entries:
     name: _routine_source
     location:
       file: backend/app/services/agent_runner.py
-      line: 2904
+      line: 2905
       symbol: _routine_source
       anchor: "or impersonated"
     area: agents
@@ -3638,7 +3638,7 @@ entries:
     name: conversation environment admission
     location:
       file: backend/app/services/agent_runner.py
-      line: 6362
+      line: 6372
       symbol: AgentRunnerService._assemble
       anchor: "and current_impersonator() is None"
     area: agents
@@ -3678,9 +3678,9 @@ entries:
     name: writable_kb
     location:
       file: backend/app/services/collection_policy.py
-      line: 37
+      line: 35
       symbol: allows_kb
-      anchor: "return ctx.is_app_admin if edit else True"
+      anchor: "async def allows_kb(db: AsyncSession, ctx: AuthContext, kb: KnowledgeBase, *, edit: bool) -> bool:"
     area: knowledge
     kind: composite
     resource: collection
@@ -3719,9 +3719,9 @@ entries:
     name: readable_kb
     location:
       file: backend/app/services/collection_policy.py
-      line: 37
+      line: 35
       symbol: allows_kb
-      anchor: "return ctx.is_app_admin if edit else True"
+      anchor: "async def allows_kb(db: AsyncSession, ctx: AuthContext, kb: KnowledgeBase, *, edit: bool) -> bool:"
     area: knowledge
     kind: composite
     resource: collection
@@ -3760,9 +3760,9 @@ entries:
     name: _reaches_source
     location:
       file: backend/app/services/collection_access.py
-      line: 118
+      line: 109
       symbol: _reaches_source
-      anchor: "return ctx.is_app_admin or source.organization_id == ctx.organization_id"
+      anchor: "def _reaches_source(ctx: AuthContext, source: SyncSource) -> bool:"
     area: knowledge
     kind: app_admin_check
     resource: sync_source
@@ -3791,9 +3791,9 @@ entries:
     name: sync run tenant reach
     location:
       file: backend/app/services/collection_access.py
-      line: 682
+      line: 676
       symbol: CollectionAccessService._writes_run
-      anchor: "elif log.organization_id != ctx.organization_id and not ctx.is_app_admin:"
+      anchor: "async def _writes_run(self, ctx: AuthContext, log: SyncLog) -> bool:"
     area: knowledge
     kind: composite
     resource: sync_log
@@ -3846,9 +3846,9 @@ entries:
     name: readable_sync_sources
     location:
       file: backend/app/services/collection_access.py
-      line: 267
+      line: 256
       symbol: CollectionAccessService.readable_sync_sources
-      anchor: "if ctx.has(Perm.CONNECTIONS_MANAGE):"
+      anchor: "async def readable_sync_sources(self, ctx: AuthContext, name: str | None) -> list[SyncSource]:"
     area: knowledge
     kind: composite
     resource: sync_source
@@ -3880,9 +3880,9 @@ entries:
     name: writable_sync_source
     location:
       file: backend/app/services/collection_access.py
-      line: 635
+      line: 614
       symbol: CollectionAccessService.writable_sync_source
-      anchor: "if not ctx.has(Perm.CONNECTIONS_MANAGE):"
+      anchor: "async def writable_sync_source("
     area: knowledge
     kind: composite
     resource: sync_source
@@ -3920,9 +3920,9 @@ entries:
     name: collection claim unowned content
     location:
       file: backend/app/services/collection_access.py
-      line: 371
+      line: 289
       symbol: CollectionAccessService.claim
-      anchor: "if ctx.is_app_admin or holders:"
+      anchor: "async def claim(self, ctx: AuthContext, name: str) -> None:"
     area: knowledge
     kind: composite
     resource: collection
@@ -3979,9 +3979,9 @@ entries:
     name: A2AServerService._get
     location:
       file: backend/app/services/a2a_server.py
-      line: 301
+      line: 287
       symbol: A2AServerService._get
-      anchor: "if run.agent_id != agent.id or not (run.user_id == ctx.user_id or ctx.has(Perm.RUNS_VIEW)):"
+      anchor: "async def _get(self, ctx: AuthContext, agent: Agent, params: dict[str, Any]) -> dict[str, Any]:"
     area: other
     kind: composite
     resource: agent_run
@@ -4008,7 +4008,7 @@ entries:
     name: may_decide
     location:
       file: backend/app/services/approval_policy.py
-      line: 147
+      line: 163
       symbol: may_decide
       anchor: "return may_decide_call("
     area: other
@@ -4031,19 +4031,19 @@ entries:
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/approval_policy.py:may_decide_call"
+      - ref: "backend/app/services/approval_policy.py:57"
         shows: "approvals:decide at any scope passes; otherwise only the person branch can."
-      - ref: "backend/app/services/approval_policy.py:answers_as_person"
+      - ref: "backend/app/services/approval_policy.py:37"
         shows: "answers_for requires the run's person, not a publisher fallback, and no impersonator."
-      - ref: "backend/app/services/approval_policy.py:own_run"
+      - ref: "backend/app/services/approval_policy.py:16"
         shows: "own_run refuses any API key, even the person's own."
-      - ref: "backend/app/services/approvals.py:ApprovalService.decide"
+      - ref: "backend/app/services/approvals.py:496"
         shows: "ApprovalService.decide raises AuthorizationError when may_decide is false."
   - id: R-303
     name: may_approve
     location:
       file: backend/app/services/approval_policy.py
-      line: 168
+      line: 182
       symbol: may_approve
       anchor: "return may_approve_call("
     area: other
@@ -4072,11 +4072,11 @@ entries:
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/approval_policy.py:may_approve_call"
+      - ref: "backend/app/services/approval_policy.py:71"
         shows: "An always-asking call with hidden content returns False for every caller."
-      - ref: "backend/app/services/approval_policy.py:may_approve_call"
+      - ref: "backend/app/services/approval_policy.py:71"
         shows: "The deployment-change tool needs is_app_admin."
-      - ref: "backend/app/services/approval_policy.py:may_approve_call"
+      - ref: "backend/app/services/approval_policy.py:71"
         shows: "A person-only platform call is decided by answers_for, not by approvals:decide."
       - ref: "backend/app/services/approvals.py:572"
         shows: "decide refuses an approval of a person-only platform call by anyone else."
@@ -4084,9 +4084,9 @@ entries:
     name: ApprovalService.list_approvals
     location:
       file: backend/app/services/approvals.py
-      line: 363
+      line: 291
       symbol: ApprovalService.list_approvals
-      anchor: "if not ctx.has(Perm.APPROVALS_DECIDE):"
+      anchor: "async def list_approvals("
     area: other
     kind: composite
     resource: parked_call
@@ -4115,7 +4115,7 @@ entries:
     name: ApprovalService._may_remember / can_remember_run
     location:
       file: backend/app/services/approval_policy.py
-      line: 0
+      line: 257
       symbol: can_remember_run
       anchor: "run_surface == \"web\""
     area: other
@@ -4154,7 +4154,7 @@ entries:
       file: backend/app/services/case_generation/sources.py
       line: 288
       symbol: CaseSources._conversations
-      anchor: "if not ctx.has(Perm.RUNS_VIEW):"
+      anchor: "async def _conversations(self, ctx: AuthContext, agent: Agent, material: Material) -> None:"
     area: other
     kind: perm_check
     resource: agent_run
@@ -4184,9 +4184,9 @@ entries:
     name: as_heard
     location:
       file: backend/app/services/change_feed.py
-      line: 543
+      line: 540
       symbol: as_heard
-      anchor: "if ctx.has(Perm.MEMBERS_VIEW):"
+      anchor: "def as_heard(ctx: AuthContext, event: ChangeEvent) -> ChangeEvent:"
     area: other
     kind: perm_check
     resource: member
@@ -4213,7 +4213,7 @@ entries:
     name: change_feed.visible
     location:
       file: backend/app/services/change_feed.py
-      line: 560
+      line: 562
       symbol: visible
       anchor: "async def visible(db: AsyncSession, ctx: AuthContext, event: ChangeEvent) -> bool:"
     area: other
@@ -4256,9 +4256,9 @@ entries:
     name: create_portable_snapshot collections:edit
     location:
       file: backend/app/services/knowledge_base.py
-      line: 690
+      line: 671
       symbol: KnowledgeBaseService.create_portable_snapshot
-      anchor: "if not ctx.has(Perm.COLLECTIONS_EDIT):"
+      anchor: "async def create_portable_snapshot("
     area: knowledge
     kind: perm_check
     resource: collection
@@ -4289,9 +4289,9 @@ entries:
     name: keyed service connection needs connections:view
     location:
       file: backend/app/services/knowledge_base.py
-      line: 1379
+      line: 1345
       symbol: KnowledgeBaseService._check_embedding_endpoint
-      anchor: "if row.secret_id is not None and not ctx.has(Perm.CONNECTIONS_VIEW):"
+      anchor: "async def _check_embedding_endpoint("
     area: knowledge
     kind: perm_check
     resource: service_connection
@@ -4338,9 +4338,9 @@ entries:
     name: custom embedding endpoint URL needs connections:manage
     location:
       file: backend/app/services/knowledge_base.py
-      line: 976
+      line: 981
       symbol: KnowledgeBaseService._embedding_url
-      anchor: "if url is not None and not ctx.has(Perm.CONNECTIONS_MANAGE):"
+      anchor: "async def _embedding_url(self, ctx: AuthContext, provider: str, url: str | None) -> str | None:"
     area: knowledge
     kind: perm_check
     resource: collection
@@ -4371,9 +4371,9 @@ entries:
     name: app-scoped knowledge base creation
     location:
       file: backend/app/services/knowledge_base.py
-      line: 1514
+      line: 1521
       symbol: KnowledgeBaseService._check_create_permission
-      anchor: "if scope == KBScope.APP.value and not ctx.is_app_admin:"
+      anchor: "def _check_create_permission(self, *, scope: str, ctx: AuthContext) -> None:"
     area: knowledge
     kind: app_admin_check
     resource: collection
@@ -4397,9 +4397,9 @@ entries:
     name: context proposal runs:view
     location:
       file: backend/app/services/context_proposal.py
-      line: 286
+      line: 270
       symbol: ContextProposalService._get
-      anchor: "if not ctx.has(Perm.RUNS_VIEW):"
+      anchor: "async def _get("
     area: knowledge
     kind: perm_check
     resource: context_proposal
@@ -4430,9 +4430,9 @@ entries:
     name: ApprovalService._agents_whose_runs_are_hidden (private approval fields)
     location:
       file: backend/app/services/approvals.py
-      line: 471
+      line: 416
       symbol: ApprovalService._agents_whose_runs_are_hidden
-      anchor: "if ctx.scope_for(Perm.RUNS_VIEW) is not Scope.ALL:"
+      anchor: "async def _agents_whose_runs_are_hidden("
     area: other
     kind: composite
     resource: tool_approval
@@ -4471,9 +4471,9 @@ entries:
     name: dataset listing narrowed to editable or runnable (reached_by_scope)
     location:
       file: backend/app/services/dataset.py
-      line: 523
+      line: 454
       symbol: DatasetService.list
-      anchor: "edit_scope=ctx.scope_for(Perm.DATASETS_EDIT) if editable else None,"
+      anchor: "async def list_readable("
     area: other
     kind: composite
     resource: dataset
@@ -4504,9 +4504,9 @@ entries:
     name: DatasetService._case_from_message (run reader reach)
     location:
       file: backend/app/services/dataset.py
-      line: 1566
+      line: 1552
       symbol: DatasetService._case_from_message
-      anchor: "reads_every_run = ctx.scope_for(Perm.RUNS_VIEW) >= Scope.ALL"
+      anchor: "async def _case_from_message("
     area: other
     kind: scope_check
     resource: conversation
@@ -4535,9 +4535,9 @@ entries:
     name: external_agent._may_change
     location:
       file: backend/app/services/external_agent.py
-      line: 77
+      line: 76
       symbol: _may_change
-      anchor: "ctx.scope_for(Perm.AGENTS_EDIT) is Scope.ALL"
+      anchor: "def _may_change(ctx: AuthContext, agent: ExternalAgent) -> bool:"
     area: other
     kind: composite
     resource: external_agent
@@ -4568,9 +4568,9 @@ entries:
     name: ImprovementPipelineService._knowledge_sources (run reader)
     location:
       file: backend/app/services/improvement_pipeline.py
-      line: 428
+      line: 420
       symbol: ImprovementPipelineService._knowledge_sources
-      anchor: "if ctx.scope_for(Perm.RUNS_VIEW) < Scope.ALL:"
+      anchor: "async def _knowledge_sources("
     area: other
     kind: scope_check
     resource: improvement_run
@@ -4597,9 +4597,9 @@ entries:
     name: ScoringService._answer_access
     location:
       file: backend/app/services/scoring.py
-      line: 1277
+      line: 1259
       symbol: ScoringService._answer_access
-      anchor: "sees_every_agent=ctx.scope_for(Perm.AGENTS_VIEW) >= Scope.ALL,"
+      anchor: "async def _answer_access(self, ctx: AuthContext, agent_ids: set[UUID | None]) -> _AnswerAccess:"
     area: other
     kind: composite
     resource: case_score
@@ -4629,7 +4629,7 @@ entries:
     name: ConsoleExperienceService.sidebar_promotions (own account)
     location:
       file: backend/app/services/console_experience.py
-      line: 97
+      line: 98
       symbol: ConsoleExperienceService.sidebar_promotions
       anchor: "if not actor.is_active or current_impersonator() is not None:"
     area: other
@@ -4657,7 +4657,7 @@ entries:
     name: deployment onboarding progress (app admin)
     location:
       file: backend/app/services/onboarding.py
-      line: 300
+      line: 306
       symbol: OnboardingService.update_scope
       anchor: "if not fresh.is_app_admin:"
     area: other
@@ -4710,9 +4710,9 @@ entries:
     name: AgentTestSetService datasets:edit floor
     location:
       file: backend/app/services/agent_test_set.py
-      line: 158
+      line: 134
       symbol: AgentTestSetService.bootstrap_for_agent
-      anchor: "if not ctx.has(Perm.DATASETS_EDIT):"
+      anchor: "async def bootstrap_for_agent("
     area: agents
     kind: perm_check
     resource: dataset
@@ -4742,9 +4742,9 @@ entries:
     name: AssistantService.signals
     location:
       file: backend/app/services/assistant.py
-      line: 212
+      line: 205
       symbol: AssistantService.signals
-      anchor: "if ctx.has(Perm.APPROVALS_DECIDE):"
+      anchor: "async def signals(self, ctx: AuthContext) -> AssistantSignals:"
     area: agents
     kind: perm_check
     resource: assistant_signals
@@ -4777,9 +4777,9 @@ entries:
     name: AssistantService.refresh
     location:
       file: backend/app/services/assistant.py
-      line: 264
+      line: 253
       symbol: AssistantService.refresh
-      anchor: "if not ctx.has(Perm.ORG_SETTINGS):"
+      anchor: "async def refresh("
     area: agents
     kind: perm_check
     resource: assistant
@@ -4808,7 +4808,7 @@ entries:
       file: backend/app/services/authoring.py
       line: 318
       symbol: AuthoringService._require_runs_view
-      anchor: "if not ctx.has(Perm.RUNS_VIEW):"
+      anchor: "def _require_runs_view(ctx: AuthContext) -> None:"
     area: agents
     kind: perm_check
     resource: authoring_request
@@ -4838,9 +4838,9 @@ entries:
     name: AuthoringService.waiting
     location:
       file: backend/app/services/authoring.py
-      line: 816
+      line: 807
       symbol: AuthoringService.waiting
-      anchor: "if ctx.has(Perm.SKILLS_EDIT):"
+      anchor: "async def waiting(self, ctx: AuthContext) -> AuthoringWaiting:"
     area: agents
     kind: perm_check
     resource: authoring_request
@@ -4870,9 +4870,9 @@ entries:
     name: authoring create-skill suggestion needs skills:edit
     location:
       file: backend/app/services/authoring.py
-      line: 1267
+      line: 1237
       symbol: AuthoringService.decide
-      anchor: "if not ctx.has(Perm.SKILLS_EDIT):"
+      anchor: "async def decide("
     area: agents
     kind: perm_check
     resource: skill
@@ -4901,9 +4901,9 @@ entries:
     name: EvidenceService.for_improvement
     location:
       file: backend/app/services/authoring_evidence.py
-      line: 395
+      line: 377
       symbol: EvidenceService.for_improvement
-      anchor: "if not ctx.has(Perm.RUNS_VIEW):"
+      anchor: "async def for_improvement("
     area: agents
     kind: perm_check
     resource: improvement_run
@@ -4929,9 +4929,9 @@ entries:
     name: EvidenceService.for_skill masking
     location:
       file: backend/app/services/authoring_evidence.py
-      line: 669
+      line: 599
       symbol: EvidenceService.for_skill
-      anchor: "else ctx.has(Perm.RUNS_VIEW)"
+      anchor: "async def for_skill("
     area: agents
     kind: composite
     resource: agent_run
@@ -4958,9 +4958,9 @@ entries:
     name: AuthoringRun.execute
     location:
       file: backend/app/services/authoring_worker.py
-      line: 687
+      line: 684
       symbol: AuthoringRun.execute
-      anchor: "if not self.ctx.has(Perm.RUNS_VIEW):"
+      anchor: "async def execute(self) -> None:"
     area: agents
     kind: perm_check
     resource: authoring_request
@@ -4991,9 +4991,9 @@ entries:
     name: chat cost visibility
     location:
       file: backend/app/services/chat_cost_visibility.py
-      line: 146
+      line: 132
       symbol: ChatCostVisibilityService._resolve
-      anchor: "and (member is not None or ctx.is_app_admin)"
+      anchor: "async def _resolve(self, ctx: AuthContext, member: OrganizationMember | None) -> ChatCostRead:"
     area: agents
     kind: composite
     resource: chat_cost
@@ -5038,9 +5038,9 @@ entries:
     name: ConversationService.readable
     location:
       file: backend/app/services/conversation.py
-      line: 971
+      line: 963
       symbol: ConversationService.readable
-      anchor: "if ctx.has(Perm.RUNS_VIEW):"
+      anchor: "async def readable(self, ctx: AuthContext, conversation_ids: Iterable[UUID]) -> set[UUID]:"
     area: agents
     kind: composite
     resource: conversation
@@ -5067,9 +5067,9 @@ entries:
     name: ConversationService._may_read_trigger_log
     location:
       file: backend/app/services/conversation.py
-      line: 1330
+      line: 1320
       symbol: ConversationService._may_read_trigger_log
-      anchor: "if ctx is None or not ctx.has(Perm.RUNS_VIEW):"
+      anchor: "async def _may_read_trigger_log("
     area: agents
     kind: composite
     resource: conversation
@@ -5095,9 +5095,9 @@ entries:
     name: list_conversations routine-log reach
     location:
       file: backend/app/services/conversation.py
-      line: 1661
+      line: 1617
       symbol: ConversationService.list_conversations
-      anchor: "and ctx.has(Perm.RUNS_VIEW)"
+      anchor: "async def list_conversations("
     area: agents
     kind: composite
     resource: conversation
@@ -5125,9 +5125,9 @@ entries:
     name: EvalRunService.plan runs:view floor
     location:
       file: backend/app/services/eval_run.py
-      line: 755
+      line: 711
       symbol: EvalRunService.plan
-      anchor: "if not ctx.has(Perm.RUNS_VIEW):"
+      anchor: "async def plan("
     area: agents
     kind: perm_check
     resource: eval_run
@@ -5156,7 +5156,7 @@ entries:
       file: backend/app/services/eval_run.py
       line: 2292
       symbol: EvalRunService._require_runs_view
-      anchor: "if not ctx.has(Perm.RUNS_VIEW):"
+      anchor: "def _require_runs_view(ctx: AuthContext) -> None:"
     area: agents
     kind: perm_check
     resource: eval_run
@@ -5184,9 +5184,9 @@ entries:
     name: EvalRunWorker._may_still_run
     location:
       file: backend/app/services/eval_run_worker.py
-      line: 488
+      line: 443
       symbol: EvalRunWorker._may_still_run
-      anchor: "ctx.has(Perm.RUNS_VIEW)"
+      anchor: "async def _may_still_run(db: AsyncSession, ctx: AuthContext, run: EvalRun) -> bool:"
     area: agents
     kind: composite
     resource: eval_run
@@ -5217,7 +5217,7 @@ entries:
       file: backend/app/services/eval_suite.py
       line: 603
       symbol: EvalSuiteService._require_runs_view
-      anchor: "if not ctx.has(Perm.RUNS_VIEW):"
+      anchor: "def _require_runs_view(ctx: AuthContext) -> None:"
     area: agents
     kind: perm_check
     resource: eval_suite
@@ -5245,7 +5245,7 @@ entries:
     name: EvalSuiteService._editable
     location:
       file: backend/app/services/eval_suite.py
-      line: 617
+      line: 618
       symbol: EvalSuiteService._editable
       anchor: "if ctx.user_id is None or ctx.api_key_id is not None or current_impersonator() is not None:"
     area: agents
@@ -5284,9 +5284,9 @@ entries:
     name: runtime_tool_approvals._decider
     location:
       file: backend/app/services/runtime_tool_approvals.py
-      line: 51
+      line: 43
       symbol: _decider
-      anchor: "if ctx is not None and ctx.has(Perm.APPROVALS_DECIDE):"
+      anchor: "async def _decider("
     area: agents
     kind: composite
     resource: approval
@@ -5363,7 +5363,7 @@ entries:
         shows: "member_context's is_app_admin is the user row's flag."
       - ref: "backend/app/services/authz/principals.py:85"
         shows: "A key context is app admin only with the deployment-admin scope."
-      - ref: "backend/app/core/permissions.py:790"
+      - ref: "backend/app/services/authz/policies.py:15"
         shows: "An app admin context holds every permission at Scope.ALL, still filtered by key_scopes."
     disagreements:
       - by: agent:coordinator
@@ -5374,9 +5374,9 @@ entries:
     name: RunExportService._own_floor
     location:
       file: backend/app/services/run_export.py
-      line: 162
+      line: 155
       symbol: RunExportService._own_floor
-      anchor: "if ctx.scope_for(Perm.RUNS_VIEW) >= Scope.ALL:"
+      anchor: "def _own_floor(self, ctx: AuthContext) -> UUID | None:"
     area: agents
     kind: scope_check
     resource: agent_run
@@ -5470,9 +5470,9 @@ entries:
     name: ConsoleCatalogService.policies
     location:
       file: backend/app/services/console_catalogs.py
-      line: 54
+      line: 33
       symbol: ConsoleCatalogService.policies
-      anchor: "ctx.has(Perm.MCP_MANAGE)"
+      anchor: "async def policies(self, ctx: AuthContext, kind: CatalogKind) -> tuple[CatalogPolicy, ...]:"
     area: other
     kind: composite
     resource: console_catalog
@@ -5503,9 +5503,9 @@ entries:
     name: ConsoleExperienceService.read.spend_privileged
     location:
       file: backend/app/services/console_experience.py
-      line: 260
+      line: 231
       symbol: ConsoleExperienceService.read
-      anchor: "spend_privileged=ctx.has(Perm.BUDGETS_MANAGE) or ctx.has(Perm.RUNS_VIEW),"
+      anchor: "async def read(self, ctx: AuthContext) -> ConsoleExperienceRead:"
     area: other
     kind: perm_check
     resource: chat_cost
@@ -5532,9 +5532,9 @@ entries:
     name: criterion_source_access
     location:
       file: backend/app/services/criterion_access.py
-      line: 20
+      line: 13
       symbol: criterion_source_access
-      anchor: "if not ctx.has(Perm.RUNS_VIEW) or not dataset_ids:"
+      anchor: "async def criterion_source_access("
     area: other
     kind: composite
     resource: dataset
@@ -5563,9 +5563,9 @@ entries:
     name: proposals_hidden_from
     location:
       file: backend/app/services/dataset.py
-      line: 201
+      line: 196
       symbol: proposals_hidden_from
-      anchor: "return None if ctx.has(Perm.RUNS_VIEW) else CaseOrigin.CONVERSATION.value"
+      anchor: "def proposals_hidden_from(ctx: AuthContext) -> str | None:"
     area: other
     kind: perm_check
     resource: dataset
@@ -5591,9 +5591,9 @@ entries:
     name: _run_needs
     location:
       file: backend/app/services/dataset.py
-      line: 311
+      line: 309
       symbol: _run_needs
-      anchor: "if not ctx.has(Perm.RUNS_VIEW):"
+      anchor: "def _run_needs(ctx: AuthContext, *, may_run: bool) -> list[RunNeed]:"
     area: other
     kind: perm_check
     resource: dataset
@@ -5620,9 +5620,9 @@ entries:
     name: DatasetService._question_of
     location:
       file: backend/app/services/dataset.py
-      line: 568
+      line: 561
       symbol: DatasetService._question_of
-      anchor: "if not ctx.has(Perm.RUNS_VIEW):"
+      anchor: "async def _question_of(self, ctx: AuthContext, run_id: UUID) -> str | None:"
     area: other
     kind: perm_check
     resource: agent_run
@@ -5646,9 +5646,9 @@ entries:
     name: DatasetService.masked_case_ids
     location:
       file: backend/app/services/dataset.py
-      line: 860
+      line: 852
       symbol: DatasetService.masked_case_ids
-      anchor: "if ctx.has(Perm.RUNS_VIEW):"
+      anchor: "async def masked_case_ids(self, ctx: AuthContext, cases: Sequence[DatasetCase]) -> set[UUID]:"
     area: other
     kind: composite
     resource: dataset
@@ -5675,9 +5675,9 @@ entries:
     name: DatasetService.source_privacy
     location:
       file: backend/app/services/dataset.py
-      line: 887
+      line: 878
       symbol: DatasetService.source_privacy
-      anchor: "if message is None or (not ctx.has(Perm.RUNS_VIEW) and ctx.user_id is None):"
+      anchor: "async def source_privacy(self, ctx: AuthContext, message_id: UUID) -> DatasetSourcePrivacy:"
     area: other
     kind: composite
     resource: conversation
@@ -5709,9 +5709,9 @@ entries:
     name: DiscordRoleMappingService._bot
     location:
       file: backend/app/services/discord_role_mapping.py
-      line: 63
+      line: 62
       symbol: DiscordRoleMappingService._bot
-      anchor: "if not ctx.has(Perm.MEMBERS_MANAGE):"
+      anchor: "async def _bot(self, ctx: AuthContext, bot_id: UUID) -> ChannelBot:"
     area: other
     kind: perm_check
     resource: discord_role_mapping
@@ -5738,9 +5738,9 @@ entries:
     name: DiscordRoleMappingService._may_assign
     location:
       file: backend/app/services/discord_role_mapping.py
-      line: 86
+      line: 78
       symbol: DiscordRoleMappingService._may_assign
-      anchor: "if not ctx.has(Perm.ROLES_MANAGE):"
+      anchor: "def _may_assign(ctx: AuthContext, role: str | None, *, removing: bool) -> None:"
     area: other
     kind: composite
     resource: discord_role_mapping
@@ -5769,9 +5769,9 @@ entries:
     name: improvement_requires_runs_view
     location:
       file: backend/app/services/improvement_pipeline.py
-      line: 1141
+      line: 1140
       symbol: ImprovementPipelineService._require_runs
-      anchor: "if not ctx.has(Perm.RUNS_VIEW):"
+      anchor: "def _require_runs(ctx: AuthContext) -> None:"
     area: other
     kind: perm_check
     resource: improvement_session
@@ -5802,9 +5802,9 @@ entries:
     name: ImprovementPipelineService.cancel_or_discard
     location:
       file: backend/app/services/improvement_pipeline.py
-      line: 1537
+      line: 1535
       symbol: ImprovementPipelineService.cancel
-      anchor: "if ctx.subject_id != run.created_by_user_id and not ctx.has(Perm.ORG_SETTINGS):"
+      anchor: "async def cancel("
     area: other
     kind: composite
     resource: improvement_session
@@ -5839,9 +5839,9 @@ entries:
     name: ImprovementPipelineService._read.actors
     location:
       file: backend/app/services/improvement_pipeline.py
-      line: 1341
+      line: 1258
       symbol: ImprovementPipelineService._read
-      anchor: "if ctx.has(Perm.MEMBERS_VIEW)"
+      anchor: "async def _read("
     area: other
     kind: perm_check
     resource: member
@@ -5865,9 +5865,9 @@ entries:
     name: ImprovementPipelineService._may_continue
     location:
       file: backend/app/services/improvement_pipeline.py
-      line: 1793
+      line: 1792
       symbol: ImprovementPipelineService._may_continue
-      anchor: "and ctx.has(Perm.RUNS_VIEW)"
+      anchor: "async def _may_continue(self, ctx: AuthContext, run: ImprovementRun) -> bool:"
     area: other
     kind: composite
     resource: improvement_session
@@ -5899,7 +5899,7 @@ entries:
       file: backend/app/services/embedding_probe.py
       line: 191
       symbol: EmbeddingProbeService.measure_new.authorize
-      anchor: "if not current.has(Perm.COLLECTIONS_EDIT) or ("
+      anchor: "async def authorize(db: AsyncSession, current: AuthContext) -> None:"
     area: knowledge
     kind: composite
     resource: embedding_probe
@@ -5936,9 +5936,9 @@ entries:
     name: current_probe_context
     location:
       file: backend/app/services/embedding_probe_call.py
-      line: 59
+      line: 30
       symbol: current_probe_context
-      anchor: "context = principals.for_continuation if admitted.is_app_admin else principals.for_member"
+      anchor: "async def current_probe_context(db: AsyncSession, admitted: AuthContext) -> AuthContext:"
     area: knowledge
     kind: composite
     resource: embedding_probe
@@ -5985,7 +5985,7 @@ entries:
     name: project tracking console only
     location:
       file: backend/app/services/project_tracking.py
-      line: 88
+      line: 89
       symbol: ProjectTrackingService._console
       anchor: "or current_impersonator() is not None"
     area: knowledge
@@ -6019,7 +6019,7 @@ entries:
       file: backend/app/services/project_tracking.py
       line: 96
       symbol: ProjectTrackingService._can_create
-      anchor: "if not ctx.has(Perm.AGENTS_EDIT) or not ctx.has(Perm.TABLES_CREATE):"
+      anchor: "def _can_create(ctx: AuthContext) -> None:"
     area: knowledge
     kind: perm_check
     resource: project_tracking
@@ -6047,9 +6047,9 @@ entries:
     name: project sandbox connection choice
     location:
       file: backend/app/services/project.py
-      line: 303
+      line: 284
       symbol: ProjectService.create
-      anchor: "if not ctx.has(Perm.CONNECTIONS_VIEW):"
+      anchor: "async def create(self, ctx: AuthContext, data: ProjectCreate) -> Project:"
     area: knowledge
     kind: perm_check
     resource: project
@@ -6081,9 +6081,9 @@ entries:
     name: KeyCoverageService._read
     location:
       file: backend/app/services/key_coverage.py
-      line: 510
+      line: 502
       symbol: KeyCoverageService._read
-      anchor: "if ctx.has(Perm.RUNS_VIEW)"
+      anchor: "async def _read("
     area: other
     kind: composite
     resource: dataset
@@ -6110,9 +6110,9 @@ entries:
     name: MLService.sees_attribution
     location:
       file: backend/app/services/ml/facade.py
-      line: 702
+      line: 694
       symbol: MLService.sees_attribution
-      anchor: "return ctx.has(Perm.RUNS_VIEW)"
+      anchor: "def sees_attribution(ctx: AuthContext) -> bool:"
     area: other
     kind: perm_check
     resource: ml_service_call
@@ -6141,9 +6141,9 @@ entries:
     name: ModelProfileService.custom_pricing
     location:
       file: backend/app/services/model_profile.py
-      line: 383
+      line: 336
       symbol: ModelProfileService.create_profile
-      anchor: "if custom_pricing is not None and not ctx.has(Perm.BUDGETS_MANAGE):"
+      anchor: "async def create_profile("
     area: other
     kind: perm_check
     resource: model_profile
@@ -6175,9 +6175,9 @@ entries:
     name: OAuthServerService.list_grants
     location:
       file: backend/app/services/oauth_server.py
-      line: 410
+      line: 408
       symbol: OAuthServerService.list_grants
-      anchor: "mine_only = None if ctx.has(Perm.API_KEYS_MANAGE) else ctx.subject_id"
+      anchor: "async def list_grants(self, ctx: AuthContext) -> OAuthGrantList:"
     area: other
     kind: composite
     resource: oauth_grant
@@ -6203,9 +6203,9 @@ entries:
     name: OAuthServerService.disconnect
     location:
       file: backend/app/services/oauth_server.py
-      line: 441
+      line: 429
       symbol: OAuthServerService.disconnect
-      anchor: "or (grant.user_id != ctx.subject_id and not ctx.has(Perm.API_KEYS_MANAGE))"
+      anchor: "async def disconnect(self, ctx: AuthContext, grant_id: UUID) -> None:"
     area: other
     kind: composite
     resource: oauth_grant
@@ -6231,9 +6231,9 @@ entries:
     name: OnboardingService.prepare
     location:
       file: backend/app/services/onboarding.py
-      line: 442
+      line: 431
       symbol: OnboardingService.prepare
-      anchor: "if not ctx.has(Perm.AGENTS_EDIT) or not ctx.has(Perm.AGENTS_PUBLISH):"
+      anchor: "async def prepare(self, ctx: AuthContext, model_profile_id: UUID) -> OnboardingAgent:"
     area: other
     kind: perm_check
     resource: agent
@@ -6262,9 +6262,9 @@ entries:
     name: OnboardingService.state.can_configure_model
     location:
       file: backend/app/services/onboarding.py
-      line: 135
+      line: 73
       symbol: OnboardingService.state
-      anchor: "can_configure_model=ctx.has(Perm.CONNECTIONS_MANAGE),"
+      anchor: "async def state(self, ctx: AuthContext) -> OnboardingRead:"
     area: other
     kind: perm_check
     resource: model_profile
@@ -6291,9 +6291,9 @@ entries:
     name: OnboardingService.shared_scope
     location:
       file: backend/app/services/onboarding.py
-      line: 312
+      line: 285
       symbol: OnboardingService.update_scope
-      anchor: "if not fresh.has(Perm.ORG_SETTINGS):"
+      anchor: "async def update_scope("
     area: other
     kind: composite
     resource: onboarding_progress
@@ -6336,9 +6336,9 @@ entries:
     name: OnboardingService.preview_member
     location:
       file: backend/app/services/onboarding.py
-      line: 404
+      line: 410
       symbol: OnboardingService.preview_member
-      anchor: "if not ctx.has(Perm.MEMBERS_MANAGE):"
+      anchor: "async def preview_member(self, ctx: AuthContext, user_id: UUID) -> MemberStartRead:"
     area: other
     kind: perm_check
     resource: member
@@ -6398,7 +6398,7 @@ entries:
     name: OAuthServerService._refuse_impersonation
     location:
       file: backend/app/services/oauth_server.py
-      line: 162
+      line: 163
       symbol: OAuthServerService._refuse_impersonation
       anchor: "if current_impersonator() is not None:"
     area: other
@@ -6431,7 +6431,7 @@ entries:
     name: OAuthServerService.approve (deployment:admin grant)
     location:
       file: backend/app/services/oauth_server.py
-      line: 198
+      line: 199
       symbol: OAuthServerService.approve
       anchor: "if deployment_admin and not ctx.is_app_admin:"
     area: other
@@ -6462,9 +6462,9 @@ entries:
     name: ServiceConnectionService deployment-wide rows (app admin)
     location:
       file: backend/app/services/service_connection.py
-      line: 513
+      line: 508
       symbol: ServiceConnectionService._editable
-      anchor: "if row.organization_id is None and not ctx.is_app_admin:"
+      anchor: "async def _editable("
     area: other
     kind: app_admin_check
     resource: service_connection
@@ -6495,7 +6495,7 @@ entries:
     name: PromotionGateService.may_override
     location:
       file: backend/app/services/promotion_gate.py
-      line: 687
+      line: 688
       symbol: PromotionGateService.may_override
       anchor: "and current_impersonator() is None"
     area: other
@@ -6544,9 +6544,9 @@ entries:
     name: skill run evidence needs runs:view
     location:
       file: backend/app/services/skill_check.py
-      line: 424
+      line: 396
       symbol: SkillCheckService._plan
-      anchor: "if not ctx.has(Perm.RUNS_VIEW):"
+      anchor: "async def _plan("
     area: knowledge
     kind: perm_check
     resource: skill
@@ -6587,9 +6587,9 @@ entries:
     name: skill proposal runs:view
     location:
       file: backend/app/services/skill_proposal.py
-      line: 279
+      line: 266
       symbol: SkillProposalService.get
-      anchor: "if not ctx.has(Perm.RUNS_VIEW):"
+      anchor: "async def get(self, ctx: AuthContext, proposal_id: UUID) -> SkillProposal:"
     area: knowledge
     kind: perm_check
     resource: skill_proposal
@@ -6619,9 +6619,9 @@ entries:
     name: skill session standing at each step
     location:
       file: backend/app/services/skill_improvement.py
-      line: 1826
+      line: 1799
       symbol: SkillImprovementService.advance
-      anchor: "views_runs=ctx.has(Perm.RUNS_VIEW),"
+      anchor: "async def advance(self, run_id: UUID, organization_id: UUID) -> None:"
     area: knowledge
     kind: composite
     resource: skill
@@ -6651,9 +6651,9 @@ entries:
     name: member names need members:view
     location:
       file: backend/app/services/skill_versions.py
-      line: 298
+      line: 293
       symbol: SkillVersionService.people
-      anchor: "if not wanted or not ctx.has(Perm.MEMBERS_VIEW):"
+      anchor: "async def people("
     area: knowledge
     kind: perm_check
     resource: membership
@@ -6680,9 +6680,9 @@ entries:
     name: eval answers need datasets:view at scope ALL
     location:
       file: backend/app/services/skill_improvement.py
-      line: 3111
+      line: 3105
       symbol: SkillImprovementService._without_eval_answers
-      anchor: "if ctx.scope_for(Perm.DATASETS_VIEW) is Scope.ALL:"
+      anchor: "async def _without_eval_answers(self, ctx: AuthContext, run_ids: set[UUID]) -> set[UUID]:"
     area: knowledge
     kind: scope_check
     resource: agent_run
@@ -6720,9 +6720,9 @@ entries:
     name: skill session discard or stop
     location:
       file: backend/app/services/skill_improvement.py
-      line: 3412
+      line: 3411
       symbol: SkillImprovementService._may_discard
-      anchor: "return ctx.user_id == run.created_by_user_id or ctx.has(Perm.ORG_SETTINGS)"
+      anchor: "def _may_discard(ctx: AuthContext, run: SkillImprovementRun) -> bool:"
     area: knowledge
     kind: composite
     resource: skill_improvement_run
@@ -6751,9 +6751,9 @@ entries:
     name: skill test set needs datasets:edit
     location:
       file: backend/app/services/skill_check.py
-      line: 2695
+      line: 2681
       symbol: SkillCheckService.create_test_set
-      anchor: "if not ctx.has(Perm.DATASETS_EDIT):"
+      anchor: "async def create_test_set("
     area: knowledge
     kind: perm_check
     resource: dataset
@@ -6782,7 +6782,7 @@ entries:
     name: OutcomeService.inbox_items.pending_approvals
     location:
       file: backend/app/services/outcome.py
-      line: 287
+      line: 274
       symbol: OutcomeService.inbox_items
       anchor: "if item_id is None:"
     area: other
@@ -6815,7 +6815,8 @@ entries:
         note: >-
           Historical: before M5 the count skipped without approvals:decide while
           ApprovalService.list_approvals
-          (backend/app/services/approvals.py:369, answerable_by=ctx.user_id) shows that same caller their own
+          (backend/app/services/approvals.py:369, answerable_by=ctx.user_id) shows that same caller their
+          own
           pending person-only platform calls, and inbox_items' docstring
           (backend/app/services/outcome.py:257) says it counts "approvals they may see".
           No comment, test or doc says why the Inbox omits them. Proposed as F-851
@@ -6825,7 +6826,7 @@ entries:
     name: ParkedRunService.resume
     location:
       file: backend/app/services/approval_policy.py
-      line: 0
+      line: 239
       symbol: may_resume_parked
       anchor: "return holds_approvals_decide or past_own_platform_call"
     area: other
@@ -6856,9 +6857,9 @@ entries:
     name: PortableTransferService._require
     location:
       file: backend/app/services/portability/transfers.py
-      line: 114
+      line: 113
       symbol: PortableTransferService._require
-      anchor: "if ctx.user_id is None or not (ctx.has(Perm.AGENTS_EDIT) or ctx.has(Perm.WORKFLOWS_CREATE)):"
+      anchor: "def _require(ctx: AuthContext) -> None:"
     area: other
     kind: perm_check
     resource: portability_operation
@@ -6885,9 +6886,9 @@ entries:
     name: proposal_reach.reached
     location:
       file: backend/app/services/proposal_reach.py
-      line: 133
+      line: 116
       symbol: reached
-      anchor: "if ctx.has(Perm.RUNS_VIEW)"
+      anchor: "async def reached("
     area: other
     kind: composite
     resource: eval_suite
@@ -6914,9 +6915,9 @@ entries:
     name: groups_sharing
     location:
       file: backend/app/services/resource_usage.py
-      line: 113
+      line: 101
       symbol: groups_sharing
-      anchor: "if not ctx.has(Perm.MEMBERS_VIEW):"
+      anchor: "async def groups_sharing("
     area: other
     kind: perm_check
     resource: group
@@ -6940,9 +6941,9 @@ entries:
     name: ScoringService.create_judge
     location:
       file: backend/app/services/scoring.py
-      line: 432
+      line: 409
       symbol: ScoringService.create_judge
-      anchor: "if not ctx.has(Perm.AGENTS_EDIT):"
+      anchor: "async def create_judge("
     area: other
     kind: composite
     resource: dataset
@@ -6970,9 +6971,9 @@ entries:
     name: StatsService._scope_filter
     location:
       file: backend/app/services/stats.py
-      line: 188
+      line: 174
       symbol: StatsService._scope_filter
-      anchor: "if not ctx.has(Perm.RUNS_VIEW):"
+      anchor: "def _scope_filter(self, ctx: AuthContext, scope: UsageScope) -> UUID | None:"
     area: other
     kind: composite
     resource: usage_stats
@@ -7000,9 +7001,9 @@ entries:
     name: SyncSourceService.unassigned_template
     location:
       file: backend/app/services/sync_source.py
-      line: 316
+      line: 281
       symbol: SyncSourceService.create_source
-      anchor: "if data.collection_name is None and not ctx.has(Perm.CONNECTIONS_MANAGE):"
+      anchor: "async def create_source("
     area: other
     kind: composite
     resource: sync_source
@@ -7029,9 +7030,9 @@ entries:
     name: may_change_owner
     location:
       file: backend/app/services/artifact_ownership.py
-      line: 55
+      line: 48
       symbol: may_change_owner
-      anchor: "return ctx.user_id == artifact.owner_user_id or ctx.scope_for(Perm.ARTIFACTS_EDIT) is Scope.ALL"
+      anchor: "def may_change_owner(ctx: AuthContext, artifact: Artifact) -> bool:"
     area: knowledge
     kind: composite
     resource: artifact
@@ -7063,9 +7064,9 @@ entries:
     name: may_confirm
     location:
       file: backend/app/services/artifact_consent.py
-      line: 169
+      line: 179
       symbol: may_confirm
-      anchor: "return ctx.user_id == artifact.owner_user_id or ctx.scope_for(Perm.ARTIFACTS_EDIT) is Scope.ALL"
+      anchor: "def may_confirm(ctx: AuthContext, artifact: Artifact) -> bool:"
     area: knowledge
     kind: composite
     resource: artifact
@@ -7096,9 +7097,9 @@ entries:
     name: artifact served version
     location:
       file: backend/app/services/artifact_consent.py
-      line: 143
+      line: 142
       symbol: reads_every_table
-      anchor: "return ctx.user_id is not None and ctx.scope_for(Perm.TABLES_VIEW) is Scope.ALL"
+      anchor: "def reads_every_table(ctx: AuthContext) -> bool:"
     area: knowledge
     kind: composite
     resource: artifact
@@ -7132,9 +7133,9 @@ entries:
     name: artifact auto-consent toggle
     location:
       file: backend/app/services/artifact.py
-      line: 3498
+      line: 3475
       symbol: ArtifactService.set_auto_consent
-      anchor: "if not data.enabled and not (owner or ctx.scope_for(Perm.ARTIFACTS_EDIT) is Scope.ALL):"
+      anchor: "async def set_auto_consent("
     area: knowledge
     kind: composite
     resource: artifact
@@ -7202,9 +7203,9 @@ entries:
     name: knowledge gaps need runs:view at scope ALL
     location:
       file: backend/app/services/knowledge_gaps.py
-      line: 282
+      line: 280
       symbol: _require_runs_view
-      anchor: "if ctx.scope_for(Perm.RUNS_VIEW) < Scope.ALL:"
+      anchor: "def _require_runs_view(ctx: AuthContext) -> None:"
     area: knowledge
     kind: scope_check
     resource: knowledge_gap_topic
@@ -7232,7 +7233,7 @@ entries:
     name: knowledge gap work in person
     location:
       file: backend/app/services/authz/engine.py
-      line: 114
+      line: 415
       symbol: AuthorizationService.authorize
       anchor: "or principal.impersonator_id is not None"
     area: request
@@ -7265,7 +7266,7 @@ entries:
     name: consent_for (consent at publish)
     location:
       file: backend/app/services/artifact_consent.py
-      line: 352
+      line: 424
       symbol: consent_for
       anchor: "if (prior is not None and prior.query_fingerprint == fingerprint) or owners_own:"
     area: knowledge
@@ -7395,7 +7396,7 @@ entries:
       file: backend/app/services/access.py
       line: 262
       symbol: can_read_workflow_task
-      anchor: 'if ctx.has(Perm.RUNS_VIEW):'
+      anchor: 'async def can_read_workflow_task(db: AsyncSession, ctx: AuthContext, run: WorkflowRun) -> bool:'
     area: request
     kind: composite
     resource: workflow_run
@@ -7433,9 +7434,9 @@ entries:
     name: trust_blocked (routine may trust its agent)
     location:
       file: backend/app/services/routine_sources.py
-      line: 1437
+      line: 1430
       symbol: trust_blocked
-      anchor: 'if not ctx.has(Perm.APPROVALS_DECIDE):'
+      anchor: 'async def trust_blocked('
     area: routines
     kind: composite
     resource: agent_trigger
@@ -7476,9 +7477,9 @@ entries:
     name: a member's own model choice needs connections:manage
     location:
       file: backend/app/services/agent_runner.py
-      line: 4574
+      line: 4380
       symbol: AgentRunnerService.prepare
-      anchor: and not ctx.has(Perm.CONNECTIONS_MANAGE)
+      anchor: async def prepare(
     area: agents
     kind: perm_check
     resource: model_profile
@@ -7508,9 +7509,9 @@ entries:
     name: ShippedAgentService.may_connect_model (advisory)
     location:
       file: backend/app/services/shipped_agents.py
-      line: 119
+      line: 112
       symbol: ShippedAgentService.may_connect_model
-      anchor: 'if not (ctx.has(Perm.CONNECTIONS_MANAGE) and ctx.has(Perm.AGENTS_EDIT)):'
+      anchor: 'def may_connect_model(ctx: AuthContext, agent: Agent) -> bool:'
     area: agents
     kind: perm_check
     resource: agent
@@ -7538,9 +7539,9 @@ entries:
     name: AgentRegistryService._publishable_callers (assistant)
     location:
       file: backend/app/services/agent_registry.py
-      line: 4373
+      line: 4381
       symbol: AgentRegistryService._publishable_callers
-      anchor: 'if publishable and not ctx.has(Perm.ORG_SETTINGS):'
+      anchor: 'async def _publishable_callers(self, ctx: AuthContext, callers: Sequence[Agent]) -> set[UUID]:'
     area: agents
     kind: composite
     resource: agent
@@ -7568,9 +7569,9 @@ entries:
     name: DropboxAuthorizationService.complete (secrets:edit rechecked)
     location:
       file: backend/app/services/dropbox_authorization.py
-      line: 322
+      line: 290
       symbol: DropboxAuthorizationService.complete
-      anchor: 'if not ctx.has(Perm.SECRETS_EDIT):'
+      anchor: 'async def complete('
     area: other
     kind: composite
     resource: dropbox_credential
@@ -7603,7 +7604,7 @@ entries:
       file: backend/app/services/service_connection.py
       line: 560
       symbol: _require_price_authority
-      anchor: 'if not ctx.has(Perm.BUDGETS_MANAGE):'
+      anchor: 'def _require_price_authority(ctx: AuthContext) -> None:'
     area: other
     kind: perm_check
     resource: service_connection
@@ -7631,9 +7632,9 @@ entries:
     name: NotificationCenterService.gate_for (channels:manage gate)
     location:
       file: backend/app/services/notification_center.py
-      line: 1524
+      line: 1463
       symbol: NotificationCenterService.gate_for
-      anchor: return _Gate(visible=ctx.has(Perm.CHANNELS_MANAGE))
+      anchor: async def gate_for(
     area: channels_voice
     kind: perm_check
     resource: notification
@@ -7660,9 +7661,9 @@ entries:
     name: may_read_text (skill search text)
     location:
       file: backend/app/services/skill_search_access.py
-      line: 65
+      line: 58
       symbol: may_read_text
-      anchor: ctx.has(Perm.RUNS_VIEW)
+      anchor: async def may_read_text(
     area: knowledge
     kind: composite
     resource: skill
@@ -7695,10 +7696,10 @@ entries:
     name: WorkflowApprovalService queue, _eligible and decide
     location:
       file: backend/app/services/approval_policy.py
-      line: 0
+      line: 231
       symbol: may_decide_workflow_step
       anchor: 'if not holds_approvals_decide:'
-    area: workflows
+    area: other
     kind: composite
     resource: workflow_approval
     action: decide
@@ -7739,10 +7740,10 @@ entries:
     name: personal_session (workflow approvals)
     location:
       file: backend/app/services/approval_policy.py
-      line: 0
+      line: 193
       symbol: personal_session
-      anchor: ctx.acts_in_person
-    area: workflows
+      anchor: 'def personal_session(ctx: AuthContext, *, impersonator_id: UUID | None = None) -> bool:'
+    area: other
     kind: auth_fact_check
     resource: workflow_approval
     action: decide_as_assigned_person
@@ -7844,7 +7845,7 @@ entries:
       file: backend/app/services/channel_binding_requests.py
       line: 256
       symbol: ChannelBindingRequestService._require_manager
-      anchor: 'if not ctx.has(Perm.CHANNELS_MANAGE):'
+      anchor: 'def _require_manager(ctx: AuthContext) -> None:'
     area: channels_voice
     kind: perm_check
     resource: channel_binding_request
@@ -7869,9 +7870,9 @@ entries:
     name: ChannelBindingRequestService.list_for_agent visibility
     location:
       file: backend/app/services/channel_binding_requests.py
-      line: 316
+      line: 303
       symbol: ChannelBindingRequestService.list_for_agent
-      anchor: requester_user_id=None if ctx.has(Perm.CHANNELS_MANAGE) else ctx.user_id,
+      anchor: async def list_for_agent(
     area: channels_voice
     kind: composite
     resource: channel_binding_request
@@ -7899,9 +7900,9 @@ entries:
     name: binding a bot that answers unlinked people needs channels:manage or becomes a request
     location:
       file: backend/app/services/agent_exposure.py
-      line: 400
+      line: 322
       symbol: AgentExposureService.create
-      anchor: 'if not ctx.has(Perm.CHANNELS_MANAGE):'
+      anchor: 'async def create('
     area: agents
     kind: composite
     resource: agent_exposure
@@ -7932,7 +7933,7 @@ entries:
     name: RoutineAuthority._require_trigger (saved review binding)
     location:
       file: backend/app/services/routine_authority.py
-      line: 477
+      line: 481
       symbol: RoutineAuthority._require_trigger
       anchor: or source_scope(trigger) != self.source_policy.scope_hash
     area: routines
@@ -7985,7 +7986,11 @@ entries:
     on_refusal: authorization_error
     target_milestone: M5
     description: >-
-      The run (agent_runner.py:4842) refuses a trigger routine whose spec no longer fingerprints to the reviewed one. The fingerprint leaves out _NON_SOURCE_FIELDS (routine_sources.py:75-93: instructions, model profile and settings, name, variables, budget and the like) on purpose, so changing only an agent's instructions or model keeps the routine's allow settings in force (test_instructions_alone_change_nothing_reviewed); that is deliberate and not a finding. Watches are not checked here.
+      The run (agent_runner.py:4842) refuses a trigger routine whose spec no longer fingerprints to the
+      reviewed one. The fingerprint leaves out _NON_SOURCE_FIELDS (routine_sources.py:75-93: instructions,
+      model profile and settings, name, variables, budget and the like) on purpose, so changing only an
+      agent's instructions or model keeps the routine's allow settings in force (test_instructions_alone_change_nothing_reviewed);
+      that is deliberate and not a finding. Watches are not checked here.
     finding_ids: []
     existing_tests:
       - backend/tests/integration/test_routine_sources.py::test_old_review_invalidates_live_authority_and_spec_widening
@@ -8007,7 +8012,7 @@ entries:
     name: RoutineSourceService.require_behavior (skills and context fingerprints)
     location:
       file: backend/app/services/routine_sources.py
-      line: 969
+      line: 968
       symbol: RoutineSourceService.require_behavior
       anchor: 'if not _within_behavior('
     area: routines
@@ -8043,7 +8048,7 @@ entries:
     name: RoutineSourceService.current (admission of the saved review)
     location:
       file: backend/app/services/routine_sources.py
-      line: 1158
+      line: 1157
       symbol: RoutineSourceService.current
       anchor: or policy.scope_hash != source_scope(trigger)
     area: routines
@@ -8079,7 +8084,7 @@ entries:
     name: RoutineSourceService.current (ceiling of a reviewed routine)
     location:
       file: backend/app/services/routine_sources.py
-      line: 1176
+      line: 1171
       symbol: RoutineSourceService.current
       anchor: 'if not _within_ceiling(current, ceiling, review):'
     area: routines
@@ -8113,7 +8118,7 @@ entries:
     name: moving a routine to another event source drops its allow settings
     location:
       file: backend/app/services/agent_trigger.py
-      line: 1627
+      line: 1623
       symbol: AgentTriggerService.update
       anchor: 'if source.id != trigger.source_id:'
     area: routines
@@ -8146,7 +8151,7 @@ entries:
     name: WorkflowExecutionService.list_waiting_questions (no key, no unnamed person)
     location:
       file: backend/app/services/workflow_execution/facade.py
-      line: 1077
+      line: 1078
       symbol: WorkflowExecutionService.list_waiting_questions
       anchor: "if ctx.user_id is None or ctx.api_key_id is not None or ctx.key_scopes is not None:"
     area: workflows
@@ -8178,9 +8183,9 @@ entries:
     name: WorkflowExecutionService.list_waiting_questions (per-permission scope)
     location:
       file: backend/app/services/workflow_execution/facade.py
-      line: 1082
+      line: 1072
       symbol: WorkflowExecutionService.list_waiting_questions
-      anchor: "return ctx.scope_for(perm), shared or ()"
+      anchor: "async def list_waiting_questions("
     area: workflows
     kind: composite
     resource: workflow_question
@@ -8290,7 +8295,7 @@ entries:
     name: AppTaskService._task (continue)
     location:
       file: backend/app/services/app_task.py
-      line: 175
+      line: 179
       symbol: AppTaskService._task
       anchor: ctx, task.project_id, perm=Perm.PROJECTS_USE if act else Perm.PROJECTS_VIEW
     area: other
@@ -8320,7 +8325,7 @@ entries:
     name: AppTaskService._acting_member
     location:
       file: backend/app/services/app_task.py
-      line: 187
+      line: 191
       symbol: AppTaskService._acting_member
       anchor: not as_themselves(ctx)
     area: other
@@ -8352,7 +8357,7 @@ entries:
     name: AppTaskService._may (can_continue, can_delete flags)
     location:
       file: backend/app/services/app_task.py
-      line: 202
+      line: 206
       symbol: AppTaskService._may
       anchor: return as_themselves(ctx) and task.created_by_user_id == ctx.user_id
     area: other
@@ -8387,7 +8392,7 @@ entries:
     name: AppTaskService._may_delete
     location:
       file: backend/app/services/app_task.py
-      line: 209
+      line: 213
       symbol: AppTaskService._may_delete
       anchor: task.created_by_user_id == ctx.user_id
     area: other
@@ -8422,7 +8427,7 @@ entries:
     name: AppTaskService.create (destination)
     location:
       file: backend/app/services/app_task.py
-      line: 256
+      line: 260
       symbol: AppTaskService.create
       anchor: ctx, data.destination.project_id, perm=Perm.PROJECTS_USE
     area: other
@@ -8452,9 +8457,9 @@ entries:
     name: list_visible scoping
     location:
       file: backend/app/repositories/app_task.py
-      line: 88
+      line: 63
       symbol: list_visible
-      anchor: and_(AppTask.project_id.is_(None), AppTask.created_by_user_id == user_id),
+      anchor: async def list_visible(
     area: data_layer
     kind: composite
     resource: app_task
@@ -8488,7 +8493,7 @@ entries:
     name: AppTaskService.collect (delivery principal)
     location:
       file: backend/app/services/app_task.py
-      line: 913
+      line: 918
       symbol: AppTaskService.collect
       anchor: 'if principal is None:'
     area: other
@@ -8520,7 +8525,7 @@ entries:
     name: AppTaskService.submit receipts (own run only)
     location:
       file: backend/app/services/app_task.py
-      line: 824
+      line: 829
       symbol: AppTaskService._started
       anchor: 'if run is None or run.execution_principal_user_id != ctx.user_id:'
     area: other
@@ -8581,7 +8586,7 @@ entries:
     name: authority.run_author (binding author's context)
     location:
       file: backend/app/services/integrations/authority.py
-      line: 60
+      line: 62
       symbol: run_author
       anchor: 'if context is None:'
     area: other
@@ -8630,7 +8635,7 @@ entries:
     name: authority.require_reviewed_accounts
     location:
       file: backend/app/services/integrations/authority.py
-      line: 82
+      line: 84
       symbol: require_reviewed_accounts
       anchor: 'if run.routine_kind != "trigger" or (run.routine_origin_id is None and run.trigger_id is None):'
     area: other
@@ -8703,7 +8708,7 @@ entries:
     name: IntegrationService.source_token (knowledge source account)
     location:
       file: backend/app/services/integrations/service.py
-      line: 357
+      line: 375
       symbol: IntegrationService.source_token
       anchor: 'if not can_read_feed(row, product.id):'
     area: other
@@ -8898,7 +8903,7 @@ entries:
     name: DropboxAuthorizationService (start, hold, save, discard)
     location:
       file: backend/app/services/dropbox_authorization.py
-      line: 435
+      line: 436
       symbol: DropboxAuthorizationService.create_from_hold
       anchor: 'if not secrets.compare_digest(held.hold_id, hold_id):'
     area: other
@@ -8998,7 +9003,7 @@ entries:
     name: ApiKeyService._caller (key issuer's unconfirmed address)
     location:
       file: backend/app/services/api_key.py
-      line: 468
+      line: 535
       symbol: ApiKeyService._caller
       anchor: 'if not key.internal:'
     area: request
@@ -9095,9 +9100,9 @@ entries:
     name: 'personal_key_needs (own settings: a session passes as itself, a key needs the permission)'
     location:
       file: backend/app/api/deps.py
-      line: 1759
+      line: 1686
       symbol: personal_key_needs.dependency
-      anchor: 'if caller is not None and not caller.context.key_allows(perm):'
+      anchor: 'async def dependency(ctx: PathOrgAuth) -> AuthContext:'
     area: request
     kind: perm_check
     resource: account
@@ -9130,9 +9135,9 @@ entries:
     name: key_needs (a key must be issued for the permission; a session passes with the organization context)
     location:
       file: backend/app/api/deps.py
-      line: 1737
+      line: 1686
       symbol: key_needs.dependency
-      anchor: 'if not ctx.key_allows(perm):'
+      anchor: 'async def dependency(ctx: PathOrgAuth) -> AuthContext:'
     area: request
     kind: perm_check
     resource: api_key
@@ -9194,7 +9199,7 @@ entries:
     name: OrganizationService.update (routines_may_trust_agent needs approvals:decide)
     location:
       file: backend/app/services/organization.py
-      line: 614
+      line: 654
       symbol: OrganizationService.update
       anchor: 'if wants_trust and not holds(Perm.APPROVALS_DECIDE):'
     area: request
@@ -9224,9 +9229,9 @@ entries:
     name: AgentPresenceService (pins and the presence list)
     location:
       file: backend/app/services/agent_presence.py
-      line: 293
+      line: 292
       symbol: AgentPresenceService.set_pin
-      anchor: 'if not ctx.key_allows(Perm.AGENTS_VIEW):'
+      anchor: 'async def set_pin(self, ctx: AuthContext, agent_id: UUID, *, pinned: bool) -> None:'
     area: agents
     kind: composite
     resource: agent
@@ -9298,9 +9303,9 @@ entries:
     name: "web_chat_continuation._attempt (decider gate)"
     location:
       file: backend/app/services/web_chat_continuation.py
-      line: 114
+      line: 92
       symbol: _attempt
-      anchor: "not decider.has(Perm.APPROVALS_DECIDE)"
+      anchor: "async def _attempt("
     area: other
     kind: composite
     resource: agent_run
@@ -9374,7 +9379,7 @@ entries:
     name: "ParkedRunService._decide_in_web_chat (who continues)"
     location:
       file: backend/app/services/parked_runs.py
-      line: 199
+      line: 200
       symbol: ParkedRunService._decide_in_web_chat
       anchor: "person = decided_by_a_person(ctx)"
     area: other
@@ -9414,7 +9419,7 @@ entries:
     name: "_agent_allows (agent principal reach)"
     location:
       file: backend/app/services/access.py
-      line: 172
+      line: 178
       symbol: _agent_allows
       anchor: "if ctx.principal_agent_id is None or resource.organization_id != ctx.organization_id:"
     area: request
@@ -9459,7 +9464,7 @@ entries:
     name: "AuthContext.runs_for_member"
     location:
       file: backend/app/core/permissions.py
-      line: 681
+      line: 695
       symbol: AuthContext.runs_for_member
       anchor: "return self.user_id is not None and ("
     area: request
@@ -9494,7 +9499,7 @@ entries:
     name: "_catalog_delegate_access (identified member gate)"
     location:
       file: backend/app/services/agent_runner.py
-      line: 3667
+      line: 3668
       symbol: _catalog_delegate_access.check
       anchor: "if ctx.user_id is None or not ctx.runs_for_member:"
     area: agents
@@ -9526,7 +9531,7 @@ entries:
     name: "AgentRunnerService._resolve_delegates (catalog discovery gate)"
     location:
       file: backend/app/services/agent_runner.py
-      line: 6944
+      line: 6954
       symbol: AgentRunnerService._resolve_delegates
       anchor: "and delegation.ctx.runs_for_member"
     area: agents
@@ -9564,7 +9569,7 @@ entries:
     name: "AgentRegistryService.accessible_delegates"
     location:
       file: backend/app/services/agent_registry.py
-      line: 1680
+      line: 1695
       symbol: AgentRegistryService.accessible_delegates
       anchor: "if not ctx.runs_for_member:"
     area: agents
@@ -9635,7 +9640,7 @@ entries:
     name: "AgentSession._stop_attached_turn / _follow_one"
     location:
       file: backend/app/services/agent_session.py
-      line: 818
+      line: 819
       symbol: AgentSession._stop_attached_turn
       anchor: "conversation_id == self._room"
     area: agents
@@ -9676,7 +9681,7 @@ entries:
     name: "ApprovalService.end_stranded (web chat runs)"
     location:
       file: backend/app/services/approvals.py
-      line: 1003
+      line: 991
       symbol: ApprovalService.end_stranded
       anchor: "if run.surface == RunSurface.WEB.value and await self._continuation_outstanding(run):"
     area: other
@@ -9717,7 +9722,7 @@ entries:
     name: "ParkedRunService._claimed_web_chat_run"
     location:
       file: backend/app/services/parked_runs.py
-      line: 251
+      line: 252
       symbol: ParkedRunService._claimed_web_chat_run
       anchor: "if approval is None or approval.mcp_app_tool_call_id is not None:"
     area: other
@@ -9756,7 +9761,7 @@ entries:
     name: ChatParticipantService.admit
     location:
       file: backend/app/services/chat_participants.py
-      line: 61
+      line: 63
       symbol: ChatParticipantService.admit
       anchor: await registry.get(ctx, agent_id, perm=Perm.AGENTS_RUN)
     area: agents
@@ -9796,7 +9801,7 @@ entries:
     name: ChatParticipantService.others
     location:
       file: backend/app/services/chat_participants.py
-      line: 122
+      line: 124
       symbol: ChatParticipantService.others
       anchor: 'except NotFoundError:'
     area: agents
@@ -9830,7 +9835,7 @@ entries:
     name: ChatParticipantService.reserve (agents per chat cap)
     location:
       file: backend/app/services/chat_participants.py
-      line: 91
+      line: 93
       symbol: ChatParticipantService.reserve
       anchor: 'if len(taking_part) + len(joining) > limit:'
     area: agents
@@ -9863,7 +9868,7 @@ entries:
     name: ChannelAgentRouter._binding_context (stranger runs as the agent)
     location:
       file: backend/app/services/channels/mentions.py
-      line: 870
+      line: 871
       symbol: ChannelAgentRouter._binding_context
       anchor: 'if as_agent:'
     area: channels_voice
@@ -9936,7 +9941,7 @@ entries:
     name: AgentRunnerService spending ceiling of a run with no member
     location:
       file: backend/app/services/agent_runner.py
-      line: 5071
+      line: 5078
       symbol: AgentRunnerService.prepare
       anchor: 'raise NoSpendingLimitError(details={"agent_id": str(agent.id)})'
     area: agents
@@ -10094,7 +10099,7 @@ entries:
     name: ConversationMentionService.access (who can open, who may be offered a share)
     location:
       file: backend/app/services/conversation.py
-      line: 1256
+      line: 1265
       symbol: ConversationService.readers_among
       anchor: return {user_id for user_id in user_ids if await self._may_read(conversation, user_id)}
     area: agents

@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: 498b1a3423
+  commit: fc3c148c99
   scope: 'Native integration accounts and account-consent flows: binding authority, run author rebuild, reviewed accounts, watch source approval, account connect membership and impersonation checks, Dropbox authorization'
   prefix: INT
   not_pinned:
@@ -1110,6 +1110,7 @@ entries:
     source:
       - R-293
       - R-289
+      - F-971
     pinned_as: current
     finding_ids:
       - F-971
@@ -1122,9 +1123,9 @@ entries:
     verified_by: agent:integrations-matrix-verifier-2
     disagreements: []
     evidence:
-      - ref: backend/app/services/integrations/service.py:source_token
+      - ref: backend/app/services/integrations/service.py:334
         shows: person_id rebuilds the creator and calls authorize before minting.
-      - ref: backend/app/services/integrations/service.py:binding_account
+      - ref: backend/app/services/integrations/service.py:278
         shows: binding_account remains the save-time authorize for organization accounts.
   - id: M-INT-061
     principal: P-ADMIN
@@ -1134,6 +1135,7 @@ entries:
     expected: authorization_error
     source:
       - R-297
+      - F-972
     pinned_as: current
     finding_ids:
       - F-972
@@ -1146,7 +1148,7 @@ entries:
     verified_by: agent:integrations-matrix-verifier-2
     disagreements: []
     evidence:
-      - ref: backend/app/services/mcp_connection.py:connect_application_account
+      - ref: backend/app/services/mcp_connection.py:2399
         shows: get_active membership check before the credential lookup.
-      - ref: backend/app/services/mcp_connection.py:connect_imap_account
+      - ref: backend/app/services/mcp_connection.py:2596
         shows: sibling flows use the same membership refuse.

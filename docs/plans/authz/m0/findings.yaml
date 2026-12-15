@@ -1,7 +1,7 @@
 meta:
   kind: findings
   schema_version: 1
-  commit: 498b1a3423
+  commit: fc3c148c99
   scope: "One suspicious behaviour, to be filed as a GitHub issue and fixed in a separate PR"
 # Read README.md before adding an entry.
 entries:
@@ -310,7 +310,8 @@ entries:
         note: >-
           Changed by main: the docstring now says "exactly three places" (publisher_context,
           _creator_context and the new agent_context, access.py:531) instead of two. job_context
-          (api_key.py:532,544) and EvalSuiteService._person (eval_suite.py:2081) still set the flag and are
+          (api_key.py:532,544) and EvalSuiteService._person (eval_suite.py:2081) still set the flag and
+          are
           still not named, so the defect holds with a smaller count. Evidence re-pinned.
         resolved: true
       - by: agent:repin-verifier
@@ -606,7 +607,8 @@ entries:
         note: >-
           Changed by main. The separate action consent review (RoutineActionService.replace, can_waive,
           routine_actions.py) was merged into one access review in 1.112.0 (#3488, 90fe5e921a): standing
-          consent is now an allow setting on a tool, checked by allow_blocked (routine_access.py:352) and
+          consent is now an allow setting on a tool, checked by allow_blocked (routine_access.py:352)
+          and
           honoured at call time through allow_holds (routine_access.py:365, called at
           routine_authority.py:633). The defect holds with the same two halves: the request side reads
           ctx.has with the bypass, the call side rebuilds without is_app_admin. M-RTN-057 and M-RTN-058
@@ -662,7 +664,8 @@ entries:
           Appears fixed by 90fe5e921a (consolidate the 1.112.0 changes, #3488): one owner check,
           RoutineAccessService._human (routine_access.py:376), requires acts_in_person for the whole review,
           so a personal:consent key reaches the source half and the tool-settings half alike. The remaining
-          difference is deliberate and reported: only the person in a console session may allow a tool to run
+          difference is deliberate and reported: only the person in a console session may allow a tool
+          to run
           without asking (in_console, routine_access.py:329, allow_blocked :344). The coordinator decides
           whether to close the issue. The old RoutineActionService._human no longer exists.
         resolved: true
@@ -836,7 +839,8 @@ entries:
       deployment-admin scope acts as an app admin in the run's project tools:
       ProjectRunAuthority.actor re-reads the key correctly (is_app_admin false)
       and then overwrites is_app_admin with member_context's user-row flag. Within
-      the key's scopes (e.g. projects:use, which project_for_workspace checks) the run then reaches every project in
+      the key's scopes (e.g. projects:use, which project_for_workspace checks) the run then reaches every
+      project in
       the organization at Scope.ALL instead of the issuer's role scope.
     source_ids: [R-112, M-KEY-045]
     severity: security
@@ -888,7 +892,8 @@ entries:
         note: >-
           Appears fixed by 7ca7d2a7a5 (fix(agents): retain chat authority on delegation, #3797):
           agent_runner.py:3663 now reads `current.role != ctx.role or (ctx.is_app_admin and not
-          current.is_app_admin)` and :3667 sets `is_app_admin=ctx.is_app_admin` on the context handed to
+          current.is_app_admin)` and :3667 sets `is_app_admin=ctx.is_app_admin` on the context handed
+          to
           the delegate lookup. M-KEY-041 now answers not_found for a private agent of another member,
           as the merge fixer recorded. The coordinator decides whether to close the issue.
         resolved: true

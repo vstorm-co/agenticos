@@ -1,7 +1,7 @@
 meta:
   kind: principals
   schema_version: 1
-  commit: 498b1a3423
+  commit: fc3c148c99
   scope: "One actor used by the matrices; `fixture` is the pytest fixture that creates it"
 # Add a principal here before a case uses it. Keep `fixture: null` until the
 # fixture exists.
@@ -141,7 +141,7 @@ entries:
   - id: P-SYSTEM
     description: "A system context with no person"
     setup: "user_id = None, role empty; for jobs, retention, cleanup"
-    fixture: null
+    fixture:
   - id: P-KEY-MEMBER-NARROW
     description: P-MEMBER acting through a key narrowed to agents:view, holding no Project or App permission
     setup: API key issued by P-MEMBER through ApiKeyService.create with scopes [agents:view] only
