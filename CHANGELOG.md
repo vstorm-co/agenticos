@@ -26,18 +26,22 @@ Two things are versioned separately from this file and worth knowing about:
   a run, and a model sent back to fix its answer is told every problem at once.
   A run that spends its retries still stores only that the answer did not match
   its schema, never the answer itself.
-- Publishing an agent, or a workflow's `agent.run` step, refuses an answer
+- Publishing an agent, or a workflow with an `agent.run`, `ai.prompt` or
+  `ai.extract` step or a Python script action bound to one, refuses an answer
   format the validator cannot check: a pattern with a lookaround or a
   backreference, a `$ref` outside the schema, a `$schema` below the root, or
   `unevaluatedProperties` beside `patternProperties`.
 
 ### Upgrading
 
-- A version published before this release whose answer format uses one of
-  those constructs keeps running. Only that keyword is left unchecked, and the
-  rest of the schema is still enforced. Each run lists the unchecked keyword in
-  its manifest and logs `output_schema_relaxed` with the agent, version and
-  schema path. Republish the agent with a supported schema to enforce it again.
+- An agent version or workflow version published before this release whose
+  answer format uses one of those constructs keeps running, including a
+  workflow step's own agent spec that first runs after the upgrade and a script
+  action checked again when it is called. Only that keyword is left unchecked,
+  and the rest of the schema is still enforced. Each run lists the unchecked
+  keyword in its manifest and logs `output_schema_relaxed` with the agent,
+  version and schema path. Republish with a supported schema to enforce it
+  again.
 
 ## [1.123.2] - 2026-12-15
 
