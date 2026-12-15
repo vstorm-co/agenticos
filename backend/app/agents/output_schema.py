@@ -11,11 +11,10 @@ Publishing refuses such a schema, with `output_schema_problems`. A version
 published before that rule existed is stored as it was written and keeps
 running: `runnable_output_schema` drops exactly the keyword the validator
 cannot take, at the node it is on, and everything else in the schema is still
-enforced. The copy only ever accepts more than the stored schema: where that
-node sits under a `not`, an `if`, a `oneOf` branch or a `contains` with
-`maxContains`, dropping a keyword would refuse more, so that construct is
-loosened instead. Each change is reported so the run can say which constraint
-went unchecked until the agent is republished.
+enforced. Every rule `_relax` applies only removes or weakens a constraint,
+so the copy never refuses an answer the stored schema allowed. Each change is
+reported so the run can say which constraint went unchecked until the agent is
+republished.
 
 The walk mirrors the validator's own: the values of `enum`, `const`,
 `default`, `examples` and `dependentRequired` are data, and the keys of
@@ -44,8 +43,8 @@ class RelaxedKeyword:
     Attributes:
         path: JSON Pointer to the schema node the keyword was on; empty for the root.
         keyword: The keyword dropped. For `patternProperties`, `path` ends at the
-            pattern taken out of it; `oneOf` was kept as `anyOf`, and `if` was
-            rewritten as `anyOf` of `if` with `then`, and `else`.
+            pattern taken out of it; `oneOf` was kept as `anyOf`, and `if` went with
+            its `then` and `else`.
     """
 
     path: str
@@ -79,7 +78,7 @@ def output_schema_problems(schema: dict[str, Any]) -> list[str]:
     `schema` has already passed `checked_output_schema`, so it is a valid JSON
     Schema for an object.
     """
-    problems = [_refusal(item.keyword) for item in _unsupported(schema)]
+    problems = [_refusal(item.keyword) for item in _unsupported(list(_nodes(schema, "")))]
     problems += [
         f"`$ref` {ref!r} at {path or 'the root'} must point inside the schema, as `#/...`"
         for path, ref in _refs(schema)
@@ -108,10 +107,6 @@ def _refusal(relaxed: RelaxedKeyword) -> str:
     )
 
 
-_Edge = tuple[str, str]
-"""A subschema edge on which loosening the inside tightens the outside: its owner's path and keyword."""
-
-
 class _Unsupported(NamedTuple):
     node: dict[str, Any]
     path: str
@@ -120,9 +115,64 @@ class _Unsupported(NamedTuple):
 
 
 def _relax(schema: dict[str, Any]) -> tuple[RelaxedKeyword, ...]:
-    """Drop what the validator refuses from `schema`, in place, only ever loosening it."""
-    relaxed = _neutralize(schema)
-    for item in _unsupported(schema):
+    """Drop what the validator refuses from `schema`, in place, only ever loosening it.
+
+    1. The unsupported keyword itself is dropped.
+    2. A `not` with a dropped keyword inside it, directly or through `$ref`, is
+       dropped whole: loosening what it negates would tighten it.
+    3. Likewise an `if` with one in its `if`, `then` or `else` goes with both.
+    4. A `oneOf` with one in a branch becomes `anyOf`, which more than one
+       branch may match.
+    5. A `contains` with one inside loses its `maxContains`.
+    6. Every `unevaluatedProperties` and `unevaluatedItems` is dropped, since
+       rules 2 and 3 take away annotations they would otherwise see.
+    """
+    nodes = list(_nodes(schema, ""))
+    found = _unsupported(nodes)
+    # A `$schema` below the root names a dialect and constrains nothing.
+    if not [item for item in found if item.keyword.keyword != "$schema"]:
+        return _drop(found)
+    already = {item.keyword for item in found}
+    found += [
+        _Unsupported(node, path, RelaxedKeyword(path, keyword))
+        for node, path in nodes
+        for keyword in ("unevaluatedProperties", "unevaluatedItems")
+        if keyword in node and RelaxedKeyword(path, keyword) not in already
+    ]
+    marked = _marked(schema, nodes, [item.path for item in found])
+    loosened: list[tuple[dict[str, Any], RelaxedKeyword]] = []
+    for node, path in nodes:
+        if f"{path}/not" in marked:
+            loosened.append((node, RelaxedKeyword(path, "not")))
+        if any(f"{path}/{keyword}" in marked for keyword in ("if", "then", "else")):
+            loosened.append((node, RelaxedKeyword(path, "if")))
+        branches = node.get("oneOf")
+        if isinstance(branches, list) and any(
+            f"{path}/oneOf/{index}" in marked for index in range(len(branches))
+        ):
+            loosened.append((node, RelaxedKeyword(path, "oneOf")))
+        if f"{path}/contains" in marked and "maxContains" in node:
+            loosened.append((node, RelaxedKeyword(path, "maxContains")))
+    relaxed = list(_drop(found))
+    for node, keyword in loosened:
+        relaxed.append(keyword)
+        if keyword.keyword == "oneOf":
+            branches = node.pop("oneOf")
+            if "anyOf" in node:
+                node.setdefault("allOf", []).append({"anyOf": branches})
+            else:
+                node["anyOf"] = branches
+        elif keyword.keyword == "if":
+            for name in ("if", "then", "else"):
+                node.pop(name, None)
+        else:
+            del node[keyword.keyword]
+    return tuple(relaxed)
+
+
+def _drop(found: list[_Unsupported]) -> tuple[RelaxedKeyword, ...]:
+    relaxed: list[RelaxedKeyword] = []
+    for item in found:
         node = item.node
         relaxed.append(item.keyword)
         if item.name is None:
@@ -140,11 +190,10 @@ def _relax(schema: dict[str, Any]) -> tuple[RelaxedKeyword, ...]:
     return tuple(relaxed)
 
 
-def _unsupported(schema: dict[str, Any]) -> list[_Unsupported]:
-    """Every keyword in `schema` the validator refuses, at the node it is on."""
-    nodes = list(_walk(schema))
+def _unsupported(nodes: list[tuple[dict[str, Any], str]]) -> list[_Unsupported]:
+    """Every keyword among `nodes` the validator refuses, at the node it is on."""
     found: list[_Unsupported] = []
-    for node, path, _ in nodes:
+    for node, path in nodes:
         pattern = node.get("pattern")
         if isinstance(pattern, str) and not _linear(pattern):
             found.append(_Unsupported(node, path, RelaxedKeyword(path, "pattern")))
@@ -162,142 +211,61 @@ def _unsupported(schema: dict[str, Any]) -> list[_Unsupported]:
             ]
         if path and "$schema" in node:
             found.append(_Unsupported(node, path, RelaxedKeyword(path, "$schema")))
-    if any("patternProperties" in node for node, _, _ in nodes):
+    if any("patternProperties" in node for node, _ in nodes):
         found += [
             _Unsupported(node, path, RelaxedKeyword(path, "unevaluatedProperties"))
-            for node, path, _ in nodes
+            for node, path in nodes
             if "unevaluatedProperties" in node
         ]
     return found
 
 
-def _neutralize(schema: dict[str, Any]) -> list[RelaxedKeyword]:
-    """Loosen each `not`, `if`, `oneOf` or `maxContains` above a keyword about to be dropped.
+def _marked(
+    schema: dict[str, Any], nodes: list[tuple[dict[str, Any], str]], points: list[str]
+) -> set[str]:
+    """Every path that holds one of `points`, directly or through a `$ref` to it.
 
-    Dropping a keyword loosens its own node, which tightens the schema wherever
-    that node is used through one of those, so the outermost such use is
-    loosened instead: `not` and `maxContains` are taken out, `oneOf` is kept as
-    `anyOf`, and `if` becomes `anyOf` of `if` with `then`, and `else`. That
-    rewrite still collects every annotation the stored `if` could, so an
-    `unevaluatedProperties` beside it refuses nothing new.
+    Each path is marked once and each `$ref` followed once, so a definition
+    reached many ways costs no more than one reached once.
     """
-    relaxed: list[RelaxedKeyword] = []
-    while (edge := _first_flip(schema)) is not None:
-        path, keyword = edge
-        owner = _index(schema)[0][path]
-        if keyword == "oneOf":
-            _add_any_of(owner, owner.pop("oneOf"))
-        elif keyword == "if":
-            condition = owner.pop("if")
-            then = owner.pop("then", True)
-            _add_any_of(owner, [{"allOf": [condition, then]}, owner.pop("else", True)])
-        elif keyword == "contains":
-            del owner["maxContains"]
-            keyword = "maxContains"
-        else:
-            del owner["not"]
-        relaxed.append(RelaxedKeyword(path, keyword))
-    return relaxed
-
-
-def _add_any_of(owner: dict[str, Any], branches: list[Any]) -> None:
-    if "anyOf" in owner:
-        owner.setdefault("allOf", []).append({"anyOf": branches})
-    else:
-        owner["anyOf"] = branches
-
-
-def _first_flip(schema: dict[str, Any]) -> _Edge | None:
-    """The outermost flipping edge some use of an unsupported keyword passes through."""
-    _, edges, refs = _index(schema)
-    for item in _unsupported(schema):
-        if item.keyword.keyword == "$schema":
-            continue
-        chain = _flipping_use(item.path, edges, refs, set())
-        if chain is None:
-            continue
-        edge, seen = chain[0], {chain[0]}
-        # Taking the edge out loosens its owner, so the owner's own uses must not flip either.
-        while (outer := _flipping_use(edge[0], edges, refs, set())) is not None:
-            if outer[0] in seen:
-                break
-            edge = outer[0]
-            seen.add(edge)
-        return edge
-    return None
-
-
-def _flipping_use(
-    path: str,
-    edges: dict[str, tuple[_Edge, ...]],
-    refs: list[tuple[str, str]],
-    visited: set[str],
-) -> tuple[_Edge, ...] | None:
-    """The flipping edges on one way the node at `path` is reached, directly or by `$ref`.
-
-    `None` when no way flips. Any one is enough, since `_neutralize` repeats
-    until none does; each `$ref` site is expanded once, so this stays linear.
-    """
-    if edges[path]:
-        return edges[path]
-    for site, target in refs:
-        if site in visited or not _within(path, target):
-            continue
-        visited.add(site)
-        if (chain := _flipping_use(site, edges, refs, visited)) is not None:
-            return chain
-    return None
-
-
-def _within(path: str, ancestor: str) -> bool:
-    return path == ancestor or path.startswith(f"{ancestor}/")
-
-
-def _index(
-    schema: dict[str, Any],
-) -> tuple[dict[str, dict[str, Any]], dict[str, tuple[_Edge, ...]], list[tuple[str, str]]]:
-    """Each node by path, the flipping edges above it, and each `$ref` site with its target."""
-    nodes: dict[str, dict[str, Any]] = {}
-    edges: dict[str, tuple[_Edge, ...]] = {}
-    refs: list[tuple[str, str]] = []
-    for node, path, flips in _walk(schema):
-        nodes[path] = node
-        edges[path] = flips
+    referrers: dict[str, list[str]] = {}
+    for node, path in nodes:
         ref = node.get("$ref")
         if isinstance(ref, str) and _resolves(schema, ref):
-            refs.append((path, ref[1:]))
-    return nodes, edges, refs
+            referrers.setdefault(ref[1:], []).append(path)
+    marked: set[str] = set()
+    queue = list(points)
+    while queue:
+        parts = queue.pop().split("/")
+        for depth in range(1, len(parts) + 1):
+            holder = "/".join(parts[:depth])
+            if holder not in marked:
+                marked.add(holder)
+                queue += referrers.get(holder, [])
+    return marked
 
 
-def _walk(
-    schema: dict[str, Any], path: str = "", flips: tuple[_Edge, ...] = ()
-) -> Iterator[tuple[dict[str, Any], str, tuple[_Edge, ...]]]:
-    """`schema` and every subschema in it, each with its JSON Pointer and the flipping edges above it."""
-    yield schema, path, flips
+def _nodes(schema: dict[str, Any], path: str) -> Iterator[tuple[dict[str, Any], str]]:
+    """`schema` and every subschema in it, each with its JSON Pointer."""
+    yield schema, path
     for key, value in schema.items():
         if key in _DATA_KEYWORDS:
             continue
         here = f"{path}/{_escape(key)}"
-        inner = (*flips, (path, key)) if _flips(schema, key) else flips
         if key in _NAME_MAPS and isinstance(value, dict):
             for name, child in value.items():
                 if isinstance(child, dict):
-                    yield from _walk(child, f"{here}/{_escape(name)}", inner)
+                    yield from _nodes(child, f"{here}/{_escape(name)}")
         elif isinstance(value, list):
             for index, child in enumerate(value):
                 if isinstance(child, dict):
-                    yield from _walk(child, f"{here}/{index}", inner)
+                    yield from _nodes(child, f"{here}/{index}")
         elif isinstance(value, dict):
-            yield from _walk(value, here, inner)
-
-
-def _flips(node: dict[str, Any], keyword: str) -> bool:
-    """Whether loosening the subschema under `keyword` can tighten `node`."""
-    return keyword in {"not", "if", "oneOf"} or (keyword == "contains" and "maxContains" in node)
+            yield from _nodes(value, here)
 
 
 def _refs(schema: dict[str, Any]) -> Iterator[tuple[str, object]]:
-    for node, path, _ in _walk(schema):
+    for node, path in _nodes(schema, ""):
         if "$ref" in node:
             yield path, node["$ref"]
 

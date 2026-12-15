@@ -15,7 +15,7 @@ from importlib import import_module
 from typing import Any
 
 import pytest
-from jsonschema import Draft202012Validator
+from jsonschema import Draft202012Validator, validators
 from pydantic import TypeAdapter
 from pydantic_ai import StructuredDict
 from pydantic_ai.exceptions import UnexpectedModelBehavior
@@ -314,19 +314,15 @@ _STARTS_WITH_A = {
     "properties": {"code": {"type": "string", "pattern": "^(?=a)"}},
     "required": ["code"],
 }
-
 _FLIPPED = {
     "not": (
         {"type": "object", "not": _STARTS_WITH_A},
-        [RelaxedKeyword("", "not")],
+        [RelaxedKeyword("/not/properties/code", "pattern"), RelaxedKeyword("", "not")],
         {"code": "b"},
     ),
     "one-of": (
-        {
-            "type": "object",
-            "oneOf": [_STARTS_WITH_A, {"properties": {"code": {"const": "b"}}}],
-        },
-        [RelaxedKeyword("", "oneOf"), RelaxedKeyword("/anyOf/0/properties/code", "pattern")],
+        {"type": "object", "oneOf": [_STARTS_WITH_A, {"properties": {"code": {"const": "b"}}}]},
+        [RelaxedKeyword("/oneOf/0/properties/code", "pattern"), RelaxedKeyword("", "oneOf")],
         {"code": "b"},
     ),
     "one-of-beside-any-of": (
@@ -335,10 +331,7 @@ _FLIPPED = {
             "anyOf": [{"type": "object"}],
             "oneOf": [_STARTS_WITH_A, {"properties": {"code": {"const": "b"}}}],
         },
-        [
-            RelaxedKeyword("", "oneOf"),
-            RelaxedKeyword("/allOf/0/anyOf/0/properties/code", "pattern"),
-        ],
+        [RelaxedKeyword("/oneOf/0/properties/code", "pattern"), RelaxedKeyword("", "oneOf")],
         {"code": "b"},
     ),
     "if-then-else": (
@@ -348,7 +341,7 @@ _FLIPPED = {
             "then": {"required": ["extra"]},
             "else": {"required": ["code"]},
         },
-        [RelaxedKeyword("", "if"), RelaxedKeyword("/anyOf/0/allOf/0/properties/code", "pattern")],
+        [RelaxedKeyword("/if/properties/code", "pattern"), RelaxedKeyword("", "if")],
         {"code": "b"},
     ),
     "if-beside-unevaluated-properties": (
@@ -359,13 +352,27 @@ _FLIPPED = {
             "then": {},
             "unevaluatedProperties": False,
         },
-        [RelaxedKeyword("", "if"), RelaxedKeyword("/anyOf/0/allOf/0/properties/code", "pattern")],
+        [
+            RelaxedKeyword("/if/properties/code", "pattern"),
+            RelaxedKeyword("", "unevaluatedProperties"),
+            RelaxedKeyword("", "if"),
+        ],
         {"kind": "k", "code": "abc"},
     ),
-    "if-without-then": (
-        {"type": "object", "if": _STARTS_WITH_A, "else": {"required": ["extra"]}},
-        [RelaxedKeyword("", "if"), RelaxedKeyword("/anyOf/0/allOf/0/properties/code", "pattern")],
-        {"code": "ab"},
+    "unevaluated-items-under-not": (
+        {
+            "type": "object",
+            "properties": {
+                "code": {"type": "string", "pattern": "^(?=a)"},
+                "tags": {"not": {"prefixItems": [{}], "unevaluatedItems": False}},
+            },
+        },
+        [
+            RelaxedKeyword("/properties/code", "pattern"),
+            RelaxedKeyword("/properties/tags/not", "unevaluatedItems"),
+            RelaxedKeyword("/properties/tags", "not"),
+        ],
+        {"code": "ab", "tags": [1, 2]},
     ),
     "contains-with-max": (
         {
@@ -375,8 +382,8 @@ _FLIPPED = {
             },
         },
         [
-            RelaxedKeyword("/properties/tags", "maxContains"),
             RelaxedKeyword("/properties/tags/contains", "pattern"),
+            RelaxedKeyword("/properties/tags", "maxContains"),
         ],
         {"tags": ["a", "b"]},
     ),
@@ -386,7 +393,7 @@ _FLIPPED = {
             "$defs": {"a": {"type": "string", "pattern": "^(?=a)"}},
             "properties": {"code": {"not": {"$ref": "#/$defs/a"}}, "name": {"$ref": "#/$defs/a"}},
         },
-        [RelaxedKeyword("/properties/code", "not"), RelaxedKeyword("/$defs/a", "pattern")],
+        [RelaxedKeyword("/$defs/a", "pattern"), RelaxedKeyword("/properties/code", "not")],
         {"code": "b", "name": "ab"},
     ),
     "negated-definition-used-under-not": (
@@ -395,15 +402,52 @@ _FLIPPED = {
             "$defs": {"d": {"not": {"type": "string", "pattern": "^(?=a)"}}},
             "properties": {"x": {"not": {"$ref": "#/$defs/d"}}},
         },
-        [RelaxedKeyword("/properties/x", "not"), RelaxedKeyword("/$defs/d", "not")],
+        [
+            RelaxedKeyword("/$defs/d/not", "pattern"),
+            RelaxedKeyword("/$defs/d", "not"),
+            RelaxedKeyword("/properties/x", "not"),
+        ],
         {"x": "ab"},
     ),
     "double-negation": (
         {"type": "object", "not": {"not": _STARTS_WITH_A}},
-        [RelaxedKeyword("", "not")],
+        [
+            RelaxedKeyword("/not/not/properties/code", "pattern"),
+            RelaxedKeyword("", "not"),
+            RelaxedKeyword("/not", "not"),
+        ],
         {"code": "ab"},
     ),
 }
+
+_SAMPLE_ANSWERS = [
+    {},
+    {"code": "a"},
+    {"code": "ab"},
+    {"code": "b"},
+    {"code": "ABC", "score": 1},
+    {"code": "AB1", "score": 2},
+    {"code": "abc", "kind": "k"},
+    {"code": "b", "extra": 1},
+    {"code": "ab", "tags": [1, 2]},
+    {"code": "ab", "tags": [1]},
+    {"tags": ["a", "b"]},
+    {"tags": ["a", "a"]},
+    {"x": "ab"},
+    {"x": "b"},
+    {"x": 1},
+    {"code": "b", "name": "ab"},
+    {"code": "a", "name": "b"},
+    {"pair": "aa"},
+    {"pair": "ab"},
+    {"note": "n"},
+    {"x_a": "s"},
+    {"x_a": 1},
+    {"id": "a", "xray": "b"},
+    {"id": "a", "other": "b"},
+    {"xa": "s", "y": 1},
+    {"ya": 1},
+]
 
 
 class TestAStoredSchemaTheValidatorCannotTake:
@@ -467,10 +511,27 @@ class TestAStoredSchemaTheValidatorCannotTake:
         runnable, dropped = runnable_output_schema(schema)
 
         assert list(dropped) == [
-            RelaxedKeyword("/$defs/d", "not"),
             RelaxedKeyword("/$defs/d", "pattern"),
+            RelaxedKeyword("/$defs/d", "not"),
         ]
         assert runnable["$defs"]["d"] == {}
+
+    @pytest.mark.parametrize(
+        "schema",
+        [schema for schema, _ in _NARROWED.values()]
+        + [schema for schema, _, _ in _FLIPPED.values()],
+    )
+    def test_every_answer_the_stored_schema_allowed_is_still_allowed(self, schema):
+        """The old validator's verdict on each sample answer, against the relaxed copy's."""
+        stored = validators.validator_for(schema)(schema)
+        relaxed = TypeAdapter(StructuredDict(runnable_output_schema(schema)[0], validate=True))
+        answers = _SAMPLE_ANSWERS + [answer for _, _, answer in _FLIPPED.values()]
+
+        allowed = [answer for answer in answers if stored.is_valid(answer)]
+
+        assert allowed
+        for answer in allowed:
+            assert relaxed.validate_python(answer) == answer
 
     @pytest.mark.parametrize(("schema", "relaxed"), _NARROWED.values(), ids=_NARROWED.keys())
     def test_publishing_refuses_it_on_the_answer_format_field(self, schema, relaxed):
