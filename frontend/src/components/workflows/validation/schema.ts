@@ -244,6 +244,14 @@ export function resolveFieldType(
   for (const part of fieldPath) {
     const resolved = unwrapOptional(resolveRef(current, defs), defs);
     if (isDynamic(resolved)) return ANY_SCHEMA;
+    if (
+      resolved["type"] === "array" &&
+      /^(?:0|[1-9][0-9]{0,8})$/.test(part) &&
+      isObject(resolved["items"])
+    ) {
+      current = resolved["items"];
+      continue;
+    }
     const properties = resolved["properties"];
     if (!isObject(properties) || !isObject(properties[part])) return UNKNOWN;
     current = properties[part] as JsonSchema;

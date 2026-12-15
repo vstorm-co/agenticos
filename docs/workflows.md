@@ -421,10 +421,13 @@ can be dragged too; a step that nothing leads to says **Not connected yet**. A t
 shows its first 50 rows until **Show more** lays out the rest, and a cell cut to its
 column shows the whole value on hover.
 
-A column or a field of **Input** can be dragged onto a parameter, which then reads
-it from that step, as if it were picked from **Data** - into text, as a placeholder.
-A field that does not fit is refused with the reason: a type the parameter does not
-take, or a step that does not always run before this one.
+In **Input** and **Output**, drag a field or use its copy button to copy a
+reference such as `{{Manual trigger.payload.thread_id}}`. Paste it into a
+compatible parameter, such as the value of an `eq` filter. The step reads the
+current value on each run. You can use **Output** in a later step. A step
+cannot read its own result. In a list, copy or drag the cell you want.
+`{{Lookup.records.1.fields.name}}` reads the second row in the current order.
+If the row is missing, the value is null. A required field can reject it.
 
 Inside a free-form value,
 such as a mapping's `values` or a trigger's `payload`, the type is the one the run

@@ -29,16 +29,23 @@ describe("dragging a step's field", () => {
     expect(carriesField(event)).toBe(false);
     expect(droppedField(event)).toBeNull();
 
-    startFieldDrag(event, { nodeId: "a", path: ["values", "name"], type: "string" });
+    startFieldDrag(
+      event,
+      { nodeId: "a", path: ["values", "name"], type: "string" },
+      "{{Step.values.name}}",
+    );
 
     expect(carriesField(event)).toBe(true);
-    expect(event.dataTransfer.effectAllowed).toBe("link");
+    expect(event.dataTransfer.effectAllowed).toBe("copyLink");
+    expect(event.dataTransfer.getData("text/plain")).toBe("{{Step.values.name}}");
     expect(droppedField(event)).toEqual({ nodeId: "a", path: ["values", "name"], type: "string" });
   });
 
   it("reads nothing out of a drop of another shape", () => {
     const event = drag();
     event.dataTransfer.setData("application/x-agenticos-step-field", '{"nodeId": 1}');
+    expect(droppedField(event)).toBeNull();
+    event.dataTransfer.setData("application/x-agenticos-step-field", "{broken");
     expect(droppedField(event)).toBeNull();
     event.dataTransfer.setData("application/x-agenticos-step-field", "null");
     expect(droppedField(event)).toBeNull();

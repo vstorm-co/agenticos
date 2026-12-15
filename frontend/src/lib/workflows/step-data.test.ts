@@ -268,12 +268,13 @@ describe("the steps around a step", () => {
 });
 
 describe("data as a table", () => {
-  it("shows a list of records as its rows, which no single path reaches", () => {
+  it("shows a list of records with the key and column paths for addressing each row", () => {
     const table = tableOf({ total: 2, records: [{ id: 1 }, { id: 2, name: "B" }] });
     expect(table).toEqual({
       columns: ["id", "name"],
       rows: [{ id: 1 }, { id: 2, name: "B" }],
-      paths: null,
+      listKey: "records",
+      paths: { id: ["id"], name: ["name"] },
     });
   });
 
@@ -293,6 +294,15 @@ describe("data as a table", () => {
 
   it("keeps the order a column came in when no order is given", () => {
     expect(tableOf({ a: 1, p: { x: 1 }, b: 2 }).columns).toEqual(["a", "p.x", "b"]);
+  });
+
+  it("distinguishes dotted keys from nested fields in table and field views", () => {
+    const data = { "data.name": "A", data: { name: "B" } };
+    expect(tableOf(data).paths).toEqual({
+      "data%2Ename": ["data.name"],
+      "data.name": ["data", "name"],
+    });
+    expect(schemaOf(data).map((f) => f.path)).toEqual(["data%2Ename", "data", "data.name"]);
   });
 
   it("shows at most twelve columns", () => {
@@ -315,7 +325,7 @@ describe("data as its fields", () => {
       { path: "b", type: "object", segments: ["b"] },
       { path: "b.c", type: "string", segments: ["b", "c"] },
       { path: "d", type: "array", segments: ["d"] },
-      { path: "d[].e", type: "number", segments: null },
+      { path: "d.0.e", type: "number", segments: ["d", "0", "e"] },
       { path: "f", type: "array", segments: ["f"] },
     ]);
   });

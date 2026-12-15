@@ -290,11 +290,45 @@ describe("the fields a step declares, before any run", () => {
 
     expect(screen.getByText("hot · email")).toBeTruthy();
     expect(screen.getByText("cold · score")).toBeTruthy();
-    expect(screen.getByText("hot · email").closest("li")).toHaveAttribute("draggable", "false");
+    expect(screen.getByText("hot · email").closest("li")).toHaveAttribute("draggable", "true");
+    expect(screen.getAllByRole("button", { name: /^Copy reference / })).toHaveLength(4);
   });
 });
 
 describe("OutputPane", () => {
+  it("copies and drags a specific record from Output without putting its contents on the clipboard", async () => {
+    const user = userEvent.setup();
+    seed(line({ label: "List records" }));
+    store.getState().mergeStepData({
+      b: {
+        ...KNOWN,
+        output: {
+          records: [{ fields: { thread_id: "first" } }, { fields: { thread_id: "second" } }],
+        },
+      },
+    });
+    renderOutput();
+    const cell = screen.getByRole("cell", { name: "second" });
+    const reference = "{{List records.records.1.fields.thread_id}}";
+    await user.click(within(cell).getByRole("button", { name: "Copy reference " + reference }));
+    expect(await navigator.clipboard.readText()).toBe(reference);
+    const setData = vi.fn();
+    fireEvent.dragStart(cell, { dataTransfer: { setData, effectAllowed: "" } });
+    expect(setData).toHaveBeenCalledWith("text/plain", reference);
+    expect(JSON.parse(setData.mock.calls[0]?.[1] as string)).toEqual({
+      nodeId: "b",
+      path: ["records", "1", "fields", "thread_id"],
+      type: "string",
+    });
+    await user.click(screen.getByRole("button", { name: "Fields" }));
+    expect(
+      screen.getByRole("button", { name: "Copy reference {{List records.records}}" }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "JSON" }));
+    expect(
+      screen.getByRole("button", { name: "Copy reference {{List records.records.1}}" }),
+    ).toHaveAttribute("draggable", "true");
+  });
   it("shows a run's step as it was in the iteration it was opened at", () => {
     seed(line());
     store.getState().mergeStepData({ b: { ...KNOWN, output: { echoed: "second" } } });

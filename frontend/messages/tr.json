@@ -1776,6 +1776,7 @@
     "shortcutCancel": "Çizilmekte olan bağlantıyı iptal et",
     "shortcutSheet": "Bu kısayolları göster",
     "shortcutOr": "veya",
+    "copyFieldReference": "Başvuruyu kopyala {reference}",
     "dataDragHint": "Bir alanı kullanmak istediğiniz parametreye sürükleyin.",
     "bindingDropIncompatible": "“{field}”, {target} alanının kabul ettiği bir değer değil.",
     "bindingDropUnreachable": "Bu adım diğerinden veri okuyamaz: diğer adım her zaman önce çalışmıyor.",

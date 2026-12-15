@@ -1,10 +1,26 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { toast } from "sonner";
 import { describe, expect, it, vi } from "vitest";
 
 import { DataView } from "./data-view";
 
+vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
+
 describe("DataView", () => {
+  it("reports a refused clipboard write without showing a successful copy", async () => {
+    const user = userEvent.setup();
+    const write = vi
+      .spyOn(navigator.clipboard, "writeText")
+      .mockRejectedValueOnce(new Error("blocked"));
+    render(<DataView value={{ name: "Ada" }} source="A" />);
+    const button = screen.getByRole("button", { name: "Copy reference {{A.name}}" });
+    await user.click(button);
+    expect(toast.error).toHaveBeenCalledOnce();
+    expect(button).toHaveAccessibleName("Copy reference {{A.name}}");
+    write.mockRestore();
+  });
+
   it("shows the data as a table, as JSON and as its fields", async () => {
     render(<DataView value={{ values: { name: "Ada" } }} />);
 
@@ -44,7 +60,9 @@ describe("dragging a field out of the data", () => {
   function dragFrom(element: HTMLElement) {
     const setData = vi.fn();
     fireEvent.dragStart(element, { dataTransfer: { setData, effectAllowed: "none" } });
-    return setData.mock.calls.map(([, value]) => JSON.parse(value as string));
+    return setData.mock.calls
+      .filter(([kind]) => kind !== "text/plain")
+      .map(([, value]) => JSON.parse(value as string));
   }
 
   it("carries a column or a field of the step it came from, with its type", async () => {
@@ -62,7 +80,7 @@ describe("dragging a field out of the data", () => {
     expect(dragFrom(screen.getByText("values").closest("li") as HTMLElement)).toEqual([
       { nodeId: "s", path: ["values"], type: "object" },
     ]);
-    expect(screen.getByText("list[].a").closest("li")).toHaveAttribute("draggable", "false");
+    expect(screen.getByText("list.0.a").closest("li")).toHaveAttribute("draggable", "true");
   });
 
   it("carries nothing when it is not a step's input", () => {

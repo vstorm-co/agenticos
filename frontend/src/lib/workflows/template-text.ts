@@ -4,13 +4,29 @@ import type { NodeOutputRef, TemplateValue, Uuid } from "./types";
 /** `{{ Step name.field.path }}` - a placeholder as an author writes one. */
 const PLACEHOLDER = /\{\{\s*([^{}]*?)\s*\}\}/g;
 
+/** Keep dots in column names distinct from path separators. Escape the
+ * delimiter itself first so even a column named "%2E" round-trips. */
+export function fieldPathText(path: readonly string[]): string {
+  return path
+    .map((part) => part.replace(/[%{}.]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase()))
+    .join(".");
+}
+
+export function parseFieldPath(text: string): string[] {
+  return text
+    .split(".")
+    .filter(Boolean)
+    .map((part) => part.replace(/%(?:25|7B|7D|2E)/g, (code) => decodeURIComponent(code)));
+}
+
 /** One placeholder as an author reads it: the step's name, then the path into its output. */
 export function placeholderText(
   nodeId: Uuid,
   path: readonly string[],
   names: ReadonlyMap<Uuid, string>,
 ): string {
-  return `{{${[names.get(nodeId) ?? nodeId, ...path].join(".")}}}`;
+  const name = names.get(nodeId) ?? nodeId;
+  return `{{${name}${path.length ? "." + fieldPathText(path) : ""}}}`;
 }
 
 /** One run of an author's text: plain, or a whole `{{ ... }}` placeholder. */
@@ -104,13 +120,7 @@ export function parseTemplate(
     const ref =
       named === undefined
         ? null
-        : resolve(
-            named[0],
-            inner
-              .slice(named[1].length + 1)
-              .split(".")
-              .filter((segment) => segment !== ""),
-          );
+        : resolve(named[0], parseFieldPath(inner.slice(named[1].length + 1)));
     if (ref === null) return { unknown: match[0] };
     if (match.index > last) parts.push(text.slice(last, match.index));
     parts.push(ref);

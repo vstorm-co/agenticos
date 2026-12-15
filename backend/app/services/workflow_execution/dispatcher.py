@@ -119,6 +119,7 @@ from app.workflows.contracts.io import (
     TableIORef,
     TemplateValue,
     filter_value_index,
+    output_index,
     output_refs,
     target_path,
 )
@@ -471,9 +472,12 @@ def _read_output(ref: NodeOutputRef, outputs: dict[UUID, dict[str, Any] | None])
     if stored.get("status") != wanted:
         value = None
     for part in ref.field_path:
-        # A dynamic value may stop being an object partway through the path.
-        # Treat that as missing; the target schema decides whether it accepts null.
-        value = value.get(part) if isinstance(value, dict) else None
+        # A missing row follows the same contract as a missing object field.
+        if isinstance(value, (list, tuple)):
+            index = output_index(part)
+            value = value[index] if index is not None and index < len(value) else None
+        else:
+            value = value.get(part) if isinstance(value, dict) else None
     return value
 
 

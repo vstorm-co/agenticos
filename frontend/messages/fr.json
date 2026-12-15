@@ -13232,6 +13232,7 @@
     "stepPinNotObject": "Les données épinglées doivent être un objet JSON.",
     "stepPinTooLarge": "Les données de test peuvent faire au plus {limit} octets.",
     "stepHasPinnedData": "A des données épinglées : les runs de test les utilisent au lieu d’exécuter l’étape",
+    "copyFieldReference": "Copier la référence {reference}",
     "dataDragHint": "Glissez un champ sur un paramètre pour l’y utiliser.",
     "bindingDropIncompatible": "« {field} » n’est pas une valeur que {target} peut accepter.",
     "bindingDropUnreachable": "Cette étape ne peut pas lire celle-là : elle ne s’exécute pas toujours avant elle.",

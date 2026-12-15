@@ -80,7 +80,9 @@ class NodeOutputRef(BaseModel):
     source port's `output_schema.model_fields` - `("text",)` off an
     `AgentRunOutput` for its `text: str` field - so a node whose output is a
     structured model can still feed a single scalar field to a target that
-    only accepts one. `app.workflows.graph.validate` resolves the *path's*
+    only accepts one. A decimal segment such as "0" selects a zero-based
+    item in a list and remains an ordinary key in an object.
+    `app.workflows.graph.validate` resolves the *path's*
     terminal type for rule 3 (type compatibility), not the port's.
     """
 
@@ -159,6 +161,11 @@ class Binding(BaseModel):
     target_node_id: UUID
     target_field: str
     source: BindingSource
+
+
+def output_index(part: str) -> int | None:
+    """A canonical zero-based index bounded beyond any workflow payload."""
+    return int(part) if re.fullmatch(r"0|[1-9][0-9]{0,8}", part) else None
 
 
 def filter_value_index(definition_id: str, target_field: str) -> int | None:

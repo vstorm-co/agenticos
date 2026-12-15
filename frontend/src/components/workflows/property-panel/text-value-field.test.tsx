@@ -270,7 +270,12 @@ describe("a text parameter", () => {
   });
 
   it("offers no data to insert when it cannot be edited", () => {
-    mount([literal("x")], undefined, { disabled: true });
+    const { onUpsert } = mount([literal("x")], undefined, { disabled: true });
+    fireEvent.drop(
+      screen.getByLabelText("Message"),
+      carrying({ nodeId: "A", path: ["payload"], type: "object" }),
+    );
+    expect(onUpsert).not.toHaveBeenCalled();
     expect(screen.queryByRole("button", { name: /Insert data/ })).toBeNull();
     expect(screen.getByLabelText("Message")).toBeDisabled();
   });
