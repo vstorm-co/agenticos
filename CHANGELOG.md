@@ -75,6 +75,10 @@ Two things are versioned separately from this file and worth knowing about:
   agent's own Logfire project and keep its `content: none` setting. They were
   sent to the deployment's project with their prompts and answers included.
 
+### Added
+
+- Teams, Slack, Telegram and WhatsApp messages can include links and reply buttons. Workflows can wait for a choice and use its value in the next step. Agents with Follow-ups can attach buttons to their answers. WhatsApp now has a Send a message step for customers with an open messaging window.
+
 ### Upgrading
 
 - Finish paused code executions before upgrading. A code execution waiting for

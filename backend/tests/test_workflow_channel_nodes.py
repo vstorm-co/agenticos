@@ -9,12 +9,14 @@ does not let a bot do what was asked, a platform that did not answer.
 import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from datetime import UTC, datetime
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
 import pytest
+from pydantic import ValidationError
 
 from app.agents.capabilities.channel_tools._directory import (
     ChannelDirectoryUnsupported,
@@ -26,7 +28,9 @@ from app.core.permissions import AuthContext
 from app.services.channels.mattermost import MattermostAdapter
 from app.services.channels.slack import SlackAdapter
 from app.services.channels.telegram import TelegramAdapter
-from app.services.workflow_execution import context
+from app.services.channels.whatsapp import WhatsAppAdapter
+from app.services.channels.whatsapp_graph import WhatsAppWindowClosed
+from app.services.workflow_execution import channel_buttons, context
 from app.workflows._registry import REGISTRY, load_builtins
 from app.workflows.contracts.results import Completed, Failed
 from app.workflows.nodes import _channels
@@ -37,7 +41,7 @@ from app.workflows.nodes.channel_members._handler import ChannelMembersConfig, C
 from app.workflows.nodes.channel_members._handler import handler_on as members_on
 from app.workflows.nodes.channel_read._handler import ChannelReadConfig, ChannelReadInput
 from app.workflows.nodes.channel_read._handler import handler_on as read_on
-from app.workflows.nodes.channel_send._handler import ChannelSendInput
+from app.workflows.nodes.channel_send._handler import ChannelSendInput, InteractiveSendInput
 from app.workflows.nodes.channel_send._handler import handler_on as send_on
 
 pytestmark = pytest.mark.anyio
@@ -411,6 +415,13 @@ class TestWhoMayActAsABot:
             )
         ]
 
+    async def test_listener_checks_require_a_usable_bot(self, monkeypatch):
+        monkeypatch.setattr(_channels, "_usable_bot", AsyncMock(return_value=None))
+        assert await check_listening_bot(MagicMock(), self._ctx("owner"), MagicMock()) == []
+        assert await check_listening_bot(
+            MagicMock(), self._ctx("owner"), ChannelBotConfig.model_validate(BOT)
+        )
+
     async def test_a_slack_bot_still_starts_one(self, monkeypatch):
         monkeypatch.setattr(
             _channels.channel_bot_repo,
@@ -432,7 +443,9 @@ class TestThePlatformSteps:
     def test_each_platform_has_the_steps_its_bots_can_take(self):
         load_builtins()
         steps = {
-            key for key in REGISTRY if key.split(".")[0] in {"slack", "mattermost", "telegram"}
+            key
+            for key in REGISTRY
+            if key.split(".")[0] in {"slack", "mattermost", "telegram", "whatsapp"}
         }
         assert steps == {
             *(
@@ -440,6 +453,7 @@ class TestThePlatformSteps:
                 for p in ("slack", "mattermost")
                 for op in ("message.send", "messages.read", "members.list", "channels.find")
             ),
+            "whatsapp.message.send",
             "telegram.message.send",
             "telegram.members.list",
         }
@@ -455,3 +469,233 @@ class TestThePlatformSteps:
             "telegram",
             "Telegram bot",
         )
+
+
+def _interactive(**overrides: object) -> InteractiveSendInput:
+    return InteractiveSendInput.model_validate(
+        {"channel_id": "C1", "text": "Choose", "buttons": [{"label": "Yes"}], **overrides}
+    )
+
+
+@pytest.mark.parametrize(
+    "buttons",
+    [
+        [{"label": "Yes"}, {"label": "yes"}],
+        [{"label": "Jump", "url": "https://example.org", "value": "Yes"}],
+    ],
+)
+def test_a_choice_has_one_unambiguous_action(buttons):
+    with pytest.raises(ValidationError):
+        _interactive(buttons=buttons)
+
+
+@pytest.mark.parametrize("attempt_no", [1, 2])
+async def test_slack_links_open_without_parking_or_sending_a_callback(bot_on, attempt_no):
+    client = MagicMock(chat_postMessage=AsyncMock())
+    bot_on("slack", SlackAdapter())
+    with (
+        patch("slack_sdk.web.async_client.AsyncWebClient", return_value=client),
+        context.dispatching_as(replace(_dispatch(), attempt_no=attempt_no)),
+    ):
+        result = await send_on("slack")(
+            ChannelBotConfig.model_validate(BOT),
+            _interactive(buttons=[{"label": "Open", "url": "https://example.org"}]),
+        )
+    assert isinstance(result, Completed)
+    link = client.chat_postMessage.await_args.kwargs["blocks"][1]["elements"][0]
+    assert link["url"] == "https://example.org" and "value" not in link
+
+
+@pytest.mark.parametrize("platform", ["slack", "telegram"])
+async def test_button_body_over_the_limit_is_refused_before_sending(platform, bot_on):
+    adapter = MagicMock(send_prompt=AsyncMock())
+    bot_on(platform, adapter)
+    result = await _run(
+        send_on(platform), ChannelBotConfig.model_validate(BOT), _interactive(text="x" * 4100)
+    )
+    assert isinstance(result, Failed) and result.error.code == "CHANNEL_TEXT_TOO_LONG"
+    adapter.send_prompt.assert_not_awaited()
+
+
+@pytest.mark.parametrize("mode", ["closed", "late", "thread", "open"])
+async def test_whatsapp_requires_a_known_open_window(adapter, mode):
+    adapter.bot.platform = "whatsapp"
+    sender = MagicMock(spec=WhatsAppAdapter)
+    sender.window_open = AsyncMock(return_value=mode != "closed")
+    sender.send_prompt = AsyncMock(side_effect=WhatsAppWindowClosed() if mode == "late" else None)
+    with patch.object(_channels, "whatsapp_adapter", return_value=sender):
+        result = await _run(
+            send_on("whatsapp"),
+            ChannelBotConfig.model_validate(BOT),
+            _interactive(thread_id="7" if mode == "thread" else None),
+        )
+    if mode == "open":
+        assert isinstance(result, channel_buttons.ButtonWait)
+        assert result.button_values == ["Yes"]
+    else:
+        assert isinstance(result, Failed)
+        assert result.error.code == (
+            "CHANNEL_TARGET_INVALID" if mode == "thread" else "CHANNEL_WINDOW_CLOSED"
+        )
+    assert sender.send_prompt.await_count == int(mode in ("open", "late"))
+
+
+@pytest.mark.parametrize("late", [True, False])
+async def test_plain_whatsapp_text_requires_an_open_window_at_send_time(adapter, late):
+    adapter.bot.platform = "whatsapp"
+    sender = MagicMock(spec=WhatsAppAdapter)
+    sender.window_open = AsyncMock(return_value=True)
+    sender.send_message = AsyncMock(side_effect=WhatsAppWindowClosed() if late else None)
+    with patch.object(_channels, "whatsapp_adapter", return_value=sender):
+        result = await _run(
+            send_on("whatsapp"), ChannelBotConfig.model_validate(BOT), _interactive(buttons=[])
+        )
+    assert sender.send_message.await_args.kwargs["require_open_window"] is True
+    if late:
+        assert isinstance(result, Failed) and result.error.code == "CHANNEL_WINDOW_CLOSED"
+    else:
+        assert isinstance(result, Completed)
+
+
+async def test_a_worker_without_a_registered_adapter_starts_one(adapter):
+    adapter.send_message = AsyncMock()
+    with (
+        patch.object(_channels, "get_adapter", side_effect=[KeyError(), adapter]),
+        patch("app.services.channels.handback.ensure_channel_adapters"),
+    ):
+        result = await _run(
+            send,
+            ChannelBotConfig.model_validate(BOT),
+            ChannelSendInput(channel_id="test", text="Hi"),
+        )
+    assert isinstance(result, Completed)
+    adapter.send_message.assert_awaited_once()
+
+
+async def test_timeout_does_not_send_the_message_twice(adapter):
+    adapter.send_prompt = AsyncMock()
+    with context.dispatching_as(
+        replace(_dispatch(), attempt_no=2, button_wake=context.ButtonWake(None, None))
+    ):
+        result = await send_on("slack")(ChannelBotConfig.model_validate(BOT), _interactive())
+    assert isinstance(result, Failed) and result.error.code == "CHANNEL_CHOICE_TIMEOUT"
+    adapter.send_prompt.assert_not_awaited()
+
+
+@pytest.mark.security
+@pytest.mark.parametrize(
+    "reason",
+    [
+        "invalid",
+        "disabled",
+        "limited",
+        "ended",
+        "lost_step",
+        "lost_race",
+        "absent",
+        "expired",
+        "another_card",
+        "old_attempt",
+        "no_attempt",
+        "uncertain",
+        "duplicate",
+    ],
+)
+async def test_invalid_or_stale_buttons_cannot_resume_a_run(reason):
+    from app.services.channels.base import IncomingPress
+
+    bot_id = uuid.uuid4()
+    with context.dispatching_as(_dispatch()):
+        buttons = _interactive().buttons
+        prompt = channel_buttons.prompt_for(bot_id, "teams", "C1", "Choose", buttons)
+        wait = channel_buttons.wait_for_choice(buttons, message_id="m1")
+    assert wait
+    payload = wait.model_dump(mode="json")
+    if reason == "expired":
+        payload["resume_at"] = "2000-01-01T00:00:00Z"
+    from app.services.rate_limit import Decision, Limit
+
+    bot = MagicMock(
+        id=bot_id,
+        platform="teams",
+        is_active=reason != "disabled",
+        organization_id=uuid.uuid4(),
+        access_policy={"rate_limit_rpm": 3},
+    )
+    step = MagicMock(
+        status="running" if reason == "uncertain" else "waiting",
+        waiting_reason="timer",
+        resume_payload=None,
+    )
+    press = IncomingPress(
+        platform="teams",
+        bot_id=str(bot_id),
+        platform_chat_id="C1",
+        platform_user_id="U1",
+        value="bad" if reason == "invalid" else prompt.choices[0].value,
+        message_id="m2" if reason == "another_card" else "m1",
+    )
+    with (
+        patch(
+            "app.services.rate_limit.consume",
+            AsyncMock(return_value=Decision(allowed=reason != "limited", retry_after_seconds=1)),
+        ) as consume,
+        patch.object(
+            channel_buttons.channel_bot_repo, "get_for_inbound", AsyncMock(return_value=bot)
+        ),
+        patch.object(channel_buttons, "runs") as runs,
+        patch("app.services.workflow_execution.dispatch_queue.wake_now") as wake,
+    ):
+        attempt = MagicMock(
+            attempt_no=2 if reason == "old_attempt" else 1,
+            status="uncertain",
+            result={} if reason == "absent" else payload,
+        )
+        runs.active_button_attempt = AsyncMock(
+            side_effect=[
+                None if reason == "no_attempt" else (step, attempt),
+                None if reason == "lost_step" else (step, attempt),
+            ]
+        )
+        runs.get_run_for_update = AsyncMock(
+            return_value=MagicMock(status="cancelled" if reason == "ended" else "running")
+        )
+        runs.button_press_index = AsyncMock(
+            side_effect=[0 if reason == "duplicate" else None, 0 if reason == "lost_race" else None]
+        )
+        assert await channel_buttons.receive(MagicMock(), press) is None
+        if reason == "limited":
+            consume.assert_awaited_once_with(
+                surface="channel-ingress",
+                caller=f"bot:{bot_id}:identity:U1",
+                limit=Limit(attempts=3),
+            )
+            runs.active_button_attempt.assert_not_awaited()
+        if reason not in ("ended", "lost_step", "lost_race"):
+            runs.get_run_for_update.assert_not_awaited()
+        if reason in ("lost_step", "lost_race"):
+            assert [c.kwargs["for_update"] for c in runs.active_button_attempt.await_args_list] == [
+                False,
+                True,
+            ]
+        wake.assert_not_awaited()
+
+
+async def test_only_a_settled_wait_collects_a_reply(adapter):
+    adapter.send_prompt = AsyncMock()
+    with context.dispatching_as(replace(_dispatch(), attempt_no=2)):
+        result = await send_on("slack")(ChannelBotConfig.model_validate(BOT), _interactive())
+    assert isinstance(result, channel_buttons.ButtonWait)
+    attempt = MagicMock(result=result.model_dump(mode="json"))
+    db = MagicMock()
+    with patch.object(channel_buttons.runs, "button_press_index", AsyncMock(side_effect=[None, 0])):
+        assert await channel_buttons.resume(db, MagicMock(waiting_reason=None), attempt) is None
+        step = MagicMock(waiting_reason="timer")
+        assert await channel_buttons.resume(db, step, attempt) == context.ButtonWake(None, None)
+        wake = await channel_buttons.resume(db, step, attempt)
+        assert wake == context.ButtonWake("Yes", None)
+        with context.dispatching_as(replace(_dispatch(), attempt_no=3, button_wake=wake)):
+            completed = await send_on("slack")(ChannelBotConfig.model_validate(BOT), _interactive())
+    assert isinstance(completed, Completed)
+    assert completed.output.choice == "Yes"
+    adapter.send_prompt.assert_awaited_once()
