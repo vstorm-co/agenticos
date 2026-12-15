@@ -19,6 +19,21 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Changed
+
+- Pydantic AI moves to 2.81 and its harness to 0.81. An agent that compacts
+  now also compacts a request the provider refuses as too long, and sends it
+  once more instead of failing the turn. A summary request counts towards the
+  run's request limit. Compaction still starts at the same share of the window
+  as before. Channel metadata stays on the request that compacts.
+
+### Upgrading
+
+- Finish paused code executions before upgrading. A code execution waiting for
+  an approval was saved by harness 0.80 and is rejected after the upgrade: the
+  approved call does not run, completed calls are not repeated, and the agent is
+  told that the execution cannot continue. Restart the run instead.
+
 ## [1.124.0] - 2026-12-15
 
 ### Added
