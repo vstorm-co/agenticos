@@ -1,5 +1,5 @@
 ---
-source_sha: "c067079c8b4e"
+source_sha: "13171ef5116d"
 ---
 
 # Workflows { #workflows }
@@ -434,13 +434,14 @@ Bei einem abgeschalteten Schritt, verbunden oder nicht, werden weder Eingaben no
 Einstellungen geprüft: Er liest keine von beiden. Ihn wieder einzuschalten ist eine
 Änderung, die veröffentlicht werden muss, und die Veröffentlichung prüft sie dann.
 
-Ein abgeschalteter Schritt ganz ohne Verbindung ist beiseitegestellt: Er kann neben dem
-Workflow oder in einer Schleife stehen - etwa ein **Combine lists** mit Testdaten -,
-ohne erreichbar zu sein. Ein Run übergeht ihn, und er zählt nicht zum Schrittlimit des
-Runs. Wird er mit irgendetwas verbunden, muss er wieder erreichbar sein. Jeder Schritt
-lässt sich so beiseitestellen, auch einer, der den Weg
-entscheidet, etwa **If**: Ohne Verbindung hat er nichts zu wählen. Nur der Trigger
-sowie **Loop item** und **Loop result** einer Schleife bleiben immer eingeschaltet.
+Sie können einen Schritt oder eine Gruppe von Schritten auch in einer Schleife
+beiseitelegen. Schalten Sie alle Schritte der Gruppe aus und trennen Sie die
+Gruppe von allen aktiven Schritten. Interne Verbindungen und gespeicherte
+Bindungen können bleiben. **Test draft** und veröffentlichte Workflows überspringen
+diese Schritte, auch **If** und **Combine lists**. Sie zählen nicht zum
+Schrittlimit. Sobald Sie die Gruppe mit einem aktiven Schritt verbinden,
+müssen die Schritte wieder erreichbar sein. Trigger, **Loop item** und
+**Loop result** müssen immer eingeschaltet bleiben.
 
 
 Ein ausgeschalteter Schritt darf seine Fehlerstrategie und Datei- oder Tabellenbindungen behalten, auch wenn die Ressource nicht mehr zugänglich ist. Er liest nichts davon; beim erneuten Einschalten wird alles geprüft. Ein beiseitegelegter Schritt erscheint im Schritte-Tab als **Ausgeschaltet**, ohne Ausführungsdatensatz. Verbinden Sie ihn vor **Test step** mit einem Trigger.

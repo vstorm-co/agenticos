@@ -45,6 +45,9 @@ Two things are versioned separately from this file and worth knowing about:
 - Project settings group instructions and details above the shared workspace
   with one Save button. The unsaved changes bar sits in the center of the
   settings column on wide screens.
+- Test draft can run while a disconnected group of disabled steps stays on
+  the canvas. Those steps keep their wires and settings. Active steps still
+  have to supply every value that another active step reads.
 - A temporary network or server error during a large project or chat upload retries the affected part up to three times. The final request still requires confirmation before the console reports success.
 - Python with actions now compresses large checkpoints before the next call.
   Scripts can resume with up to 4 MiB of state when it fits the 512 KiB storage

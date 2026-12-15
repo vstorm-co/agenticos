@@ -55,7 +55,7 @@ import {
   loopBodyProblems,
 } from "./rules";
 import { analyse } from "./joins";
-import { deriveScopes, nodeScopeMap, resolveDefinitions } from "./topology";
+import { deriveScopes, nodeScopeMap, resolveDefinitions, setAside } from "./topology";
 import { MESSAGE_KEYS, type RawProblem, type ValidationTranslator } from "./types";
 
 export { UNKNOWN } from "./schema";
@@ -136,7 +136,7 @@ export function withTableDrift(
 /**
  * Validate a graph against the client-side mirror of #1786's rules.
  *
- * @param graph The in-memory graph the editor holds.
+ * @param draft The in-memory graph the editor holds.
  * @param catalog The node catalog, for resolving definitions, schemas and scope
  *   ownership. The stub signature took only a graph; the rules genuinely need the
  *   catalog, so it is a required second argument.
@@ -147,10 +147,20 @@ export function withTableDrift(
  *   them — never the first alone.
  */
 export function validateGraph(
-  graph: WorkflowGraph,
+  draft: WorkflowGraph,
   catalog: NodeCatalog,
   t: ValidationTranslator,
 ): ValidationProblem[] {
+  const disabled = new Set(draft.nodes.filter((node) => node.disabled).map((node) => node.id));
+  const parked = setAside(draft);
+  const graph =
+    disabled.size === 0
+      ? draft
+      : {
+          ...draft,
+          edges: draft.edges.filter((edge) => !parked.has(edge.source_node_id)),
+          bindings: draft.bindings.filter((binding) => !disabled.has(binding.target_node_id)),
+        };
   const entries = entryNodes(graph);
   if (entries.length < 2) return validateSingleGraph(graph, catalog, t);
   const definitions = resolveDefinitions(graph, catalog);

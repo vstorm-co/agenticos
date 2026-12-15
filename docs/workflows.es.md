@@ -1,5 +1,5 @@
 ---
-source_sha: "c067079c8b4e"
+source_sha: "13171ef5116d"
 ---
 
 # Workflows { #workflows }
@@ -419,13 +419,14 @@ En un paso apagado, conectado o no, no se comprueban ni las entradas ni los ajus
 no lee ni unas ni otros. Volver a encenderlo es un cambio que hay que publicar, y la
 publicación los comprueba entonces.
 
-Un paso apagado sin ninguna conexión queda apartado: puede estar junto al workflow o
-dentro de un bucle - un **Combine lists** con datos de prueba, por ejemplo - sin ser
-alcanzable. Un run lo ignora y no cuenta para el límite de pasos del run. Si lo
-conectas a algo, vuelve a tener que ser alcanzable. Cualquier
-paso puede quedar apartado, incluso uno que decide el camino, como **If**: sin
-conexiones no tiene entre qué elegir. Solo el trigger y el **Loop item** y el
-**Loop result** de un bucle siguen siempre encendidos.
+Puedes apartar un paso o un grupo de pasos, incluso dentro de un bucle.
+Apaga todos los pasos del grupo y desconéctalo de los pasos activos.
+Puedes conservar las conexiones internas y los enlaces guardados.
+**Test draft** y las ejecuciones del workflow publicado omiten estos pasos,
+incluidos **If** y **Combine lists**. No cuentan para el límite de pasos.
+Al conectar el grupo a un paso activo, todos sus pasos deben volver a ser
+accesibles desde el disparador. Los disparadores, **Loop item** y
+**Loop result** deben permanecer activos.
 
 
 Un paso apagado puede conservar su política de errores y sus enlaces a archivos o tablas, aunque el recurso ya no sea accesible. No los lee; al volver a encenderlo se comprueban de nuevo. Un paso apartado aparece como **Apagado** en la pestaña de pasos del run, sin un registro de ejecución. Conéctalo a un trigger antes de usar **Test step**.

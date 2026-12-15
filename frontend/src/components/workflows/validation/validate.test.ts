@@ -461,6 +461,46 @@ describe("drift parity — graphs the backend refuses", () => {
     ]);
   });
 
+  it("ignores stale inputs to a bypassed step but still validates reads from it", () => {
+    const g = graph({
+      entry: "a",
+      nodes: [
+        echo("a"),
+        { ...node("b", "test.consumer_noreq"), disabled: true },
+        node("c", "test.consumer_noreq"),
+      ],
+      edges: [edge("ab", "a", "out", "b", "in"), edge("bc", "b", "out", "c", "in")],
+      bindings: [nodeOutputBinding("b", "message", "c", "out", ["old"])],
+    });
+    expect(codesOf(run(g))).toEqual([]);
+    const activeRead = nodeOutputBinding("c", "message", "b", "out", ["missing"]);
+    expect(codesOf(run({ ...g, bindings: [...g.bindings, activeRead] }))).toContain(
+      "binding-reads-switched-off",
+    );
+  });
+
+  it("keeps every disabled link feeding a live step in reachability checks", () => {
+    const g = graph({
+      entry: "a",
+      nodes: [
+        echo("a"),
+        { ...echo("b"), disabled: true },
+        { ...echo("c"), disabled: true },
+        echo("d"),
+      ],
+      edges: [
+        edge("bc", "b", "out", "c", "in"),
+        edge("cd", "c", "out", "d", "in"),
+        edge("ad", "a", "out", "d", "in"),
+      ],
+    });
+    expect(
+      run(g)
+        .filter((p) => p.code === "unreachable-node")
+        .map((p) => p.nodeId),
+    ).toEqual(["b", "c"]);
+  });
+
   it("rule 2 — a step switched off that feeds the line is still unreachable", () => {
     const g = graph({
       entry: "entry",
