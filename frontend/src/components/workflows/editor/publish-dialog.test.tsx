@@ -8,6 +8,7 @@ import {
   edge,
   graph,
   makeDefinition,
+  literalBinding,
   node,
   nodeOutputBinding,
   port,
@@ -328,6 +329,63 @@ describe("PublishDialog", () => {
     const state = useWorkflowEditorStore.getState();
     expect(state.editingNodeId).toBe("b");
     expect(state.editingProblems?.problems[0]?.field).toBe("message");
+  });
+
+  it("keeps the original refusal for a literal or missing source without inferring types", async () => {
+    seed(
+      graph({
+        entry: "a",
+        nodes: [echo("a"), { ...echo("off"), disabled: true }],
+        bindings: [
+          literalBinding("a", "message", "Hi"),
+          nodeOutputBinding("off", "message", "deleted", "out", ["echoed"]),
+        ],
+      }),
+      1,
+    );
+    const error = new ApiError(422, "invalid", {
+      error: {
+        code: "GRAPH_INVALID",
+        message: "invalid",
+        details: {
+          fields: [
+            { field: "bindings.0", message: "Literal refused" },
+            { field: "bindings.1", message: "Source unavailable" },
+          ],
+        },
+      },
+    });
+    render(
+      <PublishDialog
+        workflow={WORKFLOW}
+        catalog={[DEBUG_ECHO]}
+        publish={vi.fn().mockRejectedValue(error)}
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: /Publish/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Publish version" }));
+    expect(await screen.findByText("Literal refused")).toBeVisible();
+    expect(screen.getByText("Source unavailable")).toBeVisible();
+  });
+
+  it("names the port when a whole output cannot be used as text", async () => {
+    const pass = {
+      ...DEBUG_ECHO,
+      ports: [port("in", "input", null), DEBUG_ECHO.ports[1]!],
+    };
+    seed(
+      graph({
+        entry: "a",
+        nodes: [{ ...echo("a"), label: "Earlier" }, node("b", "debug.echo")],
+        edges: [edge("e", "a", "out", "b", "in")],
+        bindings: [nodeOutputBinding("b", "message", "a", "out", [])],
+      }),
+      1,
+    );
+    render(<PublishDialog workflow={WORKFLOW} catalog={[pass]} publish={vi.fn()} />);
+    await userEvent.click(screen.getByRole("button", { name: /Publish/ }));
+    expect(screen.getByText(/Earlier › out provides/)).toBeVisible();
+    expect(screen.getByRole("button", { name: "Publish version" })).toBeDisabled();
   });
 
   it("maps edge- and graph-scoped server problems for display", async () => {

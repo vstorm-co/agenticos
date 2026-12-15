@@ -244,8 +244,7 @@ function RecordView({
   const [selected, setSelected] = useState(0);
   const { rows, paths, listKey, columns } = useMemo(() => tableOf(value, order), [value, order]);
   const index = Math.min(selected, rows.length - 1);
-  const row = rows[index];
-  if (!row) return <p className="text-muted-foreground text-xs">{t("dataEmpty")}</p>;
+  const row = rows[index] ?? {};
   const keys = [...new Set([...columns, ...Object.keys(row)])].filter((key) =>
     Object.hasOwn(row, key),
   );
@@ -280,10 +279,9 @@ function RecordView({
       <dl className="divide-border divide-y text-xs">
         {keys.map((key) => {
           const path = paths[key];
-          if (!path) return null;
           const cell = row[key];
           const { drag, button } = actions(
-            listKey === undefined ? path : [listKey, String(index), ...path],
+            listKey === undefined || path === undefined ? path : [listKey, String(index), ...path],
             typeOf(cell),
           );
           return (
@@ -295,7 +293,7 @@ function RecordView({
                 drag.draggable && DRAGGABLE,
               )}
             >
-              <dt className="text-muted-foreground">{path.join(".")}</dt>
+              <dt className="text-muted-foreground">{key}</dt>
               <dd className="flex min-w-0 items-start gap-1">
                 <span className="min-w-0 flex-1 whitespace-pre-wrap">
                   {typeof cell === "string" ? cell : JSON.stringify(cell, null, 2)}
@@ -495,14 +493,15 @@ export function DeclaredOutput({
   const t = useTranslations("workflows");
   const [query, setQuery] = useState("");
   const filter = query.trim().toLowerCase();
-  const ports = (definition?.ports ?? [])
+  if (definition === null) return fallback;
+  const ports = definition.ports
     .filter((port) => port.kind === "output")
     .map((port) => ({
       port,
-      paths: definition === null ? [] : outputFieldPaths(definition, port.id),
+      paths: outputFieldPaths(definition, port.id),
     }))
     .filter((entry) => entry.paths.length > 0);
-  if (definition === null || ports.length === 0) return fallback;
+  if (ports.length === 0) return fallback;
   const filtered = ports.map(({ port, paths }) => ({
     port,
     paths: paths.filter((path) => path.join(".").toLowerCase().includes(filter)),

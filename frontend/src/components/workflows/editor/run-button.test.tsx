@@ -53,6 +53,18 @@ beforeEach(() => {
 afterEach(() => store.getState().teardown());
 
 describe("RunButton", () => {
+  it("blocks draft tests when the entry itself is missing", () => {
+    store.getState().seedGraph({
+      entry_node_id: "gone",
+      nodes: [echo("a")],
+      edges: [],
+      bindings: [],
+      scopes: [],
+    });
+    render(<RunButton workflowId="wf" catalog={[DEBUG_ECHO]} onStarted={vi.fn()} />);
+    expect(screen.getByRole("button", { name: "Test draft" })).toBeDisabled();
+  });
+
   it("opens the real form preview instead of testing sample answers", async () => {
     seed({ fields: [{ name: "name", type: "text" }] }, "trigger.form");
     const form = makeDefinition({

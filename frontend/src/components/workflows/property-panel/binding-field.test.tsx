@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -78,6 +78,30 @@ describe("a value set in the node's configuration", () => {
 });
 
 describe("a parameter that is not text", () => {
+  it("ignores drops while the parameter is read-only", () => {
+    const { onUpsert } = mount({ schema: { ...INTEGER, title: "Count" }, disabled: true });
+    const input = screen.getByLabelText("Count");
+    fireEvent.dragOver(input);
+    fireEvent.drop(input);
+    expect(onUpsert).not.toHaveBeenCalled();
+  });
+  it("preserves the source when changing the calculation", () => {
+    const source = {
+      kind: "node_output" as const,
+      node_id: "A",
+      port: "out",
+      field_path: [],
+      expression: "length(echoed)",
+    };
+    const binding = { target_node_id: "B", target_field: "message", source };
+    const { onUpsert } = mount({ schema: INTEGER, bindings: [binding] });
+    const input = screen.getByRole("textbox", { name: /Expression on Echo/ });
+    fireEvent.change(input, { target: { value: "length(echoed) + 1" } });
+    expect(onUpsert).toHaveBeenCalledWith({
+      ...binding,
+      source: { ...source, expression: "length(echoed) + 1" },
+    });
+  });
   it("stores a typed value, and removes it when cleared", async () => {
     const { onUpsert } = mount({ schema: { ...INTEGER, title: "Count" } });
     await userEvent.type(screen.getByLabelText("Count"), "3");

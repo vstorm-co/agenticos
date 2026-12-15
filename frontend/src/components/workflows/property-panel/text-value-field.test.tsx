@@ -208,6 +208,30 @@ describe("a text parameter", () => {
     );
   });
 
+  it("ignores unrelated drags and keeps the last cursor when a drop lands on the label", () => {
+    const { onUpsert } = mount([literal("Hi !")]);
+    const box = screen.getByLabelText<HTMLInputElement>("Message");
+    box.focus();
+    box.setSelectionRange(3, 3);
+    box.blur();
+    onUpsert.mockClear();
+    fireEvent.dragOver(box, { dataTransfer: { types: ["text/plain"] } });
+    const field = carrying({ nodeId: "A", path: ["payload"], type: "object" });
+    fireEvent.dragOver(box, field);
+    expect(box).not.toHaveFocus();
+    expect(onUpsert).not.toHaveBeenCalled();
+    fireEvent.drop(screen.getByText("Message"), field);
+    expect(onUpsert).toHaveBeenLastCalledWith(templated("Hi ", ref("payload"), "!"));
+  });
+
+  it("keeps local edits when the parent confirms the same value", () => {
+    const { rerender } = render(<Mounted bindings={[literal("one")]} />);
+    const box = screen.getByLabelText("Message");
+    fireEvent.change(box, { target: { value: "two" } });
+    rerender(<Mounted bindings={[literal("two")]} />);
+    expect(box).toHaveValue("two");
+  });
+
   it("refuses a dropped field it cannot read, and ignores anything else dropped", () => {
     const { onUpsert } = mount([literal("Hi ")]);
     const box = screen.getByLabelText("Message");

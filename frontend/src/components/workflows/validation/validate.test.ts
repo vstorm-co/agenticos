@@ -59,6 +59,7 @@ import {
   MESSAGE_KEYS,
   type ValidationProblem,
   withTableDrift,
+  testProblems,
 } from "./index";
 import { branchKeys } from "./rules";
 
@@ -1906,6 +1907,20 @@ it.each(["debug.echo", "logic.split", "error.handle"])(
 
 describe("withTableDrift", () => {
   const t = (key: string) => key;
+
+  it("only blocks a test for a changed table used in its active branch", () => {
+    const draft = graph({ entry: "a", nodes: [echo("a"), { ...echo("off"), disabled: true }] });
+    const drift = ["a", "off", "elsewhere"].map((nodeId) => ({
+      nodeId,
+      field: null,
+      site: { nodeId, binding: null },
+      requiresReview: true,
+      rebound: { kind: "table" as const, table_id: "t", column_ids: null, schema_version: 2 },
+    }));
+    expect(testProblems(draft, makeCatalog([DEBUG_ECHO]), drift, t)).toEqual([
+      expect.objectContaining({ nodeId: "a", message: "problemTableDependenciesChanged" }),
+    ]);
+  });
 
   it("adds one problem per drifted table reference, on its step and field", () => {
     const rebound = { kind: "table" as const, table_id: "t", column_ids: null, schema_version: 2 };

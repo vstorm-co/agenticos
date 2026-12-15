@@ -432,7 +432,6 @@ export function testEntryGraph(graph: WorkflowGraph, nodeId: Uuid): WorkflowGrap
         (edge) => kept.has(edge.source_node_id) && kept.has(edge.target_node_id),
       ),
       bindings: branch.bindings.filter((binding) => kept.has(binding.target_node_id)),
-      scopes: branch.scopes.filter((scope) => kept.has(scope.scope_node_id)),
     };
   }
   return null;
