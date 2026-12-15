@@ -34,6 +34,7 @@ from app.agents.capabilities.knowledge._self_query import (
 )
 from app.agents.deps import AgentDeps
 from app.agents.manifest import _settings as recorded_settings
+from app.agents.model_fallback import inherited_model
 from app.agents.observability import inherited_instrumentation
 from app.core.exceptions import NotFoundError
 from app.db.session import get_db_context
@@ -120,7 +121,7 @@ def _model_generate(ctx: RunContext[AgentDeps]) -> GenerateText | None:
     Returns `None` for a realtime model, which cannot serve a request-response
     call; `plan_queries` then degrades to the plain query.
     """
-    model = ctx.model
+    model = inherited_model(ctx)
     if not isinstance(model, Model):
         return None
     # Traced as the host run is traced - its Logfire project and its content
@@ -308,7 +309,7 @@ def build_knowledge_toolset(
             # the runner, not read as an unavailable search. At a budget cap the
             # inference returns None and the search runs unfiltered.
             inferred = await infer_filters_from_query(
-                ctx.model,
+                inherited_model(ctx),
                 query,
                 organizational_units=units,
                 instrument=inherited_instrumentation(ctx.agent),

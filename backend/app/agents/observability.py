@@ -27,6 +27,7 @@ from pydantic_ai.models.instrumented import InstrumentationSettings, instrument_
 from pydantic_ai.tools import RunContext
 
 from app import __version__
+from app.agents.model_fallback import inherited_model
 
 logger = logging.getLogger(__name__)
 
@@ -173,7 +174,7 @@ def auxiliary_model(ctx: RunContext[Any], model: Model | None = None) -> Abstrac
     `model` is a model of the call's own - a run reviewer's, on a profile of its
     own - traced the same way the run's would be.
     """
-    chosen = ctx.model if model is None else model
+    chosen = inherited_model(ctx) if model is None else model
     settings = inherited_instrumentation(ctx.agent)
     if not isinstance(settings, InstrumentationSettings) or not isinstance(chosen, Model):
         return chosen

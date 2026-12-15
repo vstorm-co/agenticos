@@ -722,7 +722,7 @@ def build_agent(
 
     agent = PydanticAgent[AgentDeps, AgentOutput](
         model=chain.primary.model,
-        model_settings=chain.primary.settings,
+        model_settings=chain.model_settings,
         # Instructions are resolved on every run, including one continuing a
         # stored model history from an older published version.
         instructions=(spec.instructions or "")

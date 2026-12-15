@@ -31,7 +31,7 @@ from pydantic_ai.models.fallback import FallbackModel
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.settings import ModelSettings
 from pydantic_ai.tools import RunContext
-from pydantic_ai.usage import RequestUsage
+from pydantic_ai.usage import RequestUsage, RunUsage
 
 from app.agents.capabilities import load_builtins
 from app.agents.capabilities.budget import (
@@ -43,7 +43,14 @@ from app.agents.capabilities.budget import (
 )
 from app.agents.factory import build_agent
 from app.agents.manifest import RequestAttempts, RunRecorder, as_payload
-from app.agents.model_fallback import Candidate, CandidateSettings, FallbackChain, build_chain
+from app.agents.model_fallback import (
+    Candidate,
+    CandidateCachePoints,
+    FallbackChain,
+    ProfileModel,
+    build_chain,
+    inherited_model,
+)
 from app.agents.model_resolver import ModelRequestSpec, ProfileFallback, ResolvedCredential
 from app.agents.spec import AgentSpec, ModelSettingsSpec
 from app.core.exceptions import BadRequestError
@@ -82,12 +89,16 @@ def _answering(
 def _chain(*models: Model, settings: ModelSettings | None = None) -> FallbackChain:
     primary, *fallbacks = models
     return FallbackChain(
-        Candidate(primary, "primary-provider", settings or ModelSettings()),
+        _candidate(primary, "primary-provider", settings or ModelSettings()),
         tuple(
-            Candidate(model, f"provider-{index}", ModelSettings())
+            _candidate(model, f"provider-{index}", ModelSettings())
             for index, model in enumerate(fallbacks, start=1)
         ),
     )
+
+
+def _candidate(model: Model, provider: str, settings: ModelSettings) -> Candidate:
+    return Candidate(ProfileModel(model, settings), provider, settings)
 
 
 def _agent(
@@ -95,7 +106,7 @@ def _agent(
 ) -> Agent[None, str]:
     return Agent(
         chain.primary.model,
-        model_settings=chain.primary.settings,
+        model_settings=chain.model_settings,
         capabilities=[*chain.capabilities(), RequestAttempts(recorder or RunRecorder()), *extra],
     )
 
@@ -326,7 +337,9 @@ class TestEachProfilesSettings:
             "max_tokens": 200,
             "top_p": 0.5,
         }
-        assert chain.fallbacks[0].model is not chain.primary.model
+        assert chain.model_settings == {"top_p": 0.5, "max_tokens": 200}
+        assert chain.primary.model.settings == chain.primary.settings
+        assert chain.fallbacks[0].model.settings == chain.fallbacks[0].settings
 
     async def test_a_fallback_is_sent_its_profiles_settings_not_the_primarys(self):
         sent: list[ModelSettings | None] = []
@@ -339,8 +352,8 @@ class TestEachProfilesSettings:
         primary = _failing(calls, "primary")
         fallback = FunctionModel(respond, model_name="fallback")
         chain = FallbackChain(
-            Candidate(primary, "a", ModelSettings(temperature=0.1, seed=7, top_p=0.5)),
-            (Candidate(fallback, "b", ModelSettings(temperature=0.9, top_p=0.5)),),
+            _candidate(primary, "a", ModelSettings(temperature=0.1, seed=7, top_p=0.5)),
+            (_candidate(fallback, "b", ModelSettings(temperature=0.9, top_p=0.5)),),
         )
 
         class Thrifty(AbstractCapability[Any]):
@@ -351,33 +364,41 @@ class TestEachProfilesSettings:
 
         assert sent == [{"temperature": 0.9, "top_p": 0.5, "max_tokens": 64}]
 
-    async def test_a_value_another_capability_set_is_kept(self):
-        primary, fallback = _idle(), _idle()
+    async def test_a_capability_s_value_wins_even_where_it_equals_the_primary_s(self):
+        sent: list[ModelSettings | None] = []
+        calls: list[str] = []
+
+        def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+            sent.append(info.model_settings)
+            return ModelResponse(parts=[TextPart("ok")])
+
         chain = FallbackChain(
-            Candidate(primary, "a", ModelSettings(temperature=0.1)),
-            (Candidate(fallback, "b", ModelSettings(temperature=0.9)),),
-        )
-        context = ModelRequestContext(
-            model=fallback,
-            messages=[],
-            model_settings=ModelSettings(temperature=0.3),
-            model_request_parameters=ModelRequestParameters(),
+            _candidate(_failing(calls, "primary"), "a", ModelSettings(temperature=0.1)),
+            (_candidate(FunctionModel(respond), "b", ModelSettings(temperature=0.9)),),
         )
 
-        prepared = await CandidateSettings(chain).prepare_model_request(_ctx(), context)
+        class Precise(AbstractCapability[Any]):
+            def get_model_settings(self) -> ModelSettings:
+                return ModelSettings(temperature=0.1)
 
-        assert prepared.model_settings == {"temperature": 0.3}
+        await _agent(chain, Precise()).run("hello")
 
-    async def test_the_primary_and_an_unknown_model_are_left_alone(self):
+        assert sent == [{"temperature": 0.1}]
+
+    async def test_cache_points_reach_a_model_that_takes_them_and_an_unknown_one(self):
         chain = _chain(_idle(), _idle())
-        for model in (chain.primary.model, _idle()):
+        history: list[ModelMessage] = [
+            ModelRequest(parts=[UserPromptPart(content=[CachePoint(), "focus"])])
+        ]
+        for model in (chain.primary.model, chain.fallbacks[0].model, _idle()):
             context = ModelRequestContext(
                 model=model,
-                messages=[],
-                model_settings=ModelSettings(temperature=0.3),
+                messages=history,
+                model_settings=None,
                 model_request_parameters=ModelRequestParameters(),
             )
-            assert await CandidateSettings(chain).prepare_model_request(_ctx(), context) is context
+            prepared = await CandidateCachePoints(chain).prepare_model_request(_ctx(), context)
+            assert prepared is context
 
     async def test_a_nova_fallback_is_sent_no_cache_point_inside_a_message(self):
         nova = _idle("eu.amazon.nova-pro-v1:0")
@@ -397,13 +418,57 @@ class TestEachProfilesSettings:
             model_request_parameters=ModelRequestParameters(),
         )
 
-        prepared = await CandidateSettings(chain).prepare_model_request(_ctx(), context)
+        prepared = await CandidateCachePoints(chain).prepare_model_request(_ctx(), context)
 
         last = prepared.messages[-1]
         assert isinstance(last, ModelRequest)
         assert [part.content for part in last.parts] == ["hello", ["focus"]]
         assert prepared.messages[0] is history[0]
         assert reminder.content[0] == CachePoint()
+
+
+class TestACallOfTheRunsOwn:
+    async def test_keeps_the_profile_s_fallbacks(self):
+        calls: list[str] = []
+        chain = _chain(_failing(calls, "primary"), _answering(calls, "fallback"))
+        context = RunContext(
+            deps=None, model=chain.primary.model, usage=RunUsage(), agent=_agent(chain)
+        )
+
+        model = inherited_model(context)
+
+        assert isinstance(model, FallbackModel)
+        assert (await Agent(model).run("summarise")).output == "The answer."
+        assert calls == ["primary", "fallback"]
+
+    def test_without_a_chain_is_the_run_s_model(self):
+        model = _idle()
+        for agent in (Agent(model), None):
+            context = RunContext(deps=None, model=model, usage=RunUsage(), agent=agent)
+            assert inherited_model(context) is model
+
+
+class _CountsTokens(FunctionModel):
+    counted: list[ModelSettings | None]
+
+    async def count_tokens(
+        self,
+        messages: list[ModelMessage],
+        model_settings: ModelSettings | None,
+        model_request_parameters: ModelRequestParameters,
+    ) -> RequestUsage:
+        self.counted.append(model_settings)
+        return RequestUsage(input_tokens=1)
+
+
+async def test_a_profile_s_settings_reach_a_token_count_under_the_request_s():
+    counter = _CountsTokens(lambda messages, info: ModelResponse(parts=[]))
+    counter.counted = []
+    model = ProfileModel(counter, ModelSettings(temperature=0.9, top_p=0.5))
+
+    await model.count_tokens([], ModelSettings(temperature=0.1), ModelRequestParameters())
+
+    assert counter.counted == [{"temperature": 0.1, "top_p": 0.5}]
 
 
 def _idle(name: str = "idle") -> FunctionModel:
@@ -415,6 +480,7 @@ def _ctx() -> RunContext[None]:
 
 
 class TestTheBudget:
+    @pytest.mark.security
     async def test_an_exhausted_budget_stops_the_fallback(self):
         calls: list[str] = []
         ledger = SpendLedger()
@@ -491,8 +557,9 @@ class TestTheAgentFactory:
             organization_id=uuid.uuid4(),
         )
 
-        assert not isinstance(built.agent.model, FallbackModel)
-        assert built.agent.model_settings == {"cache": True, "temperature": 0.1, "top_p": 0.5}
+        assert isinstance(built.agent.model, ProfileModel)
+        assert built.agent.model.settings == {"cache": True, "temperature": 0.1, "top_p": 0.5}
+        assert built.agent.model_settings == {"top_p": 0.5}
         fallbacks = [
             capability
             for capability in built.agent.root_capability.capabilities
@@ -505,10 +572,11 @@ class TestTheAgentFactory:
         built = build_agent(AgentSpec(name="x"), self._spec(), organization_id=uuid.uuid4())
 
         assert not any(
-            isinstance(capability, ModelFallback | CandidateSettings)
+            isinstance(capability, ModelFallback | CandidateCachePoints)
             for capability in built.agent.root_capability.capabilities
         )
 
+    @pytest.mark.security
     def test_an_official_chatgpt_plan_never_joins_a_chain(self):
         plan = ResolvedCredential(
             provider="openai_chatgpt", secret=ApiKeySecret(api_key=SecretStr("sk-test-plan"))
