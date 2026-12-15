@@ -50,6 +50,12 @@ Two things are versioned separately from this file and worth knowing about:
   A model provider returning HTTP 404 now prompts you to check the profile or
   choose an available model before retrying.
 
+### Changed
+
+- Tables shows your private task board first, even when it is empty. The other
+  tables still appear in order of their latest change. Search and filters apply
+  to every table, including your board.
+
 ## [1.123.2] - 2026-12-15
 
 ### Fixed

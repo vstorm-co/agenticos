@@ -578,7 +578,7 @@ class RecordSource(_Schema):
         return stored
 
 
-TableSort = Literal["name", "updated_at", "last_change"]
+TableSort = Literal["name", "updated_at", "last_change", "home"]
 """`updated_at` is a table's own last change; `last_change` also counts its records'."""
 
 
