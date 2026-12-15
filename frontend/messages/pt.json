@@ -1488,9 +1488,10 @@
       "summarizeDescription": "Resumir este chat",
       "summarizePrompt": "Por favor, faça um resumo conciso da nossa conversa até agora - principais tópicos, decisões e questões em aberto."
     },
-    "compacting": "Resumindo a conversa até agora, para mantê-la dentro do limite do modelo…",
+    "compactingReason": "A conversa está chegando ao limite de contexto do modelo.",
+    "compacting": "Resumindo mensagens anteriores…",
     "sandboxPreparing": "Preparando o sandbox. A primeira execução após uma atualização o constrói, o que pode levar alguns minutos…",
-    "compactingCount": "{count, plural, =1 {Resumindo 1 mensagem anterior…} other {Resumindo # mensagens anteriores…}}",
+    "compactingCount": "Mensagens no contexto · {count, number}",
     "compactionImpossible": "O gerenciamento de contexto está desligado: instruções e ferramentas usam {overhead, number} da janela de {window, number} tokens. Aumente a janela ou a fração na Toolbox.",
     "personalServices": {
       "intro": "Este agente trabalha nestes serviços pelas suas próprias contas. Conecte-as e depois pergunte novamente.",
@@ -1532,12 +1533,12 @@
       "moreActions": "Mais ações",
       "mode": {
         "follow_agent": "Seguir o agente",
-        "approve_all": "Aprovar tudo",
+        "approve_everything": "Aprovar tudo",
         "ask_all": "Perguntar sobre tudo"
       },
       "modeHint": {
         "follow_agent": "Use as regras de aprovação do agente.",
-        "approve_all": "Pule as aprovações opcionais neste chat. As aprovações obrigatórias continuam valendo.",
+        "approve_everything": "Aprove todas as ações que você pode autorizar, inclusive excluir e compartilhar. O modo continua ativo em outros chats até você alterá-lo.",
         "ask_all": "Pergunte antes de cada chamada de ferramenta."
       },
       "modelTitle": "Modelo: {model}",
@@ -1651,7 +1652,7 @@
       "activeApprovalMode": "Modo de permissão: {mode}",
       "compactMode": {
         "follow_agent": "Regras do agente",
-        "approve_all": "Aprovar tudo",
+        "approve_everything": "Aprovar tudo",
         "ask_all": "Perguntar sempre"
       },
       "afterFirstMessage": "Disponível após a primeira mensagem.",
@@ -2037,7 +2038,7 @@
     "startNewChat": "Inicie um novo chat para começar",
     "steps": {
       "awaitingApproval": "aguardando aprovação",
-      "interrupted": "interrompido",
+      "noResult": "Nenhum resultado registrado",
       "done": "Concluído",
       "earlierSteps": "{count} etapas anteriores",
       "failed": "Falhou",
@@ -2069,6 +2070,9 @@
     "stopUnconfirmed": "A solicitação de parada está sem confirmação. Confira o status do run no chat.",
     "stopFollowingNotSent": "Não foi possível enviar a solicitação para deixar de acompanhar. A conexão está fechada.",
     "turnInterrupted": "A conexão caiu durante a resposta. Confira neste chat o status do run e se há uma resposta salva.",
+    "turnRecentSteps": "Etapas recentes · resultados indisponíveis",
+    "turnChecked": "Conversa salva verificada.",
+    "turnCheckFailed": "Não foi possível verificar a conversa. Tente novamente.",
     "turnInterruptedRecheck": "Verificar",
     "turnStillArriving": "Uma resposta anterior pode aparecer abaixo da pergunta que você acabou de fazer.",
     "turnLeftRunning": "O agente ainda estava respondendo quando você saiu. Ele termina a interação e a salva aqui.",
@@ -5163,6 +5167,7 @@
     "updated": "Base de conhecimento atualizada",
     "uploadFailed": "Falha no envio",
     "uploaded": "{name} enviado",
+    "pictureRetryQueued": "Descrições de imagens na fila para nova tentativa",
     "documentIndexingQueued": "Indexação do documento na fila"
   },
   "layout": {
@@ -8903,7 +8908,11 @@
       "moreUploads": "{count, plural, one {# arquivo a mais na fila de envio} other {# arquivos a mais na fila de envio}}",
       "indexDocument": "Indexar",
       "retryDocument": "Tentar novamente",
+      "missingPictures": "Descrições de imagens em falta",
       "indexDocumentNamed": "Indexar {name}",
+      "retryPictures": "Tentar novamente as descrições em falta",
+      "retryPicturesNamed": "Tentar novamente as descrições de imagens em falta em {name}",
+      "retryPicturesHint": "As descrições guardadas são mantidas. Novas descrições atualizam o índice. Podem ser cobradas taxas.",
       "retryDocumentNamed": "Tentar {name} novamente",
       "indexDocumentHint": "Indexa este original com as configurações atuais da base de conhecimento e alterações pendentes de upload. Podem existir custos do provedor.",
       "revertPendingChanges": "Reverter",
@@ -13829,6 +13838,7 @@
     "stepPinNotObject": "Os dados fixados devem ser um objeto JSON.",
     "stepPinTooLarge": "Os dados de teste podem ter no máximo {limit} bytes.",
     "stepHasPinnedData": "Tem dados fixados: as execuções de teste os usam em vez de executar a etapa",
+    "copyFieldReference": "Copiar referência {reference}",
     "dataDragHint": "Arraste um campo para um parâmetro para usá-lo ali.",
     "bindingDropIncompatible": "“{field}” não é um valor que {target} aceita.",
     "bindingDropUnreachable": "Esta etapa não consegue ler esse campo: ela nem sempre é executada antes dele.",
@@ -16217,14 +16227,6 @@
       "example2": "Continuar uma sessão nomeada com outra tarefa",
       "needs": "Aplicativo de desktop, um programa ACP registrado e com login feito, e uma pasta aprovada com acesso total.",
       "never": "Executa com o acesso da sua conta local. Sem confinamento somente leitura nem encaminhamento de ferramentas da plataforma. Defina a Aprovação humana como Sempre perguntar para aprovar cada tarefa."
-    },
-    "projects": {
-      "name": "Projetos",
-      "does": "Encontra projetos acessíveis, seleciona seu contexto de referência e lê ou atualiza arquivos de texto compartilhados.",
-      "example1": "Encontre o projeto Atlas e resuma seu briefing",
-      "example2": "Atualize o relatório combinado sem executar comandos",
-      "needs": "Acesso atual ao projeto e aos arquivos. Comandos precisam separadamente de Sandbox e de um ambiente disponível.",
-      "never": "Selecionar contexto não move o chat, não monta arquivos na área do agente nem permite comandos. Permissões e aprovações continuam valendo."
     },
     "run_limits": {
       "name": "Limites de execução",

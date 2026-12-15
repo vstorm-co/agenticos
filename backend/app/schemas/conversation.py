@@ -512,6 +512,10 @@ class MessageRead(MessageBase, TimestampSchema):
         default=None,
         description="The version number behind agent_version_id - a UUID names nothing to a reader",
     )
+    run_step_names: list[str] = Field(
+        default_factory=list,
+        description="Up to 64 recent tool calls for a question missing its reply. Names do not imply success.",
+    )
     run_status: str | None = Field(
         default=None,
         description=(

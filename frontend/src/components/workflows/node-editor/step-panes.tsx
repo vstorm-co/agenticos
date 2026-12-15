@@ -20,6 +20,7 @@ import {
   Textarea,
 } from "@/components/ui";
 import { JsonFormatButton, JsonProblemMessage } from "@/components/ui/json-problem-message";
+import { nodeNames } from "@/components/workflows/property-panel/problems";
 import { NodeTile } from "@/components/workflows/node-tile";
 import { StartRunDialog } from "@/components/workflows/runs/start-run-dialog";
 import {
@@ -194,11 +195,12 @@ export function InputPane({
           <DeclaredOutput
             definition={definition}
             source={source}
+            names={names}
             intro={t("dataDeclared")}
             fallback={<Empty>{t("stepNoDataYet")}</Empty>}
           />
         ) : (
-          <StepDataView node={instance} value={output} source={source} />
+          <StepDataView node={instance} value={output} source={source} names={names} />
         )}
       </div>
     </Pane>
@@ -221,17 +223,19 @@ function StepDataView({
   node,
   value,
   source,
+  names,
 }: {
   node: NodeInstance | undefined;
   value: Record<string, unknown>;
-  source?: string;
+  source: string;
+  names: ReadonlyMap<string, string>;
 }) {
   const { table } = useWorkflowTable(tableIdOf(node));
   const order = useMemo(
     () => table?.columns.flatMap((column) => [column.label, column.id]) ?? [],
     [table],
   );
-  return <DataView value={value} source={source} order={order} />;
+  return <DataView value={value} source={source} names={names} order={order} />;
 }
 
 /**
@@ -258,6 +262,10 @@ export function OutputPane({
 }) {
   const t = useTranslations("workflows");
   const tp = useTranslations("pages.workflows");
+  const names = useMemo(
+    () => nodeNames(graph, { items: catalog, total: catalog.length }),
+    [graph, catalog],
+  );
   const tableDrift = useWorkflowEditorStore((state) => state.tableDrift);
   const stepData = useWorkflowEditorStore((state) => state.stepData);
   const iterationData = useWorkflowEditorStore((state) => state.iterationData);
@@ -466,13 +474,15 @@ export function OutputPane({
               <MoreOptions label={t("stepOutputFields")}>
                 <DeclaredOutput
                   definition={effectiveDefinition(node, definition)}
+                  source={node.id}
+                  names={names}
                   intro={t("stepOutputDeclared")}
                   fallback={<Empty>{t("stepOutputNone")}</Empty>}
                 />
               </MoreOptions>
             )
           ) : (
-            <StepDataView node={node} value={shown} />
+            <StepDataView node={node} value={shown} source={node.id} names={names} />
           )}
           {canPin && (
             <div className="flex flex-wrap gap-2">

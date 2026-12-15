@@ -150,6 +150,8 @@ class Turn:
     lock: asyncio.Lock = field(default_factory=asyncio.Lock, repr=False)
     # The writer's renewal of `alive`, from `begin` to `end`.
     beat: asyncio.Task[None] | None = field(default=None, repr=False)
+    run_id: UUID | None = None
+    announced: set[str] = field(default_factory=set, repr=False)
 
     def key(self, part: str) -> str:
         return f"turn:{self.conversation_id}:{self.token}:{part}"
@@ -335,8 +337,51 @@ async def _numbered_append(turn: Turn, kind: str, data: Any, *, ttl: int) -> Non
     # hour, which nobody returning could then follow.
     if kind != END:
         pipe.expire(_live_key(turn.conversation_id), ttl)
+    # An abrupt process exit skips the transcript writer. Leave the last step
+    # names discoverable by run after its heartbeat expires, without arguments or results.
+    if turn.run_id is not None:
+        steps = _step_key(turn.conversation_id, turn.run_id)
+        if (name := _step_name(turn, kind, data)) is not None:
+            pipe.rpush(steps, name[:128])
+            pipe.ltrim(steps, -64, -1)
+            pipe.expire(steps, ttl)
+        elif kind == END:
+            pipe.expire(steps, ttl)
     pipe.publish(turn.key("events"), body)
     await pipe.execute()
+
+
+def _step_name(turn: Turn, kind: str, data: object) -> str | None:
+    """A long argument stream may stop before the full tool call arrives."""
+    if kind not in {"part_start", "tool_call"} or not isinstance(data, dict):
+        return None
+    name = data.get("tool_name")
+    if not isinstance(name, str) or not name:
+        return None
+    call_id = data.get("tool_call_id")
+    if isinstance(call_id, str):
+        if kind == "part_start":
+            turn.announced.add(call_id)
+        elif call_id in turn.announced:
+            turn.announced.remove(call_id)
+            return None
+    return name
+
+
+def _step_key(conversation_id: str, run_id: UUID) -> str:
+    return f"turn:{conversation_id}:run:{run_id}:steps"
+
+
+async def recent_steps(conversation_id: UUID, run_id: UUID) -> list[str]:
+    """Recent tool names only, for an authorized transcript missing its answer."""
+    if _redis is None:
+        return []
+    try:
+        async with asyncio.timeout(redis_view.TIMEOUT_SECONDS):
+            return await _redis.list_range(_step_key(str(conversation_id), run_id))
+    except Exception as error:
+        redis_view.failed(logger, "live_turn_steps_failed", error)
+        return []
 
 
 async def live_token(conversation_id: str) -> str | None:
@@ -355,6 +400,32 @@ async def live_token(conversation_id: str) -> str | None:
         redis_view.failed(logger, "live_turn_is_live_failed", error)
         return None
     return None
+
+
+def _replay(frames: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Batch adjacent text for late readers. The live cursor is the last included sequence."""
+    replay: list[dict[str, Any]] = []
+    for frame in frames:
+        data = frame.get("data")
+        if (
+            replay
+            and frame["type"] in ("text_delta", "thinking_delta")
+            and replay[-1]["type"] == frame["type"]
+            and isinstance(data, dict)
+            and isinstance(previous := replay[-1].get("data"), dict)
+            and data.keys() == previous.keys() == {"index", "content"}
+            and data["index"] == previous["index"]
+            and isinstance(previous["content"], str)
+            and isinstance(data["content"], str)
+            and len(previous["content"]) + len(data["content"]) <= 8192
+        ):
+            replay[-1] = {
+                **frame,
+                "data": {**data, "content": previous["content"] + data["content"]},
+            }
+        else:
+            replay.append(frame)
+    return replay
 
 
 async def follow(conversation_id: str, token: str) -> AsyncGenerator[dict[str, Any]]:
@@ -402,7 +473,7 @@ async def follow(conversation_id: str, token: str) -> AsyncGenerator[dict[str, A
             }
             return
         last = 0
-        for frame in frames:
+        for frame in _replay(frames):
             last = frame["seq"]
             yield frame
             if frame["type"] == END:

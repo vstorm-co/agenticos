@@ -865,7 +865,9 @@ class TestPrepare:
             "recheck_sources": False,
             # A run naming no environment is production, which swaps nothing.
             "test_connections": {},
-            # Nothing in this spec binds the platform's own server.
+            # Ordinary runs may attach a workspace, but this spec does not
+            # bind the platform server, so there is no platform credential.
+            "include_project_workspace": True,
             "platform_credential": None,
             "personal_sources": None,
             "organization_sources": None,
@@ -1140,6 +1142,9 @@ class TestPrepare:
     ):
         """Whichever agent answers, and whatever scope its own binding asks for:
         the project's files are what the person put there for any agent to use."""
+        from app.services.platform_mcp._projects import ProjectMcpContext
+
+        project_context = ProjectMcpContext()
         ctx = _ctx()
         service = AgentRunnerService(_db())
         agent = MagicMock(
@@ -1174,7 +1179,11 @@ class TestPrepare:
             ),
             patch(
                 "app.services.agent_runner.build_toolsets_for_agent",
-                new=AsyncMock(return_value=ResolvedMcpToolsets([], [])),
+                new=AsyncMock(
+                    return_value=ResolvedMcpToolsets(
+                        [], [], project_context=project_context if not aside else None
+                    )
+                ),
             ),
             patch(
                 "app.services.agent_runner.ProjectService.for_run",
@@ -1205,6 +1214,7 @@ class TestPrepare:
 
             if not aside:
                 assert prepared.project_workspace is not None
+                assert project_context.port is prepared.project_workspace
                 factory = prepared.project_workspace.open_agent_executor
                 assert factory is not None
                 executor_db = _db()
@@ -1240,9 +1250,7 @@ class TestPrepare:
         assert opened.await_args.kwargs["on_wait"] is heard
         assert opened.await_args.kwargs["identity"].project_id == project.id
         opened_spec = opened.await_args.args[0]
-        assert [binding.id for binding in opened_spec.capabilities] == (
-            [] if aside else ["projects"]
-        )
+        assert opened_spec.capabilities == []
         if aside:
             project_files.assert_not_awaited()
             assert build.call_args.args[0].capabilities == []
@@ -3834,6 +3842,7 @@ class TestWhatAFailedRunIsAllowedToSay:
         summary = run_failure_summary(raised)
 
         assert summary.startswith("The run did not finish (ModelHTTPError, HTTP 404) - ")
+        assert "select an available model before retrying" in summary
         assert "sk-live-9f2c" not in summary
 
     def test_a_task_group_is_unwrapped_to_the_failure_it_is_hiding(self):
@@ -4845,6 +4854,34 @@ class TestParking:
 
 
 class TestResume:
+    @pytest.mark.anyio
+    @pytest.mark.parametrize("same_user", [True, False])
+    async def test_full_consent_rechecks_owner_and_policy(self, same_user: bool) -> None:
+        ctx = _ctx()
+        run = _parked_run(
+            user_id=ctx.user_id if same_user else uuid.uuid4(),
+            surface=RunSurface.WEB.value,
+            paused_state={
+                "messages": [],
+                "tool_call_ids": {},
+                "admitted_as": {"approval_mode": "approve_everything"},
+            },
+        )
+        with (
+            patch(
+                "app.services.agent_runner.agent_run_repo.claim_parked_run",
+                new=AsyncMock(return_value=run),
+            ),
+            patch(
+                "app.services.agent_runner.organization_repo.get_by_id",
+                new=AsyncMock(return_value=MagicMock(chat_may_waive_approvals=False)),
+            ),
+            pytest.raises(
+                AuthorizationError, match="organization" if same_user else "person who approved"
+            ),
+        ):
+            await AgentRunnerService(_db()).resume(ctx, run.id)
+
     @pytest.fixture(autouse=True)
     def _no_assistant(self):
         """None of these runs is the organization's assistant's (#2063)."""

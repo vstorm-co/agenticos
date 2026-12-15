@@ -410,9 +410,10 @@
       "summarizeDescription": "Podsumuj ten czat",
       "summarizePrompt": "Daj mi zwięzłe podsumowanie naszej dotychczasowej rozmowy - główne tematy, decyzje i otwarte pytania."
     },
-    "compacting": "Podsumowuję dotychczasową rozmowę, żeby zmieściła się w limicie modelu…",
+    "compactingReason": "Rozmowa zbliża się do limitu kontekstu modelu.",
+    "compacting": "Podsumowuję wcześniejsze wiadomości…",
     "sandboxPreparing": "Przygotowuję sandbox. Pierwszy run po aktualizacji go buduje, co może potrwać kilka minut…",
-    "compactingCount": "{count, plural, one {Podsumowuję 1 wcześniejszą wiadomość…} few {Podsumowuję # wcześniejsze wiadomości…} many {Podsumowuję # wcześniejszych wiadomości…} other {Podsumowuję # wcześniejszej wiadomości…}}",
+    "compactingCount": "Wiadomości w kontekście · {count, number}",
     "compactionImpossible": "Zarządzanie kontekstem jest wyłączone: instrukcje i narzędzia zajmują {overhead, number} z {window, number} tokenów okna. Zwiększ okno albo próg w Toolboksie.",
     "personalServices": {
       "intro": "Ten agent pracuje w tych usługach przez Twoje własne konta. Połącz je i zapytaj ponownie.",
@@ -454,12 +455,12 @@
       "moreActions": "Więcej akcji",
       "mode": {
         "follow_agent": "Zgodnie z agentem",
-        "approve_all": "Zatwierdzaj wszystko",
+        "approve_everything": "Zatwierdzaj wszystko",
         "ask_all": "Pytaj o wszystko"
       },
       "modeHint": {
         "follow_agent": "Stosuj reguły zatwierdzania agenta.",
-        "approve_all": "Pomijaj opcjonalne zgody w tym czacie. Obowiązkowe zgody nadal działają.",
+        "approve_everything": "Zatwierdzaj wszystkie dozwolone działania, w tym usuwanie i udostępnianie. Tryb działa też w kolejnych czatach, dopóki go nie zmienisz.",
         "ask_all": "Pytaj przed każdym wywołaniem narzędzia."
       },
       "modelTitle": "Model: {model}",
@@ -573,7 +574,7 @@
       "activeApprovalMode": "Tryb akceptacji: {mode}",
       "compactMode": {
         "follow_agent": "Zasady agenta",
-        "approve_all": "Zatwierdzaj wszystko",
+        "approve_everything": "Zatwierdzaj wszystko",
         "ask_all": "Zawsze pytaj"
       },
       "afterFirstMessage": "Dostępne po pierwszej wiadomości.",
@@ -958,7 +959,7 @@
     "startNewChat": "Zacznij nowy czat",
     "steps": {
       "awaitingApproval": "czeka na zatwierdzenie",
-      "interrupted": "przerwane",
+      "noResult": "Brak zapisanego wyniku",
       "done": "Gotowe",
       "earlierSteps": "Wcześniejsze kroki: {count}",
       "failed": "Błąd",
@@ -990,6 +991,9 @@
     "stopUnconfirmed": "Żądanie zatrzymania nie zostało potwierdzone. Sprawdź stan runu w czacie.",
     "stopFollowingNotSent": "Nie udało się wysłać żądania zakończenia obserwowania. Połączenie jest zamknięte.",
     "turnInterrupted": "Połączenie zerwało się w trakcie odpowiedzi. Sprawdź w czacie stan runu i ewentualną zapisaną odpowiedź.",
+    "turnRecentSteps": "Ostatnie kroki · brak wyników",
+    "turnChecked": "Sprawdzono zapisaną rozmowę.",
+    "turnCheckFailed": "Nie udało się sprawdzić rozmowy. Spróbuj ponownie.",
     "turnInterruptedRecheck": "Sprawdź",
     "turnStillArriving": "Wcześniejsza odpowiedź może pojawić się pod pytaniem, które właśnie zadajesz.",
     "turnLeftRunning": "Agent wciąż odpowiadał, gdy rozmowa została opuszczona. Dokończy turę i zapisze ją tutaj.",
@@ -2375,6 +2379,7 @@
     "uploadFailed": "Przesyłanie nie powiodło się",
     "uploaded": "Przesłano {name}",
     "failedCreateSyncSource": "Nie udało się utworzyć źródła synchronizacji",
+    "pictureRetryQueued": "Dodano brakujące opisy obrazów do kolejki",
     "documentIndexingQueued": "Dodano indeksowanie dokumentu do kolejki"
   },
   "billing": {
@@ -3889,7 +3894,11 @@
       "moreUploads": "{count, plural, one {Jeszcze # plik w kolejce przesyłania} few {Jeszcze # pliki w kolejce przesyłania} many {Jeszcze # plików w kolejce przesyłania} other {Jeszcze # pliku w kolejce przesyłania}}",
       "indexDocument": "Indeksuj",
       "retryDocument": "Ponów",
+      "missingPictures": "Brak opisów obrazów",
       "indexDocumentNamed": "Indeksuj {name}",
+      "retryPictures": "Ponów brakujące opisy",
+      "retryPicturesNamed": "Ponów brakujące opisy obrazów w pliku {name}",
+      "retryPicturesHint": "Zachowamy zapisane opisy i zaktualizujemy indeks, jeśli powstaną nowe. Dostawca może naliczyć opłaty.",
       "retryDocumentNamed": "Ponów {name}",
       "indexDocumentHint": "Indeksuje oryginał z bieżącymi ustawieniami bazy wiedzy i oczekującymi zmianami przesyłania. Mogą wystąpić koszty providera.",
       "revertPendingChanges": "Cofnij",
@@ -14766,6 +14775,7 @@
     "stepPinNotObject": "Przypięte dane muszą być obiektem JSON.",
     "stepPinTooLarge": "Dane testowe mogą mieć najwyżej {limit} bajtów.",
     "stepHasPinnedData": "Ma przypięte dane: runy testowe używają ich zamiast uruchamiać krok",
+    "copyFieldReference": "Kopiuj odwołanie {reference}",
     "dataDragHint": "Przeciągnij pole na parametr, żeby go tam użyć.",
     "bindingDropIncompatible": "„{field}” nie jest wartością, jaką może przyjąć {target}.",
     "bindingDropUnreachable": "Ten krok nie może czytać tamtego: nie zawsze działa przed nim.",
@@ -17154,14 +17164,6 @@
       "example2": "Kontynuuj nazwaną sesję kolejnym zadaniem",
       "needs": "Aplikacja Desktop, zarejestrowany i zalogowany program ACP oraz folder z zatwierdzonym pełnym dostępem.",
       "never": "Działa z dostępem Twojego konta lokalnego. Bez gwarancji trybu tylko do odczytu i bez przekazywania narzędzi platformy. Włącz zatwierdzanie każdego zadania przez człowieka."
-    },
-    "projects": {
-      "name": "Projekty",
-      "does": "Wyszukuje dostępne projekty, wybiera ich kontekst referencyjny oraz czyta i aktualizuje wspólne pliki tekstowe.",
-      "example1": "Znajdź projekt Atlas i podsumuj jego brief",
-      "example2": "Zaktualizuj uzgodniony raport projektu bez uruchamiania poleceń",
-      "needs": "Aktualny dostęp do projektu i jego plików. Wykonywanie poleceń wymaga osobno Sandboxa i dostępnego środowiska.",
-      "never": "Wybór kontekstu nie przenosi czatu, nie montuje plików w przestrzeni agenta i nie daje prawa do wykonywania poleceń. Uprawnienia i zgody nadal obowiązują."
     },
     "run_limits": {
       "name": "Limity przebiegu",

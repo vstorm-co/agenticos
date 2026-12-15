@@ -554,11 +554,15 @@ export const MarkdownContent = memo(function MarkdownContent({
   );
 
   return (
-    <MarkdownStreaming value={streaming === true}>
+    <MarkdownStreaming value={Boolean(streaming)}>
       <ReactMarkdown
         remarkPlugins={REMARK_PLUGINS}
         rehypePlugins={
-          streaming ? STREAM_PLUGINS : highlightVariables ? PROMPT_PLUGINS : REHYPE_PLUGINS
+          streaming === "replay"
+            ? STREAM_PLUGINS
+            : highlightVariables
+              ? PROMPT_PLUGINS
+              : REHYPE_PLUGINS
         }
         components={components}
         urlTransform={urlTransform}

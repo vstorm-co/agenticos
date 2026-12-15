@@ -4,7 +4,7 @@
 
 <p>
   <b>AgenticOS is an open-source AI agent platform for your whole company.</b><br>
-  Run agents on your own servers to check invoices, draft replies and prepare quotes using your tools and files. You decide what needs approval.<br>
+  Run agents on your own servers. You decide which tools and files each agent can use and which actions need approval.<br>
   <sub>Apache-2.0 &middot; built on Pydantic AI</sub>
 </p>
 
@@ -62,7 +62,7 @@
 
 <a href="docs/assets/readme/highlight-hero.webp"><img src="docs/assets/readme/highlight-hero.webp" alt="A project chat in the dark theme: the Sales Desk's quote for Aster Retail, Jon Lee's reply asking for the price at 10% off, the Finance Analyst's margin check and App Builder's Client quote app." width="100%"></a>
 
-Can we offer a 10% discount? In this shared project chat, one AI agent checks the margin, a colleague approves the terms and another agent builds a quote calculator. With self-hosted AgenticOS, your team can build and share agents in the browser, search company documents with RAG and connect business tools through MCP. Choose a model for each agent, set budgets and review the audit log. Agents can also delegate coding tasks to Claude Code or Codex using an existing subscription.
+With self-hosted AgenticOS, your team can build and share agents in the browser, search company documents with RAG and connect business tools through MCP. Choose a model for each agent, set budgets and review the audit log. Agents can also delegate coding tasks to Claude Code or Codex using an existing subscription.
 
 **New here?** Click through the [17-slide introduction](https://vstorm-co.github.io/agenticos/presentation/): the problem, the idea, the product on real screens, its controls and limits, and how to start. For every screen in detail, open the [47-slide product tour](https://vstorm-co.github.io/agenticos/presentation/tour/). Arrow keys step through either deck; `O` lists every slide.
 
@@ -103,7 +103,7 @@ An agent draws while it writes: a diagram from your documents, a calculator with
 
 ### Write to an agent and leave
 
-Ask an agent to compare four suppliers, then close the tab. It keeps working in the background and notifies you when the comparison and source links are ready in chat.
+Close the tab while an agent works. It keeps going in the background and notifies you when the result is ready in chat.
 
 <a href="docs/assets/readme/highlight-research.webp"><img src="docs/assets/readme/highlight-research.webp" alt="The Logistics agent's comparison of four haulage firms for Riverside's bulk loads: price per tonne, minimum load, earliest start and a source link for every row." width="100%"></a>
 
@@ -127,7 +127,7 @@ Watch the agent browse the web, take over to sign in or point to a part of the p
 
 ### Build, equip and test in one window
 
-Test a draft agent on a sample invoice. Check its calculations and the tools it used before sharing it with your team.
+Test an agent before sharing it with your team. Review its response and the tools it used.
 
 <a href="docs/assets/readme/highlight-builder-test.webp"><img src="docs/assets/readme/highlight-builder-test.webp" alt="Finance Analyst checking invoice INV-0091 in the builder's draft test panel: 48 bearings at $125, $180 delivery, 8% sales tax and a total of $6,674.40." width="100%"></a>
 
@@ -170,7 +170,7 @@ AgenticOS is an MCP server. Add it with one command and sign in through the brow
 
 ## 📸 See it in action
 
-Browse the [current product gallery](https://vstorm-co.github.io/agenticos/screens/). Client quote below is a prepared App: a seat slider, the monthly total and a button that asks Finance for a 10% discount. Its data is fictional.
+Browse the [current product gallery](https://vstorm-co.github.io/agenticos/screens/). The example app below uses fictional data.
 
 <a href="docs/assets/readme/highlight-quote.webp"><img src="docs/assets/readme/highlight-quote.webp" alt="Client quote App: 160 seats on a slider, $7,200 a month and a Request 10% off button." width="100%"></a>
 

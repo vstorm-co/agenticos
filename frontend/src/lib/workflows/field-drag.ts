@@ -2,7 +2,7 @@ import type { DragEvent } from "react";
 
 import type { Uuid } from "./types";
 
-/** The drag type a step's field travels under, from the Input pane to a setting. */
+/** The drag type a step's field travels under, from either data pane to a setting. */
 const FIELD_MIME = "application/x-agenticos-step-field";
 
 /** One field of an earlier step's output, dragged onto a setting to be read from there. */
@@ -13,9 +13,10 @@ export interface DraggedField {
   type: string;
 }
 
-export function startFieldDrag(event: DragEvent, field: DraggedField): void {
+export function startFieldDrag(event: DragEvent, field: DraggedField, reference: string): void {
   event.dataTransfer.setData(FIELD_MIME, JSON.stringify(field));
-  event.dataTransfer.effectAllowed = "link";
+  event.dataTransfer.setData("text/plain", reference);
+  event.dataTransfer.effectAllowed = "copyLink";
 }
 
 /** Whether a drag carries a step's field - known while it is over a target, before the drop. */
@@ -27,7 +28,12 @@ export function carriesField(event: DragEvent): boolean {
 export function droppedField(event: DragEvent): DraggedField | null {
   const raw = event.dataTransfer.getData(FIELD_MIME);
   if (raw === "") return null;
-  const parsed: unknown = JSON.parse(raw);
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return null;
+  }
   if (typeof parsed !== "object" || parsed === null) return null;
   const { nodeId, path, type } = parsed as Record<string, unknown>;
   return typeof nodeId === "string" &&

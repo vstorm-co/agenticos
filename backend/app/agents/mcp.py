@@ -50,7 +50,7 @@ from pydantic_ai.mcp import (
 )
 from pydantic_ai.messages import BinaryContent, InstructionPart, ToolReturn
 from pydantic_ai.tools import RunContext, ToolDefinition
-from pydantic_ai.toolsets import WrapperToolset
+from pydantic_ai.toolsets import AbstractToolset, WrapperToolset
 from pydantic_ai.toolsets.abstract import ToolsetTool
 
 from app.agents.deps import AgentDeps
@@ -656,6 +656,12 @@ def _make_toolset(spec: McpServerSpec) -> Any:
     if spec.allowed_tools is not None:
         allowed = set(spec.allowed_tools)
         server = server.filtered(lambda _ctx, tool: tool.name in allowed)
+    return mark_mcp_tools(spec, server)
+
+
+def mark_mcp_tools(spec: McpServerSpec, server: AbstractToolset[object]) -> ApprovalMarked:
+    """Apply the same prefix, isolation and approval policy to every MCP transport."""
+    prefix = tool_prefix(spec.name)
     origin = {"test": spec.test, "trust_read_only_hints": spec.trust_read_only_hints}
     return ApprovalMarked(
         FittedNames(server.prefixed(prefix).with_metadata(**{MCP_ISOLATION: origin})),

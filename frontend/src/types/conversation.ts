@@ -149,6 +149,7 @@ export interface ConversationMessage {
    * a stopped run leaves a half-written answer that reads exactly like a complete
    * one, so without this the reader believes the agent said all it had to say.
    */
+  run_step_names?: string[];
   run_status?: string | null;
   /** Safe failure explanation, never the provider response body. */
   run_error?: string | null;

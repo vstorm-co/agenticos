@@ -1461,9 +1461,10 @@
       "summarizeDescription": "Tóm tắt cuộc trò chuyện này",
       "summarizePrompt": "Hãy tóm tắt ngắn gọn cuộc trò chuyện của chúng ta đến giờ - các chủ đề chính, quyết định và những câu hỏi còn bỏ ngỏ."
     },
-    "compacting": "Đang tóm tắt hội thoại đến hiện tại để giữ trong giới hạn của mô hình…",
+    "compactingReason": "Cuộc trò chuyện sắp đạt giới hạn ngữ cảnh của mô hình.",
+    "compacting": "Đang tóm tắt các tin nhắn trước…",
     "sandboxPreparing": "Đang chuẩn bị sandbox. Run đầu tiên sau khi cập nhật sẽ dựng nó, có thể mất vài phút…",
-    "compactingCount": "{count, plural, =1 {Đang tóm tắt 1 tin nhắn trước đó…} other {Đang tóm tắt # tin nhắn trước đó…}}",
+    "compactingCount": "Số tin nhắn trong ngữ cảnh · {count, number}",
     "compactionImpossible": "Quản lý ngữ cảnh đang tắt: hướng dẫn và công cụ dùng {overhead, number} trong cửa sổ {window, number} token. Hãy tăng cửa sổ hoặc tỷ lệ trong Toolbox.",
     "personalServices": {
       "intro": "Agent này làm việc trong các dịch vụ này qua tài khoản của chính bạn. Hãy kết nối chúng, rồi hỏi lại.",
@@ -1505,12 +1506,12 @@
       "moreActions": "Thao tác khác",
       "mode": {
         "follow_agent": "Theo agent",
-        "approve_all": "Phê duyệt tất cả",
+        "approve_everything": "Phê duyệt tất cả",
         "ask_all": "Hỏi về mọi thứ"
       },
       "modeHint": {
         "follow_agent": "Dùng quy tắc phê duyệt của agent.",
-        "approve_all": "Bỏ qua các phê duyệt tuỳ chọn trong chat này. Các phê duyệt bắt buộc vẫn áp dụng.",
+        "approve_everything": "Phê duyệt mọi thao tác bạn có quyền cho phép, kể cả xóa và chia sẻ. Chế độ này vẫn bật trong các cuộc trò chuyện khác cho đến khi bạn thay đổi.",
         "ask_all": "Hỏi trước mỗi lệnh gọi công cụ."
       },
       "modelTitle": "Mô hình: {model}",
@@ -1624,7 +1625,7 @@
       "activeApprovalMode": "Chế độ quyền: {mode}",
       "compactMode": {
         "follow_agent": "Quy tắc của agent",
-        "approve_all": "Phê duyệt tất cả",
+        "approve_everything": "Phê duyệt tất cả",
         "ask_all": "Luôn hỏi"
       },
       "afterFirstMessage": "Khả dụng sau tin nhắn đầu tiên.",
@@ -2010,7 +2011,7 @@
     "startNewChat": "Bắt đầu cuộc trò chuyện mới để bắt đầu",
     "steps": {
       "awaitingApproval": "đang chờ phê duyệt",
-      "interrupted": "bị gián đoạn",
+      "noResult": "Chưa ghi nhận kết quả",
       "done": "Xong",
       "earlierSteps": "{count} bước trước đó",
       "failed": "Thất bại",
@@ -2042,6 +2043,9 @@
     "stopUnconfirmed": "Yêu cầu dừng chưa được xác nhận. Hãy kiểm tra trạng thái run trong cuộc trò chuyện.",
     "stopFollowingNotSent": "Không thể gửi yêu cầu ngừng theo dõi. Kết nối đã đóng.",
     "turnInterrupted": "Kết nối bị ngắt khi đang trả lời. Hãy xem trạng thái run và phản hồi đã lưu, nếu có, trong cuộc trò chuyện này.",
+    "turnRecentSteps": "Các bước gần đây · chưa có kết quả",
+    "turnChecked": "Đã kiểm tra cuộc trò chuyện đã lưu.",
+    "turnCheckFailed": "Không thể kiểm tra cuộc trò chuyện. Hãy thử lại.",
     "turnInterruptedRecheck": "Kiểm tra",
     "turnStillArriving": "Câu trả lời trước đó có thể xuất hiện bên dưới câu hỏi bạn vừa đặt.",
     "turnLeftRunning": "Agent vẫn đang trả lời khi bạn rời đi. Nó sẽ hoàn tất lượt này và lưu tại đây.",
@@ -5124,6 +5128,7 @@
     "updated": "Đã cập nhật kho tri thức",
     "uploadFailed": "Tải lên thất bại",
     "uploaded": "Đã tải lên {name}",
+    "pictureRetryQueued": "Đã xếp hàng để thử lại mô tả ảnh",
     "documentIndexingQueued": "Đã xếp hàng lập chỉ mục tài liệu"
   },
   "layout": {
@@ -8980,7 +8985,11 @@
       "moreUploads": "{count, plural, other {Còn # tệp nữa trong hàng đợi tải lên}}",
       "indexDocument": "Lập chỉ mục",
       "retryDocument": "Thử lại",
+      "missingPictures": "Thiếu mô tả hình ảnh",
       "indexDocumentNamed": "Lập chỉ mục {name}",
+      "retryPictures": "Thử lại các mô tả còn thiếu",
+      "retryPicturesNamed": "Thử lại các mô tả ảnh còn thiếu trong {name}",
+      "retryPicturesHint": "Giữ lại mô tả đã lưu và cập nhật chỉ mục khi có mô tả mới. Có thể phát sinh phí.",
       "retryDocumentNamed": "Thử lại {name}",
       "indexDocumentHint": "Lập chỉ mục bản gốc bằng cài đặt cơ sở tri thức hiện tại và các thay đổi tải lên đang chờ. Có thể phát sinh chi phí provider.",
       "revertPendingChanges": "Hoàn tác",
@@ -13905,6 +13914,7 @@
     "stepPinNotObject": "Dữ liệu đã ghim phải là một đối tượng JSON.",
     "stepPinTooLarge": "Dữ liệu thử tối đa {limit} byte.",
     "stepHasPinnedData": "Có dữ liệu đã ghim: các run thử dùng nó thay vì chạy bước",
+    "copyFieldReference": "Sao chép tham chiếu {reference}",
     "dataDragHint": "Kéo một trường vào một tham số để dùng nó ở đó.",
     "bindingDropIncompatible": "“{field}” không phải giá trị mà {target} có thể nhận.",
     "bindingDropUnreachable": "Bước này không thể đọc bước đó: nó không phải lúc nào cũng chạy trước.",
@@ -16294,14 +16304,6 @@
       "example2": "Tiếp tục phiên có tên với công việc khác",
       "needs": "Ứng dụng máy tính, chương trình ACP đã đăng ký và đăng nhập, cùng thư mục được phê duyệt truy cập đầy đủ.",
       "never": "Chạy với quyền của tài khoản cục bộ. Không bị giới hạn chỉ đọc và không chuyển tiếp công cụ nền tảng. Đặt Phê duyệt của con người thành Luôn hỏi để phê duyệt từng công việc."
-    },
-    "projects": {
-      "name": "Dự án",
-      "does": "Tìm dự án được phép truy cập, chọn hướng dẫn tham chiếu và đọc hoặc cập nhật tệp văn bản dùng chung.",
-      "example1": "Tìm dự án Atlas và tóm tắt đề bài",
-      "example2": "Cập nhật báo cáo dự án đã thống nhất mà không chạy lệnh",
-      "needs": "Quyền truy cập hiện tại vào dự án và tệp của dự án. Thực thi lệnh cần riêng Sandbox và môi trường thực thi khả dụng.",
-      "never": "Chọn ngữ cảnh không di chuyển cuộc trò chuyện, gắn tệp vào workspace của agent hay cấp quyền thực thi lệnh. Quyền truy cập và phê duyệt vẫn áp dụng."
     },
     "run_limits": {
       "name": "Giới hạn run",

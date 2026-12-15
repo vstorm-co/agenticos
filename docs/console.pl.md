@@ -1,5 +1,5 @@
 ---
-source_sha: "a05ef6f89270"
+source_sha: "5df8697c9371"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1193,6 +1193,8 @@ okresie oraz trzech najczęstszych agentów.
 Każda wiadomość jest dymkiem: wiadomość agenta w jasnym odcieniu koloru jego awatara z cienką obwódką w tym kolorze, członka zespołu na białym tle, a twoja na jasnoszarym, na jednolitym tle. Godzina pojawia się nad pierwszą wiadomością, przy każdym nowym dniu i po godzinie bez wiadomości, a nie pod każdą wiadomością.
 
 Najedź na wiadomość, żeby zareagować: buźka otwiera sześć emoji (**+** pokazuje więcej). W tym samym rzędzie możesz wybrać **Odpowiedz** albo otworzyć **⋯**: kopiowanie, ponowne wygenerowanie, utworzenie skilla, rozgałęzienie, uruchamianie prośby według harmonogramu albo zrobienie z niej agenta, ocenę odpowiedzi, dodanie jej do datasetu i zgłoszenie. Dół menu **⋯** pokazuje, kiedy wiadomość powstała i ile kosztowała odpowiedź.
+
+Jeśli po przekazaniu rozmowy wystąpi błąd, **Ponów** kieruje pytanie do agenta, który przerwał odpowiedź. Używa zapisanej wiadomości i jej załączników. Przy błędzie modelu (HTTP 404) przed ponowieniem wybierz dostępny model.
 
 Długa odpowiedź powtarza ten rząd na końcu, więc nie trzeba przewijać do góry: najpierw kopiowanie, potem reakcje, **Odpowiedz** i **⋯**, a obok czas i koszt. Na telefonie przytrzymaj palec na wiadomości, żeby dostać te same reakcje i akcje, a przeciągnij ją w bok, żeby odpowiedzieć.
 

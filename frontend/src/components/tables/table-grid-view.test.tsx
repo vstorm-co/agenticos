@@ -356,6 +356,20 @@ describe("TableGridView", () => {
   describe("editable", () => {
     const second: RecordRead = { ...(records[0] as RecordRead), id: "r2", values: { c1: "Bo" } };
 
+    it("keeps the original sizing value out of the accessibility tree while picking a person", () => {
+      const reviewer: ColumnDef = { ...columns[0]!, type: "user", label: "Reviewed by" };
+      renderEditable({ columns: [reviewer], records: [{ ...records[0]!, values: {} }] });
+      const button = screen.getByRole("button", { name: "Edit Reviewed by" });
+      const cell = button.closest("td")!;
+      fireEvent.click(button);
+      const picker = within(cell).getByRole("combobox", { name: "Reviewed by" });
+      expect(picker).toHaveFocus();
+      expect(within(cell).getByText("Choose a person")).toHaveClass("truncate");
+      expect(within(cell).getByText("—").closest('[aria-hidden="true"]')).toHaveClass("h-0");
+      fireEvent.keyDown(picker, { key: "Escape" });
+      expect(within(cell).getByRole("button", { name: "Edit Reviewed by" })).toBeVisible();
+    });
+
     it("edits a text cell in place and commits it on Enter", async () => {
       vi.mocked(apiClient.patch).mockResolvedValueOnce({ ...records[0], revision: 2 });
       const props = renderEditable();

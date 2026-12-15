@@ -1,11 +1,4 @@
-"""A tool that always asks: nothing decided in advance may answer for its call.
-
-`share_memory` widens who may read a fact, so it is marked
-`always_requires_approval`. The spec cannot waive that, and neither may the two
-decisions a person makes before a call exists - "Approve everything" on the
-session and a remembered "Always allow this tool". The card has to show what
-would be shared, and only to somebody who may read the run it came from.
-"""
+"""Only full, personal web chat consent can preapprove a mandatory call."""
 
 import uuid
 from typing import Any
@@ -60,7 +53,18 @@ def _channel(**kwargs: Any) -> ApprovalChannel:
 
 
 class TestChannel:
-    async def test_approve_everything_does_not_answer_an_always_asking_call(self) -> None:
+    async def test_full_chat_consent_covers_a_mandatory_capability(self) -> None:
+        channel = _channel()
+        person = AuthContext(
+            user_id=uuid.uuid4(),
+            organization_id=channel.organization_id,
+            role=OrgRoleName.OWNER.value,
+        )
+        channel.full_chat_consent = person
+        assert isinstance(await channel(_request(always_asks=True)), ApprovalGranted)
+        assert channel.requested[0].tool_consented_by == person.user_id
+
+    async def test_legacy_waiver_does_not_answer_an_always_asking_call(self) -> None:
         channel = _channel(standing_consent_by=uuid.uuid4())
 
         decision = await channel(_request(always_asks=True))

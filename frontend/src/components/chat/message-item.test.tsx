@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { avatarPalette } from "@/lib/avatar-color";
 import { MessageItem } from "./message-item";
 import { MainChatContext } from "./main-chat-context";
 import { draftsAsText, draftsOf } from "@/lib/drafts";
@@ -432,7 +433,7 @@ describe("a turn in the narrow chat beside a page (the Architect, the test panel
       ],
     });
 
-    expect(screen.getByText("use the EU numbers")).toBeInTheDocument();
+    expect(screen.getByText("use the EU numbers").closest(".chat-bubble-self")).toBeInTheDocument();
     expect(screen.getByText("You").className).toContain("text-xs");
   });
 
@@ -601,20 +602,27 @@ describe("the ordered timeline", () => {
     expect(line).toHaveTextContent("Which region? eu-west-1");
   });
 
-  it("shows what the person added mid-run where it landed in the turn (#2087)", () => {
-    const { getByText } = item({
-      parts: [
-        { id: "p-1", type: "text", content: "Pulling the US numbers." },
-        { id: "p-2", type: "steer", content: "use the EU numbers" },
-        { id: "p-3", type: "text", content: "Switching to the EU numbers." },
-      ],
-    });
+  it.each([true, false])(
+    "styles a mid-run addition as my message (streaming %s)",
+    (isStreaming) => {
+      const { getByText } = item({
+        isStreaming,
+        parts: [
+          { id: "p-1", type: "text", content: "Pulling the US numbers." },
+          { id: "p-2", type: "steer", content: "use the EU numbers" },
+          { id: "p-3", type: "text", content: "Switching to the EU numbers." },
+        ],
+      });
 
-    // As the person's own message, not an aside saying they "added" something.
-    expect(screen.queryByText("You added:")).toBeNull();
-    expect(getByText("You")).toBeInTheDocument();
-    expect(getByText("use the EU numbers")).toBeInTheDocument();
-  });
+      // As the person's own message, not an aside saying they "added" something.
+      expect(screen.queryByText("You added:")).toBeNull();
+      expect(getByText("You")).toBeInTheDocument();
+      expect(getByText("use the EU numbers").closest(".chat-bubble-self")).toHaveClass(
+        "chat-bubble",
+      );
+      expect(getByText("Switching to the EU numbers.").closest(".chat-bubble")).toBeNull();
+    },
+  );
 
   it("names the delegate that asked, where one did (#1042)", () => {
     // "the deployer asked" and "the agent asked" are different things to read on
@@ -1356,6 +1364,25 @@ describe("reactions", () => {
     useAuthStore.setState({
       user: { id: "u-1", email: "k@example.com", full_name: "Kacper" } as never,
     });
+  });
+
+  it("uses the same profile colour beside my reaction and my message", () => {
+    const reader = useAuthStore.getState().user!;
+    useAuthStore.setState({ user: { ...reader, avatar_color: 4 } });
+    item({
+      reactions: [
+        { emoji: "👍", count: 1, mine: true, people: ["Kacper"] },
+        { emoji: "🎉", count: 2, mine: true, people: ["Anna Kowal", "Kacper"] },
+        { emoji: "🔥", count: 1, mine: false, people: ["Kacper"] },
+      ],
+      conversationId: "c-1",
+    });
+    for (const emoji of ["👍", "🎉"]) {
+      const chip = screen.getByRole("button", { name: new RegExp(emoji) });
+      expect(within(chip).getByText("K")).toHaveClass(avatarPalette("u-1", 4).bg);
+    }
+    const other = screen.getByRole("button", { name: /🔥/ });
+    expect(within(other).getByText("K")).toHaveClass(avatarPalette("Kacper").bg);
   });
 
   it("sits on the message: who reacted by face while there are two, a number past that", () => {

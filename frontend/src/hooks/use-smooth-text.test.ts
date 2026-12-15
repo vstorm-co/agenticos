@@ -2,7 +2,7 @@ import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useMotionStore } from "@/stores/motion-store";
 
-import { useLinger, useSmoothText, wordCut } from "./use-smooth-text";
+import { useSmoothText, wordCut } from "./use-smooth-text";
 
 function stubMotion(reduce: boolean) {
   vi.stubGlobal("matchMedia", (query: string) => ({ matches: reduce && query.includes("reduce") }));
@@ -33,55 +33,36 @@ describe("useSmoothText", () => {
     expect(result.current).toBe("All done.");
   });
 
-  it("shows a conversation reopened mid-turn at once, then paces what arrives after", () => {
-    const opening = `${"Already read. ".repeat(30)}`;
+  it("shows a replay immediately and batches a burst through the next paint, even mid-word", () => {
     const { result, rerender } = renderHook(({ text }) => useSmoothText(text, true), {
-      initialProps: { text: opening },
+      initialProps: { text: "Already visible" },
     });
-    expect(result.current).toBe(opening);
-
-    // Ending on a space: a last word with nothing after it may still be arriving,
-    // and is held back - see the half-arrived word below.
-    const full = `${opening}And this is a longer answer arriving in one burst. `;
-    rerender({ text: full });
-    expect(result.current).toBe(opening);
-
-    act(() => vi.advanceTimersByTime(100));
-    const midway = result.current;
-    expect(midway.length).toBeGreaterThan(opening.length);
-    expect(midway.length).toBeLessThan(full.length);
-
-    act(() => vi.advanceTimersByTime(3000));
-    expect(result.current).toBe(full);
+    expect(result.current).toBe("Already visible");
+    expect(vi.getTimerCount()).toBe(0);
+    rerender({ text: "Already visible a" });
+    rerender({ text: "Already visible again" });
+    expect(result.current).toBe("Already visible");
+    act(() => vi.advanceTimersByTime(40));
+    expect(result.current).toBe("Already visible again");
+    expect(vi.getTimerCount()).toBe(0);
   });
 
-  it("flows a short opening in from nothing", () => {
-    // A fast model sends its first sentence as one chunk; showing it whole is the
-    // hard edge the reveal exists to take off.
-    const { result } = renderHook(() => useSmoothText("Autumn comes early here. ", true));
-    expect(result.current).toBe("");
-
-    act(() => vi.advanceTimersByTime(3000));
-    expect(result.current).toBe("Autumn comes early here. ");
-  });
-
-  it("finishes the reveal after the turn ends, rather than jumping", () => {
-    const { result, rerender } = renderHook(
-      ({ text, streaming }) => useSmoothText(text, streaming),
-      {
-        initialProps: { text: "", streaming: true },
-      },
-    );
-    rerender({ text: "The rest of the answer.", streaming: false });
-    expect(result.current).toBe("");
-
-    act(() => vi.advanceTimersByTime(3000));
-    expect(result.current).toBe("The rest of the answer.");
+  it("leaves no invisible final word while the next event is pending", () => {
+    const { result, rerender } = renderHook(({ text, live }) => useSmoothText(text, live), {
+      initialProps: { text: "", live: true },
+    });
+    rerender({ text: "Hej,", live: true });
+    act(() => vi.advanceTimersByTime(40));
+    expect(result.current).toBe("Hej,");
+    rerender({ text: "Hej, hello", live: true });
+    rerender({ text: "Hej, hello!", live: false });
+    expect(result.current).toBe("Hej, hello!");
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it("never cuts an emoji in half", () => {
     const text = "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀";
-    const { result, rerender } = renderHook(({ value }) => useSmoothText(value, true), {
+    const { result, rerender } = renderHook(({ value }) => useSmoothText(value, false, true), {
       initialProps: { value: "" },
     });
     rerender({ value: text });
@@ -92,25 +73,6 @@ describe("useSmoothText", () => {
       expect(last >= 0xd800 && last <= 0xdbff).toBe(false);
     }
     expect(result.current).toBe(text);
-  });
-
-  it("holds a half-arrived word back until the rest of it lands", () => {
-    const { result, rerender } = renderHook(({ text }) => useSmoothText(text, true), {
-      initialProps: { text: "" },
-    });
-    rerender({ text: "Streaming answers arrive in pie" });
-    act(() => vi.advanceTimersByTime(3000));
-    // `pie` may be the start of `pieces`; showing it now would let the rest of the
-    // word appear without its fade.
-    expect(result.current).toBe("Streaming answers arrive in ");
-
-    rerender({ text: "Streaming answers arrive in pieces." });
-    act(() => vi.advanceTimersByTime(3000));
-    expect(result.current).toBe("Streaming answers arrive in ");
-
-    rerender({ text: "Streaming answers arrive in pieces. " });
-    act(() => vi.advanceTimersByTime(3000));
-    expect(result.current).toBe("Streaming answers arrive in pieces. ");
   });
 
   it("starts over from a shorter text in the same slot", () => {
@@ -135,69 +97,22 @@ describe("useSmoothText", () => {
 
 describe("wordCut", () => {
   it("moves a cut inside a word to the end of that word", () => {
-    expect(wordCut("one two three", 5, false)).toBe(7);
+    expect(wordCut("one two three", 5)).toBe(7);
   });
 
   it("leaves a cut already on a space where it is", () => {
-    expect(wordCut("one two", 3, true)).toBe(3);
-  });
-
-  it("stops before the last word while it may still be arriving", () => {
-    expect(wordCut("one tw", 5, true)).toBe(4);
+    expect(wordCut("one two", 3)).toBe(3);
   });
 
   it("shows the last word once the text is final", () => {
-    expect(wordCut("one tw", 5, false)).toBe(6);
+    expect(wordCut("one tw", 5)).toBe(6);
   });
 
   it("does not wait on a run too long to be a word", () => {
     // A URL, or a script written without spaces: it is revealed in steps rather
     // than held back until whitespace that may never come.
     const unbroken = "文字文字文字文字文字文字文字文字文字文字";
-    expect(wordCut(unbroken, 2, true)).toBe(18);
-    expect(wordCut(unbroken, 18, true)).toBe(unbroken.length);
-  });
-});
-
-describe("useLinger", () => {
-  beforeEach(() => {
-    vi.useFakeTimers();
-  });
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  it("stays on for the given time after its cause ends", () => {
-    const { result, rerender } = renderHook(({ active }) => useLinger(active, 700), {
-      initialProps: { active: true },
-    });
-    rerender({ active: false });
-    expect(result.current).toBe(true);
-
-    act(() => vi.advanceTimersByTime(699));
-    expect(result.current).toBe(true);
-    act(() => vi.advanceTimersByTime(1));
-    expect(result.current).toBe(false);
-  });
-
-  it("starts the wait over when its cause returns and ends again", () => {
-    const { result, rerender } = renderHook(({ active }) => useLinger(active, 700), {
-      initialProps: { active: true },
-    });
-    rerender({ active: false });
-    act(() => vi.advanceTimersByTime(500));
-    rerender({ active: true });
-    rerender({ active: false });
-
-    act(() => vi.advanceTimersByTime(500));
-    expect(result.current).toBe(true);
-    act(() => vi.advanceTimersByTime(200));
-    expect(result.current).toBe(false);
-  });
-
-  it("is off from the start when its cause never began", () => {
-    const { result } = renderHook(() => useLinger(false, 700));
-
-    expect(result.current).toBe(false);
+    expect(wordCut(unbroken, 2)).toBe(18);
+    expect(wordCut(unbroken, 18)).toBe(unbroken.length);
   });
 });

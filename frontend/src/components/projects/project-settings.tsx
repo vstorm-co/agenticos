@@ -26,15 +26,7 @@ import { ContextHelp } from "@/components/ui/context-help";
 import { ProjectSandboxSummary } from "./project-sandbox-choice";
 import { DefaultAgentSelect } from "./default-agent-select";
 
-/**
- * What every agent in the project is told, and what the project is.
- *
- * The instructions first and in the Agent Builder's own card - Markdown, with
- * Source and Preview in its header - since they are the same kind of text and
- * the tab is named for them. Read-only to whoever may not change them: they are
- * worth reading for anybody working in the project, since they shape every
- * answer in it.
- */
+/** Instructions and details are saved together. Workspace changes have their own confirmation. */
 export function ProjectSettings({ project }: { project: Project }) {
   const t = useTranslations("projects");
   const router = useRouter();
@@ -82,7 +74,7 @@ export function ProjectSettings({ project }: { project: Project }) {
 
   return (
     <div className="space-y-4">
-      <Card>
+      <Card role="group" aria-labelledby="project-details">
         <CardContent className="p-4 sm:p-5">
           <MarkdownEditor
             id="project-instructions"
@@ -105,12 +97,8 @@ export function ProjectSettings({ project }: { project: Project }) {
             mode={mode}
           />
         </CardContent>
-      </Card>
-
-      <ProjectSandboxSummary project={project} />
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("details")}</CardTitle>
+        <CardHeader className="border-t">
+          <CardTitle id="project-details">{t("details")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <FormField label={t("name")} htmlFor="project-name">
@@ -141,7 +129,6 @@ export function ProjectSettings({ project }: { project: Project }) {
               disabled={!editable}
             />
           </FormField>
-          {/* One save for both cards: they are one record, written in one request. */}
           {editable && (
             <div className="flex justify-end">
               <Button
@@ -155,6 +142,8 @@ export function ProjectSettings({ project }: { project: Project }) {
           )}
         </CardContent>
       </Card>
+
+      <ProjectSandboxSummary project={project} />
 
       {editable && (
         <Card>

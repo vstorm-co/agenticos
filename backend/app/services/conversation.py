@@ -38,7 +38,7 @@ from app.agents.capabilities.media._store import (
     MediaReadLimitError,
 )
 from app.agents.ephemeral_media import dump_messages
-from app.agents.failures import stored_failure_summary
+from app.agents.failures import REAPED_ERROR, stored_failure_summary
 from app.agents.model_context import ModelContextCheck
 from app.agents.steering import STEER_PREFIX
 from app.agents.untrusted_text import as_data
@@ -88,7 +88,7 @@ from app.schemas.conversation import (
     WorkStatusFilter,
 )
 from app.schemas.conversation_share import AdminConversationList, AdminConversationRead
-from app.services import chat_room
+from app.services import chat_room, live_turn
 from app.services.access import AGENT, PROJECT, accessible_ids, resolve_access, visible_resource_ids
 from app.services.channels import membership as channel_membership
 from app.services.file_limits import check_chat_files
@@ -2725,6 +2725,19 @@ class ConversationService:
                 )
                 msg_schema.run_duration_ms = outcome.duration_ms if outcome else None
                 msg_schema.run_started_at = outcome.started_at if outcome else None
+                # The last question may outlive the writer that held its reply.
+                # This display-only view never enters history used by a model.
+                if (
+                    not for_model
+                    and msg is items[-1]
+                    and msg_schema.role == "user"
+                    and msg_schema.run_id is not None
+                    and outcome
+                    and (outcome.status == "running" or outcome.error == REAPED_ERROR)
+                ):
+                    msg_schema.run_step_names = await live_turn.recent_steps(
+                        conversation_id, msg_schema.run_id
+                    )
                 enriched.append(msg_schema)
             return enriched, total, cost
         return list(items), total, cost

@@ -258,7 +258,7 @@ def detail_operations(api: PlatformApi) -> tuple[Operation, ...]:
     async def get_workflow_definition_node(
         workflow_id: UUID, node_id: UUID
     ) -> dict[str, JsonValue]:
-        """Read a saved draft node by workflow UUID and node UUID for editing.
+        """Read a saved node and its incoming bindings by workflow UUID and node UUID.
 
         For a step type such as agent.run, use get_workflow_node with its definition_id.
         """
@@ -266,7 +266,16 @@ def detail_operations(api: PlatformApi) -> tuple[Operation, ...]:
         graph = _OBJECT.validate_python(response.get("draft_graph") or {"nodes": []})
         for item in _ITEMS.validate_python(graph["nodes"]):
             if isinstance(item, dict) and item.get("id") == str(node_id):
-                return {"node": item, "draft_revision": response.get("draft_revision")}
+                return {
+                    "node": item,
+                    "bindings": [
+                        binding
+                        for binding in _ITEMS.validate_python(graph.get("bindings", []))
+                        if isinstance(binding, dict)
+                        and binding.get("target_node_id") == str(node_id)
+                    ],
+                    "draft_revision": response.get("draft_revision"),
+                }
         raise ToolError("Node instance not found in this workflow draft.")
 
     async def get_workflow_execution_step(

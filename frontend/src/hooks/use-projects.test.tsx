@@ -57,14 +57,17 @@ beforeEach(() => {
 });
 
 describe("useProjects", () => {
-  it("lists one page and says so when one is created", async () => {
+  it("lists one page and keeps the creation notice clear of New chat", async () => {
     const { result } = renderHook(() => useProjects({ search: "la" }), { wrapper });
     await waitFor(() => expect(result.current.projects).toEqual([PROJECT]));
     expect(result.current.total).toBe(1);
     expect(api.listProjects).toHaveBeenCalledWith({ search: "la", skip: 0, limit: 50 });
 
     await act(() => result.current.create.mutateAsync({ name: "Launch" }));
-    expect(toast.success).toHaveBeenCalledWith("Project Launch created");
+    expect(toast.success).toHaveBeenCalledWith(
+      "Project Launch created",
+      expect.objectContaining({ position: "bottom-center" }),
+    );
   });
 
   it("asks for nothing when it is not wanted", () => {
@@ -84,6 +87,7 @@ describe("useProject", () => {
     await act(() => result.current.remove.mutateAsync());
     expect(toast.success).toHaveBeenLastCalledWith(
       "Project deleted. Its chats are ordinary chats now.",
+      expect.objectContaining({ position: "bottom-center" }),
     );
   });
 
@@ -121,7 +125,10 @@ describe("useProjectFiles", () => {
       "docs/b.md",
       expect.objectContaining({ failed: "The upload failed" }),
     );
-    expect(toast.success).toHaveBeenCalledWith("2 files added");
+    expect(toast.success).toHaveBeenCalledWith(
+      "2 files added",
+      expect.objectContaining({ position: "bottom-center" }),
+    );
     expect(result.current.uploads).toEqual([]);
 
     await act(() => result.current.addFolder.mutateAsync("notes"));
@@ -129,7 +136,10 @@ describe("useProjectFiles", () => {
     await act(() => result.current.move.mutateAsync({ source: "notes", destination: "drafts" }));
     expect(api.moveProjectPath).toHaveBeenCalledWith("p-1", "notes", "drafts");
     await act(() => result.current.remove.mutateAsync("notes"));
-    expect(toast.success).toHaveBeenLastCalledWith("Removed");
+    expect(toast.success).toHaveBeenLastCalledWith(
+      "Removed",
+      expect.objectContaining({ position: "bottom-center" }),
+    );
   });
 
   it("serializes rapid moves and refreshes the listing only once at the end", async () => {

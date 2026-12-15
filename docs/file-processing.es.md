@@ -1,5 +1,5 @@
 ---
-source_sha: "e1d8c32454b9"
+source_sha: "aa21e4a2d75d"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -553,6 +553,8 @@ El modelo de base de datos `ChatFile` registra los archivos subidos:
   desconocido ni arrancar un adjunto del mensaje del que ya cuelga.
 
 ## Ingesta de documentos RAG { #rag-document-ingestion }
+
+En **Documentos**, abre el menú de nombre, analizador o estado para filtrar u ordenar toda la base de conocimiento. Puedes combinar parte del nombre con un analizador y un estado. El filtro de descripciones de imágenes pendientes muestra los archivos procesados con imágenes que puedes volver a describir. Selecciona de nuevo el mismo orden para ver primero los archivos más recientes.
 
 En [Activity → RAG](console.md#activity), cada lote de fragmentos enviado al modelo de embeddings aparece como una solicitud. Cada descripción de imagen y cada página enviada al analizador visual tienen su propia fila. Una descripción en caché no genera una nueva llamada al modelo. La vista muestra el consumo que comunica el proveedor. La facturación sigue usando los registros de ejecución e indexación.
 
@@ -2745,8 +2747,15 @@ misma imagen con otro texto alternativo se describe de nuevo.
 Un documento terminado cuyas imágenes no se describieron todas muestra **Pictures
 not described: 2 of 6** bajo su estado en la página de la base de conocimiento, y
 la API de documentos devuelve `ingestion_warnings.image_description` con `failed`
-y `total`. Un reintento lo borra. Una imagen que un parser nombra pero no pudo
-extraer cuenta como no descrita.
+y `total`. Las imágenes que el analizador no pudo extraer también cuentan como no descritas.
+
+Si puedes editar el documento y se conserva el original, elige **Retry missing
+descriptions** bajo el aviso o llama a `POST /rag/documents/{id}/retry-pictures`.
+El proceso lee el original con los ajustes guardados y reutiliza las descripciones
+existentes. Puede detenerse si cambian las imágenes o faltan descripciones guardadas.
+Si consigue más descripciones, vuelve a indexar el documento y actualiza el contador.
+En caso contrario, se mantienen el índice anterior y el aviso. El proveedor puede
+cobrar por las descripciones y los embeddings.
 
 #### Tamaño mínimo y máximo de imagen { #minimum-and-maximum-picture-size }
 
@@ -2781,8 +2790,10 @@ momento en que el modelo la da. Un documento que falla después, o que se reinte
 o se reindexa, describe solo las imágenes que faltan. Una respuesta se guarda bajo
 los bytes de la imagen, el modelo, el endpoint que lo sirve y el prompt y los
 ajustes del modelo, así que
-cambiar cualquiera de ellos vuelve a describir las imágenes. Las respuestas
-fallidas o vacías nunca se guardan.
+cambiar cualquiera de ellos vuelve a describir las imágenes. Las respuestas fallidas nunca se guardan.
+Si falla la descripción de algunas imágenes, la caché también marca las respuestas
+vacías válidas para omitir esas imágenes en el siguiente intento. Si falla el OCR
+al reintentar, se conserva el índice anterior.
 
 Cada imagen descrita también se guarda en el almacenamiento de archivos del
 despliegue, bajo el id que lleva su etiqueta. La herramienta `view_picture` de la

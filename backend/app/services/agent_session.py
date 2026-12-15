@@ -1275,6 +1275,15 @@ class AgentSession:
         self._turn_redacts = False
         user_message = data.get("message", "")
         file_ids = data.get("file_ids", [])
+        retry_of = _wire_text(data.get("retry_of"))
+        if "retry_of" in data and (
+            retry_of is None
+            or not isinstance(user_message, str)
+            or not isinstance(file_ids, list)
+            or not all(isinstance(item, str) for item in file_ids)
+        ):
+            await self._emit("error", {"message": "Invalid retry request"})
+            return
 
         if not user_message and not file_ids:
             await self._emit("error", {"message": "Empty message"})
@@ -1417,6 +1426,7 @@ class AgentSession:
                 reply_to=_wire_text(data.get("reply_to")),
                 mentions=mentioned,
                 participant_agent_ids=participant_agent_ids,
+                retry_of=retry_of,
             )
         except AppException as e:
             # Every refusal the write can raise, not only the cross-org one:
@@ -1432,7 +1442,12 @@ class AgentSession:
                 "conversation_created",
                 {"conversation_id": self.current_conversation_id},
             )
-        if people_refs and prompt.message_id is not None and self.current_conversation_id:
+        if (
+            retry_of is None
+            and people_refs
+            and prompt.message_id is not None
+            and self.current_conversation_id
+        ):
             await self._tell_mentioned(
                 UUID(self.current_conversation_id),
                 prompt.message_id,
@@ -1551,10 +1566,13 @@ class AgentSession:
         self._steering = steering
         visual_reports = VisualReports(send_images=self._visual_images)
         self._visual_reports = visual_reports
-        # The run row, as soon as `prepare` opens one. A list because the
-        # callback is `list.append` and a turn opens at most one run - it is
-        # empty when the run was refused before it existed.
         opened: list[OpenedRun] = []
+
+        def remember_run(run: OpenedRun) -> None:
+            opened.append(run)
+            if self._live_turn is not None:
+                self._live_turn.run_id = run.run_id
+
         self._turn_agent_id = agent_id
         self._turn_runs = opened
         # Whether the assistant turn reached the database. Read by the `finally`,
@@ -1650,7 +1668,11 @@ class AgentSession:
                 # reads the thread as text, which only names a picture, and the
                 # person asked every agent they named about the same file.
                 attachments = (
-                    await self._attached_files(db, prompt.message_id, file_ids) if file_ids else []
+                    await self._attached_files(
+                        db, prompt.message_id, file_ids, retry=bool(data.get("retry_of"))
+                    )
+                    if file_ids
+                    else []
                 )
                 passing = await self._passing(db, agent_id, data, handovers_left)
 
@@ -1672,12 +1694,14 @@ class AgentSession:
                     conversation_id=(
                         UUID(self.current_conversation_id) if self.current_conversation_id else None
                     ),
-                    prompt_message_id=prompt.message_id if handover is None else None,
+                    prompt_message_id=prompt.message_id
+                    if handover is None and not data.get("retry_of")
+                    else None,
                     ask_user=self._ask_one,
                     ask_questions=self._ask_questions,
                     runtime_questions=self._runtime_questions,
                     stream=frames.drive,
-                    on_run_open=opened.append,
+                    on_run_open=remember_run,
                     subagent_events=self._subagent_event,
                     on_compaction=self._compaction_event,
                     browser_events=self._browser_event,
@@ -2376,7 +2400,7 @@ class AgentSession:
         )
 
     async def _attached_files(
-        self, db: AsyncSession, message_id: UUID | None, file_ids: list[Any]
+        self, db: AsyncSession, message_id: UUID | None, file_ids: list[Any], *, retry: bool = False
     ) -> list[ChatFile]:
         """The rows for the files this turn attached (#1756).
 
@@ -2386,9 +2410,14 @@ class AgentSession:
         reject the turn's own just-linked files - while a file its best-effort
         link left unlinked must still reach the model rather than be dropped.
         """
-        return await load_turn_attachments(
+        rows = await load_turn_attachments(
             db, message_id, [str(file_id) for file_id in file_ids], user_id=self.user.id
         )
+        if retry and (
+            len(rows) != len(file_ids) or any(row.message_id != message_id for row in rows)
+        ):
+            raise BadRequestError(message="The original attachments are no longer available")
+        return rows
 
     async def _send_chat_frame(self, kind: str, payload: object) -> bool:
         accounting = cost_bearing_chat_frame(kind, payload)

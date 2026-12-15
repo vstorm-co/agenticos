@@ -51,6 +51,7 @@ from app.repositories import rag_document_picture as document_picture_repo
 from app.repositories import rag_image_description as image_description_repo
 from app.repositories.rag_document import CollectionScope, IngestionCounts
 from app.schemas.rag import (
+    KBDocumentQuery,
     RAGCollectionInfo,
     RAGIngestionStatus,
     RAGIngestResponse,
@@ -149,6 +150,7 @@ def _ingestion_status(counts: IngestionCounts) -> RAGIngestionStatus:
     return RAGIngestionStatus(
         indexing_status="indexing" if counts.processing else "complete",
         processing_count=counts.processing,
+        parsing_count=counts.parsing,
         indexed_count=counts.indexed,
         failed_count=counts.failed,
     )
@@ -242,12 +244,19 @@ class RAGDocumentService:
             total=total,
         )
 
-    async def list_for_kb(
-        self, *, kb_id: UUID, skip: int = 0, limit: int = 50, filename: str | None = None
-    ) -> RAGTrackedDocumentList:
+    async def list_for_kb(self, *, kb_id: UUID, query: KBDocumentQuery) -> RAGTrackedDocumentList:
         """List documents ingested into a Knowledge Base, paginated, optionally by name."""
         rows, total = await rag_document_repo.get_for_kb(
-            self.db, kb_id, skip=skip, limit=limit, filename=filename
+            self.db,
+            kb_id,
+            skip=query.skip,
+            limit=query.limit,
+            filename=query.filename,
+            name_contains=query.name_contains,
+            parser=query.parser,
+            status=query.status,
+            sort_by=query.sort_by,
+            direction=query.direction,
         )
         return RAGTrackedDocumentList(
             items=[_tracked_item(d) for d in rows],
@@ -610,6 +619,7 @@ class RAGDocumentService:
         replace: bool,
         attempt: int,
         replace_own_only: bool = False,
+        retry_pictures: bool = False,
     ) -> None:
         """Put the file where the worker can read it and dispatch the parse.
 
@@ -647,6 +657,7 @@ class RAGDocumentService:
                 source_path=filename,
                 replace=replace,
                 replace_own_only=replace_own_only,
+                retry_pictures=retry_pictures,
                 attempt=attempt,
             ),
             organization_id=organization_id,
@@ -1052,6 +1063,24 @@ class RAGDocumentService:
         uploader) while the notification waited for the deletion (#2682).
         """
         doc = await self.get_document(doc_id)
+        if doc.status == DocumentStatus.DONE:
+            return
+        if (
+            doc.status == DocumentStatus.PROCESSING
+            and doc.vector_document_id
+            and doc.ingestion_warnings
+        ):
+            # Even a terminal worker failure leaves the old index addressable.
+            # Only a picture refresh keeps its warning when claiming the row.
+            await rag_document_repo.update_status(
+                self.db,
+                doc.id,
+                status=DocumentStatus.DONE,
+                error_message=error_message,
+                expected_attempt=attempt,
+                only_processing=True,
+            )
+            return
         if doc.organization_id is not None:
             await organization_repo.hold_key_share(self.db, doc.organization_id)
         if doc.initiated_by_user_id is not None:
@@ -1085,9 +1114,13 @@ class RAGDocumentService:
             logger.exception("Failed to notify about a failed ingestion for %s", doc_id)
 
     async def retry_ingestion(
-        self, doc_id: str, *, override: IngestionOverride | None = None
+        self, doc_id: str, *, override: IngestionOverride | None = None, pictures_only: bool = False
     ) -> RAGDocument:
-        """Index a stored original or parse a failed document again.
+        """Index a stored original, retry a failed document or fill gaps in its pictures.
+
+        A picture retry keeps the original parser and model configuration and
+        the warning until a better index is available. Outstanding warnings on
+        a processing row with a vector id identify this refresh on failure.
 
         It reads the stored copy rather than asking for the file again: the
         upload kept one for exactly this, and a retry that needed the original
@@ -1131,7 +1164,21 @@ class RAGDocumentService:
                 not read (#2568).
         """
         doc = await self.get_document(doc_id)
-        if doc.status not in (DocumentStatus.ERROR, DocumentStatus.STORED):
+        if pictures_only:
+            warning = IngestionWarnings.model_validate(
+                doc.ingestion_warnings or {}
+            ).image_description
+            if (
+                doc.status != DocumentStatus.DONE
+                or not doc.vector_document_id
+                or warning is None
+                or not 0 < warning.failed <= warning.total
+                or override is not None
+            ):
+                raise BadRequestError(
+                    message="Only indexed documents with missing picture descriptions can be retried"
+                )
+        elif doc.status not in (DocumentStatus.ERROR, DocumentStatus.STORED):
             raise BadRequestError(
                 message="Only failed or stored documents can be indexed",
                 details={"doc_id": doc_id, "status": doc.status},
@@ -1165,7 +1212,8 @@ class RAGDocumentService:
                 )
             if await knowledge_base_repo.get_by_id(self.db, doc.knowledge_base_id) is None:
                 raise NotFoundError(message="Knowledge base not found")
-        await self._take_current_settings(doc, override=override)
+        if not pictures_only:
+            await self._take_current_settings(doc, override=override)
         file_data = await get_file_storage().load(doc.storage_path)
         new_attempt = doc.ingestion_attempt + 1
         updated = await rag_document_repo.update_status(
@@ -1174,7 +1222,7 @@ class RAGDocumentService:
             status=DocumentStatus.PROCESSING,
             error_message="",
             completed_at=None,
-            clear_ingestion_warnings=True,
+            clear_ingestion_warnings=not pictures_only,
             ingestion_attempt=new_attempt,
             # Conditioned on the attempt this read still saw, not an
             # unconditional write - two concurrent retries reading the same
@@ -1207,6 +1255,7 @@ class RAGDocumentService:
             # the same file: that one is a row somebody can see, and a retry must
             # not delete it behind their back.
             replace_own_only=True,
+            retry_pictures=pictures_only,
         )
         return updated
 

@@ -41,7 +41,7 @@ interface UseConversationWorkspaceResult {
  */
 export function useConversationWorkspace(
   conversationId: string | null,
-  { originPicker = false }: { originPicker?: boolean } = {},
+  { originPicker = false, enabled = true }: { originPicker?: boolean; enabled?: boolean } = {},
 ): UseConversationWorkspaceResult {
   const tErrors = useTranslations("errors");
   const queryClient = useQueryClient();
@@ -54,7 +54,7 @@ export function useConversationWorkspace(
     queryKey: [...contextKey, "origins"],
     queryFn:
       conversationId === null ? skipToken : () => readConversationWorkspaceOrigins(conversationId),
-    enabled: originPicker && conversationId !== null && ownerId !== null,
+    enabled: enabled && originPicker && conversationId !== null && ownerId !== null,
     retry: false,
   });
   const origins = originsQuery.isError ? [] : (originsQuery.data?.items ?? []);
@@ -113,7 +113,7 @@ export function useConversationWorkspace(
               items: result.items.map((file) => ({ ...file, preview: null, thumbnail: null })),
             };
           },
-    enabled: source !== null && (!originPicker || ownerId !== null),
+    enabled: enabled && source !== null && (!originPicker || ownerId !== null),
     retry: false,
   });
   const refresh = useCallback(async () => {

@@ -416,7 +416,9 @@ class WorkflowRegistryService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
-    async def node_catalog(self) -> NodeCatalog:
+    async def node_catalog(
+        self, *, definition_id: str | None = None, compact: bool = False
+    ) -> NodeCatalog:
         """Every registered node, for the editor's palette.
 
         Deployment-wide and gated by `Perm.WORKFLOWS_VIEW` alone - like
@@ -435,15 +437,17 @@ class WorkflowRegistryService:
                 description=definition.description,
                 kind=definition.kind,
                 config_schema=definition.config_schema.model_json_schema()
-                if definition.config_schema
+                if not compact and definition.config_schema
                 else None,
                 input_schema=definition.input_schema.model_json_schema()
-                if definition.input_schema
+                if not compact and definition.input_schema
                 else None,
                 output_schema=definition.output_schema.model_json_schema()
-                if definition.output_schema
+                if not compact and definition.output_schema
                 else None,
-                ports=[
+                ports=[]
+                if compact
+                else [
                     NodeCatalogPort(
                         id=port.id,
                         label=port.label,
@@ -461,6 +465,7 @@ class WorkflowRegistryService:
                 exclusive_branches=definition.exclusive_branches,
             )
             for definition in definitions
+            if definition_id is None or definition.id == definition_id
         ]
         return NodeCatalog(items=items, total=len(items))
 

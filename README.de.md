@@ -1,4 +1,4 @@
-<!-- source_sha: d4aa722c1242 -->
+<!-- source_sha: bc50e24ba45e -->
 
 <div align="center">
 
@@ -6,7 +6,7 @@
 
 <p>
   <b>AgenticOS ist eine Open-Source-Plattform für KI-Agenten im ganzen Unternehmen.</b><br>
-  Auf deinen Servern prüfen Agenten Rechnungen, entwerfen Antworten und erstellen Angebote mit den Dateien und Anwendungen deiner Firma. Du entscheidest, was du freigeben musst.<br>
+  Betreibe Agenten auf deinen eigenen Servern. Du bestimmst, welche Werkzeuge und Dateien jeder Agent nutzen darf und welche Aktionen eine Freigabe erfordern.<br>
   <sub>Apache-2.0 &middot; gebaut auf Pydantic AI</sub>
 </p>
 
@@ -64,7 +64,7 @@
 
 <a href="docs/assets/readme/highlight-hero.webp"><img src="docs/assets/readme/highlight-hero.webp" alt="Ein Projektchat im dunklen Design: das Angebot des Sales Desk für Aster Retail, Jon Lees Antwort mit der Frage nach dem Preis mit 10 % Rabatt, die Margenprüfung des Finance Analyst und die Client-quote-App von App Builder." width="100%"></a>
 
-Können wir 10 % Rabatt anbieten? Im gemeinsamen Projektchat prüft ein KI-Agent die Marge, ein Kollege gibt die Konditionen frei und ein weiterer Agent erstellt einen Angebotsrechner. Mit AgenticOS auf deinen eigenen Servern kann dein Team Agenten im Browser erstellen und teilen, Firmendokumente mit RAG durchsuchen und Anwendungen über MCP verbinden. Wähle pro Agent ein Modell, lege Budgets fest und prüfe das Audit-Protokoll. Agenten können Programmieraufgaben über dein bestehendes Abo an Claude Code oder Codex übergeben.
+Mit AgenticOS auf deinen eigenen Servern kann dein Team Agenten im Browser erstellen und teilen, Firmendokumente mit RAG durchsuchen und Anwendungen über MCP verbinden. Wähle pro Agent ein Modell, lege Budgets fest und prüfe das Audit-Protokoll. Agenten können Programmieraufgaben über dein bestehendes Abo an Claude Code oder Codex übergeben.
 
 **Neu hier?** Klicke dich durch die [Einführung in 17 Folien](https://vstorm-co.github.io/agenticos/presentation/) (auf Englisch): das Problem, die Idee, das Produkt auf echten Bildschirmen, seine Kontrollen und Grenzen und der Einstieg. Jeden Bildschirm im Detail zeigt die [Produkttour in 47 Folien](https://vstorm-co.github.io/agenticos/presentation/tour/). Die Pfeiltasten blättern in beiden, `O` zeigt alle Folien.
 
@@ -105,7 +105,7 @@ Ein Agent zeichnet, während er schreibt: ein Diagramm aus deinen Dokumenten, ei
 
 ### Schreib einem Agent und geh
 
-Bitte einen Agenten, vier Anbieter zu vergleichen, und schließe den Tab. Der Agent arbeitet im Hintergrund weiter und benachrichtigt dich, sobald der Vergleich mit Quellen im Chat steht.
+Schließe den Tab, während ein Agent arbeitet. Er arbeitet im Hintergrund weiter und benachrichtigt dich, sobald das Ergebnis im Chat steht.
 
 <a href="docs/assets/readme/highlight-research.webp"><img src="docs/assets/readme/highlight-research.webp" alt="Der Vergleich des Logistics-Agenten von vier Speditionen für Riversides Schüttgut: Preis pro Tonne, Mindestladung, frühester Start und ein Quellenlink in jeder Zeile." width="100%"></a>
 
@@ -129,7 +129,7 @@ Sieh im Chat, welche Seiten der Agent öffnet. Übernimm den Browser zum Anmelde
 
 ### Bauen, ausstatten und testen in einem Fenster
 
-Teste den Agenten im Entwurf mit einer Beispielrechnung. Prüfe seine Berechnungen und die verwendeten Werkzeuge, bevor du ihn für dein Team freigibst.
+Teste einen Agenten, bevor du ihn für dein Team freigibst. Prüfe seine Antwort und die Werkzeuge, die er verwendet hat.
 
 <a href="docs/assets/readme/highlight-builder-test.webp"><img src="docs/assets/readme/highlight-builder-test.webp" alt="Der Finance Analyst prüft Rechnung INV-0091 im Testbereich des Entwurfs: 48 Lager zu $125, $180 Lieferung, 8 % Umsatzsteuer und eine Summe von $6,674.40." width="100%"></a>
 
@@ -172,7 +172,7 @@ AgenticOS ist ein MCP-Server. Mit einem Befehl hinzufügen und im Browser anmeld
 
 ## 📸 AgenticOS in Aktion
 
-Die [aktuelle Produktgalerie](https://vstorm-co.github.io/agenticos/de/screens/) zeigt die Konsole. Client quote ist eine vorbereitete App: ein Schieberegler für Plätze, der Monatsbetrag und eine Schaltfläche, die die Finanzabteilung um 10 % Rabatt bittet. Die Daten sind fiktiv.
+Die [aktuelle Produktgalerie](https://vstorm-co.github.io/agenticos/de/screens/) zeigt die Konsole. Die Beispiel-App unten verwendet fiktive Daten.
 
 <a href="docs/assets/readme/highlight-quote.webp"><img src="docs/assets/readme/highlight-quote.webp" alt="Client-quote-App: 160 Plätze auf einem Schieberegler, $7,200 pro Monat und eine Schaltfläche Request 10% off." width="100%"></a>
 

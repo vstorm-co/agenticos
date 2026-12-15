@@ -255,6 +255,28 @@ async def test_a_switched_off_step_with_no_edges_is_set_aside(engine: AsyncEngin
     assert parked.id not in await node_statuses(seeded)
 
 
+async def test_a_disabled_agent_and_write_beside_the_path_never_start(engine: AsyncEngine):
+    agent = _node("agent.run", disabled=True)
+    write = _node("table.record.upsert", disabled=True)
+    graph = _line(_node("data.map", MAPPING))
+    graph = graph.model_copy(
+        update={
+            "nodes": (*graph.nodes, agent, write),
+            "edges": (*graph.edges, _edge(agent, write)),
+            "bindings": (*graph.bindings, _bind(write, "values", agent, "old_field")),
+        }
+    )
+    seeded = await seed_run(engine, graph, run_input={"name": "Ada"})
+    async with async_sessionmaker(engine)() as db:
+        await validate_graph(db, seeded.ctx, graph)
+    run = await drive(seeded)
+    assert run.status == WorkflowRunStatus.SUCCEEDED.value
+    assert run.output is not None and run.output["text"] == "Ada"
+    assert set(await node_statuses(seeded)) == {
+        node.id for node in graph.nodes if not node.disabled
+    }
+
+
 async def test_a_step_set_aside_keeps_its_bindings(engine: AsyncEngine):
     """Unwired, it still reads what it read: wired back in, it runs as it was."""
     parked = _node("data.combine", {"mode": "append"}, disabled=True)

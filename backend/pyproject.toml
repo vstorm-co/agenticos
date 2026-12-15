@@ -1,6 +1,6 @@
 [project]
 name = "agenticos"
-version = "1.123.0"
+version = "1.123.2"
 description = "OS for your agents."
 requires-python = ">=3.15"
 license = { text = "Apache-2.0" }
@@ -1308,6 +1308,7 @@ include = [
     "app/services/platform_mcp/_details.py",
     "app/services/platform_mcp/_administration.py",
     "app/services/platform_mcp/_operator.py",
+    "app/services/platform_mcp/_projects.py",
     "app/services/solution.py",
     "app/repositories/solution_installation.py",
     "app/schemas/change_event.py",
@@ -2504,6 +2505,7 @@ include = [
     "app/services/platform_mcp/_details.py",
     "app/services/platform_mcp/_administration.py",
     "app/services/platform_mcp/_operator.py",
+    "app/services/platform_mcp/_projects.py",
     "app/services/solution.py",
     "app/repositories/solution_installation.py",
     "app/schemas/change_event.py",

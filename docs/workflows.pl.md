@@ -1,5 +1,5 @@
 ---
-source_sha: "c067079c8b4e"
+source_sha: "edc628f87544"
 ---
 
 # Workflows { #workflows }
@@ -402,13 +402,13 @@ U wyłączonego kroku, połączonego czy nie, nie sprawdza się wejść ani usta
 czyta ani jednych, ani drugich. Ponowne włączenie to zmiana do opublikowania, a
 publikacja sprawdza je wtedy.
 
-Wyłączony krok bez żadnego połączenia jest odstawiony: może stać obok workflow albo
-wewnątrz pętli - na przykład **Combine lists** z danymi testowymi - bez osiągalności.
-Przebieg go pomija i nie wlicza go do limitu kroków runu. Gdy połączysz go z
-czymkolwiek, znowu musi być osiągalny. Odstawić można każdy krok,
-także taki, który decyduje o drodze, jak **If**: bez połączeń nie ma między czym
-wybierać. Zawsze włączone zostają tylko trigger oraz **Loop item** i **Loop result**
-pętli.
+Możesz odłożyć pojedynczy krok lub grupę kroków, również wewnątrz pętli.
+Wyłącz wszystkie kroki w grupie i odłącz ją od aktywnych kroków. Zachowasz
+połączenia wewnątrz grupy i zapisane powiązania. **Test draft** i uruchomienia
+opublikowanego workflow pominą te kroki, w tym **If** i **Combine lists**.
+Nie wliczają się one do limitu kroków. Po podłączeniu grupy do aktywnego kroku
+musi do niej znów prowadzić ścieżka od wyzwalacza. Wyzwalacze, **Loop item**
+i **Loop result** muszą być zawsze włączone.
 
 
 Wyłączony krok może zachować politykę błędów i powiązania z plikami lub tabelami, nawet gdy zasób nie jest już dostępny. Nie odczytuje ich; po ponownym włączeniu zostaną sprawdzone. Odstawiony krok pojawia się jako **Wyłączony** na karcie kroków przebiegu, bez rekordu wykonania. Przed użyciem **Test step** połącz go z wyzwalaczem.
@@ -429,10 +429,14 @@ przekazuje, i je także można przeciągać; krok, do którego nic nie prowadzi,
 connected yet**. Tabela pokazuje pierwsze 50 wierszy, dopóki **Show more** nie rozłoży
 reszty, a komórka przycięta do szerokości kolumny pokazuje całą wartość po najechaniu.
 
-Kolumnę albo pole z panelu **Input** można przeciągnąć na parametr, który wtedy czyta je z
-tamtego kroku, tak jakby wybrano je przez **Data** - do tekstu jako placeholder. Pole, które
-nie pasuje, zostaje odrzucone z powodem: typ, którego parametr nie przyjmuje, albo krok,
-który nie zawsze działa przed tym.
+W panelach **Input** i **Output** możesz przeciągnąć pole albo użyć przycisku
+kopiowania obok niego. Wklej odwołanie, np. `{{Manual trigger.payload.thread_id}}`,
+do pasującego parametru, np. wartości filtra `eq`. Przy każdym uruchomieniu
+krok odczyta aktualną wartość. Wyniku z **Output** możesz użyć w kolejnym
+kroku. Krok nie może odczytywać własnego wyniku. Na liście skopiuj lub
+przeciągnij konkretną komórkę. `{{Lookup.records.1.fields.name}}` odczyta
+drugi wiersz w bieżącej kolejności. Jeśli wiersza brakuje, wynikiem jest
+`null`. Wymagane pole może odrzucić taką wartość.
 
 Wewnątrz wartości bez określonego kształtu, takiej jak
 `values` mapowania albo `payload` triggera, typ jest taki, jaki pokazał przebieg.
