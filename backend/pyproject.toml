@@ -88,10 +88,10 @@ dependencies = [
     # search all build and send their own requests.
     "mcp>=2.3.0",
     # The platform's own MCP server and its OAuth endpoints (#2058, #2059).
-    "fastmcp>=4.2.6",
+    "fastmcp>=4.2.9",
     # The code `fastmcp` wraps, declared so a dependency update moves both: the
     # override in `[tool.uv]` replaces the exact pin that otherwise ties them.
-    "fastmcp-slim[client,server]>=4.2.6",
+    "fastmcp-slim[client,server]>=4.2.9",
     # Wrapped by three capabilities: `guardrails` (the ready-made secret/PII
     # detectors and the input/output/tool guard edges), `planning` (the plan
     # store, tools and cache-safe tail reminder) and `compaction` (the
@@ -2991,5 +2991,5 @@ constraint-dependencies = ["opentelemetry-api>=1.45.2"]
 override-dependencies = [
     "pydantic[email]>=2.14.4",
     "packaging>=26.3",
-    "fastmcp-slim[client,server]>=4.2.6",
+    "fastmcp-slim[client,server]>=4.2.9",
 ]
