@@ -6,6 +6,7 @@ import {
   KANBAN_LANE,
   TABLE_WORKSPACE,
   TABLE_TOOLBAR,
+  TABLE_SEARCH,
 } from "@/components/tables/table-layout";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
@@ -248,7 +249,7 @@ function Board({ lanes, className }: { lanes: number; className?: string }) {
         <div className="order-last ml-auto max-sm:order-none max-sm:flex max-sm:basis-full max-sm:justify-end">
           <Bar className="h-9 w-28 rounded-lg" />
         </div>
-        <Bar className="h-9 min-w-0 flex-1 rounded-lg max-sm:h-11 sm:w-40 sm:flex-none" />
+        <Bar className={cn(TABLE_SEARCH, "h-9 rounded-lg max-sm:h-11")} />
         {keys(3).map((button) => (
           <Bar key={button} className="size-9 rounded-lg" />
         ))}

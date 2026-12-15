@@ -24,7 +24,7 @@ import {
   Zap,
 } from "lucide-react";
 
-import { TABLE_WORKSPACE, TABLE_TOOLBAR } from "./table-layout";
+import { TABLE_WORKSPACE, TABLE_TOOLBAR, TABLE_SEARCH } from "./table-layout";
 import { ResourceIcon, ResourceIconPicker } from "@/components/ui/resource-icon";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { InlineRename } from "@/components/ui/inline-rename";
@@ -1022,7 +1022,7 @@ export function TableDetail({
               value={searchDraft}
               onChange={setSearchDraft}
               placeholder={t("search")}
-              className="min-w-0 max-sm:basis-full sm:w-40 sm:flex-none max-sm:[&>input]:h-11"
+              className={`${TABLE_SEARCH} max-sm:[&>input]:h-11`}
             />
             <RecordFiltersPopover
               columns={liveColumns.filter(filterable)}

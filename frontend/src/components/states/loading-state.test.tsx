@@ -67,6 +67,7 @@ describe("LoadingState", () => {
     expect(container.querySelectorAll(".grid-flow-col.gap-4.p-4 .w-80.p-3")).toHaveLength(3);
     expect(container.querySelectorAll(".w-80 .h-16")).toHaveLength(3);
     expect(container.querySelector(".border-b .h-9")).toBeInTheDocument();
+    expect(container.querySelector(".border-b .min-w-0")).toHaveClass("max-sm:basis-full");
     expect(container.querySelector("table")).toBeNull();
   });
 
