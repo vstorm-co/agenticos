@@ -34,6 +34,13 @@ describe("a template as text", () => {
     expect(placeholderText("gone", [], names)).toBe("{{gone}}");
   });
 
+  it("round-trips labels containing dots, braces and literal escape sequences", () => {
+    const path = ["records", "1", "fields", "E.mail {1}%2E"];
+    const reference = placeholderText("a", path, names);
+    expect(reference).toBe("{{Form.records.1.fields.E%2Email %7B1%7D%252E}}");
+    expect(parseTemplate(reference, names, resolve)).toEqual({ parts: [ref("a", ...path)] });
+  });
+
   it("reads placeholders back, the longest step name first", () => {
     expect(parseTemplate("Hi {{ Form copy.x }} and {{Form}}", names, resolve)).toEqual({
       parts: ["Hi ", ref("b", "x"), " and ", ref("a")],

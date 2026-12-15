@@ -1,5 +1,5 @@
 ---
-source_sha: "13171ef5116d"
+source_sha: "edc628f87544"
 ---
 
 # Workflows { #workflows }
@@ -447,10 +447,14 @@ y también se pueden arrastrar; un paso al que nada lleva dice **Not connected y
 tabla muestra sus primeras 50 filas hasta que **Show more** despliega el resto, y una
 celda recortada a su columna muestra el valor entero al pasar el ratón.
 
-Una columna o un campo de **Input** se puede arrastrar sobre un parámetro, que entonces
-lo lee de ese paso, como si se hubiera elegido en **Data** - en un texto, como marcador.
-Un campo que no encaja se rechaza con el motivo: un tipo que el parámetro no acepta, o
-un paso que no siempre se ejecuta antes que este.
+En **Input** y **Output** puedes arrastrar un campo o usar el botón de copia
+para copiar una referencia como `{{Manual trigger.payload.thread_id}}`. Pégala
+en un parámetro compatible, como el valor de un filtro `eq`. El paso lee el
+valor actual en cada ejecución. Puedes usar **Output** en un paso posterior.
+Un paso no puede leer su propio resultado. En una lista, copia o arrastra
+la celda que quieras. `{{Lookup.records.1.fields.name}}` lee la segunda fila
+en el orden actual. Si falta la fila, el valor es `null`. Un campo obligatorio
+puede rechazarlo.
 
 Dentro de un valor sin forma
 declarada, como los `values` de un mapeo o el `payload` de un trigger, el tipo es el que

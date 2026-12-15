@@ -797,6 +797,25 @@ def test_an_error_handler_whose_branches_do_not_validate_offers_only_default():
     assert [port.id for port in ports[handle.id]] == ["in", "default"]
 
 
+def test_indexed_paths_follow_a_records_item_schema():
+    class _Rows(BaseModel):
+        records: tuple[str, ...]
+        scores: list[int]
+        pair: tuple[str, int]
+
+    ports = (Port(id="out", label="Out", kind="output", schema=_Rows),)
+    assert _resolve_field_path(ports, "out", ("records", "0")) is str
+    assert _resolve_field_path(ports, "out", ("scores", "17")) is int
+    for path in (
+        ("records", "-1"),
+        ("records", "name"),
+        ("pair", "1"),
+        ("scores", "01"),
+        ("records", "0", "x"),
+    ):
+        assert _resolve_field_path(ports, "out", path) is _UNKNOWN
+
+
 def test_a_path_through_a_union_of_two_types_leads_nowhere():
     class _Choice(BaseModel):
         value: int | str

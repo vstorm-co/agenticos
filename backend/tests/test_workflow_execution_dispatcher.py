@@ -269,6 +269,20 @@ class TestResolveSource:
     def test_a_literal_resolves_to_its_own_value(self):
         assert dispatcher._resolve_source(LiteralValue(value="hi"), {}) == "hi"
 
+    def test_record_references_read_one_row_and_keep_numeric_object_keys(self):
+        source_id = uuid.uuid4()
+        outputs = {
+            source_id: {
+                "status": "completed",
+                "output": {"records": [{"0": "first"}, {"0": "second"}]},
+            }
+        }
+        ref = NodeOutputRef(node_id=source_id, port="out", field_path=("records", "1", "0"))
+        assert dispatcher._resolve_source(ref, outputs) == "second"
+        for index in ("-1", "01", "2", "100000000000000000", "other"):
+            missing = ref.model_copy(update={"field_path": ("records", index, "0")})
+            assert dispatcher._resolve_source(missing, outputs) is None
+
     def test_a_node_output_ref_walks_its_field_path(self):
         source_id = uuid.uuid4()
         outputs = {

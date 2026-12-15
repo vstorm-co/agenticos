@@ -6,6 +6,8 @@ import {
   Braces,
   Calendar,
   Circle,
+  Check,
+  Copy,
   Fingerprint,
   Hash,
   List,
@@ -15,14 +17,69 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { toast } from "sonner";
+import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
+import { placeholderText } from "@/lib/workflows/template-text";
 import { JsonView } from "@/components/ui/json-view";
 import { outputFieldPaths } from "@/components/workflows/property-panel/bindings";
 import { resolveFieldType, schemaTypeToken } from "@/components/workflows/validation/schema";
-import { type DraggedField, startFieldDrag } from "@/lib/workflows/field-drag";
+import { startFieldDrag } from "@/lib/workflows/field-drag";
 import { type PlainType, plainType } from "@/lib/workflows/plain-types";
 import { SHOWN_ROWS, cellText, schemaOf, tableOf, typeOf } from "@/lib/workflows/step-data";
 import type { NodeDefinition, Uuid } from "@/lib/workflows/types";
 import { cn } from "@/lib/utils";
+
+type Names = ReadonlyMap<Uuid, string>;
+const EMPTY_NAMES: Names = new Map();
+
+/** Share one clipboard timer across the entire table or tree. */
+function useFieldActions(source: Uuid | undefined, names: Names = EMPTY_NAMES) {
+  const t = useTranslations("workflows");
+  const common = useTranslations("common");
+  const feedback = useTranslations("chat.copy");
+  const { copy, copied } = useCopyToClipboard();
+  const [last, setLast] = useState<string>();
+  return (path: string[] | undefined, type: string) => {
+    if (source === undefined || path === undefined)
+      return { drag: { draggable: false }, button: null };
+    const text = placeholderText(source, path, names);
+    const done = copied && last === text;
+    const label = done
+      ? feedback("copiedToClipboard")
+      : t("copyFieldReference", { reference: text });
+    const drag = {
+      draggable: true,
+      onDragStart(event: DragEvent) {
+        event.stopPropagation();
+        startFieldDrag(event, { nodeId: source, path, type }, text);
+      },
+    };
+    return {
+      drag,
+      button: (
+        <button
+          type="button"
+          className="text-muted-foreground hover:text-foreground hover:bg-accent focus-visible:ring-ring inline-flex size-5 shrink-0 cursor-grab items-center justify-center rounded align-middle focus-visible:ring-2 active:cursor-grabbing"
+          aria-label={label}
+          title={label}
+          {...drag}
+          onClick={async () => {
+            if (await copy(text)) setLast(text);
+            else toast.error(common("copyFailed"));
+          }}
+        >
+          {done ? (
+            <Check aria-hidden className="text-success size-3.5" />
+          ) : (
+            <Copy aria-hidden className="size-3" />
+          )}
+        </button>
+      ),
+    };
+  };
+}
+
+type FieldActions = ReturnType<typeof useFieldActions>;
 
 type View = "table" | "json" | "schema";
 const VIEWS: View[] = ["table", "json", "schema"];
@@ -40,13 +97,16 @@ const VIEWS: View[] = ["table", "json", "schema"];
 export function DataView({
   value,
   source,
+  names,
   order,
 }: {
   value: Record<string, unknown>;
   source?: Uuid;
+  names?: Names;
   order?: readonly string[];
 }) {
   const t = useTranslations("workflows");
+  const actions = useFieldActions(source, names);
   const [view, setView] = useState<View>("table");
 
   return (
@@ -73,9 +133,16 @@ export function DataView({
           </button>
         ))}
       </div>
-      {view === "json" && <JsonView value={value} />}
-      {view === "table" && <TableView value={value} source={source} order={order} />}
-      {view === "schema" && <SchemaView value={value} source={source} />}
+      {view === "json" && (
+        <JsonView
+          value={value}
+          fieldAction={
+            source === undefined ? undefined : (path, child) => actions(path, typeOf(child)).button
+          }
+        />
+      )}
+      {view === "table" && <TableView value={value} actions={actions} order={order} />}
+      {view === "schema" && <SchemaView value={value} actions={actions} />}
     </div>
   );
 }
@@ -84,16 +151,16 @@ const DRAGGABLE = "cursor-grab active:cursor-grabbing hover:text-foreground";
 
 function TableView({
   value,
-  source,
+  actions,
   order,
 }: {
   value: Record<string, unknown>;
-  source?: Uuid;
+  actions: FieldActions;
   order?: readonly string[];
 }) {
   const t = useTranslations("workflows");
   const [everyRow, setEveryRow] = useState(false);
-  const { columns, rows, paths } = tableOf(value, order);
+  const { columns, rows, paths, listKey } = tableOf(value, order);
   const shown = everyRow ? rows : rows.slice(0, SHOWN_ROWS);
   if (columns.length === 0)
     return <p className="text-muted-foreground text-xs">{t("dataEmpty")}</p>;
@@ -104,31 +171,27 @@ function TableView({
           <thead className="bg-muted/50 text-muted-foreground">
             <tr>
               {columns.map((column) => {
-                const path = paths?.[column];
-                const field =
-                  source !== undefined && path !== undefined
-                    ? { nodeId: source, path, type: typeOf(rows[0]?.[column]) }
-                    : null;
+                const label = paths[column]?.at(-1) ?? column;
+                const prefix = paths[column]?.slice(0, -1).join(".");
+                const { drag, button } = actions(
+                  listKey === undefined ? paths[column] : undefined,
+                  typeOf(rows[0]?.[column]),
+                );
                 return (
                   <th
                     key={column}
-                    draggable={field !== null}
-                    title={field === null ? undefined : t("dataDragHint")}
-                    onDragStart={
-                      field === null ? undefined : (event) => startFieldDrag(event, field)
-                    }
+                    aria-label={prefix ? prefix + "." + label : label}
+                    {...drag}
+                    title={drag.draggable ? t("dataDragHint") : undefined}
                     className={cn(
                       "px-2 py-1 text-left font-medium whitespace-nowrap",
-                      field !== null && DRAGGABLE,
+                      drag.draggable && DRAGGABLE,
                     )}
                   >
                     {/* The name reads first; where it sits stays visible, quieter. */}
-                    <span className="opacity-60">
-                      {column.slice(0, column.lastIndexOf(".") + 1)}
-                    </span>
-                    <span className="text-foreground">
-                      {column.slice(column.lastIndexOf(".") + 1)}
-                    </span>
+                    <span className="opacity-60">{prefix && prefix + "."}</span>
+                    <span className="text-foreground">{label}</span>
+                    {button}
                   </th>
                 );
               })}
@@ -137,16 +200,33 @@ function TableView({
           <tbody className="divide-border divide-y">
             {shown.map((row, index) => (
               <tr key={index}>
-                {columns.map((column) => (
-                  // Cut to the column's width; the whole value is its tooltip.
-                  <td
-                    key={column}
-                    title={cellText(row[column])}
-                    className="max-w-60 truncate px-2 py-1 align-top"
-                  >
-                    {cellText(row[column])}
-                  </td>
-                ))}
+                {columns.map((column) => {
+                  const value = row[column];
+                  const path = paths[column];
+                  const { drag, button } = actions(
+                    value === undefined || path === undefined
+                      ? undefined
+                      : listKey === undefined
+                        ? path
+                        : [listKey, String(index), ...path],
+                    typeOf(value),
+                  );
+                  const text = cellText(value);
+                  return (
+                    <td
+                      key={column}
+                      title={text}
+                      aria-label={text}
+                      {...drag}
+                      className={cn("max-w-60 px-2 py-1 align-top", drag.draggable && DRAGGABLE)}
+                    >
+                      <div className="flex items-center gap-1">
+                        <span className="min-w-0 truncate">{text}</span>
+                        {listKey !== undefined && button}
+                      </div>
+                    </td>
+                  );
+                })}
               </tr>
             ))}
           </tbody>
@@ -165,7 +245,7 @@ function TableView({
   );
 }
 
-function SchemaView({ value, source }: { value: Record<string, unknown>; source?: Uuid }) {
+function SchemaView({ value, actions }: { value: Record<string, unknown>; actions: FieldActions }) {
   const t = useTranslations("workflows");
   const fields = schemaOf(value);
   if (fields.length === 0) return <p className="text-muted-foreground text-xs">{t("dataEmpty")}</p>;
@@ -174,13 +254,9 @@ function SchemaView({ value, source }: { value: Record<string, unknown>; source?
       {fields.map((field) => (
         <FieldRow
           key={field.path}
-          name={field.path}
+          name={field.segments.join(".")}
           token={field.type}
-          dragged={
-            source !== undefined && field.segments !== null
-              ? { nodeId: source, path: field.segments, type: field.type }
-              : null
-          }
+          action={actions(field.segments, field.type)}
         />
       ))}
     </ul>
@@ -206,29 +282,23 @@ const TYPE_ICON: Record<PlainType, LucideIcon> = {
 function FieldRow({
   name,
   token,
-  dragged,
+  action,
 }: {
   name: string;
   /** The field's type token, or an observed value's type. */
   token: string;
-  dragged: DraggedField | null;
+  action: ReturnType<FieldActions>;
 }) {
   const t = useTranslations("workflows");
   const kind = plainType(token);
   const Icon = TYPE_ICON[kind];
   return (
-    // Dragging is the pointer's shortcut; the parameter's source picker offers
-    // the same fields to a keyboard.
-    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
     <li
-      draggable={dragged !== null}
-      title={dragged === null ? undefined : t("dataDragHint")}
-      onDragStart={
-        dragged === null ? undefined : (event: DragEvent) => startFieldDrag(event, dragged)
-      }
+      {...action.drag}
+      title={action.drag.draggable ? t("dataDragHint") : undefined}
       className={cn(
         "flex items-center gap-2 rounded-md px-1.5 py-1",
-        dragged !== null && "hover:bg-accent cursor-grab active:cursor-grabbing",
+        action.drag.draggable && "hover:bg-accent cursor-grab active:cursor-grabbing",
       )}
     >
       <Icon aria-hidden="true" className="text-muted-foreground size-3.5 shrink-0" />
@@ -236,6 +306,7 @@ function FieldRow({
       <span className="text-muted-foreground ml-auto shrink-0 text-xs">
         {t(`dataType.${kind}`)}
       </span>
+      {action.button}
     </li>
   );
 }
@@ -248,15 +319,18 @@ function FieldRow({
 export function DeclaredOutput({
   definition,
   source,
+  names,
   intro,
   fallback,
 }: {
   definition: NodeDefinition | null;
   source?: Uuid;
+  names?: Names;
   /** What the list is, above it: a step not run yet, or one not tested yet. */
   intro: string;
   fallback: React.ReactNode;
 }) {
+  const actions = useFieldActions(source, names);
   const ports = (definition?.ports ?? [])
     .filter((port) => port.kind === "output")
     .map((port) => ({
@@ -278,7 +352,7 @@ export function DeclaredOutput({
                 key={`${port.id}:${name}`}
                 name={ports.length > 1 ? `${port.label} · ${name}` : name}
                 token={type}
-                dragged={source === undefined ? null : { nodeId: source, path, type }}
+                action={actions(path, type)}
               />
             );
           }),

@@ -13827,6 +13827,7 @@
     "stepPinNotObject": "Vastgezette gegevens moeten een JSON-object zijn.",
     "stepPinTooLarge": "Testgegevens mogen hoogstens {limit} bytes innemen.",
     "stepHasPinnedData": "Heeft testgegevens: testruns gebruiken die in plaats van de stap uit te voeren",
+    "copyFieldReference": "Verwijzing kopiëren {reference}",
     "dataDragHint": "Sleep een veld naar een parameter om het daar te gebruiken.",
     "bindingDropIncompatible": "“{field}” is geen waarde die {target} kan aannemen.",
     "bindingDropUnreachable": "Deze stap kan die niet lezen: die draait niet altijd ervoor.",

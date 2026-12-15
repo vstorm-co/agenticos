@@ -13827,6 +13827,7 @@
     "stepPinNotObject": "Os dados fixados devem ser um objeto JSON.",
     "stepPinTooLarge": "Os dados de teste podem ter no máximo {limit} bytes.",
     "stepHasPinnedData": "Tem dados fixados: as execuções de teste os usam em vez de executar a etapa",
+    "copyFieldReference": "Copiar referência {reference}",
     "dataDragHint": "Arraste um campo para um parâmetro para usá-lo ali.",
     "bindingDropIncompatible": "“{field}” não é um valor que {target} aceita.",
     "bindingDropUnreachable": "Esta etapa não consegue ler esse campo: ela nem sempre é executada antes dele.",

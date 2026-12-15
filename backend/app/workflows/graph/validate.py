@@ -93,6 +93,7 @@ from app.workflows.contracts.io import (
     TemplateValue,
     file_refs,
     filter_value_index,
+    output_index,
     output_refs,
     target_path,
 )
@@ -1116,6 +1117,14 @@ def _resolve_field_path(ports: tuple[Port, ...], port_id: str, field_path: tuple
         members = _members(current)
         if len(members) == 1:
             current = members[0]
+        if get_origin(current) in (list, tuple) and output_index(part) is not None:
+            args = get_args(current)
+            if (get_origin(current) is list and len(args) == 1) or (
+                len(args) == 2 and args[1] is Ellipsis
+            ):
+                current = args[0]
+                continue
+            return _UNKNOWN
         if not (isinstance(current, type) and issubclass(current, BaseModel)):
             return _UNKNOWN
         if part not in current.model_fields:

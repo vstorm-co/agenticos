@@ -58,6 +58,8 @@ Two things are versioned separately from this file and worth knowing about:
   limit. A script that exceeds either bound stops before dispatching that call.
 - The `table.record.query` and `table.record.exists` steps can filter by an earlier step's value.
   In the editor, a comma in a text filter stays part of that value.
+  You can copy or drag field references from Input and Output, including
+  individual cells in a list of records.
   MCP shows how to bind a filter and includes incoming bindings when you read
   a saved step. Looking up one step type loads only its matching definitions.
 - The project file tool warns when it cannot read the complete listing.

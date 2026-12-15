@@ -1,5 +1,5 @@
 ---
-source_sha: "13171ef5116d"
+source_sha: "edc628f87544"
 ---
 
 # Workflows { #workflows }
@@ -429,10 +429,14 @@ przekazuje, i je także można przeciągać; krok, do którego nic nie prowadzi,
 connected yet**. Tabela pokazuje pierwsze 50 wierszy, dopóki **Show more** nie rozłoży
 reszty, a komórka przycięta do szerokości kolumny pokazuje całą wartość po najechaniu.
 
-Kolumnę albo pole z panelu **Input** można przeciągnąć na parametr, który wtedy czyta je z
-tamtego kroku, tak jakby wybrano je przez **Data** - do tekstu jako placeholder. Pole, które
-nie pasuje, zostaje odrzucone z powodem: typ, którego parametr nie przyjmuje, albo krok,
-który nie zawsze działa przed tym.
+W panelach **Input** i **Output** możesz przeciągnąć pole albo użyć przycisku
+kopiowania obok niego. Wklej odwołanie, np. `{{Manual trigger.payload.thread_id}}`,
+do pasującego parametru, np. wartości filtra `eq`. Przy każdym uruchomieniu
+krok odczyta aktualną wartość. Wyniku z **Output** możesz użyć w kolejnym
+kroku. Krok nie może odczytywać własnego wyniku. Na liście skopiuj lub
+przeciągnij konkretną komórkę. `{{Lookup.records.1.fields.name}}` odczyta
+drugi wiersz w bieżącej kolejności. Jeśli wiersza brakuje, wynikiem jest
+`null`. Wymagane pole może odrzucić taką wartość.
 
 Wewnątrz wartości bez określonego kształtu, takiej jak
 `values` mapowania albo `payload` triggera, typ jest taki, jaki pokazał przebieg.

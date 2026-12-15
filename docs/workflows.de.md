@@ -1,5 +1,5 @@
 ---
-source_sha: "13171ef5116d"
+source_sha: "edc628f87544"
 ---
 
 # Workflows { #workflows }
@@ -464,10 +464,15 @@ connected yet**. Eine Tabelle zeigt ihre ersten 50 Zeilen, bis **Show more** den
 auslegt, und eine auf ihre Spaltenbreite gekürzte Zelle zeigt beim Überfahren den ganzen
 Wert.
 
-Eine Spalte oder ein Feld aus **Input** lässt sich auf einen Parameter ziehen, der es
-dann aus jenem Schritt liest, als wäre es unter **Data** gewählt - in Text als
-Platzhalter. Ein Feld, das nicht passt, wird mit Grund abgelehnt: ein Typ, den der
-Parameter nicht nimmt, oder ein Schritt, der nicht immer vor diesem läuft.
+In **Input** und **Output** kannst du ein Feld ziehen oder über die Schaltfläche
+daneben einen Verweis wie `{{Manual trigger.payload.thread_id}}` kopieren. Füge
+ihn in einen passenden Parameter ein, etwa den Wert eines `eq`-Filters. Der
+Schritt liest bei jedem Lauf den aktuellen Wert. Du kannst **Output** in einem
+späteren Schritt verwenden. Ein Schritt kann sein eigenes Ergebnis nicht lesen.
+Kopiere oder ziehe in einer Liste die gewünschte Zelle.
+`{{Lookup.records.1.fields.name}}` liest die zweite Zeile in der aktuellen
+Reihenfolge. Fehlt die Zeile, ist der Wert `null`. Ein Pflichtfeld kann ihn
+ablehnen.
 
 Innerhalb eines Werts ohne festgelegte Form, etwa den `values` einer Zuordnung oder dem
 `payload` eines Triggers, gilt der Typ, den der Lauf zeigte. **Data** bietet solche Werte

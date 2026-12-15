@@ -14764,6 +14764,7 @@
     "stepPinNotObject": "Przypięte dane muszą być obiektem JSON.",
     "stepPinTooLarge": "Dane testowe mogą mieć najwyżej {limit} bajtów.",
     "stepHasPinnedData": "Ma przypięte dane: runy testowe używają ich zamiast uruchamiać krok",
+    "copyFieldReference": "Kopiuj odwołanie {reference}",
     "dataDragHint": "Przeciągnij pole na parametr, żeby go tam użyć.",
     "bindingDropIncompatible": "„{field}” nie jest wartością, jaką może przyjąć {target}.",
     "bindingDropUnreachable": "Ten krok nie może czytać tamtego: nie zawsze działa przed nim.",

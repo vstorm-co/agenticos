@@ -13903,6 +13903,7 @@
     "stepPinNotObject": "Dữ liệu đã ghim phải là một đối tượng JSON.",
     "stepPinTooLarge": "Dữ liệu thử tối đa {limit} byte.",
     "stepHasPinnedData": "Có dữ liệu đã ghim: các run thử dùng nó thay vì chạy bước",
+    "copyFieldReference": "Sao chép tham chiếu {reference}",
     "dataDragHint": "Kéo một trường vào một tham số để dùng nó ở đó.",
     "bindingDropIncompatible": "“{field}” không phải giá trị mà {target} có thể nhận.",
     "bindingDropUnreachable": "Bước này không thể đọc bước đó: nó không phải lúc nào cũng chạy trước.",
