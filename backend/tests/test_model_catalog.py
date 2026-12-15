@@ -1009,7 +1009,7 @@ async def test_a_defect_while_listing_embedding_models_is_not_read_as_unconfirme
 
 @pytest.mark.anyio
 @pytest.mark.security
-@pytest.mark.parametrize("provider", ["stav", "otari", "zai"])
+@pytest.mark.parametrize("provider", ["stav", "otari", "zai", "straitly"])
 async def test_custom_catalogs_do_not_leak_between_credentials(provider: str) -> None:
     received: list[str] = []
 

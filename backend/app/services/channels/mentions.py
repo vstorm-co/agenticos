@@ -54,6 +54,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.capabilities.channel_tools import ChannelDirectory
 from app.agents.capabilities.charts._spec import parse_chart_spec
+from app.agents.capabilities.follow_ups._buttons import MessageButtons
 from app.agents.capabilities.image_generation._toolset import parse_generated_image
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
 from app.core.permissions import AuthContext
@@ -78,7 +79,7 @@ from app.services.channels.formatting import (
     authored_prompt,
 )
 from app.services.channels.live_reply import with_preview_links
-from app.services.channels.next_steps import next_steps_of
+from app.services.channels.next_steps import buttons_of, next_steps_of
 from app.services.channels.reply_receipts import saved_rendering, segment_sink
 from app.services.channels.steering import current_steering, is_asked_aside
 from app.services.file_storage import get_file_storage
@@ -362,6 +363,7 @@ class AnsweredTurn:
     run_id: UUID | None = None
     """The run that answered, so the thumbs under the answer can rate it (#2084)."""
 
+    buttons: MessageButtons = field(default_factory=list)
     next_steps: list[str] = field(default_factory=list)
     """What the answer offered to do next, posted under it as buttons (#2301)."""
 
@@ -594,6 +596,9 @@ class ChannelAgentRouter:
             status=run.status,
             run_id=run.id,
             next_steps=next_steps_of(called),
+            buttons=buttons_of(called)
+            if run.status == RunStatus.COMPLETED and not ctx.acts_as_agent
+            else [],
             acts_as_agent=ctx.acts_as_agent,
         )
 
@@ -731,6 +736,9 @@ class ChannelAgentRouter:
             status=run.status,
             run_id=run.id,
             next_steps=next_steps_of(called),
+            buttons=buttons_of(called)
+            if run.status == RunStatus.COMPLETED and not ctx.acts_as_agent
+            else [],
             acts_as_agent=ctx.acts_as_agent,
         )
 

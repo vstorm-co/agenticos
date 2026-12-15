@@ -1,5 +1,5 @@
 ---
-source_sha: "5e39d0913119"
+source_sha: "fb645448f772"
 ---
 
 # Nodos de workflow { #workflow-nodes }
@@ -839,6 +839,10 @@ Cuando Teams publica el mensaje pero no devuelve su id, el paso falla con
 `CHANNEL_SENT_WITHOUT_ID`; cuando Teams deja de responder después de enviar el
 mensaje, falla con `CHANNEL_SEND_UNCERTAIN`. Revisa el canal antes de ejecutarlo otra
 vez.
+
+En **Enviar un mensaje** para Teams, Slack, Telegram o WhatsApp, añade hasta tres botones. Un enlace abre una dirección HTTPS. Si hay botones de respuesta, el paso espera a la primera selección en el chat. Usa `choice` en el paso siguiente para leer el valor o la etiqueta si lo dejaste vacío. Cualquiera en el chat puede responder. Para autorizar una acción, usa un paso de aprobación.
+
+Si solo hay enlaces, el flujo continúa de inmediato. Tras 24 horas sin respuesta, el paso falla con `CHANNEL_CHOICE_TIMEOUT`. En `whatsapp.message.send`, indica en `channel_id` el identificador de usuario del cliente para la empresa y deja el hilo vacío. Sin una ventana de 24 horas abierta, el paso falla con `CHANNEL_WINDOW_CLOSED`. Cada enlace llega por separado.
 
 ::: app.workflows.nodes._channels.ChannelBotConfig
 

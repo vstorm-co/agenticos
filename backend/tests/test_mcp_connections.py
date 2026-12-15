@@ -7095,7 +7095,7 @@ class TestPolledPortalOAuth:
         # Without these Google returns a refresh token only on the very first
         # consent for a client, so a mailbox would work for an hour and then stop.
         assert "access_type=offline" in url
-        assert "prompt=consent" in url
+        assert httpx2.URL(url).params["prompt"].split() == ["select_account", "consent"]
         # The secret never rides in a URL the browser is sent to.
         assert "org-secret" not in url
 

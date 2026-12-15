@@ -1457,6 +1457,7 @@
       "default": "Padrão",
       "defaultForNewChats": "Agente padrão para novas conversas",
       "label": "Agente",
+      "loadFailed": "Não foi possível carregar os agentes",
       "loading": "Carregando…",
       "makeDefaultForNewChats": "Definir como padrão para novas conversas",
       "none": "Escolha um agente",
@@ -13493,6 +13494,16 @@
     "dataSourceWhole": "tudo o que ela repassa",
     "dataSourceInsert": "Inserir dados de uma etapa anterior em {field}",
     "dataSourceRead": "Usar {field} de uma etapa anterior",
+    "messageButtons": {
+      "title": "Botões",
+      "label": "Rótulo",
+      "remove": "Remover botão",
+      "url": "Endereço HTTPS",
+      "choice": "Valor da resposta (opcional)",
+      "reply": "Adicionar resposta",
+      "link": "Adicionar link",
+      "hint": "A primeira resposta define choice. A etapa aguarda até 24 horas. Sem valor, usa o rótulo."
+    },
     "dataSourceClear": "Digitar {field} em vez disso",
     "dataSourceGone": "Uma etapa que não vem mais antes desta",
     "category": {
@@ -13515,6 +13526,7 @@
       "slack": "Slack",
       "mattermost": "Mattermost",
       "telegram": "Telegram",
+      "whatsapp": "WhatsApp",
       "transform": "Transformar",
       "model": "Modelos",
       "mcp": "Servidores MCP",
@@ -23352,6 +23364,10 @@
       "memory_observe": {
         "name": "Registrar observação na memória",
         "description": "Registre um evento verificado com data e evidência na memória da organização."
+      },
+      "whatsapp_message_send": {
+        "name": "Enviar uma mensagem",
+        "description": "Envie uma mensagem dentro do prazo de 24 horas usando o ID de usuário do WhatsApp do cliente específico para sua empresa."
       }
     },
     "port": {
@@ -24867,6 +24883,22 @@
           "thread_id": {
             "title": "Thread",
             "description": "A thread em que responder: o timestamp de uma thread do Slack, o id de uma postagem raiz do Mattermost, um tópico de fórum do Telegram"
+          },
+          "buttons": {
+            "title": "Botões",
+            "description": "Adicione até três botões. Use '{'\"label\":\"Abrir\",\"url\":\"https://example.org\"'}' para um link ou '{'\"label\":\"Sim\",\"value\":\"yes\"'}' para aguardar uma escolha por até 24 horas."
+          },
+          "buttons__items__label": {
+            "title": "Rótulo",
+            "description": "Texto curto exibido no botão"
+          },
+          "buttons__items__url": {
+            "title": "URL",
+            "description": "Link HTTPS. Deixe em branco para responder com o rótulo."
+          },
+          "buttons__items__value": {
+            "title": "Valor",
+            "description": "Valor retornado em choice. Por padrão, é o rótulo."
           }
         }
       },
@@ -25276,6 +25308,22 @@
           "reply_to": {
             "title": "Responder a",
             "description": "O id da primeira mensagem de um thread, para responder nesse thread; vazio publica uma nova"
+          },
+          "buttons": {
+            "title": "Botões",
+            "description": "Adicione até três botões. Use '{'\"label\":\"Abrir\",\"url\":\"https://example.org\"'}' para um link ou '{'\"label\":\"Sim\",\"value\":\"yes\"'}' para aguardar uma escolha por até 24 horas."
+          },
+          "buttons__items__label": {
+            "title": "Rótulo",
+            "description": "Texto curto exibido no botão"
+          },
+          "buttons__items__url": {
+            "title": "URL",
+            "description": "Link HTTPS. Deixe em branco para responder com o rótulo."
+          },
+          "buttons__items__value": {
+            "title": "Valor",
+            "description": "Valor retornado em choice. Por padrão, é o rótulo."
           }
         }
       },
@@ -25339,6 +25387,22 @@
           "thread_id": {
             "title": "Thread",
             "description": "A thread em que responder: o timestamp de uma thread do Slack, o ID da postagem raiz no Mattermost ou um tópico de fórum do Telegram"
+          },
+          "buttons": {
+            "title": "Botões",
+            "description": "Adicione até três botões. Use '{'\"label\":\"Abrir\",\"url\":\"https://example.org\"'}' para um link ou '{'\"label\":\"Sim\",\"value\":\"yes\"'}' para aguardar uma escolha por até 24 horas."
+          },
+          "buttons__items__label": {
+            "title": "Rótulo",
+            "description": "Texto curto exibido no botão"
+          },
+          "buttons__items__url": {
+            "title": "URL",
+            "description": "Link HTTPS. Deixe em branco para responder com o rótulo."
+          },
+          "buttons__items__value": {
+            "title": "Valor",
+            "description": "Valor retornado em choice. Por padrão, é o rótulo."
           }
         }
       },
@@ -31178,6 +31242,43 @@
           "subject": {
             "title": "Propriedade",
             "description": "Use deadline para Gmail."
+          }
+        }
+      },
+      "whatsapp_message_send": {
+        "config": {
+          "bot_id": {
+            "title": "Bot do WhatsApp",
+            "description": "Qual bot do WhatsApp da organização esta etapa usa"
+          }
+        },
+        "input": {
+          "channel_id": {
+            "title": "Canal",
+            "description": "O id do canal na plataforma"
+          },
+          "text": {
+            "title": "Mensagem"
+          },
+          "thread_id": {
+            "title": "Thread",
+            "description": "A thread em que responder: o timestamp de uma thread do Slack, o id de uma postagem raiz do Mattermost, um tópico de fórum do Telegram"
+          },
+          "buttons": {
+            "title": "Botões",
+            "description": "Adicione até três botões. Use '{'\"label\":\"Abrir\",\"url\":\"https://example.org\"'}' para um link ou '{'\"label\":\"Sim\",\"value\":\"yes\"'}' para aguardar uma escolha por até 24 horas."
+          },
+          "buttons__items__label": {
+            "title": "Rótulo",
+            "description": "Texto curto exibido no botão"
+          },
+          "buttons__items__url": {
+            "title": "URL",
+            "description": "Link HTTPS. Deixe em branco para responder com o rótulo."
+          },
+          "buttons__items__value": {
+            "title": "Valor",
+            "description": "Valor retornado em choice. Por padrão, é o rótulo."
           }
         }
       }

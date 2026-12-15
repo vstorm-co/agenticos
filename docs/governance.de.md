@@ -1,5 +1,5 @@
 ---
-source_sha: "16ef02a9510a"
+source_sha: "eeb472b15cc8"
 ---
 
 # Governance { #governance }
@@ -1786,7 +1786,8 @@ MCP-Tool-Schritt schlägt weiterhin fehl, ohne das Tool aufzurufen.
 
 Ein gesperrtes Tool parkt den Run und wartet auf eine Person. Der Builder bietet
 **Immer fragen** und **Nie fragen** für eine Capability; einzelne Tools können auch
-der Capability folgen. Neue Capabilities im Builder beginnen mit **Immer fragen**.
+der Capability folgen. Für **Knowledge search** und **Past conversations** gibt der Builder **Nie fragen** vor.
+Andere neue Capabilities beginnen mit **Immer fragen**.
 Bestehende Bindings, auch ohne Approval oder mit gespeichertem `default`, behalten ihre Politik.
 
 Manche Tools fragen, ohne dass jemand es gewählt hat:

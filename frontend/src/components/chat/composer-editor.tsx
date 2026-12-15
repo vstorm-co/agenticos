@@ -2,6 +2,7 @@
 
 import {
   useCallback,
+  useEffect,
   useImperativeHandle,
   useLayoutEffect,
   useRef,
@@ -16,6 +17,8 @@ import { readableLink, richSegments } from "@/lib/rich-text";
 import { cn } from "@/lib/utils";
 import type { Mentionable } from "@/types/mention";
 
+import { highlightComposer } from "./composer-highlight";
+import { codeBlocks, listEdit } from "./composer-markdown";
 import { LinkFavicon } from "./link-favicon";
 import { MentionMark } from "./mention-chip";
 
@@ -45,14 +48,19 @@ type Piece =
 function piecesOf(value: string, mentions: readonly Mentionable[]): Piece[] {
   let offset = 0;
   const pieces: Piece[] = [];
+  const blocks = codeBlocks(value);
+  let block = blocks.next();
   for (const segment of richSegments(value, mentions)) {
+    while (!block.done && offset >= block.value.end) block = blocks.next();
+    const inCode = !block.done && offset >= block.value.start;
     offset += segment.text.length;
     const settled = /\s/.test(value.charAt(offset));
-    const piece: Piece = segment.item
-      ? { kind: "mention", text: segment.text, item: segment.item }
-      : segment.url && settled
-        ? { kind: "link", text: segment.text, url: segment.url }
-        : { kind: "text", text: segment.text };
+    const piece: Piece =
+      !inCode && segment.item
+        ? { kind: "mention", text: segment.text, item: segment.item }
+        : !inCode && segment.url && settled
+          ? { kind: "link", text: segment.text, url: segment.url }
+          : { kind: "text", text: segment.text };
     const last = pieces.at(-1);
     if (piece.kind === "text" && last?.kind === "text") last.text += piece.text;
     else pieces.push(piece);
@@ -287,6 +295,10 @@ export function ComposerEditor({
     if (focused) placeCaret(root, keep);
   }, [value, mentions]);
 
+  useEffect(() => {
+    if (rootRef.current && !isComposing) return highlightComposer(rootRef.current);
+  }, [value, mentions, isComposing]);
+
   /** Tell the composer what the editor now says, and where its caret is. */
   const report = (root: HTMLElement) => {
     const text = read(root).text;
@@ -350,7 +362,7 @@ export function ComposerEditor({
           // compositionend. Leave that keystroke to the editor, never the send menu.
           if (composing.current || event.nativeEvent.isComposing || event.keyCode === 229) return;
           onKeyDown?.(event);
-          if (event.defaultPrevented) return;
+          if (event.defaultPrevented || disabled || readOnly) return;
           // Formatting has nowhere to go in a plain message.
           if (
             (event.metaKey || event.ctrlKey) &&
@@ -358,6 +370,27 @@ export function ComposerEditor({
           ) {
             event.preventDefault();
             return;
+          }
+          if (
+            ["Enter", "Tab", "Backspace"].includes(event.key) &&
+            !event.altKey &&
+            !event.metaKey &&
+            !event.ctrlKey
+          ) {
+            const selected = selectionIn(event.currentTarget);
+            if (!selected || selected.from === selected.to) {
+              const edit = listEdit(
+                value,
+                selected?.from ?? value.length,
+                event.key,
+                event.shiftKey,
+              );
+              if (edit) {
+                event.preventDefault();
+                emit(edit.text, edit.caret);
+                return;
+              }
+            }
           }
           if (event.key === "Enter") {
             event.preventDefault();
