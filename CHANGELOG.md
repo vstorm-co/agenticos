@@ -29,6 +29,13 @@ Two things are versioned separately from this file and worth knowing about:
   stay within its context limit. Bots show the same activity in editable
   replies and in Slack's native progress timeline.
 
+### Fixed
+
+- Knowledge base search aligns its button with the query field. Document
+  actions sit beside their status when space allows.
+- Editing a cell keeps the column width stable. The person picker truncates
+  long labels and keeps its arrow and focus outline inside the cell.
+
 ## [1.123.2] - 2026-12-15
 
 ### Fixed

@@ -87,11 +87,9 @@ export function InlineCell({
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions
     <div
       ref={ref}
-      // No width of its own, so opening the editor never resizes the column
-      // under the pointer; it fills the cell it was opened in instead. The
-      // negative margin takes a 40px control back to the 24px a 36px cell
-      // holds inside its padding, so opening it never moves the rows below.
-      className="-mx-2 -my-2 w-0 min-w-[calc(100%+1rem)]"
+      // Match the grid's 12px horizontal and 6px vertical cell padding.
+      // Keep focus inside the grid lines, including when a popup owns focus.
+      className="grid-cell-editor -mx-3 -my-1.5 w-0 min-w-[calc(100%+1.5rem)]"
       onClick={(event) => event.stopPropagation()}
       onKeyDown={keyDown}
       onBlur={focusOut}
