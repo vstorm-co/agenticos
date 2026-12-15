@@ -1,5 +1,5 @@
 ---
-source_sha: "223774ef7847"
+source_sha: "f87eb55e7ad9"
 title: "Runy ewaluacji"
 description: "Run ewaluacji odpowiada na każdy przypadek datasetu wersją agenta albo jego wersją roboczą, ocenia każdą odpowiedź i porównuje wynik z baseline'em."
 ---
@@ -754,7 +754,7 @@ nierozstrzygnięte.
 
 Blokada guardraila jest oceniana jak odmowa wraz z zapisaną przyczyną; treść zatrzymana przez guardrail wyjściowy nie jest oceniana. Oczekiwanie na zgodę lub odpowiedź człowieka, anulowanie i niedokończony run pozostawiają przypadek niekompletny. Run zakończony błędem, zatrzymana pętla lub limit kroków liczą się jako awaria. Licznik awarii dotyczy pierwszych odpowiedzi niezależnie od rozstrzygnięcia większości prób: każda taka awaria oblewa suitę, nawet jeśli powtórki przejdą lub dadzą remis.
 
-Izolowany przypadek nigdy nie czeka na człowieka: zgoda lub pytanie, które dotrze do końca kroku, w agencie lub w dowolnym delegacie, zostaje odrzucone wewnątrz runu słowami, których używa strażnik izolacji, a odpowiedź jest oceniana z tą odmową.
+Izolowany przypadek nigdy nie czeka na człowieka: zgoda lub pytanie, które dotrze do końca kroku, w agencie lub w dowolnym delegacie, zostaje rozstrzygnięte wewnątrz runu: zgoda jest odrzucana słowami, których używa strażnik izolacji, pytanie dostaje odpowiedź, że nikt nie może na nie odpowiedzieć, a odpowiedź jest oceniana z tym wynikiem.
 
 Strażnik przypina publikację sędziego razem z datasetem i ocenianiem. Ponowna publikacja sędziego nie zmienia runów strażnika ani ich ponownej oceny. Przesunięcie przypięcia wymaga `promotions:override` i zapisuje starą oraz nową wersję sędziego w `agent.environment_guards_changed`. Brak przypiętego sędziego pozostawia ocenę niekompletną; nigdy nie wybiera automatycznie nowej publikacji. Po aktualizacji stare runy bez zapisanego przypięcia sędziego nie otwierają bramki.
 

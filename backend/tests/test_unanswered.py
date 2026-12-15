@@ -126,7 +126,6 @@ class TestAnUnattendedRunThatCarriesOn:
         assert denied.content == refusal("send_email", NOBODY_WAITS)
         assert denied.outcome == "denied"
         assert result.output == refusal("send_email", NOBODY_WAITS)
-        # Counted on the run's row, as the channel counts what it refuses.
         assert seen == [1]
 
     async def test_a_question_nobody_can_answer_is_answered_so(self) -> None:
@@ -140,7 +139,6 @@ class TestAnUnattendedRunThatCarriesOn:
 
         assert _returns(result)["q1"].content == NOBODY_ANSWERS
         assert result.output == NOBODY_ANSWERS
-        # A question holds nothing back for a person to do by hand.
         assert seen == []
 
     async def test_a_call_the_system_completes_later_stays_deferred(self) -> None:
