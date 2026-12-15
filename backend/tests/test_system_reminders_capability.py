@@ -36,6 +36,7 @@ from pydantic_ai.providers.bedrock import BedrockProvider
 from pydantic_ai.usage import RequestUsage, RunUsage, UsageLimits
 
 from app.agents.capabilities import CapabilityBinding, build, get
+from app.agents.capabilities._metered import MeteredModel
 from app.agents.capabilities.budget import (
     BudgetGuard,
     BudgetScope,
@@ -372,7 +373,8 @@ class TestLlmReminder:
         )
         with patch("app.agents.capabilities._ambient.Agent", _FakeAgent):
             assert await reminder(ctx) == "focus"
-        assert isinstance(captured["model"].wrapped, InstrumentedModel)
+        assert isinstance(captured["model"], InstrumentedModel)
+        assert isinstance(captured["model"].wrapped, MeteredModel)
         assert captured["model_settings"] == {"temperature": 0.5}
 
     @pytest.mark.security

@@ -317,7 +317,7 @@ class NotifyingSummarizingCompaction(SummarizingCompaction[AgentDepsT]):
             # A content-free copy of the run's model, on the run's settings. A realtime
             # run is left alone, and the harness raises its own error.
             if self.model is None:
-                self.model = _MeteredSummaryModel(cast(Model, auxiliary_model(ctx)))
+                self.model = cast(Model, auxiliary_model(ctx, beneath=_MeteredSummaryModel))
             self.model_settings = run_model_settings(ctx)
         if not await can_afford_ambient_call():
             # The summary would spend past the cap. A zero-LLM tier of `tiered` is a

@@ -27,6 +27,12 @@ Two things are versioned separately from this file and worth knowing about:
   run's request limit. Compaction still starts at the same share of the window
   as before. Channel metadata stays on the request that compacts.
 
+### Fixed
+
+- A system reminder, a completion check and a run review now trace to the
+  agent's own Logfire project and keep its `content: none` setting. They were
+  sent to the deployment's project with their prompts and answers included.
+
 ### Upgrading
 
 - Finish paused code executions before upgrading. A code execution waiting for

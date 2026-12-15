@@ -1195,9 +1195,9 @@ class TestTheSummaryInheritsTheRun:
             # A second pass leaves the wrapped model in place rather than re-wrapping.
             await strategy.compact_history(ctx, _compaction([_user("x")]))
         assert strategy.model is first
-        assert isinstance(strategy.model, _MeteredSummaryModel)
-        assert isinstance(strategy.model.wrapped, InstrumentedModel)
-        assert strategy.model.wrapped.instrumentation_settings.include_content is False
+        assert isinstance(strategy.model, InstrumentedModel)
+        assert strategy.model.instrumentation_settings.include_content is False
+        assert isinstance(strategy.model.wrapped, _MeteredSummaryModel)
 
     async def test_the_summary_inherits_the_runs_model_settings(self):
         strategy = self._summariser()
