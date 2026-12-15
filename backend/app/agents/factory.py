@@ -11,7 +11,6 @@ chat, a Slack mention or the public API - which is what makes "the Builder is
 just another client" true rather than aspirational.
 """
 
-import copy
 import json
 import logging
 from collections.abc import Callable, Mapping, Sequence
@@ -22,7 +21,6 @@ from functools import partial
 from typing import Any
 from uuid import UUID
 
-from jsonschema import validators
 from pydantic_ai import Agent as PydanticAgent
 from pydantic_ai import StructuredDict, ToolOutput
 from pydantic_ai.capabilities import (
@@ -96,13 +94,14 @@ from app.agents.code_mode import CodeCallArguments, CodeCalls, code_mode
 from app.agents.computer_on_use import REQUEST_COMPUTER_ACCESS, RequestComputerOnUse
 from app.agents.connect_on_use import CONNECT_ACCOUNT, ConnectOnUse
 from app.agents.deps import AgentDeps, ApprovalCallback
-from app.agents.failures import OUTPUT_RETRIES, OutputSchemaRetry
+from app.agents.failures import OUTPUT_RETRIES
 from app.agents.isolation import IsolationGuard, RunIsolation, capability_tools, kept_local
 from app.agents.loop_guard import LoopGuard, carried_loop
 from app.agents.manifest import RecordedToolSearch, RecordingModel, RunRecorder
 from app.agents.model_resolver import ModelRequestSpec, prompt_cache_for, provider_session
 from app.agents.native_model_spec import NativeContext, NativeModelSpec
 from app.agents.observability import instrument_agent, suppress_content
+from app.agents.output_schema import RelaxedKeyword, runnable_output_schema
 from app.agents.routine_actions import RoutineToolCheck
 from app.agents.run_counts import RUN_COUNTS_RESOURCE
 from app.agents.run_reviewer import RunReviewer
@@ -245,6 +244,7 @@ def build_agent(
     *,
     organization_id: UUID,
     agent_id: UUID | None = None,
+    agent_version_id: UUID | None = None,
     run_id: UUID | None = None,
     run_started_at: datetime | None = None,
     conversation_id: UUID | None = None,
@@ -713,6 +713,22 @@ def build_agent(
     if isinstance(model_spec, NativeModelSpec):
         capabilities.append(NativeContext())
 
+    output_type, relaxed = _output_type(spec.output_schema)
+    if relaxed:
+        recorder.relaxed_output_schema = [
+            {"path": keyword.path, "keyword": keyword.keyword, "note": keyword.note}
+            for keyword in relaxed
+        ]
+        logger.warning(
+            "output_schema_relaxed",
+            extra={
+                "agent_id": str(agent_id) if agent_id else None,
+                "agent_version_id": str(agent_version_id) if agent_version_id else None,
+                "run_id": str(run_id) if run_id else None,
+                "schema_paths": [f"{keyword.path or '/'} {keyword.keyword}" for keyword in relaxed],
+            },
+        )
+
     agent = PydanticAgent[AgentDeps, AgentOutput](
         model=RecordingModel(model_spec.build(), recorder),
         model_settings=model_settings,
@@ -724,7 +740,7 @@ def build_agent(
         # The answer first - text, or the spec's object - then
         # `DeferredToolRequests`, which is not a shape the model can choose: it
         # is what the run ends with when the approval gate parks a call.
-        output_type=_output_type(spec.output_schema),
+        output_type=output_type,
         retries={"output": OUTPUT_RETRIES},
         capabilities=capabilities,
         # Undeferred in a call: tools are fixed at connect, and a deferred one is rejected.
@@ -735,8 +751,6 @@ def build_agent(
         ),
     )
 
-    if spec.output_schema is not None:
-        agent.output_validator(_fits_schema(spec.output_schema))
     _instrument(agent, spec, secrets or {}, agent_id=agent_id)
 
     return BuiltAgent(
@@ -959,8 +973,10 @@ def _spend_limits(
     return limits
 
 
-def _output_type(schema: dict[str, Any] | None) -> OutputSpec[AgentOutput]:
-    """Text, or an object of `schema`.
+def _output_type(
+    schema: dict[str, Any] | None,
+) -> tuple[OutputSpec[AgentOutput], tuple[RelaxedKeyword, ...]]:
+    """Text, or an object of `schema`, and what of `schema` cannot be enforced.
 
     A schema a strict grammar can express is left unmarked, so Pydantic AI picks
     the output mode per request: a call to the forced `answer` tool, or - where
@@ -974,20 +990,26 @@ def _output_type(schema: dict[str, Any] | None) -> OutputSpec[AgentOutput]:
     tool into a grammar and rejects the whole request over a node it cannot
     express, and its native output, always strict, would drop such a node from
     the schema it enforces. A thinking model may answer one of these in prose
-    and be sent back for the tool call. The schema is enforced either way,
-    because `_fits_schema` sends a misshapen answer back.
+    and be sent back for the tool call. The schema is enforced either way:
+    `StructuredDict(validate=True)` sends a misshapen answer back with every
+    problem it found.
+
+    A version published before the validator's limits were refused at publish
+    runs on `runnable_output_schema`'s copy, without the keywords returned here.
     """
     if schema is None:
-        return [str, DeferredToolRequests]
+        return [str, DeferredToolRequests], ()
     # StructuredDict writes its name and description into the dict it is given. The
     # spec's own schema is what a parked run's history provenance digests, so it
-    # must reach the resume byte for byte as it was when the run paused.
+    # must reach the resume byte for byte as it was when the run paused; the
+    # runnable schema is a copy.
+    runnable, relaxed = runnable_output_schema(schema)
     answer = StructuredDict(
-        copy.deepcopy(schema), name="answer", description="The answer, in the shape asked for"
+        runnable, name="answer", description="The answer, in the shape asked for", validate=True
     )
     if _grammar_expresses(schema):
-        return [answer, DeferredToolRequests]
-    return [ToolOutput(answer, strict=False), DeferredToolRequests]
+        return [answer, DeferredToolRequests], relaxed
+    return [ToolOutput(answer, strict=False), DeferredToolRequests], relaxed
 
 
 _TYPED = frozenset({"type", "$ref", "enum", "const", "anyOf", "oneOf", "allOf"})
@@ -1050,31 +1072,6 @@ def _grammar_expresses(node: object) -> bool:
         else None,
     ]
     return all(_grammar_expresses(child) for child in children)
-
-
-def _fits_schema(schema: dict[str, Any]) -> Callable[[AgentOutput], AgentOutput]:
-    """An output validator sending the model back when its answer breaks `schema`.
-
-    Pydantic AI hands a structured answer on as a dict and checks only that it
-    is one; the schema's own rules - required fields, types, enums - are checked
-    here, so a surface that promises the shape never receives anything else.
-    The first problem is named, with where it is, because that is what the
-    model can fix on its next try.
-    """
-    checker = validators.validator_for(schema)(schema)
-
-    def fits(output: AgentOutput) -> AgentOutput:
-        if isinstance(output, dict):
-            problem = next(iter(sorted(checker.iter_errors(output), key=str)), None)
-            if problem is not None:
-                where = "/".join(str(part) for part in problem.absolute_path) or "the answer"
-                raise OutputSchemaRetry(
-                    f"The answer does not fit its schema at {where}: {problem.message}",
-                    schema_path="/".join(str(part) for part in problem.absolute_schema_path),
-                )
-        return output
-
-    return fits
 
 
 def _instrument(

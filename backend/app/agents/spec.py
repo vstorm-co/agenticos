@@ -1859,7 +1859,10 @@ class AgentSpec(BaseModel):
             "rather than prose. The model is asked for an object of this shape "
             "and its answer is validated against it before the run ends, on every "
             "surface: the API returns it as `structured`, the chat shows it, and "
-            "an `agent.run` step hands it on. Null is a free-text answer."
+            "an `agent.run` step hands it on. Null is a free-text answer. Patterns "
+            "are matched in linear time, so publishing refuses a lookaround or a "
+            "backreference, a `$ref` outside the schema, a `$schema` below its root "
+            "and `unevaluatedProperties` beside `patternProperties`."
         ),
     )
 

@@ -59,6 +59,7 @@ from app.agents.capabilities.skills import SkillBody
 from app.agents.capabilities.subagents import SubagentsConfig
 from app.agents.mcp import PLATFORM_MCP_PREFIX, prefix_collisions
 from app.agents.model_resolver import is_decision_api, lacks_key
+from app.agents.output_schema import output_schema_problems
 from app.agents.spec import (
     SPEC_VERSION,
     AgentSpec,
@@ -626,6 +627,19 @@ def _variable_problems(spec: AgentSpec) -> _SpecProblems:
         prompt_variables.PERSON_TIME_ZONE,
     ) and not prompt_variables.is_time_zone(spec.time_zone):
         refuse("time_zone", f"'{spec.time_zone}' is not a time zone")
+    return problems
+
+
+def _output_schema_problems(spec: AgentSpec) -> _SpecProblems:
+    """An answer format the answer validator cannot take.
+
+    Refused here and never when loading a spec: a version stored before this
+    rule runs with the unsupported keyword relaxed (`runnable_output_schema`).
+    """
+    problems = _SpecProblems()
+    if spec.output_schema is not None:
+        for problem in output_schema_problems(spec.output_schema):
+            problems.refuse("output_schema", problem)
     return problems
 
 
@@ -2795,6 +2809,7 @@ class AgentRegistryService:
         problems.add(await self._speech_to_text_problems(ctx, spec.speech_to_text))
         problems.add(await self._voice_problems(ctx, spec.voice))
         problems.merge(_variable_problems(spec))
+        problems.merge(_output_schema_problems(spec))
 
         problems.add(await _sandbox_problems(self.db, ctx, spec), fix=USE_STATE_WORKSPACE)
         problems.add(_coding_agent_problems(spec))
@@ -4082,6 +4097,7 @@ class AgentRegistryService:
             )
             problems.add(personal_model_problems(as_agent))
         problems.merge(_variable_problems(as_agent))
+        problems.merge(_output_schema_problems(as_agent))
         problems.add(
             await _computer_use_sandbox_problems(self.db, ctx, _inheriting(as_agent, shared))
         )
