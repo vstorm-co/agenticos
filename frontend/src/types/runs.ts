@@ -343,6 +343,26 @@ export interface ManifestRequest {
   cache_missed_tokens: number;
   /** Estimated tokens the pack action took out of this request's tool results. */
   packed_tokens?: number;
+  /** The run's request step it answered; absent or null on older recordings. */
+  step?: number | null;
+  /** Which attempt at that step, from 1. */
+  attempt?: number;
+  /** A later attempt at the same step replaced this response. */
+  replaced?: boolean;
+  /** `incomplete` when the stream ended before the provider's final event. */
+  state?: "complete" | "incomplete" | "suspended" | "interrupted" | null;
+  /** What a fallback or a retry tried before this response, in order. */
+  failed_attempts?: ManifestAttempt[];
+}
+
+/** An earlier attempt at a request that a fallback or a retry moved on from. */
+export interface ManifestAttempt {
+  model: string;
+  provider: string | null;
+  outcome: "error" | "rejected";
+  /** The exception class - never its message. */
+  error: string | null;
+  duration_ms: number;
 }
 
 /**
