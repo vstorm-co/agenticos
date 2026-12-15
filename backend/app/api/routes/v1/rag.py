@@ -550,6 +550,27 @@ async def delete_rag_document(
 
 
 @router.post(
+    "/documents/{doc_id}/retry-pictures",
+    response_model=RAGRetryResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+)
+async def retry_pictures(
+    doc_id: str,
+    rag_doc_svc: RAGDocumentSvc,
+    access: CollectionAccessSvc,
+    ctx: Auth,
+) -> Any:
+    """Retry missing picture descriptions using the indexed original's saved settings.
+
+    Requires document edit access. The worker reuses cached descriptions and
+    refreshes the searchable chunks only when more pictures were described.
+    """
+    tracked = await access.writable_document(ctx, doc_id, reingest=True)
+    doc = await rag_doc_svc.retry_ingestion(str(tracked.id), pictures_only=True)
+    return RAGRetryResponse(id=str(doc.id), status="processing", message="Picture retry queued")
+
+
+@router.post(
     "/documents/{doc_id}/retry",
     response_model=RAGRetryResponse,
 )

@@ -20,9 +20,9 @@ pytestmark = pytest.mark.anyio
 
 
 @pytest.mark.parametrize("allowed", [True, False])
-@pytest.mark.parametrize("override", [None, IngestionOverride(ocr=True)])
+@pytest.mark.parametrize("override", [None, IngestionOverride(ocr=True), "pictures"])
 async def test_indexing_delegates_to_the_document_access_decision(
-    client: AsyncClient, allowed: bool, override: IngestionOverride | None
+    client: AsyncClient, allowed: bool, override: IngestionOverride | str | None
 ) -> None:
     ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="viewer")
     document = RAGDocument(id=uuid4(), status=DocumentStatus.STORED)
@@ -44,17 +44,20 @@ async def test_indexing_delegates_to_the_document_access_decision(
     ):
         arguments = (
             {}
-            if override is None
+            if not isinstance(override, IngestionOverride)
             else {"ingestion_override": override.model_dump(exclude_unset=True)}
         )
-        response = await client.post(
-            f"{settings.API_V1_STR}/rag/documents/{document.id}/retry",
-            **({} if override is None else {"json": arguments}),
-        )
-    assert response.status_code == (200 if allowed else 403)
+        action = "retry-pictures" if override == "pictures" else "retry"
+        url = f"{settings.API_V1_STR}/rag/documents/{document.id}/{action}"
+        response = await client.post(url, json=arguments) if arguments else await client.post(url)
+    success = 202 if override == "pictures" else 200
+    assert response.status_code == (success if allowed else 403)
     access.writable_document.assert_awaited_once_with(ctx, str(document.id), reingest=True)
     if allowed:
-        service.retry_ingestion.assert_awaited_once_with(str(document.id), override=override)
+        if override == "pictures":
+            service.retry_ingestion.assert_awaited_once_with(str(document.id), pictures_only=True)
+        else:
+            service.retry_ingestion.assert_awaited_once_with(str(document.id), override=override)
         assert response.json()["status"] == "processing"
     else:
         service.retry_ingestion.assert_not_awaited()

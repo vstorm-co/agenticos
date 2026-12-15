@@ -2560,9 +2560,15 @@ the same picture under other alt text is described again.
 
 A finished document whose pictures were not all described shows **Pictures not
 described: 2 of 6** under its status on the knowledge base page, and the documents
-API returns `ingestion_warnings.image_description` with `failed` and `total`. A
-retry clears it. A picture a parser names but could not extract counts as not
-described.
+API returns `ingestion_warnings.image_description` with `failed` and `total`. A picture the parser found but could not extract also counts as missing.
+
+If you can edit the document and its original is stored, choose **Retry missing
+descriptions** under the warning, or call `POST /rag/documents/{id}/retry-pictures`.
+The worker reads the original with its saved settings and reuses the descriptions
+it has. A changed set of pictures or insufficient cached descriptions can stop
+the retry. If more pictures are described, the worker reindexes the document
+and updates the count. Otherwise the previous index and warning stay in place.
+Model and embedding charges may apply.
 
 #### Minimum and maximum picture size
 
@@ -2595,7 +2601,9 @@ Pictures are described **one after another**, and each description is saved the
 moment the model gives it. A document that fails later, or is retried or
 reindexed, describes only the pictures still missing. An answer is filed under
 the picture's bytes, the model, the endpoint serving it and the prompt and model
-settings, so changing any of them describes the pictures afresh. Failed and empty answers are never kept.
+settings, so changing any of them describes the pictures afresh. Failures are never cached.
+When some pictures fail, the cache also marks successful empty answers so that
+a retry skips those pictures. An OCR failure during a retry keeps the previous index.
 
 Each described picture is also stored, in the deployment's file storage, under
 the id its tag carries. The knowledge capability's `view_picture` tool opens a

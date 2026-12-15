@@ -21,6 +21,9 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
+- Knowledge base editors can retry missing picture descriptions on a finished
+  document. The worker reuses saved descriptions and keeps the previous index
+  if the retry cannot recover any more pictures.
 - **Hand something you own to another member.** An agent, workflow, organization
   knowledge base, skill or dataset changes hands from **Transfer** on the owner's row of
   the Share dialog; a routine and an eval suite from their own row. Its owner, or an

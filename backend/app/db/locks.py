@@ -52,6 +52,8 @@ class LockScope(IntEnum):
     COLLECTION_TEARDOWN = 3
     #: Runtime vector DDL, in its own transaction after a writer holds its target.
     COLLECTION_DDL = 30
+    #: Serialize in-place chunk refreshes with removal of the same vector id.
+    VECTOR_DOCUMENT = 47
     #: Which of a member's accounts on one service is the default. The partial
     #: unique index allows one, and the write is read-then-clear-then-set - so
     #: two nominations racing each found no sibling to clear and both set it.
@@ -171,7 +173,7 @@ class LockScope(IntEnum):
     ARTIFACT_NAMES_PER_AGENT = 46
     #: One organization's housekeeping pass against its Keep decisions: a pass
     #: that read the keeps before a Keep committed would reopen what it closed.
-    HOUSEKEEPING_PER_ORGANIZATION = 47
+    HOUSEKEEPING_PER_ORGANIZATION = 48
 
 
 def _key(subject: UUID) -> int:
