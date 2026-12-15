@@ -685,6 +685,8 @@ class ConversationService:
 
     async def _has_shared_history(self, conversation: Conversation) -> bool:
         """A shared participant may replay visible turns, never another person's hidden tools."""
+        if getattr(conversation, "kind", "chat") == "room":
+            return True
         if conversation.project_id is not None or await conversation_share_repo.has_edit_share(
             self.db, conversation.id, organization_id=conversation.organization_id
         ):
@@ -1557,10 +1559,13 @@ class ConversationService:
         if conversation.origin in ("workflow", "routine"):
             return False
         if getattr(conversation, "kind", "chat") == "room":
-            # Nobody's, through these routes: a person's message in a room is not
-            # an agent turn, and a room is renamed, archived and deleted through
+            # A member asking an agent adds a turn, the one write a room's members
+            # share (#3902), while it is not archived. Everything else is nobody's
+            # through these routes: a room is renamed, archived and deleted through
             # `RoomService`, which knows its owners and its name's uniqueness.
-            return False
+            return (
+                turn and not conversation.is_archived and await self._in_room(conversation, user_id)
+            )
 
         owner = getattr(conversation, "user_id", None)
         if getattr(conversation, "project_id", None) is not None:

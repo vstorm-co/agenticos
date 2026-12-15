@@ -1204,7 +1204,9 @@ class AgentSession:
             await refuse(exc.message)
             return
         if any(ref.kind != "member" for ref in refs):
-            await refuse("Agents answer in rooms in a later release; name a person instead")
+            # The console sends a question to an agent as a turn; this frame carries
+            # people's words only, and an agent named in one would go unanswered.
+            await refuse("A message naming an agent is a question to it; ask it again")
             return
         people_refs = [ref.model_copy(update={"share": None}) for ref in refs]
         try:
@@ -1228,6 +1230,22 @@ class AgentSession:
             await self._tell_mentioned(
                 room_id, posted.id, posted.content, people_refs, in_turn=False
             )
+
+    async def _turn_in_room(self, data: dict[str, Any]) -> bool:
+        """Whether this turn is asked in a room: the conversation it names, or the socket's own.
+
+        `conversation_id: null` starts a chat, which is nobody's room. An id that is
+        not one is left to the write, which refuses it in its own words.
+        """
+        raw = data.get("conversation_id", self.current_conversation_id)
+        if raw is None:
+            return False
+        try:
+            conversation_id = UUID(str(raw))
+        except ValueError:
+            return False
+        async with get_db_context() as db:
+            return await RoomService(db).is_room(self.organization_id, conversation_id)
 
     async def _refuse_without_an_agent(self, ctx: AuthContext | None) -> None:
         """Refuse a frame naming no agent, in words fitting what the person may do.
@@ -1288,6 +1306,12 @@ class AgentSession:
         if not user_message and not file_ids:
             await self._emit("error", {"message": "Empty message"})
             return
+        # In a room only an agent named with `@` answers (#3902). The test panel
+        # and the setup reply belong to a person's own chat, so neither runs here.
+        in_room = await self._turn_in_room(data)
+        if in_room and requested_testing(data).test:
+            await self._emit("error", {"message": "Test an agent in its own chat"})
+            return
         # Refused before the user turn is persisted: a message nothing will
         # answer does not belong in the transcript.
         try:
@@ -1300,7 +1324,11 @@ class AgentSession:
         setup_agent = None
         # Whether the setup reply may offer the person the connection choices.
         setup_connects = False
-        if data.get("allow_setup_reply") is True and not requested_testing(data).test:
+        if (
+            data.get("allow_setup_reply") is True
+            and not requested_testing(data).test
+            and not in_room
+        ):
             try:
                 async with get_db_context() as db:
                     ctx = await self._chat_context(db)
@@ -1343,6 +1371,11 @@ class AgentSession:
             mention_note: str | None = None
             also_named: list[Participant] = []
             participant_agent_ids: list[UUID] = []
+            if in_room and not named_ids:
+                raise BadRequestError(
+                    message="Name an agent with @ to ask it in a room",
+                    details={"mentions": "participant"},
+                )
             if named_ids and (setup_agent is not None or requested_testing(data).test):
                 raise BadRequestError(
                     message="Other agents can be brought into a chat, not into a test run",

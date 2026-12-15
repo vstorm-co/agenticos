@@ -139,6 +139,7 @@ from app.services.chat_timeline import TurnTimeline
 from app.services.conversation_mentions import MentionDelivery
 from app.services.mentions import ResolvedMentions
 from app.services.message_history import build_message_history
+from app.services.room import RoomService
 from app.services.run_stream import RunFrames
 from app.services.usage_report import UsageReport
 
@@ -183,6 +184,18 @@ def one_agent_per_chat(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
         "app.services.agent_session.ChatParticipantService", MagicMock(return_value=service)
     )
     return service
+
+
+@pytest.fixture(autouse=True)
+def not_in_a_room(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> AsyncMock:
+    """These tests are about a person's own chat; a turn asked in a room is tested apart.
+
+    `TestTellingARoomFromAChat` is the one class that reads the real lookup.
+    """
+    in_room = AsyncMock(return_value=False)
+    if request.cls is not TestTellingARoomFromAChat:
+        monkeypatch.setattr(AgentSession, "_turn_in_room", in_room)
+    return in_room
 
 
 def _session() -> AgentSession:
@@ -5483,3 +5496,121 @@ async def test_explicit_model_bypasses_setup_only_for_trusted_starter(
     else:
         run.assert_not_awaited()
         assert "model_setup_required" in _frame_types(session)
+
+
+class TestAskingAnAgentInARoom:
+    """A member names an agent with `@` in a room, and that agent answers (#3902)."""
+
+    async def test_the_agent_named_answers_whatever_the_picker_holds(
+        self, not_in_a_room: AsyncMock
+    ) -> None:
+        not_in_a_room.return_value = True
+        session = _session()
+        finance = uuid4()
+        run = AsyncMock(return_value=_finished_turn())
+        frame = _message(
+            "what does Q4 look like?",
+            conversation_id=_CONVERSATION,
+            mentions=[{"kind": "participant", "id": str(finance)}],
+        )
+
+        with _chat(run) as chat:
+            await session.process_message(frame)
+
+        run.assert_awaited_once()
+        assert run.await_args.kwargs["agent_id"] == finance
+        chat.prompt.assert_awaited_once()
+        assert not_in_a_room.await_args.args == (frame,)
+
+    async def test_a_turn_naming_no_agent_is_refused_before_it_is_written(
+        self, not_in_a_room: AsyncMock
+    ) -> None:
+        not_in_a_room.return_value = True
+        session = _session()
+        run = AsyncMock(return_value=_finished_turn())
+
+        with _chat(run) as chat:
+            await session.process_message(_message("anyone?", conversation_id=_CONVERSATION))
+
+        chat.prompt.assert_not_awaited()
+        run.assert_not_awaited()
+        assert _sent_events(session)[-1] == (
+            "error",
+            {"message": "Name an agent with @ to ask it in a room"},
+        )
+
+    async def test_the_test_panel_does_not_run_in_a_room(self, not_in_a_room: AsyncMock) -> None:
+        not_in_a_room.return_value = True
+        session = _session()
+        run = AsyncMock(return_value=_finished_turn())
+        frame = _message(
+            "try it",
+            conversation_id=_CONVERSATION,
+            test=True,
+            mentions=[{"kind": "participant", "id": str(uuid4())}],
+        )
+
+        with _chat(run) as chat:
+            await session.process_message(frame)
+
+        chat.prompt.assert_not_awaited()
+        run.assert_not_awaited()
+        assert "error" in _frame_types(session)
+
+    async def test_a_room_offers_no_setup_reply(self, not_in_a_room: AsyncMock) -> None:
+        not_in_a_room.return_value = True
+        session = _session()
+        finance = uuid4()
+        run = AsyncMock(return_value=_finished_turn())
+        frame = _message(
+            "hello",
+            conversation_id=_CONVERSATION,
+            allow_setup_reply=True,
+            mentions=[{"kind": "participant", "id": str(finance)}],
+        )
+
+        with (
+            _chat(run),
+            patch("app.services.agent_session.ShippedAgentService") as shipped,
+        ):
+            await session.process_message(frame)
+
+        shipped.assert_not_called()
+        assert run.await_args.kwargs["agent_id"] == finance
+
+
+class TestTellingARoomFromAChat:
+    """Which conversation a turn is asked in, read before anything is written."""
+
+    @pytest.mark.parametrize(
+        ("frame", "current", "asked"),
+        [
+            ({"conversation_id": _CONVERSATION}, None, _CONVERSATION),
+            ({}, _CONVERSATION, _CONVERSATION),
+            # New chat: nothing is a room yet.
+            ({"conversation_id": None}, _CONVERSATION, None),
+            ({}, None, None),
+            # Not an id: the write refuses it, in its own words.
+            ({"conversation_id": "nope"}, None, None),
+        ],
+    )
+    async def test_the_conversation_named_or_the_sockets_own(
+        self, frame: dict[str, Any], current: str | None, asked: str | None
+    ) -> None:
+        session = _session()
+        session.current_conversation_id = current
+        is_room = AsyncMock(return_value=True)
+
+        with (
+            patch("app.services.agent_session.get_db_context") as db_context,
+            patch.object(RoomService, "is_room", new=is_room),
+        ):
+            db_context.return_value.__aenter__ = AsyncMock(return_value=MagicMock())
+            db_context.return_value.__aexit__ = AsyncMock(return_value=False)
+            in_room = await session._turn_in_room(frame)
+
+        assert in_room is (asked is not None)
+        if asked is None:
+            is_room.assert_not_awaited()
+        else:
+            assert is_room.await_args.args == (session.organization_id, UUID(asked))

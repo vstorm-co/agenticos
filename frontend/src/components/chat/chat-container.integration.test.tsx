@@ -2369,6 +2369,48 @@ describe("the chat container - a conversation shared with the reader", () => {
     expect(sentFrames.some((frame) => frame.type === undefined && "agent_id" in frame)).toBe(false);
   });
 
+  it("asks an agent named with @ in a room, the picker's own among them", async () => {
+    const user = userEvent.setup();
+    openShared({ user_id: null, kind: "room", is_archived: false });
+    const read = get.getMockImplementation()!;
+    get.mockImplementation((url: string) =>
+      url === "/agents"
+        ? Promise.resolve({
+            items: [
+              { id: "a-1", name: "AgenticOS", slug: "agenticos", status: "published" },
+              { id: "a-2", name: "Writer", slug: "writer", status: "published" },
+            ],
+            total: 2,
+          })
+        : read(url),
+    );
+    // Nobody answers a room by default, so the picked agent is offered too.
+    useAgentSelectionStore.setState({ selectedAgentId: "a-1" });
+    mount();
+
+    const editor = await screen.findByRole("textbox", undefined, SETTLE);
+    await waitFor(() => expect(editor).not.toHaveAttribute("aria-disabled", "true"), SETTLE);
+    await user.type(editor, "@");
+    expect(await screen.findByRole("option", { name: /Writer/ })).toBeVisible();
+    await user.click(screen.getByRole("option", { name: /AgenticOS/ }));
+    await user.type(editor, " what shipped?{Enter}");
+
+    await waitFor(() =>
+      expect(socket.send).toHaveBeenCalledWith(
+        expect.objectContaining({
+          agent_id: "a-1",
+          conversation_id: "c-theirs",
+          message: expect.stringContaining("what shipped?"),
+        }),
+      ),
+    );
+    expect(
+      socket.send.mock.calls.some(
+        ([frame]) => (frame as Record<string, unknown>).type === "room_message",
+      ),
+    ).toBe(false);
+  });
+
   it("asks for the first message in an empty room, not for a question to an agent", async () => {
     openShared({ user_id: null, kind: "room", is_archived: false });
     useConversationStore.getState().setCurrentMessages([]);

@@ -1,5 +1,5 @@
 ---
-source_sha: "5df8697c9371"
+source_sha: "c76bdc23971e"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1355,7 +1355,9 @@ Ein Raum ist ein Gespräch, das Personen über ihre Mitgliedschaft teilen. **Rä
 
 Einen Raum lesen nur die Personen darin, unabhängig von ihrer Rolle; ein Administrator, der nicht in einem privaten Raum ist, sieht ihn also nicht. Verlässt der Eigentümer den Raum, wird die Person Eigentümer, die nach ihm als Erste beigetreten ist; verlässt ihn die letzte Person, wird er archiviert. Wer die Organisation verlässt, verlässt auch ihre Räume.
 
-Die Personen in einem Raum schreiben sich darin gegenseitig. Eine Nachricht erreicht alle Mitglieder sofort, und kein Agent antwortet darauf; Agenten kommen in einem späteren Release in Räume, deshalb wird das Nennen eines Agenten mit `@` abgelehnt. Wer ein Mitglied mit `@` nennt, benachrichtigt es über [die Glocke](#the-bell). Eine genannte Person außerhalb des Raums wird nur genannt: Sie wird nicht benachrichtigt, und der Raum wird nicht mit ihr geteilt.
+Die Personen in einem Raum schreiben sich darin gegenseitig. Eine Nachricht erreicht alle Mitglieder sofort, und ein Agent antwortet nur, wenn jemand ihn nennt. Wer ein Mitglied mit `@` nennt, benachrichtigt es über [die Glocke](#the-bell). Eine genannte Person außerhalb des Raums wird nur genannt: Sie wird nicht benachrichtigt, und der Raum wird nicht mit ihr geteilt.
+
+Wer einen Agenten mit `@` nennt, stellt ihm eine Frage. Sie können jeden Agenten nennen, den Sie verwenden dürfen, und alle im Raum lesen seine Antwort, während sie entsteht. Der Agent läuft als Sie und zählt zu Ihren Budgets. Er merkt sich den Raum statt Ihrer Person: Ihr eigenes Gedächtnis, Ihre persönlichen Konten und Ihr angemeldeter Browser werden nicht verwendet. Alles, was er auf der Plattform ändern würde, wartet auf Ihre Freigabe, und sein Workspace besteht nur für diese eine Antwort.
 
 Die Zeile eines Raums in der Liste zählt die Nachrichten, die Sie seit dem letzten Öffnen nicht gelesen haben, mit einem `@`, wenn eine davon Sie nennt; das Öffnen des Raums liest sie. Eine Nachricht im Raum ist nur Text, ohne Anhänge.
 

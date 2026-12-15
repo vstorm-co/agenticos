@@ -128,11 +128,9 @@ async def test_a_room_is_missing_to_another_organization_whoever_asks(db: AsyncS
         )
 
 
-@pytest.mark.parametrize("turn", [False, True])
-async def test_nobody_writes_a_room_through_the_conversation_routes(
-    db: AsyncSession, turn: bool
-) -> None:
-    """Its owner included: messages are `room_message` frames, management is `/rooms`."""
+async def test_nobody_manages_a_room_through_the_conversation_routes(db: AsyncSession) -> None:
+    """Its owner included: management is `/rooms`. A member's turn is the one write
+    a room's members share, in `test_room_turns`."""
     org = await _org(db)
     room = await _room(db, org, title="Launch", visibility="private")
     service = ConversationService(db)
@@ -144,7 +142,6 @@ async def test_nobody_writes_a_room_through_the_conversation_routes(
                 organization_id=org.organization.id,
                 user_id=person.id,
                 for_write=True,
-                turn=turn,
                 ctx=org.ctx(person),
             )
 

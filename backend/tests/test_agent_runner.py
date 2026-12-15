@@ -1061,6 +1061,69 @@ class TestPrepare:
         assert opened.await_args.kwargs["scope_override"] == "run"
         assert spec.capabilities[0].config["session_scope"] == scope
 
+    @pytest.mark.security
+    @pytest.mark.anyio
+    async def test_a_room_run_remembers_the_room_offers_nothing_personal_and_works_alone(
+        self,
+    ) -> None:
+        """Everybody in a room reads the answer (#3902), so the run is the room's.
+
+        It remembers the room rather than the person who asked, treats its input
+        as quoting other people - nothing of the asker's own is offered, and every
+        platform write waits for them - and works in a workspace of its own run,
+        since a room keeps no workspace for its members to share.
+        """
+        ctx = _ctx()
+        service = AgentRunnerService(_db())
+        agent = MagicMock(
+            id=uuid.uuid4(), current_version_id=uuid.uuid4(), system_key=None, kind="agent"
+        )
+        spec = AgentSpec(
+            name="Support",
+            capabilities=[
+                CapabilityBindingSpec(
+                    id="sandbox", config={"backend": "state", "session_scope": "conversation"}
+                )
+            ],
+        )
+        room_id = uuid.uuid4()
+        room = MagicMock(
+            id=room_id, kind="room", organization_id=ctx.organization_id, project_id=None
+        )
+        with (
+            patch.object(
+                service.registry,
+                "get_runnable_spec",
+                new=AsyncMock(return_value=(agent, spec, agent.current_version_id)),
+            ),
+            patch.object(
+                service.models, "resolve", new=AsyncMock(return_value=_resolved_model("gpt-4.1"))
+            ),
+            patch.object(service.skills, "resolve_for_agent", new=AsyncMock(return_value=[])),
+            patch(
+                "app.services.agent_runner.agent_run_repo.create_run",
+                new=AsyncMock(return_value=MagicMock(id=uuid.uuid4())),
+            ),
+            patch(
+                "app.services.agent_runner.conversation_repo.get_conversation_by_id",
+                new=AsyncMock(return_value=room),
+            ),
+            patch(
+                "app.services.agent_runner.build_toolsets_for_agent",
+                new=AsyncMock(return_value=ResolvedMcpToolsets([], [])),
+            ) as toolsets,
+            patch("app.services.agent_runner.build_agent") as built,
+            patch.object(service.workspaces, "open", new=AsyncMock(return_value=None)) as opened,
+        ):
+            await service.prepare(ctx, agent.id, surface=RunSurface.WEB, conversation_id=room_id)
+
+        assert opened.await_args.kwargs["scope_override"] == "run"
+        assert toolsets.await_args.kwargs["quotes_others"] is True
+        audience = built.call_args.kwargs["audience"]
+        assert audience.room_key == f"room:web:{room_id}"
+        assert not audience.private
+        assert audience.shared_transcript
+
     @pytest.mark.anyio
     @pytest.mark.security
     @pytest.mark.parametrize(

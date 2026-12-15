@@ -1449,7 +1449,7 @@ function ChatUIContent({
   // Teammates, whom a message can be for (#3746); a Builder test is nobody's to read.
   const peopleMentions = usePeopleMentions(conversationId, !testingDraft);
   // Other agents `@` can bring into the chat: each answers as itself when named.
-  const participants = useChatParticipants(!agentFixed && !testingDraft);
+  const participants = useChatParticipants(!agentFixed && !testingDraft, inRoom);
   // What the composer is handed from outside it: the caller's files, or a
   // comment pointed at the browser's page. The newer wins, and a caller's new
   // files replace a comment the way a comment replaces them.
@@ -2260,12 +2260,12 @@ function ChatUIContent({
                                 onTyping={onTyping}
                                 onDraftChange={setDrafting}
                                 offline={!isConnected}
-                                // A room names its people, and only them: no agent,
-                                // project or share is reached from it yet (#3902).
+                                // A room names its people and its agents: no project
+                                // and no share is reached from it (#3902).
                                 projects={inRoom ? undefined : projectMentions.items}
                                 onPickProject={projectMentions.pick}
                                 people={peopleMentions.items}
-                                participants={inRoom ? undefined : participants}
+                                participants={participants}
                                 confirmMentions={inRoom ? undefined : peopleMentions.confirm}
                                 mic={mic}
                                 onListeningChange={onListeningChange}

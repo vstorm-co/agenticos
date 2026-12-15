@@ -1246,7 +1246,9 @@ A room is a conversation people share by membership. **Rooms** sits in the chat 
 
 Only the people in a room read it, whatever their role, so an administrator who is not in a private room does not see it. When the owner leaves, the person who joined first after them becomes the owner; when the last person leaves, the room is archived. A person who leaves the organization leaves its rooms with it.
 
-The people in a room write to each other in it. A message goes to every member at once and no agent answers it; agents join rooms in a later release, so naming one with `@` is refused. Naming a member with `@` tells them in [the bell](#the-bell). Somebody named who is not in the room is only named: they are not told and the room is not shared with them.
+The people in a room write to each other in it. A message goes to every member at once, and no agent answers it unless one is named. Naming a member with `@` tells them in [the bell](#the-bell). Somebody named who is not in the room is only named: they are not told and the room is not shared with them.
+
+Naming an agent with `@` asks it a question. You can name any agent you can use, and everybody in the room reads its answer as it is written. The agent runs as you and counts toward your budgets. It remembers the room rather than you: your own memory, personal accounts and signed-in browser are not used. Anything it would change on the platform waits for you to approve it, and its workspace lasts for that one answer.
 
 A room's row in the list counts the messages you have not read since you last opened it, with an `@` when one of them names you; opening the room reads them. A room's message is text only, with no attachments.
 

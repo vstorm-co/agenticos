@@ -330,6 +330,7 @@ from app.core.exceptions import (
     RunExecutionError,
     RunFailedError,
 )
+from app.core.memory_keys import room_owner_key
 from app.core.permissions import AuthContext, Perm, Scope
 from app.core.redaction import scrubbed
 from app.core.secret_kinds import ApiKeySecret, StorableSecret
@@ -350,7 +351,7 @@ from app.db.models.agent_run import (
     winning_partial_reason,
 )
 from app.db.models.chat_file import ChatFile
-from app.db.models.conversation import Message, ToolCall
+from app.db.models.conversation import Conversation, Message, ToolCall
 from app.db.models.credential import ModelProfile
 from app.db.models.intercepted_tool_call import InterceptedToolCall
 from app.db.models.knowledge_base import KnowledgeBase
@@ -4294,6 +4295,15 @@ async def platform_name(db: AsyncSession) -> str:
     return await DeploymentSettingsService(db).app_name_or(PRODUCT_NAME)
 
 
+def _is_room(conversation: Conversation | None, ctx: AuthContext) -> bool:
+    """Whether `conversation` is one of the caller's organization's rooms (#3902)."""
+    return (
+        conversation is not None
+        and conversation.organization_id == ctx.organization_id
+        and getattr(conversation, "kind", "chat") == "room"
+    )
+
+
 class AgentRunnerService:
     """Prepare, execute and account for agent runs."""
 
@@ -5148,6 +5158,16 @@ class AgentRunnerService:
         # surface - here, so a resumed run and every fresh surface are held to it.
         if surface != RunSurface.EVAL:
             refuse_system_agent(agent, action=f"a {surface.value} run")
+        # Everybody in a room reads the answer (#3902), so the run is the room's: it
+        # remembers the room rather than the person who asked, its input quotes
+        # other people - nothing of the asker's own is offered, and every platform
+        # write waits for them - and it works in a workspace of its own run, since a
+        # room keeps none for its members to share. Read on a resume too, from the
+        # conversation, so a parked run comes back as it was admitted.
+        in_room = await self._in_room(ctx, conversation_id)
+        if in_room:
+            memory_room_key = room_owner_key("web", str(conversation_id))
+            quotes_others = True
         system = agent.kind != AgentKind.AGENT.value
         if system:
             spec = for_the_platform(spec)
@@ -6074,7 +6094,7 @@ class AgentRunnerService:
             # and must never share the agent's or caller's persistent files.
             scope_override=(
                 "run"
-                if isolation is not None
+                if isolation is not None or in_room
                 else "conversation"
                 if runs_as_agent
                 else "project"
@@ -7977,12 +7997,14 @@ class AgentRunnerService:
         return scope == "conversation" and await self._shared_for_editing(ctx, conversation_id)
 
     async def _read_by_others(self, ctx: AuthContext, conversation_id: UUID | None) -> bool:
-        """Whether people besides the person read the conversation: a chat in a
-        project, or one shared at all - a public link or a view share shows the
+        """Whether people besides the person read the conversation: a room, a chat
+        in a project, or one shared at all - a public link or a view share shows the
         next turns as surely as an edit share does."""
         if conversation_id is None:
             return False
         conversation = await conversation_repo.get_conversation_by_id(self.db, conversation_id)
+        if _is_room(conversation, ctx):
+            return True
         in_project = (
             conversation is not None
             and conversation.organization_id == ctx.organization_id
@@ -7991,6 +8013,13 @@ class AgentRunnerService:
         return in_project or await conversation_share_repo.has_reader_share(
             self.db, conversation_id, organization_id=ctx.organization_id
         )
+
+    async def _in_room(self, ctx: AuthContext, conversation_id: UUID | None) -> bool:
+        """Whether the run is asked in one of this organization's rooms (#3902)."""
+        if conversation_id is None:
+            return False
+        conversation = await conversation_repo.get_conversation_by_id(self.db, conversation_id)
+        return _is_room(conversation, ctx)
 
     async def _shared_for_editing(self, ctx: AuthContext, conversation_id: UUID | None) -> bool:
         """Whether somebody the conversation is shared with may write in it."""

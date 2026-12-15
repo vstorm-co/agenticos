@@ -341,6 +341,19 @@ class RoomService:
         else:
             await room_repo.update(self.db, room, values={"is_archived": True})
 
+    async def is_room(self, organization_id: UUID, conversation_id: UUID) -> bool:
+        """Whether this organization's conversation is a room.
+
+        Asked before a turn is written, because in a room only an agent named with
+        `@` answers. Who may add the turn is the write's own question.
+        """
+        conversation = await conversation_repo.get_conversation_by_id(self.db, conversation_id)
+        return (
+            conversation is not None
+            and conversation.organization_id == organization_id
+            and conversation.kind == "room"
+        )
+
     async def _room(self, ctx: AuthContext, room_id: UUID) -> Conversation:
         room = await room_repo.get(self.db, organization_id=ctx.organization_id, room_id=room_id)
         if room is None:

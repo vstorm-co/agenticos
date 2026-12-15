@@ -176,6 +176,14 @@ interface UseChatOptions {
   onRoomMessageHeard?: (conversationId: string) => void;
 }
 
+/**
+ * In a room, a message naming an agent with `@` is a question to it, asked as a
+ * turn; anything else is a person's words for the room's members (#3902).
+ */
+function namedAgent(mentions: Mentionable[] | undefined): string | undefined {
+  return mentions?.find((mention) => mention.kind === "participant")?.id;
+}
+
 /** What the test panel runs: the unpublished draft, or an environment (null is the default). */
 export interface ChatTesting {
   draft: boolean;
@@ -1196,6 +1204,8 @@ export function useChat(options: UseChatOptions = {}) {
           setCurrentMessageId(null);
           setIsProcessing(false);
           setCompacting(null);
+          // The answer is in the open room, read as it was written.
+          if (inRoomRef.current) onRoomMessageHeardRef.current?.(conversation_id);
           onTurnInterrupted?.();
           break;
         }
@@ -2070,6 +2080,12 @@ export function useChat(options: UseChatOptions = {}) {
             stopped?: boolean;
             usage?: TurnUsage | null;
           };
+          if (
+            inRoomRef.current &&
+            conversation_id &&
+            conversation_id === conversationApi.getState().currentConversationId
+          )
+            onRoomMessageHeardRef.current?.(conversation_id);
           const pending = stoppingRef.current;
           if (pending?.kind === "socket" && pending.answerRequestId === null) {
             // The socket serializes its own turns. A frame from a different
@@ -2409,7 +2425,8 @@ export function useChat(options: UseChatOptions = {}) {
       agentOverride?: string | null,
       retryOf?: string,
     ): string => {
-      if (inRoomRef.current) return sendInRoom(content, mentions);
+      const roomAgent = inRoomRef.current ? namedAgent(mentions) : undefined;
+      if (inRoomRef.current && roomAgent === undefined) return sendInRoom(content, mentions);
       retryingRef.current = retryOf !== undefined;
       stoppedMessageIdRef.current = null;
       resumedRunIdRef.current = undefined;
@@ -2503,17 +2520,20 @@ export function useChat(options: UseChatOptions = {}) {
         payload.mentions = mentions.map((mention) => ({
           kind: mention.kind,
           id: mention.id,
-          ...(mention.share ? { share: mention.share } : {}),
+          // A room is reached by joining it: naming somebody there never shares it.
+          ...(mention.share && !inRoomRef.current ? { share: mention.share } : {}),
         }));
       }
       // A model profile from the vault - the agent runs on it for this turn
       // instead of the model its spec names, and the run records which.
-      if (modelProfileRef.current) payload.model_profile_id = modelProfileRef.current;
+      // Neither control is on screen in a room, so neither is sent from one.
+      if (modelProfileRef.current && !inRoomRef.current)
+        payload.model_profile_id = modelProfileRef.current;
       // How much this session wants to be asked before a gated tool runs. Sent
       // only when it is not the default, so a client that never touched the
       // control sends nothing and the server follows the agent - and refused
       // rather than downgraded if this caller may not waive (#925).
-      if (approvalModeRef.current !== "follow_agent") {
+      if (approvalModeRef.current !== "follow_agent" && !inRoomRef.current) {
         payload.approval_mode = approvalModeRef.current;
       }
       // "Work on: This computer" (#2305): the folder and mode, read at send
@@ -2578,7 +2598,8 @@ export function useChat(options: UseChatOptions = {}) {
       // trusted setup-only starter. Computer access continuations stay with the
       // agent that requested access; the server checks execution or setup access.
       const agentId =
-        agentOverride === undefined ? selectionApi.getState().selectedAgentId : agentOverride;
+        roomAgent ??
+        (agentOverride === undefined ? selectionApi.getState().selectedAgentId : agentOverride);
       if (agentId) payload.agent_id = agentId;
       turnAgentIdRef.current = agentId;
       pendingFileRootRef.current =
@@ -2623,6 +2644,11 @@ export function useChat(options: UseChatOptions = {}) {
         (retryingRef.current || messageQueueRef.current.some((entry) => entry.retryOf === retryOf))
       )
         return;
+      // People talking in a room do not wait for an agent answering there.
+      if (inRoomRef.current && namedAgent(mentions) === undefined && isConnected) {
+        sendInRoom(content, mentions);
+        return;
+      }
       const paused = messageQueueRef.current.some((message) => message.paused);
       // While the agent works a message waits for its answer, as in any chat;
       // "Send now" on the queued message is how it joins the running task
@@ -2659,7 +2685,7 @@ export function useChat(options: UseChatOptions = {}) {
       }
       setSentTurnId(doSend(content, fileIds, files, mentions, undefined, retryOf));
     },
-    [isConnected, doSend, setQueue, selectionApi],
+    [isConnected, doSend, sendInRoom, setQueue, selectionApi],
   );
 
   /**
@@ -4358,8 +4384,9 @@ export function useChat(options: UseChatOptions = {}) {
         next.agentId,
         next.retryOf,
       );
-      // A room's message is tracked by its own pending entry, not as a turn.
-      if (!inRoomRef.current) unconfirmedRef.current = { message: next, bubbleId };
+      // A room's message is tracked by its own pending entry; a question to an agent is a turn.
+      if (!inRoomRef.current || namedAgent(next.mentions) !== undefined)
+        unconfirmedRef.current = { message: next, bubbleId };
     }, 100);
     queuedSendTimer.current = timer;
     return () => {

@@ -172,9 +172,9 @@ async def test_the_people_named_are_kept_and_told_but_the_chat_is_never_shared()
     assert told == {"in_turn": False}
 
 
-async def test_an_agent_named_in_a_room_is_refused_and_nothing_is_written() -> None:
-    """Agents answer in rooms in a later stage; until then naming one would be a
-    message that silently goes unanswered."""
+async def test_a_room_message_naming_an_agent_is_refused_and_nothing_is_written() -> None:
+    """A message naming an agent is a question to it, sent as a turn; as a room
+    message it would silently go unanswered."""
     session = _session()
     room = _Room(session)
 
@@ -184,6 +184,7 @@ async def test_an_agent_named_in_a_room_is_refused_and_nothing_is_written() -> N
     room.announced.assert_not_awaited()
     ((kind, data),) = [event for event in _sent_events(session) if event[0] == "error"]
     assert data["client_message_id"] == "tab-1"
+    assert data["message"] == "A message naming an agent is a question to it; ask it again"
 
 
 @pytest.mark.parametrize(

@@ -9127,6 +9127,71 @@ describe("useChat - people writing in a room (#3902)", () => {
     expect(useChatStore.getState().messages).toEqual([]);
   });
 
+  it("asks an agent named with @ as a turn, with nothing the room cannot see", () => {
+    const { result } = room();
+    act(() => {
+      result.current.setModelProfile("profile-1");
+      result.current.setApprovalMode("ask_all");
+    });
+
+    act(() =>
+      result.current.sendMessage("What did we ship?", undefined, undefined, [
+        { kind: "participant", id: "agent-finance", name: "Finance" },
+        { kind: "member", id: "u-2", name: "Anna", share: "view" },
+      ]),
+    );
+
+    expect(roomFrames()).toEqual([]);
+    const turn = sent.mock.calls
+      .map(([sentFrame]) => sentFrame as Record<string, unknown>)
+      .find((sentFrame) => sentFrame.message === "What did we ship?")!;
+    expect(turn.type).toBeUndefined();
+    expect(turn.agent_id).toBe("agent-finance");
+    expect(turn.conversation_id).toBe("r-1");
+    // Who to ask and who is named; a room is reached by joining, never shared.
+    expect(turn.mentions).toEqual([
+      { kind: "participant", id: "agent-finance" },
+      { kind: "member", id: "u-2" },
+    ]);
+    // The model and approval controls are not on screen in a room.
+    expect(turn).not.toHaveProperty("model_profile_id");
+    expect(turn).not.toHaveProperty("approval_mode");
+    expect(result.current.isProcessing).toBe(true);
+  });
+
+  it("sends a person's message at once while an agent answers in the room", () => {
+    const { result } = room();
+    receive("turn_attached", { conversation_id: "r-1" });
+    expect(result.current.isProcessing).toBe(true);
+
+    act(() => result.current.sendMessage("Meanwhile: lunch?"));
+
+    expect(roomFrames()).toEqual([
+      expect.objectContaining({ type: "room_message", message: "Meanwhile: lunch?" }),
+    ]);
+    expect(result.current.queuedMessages).toEqual([]);
+  });
+
+  it("reads the room once an agent's answer lands, followed or its own", () => {
+    const onRoomMessageHeard = vi.fn();
+    renderHook(() => useChat({ conversationId: "r-1", inRoom: true, onRoomMessageHeard }), {
+      wrapper,
+    });
+
+    receive("turn_attached", { conversation_id: "r-1" });
+    receive("turn_followed_to_end", { conversation_id: "r-1", run_id: "run-1" });
+    expect(onRoomMessageHeard).toHaveBeenLastCalledWith("r-1");
+
+    onRoomMessageHeard.mockClear();
+    receive("complete", { conversation_id: "r-1", run_id: "run-2" });
+    expect(onRoomMessageHeard).toHaveBeenCalledWith("r-1");
+
+    // Not for a room this tab has left.
+    onRoomMessageHeard.mockClear();
+    receive("complete", { conversation_id: "r-other", run_id: "run-3" });
+    expect(onRoomMessageHeard).not.toHaveBeenCalled();
+  });
+
   it("holds a message written offline and sends it to the room once back", async () => {
     vi.useFakeTimers();
     try {
