@@ -640,12 +640,9 @@ def _trigger_tokens(strategy: AbstractCapability[Any]) -> tuple[int, int] | None
 def _model_name(request_context: ModelRequestContext) -> str:
     """What to price the summary against.
 
-    The model this request is going to, which is the one the strategy inherits
-    when nothing named another. A `FallbackModel` answers with its composite
-    `fallback:...` id, which `genai-prices` cannot resolve - so the entry is
-    booked unpriced and the run is marked `cost_is_partial`, which is the honest
-    outcome rather than a number attributed to whichever entry happened to be
-    first.
+    The model this step starts on, which is the one the strategy inherits when
+    nothing named another. With fallback profiles that is the primary: compaction
+    runs once per step, before a fallback could take the request.
 
     `model_name` is abstract on `AbstractModel`, so it is always there - but at
     least one implementation answers `''` for a response that never carried one,
