@@ -1,6 +1,6 @@
 "use client";
 
-import { Shrink, TriangleAlert } from "lucide-react";
+import { LoaderCircle, TriangleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import type { Compaction } from "@/types";
@@ -60,14 +60,26 @@ export function CompactionNotice({ compacting, impossible = null }: CompactionNo
 
   return (
     <div
-      className="text-muted-foreground mb-2 flex items-center gap-2 px-1 text-xs"
+      className="bg-card text-card-foreground border-border mb-2 flex items-center gap-3 rounded-2xl border px-4 py-3"
       role="status"
       aria-live="polite"
+      aria-atomic="true"
     >
-      <Shrink className="h-3 w-3 animate-pulse" aria-hidden />
-      {compacting.messages_before === null
-        ? t("compacting")
-        : t("compactingCount", { count: compacting.messages_before })}
+      <LoaderCircle
+        className="text-muted-foreground size-5 shrink-0 motion-safe:animate-spin"
+        aria-hidden
+      />
+      <div className="min-w-0 flex-1 text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <span className="font-medium">{t("compacting")}</span>
+          {compacting.messages_before !== null && (
+            <span className="text-muted-foreground text-xs tabular-nums">
+              {t("compactingCount", { count: compacting.messages_before })}
+            </span>
+          )}
+        </div>
+        <p className="text-muted-foreground mt-0.5 text-xs">{t("compactingReason")}</p>
+      </div>
     </div>
   );
 }

@@ -1488,9 +1488,10 @@
       "summarizeDescription": "Resumir este chat",
       "summarizePrompt": "Por favor, faça um resumo conciso da nossa conversa até agora - principais tópicos, decisões e questões em aberto."
     },
-    "compacting": "Resumindo a conversa até agora, para mantê-la dentro do limite do modelo…",
+    "compactingReason": "A conversa está chegando ao limite de contexto do modelo.",
+    "compacting": "Resumindo mensagens anteriores…",
     "sandboxPreparing": "Preparando o sandbox. A primeira execução após uma atualização o constrói, o que pode levar alguns minutos…",
-    "compactingCount": "{count, plural, =1 {Resumindo 1 mensagem anterior…} other {Resumindo # mensagens anteriores…}}",
+    "compactingCount": "Mensagens no contexto · {count, number}",
     "compactionImpossible": "O gerenciamento de contexto está desligado: instruções e ferramentas usam {overhead, number} da janela de {window, number} tokens. Aumente a janela ou a fração na Toolbox.",
     "personalServices": {
       "intro": "Este agente trabalha nestes serviços pelas suas próprias contas. Conecte-as e depois pergunte novamente.",

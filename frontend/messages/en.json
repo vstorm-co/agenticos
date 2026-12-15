@@ -1488,9 +1488,10 @@
       "summarizeDescription": "Summarize this chat",
       "summarizePrompt": "Please give me a concise summary of our conversation so far - key topics, decisions, and any open questions."
     },
-    "compacting": "Summarising the conversation so far, to keep it inside the model's limit…",
+    "compactingReason": "The conversation is approaching the model’s context limit.",
+    "compacting": "Summarising earlier messages…",
     "sandboxPreparing": "Preparing the sandbox. The first run after an update builds it, which can take a few minutes…",
-    "compactingCount": "{count, plural, =1 {Summarising 1 earlier message…} other {Summarising # earlier messages…}}",
+    "compactingCount": "Messages in context · {count, number}",
     "compactionImpossible": "Context management is off: instructions and tools use {overhead, number} of the {window, number}-token window. Raise the window or the fraction in the Toolbox.",
     "personalServices": {
       "intro": "This agent works in these services through your own accounts. Connect them, then ask again.",

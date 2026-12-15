@@ -1478,9 +1478,10 @@
       "summarizeDescription": "Résumer ce chat",
       "summarizePrompt": "Veuillez me donner un résumé concis de notre conversation jusqu’ici - sujets clés, décisions et questions encore ouvertes."
     },
-    "compacting": "Résumé de la conversation jusqu’ici, pour la maintenir dans la limite du modèle…",
+    "compactingReason": "La conversation approche de la limite de contexte du modèle.",
+    "compacting": "Résumé des messages précédents en cours…",
     "sandboxPreparing": "Préparation de la sandbox. Le premier run après une mise à jour la construit, ce qui peut prendre quelques minutes…",
-    "compactingCount": "{count, plural, =1 {Résumé d’1 message précédent…} other {Résumé de # messages précédents…}}",
+    "compactingCount": "Messages dans le contexte · {count, number}",
     "compactionImpossible": "La gestion du contexte est désactivée : instructions et outils occupent {overhead, number} de la fenêtre de {window, number} tokens. Augmentez la fenêtre ou la fraction dans la Toolbox.",
     "personalServices": {
       "intro": "Cet agent travaille dans ces services via vos propres comptes. Connectez-les, puis redemandez.",

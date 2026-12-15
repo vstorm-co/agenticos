@@ -22,7 +22,7 @@ import logging
 import time
 from collections.abc import Awaitable, Callable, Mapping
 from typing import Any, Protocol
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import anyio
 from pydantic import BaseModel
@@ -38,6 +38,7 @@ from pydantic_ai.messages import (
 )
 
 from app.agents.browser_events import BrowserEvent
+from app.agents.compaction_events import CompactionEvent
 from app.agents.deps import AgentDeps
 from app.core.tool_identity import ToolIdentity
 from app.services import live_browse
@@ -362,10 +363,8 @@ async def with_preview_links(answer: str, run_id: UUID) -> str:
 def channel_stream(reply: AnswerSink, locale: str = DEFAULT_LOCALE) -> RunStream:
     """Drive an agent run into `reply`.
 
-    Three kinds of event matter to a chat window: a text part starting, the
-    deltas that continue it, and a tool starting - which is the beginning of a
-    silence somebody has to be told about. Tool results and the end node are
-    detail a chat should not carry.
+    Stream answer text and show live steps for tools and history summaries.
+    A summary pauses the answer between requests and may run more than once.
 
     **The part start is not optional, and reading it as optional is what made the
     reply look broken.** `PartStartEvent` carries the *first* chunk of a text
@@ -392,6 +391,23 @@ def channel_stream(reply: AnswerSink, locale: str = DEFAULT_LOCALE) -> RunStream
         run_id = deps.run_id if isinstance(deps, AgentDeps) else None
         original = deps.browser_events if isinstance(deps, AgentDeps) else None
         previews: dict[str, StepSource] = {}
+        observer = deps.on_compaction if isinstance(deps, AgentDeps) else None
+        summary_id: str | None = None
+
+        async def summary(event: CompactionEvent) -> None:
+            nonlocal summary_id
+            if observer is not None:
+                await observer(event)
+            if event.kind == "compaction_started":
+                summary_id = f"summary:{uuid4()}"
+                await reply.step(
+                    AnswerStep(summary_id, phrase("status.summarising", locale), "in_progress")
+                )
+            elif event.kind == "compaction_finished" and summary_id is not None:
+                success = event.messages_after is not None
+                title = phrase("status.summarised" if success else "status.summary_failed", locale)
+                await reply.step(AnswerStep(summary_id, title, "complete" if success else "error"))
+                summary_id = None
 
         async def preview(event: BrowserEvent) -> bool:
             # Direct browser tools, computer use and nested code-mode calls
@@ -433,6 +449,7 @@ def channel_stream(reply: AnswerSink, locale: str = DEFAULT_LOCALE) -> RunStream
 
         if isinstance(deps, AgentDeps):
             deps.browser_events = preview
+            deps.on_compaction = summary
         try:
             async with anyio.create_task_group() as followed:
                 if isinstance(reply, LiveReply):
@@ -444,6 +461,7 @@ def channel_stream(reply: AnswerSink, locale: str = DEFAULT_LOCALE) -> RunStream
         finally:
             if isinstance(deps, AgentDeps):
                 deps.browser_events = original
+                deps.on_compaction = observer
 
     async def pulse() -> None:
         if isinstance(reply, LiveReply):

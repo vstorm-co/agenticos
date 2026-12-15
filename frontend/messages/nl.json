@@ -1488,9 +1488,10 @@
       "summarizeDescription": "Deze chat samenvatten",
       "summarizePrompt": "Geef me een beknopte samenvatting van ons gesprek tot nu toe - belangrijkste onderwerpen, beslissingen en openstaande vragen."
     },
-    "compacting": "Het gesprek tot nu toe wordt samengevat, om binnen de limiet van het model te blijven…",
+    "compactingReason": "Het gesprek nadert de contextlimiet van het model.",
+    "compacting": "Eerdere berichten worden samengevat…",
     "sandboxPreparing": "De sandbox wordt voorbereid. De eerste run na een update bouwt hem, wat een paar minuten kan duren…",
-    "compactingCount": "{count, plural, =1 {1 eerder bericht samenvatten…} other {# eerdere berichten samenvatten…}}",
+    "compactingCount": "Berichten in de context · {count, number}",
     "compactionImpossible": "Contextbeheer staat uit: instructies en tools gebruiken {overhead, number} van het venster van {window, number} tokens. Vergroot het venster of de fractie in de Toolbox.",
     "personalServices": {
       "intro": "Deze agent werkt in deze services via je eigen accounts. Koppel ze en vraag het dan opnieuw.",

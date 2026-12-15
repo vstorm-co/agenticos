@@ -1808,6 +1808,13 @@ describe("useChat - the summary of its own history", () => {
     expect(result.current.compacting).toMatchObject({ messages_before: 62 });
   });
 
+  it("clears an interrupted summary even if the finish frame never arrives", () => {
+    const { result } = renderHook(() => useChat(), { wrapper });
+    receive("compaction_started", { kind: "compaction_started", messages_before: 62 });
+    receive("error", { message: "Run failed" });
+    expect(result.current.compacting).toBeNull();
+  });
+
   it("clears it when the summary finishes", () => {
     const { result } = renderHook(() => useChat(), { wrapper });
     receive("compaction_started", {
