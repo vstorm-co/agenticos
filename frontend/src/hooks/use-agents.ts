@@ -291,10 +291,25 @@ export function useAgents({
     },
   });
 
+  // Archiving and restoring an agent also archives, restores or switches off what
+  // runs for it, so those lists are read again too.
+  const refreshDependants = () =>
+    Promise.all(
+      [
+        qk.triggers.all(),
+        qk.watches.mine(),
+        qk.evalSuites.all(),
+        qk.exposures.all(),
+        qk.embeds.all(),
+        qk.housekeeping.everywhere(),
+      ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+    );
+
   const archive = useMutation({
+    mutationKey: qk.agents.archive(),
     mutationFn: (id: string) => apiClient.post<Agent>(`/agents/${id}/archive`, {}),
     onSuccess: async () => {
-      await invalidate();
+      await Promise.all([invalidate(), refreshDependants()]);
       toast.success(t("archived"));
     },
     onError: (error) => toast.error(getErrorMessage(error, tErrors)),
@@ -303,7 +318,7 @@ export function useAgents({
   const unarchive = useMutation({
     mutationFn: (id: string) => apiClient.post<Agent>(`/agents/${id}/unarchive`, {}),
     onSuccess: async (agent) => {
-      await invalidate();
+      await Promise.all([invalidate(), refreshDependants()]);
       toast.success(
         agent.status === "published"
           ? t("liveAgain", { name: agent.name })
@@ -316,16 +331,29 @@ export function useAgents({
     },
   });
 
-  const remove = useMutation({
-    mutationFn: (id: string) => apiClient.delete<void>(`/agents/${id}`),
+  const removed = {
+    mutationKey: qk.agents.remove(),
     onSuccess: async () => {
       await Promise.all([
         invalidate(),
         queryClient.invalidateQueries({ queryKey: qk.eventSources.usage() }),
+        queryClient.invalidateQueries({ queryKey: qk.housekeeping.everywhere() }),
       ]);
       toast.success(t("deleted"));
     },
-    onError: (error) => toast.error(getErrorMessage(error, tErrors)),
+    onError: (error: unknown) => toast.error(getErrorMessage(error, tErrors)),
+  };
+
+  const remove = useMutation({
+    ...removed,
+    mutationFn: (id: string) => apiClient.delete<void>(`/agents/${id}`),
+  });
+
+  // Refused by the server unless the agent is a never-published draft the caller created.
+  const removeDraft = useMutation({
+    ...removed,
+    mutationFn: (id: string) =>
+      apiClient.delete<void>(`/agents/${id}`, { params: { draft_only: "true" } }),
   });
 
   return {
@@ -348,6 +376,7 @@ export function useAgents({
     archive,
     unarchive,
     remove,
+    removeDraft,
   };
 }
 
@@ -489,6 +518,8 @@ export function useAgent(agentId: string | null) {
       await invalidateEnvironments(moved.map((caller) => caller.agent_id));
       // A publication ends the assistant's cycle: its suggestions were for the draft just frozen.
       await queryClient.invalidateQueries({ queryKey: qk.authoring.all() });
+      // The server judged the agent's housekeeping suggestions again on the version it serves.
+      await queryClient.invalidateQueries({ queryKey: qk.housekeeping.everywhere() });
       toastDone(
         moved.length > 0
           ? t("publishedVersionWithCallers", {
@@ -508,6 +539,7 @@ export function useAgent(agentId: string | null) {
       await invalidate();
       await invalidateEnvironments();
       await queryClient.invalidateQueries({ queryKey: qk.authoring.all() });
+      await queryClient.invalidateQueries({ queryKey: qk.housekeeping.everywhere() });
       // Rolling back publishes a *new* version rather than moving a pointer
       // backwards, so run history keeps telling the truth about what was live.
       toast.success(t("rolledBack", { version: version.version }));

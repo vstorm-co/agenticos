@@ -636,6 +636,9 @@ class AuthContext:
     routine_activation_id: UUID | None = None
     """A durable device activation, set only by its trigger worker before run admission."""
 
+    routine_manual: bool = False
+    """Run now on a paused trigger, set by the trigger worker: the run may go on while paused."""
+
     routine_kind: Literal["trigger", "watch"] = "trigger"
 
     principal_agent_id: UUID | None = None

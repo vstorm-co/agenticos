@@ -13,6 +13,8 @@ The claims a mocked session cannot make:
   by name.
 """
 
+from datetime import UTC, datetime
+
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -202,6 +204,9 @@ async def test_knowledge_passages_come_from_readable_collections_spread_and_reda
     readable = await world.collection(db, org)
     hidden = await world.collection(db, org, visibility="private", owner=await world.user(db))
     foreign = await world.collection(db, await world.org(db, await world.user(db)))
+    archived = await world.collection(db, org)
+    archived.archived_at = datetime.now(UTC)
+    await world.document(db, archived, DocumentStatus.DONE, "old.md", vector_id="v3")
     handbook = await world.document(
         db, readable, DocumentStatus.DONE, "handbook.md", vector_id="v1"
     )
@@ -213,13 +218,19 @@ async def test_knowledge_passages_come_from_readable_collections_spread_and_reda
         visibility="org",
         draft_spec={
             "name": "Clerk",
-            "collection_ids": [str(readable.id), str(hidden.id), str(foreign.id)],
+            "collection_ids": [
+                str(readable.id),
+                str(hidden.id),
+                str(foreign.id),
+                str(archived.id),
+            ],
         },
     )
     store = _Chunks(
         {
             "v1": ["Returns: 30 days.", "  ", f"Token {_KEY}", "Shipping: 2 days.", "Last."],
             "v2": ["Salaries."],
+            "v3": ["Retired."],
         }
     )
 

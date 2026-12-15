@@ -73,7 +73,7 @@ async def resource_check(
     grant = await service.get_org_portal_grant(
         ctx, "google" if config.provider == "google" else "microsoft"
     )
-    if grant is None or grant.id != config.connection_id or not grant.is_enabled:
+    if grant is None or grant.id != config.connection_id or not grant.usable:
         return [("connection_id", "Select the connected organization mailbox for this provider")]
     try:
         await service.get_org_portal_connection(ctx, grant.id)

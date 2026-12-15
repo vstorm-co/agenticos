@@ -156,7 +156,9 @@ class TestDeletingATrackedDocument:
         monkeypatch.setattr(
             knowledge_base_repo, "get_by_id", AsyncMock(return_value=MagicMock(vector_scope=scope))
         )
-        monkeypatch.setattr(eval_suite_repo, "list_watching", AsyncMock(return_value=[]))
+        monkeypatch.setattr(
+            eval_suite_repo, "list_reading_dependencies", AsyncMock(return_value=[])
+        )
         ingestion = MagicMock(remove_document=AsyncMock(return_value=True))
         db = _deferring_db()
 

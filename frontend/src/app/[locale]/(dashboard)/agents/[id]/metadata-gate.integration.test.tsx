@@ -91,6 +91,7 @@ vi.mock("@/hooks", async () => {
       unarchive: mutation(),
       remove: mutation(),
     }),
+    useAgentVersion: () => ({ version: undefined, isLoading: false }),
     useAgentVersions: () => ({ versions: [], total: 0, isLoading: false }),
     useDraftBase: () => ({ base: undefined }),
     useCapabilityCatalog: () => ({ capabilities: [] }),

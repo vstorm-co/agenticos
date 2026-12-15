@@ -163,6 +163,8 @@ class McpConnectionRead(TimestampSchema, BaseSchema):
     # for one of their connections per service.
     is_default: bool = False
     trust_read_only_hints: bool = False
+    # Set while the connection is archived: kept whole, used by nothing.
+    archived_at: datetime | None = None
     # The agents binding an organization connection that the reader may see
     # (#2072). Null where the listing did not ask, which is not "none".
     used_by: list[AgentUsage] | None = None
@@ -202,9 +204,41 @@ class McpConnectionRead(TimestampSchema, BaseSchema):
             ),
             is_default=connection.is_default,
             trust_read_only_hints=connection.trust_read_only_hints,
+            archived_at=connection.archived_at,
             created_at=connection.created_at,
             updated_at=connection.updated_at,
         )
+
+
+class McpConnectionRestored(McpConnectionRead):
+    """A connection just restored, with what its one check after the restore found."""
+
+    needs_reconnect: bool = Field(
+        default=False,
+        description=(
+            "The check after the restore could not reach the server with its stored "
+            "credential, so somebody connects it again before an agent can use it"
+        ),
+    )
+
+
+class McpConnectionArchiveImpact(BaseSchema):
+    """What archiving a connection reaches, read before somebody confirms."""
+
+    agents: list[AgentUsage] = Field(
+        description=(
+            "Live agents whose draft or a served version binds it, or whose environment tests "
+            "against it, that the caller may see"
+        )
+    )
+    hidden_agents: int = Field(description="Other live agents binding it, counted, not named")
+    routines: int = Field(
+        description="Active routines whose webhook this connection registered; they stop firing"
+    )
+    watches: int = Field(description="Active watches reading this connection; they pause")
+    workflows: int = Field(
+        description="Published workflows with an MCP call step on it; those steps fail"
+    )
 
 
 class McpConnectionList(BaseSchema):

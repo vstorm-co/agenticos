@@ -7,7 +7,7 @@ import {
   FAKE_KEY_LABEL,
   openBuilderTab,
   nameModelProfile,
-  openConnectionSettings,
+  fillModelEndpoint,
   pageHeading,
   pageStatus,
 } from "./helpers";
@@ -316,17 +316,13 @@ async function addStubModel(page: Page, label: string): Promise<void> {
   // The key picker only appears once a provider has more than one key stored -
   // with exactly one there is nothing to decide. The seed's is the one stored for
   // the stub; no request is authenticated, because the stub does not check.
-  // Existing profiles keep connection details folded; open them before choosing
-  // the credential and endpoint so this run exercises the intended connection.
-  await openConnectionSettings(page);
-
   const keyPicker = page.locator('[id$="-add-model-key"]:visible');
   if (await keyPicker.isVisible()) {
     await keyPicker.click();
     await page.getByRole("option", { name: new RegExp(FAKE_KEY_LABEL) }).click();
   }
 
-  await page.locator('[id$="-add-model-endpoint"]:visible').fill(MODEL_ENDPOINT);
+  await fillModelEndpoint(page, MODEL_ENDPOINT);
   await nameModelProfile(page, label);
 
   // The model last: the picker saves a model chosen from its list at once,

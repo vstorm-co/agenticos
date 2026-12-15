@@ -23,6 +23,8 @@ interface McpServerCardProps {
   description: string;
   /** Beside the name, for the one thing worth saying there - a registry server. */
   badge?: ReactNode;
+  /** Its own line under the name: a housekeeping suggestion's chip. */
+  suggestion?: ReactNode;
   /** Top right: the Builder's switch. */
   headerAction?: ReactNode;
   /** Where the server stands, as a ring round its logo: the servers page's card. */
@@ -62,6 +64,7 @@ export function McpServerCard({
   url,
   description,
   badge,
+  suggestion,
   headerAction,
   ring,
   status,
@@ -146,6 +149,7 @@ export function McpServerCard({
               </span>
               {badge}
             </div>
+            {suggestion}
             {/* Beside the logo rather than under it: a row the card no longer spends. */}
             <ResourceCardDescription className="my-0 mt-0.5 line-clamp-2 flex-none text-xs leading-5">
               {description}
@@ -159,7 +163,11 @@ export function McpServerCard({
               {status}
             </span>
           )}
-          {actions && <span className="ml-auto flex shrink-0 items-center gap-1">{actions}</span>}
+          {actions && (
+            <span className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1">
+              {actions}
+            </span>
+          )}
         </ResourceCardFooter>
       </div>
     </ResourceCard>

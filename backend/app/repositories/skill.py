@@ -124,6 +124,7 @@ async def list_visible(
     search: str | None = None,
     categories: Sequence[str] | None = None,
     only_ids: Sequence[UUID] | None = None,
+    archived: bool = False,
     sort: SkillSort = "name",
     skip: int = 0,
     limit: int = 50,
@@ -140,6 +141,7 @@ async def list_visible(
         only_ids: Narrow to these rows, on top of the visibility rules - the
             skills shared with one group, or the ones in one section of an
             arranged listing.
+        archived: The archived skills instead of the ones in use.
 
     The total is what a pager needs and a page cannot supply: "showing 50 of 50"
     and "50 of 380" are the same list until somebody counts the rest.
@@ -153,6 +155,7 @@ async def list_visible(
         search=search,
         categories=categories,
         only_ids=only_ids,
+        archived=archived,
     )
     items = await db.execute(
         select(Skill).where(*where).order_by(*_order_by(sort)).offset(skip).limit(limit)
@@ -181,6 +184,7 @@ async def list_visible_keys(
     search: str | None = None,
     categories: Sequence[str] | None = None,
     only_ids: Sequence[UUID] | None = None,
+    archived: bool = False,
     sort: SkillSort = "name",
 ) -> list[SkillKey]:
     """Every skill `list_visible` would page through, unpaged and in its order.
@@ -198,6 +202,7 @@ async def list_visible_keys(
         search=search,
         categories=categories,
         only_ids=only_ids,
+        archived=archived,
     )
     result = await db.execute(
         select(Skill.id, Skill.name, Skill.category, Skill.visibility)
@@ -217,6 +222,7 @@ def _visible_where(
     search: str | None,
     categories: Sequence[str] | None,
     only_ids: Sequence[UUID] | None,
+    archived: bool = False,
 ) -> list[ColumnElement[bool]]:
     """The listing's predicate.
 
@@ -227,7 +233,10 @@ def _visible_where(
     not at all, though in any letter case and around any stray spaces, since
     `Security` and `security ` are one shelf typed twice.
     """
-    where: list[ColumnElement[bool]] = [Skill.organization_id == organization_id]
+    where: list[ColumnElement[bool]] = [
+        Skill.organization_id == organization_id,
+        Skill.archived_at.isnot(None) if archived else Skill.archived_at.is_(None),
+    ]
     if shared_with_me:
         where.append(
             shared_with_caller(
@@ -288,6 +297,7 @@ async def list_categories(
     shared_ids: list[UUID],
     shared_with_me: bool = False,
     only_ids: Sequence[UUID] | None = None,
+    archived: bool = False,
 ) -> list[str]:
     """Every distinct category among the skills one member may see, for the listing's filter.
 
@@ -305,6 +315,7 @@ async def list_categories(
         search=None,
         categories=None,
         only_ids=only_ids,
+        archived=archived,
     )
     result = await db.execute(
         select(Skill.category)

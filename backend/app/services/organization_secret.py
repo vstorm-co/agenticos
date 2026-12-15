@@ -30,11 +30,11 @@ only to revoke it at Dropbox.
 
 import hashlib
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from secrets import compare_digest
-from typing import TYPE_CHECKING, Literal, cast
+from typing import TYPE_CHECKING, Literal, cast, get_args
 from uuid import UUID, uuid4
 
 from pydantic import SecretStr
@@ -77,18 +77,29 @@ from app.core.secret_kinds import (
 from app.core.secret_purposes import CUSTOM, LOCAL_SANDBOX_TOKEN_NAME
 from app.core.vault import VaultScope
 from app.db.locks import LockScope, hold_subject
+from app.db.models.knowledge_base import KBScope
 from app.db.models.organization_secret import OrganizationSecret
 from app.db.models.resource_grant import Visibility
 from app.repositories import (
+    agent_repo,
     credential_repo,
+    knowledge_base_repo,
+    mcp_connection_repo,
     member_repo,
     organization_secret_repo,
     resource_grant_repo,
+    secret_references_repo,
 )
+from app.repositories import workflow as workflow_repo
+from app.repositories.secret_references import SecretReferrer
 from app.schemas.resource_grant import as_visibility
-from app.schemas.secret import SecretSummary, SecretUsage
+from app.schemas.secret import SecretSummary, SecretUsage, SecretUserKind
 from app.services.access import (
+    AGENT,
+    COLLECTION,
+    MCP_CONNECTION,
     SECRET,
+    WORKFLOW,
     OwnedResource,
     accessible_ids,
     resolve_access,
@@ -161,6 +172,74 @@ class OrganizationSecretService:
                 details={"purpose": purpose, "expected_kind": entry.kind.value},
             )
 
+    async def _reachable(
+        self, ctx: AuthContext, uses: Sequence[SecretUsage]
+    ) -> set[tuple[str, UUID]]:
+        """The users of keys this caller may see by name, as `(kind, id)`.
+
+        Seeing a key is not seeing what holds it: a workflow, a knowledge base or an
+        agent is named only to someone its own access rules reach, and an
+        environment, routine or sync source only to someone who reaches the agent or
+        knowledge base it belongs to. Kinds with no access of their own per row are
+        named to whoever holds the permission their own listing asks for.
+        """
+        named = [use for use in uses if use.id is not None]
+
+        def ids(kinds: set[str], *, parent: bool = False) -> list[UUID]:
+            found = {use.parent_id if parent else use.id for use in named if use.kind in kinds}
+            return [value for value in found if value is not None]
+
+        organization_id = ctx.organization_id
+        agents = await agent_repo.get_many(
+            self.db,
+            ids({"agent"}) + ids({"agent_environment", "routine"}, parent=True),
+            organization_id=organization_id,
+        )
+        workflows = await workflow_repo.get_by_ids(
+            self.db, ids({"workflow"}), organization_id=organization_id
+        )
+        bases = await knowledge_base_repo.get_by_ids(
+            self.db, ids({"knowledge_base"}) + ids({"sync_source"}, parent=True)
+        )
+        connections = await mcp_connection_repo.get_org_scoped_by_ids(
+            self.db, connection_ids=ids({"mcp_connection"}), organization_id=organization_id
+        )
+        seen_agents = await accessible_ids(
+            self.db, ctx, agents.values(), Perm.AGENTS_CONFIGURATION, resource_type=AGENT
+        )
+        seen_workflows = await accessible_ids(
+            self.db, ctx, workflows, Perm.WORKFLOWS_VIEW, resource_type=WORKFLOW
+        )
+        seen_bases = await accessible_ids(
+            self.db,
+            ctx,
+            [base for base in bases.values() if base.scope == KBScope.ORG.value],
+            Perm.COLLECTIONS_VIEW,
+            resource_type=COLLECTION,
+        )
+        seen_connections = await accessible_ids(
+            self.db, ctx, connections.values(), Perm.MCP_MANAGE, resource_type=MCP_CONNECTION
+        )
+        by_row: dict[str, tuple[set[UUID], bool]] = {
+            "agent": (seen_agents, False),
+            "agent_environment": (seen_agents, True),
+            "routine": (seen_agents, True),
+            "workflow": (seen_workflows, False),
+            "knowledge_base": (seen_bases, False),
+            "sync_source": (seen_bases, True),
+            "mcp_connection": (seen_connections, False),
+        }
+        reachable: set[tuple[str, UUID]] = set()
+        for use in named:
+            assert use.id is not None
+            if use.kind in by_row:
+                seen, parent = by_row[use.kind]
+                if (use.parent_id if parent else use.id) in seen:
+                    reachable.add((use.kind, use.id))
+            elif ctx.has(_LISTED_BY[use.kind]):
+                reachable.add((use.kind, use.id))
+        return reachable
+
     async def list_secrets(
         self, ctx: AuthContext, *, purposes: list[str] | None = None
     ) -> list[SecretSummary]:
@@ -224,6 +303,27 @@ class OrganizationSecretService:
             organization_id=ctx.organization_id,
             secret_ids=[secret.id for secret in secrets],
         )
+        other_users = await organization_secret_repo.other_users_of_secrets(
+            self.db,
+            organization_id=ctx.organization_id,
+            secret_ids=[secret.id for secret in secrets],
+        )
+        referred = await secret_references_repo.referrers(
+            self.db,
+            organization_id=ctx.organization_id,
+            secret_ids=[secret.id for secret in secrets],
+        )
+        candidates = {
+            secret.id: _candidates(
+                usage.get(secret.id, []),
+                other_users.get(secret.id, []),
+                referred.get(secret.id, []),
+            )
+            for secret in secrets
+        }
+        reachable = await self._reachable(
+            ctx, [use for uses in candidates.values() for use in uses]
+        )
         editable = await accessible_ids(
             self.db, ctx, secrets, Perm.SECRETS_EDIT, resource_type=SECRET
         )
@@ -240,7 +340,7 @@ class OrganizationSecretService:
             author = people.get(secret.created_by_user_id) if secret.created_by_user_id else None
             owner = owner or member_repo.MemberIdentity(email=None, avatar_url=None)
             author = author or member_repo.MemberIdentity(email=None, avatar_url=None)
-            used = usage.get(secret.id, [])
+            used = _used_by(candidates[secret.id], reachable)
             rows.append(
                 SecretSummary(
                     id=secret.id,
@@ -261,9 +361,7 @@ class OrganizationSecretService:
                     created_by_email=author.email,
                     created_by_avatar_url=author.avatar_url,
                     shared_with=shared_counts.get(secret.id, 0),
-                    used_by=[
-                        SecretUsage(kind="agent", id=agent_id, name=name) for agent_id, name in used
-                    ],
+                    used_by=used,
                     created_at=secret.created_at,
                     updated_at=secret.updated_at,
                 )
@@ -1456,3 +1554,53 @@ def _distinct(endpoints: list[str] | None) -> list[str]:
 def _origins(endpoints: list[str]) -> list[str]:
     """Where a key may go, as hosts: an audit entry names servers, not tenant paths."""
     return sorted({endpoint_origin(endpoint) for endpoint in endpoints})
+
+
+_USER_ORDER: tuple[SecretUserKind, ...] = get_args(SecretUserKind.__value__)
+
+_LISTED_BY: dict[SecretUserKind, Perm] = {
+    "channel_bot": Perm.CHANNELS_MANAGE,
+    "service_connection": Perm.CONNECTIONS_VIEW,
+    "sandbox_connection": Perm.CONNECTIONS_VIEW,
+    "model_profile": Perm.AGENTS_VIEW,
+    "external_agent": Perm.AGENTS_VIEW,
+    "organization": Perm.ORG_SETTINGS,
+}
+"""The permission each kind's own listing asks for, where it has no access per row."""
+
+
+def _candidates(
+    bound: list[tuple[UUID, str]],
+    others: list[organization_secret_repo.SecretUser],
+    referred: list[SecretReferrer],
+) -> list[SecretUsage]:
+    return [
+        *(SecretUsage(kind="agent", id=agent_id, name=name) for agent_id, name in bound),
+        *(SecretUsage(kind=kind, id=user_id, name=name) for kind, user_id, name in others),
+        *(
+            SecretUsage(kind=use.kind, id=use.id, name=use.name, parent_id=use.parent_id)
+            for use in referred
+        ),
+    ]
+
+
+def _used_by(uses: list[SecretUsage], reachable: set[tuple[str, UUID]]) -> list[SecretUsage]:
+    """Agents first, then each other kind in a fixed order; by name, the unnamed last.
+
+    One entry per thing, however many ways it refers to the key. What the caller
+    may not see by name - and what sits in a member's own space - is its kind
+    alone, once per kind.
+    """
+    found: dict[tuple[str, UUID | None], SecretUsage] = {}
+    for usage in uses:
+        if usage.id is None or (usage.kind, usage.id) not in reachable:
+            usage = SecretUsage(kind=usage.kind)
+        found.setdefault((usage.kind, usage.id), usage)
+    return sorted(
+        found.values(),
+        key=lambda usage: (
+            _USER_ORDER.index(usage.kind),
+            usage.name is None,
+            (usage.name or "").casefold(),
+        ),
+    )

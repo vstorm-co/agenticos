@@ -4,6 +4,8 @@ import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { Check, KeyRound, RefreshCw, Trash2 } from "lucide-react";
 
 import { AddModel } from "@/components/agents/add-model";
+import { ModelFindingActions } from "@/components/agents/model-review";
+import { FindingBadge } from "@/components/housekeeping";
 import { CONTROL_FOCUS, MENU_ROW } from "@/components/ui/control-styles";
 import { ModelIcon } from "@/components/icons/model-icon";
 import { ProviderRow } from "@/components/vault/provider-row";
@@ -19,6 +21,7 @@ import { Badge, Button, Label, MoreOptions } from "@/components/ui";
 import { useModelProviders, useSecretPurposes } from "@/hooks";
 import { useChanged } from "@/hooks/use-changed";
 import type { ProfilesStatus } from "@/hooks/use-model-providers";
+import type { HousekeepingFinding } from "@/lib/housekeeping-api";
 import { hasKey, runsAgents } from "@/lib/model-profiles";
 import { cn } from "@/lib/utils";
 import type { ModelProfile } from "@/types/providers";
@@ -73,6 +76,11 @@ interface ModelProfilePickerProps {
    * the second - which is the whole reason this split exists.
    */
   allowRemove?: boolean;
+  /**
+   * What housekeeping suggests about the listed models. Only the panel that
+   * manages models passes them, so every other picker reads nothing extra.
+   */
+  findings?: readonly HousekeepingFinding[];
   disabled?: boolean;
 }
 
@@ -129,6 +137,7 @@ export function ModelProfilePicker({
   emptyLabel,
   allowAdd = false,
   allowRemove = false,
+  findings,
   disabled,
 }: ModelProfilePickerProps) {
   const t = useTranslations("agents");
@@ -208,6 +217,10 @@ export function ModelProfilePicker({
           selectable={usable(profile) || profile.id === value}
           disabled={disabled}
           onRemove={allowRemove ? () => deleteProfile.mutate(profile.id) : undefined}
+          finding={findings?.find(
+            (finding) =>
+              finding.resource_type === "model_profile" && finding.resource_id === profile.id,
+          )}
         />
       ))}
     </div>
@@ -536,6 +549,7 @@ function ProfileRow({
   selectable = true,
   disabled,
   onRemove,
+  finding,
 }: {
   selected: boolean;
   onSelect: () => void;
@@ -549,6 +563,8 @@ function ProfileRow({
   disabled?: boolean;
   /** Offered only where models are managed. */
   onRemove?: () => void;
+  /** What housekeeping suggests about the model. */
+  finding?: HousekeepingFinding;
 }) {
   const t = useTranslations("agents");
   const tc = useTranslations("common");
@@ -579,10 +595,12 @@ function ProfileRow({
             <span className="truncate text-sm font-medium">{title}</span>
             {noKey && <Badge variant="destructive">{t("noKey2")}</Badge>}
             {notChat && <Badge variant="destructive">{t("notAChatModel")}</Badge>}
+            {finding && <FindingBadge finding={finding} />}
           </span>
         </span>
         {selected && <Check className="text-foreground h-4 w-4 shrink-0" />}
       </button>
+      {finding && <ModelFindingActions finding={finding} />}
       {onRemove && (
         <Button
           type="button"

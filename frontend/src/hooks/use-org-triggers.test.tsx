@@ -68,6 +68,14 @@ describe("useOrgTriggers", () => {
     expect(apiClient.get).toHaveBeenCalledTimes(1);
   });
 
+  it("asks for archived routines only when told", async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ items: [], total: 0 });
+    const { result } = renderHook(() => useOrgTriggers(true, true), { wrapper });
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(apiClient.get).toHaveBeenCalledWith("/triggers?skip=0&limit=100&include_archived=true");
+  });
+
   it("does not fetch while it is disabled", () => {
     renderHook(() => useOrgTriggers(false), { wrapper });
 

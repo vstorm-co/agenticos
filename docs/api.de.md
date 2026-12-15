@@ -1,5 +1,5 @@
 ---
-source_sha: "b2bc06eb3cd7"
+source_sha: "aab87aa3c884"
 ---
 
 # Die HTTP-API { #the-http-api }
@@ -56,7 +56,9 @@ und so nennt auch ein Audit-Eintrag den Schlüssel, der gehandelt hat — jeder
 Eintrag, der während einer mit einem Schlüssel authentifizierten Anfrage
 geschrieben wird, trägt `via_api_key` in seinen Details. Ein Schlüssel kann ein
 Ablaufdatum haben, und sein Widerruf (`DELETE /api/v1/api-keys/{id}`) wirkt ab
-seiner nächsten Anfrage.
+seiner nächsten Anfrage. Eine Organisation kann auch Schlüssel widerrufen
+lassen, die niemand verwendet: siehe
+[API-Schlüssel und Vault-Schlüssel](governance.md#housekeeping-keys).
 
 In der Konsole stehen die Schlüssel vor der Verbindungsanleitung, aktive zuerst.
 Suche nach Name, Präfix oder Aussteller; auf dem Smartphone zeigen Karten auch
@@ -202,7 +204,15 @@ Organisationen auf, und `POST /api/v1/users/me/credentials/revoke` beendet sie
 zusammen, nur wenn Sie dies ausdrücklich anfordern. Eine Passwortänderung
 (`POST /auth/password/change`) oder ein Zurücksetzen
 (`POST /auth/password-reset/confirm`) beendet bestehende Sessions und erhält
-diese Integrationen.
+diese Integrationen, es sei denn, die Anfrage setzt `"revoke_credentials": true` -
+dann werden sie in derselben Transaktion widerrufen.
+
+Bleiben sie bei einer Änderung oder einem Zurücksetzen erhalten, wird
+`credential_review_at` am Konto gesetzt, und die Konsole zeigt der Person einmal,
+was weiterhin als sie handelt, mit **Alles widerrufen**.
+`POST /api/v1/users/me/credentials/review/dismiss` behält sie und löscht den Wert.
+Ein Widerruf löscht ihn ebenfalls. Ein Administrator, der als die Person handelt,
+kann sie weder über eine Passwortänderung widerrufen noch die Übersicht schließen.
 
 Das ersetzte Geheimnis
 einer Routine wird niemandem gezeigt: Rotieren Sie es erneut, um eines zum

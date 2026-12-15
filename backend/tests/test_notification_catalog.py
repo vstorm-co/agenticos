@@ -37,6 +37,8 @@ class TestContentGate:
             NotificationEventType.BUDGET_EXCEEDED,
             NotificationEventType.RUN_COMPLETED,
             NotificationEventType.RUN_FAILED,
+            NotificationEventType.ROUTINE_MOVED_WITH_AGENT,
+            NotificationEventType.RESOURCE_OWNER_CHANGED,
         ):
             assert event_type not in CONTENT_GATE
             assert content_gate_for(event_type) is ContentGate.NONE
@@ -59,6 +61,9 @@ class TestContentGate:
             NotificationEventType.ARTIFACT_SHARE_REQUESTED: ContentGate.ARTIFACTS_VIEW,
             NotificationEventType.WORKFLOW_LOG_ALERT: ContentGate.WORKFLOWS_VIEW,
             NotificationEventType.CHANNEL_BINDING_REQUESTED: ContentGate.CHANNELS_MANAGE,
+            NotificationEventType.HOUSEKEEPING_PAUSE_PLANNED: ContentGate.HOUSEKEEPING_RESOURCE,
+            NotificationEventType.HOUSEKEEPING_DIGEST: ContentGate.HOUSEKEEPING_DIGEST,
+            NotificationEventType.HOUSEKEEPING_MEMBER_INACTIVE: ContentGate.HOUSEKEEPING_RESOURCE,
             NotificationEventType.CONTENT_REPORTED: ContentGate.MEMBERS_MANAGE,
             NotificationEventType.TABLE_CELLS_REVIEW: ContentGate.TABLES_VIEW,
         }

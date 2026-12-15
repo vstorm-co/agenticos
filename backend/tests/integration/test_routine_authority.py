@@ -224,6 +224,82 @@ async def test_resumption_keeps_the_original_actor_and_origin_after_deletion(
         await RoutineAuthority.capture(db, approver, agent_id=world.agent.id, run=run)
 
 
+async def test_a_run_started_by_hand_goes_on_while_its_routine_stays_paused(
+    db: AsyncSession,
+) -> None:
+    world = await _world(db)
+    world.trigger.is_active = False
+    await db.flush()
+    with pytest.raises(AuthorizationError):
+        await RoutineAuthority.capture(db, world.ctx, agent_id=world.agent.id, run=None)
+    authority = await RoutineAuthority.capture(
+        db, replace(world.ctx, routine_manual=True), agent_id=world.agent.id, run=None
+    )
+    assert authority is not None and authority.manual
+    run = await agent_run_repo.create_run(
+        db,
+        organization_id=world.organization.id,
+        agent_id=world.agent.id,
+        agent_version_id=None,
+        user_id=world.user.id,
+        conversation_id=None,
+        surface="schedule",
+        model_label=None,
+        started_at=datetime.now(UTC),
+        trigger_id=world.trigger.id,
+        routine_policy={
+            "approved_sources": world.trigger.approved_sources,
+            "manual": True,
+            "credential_version": authority.manual_credential_version,
+        },
+    )
+    approver = replace(world.ctx, user_id=world.owner.id, role="owner", routine_id=None)
+    resumed = await RoutineAuthority.capture(db, approver, agent_id=world.agent.id, run=run)
+    assert resumed is not None and resumed.manual
+
+    world.trigger.archived_at = datetime.now(UTC)
+    await db.flush()
+    with pytest.raises(AuthorizationError, match="authorization changed"):
+        await authority.check_in(db, world.agent.id)
+
+
+async def test_a_run_started_by_hand_ends_once_its_creator_loses_earlier_access(
+    db: AsyncSession,
+) -> None:
+    world = await _world(db)
+    world.trigger.is_active = False
+    await db.flush()
+    authority = await RoutineAuthority.capture(
+        db, replace(world.ctx, routine_manual=True), agent_id=world.agent.id, run=None
+    )
+    assert authority is not None
+    run = await agent_run_repo.create_run(
+        db,
+        organization_id=world.organization.id,
+        agent_id=world.agent.id,
+        agent_version_id=None,
+        user_id=world.user.id,
+        conversation_id=None,
+        surface="schedule",
+        model_label=None,
+        started_at=datetime.now(UTC),
+        trigger_id=world.trigger.id,
+        routine_policy={
+            "approved_sources": world.trigger.approved_sources,
+            "manual": True,
+            "credential_version": authority.manual_credential_version,
+        },
+    )
+    approver = replace(world.ctx, user_id=world.owner.id, role="owner", routine_id=None)
+
+    world.user.credential_version += 1
+    await db.flush()
+    with pytest.raises(AuthorizationError, match="authorization changed"):
+        await authority.check_in(db, world.agent.id)
+    with pytest.raises(AuthorizationError):
+        await RoutineAuthority.capture(db, approver, agent_id=world.agent.id, run=run)
+
+
 async def test_unattributed_routine_runs_cannot_borrow_the_resumer(db: AsyncSession) -> None:
     world = await _world(db)
     run = AgentRun(routine_origin_id=world.trigger.id, user_id=None)
@@ -664,7 +740,7 @@ async def test_leaving_and_rejoining_cannot_restore_routine_waivers(db: AsyncSes
     world.trigger.approved_sources = {"old_membership": True, "tools": [off, allow, ask]}
     world.trigger.is_active = True
     await db.flush()
-    await end_membership(db, world.member)
+    await end_membership(db, world.member, actor_user_id=None)
     db.add(
         OrganizationMember(
             organization_id=world.organization.id, user_id=world.user.id, role="viewer"
@@ -689,7 +765,7 @@ async def test_a_routine_without_a_review_is_left_waiting_when_its_creator_leave
     world = await _world(db)
     world.trigger.approved_sources = None
     await db.flush()
-    await end_membership(db, world.member)
+    await end_membership(db, world.member, actor_user_id=None)
     await db.refresh(world.trigger)
     assert world.trigger.approved_sources == {
         "pending_review": True,

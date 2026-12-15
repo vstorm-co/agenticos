@@ -15,6 +15,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from app.api.routes.v1.agent_triggers import (
+    archive_trigger,
     create_trigger,
     delete_trigger,
     list_org_triggers,
@@ -24,6 +25,7 @@ from app.api.routes.v1.agent_triggers import (
     list_triggers,
     rotate_trigger_secret,
     run_trigger_now,
+    unarchive_trigger,
     update_trigger,
 )
 from app.api.routes.v1.trigger_webhooks import ingest_trigger_event
@@ -126,6 +128,30 @@ async def test_the_org_listing_reports_its_own_total():
     result = await list_org_triggers(_CTX, service, skip=0, limit=50)
     assert result.total == 2
     assert len(result.items) == 2
+
+
+async def test_listings_ask_for_archived_routines_only_when_told():
+    service = MagicMock(
+        list_for_agent=AsyncMock(return_value=[]),
+        list_for_organization=AsyncMock(return_value=([], 0)),
+    )
+    agent_id = uuid.uuid4()
+    await list_triggers(agent_id, _CTX, service, include_archived=True)
+    await list_org_triggers(_CTX, service, skip=0, limit=50, include_archived=True)
+    assert service.list_for_agent.await_args.kwargs == {"include_archived": True}
+    assert service.list_for_organization.await_args.kwargs["include_archived"] is True
+
+
+async def test_archiving_and_restoring_answer_with_what_the_service_returned():
+    read = _read()
+    service = MagicMock(
+        archive=AsyncMock(return_value=read), unarchive=AsyncMock(return_value=read)
+    )
+    agent_id, trigger_id = uuid.uuid4(), uuid.uuid4()
+    assert await archive_trigger(agent_id, trigger_id, _CTX, service) is read
+    assert await unarchive_trigger(agent_id, trigger_id, _CTX, service) is read
+    service.archive.assert_awaited_once_with(_CTX, agent_id, trigger_id)
+    service.unarchive.assert_awaited_once_with(_CTX, agent_id, trigger_id)
 
 
 async def test_creating_answers_with_what_the_service_returned():

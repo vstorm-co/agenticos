@@ -1,5 +1,5 @@
 ---
-source_sha: "5e39d0913119"
+source_sha: "f14ec8432592"
 ---
 
 # Nodos de workflow { #workflow-nodes }
@@ -696,8 +696,10 @@ el paso con `CONDITION_FAILED` y nombra la regla.
 Busca en colecciones de conocimiento una `query` enlazada y devuelve los
 fragmentos como fuentes tipadas, la mejor primero. Un resultado vacío es una
 búsqueda correcta. Una colección que ya no existe, o que el principal del run ya
-no puede leer, hace fallar el paso con `COLLECTION_NOT_ACCESSIBLE`. El paso nunca
-busca en menos colecciones de las que nombra el grafo.
+no puede leer, hace fallar el paso con `COLLECTION_NOT_ACCESSIBLE`. Una colección
+archivada se omite, igual que la omite un agent, y un paso cuyas colecciones
+están todas archivadas no encuentra nada; por lo demás, el paso nunca busca en
+menos colecciones de las que nombra el grafo.
 
 Las colecciones que comparten nombre de colección se buscan juntas, cada una
 dentro de su propia base. Una que comparte el nombre con otra de distinto
@@ -718,7 +720,8 @@ presupuesto de la organización y una ingesta encolada en lugar de esperada. Un
 texto se guarda como `<title>.md`, y un documento con el mismo nombre se
 reemplaza en lugar de duplicarse, así que un reintento lo actualiza. Una
 colección a la que el principal no puede añadir hace fallar el paso con
-`KNOWLEDGE_ADD_REFUSED`.
+`KNOWLEDGE_ADD_REFUSED`, y una archivada lo hace fallar con la negativa a añadir
+en ella.
 
 ::: app.workflows.nodes.knowledge_add._handler.KnowledgeAddConfig
 

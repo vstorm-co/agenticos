@@ -69,6 +69,7 @@ REQUESTER_GONE = "Whoever asked for this report is no longer a member."
 STOPPED = "Judging the keys stopped before it finished. Ask again."
 FAILED = "Judging the keys failed. Ask again."
 SEARCH_FAILED = "Searching this knowledge base failed."
+ARCHIVED_BASE = "This knowledge base is archived, so the agent does not search it."
 UNCHECKED_SERVER = "Nothing has reached this server yet, so its tools are unknown."
 
 SEARCH_TOP_K = 3
@@ -387,7 +388,7 @@ class KeyCoverageService:
             ],
             organization_id=ctx.organization_id,
         )
-        return {server_id for server_id, server in servers.items() if not server.is_enabled}
+        return {server_id for server_id, server in servers.items() if not server.usable}
 
     async def _editable_agent(self, ctx: AuthContext, agent_id: UUID) -> Agent:
         return await self.agents.get(ctx, agent_id, perm=Perm.AGENTS_EDIT)
@@ -483,6 +484,8 @@ class KeyCoverageService:
         is said to be, rather than failing the report: the rest still count.
         """
         lines = _described(kb.description)
+        if kb.archived_at is not None:
+            return [*lines, ARCHIVED_BASE]
         for label in labels:
             try:
                 found = await search_knowledge_base(

@@ -1,6 +1,6 @@
 "use client";
 
-import { RefreshCw, Search, SearchX } from "lucide-react";
+import { Archive, RefreshCw, Search, SearchX } from "lucide-react";
 import { DocumentIcon as Files } from "@/components/icons/product-icons";
 
 import { use, useCallback, useEffect, useRef, useState } from "react";
@@ -32,6 +32,8 @@ import { KBDocumentViewer } from "@/components/kb/document-viewer";
 import { KBSearchTab } from "@/components/rag/search-tab";
 import { EditKBDialog } from "@/components/kb/edit-kb-dialog";
 import { UploadOverrideDialog } from "@/components/kb/upload-override-dialog";
+import { ArchiveKBDialog } from "@/components/kb/archive-kb-dialog";
+import { KBReview } from "@/components/kb/kb-review";
 import { ParsePreviewDialog, useStagedUploads } from "@/components/kb/parse-preview-dialog";
 import { KnowledgeGapsPanel } from "@/components/knowledge-gaps/knowledge-gaps-panel";
 import { gapStatus } from "@/lib/knowledge-gap-status";
@@ -42,6 +44,7 @@ import { overrideSize } from "@/lib/ingestion-config";
 import type { SyncSourceRead } from "@/lib/rag-api";
 import type { IngestionOverride, KBDocument } from "@/types";
 import { useTranslations } from "next-intl";
+import { useKBArchive } from "@/hooks/use-kb-archive";
 
 interface KBDetailPageProps {
   params: Promise<{ id: string }>;
@@ -108,13 +111,19 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
     createSyncSource,
     checkSyncSource,
     updateSyncSource,
+    resumeSyncSource,
     cloneSyncSource,
     triggerSyncSource,
     deleteSyncSource,
   } = useKBDetail(id);
 
-  // The same per-resource decision as the write routes, including grants.
-  const mayEdit = kb?.can_edit === true;
+  // The same per-resource decision as the write routes, including grants. An
+  // archived base keeps it for Restore and Delete; everything else is read-only.
+  const mayManage = kb?.can_edit === true;
+  const archived = kb?.archived_at != null;
+  const mayEdit = mayManage && !archived;
+  const [archiving, setArchiving] = useState(false);
+  const { restore } = useKBArchive();
   const collectionTotal =
     documentQuery?.name_contains || documentQuery?.parser || documentQuery?.status
       ? (kb?.document_count ?? 0)
@@ -251,7 +260,7 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
       <div data-tour="kb-header">
         <KBDetailHeader
           kb={kb}
-          mayEdit={mayEdit}
+          mayEdit={mayManage}
           isLoading={isLoading}
           isUploading={isUploading}
           onRefresh={() => refresh()}
@@ -259,8 +268,29 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
           onUploadWithSettings={() => setOverrideOpen(true)}
           onChooseFiles={() => fileInputRef.current?.click()}
           onDelete={() => setDeletingCollection(true)}
+          onArchive={() => setArchiving(true)}
+          onRestore={() => restore.mutate(kb.id)}
         />
       </div>
+
+      {archived && (
+        <Alert className="mb-6">
+          <Archive className="h-4 w-4" aria-hidden />
+          <AlertTitle>{t("archivedTitle")}</AlertTitle>
+          <AlertDescription>{t("archivedDescription")}</AlertDescription>
+        </Alert>
+      )}
+      <ArchiveKBDialog kb={kb} open={archiving} onOpenChange={setArchiving} />
+
+      {mayManage && (
+        <KBReview
+          kb={kb}
+          sources={syncSources}
+          onArchive={() => setArchiving(true)}
+          onDelete={() => setDeletingCollection(true)}
+          onUpdateSource={updateSyncSource}
+        />
+      )}
 
       {/* Reached only with a `kb` in hand, so this is a refresh that failed, with
           the sections below still showing the last good answer. */}
@@ -414,6 +444,7 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
               setWizardOpen(true);
             }}
             onTrigger={(sourceId) => triggerSyncSource(sourceId)}
+            onResume={(sourceId) => resumeSyncSource(sourceId)}
             onDisconnect={setDisconnectingSource}
             onRetry={() => refresh()}
           />

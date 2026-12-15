@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import {
+  Archive,
   Building2,
   ExternalLink,
   History,
@@ -21,9 +22,12 @@ import { useTranslations } from "next-intl";
 import { AddToAgent } from "@/components/agents/add-to-agent";
 import { WatchDialog } from "@/components/watches/watch-dialog";
 import { UsedBy } from "@/components/agents/used-by";
+import { FindingBadge, UsageCard } from "@/components/housekeeping";
 import { SharingPanel } from "@/components/sharing/sharing-panel";
+import { ArchiveMcpConnectionDialog } from "./archive-mcp-connection-dialog";
 import { McpCallLog } from "./mcp-call-log";
 import { McpServerIcon } from "./mcp-server-icon";
+import { useMcpFindingActions } from "./mcp-review";
 
 import {
   Button,
@@ -40,12 +44,17 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui";
 import { useOrganizations } from "@/hooks";
+import { useHousekeepingFindings } from "@/hooks/use-housekeeping-findings";
 import { DIALOG_FORM, DIALOG_SCROLL } from "@/lib/dialog-sizes";
+import type { HousekeepingFinding } from "@/lib/housekeeping-api";
 import { connectionState, MCP_STATE_LABEL } from "@/lib/mcp-servers";
 import type { McpServerRow } from "@/lib/mcp-servers";
+import type { McpArchiveScope } from "@/lib/mcp-connection-archive-api";
 import type { McpConnectionRecord } from "@/lib/mcp-connections-api";
 import { cn } from "@/lib/utils";
 import type { Scope } from "./mcp-server-list-types";
+
+const SERVER_TYPES = ["mcp_connection"] as const;
 
 /**
  * Every account on one server, and what each is for.
@@ -93,6 +102,12 @@ export function ServerConnectionsDialog({
   const [watchOf, setWatchOf] = useState<McpConnectionRecord | null>(null);
   const { activeOrg } = useOrganizations();
   const watchable = activeOrg?.proactive_watches_enabled === true;
+  const { findingFor } = useHousekeepingFindings(SERVER_TYPES);
+  const { actionsFor, dialogs } = useMcpFindingActions();
+  const reviewOf = (connection: McpConnectionRecord) => {
+    const finding = findingFor("mcp_connection", connection.id);
+    return finding && { finding, actions: actionsFor(finding) };
+  };
 
   return (
     <>
@@ -137,6 +152,7 @@ export function ServerConnectionsDialog({
               <div className="min-w-0 space-y-5">
                 <Owners
                   row={row}
+                  scope="organization"
                   heading={t("theOrganizations")}
                   caption={t("boundByAgents")}
                   icon={Building2}
@@ -156,8 +172,18 @@ export function ServerConnectionsDialog({
                   onCalls={setCallsOf}
                   offerToAgents
                 />
+                {canManageOrganization &&
+                  row.organizations.map((connection) => (
+                    <UsageCard
+                      key={connection.id}
+                      resourceType="mcp_connection"
+                      resourceId={connection.id}
+                      review={reviewOf(connection)}
+                    />
+                  ))}
                 <Owners
                   row={row}
+                  scope="personal"
                   heading={t("yours")}
                   caption={t("yourChatAndDirectMessages")}
                   icon={User}
@@ -174,12 +200,22 @@ export function ServerConnectionsDialog({
                   // substituted whether or not it is marked, so a switch beside it
                   // would be a control that changes nothing (#1342).
                   onNominate={row.personals.length > 1 ? onNominate : undefined}
+                  findingOf={(connection) => findingFor("mcp_connection", connection.id)}
                 />
+                {row.personals.map((connection) => (
+                  <UsageCard
+                    key={connection.id}
+                    resourceType="mcp_connection"
+                    resourceId={connection.id}
+                    review={reviewOf(connection)}
+                  />
+                ))}
               </div>
             </>
           )}
         </DialogContent>
       </Dialog>
+      {dialogs}
       {callsOf !== null && <McpCallLog connection={callsOf} onClose={() => setCallsOf(null)} />}
       {watchOf !== null && (
         <WatchDialog
@@ -215,6 +251,7 @@ export function ServerConnectionsDialog({
 
 function Owners({
   row,
+  scope,
   heading,
   caption,
   icon: Icon,
@@ -230,9 +267,11 @@ function Owners({
   onAudience,
   onCalls,
   onWatch,
+  findingOf,
   offerToAgents = false,
 }: {
   row: McpServerRow;
+  scope: McpArchiveScope;
   heading: string;
   caption: string;
   icon: typeof Building2;
@@ -251,6 +290,8 @@ function Owners({
   onCalls?: (connection: McpConnectionRecord) => void;
   /** Have the platform watch it - the reader's own accounts only (#2301). */
   onWatch?: (connection: McpConnectionRecord) => void;
+  /** What housekeeping suggests about an account - the reader's own accounts only. */
+  findingOf?: (connection: McpConnectionRecord) => HousekeepingFinding | undefined;
   /** Offer "Add to an agent" on each usable account: the organization's, which agents bind. */
   offerToAgents?: boolean;
 }) {
@@ -290,6 +331,7 @@ function Owners({
             <Account
               key={connection.id}
               row={row}
+              scope={scope}
               connection={connection}
               readOnly={readOnly}
               busy={busyId === connection.id}
@@ -300,6 +342,7 @@ function Owners({
               onAudience={onAudience ? () => onAudience(connection) : undefined}
               onCalls={onCalls ? () => onCalls(connection) : undefined}
               onWatch={onWatch ? () => onWatch(connection) : undefined}
+              finding={findingOf?.(connection)}
               offerToAgents={offerToAgents}
               onNominate={
                 onNominate && connection.catalog_key !== null
@@ -336,6 +379,7 @@ function ServerMark({ row, className }: { row: McpServerRow; className?: string 
 
 function Account({
   row,
+  scope,
   connection,
   readOnly,
   busy,
@@ -347,9 +391,11 @@ function Account({
   onAudience,
   onCalls,
   onWatch,
+  finding,
   offerToAgents = false,
 }: {
   row: McpServerRow;
+  scope: McpArchiveScope;
   connection: McpConnectionRecord;
   readOnly: boolean;
   busy: boolean;
@@ -366,11 +412,13 @@ function Account({
   onAudience?: () => void;
   onCalls?: () => void;
   onWatch?: () => void;
+  finding?: HousekeepingFinding;
   offerToAgents?: boolean;
 }) {
   const t = useTranslations("mcp");
   const state = connectionState(connection);
   const narrowed = onAudience !== undefined && connection.visibility !== "org";
+  const [archiving, setArchiving] = useState(false);
 
   return (
     <li className="border-border flex items-center gap-3 rounded-xl border px-3 py-2.5">
@@ -417,6 +465,11 @@ function Account({
           )}
         </span>
         <UsedBy agents={connection.used_by ?? undefined} className="mt-0.5" />
+        {finding && (
+          <span className="mt-1 flex">
+            <FindingBadge finding={finding} />
+          </span>
+        )}
         {offerToAgents && (state === "connected" || state === "error") && (
           <AddToAgent
             resource={{ kind: "mcp", id: connection.id }}
@@ -495,6 +548,10 @@ function Account({
                   {t("callLog")}
                 </DropdownMenuItem>
               )}
+              <DropdownMenuItem onSelect={() => setArchiving(true)}>
+                <Archive className="h-4 w-4" aria-hidden />
+                {t("archive.action")}
+              </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 onSelect={onDisconnect}
@@ -505,6 +562,14 @@ function Account({
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
+          {archiving && (
+            <ArchiveMcpConnectionDialog
+              scope={scope}
+              connection={connection}
+              open
+              onOpenChange={setArchiving}
+            />
+          )}
         </span>
       )}
     </li>

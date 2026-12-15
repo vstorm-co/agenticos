@@ -261,6 +261,16 @@ The API stores `0` as `null` and refuses a negative value.
     API or the UI) queues its sync too, and the sync waits for a worker as well.
     A source never has two syncs running at once.
 
+A source that syncs more often than its base needs spends on embeddings for
+nothing. [Housekeeping](../governance.md#housekeeping) suggests a less frequent
+schedule when a source syncs more often than the base is searched, or when nearly
+all its scheduled syncs change no file. It also suggests pausing the scheduled
+syncs of a base nobody searches. The suggestion appears on the knowledge base's
+page, and nothing changes until somebody confirms it there, unless the
+organization has switched on [the automatic pause](../governance.md#housekeeping-auto-pause).
+Then the base's page shows the day its scheduled sources will be paused, and
+each source paused that way is marked until somebody switches it back on.
+
 ## Google Drive setup
 
 ### 1. Create a service account
@@ -954,7 +964,9 @@ any base, and a source with no base does not sync.
 
 Set `is_active` to `false` to pause a source without deleting it. A paused
 source cannot run on a schedule or be triggered through the API or CLI. The
-console disables its sync button. A queued job checks again before downloading
+console marks it **Paused** with the day it was paused, disables its sync button
+and offers **Resume**, which sets `is_active` back to `true`; the API returns
+that day as `paused_at`. A queued job checks again before downloading
 files and ends with an error if the source was paused while it waited. Pausing
 does not interrupt a sync that has already started; set `is_active` to `true`
 to allow new syncs.

@@ -1,5 +1,7 @@
 "use client";
 
+import { UsageCard } from "@/components/housekeeping";
+import type { UsageReview } from "@/components/housekeeping/usage-card";
 import { RoutineOptions } from "@/components/triggers/routine-options";
 
 import { FailurePolicyField } from "@/components/triggers/failure-policy-field";
@@ -101,6 +103,9 @@ export function WatchDialog({
   connectionId,
   agentId,
   initialTask,
+  initialIntervalMinutes,
+  onCreated,
+  review,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -108,6 +113,12 @@ export function WatchDialog({
   connectionId?: string;
   agentId?: string;
   initialTask?: { title: string; instructions: string };
+  /** How often a new watch checks, before the person changes it; held to the organization's floor. */
+  initialIntervalMinutes?: number;
+  /** Called once a new watch is saved; not when an existing one is changed. */
+  onCreated?: () => void;
+  /** The watch's suggestion, with what its row's Review menu offers. */
+  review?: UsageReview;
 }) {
   const t = useTranslations("watches");
   const tIntegrations = useTranslations("pages.vault.connectedAccounts.setup");
@@ -126,7 +137,9 @@ export function WatchDialog({
   const [draft, setDraft] = useState(() => ({
     ...startFrom(watch, connectionId, agentId),
     ...(!watch && initialTask ? initialTask : {}),
-    interval: watch?.interval_minutes ?? Math.max(60, activeOrg?.proactive_watch_min_minutes ?? 15),
+    interval:
+      watch?.interval_minutes ??
+      Math.max(initialIntervalMinutes ?? 60, activeOrg?.proactive_watch_min_minutes ?? 15),
   }));
   const [endsAt, setEndsAt] = useState(() => endInput(watch?.ends_at));
   const [endTouched, setEndTouched] = useState(false);
@@ -248,6 +261,7 @@ export function WatchDialog({
               ? undefined
               : { label: t("seeIt"), onClick: () => router.push(`${ROUTES.ROUTINES}?tab=watches`) },
           });
+          onCreated?.();
         }
         onOpenChange(false);
       } catch (failure) {
@@ -332,6 +346,7 @@ export function WatchDialog({
           />
         }
       >
+        {watch && <UsageCard resourceType="watch" resourceId={watch.id} review={review} />}
         <div hidden={!watch && step !== "configure"} className="space-y-4">
           <WatchAgentFields
             agentId={draft.agentId}

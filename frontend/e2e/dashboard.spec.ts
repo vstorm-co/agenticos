@@ -196,6 +196,23 @@ test.describe("Dashboard", () => {
       route.fulfill({ json: { items: agents, total: agents.length } }),
     );
     await page.route(/\/api\/stats\/usage(?:\?|$)/, (route) => route.fulfill({ json: usage }));
+    await page.route(/\/api\/housekeeping\/summary(?:\?|$)/, (route) =>
+      route.fulfill({
+        json: {
+          as_of: "2026-11-03T00:00:00Z",
+          money_visible: true,
+          items: [
+            {
+              resource_type: "agent",
+              count: idle.length,
+              oldest_since: "2026-09-01T00:00:00Z",
+              newest_since: "2026-10-01T00:00:00Z",
+              estimated_monthly_usd: null,
+            },
+          ],
+        },
+      }),
+    );
     await page.route("**/api/me/dashboard-layout", (route) =>
       route.fulfill({
         json: {
@@ -221,7 +238,7 @@ test.describe("Dashboard", () => {
       {
         card: adoption,
         last: adoption.getByRole("link", { name: "Opus", exact: true }),
-        footer: adoption.getByText("Published but idle this period:", { exact: false }),
+        footer: adoption.getByRole("link", { name: "5 agents to review", exact: true }),
       },
       {
         card: spend,

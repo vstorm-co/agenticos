@@ -19,6 +19,121 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- **Hand something you own to another member.** An agent, workflow, organization
+  knowledge base, skill or dataset changes hands from **Transfer** on the owner's row of
+  the Share dialog; a routine and an eval suite from their own row. Its owner, or an
+  Owner or Admin, picks a member whose role can manage it, and the previous owner keeps
+  an edit grant unless that is turned off. A routine pauses until the new owner reviews
+  it. Credentials never move.
+  Both owners are notified, and an inactive member's review offers **Transfer to…** for
+  what they own.
+  See [Changing the owner](docs/permissions.md#changing-the-owner).
+- **Housekeeping finds what nobody uses any more, and archiving keeps it instead of
+  deleting it.** See [Housekeeping](docs/governance.md#housekeeping).
+  - **Archive and restore** agents, routines, watches, knowledge bases, skills and MCP
+    connections. An archived item keeps its history and settings and comes back as it
+    was. Archiving an agent stops its routines, watches, eval suites, channel bindings,
+    embeds and planned tasks, and restoring it offers to turn those back on.
+  - **Last used** is recorded for every resource, from its runs, searches, tool calls
+    and channel messages.
+  - **Nightly suggestions** to pause, archive, delete or run less often what nobody
+    reads, searches or uses, unused API keys and vault keys among them. Housekeeping
+    only suggests; a person decides. Members who may see spending also see what each
+    would save a month. **Keep it**, **Remind me later** and **Never** decide whether
+    a suggestion comes back.
+  - **The Housekeeping page** lists suggestions as cards beside a summary rail. A card
+    opens a **detail panel** with the resource's weekly activity, its suggestions and
+    its history.
+  - **A weekly digest**, each Monday morning in the inbox and by email, names the
+    suggestions worth acting on first.
+  - **Automatic pause and revocation**, which an organization switches on: housekeeping
+    pauses unread routines and unsearched syncs, and revokes unused API keys, a week
+    after warning whoever answers for them.
+  - **History** lists what was archived, paused, revoked, kept or restored, and by whom.
+  - **The Architect** lists what can be cleaned up and, when asked, archives, pauses or
+    keeps it, each change on its own approval card.
+  - **Members who stopped acting** are suggested for review to whoever manages members,
+    who is also notified. The member's card lists what they own and marks what others
+    still use, and **Wind down** archives, pauses or revokes the rest in one step, with
+    Undo. The Members tab marks the member, and the threshold is set beside the others.
+  - **Removing a long-inactive member** can be offered on their review past a second,
+    longer threshold, off by default. The confirmation counts what removal revokes,
+    says what stays theirs and that it cannot be undone. It is never offered for an
+    Owner or a member the directory or Discord keeps, and nobody is removed
+    automatically.
+- **Changing or resetting your password can also revoke everything that acts as
+  you.** An unticked **Also revoke everything that acts as me** in both forms ends API
+  keys, connected applications, chat accounts and automation secrets in every
+  organization, in the same request. A change that keeps them shows you once what
+  still acts as you, with **Revoke all**. See [the API](docs/api.md).
+
+### Fixed
+
+- **The Vault's Used by names everything that refers to a key.** It listed only
+  agents, OAuth MCP connections and channel bots, so a key held by a knowledge base,
+  sync source, environment, routine, workflow, model profile, connection or the
+  organization's speech-to-text settings read as "not used yet". It now reads the
+  same references Housekeeping counts and links the first one to its page. What the
+  viewer may not open shows as its kind alone, such as "a hidden workflow", and
+  anything in a member's own space as, for example, "a member's watch".
+
+- Eval suite results, column fills in tables and knowledge-gap misses from eval answers no longer fail with "there is no unique or exclusion constraint matching the ON CONFLICT specification" on a long-lived database connection. PostgreSQL could replan a repeated write without its values after its fifth run, and then no longer recognise the waiting, running or eval-answer index the write yields to.
+
+- Two directory sign-ins at the same moment no longer deadlock when both add or remove memberships in the same organizations: the sync takes each organization's membership in the order of its id.
+
+- A skill's fork list no longer offers to archive a fork that has no version of its own, whose runs are recorded against the base it serves, or one only an agent's draft reads, which archiving refuses. The list and Housekeeping now decide with the same test.
+
+- The members list returns each member's last action time only to a caller who may read the audit log (`audit:read`). For any other member, or an API key without `audit:read`, `last_action_at` is null.
+
+- **Connection settings** in the add-model form no longer close by themselves when the vault's keys finish loading. A section that opened because something in it needed an answer stays open until it is closed.
+
+### Upgrading
+
+- `0488_credential_review` adds a nullable `users.credential_review_at` column. It is
+  null for every existing account, so nobody is shown the review until their next
+  password change or reset.
+- Housekeeping adds migrations `0468_routine_archive` to
+  `0487_housekeeping_detail_indexes`. `0469_resource_last_uses` backfills each
+  resource's last use by reading the run, search, tool-call and channel history once.
+  It adds no index to those tables, so on a large database the upgrade can take a
+  while. Plan it outside busy hours.
+- `0487_housekeeping_detail_indexes` builds four indexes with a plain `CREATE INDEX`,
+  which holds writes to `agent_runs`, `tool_calls` and `app_admin_audit_logs` until
+  the upgrade commits. A deployment that cannot pause them builds them online first,
+  and the migration then keeps them as they are:
+
+  ```sql
+  CREATE INDEX CONCURRENTLY IF NOT EXISTS ix_agent_runs_agent_started ON agent_runs (agent_id, started_at);
+  CREATE INDEX CONCURRENTLY IF NOT EXISTS ix_agent_runs_routine_origin_started ON agent_runs (routine_origin_id, started_at) WHERE routine_origin_id IS NOT NULL;
+  CREATE INDEX CONCURRENTLY IF NOT EXISTS ix_tool_calls_connection_started ON tool_calls (mcp_connection_id, started_at) WHERE mcp_connection_id IS NOT NULL;
+  CREATE INDEX CONCURRENTLY IF NOT EXISTS ix_app_admin_audit_logs_target ON app_admin_audit_logs (organization_id, target_type, target_id, created_at);
+  ```
+
+- `0489_member_last_active` records when each member last acted in an organization
+  and backfills it from session, API key and linked chat history. A member with none
+  on record starts from the upgrade, so nobody is suggested for review until the
+  threshold (30 days by default) has passed after it.
+- `0490_resource_owner_changed` adds the `resource_owner_changed` notification type.
+  It changes no existing rows.
+- Automatic pause and automatic revocation of unused API keys are off by default.
+  Nothing is paused or revoked until an organization switches them on: pausing under
+  **Organization settings → Budget and approvals → Housekeeping**, revocation under
+  **Organization settings → Security → Unused API keys**.
+- Unused time is counted from the upgrade, never from before it. A routine that was
+  already paused gets the upgrade time as its pause date. Read days, search days,
+  answer comparisons and the scheduled-sync record also start with the upgrade, and
+  each rule waits until it has enough of them: 30 days for reads, searches and syncs,
+  and five runs for repeated answers.
+- An agent or workflow already archived takes its archive date from the audit log, or
+  else the upgrade time, so one archived long ago can be suggested for deletion on the
+  first night. An agent created before the upgrade is never suggested for deletion,
+  because whether it was used is not known, and one archived before the upgrade has no
+  record of what its archive turned off, so restoring it offers nothing to turn back on.
+- The nightly pass and the weekly digest run in the existing worker. They need no new
+  setting or service.
+
 ## [1.124.0] - 2026-12-15
 
 ### Added

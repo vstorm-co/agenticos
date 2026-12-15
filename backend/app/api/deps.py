@@ -466,7 +466,9 @@ FileUploadSvc = Annotated[FileUploadService, Depends(get_file_upload_service)]
 from app.repositories import member_repo
 from app.services.organization import OrganizationService
 from app.services.retention import RetentionService
+from app.services.housekeeping import HousekeepingService
 from app.services.member import MemberService
+from app.services.member_activity import note_member_activity
 from app.services.invitation import InvitationService
 from app.services.invitation_staging import InvitationStagingService
 
@@ -501,7 +503,13 @@ def get_invitation_staging_service(redis: Redis) -> InvitationStagingService:
     return InvitationStagingService(redis)
 
 
+def get_housekeeping_service(db: DBSession) -> HousekeepingService:
+    """Create HousekeepingService instance with database session."""
+    return HousekeepingService(db)
+
+
 OrganizationSvc = Annotated[OrganizationService, Depends(get_organization_service)]
+HousekeepingSvc = Annotated[HousekeepingService, Depends(get_housekeeping_service)]
 RetentionSvc = Annotated[RetentionService, Depends(get_retention_service)]
 MemberSvc = Annotated[MemberService, Depends(get_member_service)]
 InvitationSvc = Annotated[InvitationService, Depends(get_invitation_service)]
@@ -712,6 +720,7 @@ async def _authenticate_api_key(request: Request, token: str, api_keys: ApiKeySe
         caller.api_key_id,
         caller.prefix,
         assistant=caller.name if caller.surface == "assistant" else None,
+        ai_client=caller.surface == "mcp",
     )
     return caller.user
 
@@ -1062,6 +1071,7 @@ def get_knowledge_reach_service(db: DBSession) -> KnowledgeReachService:
 
 KnowledgeReachSvc = Annotated[KnowledgeReachService, Depends(get_knowledge_reach_service)]
 
+from app.services.agent_archive import AgentArchiveService
 from app.services.agent_exposure import AgentExposureService
 
 
@@ -1071,6 +1081,15 @@ def get_agent_exposure_service(db: DBSession) -> AgentExposureService:
 
 
 AgentExposureSvc = Annotated[AgentExposureService, Depends(get_agent_exposure_service)]
+
+
+def get_agent_archive_service(db: DBSession) -> AgentArchiveService:
+    """Create AgentArchiveService instance with database session."""
+    return AgentArchiveService(db)
+
+
+AgentArchiveSvc = Annotated[AgentArchiveService, Depends(get_agent_archive_service)]
+
 
 from app.services.channel_binding_requests import ChannelBindingRequestService
 
@@ -1654,6 +1673,13 @@ async def get_auth_context(
             message="Organization not found or access denied",
             details={"org_id": str(org.id)},
         )
+    if membership is not None:
+        note_member_activity(
+            db,
+            organization_id=org.id,
+            user_id=user.id,
+            last_active_at=membership.last_active_at,
+        )
     ctx = AuthContext(
         user_id=user.id,
         organization_id=org.id,
@@ -1707,6 +1733,10 @@ async def get_path_org_context(
         )
     if hasattr(request.state, "mfa_verified"):
         await require_organization_session(db, org_id, verified=request.state.mfa_verified)
+    if membership is not None:
+        note_member_activity(
+            db, organization_id=org_id, user_id=user.id, last_active_at=membership.last_active_at
+        )
     ctx = AuthContext(
         user_id=user.id,
         organization_id=org_id,
@@ -1796,6 +1826,21 @@ def key_needs(perm: Perm) -> Callable[..., Awaitable[None]]:
             )
 
     return dependency
+
+
+async def require_in_person(ctx: Auth) -> None:
+    """Admit only the person deciding for themselves, as `AuthContext.acts_in_person` reads it.
+
+    For a write to what is theirs alone: a key or MCP client issued for `agents:run`
+    may read their connections, but changing them needs `personal:consent` or their
+    own private chat.
+    """
+    if not ctx.acts_in_person:
+        raise AuthorizationError(
+            message="Only the person may do this: signed in, in their own private chat, "
+            "or through a key issued for personal:consent.",
+            details={"permission": Perm.PERSONAL_CONSENT.value},
+        )
 
 
 def personal_key_needs(perm: Perm) -> Callable[..., Awaitable[None]]:
@@ -2511,18 +2556,24 @@ async def get_active_organization_ws(
 
     async with get_db_context() as db:
         if organization_id is None:
-            org = await OrganizationService(db).fallback_for(user.id)
-            if org is None:
+            fallback = await OrganizationService(db).fallback_for(user.id)
+            if fallback is None:
                 raise WebSocketException(code=4001, reason="Name the organization_id")
-        else:
-            # One query, as `get_active_organization` reads it: the foreign key
-            # means a membership always names an organization that exists.
-            found = await _member_repo.get_with_organization(
-                db, organization_id=organization_id, user_id=user.id
-            )
-            if found is None:
-                raise WebSocketException(code=4003, reason="Organization access denied")
-            _membership, org = found
+            organization_id = fallback.id
+        # One query, as `get_active_organization` reads it: the foreign key
+        # means a membership always names an organization that exists.
+        found = await _member_repo.get_with_organization(
+            db, organization_id=organization_id, user_id=user.id
+        )
+        if found is None:
+            raise WebSocketException(code=4003, reason="Organization access denied")
+        membership, org = found
+        note_member_activity(
+            db,
+            organization_id=org.id,
+            user_id=user.id,
+            last_active_at=membership.last_active_at,
+        )
 
         if org.require_mfa is True:
             try:
@@ -2660,6 +2711,17 @@ def get_retrieval_service(vector_store: VectorStoreSvc) -> RetrievalService:
 
 
 RetrievalSvc = Annotated[RetrievalService, Depends(get_retrieval_service)]
+
+
+from app.services.usage import UsageService
+
+
+def get_usage_service(db: DBSession) -> UsageService:
+    """Create UsageService instance with database session."""
+    return UsageService(db)
+
+
+UsageSvc = Annotated[UsageService, Depends(get_usage_service)]
 
 
 def get_document_processor() -> DocumentProcessor:

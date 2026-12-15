@@ -130,6 +130,31 @@ class TestRecording:
         assert organization.startswith("SELECT organizations.id")
         assert "FOR KEY SHARE" in organization
 
+    @pytest.mark.parametrize("log_kept", [True, False], ids=["kept", "deleted"])
+    async def test_a_sync_window_names_its_sync_log_while_the_log_exists(self, log_kept: bool):
+        sync_log_id = uuid.uuid4()
+        session = _RecordingSession(sync_log_id if log_kept else None)
+
+        spend = await ingestion_spend_repo.record(
+            session,
+            organization_id=None,
+            rag_document_id=None,
+            model="text-embedding-3-large",
+            input_tokens=10,
+            output_tokens=0,
+            cost_usd=Decimal("0.01"),
+            cost_is_partial=False,
+            sync_log_id=sync_log_id,
+        )
+
+        assert spend is not None
+        assert spend.sync_log_id == (sync_log_id if log_kept else None)
+        (log,) = (
+            str(statement.compile(dialect=postgresql.dialect())) for statement in session.statements
+        )
+        assert log.startswith("SELECT sync_logs.id")
+        assert "FOR KEY SHARE" in log
+
     async def test_an_unpriced_window_is_flagged_not_silently_free(self):
         session = _RecordingSession()
 

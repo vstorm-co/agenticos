@@ -1,5 +1,5 @@
 ---
-source_sha: "b2bc06eb3cd7"
+source_sha: "aab87aa3c884"
 ---
 
 # API HTTP { #the-http-api }
@@ -51,7 +51,8 @@ błędu. Listy pokazują jego prefiks (`aos_1a2b3c4d`) — i tak samo wpis audyt
 nazywa klucz, który zadziałał: każdy wpis zapisany w trakcie żądania
 uwierzytelnionego kluczem niesie w szczegółach `via_api_key`. Klucz może mieć datę
 wygaśnięcia, a jego unieważnienie (`DELETE /api/v1/api-keys/{id}`) działa od
-następnego żądania.
+następnego żądania. Organizacja może też unieważniać klucze, których nikt nie
+używa: zobacz [Klucze API i klucze w vaulcie](governance.md#housekeeping-keys).
 
 W konsoli klucze są przed instrukcją połączenia, a aktywne pojawiają się pierwsze.
 Szukaj po nazwie, prefiksie lub autorze; na telefonie karty pokazują wygaśnięcie
@@ -185,7 +186,15 @@ podpisu rutyn zdarzeniowych działających jako ona dalej działają.
 `GET /api/v1/users/me/credentials` wypisuje je ze wszystkich organizacji, a
 `POST /api/v1/users/me/credentials/revoke` kończy je razem wyłącznie na jawne
 żądanie. Zmiana hasła (`POST /auth/password/change`) albo jego reset
-(`POST /auth/password-reset/confirm`) kończy istniejące sesje, zachowując integracje.
+(`POST /auth/password-reset/confirm`) kończy istniejące sesje, zachowując integracje,
+chyba że żądanie ustawia `"revoke_credentials": true`, co unieważnia je w tej samej
+transakcji.
+
+Gdy zmiana lub reset je zostawia, konto dostaje `credential_review_at`, a konsola
+raz pokazuje osobie, co nadal działa w jej imieniu, z przyciskiem **Odetnij
+wszystko**. `POST /api/v1/users/me/credentials/review/dismiss` zachowuje je i czyści
+to pole. Unieważnienie też je czyści. Administrator działający jako ta osoba nie może
+ani unieważnić ich przez zmianę hasła, ani zamknąć tego przeglądu.
 
 Wymieniony
 sekret rutyny nie jest nikomu pokazywany: zrotuj go jeszcze raz, żeby odczytać

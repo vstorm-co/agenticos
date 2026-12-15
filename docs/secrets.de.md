@@ -1,5 +1,5 @@
 ---
-source_sha: "70d0740a6acd"
+source_sha: "d91771b00ae4"
 ---
 
 # Secrets und der Vault { #secrets-and-the-vault }
@@ -368,7 +368,10 @@ angenommen. Siehe
 [den Capability-Katalog](reference/capabilities.md#what-a-binding-may-change).
 
 **MCP-Verbindungen.** Bearer-Token und OAuth-Nutzlasten, versiegelt an die
-Organisation oder an das Mitglied. Siehe [MCP](mcp.md#authentication).
+Organisation oder an das Mitglied. Siehe [MCP](mcp.md#authentication). Eine
+[archivierte](mcp.md#archiving-a-connection) Verbindung behält ihre versiegelten
+Zugangsdaten und verwirft eine laufende Anmeldung; wer sie löscht, entfernt die
+Zugangsdaten.
 
 <a id="connected-accounts"></a>
 
@@ -485,6 +488,20 @@ der Organisation, ein Member nur seine eigenen. Ein Secret kann außerdem über
 einen Resource Grant an ein bestimmtes Mitglied oder einen bestimmten Agent
 freigegeben werden, was den Zugriff auf genau diese eine Zeile erweitert, ohne
 jemanden zu befördern. Siehe [Berechtigungen](permissions.md).
+
+Die Spalte **Verwendet von** im Vault listet alles, was jetzt auf einen Schlüssel
+verweist: Agents, Umgebungen, Routinen, Workflows, Wissensdatenbanken und ihre
+Synchronisationsquellen, Modellprofile, Verbindungen, Kanal-Bots und die
+Einstellungen der Organisation selbst. Etwas im eigenen Bereich eines Mitglieds,
+etwa seine Beobachtung oder eine Aufgabe in seinem Chat, erscheint nur als
+„Beobachtung eines Mitglieds“, ohne Namen und ohne Link. Alles andere, was Sie
+selbst nicht öffnen dürfen, etwa der private Workflow eines anderen Mitglieds,
+erscheint als „ein verborgener Workflow“. Frühere Läufe, die mit
+einem Schlüssel bezahlt wurden, zählen nicht als Verwendung.
+
+Ein Schlüssel, auf den nichts verweist, wird zum Löschen vorgeschlagen, sobald
+er vor 30 Tagen gespeichert wurde. Siehe
+[API-Schlüssel und Vault-Schlüssel](governance.md#housekeeping-keys).
 
 Wer einen Tresor-Zugangsschlüssel rotiert, den ein Modellprofil mit eigenen
 Preisen verwendet, braucht zusätzlich `budgets:manage`.

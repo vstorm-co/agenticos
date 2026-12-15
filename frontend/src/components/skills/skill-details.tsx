@@ -2,9 +2,11 @@
 
 import { useState, useTransition } from "react";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
-import { Bot, FileText, History } from "lucide-react";
+import { Archive, Bot, FileText, History } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { ArchivedForks } from "@/components/skills/archived-forks";
+import { ArchiveSkillDialog } from "@/components/skills/archive-skill-dialog";
 import { DeleteSkillDialog } from "@/components/skills/delete-skill-dialog";
 import { EditSkillDialog } from "@/components/skills/edit-skill-dialog";
 import { NewForkDialog } from "@/components/skills/new-fork-dialog";
@@ -24,11 +26,21 @@ import { SkillChecks } from "@/components/skills/skill-checks";
 import { SkillPageHeader, type Merges } from "@/components/skills/skill-page-header";
 import { SkillTestQuestions } from "@/components/skills/skill-test-questions";
 import { SkillUsageCard } from "@/components/skills/skill-usage";
+import { SkillReview } from "@/components/skills/skills-review";
 import { ErrorState, LoadingState } from "@/components/states";
 import { ResourceUnavailable } from "@/components/states/resource-unavailable";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui";
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/components/ui";
 import { useSkill } from "@/hooks";
 import { usePermissions } from "@/hooks/use-permissions";
+import { useSkillArchive } from "@/hooks/use-skill-archive";
 import { useSkillAgents, useSkillForks, useSkillVersions } from "@/hooks/use-skill-versions";
 import { useUrlState } from "@/hooks/use-url-state";
 import { ApiError, getErrorMessage } from "@/lib/api-error";
@@ -60,6 +72,8 @@ export function SkillDetails({ id }: { id: string }) {
   // The editor is heavy to draw, so the button says it is opening until it is.
   const [opening, startOpening] = useTransition();
   const [deleting, setDeleting] = useState(false);
+  const [archiving, setArchiving] = useState(false);
+  const { restore } = useSkillArchive();
   const [forkFrom, setForkFrom] = useState<string | null>(null);
   const [returning, setReturning] = useState<SkillFork | null>(null);
   const { skill, error, refetch, remove } = useSkill(id);
@@ -110,15 +124,25 @@ export function SkillDetails({ id }: { id: string }) {
   };
   // Reading a check's results asks runs:view; stopping or deciding one asks edit access too.
   const checks = can(Perm.runsView);
-  const decides = checks && skill.can_edit === true;
+  // An archived skill is read-only: it can be restored or deleted, and nothing else.
+  const archived = skill.archived_at != null;
+  const editable = skill.can_edit === true && !archived;
+  const decides = checks && editable;
   // A new fork offers the agents to move onto it, so it waits for their list; a list
   // that could not be read is said on the Agents tab.
   const listed = agents.agents?.items;
 
   return (
     <div className="space-y-6">
+      {archived && (
+        <Alert>
+          <Archive className="h-4 w-4" aria-hidden />
+          <AlertTitle>{t("archivedTitle")}</AlertTitle>
+          <AlertDescription>{t("archivedDescription")}</AlertDescription>
+        </Alert>
+      )}
       <SkillPageHeader
-        skill={skill}
+        skill={archived ? { ...skill, can_edit: false } : skill}
         line={fork?.name ?? null}
         improveHref={`${ROUTES.SKILL_DETAIL(id)}/improve/new${fork === null ? "" : `?fork=${fork.id}`}`}
         merges={mergesOf(id, fork)}
@@ -129,12 +153,19 @@ export function SkillDetails({ id }: { id: string }) {
         }
         onEdit={() => startOpening(() => setEditing(true))}
         opening={opening}
-        onFork={
-          skill.can_edit && base !== null && listed !== undefined ? () => setForkFrom(base) : null
-        }
+        onFork={editable && base !== null && listed !== undefined ? () => setForkFrom(base) : null}
         onDelete={skill.can_edit ? () => setDeleting(true) : null}
+        onArchive={editable ? () => setArchiving(true) : null}
+        onRestore={skill.can_edit && archived ? () => restore.mutate(skill.id) : null}
       />
       {decides && <CheckRunning skillId={id} forkId={fork?.id ?? null} onEdit={editChecked} />}
+      {skill.can_edit === true && (
+        <SkillReview
+          skillId={id}
+          onArchive={() => setArchiving(true)}
+          onDelete={() => setDeleting(true)}
+        />
+      )}
       <Tabs
         value={tab}
         onValueChange={(next) => setTabParam(next === "agents" ? null : next)}
@@ -166,10 +197,8 @@ export function SkillDetails({ id }: { id: string }) {
             shown={shown}
             onShow={(next) => setShowParam(next === "all" ? null : next)}
           />
-          <SkillTestQuestions
-            skillId={id}
-            canCreate={skill.can_edit === true && can(Perm.datasetsEdit)}
-          />
+          <ArchivedForks skillId={id} canRestore={editable} />
+          <SkillTestQuestions skillId={id} canCreate={editable && can(Perm.datasetsEdit)} />
           {can(Perm.runsView) && <SkillUsageCard skillId={id} />}
         </TabsContent>
         <TabsContent value="content">
@@ -231,6 +260,7 @@ export function SkillDetails({ id }: { id: string }) {
           onDelete={() => setDeleting(true)}
         />
       )}
+      <ArchiveSkillDialog skill={skill} open={archiving} onOpenChange={setArchiving} />
       {deleting && (
         <DeleteSkillDialog
           skill={skill}

@@ -374,6 +374,12 @@ async def test_external_runs_attach_live_account_checks_to_the_resolved_connecti
             "app.services.mcp_connection.mcp_connection_repo.get_by_id",
             new=AsyncMock(side_effect=lambda db, identifier: found.get(identifier)),
         ),
+        patch(
+            "app.services.mcp_connection.mcp_connection_repo.is_usable",
+            new=AsyncMock(
+                side_effect=lambda db, identifier: identifier in found and found[identifier].usable
+            ),
+        ),
     ):
         resolved = await build_toolsets_for_agent(
             MagicMock(),
@@ -384,8 +390,8 @@ async def test_external_runs_attach_live_account_checks_to_the_resolved_connecti
             test_connections={connection.id: test_connection.id} if environment else None,
         )
         wrapped = resolved.toolsets[0]
-        assert isinstance(wrapped, ToolOrigins)
-        assert isinstance(wrapped.wrapped, AuthorityChecked)
+        assert isinstance(wrapped, AuthorityChecked)
+        assert isinstance(wrapped.wrapped, ToolOrigins)
         run_ctx = RunContext(deps=None, model=TestModel(), usage=RunUsage())
         tool = (await wrapped.get_tools(run_ctx))["read"]
         assert await wrapped.call_tool("read", {}, run_ctx, tool) == "organization account"

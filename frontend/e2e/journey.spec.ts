@@ -7,7 +7,7 @@ import {
   nowListed,
   nowMatching,
   nameModelProfile,
-  openConnectionSettings,
+  fillModelEndpoint,
   pageHeading,
   pageStatus,
   submitDialog,
@@ -151,10 +151,6 @@ test("an agent goes from a stored key to a run with a cost", async ({ page, brow
   // the one this run bills against. The picker only appears once a provider has
   // more than one key stored for it - with exactly one there is nothing to
   // decide, and the form says which it is using instead.
-  // Existing profiles keep connection details folded; open them before choosing
-  // the credential and endpoint so this run exercises the intended connection.
-  await openConnectionSettings(page);
-
   const keyPicker = page.locator('[id$="-add-model-key"]:visible');
   if (await keyPicker.isVisible()) {
     await keyPicker.click();
@@ -165,7 +161,7 @@ test("an agent goes from a stored key to a run with a cost", async ({ page, brow
   // all. The field appears for every provider whose SDK names an endpoint
   // parameter, and OpenAI is one - which is also why an OpenAI-compatible stub
   // is a faithful stand-in rather than a special case.
-  await page.locator('[id$="-add-model-endpoint"]:visible').fill(MODEL_ENDPOINT);
+  await fillModelEndpoint(page, MODEL_ENDPOINT);
 
   await nameModelProfile(page, modelLabel);
 

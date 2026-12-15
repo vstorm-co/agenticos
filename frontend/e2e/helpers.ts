@@ -585,21 +585,26 @@ export async function nameModelProfile(page: Page, label: string): Promise<void>
 }
 
 /**
- * Unfolds the add-model form's endpoint settings. The key stays visible.
+ * Types an endpoint into the add-model form and checks that it took.
  *
- * An agent that already has a model keeps them folded behind a button; one with
- * none shows them open. Waiting for either before deciding matters: the button
- * renders a moment after a provider is picked, and checking for it sooner reads
- * an unfolded form and then waits forever for a field the fold hides.
+ * The connection settings fold while the form is still settling: an agent that
+ * already has a model folds them behind a button, the fold opens by itself
+ * while the provider's keys load and closes once they have, and choosing a key
+ * renders the form again. A fill can land on a field that is folded away a
+ * moment later. Each try unfolds what is folded, fills, and reads the value
+ * back; once the value holds, the form keeps it even if the fold closes
+ * afterwards. An unfolded button is never clicked, so a retry does not fold it.
  */
-export async function openConnectionSettings(page: Page): Promise<void> {
+export async function fillModelEndpoint(page: Page, url: string): Promise<void> {
   const fold = page.getByRole("button", { name: /^Connection settings ·/ });
   const endpoint = page.locator('[id$="-add-model-endpoint"]:visible');
-  await expect(fold.or(endpoint).first()).toBeVisible();
-  if ((await fold.isVisible()) && (await fold.getAttribute("aria-expanded")) !== "true") {
-    await fold.click();
-  }
-  await expect(endpoint).toBeVisible();
+  await expect(async () => {
+    if ((await fold.isVisible()) && (await fold.getAttribute("aria-expanded")) !== "true") {
+      await fold.click();
+    }
+    await endpoint.fill(url, { timeout: 2_000 });
+    await expect(endpoint).toHaveValue(url, { timeout: 1_000 });
+  }).toPass({ timeout: 15_000 });
 }
 
 export function savedModels(page: Page): Locator {

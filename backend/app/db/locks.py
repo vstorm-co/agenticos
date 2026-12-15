@@ -171,6 +171,9 @@ class LockScope(IntEnum):
     #: it until it commits, so a second save with the same title cannot find the
     #: same one and republish the first save's app instead of making its own.
     ARTIFACT_NAMES_PER_AGENT = 46
+    #: One organization's housekeeping pass against its Keep decisions: a pass
+    #: that read the keeps before a Keep committed would reopen what it closed.
+    HOUSEKEEPING_PER_ORGANIZATION = 48
 
 
 def _key(subject: UUID) -> int:

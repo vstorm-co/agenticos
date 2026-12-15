@@ -20,6 +20,7 @@ from app.core.exceptions import BadRequestError, InUseError, NotFoundError
 from app.core.permissions import AuthContext, OrgRoleName
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_environment import AgentEnvironment
+from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.resource_grant import Visibility
 from app.db.models.skill import Skill
 from app.db.models.skill_version import SkillVersion
@@ -918,3 +919,67 @@ class TestArchivingAFork:
             (row.via_specialist, row.binding.state, row.can_change) for row in listed.items
         ] == [(None, "main", True), ("billing", "fork", False)]
         assert listed.hidden == 0
+
+
+class TestRestoringAFork:
+    async def test_a_restored_fork_is_listed_again_under_its_name(self, db):
+        ctx = await _owner(db)
+        skill = await _skill(db, ctx)
+        fork = await _fork(db, ctx, skill)
+        versions = SkillVersionService(db)
+        await versions.archive_fork(ctx, skill.id, fork.id)
+
+        restored = await versions.unarchive_fork(ctx, skill.id, fork.id)
+
+        assert (restored.name, restored.archived_at) == (fork.name, None)
+        assert [item.id for item in (await versions.list_forks(ctx, skill.id)).items] == [fork.id]
+        assert (await versions.list_forks(ctx, skill.id, archived=True)).items == []
+        audit = await db.scalars(
+            select(AppAdminAuditLog.action).where(AppAdminAuditLog.target_id == str(skill.id))
+        )
+        assert "skill.fork_restored" in list(audit)
+
+    async def test_restoring_a_fork_that_is_not_archived_changes_nothing(self, db):
+        ctx = await _owner(db)
+        skill = await _skill(db, ctx)
+        fork = await _fork(db, ctx, skill)
+
+        restored = await SkillVersionService(db).unarchive_fork(ctx, skill.id, fork.id)
+
+        assert restored.archived_at is None
+        audit = await db.scalars(
+            select(AppAdminAuditLog.action).where(
+                AppAdminAuditLog.target_id == str(skill.id),
+                AppAdminAuditLog.action == "skill.fork_restored",
+            )
+        )
+        assert list(audit) == []
+
+    async def test_a_fork_of_an_archived_skill_waits_for_the_skill(self, db):
+        ctx = await _owner(db)
+        skill = await _skill(db, ctx)
+        fork = await _fork(db, ctx, skill)
+        await SkillVersionService(db).archive_fork(ctx, skill.id, fork.id)
+        await SkillService(db).archive(ctx, skill.id)
+
+        with pytest.raises(BadRequestError):
+            await SkillVersionService(db).unarchive_fork(ctx, skill.id, fork.id)
+
+    async def test_a_member_who_may_not_edit_the_skill_cannot_restore_its_fork(self, db):
+        owner = await _owner(db)
+        viewer = await _member(db, owner, OrgRoleName.VIEWER)
+        skill = await _skill(db, owner)
+        fork = await _fork(db, owner, skill)
+        await SkillVersionService(db).archive_fork(owner, skill.id, fork.id)
+
+        with pytest.raises(NotFoundError):
+            await SkillVersionService(db).unarchive_fork(viewer, skill.id, fork.id)
+
+    async def test_another_organizations_fork_is_not_found(self, db):
+        ctx, stranger = await _owner(db), await _owner(db)
+        theirs = await _skill(db, stranger)
+        fork = await _fork(db, stranger, theirs)
+        await SkillVersionService(db).archive_fork(stranger, theirs.id, fork.id)
+
+        with pytest.raises(NotFoundError):
+            await SkillVersionService(db).unarchive_fork(ctx, theirs.id, fork.id)

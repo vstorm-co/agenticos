@@ -8,6 +8,8 @@ import { EditChannelDialog } from "./edit-channel-dialog";
 import { SlackTransport } from "./slack-transport";
 import type { AnswerStyle, ChannelBot, ChannelPlatform } from "@/types/channels";
 
+vi.mock("@/components/housekeeping", () => ({ UsageCard: () => null }));
+
 vi.mock("@/hooks/use-channel-bots", () => ({
   useCopySlackManifest: () => ({ mutate: vi.fn(), isPending: false }),
   // What "inherit" resolves to is the transcription fields' concern, mocked below.

@@ -5,7 +5,7 @@ from typing import Any, Literal, NamedTuple
 from uuid import UUID
 
 from pydantic import JsonValue
-from sqlalchemy import and_, cast, func, null, or_, select, update
+from sqlalchemy import ColumnElement, and_, cast, func, null, or_, select, update
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -59,6 +59,49 @@ async def get_with_organization(
     )
     row = result.tuples().one_or_none()
     return None if row is None else (row[0], row[1])
+
+
+async def stamp_active(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    user_id: UUID,
+    at: datetime,
+    stale_before: datetime,
+) -> None:
+    """Record that the member acted at `at`, unless a stamp newer than `stale_before` is there."""
+    await db.execute(
+        update(OrganizationMember)
+        .where(
+            OrganizationMember.organization_id == organization_id,
+            OrganizationMember.user_id == user_id,
+            or_(
+                OrganizationMember.last_active_at.is_(None),
+                OrganizationMember.last_active_at < stale_before,
+            ),
+        )
+        .values(last_active_at=at)
+    )
+
+
+async def inactive_since(
+    db: AsyncSession, *, organization_id: UUID, cutoff: datetime
+) -> list[OrganizationMember]:
+    """The members of the organization who joined and last acted here no later than `cutoff`.
+
+    A member nothing has stamped yet is judged from when they joined.
+    """
+    last_seen = func.coalesce(OrganizationMember.last_active_at, OrganizationMember.joined_at)
+    result = await db.execute(
+        select(OrganizationMember)
+        .where(
+            OrganizationMember.organization_id == organization_id,
+            OrganizationMember.joined_at <= cutoff,
+            last_seen <= cutoff,
+        )
+        .order_by(OrganizationMember.id)
+    )
+    return list(result.scalars().all())
 
 
 async def get_active(
@@ -232,6 +275,47 @@ async def list_for_org(
         .limit(limit)
     )
     return [(row[0], row[1], row[2], row[3], row[4]) for row in result.all()]
+
+
+class MemberZone(NamedTuple):
+    """An active member with what decides when a weekly message reaches them."""
+
+    organization_id: UUID
+    organization_name: str
+    user_id: UUID
+    role: str
+    is_app_admin: bool
+    time_zone: str | None
+    locale: str | None
+
+
+async def _member_zones(db: AsyncSession, *where: ColumnElement[bool]) -> list[MemberZone]:
+    result = await db.execute(
+        select(
+            OrganizationMember.organization_id,
+            Organization.name,
+            User.id,
+            OrganizationMember.role,
+            User.is_app_admin,
+            User.time_zone,
+            User.locale,
+        )
+        .join(User, User.id == OrganizationMember.user_id)
+        .join(Organization, Organization.id == OrganizationMember.organization_id)
+        .where(User.is_active.is_(True), *where)
+        .order_by(OrganizationMember.organization_id, User.id)
+    )
+    return [MemberZone(*row) for row in result.all()]
+
+
+async def list_member_zones(db: AsyncSession, *, organization_id: UUID) -> list[MemberZone]:
+    """Every active member of an organization, with their own time zone."""
+    return await _member_zones(db, OrganizationMember.organization_id == organization_id)
+
+
+async def list_member_zones_across_organizations(db: AsyncSession) -> list[MemberZone]:
+    """Every active member of every organization, for a schedule that plans across tenants."""
+    return await _member_zones(db)
 
 
 class MemberIdentity(NamedTuple):
@@ -580,12 +664,18 @@ async def create(
 async def list_for_user_by_source(
     db: AsyncSession, *, user_id: UUID, source: MembershipSource
 ) -> list[OrganizationMember]:
-    """Every membership of one person that one writer maintains."""
+    """Every membership of one person that one writer maintains, by organization id.
+
+    The order is the order a caller locking each membership takes its locks in, so
+    two writers ending the same memberships cannot wait on each other.
+    """
     result = await db.execute(
-        select(OrganizationMember).where(
+        select(OrganizationMember)
+        .where(
             OrganizationMember.user_id == user_id,
             OrganizationMember.source == source.value,
         )
+        .order_by(OrganizationMember.organization_id)
     )
     return list(result.scalars().all())
 

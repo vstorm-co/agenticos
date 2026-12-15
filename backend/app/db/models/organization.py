@@ -4,7 +4,7 @@ import enum
 import uuid
 from datetime import datetime
 from decimal import Decimal
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from pydantic import JsonValue
 from sqlalchemy import (
@@ -26,6 +26,9 @@ from sqlalchemy.sql import func, text
 
 from app.core.permissions import OrgRoleName
 from app.db.base import Base, TimestampMixin
+
+if TYPE_CHECKING:
+    from app.db.models.user import User
 
 # Roles live in the permission catalog, which is what actually decides what a
 # role can do; re-declaring them here would let the two lists drift.
@@ -315,6 +318,12 @@ class Organization(Base, TimestampMixin):
 
     retention_days: Mapped[dict[str, int | None] | None] = mapped_column(JSONB, nullable=True)
 
+    # Per suggestion type `{enabled, days}`; null or a missing key means the default
+    # in `app.schemas.housekeeping`, so a new type needs no backfill.
+    housekeeping_settings: Mapped[dict[str, JsonValue] | None] = mapped_column(
+        JSONB(none_as_null=True), nullable=True
+    )
+
     members: Mapped[list[OrganizationMember]] = relationship(
         "OrganizationMember",
         back_populates="organization",
@@ -420,6 +429,9 @@ class OrganizationMember(Base):
     )
     briefed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     """When the person's last morning briefing went out here; the next one covers what came after."""
+    last_active_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    """When the person last acted here themselves: a console request, a key they issued, or a
+    linked chat account. Recorded at most once an hour; read only by housekeeping."""
     onboarding_completed_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
@@ -454,6 +466,8 @@ class OrganizationMember(Base):
     )
 
     organization: Mapped[Organization] = relationship("Organization", back_populates="members")
+    user: Mapped[User] = relationship("User", foreign_keys=[user_id], lazy="raise")
+    """Loaded only where asked for: housekeeping names a member it suggests reviewing."""
 
     __table_args__ = (
         UniqueConstraint("organization_id", "user_id", name="uq_org_member"),

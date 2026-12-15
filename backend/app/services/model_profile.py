@@ -800,6 +800,7 @@ class ModelProfileService:
         await system_agent_repo.disable_for_model(
             self.db, organization_id=ctx.organization_id, model_profile_id=profile_id
         )
+        name = profile.label
         await credential_repo.delete_profile(
             self.db, profile.id, organization_id=ctx.organization_id
         )
@@ -810,6 +811,7 @@ class ModelProfileService:
             action="model_profile.deleted",
             target_type="model_profile",
             target_id=str(profile_id),
+            details={"name": name},
         )
 
     async def resolve_credential(

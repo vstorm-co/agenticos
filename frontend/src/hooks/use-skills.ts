@@ -2,7 +2,7 @@
 
 import type { Visibility } from "@/types/sharing";
 import { useCallback } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/lib/api-error";
@@ -40,8 +40,66 @@ export interface SkillQuery {
   groupId?: string | null;
   /** Only one section of the arranged listing, by its key; null for all of it. */
   section?: string | null;
+  /** The archived skills instead of the ones in use. */
+  archived?: boolean;
   /** False while the page shows sections instead, which read their own. */
   enabled?: boolean;
+}
+
+/** How many ids the listing takes in one request. */
+const ID_PAGE = 100;
+
+/**
+ * The skills with these ids, matching `search`, read a page of ids at a time and
+ * merged in name order - for the cards a review lists, however many it names.
+ */
+export function useSkillsByIds({
+  search = "",
+  ids,
+  archived = false,
+}: {
+  search?: string;
+  ids: string[];
+  archived?: boolean;
+}) {
+  const pages: string[][] = [];
+  for (let start = 0; start < ids.length; start += ID_PAGE) {
+    pages.push(ids.slice(start, start + ID_PAGE));
+  }
+  const results = useQueries({
+    queries: pages.map((page) => ({
+      queryKey: qk.skills.list({
+        search,
+        categories: [],
+        sort: "name",
+        skip: 0,
+        limit: ID_PAGE,
+        groupId: "",
+        ...(archived ? { archived } : {}),
+        ids: page,
+      }),
+      queryFn: () => {
+        const params = new URLSearchParams();
+        if (search) params.set("q", search);
+        params.set("sort", "name");
+        params.set("skip", "0");
+        params.set("limit", String(ID_PAGE));
+        if (archived) params.set("archived", "true");
+        for (const id of page) params.append("id", id);
+        return apiClient.get<SkillList>(`/skills?${params}`);
+      },
+    })),
+  });
+  return {
+    skills: results
+      .flatMap((result) => result.data?.items ?? [])
+      .sort((a, b) => a.name.localeCompare(b.name)),
+    isLoading: results.some((result) => result.isLoading),
+    error: results.find((result) => result.error !== null)?.error ?? null,
+    refetch: () => {
+      for (const result of results) void result.refetch();
+    },
+  };
 }
 
 /**
@@ -63,6 +121,7 @@ export function useSkills({
   limit = PAGE_SIZE,
   groupId = null,
   section = null,
+  archived = false,
   enabled = true,
 }: SkillQuery = {}) {
   const tErrors = useTranslations("errors");
@@ -79,6 +138,7 @@ export function useSkills({
       limit,
       groupId: groupId ?? "",
       ...(section === null ? {} : { section }),
+      ...(archived ? { archived } : {}),
     }),
     // The query string is built by hand because `category` repeats - the
     // server reads `?category=devops&category=data` as "either shelf" - and
@@ -92,6 +152,7 @@ export function useSkills({
       params.set("limit", String(limit));
       if (groupId) params.set("group_id", groupId);
       if (section !== null) params.set("section", section);
+      if (archived) params.set("archived", "true");
       return apiClient.get<SkillList>(`/skills?${params}`);
     },
     enabled,
@@ -198,6 +259,7 @@ export function useSkill(skillId: string | null) {
         invalidate(),
         // Taking the skill off its agents changes them as well.
         queryClient.invalidateQueries({ queryKey: qk.agents.all() }),
+        queryClient.invalidateQueries({ queryKey: qk.housekeeping.everywhere() }),
       ]);
       toast.success(t("deleted"));
     },

@@ -6,9 +6,11 @@ drifted would have the Architect quote a command the page no longer gives.
 """
 
 import importlib.util
+import re
 import sys
 from pathlib import Path
 from typing import Protocol, runtime_checkable
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -178,3 +180,38 @@ def test_architect_uses_curated_procedures_instead_of_duplicate_api_guides() -> 
         agent_templates.TEMPLATES_ROOT / "general/platform-assistant/WORKFLOWS.md"
     ).read_text()
     assert guidance.strip() in architect.instructions
+
+
+def test_the_architect_template_carries_the_runtime_cleanup_guidance() -> None:
+    from app.services import agent_templates
+
+    architect = agent_templates.get("general/platform-assistant")
+    assert architect is not None
+    guidance = (
+        agent_templates.TEMPLATES_ROOT / "general/platform-assistant/HOUSEKEEPING.md"
+    ).read_text()
+    assert guidance.strip() in architect.instructions
+
+
+def test_the_cleanup_guidance_names_every_tool_a_suggestion_offers() -> None:
+    """A tool a suggestion offers is one the Architect is told about, and every one named is real."""
+    from app.core.platform_tool_policy import ALWAYS_ASKS, DEFAULT_APPROVAL_FREE
+    from app.services import agent_templates
+    from app.services.platform_mcp._housekeeping import (
+        ACTIONS,
+        MODEL_TO_ADD_ACTIONS,
+        housekeeping_operations,
+    )
+
+    guidance = (
+        agent_templates.TEMPLATES_ROOT / "general/platform-assistant/HOUSEKEEPING.md"
+    ).read_text()
+    offered = {tool for tools in ACTIONS.values() for tool in tools} | set(MODEL_TO_ADD_ACTIONS)
+    housekeeping = {name for name, _, _ in housekeeping_operations(MagicMock())}
+    named = set(re.findall(r"`([a-z_]+)`", guidance))
+    assert offered | housekeeping <= named
+    tools = {
+        name for name in named if name.startswith(("archive_", "update_", "deactivate_", "create_"))
+    }
+    # A draft edit goes live only on publish, so it is the one write that needs no card.
+    assert tools <= ALWAYS_ASKS | DEFAULT_APPROVAL_FREE

@@ -2,8 +2,9 @@
 
 import enum
 import uuid
+from datetime import datetime
 
-from sqlalchemy import Boolean, CheckConstraint, ForeignKey, Integer, String
+from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Integer, String
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
@@ -109,6 +110,9 @@ class KnowledgeBase(TimestampMixin, Base):
         nullable=True,
         index=True,
     )
+    # Set while the base is archived: kept whole, read-only, and skipped by runs
+    # and scheduled work until it is restored.
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     @property
     def vector_tenant(self) -> uuid.UUID | None:

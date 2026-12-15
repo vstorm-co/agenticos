@@ -276,3 +276,43 @@ async def list_runnable_versions(
         )
     )
     return [(workflow, version) for workflow, version in result.all()]
+
+
+async def calling_agent(
+    db: AsyncSession, *, organization_id: UUID, agent_id: UUID
+) -> list[Workflow]:
+    """Workflows not archived whose served version has an `agent.run` step on `agent_id`."""
+    step = {
+        "nodes": [{"definition_id": "agent.run", "config": {"agent": {"agent_id": str(agent_id)}}}]
+    }
+    result = await db.execute(
+        select(Workflow)
+        .join(WorkflowVersion, WorkflowVersion.id == Workflow.current_version_id)
+        .where(
+            Workflow.organization_id == organization_id,
+            Workflow.status != WorkflowStatus.ARCHIVED.value,
+            WorkflowVersion.graph.contains(step),
+        )
+        .order_by(Workflow.name)
+    )
+    return list(result.scalars().all())
+
+
+async def count_published_calling_mcp(
+    db: AsyncSession, *, organization_id: UUID, connection_id: UUID
+) -> int:
+    """Published workflows whose served version has an `mcp.call` step on `connection_id`."""
+    step = {
+        "nodes": [{"definition_id": "mcp.call", "config": {"connection_id": str(connection_id)}}]
+    }
+    result = await db.execute(
+        select(func.count())
+        .select_from(Workflow)
+        .join(WorkflowVersion, WorkflowVersion.id == Workflow.current_version_id)
+        .where(
+            Workflow.organization_id == organization_id,
+            Workflow.status == WorkflowStatus.PUBLISHED.value,
+            WorkflowVersion.graph.contains(step),
+        )
+    )
+    return int(result.scalar_one())

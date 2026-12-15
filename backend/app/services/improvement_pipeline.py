@@ -449,7 +449,9 @@ class ImprovementPipelineService:
         ids = [
             kb.id
             for kb in bases.values()
-            if kb.organization_id == ctx.organization_id and await writable_kb(self.db, ctx, kb)
+            if kb.organization_id == ctx.organization_id
+            and kb.archived_at is None
+            and await writable_kb(self.db, ctx, kb)
         ]
         messages = await knowledge_gap_repo.answers_for_runs(
             self.db, organization_id=ctx.organization_id, run_ids=run_ids
@@ -955,7 +957,9 @@ class ImprovementPipelineService:
         readable = [
             kb.id
             for kb in bases.values()
-            if kb.organization_id == ctx.organization_id and await readable_kb(self.db, ctx, kb)
+            if kb.organization_id == ctx.organization_id
+            and kb.archived_at is None
+            and await readable_kb(self.db, ctx, kb)
         ]
         messages = await knowledge_gap_repo.answers_for_runs(
             self.db,

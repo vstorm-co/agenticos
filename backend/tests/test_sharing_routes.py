@@ -68,6 +68,18 @@ ROUTERS = (
     ("projects", project_sharing_router),
 )
 
+# Artifacts change owner through their own flow; secrets, context files, tables, MCP
+# connections and projects never do.
+TRANSFERABLE = {"agents", "collections", "skills", "workflows", "datasets"}
+
+SHARING_API = {
+    ("/{resource_id}/sharing", "GET"),
+    ("/{resource_id}/sharing/grants", "PUT"),
+    ("/{resource_id}/sharing/grants/{subject_user_id}", "DELETE"),
+    ("/{resource_id}/sharing/group-grants/{group_id}", "DELETE"),
+    ("/{resource_id}/sharing/visibility", "PATCH"),
+}
+
 LOADERS = (
     ("agent", load_agent, "Agent not found", "agent_id"),
     ("collection", load_collection, "Collection not found", "kb_id"),
@@ -92,13 +104,16 @@ class TestGeneratedRoutes:
             for method in route.methods
             if method != "HEAD"
         }
-        assert methods == {
-            ("/{resource_id}/sharing", "GET"),
-            ("/{resource_id}/sharing/grants", "PUT"),
-            ("/{resource_id}/sharing/grants/{subject_user_id}", "DELETE"),
-            ("/{resource_id}/sharing/group-grants/{group_id}", "DELETE"),
-            ("/{resource_id}/sharing/visibility", "PATCH"),
-        }, name
+        owner = {("/{resource_id}/owner", "PUT")}
+        assert methods == SHARING_API | (owner if name in TRANSFERABLE else set()), name
+
+    def test_only_the_kinds_that_opted_in_can_change_owner(self):
+        transferable = {
+            name
+            for name, router in ROUTERS
+            if any(route.path == "/{resource_id}/owner" for route in router.routes)
+        }
+        assert transferable == TRANSFERABLE
 
     def test_every_router_is_its_own_instance(self):
         """Sharing the same router would make every type write grants as one type."""

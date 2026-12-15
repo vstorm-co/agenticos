@@ -140,7 +140,11 @@ export function useSecrets({ enabled = true }: { enabled?: boolean } = {}) {
       const kind = queryClient
         .getQueryData<SecretList>(qk.secrets.list())
         ?.items.find((item) => item.id === id)?.kind;
-      await Promise.all([resetCredentialCatalogs(queryClient, id), invalidate()]);
+      await Promise.all([
+        resetCredentialCatalogs(queryClient, id),
+        invalidate(),
+        queryClient.invalidateQueries({ queryKey: qk.housekeeping.everywhere() }),
+      ]);
       toast.success(t(kind === "dropbox_app" ? "secretDeletedDropbox" : "secretDeleted"));
     },
     onError: (error) => toast.error(getErrorMessage(error, tErrors)),

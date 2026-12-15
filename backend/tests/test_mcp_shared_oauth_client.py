@@ -310,10 +310,8 @@ async def test_shared_client_revocation_stops_a_cached_toolset(ctx, monkeypatch)
         await check()
 
 
-async def test_shared_client_tools_are_guarded_even_for_an_ordinary_chat(ctx, monkeypatch):
-    from pydantic_ai.toolsets import FunctionToolset
-
-    from app.agents.mcp import AuthorityChecked
+async def _shared_client_toolsets(ctx, monkeypatch, toolset):
+    """What an ordinary chat attaches for a member's own account on the shared client."""
     from app.agents.spec import PersonalMcpServerRef
 
     payload = _base_payload(
@@ -336,7 +334,7 @@ async def test_shared_client_tools_are_guarded_even_for_an_ordinary_chat(ctx, mo
     )
 
     async def probe(specs):
-        return [(spec, FunctionToolset()) for spec in specs]
+        return [(spec, toolset) for spec in specs]
 
     monkeypatch.setattr(module, "probe_toolsets", probe)
     result = await module.build_toolsets_for_agent(
@@ -345,8 +343,46 @@ async def test_shared_client_tools_are_guarded_even_for_an_ordinary_chat(ctx, mo
         refs=[PersonalMcpServerRef(account="personal", catalog_key="notion")],
         sender_user_id=ctx.user_id,
     )
+    return result, conn
+
+
+async def test_shared_client_tools_are_guarded_even_for_an_ordinary_chat(ctx, monkeypatch):
+    from pydantic_ai.toolsets import FunctionToolset
+
+    from app.agents.mcp import AuthorityChecked
+
+    result, _ = await _shared_client_toolsets(ctx, monkeypatch, FunctionToolset())
     assert len(result.toolsets) == 1
     assert isinstance(result.toolsets[0], AuthorityChecked)
+
+
+async def test_a_refused_source_lists_no_tools_and_records_no_use(ctx, monkeypatch):
+    from pydantic_ai import RunContext
+    from pydantic_ai.models.test import TestModel
+    from pydantic_ai.toolsets import FunctionToolset
+    from pydantic_ai.usage import RunUsage
+
+    from app.core.exceptions import AuthorizationError
+
+    tools = FunctionToolset()
+
+    @tools.tool_plain
+    def search() -> str:
+        return "page"
+
+    result, conn = await _shared_client_toolsets(ctx, monkeypatch, tools)
+    (attached,) = result.toolsets
+    run_ctx = RunContext(deps=None, model=TestModel(), usage=RunUsage())
+    attached.check = AsyncMock(side_effect=AuthorizationError(message="Source revoked"))
+
+    with pytest.raises(AuthorizationError):
+        await attached.get_tools(run_ctx)
+    assert result.origins == {}
+
+    attached.check = AsyncMock()
+    listed = await attached.get_tools(run_ctx)
+    assert listed
+    assert set(result.origins.values()) == {conn.id}
 
 
 @pytest.mark.parametrize("valid", [True, False])

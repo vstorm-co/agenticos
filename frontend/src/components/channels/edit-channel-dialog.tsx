@@ -5,6 +5,8 @@ import { ClipboardCopy, Download } from "lucide-react";
 import { toast } from "sonner";
 
 import { AnswerStyleFields, REACTION_PATTERN } from "@/components/channels/answer-style-fields";
+import { UsageCard } from "@/components/housekeeping";
+import type { UsageReview } from "@/components/housekeeping/usage-card";
 import { ChannelPlatformIcon } from "@/components/channels/channel-platform-icon";
 import { PublicLineField } from "@/components/channels/public-line-field";
 import { SlackTransport } from "@/components/channels/slack-transport";
@@ -236,6 +238,7 @@ interface BotEditFormProps {
   onOpenChange: (open: boolean) => void;
   onSubmit: (botId: string, data: ChannelBotUpdate) => Promise<unknown>;
   isPending: boolean;
+  review?: UsageReview;
 }
 
 /**
@@ -250,7 +253,7 @@ interface BotEditFormProps {
  * Credentials start empty on every open because none of them is readable, and
  * the caption under each says whether one is stored.
  */
-function BotEditForm({ bot, onOpenChange, onSubmit, isPending }: BotEditFormProps) {
+function BotEditForm({ bot, onOpenChange, onSubmit, isPending, review }: BotEditFormProps) {
   const tErrors = useTranslations("errors");
   const t = useTranslations("pages.channels");
   const [draft, setDraft] = useState<ChannelBotDraft>({
@@ -368,6 +371,7 @@ function BotEditForm({ bot, onOpenChange, onSubmit, isPending }: BotEditFormProp
             <ChannelPlatformIcon platform={bot.platform} />
             <span>{PLATFORM_LABEL[bot.platform]}</span>
           </div>
+          <UsageCard resourceType="channel_bot" resourceId={bot.id} review={review} />
 
           <div className="grid gap-4 sm:grid-cols-2">
             <FormField
@@ -693,6 +697,8 @@ interface EditChannelDialogProps {
   onOpenChange: (open: boolean) => void;
   onSubmit: (botId: string, data: ChannelBotUpdate) => Promise<unknown>;
   isPending: boolean;
+  /** The bot's suggestion, with what its row's Review menu offers. */
+  review?: UsageReview;
 }
 
 /**
@@ -720,6 +726,7 @@ export function EditChannelDialog({
   onOpenChange,
   onSubmit,
   isPending,
+  review,
 }: EditChannelDialogProps) {
   return (
     <Dialog
@@ -736,6 +743,7 @@ export function EditChannelDialog({
             onOpenChange={onOpenChange}
             onSubmit={onSubmit}
             isPending={isPending}
+            review={review}
           />
         )}
       </DialogContent>

@@ -7,6 +7,10 @@ vi.mock("next-intl", async () => ({
   useTranslations: (await import("@/test-utils/intl")).keyTranslations(),
 }));
 
+vi.mock("@/hooks/use-housekeeping-findings", () => ({
+  usePlannedPauses: () => () => undefined,
+}));
+
 describe("SyncSourcesSection", () => {
   it("scrolls below its heading, since the page around it is held to the window", () => {
     // The knowledge base page keeps its tabs in view and does not scroll itself;
@@ -22,6 +26,7 @@ describe("SyncSourcesSection", () => {
         onConnect={vi.fn()}
         onEdit={vi.fn()}
         onTrigger={vi.fn()}
+        onResume={vi.fn()}
         onDisconnect={vi.fn()}
         onRetry={vi.fn()}
       />,

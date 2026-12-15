@@ -3,6 +3,10 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiKeysManager } from "./api-keys-manager";
+import type { FindingAction } from "@/components/housekeeping";
+import type { HousekeepingFinding, PlannedPause } from "@/lib/housekeeping-api";
+import { useAuthStore } from "@/stores/auth-store";
+import type { User } from "@/types";
 import type { ApiKey } from "@/types/api-keys";
 
 /**
@@ -18,6 +22,76 @@ vi.mock("@/hooks", () => ({
   useApiKeys: (...args: unknown[]) => useApiKeysMock(...args),
   usePermissions: () => ({ can: (perm: string) => held.includes(perm) }),
 }));
+
+const review = vi.hoisted(() => ({
+  shown: null as string | null,
+  setShown: vi.fn(),
+  findings: [] as HousekeepingFinding[],
+  planned: [] as PlannedPause[],
+  isLoading: false,
+  error: null as Error | null,
+  refetch: vi.fn(),
+}));
+vi.mock("@/hooks/use-url-state", () => ({
+  useUrlState: () => [review.shown, review.setShown],
+}));
+vi.mock("@/hooks/use-housekeeping-findings", () => ({
+  useHousekeepingFindings: () => ({
+    findings: review.findings,
+    findingFor: (type: string, id: string) =>
+      review.findings.find((item) => item.resource_type === type && item.resource_id === id),
+    isLoading: review.isLoading,
+    error: review.error,
+    refetch: review.refetch,
+  }),
+  useHousekeepingSummary: () => ({ data: undefined }),
+  usePlannedPauses: () => (id: string) => review.planned.find((item) => item.resource_id === id),
+  useHousekeepingDecisions: () => ({
+    keep: { mutateAsync: vi.fn(), isPending: false },
+    revoke: { mutateAsync: vi.fn(), isPending: false },
+  }),
+}));
+vi.mock("@/components/housekeeping", async () => {
+  const actual = await vi.importActual<typeof import("@/components/housekeeping")>(
+    "@/components/housekeeping",
+  );
+  return {
+    ...actual,
+    HousekeepingBanner: ({ onReview }: { onReview: () => void }) =>
+      review.findings.length > 0 ? (
+        <button type="button" onClick={onReview}>
+          review suggestions
+        </button>
+      ) : null,
+    FindingActions: ({ actions }: { actions: FindingAction[] }) => (
+      <>
+        {actions.map((action) => (
+          <button key={action.key} type="button" onClick={action.onSelect}>
+            {action.label}
+          </button>
+        ))}
+      </>
+    ),
+  };
+});
+
+function finding(overrides: Partial<HousekeepingFinding> = {}): HousekeepingFinding {
+  return {
+    id: "f1",
+    resource_type: "api_key",
+    resource_id: "k1",
+    resource_name: "Nightly import",
+    rule: "api_key_unused",
+    reason_key: "never_used",
+    params: { days: 58, since: "2026-10-09T10:00:00Z" },
+    estimated_monthly_usd: null,
+    personal: true,
+    evidence_as_of: "2026-12-06T03:00:00Z",
+    first_seen_at: "2026-12-06T03:00:00Z",
+    snoozed_until: null,
+    ...overrides,
+  };
+}
 
 function mutation() {
   return {
@@ -62,6 +136,13 @@ describe("ApiKeysManager", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     held = ["api_keys:create"];
+    Object.assign(review, {
+      shown: null,
+      findings: [],
+      planned: [],
+      isLoading: false,
+      error: null,
+    });
   });
 
   it("lists a key by its prefix, never the key, and offers to revoke it", async () => {
@@ -271,4 +352,236 @@ it("keeps the search toolbar and actual table columns in place during the initia
       .getAllByRole("columnheader")
       .map((cell) => cell.textContent),
   ).toEqual(columns);
+});
+
+describe("the keys housekeeping suggests revoking", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    held = ["api_keys:create"];
+    Object.assign(review, {
+      shown: null,
+      findings: [finding()],
+      planned: [],
+      isLoading: false,
+      error: null,
+    });
+  });
+
+  it("marks a suggested key with why and who made it, and revokes it from the review menu", async () => {
+    const revoke = mutation();
+    useApiKeysMock.mockReturnValue(
+      state({ revoke, keys: [key(), key({ id: "k2", name: "Used" })] }),
+    );
+    render(<ApiKeysManager />);
+    const table = screen.getByRole("table");
+
+    expect(within(table).getByText("Never used in 58 days")).toBeInTheDocument();
+    expect(
+      within(table).getByText(/Never used · created .* by ada@example\.com/),
+    ).toBeInTheDocument();
+    expect(within(table).getAllByRole("button", { name: "Revoke" })).toHaveLength(2);
+
+    const suggested = within(table).getByText("Nightly import").closest("tr") as HTMLElement;
+    await userEvent.click(within(suggested).getByRole("button", { name: "Revoke" }));
+    await userEvent.click(
+      within(await screen.findByRole("dialog")).getByRole("button", { name: "Revoke" }),
+    );
+    expect(revoke.mutate).toHaveBeenCalledWith("k1", expect.anything());
+  });
+
+  it("puts the chip on the key's name line", () => {
+    useApiKeysMock.mockReturnValue(state({ keys: [key()] }));
+    render(<ApiKeysManager />);
+
+    const name = within(screen.getByRole("table")).getByText("Nightly import");
+    expect(name.parentElement).toHaveTextContent("Never used in 58 days");
+  });
+
+  it("says beside the chip on which day a warned key is revoked", () => {
+    review.findings = [
+      finding({
+        planned_action: {
+          kind: "revoke",
+          warned_at: "2026-12-01T09:00:00Z",
+          due_at: "2026-12-08T09:00:00Z",
+        },
+      }),
+    ];
+    useApiKeysMock.mockReturnValue(state({ keys: [key()] }));
+    render(<ApiKeysManager />);
+
+    const name = within(screen.getByRole("table")).getByText("Nightly import");
+    expect(name.parentElement).toHaveTextContent(/Revokes Dec 8/);
+  });
+
+  it("says the revocation day on a phone card too", () => {
+    review.findings = [
+      finding({
+        planned_action: {
+          kind: "revoke",
+          warned_at: "2026-12-01T09:00:00Z",
+          due_at: "2026-12-08T09:00:00Z",
+        },
+      }),
+    ];
+    useApiKeysMock.mockReturnValue(state({ keys: [key()] }));
+    render(<ApiKeysManager />);
+
+    const card = screen
+      .getAllByRole("listitem")
+      .find((item) => within(item).queryByText("Nightly import")) as HTMLElement;
+    expect(card).toHaveTextContent(/Revokes Dec 8/);
+  });
+
+  it("opens the review from the banner and lists only the suggested keys", async () => {
+    useApiKeysMock.mockReturnValue(state({ keys: [key(), key({ id: "k2", name: "Used" })] }));
+    const { rerender } = render(<ApiKeysManager />);
+
+    await userEvent.click(screen.getByRole("button", { name: "review suggestions" }));
+    expect(review.setShown).toHaveBeenCalledWith("review");
+
+    review.shown = "review";
+    rerender(<ApiKeysManager />);
+    expect(within(screen.getByRole("table")).getByText("Nightly import")).toBeInTheDocument();
+    expect(within(screen.getByRole("table")).queryByText("Used")).toBeNull();
+  });
+
+  it("offers no review on a key that no longer works", () => {
+    review.shown = "review";
+    useApiKeysMock.mockReturnValue(state({ keys: [key({ status: "revoked" })] }));
+    render(<ApiKeysManager />);
+
+    expect(screen.getByText("Nothing to review")).toBeInTheDocument();
+    expect(
+      screen.getByText("None of your keys has gone unused long enough to suggest revoking it."),
+    ).toBeInTheDocument();
+  });
+
+  it("names a key's last use when it was used once", () => {
+    review.findings = [finding({ reason_key: "unused", params: { days: 120 } })];
+    useApiKeysMock.mockReturnValue(
+      state({ keys: [key({ last_used_at: "2026-08-01T10:00:00Z" })] }),
+    );
+    render(<ApiKeysManager />);
+
+    expect(within(screen.getByRole("table")).getByText("Unused for 120 days")).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("table")).getByText(/^Last used .* by ada@example\.com$/),
+    ).toBeInTheDocument();
+  });
+
+  it("tells a failed read of the suggestions apart from nothing to review, and retries both", async () => {
+    const refetch = vi.fn();
+    review.shown = "review";
+    review.error = new Error("502");
+    useApiKeysMock.mockReturnValue(state({ refetch }));
+    render(<ApiKeysManager />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(refetch).toHaveBeenCalled();
+    expect(review.refetch).toHaveBeenCalled();
+  });
+
+  it("holds the table in its loading shape while the suggestions are read", () => {
+    review.shown = "review";
+    review.isLoading = true;
+    useApiKeysMock.mockReturnValue(state());
+    render(<ApiKeysManager />);
+
+    expect(screen.queryByText("Nightly import")).toBeNull();
+    expect(screen.queryByText("Nothing to review")).toBeNull();
+  });
+
+  it("switches back to every key from the filter", async () => {
+    review.shown = "review";
+    useApiKeysMock.mockReturnValue(state());
+    render(<ApiKeysManager />);
+
+    await userEvent.click(screen.getByRole("combobox", { name: "Show" }));
+    await userEvent.click(await screen.findByRole("option", { name: "All keys" }));
+    expect(review.setShown).toHaveBeenCalledWith(null);
+  });
+
+  it("puts the review menu on a phone card in place of its revoke button", async () => {
+    const revoke = mutation();
+    useApiKeysMock.mockReturnValue(state({ revoke }));
+    render(<ApiKeysManager />);
+    const card = screen
+      .getByRole("heading", { name: "Nightly import" })
+      .closest("li") as HTMLElement;
+
+    expect(within(card).getByText("Never used in 58 days")).toBeInTheDocument();
+    await userEvent.click(within(card).getByRole("button", { name: "Revoke" }));
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+  });
+});
+
+describe("a revocation housekeeping announced on somebody else's key", () => {
+  const revocation: PlannedPause = {
+    id: "k1",
+    kind: "revoke",
+    resource_type: "api_key",
+    resource_id: "k1",
+    warned_at: "2026-12-01T09:00:00Z",
+    due_at: "2026-12-08T09:00:00Z",
+    done_at: null,
+    source_ids: [],
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    held = ["api_keys:create", "api_keys:manage"];
+    Object.assign(review, { shown: null, findings: [], planned: [revocation] });
+    useAuthStore.setState({ user: { id: "u-admin" } as User });
+  });
+
+  it("tells a key manager the day and lets them keep it for the organization", async () => {
+    useApiKeysMock.mockReturnValue(state({ keys: [key()] }));
+    render(<ApiKeysManager />);
+
+    const name = within(screen.getByRole("table")).getByText("Nightly import");
+    await userEvent.click(
+      within(name.parentElement!).getByRole("button", { name: /Revokes Dec 8/ }),
+    );
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Keep it…" }));
+
+    expect(await screen.findByRole("dialog")).toHaveTextContent(
+      "Nobody in the organization is asked about it again",
+    );
+  });
+
+  it("shows the day on a phone card too", () => {
+    useApiKeysMock.mockReturnValue(state({ keys: [key()] }));
+    render(<ApiKeysManager />);
+
+    const card = screen
+      .getAllByRole("listitem")
+      .find((item) => within(item).queryByText("Nightly import")) as HTMLElement;
+    expect(within(card).getByRole("button", { name: /Revokes Dec 8/ })).toBeVisible();
+  });
+
+  it("leaves a key with its owner's own suggestion to that suggestion's badge", () => {
+    review.findings = [
+      finding({
+        planned_action: {
+          kind: "revoke",
+          warned_at: revocation.warned_at,
+          due_at: revocation.due_at,
+        },
+      }),
+    ];
+    useApiKeysMock.mockReturnValue(state({ keys: [key()] }));
+    render(<ApiKeysManager />);
+
+    const name = within(screen.getByRole("table")).getByText("Nightly import");
+    expect(name.parentElement).toHaveTextContent(/Revokes Dec 8/);
+    expect(within(name.parentElement!).queryByRole("button", { name: /Revokes/ })).toBeNull();
+  });
+
+  it("says nothing on a revoked key", () => {
+    useApiKeysMock.mockReturnValue(state({ keys: [key({ status: "revoked" })] }));
+    render(<ApiKeysManager />);
+
+    expect(screen.queryAllByText(/Revokes Dec 8/)).toEqual([]);
+  });
 });

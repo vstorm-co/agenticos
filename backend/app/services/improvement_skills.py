@@ -88,7 +88,8 @@ class ImprovementSkillService:
     ) -> ImprovementSkills:
         """Every skill the agent's draft reads that the caller may see, with what was found.
 
-        A skill the caller may not see is left out, as if the agent had none.
+        A skill the caller may not see is left out, as if the agent had none, and so
+        is an archived one, which nobody may change until it is restored.
         """
         spec = AgentSpec.model_validate(agent.draft_spec)
         rows = await skill_repo.get_many(
@@ -103,7 +104,7 @@ class ImprovementSkillService:
         items: list[ImprovementSkill] = []
         for skill_id in spec.skill_ids:
             skill = rows.get(skill_id)
-            if skill is not None and skill.id in visible:
+            if skill is not None and skill.id in visible and skill.archived_at is None:
                 items.append(await self._item(ctx, agent, skill, problems_of(requests, skill.id)))
         return ImprovementSkills(items=items)
 

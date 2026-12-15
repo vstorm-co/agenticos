@@ -81,6 +81,7 @@ class TestWhatAnUploadRecords:
     def _dispatching() -> tuple[MagicMock, AsyncMock]:
         created = AsyncMock(return_value=MagicMock(id=uuid.uuid4()))
         collection = MagicMock(
+            archived_at=None,
             collection_name="handbook",
             id=uuid.uuid4(),
             ingestion_config={},
@@ -205,6 +206,7 @@ async def _connector_sync(
     store = MagicMock(get_documents=AsyncMock(return_value=[]))
     store.find_existing_document = AsyncMock(return_value=None)
     source = MagicMock(
+        archived_at=None,
         connector_type="gdrive",
         config={"folder_id": "1AbC"},
         collection_name="handbook",
@@ -251,6 +253,7 @@ async def _connector_sync(
             "get_by_id",
             new=AsyncMock(
                 return_value=MagicMock(
+                    archived_at=None,
                     status="running",
                     collection_name=source.collection_name,
                     organization_id=source.organization_id,
@@ -264,6 +267,7 @@ async def _connector_sync(
             new=AsyncMock(
                 return_value=MagicMock(
                     id=source.knowledge_base_id,
+                    archived_at=None,
                     ingestion_config={},
                     embedding_model="openai:text-embedding-3-small",
                 )

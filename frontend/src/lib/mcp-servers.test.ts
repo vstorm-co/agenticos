@@ -88,6 +88,16 @@ describe("mergeServers", () => {
     expect(rows[0]?.personals[0]?.id).toBe("p1");
   });
 
+  it("names a server outside the catalog by its label, not its tool prefix", () => {
+    const rows = mergeServers(
+      [],
+      [organization({ name: "jira-cloud", label: "Jira Cloud", catalog_key: null })],
+      [personal({ name: "wiki", url: "https://wiki/mcp" })],
+    );
+
+    expect(rows.map((row) => row.name)).toEqual(["Jira Cloud", "wiki"]);
+  });
+
   it("trusts the recorded catalog key over the URL", () => {
     // The URL is editable. A connection made from the catalog and then pointed
     // at a proxy is still that catalog server, and losing the match would show

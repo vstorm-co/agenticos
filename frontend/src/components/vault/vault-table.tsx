@@ -3,9 +3,12 @@
 import { isChatGPTSignInKind } from "@/types/secrets";
 
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { LogIn, RotateCw, Trash2, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { ProviderIcon } from "./provider-icon";
+import { FindingActions, FindingBadge, type FindingAction } from "@/components/housekeeping";
+import { ReviewSlot } from "@/components/housekeeping/review-slot";
 import {
   ActionTooltip,
   Badge,
@@ -14,7 +17,9 @@ import {
   EntityAvatar,
   type Column,
 } from "@/components/ui";
-import type { Secret, SecretPurpose } from "@/types/secrets";
+import { ROUTES } from "@/lib/constants";
+import type { HousekeepingFinding } from "@/lib/housekeeping-api";
+import type { Secret, SecretPurpose, SecretUsage } from "@/types/secrets";
 import type { ConnectedAccount } from "@/types/mirage";
 
 type VaultEntry =
@@ -40,6 +45,8 @@ interface VaultTableProps {
   onAuthorizeAgain?: (secret: Secret) => void;
   onReconnectAccount?: (account: ConnectedAccount) => void;
   onDisconnectAccount?: (account: ConnectedAccount) => void;
+  /** The open housekeeping suggestion about a key, and what its review menu offers. */
+  review?: (secret: Secret) => Reviewing;
 }
 
 /** An icon-only row action: named on hover, and by its `aria-label` for everyone else. */
@@ -63,6 +70,72 @@ function RowAction({
   );
 }
 
+/** Where a user of a key is managed, when it has a page a Vault admin can open. */
+function usageHref(use: SecretUsage): string | null {
+  if (use.id === null) return null;
+  switch (use.kind) {
+    case "agent":
+      return ROUTES.AGENT_DETAIL(use.id);
+    case "agent_environment":
+      return use.parent_id ? ROUTES.AGENT_DETAIL(use.parent_id) : null;
+    case "routine":
+      return ROUTES.ROUTINES;
+    case "workflow":
+      return ROUTES.WORKFLOW_DETAIL(use.id);
+    case "knowledge_base":
+      return ROUTES.RAG_DETAIL(use.id);
+    case "sync_source":
+      return use.parent_id ? ROUTES.RAG_DETAIL(use.parent_id) : null;
+    case "mcp_connection":
+      return ROUTES.MCP_SERVERS;
+    case "channel_bot":
+      return ROUTES.CHANNELS;
+    case "sandbox_connection":
+      return ROUTES.SANDBOXES;
+    case "external_agent":
+      return ROUTES.REMOTE_AGENTS;
+    case "organization":
+      return `${ROUTES.ORG_MEMBERS(use.id)}?tab=voice`;
+    default:
+      return null;
+  }
+}
+
+/** The first user on one line, the rest counted, and every one of them in the tooltip. */
+function SecretUsers({ first, rest }: { first: SecretUsage; rest: SecretUsage[] }) {
+  const t = useTranslations("vault");
+  const label = (use: SecretUsage) =>
+    use.name === null ? t("usedByHidden", { kind: use.kind }) : use.name;
+  const all = [first, ...rest]
+    .map((use) =>
+      use.name === null ? label(use) : t("usedByEntry", { kind: use.kind, name: use.name }),
+    )
+    .join(", ");
+  const href = usageHref(first);
+  const content = (
+    <>
+      <span className="truncate">{label(first)}</span>
+      {rest.length > 0 && (
+        <span className="shrink-0">{t("usedByMore", { count: rest.length })}</span>
+      )}
+    </>
+  );
+  const className = "flex max-w-full min-w-0 items-center gap-1 text-left";
+  return (
+    <ActionTooltip label={all}>
+      {href ? (
+        <Link href={href} aria-label={all} className={`${className} hover:underline`}>
+          {content}
+        </Link>
+      ) : (
+        <button type="button" aria-label={all} className={className}>
+          {content}
+        </button>
+      )}
+    </ActionTooltip>
+  );
+}
+
 /** Keys and OAuth accounts share one inventory; actions still follow each entry's own authority. */
 export function VaultTable({
   secrets,
@@ -77,6 +150,7 @@ export function VaultTable({
   onAuthorizeAgain,
   onReconnectAccount,
   onDisconnectAccount,
+  review,
 }: VaultTableProps) {
   const t = useTranslations("vault");
   const tc = useTranslations("common");
@@ -123,9 +197,12 @@ export function VaultTable({
             }
           />
           <div className="min-w-0 space-y-0.5">
-            <p title={row.name} className="truncate text-sm font-medium">
-              {row.name}
-            </p>
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+              <p title={row.name} className="truncate text-sm font-medium">
+                {row.name}
+              </p>
+              {row.kind === "key" && <ReviewBadge reviewing={review?.(row.secret)} />}
+            </div>
             {row.kind === "account" &&
               row.account.label &&
               row.account.label !== row.account.email && (
@@ -239,11 +316,11 @@ export function VaultTable({
       header: t("usedBy"),
       hideBelow: "lg",
       cell: (row) => (
-        <span className="text-muted-foreground text-xs">
+        <span className="text-muted-foreground block text-xs whitespace-nowrap">
           {row.kind === "account" ? (
             <span aria-label={t("notRecorded")}>—</span>
-          ) : row.secret.used_by?.length ? (
-            row.secret.used_by.map((use) => use.name).join(", ")
+          ) : row.secret.used_by?.[0] ? (
+            <SecretUsers first={row.secret.used_by[0]} rest={row.secret.used_by.slice(1)} />
           ) : (
             t("notUsedYet")
           )}
@@ -258,7 +335,8 @@ export function VaultTable({
       cell: (row) =>
         row.kind === "key"
           ? row.secret.can_edit === true && (
-              <div className="flex justify-end gap-1">
+              <div className="flex items-center justify-end gap-1">
+                {review && <ReviewSlot>{reviewMenu(review(row.secret))}</ReviewSlot>}
                 <RowAction
                   label={t("manageAccessTo", { name: row.name })}
                   onClick={() => onShare(row.secret)}
@@ -333,4 +411,14 @@ export function VaultTable({
       className="rounded-none border-0 bg-transparent"
     />
   );
+}
+
+type Reviewing = { finding: HousekeepingFinding; actions: FindingAction[] } | undefined;
+
+function ReviewBadge({ reviewing }: { reviewing: Reviewing }) {
+  return reviewing ? <FindingBadge finding={reviewing.finding} /> : null;
+}
+
+function reviewMenu(reviewing: Reviewing) {
+  return reviewing && <FindingActions finding={reviewing.finding} actions={reviewing.actions} />;
 }

@@ -154,7 +154,10 @@ class SkillForkRead(BaseSchema):
         description="How many agents read it in an environment that serves it, hidden ones included"
     )
     archive_candidate: bool = Field(
-        description="No agent reads it and no run has served it for 30 days"
+        description=(
+            "Older than 30 days, with a version of its own, that no run has served for 30 days "
+            "and no agent reads in a served version or its draft"
+        )
     )
     archived_at: datetime | None = None
     created_by: PersonRef | None = None

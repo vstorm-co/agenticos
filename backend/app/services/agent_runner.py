@@ -3430,6 +3430,7 @@ def _connect_on_use(
     user_id: UUID | None,
     request_connection: ConnectionCallback | None,
     taken_names: Mapping[str, str],
+    origins: dict[str, UUID],
 ) -> tuple[ConnectOnUse | None, list[UnavailableBinding]]:
     """Split the gaps into those the run offers to connect on use and those it briefs.
 
@@ -3454,6 +3455,7 @@ def _connect_on_use(
             connect_personal_toolset,
             personal[gap.catalog_key],
             user_id=user_id,
+            origins=origins,
             taken_names=taken_names,
         )
         pending.append(PendingService(request=request, resolve=resolve))
@@ -4594,7 +4596,7 @@ class AgentRunnerService:
         """The agent's bound collections, as the `resources` entries that carry them.
 
         Resolved server-side and passed through deps: the model asks *what* to
-        search, never *where*. `kb_collection_names` are the vector-store names;
+        search, never *where*. A base that is gone or archived is skipped. `kb_collection_names` are the vector-store names;
         `kb_vector_scopes` the bound base behind each, because a name is not
         unique and resolving it again would search whichever same-named base of
         the organization comes first rather than the one bound here (#2537).
@@ -4612,6 +4614,9 @@ class AgentRunnerService:
                     collection_id,
                     ctx.organization_id,
                 )
+                continue
+            if collection.archived_at is not None:
+                # Archived: kept, and skipped until restored - the spec still binds it.
                 continue
             _bind_base(names, scopes, collection)
         return {"kb_collection_names": names, "kb_vector_scopes": scopes}
@@ -4635,6 +4640,7 @@ class AgentRunnerService:
             if (
                 base is not None
                 and base.organization_id == ctx.organization_id
+                and base.archived_at is None
                 and await readable_kb(self.db, ctx, base)
             ):
                 _bind_base(names, scopes, base)
@@ -5764,6 +5770,7 @@ class AgentRunnerService:
             user_id=personal_mcp_user_id,
             request_connection=request_connection,
             taken_names=taken_names,
+            origins=resolved.origins,
         )
         context = runtime_context(
             surface.value,
@@ -5916,6 +5923,14 @@ class AgentRunnerService:
                         if routine.source_policy is None
                         else routine.source_policy.model_dump(mode="json"),
                         "local_target_hash": routine.local_target_hash,
+                        **(
+                            {
+                                "manual": True,
+                                "credential_version": routine.manual_credential_version,
+                            }
+                            if routine.manual
+                            else {}
+                        ),
                         "mcp_sources": MCP_SOURCES.dump_python(
                             routine.mcp_sources or {}, mode="json"
                         ),
@@ -10593,7 +10608,10 @@ class AgentRunnerService:
         since, until = budget_window(run.started_at)
         spent = (
             await agent_run_repo.spend_by_trigger_since(
-                self.db, trigger_ids=[trigger.id], since=since, until=until
+                self.db,
+                trigger_ids=[trigger.id],
+                since=since,
+                until=until,
             )
         ).get(trigger.id, Decimal(0))
         if spent < trigger.monthly_budget_usd:

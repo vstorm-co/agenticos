@@ -610,6 +610,42 @@ async def test_all_counts_custom_servers_and_pages_them_after_the_catalog(
     assert [row.connection_ids for row in last.items] == [(account.id,) for account in customs[1:]]
 
 
+async def test_all_lists_the_organizations_own_servers_before_the_registry(
+    caller: AuthContext,
+    catalog: tuple[CatalogEntry, ...],
+    repositories: ListingRepositories,
+    mock_db_session: AsyncSession,
+) -> None:
+    custom = _connection(caller, name="jira-cloud", url="https://jira.example.test/mcp")
+    repositories.organization.return_value = [custom], 1
+    registry = _mirrored()
+    repositories.search.return_value = [(registry, None)], 1
+
+    found = await mcp_listing.page(mock_db_session, ctx=caller, skip=60, limit=4)
+
+    assert found.total == len(catalog) + 2
+    assert [row.key for row in found.items[:2]] == [catalog[60].key, catalog[61].key]
+    assert found.items[2].connection_ids == (custom.id,)
+    assert found.items[3].key == registry.id
+    assert repositories.search.await_args.kwargs["skip"] == 0
+
+
+async def test_a_custom_server_is_named_by_its_label_and_found_by_either_name(
+    caller: AuthContext,
+    repositories: ListingRepositories,
+    mock_db_session: AsyncSession,
+) -> None:
+    custom = _connection(caller, name="jira-cloud", url="https://jira.example.test/mcp")
+    custom.label = "Jira Cloud"
+    repositories.organization.return_value = [custom], 1
+
+    for query in ("Jira Cloud", "jira-cloud"):
+        found = await mcp_listing.page(
+            mock_db_session, ctx=caller, state="connected", query=query, limit=10
+        )
+        assert [row.name for row in found.items] == ["Jira Cloud"]
+
+
 async def test_not_connected_excludes_curated_accounts_before_pagination_and_counts(
     caller: AuthContext,
     catalog: tuple[CatalogEntry, ...],

@@ -690,6 +690,8 @@ class PersonalDataService:
           knowledge-gap topic holding one of their searches loses its draft.
           Draft overlays an eval arm will keep once knowledge drafts can be
           tested (#2391) belong to this list too.
+        - the notes they wrote when keeping a resource housekeeping flagged; the
+          keep stays, its author cleared by the `SET NULL` foreign key.
 
         Called from `UserService.delete`, inside the same transaction, so a
         deletion that fails afterwards takes this with it.
@@ -747,6 +749,7 @@ class PersonalDataService:
         )
         searches = await personal_data_repo.purge_knowledge_searches_of(self.db, user_id)
         gap_reasons = await personal_data_repo.clear_gap_reasons_of(self.db, user_id)
+        keep_notes = await personal_data_repo.clear_keep_notes_of(self.db, user_id)
         scored_answers = await personal_data_repo.purge_scored_answers_of(self.db, user_id)
         case_proposals = await personal_data_repo.delete_case_proposals_of(self.db, user_id)
         table_authorship = await personal_data_repo.forget_table_authorship_of(self.db, user_id)
@@ -770,6 +773,7 @@ class PersonalDataService:
             knowledge_gap_reasons=gap_reasons,
             scored_answers=scored_answers,
             case_proposals=case_proposals,
+            keep_notes=keep_notes,
             table_authorship=table_authorship,
         )
         if any(purged.model_dump().values()):

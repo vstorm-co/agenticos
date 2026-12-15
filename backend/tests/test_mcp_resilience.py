@@ -188,3 +188,28 @@ async def test_a_disconnect_failure_does_not_replace_a_completed_answer(
     result = await Agent(FunctionModel(answer), toolsets=[guard]).run("Hello")
     assert result.output == "The answer is complete."
     assert guard.down
+
+
+@pytest.mark.parametrize("usable", [True, False])
+async def test_a_connection_switched_off_mid_run_refuses_the_call_without_sending_it(
+    usable: bool,
+) -> None:
+    sent: list[str] = []
+    inner = FunctionToolset()
+
+    @inner.tool_plain
+    def read() -> str:
+        sent.append("read")
+        return "record"
+
+    toolset = mcp.UsableChecked(inner, server="wiki", usable=AsyncMock(return_value=usable))
+    context = _context()
+    tool = (await toolset.get_tools(context))["read"]
+
+    if usable:
+        assert await toolset.call_tool("read", {}, context, tool) == "record"
+        assert sent == ["read"]
+    else:
+        with pytest.raises(ToolFailed, match="wiki MCP connection was switched off or archived"):
+            await toolset.call_tool("read", {}, context, tool)
+        assert sent == []

@@ -203,6 +203,8 @@ async def check_resources(
     connection = await _connection(db, ctx, config.connection_id)
     if connection is None:
         problems.append(("connection_id", "This is not one of the organization's MCP servers"))
+    elif connection.archived_at is not None:
+        problems.append(("connection_id", "This MCP server is archived"))
     elif not connection.is_enabled:
         problems.append(("connection_id", "This MCP server is turned off"))
     elif connection.allowed_tools is not None and config.tool not in connection.allowed_tools:
@@ -458,7 +460,7 @@ async def handle(config: BaseModel | None, node_input: BaseModel | None) -> Node
     )
     async with get_worker_db_context() as db:
         connection = await _connection(db, current.auth, config.connection_id)
-        if connection is None or not connection.is_enabled:
+        if connection is None or not connection.usable:
             return _failed(
                 "MCP_SERVER_UNAVAILABLE",
                 "The MCP server is gone or turned off",

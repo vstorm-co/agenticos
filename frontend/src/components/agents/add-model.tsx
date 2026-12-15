@@ -649,6 +649,18 @@ export function AddModel({
   const endpointRequired =
     (capabilities?.requires_base_url ?? false) ||
     ((capabilities?.keyless ?? false) && chosenKey === "");
+  // Folded connection settings open by themselves while something in them needs an
+  // answer, and stay open once that is answered: closing under somebody mid-edit
+  // hides the field they are typing in. Nothing is decided while the keys load,
+  // since an empty list then reads as no key and an endpoint the key would supply.
+  const mustOpenConnection =
+    provider !== undefined &&
+    !loadingKeys &&
+    ((endpointRequired && !baseUrl.trim()) ||
+      (keys.length === 0 && !offersNoKey) ||
+      failure.fields.base_url !== undefined ||
+      (!showKey && failure.fields.secret_id !== undefined));
+  if (mustOpenConnection && !connectionOpen) setConnectionOpen(true);
   const endpointDescription = endpointHint(providerId, endpointRequired, t);
   // A field that must be filled, or whose wrong shape fails with a misleading
   // 404, keeps its hint in view; an optional one keeps it behind the info mark.
@@ -1033,14 +1045,7 @@ export function AddModel({
           provider: provider?.label ?? t("chooseProvider"),
           endpoint: customEndpoint ? t("customEndpoint") : t("defaultEndpoint"),
         })}
-        open={
-          connectionOpen ||
-          (provider !== undefined &&
-            ((endpointRequired && !baseUrl.trim()) ||
-              (keys.length === 0 && !offersNoKey) ||
-              failure.fields.base_url !== undefined ||
-              (!showKey && failure.fields.secret_id !== undefined)))
-        }
+        open={connectionOpen || mustOpenConnection}
         onOpenChange={setConnectionOpen}
       >
         {provider !== undefined && !personal && !showKey && !listError && (

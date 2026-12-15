@@ -61,6 +61,7 @@ it("names ingestion settings for the person while retaining the technical collec
         indexed_count: 0,
         failed_count: 0,
       };
+    if (path.startsWith("/housekeeping/resources/")) throw new Error("no usage");
     return { items: [], total: 0 };
   });
   vi.mocked(apiClient.patch).mockResolvedValue({

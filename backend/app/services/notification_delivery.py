@@ -42,6 +42,7 @@ from app.repositories import user as user_repo
 from app.services.channels.notification_send import NotificationRateLimited
 from app.services.deployment_settings import DeploymentSettingsService
 from app.services.email.service import EmailKey, get_email_service
+from app.services.housekeeping.digest_i18n import with_email_phrases
 from app.services.notification_catalog import is_mandatory
 from app.services.notification_center import (
     APPROVABLE_BY,
@@ -91,6 +92,7 @@ _FIXED_EMAIL_KEY: dict[NotificationEventType, EmailKey] = {
     NotificationEventType.BUDGET_EXCEEDED: EmailKey.BUDGET_EXCEEDED,
     NotificationEventType.USAGE_REPORT: EmailKey.USAGE_REPORT,
     NotificationEventType.AGENT_USAGE_REPORT: EmailKey.USAGE_REPORT,
+    NotificationEventType.HOUSEKEEPING_DIGEST: EmailKey.HOUSEKEEPING_DIGEST,
 }
 
 
@@ -462,6 +464,8 @@ class NotificationDeliveryService:
             context.get("routine_budget_paused") is True
             or context.get("routine_budget_result") is True
         )
+        if event_type is NotificationEventType.HOUSEKEEPING_DIGEST:
+            context = with_email_phrases(context)
         fixed = None if routine_budget_pause else _FIXED_EMAIL_KEY.get(event_type)
         if fixed is not None:
             return fixed, context

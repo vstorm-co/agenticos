@@ -9,6 +9,8 @@ const api = vi.hoisted(() => ({
   createWatch: vi.fn(),
   updateWatch: vi.fn(),
   deleteWatch: vi.fn(),
+  archiveWatch: vi.fn(),
+  unarchiveWatch: vi.fn(),
 }));
 vi.mock("@/lib/watches-api", () => api);
 
@@ -46,6 +48,25 @@ describe("useWatches", () => {
     expect(api.createWatch).toHaveBeenCalledWith(draft);
     expect(api.updateWatch).toHaveBeenCalledWith("w1", { urgent: true });
     expect(api.deleteWatch).toHaveBeenCalledWith("w1");
+  });
+});
+
+describe("useWatches with archived ones", () => {
+  it("asks for archived watches only when told, and archives and restores them", async () => {
+    api.listWatches.mockResolvedValue([{ id: "w1" }]);
+    api.archiveWatch.mockResolvedValue({ id: "w1" });
+    api.unarchiveWatch.mockResolvedValue({ id: "w1" });
+    const { result } = renderHook(() => useWatches({ includeArchived: true }), { wrapper });
+
+    await waitFor(() => expect(result.current.watches).toEqual([{ id: "w1" }]));
+    expect(api.listWatches).toHaveBeenLastCalledWith(true);
+    await act(async () => {
+      await result.current.archive("w1");
+      await result.current.unarchive("w1");
+    });
+
+    expect(api.archiveWatch).toHaveBeenCalledWith("w1");
+    expect(api.unarchiveWatch).toHaveBeenCalledWith("w1");
   });
 });
 

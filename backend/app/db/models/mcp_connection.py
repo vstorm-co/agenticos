@@ -306,6 +306,9 @@ class McpConnection(Base, TimestampMixin):
     # at it, so an ordinary MCP connect is untouched.
     granted_scopes: Mapped[list[str] | None] = mapped_column(JSONB, nullable=True)
     is_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    # Archived is a state apart from `is_enabled`: restoring returns the
+    # connection to whichever of on or off it was in when it was put away.
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     # `readOnlyHint` is the server's own claim. An isolated run lets a tool it
     # marks run live only on a connection somebody chose to believe it of.
     trust_read_only_hints: Mapped[bool] = mapped_column(
@@ -370,6 +373,11 @@ class McpConnection(Base, TimestampMixin):
             f"<McpConnection(name={self.name} scope={self.scope} "
             f"url={self.url} enabled={self.is_enabled})>"
         )
+
+    @property
+    def usable(self) -> bool:
+        """Whether runs, checks and sweeps may use this connection: enabled and not archived."""
+        return self.is_enabled and self.archived_at is None
 
     @property
     def authorization_expired(self) -> bool:

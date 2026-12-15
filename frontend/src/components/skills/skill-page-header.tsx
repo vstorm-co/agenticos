@@ -2,7 +2,16 @@
 
 import { useId } from "react";
 import Link from "next/link";
-import { ExternalLink, GitBranch, GitMerge, Pencil, Sparkles, Trash2 } from "lucide-react";
+import {
+  Archive,
+  ArchiveRestore,
+  ExternalLink,
+  GitBranch,
+  GitMerge,
+  Pencil,
+  Sparkles,
+  Trash2,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { PageHeader } from "@/components/dashboard/page-header";
@@ -31,8 +40,8 @@ import type { Skill } from "@/types/providers";
  * newest version.
  *
  * The bar keeps what is done often - Improve, Catch up, Edit - and the rare ones
- * (moving a fork to main, returning its agents, a new fork, deleting the skill) wait
- * in the header's menu, on main as on a fork, so the bar fits a phone's width in one row.
+ * (moving a fork to main, returning its agents, a new fork, archiving or deleting the
+ * skill) wait in the header's menu, on main as on a fork, so the bar fits a phone's width in one row.
  */
 /** Where the fork shown merges with main. */
 export interface Merges {
@@ -55,6 +64,8 @@ export function SkillPageHeader({
   opening = false,
   onFork,
   onDelete = null,
+  onArchive = null,
+  onRestore = null,
 }: {
   skill: Skill;
   inDialog?: boolean;
@@ -80,6 +91,10 @@ export function SkillPageHeader({
   onFork: (() => void) | null;
   /** Deletes the whole skill, every line with it; offered to an editor. */
   onDelete?: (() => void) | null;
+  /** Asks to archive the skill; offered to an editor while it is in use. */
+  onArchive?: (() => void) | null;
+  /** Restores an archived skill; offered to an editor while it is archived. */
+  onRestore?: (() => void) | null;
 }) {
   const t = useTranslations("skills.page");
   const access = useAudienceAccess(skill.visibility);
@@ -101,6 +116,7 @@ export function SkillPageHeader({
           {skill.forks ? (
             <Badge variant="outline">{t("forkCount", { count: skill.forks })}</Badge>
           ) : null}
+          {skill.archived_at ? <Badge variant="secondary">{t("archivedBadge")}</Badge> : null}
         </>
       }
       menu={[
@@ -127,6 +143,8 @@ export function SkillPageHeader({
           onSelect: onReturn.open,
         },
         onFork && { kind: "item", label: t("newFork.button"), icon: GitBranch, onSelect: onFork },
+        line === null &&
+          onArchive && { kind: "item", label: t("archive"), icon: Archive, onSelect: onArchive },
         onDelete && {
           kind: "item",
           label: t("deleteSkill.button"),
@@ -168,6 +186,12 @@ export function SkillPageHeader({
                 <GitMerge className="h-4 w-4" aria-hidden />
                 {t("catchUp", { name: merges.fork })}
               </Link>
+            </Button>
+          )}
+          {line === null && onRestore && (
+            <Button variant="outline" onClick={onRestore}>
+              <ArchiveRestore className="h-4 w-4" aria-hidden />
+              {t("restore")}
             </Button>
           )}
           <Button data-tour="skill-edit" loading={opening} onClick={onEdit}>

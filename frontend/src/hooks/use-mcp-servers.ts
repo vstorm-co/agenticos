@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useEffect, useMemo, useState } from "react";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 
 import { apiClient } from "@/lib/api-client";
 import type { McpToolInfo } from "@/lib/mcp-connections-api";
@@ -119,6 +119,64 @@ export function useMcpCatalogPage(
     isLoading,
     isFetching,
     isPlaceholderData,
+    error,
+    refetch,
+  };
+}
+
+/** How many servers one request of `useMcpCatalogEvery` reads. */
+const EVERY_PAGE_SIZE = 100;
+
+/**
+ * Every server of one filtered listing, its pages read one after another, in the
+ * shape `useMcpCatalogPage` answers - for a view that must not lose what is past
+ * the first page.
+ */
+export function useMcpCatalogEvery(
+  query: string,
+  category: string,
+  auth: string,
+  enabled: boolean,
+  state: McpServerStateFilter,
+) {
+  const needle = query.trim();
+  const {
+    data,
+    isLoading,
+    isFetching,
+    error,
+    refetch,
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+  } = useInfiniteQuery({
+    queryKey: qk.mcpServers.listEvery(needle, category, auth, state),
+    enabled,
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) =>
+      apiClient.get<McpCatalog>(
+        `/agents/mcp-servers?q=${encodeURIComponent(needle)}` +
+          `&category=${encodeURIComponent(category)}` +
+          `&auth=${encodeURIComponent(auth)}` +
+          `&state=${state}` +
+          `&skip=${pageParam}&limit=${EVERY_PAGE_SIZE}`,
+      ),
+    getNextPageParam: (last, pages) => {
+      const read = pages.reduce((count, page) => count + page.items.length, 0);
+      return last.items.length > 0 && read < last.total ? read : undefined;
+    },
+    ...DASHBOARD_FRESHNESS,
+  });
+  useEffect(() => {
+    if (hasNextPage && !isFetchingNextPage && error === null) void fetchNextPage();
+  }, [hasNextPage, isFetchingNextPage, error, fetchNextPage]);
+  return {
+    servers: data?.pages.flatMap((page) => page.items) ?? [],
+    total: data?.pages[0]?.total ?? 0,
+    registryTotal: data?.pages[0]?.registry_total ?? 0,
+    isLoading: isLoading || (hasNextPage && error === null),
+    isFetching,
+    isPlaceholderData: false,
     error,
     refetch,
   };

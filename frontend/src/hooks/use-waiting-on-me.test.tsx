@@ -27,6 +27,13 @@ const questions = vi.hoisted(() => ({
   refetch: vi.fn(),
 }));
 vi.mock("@/hooks/use-waiting-chat-questions", () => ({ useWaitingChatQuestions: () => questions }));
+const deadlines = vi.hoisted(() => ({
+  due: [] as { resource_type: string; due_at: string }[],
+  isLoading: false,
+  error: null as Error | null,
+  refetch: vi.fn(),
+}));
+vi.mock("@/hooks/use-housekeeping-findings", () => ({ useDueSoon: () => deadlines }));
 const workflowQuestions = vi.hoisted(() => ({
   count: 3,
   isLoading: false,
@@ -44,6 +51,9 @@ beforeEach(() => {
   state.suggestions = [{ id: "proposal" }];
   questions.error = null;
   questions.isLoading = false;
+  deadlines.due = [];
+  deadlines.isLoading = false;
+  deadlines.error = null;
   workflowQuestions.isLoading = false;
   workflowQuestions.error = null;
   vi.clearAllMocks();
@@ -90,6 +100,28 @@ it("counts questions separately and retries their failed read", () => {
   result.current.retry();
   expect(questions.refetch).toHaveBeenCalledOnce();
 });
+it("counts what housekeeping will pause or revoke this week, opening the soonest one's list", () => {
+  deadlines.due = [
+    { resource_type: "knowledge_base", due_at: "2026-12-14T00:00:00Z" },
+    { resource_type: "api_key", due_at: "2026-12-12T00:00:00Z" },
+  ];
+  expect(renderHook(useWaitingOnMe).result.current).toMatchObject({
+    deadlines: 2,
+    deadlinesHref: "/settings/api-keys?show=review",
+  });
+  deadlines.due = [];
+  expect(renderHook(useWaitingOnMe).result.current.deadlinesHref).toBe("/routines");
+});
+it("waits for the planned actions and retries their failed read", () => {
+  deadlines.isLoading = true;
+  expect(renderHook(useWaitingOnMe).result.current.settled).toBe(false);
+  deadlines.isLoading = false;
+  deadlines.error = new Error("offline");
+  const { result } = renderHook(useWaitingOnMe);
+  expect(result.current).toMatchObject({ settled: false, failed: true });
+  result.current.retry();
+  expect(deadlines.refetch).toHaveBeenCalledOnce();
+});
 it("includes workflow questions and retries only their failed read", () => {
   workflowQuestions.error = new Error("offline");
   const { result } = renderHook(useWaitingOnMe);
@@ -105,4 +137,5 @@ it("lists personal approvals, questions and proposals, omitting zero counts", ()
     ["suggestions", 3],
   ]);
   expect(waitingOn(0, { questions: 0, suggestions: 0 })).toEqual([]);
+  expect(waitingOn(0, { questions: 0, suggestions: 0, deadlines: 1 })).toEqual([["deadlines", 1]]);
 });

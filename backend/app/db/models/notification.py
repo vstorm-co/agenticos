@@ -78,6 +78,19 @@ class NotificationEventType(enum.StrEnum):
     # told to those who hold `channels:manage`, and the answer to the one who asked.
     CHANNEL_BINDING_REQUESTED = "channel_binding_requested"
     CHANNEL_BINDING_DECIDED = "channel_binding_decided"
+    # An unused API key is about to be revoked by its organization's policy, or was.
+    API_KEY_REVOCATION = "api_key_revocation"
+    # Housekeeping will pause an unread routine or unsearched syncs in a week.
+    HOUSEKEEPING_PAUSE_PLANNED = "housekeeping_pause_planned"
+    # What each member could clean up, every Monday morning in their own time zone.
+    HOUSEKEEPING_DIGEST = "housekeeping_digest"
+    # A member stopped acting in the organization: told once to those who manage members.
+    HOUSEKEEPING_MEMBER_INACTIVE = "housekeeping_member_inactive"
+    # An agent, workflow, knowledge base, skill, dataset, routine or eval suite changed
+    # hands: told to its new owner and its previous one, never to whoever moved it.
+    RESOURCE_OWNER_CHANGED = "resource_owner_changed"
+    # A routine archived or restored because its agent was, told to whoever answers for it.
+    ROUTINE_MOVED_WITH_AGENT = "routine_moved_with_agent"
     # Somebody reported a message, or blocked its author: told to those who hold
     # `members:manage`, who dismiss the report or remove the message.
     CONTENT_REPORTED = "content_reported"
@@ -216,8 +229,10 @@ class Notification(Base, TimestampMixin):
             "'capability_requested', 'suggestion', 'finding', 'improvement_finished', "
             "'eval_suite_reevaluated', 'eval_run_finished', 'case_generation_finished', "
             "'workflow_log_alert', 'mentioned', 'channel_binding_requested', 'channel_binding_decided', "
-            "'content_reported', 'workflow_input_requested', 'table_cells_review', "
-            "'memory_deadline_change')",
+            "'api_key_revocation', 'housekeeping_pause_planned', 'housekeeping_digest', "
+            "'routine_moved_with_agent', 'content_reported', 'workflow_input_requested', "
+            "'table_cells_review', 'memory_deadline_change', 'housekeeping_member_inactive', "
+            "'resource_owner_changed')",
             name="ck_notifications_event_type",
         ),
         # The dedup guarantee (Decision 2): a retried trigger for the same fact,

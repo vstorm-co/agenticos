@@ -1,5 +1,5 @@
 ---
-source_sha: "dc12c7132932"
+source_sha: "5cce2fd8fd2c"
 ---
 
 # Modele i providery { #models-and-providers }
@@ -230,6 +230,13 @@ zarchiwizowany agent nie może publikować, więc usuń go albo przywróć i prz
 Stare wersje, których nic nie serwuje, się nie liczą. Pozostałych agentów
 najpierw przenieś na inny model. Aby zmienić
 tylko klucz, edytuj profil.
+
+Profil, którego nic nie użyło przez 30 dni od utworzenia, jest podpowiadany do
+usunięcia osobom z `connections:manage`. Podpowiedź widać na liście zapisanych
+modeli w panelu Model agenta i w zakładce **AI i usługi** organizacji, a
+usunięcie z niej wymaga wpisania nazwy profilu. Porządki
+podpowiadają też tańszy model dla agenta, który rzadko działa na drogim, i nigdy
+go nie przełączają. Zobacz [Porządki](governance.md#housekeeping).
 
 ### Fallbacki { #fallbacks }
 

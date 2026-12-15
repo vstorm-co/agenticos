@@ -230,7 +230,7 @@ async def _connected(
         row = ListedServer(
             key=first.catalog_key
             or str(uuid5(NAMESPACE_URL, f"agenticos:mcp:{_normalize_url(first.url)}")),
-            name=first.name,
+            name=first.label or first.name,
             description="",
             category="custom",
             auth="oauth" if first.auth_type == "oauth" else "token" if first.auth_token else "none",
@@ -245,14 +245,16 @@ async def _connected(
             connection_ids=tuple(one.id for one in group),
         )
         # A custom server has account names rather than a catalog name. Keep it
-        # searchable through every account, even after folding them into one card.
+        # searchable through every account's label and tool prefix, even after
+        # folding them into one card.
         for one in group:
             candidate = replace(
                 row,
-                name=one.name,
+                name=one.label or one.name,
                 auth="oauth" if one.auth_type == "oauth" else "token" if one.auth_token else "none",
             )
-            if _matches(candidate, query=query, category="", auth=auth):
+            searched = replace(candidate, name=f"{one.label or ''} {one.name}")
+            if _matches(searched, query=query, category="", auth=auth):
                 rows.append(candidate)
                 break
     return rows
@@ -296,6 +298,12 @@ async def catalog_for_reader(db: AsyncSession, ctx: AuthContext) -> ServerPage:
     )
 
 
+def _unsearched(row: ListedServer, query: str, searched: set[str]) -> str:
+    """The query still to apply to a row: none for a custom server in `searched`,
+    already matched against every account's label and tool prefix while grouping."""
+    return "" if row.custom and row.key in searched else query
+
+
 def _matches(row: ListedServer, *, query: str, category: str, auth: str) -> bool:
     if category and row.category != category:
         return False
@@ -333,9 +341,10 @@ async def page(
     """One page of the joined list.
 
     Curated entries first and in catalog order, which is a judgement no substring
-    test improves on at a hundred rows. Registry rows follow, ranked in SQL,
-    because five thousand have no such order and ranking a page is ranking
-    whatever that page happened to contain.
+    test improves on at a hundred rows. The organization's own custom servers
+    follow, ahead of the thousands of registry rows they would otherwise trail.
+    Registry rows come last, ranked in SQL, because five thousand have no such
+    order and ranking a page is ranking whatever that page happened to contain.
 
     A category reaches the mirror too, through the category each listing was
     given at sync. `auth` keeps curated entries that declare it and mirrored
@@ -344,11 +353,14 @@ async def page(
     manageable. Every filter is applied before counting and pagination.
     """
     connected = await _connected(db, ctx, query=query, auth=auth)
+    searched = {row.key for row in connected}
     allowed, approved = await _gallery_scope(db, ctx)
     mirror_total = await mcp_registry_server_repo.count(db, allowed_ids=allowed)
     if state == "connected":
         matched = [
-            row for row in connected if _matches(row, query=query, category=category, auth=auth)
+            row
+            for row in connected
+            if _matches(row, query=_unsearched(row, query, searched), category=category, auth=auth)
         ]
         # Bookmarks resolve a key through a bounded search, even when many
         # descriptions mention it. Keep that exact identity on the first page.
@@ -376,16 +388,27 @@ async def page(
         for entry in shown
     ]
 
-    # Whatever room the page has left after the curated rows, offset by however
-    # many of them the earlier pages consumed - so a page boundary landing inside
-    # the join neither skips a server nor shows one twice.
+    customs = [
+        row
+        for row in {item.key: item for item in (*approved, *connected)}.values()
+        if row.custom
+        and (allowed is None or row.key in allowed)
+        and state == "all"
+        and _matches(row, query=_unsearched(row, query, searched), category=category, auth=auth)
+    ]
+    custom_skip = max(0, skip - len(matched_curated))
+    items += customs[custom_skip : custom_skip + max(0, limit - len(items))]
+
+    # Whatever room the page has left, offset by however many curated and custom
+    # rows the earlier pages consumed - so a page boundary landing inside the join
+    # neither skips a server nor shows one twice.
     wanted = limit - len(items)
     servers, matched = await mcp_registry_server_repo.search(
         db,
         query=query,
         category=category,
         auth=auth,
-        skip=max(0, skip - len(matched_curated)),
+        skip=max(0, skip - len(matched_curated) - len(customs)),
         limit=max(wanted, 1),
         excluded_ids=set(accounts) if state == "not-connected" else None,
         allowed_ids=allowed,
@@ -395,17 +418,6 @@ async def page(
             replace(_mirrored(server, check), connection_ids=accounts.get(server.id, ()))
             for server, check in servers[:wanted]
         ]
-
-    customs = [
-        row
-        for row in {item.key: item for item in (*connected, *approved)}.values()
-        if row.custom
-        and (allowed is None or row.key in allowed)
-        and state == "all"
-        and _matches(row, query=query, category=category, auth=auth)
-    ]
-    custom_skip = max(0, skip - len(matched_curated) - matched)
-    items += customs[custom_skip : custom_skip + max(0, limit - len(items))]
 
     return ServerPage(
         items=tuple(items),

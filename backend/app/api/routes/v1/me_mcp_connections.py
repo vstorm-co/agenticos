@@ -8,17 +8,26 @@ token never appears in any response (only `has_auth_token`).
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from app.agents.mcp_oauth import OAuthError
-from app.api.deps import Auth, CurrentUser, McpConnectionSvc, OptionalCurrentUser, key_needs
-from app.api.public_api import PUBLIC
+from app.api.deps import (
+    Auth,
+    CurrentUser,
+    McpConnectionSvc,
+    OptionalCurrentUser,
+    key_needs,
+    require_in_person,
+)
+from app.api.public_api import ASSISTANT, PUBLIC
 from app.core.exceptions import NotFoundError
 from app.core.permissions import Perm
 from app.schemas.mcp_connection import (
+    McpConnectionArchiveImpact,
     McpConnectionCreate,
     McpConnectionList,
     McpConnectionRead,
+    McpConnectionRestored,
     McpConnectionTestResult,
     McpConnectionUpdate,
     McpOAuthCallback,
@@ -38,7 +47,11 @@ router = APIRouter()
     response_model=McpConnectionList,
     dependencies=[PUBLIC, Depends(key_needs(Perm.AGENTS_RUN))],
 )
-async def list_mcp_connections(service: McpConnectionSvc, user: CurrentUser) -> Any:
+async def list_mcp_connections(
+    service: McpConnectionSvc,
+    user: CurrentUser,
+    include_archived: bool = Query(False, description="Also list archived connections"),
+) -> Any:
     """List the current user's MCP server connections.
 
     Public, the one route here that is: an agent suggesting what to connect
@@ -46,7 +59,7 @@ async def list_mcp_connections(service: McpConnectionSvc, user: CurrentUser) -> 
     The tokens are never in it, and a key reads it only when issued for
     `agents:run`.
     """
-    items, total = await service.list_for_user(user_id=user.id)
+    items, total = await service.list_for_user(user_id=user.id, include_archived=include_archived)
     return McpConnectionList(
         items=[McpConnectionRead.from_model(c) for c in items],
         total=total,
@@ -165,4 +178,38 @@ async def test_mcp_connection(
         ok=error is None,
         error=error,
         tools=[McpToolRead.model_validate(t, from_attributes=True) for t in tools],
+    )
+
+
+@router.get("/{connection_id}/archive-impact", response_model=McpConnectionArchiveImpact)
+async def mcp_connection_archive_impact(
+    connection_id: UUID, service: McpConnectionSvc, user: CurrentUser
+) -> Any:
+    """What archiving this connection would pause: the watches reading it."""
+    return await service.archive_impact(user_id=user.id, connection_id=connection_id)
+
+
+@router.post(
+    "/{connection_id}/archive",
+    response_model=McpConnectionRead,
+    dependencies=[ASSISTANT, Depends(key_needs(Perm.AGENTS_RUN)), Depends(require_in_person)],
+)
+async def archive_mcp_connection(
+    connection_id: UUID, service: McpConnectionSvc, user: CurrentUser
+) -> Any:
+    """Put a connection away: kept whole, used by nothing, until it is restored."""
+    connection = await service.archive(user_id=user.id, connection_id=connection_id)
+    return McpConnectionRead.from_model(connection)
+
+
+@router.post("/{connection_id}/unarchive", response_model=McpConnectionRestored)
+async def unarchive_mcp_connection(
+    connection_id: UUID, service: McpConnectionSvc, user: CurrentUser
+) -> Any:
+    """Restore a connection and check it once; `needs_reconnect` says the check failed."""
+    connection, needs_reconnect = await service.unarchive(
+        user_id=user.id, connection_id=connection_id
+    )
+    return McpConnectionRestored(
+        **McpConnectionRead.from_model(connection).model_dump(), needs_reconnect=needs_reconnect
     )

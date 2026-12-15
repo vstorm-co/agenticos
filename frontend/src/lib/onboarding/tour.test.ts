@@ -48,6 +48,7 @@ const UNGATED_LAUNCH = [
 // Every builder stop, in the order the "?" walks them. The launch pass takes a
 // subset of these (instructions, tools, publish).
 const BUILDER_STEPS = [
+  "agent-archive-stops",
   "agent-assistant-strip",
   "agent-instructions",
   "agent-starters",
@@ -101,8 +102,12 @@ const ORG_STEPS = [
   "org-proactivity-model",
   "org-public-attribution",
   "org-public-live-data",
+  "org-housekeeping",
+  "org-housekeeping-history",
+  "org-key-auto-revoke",
   "org-voice",
   "org-assistant",
+  "models-review-banner",
   "org-system-agents",
   "org-reports",
   "org-members",
@@ -218,6 +223,7 @@ describe("MCP catalog stops", () => {
     expect(byId.get("mcp-add")?.optional).toBe(true);
     expect(byId.get("mcp-connect")?.optional).toBe(true);
     expect(byId.get("mcp-catalog")?.optional).toBeUndefined();
+    expect(byId.get("mcp-review-banner")?.optional).toBe(true);
   });
 
   it("leaves the list routes and other pages as their own route", () => {
@@ -350,6 +356,7 @@ describe("stepsForPage", () => {
     expect(stepsForPage(ROUTES.AGENTS, () => true).map((step) => step.id)).toEqual([
       "agents-templates",
       "agents-new",
+      "agents-review-banner",
       "agents-filters",
       "agents-system",
       ...BUILDER_STEPS,
@@ -428,6 +435,7 @@ describe("stepsForPage", () => {
       "my-sign-ins",
       "settings-api-usage",
       "settings-api-keys",
+      "api-keys-review-banner",
       "settings-mcp-connect",
       "settings-connected-apps",
     ]);
@@ -446,10 +454,11 @@ describe("stepsForPage", () => {
   });
 
   it("is permission-filtered the same way the tour is", () => {
-    // agents-new is edit-gated, agents-filters and agents-system are not, and the
+    // agents-new is edit-gated, the banner, agents-filters and agents-system are not, and the
     // builder walk is agents:view — a caller who can do nothing still gets the
     // ungated stops.
     expect(stepsForPage(ROUTES.AGENTS, () => false).map((step) => step.id)).toEqual([
+      "agents-review-banner",
       "agents-filters",
       "agents-system",
     ]);
@@ -460,8 +469,10 @@ describe("stepsForPage", () => {
     ).toEqual([
       "agents-templates",
       "agents-new",
+      "agents-review-banner",
       "agents-filters",
       "agents-system",
+      "agent-archive-stops",
       "agent-assistant-strip",
       "agent-test",
     ]);
@@ -479,6 +490,7 @@ describe("stepsForPage", () => {
       // the improvement history are runs:view.
       BUILDER_STEPS.filter(
         (id) =>
+          id !== "agent-archive-stops" &&
           id !== "agent-assistant-strip" &&
           id !== "agent-publish" &&
           id !== "agent-test-connections" &&
@@ -505,7 +517,9 @@ describe("stepsForPage", () => {
     expect(stepsForPage(ROUTES.RAG, () => true).map((step) => step.id)).toEqual([
       "knowledge-new",
       "knowledge-tabs",
+      "knowledge-review-banner",
       "knowledge-groups",
+      "knowledge-archived",
       "knowledge-integrations",
       "knowledge-add-integration",
       "knowledge-service-connections",
@@ -582,6 +596,8 @@ describe("stepsForPage", () => {
       "org-governance",
       "org-proactivity",
       "org-proactivity-model",
+      "org-housekeeping-history",
+      "models-review-banner",
       "org-system-agents",
       "org-reports",
       "org-members",
@@ -627,6 +643,8 @@ describe("stepsForPage", () => {
       "personal-integration-accounts",
       "mcp-catalog",
       "mcp-filter",
+      "mcp-review-banner",
+      "mcp-archived",
       "mcp-add",
       "mcp-connect",
     ]);
@@ -718,9 +736,16 @@ describe("the Routines page", () => {
     );
     const allowed = stepsForPage(ROUTES.ROUTINES, () => true).map((step) => step.id);
 
-    expect(refused).toEqual(["routines-list", "routine-access"]);
-    expect(allowed).toEqual([
+    expect(refused).toEqual([
+      "routines-review-banner",
       "routines-list",
+      "routines-archived",
+      "routine-access",
+    ]);
+    expect(allowed).toEqual([
+      "routines-review-banner",
+      "routines-list",
+      "routines-archived",
       "routine-access",
       "routines-create",
       "routine-advanced",

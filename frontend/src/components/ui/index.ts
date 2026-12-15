@@ -16,6 +16,7 @@ export { AnimatedAmount, AnimatedTally } from "./animated-number";
 export { BellGlyph, RingingBell, type BellGlyphProps } from "./bell-glyph";
 export { ListCard, ListCardControlsRow, ListCardEmpty, ListCardFootRow } from "./list-card";
 export { Badge, badgeVariants } from "./badge";
+export { TabCount } from "./tab-count";
 export { DocPeek } from "./doc-peek";
 export { BlankPeek, TextPeek } from "./text-peek";
 export { SortButton } from "./sort-button";

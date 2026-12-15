@@ -35,6 +35,18 @@ async def get_by_id(
     return result.scalar_one_or_none()
 
 
+async def is_usable(db: AsyncSession, connection_id: UUID) -> bool:
+    """Whether the connection exists, is enabled and is not archived, read from its columns alone."""
+    row = (
+        await db.execute(
+            select(McpConnection.is_enabled, McpConnection.archived_at).where(
+                McpConnection.id == connection_id
+            )
+        )
+    ).one_or_none()
+    return row is not None and row.is_enabled and row.archived_at is None
+
+
 async def get_by_id_for_update(db: AsyncSession, connection_id: UUID) -> McpConnection | None:
     """Fetch a connection and lock the row (`SELECT ... FOR UPDATE`).
 
@@ -214,7 +226,7 @@ async def get_org_scoped_by_catalog_key(
 async def list_user_scoped_by_catalog_key(
     db: AsyncSession, *, user_id: UUID, catalog_key: str, fresh: bool = False
 ) -> list[McpConnection]:
-    """This person's own enabled connections to one catalog entry.
+    """This person's own enabled connections to one catalog entry, archived ones left out.
 
     A list rather than one row: somebody may hold two Notion accounts, and an
     agent bound to their own account reaches every one of them (#2125). Oldest
@@ -228,6 +240,7 @@ async def list_user_scoped_by_catalog_key(
             McpConnection.scope == "user",
             McpConnection.catalog_key == catalog_key,
             McpConnection.is_enabled.is_(True),
+            McpConnection.archived_at.is_(None),
         )
         .order_by(McpConnection.created_at.asc())
         .execution_options(populate_existing=fresh)
@@ -385,6 +398,7 @@ async def list_oauth_connections(db: AsyncSession) -> list[McpConnection]:
         select(McpConnection).where(
             McpConnection.auth_type == "oauth",
             McpConnection.oauth_payload.is_not(None),
+            McpConnection.archived_at.is_(None),
         )
     )
     return list(result.scalars().all())
@@ -404,6 +418,7 @@ async def list_org_servers_to_check(db: AsyncSession, *, limit: int = 64) -> lis
             McpConnection.purpose == "mcp",
             McpConnection.scope == "org",
             McpConnection.is_enabled.is_(True),
+            McpConnection.archived_at.is_(None),
         )
         .order_by(McpConnection.health_checked_at.asc(), McpConnection.id.asc())
         .limit(limit)
@@ -477,7 +492,7 @@ async def list_for_user(
         .order_by(McpConnection.created_at.asc())
     )
     if enabled_only:
-        stmt = stmt.where(McpConnection.is_enabled.is_(True))
+        stmt = stmt.where(McpConnection.is_enabled.is_(True), McpConnection.archived_at.is_(None))
     count_stmt = select(func.count()).select_from(stmt.subquery())
     total = (await db.execute(count_stmt)).scalar_one()
     items = list((await db.execute(stmt)).scalars())

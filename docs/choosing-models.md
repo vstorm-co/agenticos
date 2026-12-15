@@ -115,6 +115,11 @@ So before changing the model, check three things:
 run before the model request, so a misjudged model shows up as an agent that
 stopped answering rather than an invoice at the end of the month.
 
+Housekeeping points out an agent that ran 1 to 20 times in 30 days on one of
+the organization's most expensive models. It names a cheaper model that another
+agent already runs on, and what a run would have cost on it. Switching is your
+decision; see [Housekeeping](governance.md#housekeeping).
+
 ## Changing your mind later
 
 A model profile names the model; agents point at the profile. **Change the

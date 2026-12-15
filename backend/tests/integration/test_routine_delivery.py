@@ -21,6 +21,7 @@ from app.db.models.user import User
 from app.repositories import agent_run_repo
 from app.repositories import routine_delivery as delivery_repo
 from app.services.agent_trigger import AgentTriggerService
+from app.services.housekeeping import answer_fingerprint
 from app.services.routine_delivery import RoutineDeliveryService
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
@@ -641,4 +642,29 @@ async def test_a_group_session_per_run_answer_reads_delivered_and_queues_nothing
     assert world.trigger.last_delivery_status == "delivered"
     assert not list(
         await db.scalars(select(BackgroundJob).where(BackgroundJob.kind == "routine-chat-answer"))
+    )
+
+
+@pytest.mark.parametrize(
+    ("by_hand", "archived", "delivered"),
+    [(True, False, True), (False, False, False), (True, True, False)],
+)
+async def test_a_paused_routine_delivers_only_the_answer_of_a_run_started_by_hand(
+    db: AsyncSession, world: World, by_hand: bool, archived: bool, delivered: bool
+) -> None:
+    """Run now on a paused routine still answers; a run it fired before the pause does not."""
+    world.run.routine_policy = {"manual": True} if by_hand else {}
+    await RoutineDeliveryService(db).queue(world.run, answer="Nothing  new\n")
+    world.trigger.is_active = False
+    if archived:
+        world.trigger.archived_at = datetime.now(UTC)
+    await db.flush()
+    org_id, run_id = world.org.id, world.run.id
+
+    await AgentTriggerService(db).deliver_resumed_answer(org_id, run_id)
+
+    delivered_messages = await db.scalars(select(Message).where(Message.run_id == run_id))
+    assert len(list(delivered_messages)) == int(delivered)
+    assert world.run.answer_fingerprint == (
+        answer_fingerprint("Nothing new") if delivered else None
     )

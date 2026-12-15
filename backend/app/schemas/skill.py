@@ -155,6 +155,10 @@ class SkillRead(BaseSchema):
         default=False, description="Whether this caller may edit, restore, fork or delete it"
     )
     forks: int = Field(default=0, description="How many forks it has that are not archived")
+    archived_at: datetime | None = Field(
+        default=None,
+        description="When it was archived: read-only, and not loaded by agents until restored",
+    )
     created_at: datetime | None = None
     updated_at: datetime | None = None
 
@@ -175,6 +179,9 @@ class SkillSummary(BaseSchema):
     file_count: int = Field(description="How many files the skill carries beyond its body")
     version: int = Field(default=1, description="The number of the newest main version")
     forks: int = Field(default=0, description="How many forks it has that are not archived")
+    archived_at: datetime | None = Field(
+        default=None, description="When it was archived; agents do not load it until restored"
+    )
     built_in: bool = Field(
         description="Whether this skill shipped with the deployment, by library name"
     )
@@ -404,3 +411,16 @@ class GalleryInstallResult(BaseSchema):
     installed: list[str] = Field(description="Names created by this request")
     skipped: list[str] = Field(description="Names the organization already had")
     unknown: list[str] = Field(description="Keys this deployment does not ship")
+
+
+class SkillArchiveImpact(BaseSchema):
+    """What archiving a skill reaches, read before somebody confirms."""
+
+    agents: list[AgentUsage] = Field(
+        description="Live agents whose draft or a served version binds it, that the caller may see"
+    )
+    hidden_agents: int = Field(description="Other live agents binding it, counted, not named")
+    sessions_cancelled: int = Field(
+        description="Its open improvement sessions, which archiving cancels"
+    )
+    checks_cancelled: int = Field(description="Its running checks, which archiving stops")

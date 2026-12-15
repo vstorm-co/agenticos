@@ -45,6 +45,8 @@ class ContentGate(enum.Enum):
     MEMBERS_MANAGE = "members_manage"
     TABLES_VIEW = "tables_view"
     IMPROVEMENT_CRITERIA = "improvement_criteria"
+    HOUSEKEEPING_RESOURCE = "housekeeping_resource"
+    HOUSEKEEPING_DIGEST = "housekeeping_digest"
 
 
 # Decision 1's "Content gated on" column, read by event type. A row with no
@@ -83,6 +85,15 @@ CONTENT_GATE: dict[NotificationEventType, ContentGate] = {
     # Names an agent and a bot, never a customer: only someone who may still decide the
     # request is shown the row. Its answer goes to the one who asked and needs no recheck.
     NotificationEventType.CHANNEL_BINDING_REQUESTED: ContentGate.CHANNELS_MANAGE,
+    # Names a routine or a base and offers to keep it: only someone who may still act
+    # on that resource, by housekeeping's own rule, is shown the row.
+    NotificationEventType.HOUSEKEEPING_PAUSE_PLANNED: ContentGate.HOUSEKEEPING_RESOURCE,
+    # Names resources, and for owners and admins the organization's part and amounts:
+    # shown only while the reader still holds the standing it was written for.
+    NotificationEventType.HOUSEKEEPING_DIGEST: ContentGate.HOUSEKEEPING_DIGEST,
+    # Names a member and how long they have been away: only someone who may still review
+    # them, by housekeeping's own rule, is shown the row.
+    NotificationEventType.HOUSEKEEPING_MEMBER_INACTIVE: ContentGate.HOUSEKEEPING_RESOURCE,
     # Names who reported what kind of message, never the message: only someone who may
     # still decide reports is shown the row.
     NotificationEventType.CONTENT_REPORTED: ContentGate.MEMBERS_MANAGE,

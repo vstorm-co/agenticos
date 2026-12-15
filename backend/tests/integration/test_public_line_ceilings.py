@@ -320,12 +320,12 @@ class TestReactivatingALine:
         await _bind(db, tenant, bot, budget=None)
 
         with pytest.raises(BadRequestError):
-            await _service(db, tenant).activate(bot.id)
+            await _service(db, tenant).activate(bot.id, tenant.ctx)
         await db.refresh(bot)
         assert bot.is_active is False
 
         await _cap(db, tenant, "50")
-        activated = await _service(db, tenant).activate(bot.id)
+        activated = await _service(db, tenant).activate(bot.id, tenant.ctx)
 
         assert activated.is_active is True
 
@@ -335,7 +335,7 @@ class TestReactivatingALine:
         tenant = await _tenant(db, name="Shop")
         bot = await _bot(db, tenant, policy={"mode": "open"}, active=False)
 
-        assert (await _service(db, tenant).activate(bot.id)).is_active is True
+        assert (await _service(db, tenant).activate(bot.id, tenant.ctx)).is_active is True
 
 
 class TestReactivatingByUpdate:
@@ -382,7 +382,7 @@ class TestTheAgentsBudgetAloneBringsALineBack:
 
         service = _service(db, tenant)
         if how == "activate":
-            brought_back = await service.activate(bot.id)
+            brought_back = await service.activate(bot.id, tenant.ctx)
         else:
             brought_back = await service.update(
                 bot.id, ChannelBotUpdate(is_active=True), ctx=tenant.ctx
@@ -401,7 +401,7 @@ class TestAPolicyStoredAsJsonText:
         await db.flush()
 
         with pytest.raises(BadRequestError):
-            await _service(db, tenant).activate(bot.id)
+            await _service(db, tenant).activate(bot.id, tenant.ctx)
 
 
 def _spec(budget: float | None, name: str = "Support") -> AgentSpec:

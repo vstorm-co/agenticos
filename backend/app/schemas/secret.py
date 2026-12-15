@@ -187,12 +187,47 @@ class SecretPurposeList(BaseSchema):
     total: int
 
 
-class SecretUsage(BaseSchema):
-    """One place a stored key is bound. Named so the answer is readable."""
+type SecretUserKind = Literal[
+    "agent",
+    "agent_environment",
+    "routine",
+    "workflow",
+    "knowledge_base",
+    "sync_source",
+    "model_profile",
+    "mcp_connection",
+    "channel_bot",
+    "service_connection",
+    "sandbox_connection",
+    "external_agent",
+    "organization",
+    "watch",
+    "conversation_task",
+]
 
-    kind: Literal["agent"]
-    id: UUID
-    name: str
+
+class SecretUsage(BaseSchema):
+    """One place a stored key is used. Named so the answer is readable.
+
+    Something in one member's own space - their watch, a task in their chat, their
+    personal knowledge base or MCP connection - comes with its kind alone, and so
+    does anything the caller's own access does not reach.
+    """
+
+    kind: SecretUserKind
+    id: UUID | None = Field(
+        default=None, description="Null for something hidden or in a member's own space"
+    )
+    name: str | None = Field(
+        default=None, description="Null for something hidden or in a member's own space"
+    )
+    parent_id: UUID | None = Field(
+        default=None,
+        description=(
+            "The resource it belongs to, whose access decides who sees it: a sync source's "
+            "knowledge base, an environment's or a routine's agent"
+        ),
+    )
 
 
 class SecretRead(BaseSchema, TimestampSchema):

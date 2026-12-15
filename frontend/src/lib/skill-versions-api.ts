@@ -78,6 +78,20 @@ export function listSkillForks(skillId: string): Promise<SkillForkList> {
   return apiClient.get<SkillForkList>(`/skills/${skillId}/forks?archived=false`);
 }
 
+export function listArchivedSkillForks(skillId: string): Promise<SkillForkList> {
+  return apiClient.get<SkillForkList>(`/skills/${skillId}/forks?archived=true`);
+}
+
+/** Restore an archived fork under its own name: it takes versions and agents again. */
+export function unarchiveSkillFork(skillId: string, forkId: string): Promise<SkillFork> {
+  return apiClient.post<SkillFork>(`/skills/${skillId}/forks/${forkId}/unarchive`);
+}
+
+/** Archive a fork: it takes no new versions, and no agent can be moved onto it. */
+export function archiveSkillFork(skillId: string, forkId: string): Promise<SkillFork> {
+  return apiClient.post<SkillFork>(`/skills/${skillId}/forks/${forkId}/archive`);
+}
+
 /** Start a fork from a main version; it serves that version until it saves one of its own. */
 export function createSkillFork(
   skillId: string,

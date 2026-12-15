@@ -187,6 +187,13 @@ class UserRead(UserBase, TimestampSchema):
     about: str | None = None
     working_hours: WorkingHours | None = None
     proactive_opt_out: bool = False
+    credential_review_at: datetime | None = Field(
+        default=None,
+        description=(
+            "When a password change or reset left what acts as the person in place, "
+            "until they revoke it or dismiss the review"
+        ),
+    )
 
 
 class UserAgentContext(BaseSchema):

@@ -96,7 +96,9 @@ class ConfigurationService:
         # personal one made in another organization, is readable here and still refused.
         collections = {
             str(item.id): item.name
-            for item in await KnowledgeBaseService(self.db).list_accessible(ctx)
+            for item in await KnowledgeBaseService(self.db).list_accessible(
+                ctx, include_archived=False
+            )
             if item.organization_id == ctx.organization_id
         }
         contexts_page, _ = await ContextService(self.db).list_context(ctx, limit=_CATALOG_LIMIT)

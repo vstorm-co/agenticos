@@ -1,10 +1,12 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Perm, type Permission } from "@/types/permissions";
 import type { ConnectedAccount } from "@/types/mirage";
 import type { Secret } from "@/types/secrets";
 import { TooltipProvider } from "@radix-ui/react-tooltip";
+import type { FindingAction } from "@/components/housekeeping";
+import type { HousekeepingFinding } from "@/lib/housekeeping-api";
 import VaultPage from "./page";
 
 vi.mock("@/components/vault/integration-providers", () => ({ IntegrationProviders: () => null }));
@@ -28,6 +30,13 @@ const state = vi.hoisted(() => ({
   load: vi.fn(),
   discard: vi.fn(),
   dialog: vi.fn(),
+  remove: vi.fn(),
+  shown: null as string | null,
+  setShown: vi.fn(),
+  findings: [] as HousekeepingFinding[],
+  findingsLoading: false,
+  findingsError: null as Error | null,
+  retryFindings: vi.fn(),
 }));
 vi.mock("@/hooks", () => ({
   usePermissions: () => ({ can: (permission: Permission) => state.permissions.has(permission) }),
@@ -41,7 +50,7 @@ vi.mock("@/hooks", () => ({
     refetch: state.retrySecrets,
     create: { mutateAsync: vi.fn(), isPending: false },
     rotate: { mutateAsync: vi.fn(), isPending: false },
-    remove: { mutate: vi.fn() },
+    remove: { mutate: state.remove, isPending: false },
   }),
 }));
 vi.mock("@/hooks/use-dropbox-authorize", () => ({
@@ -98,6 +107,43 @@ vi.mock("@/components/vault/connected-account-setup", () => ({
     </div>
   ),
 }));
+vi.mock("@/hooks/use-url-state", () => ({
+  useUrlState: () => [state.shown, state.setShown],
+}));
+vi.mock("@/hooks/use-housekeeping-findings", () => ({
+  useHousekeepingFindings: () => ({
+    findings: state.findings,
+    findingFor: (type: string, id: string) =>
+      state.findings.find((item) => item.resource_type === type && item.resource_id === id),
+    isLoading: state.findingsLoading,
+    error: state.findingsError,
+    refetch: state.retryFindings,
+  }),
+  useHousekeepingSummary: () => ({ data: undefined }),
+}));
+vi.mock("@/components/housekeeping", async () => {
+  const actual = await vi.importActual<typeof import("@/components/housekeeping")>(
+    "@/components/housekeeping",
+  );
+  return {
+    ...actual,
+    HousekeepingBanner: ({ onReview }: { onReview: () => void }) =>
+      state.findings.length > 0 ? (
+        <button type="button" onClick={onReview}>
+          review suggestions
+        </button>
+      ) : null,
+    FindingActions: ({ actions }: { actions: FindingAction[] }) => (
+      <>
+        {actions.map((action) => (
+          <button key={action.key} type="button" onClick={action.onSelect}>
+            {action.label}
+          </button>
+        ))}
+      </>
+    ),
+  };
+});
 vi.mock("@/components/vault/secret-dialog", () => ({
   AddSecretDialog: (props: Record<string, unknown>) => {
     state.dialog(props);
@@ -139,6 +185,10 @@ beforeEach(() => {
   ];
   state.personal = [account("personal")];
   state.organization = [account("organization")];
+  state.shown = null;
+  state.findings = [];
+  state.findingsLoading = false;
+  state.findingsError = null;
 });
 
 describe("authorizing Dropbox again", () => {
@@ -211,6 +261,30 @@ describe("authorizing Dropbox again", () => {
     expect(screen.queryByRole("button", { name: /again/ })).toBeNull();
   });
 });
+
+const unreferenced = (resourceId = "s1"): HousekeepingFinding => ({
+  id: "f-" + resourceId,
+  resource_type: "secret",
+  resource_id: resourceId,
+  resource_name: "Main key",
+  rule: "secret_unreferenced",
+  reason_key: "unreferenced",
+  params: { days: 45, since: "2026-10-23T10:00:00Z" },
+  estimated_monthly_usd: null,
+  personal: false,
+  evidence_as_of: "2026-12-06T03:00:00Z",
+  first_seen_at: "2026-12-06T03:00:00Z",
+  snoozed_until: null,
+});
+
+const otherKey: Secret = {
+  id: "s2",
+  name: "Bound key",
+  description: null,
+  kind: "api_key",
+  hint: "9876",
+  can_edit: true,
+};
 
 describe("vault inventory", () => {
   it("renders one table without separate account cards or a count strip", () => {
@@ -310,4 +384,86 @@ it("repairs the selected provider account and clears it before creating another"
   expect(fresh).toHaveAttribute("data-owner", "organization");
   expect(fresh).toHaveAttribute("data-provider", "odoo");
   expect(fresh).not.toHaveAttribute("data-account");
+});
+
+describe("keys nothing refers to", () => {
+  beforeEach(() => {
+    state.secrets = [...state.secrets, otherKey];
+    state.findings = [unreferenced()];
+  });
+
+  it("marks a key nothing uses and deletes it after a plain confirmation", async () => {
+    render(<VaultPage />, { wrapper: TooltipProvider });
+
+    expect(screen.getByText("Nothing uses it")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Delete…" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Delete Main key?")).toBeVisible();
+    expect(
+      within(dialog).getByText(
+        "Nothing refers to this key. Deleting it removes it from the vault for good.",
+      ),
+    ).toBeVisible();
+    const confirm = within(dialog).getByRole("button", { name: "Delete" });
+    expect(within(dialog).queryByRole("textbox")).toBeNull();
+
+    await userEvent.click(confirm);
+    expect(state.remove).toHaveBeenCalledWith(
+      "s1",
+      expect.objectContaining({ onSuccess: expect.any(Function) }),
+    );
+  });
+
+  it("offers no review to somebody who may not edit the key", () => {
+    state.secrets = state.secrets.map((secret) => ({ ...secret, can_edit: false }));
+    render(<VaultPage />, { wrapper: TooltipProvider });
+
+    expect(screen.queryByText("Nothing uses it")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Delete…" })).toBeNull();
+  });
+
+  it("lists only the suggested keys while reviewing, and no accounts", async () => {
+    const { rerender } = render(<VaultPage />, { wrapper: TooltipProvider });
+    await userEvent.click(screen.getByRole("button", { name: "review suggestions" }));
+    expect(state.setShown).toHaveBeenCalledWith("review");
+
+    state.shown = "review";
+    rerender(<VaultPage />);
+    const reviewing = screen.getByRole("table");
+    expect(within(reviewing).getByText("Main key")).toBeVisible();
+    expect(within(reviewing).queryByText("Bound key")).toBeNull();
+    expect(within(reviewing).queryByText("personal@example.test")).toBeNull();
+  });
+
+  it("says when there is nothing to review, and goes back to every key", async () => {
+    state.findings = [];
+    state.shown = "review";
+    render(<VaultPage />, { wrapper: TooltipProvider });
+
+    expect(screen.getByText("Nothing to review")).toBeVisible();
+    expect(
+      screen.getByText("Every key you can edit is in use or was stored less than 30 days ago."),
+    ).toBeVisible();
+    await userEvent.click(screen.getByRole("combobox", { name: "Show" }));
+    await userEvent.click(await screen.findByRole("option", { name: "All keys" }));
+    expect(state.setShown).toHaveBeenCalledWith(null);
+  });
+
+  it("tells a failed read of the suggestions apart from nothing to review", async () => {
+    state.shown = "review";
+    state.findingsError = new Error("Suggestions unavailable");
+    render(<VaultPage />, { wrapper: TooltipProvider });
+
+    expect(screen.getByText("Suggestions unavailable")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(state.retryFindings).toHaveBeenCalled();
+  });
+
+  it("holds the table busy while the suggestions are read", () => {
+    state.shown = "review";
+    state.findingsLoading = true;
+    render(<VaultPage />, { wrapper: TooltipProvider });
+
+    expect(screen.getByRole("table")).toHaveAttribute("aria-busy", "true");
+  });
 });

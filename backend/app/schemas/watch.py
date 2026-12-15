@@ -14,7 +14,7 @@ MAX_WATCH_MINUTES = 10080
 """A week: a watch read less often than that is a routine's job."""
 
 MAX_EXCLUSIONS = 20
-WatchStopped = Literal["watches_off", "connection_disabled", "needs_agent"]
+WatchStopped = Literal["watches_off", "connection_archived", "connection_disabled", "needs_agent"]
 
 
 class WatchCreate(BaseSchema):
@@ -136,6 +136,13 @@ class WatchRead(BaseSchema):
     )
     consecutive_failures: int = 0
     auto_stopped_at: datetime | None = None
+    paused_at: datetime | None = Field(
+        default=None, description="When it last stopped running; null while it runs."
+    )
+    archived_at: datetime | None = Field(
+        default=None,
+        description="When it was archived: inactive and hidden from the default listing.",
+    )
     notification_channels: list[ExternalNotificationChannel] | None = Field(
         default=None, max_length=9
     )

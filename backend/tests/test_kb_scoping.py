@@ -198,6 +198,7 @@ def _kb(
     kb.collection_name = f"kb_{uuid.uuid4().hex[:8]}"
     kb.scope = scope
     kb.owner_user_id = owner_user_id
+    kb.archived_at = None
     kb.organization_id = organization_id
     kb.is_default = is_default
     kb.visibility = visibility
@@ -1572,6 +1573,7 @@ class TestWhoServesTheEmbeddingModel:
             embedding_provider=provider,
             embedding_secret_id=secret_id,
             embedding_base_url=None,
+            archived_at=None,
         )
 
     @pytest.mark.anyio
@@ -1760,6 +1762,7 @@ class TestWhoServesTheEmbeddingModel:
             embedding_secret_id=secret_id,
             embedding_base_url=None,
             embedding_endpoint_id=None,
+            archived_at=None,
         )
 
     @pytest.mark.anyio
@@ -2042,6 +2045,7 @@ class TestWhoServesTheEmbeddingModel:
             embedding_dim=1536,
             embedding_provider="openrouter",
             embedding_secret_id=None,
+            archived_at=None,
         )
 
         with (

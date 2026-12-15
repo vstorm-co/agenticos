@@ -7,7 +7,7 @@ incident and the last thing anyone remembers.
 """
 
 from dataclasses import dataclass
-from typing import NamedTuple, Protocol
+from typing import NamedTuple, Protocol, cast
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -17,10 +17,18 @@ from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundErr
 from app.core.field_errors import refused_field
 from app.core.permissions import AuthContext
 from app.db.models.group import Group
+from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.resource_grant import GrantLevel, ResourceGrant, Visibility
 from app.repositories import group_repo, member_repo, resource_grant_repo
 from app.services.access import OwnedResource, ResourceType, resolve_access
-from app.services.notifications import NotificationService
+from app.services.notifications import NotificationService, OwnedKind
+from app.services.ownership import (
+    TRANSFERABLE,
+    OwnerChange,
+    may_transfer,
+    notify_owner_change,
+    transfer,
+)
 
 
 @dataclass(frozen=True)
@@ -461,6 +469,55 @@ class SharingService:
             details={"subject_user_id": str(subject_user_id)},
         )
 
+    @staticmethod
+    def may_change_owner(
+        ctx: AuthContext, resource: OwnedResource, *, resource_type: ResourceType
+    ) -> bool:
+        """Whether the caller may hand this row to someone else; see
+        :func:`app.services.ownership.may_transfer`."""
+        if resource_type.key not in TRANSFERABLE:
+            return False
+        if isinstance(resource, KnowledgeBase) and resource.scope == KBScope.PERSONAL.value:
+            return False
+        return may_transfer(ctx, owner_user_id=resource.owner_user_id, edit=resource_type.edit)
+
+    async def transfer_owner(
+        self,
+        ctx: AuthContext,
+        resource: OwnedResource,
+        *,
+        resource_type: ResourceType,
+        to_user_id: UUID,
+        keep_previous_owner: bool,
+    ) -> OwnerChange:
+        """Hand an agent, workflow, knowledge base, skill or dataset to another member.
+
+        See :func:`app.services.ownership.transfer` for who may, who may receive it and
+        what happens to grants.
+
+        Raises:
+            AuthorizationError: The caller may not change who owns it.
+            BadRequestError: It cannot change hands, or the new owner does not qualify.
+        """
+        change = await transfer(
+            self.db,
+            ctx,
+            resource,
+            resource_type=resource_type,
+            to_user_id=to_user_id,
+            keep_previous_owner=keep_previous_owner,
+        )
+        await notify_owner_change(
+            self.db,
+            ctx,
+            change,
+            kind=cast(OwnedKind, resource_type.key),
+            resource_id=resource.id,
+            name=_shown_name(resource),
+            path=_CONSOLE_PATHS[resource_type.key].format(id=resource.id),
+        )
+        return change
+
     async def set_visibility(
         self,
         ctx: AuthContext,
@@ -477,9 +534,10 @@ class SharingService:
         (`ck_secret_private_needs_owner`), so the alternative is an
         IntegrityError arriving as a 500.
 
-        Adopting rather than refusing, because refusing has nowhere to send
-        anyone: nothing in this product transfers ownership, so "give it an owner
-        first" would be an instruction with no way to follow it. It grants
+        Adopting rather than refusing, because refusing has nowhere useful to
+        send anyone: a row nobody owns has nobody to hand it over (see
+        :meth:`transfer_owner`), so "give it an owner first" would wait on an
+        Owner or Admin for something the editor may do anyway. It grants
         nothing new either - the caller already passed the edit check, and
         someone who can edit a key can rotate or delete it, which is strictly
         more than taking it over. It is recorded as its own audit entry, because

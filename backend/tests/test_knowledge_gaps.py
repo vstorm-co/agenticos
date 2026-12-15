@@ -139,6 +139,7 @@ def _kb(*, organization_id: uuid.UUID = ORG) -> MagicMock:
         organization_id=organization_id,
         collection_name="handbook",
         embedding_model="text-embedding-3-small",
+        archived_at=None,
     )
 
 

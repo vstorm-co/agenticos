@@ -1,5 +1,5 @@
 ---
-source_sha: "70d0740a6acd"
+source_sha: "d91771b00ae4"
 ---
 
 # Sekrety i vault { #secrets-and-the-vault }
@@ -349,6 +349,8 @@ zapisany przed wprowadzeniem przeznaczeń, jest akceptowany. Zobacz
 
 **Połączenia MCP.** Tokeny bearer i ładunki OAuth, pieczętowane dla organizacji
 albo dla członka. Zobacz [MCP](mcp.md#authentication).
+[Zarchiwizowane](mcp.md#archiving-a-connection) połączenie zachowuje zapieczętowane
+poświadczenie i porzuca trwające logowanie; usunięcie go usuwa poświadczenie.
 
 <a id="connected-accounts"></a>
 
@@ -459,6 +461,18 @@ w organizacji, Member edytuje tylko własne. Sekret można też udostępnić
 konkretnemu członkowi albo agentowi przez resource grant, który poszerza dostęp
 do tego jednego wiersza, nie awansując nikogo. Zobacz
 [Uprawnienia](permissions.md).
+
+Kolumna **Używany przez** w Vaulcie pokazuje wszystko, co teraz odwołuje się do
+klucza: agentów, środowiska, rutyny, workflow, bazy wiedzy i ich źródła
+synchronizacji, profile modeli, połączenia, boty kanałów i ustawienia samej
+organizacji. Coś w prywatnej przestrzeni jednego członka, na przykład jego
+obserwacja albo zadanie w jego czacie, widać tylko jako „obserwacja członka”, bez
+nazwy i linku. Wszystko inne, czego nie możesz sam otworzyć, na przykład prywatny
+workflow innego członka, widać jako „ukryty workflow”. Wcześniejsze uruchomienia opłacone kluczem nie liczą się jako użycie.
+
+Klucz, do którego nic się nie odwołuje, jest proponowany do usunięcia, gdy
+zapisano go ponad 30 dni temu. Zobacz
+[Klucze API i klucze w vaulcie](governance.md#housekeeping-keys).
 
 Rotowanie poświadczenia z sejfu używanego przez profil modelu z własnymi cenami
 wymaga także uprawnienia `budgets:manage`.

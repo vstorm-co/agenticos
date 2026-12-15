@@ -90,6 +90,7 @@ def service() -> MagicMock:
     stub.create_fork = AsyncMock(return_value=_fork())
     stub.rename_fork = AsyncMock(return_value=_fork())
     stub.archive_fork = AsyncMock(return_value=_fork())
+    stub.unarchive_fork = AsyncMock(return_value=_fork())
     return stub
 
 
@@ -250,6 +251,13 @@ async def test_a_fork_is_archived(client, service, ctx):
 
     assert response.status_code == 200
     service.archive_fork.assert_awaited_once_with(ctx, SKILL, FORK)
+
+
+async def test_an_archived_fork_is_restored(client, service, ctx):
+    response = await client.post(f"/api/v1/skills/{SKILL}/forks/{FORK}/unarchive")
+
+    assert response.status_code == 200
+    service.unarchive_fork.assert_awaited_once_with(ctx, SKILL, FORK)
 
 
 async def test_a_used_skill_answers_its_deletion_as_in_use(client):

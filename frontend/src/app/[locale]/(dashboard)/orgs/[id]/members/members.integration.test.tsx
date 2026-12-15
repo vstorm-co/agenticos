@@ -15,6 +15,12 @@ import { apiClient } from "@/lib/api-client";
 import { useAuthStore, useOrgStore } from "@/stores";
 import { permissionsOf, ROLE_CATALOG } from "@/test-utils/role-catalog";
 import { assignableRoles } from "@/lib/assignable-roles";
+import {
+  HOUSEKEEPING_RULES,
+  HOUSEKEEPING_SWITCHES,
+  type HousekeepingFinding,
+  type HousekeepingSettings,
+} from "@/lib/housekeeping-api";
 import type { MyPermissions } from "@/types/permissions";
 import { Perm } from "@/types/permissions";
 import type { Organization, OrgRole } from "@/types/organization";
@@ -55,6 +61,11 @@ vi.mock("next/navigation", () => ({
   redirect: vi.fn(),
   permanentRedirect: vi.fn(),
 }));
+
+const HOUSEKEEPING_SETTINGS = Object.fromEntries([
+  ...HOUSEKEEPING_RULES.map((key) => [key, { enabled: true, days: 60 }]),
+  ...HOUSEKEEPING_SWITCHES.map((key) => [key, { enabled: true }]),
+]) as HousekeepingSettings;
 
 const CONSOLE_EXPERIENCE: ConsoleExperience = {
   availability: DEFAULT_CHAT_HOME,
@@ -143,6 +154,7 @@ function serve(
           },
         ],
       });
+    if (url === "/housekeeping/settings") return Promise.resolve(HOUSEKEEPING_SETTINGS);
     if (url === "/orgs")
       return Promise.resolve({
         items: [{ id: "org-1", name: "Acme", avatar_color: null, ...configuration }],
@@ -307,6 +319,7 @@ describe("the members table's role control", () => {
             },
           ],
         });
+      if (url === "/housekeeping/settings") return Promise.resolve(HOUSEKEEPING_SETTINGS);
       if (url === "/orgs")
         return Promise.resolve({
           items: [
@@ -367,6 +380,7 @@ describe("the members table's role control", () => {
             },
           ],
         });
+      if (url === "/housekeeping/settings") return Promise.resolve(HOUSEKEEPING_SETTINGS);
       if (url === "/orgs")
         return Promise.resolve({
           items: [{ id: "org-1", name: "Acme", avatar_color: null }],
@@ -668,6 +682,78 @@ describe("organization settings tabs", () => {
     expect(nightly).toBeVisible();
     expect(limit).toHaveValue("5");
     expect(limit).toBeVisible();
+  });
+
+  it("keeps the unused-key revocation on the Security tab, out of Governance", async () => {
+    serve("owner", [{ permission: Perm.orgSettings, scope: "all" }]);
+    query.mockReturnValue(new URLSearchParams("tab=security"));
+    await mount();
+
+    expect(await screen.findByText("Unused API keys")).toBeVisible();
+    expect(
+      await screen.findByText(
+        "Revoke an API key unused this long; its owner is warned a week before",
+      ),
+    ).toBeVisible();
+    const governance = document.querySelector<HTMLElement>('[data-tour="org-housekeeping"]');
+    expect(within(governance!).queryByText(/Revoke an API key/)).toBeNull();
+  });
+
+  describe("for a Builder who manages models but not the organization's settings", () => {
+    const UNUSED_MODEL: HousekeepingFinding = {
+      id: "f-model",
+      resource_type: "model_profile",
+      resource_id: "m1",
+      resource_name: "Old GPT",
+      rule: "model_profile_no_history",
+      reason_key: "model_never_used",
+      params: { days: 40 },
+      estimated_monthly_usd: null,
+      personal: false,
+      evidence_as_of: "2026-12-01T00:00:00Z",
+      first_seen_at: "2026-11-01T00:00:00Z",
+      snoozed_until: null,
+    };
+
+    function serveBuilder(models: HousekeepingFinding[]) {
+      serve("builder", [{ permission: Perm.connectionsManage, scope: "all" }]);
+      const original = vi.mocked(apiClient.get).getMockImplementation()!;
+      vi.mocked(apiClient.get).mockImplementation((url, options) => {
+        const params = options?.params;
+        const type = Array.isArray(params) ? undefined : params?.resource_type;
+        if (url === "/housekeeping/findings" && type === "model_profile")
+          return Promise.resolve({
+            items: models,
+            total: models.length,
+            as_of: null,
+            enabled: true,
+          });
+        return original(url, options);
+      });
+      query.mockReturnValue(new URLSearchParams("tab=assistant"));
+    }
+
+    it("opens AI & services on the models to review, and on nothing else", async () => {
+      serveBuilder([UNUSED_MODEL]);
+      await mount();
+
+      expect(await screen.findByRole("link", { name: "AI & services" })).toHaveAttribute(
+        "aria-current",
+        "page",
+      );
+      const services = screen.getByRole("region", { name: "AI & services" });
+      expect(await within(services).findByText("Old GPT")).toBeInTheDocument();
+      expect(within(services).queryByText("Assistant and conversations")).toBeNull();
+      expect(within(services).queryByText("Background services")).toBeNull();
+    });
+
+    it("says there is nothing to review rather than showing an empty tab", async () => {
+      serveBuilder([]);
+      await mount();
+
+      const services = await screen.findByRole("region", { name: "AI & services" });
+      expect(await within(services).findByText("Nothing to review")).toBeInTheDocument();
+    });
   });
 
   it("clears the old section anchor when opening a different organization tab", async () => {

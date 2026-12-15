@@ -1,5 +1,5 @@
 ---
-source_sha: "b2bc06eb3cd7"
+source_sha: "aab87aa3c884"
 ---
 
 # La API HTTP { #the-http-api }
@@ -53,7 +53,9 @@ cuerpo de un error. Las listas muestran su prefijo (`aos_1a2b3c4d`), que es
 también como una entrada de auditoría nombra la clave que actuó: cada entrada
 registrada durante una petición autenticada con clave lleva `via_api_key` en sus
 detalles. Una clave puede caducar, y revocarla (`DELETE /api/v1/api-keys/{id}`)
-surte efecto en su siguiente petición.
+surte efecto en su siguiente petición. Una organización también puede revocar
+las claves que nadie usa: consulta
+[Claves de API y claves del vault](governance.md#housekeeping-keys).
 
 La consola muestra las claves antes que la guía de conexión, con las activas
 primero. Busca por nombre, prefijo o emisor; las tarjetas del móvil conservan la
@@ -196,7 +198,16 @@ siguen funcionando. `GET /api/v1/users/me/credentials` las enumera en todas las
 organizaciones, y `POST /api/v1/users/me/credentials/revoke` las termina juntas.
 Solo se revocan mediante esa acción explícita. Cambiar la contraseña
 (`POST /auth/password/change`) o restablecerla (`POST /auth/password-reset/confirm`)
-termina las sesiones existentes y conserva estas integraciones.
+termina las sesiones existentes y conserva estas integraciones, salvo que la
+solicitud indique `"revoke_credentials": true`, que las revoca en la misma
+transacción.
+
+Cuando un cambio o restablecimiento las conserva, la cuenta recibe
+`credential_review_at` y la consola muestra a la persona, una sola vez, lo que sigue
+actuando como ella, con **Revocar todo**.
+`POST /api/v1/users/me/credentials/review/dismiss` las conserva y lo borra. Revocarlas
+también lo borra. Un administrador que actúa como la persona no puede revocarlas
+mediante un cambio de contraseña ni cerrar esa revisión.
 
 El secreto reemplazado de una rutina no se
 muestra a nadie: rótalo otra vez para leer uno que pegar en el emisor. Los webhooks

@@ -28,6 +28,7 @@ from sqlalchemy import (
     literal,
     or_,
     select,
+    text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, aggregate_order_by
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
@@ -180,6 +181,8 @@ async def knowledge_bases_with_ungrouped_misses(
 ) -> list[tuple[UUID, UUID]]:
     """Every `(organization, knowledge base)` holding a miss no topic has taken yet.
 
+    Archived bases are left out: their gaps wait until the base is restored.
+
     Unscoped by organization on purpose: the grouping pass runs for the whole
     deployment and then works each pair under its own organization. The
     knowledge base is matched within the search's organization, so an id that
@@ -194,7 +197,11 @@ async def knowledge_bases_with_ungrouped_misses(
                 KnowledgeBase.organization_id == KnowledgeSearch.organization_id,
             ),
         )
-        .where(is_miss(threshold), _ungrouped_in(KnowledgeBase.id))
+        .where(
+            is_miss(threshold),
+            _ungrouped_in(KnowledgeBase.id),
+            KnowledgeBase.archived_at.is_(None),
+        )
         .distinct()
         .order_by(KnowledgeSearch.organization_id, KnowledgeBase.id)
     )
@@ -1407,10 +1414,7 @@ async def record_eval_classifications(
         )
         .on_conflict_do_nothing(
             index_elements=[KnowledgeSearch.run_id, KnowledgeSearch.knowledge_base_ids],
-            index_where=and_(
-                KnowledgeSearch.message_id.is_(None),
-                KnowledgeSearch.signal != GapSignal.RETRIEVAL.value,
-            ),
+            index_where=text("message_id IS NULL AND signal <> 'retrieval'"),
         )
     )
     await db.flush()

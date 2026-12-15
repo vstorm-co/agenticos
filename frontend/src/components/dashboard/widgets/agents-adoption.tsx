@@ -1,9 +1,13 @@
 "use client";
 
+import Link from "next/link";
+import { Broom } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { useAgents } from "@/hooks";
+import { useHousekeepingSummary } from "@/hooks/use-housekeeping-findings";
 import { AgentAvatar } from "@/components/agents/agent-avatar";
+import { ROUTES } from "@/lib/constants";
 import { runsHref } from "@/lib/runs/filter-params";
 import { BarList } from "../primitives/bar-list";
 import { WidgetFrame } from "../widget-frame";
@@ -11,9 +15,10 @@ import type { DashboardWidgetProps } from "./types";
 import { UsageBody } from "./usage-body";
 
 /**
- * Which agents carry the traffic - and which published ones nobody ran.
- * The idle list is the half that prompts action: an adopted agent needs
- * nothing, a forgotten one needs either users or archiving.
+ * Which agents carry the traffic - and how many housekeeping found forgotten.
+ * The review link is the half that prompts action: an adopted agent needs
+ * nothing, a forgotten one needs either users or archiving, decided on the
+ * agents page where every suggestion says why.
  */
 export function AgentsAdoptionWidget({
   title,
@@ -24,19 +29,18 @@ export function AgentsAdoptionWidget({
 }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.agents");
   const { agents } = useAgents();
+  const { data: summary } = useHousekeepingSummary();
+  const toReview = (summary?.items ?? [])
+    .filter((item) => item.resource_type === "agent")
+    .reduce((total, item) => total + item.count, 0);
 
   return (
     <WidgetFrame title={title} hint={hint} seeAll={seeAll} options={options}>
       <UsageBody period={period} emptyKey="agents" loadingVariant="bars" options={options}>
         {(usage) => {
           const byAgent = usage.by_agent ?? [];
-          const ran = new Set(byAgent.map((row) => row.agent_id));
-          const idle = agents
-            .filter((agent) => agent.status === "published" && !ran.has(agent.id))
-            .map((agent) => agent.name);
           // Whether an agent has a picture is not in the usage response - the
-          // catalog this card already loads for its idle half knows, so the
-          // join is free and the card asks for nothing more.
+          // catalog knows, so the join is free and the card asks for nothing more.
           const hasAvatar = new Map(agents.map((agent) => [agent.id, agent.has_avatar ?? false]));
           // The handle, because that is what the face is drawn from - the usage
           // rows name an agent by id and this is where the id becomes a picture.
@@ -59,19 +63,15 @@ export function AgentsAdoptionWidget({
                   ),
                 }))}
               />
-              {idle.length > 0 ? (
-                <p className="text-muted-foreground text-xs">
-                  {t("idle")}{" "}
-                  {idle.map((name) => (
-                    <span
-                      key={name}
-                      className="border-warning/35 bg-warning/10 text-foreground mr-1 inline-block rounded-full border px-2 py-0.5 whitespace-nowrap"
-                    >
-                      {name}
-                    </span>
-                  ))}
-                </p>
-              ) : null}
+              {toReview > 0 && (
+                <Link
+                  href={`${ROUTES.AGENTS}?show=review`}
+                  className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-xs"
+                >
+                  <Broom aria-hidden className="text-warning h-3.5 w-3.5" />
+                  {t("toReview", { count: toReview })}
+                </Link>
+              )}
             </div>
           );
         }}
