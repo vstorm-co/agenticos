@@ -19,6 +19,12 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Choose a Google account when connecting a Gmail mailbox in Workflows.
+  **Use another account** now asks which account to use even if the browser
+  has only one active Google session.
+
 ### Fixed
 
 - The chat agent picker keeps your selection when a refresh fails and lets

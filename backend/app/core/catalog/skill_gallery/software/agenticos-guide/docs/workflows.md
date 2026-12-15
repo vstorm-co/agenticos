@@ -1287,7 +1287,7 @@ member who published the workflow.
 15, 30 or 60 minutes). It is a setting of the mailbox and applies to every trigger on
 it.
 
-**Use another account**, in the same block, connects the mailbox again with a different account, after a confirmation. Use it when the connected account cannot open the mailbox the triggers read, for example a guest account. The new account replaces the old one for every trigger and step on that portal. It takes the permission to manage connections.
+**Use another account**, in the same block, connects the mailbox again with a different account, after a confirmation. Use it when the connected account cannot open the mailbox the triggers read, for example a guest account. The new account replaces the old one for every trigger and step on that portal. It takes the permission to manage connections. Google asks you to choose an account even if you are signed in to only one.
 
 **Sender contains** reads the sender's address, never the display name: `@acme.com`
 matches that domain exactly and not its subdomains, a full address matches that
