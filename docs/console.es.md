@@ -1,5 +1,5 @@
 ---
-source_sha: "c76bdc23971e"
+source_sha: "26f9b5723322"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1327,6 +1327,8 @@ Solo las personas de una sala la leen, sea cual sea su rol, así que un administ
 Las personas de una sala se escriben entre sí en ella. Un mensaje llega a la vez a todos los miembros, y un agente solo responde si alguien lo nombra. Nombrar a un miembro con `@` le avisa en [la campana](#the-bell). Alguien nombrado que no está en la sala solo queda nombrado: no recibe aviso y la sala no se comparte con esa persona.
 
 Nombrar a un agente con `@` le hace una pregunta. Puedes nombrar a cualquier agente que puedas usar, y todos en la sala leen su respuesta mientras se escribe. El agente se ejecuta como tú y cuenta para tus presupuestos. Recuerda la sala y no a ti: no usa tu memoria, tus cuentas personales ni tu navegador con sesión iniciada. Todo lo que cambiaría en la plataforma espera a que lo apruebes, y su workspace dura solo esa respuesta.
+
+**Responder** en un mensaje de una sala abre su hilo junto a la sala, y puede seguir escribiendo en la sala mientras el hilo está abierto. El mensaje muestra cuántas respuestas tiene debajo, quién las escribió y cuándo llegó la última. Una respuesta a una respuesta se queda en el mismo hilo. En el hilo bajo la respuesta de un agente, cada respuesta vuelve a preguntar a ese agente, sin necesidad de nombrarlo. En un hilo que empezó una persona, las personas se escriben entre sí y nombran a un agente con `@` para preguntarle. Un agente que responde en un hilo lee ese hilo y la sala hasta el mensaje con el que empezó, nunca otro hilo.
 
 La fila de una sala en la lista cuenta los mensajes que no has leído desde la última vez que la abriste, con una `@` cuando alguno te nombra; abrir la sala los marca como leídos. Un mensaje de sala es solo texto, sin adjuntos.
 

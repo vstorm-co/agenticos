@@ -3196,7 +3196,14 @@
       "wasHelpful": "Cela vous a-t-il aidé ?",
       "title": "Actions du message"
     },
-    "roomEmpty": "Rien ici pour l'instant. Écrivez le premier message du salon."
+    "roomEmpty": "Rien ici pour l'instant. Écrivez le premier message du salon.",
+    "thread": {
+      "title": "Fil",
+      "replies": "{count, plural, one {# réponse} other {# réponses}}",
+      "lastReply": "dernière à {time}",
+      "close": "Fermer le fil",
+      "placeholder": "Répondre dans le fil"
+    }
   },
   "common": {
     "archiveNamedConfirm": "Archiver {name} ?",

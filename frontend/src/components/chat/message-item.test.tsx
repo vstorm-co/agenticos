@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { avatarPalette } from "@/lib/avatar-color";
 import { MessageItem } from "./message-item";
 import { MainChatContext } from "./main-chat-context";
+import { RoomThreadsContext, type RoomThreads } from "./room-threads";
 import { draftsAsText, draftsOf } from "@/lib/drafts";
 import { correctionKey, useDraftCorrectionsStore } from "@/stores/draft-corrections-store";
 import * as motion from "@/lib/motion";
@@ -1107,6 +1108,33 @@ describe("what a person attached", () => {
     expect(screen.getByText("Plan: step one")).toBeInTheDocument();
     // Its own id is this tab's: nothing can be addressed to it yet.
     expect(screen.queryByRole("button", { name: "Reply" })).toBeNull();
+  });
+
+  it("in a room opens a message's thread on Reply, and quotes nothing it answers", async () => {
+    const open = vi.fn();
+    const room = (threads: RoomThreads, overrides: Partial<ChatMessage>) =>
+      render(
+        <RoomThreadsContext value={threads}>
+          <MessageItem message={message({ conversationId: "c-1", ...overrides })} />
+        </RoomThreadsContext>,
+      );
+    const reply = { messageId: "m-2", role: "assistant" as const, excerpt: "Booked." };
+
+    const { unmount } = room(
+      { open, replies: () => [] },
+      { id: "m-4", role: "user", replyTo: reply },
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Reply" }));
+    // A reply in a thread is written in that thread, not under itself.
+    expect(open).toHaveBeenCalledWith("m-2");
+    expect(useChatStore.getState().replyTo).toBeNull();
+    expect(screen.queryByText("Booked.")).toBeNull();
+    unmount();
+
+    // Inside the open thread its composer is the reply.
+    room({ replies: () => [] }, { id: "m-5", role: "assistant", replyTo: reply });
+    expect(screen.queryByRole("button", { name: "Reply" })).toBeNull();
+    expect(screen.queryByText("Booked.")).toBeNull();
   });
 
   it("keeps the quote on a file-only reply with no message text", () => {

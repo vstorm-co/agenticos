@@ -56,9 +56,11 @@ import type {
   ConversationCost,
   Decision,
   Delegation,
+  MessageReply,
   PendingApproval,
   QueuedMessage,
   ReviewConfig,
+  RoomThread,
   SubagentFrame,
   ToolCall,
   TurnUsage,
@@ -182,6 +184,14 @@ interface UseChatOptions {
  */
 function namedAgent(mentions: Mentionable[] | undefined): string | undefined {
   return mentions?.find((mention) => mention.kind === "participant")?.id;
+}
+
+/** Who a room's message asks: the agent it names, or the one whose thread it is in. */
+function askedAgent(
+  mentions: Mentionable[] | undefined,
+  thread: RoomThread | undefined,
+): string | undefined {
+  return namedAgent(mentions) ?? thread?.agentId;
 }
 
 /** What the test panel runs: the unpublished draft, or an environment (null is the default). */
@@ -406,6 +416,8 @@ export function useChat(options: UseChatOptions = {}) {
   // read from the store at that moment, because switching agents while an answer
   // is streaming must not re-credit that answer to the newly picked agent.
   const turnAgentIdRef = useRef<string | null>(null);
+  // The room's thread the in-flight turn was asked in: its answer is read there.
+  const turnThreadRef = useRef<MessageReply | null>(null);
   const pendingFileRootRef = useRef<{
     root: string;
     account: string | null;
@@ -870,6 +882,7 @@ export function useChat(options: UseChatOptions = {}) {
           agentId: turnAgentIdRef.current ?? undefined,
           runId: resumedRunIdRef.current,
           fileSource: turnFileSourceRef.current,
+          replyTo: turnThreadRef.current ?? undefined,
         });
         setCurrentMessageId(newMsgId);
         return newMsgId;
@@ -1064,6 +1077,8 @@ export function useChat(options: UseChatOptions = {}) {
           if (followingRef.current !== data.conversation_id) break;
           // The answer that follows is this agent's: its face and name from the start.
           turnAgentIdRef.current = data.agent_id ?? null;
+          // And in a room, in the thread it was asked in.
+          turnThreadRef.current = inRoomRef.current ? (replyFromWire(data.reply_to) ?? null) : null;
           turnFileSourceRef.current = turnFileSourceFromEvent(wsEvent.data);
           const id = data.message_id ?? clientId();
           if (chatApi.getState().messages.some((message) => message.id === id)) break;
@@ -2375,9 +2390,9 @@ export function useChat(options: UseChatOptions = {}) {
    * None of a turn's state is touched - nobody answers it.
    */
   const sendInRoom = useCallback(
-    (content: string, mentions?: Mentionable[]): string => {
+    (content: string, mentions?: Mentionable[], thread?: RoomThread): string => {
       const id = clientId();
-      const replyTo = chatApi.getState().replyTo;
+      const replyTo = thread?.root ?? chatApi.getState().replyTo;
       chatApi.getState().setReplyTo(null);
       const author = useAuthStore.getState().user;
       addMessage({
@@ -2399,7 +2414,7 @@ export function useChat(options: UseChatOptions = {}) {
         replyTo: replyTo ?? undefined,
         mentions,
       });
-      roomPendingRef.current.set(id, { id, content, mentions });
+      roomPendingRef.current.set(id, { id, content, mentions, thread });
       sendMessage({
         type: "room_message",
         conversation_id: conversationId,
@@ -2424,9 +2439,11 @@ export function useChat(options: UseChatOptions = {}) {
       mentions?: Mentionable[],
       agentOverride?: string | null,
       retryOf?: string,
+      thread?: RoomThread,
     ): string => {
-      const roomAgent = inRoomRef.current ? namedAgent(mentions) : undefined;
-      if (inRoomRef.current && roomAgent === undefined) return sendInRoom(content, mentions);
+      const roomAgent = inRoomRef.current ? askedAgent(mentions, thread) : undefined;
+      if (inRoomRef.current && roomAgent === undefined)
+        return sendInRoom(content, mentions, thread);
       retryingRef.current = retryOf !== undefined;
       stoppedMessageIdRef.current = null;
       resumedRunIdRef.current = undefined;
@@ -2473,8 +2490,9 @@ export function useChat(options: UseChatOptions = {}) {
       currentUserMessageIdRef.current = retryOf ? null : userMessageId;
       // Read at send time, as the agent is: a reply chosen while the turn was
       // queued is the one it answers. Spent by this turn either way.
-      const replyTo = retryOf ? null : chatApi.getState().replyTo;
+      const replyTo = retryOf ? null : (thread?.root ?? chatApi.getState().replyTo);
       if (!retryOf) chatApi.getState().setReplyTo(null);
+      turnThreadRef.current = inRoomRef.current ? replyTo : null;
       const author = useAuthStore.getState().user;
       if (!retryOf)
         addMessage({
@@ -2637,6 +2655,7 @@ export function useChat(options: UseChatOptions = {}) {
       files?: ChatMessageFile[],
       mentions?: Mentionable[],
       retryOf?: string,
+      thread?: RoomThread,
     ) => {
       // A repeated click while this retry is running must not enqueue another run.
       if (
@@ -2645,8 +2664,8 @@ export function useChat(options: UseChatOptions = {}) {
       )
         return;
       // People talking in a room do not wait for an agent answering there.
-      if (inRoomRef.current && namedAgent(mentions) === undefined && isConnected) {
-        sendInRoom(content, mentions);
+      if (inRoomRef.current && askedAgent(mentions, thread) === undefined && isConnected) {
+        sendInRoom(content, mentions, thread);
         return;
       }
       const paused = messageQueueRef.current.some((message) => message.paused);
@@ -2679,11 +2698,12 @@ export function useChat(options: UseChatOptions = {}) {
             mentions,
             ...(retryOf ? { retryOf, agentId: selectionApi.getState().selectedAgentId } : {}),
             ...(paused ? { paused: true } : {}),
+            ...(thread ? { thread } : {}),
           },
         ]);
         return;
       }
-      setSentTurnId(doSend(content, fileIds, files, mentions, undefined, retryOf));
+      setSentTurnId(doSend(content, fileIds, files, mentions, undefined, retryOf, thread));
     },
     [isConnected, doSend, sendInRoom, setQueue, selectionApi],
   );
@@ -4383,9 +4403,10 @@ export function useChat(options: UseChatOptions = {}) {
         next.mentions,
         next.agentId,
         next.retryOf,
+        next.thread,
       );
       // A room's message is tracked by its own pending entry; a question to an agent is a turn.
-      if (!inRoomRef.current || namedAgent(next.mentions) !== undefined)
+      if (!inRoomRef.current || askedAgent(next.mentions, next.thread) !== undefined)
         unconfirmedRef.current = { message: next, bubbleId };
     }, 100);
     queuedSendTimer.current = timer;

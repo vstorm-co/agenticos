@@ -2469,6 +2469,43 @@ async def get_recent_messages(
     )
 
 
+async def get_recent_room_messages(
+    db: AsyncSession, conversation_id: UUID, *, thread_root_id: UUID | None, limit: int
+) -> list[Message]:
+    """The last `limit` messages of one line of a room, still oldest first.
+
+    With no thread, the room's own line: every message outside a thread. With
+    one, the room as it stood when the thread began, its first message included,
+    then the thread's replies; later room messages and other threads are left out.
+    Loaded as `get_recent_messages` loads its window, for the same history.
+    """
+    query = select(Message).where(Message.conversation_id == conversation_id)
+    if thread_root_id is None:
+        query = query.where(Message.reply_to_message_id.is_(None))
+    else:
+        began = (
+            select(Message.ordinal)
+            .where(Message.id == thread_root_id, Message.conversation_id == conversation_id)
+            .scalar_subquery()
+        )
+        query = query.where(
+            or_(
+                and_(Message.reply_to_message_id.is_(None), Message.ordinal <= began),
+                Message.reply_to_message_id == thread_root_id,
+            )
+        )
+    query = (
+        query.options(
+            selectinload(Message.tool_calls),
+            selectinload(Message.files).load_only(*_MESSAGE_FILE_COLUMNS, raiseload=True),
+        )
+        .order_by(Message.ordinal.desc())
+        .limit(limit)
+    )
+    result = await db.execute(query.execution_options(populate_existing=True))
+    return list(reversed(result.scalars().all()))
+
+
 async def get_messages_before(
     db: AsyncSession, conversation_id: UUID, *, organization_id: UUID, ordinal: int, limit: int
 ) -> list[Message]:

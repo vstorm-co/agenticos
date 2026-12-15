@@ -105,6 +105,7 @@ from app.services.message_history import (
     without_stored_standing_instructions,
 )
 from app.services.reaction_groups import reactions_by_message
+from app.services.room import thread_root
 
 logger = logging.getLogger(__name__)
 
@@ -556,6 +557,7 @@ class ConversationService:
         public_transcript_only: bool = False,
         answering_agent_id: UUID | None = None,
         include_transcript_tools: bool = False,
+        thread_root_id: UUID | None = None,
     ) -> ModelHistory:
         """The thread as the model should read it, summary included.
 
@@ -575,6 +577,11 @@ class ConversationService:
         `answering_agent_id` is the agent about to answer. In a chat several
         agents take part in, what the others said reads as theirs, by name, rather
         than as this agent's own earlier answers - see `_voices`.
+
+        `thread_root_id` is the first message of the room's thread the turn is
+        asked in. A room is read one line at a time: its own messages, or a
+        thread and the room before it, never another thread (#3902). Ignored
+        outside a room.
         """
         conversation = await conversation_repo.get_conversation_by_id(
             self.db, conversation_id, include_summary=True, fresh=True
@@ -596,6 +603,7 @@ class ConversationService:
                 conversation,
                 answering_agent_id,
                 include_tools=include_transcript_tools and not public_transcript_only,
+                thread_root_id=thread_root_id,
             )
         try:
             checkpoint = HistoryCheckpoint.model_validate(summary)
@@ -732,9 +740,19 @@ class ConversationService:
         answering_agent_id: UUID | None = None,
         *,
         include_tools: bool = False,
+        thread_root_id: UUID | None = None,
     ) -> ModelHistory:
-        """The recent window, which is what every surface read before #49."""
-        rows = await conversation_repo.get_recent_messages(self.db, conversation_id, limit=limit)
+        """The recent window, which is what every surface read before #49.
+
+        In a room, the window of the line the turn is asked in - see `model_history`.
+        """
+        rows = (
+            await conversation_repo.get_recent_room_messages(
+                self.db, conversation_id, thread_root_id=thread_root_id, limit=limit
+            )
+            if getattr(conversation, "kind", "chat") == "room"
+            else await conversation_repo.get_recent_messages(self.db, conversation_id, limit=limit)
+        )
         spoken = await self._spoken(rows, conversation)
         voices = await self._voices(
             rows, conversation, answering_agent_id, include_tool_details=include_tools
@@ -932,8 +950,18 @@ class ConversationService:
         turn says who said it; and a turn that replies to an earlier message
         quotes it, so "yes, do that" reaches the model with what it says yes to.
         One query for the quoted messages outside the window, one for the names.
+
+        A room's reply is not quoted: it reads in its thread, which is the
+        window the model is given (`get_recent_room_messages`), so the quote
+        would repeat the thread's first message above every reply in it.
         """
         owner = conversation.user_id if conversation is not None else None
+        quotes = getattr(conversation, "kind", "chat") != "room"
+        answers = {
+            row.id: row.reply_to_message_id
+            for row in rows
+            if quotes and row.role == "user" and row.reply_to_message_id is not None
+        }
         label_authors = getattr(conversation, "project_id", None) is not None or any(
             row.role == "user" and row.author_user_id is not None and row.author_user_id != owner
             for row in rows
@@ -941,19 +969,14 @@ class ConversationService:
         turns = [
             row
             for row in rows
-            if row.role == "user"
-            and (row.reply_to_message_id is not None or (label_authors and row.author_user_id))
+            if row.role == "user" and (row.id in answers or (label_authors and row.author_user_id))
         ]
         if not turns:
             return {}
         quoted = {row.id: row for row in rows}
         quoted |= await conversation_repo.messages_by_id(
             self.db,
-            {
-                row.reply_to_message_id
-                for row in turns
-                if row.reply_to_message_id is not None and row.reply_to_message_id not in quoted
-            },
+            {target for target in answers.values() if target not in quoted},
         )
         people = await conversation_repo.users_by_id(
             self.db,
@@ -962,8 +985,8 @@ class ConversationService:
                 for row in turns
                 for author in (
                     row.author_user_id,
-                    getattr(quoted.get(row.reply_to_message_id), "author_user_id", None)
-                    if row.reply_to_message_id is not None
+                    getattr(quoted.get(answers[row.id]), "author_user_id", None)
+                    if row.id in answers
                     else None,
                 )
                 if author is not None
@@ -972,9 +995,7 @@ class ConversationService:
         spoken: dict[UUID, str] = {}
         for row in turns:
             text = _said(row)
-            answered = (
-                quoted.get(row.reply_to_message_id) if row.reply_to_message_id is not None else None
-            )
+            answered = quoted.get(answers[row.id]) if row.id in answers else None
             if answered is not None:
                 text = (
                     f'(In reply to {_whose(answered, people)}: "{_excerpt(_said(answered))}")'
@@ -2830,6 +2851,8 @@ class ConversationService:
                 raise refused_field(
                     "reply_to_message_id", "Reply to a message in this conversation"
                 )
+            if getattr(conversation, "kind", "chat") == "room":
+                data = data.model_copy(update={"reply_to_message_id": thread_root(answered)})
         message = await conversation_repo.create_message(
             self.db,
             conversation_id=conversation_id,

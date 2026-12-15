@@ -2411,6 +2411,101 @@ describe("the chat container - a conversation shared with the reader", () => {
     ).toBe(false);
   });
 
+  it("reads a room's replies in a thread beside it, and writes into that thread", async () => {
+    const user = userEvent.setup();
+    openShared({ user_id: null, kind: "room", is_archived: false });
+    mount();
+    await screen.findByRole("textbox", undefined, SETTLE);
+    const anna = { user_id: "u-anna", name: "Anna", has_avatar: false, avatar_color: null };
+    receive("room_message", {
+      conversation_id: "c-theirs",
+      message: {
+        id: "m-2",
+        conversation_id: "c-theirs",
+        role: "user",
+        content: "Shipping Friday?",
+        created_at: "2026-11-06T10:05:00Z",
+        sender: anna,
+      },
+    });
+    receive("room_message", {
+      conversation_id: "c-theirs",
+      message: {
+        id: "m-3",
+        conversation_id: "c-theirs",
+        role: "user",
+        content: "Friday works.",
+        created_at: "2026-11-06T10:06:00Z",
+        sender: anna,
+        reply_to: { message_id: "m-2", role: "user", excerpt: "Shipping Friday?", sender: anna },
+      },
+    });
+
+    // The reply is under its message, not in the room's own line.
+    expect(await screen.findByText("Shipping Friday?")).toBeVisible();
+    expect(screen.queryByText("Friday works.")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "1 reply" }));
+
+    // Docked beside the room, not over it: both can be written in at once.
+    const thread = await screen.findByRole("complementary", { name: "Thread" });
+    expect(within(thread).getByText("Friday works.")).toBeVisible();
+    expect(within(thread).getByText("Shipping Friday?")).toBeVisible();
+    const editor = within(thread).getByRole("textbox", { name: "Reply in the thread" });
+    await user.type(editor, "Great{Enter}");
+
+    await waitFor(() =>
+      expect(socket.send).toHaveBeenCalledWith(
+        expect.objectContaining({ type: "room_message", message: "Great", reply_to: "m-2" }),
+      ),
+    );
+    const room = screen.getAllByRole("textbox").find((box) => !thread.contains(box));
+    await user.type(room!, "Lunch?{Enter}");
+    await waitFor(() =>
+      expect(socket.send).toHaveBeenLastCalledWith(
+        expect.objectContaining({ type: "room_message", message: "Lunch?" }),
+      ),
+    );
+    expect(socket.send.mock.lastCall?.[0]).not.toHaveProperty("reply_to");
+    expect(thread).toBeVisible();
+  });
+
+  it("asks the agent whose message heads a thread, unnamed, from the thread", async () => {
+    const user = userEvent.setup();
+    openShared({ user_id: null, kind: "room", is_archived: false });
+    useConversationStore.getState().setCurrentMessages([
+      {
+        id: "m-1",
+        conversation_id: "c-theirs",
+        role: "assistant",
+        content: "Booked for Friday.",
+        agent_id: "a-scout",
+        created_at: "2026-11-06T10:00:00Z",
+      },
+      {
+        id: "m-2",
+        conversation_id: "c-theirs",
+        role: "user",
+        content: "Which room?",
+        created_at: "2026-11-06T10:01:00Z",
+        sender: { user_id: "u-anna", name: "Anna", has_avatar: false, avatar_color: null },
+        reply_to: { message_id: "m-1", role: "assistant", excerpt: "Booked.", agent_id: "a-scout" },
+      },
+    ] as never);
+    mount();
+
+    await user.click(await screen.findByRole("button", { name: "1 reply" }, SETTLE));
+    const thread = await screen.findByRole("complementary", { name: "Thread" });
+    await user.type(within(thread).getByRole("textbox"), "And Monday?{Enter}");
+
+    await waitFor(() =>
+      expect(socket.send).toHaveBeenCalledWith(
+        expect.objectContaining({ agent_id: "a-scout", reply_to: "m-1", message: "And Monday?" }),
+      ),
+    );
+    await user.click(within(thread).getByRole("button", { name: "Close thread" }));
+    await waitFor(() => expect(screen.queryByRole("complementary", { name: "Thread" })).toBeNull());
+  });
+
   it("asks for the first message in an empty room, not for a question to an agent", async () => {
     openShared({ user_id: null, kind: "room", is_archived: false });
     useConversationStore.getState().setCurrentMessages([]);

@@ -3032,6 +3032,13 @@
     "resumeQueue": "Retomar fila",
     "routineHistoryReadOnly": "Este é um histórico de rotina somente leitura. Bifurque uma resposta para continuar em um novo chat.",
     "roomEmpty": "Ainda não há nada aqui. Escreva a primeira mensagem na sala.",
+    "thread": {
+      "title": "Conversa",
+      "replies": "{count, plural, one {# resposta} other {# respostas}}",
+      "lastReply": "última às {time}",
+      "close": "Fechar conversa",
+      "placeholder": "Responder na conversa"
+    },
     "routineContinueChat": "Continuar em um novo chat",
     "approvalOthersWait": "Sua resposta vale apenas para as suas próprias chamadas à plataforma. As outras aguardam alguém que possa decidir aprovações.",
     "approvalNeedsItsPerson": "Somente a pessoa em nome de quem esta execução age pode aprovar isto. Você pode rejeitar.",

@@ -12852,6 +12852,13 @@
     "resumeQueue": "Kuyruğu sürdür",
     "routineHistoryReadOnly": "Bu rutin geçmişi salt okunurdur. Yeni bir sohbette devam etmek için yanıtı dallandır.",
     "roomEmpty": "Burada henüz bir şey yok. Odaya ilk mesajı yazın.",
+    "thread": {
+      "title": "Konu",
+      "replies": "{count, plural, one {# yanıt} other {# yanıt}}",
+      "lastReply": "son yanıt {time}",
+      "close": "Konuyu kapat",
+      "placeholder": "Konuda yanıtla"
+    },
     "routineContinueChat": "Yeni sohbette devam et",
     "approvalNeedsItsAdminPerson": "Yalnızca bu çalıştırmanın adına işlem yaptığı kişi, dağıtım yöneticisi olarak oturum açtığında onaylayabilir. Reddedebilirsiniz.",
     "environmentView": {

@@ -20,6 +20,7 @@ import { TurnDelegations } from "./turn-delegations";
 import { PartialBadge } from "@/components/runs/partial-badge";
 import { PersonFace } from "./person-face";
 import { ReplyQuote } from "./reply-quote";
+import { useRoomThreads } from "./room-threads";
 import { YouFace } from "./you-face";
 import { RatingButtons } from "./rating-buttons";
 import { BlockedFold } from "./blocked-fold";
@@ -170,6 +171,8 @@ export const MessageItem = memo(function MessageItem({
   // shown, so the rating's own dialogs are not unmounted by the rating.
   const [rating, setRating] = useState(false);
   const isUser = message.role === "user";
+  // A room's reply is read in its thread, under the message it answers: no quote.
+  const inRoom = useRoomThreads() !== null;
   // A mention sits in the text it was typed into; only one the text does not
   // carry - a turn sent before that was so - is shown as a chip beside it.
   const unplaced = (message.mentions ?? []).filter(
@@ -497,7 +500,7 @@ export const MessageItem = memo(function MessageItem({
               );
             })()}
 
-          {message.replyTo && !isUser && (
+          {message.replyTo && !isUser && !inRoom && (
             <ReplyQuote reply={message.replyTo} agents={agents} align={isUser ? "end" : "start"} />
           )}
           <AnswerContext
@@ -733,6 +736,8 @@ function MessageBody({
   endsTurn: boolean;
   onCiteClick?: (index: number) => void;
 }) {
+  // A room's reply is read in its thread: no quote above it.
+  const inRoom = useRoomThreads() !== null;
   const workingSince = useWorkingStore((state) =>
     message.isStreaming && message.conversationId ? state.since[message.conversationId] : undefined,
   );
@@ -786,10 +791,10 @@ function MessageBody({
       ) : (
         /* Legacy fallback: user / pre-parts messages. */
         <>
-          {(message.content || (isUser && message.replyTo)) && (
+          {(message.content || (isUser && message.replyTo && !inRoom)) && (
             <TextBubble
               text={message.content}
-              replyTo={isUser ? message.replyTo : undefined}
+              replyTo={isUser && !inRoom ? message.replyTo : undefined}
               replyAgents={agents}
               showCursor={!isUser && Boolean(message.isStreaming)}
               isUser={isUser}

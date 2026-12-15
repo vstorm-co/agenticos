@@ -3029,6 +3029,13 @@
     "resumeQueue": "Warteschlange fortsetzen",
     "routineHistoryReadOnly": "Dieser Routineverlauf ist schreibgeschützt. Verzweige eine Antwort, um in einem neuen Chat fortzufahren.",
     "roomEmpty": "Hier steht noch nichts. Schreib die erste Nachricht in den Raum.",
+    "thread": {
+      "title": "Thread",
+      "replies": "{count, plural, one {# Antwort} other {# Antworten}}",
+      "lastReply": "zuletzt um {time}",
+      "close": "Thread schließen",
+      "placeholder": "Im Thread antworten"
+    },
     "routineContinueChat": "In neuem Chat fortfahren",
     "approvalOthersWait": "Ihre Antwort gilt nur für Ihre eigenen Plattformaufrufe. Die anderen warten auf jemanden, der über Freigaben entscheiden darf.",
     "approvalNeedsItsPerson": "Freigeben kann das nur die Person, für die dieser Run handelt. Sie können es ablehnen.",

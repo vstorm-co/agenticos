@@ -24,7 +24,7 @@ from app.core.exceptions import (
 )
 from app.core.field_errors import refused_field
 from app.core.permissions import AuthContext, Perm
-from app.db.models.conversation import Conversation
+from app.db.models.conversation import Conversation, Message
 from app.db.models.conversation_member import ConversationMember
 from app.repositories import (
     conversation_member_repo,
@@ -277,10 +277,18 @@ class RoomService:
         if room.is_archived:
             # Archiving says the room is finished; a message would reopen it.
             raise BadRequestError(message="This room is archived", details={"room_id": room.id})
+        thread: UUID | None = None
         if data.reply_to_message_id is not None:
             answered = await conversation_repo.get_message_by_id(self.db, data.reply_to_message_id)
             if answered is None or answered.conversation_id != room.id:
                 raise refused_field("reply_to_message_id", "Reply to a message in this room")
+            thread = thread_root(answered)
+            if await self.thread_agent(ctx.organization_id, room.id, thread) is not None:
+                # Its agent answers every reply in it, so people's words there would
+                # be a question nobody is asked; the console sends them as one.
+                raise refused_field(
+                    "reply_to_message_id", "A reply under an agent's answer is a question to it"
+                )
         message = await conversation_repo.create_message(
             self.db,
             conversation_id=room.id,
@@ -298,7 +306,7 @@ class RoomService:
             ]
             or None,
             author_user_id=ctx.subject_id,
-            reply_to_message_id=data.reply_to_message_id,
+            reply_to_message_id=thread,
         )
 
         # Imported here: the conversation service reaches membership, which
@@ -353,6 +361,31 @@ class RoomService:
             and conversation.organization_id == organization_id
             and conversation.kind == "room"
         )
+
+    async def thread_agent(
+        self, organization_id: UUID, conversation_id: UUID, reply_to: UUID
+    ) -> UUID | None:
+        """The agent whose thread a reply to `reply_to` lands in, if it is one's.
+
+        A thread under an agent's message is that agent's: a reply in it is a
+        question to it, answered without being named (#3902). A thread a person
+        started is theirs, even where an agent has answered in it. `None` for a
+        message outside this organization's room, as for a person's thread.
+        """
+        if not await self.is_room(organization_id, conversation_id):
+            return None
+        answered = await conversation_repo.get_message_by_id(self.db, reply_to)
+        if answered is None or answered.conversation_id != conversation_id:
+            return None
+        root = thread_root(answered)
+        first = (
+            answered
+            if root == answered.id
+            else await conversation_repo.get_message_by_id(self.db, root)
+        )
+        if first is None or first.role != "assistant":
+            return None
+        return first.agent_id
 
     async def _room(self, ctx: AuthContext, room_id: UUID) -> Conversation:
         room = await room_repo.get(self.db, organization_id=ctx.organization_id, room_id=room_id)
@@ -455,3 +488,12 @@ def _name_taken(name: str) -> AlreadyExistsError:
     return AlreadyExistsError(
         message="A room with this name already exists", details={"name": name}
     )
+
+
+def thread_root(answered: Message) -> UUID:
+    """The thread a reply to `answered` belongs to in a room: its first message.
+
+    A room's thread is one level deep (#3902), so a reply to a reply joins the
+    thread the answered message is in rather than opening one under it.
+    """
+    return answered.reply_to_message_id or answered.id

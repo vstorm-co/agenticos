@@ -44,7 +44,12 @@ class RoomMessagePost(BaseSchema):
         description="Submitting tab correlation id, so the tab recognises its own message",
     )
     reply_to_message_id: UUID | None = Field(
-        default=None, description="The earlier message in this room the message answers"
+        default=None,
+        description=(
+            "The earlier message in this room the message answers. The message is"
+            " written in that message's thread; a reply under an agent's answer is"
+            " a question to the agent and is refused here"
+        ),
     )
 
 

@@ -1247,6 +1247,26 @@ class AgentSession:
         async with get_db_context() as db:
             return await RoomService(db).is_room(self.organization_id, conversation_id)
 
+    async def _thread_agent(self, data: dict[str, Any]) -> UUID | None:
+        """The agent whose room thread this turn replies in, if the thread is one's.
+
+        Read from the frame as `_turn_in_room` reads it. A frame replying to
+        nothing, or to something that is not an id, is in nobody's thread.
+        """
+        raw = data.get("conversation_id", self.current_conversation_id)
+        reply_to = _wire_text(data.get("reply_to"))
+        if raw is None or reply_to is None:
+            return None
+        try:
+            conversation_id = UUID(str(raw))
+            answered = UUID(reply_to)
+        except ValueError:
+            return None
+        async with get_db_context() as db:
+            return await RoomService(db).thread_agent(
+                self.organization_id, conversation_id, answered
+            )
+
     async def _refuse_without_an_agent(self, ctx: AuthContext | None) -> None:
         """Refuse a frame naming no agent, in words fitting what the person may do.
 
@@ -1372,10 +1392,15 @@ class AgentSession:
             also_named: list[Participant] = []
             participant_agent_ids: list[UUID] = []
             if in_room and not named_ids:
-                raise BadRequestError(
-                    message="Name an agent with @ to ask it in a room",
-                    details={"mentions": "participant"},
-                )
+                # A reply under an agent's message asks that agent unnamed; any
+                # other turn in a room names who it asks.
+                thread_agent = await self._thread_agent(data)
+                if thread_agent is None:
+                    raise BadRequestError(
+                        message="Name an agent with @ to ask it in a room",
+                        details={"mentions": "participant"},
+                    )
+                agent_id = thread_agent
             if named_ids and (setup_agent is not None or requested_testing(data).test):
                 raise BadRequestError(
                     message="Other agents can be brought into a chat, not into a test run",
@@ -1507,6 +1532,9 @@ class AgentSession:
             )
             await self._reply_with_model_setup(agent_id, setup_agent.name, connects=setup_connects)
             return
+        # In a room the answer is read in the thread it was asked in, and the agent
+        # reads that thread (#3902); a chat's reply is a quote and changes neither.
+        thread = prompt.reply.message_id if in_room and prompt.reply is not None else None
         model_input = prompt.for_model or user_message
         if mention_note is not None:
             model_input = f"{model_input}\n\n{mention_note}"
@@ -1522,6 +1550,7 @@ class AgentSession:
             model_profile_id=model_profile_id,
             handover=None,
             handovers_left=MAX_HANDOVERS,
+            thread=thread,
         )
         # The other agents the message names answer after the first, in order,
         # and any of them may pass the turn on - a few times per message at most.
@@ -1551,6 +1580,7 @@ class AgentSession:
                 model_profile_id=model_profile_id,
                 handover=handover,
                 handovers_left=handovers_left,
+                thread=thread,
             )
 
     async def _answer(
@@ -1565,6 +1595,7 @@ class AgentSession:
         model_profile_id: UUID | None,
         handover: Handover | None,
         handovers_left: int,
+        thread: UUID | None = None,
     ) -> _Answered:
         """Run one agent's answer to the thread, streamed and written down.
 
@@ -1573,7 +1604,8 @@ class AgentSession:
         passed the turn to, or another the person named - which reads the thread
         as it stands and is announced with `turn_passed` instead of the prompt.
         `handovers_left` is how many more the message may still have; at none the
-        agent is not offered `pass_turn`.
+        agent is not offered `pass_turn`. `thread` is the room's thread the message
+        was asked in: what the agent reads, and where its answer is written.
         """
         collected_tool_calls: list[dict[str, Any]] = []
         # Everything the model produces, in the order it produces it - the text,
@@ -1687,7 +1719,10 @@ class AgentSession:
                 # A hand-over answers the thread as it stands, the person's
                 # message included: it is not the turn's prompt any more.
                 model_history = await self._history(
-                    db, prompt.message_id if handover is None else None, agent_id
+                    db,
+                    prompt.message_id if handover is None else None,
+                    agent_id,
+                    thread_root_id=thread,
                 )
                 # The files, not a prompt built from them. Where an attachment
                 # goes depends on whether the agent has a workspace, and only
@@ -1792,6 +1827,7 @@ class AgentSession:
                     question_tool_call_ids=turn.questions,
                     mcp_origins=turn.mcp_origins,
                     draft_tools=turn.draft_tools,
+                    reply_to_message_id=thread,
                 )
                 # The save was attempted, so `finally` must not retry an uncertain
                 # write. A failure is reported below, before the turn completes.
@@ -1959,6 +1995,7 @@ class AgentSession:
                         tool_calls=collected_tool_calls,
                         thinking=timeline.thinking,
                         parts=timeline.stored(),
+                        thread=thread,
                     )
             finally:
                 stopped = self._cancelled_turn is not None and self._cancelled_turn[0]
@@ -2019,6 +2056,7 @@ class AgentSession:
         tool_calls: list[dict[str, Any]],
         thinking: str | None,
         parts: list[MessagePart] | None,
+        thread: UUID | None = None,
     ) -> None:
         """Keep what the agent produced on a turn that did not finish.
 
@@ -2062,6 +2100,7 @@ class AgentSession:
             run_id=run.run_id,
             mcp_origins=run.mcp_origins,
             draft_tools=run.draft_tools,
+            reply_to_message_id=thread,
         )
         if assistant_msg_id is None:
             await self._emit(
@@ -2387,7 +2426,12 @@ class AgentSession:
         )
 
     async def _history(
-        self, db: AsyncSession, prompt_message_id: UUID | None, agent_id: UUID | None = None
+        self,
+        db: AsyncSession,
+        prompt_message_id: UUID | None,
+        agent_id: UUID | None = None,
+        *,
+        thread_root_id: UUID | None = None,
     ) -> list[ModelMessage]:
         """What has already been said in this thread, without the turn being run.
 
@@ -2430,6 +2474,7 @@ class AgentSession:
             exclude_message_id=prompt_message_id,
             answering_agent_id=agent_id,
             include_transcript_tools=True,
+            thread_root_id=thread_root_id,
         )
 
     async def _attached_files(

@@ -43,6 +43,19 @@ export interface QueuedMessage {
   refused?: string;
   /** Stop holds follow-ups, including a sealed native outbox, until Resume queue. */
   paused?: boolean;
+  /** The room's thread it was written in, kept while it waits. */
+  thread?: RoomThread;
+}
+
+/**
+ * A thread in a room: the replies under its first message, read in a side panel
+ * (#3902). Under an agent's message every reply is a question to that agent.
+ */
+export interface RoomThread {
+  /** The thread's first message, as a reply names it. */
+  root: MessageReply;
+  /** The agent that wrote it, which answers the thread without being named. */
+  agentId?: string;
 }
 
 /** The earlier message a turn answers, quoted above it. */

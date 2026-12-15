@@ -14,7 +14,7 @@ import { useVisualImagesStore, useVisualStreamStore } from "@/stores/visual-stre
 import { ApiError } from "@/lib/api-error";
 import { qk } from "@/lib/query-keys";
 import type { ResumedRun } from "@/types/runs";
-import type { AskUserAnswer } from "@/types/chat";
+import type { AskUserAnswer, RoomThread } from "@/types/chat";
 import {
   useAgentSelectionStore,
   useAuthStore,
@@ -9190,6 +9190,132 @@ describe("useChat - people writing in a room (#3902)", () => {
     onRoomMessageHeard.mockClear();
     receive("complete", { conversation_id: "r-other", run_id: "run-3" });
     expect(onRoomMessageHeard).not.toHaveBeenCalled();
+  });
+
+  describe("threads", () => {
+    const scoutsThread: RoomThread = {
+      root: { messageId: "m-9", role: "assistant", excerpt: "Booked.", agentId: "agent-scout" },
+      agentId: "agent-scout",
+    };
+    const annasThread: RoomThread = {
+      root: { messageId: "m-3", role: "user", excerpt: "Friday?", sender: anna },
+    };
+    const turnFrame = (message: string) =>
+      sent.mock.calls
+        .map(([sentFrame]) => sentFrame as Record<string, unknown>)
+        .find((sentFrame) => sentFrame.message === message);
+
+    it("asks the agent whose thread a reply is in, unnamed, and answers there", () => {
+      const { result } = room();
+      useChatStore.getState().setReplyTo({ messageId: "m-0", role: "user", excerpt: "Old" });
+
+      act(() =>
+        result.current.sendMessage(
+          "And Monday?",
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          scoutsThread,
+        ),
+      );
+      receive("model_request_start", {});
+      receive("text_delta", { index: 0, content: "Monday is free." });
+
+      expect(roomFrames()).toEqual([]);
+      expect(turnFrame("And Monday?")).toMatchObject({ agent_id: "agent-scout", reply_to: "m-9" });
+      const [question, answer] = useChatStore.getState().messages;
+      expect(question).toMatchObject({ role: "user", replyTo: { messageId: "m-9" } });
+      expect(answer).toMatchObject({ role: "assistant", replyTo: { messageId: "m-9" } });
+    });
+
+    it("writes a reply in a person's thread to the room, in that thread", () => {
+      const { result } = room();
+
+      act(() =>
+        result.current.sendMessage(
+          "Works for me",
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          annasThread,
+        ),
+      );
+
+      expect(roomFrames()).toEqual([
+        expect.objectContaining({ message: "Works for me", reply_to: "m-3" }),
+      ]);
+      expect(useChatStore.getState().messages.at(-1)).toMatchObject({
+        replyTo: { messageId: "m-3" },
+      });
+      expect(result.current.isProcessing).toBe(false);
+    });
+
+    it("draws a followed answer in the thread its question was asked in", () => {
+      room();
+      receive("turn_attached", { conversation_id: "r-1" });
+      receive("turn_prompt", {
+        conversation_id: "r-1",
+        message_id: "m-5",
+        content: "@Scout and Monday?",
+        sender: anna,
+        reply_to: { message_id: "m-3", role: "user", excerpt: "Friday?" },
+        agent_id: "agent-scout",
+      });
+      receive("model_request_start", {});
+
+      const [question, answer] = useChatStore.getState().messages;
+      expect(question).toMatchObject({ id: "m-5", replyTo: { messageId: "m-3" } });
+      expect(answer).toMatchObject({ role: "assistant", replyTo: { messageId: "m-3" } });
+    });
+
+    it("draws a followed answer asked in the room's own line there", () => {
+      room();
+      receive("turn_attached", { conversation_id: "r-1" });
+      receive("turn_prompt", {
+        conversation_id: "r-1",
+        message_id: "m-5",
+        content: "@Scout status?",
+        sender: anna,
+        agent_id: "agent-scout",
+      });
+      receive("model_request_start", {});
+
+      expect(useChatStore.getState().messages.at(-1)?.replyTo).toBeUndefined();
+    });
+
+    it("keeps a question to a thread's agent in its thread while it waits", async () => {
+      vi.useFakeTimers();
+      try {
+        socket.isConnected = false;
+        const { result, rerender } = room();
+        act(() =>
+          result.current.sendMessage(
+            "And Monday?",
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            scoutsThread,
+          ),
+        );
+        expect(result.current.queuedMessages).toEqual([
+          expect.objectContaining({ content: "And Monday?", thread: scoutsThread }),
+        ]);
+
+        socket.isConnected = true;
+        rerender();
+        await act(async () => vi.advanceTimersByTimeAsync(200));
+
+        expect(turnFrame("And Monday?")).toMatchObject({
+          agent_id: "agent-scout",
+          reply_to: "m-9",
+        });
+      } finally {
+        vi.useRealTimers();
+      }
+    });
   });
 
   it("holds a message written offline and sends it to the room once back", async () => {

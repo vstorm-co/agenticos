@@ -10,7 +10,8 @@ import { createPortal } from "react-dom";
 import { ArrowDown, Bot, Gauge, PhoneCall, SlidersHorizontal } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { AiConsentGate, useAiConsentGuard } from "./ai-consent-gate";
-import type { ChatMessageFile, ChatPerson } from "@/types";
+import type { ChatMessageFile, ChatPerson, RoomThread } from "@/types";
+import { roomLine, threadsOf } from "@/lib/room-threads";
 import type { PublishedModel } from "@/types/agents";
 import {
   useAgents,
@@ -79,6 +80,8 @@ import { SourcesPanel } from "./sources-panel";
 import type { ComposerCall } from "./composer-sheet";
 import { useConsoleRouter } from "@/hooks/use-console-router";
 import { MessageList, coalesceActivity } from "./message-list";
+import { RoomThreadPanel } from "./room-thread-panel";
+import { RoomThreadsContext, roomThread, type RoomThreads } from "./room-threads";
 import { TurnRail } from "./turn-rail";
 import { DelegationPanels } from "./delegation-panel";
 import { LocalAccessDialog } from "./local-access-dialog";
@@ -839,12 +842,18 @@ export function ChatContainer({
   // A ref, not state: releasing it is a send, not something to render.
   const held = useRef<Parameters<typeof sendMessage> | null>(null);
   const send = useCallback(
-    (content: string, fileIds?: string[], files?: ChatMessageFile[], mentions?: Mentionable[]) => {
+    (
+      content: string,
+      fileIds?: string[],
+      files?: ChatMessageFile[],
+      mentions?: Mentionable[],
+      thread?: RoomThread,
+    ) => {
       // Typing on after a call: its summary has said its piece, and would otherwise
       // sit under the new turn.
       dismissCall();
       if (inRoom) {
-        sendChatMessage(content, undefined, undefined, mentions);
+        sendChatMessage(content, undefined, undefined, mentions, undefined, thread);
         return;
       }
       // An agent brought in with `@` answers this message and the ones after it,
@@ -1204,6 +1213,8 @@ interface ChatUIProps {
     fileIds?: string[],
     files?: import("@/types").ChatMessageFile[],
     mentions?: Mentionable[],
+    /** The room's thread it is written in, from the thread's own composer. */
+    thread?: RoomThread,
   ) => void;
   onModelProfileChange?: (profileId: string | null) => void;
   onApprovalModeChange?: (mode: import("./chat-controls").ApprovalMode) => void;
@@ -1450,6 +1461,24 @@ function ChatUIContent({
   const peopleMentions = usePeopleMentions(conversationId, !testingDraft);
   // Other agents `@` can bring into the chat: each answers as itself when named.
   const participants = useChatParticipants(!agentFixed && !testingDraft, inRoom);
+  // A room's replies are read in their thread, opened beside the room (#3902).
+  const [openThread, setOpenThread] = useState<{
+    conversationId: string | null;
+    rootId: string;
+  } | null>(null);
+  const roomThreads = useMemo<RoomThreads | null>(() => {
+    if (!inRoom) return null;
+    const threads = threadsOf(messages);
+    return {
+      open: (rootId) => setOpenThread({ conversationId, rootId }),
+      replies: (messageId) => threads.get(messageId) ?? [],
+    };
+  }, [inRoom, messages, conversationId]);
+  const shownMessages = useMemo(() => (inRoom ? roomLine(messages) : messages), [inRoom, messages]);
+  const threadRoot =
+    inRoom && openThread?.conversationId === conversationId
+      ? messages.find((message) => message.id === openThread.rootId)
+      : undefined;
   // What the composer is handed from outside it: the caller's files, or a
   // comment pointed at the browser's page. The newer wins, and a caller's new
   // files replace a comment the way a comment replaces them.
@@ -1867,14 +1896,16 @@ function ChatUIContent({
                           : null
                       }
                     >
-                      <MessageList
-                        messages={messages}
-                        delegations={delegations}
-                        onRegenerate={onRegenerate}
-                        onFork={onFork}
-                        forkingMessageId={forkingMessageId}
-                        pins={pins}
-                      />
+                      <RoomThreadsContext value={roomThreads}>
+                        <MessageList
+                          messages={shownMessages}
+                          delegations={delegations}
+                          onRegenerate={onRegenerate}
+                          onFork={onFork}
+                          forkingMessageId={forkingMessageId}
+                          pins={pins}
+                        />
+                      </RoomThreadsContext>
                     </QuestionInteractionContext>
                   </ConversationVisualsProvider>
                 </LiveBrowsesProvider>
@@ -2492,6 +2523,28 @@ function ChatUIContent({
       </div>
       {/* Docked panels must be direct children of the chat row: both the percentage
           width and pointer resize measure that parent. Embedded Files stays contained. */}
+      {roomThreads && threadRoot && (
+        <RoomThreadPanel
+          root={threadRoot}
+          replies={roomThreads.replies(threadRoot.id)}
+          contained={compact}
+          onClose={() => setOpenThread(null)}
+          composer={
+            <ChatInput
+              onSend={(content, _fileIds, _files, mentions) =>
+                sendMessage(content, undefined, undefined, mentions, roomThread(threadRoot))
+              }
+              textOnly
+              placeholder={t("thread.placeholder")}
+              disabled={isLoadingConversation || (!isConnected && !keepsOutbox) || readOnly}
+              onTyping={onTyping}
+              offline={!isConnected}
+              people={peopleMentions.items}
+              participants={participants}
+            />
+          }
+        />
+      )}
       <SourcesPanel contained={compact} conversationId={conversationId} />
     </div>
   );

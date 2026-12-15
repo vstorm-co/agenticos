@@ -3032,6 +3032,13 @@
     "resumeQueue": "Wachtrij hervatten",
     "routineHistoryReadOnly": "Dit is een alleen-lezen routinegeschiedenis. Fork een antwoord om verder te gaan in een nieuwe chat.",
     "roomEmpty": "Hier staat nog niets. Schrijf het eerste bericht in de ruimte.",
+    "thread": {
+      "title": "Thread",
+      "replies": "{count, plural, one {# antwoord} other {# antwoorden}}",
+      "lastReply": "laatste om {time}",
+      "close": "Thread sluiten",
+      "placeholder": "Reageer in de thread"
+    },
     "routineContinueChat": "Verder in een nieuwe chat",
     "approvalOthersWait": "Je antwoord geldt alleen voor je eigen platformaanroepen. De andere wachten op iemand die over goedkeuringen mag beslissen.",
     "approvalNeedsItsPerson": "Alleen de persoon voor wie deze run handelt, kan dit goedkeuren. Je kunt het afwijzen.",

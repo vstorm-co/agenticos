@@ -1250,6 +1250,8 @@ The people in a room write to each other in it. A message goes to every member a
 
 Naming an agent with `@` asks it a question. You can name any agent you can use, and everybody in the room reads its answer as it is written. The agent runs as you and counts toward your budgets. It remembers the room rather than you: your own memory, personal accounts and signed-in browser are not used. Anything it would change on the platform waits for you to approve it, and its workspace lasts for that one answer.
 
+**Reply** on a message in a room opens its thread beside the room, where you can keep writing in the room while the thread is open. The message shows how many replies are under it, who wrote them and when the last one came. A reply to a reply stays in the same thread. In the thread under an agent's answer, every reply asks that agent again, with no need to name it. In a thread a person started, people write to each other and name an agent with `@` to ask it. An agent answering in a thread reads that thread and the room up to the message that started it, never another thread.
+
 A room's row in the list counts the messages you have not read since you last opened it, with an `@` when one of them names you; opening the room reads them. A room's message is text only, with no attachments.
 
 ## Activity { #activity }

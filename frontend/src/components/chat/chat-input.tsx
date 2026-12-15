@@ -169,6 +169,8 @@ interface ChatInputProps {
   mentionsFromDraft?: boolean;
   /** Who answers, named in the empty box: "Message AgenticOS". */
   agentName?: string;
+  /** What the empty box says instead of naming who answers: "Reply in the thread". */
+  placeholder?: string;
   disabled?: boolean;
   isProcessing?: boolean;
   /** A live or parked run can be stopped even while the composer is disabled. */
@@ -337,6 +339,7 @@ export function ChatInput({
   agentId = null,
   mentionsFromDraft = false,
   agentName,
+  placeholder,
   onTyping,
   onDraftChange,
   composerDraft,
@@ -1304,7 +1307,9 @@ export function ChatInput({
           onKeyDown={handleKeyDown}
           onPaste={handlePaste}
           placeholder={
-            offline ? t("reconnecting") : t("placeholder", { agent: agentName ?? "none" })
+            offline
+              ? t("reconnecting")
+              : (placeholder ?? t("placeholder", { agent: agentName ?? "none" }))
           }
           disabled={disabled}
           readOnly={dictating || confirmingMentions}

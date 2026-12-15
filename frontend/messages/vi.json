@@ -3016,6 +3016,13 @@
     "resumeQueue": "Tiếp tục hàng đợi",
     "routineHistoryReadOnly": "Đây là lịch sử tác vụ định kỳ chỉ đọc. Hãy tách một câu trả lời để tiếp tục trong cuộc trò chuyện mới.",
     "roomEmpty": "Chưa có gì ở đây. Hãy viết tin nhắn đầu tiên trong phòng.",
+    "thread": {
+      "title": "Chuỗi trả lời",
+      "replies": "{count, plural, other {# câu trả lời}}",
+      "lastReply": "lần cuối lúc {time}",
+      "close": "Đóng chuỗi trả lời",
+      "placeholder": "Trả lời trong chuỗi"
+    },
     "routineContinueChat": "Tiếp tục trong cuộc trò chuyện mới",
     "approvalOthersWait": "Câu trả lời của bạn chỉ áp dụng cho các lời gọi nền tảng của chính bạn. Những lời gọi khác chờ người có quyền quyết định phê duyệt.",
     "approvalNeedsItsPerson": "Chỉ người mà run này đang đại diện mới có thể phê duyệt. Bạn có thể từ chối.",

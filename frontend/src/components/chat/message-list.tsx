@@ -15,6 +15,7 @@ import type { AskedBefore } from "@/components/datasets/follows-on";
 import type { ChatMessage, TurnUsage, Delegation, ToolCall, MessagePart } from "@/types";
 import type { PinnedPrompts } from "./chat-container";
 import { MessageItem } from "./message-item";
+import { ThreadLink } from "./room-threads";
 import { RunFailedNotice } from "./run-failed-notice";
 
 interface MessageListProps {
@@ -301,6 +302,7 @@ export function MessageList({
                 : undefined
             }
           />
+          <ThreadLink message={message} agents={byId} />
           {index === messages.length - 1 &&
             message.role === "user" &&
             !!message.runStepNames?.length && (

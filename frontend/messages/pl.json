@@ -1964,6 +1964,13 @@
     "resumeQueue": "Wznów kolejkę",
     "routineHistoryReadOnly": "To historia rutyny tylko do odczytu. Zrób fork odpowiedzi, aby kontynuować w nowym chacie.",
     "roomEmpty": "Nic tu jeszcze nie ma. Napisz pierwszą wiadomość w pokoju.",
+    "thread": {
+      "title": "Wątek",
+      "replies": "{count, plural, one {# odpowiedź} few {# odpowiedzi} many {# odpowiedzi} other {# odpowiedzi}}",
+      "lastReply": "ostatnia o {time}",
+      "close": "Zamknij wątek",
+      "placeholder": "Odpowiedz w wątku"
+    },
     "routineContinueChat": "Kontynuuj w nowym chacie",
     "approvalOthersWait": "Twoja odpowiedź dotyczy tylko Twoich wywołań platformy. Pozostałe czekają na kogoś, kto może decydować o zatwierdzeniach.",
     "approvalNeedsItsPerson": "Zatwierdzić to może tylko osoba, w której imieniu działa ten run. Możesz to odrzucić.",
