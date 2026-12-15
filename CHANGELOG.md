@@ -24,6 +24,15 @@ Two things are versioned separately from this file and worth knowing about:
 - Activity groups RAG requests and metered conversation summaries under
   Runs. Export the filtered model calls as CSV without prompts or results.
 - Filter and sort knowledge base documents by name, parser or status across all pages. The status menu can also find files with missing picture descriptions.
+- When a guardrail or another capability replaces a model response while it
+  streams, chat, embeds, hosted pages and channel replies drop the replaced
+  text, reasoning and tool previews and show the replacement. The saved turn
+  keeps only the replacement. Socket clients receive a new `response_replaced`
+  frame that tells them to discard what the request streamed.
+- The run's request waterfall marks a response whose stream ended before the
+  provider's final event as incomplete. It also marks a response that a later
+  attempt replaced, and lists what a fallback or a retry tried first by model,
+  outcome and exception class.
 - Knowledge base editors can retry missing picture descriptions on a finished
   document. The worker reuses saved descriptions and keeps the previous index
   if the retry cannot recover any more pictures.

@@ -59,6 +59,21 @@ class ManifestToolSearch(BaseSchema):
     exclude_tools: list[str] = Field(default_factory=list)
 
 
+class ManifestAttempt(BaseSchema):
+    """An earlier attempt at a request that a fallback or a retry moved on from.
+
+    Attributes:
+        error: The exception class, where the attempt raised. Never its message,
+            for the reason `ManifestRequest.failed` gives.
+    """
+
+    model: str
+    provider: str | None = None
+    outcome: Literal["error", "rejected"]
+    error: str | None = None
+    duration_ms: int = 0
+
+
 class ManifestRequest(BaseSchema):
     """One model request the run made, and what it cost in time.
 
@@ -110,6 +125,26 @@ class ManifestRequest(BaseSchema):
     tool_counts: ManifestToolCounts | None = None
     visible_tool_names: list[str] | None = Field(
         default=None, description="Visible names in provider order; null when unrecorded or trimmed"
+    )
+    step: int | None = Field(
+        default=None, description="The run's request step this answered; null on older recordings"
+    )
+    attempt: int = Field(default=1, ge=1, description="Which attempt at that step, from 1")
+    replaced: bool = Field(
+        default=False, description="A later attempt at the same step replaced this response"
+    )
+    state: Literal["complete", "incomplete", "suspended", "interrupted"] | None = Field(
+        default=None,
+        description=(
+            "`incomplete` when the stream ended before the provider's final event, "
+            "`suspended` when the provider paused the turn for a continuation request, "
+            "`interrupted` when it was cut off. Null for a request that raised, and "
+            "on older recordings"
+        ),
+    )
+    failed_attempts: list[ManifestAttempt] = Field(
+        default_factory=list,
+        description="What a fallback or a retry tried before this response, in order",
     )
 
 

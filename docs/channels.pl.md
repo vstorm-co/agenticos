@@ -1,5 +1,5 @@
 ---
-source_sha: "7923423b810a"
+source_sha: "6dd29c892364"
 ---
 
 # Postawić agenta tam, gdzie ludzie już są { #putting-an-agent-where-people-already-are }
@@ -313,6 +313,7 @@ Każda ramka niesie `{ "type": …, "data": { … } }`.
 | `call_tools_start` | — | Agent zaraz użyje narzędzi. |
 | `tool_call` | `tool_call_id`, `tool_name`, `args` | Krok. `args` tylko wtedy, gdy operator pokazuje wyniki. |
 | `tool_call_delta` | `index`, `args_delta` | Argumenty wywołania w miarę, jak płyną strumieniem. |
+| `response_replaced` | `attempt` | Późniejsza próba zastąpiła odpowiedź, która właśnie płynęła, na przykład guardrail ją zatrzymał i odpowiedział sam. Odrzuć wszystko, co to żądanie wysłało od `model_request_start`; zastępstwo przyjdzie zaraz potem. Wysyłana zawsze: nie niesie treści. |
 | `tool_result` | `tool_call_id`, `content` | Co zwrócił ten krok. |
 | `sources` | `names` | Dokumenty zwrócone przez wyszukiwanie w bazie wiedzy, po nazwie. **Tylko w widgecie, którego operator włączył źródła**, i nigdy fragmenty. |
 | `final_result_start` | `tool_name` | Odpowiedź jest produkowana przez narzędzie wyjściowe. |
@@ -339,8 +340,8 @@ idzie dalej i odpowiada bez tego wejścia — odpowiedź zdegradowana, a nie
 zaparkowany run.
 
 **Klient ignoruje to, czego nie rysuje**, a `widget.js` jest tego rozpracowanym
-przykładem: czyta `model_request_start`, `text_delta`, `final_result`, `complete`
-i `error` dla odpowiedzi, `tool_call` i `tool_result`, by pokazać każdy krok jako
+przykładem: czyta `model_request_start`, `text_delta`, `response_replaced`, `final_result`,
+`complete` i `error` dla odpowiedzi, `tool_call` i `tool_result`, by pokazać każdy krok jako
 etykietę (*Przeszukuję bazę wiedzy*), oraz `sources` dla dokumentów, które
 odpowiedź wymieniła. Rozumowanie ignoruje celowo. Nosi twarz agenta, renderuje
 odpowiedź jako Markdown do węzłów, a nie do HTML, dopasowuje się do jasnego lub
@@ -370,8 +371,11 @@ Minimalny klient:
 ```js
 const socket = new WebSocket(`${BASE}/api/v1/embed/${KEY}/ws`);
 let answer = "";
+let mark = 0;
 socket.onmessage = (event) => {
   const { type, data } = JSON.parse(event.data);
+  if (type === "model_request_start") mark = answer.length;
+  if (type === "response_replaced") render((answer = answer.slice(0, mark)));
   if (type === "text_delta") render((answer += data.content));
   if (type === "final_result" && data.output) render((answer = data.output));
   if (type === "complete") answer = "";

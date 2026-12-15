@@ -759,6 +759,67 @@ describe("useChat - the streamed answer", () => {
     expect(streaming()?.toolCalls?.[0]?.status).toBe("running");
   });
 
+  it("takes back what a replaced response streamed, and keeps what came before it", () => {
+    useVisualStreamStore.setState({ args: {} });
+    renderHook(() => useChat(), { wrapper });
+    receive("model_request_start", {});
+    receive("text_delta", { index: 0, content: "Before the tool. " });
+    receive("tool_call", { tool_call_id: "tc-0", tool_name: "search", args: {} });
+    receive("model_request_start", {});
+    receive("thinking_delta", { index: 0, content: "A draft's reasoning" });
+    receive("text_delta", { index: 1, content: "A draft" });
+    receive("part_start", {
+      index: 2,
+      part_type: "ToolCallPart",
+      tool_name: "draw",
+      tool_call_id: "tc-draw",
+    });
+    receive("tool_call_delta", { index: 2, args_delta: '{"title": "Draft"' });
+    receive("part_start", {
+      index: 3,
+      part_type: "ToolCallPart",
+      tool_name: "search",
+      tool_call_id: "tc-search",
+    });
+
+    receive("response_replaced", { attempt: 2 });
+    receive("text_delta", { index: 0, content: "The answer." });
+
+    const message = streaming();
+    expect(message?.content).toBe("Before the tool. The answer.");
+    expect(message?.thinking).toBeUndefined();
+    expect(message?.toolCalls?.map((call) => call.id)).toEqual(["tc-0"]);
+    expect(message?.parts?.map((part) => [part.type, part.content])).toEqual([
+      ["text", "Before the tool. "],
+      ["tool", undefined],
+      ["text", "The answer."],
+    ]);
+    expect(useVisualStreamStore.getState().args).toEqual({});
+    // The replaced response's part indices mean nothing to the new one.
+    receive("tool_call_delta", { index: 2, args_delta: '{"q":' });
+    expect(useVisualStreamStore.getState().args).toEqual({});
+  });
+
+  it("ignores a replacement whose message has left the transcript", () => {
+    renderHook(() => useChat(), { wrapper });
+    receive("model_request_start", {});
+    act(() => useChatStore.setState({ messages: [] }));
+
+    receive("response_replaced", { attempt: 2 });
+    receive("model_request_start", {});
+    receive("response_replaced", { attempt: 3 });
+
+    expect(useChatStore.getState().messages).toEqual([]);
+  });
+
+  it("ignores a replacement with no message open", () => {
+    renderHook(() => useChat(), { wrapper });
+
+    receive("response_replaced", { attempt: 2 });
+
+    expect(useChatStore.getState().messages).toEqual([]);
+  });
+
   it("ignores the narration frames the server sends around every turn", () => {
     // The frames `agent_session.py` sends that this hook deliberately does not
     // read, and the two it reads only for a tool call. They must pass through without opening a message, because a turn that

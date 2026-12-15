@@ -37,6 +37,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from typing import Any
 
+from pydantic_ai.capabilities import AbstractCapability
 from pydantic_ai.messages import (
     ModelMessage,
     ModelRequest,
@@ -45,7 +46,13 @@ from pydantic_ai.messages import (
     ToolCallPart,
     ToolReturnPart,
 )
-from pydantic_ai.models import Model, ModelRequestParameters, StreamedResponse, ToolVisibility
+from pydantic_ai.models import (
+    Model,
+    ModelRequestContext,
+    ModelRequestParameters,
+    StreamedResponse,
+    ToolVisibility,
+)
 from pydantic_ai.models.wrapper import WrapperModel
 from pydantic_ai.settings import ModelSettings
 from pydantic_ai.tools import RunContext
@@ -118,6 +125,23 @@ class RecordedTool:
     visibility: ToolVisibility | None = None
 
 
+@dataclass(frozen=True, slots=True)
+class RecordedAttempt:
+    """An earlier attempt at a request, which a fallback or a retry moved on from."""
+
+    model: str
+    provider: str | None
+    #: `error` when it raised, `rejected` when a hook refused its response.
+    outcome: str
+    #: The exception class, never its message, as for `RecordedRequest.failed`.
+    error: str | None
+    duration_ms: int
+
+
+MAX_RECORDED_ATTEMPTS = 10
+"""How many failed attempts one request's manifest entry keeps."""
+
+
 @dataclass(slots=True)
 class RecordedRequest:
     """One model request, and what it cost in time.
@@ -154,6 +178,16 @@ class RecordedRequest:
     visible_tool_names: list[str] | None = None
     #: Estimated tokens a capability took out of this request's tool results.
     packed_tokens: int = 0
+    #: The run's request step this answered, where the agent said which.
+    step: int | None = None
+    attempt: int = 1
+    #: A later attempt at the same step replaced this response.
+    replaced: bool = False
+    #: `complete`, `incomplete` (the stream ended before the provider's final
+    #: event), `suspended` or `interrupted`; `None` for a request that raised.
+    state: str | None = None
+    #: What a fallback or a retry tried before this response, in order.
+    failed_attempts: list[RecordedAttempt] = field(default_factory=list)
 
 
 @dataclass
@@ -201,6 +235,22 @@ class RunRecorder:
     #: Keywords of a stored answer schema the run could not enforce; never an answer value.
     relaxed_output_schema: list[dict[str, str]] = field(default_factory=list)
     _packed_tokens: int = field(default=0, repr=False)
+    _attempt: tuple[int, int] | None = field(default=None, repr=False)
+
+    def attempting(self, step: int, attempt: int) -> None:
+        """Say which request step and attempt the next request is, as `RequestAttempts` learns it."""
+        self._attempt = (step, attempt)
+
+    def _append(self, request: RecordedRequest) -> None:
+        """Record `request`, attributed to the step and attempt it was announced as."""
+        if self._attempt is not None:
+            request.step, request.attempt = self._attempt
+            self._attempt = None
+            if request.attempt > 1:
+                for earlier in self.requests:
+                    if earlier.step == request.step and earlier.failed is None:
+                        earlier.replaced = True
+        self.requests.append(request)
 
     def observe_request(
         self,
@@ -243,7 +293,7 @@ class RunRecorder:
         """Take down what came back, and how long it took."""
         self.last_response = response
         usage = response.usage
-        self.requests.append(
+        self._append(
             RecordedRequest(
                 index=len(self.requests),
                 started_at=started,
@@ -263,6 +313,17 @@ class RunRecorder:
                 if self.visible_tool_names is None
                 else list(self.visible_tool_names),
                 packed_tokens=self._packed_tokens,
+                state=response.state,
+                failed_attempts=[
+                    RecordedAttempt(
+                        model=attempt.model_name,
+                        provider=attempt.provider_name,
+                        outcome=attempt.outcome,
+                        error=None if attempt.error is None else attempt.error.partition(":")[0],
+                        duration_ms=int(attempt.duration.total_seconds() * 1000),
+                    )
+                    for attempt in (response.failed_attempts or [])[:MAX_RECORDED_ATTEMPTS]
+                ],
             )
         )
 
@@ -275,7 +336,7 @@ class RunRecorder:
         failed after four successful requests and one that failed on its first
         are the same red row otherwise.
         """
-        self.requests.append(
+        self._append(
             RecordedRequest(
                 index=len(self.requests),
                 started_at=started,
@@ -296,6 +357,24 @@ class RunRecorder:
                 packed_tokens=self._packed_tokens,
             )
         )
+
+
+@dataclass
+class RequestAttempts(AbstractCapability[Any]):
+    """Tells the recorder which request step and attempt each model request is.
+
+    The model sees only the messages it is sent. Which step of the run they
+    answer, and whether a fallback or a retry already tried it, is the agent's to
+    say, in the hook that runs before every attempt.
+    """
+
+    recorder: RunRecorder
+
+    async def prepare_model_request(
+        self, ctx: RunContext[Any], request_context: ModelRequestContext
+    ) -> ModelRequestContext:
+        self.recorder.attempting(ctx.run_step, request_context.attempt)
+        return request_context
 
 
 class RecordingModel(WrapperModel):
@@ -503,6 +582,11 @@ def as_payload(recorder: RunRecorder) -> dict[str, Any]:
                 "cache": request.cache,
                 "cache_missed_tokens": request.cache_missed_tokens,
                 "packed_tokens": request.packed_tokens,
+                "step": request.step,
+                "attempt": request.attempt,
+                "replaced": request.replaced,
+                "state": request.state,
+                "failed_attempts": [asdict(attempt) for attempt in request.failed_attempts],
                 **(
                     {
                         "tool_counts": dict(request.tool_counts),

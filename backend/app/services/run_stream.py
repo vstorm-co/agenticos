@@ -44,6 +44,7 @@ from pydantic_ai.messages import (
 
 from app.agents.deps import AgentDeps
 from app.agents.mcp_apps import app_record, page_view
+from app.agents.response_origin import ResponseOrigins
 from app.agents.tool_call_ids import fresh_call_id, used_call_ids
 from app.core.tool_identity import ToolIdentity
 from app.services.agent_chat import display_output
@@ -175,8 +176,24 @@ class RunFrames:
         `thinking_delta`, and where each block sat, so a turn that never finishes
         can still be written down as what the person watching it actually saw -
         and a turn that does finish reloads in the order it was watched in.
+
+        A later attempt at the request supersedes what an earlier one streamed:
+        the timeline goes back to where the request started, clients are told with
+        `response_replaced` to do the same, and any event the superseded attempt
+        still sends is dropped.
         """
+        origins = ResponseOrigins()
+        before, held = self.timeline.mark(), frozenset(used)
         async for event in request_stream:
+            admission = origins.admit(event)
+            if admission == "drop":
+                continue
+            if admission == "replaced":
+                self.timeline.rewind(before)
+                # The ids the replaced response took are free again, as they are
+                # to `UniqueToolCallIds`, which renames the accepted response.
+                used.intersection_update(held)
+                await self.emit("response_replaced", {"attempt": event.origin.attempt})
             if isinstance(event, PartStartEvent):
                 start: dict[str, Any] = {
                     "index": event.index,
