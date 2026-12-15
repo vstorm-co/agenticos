@@ -338,6 +338,10 @@ def node_contract(result: dict[str, JsonValue]) -> dict[str, JsonValue]:
             "fields": list(fields) if isinstance(fields, dict) else [],
             "required": schema.get("required", []) if isinstance(schema, dict) else [],
         }
+        if isinstance(fields, dict):
+            filters = fields.get("filters")
+            if isinstance(filters, dict) and filters.get("x-bindable-filter-values") is True:
+                summary["binding_examples"] = ["filters/0/value"]
         definitions = schema.get("$defs") if isinstance(schema, dict) else None
         if isinstance(definitions, dict):
             summary["definitions"] = list(definitions)

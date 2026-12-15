@@ -9,6 +9,7 @@ itself. `Binding` is what a `NodeInstance.config` field actually points at; see
 `app.workflows.graph.model` for how it is validated against the graph's shape.
 """
 
+import re
 from collections.abc import Iterator
 from typing import Annotated, Any, Literal
 from uuid import UUID
@@ -149,7 +150,8 @@ class Binding(BaseModel):
     node and the source all actually agree. A field that takes an open object
     (`dict[str, Any]`, an MCP tool's `arguments`) can also be bound one key at a
     time, as `field/key` - the JSON Pointer the editor writes, `~1` for a `/` in
-    the key and `~0` for a `~`. See `target_path`.
+    the key and `~0` for a `~`. The two record filter steps also accept
+    `filters/0/value` for the first configured row and so on. See `target_path`.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
@@ -159,12 +161,20 @@ class Binding(BaseModel):
     source: BindingSource
 
 
+def filter_value_index(definition_id: str, target_field: str) -> int | None:
+    """Only existing filter operands on record reads support indexed bindings."""
+    if definition_id not in {"table.record.query", "table.record.exists"}:
+        return None
+    match = re.fullmatch(r"filters/([1-9]?[0-9])/value", target_field)
+    return int(match[1]) if match else None
+
+
 def target_path(target_field: str) -> tuple[str, str | None]:
     """A binding's `target_field` as `(field, key)`: `("arguments", "email")` for
     `arguments/email`, and `(field, None)` for a field bound whole.
 
-    One level only. Deeper is refused at publish as a field that does not exist,
-    because the key is all an open object's schema can say anything about.
+    Split only once so whole-field conflict checks also cover filter operands.
+    Only `filter_value_index` may interpret the rest as an indexed path.
     """
     field, slash, key = target_field.partition("/")
     if not slash:

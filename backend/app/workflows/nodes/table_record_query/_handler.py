@@ -16,6 +16,7 @@ from app.services.virtual_tables.presentation import filters_by_label
 from app.workflows.contracts.io import TableIORef
 from app.workflows.contracts.results import Completed, NodeResult
 from app.workflows.nodes._tables import (
+    RECORD_FILTERS_FIELD,
     TABLE_FIELD,
     TableRecordOutput,
     check_table,
@@ -31,7 +32,7 @@ class TableRecordQueryConfig(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     table: TableIORef = TABLE_FIELD
-    filters: list[RecordFilter] = Field(default_factory=list, max_length=20)
+    filters: list[RecordFilter] = RECORD_FILTERS_FIELD
     sort: RecordSort = Field(default_factory=RecordSort)
     limit: int = Field(default=50, ge=1, le=100)
     skip: int = Field(default=0, ge=0, le=10_000, json_schema_extra={"x-bindable": True})

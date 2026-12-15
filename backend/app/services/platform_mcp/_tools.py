@@ -4438,7 +4438,9 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
         Prefer q (HTTP, email, table, agent, etc.) and optional category; follow
         next_skip. Read get_workflow_node for a chosen schema section, never invent ports.
         """
-        catalog = NodeCatalog.model_validate(await api.request("GET", "/workflows/node-catalog"))
+        catalog = NodeCatalog.model_validate(
+            await api.request("GET", "/workflows/node-catalog", params={"compact": True})
+        )
         items: list[JsonValue] = [
             {
                 "id": node.id,
@@ -4456,50 +4458,69 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
         definition_id: str,
         section: Literal["summary", "config", "input", "output", "ports", "full"] = "summary",
         schema_ref: str | None = None,
+        version: int | None = None,
     ) -> dict[str, JsonValue]:
-        """Read a workflow node type from the catalog by definition_id. Needs workflows:view.
+        """Read a workflow node type by definition_id and optional version (latest by default). Needs workflows:view.
 
         Summary lists ports, field names and required fields together. For a nested
         reference like #/$defs/AgentVersionPin, use section="config" and
         schema_ref="AgentVersionPin" on this same type. With read_platform_details
         the corresponding pointer is /config_schema/$defs/AgentVersionPin.
         Bind whole fields or one key of an open object such as values/key.
-        Array indexes and nested paths such as filters/0/value are invalid.
+        For table.record.query and table.record.exists, set column_id and op in
+        config.filters. Bind target_field="filters/0/value" to an earlier output
+        such as field_path=["payload", "thread_id"]. Index from zero. Other nested
+        paths are invalid. Placeholder text is literal. With schema_ref alone,
+        look up the config definition.
         """
-        catalog = NodeCatalog.model_validate(await api.request("GET", "/workflows/node-catalog"))
-        for node in catalog.items:
-            if node.id == definition_id:
-                result = node.model_dump(mode="json")
-                if schema_ref is not None:
-                    schema = result.get(f"{section}_schema")
-                    definitions = schema.get("$defs") if isinstance(schema, dict) else None
-                    if not isinstance(definitions, dict) or schema_ref not in definitions:
-                        return api.refuse(
-                            error_envelope(
-                                {
-                                    "code": "UNKNOWN_SCHEMA_REF",
-                                    "message": "Read the node summary and choose a definition from config, input or output. Pass only the name in schema_ref.",
-                                }
-                            )
-                        )
-                    return {
-                        "id": node.id,
-                        "version": node.version,
-                        "schema_ref": schema_ref,
-                        "schema": definitions[schema_ref],
-                    }
-                if section == "full":
-                    return result
-                if section == "summary":
-                    summary = {
-                        key: value
-                        for key, value in result.items()
-                        if key not in {"config_schema", "input_schema", "output_schema", "ports"}
-                    }
-                    return {**summary, "contract": node_contract(result)}
-                key = "ports" if section == "ports" else section + "_schema"
-                return {"id": node.id, "version": node.version, key: result[key]}
-        return api.refuse(f"No workflow step named {definition_id}; search list_workflow_nodes")
+        catalog = NodeCatalog.model_validate(
+            await api.request(
+                "GET", "/workflows/node-catalog", params={"definition_id": definition_id}
+            )
+        )
+        node = max(
+            (
+                entry
+                for entry in catalog.items
+                if entry.id == definition_id and (version is None or entry.version == version)
+            ),
+            key=lambda entry: entry.version,
+            default=None,
+        )
+        if node is None:
+            return api.refuse(
+                f"No workflow step named {definition_id} at the requested version; search list_workflow_nodes"
+            )
+        result = node.model_dump(mode="json", by_alias=True)
+        if schema_ref is not None:
+            schema = result.get("config_schema" if section == "summary" else f"{section}_schema")
+            definitions = schema.get("$defs") if isinstance(schema, dict) else None
+            if not isinstance(definitions, dict) or schema_ref not in definitions:
+                return api.refuse(
+                    error_envelope(
+                        {
+                            "code": "UNKNOWN_SCHEMA_REF",
+                            "message": "Read the node summary and choose a definition from config, input or output. Pass only the name in schema_ref.",
+                        }
+                    )
+                )
+            return {
+                "id": node.id,
+                "version": node.version,
+                "schema_ref": schema_ref,
+                "schema": definitions[schema_ref],
+            }
+        if section == "full":
+            return result
+        if section == "summary":
+            summary = {
+                key: value
+                for key, value in result.items()
+                if key not in {"config_schema", "input_schema", "output_schema", "ports"}
+            }
+            return {**summary, "contract": node_contract(result)}
+        key = "ports" if section == "ports" else section + "_schema"
+        return {"id": node.id, "version": node.version, key: result[key]}
 
     async def create_workflow_draft(
         name: str, description: str | None = None
