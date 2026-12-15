@@ -43,12 +43,7 @@ from app.workflows.graph.validate import table_ref_problems
 RECORD_FILTERS_FIELD = Field(
     default_factory=list,
     max_length=20,
-    json_schema_extra={"x-bindable-filter-values": True},
-    description=(
-        "Configure column_id and op on each row. Give a literal value or bind its "
-        "operand in graph.bindings, e.g. target_field filters/0/value for the first row. "
-        "A placeholder string is literal. In a Python action, filters stay fixed."
-    ),
+    json_schema_extra={"x-bindable-filter-values": True, "x-binding-example": "filters/0/value"},
 )
 
 TABLE_FIELD = Field(

@@ -4470,7 +4470,8 @@ def platform_tools(api: PlatformApi) -> tuple[PlatformTool, ...]:
         For table.record.query and table.record.exists, set column_id and op in
         config.filters. Bind target_field="filters/0/value" to an earlier output
         such as field_path=["payload", "thread_id"]. Index from zero. Other nested
-        paths are invalid. Placeholder text is literal. With schema_ref alone,
+        target paths are invalid. In a Python action, filters stay fixed.
+        Placeholder strings in config are literal. With schema_ref alone,
         look up the config definition.
         """
         catalog = NodeCatalog.model_validate(
