@@ -6,7 +6,8 @@ person to approve.
 
 The strategies come from
 [`pydantic-ai-harness`](https://github.com/pydantic/pydantic-ai-harness). This
-package is the two things a platform has to add to them.
+package adds what a platform needs on top of them: a trigger that asks for
+compaction where an author set it, metering for the summary, and a gauge.
 
 ## What it reaches, and what it does not
 
@@ -73,37 +74,33 @@ vault; a model named here as a string would be looked up against process
 environment variables, which on this platform is either nothing or somebody
 else's key.
 
-### The trigger allows for what every request carries
+### When it fires
 
-It measures the **message parts**, and a request also carries the instructions
-and every tool schema. On a real agent here the estimator saw 60 tokens where the
-provider charged for 3,865 — the difference being one agent's instructions and
-seven capabilities' worth of schema. Left alone, the gauge read 77% of a window
-beside a trigger that had noticed nothing: one ceiling described two ways.
+The strategies only compact; Pydantic AI asks them to through its
+`compact_history` hook. `CompactionTrigger` asks once the run's history is past
+`max_fraction` of the window, before each request. Core also compacts a request
+the provider refuses as too long and sends it once more, whatever the trigger
+said, and a summary request counts towards the run's request limit.
 
-So the overhead is measured — the provider's count for a request, less what the
-estimator makes of the same messages — and the trigger's window is moved down by
-it. Exactly, not approximately: the trigger fires on `estimate > f × W'`, what is
-wanted is `estimate + overhead > f × W`, and `W' = W − overhead / f` is the
-substitution that makes those the same statement.
+The trigger is the platform's own rather than Pydantic AI's `CompactionThreshold`.
+That one measures the request rather than the history, and does not compact at
+all where no window resolves, which would switch compaction off for a local
+model. This one measures what it always did here, against the window resolved
+the way it always was: the author's, else the profile's, else the model's own or
+the pricing snapshot's, else `fallback_context_window`.
 
-Two things this deliberately does not do:
+**What it measures is the provider's own number, where a history carries one.**
+The estimator anchors on the most recent response with usage on it. That
+request's `input_tokens` counted the instructions, every tool schema and every
+prior message, so the overhead is inside the count rather than outside it.
 
-- **It waits for a response.** The overhead cannot be measured before one exists,
-  so the first request of a run triggers on the messages alone. One request of
-  under-firing, against a number invented for the sake of having one.
-- **It gives up when there is no room.** If the overhead alone is past the
-  trigger, no summary can get under it — the schemas are not in the history — and
-  a corrected window would ask for one on every request, for ever, paying each
-  time. The window is then left as configured, which under-fires the way it did
-  before, because under-firing is recoverable and an unbounded paid loop is not.
-  A `context_window` smaller than the agent's own overhead is that case.
-
-  **And it says so**, on the same channel the summary narrates itself on: doing
-  nothing is indistinguishable on screen from a setting that is working, and this
-  one cannot be made to work by waiting. Once per run, because it describes a
-  configuration rather than an event, carrying the overhead and the window — the
-  pair somebody needs to pick a number that works.
+**It gives up when there is no room.** If the overhead alone is past the trigger,
+no summary can get under it, because the schemas are not in the history. Asking
+anyway buys a summary on every request, for ever. So `summarize` and `tiered` are
+not asked, and the run says so once, on the channel the summary narrates itself
+on, with the overhead and the window: the pair somebody needs to pick a number
+that works. The zero-LLM strategies still run, since they cost nothing. A
+`context_window` smaller than the agent's own overhead is this case.
 
 ### Why a fraction, and when the fraction is wrong
 
@@ -138,11 +135,12 @@ page, cancelling the turn and losing the summary they were waiting for.
 `subagent_events`: set by a surface that can show a run in progress, `None`
 everywhere else, and the summary is then silent rather than refused.
 
-Hooked on `compact` rather than on `before_model_request`, which is the difference
-between "it is happening" and "it happened" — the base class calls `compact` only
-once its trigger has fired, so a frame is never a false alarm on a request that
-compacted nothing. It covers the summarising *tier* of `tiered` for free, because
-`TieredCompaction` drives its tiers through the same method.
+Hooked on `compact_history`, which runs only once compaction was asked for, so a
+frame is never a false alarm on a request that compacted nothing. It covers the
+summarising *tier* of `tiered` for free, because `TieredCompaction` drives its
+tiers through the same method. A summary that failed or came out no smaller is
+declined: the finish frame then carries no message count, and the request goes
+out as it was.
 
 Only this strategy is narrated. The zero-LLM ones edit a list and return, so a
 frame for them would be a notice that appeared and vanished within a frame.
@@ -153,24 +151,29 @@ leave a surface spinning for ever, and the run carries on either way.
 ## Metering
 
 `SummarizingCompaction` writes its summary through an `Agent` it constructs
-itself, so that request never passes `BudgetGuard.wrap_model_request` — the guard
-is a capability on *our* agent, not on the one the strategy builds. Its tokens
-land in `ctx.usage` and would land nowhere else: the run under-reports its cost
-and no cap can stop a compaction loop. That is #16 wearing a different hat.
+itself, so that request never passes `BudgetGuard.wrap_model_request`: the guard
+is a capability on *our* agent, not on the one the strategy builds. Core adds the
+summary's cost to the run's usage as a response of its own, which no guard hook
+sees either.
 
-`MeteredCompaction` wraps every strategy, measures `ctx.usage` across the hook
-and books the difference through `record_ambient_usage`, which the runner's
-`metered_by(built.ledger)` block routes to the run's ledger.
+So the summary's model is wrapped in `_MeteredSummaryModel`, which books each
+response the provider returns through `record_ambient_usage`, with the provider's
+own bill where the response has one. The runner's `metered_by(built.ledger)`
+block routes that to the run's ledger. It books at the model rather than in a
+hook on the summary agent, because that agent rejects a summary cut off at its
+token cap before a later hook sees it. A rejected response, or a summary that was
+declined, was billed all the same and is booked all the same.
 
-It wraps the zero-LLM strategies too. An allowlist of "these can spend" is a list
-somebody has to remember to add to, and the entry they forget is a model call
-nobody is billed for — the same omission the wrapper exists to close.
+`MeteredCompaction` wraps every strategy, so the activity log and the budget see
+every compaction the same way. It wraps the zero-LLM strategies too: an allowlist
+of "these can spend" is a list somebody has to remember to add to.
 
-What it cannot do is stop the summary itself once it has started. It checks the
-budget again after a summary was paid for: since pydantic-ai 2.54 `BudgetGuard`'s
-`wrap_model_request` encloses this hook rather than following it (pydantic-ai#7053),
-so its own check ran before the summary, and a summary that crossed a cap would
-otherwise let the request after it go out and be billed.
+What it cannot do is stop a summary once it has started.
+`NotifyingSummarizingCompaction` asks the budget before the summary and skips it
+at a cap. `MeteredCompaction` asks again after a summary was paid for, because
+core compacts inside `BudgetGuard.wrap_model_request`: the guard's own check ran
+before the summary, and a summary that crossed a cap would otherwise let the
+request after it go out and be billed.
 
 ## The gauge
 
