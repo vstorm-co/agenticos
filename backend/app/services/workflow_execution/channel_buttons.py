@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.capabilities.follow_ups._buttons import MessageButton
 from app.core.config import settings
-from app.db.locks import LockScope, hold_subject
+from app.core.exceptions import BadRequestError
 from app.db.models.workflow_run import (
     NodeAttempt,
     NodeAttemptStatus,
@@ -150,38 +150,32 @@ async def resume(
     return context.ButtonWake(await selection(db, latest, wait), wait.message_id)
 
 
-async def receive(db: AsyncSession, press: IncomingPress) -> str | None:
-    """Accept the first platform-authenticated reply in the destination chat."""
-    match = re.fullmatch(r"aoswf:([0-9a-f]{32}):([0-2]):[A-Za-z0-9_-]{20}", press.value)
-    if not match or not press.platform_user_id:
-        return None
-    node_id, index = UUID(match[1]), int(match[2])
-    bot_id = UUID(press.bot_id)
-    bot = await channel_bot_repo.get_for_inbound(db, bot_id)
-    if not bot or not bot.is_active or bot.platform != press.platform:
-        return None
-    step = await runs.get_node_run_by_id(db, node_id)
-    if not step or step.organization_id != bot.organization_id:
-        return None
-    await hold_subject(db, LockScope.WORKFLOW_FILE_BYTES, bot.organization_id)
-    await hold_subject(db, LockScope.WORKFLOW_INLINE_RESULTS_PER_ORG, bot.organization_id)
-    run = await runs.get_run_for_update(
-        db, step.workflow_run_id, organization_id=bot.organization_id
+async def _candidate(
+    db: AsyncSession,
+    press: IncomingPress,
+    *,
+    organization_id: UUID,
+    node_id: UUID,
+    index: int,
+    card: str,
+    for_update: bool,
+) -> tuple[UUID, int, str | None] | None:
+    current = await runs.active_button_attempt(
+        db, node_run_id=node_id, organization_id=organization_id, for_update=for_update
     )
-    if run is None or WorkflowRunStatus(run.status).is_terminal:
+    if current is None:
         return None
-    step = await runs.get_node_run_by_id_for_update(db, node_id)
-    if not step or step.status not in (NodeRunStatus.WAITING, NodeRunStatus.RUNNING):
-        return None
-    attempt = await runs.get_latest_attempt(db, node_run_id=node_id)
-    if not attempt:
-        return None
+    step, attempt = current
     expected = _callback(
-        node_id, attempt.attempt_no, bot_id, press.platform, press.platform_chat_id, index
+        node_id,
+        attempt.attempt_no,
+        UUID(press.bot_id),
+        press.platform,
+        press.platform_chat_id,
+        index,
     )
     if not secrets.compare_digest(expected, press.value):
         return None
-    card = _card(press.message_id) if press.platform == "teams" else ""
     if await _pressed(db, attempt, card) is not None:
         return None
     choice = None
@@ -204,6 +198,57 @@ async def receive(db: AsyncSession, press: IncomingPress) -> str | None:
         ):
             return None
         choice = wait.button_values[index]
+    return step.workflow_run_id, attempt.attempt_no, choice
+
+
+async def receive(db: AsyncSession, press: IncomingPress) -> str | None:
+    """Accept the first platform-authenticated reply in the destination chat."""
+    from app.services.channels.router import ChannelMessageRouter
+
+    match = re.fullmatch(r"aoswf:([0-9a-f]{32}):([0-2]):[A-Za-z0-9_-]{20}", press.value)
+    if not match or not press.platform_user_id:
+        return None
+    node_id, index = UUID(match[1]), int(match[2])
+    bot_id = UUID(press.bot_id)
+    bot = await channel_bot_repo.get_for_inbound(db, bot_id)
+    if not bot or not bot.is_active or bot.platform != press.platform:
+        return None
+    try:
+        await ChannelMessageRouter()._check_rate_limit(
+            bot, press.platform_user_id, surface="channel-ingress"
+        )
+    except BadRequestError:
+        return None
+    # Recording an index and advancing a timer change neither file nor inline
+    # quotas. Reject stale taps without locks, then recheck under the run lock
+    # in case a competing reply, settlement or cancellation won the race.
+    card = _card(press.message_id) if press.platform == "teams" else ""
+    candidate = await _candidate(
+        db,
+        press,
+        organization_id=bot.organization_id,
+        node_id=node_id,
+        index=index,
+        card=card,
+        for_update=False,
+    )
+    if candidate is None:
+        return None
+    run = await runs.get_run_for_update(db, candidate[0], organization_id=bot.organization_id)
+    if run is None or WorkflowRunStatus(run.status).is_terminal:
+        return None
+    candidate = await _candidate(
+        db,
+        press,
+        organization_id=bot.organization_id,
+        node_id=node_id,
+        index=index,
+        card=card,
+        for_update=True,
+    )
+    if candidate is None:
+        return None
+    _, attempt_no, choice = candidate
     # The message may already be visible while the sender is still in flight.
     # Record only the signed index. Settle reads it under the same run lock
     # once it knows the actual card id and has persisted the choices.
@@ -212,7 +257,7 @@ async def receive(db: AsyncSession, press: IncomingPress) -> str | None:
         run=run,
         kind=events.EventKind.NODE_BUTTON_PRESSED,
         node_run_id=node_id,
-        payload={"attempt_no": attempt.attempt_no, "index": index, "card": card},
+        payload={"attempt_no": attempt_no, "index": index, "card": card},
     )
     if choice is not None:
         await dispatch_queue.wake_now(db, run=run, node_run_id=node_id)

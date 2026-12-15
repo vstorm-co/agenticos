@@ -71,6 +71,7 @@ async def test_only_the_first_reply_in_the_destination_wakes_the_send(
     bot = SimpleNamespace(
         id=bot_id,
         platform="slack",
+        access_policy={},
         organization_id=seeded.org.id,
         is_active=True,
         api_base_url=None,
@@ -97,6 +98,13 @@ async def test_only_the_first_reply_in_the_destination_wakes_the_send(
             )
             assert len(press.value.encode()) <= 64
             async with seeded.factory.begin() as db:
+                with (
+                    patch.object(bot, "organization_id", uuid4()),
+                    patch.object(channel_buttons.runs, "get_run_for_update") as lock,
+                ):
+                    assert await channel_buttons.receive(db, press) is None
+                    lock.assert_not_awaited()
+
                 assert (
                     await channel_buttons.receive(db, replace(press, platform_chat_id="C2")) is None
                 )
@@ -123,3 +131,15 @@ async def test_only_the_first_reply_in_the_destination_wakes_the_send(
         assert ended.output is not None
         assert ended.output["text"] == "accept"
         adapter.send_prompt.assert_awaited_once()
+        prompt = adapter.send_prompt.await_args.args[1]
+        stale = IncomingPress(
+            platform="slack",
+            bot_id=str(bot_id),
+            platform_chat_id="C1",
+            platform_user_id="U1",
+            value=prompt.choices[1].value,
+        )
+        with patch.object(channel_buttons.runs, "get_run_for_update") as lock:
+            async with seeded.factory.begin() as db:
+                assert await channel_buttons.receive(db, stale) is None
+            lock.assert_not_awaited()

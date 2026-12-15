@@ -588,14 +588,15 @@ async def test_timeout_does_not_send_the_message_twice(adapter):
     [
         "invalid",
         "disabled",
-        "foreign",
+        "limited",
         "ended",
+        "lost_step",
+        "lost_race",
         "absent",
         "expired",
         "another_card",
         "old_attempt",
         "no_attempt",
-        "inactive",
         "uncertain",
         "duplicate",
     ],
@@ -612,14 +613,17 @@ async def test_invalid_or_stale_buttons_cannot_resume_a_run(reason):
     payload = wait.model_dump(mode="json")
     if reason == "expired":
         payload["resume_at"] = "2000-01-01T00:00:00Z"
-    bot = MagicMock(platform="teams", is_active=reason != "disabled", organization_id=uuid.uuid4())
+    from app.services.rate_limit import Decision, Limit
+
+    bot = MagicMock(
+        id=bot_id,
+        platform="teams",
+        is_active=reason != "disabled",
+        organization_id=uuid.uuid4(),
+        access_policy={"rate_limit_rpm": 3},
+    )
     step = MagicMock(
-        organization_id=uuid.uuid4() if reason == "foreign" else bot.organization_id,
-        status="failed"
-        if reason == "inactive"
-        else "running"
-        if reason == "uncertain"
-        else "waiting",
+        status="running" if reason == "uncertain" else "waiting",
         waiting_reason="timer",
         resume_payload=None,
     )
@@ -632,29 +636,48 @@ async def test_invalid_or_stale_buttons_cannot_resume_a_run(reason):
         message_id="m2" if reason == "another_card" else "m1",
     )
     with (
-        patch.object(channel_buttons, "hold_subject", AsyncMock()),
+        patch(
+            "app.services.rate_limit.consume",
+            AsyncMock(return_value=Decision(allowed=reason != "limited", retry_after_seconds=1)),
+        ) as consume,
         patch.object(
             channel_buttons.channel_bot_repo, "get_for_inbound", AsyncMock(return_value=bot)
         ),
         patch.object(channel_buttons, "runs") as runs,
         patch("app.services.workflow_execution.dispatch_queue.wake_now") as wake,
     ):
-        runs.get_node_run_by_id = AsyncMock(return_value=step)
+        attempt = MagicMock(
+            attempt_no=2 if reason == "old_attempt" else 1,
+            status="uncertain",
+            result={} if reason == "absent" else payload,
+        )
+        runs.active_button_attempt = AsyncMock(
+            side_effect=[
+                None if reason == "no_attempt" else (step, attempt),
+                None if reason == "lost_step" else (step, attempt),
+            ]
+        )
         runs.get_run_for_update = AsyncMock(
             return_value=MagicMock(status="cancelled" if reason == "ended" else "running")
         )
-        runs.get_node_run_by_id_for_update = AsyncMock(return_value=step)
-        runs.get_latest_attempt = AsyncMock(
-            return_value=None
-            if reason == "no_attempt"
-            else MagicMock(
-                attempt_no=2 if reason == "old_attempt" else 1,
-                status="uncertain",
-                result={} if reason == "absent" else payload,
-            )
+        runs.button_press_index = AsyncMock(
+            side_effect=[0 if reason == "duplicate" else None, 0 if reason == "lost_race" else None]
         )
-        runs.button_press_index = AsyncMock(return_value=0 if reason == "duplicate" else None)
         assert await channel_buttons.receive(MagicMock(), press) is None
+        if reason == "limited":
+            consume.assert_awaited_once_with(
+                surface="channel-ingress",
+                caller=f"bot:{bot_id}:identity:U1",
+                limit=Limit(attempts=3),
+            )
+            runs.active_button_attempt.assert_not_awaited()
+        if reason not in ("ended", "lost_step", "lost_race"):
+            runs.get_run_for_update.assert_not_awaited()
+        if reason in ("lost_step", "lost_race"):
+            assert [c.kwargs["for_update"] for c in runs.active_button_attempt.await_args_list] == [
+                False,
+                True,
+            ]
         wake.assert_not_awaited()
 
 
