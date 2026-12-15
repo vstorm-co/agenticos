@@ -129,3 +129,18 @@ async def test_the_lock_is_taken_before_the_checks_and_held_through_removal(
     await service.remove_member(CTX, uuid4(), now=NOW)
 
     assert calls == ["hold", "lock", "remove"]
+
+
+async def test_a_key_with_no_person_behind_it_is_refused_without_holding_a_user(
+    calls: list[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    stale = _member()
+    service = _service(monkeypatch, stale, _member(user_id=stale.user_id), calls)
+    key = AuthContext(
+        user_id=None, organization_id=ORG, role=OrgRole.ADMIN.value, api_key_id=uuid4()
+    )
+
+    with pytest.raises(BadRequestError, match="person signed in"):
+        await service.remove_member(key, uuid4(), now=NOW)
+
+    assert calls == ["lock"]
