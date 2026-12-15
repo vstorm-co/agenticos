@@ -11741,7 +11741,8 @@
       "attachmentReadFailed": "Okunamadı",
       "waitingForAttachments": "Eklerin okunması bekleniyor",
       "shareLarge": "Büyük dosyalar {project} projesine kaydedilsin mi? Projeye erişimi olan herkes bu dosyaları okuyabilir.",
-      "containerDrop": "100 MiB üzerindeki dosyalar sandboxd konteynerine gider."
+      "containerDrop": "100 MiB üzerindeki dosyalar sandboxd konteynerine gider.",
+      "mention": "Birinden bahset"
     },
     "knowledgeBase": "Bilgi tabanı",
     "link": "Bağlantı",
@@ -12313,7 +12314,10 @@
     "room": {
       "here": "{count, plural, =1 {{name} de burada} other {# kişi sizinle burada}}",
       "more": "+{count}",
-      "typing": "{count, plural, =1 {{name} yazıyor} other {{name} yazıyor}}"
+      "typing": "{count, plural, =1 {{name} yazıyor} other {{name} yazıyor}}",
+      "agent": "agent",
+      "answering": "{count, plural, =1 {{name} yanıtlıyor} other {{name} yanıtlıyor}}",
+      "placeholder": "{name, select, none {Odaya yaz} other {#{name} odasına yaz}}"
     },
     "rail": {
       "label": "Bir mesaja git",
@@ -12854,7 +12858,7 @@
     "roomEmpty": "Burada henüz bir şey yok. Odaya ilk mesajı yazın.",
     "thread": {
       "title": "Konu",
-      "replies": "{count, plural, one {# yanıt} other {# yanıt}}",
+      "replies": "{count, plural, =1 {1 yanıt} other {# yanıt}}",
       "lastReply": "son yanıt {time}",
       "close": "Konuyu kapat",
       "placeholder": "Konuda yanıtla"
@@ -28876,6 +28880,10 @@
     "settings": "Ayarlar",
     "settingsOf": "{name} ayarları",
     "settingsHint": "Odanın adını, açıklamasını ve kimlerin bulabileceğini değiştirin.",
-    "archive": "Odayı arşivle"
+    "archive": "Odayı arşivle",
+    "header": {
+      "counts": "{people, plural, =1 {1 kişi} other {# kişi}}{agents, plural, =0 {} =1 {, 1 agent} other {, # agent}}",
+      "addAgent": "Agent ekle"
+    }
   }
 }

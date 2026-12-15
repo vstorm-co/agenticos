@@ -1,4 +1,5 @@
 import type { ChatMessage } from "@/types";
+import type { Agent } from "@/types/agents";
 
 /**
  * A room's own line: every message outside a thread. A reply in a room opens a
@@ -19,4 +20,22 @@ export function threadsOf(messages: ChatMessage[]): Map<string, ChatMessage[]> {
     else replies.push(message);
   }
   return threads;
+}
+
+/** The agents that answered in the room, threads included, once each, as the reader sees them. */
+export function roomAgents(messages: ChatMessage[], agents: readonly Agent[]): Agent[] {
+  const ids = new Set(
+    messages.flatMap((message) =>
+      message.role === "assistant" && message.agentId ? [message.agentId] : [],
+    ),
+  );
+  return [...ids].flatMap((id) => agents.filter((agent) => agent.id === id));
+}
+
+/** The names of the agents answering in the room now. */
+export function answering(messages: ChatMessage[], agents: readonly Agent[]): string[] {
+  return roomAgents(
+    messages.filter((message) => message.isStreaming),
+    agents,
+  ).map((agent) => agent.name);
 }

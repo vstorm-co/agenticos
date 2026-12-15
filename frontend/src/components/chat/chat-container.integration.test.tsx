@@ -26,6 +26,7 @@ import { qk } from "@/lib/query-keys";
 import { initialCall } from "@/lib/voice/call-reducer";
 import { useChatListPreferencesStore } from "@/stores/chat-sidebar-store";
 import { useWorkOnStore } from "@/stores/work-on-store";
+import { room as roomFixture } from "@/test-utils/rooms";
 import {
   useAgentSelectionStore,
   useAuthStore,
@@ -2504,6 +2505,35 @@ describe("the chat container - a conversation shared with the reader", () => {
     );
     await user.click(within(thread).getByRole("button", { name: "Close thread" }));
     await waitFor(() => expect(screen.queryByRole("complementary", { name: "Thread" })).toBeNull());
+  });
+
+  it("heads a room with its name, and starts naming an agent from Add an agent", async () => {
+    const user = userEvent.setup();
+    openShared({ user_id: null, kind: "room", is_archived: false });
+    const read = get.getMockImplementation()!;
+    get.mockImplementation((url: string) =>
+      url === "/rooms"
+        ? Promise.resolve({
+            items: [roomFixture({ id: "c-theirs", name: "Launch", member_count: 2 })],
+            total: 1,
+          })
+        : url === "/agents"
+          ? Promise.resolve({
+              items: [{ id: "a-1", name: "AgenticOS", slug: "agenticos", status: "published" }],
+              total: 1,
+            })
+          : read(url),
+    );
+    useAgentSelectionStore.setState({ selectedAgentId: "a-1" });
+    mount();
+
+    expect(await screen.findByRole("heading", { name: "Launch" }, SETTLE)).toBeVisible();
+    const editor = await screen.findByRole("textbox", { name: "Message #Launch" }, SETTLE);
+    await waitFor(() => expect(editor).not.toHaveAttribute("aria-disabled", "true"), SETTLE);
+    await user.click(screen.getByRole("button", { name: "Add an agent" }));
+
+    expect(await screen.findByRole("option", { name: /AgenticOS/ })).toBeVisible();
+    expect(editor).toHaveTextContent("@");
   });
 
   it("asks for the first message in an empty room, not for a question to an agent", async () => {

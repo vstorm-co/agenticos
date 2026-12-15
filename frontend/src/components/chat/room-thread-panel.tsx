@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import { MessagesSquare } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -9,9 +9,6 @@ import type { ChatMessage } from "@/types";
 import { ChatPanelHeader, ChatSidePanel } from "./chat-side-panel";
 import { MessageList } from "./message-list";
 import { RoomThreadsContext, type RoomThreads } from "./room-threads";
-
-// Inside the thread nothing opens another one, and no reply heads one.
-const IN_THREAD: RoomThreads = { replies: () => [] };
 
 /**
  * A room's thread docked beside it (#3902): its first message, the replies under
@@ -25,14 +22,19 @@ export function RoomThreadPanel({
   contained,
   onClose,
   composer,
+  present,
 }: {
   root: ChatMessage;
   replies: ChatMessage[];
   contained: boolean;
   onClose: () => void;
   composer: ReactNode;
+  /** Who has the room open now, by user id. */
+  present: ReadonlySet<string>;
 }) {
   const t = useTranslations("chat.thread");
+  // Inside the thread nothing opens another one, and no reply heads one.
+  const inThread = useMemo<RoomThreads>(() => ({ replies: () => [], present }), [present]);
   return (
     <ChatSidePanel label={t("title")} contained={contained} onClose={onClose} sizing="sources">
       {/* The sidebar's shade, not the card's: the room stays the brightest, the
@@ -45,7 +47,7 @@ export function RoomThreadPanel({
           onClose={onClose}
         />
         <div className="min-h-0 flex-1 scrollbar-thin overflow-y-auto overscroll-contain px-4 py-3">
-          <RoomThreadsContext value={IN_THREAD}>
+          <RoomThreadsContext value={inThread}>
             <MessageList messages={[root]} />
             <div className="text-muted-foreground flex items-center gap-3 pb-3 text-xs">
               {t("replies", { count: replies.length })}

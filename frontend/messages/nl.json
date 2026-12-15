@@ -1882,7 +1882,8 @@
       "attachmentReadFailed": "Kon niet worden gelezen",
       "waitingForAttachments": "Wachten tot de bijlagen gelezen zijn",
       "shareLarge": "Grote bestanden opslaan in {project}? Iedereen met toegang tot dit project kan ze lezen.",
-      "containerDrop": "Bestanden boven 100 MiB gaan naar de sandboxd-container."
+      "containerDrop": "Bestanden boven 100 MiB gaan naar de sandboxd-container.",
+      "mention": "Iemand vermelden"
     },
     "knowledgeBase": "Kennisbank",
     "link": "Link",
@@ -2484,7 +2485,10 @@
     "room": {
       "here": "{count, plural, =1 {{name} is hier ook} other {# personen zijn hier met jou}}",
       "more": "+{count}",
-      "typing": "{count, plural, =1 {{name} typt} other {{name} typen}}"
+      "typing": "{count, plural, =1 {{name} typt} other {{name} typen}}",
+      "agent": "agent",
+      "answering": "{count, plural, =1 {{name} antwoordt} other {{name} antwoorden}}",
+      "placeholder": "{name, select, none {Bericht aan de ruimte} other {Bericht aan #{name}}}"
     },
     "rail": {
       "label": "Naar een bericht springen",
@@ -3034,7 +3038,7 @@
     "roomEmpty": "Hier staat nog niets. Schrijf het eerste bericht in de ruimte.",
     "thread": {
       "title": "Thread",
-      "replies": "{count, plural, one {# antwoord} other {# antwoorden}}",
+      "replies": "{count, plural, =1 {1 antwoord} other {# antwoorden}}",
       "lastReply": "laatste om {time}",
       "close": "Thread sluiten",
       "placeholder": "Reageer in de thread"
@@ -31979,6 +31983,10 @@
     "settings": "Instellingen",
     "settingsOf": "Instellingen van {name}",
     "settingsHint": "Wijzig de naam en beschrijving van de ruimte en wie hem kan vinden.",
-    "archive": "Ruimte archiveren"
+    "archive": "Ruimte archiveren",
+    "header": {
+      "counts": "{people, plural, =1 {1 persoon} other {# personen}}{agents, plural, =0 {} =1 {, 1 agent} other {, # agents}}",
+      "addAgent": "Agent toevoegen"
+    }
   }
 }

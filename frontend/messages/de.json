@@ -1878,7 +1878,8 @@
       "attachmentReadFailed": "Konnte nicht gelesen werden",
       "waitingForAttachments": "Warten, bis die Anhänge gelesen sind",
       "shareLarge": "Große Dateien in {project} speichern? Alle mit Projektzugriff können sie lesen.",
-      "containerDrop": "Dateien über 100 MiB kommen in den sandboxd-Container."
+      "containerDrop": "Dateien über 100 MiB kommen in den sandboxd-Container.",
+      "mention": "Jemanden erwähnen"
     },
     "knowledgeBase": "Wissensdatenbank",
     "link": "Link",
@@ -2480,7 +2481,10 @@
     "room": {
       "here": "{count, plural, =1 {{name} ist auch hier} other {# Personen sind mit dir hier}}",
       "more": "+{count}",
-      "typing": "{count, plural, =1 {{name} schreibt} other {{name} schreiben}}"
+      "typing": "{count, plural, =1 {{name} schreibt} other {{name} schreiben}}",
+      "agent": "Agent",
+      "answering": "{count, plural, =1 {{name} antwortet} other {{name} antworten}}",
+      "placeholder": "{name, select, none {Nachricht an den Raum} other {Nachricht an #{name}}}"
     },
     "rail": {
       "label": "Zu einer Nachricht springen",
@@ -3031,7 +3035,7 @@
     "roomEmpty": "Hier steht noch nichts. Schreib die erste Nachricht in den Raum.",
     "thread": {
       "title": "Thread",
-      "replies": "{count, plural, one {# Antwort} other {# Antworten}}",
+      "replies": "{count, plural, =1 {1 Antwort} other {# Antworten}}",
       "lastReply": "zuletzt um {time}",
       "close": "Thread schließen",
       "placeholder": "Im Thread antworten"
@@ -31409,6 +31413,10 @@
     "settings": "Einstellungen",
     "settingsOf": "Einstellungen von {name}",
     "settingsHint": "Ändern Sie den Namen und die Beschreibung des Raums und wer ihn finden kann.",
-    "archive": "Raum archivieren"
+    "archive": "Raum archivieren",
+    "header": {
+      "counts": "{people, plural, =1 {1 Person} other {# Personen}}{agents, plural, =0 {} =1 {, 1 Agent} other {, # Agenten}}",
+      "addAgent": "Agent hinzufügen"
+    }
   }
 }

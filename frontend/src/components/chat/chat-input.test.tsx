@@ -191,6 +191,44 @@ describe("ChatInput that takes words alone (#3902)", () => {
     expect(state.upload).not.toHaveBeenCalled();
     expect(screen.queryByText("notes.txt")).toBeNull();
   });
+
+  const legal = [{ kind: "participant" as const, id: "a-legal", name: "Legal", slug: "legal" }];
+
+  it("starts an @ after what is typed from its button, with the menu open", async () => {
+    const onSend = vi.fn();
+    render(
+      <ChatInput onSend={onSend} agentId="agent-1" textOnly mentionButton participants={legal} />,
+    );
+    const box = screen.getByRole("textbox");
+
+    await userEvent.type(box, "ask");
+    await userEvent.click(screen.getByRole("button", { name: "Mention someone" }));
+
+    expect(messageOf(box)).toBe("ask @");
+    expect(await screen.findByRole("option", { name: /Legal/ })).toBeVisible();
+    await userEvent.keyboard("{Enter}");
+    expect(messageOf(box)).toBe("ask @Legal ");
+  });
+
+  it("starts an @ when it is asked from outside, and has no button unless offered", async () => {
+    const { rerender } = render(
+      <ChatInput onSend={vi.fn()} agentId="agent-1" textOnly participants={legal} />,
+    );
+    expect(screen.queryByRole("button", { name: "Mention someone" })).toBeNull();
+
+    rerender(
+      <ChatInput
+        onSend={vi.fn()}
+        agentId="agent-1"
+        textOnly
+        participants={legal}
+        mentionRequest={1}
+      />,
+    );
+
+    expect(messageOf(screen.getByRole("textbox"))).toBe("@");
+    expect(await screen.findByRole("option", { name: /Legal/ })).toBeVisible();
+  });
 });
 
 describe("ChatInput paste", () => {

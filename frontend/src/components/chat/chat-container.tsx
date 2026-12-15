@@ -11,7 +11,7 @@ import { ArrowDown, Bot, Gauge, PhoneCall, SlidersHorizontal } from "lucide-reac
 import { useTranslations } from "next-intl";
 import { AiConsentGate, useAiConsentGuard } from "./ai-consent-gate";
 import type { ChatMessageFile, ChatPerson, RoomThread } from "@/types";
-import { roomLine, threadsOf } from "@/lib/room-threads";
+import { answering, roomAgents, roomLine, threadsOf } from "@/lib/room-threads";
 import type { PublishedModel } from "@/types/agents";
 import {
   useAgents,
@@ -81,6 +81,8 @@ import type { ComposerCall } from "./composer-sheet";
 import { useConsoleRouter } from "@/hooks/use-console-router";
 import { MessageList, coalesceActivity } from "./message-list";
 import { RoomThreadPanel } from "./room-thread-panel";
+import { RoomHeader } from "@/components/rooms/room-header";
+import { useRooms } from "@/hooks/use-rooms";
 import { RoomThreadsContext, roomThread, type RoomThreads } from "./room-threads";
 import { TurnRail } from "./turn-rail";
 import { DelegationPanels } from "./delegation-panel";
@@ -756,6 +758,7 @@ export function ChatContainer({
     conversationId: currentConversationId,
     messages,
     sentTurnId,
+    anchorSent: !inRoom,
     empty: messages.length === 0 && callPhase === "idle",
     scroller: scrollContainerRef,
     content: transcriptRef,
@@ -1466,19 +1469,26 @@ function ChatUIContent({
     conversationId: string | null;
     rootId: string;
   } | null>(null);
+  const presentIds = useMemo(() => new Set(present.map((person) => person.user_id)), [present]);
   const roomThreads = useMemo<RoomThreads | null>(() => {
     if (!inRoom) return null;
     const threads = threadsOf(messages);
     return {
       open: (rootId) => setOpenThread({ conversationId, rootId }),
       replies: (messageId) => threads.get(messageId) ?? [],
+      present: presentIds,
     };
-  }, [inRoom, messages, conversationId]);
+  }, [inRoom, messages, conversationId, presentIds]);
   const shownMessages = useMemo(() => (inRoom ? roomLine(messages) : messages), [inRoom, messages]);
   const threadRoot =
     inRoom && openThread?.conversationId === conversationId
       ? messages.find((message) => message.id === openThread.rootId)
       : undefined;
+  // The room's own record - its name, what it is for, who may change it - and
+  // Add an agent's request for an `@` in the composer.
+  const { rooms } = useRooms({ enabled: inRoom });
+  const room = inRoom ? rooms.find((candidate) => candidate.id === conversationId) : undefined;
+  const [mentionRequest, setMentionRequest] = useState(0);
   // What the composer is handed from outside it: the caller's files, or a
   // comment pointed at the browser's page. The newer wins, and a caller's new
   // files replace a comment the way a comment replaces them.
@@ -1796,6 +1806,14 @@ function ChatUIContent({
           {conversationDialogs.dialogs}
           {!compact && <TurnRail entries={railEntries} />}
           <BrowserPanelAutoOpen browses={browses} />
+          {room && !compact && (
+            <RoomHeader
+              room={room}
+              present={present}
+              agents={roomAgents(messages, knownAgents)}
+              onAddAgent={readOnly ? undefined : () => setMentionRequest((n) => n + 1)}
+            />
+          )}
           <div
             ref={bindScroller}
             data-chat-scroller
@@ -1825,7 +1843,8 @@ function ChatUIContent({
             >
               {/* Who else has this chat open, held at the top while the transcript scrolls:
                 a project's chat is several people's at once. */}
-              {conversationId && !compact && (
+              {/* A room's header says who is here instead. */}
+              {conversationId && !compact && !inRoom && (
                 <ChatRoomBar
                   present={present}
                   meId={authUser?.id}
@@ -2118,7 +2137,10 @@ function ChatUIContent({
                 )}
                 <PlanStrip plan={plan} live={isProcessing} />
                 {/* Right over the box the reply is written in, where a messenger says it. */}
-                <TypingIndicator people={typing} />
+                <TypingIndicator
+                  people={typing}
+                  answering={inRoom ? answering(messages, knownAgents) : undefined}
+                />
                 {/* `@container`, so the composer and the line under it change shape
                 on their own width rather than on the window's. They are not the
                 same question: at 900px with the conversation list open this box
@@ -2263,6 +2285,13 @@ function ChatUIContent({
                                 agentId={delegatingAgentId}
                                 mentionsFromDraft={testingDraft}
                                 agentName={inRoom ? undefined : callAgent?.name}
+                                placeholder={
+                                  inRoom
+                                    ? t("room.placeholder", { name: room?.name ?? "none" })
+                                    : undefined
+                                }
+                                mentionButton={inRoom}
+                                mentionRequest={mentionRequest}
                                 textOnly={inRoom}
                                 disabled={
                                   isStopping ||
@@ -2528,6 +2557,7 @@ function ChatUIContent({
           root={threadRoot}
           replies={roomThreads.replies(threadRoot.id)}
           contained={compact}
+          present={presentIds}
           onClose={() => setOpenThread(null)}
           composer={
             <ChatInput
@@ -2535,6 +2565,8 @@ function ChatUIContent({
                 sendMessage(content, undefined, undefined, mentions, roomThread(threadRoot))
               }
               textOnly
+              mentionButton
+              agentId={delegatingAgentId}
               placeholder={t("thread.placeholder")}
               disabled={isLoadingConversation || (!isConnected && !keepsOutbox) || readOnly}
               onTyping={onTyping}

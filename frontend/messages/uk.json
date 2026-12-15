@@ -1855,7 +1855,8 @@
       "attachmentReadFailed": "Не вдалося прочитати",
       "waitingForAttachments": "Чекаю, доки вкладення буде прочитано",
       "shareLarge": "Зберегти великі файли в проєкті {project}? Усі, хто має доступ до проєкту, зможуть їх прочитати.",
-      "containerDrop": "Файли понад 100 МіБ потраплять до контейнера sandboxd."
+      "containerDrop": "Файли понад 100 МіБ потраплять до контейнера sandboxd.",
+      "mention": "Згадати когось"
     },
     "knowledgeBase": "База знань",
     "link": "Посилання",
@@ -2457,7 +2458,10 @@
     "room": {
       "here": "{count, plural, =1 {Тут також {name}.} one {Разом із вами тут ще # людина.} few {Разом із вами тут ще # людини.} many {Разом із вами тут ще # людей.} other {Інші учасники тут разом із вами (кількість: #).}}",
       "more": "+{count}",
-      "typing": "{count, plural, =1 {Набирання {name}} other {Набирання {name}} one {Набирання {name}} few {Набирання {name}} many {Набирання {name}}}"
+      "typing": "{count, plural, =1 {Набирання {name}} other {Набирання {name}} one {Набирання {name}} few {Набирання {name}} many {Набирання {name}}}",
+      "agent": "агент",
+      "answering": "{count, plural, =1 {{name} відповідає} other {{name} відповідають}}",
+      "placeholder": "{name, select, none {Написати в кімнату} other {Написати в #{name}}}"
     },
     "rail": {
       "label": "Перейти до повідомлення",
@@ -3007,7 +3011,7 @@
     "roomEmpty": "Тут ще нічого немає. Напишіть перше повідомлення в кімнаті.",
     "thread": {
       "title": "Гілка",
-      "replies": "{count, plural, one {# відповідь} few {# відповіді} many {# відповідей} other {# відповіді}}",
+      "replies": "{count, plural, =1 {1 відповідь} one {# відповідь} few {# відповіді} many {# відповідей} other {# відповіді}}",
       "lastReply": "остання о {time}",
       "close": "Закрити гілку",
       "placeholder": "Відповісти в гілці"
@@ -31864,6 +31868,10 @@
     "settings": "Налаштування",
     "settingsOf": "Налаштування {name}",
     "settingsHint": "Змініть назву кімнати, її опис і те, хто може її знайти.",
-    "archive": "Заархівувати кімнату"
+    "archive": "Заархівувати кімнату",
+    "header": {
+      "counts": "{people, plural, =1 {1 людина} few {# людини} many {# людей} other {# людини}}{agents, plural, =0 {} =1 {, 1 агент} few {, # агенти} many {, # агентів} other {, # агента}}",
+      "addAgent": "Додати агента"
+    }
   }
 }

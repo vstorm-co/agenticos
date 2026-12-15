@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import type { ChatMessage } from "@/types";
 
-import { roomLine, threadsOf } from "./room-threads";
+import { answering, roomAgents, roomLine, threadsOf } from "./room-threads";
+import type { Agent } from "@/types/agents";
 
 function message(id: string, thread?: string): ChatMessage {
   return {
@@ -33,5 +34,31 @@ describe("a room's threads (#3902)", () => {
     expect(threads.get("friday")?.map((m) => m.id)).toEqual(["yes", "monday"]);
     expect(threads.get("lunch")?.map((m) => m.id)).toEqual(["pasta"]);
     expect(threads.get("yes")).toBeUndefined();
+  });
+
+  const scout = { id: "a-scout", name: "Scout" } as Agent;
+  const ledger = { id: "a-ledger", name: "Ledger" } as Agent;
+  const said = (id: string, agentId: string, isStreaming = false): ChatMessage => ({
+    ...message(id),
+    role: "assistant",
+    agentId,
+    isStreaming,
+  });
+
+  it("names the agents that answered in the room, once each, in a thread too", () => {
+    const answers = [said("1", "a-scout"), said("2", "a-ledger"), said("3", "a-scout")];
+    answers[1]!.replyTo = { messageId: "friday", role: "user", excerpt: "" };
+    // An agent the reader cannot see is left out rather than drawn as nobody.
+    const all = [...room, ...answers, said("4", "a-gone")];
+    expect(roomAgents(all, [scout, ledger]).map((agent) => agent.name)).toEqual([
+      "Scout",
+      "Ledger",
+    ]);
+  });
+
+  it("names the agents answering now, and nobody once they finish", () => {
+    const now = [said("1", "a-scout"), said("2", "a-ledger", true)];
+    expect(answering(now, [scout, ledger])).toEqual(["Ledger"]);
+    expect(answering([said("1", "a-scout")], [scout, ledger])).toEqual([]);
   });
 });

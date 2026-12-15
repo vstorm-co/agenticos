@@ -2441,3 +2441,86 @@ describe("reporting and blocking", () => {
     expect(screen.getByText("rude words")).toBeInTheDocument();
   });
 });
+
+describe("a message in a room (#3902)", () => {
+  const anna = { user_id: "u-anna", name: "Anna", has_avatar: false, avatar_color: null };
+  const at = message().timestamp.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+  function roomItem(
+    overrides: Partial<ChatMessage>,
+    props: { agent?: Agent } = {},
+    present: ReadonlySet<string> = new Set(),
+  ) {
+    return render(
+      <RoomThreadsContext value={{ open: vi.fn(), replies: () => [], present }}>
+        <MessageItem message={message(overrides)} {...props} />
+      </RoomThreadsContext>,
+    );
+  }
+
+  it("sets everybody's words flat on the left, under their name and the time", () => {
+    useAuthStore.setState({
+      user: { id: "u-1", email: "ada@example.com", full_name: "Ada Admin" } as never,
+    });
+    const own = roomItem({ role: "user", content: "Shipping Friday?" });
+    expect(screen.getByText("Ada Admin")).toBeVisible();
+    expect(screen.queryByText("You")).toBeNull();
+    expect(screen.getByText(at)).toBeVisible();
+    expect(own.container.querySelector(".chat-bubble")).toBeNull();
+    expect(own.container.querySelector("[data-message-id]")).not.toHaveClass("items-end");
+    own.unmount();
+
+    const theirs = roomItem({ role: "user", content: "Friday works.", sender: anna });
+    expect(screen.getByText("Anna")).toBeVisible();
+    expect(screen.getByText("Friday works.")).toBeVisible();
+    expect(theirs.container.querySelector(".chat-bubble")).toBeNull();
+    expect(theirs.container.querySelector("[data-message-id]")).not.toHaveClass("items-end");
+  });
+
+  it("sets a room message's words right under its name, the face beside both", () => {
+    const { container } = roomItem({ role: "user", content: "Friday works.", sender: anna });
+    // The face holds no line of its own: the name line is as tall as the name.
+    const name = screen.getByText("Anna").parentElement!;
+    expect(name).toHaveClass("pl-11");
+    expect(name.querySelector("[data-room-face]")).toHaveClass("absolute");
+    expect(container.querySelector("[data-message-id]")).toHaveClass("gap-0.5");
+  });
+
+  it("marks an agent's answer as an agent's, beside its name", () => {
+    roomItem({}, { agent: { id: "a-1", slug: "support", name: "Support" } as Agent });
+    expect(screen.getByText("Support")).toBeVisible();
+    expect(screen.getByText("agent")).toBeVisible();
+    expect(screen.getByText(at)).toBeVisible();
+  });
+
+  it("marks the faces of the people who have the room open now", () => {
+    useAuthStore.setState({ user: { id: "u-1", full_name: "Ada Admin" } as never });
+    const here = new Set(["u-anna", "u-1"]);
+    const theirs = roomItem({ role: "user", content: "Friday works.", sender: anna }, {}, here);
+    expect(theirs.container.querySelectorAll("[data-here]")).toHaveLength(1);
+    theirs.unmount();
+
+    const own = roomItem({ role: "user", content: "Shipping Friday?" }, {}, here);
+    expect(own.container.querySelectorAll("[data-here]")).toHaveLength(1);
+    own.unmount();
+
+    const away = roomItem(
+      { role: "user", content: "Back Monday.", sender: { ...anna, user_id: "u-ola", name: "Ola" } },
+      {},
+      here,
+    );
+    expect(away.container.querySelector("[data-here]")).toBeNull();
+    away.unmount();
+
+    // An agent is not somebody with the room open.
+    roomItem({}, { agent: { id: "a-1", slug: "support", name: "Support" } as Agent }, here);
+    expect(document.querySelector("[data-here]")).toBeNull();
+  });
+
+  it("keeps a chat's bubbles, sides and You outside a room", () => {
+    const { container } = item({ role: "user", content: "Hello" });
+    expect(container.querySelector(".chat-bubble")).not.toBeNull();
+    expect(container.querySelector("[data-message-id]")).toHaveClass("items-end");
+    expect(screen.queryByText("agent")).toBeNull();
+  });
+});

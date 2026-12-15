@@ -1855,7 +1855,8 @@
       "attachmentReadFailed": "Không đọc được",
       "waitingForAttachments": "Đang chờ đọc xong tệp đính kèm",
       "shareLarge": "Lưu tệp lớn vào {project}? Tất cả những người có quyền truy cập dự án đều có thể đọc chúng.",
-      "containerDrop": "Tệp trên 100 MiB sẽ được lưu vào vùng chứa sandboxd."
+      "containerDrop": "Tệp trên 100 MiB sẽ được lưu vào vùng chứa sandboxd.",
+      "mention": "Nhắc đến ai đó"
     },
     "knowledgeBase": "Kho tri thức",
     "link": "Liên kết",
@@ -2457,7 +2458,10 @@
     "room": {
       "here": "{count, plural, =1 {{name} cũng đang ở đây} other {# người đang ở đây cùng bạn}}",
       "more": "+{count}",
-      "typing": "{count, plural, =1 {{name} đang nhập} other {{name} đang nhập}}"
+      "typing": "{count, plural, =1 {{name} đang nhập} other {{name} đang nhập}}",
+      "agent": "agent",
+      "answering": "{count, plural, =1 {{name} đang trả lời} other {{name} đang trả lời}}",
+      "placeholder": "{name, select, none {Nhắn trong phòng} other {Nhắn trong #{name}}}"
     },
     "rail": {
       "label": "Chuyển đến một tin nhắn",
@@ -3018,7 +3022,7 @@
     "roomEmpty": "Chưa có gì ở đây. Hãy viết tin nhắn đầu tiên trong phòng.",
     "thread": {
       "title": "Chuỗi trả lời",
-      "replies": "{count, plural, other {# câu trả lời}}",
+      "replies": "{count, plural, =1 {1 câu trả lời} other {# câu trả lời}}",
       "lastReply": "lần cuối lúc {time}",
       "close": "Đóng chuỗi trả lời",
       "placeholder": "Trả lời trong chuỗi"
@@ -32095,6 +32099,10 @@
     "settings": "Cài đặt",
     "settingsOf": "Cài đặt {name}",
     "settingsHint": "Đổi tên phòng, mô tả và ai có thể tìm thấy phòng.",
-    "archive": "Lưu trữ phòng"
+    "archive": "Lưu trữ phòng",
+    "header": {
+      "counts": "{people, plural, =1 {1 người} other {# người}}{agents, plural, =0 {} =1 {, 1 agent} other {, # agent}}",
+      "addAgent": "Thêm agent"
+    }
   }
 }

@@ -1882,7 +1882,8 @@
       "attachmentReadFailed": "Could not be read",
       "waitingForAttachments": "Waiting for attachments to be read",
       "shareLarge": "Save large files in {project}? Everyone with access to the project can read them.",
-      "containerDrop": "Files above 100 MiB go to the sandboxd container."
+      "containerDrop": "Files above 100 MiB go to the sandboxd container.",
+      "mention": "Mention someone"
     },
     "knowledgeBase": "Knowledge base",
     "link": "Link",
@@ -2484,7 +2485,10 @@
     "room": {
       "here": "{count, plural, =1 {{name} is here too} other {# people are here with you}}",
       "more": "+{count}",
-      "typing": "{count, plural, =1 {{name} is typing} other {{name} are typing}}"
+      "typing": "{count, plural, =1 {{name} is typing} other {{name} are typing}}",
+      "agent": "agent",
+      "answering": "{count, plural, =1 {{name} is answering} other {{name} are answering}}",
+      "placeholder": "{name, select, none {Message the room} other {Message #{name}}}"
     },
     "rail": {
       "label": "Jump to a message",
@@ -32095,6 +32099,10 @@
     "settings": "Settings",
     "settingsOf": "{name} settings",
     "settingsHint": "Change the room's name, description and who can find it.",
-    "archive": "Archive room"
+    "archive": "Archive room",
+    "header": {
+      "counts": "{people, plural, =1 {1 person} other {# people}}{agents, plural, =0 {} =1 {, 1 agent} other {, # agents}}",
+      "addAgent": "Add an agent"
+    }
   }
 }

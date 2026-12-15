@@ -1844,7 +1844,8 @@
       "attachmentReadFailed": "Lecture impossible",
       "waitingForAttachments": "En attente de la lecture des pièces jointes",
       "shareLarge": "Enregistrer les gros fichiers dans {project} ? Toute personne ayant accès au projet pourra les lire.",
-      "containerDrop": "Les fichiers de plus de 100 Mio vont dans le conteneur sandboxd."
+      "containerDrop": "Les fichiers de plus de 100 Mio vont dans le conteneur sandboxd.",
+      "mention": "Mentionner quelqu’un"
     },
     "knowledgeBase": "Base de connaissances",
     "link": "Lien",
@@ -2432,7 +2433,10 @@
     "room": {
       "here": "{count, plural, =1 {{name} est là aussi} other {# personnes sont là avec vous}}",
       "more": "+{count}",
-      "typing": "{count, plural, =1 {{name} écrit} other {{name} écrivent}}"
+      "typing": "{count, plural, =1 {{name} écrit} other {{name} écrivent}}",
+      "agent": "agent",
+      "answering": "{count, plural, =1 {{name} répond} other {{name} répondent}}",
+      "placeholder": "{name, select, none {Écrire dans le salon} other {Écrire dans #{name}}}"
     },
     "rail": {
       "label": "Aller à un message",
@@ -3199,7 +3203,7 @@
     "roomEmpty": "Rien ici pour l'instant. Écrivez le premier message du salon.",
     "thread": {
       "title": "Fil",
-      "replies": "{count, plural, one {# réponse} other {# réponses}}",
+      "replies": "{count, plural, =1 {1 réponse} other {# réponses}}",
       "lastReply": "dernière à {time}",
       "close": "Fermer le fil",
       "placeholder": "Répondre dans le fil"
@@ -30134,6 +30138,10 @@
     "settings": "Paramètres",
     "settingsOf": "Paramètres de {name}",
     "settingsHint": "Modifiez le nom du salon, sa description et qui peut le trouver.",
-    "archive": "Archiver le salon"
+    "archive": "Archiver le salon",
+    "header": {
+      "counts": "{people, plural, =1 {1 personne} other {# personnes}}{agents, plural, =0 {} =1 {, 1 agent} other {, # agents}}",
+      "addAgent": "Ajouter un agent"
+    }
   }
 }

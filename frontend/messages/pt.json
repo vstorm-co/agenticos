@@ -1882,7 +1882,8 @@
       "attachmentReadFailed": "Não foi possível ler",
       "waitingForAttachments": "À espera que os anexos sejam lidos",
       "shareLarge": "Salvar arquivos grandes em {project}? Todas as pessoas com acesso ao projeto poderão lê-los.",
-      "containerDrop": "Arquivos acima de 100 MiB vão para o contêiner sandboxd."
+      "containerDrop": "Arquivos acima de 100 MiB vão para o contêiner sandboxd.",
+      "mention": "Mencionar alguém"
     },
     "knowledgeBase": "Base de conhecimento",
     "link": "Link",
@@ -2484,7 +2485,10 @@
     "room": {
       "here": "{count, plural, =1 {{name} também está aqui} other {# pessoas estão aqui com você}}",
       "more": "+{count}",
-      "typing": "{count, plural, =1 {{name} está digitando} other {{name} estão digitando}}"
+      "typing": "{count, plural, =1 {{name} está digitando} other {{name} estão digitando}}",
+      "agent": "agente",
+      "answering": "{count, plural, =1 {{name} está respondendo} other {{name} estão respondendo}}",
+      "placeholder": "{name, select, none {Escrever na sala} other {Escrever em #{name}}}"
     },
     "rail": {
       "label": "Ir para uma mensagem",
@@ -3034,7 +3038,7 @@
     "roomEmpty": "Ainda não há nada aqui. Escreva a primeira mensagem na sala.",
     "thread": {
       "title": "Conversa",
-      "replies": "{count, plural, one {# resposta} other {# respostas}}",
+      "replies": "{count, plural, =1 {1 resposta} other {# respostas}}",
       "lastReply": "última às {time}",
       "close": "Fechar conversa",
       "placeholder": "Responder na conversa"
@@ -31979,6 +31983,10 @@
     "settings": "Definições",
     "settingsOf": "Definições de {name}",
     "settingsHint": "Altere o nome da sala, a descrição e quem a pode encontrar.",
-    "archive": "Arquivar sala"
+    "archive": "Arquivar sala",
+    "header": {
+      "counts": "{people, plural, =1 {1 pessoa} other {# pessoas}}{agents, plural, =0 {} =1 {, 1 agente} other {, # agentes}}",
+      "addAgent": "Adicionar um agente"
+    }
   }
 }

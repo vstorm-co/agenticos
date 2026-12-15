@@ -14,7 +14,7 @@ import { isRenderSafeImage } from "@/lib/file-kinds";
 import { getErrorMessage } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
 import { Button, Spinner } from "@/components/ui";
-import { ArrowUp, Mic, MicOff } from "lucide-react";
+import { ArrowUp, AtSign, Mic, MicOff } from "lucide-react";
 import { toast } from "sonner";
 
 import { getFileInfo, READ_POLL_MS, uploadFile, type FileUploadResponse } from "@/lib/file-api";
@@ -154,6 +154,10 @@ interface ChatInputProps {
   autoFocus?: boolean;
   /** Re-arm entry focus for an explicit New chat without remounting the editor. */
   focusRequest?: number;
+  /** Each change starts an `@` at the caret, as typing one does: a room's Add an agent. */
+  mentionRequest?: number;
+  /** A button beside `+` that starts an `@`, for a composer whose mentions are the point. */
+  mentionButton?: boolean;
   onSend: (
     message: string,
     fileIds?: string[],
@@ -310,6 +314,8 @@ export function ChatInput({
   containerConversationId,
   autoFocus = false,
   focusRequest = 0,
+  mentionRequest = 0,
+  mentionButton = false,
   onSend,
   disabled,
   isProcessing,
@@ -585,6 +591,23 @@ export function ChatInput({
     editorRef.current?.setCaret(caretAfterPick.current);
     caretAfterPick.current = null;
   }, [message]);
+
+  // An `@` put at the caret, the menu open on it, as if it had been typed there.
+  const startMention = () => {
+    const at = editorRef.current?.selection()?.to ?? message.length;
+    const lead = at > 0 && !/\s/.test(message[at - 1] ?? "") ? " " : "";
+    const start = at + lead.length;
+    caretAfterPick.current = start + 1;
+    setMessage(message.slice(0, at) + lead + "@" + message.slice(at));
+    setMentionQuery({ start, query: "" });
+    editorRef.current?.focus();
+  };
+  const previousMentionRequest = useRef(mentionRequest);
+  useEffect(() => {
+    if (previousMentionRequest.current === mentionRequest) return;
+    previousMentionRequest.current = mentionRequest;
+    startMention();
+  });
 
   const stopBrowserDictationForDraft = () => {
     if (!minimal || !isListening) return;
@@ -1343,6 +1366,20 @@ export function ChatInput({
           phoneRows={phoneRows}
           disabled={disabled || isUploading || confirmingMentions}
         />
+        {mentionButton && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label={t("mention")}
+            title={t("mention")}
+            disabled={disabled || confirmingMentions}
+            onClick={startMention}
+            className="text-muted-foreground size-9 shrink-0 rounded-full"
+          >
+            <AtSign className="size-4" aria-hidden />
+          </Button>
+        )}
         {controlsSlot ? (
           <div className="chat-input-selection flex min-w-0 items-center gap-1">{controlsSlot}</div>
         ) : null}

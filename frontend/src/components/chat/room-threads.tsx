@@ -5,7 +5,6 @@ import { Bot } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { AgentAvatar } from "@/components/agents/agent-avatar";
-import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores";
 import type { ChatMessage, RoomThread } from "@/types";
 import type { Agent } from "@/types/agents";
@@ -24,6 +23,8 @@ export interface RoomThreads {
   open?: (rootId: string) => void;
   /** The replies of the thread under a message, oldest first. */
   replies: (messageId: string) => ChatMessage[];
+  /** Who has the room open now, by user id: their faces carry a dot. */
+  present?: ReadonlySet<string>;
 }
 
 export const RoomThreadsContext = createContext<RoomThreads | null>(null);
@@ -100,12 +101,8 @@ export function ThreadLink({
   const last = replies.at(-1)?.timestamp;
   if (open === undefined || last === undefined) return null;
   return (
-    <div
-      className={cn(
-        "flex items-center gap-2 pb-3 text-xs",
-        message.role === "user" ? "justify-end" : "justify-start",
-      )}
-    >
+    // Under the message's words, beside its author's face, as a room sets it.
+    <div className="flex items-center gap-2 pb-3 pl-11 text-xs">
       <button
         type="button"
         onClick={() => open(message.id)}

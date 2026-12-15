@@ -804,7 +804,8 @@
       "attachmentReadFailed": "Nie udało się przeczytać",
       "waitingForAttachments": "Czekam na przeczytanie załączników",
       "shareLarge": "Zapisać duże pliki w projekcie {project}? Będą dostępne dla wszystkich osób z dostępem do projektu.",
-      "containerDrop": "Pliki powyżej 100 MiB trafią do kontenera sandboxd."
+      "containerDrop": "Pliki powyżej 100 MiB trafią do kontenera sandboxd.",
+      "mention": "Wspomnij kogoś"
     },
     "knowledgeBase": "Baza wiedzy",
     "link": "Link",
@@ -1405,7 +1406,10 @@
     "room": {
       "here": "{count, plural, =1 {{name} też tu jest} few {# osoby są tu z tobą} many {# osób jest tu z tobą} other {# osoby są tu z tobą}}",
       "more": "+{count}",
-      "typing": "{count, plural, =1 {{name} pisze} other {{name} piszą}}"
+      "typing": "{count, plural, =1 {{name} pisze} other {{name} piszą}}",
+      "agent": "agent",
+      "answering": "{count, plural, =1 {{name} odpowiada} other {{name} odpowiadają}}",
+      "placeholder": "{name, select, none {Napisz w pokoju} other {Napisz w #{name}}}"
     },
     "rail": {
       "label": "Przejdź do wiadomości",
@@ -1966,7 +1970,7 @@
     "roomEmpty": "Nic tu jeszcze nie ma. Napisz pierwszą wiadomość w pokoju.",
     "thread": {
       "title": "Wątek",
-      "replies": "{count, plural, one {# odpowiedź} few {# odpowiedzi} many {# odpowiedzi} other {# odpowiedzi}}",
+      "replies": "{count, plural, =1 {1 odpowiedź} few {# odpowiedzi} many {# odpowiedzi} other {# odpowiedzi}}",
       "lastReply": "ostatnia o {time}",
       "close": "Zamknij wątek",
       "placeholder": "Odpowiedz w wątku"
@@ -31862,6 +31866,10 @@
     "settings": "Ustawienia",
     "settingsOf": "Ustawienia pokoju {name}",
     "settingsHint": "Zmień nazwę pokoju, jego opis i to, kto może go znaleźć.",
-    "archive": "Zarchiwizuj pokój"
+    "archive": "Zarchiwizuj pokój",
+    "header": {
+      "counts": "{people, plural, =1 {1 osoba} few {# osoby} many {# osób} other {# osoby}}{agents, plural, =0 {} =1 {, 1 agent} few {, # agenci} many {, # agentów} other {, # agenta}}",
+      "addAgent": "Dodaj agenta"
+    }
   }
 }
