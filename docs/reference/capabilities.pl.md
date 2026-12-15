@@ -1,5 +1,5 @@
 ---
-source_sha: "34e5f4958d92"
+source_sha: "298ebb15a9bb"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -3082,16 +3082,16 @@ nadpisuje wszystko i jest odpowiedzią na oba — provider publikuje maksimum, d
 którego model _da się_ nakłonić, a deployment ograniczony betą albo poziomem
 abonamentu dostaje mniej.
 
-**Wyzwalacz uwzględnia to, co niesie każde żądanie.** Mierzy części wiadomości; a
-żądanie niesie też instrukcje i schemat każdego narzędzia. Na prawdziwym agencie
-estymator widział 60 tokenów tam, gdzie provider naliczył 3865 — więc narzut jest
-mierzony przy każdej odpowiedzi, a okno wyzwalacza jest o niego obniżane, i to
-właśnie sprawia, że wskaźnik i wyzwalacz opisują jeden sufit, a nie dwa.
+**Wyzwalacz liczy to, co niesie każde żądanie.** Żądanie niesie też instrukcje i
+schemat każdego narzędzia, których same części wiadomości nie pokazują: na
+prawdziwym agencie estymator widział 60 tokenów tam, gdzie provider naliczył 3865.
+Dlatego wyzwalacz mierzy od liczby, którą provider podał dla ostatniego żądania i
+która je obejmuje, a szacuje tylko to, co przyszło później.
 
-Czeka na odpowiedź, z której może zmierzyć, więc pierwsze żądanie w runie odpala się
-na samych wiadomościach. I poddaje się, gdy sam narzut jest już za wyzwalaczem:
-żadne streszczenie nie zejdzie poniżej, schematów nie ma w historii, a poprawione
-okno kupowałoby streszczenie przy każdym żądaniu na zawsze.
+Przed pierwszą odpowiedzią w runie nie ma od czego mierzyć, więc jego pierwsze
+żądanie liczy same wiadomości. I wyzwalacz poddaje się, gdy sam narzut jest już za
+wyzwalaczem: żadne streszczenie nie zejdzie poniżej, bo schematów nie ma w
+historii, a pytanie o nie kupowałoby streszczenie przy każdym żądaniu na zawsze.
 
 **Gdy się poddaje, mówi o tym.** `context_window` mniejsze niż własny narzut agenta
 jest właśnie tym przypadkiem, a niezrobienie z tym niczego wygląda na ekranie tak
@@ -3100,6 +3100,11 @@ jakiego okna go zmierzono, czyli parę, której ktoś potrzebuje, by dobrać dzi
 liczbę. Raz na run, bo opisuje to konfigurację, a nie zdarzenie, i znika w chwili,
 gdy streszczenie naprawdę się wykona.
 
+**Żądanie, które provider odrzuca jako za długie, jest kompaktowane i wysyłane
+jeszcze raz**, niezależnie od tego, co powiedział wyzwalacz, więc okno zawyżone w
+profilu kosztuje jedno kompaktowanie, a nie turę. Żądanie streszczenia liczy się do
+limitu żądań runa.
+
 **Streszczenie mówi, że się dzieje.** To całe żądanie do modelu między dwoma
 żądaniami tury, podczas którego nic innego nie płynie — czat zatrzymywał się na ten
 czas kompletnie, co czyta się jak zepsuty ekran i kończy przeładowaniem strony,
@@ -3107,10 +3112,10 @@ anulującym turę. Czat pokazuje teraz, co jest streszczane w trakcie. Tylko str
 streszczająca: pozostałe edytują listę i wracają.
 
 **Streszczenie jest mierzone.** Strategia pisze je przez agenta, którego buduje
-sama i którego nie opakowuje żaden strażnik budżetu, więc capability mierzy zużycie
-runa w poprzek haka i księguje różnicę w rejestrze runa. Jest to zapisywane, a nie
-blokowane: strażnik odmawia przy _następnym_ żądaniu, więc kompaktowanie, które
-przekracza limit, zatrzymuje run po sobie, a nie w swoim trakcie.
+sama i którego nie opakowuje żaden strażnik budżetu, więc każda odpowiedź, za którą
+ten agent płaci, jest księgowana w rejestrze runa, z rachunkiem samego providera,
+jeśli go podaje. Streszczenie jest pomijane, gdy run jest już na limicie, a takie,
+które limit przekracza, zatrzymuje run, zanim wyjdzie żądanie, dla którego powstało.
 
 **Wskaźnik obok nie jest częścią tego powiązania.** To, jak pełne było okno,
 raportuje każdy agent, niezależnie od tego, czy kompaktuje — zobacz

@@ -170,12 +170,12 @@ class SystemReminders(AbstractCapability[AgentDepsT]):
         """Return the request with fired reminders appended to its tail.
 
         A before hook, and last in the chain - the factory orders this capability
-        after every other configured one - because a compaction strategy rebuilds
-        the request from the run's history in its own before hook: run before it,
-        the reminder would be dropped while its fire was already counted. The tail
-        message is replaced in a new list rather than appended to, so pydantic-ai
-        writes nothing back to the history: the reminder and its `CachePoint` reach
-        the model but never enter the conversation's history.
+        after every other configured one - so the reminder lands on the request
+        they built. Core compacts after every hook and always keeps the tail, with
+        the reminder on it. The tail message is replaced in a new list rather than
+        appended to, so pydantic-ai writes nothing back to the history: the
+        reminder and its `CachePoint` reach the model but never enter the
+        conversation's history.
         """
         messages = request_context.messages
         # A provider-resume turn hands back a message list whose tail is a

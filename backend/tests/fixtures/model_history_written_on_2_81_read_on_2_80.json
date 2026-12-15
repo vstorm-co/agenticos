@@ -1,6 +1,6 @@
 {
- "written_by": "2.80.0",
- "read_by": "2.77.0",
+ "written_by": "2.81.0",
+ "read_by": "2.80.0",
  "history": [
   {
    "parts": [
@@ -161,6 +161,7 @@
      "timestamp": "2026-12-01T12:00:00Z",
      "outcome": "success",
      "retry": null,
+     "answered_by": null,
      "part_kind": "tool-return",
      "content_file_digests": []
     },
@@ -364,9 +365,12 @@
    "model_name": "claude-test",
    "model_id": null,
    "timestamp": "2026-12-01T12:00:00Z",
+   "request_timestamp": null,
+   "duration": null,
    "kind": "response",
    "provider_name": "anthropic",
    "provider_url": null,
+   "pricing_provider": null,
    "canonical_system": null,
    "provider_details": {
     "finish_reason": "tool_use"
@@ -462,9 +466,12 @@
    "model_name": "claude-test",
    "model_id": null,
    "timestamp": "2026-12-01T12:00:00Z",
+   "request_timestamp": null,
+   "duration": null,
    "kind": "response",
    "provider_name": null,
    "provider_url": null,
+   "pricing_provider": null,
    "canonical_system": null,
    "provider_details": null,
    "provider_response_id": null,
