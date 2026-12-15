@@ -1,5 +1,5 @@
 ---
-source_sha: "2834023cea70"
+source_sha: "bc33017c3920"
 ---
 
 # MCP — las herramientas que aquí nadie tiene que escribir { #mcp-the-tools-nobody-here-has-to-write }
@@ -278,8 +278,7 @@ promoción, enlace público de App, resolución de Inbox, ejecución u operació
 pago exige una respuesta nueva. Incluye pruebas, evaluaciones y pasos de mejora,
 ingestión/sync, pruebas de conexión, definiciones de automatización y ejecuciones
 inmediatas de rutinas, entornos de agents, cambios de perfil/modelos/embeddings,
-invitaciones y ajustes administrativos/de proactividad. Aprobar todo, decisiones
-recordadas y el ajuste **Run freely** de una rutina no eliminan estos requisitos.
+invitaciones y ajustes administrativos/de proactividad. En el chat web, **Aprobar todo** autoriza cada llamada que puedes aprobar, incluida la importación de archivos del proyecto. Las decisiones recordadas y los permisos de rutinas no lo permiten.
 El idioma propio y las preferencias de interfaz siguen sin necesitar aprobación.
 
 En el Builder, usa el escudo de una herramienta o el control del grupo para exigir
@@ -1710,9 +1709,7 @@ con los propios registros de la plataforma. En el Builder es la primera tarjeta 
   y se ejecutan con la autoridad de la persona para la que trabaja el agent, no
   de su autor - así que un agent publicado por un Builder no puede invitar a un
   Admin sin preguntar en el run de un Owner. Su escudo no se puede desactivar, y
-  publicar rechaza `never` en cualquiera de las dos. Cada llamada espera su
-  propia respuesta: ni **Aprobar todo** ni una decisión recordada la dejan
-  ejecutarse.
+  publicar rechaza `never` en cualquiera de las dos. **Aprobar todo** permite autorizarlas en el chat web. Una decisión recordada no basta.
 - **Algunas de ellas pueden ejecutarse libremente en una conversación.** Una
   herramienta que la persona ve y puede deshacer - sus propias rutinas y watches,
   pruebas, archivos de proyecto, importaciones, sincronizaciones, un cambio en un
@@ -1823,8 +1820,7 @@ aprobaciones de escritura.
 
 `update_skill`, `add_skill_resource` y
 `update_context_file` cambian lo que leen los agents en uso en su siguiente run,
-así que cada llamada pregunta antes a la persona, también con consentimiento
-permanente; crear un skill o un archivo Context nuevo se ejecuta por defecto.
+así que cada llamada exige tu aprobación salvo que elijas **Aprobar todo**. Crear un skill o un archivo Context nuevo se ejecuta por defecto.
 
 ### Autoridad de origen de las cuentas conectadas { #connected-account-source-authority }
 

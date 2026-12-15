@@ -19,8 +19,8 @@ import {
   DropdownMenuItem,
 } from "@/components/ui/dropdown-menu";
 
-const MODES: readonly ApprovalMode[] = ["follow_agent", "ask_all", "approve_all"];
-const MODE_ICONS = { follow_agent: ShieldCheck, ask_all: Hand, approve_all: ShieldAlert };
+const MODES: readonly ApprovalMode[] = ["follow_agent", "ask_all", "approve_everything"];
+const MODE_ICONS = { follow_agent: ShieldCheck, ask_all: Hand, approve_everything: ShieldAlert };
 function isMode(value: string): value is ApprovalMode {
   return MODES.some((mode) => mode === value);
 }
@@ -63,7 +63,7 @@ export function ChatApprovalSelector({
           className={cn(
             "group/approval text-muted-foreground hover:bg-muted hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-foreground focus-visible:ring-ring touch:min-h-10 inline-flex h-8 max-w-full min-w-0 items-center gap-1.5 rounded-lg px-2 text-xs transition-colors outline-none focus-visible:ring-2 disabled:opacity-50",
             iconOnly && "size-9 shrink-0 justify-center px-0",
-            iconOnly && approvalMode === "approve_all" && "text-warning-ink",
+            iconOnly && approvalMode === "approve_everything" && "text-warning-ink",
             iconOnly && approvalMode === "ask_all" && "text-foreground",
           )}
         >
@@ -91,7 +91,7 @@ export function ChatApprovalSelector({
           value={approvalMode}
           aria-label={t("approvalMode")}
           onValueChange={(value) => {
-            if (!isMode(value) || (value === "approve_all" && !mayWaive)) return;
+            if (!isMode(value) || (value === "approve_everything" && !mayWaive)) return;
             update({ approvalMode: value });
             onChange?.(value);
           }}
@@ -103,7 +103,7 @@ export function ChatApprovalSelector({
                 key={mode}
                 value={mode}
                 indicator="check"
-                disabled={mode === "approve_all" && !mayWaive}
+                disabled={mode === "approve_everything" && !mayWaive}
                 className="data-[state=checked]:bg-control items-start gap-2.5 px-2.5 py-2 pr-8"
               >
                 {/* Waiving approvals is marked by its icon alone; the words stay
@@ -111,7 +111,7 @@ export function ChatApprovalSelector({
                 <span
                   className={cn(
                     "mt-0.5 shrink-0",
-                    mode === "approve_all" && mayWaive && "text-warning-ink",
+                    mode === "approve_everything" && mayWaive && "text-warning-ink",
                   )}
                   aria-hidden
                 >

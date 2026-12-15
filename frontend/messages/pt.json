@@ -1532,12 +1532,12 @@
       "moreActions": "Mais ações",
       "mode": {
         "follow_agent": "Seguir o agente",
-        "approve_all": "Aprovar tudo",
+        "approve_everything": "Aprovar tudo",
         "ask_all": "Perguntar sobre tudo"
       },
       "modeHint": {
         "follow_agent": "Use as regras de aprovação do agente.",
-        "approve_all": "Pule as aprovações opcionais neste chat. As aprovações obrigatórias continuam valendo.",
+        "approve_everything": "Aprove todas as ações que você pode autorizar, inclusive excluir e compartilhar. O modo continua ativo em outros chats até você alterá-lo.",
         "ask_all": "Pergunte antes de cada chamada de ferramenta."
       },
       "modelTitle": "Modelo: {model}",
@@ -1651,7 +1651,7 @@
       "activeApprovalMode": "Modo de permissão: {mode}",
       "compactMode": {
         "follow_agent": "Regras do agente",
-        "approve_all": "Aprovar tudo",
+        "approve_everything": "Aprovar tudo",
         "ask_all": "Perguntar sempre"
       },
       "afterFirstMessage": "Disponível após a primeira mensagem.",

@@ -11394,12 +11394,12 @@
       "moreActions": "Diğer işlemler",
       "mode": {
         "follow_agent": "Agent'ı izle",
-        "approve_all": "Her şeye izin ver",
+        "approve_everything": "Her şeye izin ver",
         "ask_all": "Her işlem için sor"
       },
       "modeHint": {
         "follow_agent": "Agent’ın onay kurallarını kullan.",
-        "approve_all": "Bu sohbette isteğe bağlı onayları atla. Zorunlu onaylar geçerliliğini korur.",
+        "approve_everything": "Silme ve paylaşma dahil, izin verebildiğiniz tüm işlemleri onaylayın. Siz değiştirene kadar diğer sohbetlerde de etkin kalır.",
         "ask_all": "Her araç çağrısından önce sor."
       },
       "modelTitle": "Model: {model}",
@@ -11513,7 +11513,7 @@
       "activeApprovalMode": "Onay modu: {mode}",
       "compactMode": {
         "follow_agent": "Agent kuralları",
-        "approve_all": "Tümünü onayla",
+        "approve_everything": "Tümünü onayla",
         "ask_all": "Her zaman sor"
       },
       "afterFirstMessage": "İlk mesajdan sonra kullanılabilir.",

@@ -1532,12 +1532,12 @@
       "moreActions": "More actions",
       "mode": {
         "follow_agent": "Follow the agent",
-        "approve_all": "Approve everything",
+        "approve_everything": "Approve everything",
         "ask_all": "Ask about everything"
       },
       "modeHint": {
         "follow_agent": "Use the agent’s approval rules.",
-        "approve_all": "Skip optional approvals in this chat. Required approvals still apply.",
+        "approve_everything": "Allow every tool call you can approve, including deletion and sharing. Stays on across chats until you change it.",
         "ask_all": "Ask before every tool call."
       },
       "modelTitle": "Model: {model}",
@@ -1651,7 +1651,7 @@
       "activeApprovalMode": "Permission mode: {mode}",
       "compactMode": {
         "follow_agent": "Agent rules",
-        "approve_all": "Approve all",
+        "approve_everything": "Approve all",
         "ask_all": "Ask always"
       },
       "afterFirstMessage": "Available after the first message.",
