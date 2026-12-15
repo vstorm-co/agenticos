@@ -285,6 +285,24 @@ and opens an issue if that breaks. Nothing is committed; the upgrade is thrown
 away with the runner. `make deps-upgrade-all` is the same thing locally, and is
 how a red issue from it reproduces.
 
+The agent frameworks get a narrower check of their own. `pydantic-ai-slim` pins
+`pydantic-graph` exactly and `pydantic-ai-harness` pins slim exactly, so the three
+move as one tuple, with `pydantic-ai-skills` riding on both, and the
+`agent-frameworks` group holds all four. `.github/workflows/agent-frameworks.yml`
+runs `make test-agent-frameworks` (Code Mode and its checkpoints, guardrails and
+reviewers, Skills, nested delegation) on two legs: the tuple the lock pins, and
+the newest one the rest of the lock allows. `pydantic-monty` stays at its pin on
+both, because a Monty move has to account for paused Code Mode checkpoints.
+
+It runs weekly and by hand, as `dependency-freshness.yml` does, and also on a pull request
+or a push to `main` that changes `backend/pyproject.toml` or `backend/uv.lock`, a
+Dependabot framework bump included. The job summary names the tested tuple beside
+the newest release, and a failure names it in its annotation. When the newest
+release does not resolve, the `next` leg warns and the summary carries the
+resolver's reason. To reproduce that leg, run `uv lock --upgrade-package` for the
+four grouped packages and `uv sync --dev` in `backend/`, then
+`make test-agent-frameworks`.
+
 Two things about it are not obvious, and both cost time before they were
 understood:
 
