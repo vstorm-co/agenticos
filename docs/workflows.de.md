@@ -1,5 +1,5 @@
 ---
-source_sha: "edc628f87544"
+source_sha: "e73de8c4d62c"
 ---
 
 # Workflows { #workflows }
@@ -45,6 +45,11 @@ Kopie einer veröffentlichten Version.
     `workflows:view` haben.
 
 ### Vorlagen, Export und Import { #templates-exporting-and-importing }
+
+Beim Export bleiben Tabellenfilter und ihre Spalten-IDs erhalten. Wenn Sie beim Import eine
+andere Tabelle auswählen, prüfen Sie vor dem Veröffentlichen die Spalten in jedem Filter.
+Bei einem fehlerhaften Ressourcenverweis nennt die Meldung die Position und den Typ des
+Schritts.
 
 Die Vorlagen mit Tabellen sind **Public API → table** und **Markdown notebook**. Der Server erstellt eine Tabelle und einen vollständig konfigurierten Entwurf in einer Transaktion. Standardmäßig bleiben beide privat; eine ausdrücklich gewählte Zielgruppe gilt für Workflow und Tabelle. Konto, API-Schlüssel oder Tabellenauswahl sind nicht nötig. Das erste Beispiel lädt einen Beitrag von [JSONPlaceholder](https://jsonplaceholder.typicode.com/) und speichert Titel und Inhalt; das zweite schreibt eine Markdown-Notiz. Weitere Runs verwenden dieselbe Tabelle und aktualisieren denselben Beispieldatensatz. Die Erstellung benötigt Rechte zum Erstellen und Bearbeiten von Tabellen. **Starter** und **Two-step sequence** bleiben kleine lokale Beispiele.
 
@@ -447,6 +452,23 @@ müssen die Schritte wieder erreichbar sein. Trigger, **Loop item** und
 Ein ausgeschalteter Schritt darf seine Fehlerstrategie und Datei- oder Tabellenbindungen behalten, auch wenn die Ressource nicht mehr zugänglich ist. Er liest nichts davon; beim erneuten Einschalten wird alles geprüft. Ein beiseitegelegter Schritt erscheint im Schritte-Tab als **Ausgeschaltet**, ohne Ausführungsdatensatz. Verbinden Sie ihn vor **Test step** mit einem Trigger.
 
 ### Die Daten eines Schritts, Testdaten und einen Schritt testen { #a-steps-data-pinning-and-testing-one-step }
+
+Beide Bereiche lassen sich nach Feldnamen oder Pfaden durchsuchen. In **Record** wechseln
+Sie zwischen Zeilen und lesen lange Werte vollständig. Ziehen Sie den Griff in der Kopfzeile
+für die gesamte Ausgabe oder legen Sie ein Feld an der gewünschten Textstelle ab. In
+**Data** und Platzhaltern wählt `records.0.fields.number` eine Spalte der ersten Zeile.
+
+Für eine Berechnung wählen Sie **Expression** neben **Data**, wählen den Quellschritt und
+geben `records[0].fields.number + 1` ein. Der Pfad beginnt bei der gewählten Ausgabe. Der
+Editor prüft die Syntax beim Tippen. Wählen Sie in **List records** eine Sortierspalte oder
+geben Sie einen eindeutigen Spaltennamen ein. Ein leeres Feld verwendet `created_at`.
+
+**Test draft** prüft den Zweig ab dem gewählten Auslöser. **Test step** prüft den für den
+Test benötigten Teil. Beim Veröffentlichen wird weiterhin der gesamte Workflow geprüft.
+Übersteigt ein Ergebnis 64 000 Bytes oder würden alle Ergebnisse zusammen 262 144 Bytes
+überschreiten, prüfen Sie vor dem Bestätigen die aufgeführten Schritte. Auch Schreibvorgänge
+können erneut laufen. Änderungen an angehefteten Daten und das Abschalten von Schritten
+während des Tests gelten ab dem nächsten Lauf.
 
 Beim Bearbeiten legt der Dialog die Parameter eines Schritts zwischen zwei Bereiche.
 **Input** zeigt, was ein früherer Schritt weitergegeben hat, zunächst der

@@ -1,5 +1,5 @@
 ---
-source_sha: "cf60b529331f"
+source_sha: "5e39d0913119"
 ---
 
 # Węzły workflow { #workflow-nodes }
@@ -381,6 +381,12 @@ odpowiedzi API są odrzucane przy publikacji: ramkowanie, `Content-Type`,
 ::: app.workflows.nodes.webhook_respond.WebhookRespondConfig
 
 ## data.map { #data-map }
+
+Wyrażenia obsługują działania na liczbach `+`, `-`, `*`, `/` i `%` oraz wycinki list, np.
+`source[1:]`. Map udostępnia `source`, If i Switch udostępniają `value`, a Filter i Edit
+fields udostępniają `item` oraz `index`. W tych krokach `@` na najwyższym poziomie oznacza
+obiekt opakowujący. Aby sprawdzić, czy lista ma wyniki, użyj `length(value) > 0`. W
+powiązaniu z wyjściem kroku `expression` działa na wartości wybranej przez `field_path`.
 
 Buduje mały, typowany rekord z wcześniejszych wyjść. Każde mapowanie czyta jedną
 wartość wyrażeniem JMESPath i zamienia ją na `string`, `number`, `integer`,

@@ -13798,7 +13798,8 @@
     "dataView": {
       "table": "Tabela",
       "json": "JSON",
-      "schema": "Campos"
+      "schema": "Campos",
+      "record": "Registro"
     },
     "dataEmpty": "Nada aqui",
     "dataMoreRows": "{count, plural, one {Mostrar mais # linha} other {Mostrar mais # linhas}}",
@@ -14242,7 +14243,26 @@
     "pickerVersionAlwaysLive": "Sempre a versão ativa",
     "stepOpenAgentRun": "Abrir a execução do agente",
     "stepErrorReference": "Referência do erro",
-    "stepErrorReferenceCopy": "Copiar a referência do erro"
+    "stepErrorReferenceCopy": "Copiar a referência do erro",
+    "dataFind": "Pesquisar campos ou caminhos",
+    "dataPreviousRecord": "Registro anterior",
+    "dataNextRecord": "Próximo registro",
+    "dataNoMatch": "Nenhum campo correspondente",
+    "dataWholeOutput": "Saída completa",
+    "testChangeNextRun": "Esta alteração vale para o próximo teste. A execução atual usa o rascunho do início do teste.",
+    "dataRefine": "Mostrando os primeiros {count} resultados. Refine a pesquisa para ver outros.",
+    "nodeSortBy": "Ordenar por",
+    "nodeSortCreated": "Criação",
+    "nodeSortUpdated": "Última atualização",
+    "stepTestRerun": "Os resultados destas etapas são grandes demais. Elas serão executadas novamente: {steps}.",
+    "bindingTypes": "{field} requer {target}. {path} retorna {source}.",
+    "exprAction": "Expressão para {field}",
+    "exprFrom": "Expressão em {step}",
+    "exprRoot": "Use {root}. As listas começam em {first}.",
+    "exprOutput": "Use @ para a saída ou insira um caminho. Pode usar + - * / %.",
+    "exprWrapper": "@ indica o objeto inteiro. Use {root} para os dados vinculados.",
+    "exprUnknown": "Caminho ausente nos dados disponíveis",
+    "exprUnavailable": "Não foi possível verificar a expressão."
   },
   "artifacts": {
     "title": "Aplicativos",

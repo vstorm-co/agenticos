@@ -1,5 +1,5 @@
 ---
-source_sha: "cf60b529331f"
+source_sha: "5e39d0913119"
 ---
 
 # Workflow-Knoten { #workflow-nodes }
@@ -398,6 +398,12 @@ Framing, `Content-Type`, `Set-Cookie` sowie die CORS- und Browser-Policy-Header.
 ::: app.workflows.nodes.webhook_respond.WebhookRespondConfig
 
 ## data.map { #data-map }
+
+Ausdrücke unterstützen die Rechenzeichen `+`, `-`, `*`, `/` und `%` sowie Listenausschnitte
+wie `source[1:]`. Map stellt `source` bereit, If und Switch stellen `value` bereit, Filter
+und Edit fields liefern `item` und `index`. In diesen Schritten bezeichnet `@` auf oberster
+Ebene das umschließende Objekt. Mit `length(value) > 0` prüfen Sie, ob Ergebnisse vorliegen.
+Bei einer Ausgabebindung wirkt `expression` auf den mit `field_path` ausgewählten Wert.
 
 Baut aus früheren Ausgaben einen kleinen, typisierten Datensatz. Jedes Mapping
 liest einen Wert mit einem JMESPath-Ausdruck und wandelt ihn in `string`,

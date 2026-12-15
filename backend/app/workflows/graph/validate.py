@@ -111,6 +111,7 @@ from app.workflows.graph.joins import (
 )
 from app.workflows.graph.model import Edge, NodeInstance, ScopeBoundary, WorkflowGraph
 from app.workflows.graph.quick_log import references, refused_reference
+from app.workflows.nodes import _expr
 from app.workflows.nodes._port_names import clash_message
 from app.workflows.nodes.control_foreach._handler import DONE_PORT
 from app.workflows.python_actions import (
@@ -932,6 +933,13 @@ def _rule_3_type_compatibility(
             problems.append(
                 (f"bindings.{index}", "This field path does not exist on the source port's schema")
             )
+            continue
+        if ref.expression is not None:
+            # The expression can change the type. The target schema checks its result at dispatch.
+            try:
+                _expr.check(ref.expression)
+            except _expr.ExpressionError as exc:
+                problems.append((f"bindings.{index}", str(exc)))
             continue
         if templated:
             # A placeholder becomes text whatever it holds; the field taking text

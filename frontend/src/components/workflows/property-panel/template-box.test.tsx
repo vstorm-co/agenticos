@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui";
 
-import { TemplateBox } from "./template-box";
+import { TemplateBox, templateOffsetAt } from "./template-box";
 import type { Suggestion } from "./template-suggest";
 
 const STEPS = ["Triage the ticket", "Triage", "Form"];
@@ -37,6 +37,31 @@ function mount(
 }
 
 describe("TemplateBox", () => {
+  it("falls back to the last cursor when the text layer is unavailable", () => {
+    expect(templateOffsetAt(document.createElement("textarea"), 10, 20)).toBeUndefined();
+  });
+
+  it("locates a caret after a highlighted placeholder and restores pointer events", () => {
+    const text = "Hi {{Form.name}}!";
+    const { backdrop } = mount(text);
+    const box = screen.getByRole<HTMLTextAreaElement>("textbox");
+    const mark = backdrop.querySelector("[data-placeholder]");
+    const position = vi.fn(() => ({ offsetNode: mark?.nextSibling?.firstChild, offset: 0 }));
+    const previous = Object.getOwnPropertyDescriptor(document, "caretPositionFromPoint");
+    Object.defineProperty(document, "caretPositionFromPoint", {
+      configurable: true,
+      value: position,
+    });
+    try {
+      expect(templateOffsetAt(box, 15, 37)).toBe(text.length - 1);
+      expect(position).toHaveBeenCalledWith(15, 37);
+      expect(box.style.pointerEvents).toBe("");
+      expect(backdrop.style.pointerEvents).toBe("");
+    } finally {
+      if (previous) Object.defineProperty(document, "caretPositionFromPoint", previous);
+      else Reflect.deleteProperty(document, "caretPositionFromPoint");
+    }
+  });
   it("sizes a multi-line backdrop's text as the textarea sizes its own, so the caret stays on it", () => {
     const { backdrop } = mount("{{step}} → {{outcome}}", { multiline: true });
     const field = screen.getByRole("textbox");

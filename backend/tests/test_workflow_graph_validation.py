@@ -2605,6 +2605,31 @@ def ordinary_tables_only(monkeypatch):
     monkeypatch.setattr("app.repositories.task.for_table", AsyncMock(return_value=None))
 
 
+async def test_binding_formula_can_be_drafted_before_it_parses(
+    mock_db_session, registered_node
+) -> None:
+    consumer = registered_node(_action_definition("test.expression_consumer"))
+    a = _echo_node()
+    b = NodeInstance(
+        id=uuid4(), definition_id=consumer.id, definition_version=1, config={}, layout=_pos()
+    )
+
+    def draft(expression: str) -> WorkflowGraph:
+        ref = NodeOutputRef(node_id=a.id, port="out", expression=expression)
+        graph = WorkflowGraph(
+            entry_node_id=a.id,
+            nodes=(a, b),
+            edges=(_edge(a.id, "out", b.id, "in"),),
+            bindings=(Binding(target_node_id=b.id, target_field="value", source=ref),),
+        )
+        return WorkflowGraph.model_validate_json(graph.model_dump_json())
+
+    await validate_graph(mock_db_session, _owner_ctx(), draft("to_string(length(echoed) + 1)"))
+    with pytest.raises(GraphValidationError) as caught:
+        await validate_graph(mock_db_session, _owner_ctx(), draft("length(echoed) +"))
+    assert "bindings.0" in str(caught.value.details)
+
+
 async def test_publishing_a_model_step_with_an_unsupported_answer_schema_is_refused(
     mock_db_session, monkeypatch: pytest.MonkeyPatch
 ):

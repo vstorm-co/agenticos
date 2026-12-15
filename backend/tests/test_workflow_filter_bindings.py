@@ -152,3 +152,38 @@ def test_the_whole_list_and_a_row_cannot_compete() -> None:
     definitions = {node.id: _registry.get(node.definition_id, 1)}
     assert not validate._binding_target_field_problems(graph, definitions)
     assert validate._rule_9_required_inputs_bound(graph, definitions)
+
+
+def test_filter_expression_uses_the_selected_output_and_reports_invalid_data() -> None:
+    graph = _graph()
+    entry, target = graph.nodes
+    definition = _registry.get(target.definition_id, 1)
+    source = NodeOutputRef(
+        node_id=entry.id,
+        port="out",
+        field_path=("payload",),
+        expression="records[0].fields.number + 1",
+    )
+    binding = graph.bindings[0].model_copy(update={"source": source})
+    graph = graph.model_copy(update={"bindings": (binding,)})
+    config, _ = _resolve_io(
+        graph,
+        target,
+        definition,
+        outputs={
+            entry.id: {
+                "status": "completed",
+                "output": {"payload": {"records": [{"fields": {"number": 4}}]}},
+            }
+        },
+    )
+    assert config is not None
+    assert config.model_dump()["filters"][0]["value"] == 5
+    with pytest.raises(InvalidBindingError) as caught:
+        _resolve_io(
+            graph,
+            target,
+            definition,
+            outputs={entry.id: {"status": "completed", "output": {"payload": {"records": []}}}},
+        )
+    assert caught.value.details["field"] == "filters/0/value"

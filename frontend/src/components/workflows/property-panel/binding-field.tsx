@@ -37,6 +37,8 @@ import {
   unwrapOptional,
   type Schema,
 } from "./schema-model";
+import { useWorkflowEditorStore } from "@/stores/workflow-editor-store";
+import { ExpressionInput, expressionPath } from "./expression-input";
 import { TextValueField } from "./text-value-field";
 
 export interface BindingFieldProps {
@@ -115,6 +117,7 @@ export function BindingField({
   const label = labelOf(schema, name);
   const own = unwrapOptional(schema);
   const names = useMemo(() => nodeNames(graph, catalog), [graph, catalog]);
+  const stepData = useWorkflowEditorStore((s) => s.stepData);
   const candidates = useMemo(
     () =>
       sourceCandidates(
@@ -125,8 +128,9 @@ export function BindingField({
         binding?.source.kind === "node_output"
           ? { nodeId: binding.source.node_id, path: binding.source.field_path }
           : undefined,
+        stepData,
       ),
-    [graph, catalog, targetNodeId, schema, binding],
+    [graph, catalog, targetNodeId, schema, binding, stepData],
   );
   const idPrefix = `bind-${targetField.replace(/[^a-zA-Z0-9]+/g, "-")}`;
 
@@ -201,24 +205,57 @@ export function BindingField({
     setDropping(true);
   };
 
-  const menu = (
+  const computed =
+    binding?.source.kind === "node_output" && binding.source.expression != null
+      ? binding.source
+      : undefined;
+  const expressionCandidates = useMemo(
+    () => (disabled ? [] : sourceCandidates(graph, catalog, targetNodeId, {}, undefined, stepData)),
+    [graph, catalog, targetNodeId, stepData, disabled],
+  );
+  const expressionAction = !disabled && (
     <DataSourceMenu
-      candidates={candidates}
+      expression
+      label={t("exprAction", { field: label })}
       names={names}
-      label={t("dataSourceRead", { field: label })}
-      pressed={reads}
-      current={
-        current?.candidate ??
-        (binding?.source.kind === "node_output"
-          ? {
-              nodeId: binding.source.node_id,
-              port: binding.source.port,
-              fieldPath: binding.source.field_path,
-            }
-          : undefined)
+      candidates={expressionCandidates}
+      pressed={computed !== undefined}
+      onPick={(candidate) =>
+        onUpsert({
+          target_node_id: targetNodeId,
+          target_field: targetField,
+          source: {
+            kind: "node_output",
+            node_id: candidate.nodeId,
+            port: candidate.port,
+            field_path: [],
+            expression: expressionPath(candidate.fieldPath) || "@",
+          },
+        })
       }
-      onPick={(candidate) => bindTo(candidate, [])}
     />
+  );
+  const menu = (
+    <div className="flex shrink-0 items-center">
+      <DataSourceMenu
+        candidates={candidates}
+        names={names}
+        label={t("dataSourceRead", { field: label })}
+        pressed={reads}
+        current={
+          current?.candidate ??
+          (binding?.source.kind === "node_output"
+            ? {
+                nodeId: binding.source.node_id,
+                port: binding.source.port,
+                fieldPath: binding.source.field_path,
+              }
+            : undefined)
+        }
+        onPick={(candidate) => bindTo(candidate, [])}
+      />
+      {expressionAction}
+    </div>
   );
   const description = typeof own["description"] === "string" ? own["description"] : undefined;
 
@@ -246,48 +283,61 @@ export function BindingField({
             </div>
           )}
         </div>
-        <div className="border-border bg-muted/40 flex min-h-9 items-center gap-2 rounded-md border px-3 py-1.5 text-sm">
-          <Braces aria-hidden="true" className="text-muted-foreground size-3.5 shrink-0" />
-          <span className="truncate">
-            {current === undefined
-              ? t("dataSourceGone")
-              : sourceText(current.candidate, names, candidates)}
-            {current !== undefined && current.extraPath.length > 0 && (
-              <span className="text-muted-foreground"> › {current.extraPath.join(".")}</span>
-            )}
-          </span>
-          {/* Past a free-form value the type is whatever the run holds there,
+        {computed && binding ? (
+          <ExpressionInput
+            label={t("exprFrom", { step: names.get(computed.node_id) ?? computed.node_id })}
+            refSource={computed}
+            context={{ graph, catalog, bindings, nodeId: targetNodeId }}
+            value={computed.expression ?? ""}
+            disabled={disabled}
+            onChange={(expression) => onUpsert({ ...binding, source: { ...computed, expression } })}
+          />
+        ) : (
+          <>
+            <div className="border-border bg-muted/40 flex min-h-9 items-center gap-2 rounded-md border px-3 py-1.5 text-sm">
+              <Braces aria-hidden="true" className="text-muted-foreground size-3.5 shrink-0" />
+              <span className="truncate">
+                {current === undefined
+                  ? t("dataSourceGone")
+                  : sourceText(current.candidate, names, candidates)}
+                {current !== undefined && current.extraPath.length > 0 && (
+                  <span className="text-muted-foreground"> › {current.extraPath.join(".")}</span>
+                )}
+              </span>
+              {/* Past a free-form value the type is whatever the run holds there,
               not the value's own, so `body › title` is not called an object. */}
-          {current !== undefined && current.extraPath.length === 0 && (
-            <span className="text-muted-foreground ml-auto shrink-0 text-xs">
-              {t(`dataType.${plainType(current.candidate.typeToken)}`)}
-            </span>
-          )}
-        </div>
-        {current?.candidate.dynamic && (
-          <div className="space-y-1">
-            <Label htmlFor={`${idPrefix}-path`} className="text-muted-foreground text-xs">
-              {t("bindingPathLabel")}
-            </Label>
-            <Input
-              // Uncontrolled, so a half-typed path is not written on every key;
-              // keyed so another node's or another source's path starts fresh.
-              key={`${targetNodeId}:${current.candidate.key}`}
-              id={`${idPrefix}-path`}
-              className="font-mono text-base md:text-xs"
-              placeholder={t("bindingPathPlaceholder")}
-              disabled={disabled}
-              defaultValue={fieldPathText(current.extraPath)}
-              onBlur={(event) =>
-                bindTo(
-                  current.candidate,
-                  parseFieldPath(event.target.value)
-                    .map((part) => part.trim())
-                    .filter(Boolean),
-                )
-              }
-            />
-          </div>
+              {current !== undefined && current.extraPath.length === 0 && (
+                <span className="text-muted-foreground ml-auto shrink-0 text-xs">
+                  {t(`dataType.${plainType(current.candidate.typeToken)}`)}
+                </span>
+              )}
+            </div>
+            {current?.candidate.dynamic && (
+              <div className="space-y-1">
+                <Label htmlFor={`${idPrefix}-path`} className="text-muted-foreground text-xs">
+                  {t("bindingPathLabel")}
+                </Label>
+                <Input
+                  // Uncontrolled, so a half-typed path is not written on every key;
+                  // keyed so another node's or another source's path starts fresh.
+                  key={`${targetNodeId}:${current.candidate.key}`}
+                  id={`${idPrefix}-path`}
+                  className="font-mono text-base md:text-xs"
+                  placeholder={t("bindingPathPlaceholder")}
+                  disabled={disabled}
+                  defaultValue={fieldPathText(current.extraPath)}
+                  onBlur={(event) =>
+                    bindTo(
+                      current.candidate,
+                      parseFieldPath(event.target.value)
+                        .map((part) => part.trim())
+                        .filter(Boolean),
+                    )
+                  }
+                />
+              </div>
+            )}
+          </>
         )}
         {error !== undefined && <p className="text-destructive text-xs">{error}</p>}
       </div>
@@ -327,6 +377,7 @@ export function BindingField({
   } else if (textual) {
     control = (
       <TextValueField
+        expressionAction={expressionAction}
         targetNodeId={targetNodeId}
         targetField={targetField}
         label={label}
@@ -370,7 +421,7 @@ export function BindingField({
         />
       ) : (
         <div className={own["type"] === "boolean" ? "flex items-start gap-3" : "relative"}>
-          <div className={cn("min-w-0", own["type"] === "boolean" ? "flex-1" : "[&_label]:pr-16")}>
+          <div className={cn("min-w-0", own["type"] === "boolean" ? "flex-1" : "[&_label]:pr-24")}>
             <SchemaForm
               schema={singleFieldSchema(name, schema, required)}
               value={literalValue === undefined ? {} : { [name]: literalValue }}
@@ -384,11 +435,12 @@ export function BindingField({
               }}
             />
           </div>
-          {!disabled && (
-            <div className={own["type"] === "boolean" ? "shrink-0" : "absolute top-0 right-0"}>
-              {menu}
-            </div>
-          )}
+          {!disabled &&
+            (own["type"] === "boolean" ? (
+              menu
+            ) : (
+              <div className="absolute top-0 right-0">{menu}</div>
+            ))}
         </div>
       );
   }
@@ -407,7 +459,8 @@ export function BindingField({
       onDragLeave={() => setDropping(false)}
       onDrop={drop}
       onPaste={(event) => {
-        if (acceptReference(event.clipboardData.getData("text/plain"))) event.preventDefault();
+        if (!computed && acceptReference(event.clipboardData.getData("text/plain")))
+          event.preventDefault();
       }}
       onChangeCapture={(event) => {
         if (

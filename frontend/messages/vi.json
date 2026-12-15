@@ -13874,7 +13874,8 @@
     "dataView": {
       "table": "Bảng",
       "json": "JSON",
-      "schema": "Trường"
+      "schema": "Trường",
+      "record": "Bản ghi"
     },
     "dataEmpty": "Không có gì trong đó",
     "dataMoreRows": "{count, plural, other {Hiện thêm # hàng}}",
@@ -14319,7 +14320,26 @@
     "pickerVersionAlwaysLive": "Luôn dùng phiên bản trực tiếp",
     "stepOpenAgentRun": "Mở run của agent",
     "stepErrorReference": "Mã tham chiếu lỗi",
-    "stepErrorReferenceCopy": "Sao chép mã tham chiếu lỗi"
+    "stepErrorReferenceCopy": "Sao chép mã tham chiếu lỗi",
+    "dataFind": "Tìm trường hoặc đường dẫn",
+    "dataPreviousRecord": "Bản ghi trước",
+    "dataNextRecord": "Bản ghi tiếp theo",
+    "dataNoMatch": "Không có trường phù hợp",
+    "dataWholeOutput": "Toàn bộ đầu ra",
+    "testChangeNextRun": "Thay đổi này sẽ áp dụng cho lần kiểm thử tiếp theo. Lần chạy hiện tại dùng bản nháp lúc bắt đầu.",
+    "dataRefine": "Đang hiển thị {count} kết quả đầu tiên. Hãy thu hẹp phạm vi tìm kiếm để xem kết quả khác.",
+    "nodeSortBy": "Sắp xếp theo",
+    "nodeSortCreated": "Ngày tạo",
+    "nodeSortUpdated": "Cập nhật lần cuối",
+    "stepTestRerun": "Kết quả của các bước này quá lớn. Các bước sẽ chạy lại: {steps}.",
+    "bindingTypes": "{field} yêu cầu {target}. {path} trả về {source}.",
+    "exprAction": "Biểu thức cho {field}",
+    "exprFrom": "Biểu thức trên {step}",
+    "exprRoot": "Dùng {root}. Danh sách bắt đầu từ {first}.",
+    "exprOutput": "Dùng @ cho đầu ra hoặc nhập đường dẫn. Có thể dùng + - * / %.",
+    "exprWrapper": "@ chỉ toàn bộ đối tượng. Dùng {root} cho dữ liệu đã liên kết.",
+    "exprUnknown": "Không tìm thấy đường dẫn trong dữ liệu hiện có",
+    "exprUnavailable": "Không thể kiểm tra biểu thức."
   },
   "artifacts": {
     "title": "Ứng dụng",

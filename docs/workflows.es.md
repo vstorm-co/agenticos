@@ -1,5 +1,5 @@
 ---
-source_sha: "edc628f87544"
+source_sha: "e73de8c4d62c"
 ---
 
 # Workflows { #workflows }
@@ -44,6 +44,10 @@ versión publicada.
     contigo aparece en la misma lista en cuanto tienes `workflows:view`.
 
 ### Plantillas, exportar e importar { #templates-exporting-and-importing }
+
+La exportación conserva los filtros de tabla y los identificadores de columna. Si eliges
+otra tabla al importar, comprueba las columnas de cada filtro antes de publicar. Si una
+referencia a un recurso es incorrecta, el aviso indica la posición y el tipo de paso.
 
 Las plantillas con tabla son **Public API → table** y **Markdown notebook**. El servidor prepara una tabla y un borrador completamente configurado en una transacción. Ambos son privados por defecto; una audiencia elegida explícitamente se aplica al flujo y a su tabla. No hace falta elegir cuenta, clave API ni tabla. El primer ejemplo obtiene una publicación de [JSONPlaceholder](https://jsonplaceholder.typicode.com/) y guarda su título y contenido; el segundo escribe una nota Markdown. Los runs siguientes reutilizan la tabla y actualizan el mismo registro de ejemplo. Crearlos requiere permisos para crear y editar tablas. **Starter** y **Two-step sequence** siguen siendo pequeños ejemplos locales.
 
@@ -432,6 +436,23 @@ accesibles desde el disparador. Los disparadores, **Loop item** y
 Un paso apagado puede conservar su política de errores y sus enlaces a archivos o tablas, aunque el recurso ya no sea accesible. No los lee; al volver a encenderlo se comprueban de nuevo. Un paso apartado aparece como **Apagado** en la pestaña de pasos del run, sin un registro de ejecución. Conéctalo a un trigger antes de usar **Test step**.
 
 ### Los datos de un paso, datos de prueba y probar un paso { #a-steps-data-pinning-and-testing-one-step }
+
+Busca por nombre de campo o ruta en ambos paneles. En **Record** puedes pasar de una fila a
+otra para leer los valores completos. Arrastra el control del encabezado para usar toda la
+salida o suelta un campo en el punto de inserción del texto. En **Data** y en los
+marcadores, `records.0.fields.number` elige una columna de la primera fila.
+
+Para calcular un valor, elige **Expression** junto a **Data**, selecciona el paso de origen
+y escribe `records[0].fields.number + 1`. La ruta parte de la salida elegida. El editor
+comprueba la sintaxis mientras escribes. En **List records**, elige una columna para ordenar
+o escribe su etiqueta única. Si la dejas en blanco se usa `created_at`.
+
+**Test draft** comprueba la rama del disparador elegido. **Test step** comprueba la parte
+necesaria para la prueba. Al publicar se sigue comprobando todo el flujo. Si un resultado
+supera los 64 000 bytes o el conjunto superaría los 262 144 bytes, revisa los pasos
+indicados antes de confirmar. Pueden volver a ejecutarse, incluidas las escrituras. Los
+cambios de datos fijados y la desactivación de pasos durante la prueba se aplican en la
+próxima ejecución.
 
 Al editar, el diálogo pone los parámetros de un paso entre dos paneles. **Input** muestra
 lo que entregó un paso anterior, el más cercano primero; cuando hay más, su encabezado

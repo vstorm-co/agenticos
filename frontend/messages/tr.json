@@ -1302,7 +1302,8 @@
     "dataView": {
       "table": "Tablo",
       "json": "JSON",
-      "schema": "Alanlar"
+      "schema": "Alanlar",
+      "record": "Kayıt"
     },
     "dataEmpty": "İçinde veri yok",
     "dataMoreRows": "{count, plural, one {# satır daha göster} other {# satır daha göster}}",
@@ -1933,7 +1934,26 @@
     "pickerVersionAlwaysLive": "Her zaman canlı sürüm",
     "stepOpenAgentRun": "Agent run’ını aç",
     "stepErrorReference": "Hata referansı",
-    "stepErrorReferenceCopy": "Hata referansını kopyala"
+    "stepErrorReferenceCopy": "Hata referansını kopyala",
+    "dataFind": "Alan veya yol ara",
+    "dataPreviousRecord": "Önceki kayıt",
+    "dataNextRecord": "Sonraki kayıt",
+    "dataNoMatch": "Eşleşen alan yok",
+    "dataWholeOutput": "Çıktının tamamı",
+    "testChangeNextRun": "Bu değişiklik bir sonraki testte geçerli olacak. Mevcut test, başlatıldığı anda geçerli olan taslağı kullanır.",
+    "dataRefine": "İlk {count} sonuç gösteriliyor. Diğer sonuçlar için aramanızı daraltın.",
+    "nodeSortBy": "Sıralama ölçütü",
+    "nodeSortCreated": "Oluşturulma",
+    "nodeSortUpdated": "Son güncelleme",
+    "stepTestRerun": "Bu adımların sonuçları çok büyük. Yeniden çalıştırılacak adımlar: {steps}.",
+    "bindingTypes": "{field} alanı {target} bekliyor. {path} sonucu {source}.",
+    "exprAction": "{field} için ifade",
+    "exprFrom": "{step} için ifade",
+    "exprRoot": "{root} kullanın. Listeler {first} ile başlar.",
+    "exprOutput": "Çıktı için @ kullanın veya bir yol girin. + - * / % kullanabilirsiniz.",
+    "exprWrapper": "@ kapsayıcıyı belirtir. Bağlı veriler için {root} kullanın.",
+    "exprUnknown": "Kullanılabilir verilerde yol bulunamadı",
+    "exprUnavailable": "İfade kontrol edilemedi."
   },
   "tables": {
     "cells": {

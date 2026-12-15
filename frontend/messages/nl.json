@@ -13798,7 +13798,8 @@
     "dataView": {
       "table": "Tabel",
       "json": "JSON",
-      "schema": "Velden"
+      "schema": "Velden",
+      "record": "Record"
     },
     "dataEmpty": "Er zit niets in",
     "dataMoreRows": "{count, plural, one {Nog # rij tonen} other {Nog # rijen tonen}}",
@@ -14242,7 +14243,26 @@
     "pickerVersionAlwaysLive": "Altijd de live versie",
     "stepOpenAgentRun": "Agentrun openen",
     "stepErrorReference": "Foutreferentie",
-    "stepErrorReferenceCopy": "Foutreferentie kopiëren"
+    "stepErrorReferenceCopy": "Foutreferentie kopiëren",
+    "dataFind": "Velden of paden zoeken",
+    "dataPreviousRecord": "Vorig record",
+    "dataNextRecord": "Volgend record",
+    "dataNoMatch": "Geen overeenkomende velden",
+    "dataWholeOutput": "Volledige uitvoer",
+    "testChangeNextRun": "Deze wijziging geldt voor de volgende test. De huidige test gebruikt het concept van bij de start.",
+    "dataRefine": "De eerste {count} resultaten worden getoond. Verfijn je zoekopdracht om andere te zien.",
+    "nodeSortBy": "Sorteren op",
+    "nodeSortCreated": "Aangemaakt",
+    "nodeSortUpdated": "Laatst bijgewerkt",
+    "stepTestRerun": "De resultaten van deze stappen zijn te groot. Ze worden opnieuw uitgevoerd: {steps}.",
+    "bindingTypes": "{field} verwacht {target}. {path} geeft {source}.",
+    "exprAction": "Expressie voor {field}",
+    "exprFrom": "Expressie op {step}",
+    "exprRoot": "Gebruik {root}. Lijsten beginnen bij {first}.",
+    "exprOutput": "Gebruik @ voor de uitvoer of vul een pad in. Je kunt + - * / % gebruiken.",
+    "exprWrapper": "@ verwijst naar de container. Gebruik {root} voor de gekoppelde gegevens.",
+    "exprUnknown": "Pad niet gevonden in de beschikbare gegevens",
+    "exprUnavailable": "Kan de expressie niet controleren."
   },
   "artifacts": {
     "title": "Apps",

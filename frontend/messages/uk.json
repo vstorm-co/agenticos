@@ -13656,7 +13656,8 @@
     "dataView": {
       "table": "Таблиця",
       "json": "JSON",
-      "schema": "Поля"
+      "schema": "Поля",
+      "record": "Запис"
     },
     "dataEmpty": "У ній нічого немає",
     "dataMoreRows": "{count, plural, one {Показати ще # рядок} other {Показати ще # рядків} few {Показати ще # рядки} many {Показати ще # рядків}}",
@@ -14100,7 +14101,26 @@
     "pickerVersionAlwaysLive": "Завжди live-версія",
     "stepOpenAgentRun": "Відкрити запуск агента",
     "stepErrorReference": "Довідка про помилку",
-    "stepErrorReferenceCopy": "Копіювати довідку про помилку"
+    "stepErrorReferenceCopy": "Копіювати довідку про помилку",
+    "dataFind": "Пошук за полями або шляхами",
+    "dataPreviousRecord": "Попередній запис",
+    "dataNextRecord": "Наступний запис",
+    "dataNoMatch": "Відповідних полів немає",
+    "dataWholeOutput": "Увесь результат",
+    "testChangeNextRun": "Ця зміна діятиме під час наступного тесту. Поточний запуск використовує чернетку на момент старту.",
+    "dataRefine": "Показано перші {count} збігів. Уточніть пошук, щоб побачити інші.",
+    "nodeSortBy": "Сортувати за",
+    "nodeSortCreated": "Створено",
+    "nodeSortUpdated": "Останнє оновлення",
+    "stepTestRerun": "Результати цих кроків завеликі. Кроки запустяться знову: {steps}.",
+    "bindingTypes": "Поле {field} очікує {target}. Шлях {path} повертає {source}.",
+    "exprAction": "Вираз для {field}",
+    "exprFrom": "Вираз для кроку {step}",
+    "exprRoot": "Використовуйте {root}. Списки починаються з {first}.",
+    "exprOutput": "Введіть @ для всього результату або вкажіть шлях. Доступні + - * / %.",
+    "exprWrapper": "@ означає весь об’єкт. Для прив’язаних даних використовуйте {root}.",
+    "exprUnknown": "Шлях не знайдено в доступних даних",
+    "exprUnavailable": "Не вдалося перевірити вираз."
   },
   "artifacts": {
     "title": "Apps",
