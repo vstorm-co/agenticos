@@ -268,6 +268,12 @@ it("keeps the sent turn reachable while reading history through save and resize"
   act(() => resized?.());
   expect(scrolling.scrollTop).toBe(1176);
   expect(space.style.height).toBe("272px");
+  bodyHeight = 2000;
+  act(() => resized?.());
+  bodyHeight += 100;
+  act(() => resized?.());
+  expect(space.style.height).toBe("0px");
+  expect(scrolling.scrollTop).toBe(scrolling.scrollHeight - scrolling.clientHeight);
 });
 
 it("uses up the spare space without pulling a reader out of history", () => {

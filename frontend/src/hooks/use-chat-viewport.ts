@@ -225,8 +225,9 @@ export function useChatViewport(options: ViewportOptions) {
         return;
       }
       if (scrolling.scrollHeight !== writtenExtent) return;
-      if (scrolling.scrollHeight - scrolling.clientHeight - top <= 8 && !sentKey) {
-        mode = "following";
+      if (scrolling.scrollHeight - scrolling.clientHeight - top <= 8 && top > lastTop) {
+        // At the end of a short turn keep its reserve until the reply fills it.
+        mode = sentKey ? "sent" : "following";
       } else if (top < lastTop - 1) mode = "reading";
       lastTop = top;
       remember();
