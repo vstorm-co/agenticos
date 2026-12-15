@@ -24,6 +24,8 @@ Two things are versioned separately from this file and worth knowing about:
 - Knowledge base editors can retry missing picture descriptions on a finished
   document. The worker reuses saved descriptions and keeps the previous index
   if the retry cannot recover any more pictures.
+- Activity groups RAG requests and metered conversation summaries under
+  Runs. Export the filtered model calls as CSV without prompts or results.
 
 ## [1.123.2] - 2026-12-15
 

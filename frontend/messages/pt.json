@@ -9428,7 +9428,7 @@
       "undeliveredWindowNoTemplate": "Resposta não entregue. A janela de 24 horas do WhatsApp encerrou e não há um modelo de resposta tardia configurado.",
       "undeliveredWindowTemplateFailed": "Resposta não entregue. A janela de 24 horas do WhatsApp encerrou e não foi possível enviar a mensagem com o modelo de resposta tardia.",
       "rag": {
-        "title": "RAG",
+        "title": "RAG e resumos",
         "operation": "Operação",
         "all": "Todas as operações",
         "embedding": "Embeddings de documentos",
@@ -9440,10 +9440,13 @@
         "query_filters": "Filtros da consulta",
         "topic_embedding": "Embeddings de tópicos",
         "success": "Concluído",
-        "empty": "Nenhuma chamada RAG neste período",
-        "hint": "Aqui aparecem as chamadas de modelos ao indexar ou pesquisar uma base de conhecimento e ao testar um modelo de embeddings.",
-        "loadError": "Não foi possível carregar a atividade RAG",
-        "truncated": "Parte dos dados excedeu o limite de registro de 16 MiB."
+        "empty": "Nenhuma chamada no período",
+        "hint": "Aqui aparecem indexação, buscas, testes de embeddings e resumos.",
+        "loadError": "Falha ao carregar chamadas",
+        "truncated": "Parte dos dados excedeu o limite de registro de 16 MiB.",
+        "agentRuns": "Execuções de agentes",
+        "context_summary": "Resumo da conversa",
+        "accounting": "Os resumos já estão incluídos no custo da execução. Um traço indica uso ou preço desconhecido."
       }
     },
     "sandboxes": {

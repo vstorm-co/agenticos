@@ -9505,7 +9505,7 @@
       "undeliveredOther": "Câu trả lời này đã không được giải đáp.",
       "surfaceWhatsapp": "Áp dụng những gì",
       "rag": {
-        "title": "RAG",
+        "title": "RAG và tóm tắt",
         "operation": "Thao tác",
         "all": "Tất cả thao tác",
         "embedding": "Vectơ tài liệu",
@@ -9517,10 +9517,13 @@
         "query_filters": "Bộ lọc truy vấn",
         "topic_embedding": "Vectơ chủ đề",
         "success": "Đã hoàn thành",
-        "empty": "Không có lệnh gọi RAG trong khoảng thời gian này",
-        "hint": "Các lệnh gọi mô hình xuất hiện ở đây khi lập chỉ mục, tìm kiếm trong kho kiến thức hoặc kiểm tra mô hình nhúng.",
-        "loadError": "Không thể tải hoạt động RAG",
-        "truncated": "Một phần dữ liệu vượt quá giới hạn ghi 16 MiB."
+        "empty": "Không có lệnh gọi trong khoảng này",
+        "hint": "Tại đây có các lần lập chỉ mục, tìm kiếm, kiểm thử embedding và tóm tắt.",
+        "loadError": "Không tải được lệnh gọi mô hình",
+        "truncated": "Một phần dữ liệu vượt quá giới hạn ghi 16 MiB.",
+        "agentRuns": "Lượt chạy tác nhân",
+        "context_summary": "Tóm tắt cuộc trò chuyện",
+        "accounting": "Chi phí tóm tắt đã nằm trong tổng chi phí lượt chạy. Dấu gạch ngang cho biết mức dùng hoặc giá chưa rõ."
       }
     },
     "sandboxes": {

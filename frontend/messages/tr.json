@@ -6071,7 +6071,7 @@
       "outcomes": "Sonuçlar",
       "outcomeVerdict": "{verdict, select, good {iyi} bad {kötü} other {nötr}}",
       "rag": {
-        "title": "RAG",
+        "title": "RAG ve özetler",
         "operation": "İşlem",
         "all": "Tüm işlemler",
         "embedding": "Belge vektörleri",
@@ -6083,10 +6083,13 @@
         "query_filters": "Sorgu filtreleri",
         "topic_embedding": "Konu vektörleri",
         "success": "Tamamlandı",
-        "empty": "Bu dönemde RAG çağrısı yok",
-        "hint": "Bilgi tabanını dizine eklerken, arama yaparken veya bir vektör modelini test ederken yapılan model çağrıları burada görünür.",
-        "loadError": "RAG etkinliği yüklenemedi",
-        "truncated": "Verilerin bir kısmı 16 MiB kayıt sınırını aştı."
+        "empty": "Bu dönemde çağrı yok",
+        "hint": "Dizinleme, arama, gömme testleri ve özetler burada görünür.",
+        "loadError": "Model çağrıları yüklenemedi",
+        "truncated": "Verilerin bir kısmı 16 MiB kayıt sınırını aştı.",
+        "agentRuns": "Ajan çalıştırmaları",
+        "context_summary": "Konuşma özeti",
+        "accounting": "Özet maliyeti çalıştırmaya dahildir. Çizgi, kullanım veya fiyatın bilinmediğini gösterir."
       }
     },
     "adminSettingsLayout": {
