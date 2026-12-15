@@ -30,6 +30,7 @@ from app.agents.model_resolver import (
     OPENCODE_SESSION_HEADER,
     USER_AGENT,
     ModelRequestSpec,
+    ProfileFallback,
     ResolvedCredential,
     _OpenCodeGoProvider,
     build_model,
@@ -174,7 +175,9 @@ async def test_a_fallback_continues_the_same_session(session: str | None) -> Non
             return httpx2.Response(400, content=b"{}", headers={"content-type": "application/json"})
         return _reply(request)
 
-    spec = replace(_spec(), fallbacks=[(_credential(), "kimi-k2.6")], provider_session=session)
+    spec = replace(
+        _spec(), fallbacks=[ProfileFallback(_credential(), "kimi-k2.6")], provider_session=session
+    )
     async with httpx2.AsyncClient(transport=httpx2.MockTransport(respond)) as transport:
         with patch.object(OpenAICompatibleProvider, "_get_http_client", return_value=transport):
             model = spec.build()

@@ -2683,7 +2683,10 @@ def _history_provenance(
             if credential.authorization_generation
             else None,
         }
-        for credential, name in [(model.credential, model.model), *model.fallbacks]
+        for credential, name in [
+            (model.credential, model.model),
+            *((entry.credential, entry.model) for entry in model.fallbacks),
+        ]
     ]
     configuration = {
         "spec": spec.model_dump(mode="json"),

@@ -25,9 +25,11 @@ from pydantic_ai.settings import CacheConfig, CacheSetting, ModelSettings
 from app.agents.capabilities import CapabilityBinding, build, get, load_builtins
 from app.agents.capabilities.thinking import ThinkingConfig
 from app.agents.factory import build_agent
+from app.agents.model_fallback import build_chain
 from app.agents.model_resolver import (
     PROMPT_CACHE,
     ModelRequestSpec,
+    ProfileFallback,
     ResolvedCredential,
     is_bedrock_anthropic,
     prompt_cache_for,
@@ -479,16 +481,22 @@ class TestPromptCacheOnBedrock:
 
 
 @pytest.mark.parametrize("nova_first", [False, True])
-def test_a_bedrock_fallback_chain_with_nova_defaults_to_prefix_only_cache(nova_first: bool) -> None:
+def test_each_model_in_a_fallback_chain_caches_as_it_can(nova_first: bool) -> None:
     nova = _bedrock_spec("eu.amazon.nova-pro-v1:0")
     claude = _bedrock_spec("eu.anthropic.claude-sonnet-4-6")
     primary, fallback = (nova, claude) if nova_first else (claude, nova)
-    spec = replace(primary, fallbacks=[(fallback.credential, fallback.model)])
-    settings = build_agent(
-        AgentSpec(name="x"), spec, organization_id=uuid.uuid4()
-    ).agent.model_settings
-    assert settings is not None
-    assert settings["cache"] == {"messages": False}
+    chain = build_chain(
+        replace(primary, fallbacks=[ProfileFallback(fallback.credential, fallback.model)]),
+        ModelSettings(),
+    )
+    by_model = {
+        candidate.model.model_name: candidate.settings["cache"]
+        for candidate in (chain.primary, *chain.fallbacks)
+    }
+    assert by_model == {
+        "eu.amazon.nova-pro-v1:0": {"messages": False},
+        "eu.anthropic.claude-sonnet-4-6": PROMPT_CACHE["cache"],
+    }
 
 
 @pytest.mark.parametrize(
@@ -506,7 +514,6 @@ def test_opaque_or_unrelated_arns_do_not_claim_anthropic_cache_support(model: st
     assert is_bedrock_anthropic(model) is False
 
 
-@pytest.mark.parametrize("nova_first", [False, True])
 @pytest.mark.parametrize(
     "cache,expected",
     [
@@ -519,20 +526,17 @@ def test_opaque_or_unrelated_arns_do_not_claim_anthropic_cache_support(model: st
         ("1h", {"messages": False, "retention": "1h"}),
     ],
 )
-def test_profile_cache_settings_cannot_reenable_unsupported_nova_messages(
-    nova_first: bool, cache: CacheSetting, expected: CacheSetting
+def test_a_fallback_profile_cannot_reenable_unsupported_nova_messages(
+    cache: CacheSetting, expected: CacheSetting
 ) -> None:
     nova = _bedrock_spec("eu.amazon.nova-pro-v1:0")
     claude = _bedrock_spec("eu.anthropic.claude-sonnet-4-6")
-    primary, fallback = (nova, claude) if nova_first else (claude, nova)
-    spec = replace(
-        primary, params={"cache": cache}, fallbacks=[(fallback.credential, fallback.model)]
+    chain = build_chain(
+        replace(claude, fallbacks=[ProfileFallback(nova.credential, nova.model, {"cache": cache})]),
+        ModelSettings(),
     )
-    settings = build_agent(
-        AgentSpec(name="x"), spec, organization_id=uuid.uuid4()
-    ).agent.model_settings
-    assert settings is not None
-    assert settings["cache"] == expected
+    assert chain.fallbacks[0].settings["cache"] == expected
+    assert chain.primary.settings["cache"] == PROMPT_CACHE["cache"]
 
 
 @pytest.mark.parametrize("cache", [True, False])

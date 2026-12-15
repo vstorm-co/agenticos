@@ -39,7 +39,6 @@ from pydantic_ai.tools import RunContext
 
 from app.agents.manifest import (
     MAX_RECORDED_ATTEMPTS,
-    RecordingModel,
     RequestAttempts,
     RunRecorder,
     as_payload,
@@ -290,10 +289,7 @@ class _RetryOnError(AbstractCapability[Any]):
 
 def _recorded(model: Any, *capabilities: AbstractCapability[Any]) -> tuple[Agent, RunRecorder]:
     recorder = RunRecorder()
-    agent = Agent(
-        RecordingModel(model, recorder),
-        capabilities=[*capabilities, RequestAttempts(recorder)],
-    )
+    agent = Agent(model, capabilities=[*capabilities, RequestAttempts(recorder)])
     return agent, recorder
 
 

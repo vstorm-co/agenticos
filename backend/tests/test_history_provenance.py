@@ -7,7 +7,7 @@ from uuid import UUID, uuid4
 import pytest
 from pydantic_ai.messages import ModelMessagesTypeAdapter, ModelRequest, UserPromptPart
 
-from app.agents.model_resolver import ModelRequestSpec, ResolvedCredential
+from app.agents.model_resolver import ModelRequestSpec, ProfileFallback, ResolvedCredential
 from app.agents.spec import AgentSpec
 from app.core.secret_kinds import ApiKeySecret
 from app.db.models.conversation import Message
@@ -69,7 +69,7 @@ def _model() -> ModelRequestSpec:
 def test_each_recipient_and_agent_configuration_change_partitions_replay(change: str) -> None:
     model = _model()
     if change in {"fallback-endpoint", "fallback-credential"}:
-        model = replace(model, fallbacks=[(replace(model.credential), "fallback")])
+        model = replace(model, fallbacks=[ProfileFallback(replace(model.credential), "fallback")])
     before = _history_provenance(_AGENT, _SPEC, model, _USER)
     agent, spec, user = _AGENT, _SPEC, _USER
     if change == "agent":
@@ -91,12 +91,14 @@ def test_each_recipient_and_agent_configuration_change_partitions_replay(change:
     elif change == "region":
         model = replace(model, credential=replace(model.credential, region="global"))
     elif change == "fallback":
-        model = replace(model, fallbacks=[(replace(model.credential), "fallback")])
+        model = replace(model, fallbacks=[ProfileFallback(replace(model.credential), "fallback")])
     elif change == "fallback-endpoint":
         model = replace(
             model,
             fallbacks=[
-                (replace(model.credential, base_url="https://other.example/v1"), "fallback")
+                ProfileFallback(
+                    replace(model.credential, base_url="https://other.example/v1"), "fallback"
+                )
             ],
         )
     elif change == "credential-generation":
@@ -112,7 +114,10 @@ def test_each_recipient_and_agent_configuration_change_partitions_replay(change:
         )
     elif change == "fallback-credential":
         model = replace(
-            model, fallbacks=[(replace(model.credential, credential_id=uuid4()), "fallback")]
+            model,
+            fallbacks=[
+                ProfileFallback(replace(model.credential, credential_id=uuid4()), "fallback")
+            ],
         )
     elif change == "subject":
         user = uuid4()
