@@ -48,6 +48,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 - Knowledge base search aligns its button with the query field. Document
   actions sit beside their status when space allows.
+- Workflow export keeps filters on List records, record checks and table
+  triggers. Invalid resource references identify the affected step.
 - Workflow tests check the selected branch or step without blocking on
   disconnected work. The editor warns before repeating steps with large
   results and explains when changes apply to the next test.

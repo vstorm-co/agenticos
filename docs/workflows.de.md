@@ -1,5 +1,5 @@
 ---
-source_sha: "4ba60eab19e7"
+source_sha: "e73de8c4d62c"
 ---
 
 # Workflows { #workflows }
@@ -45,6 +45,11 @@ Kopie einer veröffentlichten Version.
     `workflows:view` haben.
 
 ### Vorlagen, Export und Import { #templates-exporting-and-importing }
+
+Beim Export bleiben Tabellenfilter und ihre Spalten-IDs erhalten. Wenn Sie beim Import eine
+andere Tabelle auswählen, prüfen Sie vor dem Veröffentlichen die Spalten in jedem Filter.
+Bei einem fehlerhaften Ressourcenverweis nennt die Meldung die Position und den Typ des
+Schritts.
 
 Die Vorlagen mit Tabellen sind **Public API → table** und **Markdown notebook**. Der Server erstellt eine Tabelle und einen vollständig konfigurierten Entwurf in einer Transaktion. Standardmäßig bleiben beide privat; eine ausdrücklich gewählte Zielgruppe gilt für Workflow und Tabelle. Konto, API-Schlüssel oder Tabellenauswahl sind nicht nötig. Das erste Beispiel lädt einen Beitrag von [JSONPlaceholder](https://jsonplaceholder.typicode.com/) und speichert Titel und Inhalt; das zweite schreibt eine Markdown-Notiz. Weitere Runs verwenden dieselbe Tabelle und aktualisieren denselben Beispieldatensatz. Die Erstellung benötigt Rechte zum Erstellen und Bearbeiten von Tabellen. **Starter** und **Two-step sequence** bleiben kleine lokale Beispiele.
 

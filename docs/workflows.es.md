@@ -1,5 +1,5 @@
 ---
-source_sha: "4ba60eab19e7"
+source_sha: "e73de8c4d62c"
 ---
 
 # Workflows { #workflows }
@@ -44,6 +44,10 @@ versión publicada.
     contigo aparece en la misma lista en cuanto tienes `workflows:view`.
 
 ### Plantillas, exportar e importar { #templates-exporting-and-importing }
+
+La exportación conserva los filtros de tabla y los identificadores de columna. Si eliges
+otra tabla al importar, comprueba las columnas de cada filtro antes de publicar. Si una
+referencia a un recurso es incorrecta, el aviso indica la posición y el tipo de paso.
 
 Las plantillas con tabla son **Public API → table** y **Markdown notebook**. El servidor prepara una tabla y un borrador completamente configurado en una transacción. Ambos son privados por defecto; una audiencia elegida explícitamente se aplica al flujo y a su tabla. No hace falta elegir cuenta, clave API ni tabla. El primer ejemplo obtiene una publicación de [JSONPlaceholder](https://jsonplaceholder.typicode.com/) y guarda su título y contenido; el segundo escribe una nota Markdown. Los runs siguientes reutilizan la tabla y actualizan el mismo registro de ejemplo. Crearlos requiere permisos para crear y editar tablas. **Starter** y **Two-step sequence** siguen siendo pequeños ejemplos locales.
 

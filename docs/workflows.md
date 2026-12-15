@@ -40,6 +40,10 @@ of a published version.
 
 ### Templates, exporting and importing { #templates-exporting-and-importing }
 
+Export keeps table filters, including their column IDs. If you select a different table
+during import, check each filter against its columns before publishing. A malformed resource
+reference in a step reports its position and type.
+
 The templates with tables are **Public API → table** and **Markdown notebook**. The server prepares a table and a fully configured draft in one transaction. Templates start private; an explicit audience applies to both the workflow and its table. No account, API key or table selection is needed. The first fetches a sample post from [JSONPlaceholder](https://jsonplaceholder.typicode.com/) and saves its title and body; the second writes a Markdown note. Later runs reuse the table and upsert the same example record. Creating them requires permission to create and edit tables. **Starter** and **Two-step sequence** remain small local examples.
 
 **Await a reply** starts a private manual workflow against a connected Gmail or

@@ -1,5 +1,5 @@
 ---
-source_sha: "4ba60eab19e7"
+source_sha: "e73de8c4d62c"
 ---
 
 # Workflows { #workflows }
@@ -42,6 +42,10 @@ Duplikat to nowy workflow z własnym draftem, nigdy kopia opublikowanej wersji.
     udostępniony Tobie pojawia się na tej samej liście, gdy masz `workflows:view`.
 
 ### Szablony, eksport i import { #templates-exporting-and-importing }
+
+Eksport zachowuje filtry tabel wraz z identyfikatorami kolumn. Jeśli przy imporcie
+wybierzesz inną tabelę, przed publikacją sprawdź kolumny w każdym filtrze. Przy błędnym
+odwołaniu do zasobu komunikat podaje numer i typ kroku.
 
 Szablony z tabelą to **Public API → table** i **Markdown notebook**. Serwer w jednej transakcji przygotowuje tabelę i kompletnie skonfigurowany szkic. Domyślnie są prywatne; jawnie wybrani odbiorcy dotyczą workflow i jego tabeli. Nie trzeba wybierać konta, klucza API ani tabeli. Pierwszy przykład pobiera wpis z [JSONPlaceholder](https://jsonplaceholder.typicode.com/) i zapisuje tytuł oraz treść; drugi zapisuje notatkę Markdown. Kolejne runy używają tej samej tabeli i aktualizują ten sam przykładowy rekord. Utworzenie wymaga uprawnień do tworzenia i edycji tabel. **Starter** i **Two-step sequence** pozostają małymi lokalnymi przykładami.
 
