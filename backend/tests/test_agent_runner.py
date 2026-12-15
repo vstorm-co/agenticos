@@ -865,7 +865,9 @@ class TestPrepare:
             "recheck_sources": False,
             # A run naming no environment is production, which swaps nothing.
             "test_connections": {},
-            # Nothing in this spec binds the platform's own server.
+            # Ordinary runs may attach a workspace, but this spec does not
+            # bind the platform server, so there is no platform credential.
+            "include_project_workspace": True,
             "platform_credential": None,
             "personal_sources": None,
             "organization_sources": None,
