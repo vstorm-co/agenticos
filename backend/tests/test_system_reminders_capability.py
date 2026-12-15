@@ -563,19 +563,14 @@ class TestProducers:
 
 
 class TestARemindersSurvivesCompaction:
-    """Since pydantic-ai 2.54 a compaction strategy rebuilds the request from the
-    run's history inside the same before-chain this capability injects in, so the
-    reminder has to be appended after it, and must still stay out of history."""
+    """A request that compacts still carries the reminder, and the reminder still
+    stays out of history."""
 
     async def test_a_compacted_request_still_carries_the_reminder(self):
         from pydantic_ai import Agent
         from pydantic_ai.models.function import AgentInfo, FunctionModel
 
-        from app.agents.capabilities.compaction import (
-            CompactionConfig,
-            MeteredCompaction,
-            build_strategy,
-        )
+        from app.agents.capabilities import CapabilityBinding, build
 
         seen: list[bool] = []
 
@@ -590,15 +585,18 @@ class TestARemindersSurvivesCompaction:
             )
             return ModelResponse(parts=[TextPart("ok")])
 
-        compaction = MeteredCompaction(
-            wrapped=build_strategy(
-                CompactionConfig(
-                    strategy="sliding_window",
-                    keep_messages=1,
-                    max_fraction=0.05,
-                    context_window=1_000,
+        [compaction] = build(
+            [
+                CapabilityBinding(
+                    capability_id="compaction",
+                    config={
+                        "strategy": "sliding_window",
+                        "keep_messages": 1,
+                        "max_fraction": 0.05,
+                        "context_window": 1_000,
+                    },
                 )
-            )
+            ]
         )
         reminders = _reminders(reminders=[{"content": "stay focused"}])
         agent = Agent(FunctionModel(respond), capabilities=[compaction, reminders])

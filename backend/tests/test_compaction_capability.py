@@ -1,12 +1,14 @@
 """Tests for the compaction capability.
 
-What is guarded: the configuration reaches the strategy it names, a summary the
-strategy pays for is booked against the run that paid for it, and compaction
-never leaves a tool return without the call it answers - which is what a resumed
-approval replays through.
+What is guarded: the configuration reaches the strategy it names and the trigger
+that asks for it, compaction is asked for at the same point it always was, a
+summary the strategy pays for is booked once against the run that paid for it,
+and compaction never leaves a tool return without the call it answers - which is
+what a resumed approval replays through.
 """
 
-from dataclasses import dataclass
+from dataclasses import replace
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from types import SimpleNamespace
 from typing import Any
@@ -14,26 +16,34 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from pydantic import ValidationError
+from pydantic_ai import Agent
+from pydantic_ai._compaction_requests import CompactionRequests
 from pydantic_ai._run_context import RunContext
-from pydantic_ai.capabilities import AbstractCapability
+from pydantic_ai.capabilities import CompactionModelRequest, CompactionRequest, CompactionResult
+from pydantic_ai.exceptions import ModelContextWindowExceededError
 from pydantic_ai.messages import (
+    CompactionPart,
     ModelMessage,
     ModelRequest,
+    ModelRequestAttempt,
     ModelResponse,
     TextPart,
     ToolCallPart,
     ToolReturnPart,
     UserPromptPart,
 )
-from pydantic_ai.models import ModelRequestContext, ModelRequestParameters
+from pydantic_ai.models import Model, ModelRequestContext, ModelRequestParameters
+from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.models.instrumented import InstrumentedModel
 from pydantic_ai.models.test import TestModel
+from pydantic_ai.profiles import ModelProfile
 from pydantic_ai.usage import RequestUsage, RunUsage
 from pydantic_ai_harness.compaction import (
     ClearToolResults,
     SlidingWindowCompaction,
     SummarizingCompaction,
     TieredCompaction,
+    estimate_context_tokens,
 )
 
 from app.agents.capabilities import CapabilityBinding, build, get
@@ -47,6 +57,7 @@ from app.agents.capabilities.budget import (
     metered_by,
 )
 from app.agents.capabilities.compaction import (
+    CONTEXT_GAUGE_RESOURCE,
     DEFAULT_SUMMARY_PROMPT,
     MODEL_CONTEXT_WINDOW_RESOURCE,
     CompactionConfig,
@@ -55,7 +66,9 @@ from app.agents.capabilities.compaction import (
     NotifyingSummarizingCompaction,
     build_gauge,
     build_strategy,
+    build_trigger,
 )
+from app.agents.capabilities.compaction._capability import _SummaryMeter
 from app.agents.compaction_events import CompactionEvent
 
 pytestmark = pytest.mark.anyio
@@ -78,44 +91,81 @@ def _response(*, input_tokens: int) -> ModelResponse:
 
 
 def _run_context(
-    usage: RunUsage | None = None, messages: list[ModelMessage] | None = None
-) -> RunContext[None]:
-    """The run a request belongs to. `messages` is its history - the harness
-    measures what to compact from the run, not from the request it edits."""
+    messages: list[ModelMessage] | None = None, *, deps: Any = None, model: Any = None
+) -> RunContext[Any]:
+    """A run a hook can ask to compact. `messages` is its history - what the
+    trigger measures, rather than the request other capabilities may add to."""
     return RunContext(
-        deps=None, model=TestModel(), usage=usage or RunUsage(), messages=list(messages or [])
+        deps=deps,
+        model=model if model is not None else TestModel(),
+        usage=RunUsage(),
+        messages=list(messages or []),
+        _compaction_requests=CompactionRequests(),
     )
 
 
-@dataclass
-class _Spender(AbstractCapability[Any]):
-    """A stand-in strategy that spends what a summary call would spend.
+def _asked(ctx: RunContext[Any]) -> bool:
+    """Whether a hook asked core to compact the next request."""
+    requests = ctx._compaction_requests
+    return requests is not None and requests.requested is not None
 
-    The real `SummarizingCompaction` reaches a provider, so the thing under test
-    - that whatever lands in `ctx.usage` during the hook is booked - is asserted
-    against a capability that adds to it directly.
-    """
 
-    input_tokens: int = 0
-    output_tokens: int = 0
-    cache_read_tokens: int = 0
-    cache_write_tokens: int = 0
-    raises: bool = False
-    billed_usd: Decimal | None = None
+def _compaction(messages: list[ModelMessage], *, model: Model | None = None) -> CompactionRequest:
+    """What core hands a strategy once something asked for compaction."""
+    return CompactionRequest(
+        reason="threshold",
+        messages=list(messages),
+        conversation_request=CompactionModelRequest(
+            model=model if model is not None else TestModel(),
+            settings=None,
+            parameters=ModelRequestParameters(),
+        ),
+    )
 
-    async def before_model_request(
-        self, ctx: RunContext[Any], request_context: ModelRequestContext
-    ) -> ModelRequestContext:
-        ctx.usage.input_tokens += self.input_tokens
-        ctx.usage.output_tokens += self.output_tokens
-        ctx.usage.cache_read_tokens += self.cache_read_tokens
-        ctx.usage.cache_write_tokens += self.cache_write_tokens
-        if self.billed_usd is not None:
-            ctx.usage.requests += 1
-            ctx.usage.incr(RequestUsage(cost=self.billed_usd, provider_reported_requests=1))
-        if self.raises:
-            raise RuntimeError("the summary call failed after it was billed")
-        return request_context
+
+def _summarised(messages: list[ModelMessage]) -> CompactionResult:
+    """A result a summary could have produced, for a strategy whose model is stubbed."""
+    part = CompactionPart(content="summary")
+    return CompactionResult(
+        messages=[ModelRequest(parts=[part]), *messages], part=part, handler="summarizing"
+    )
+
+
+def _summary_model(
+    text: str = "SUMMARY", *, name: str = "gpt-4o", model: type[FunctionModel] = FunctionModel
+) -> FunctionModel:
+    """A model that writes the summary it is asked for, billed as a real one would be."""
+
+    def answer(_messages: list[ModelMessage], _info: AgentInfo) -> ModelResponse:
+        return ModelResponse(
+            parts=[TextPart(text)],
+            usage=RequestUsage(input_tokens=100, output_tokens=7),
+            model_name=name,
+        )
+
+    return model(answer, model_name=name)
+
+
+def _long_history(turns: int = 10) -> list[ModelMessage]:
+    """`turns` exchanges. A run merges consecutive requests into one, so each is
+    answered - otherwise a whole history is a single message nothing can shorten."""
+    return [
+        message
+        for index in range(turns)
+        for message in (
+            _user(f"turn {index}: " + "words " * 30),
+            ModelResponse(parts=[TextPart("ok")]),
+        )
+    ]
+
+
+async def _compact(
+    capability: MeteredCompaction[Any], history: list[ModelMessage], model: Model
+) -> CompactionResult | None:
+    """Compact `history` the way core does once the trigger asked."""
+    return await capability.compact_history(
+        _run_context(history, model=model), _compaction(history, model=model)
+    )
 
 
 class TestConfiguration:
@@ -132,6 +182,7 @@ class TestConfiguration:
     def test_compaction_is_deferred_until_the_window_is_nearly_full(self):
         """It is the point at which a run starts losing detail, so it waits."""
         assert CompactionConfig().max_fraction == 0.9
+        assert build_trigger(CompactionConfig()).fraction == 0.9
 
     @pytest.mark.parametrize(
         ("strategy", "expected"),
@@ -154,65 +205,69 @@ class TestConfiguration:
         assert isinstance(tiered.tiers[0], ClearToolResults)
         assert isinstance(tiered.tiers[1], NotifyingSummarizingCompaction)
 
-    def test_the_window_override_reaches_every_tier(self):
-        """A tier left on the registry's number is a tier with a different trigger."""
-        tiered = build_strategy(
-            CompactionConfig(
-                strategy="tiered", context_window=32_000, fallback_context_window=8_000
-            )
+    def test_the_window_override_reaches_the_trigger_and_the_tiered_target(self):
+        """The trigger asks and `tiered` escalates until it is under its target, so
+        a window left on the registry's number in either is a different line."""
+        config = CompactionConfig(
+            strategy="tiered", context_window=32_000, fallback_context_window=8_000
         )
+        tiered = build_strategy(config)
+        trigger = build_trigger(config)
+
         assert isinstance(tiered, TieredCompaction)
-        assert tiered.context_window == 32_000
-        assert [tier.context_window for tier in tiered.tiers] == [32_000, 32_000]
-        assert [tier.fallback_context_window for tier in tiered.tiers] == [8_000, 8_000]
+        assert (tiered.context_window, tiered.fallback_context_window) == (32_000, 8_000)
+        assert (trigger.context_window, trigger.fallback_context_window) == (32_000, 8_000)
 
     def test_the_profiles_recorded_window_is_used_when_nobody_overrode_it(self):
         """The provider's own number beats resolving one from the pricing snapshot.
 
         The snapshot records 1,000,000 for `anthropic:claude-sonnet-4-5` against
         a real 200,000, and answers nothing for the composite id a spec with
-        fallbacks builds (#773).
+        fallbacks builds.
         """
-        tiered = build_strategy(CompactionConfig(strategy="tiered"), recorded_window=128_000)
+        config = CompactionConfig(strategy="tiered")
+        tiered = build_strategy(config, recorded_window=128_000)
 
         assert isinstance(tiered, TieredCompaction)
         assert tiered.context_window == 128_000
-        assert [tier.context_window for tier in tiered.tiers] == [128_000, 128_000]
+        assert build_trigger(config, recorded_window=128_000).context_window == 128_000
 
     def test_an_author_who_names_a_window_beats_the_recorded_one(self):
         """A provider publishes the maximum a model *can* be made to accept, and a
         beta- or tier-gated deployment gets less."""
-        summary = build_strategy(
-            CompactionConfig(strategy="summarize", context_window=32_000), recorded_window=1_000_000
+        trigger = build_trigger(
+            CompactionConfig(strategy="summarize", context_window=32_000),
+            recorded_window=1_000_000,
         )
 
-        assert isinstance(summary, SummarizingCompaction)
-        assert summary.context_window == 32_000
+        assert trigger.context_window == 32_000
 
     def test_a_profile_with_no_recorded_window_leaves_resolution_alone(self):
-        """`None` has to reach the strategy as `None`, not as a number: that is
+        """`None` has to reach the trigger as `None`, not as a number: that is
         what puts it back on resolving the window itself."""
-        summary = build_strategy(CompactionConfig(strategy="summarize"), recorded_window=None)
+        trigger = build_trigger(CompactionConfig(strategy="summarize"), recorded_window=None)
 
-        assert isinstance(summary, SummarizingCompaction)
-        assert summary.context_window is None
+        assert trigger.context_window is None
 
-    def test_the_knobs_reach_the_single_strategies(self):
+    def test_the_knobs_reach_the_strategies_and_the_trigger(self):
         clearing = build_strategy(
             CompactionConfig(strategy="clear_tool_results", keep_tool_pairs=7, max_fraction=0.5)
         )
         assert isinstance(clearing, ClearToolResults)
-        assert (clearing.keep_pairs, clearing.max_fraction) == (7, 0.5)
+        assert clearing.keep_pairs == 7
+        assert build_trigger(CompactionConfig(max_fraction=0.5)).fraction == 0.5
 
         window = build_strategy(CompactionConfig(strategy="sliding_window", keep_messages=9))
         assert isinstance(window, SlidingWindowCompaction)
         assert window.keep_messages == 9
 
-        summary = build_strategy(
-            CompactionConfig(strategy="summarize", keep_messages=4, fallback_context_window=64_000)
+        config = CompactionConfig(
+            strategy="summarize", keep_messages=4, fallback_context_window=64_000
         )
+        summary = build_strategy(config)
         assert isinstance(summary, SummarizingCompaction)
-        assert (summary.keep_messages, summary.fallback_context_window) == (4, 64_000)
+        assert summary.keep_messages == 4
+        assert build_trigger(config).fallback_context_window == 64_000
 
     @pytest.mark.parametrize(
         "blob",
@@ -227,7 +282,7 @@ class TestConfiguration:
         ],
     )
     def test_a_configuration_that_cannot_work_is_refused_at_publish(self, blob):
-        """Every one of these produces a strategy that refuses itself at build time.
+        """Every one of these produces a strategy or a trigger that cannot work.
 
         Refused here rather than there: the schema is what the Builder renders a
         form from, so a bound that only exists inside the harness is a bound
@@ -235,6 +290,118 @@ class TestConfiguration:
         """
         with pytest.raises(ValidationError):
             CompactionConfig.model_validate(blob)
+
+
+class _CatalogModel(TestModel):
+    """A model the pricing snapshot knows: 128,000 tokens for `openai:gpt-4o`."""
+
+    @property
+    def model_id(self) -> str:
+        return "openai:gpt-4o"
+
+
+class TestTheTriggerFiresWhereItAlwaysDid:
+    """Every shape of stored configuration asks at the token count it did before.
+
+    Harness 0.81 moved the trigger out of the strategies. These are the limits
+    harness 0.80 computed for the same configurations - `int(window *
+    max_fraction)`, the window being the author's, else the profile's recorded
+    one, else the model's own or the pricing snapshot's, else the fallback - so an
+    agent nobody touched compacts neither earlier nor later after the upgrade.
+    """
+
+    @pytest.mark.parametrize(
+        ("config", "recorded", "model", "limit"),
+        [
+            pytest.param({"context_window": 32_000}, None, TestModel(), 28_800, id="author"),
+            pytest.param(
+                {"context_window": 32_000}, 1_000_000, TestModel(), 28_800, id="author-over-profile"
+            ),
+            pytest.param({"max_fraction": 0.5}, 128_000, TestModel(), 64_000, id="profile"),
+            pytest.param(
+                {},
+                None,
+                TestModel(profile=ModelProfile(context_window=100_000)),
+                90_000,
+                id="model-own-window",
+            ),
+            pytest.param({}, None, _CatalogModel(), 115_200, id="pricing-snapshot"),
+            pytest.param({}, None, TestModel(), 180_000, id="default-fallback"),
+            pytest.param(
+                {"max_fraction": 0.75, "fallback_context_window": 64_000},
+                None,
+                TestModel(),
+                48_000,
+                id="configured-fallback",
+            ),
+            pytest.param(
+                {"max_fraction": 0.05, "context_window": 1_000}, None, TestModel(), 50, id="small"
+            ),
+        ],
+    )
+    async def test_it_asks_past_the_same_count(self, config, recorded, model, limit):
+        for strategy in ("summarize", "tiered", "clear_tool_results", "sliding_window"):
+            trigger = build_trigger(
+                CompactionConfig.model_validate({**config, "strategy": strategy}),
+                recorded_window=recorded,
+            )
+
+            assert trigger.limit(model) == limit
+            assert not await self._asks_at(trigger, model, limit)
+            assert await self._asks_at(trigger, model, limit + 1)
+
+    @staticmethod
+    async def _asks_at(trigger: Any, model: Model, tokens: int) -> bool:
+        """Whether a history the estimator measures at `tokens` is compacted.
+
+        The history ends on a response carrying the provider's own count, which
+        is what the estimator anchors on, so the size can be set to the token.
+        """
+
+        def history(anchor: int) -> list[ModelMessage]:
+            return [
+                _user("hello"),
+                ModelResponse(parts=[TextPart("")], usage=RequestUsage(input_tokens=anchor)),
+            ]
+
+        def size(anchor: int) -> int:
+            return estimate_context_tokens(
+                history(anchor), model_request_parameters=ModelRequestParameters()
+            )
+
+        offset = size(10_000) - 10_000
+        messages = history(tokens - offset)
+        assert size(tokens - offset) == tokens
+        ctx = _run_context(messages)
+        await trigger.prepare_model_request(ctx, _request_context(list(messages), model=model))
+        return _asked(ctx)
+
+    async def test_a_request_the_provider_refuses_as_too_long_is_compacted_and_sent_again(self):
+        """Core compacts and retries a request the provider rejected for its size,
+        whatever the trigger said - so a window the profile overstated does not
+        fail the turn."""
+        sent: list[int] = []
+
+        def answer(messages: list[ModelMessage], _info: AgentInfo) -> ModelResponse:
+            sent.append(len(messages))
+            if len(sent) == 1:
+                raise ModelContextWindowExceededError("test", "too long")
+            return ModelResponse(parts=[TextPart("ok")])
+
+        [capability] = build(
+            [
+                CapabilityBinding(
+                    capability_id="compaction",
+                    config={"strategy": "sliding_window", "keep_messages": 2},
+                )
+            ]
+        )
+        result = await Agent(FunctionModel(answer), capabilities=[capability]).run(
+            "go", message_history=_long_history()
+        )
+
+        assert result.output == "ok"
+        assert sent[1] < sent[0]
 
 
 class TestRegistration:
@@ -250,6 +417,7 @@ class TestRegistration:
         built = build([CapabilityBinding(capability_id="compaction")])
         assert isinstance(built[0], MeteredCompaction)
         assert built[0].id == "compaction"
+        assert built[0].trigger is not None
 
     def test_an_agent_that_does_not_bind_it_gets_nothing(self):
         """Binding is the decision to compact; there is no other way to switch it on."""
@@ -263,82 +431,134 @@ class TestRegistration:
             resources={MODEL_CONTEXT_WINDOW_RESOURCE: 128_000},
         )
 
-        assert built[0].wrapped.context_window == 128_000
+        assert built[0].trigger.context_window == 128_000
 
     def test_a_resource_that_is_not_a_number_is_ignored_rather_than_passed_on(self):
         """`resources` is an untyped bag several subsystems write into, and a
-        strategy handed a string for a token count fails inside a run."""
+        trigger handed a string for a token count fails inside a run."""
         built = build(
             [CapabilityBinding(capability_id="compaction")],
             resources={MODEL_CONTEXT_WINDOW_RESOURCE: "128k"},
         )
 
-        assert built[0].wrapped.context_window is None
+        assert built[0].trigger.context_window is None
 
 
 class TestMetering:
-    async def test_a_summary_is_booked_against_the_run_that_paid_for_it(self):
-        """`SummarizingCompaction` runs its own agent, which no BudgetGuard wraps.
+    """The summary runs on an `Agent` the harness builds, which no `BudgetGuard`
+    wraps, and core adds its cost to the run as a response no hook sees."""
 
-        Without this the tokens land in `ctx.usage` and nowhere else: the run
-        under-reports its cost and no cap can stop a compaction loop.
-        """
+    async def test_a_summary_is_booked_once_against_the_run_that_paid_for_it(self):
+        """Once, not zero times and not twice: the turn's own request is booked by
+        the guard and the summary by the summariser, and core's record of the
+        summary is not booked a second time."""
         ledger = SpendLedger()
-        capability = MeteredCompaction(
-            wrapped=_Spender(input_tokens=1_200, output_tokens=300, cache_read_tokens=200)
+        guard = BudgetGuard(ledger=ledger, limits=[])
+        gauge = ContextGauge()
+        [capability] = build(
+            [CapabilityBinding(capability_id="compaction", config=_triggers_immediately())],
+            resources={CONTEXT_GAUGE_RESOURCE: gauge},
         )
+        summaries: list[str] = []
+
+        def answer(messages: list[ModelMessage], _info: AgentInfo) -> ModelResponse:
+            prompt = str(messages[-1].parts[-1].content)
+            summary = prompt.startswith(DEFAULT_SUMMARY_PROMPT[:40])
+            if summary:
+                summaries.append(prompt)
+            return ModelResponse(
+                parts=[TextPart("SUMMARY" if summary else "ok")],
+                usage=RequestUsage(input_tokens=100, output_tokens=7),
+                model_name="gpt-4o",
+            )
+
+        agent = Agent(FunctionModel(answer, model_name="gpt-4o"), capabilities=[guard, capability])
+        with metered_by(ledger):
+            await agent.run("go", message_history=_long_history())
+
+        assert len(summaries) == 1
+        assert gauge.summarized is True
+        assert len(ledger.entries) == 2
+        assert (ledger.input_tokens, ledger.output_tokens) == (200, 14)
+
+    async def test_a_failed_summary_is_still_booked_and_the_request_goes_out(self):
+        """A summary the model answered with nothing is retried, then declined, and
+        every response it was billed for is booked. The request is sent as it was:
+        a failed summary costs the turn nothing but the summary."""
+        ledger = SpendLedger()
+        capability = MeteredCompaction(wrapped=build_strategy(CompactionConfig(keep_messages=2)))
 
         with metered_by(ledger):
-            await capability.before_model_request(_run_context(), _request_context([]))
+            result = await _compact(capability, _long_history(), _summary_model(""))
 
-        assert len(ledger.entries) == 1
-        assert (ledger.input_tokens, ledger.output_tokens) == (1_200, 300)
+        assert result is None
+        assert len(ledger.entries) == 2
+        assert ledger.output_tokens == 14
 
     @pytest.mark.security
     async def test_a_summary_that_reaches_a_cap_refuses_the_request_after_it(self):
-        """`BudgetGuard.wrap_model_request` encloses this hook since pydantic-ai 2.54,
-        so its check ran before the summary was bought. Without a second one, the
-        request the summary was made for would go out past the cap and be billed."""
+        """Core compacts inside `BudgetGuard.wrap_model_request`, so the guard's
+        check ran before the summary was bought. Without a second one, the request
+        the summary was made for would go out past the cap and be billed."""
         ledger = SpendLedger()
-        exhausted = BudgetGuard(
-            ledger=ledger, limits=[SpendLimit(scope=BudgetScope.AGENT, limit_usd=Decimal(0))]
+        guard = BudgetGuard(
+            ledger=ledger,
+            limits=[SpendLimit(scope=BudgetScope.AGENT, limit_usd=Decimal("0.000001"))],
         )
-        capability = MeteredCompaction(wrapped=_Spender(input_tokens=1_200, output_tokens=300))
+        capability = MeteredCompaction(wrapped=build_strategy(CompactionConfig(keep_messages=2)))
 
-        with metered_by(ledger), guarded_by(exhausted), pytest.raises(BudgetExceeded):
-            await capability.before_model_request(_run_context(), _request_context([]))
+        with metered_by(ledger), guarded_by(guard), pytest.raises(BudgetExceeded):
+            await _compact(capability, _long_history(), _summary_model())
 
-        assert ledger.input_tokens == 1_200
+        assert ledger.output_tokens == 7
 
     @pytest.mark.security
     async def test_a_strategy_that_paid_nothing_does_not_ask_the_budget_again(self):
         """A cap is the next request's to refuse, through `BudgetGuard`: a strategy
         that spent nothing has changed nothing the guard already checked."""
-        exhausted = BudgetGuard(limits=[SpendLimit(scope=BudgetScope.AGENT, limit_usd=Decimal(0))])
-        capability = MeteredCompaction(wrapped=_Spender())
-
-        with guarded_by(exhausted):
-            await capability.before_model_request(_run_context(), _request_context([]))
-
-    async def test_a_strategy_that_calls_no_model_books_nothing(self):
-        """The zero-LLM strategies are wrapped too, and must stay free."""
         ledger = SpendLedger()
-        capability = MeteredCompaction(wrapped=_Spender())
+        exhausted = BudgetGuard(
+            ledger=ledger, limits=[SpendLimit(scope=BudgetScope.AGENT, limit_usd=Decimal(0))]
+        )
+        capability = MeteredCompaction(
+            wrapped=build_strategy(CompactionConfig(strategy="sliding_window", keep_messages=2))
+        )
 
-        with metered_by(ledger):
-            await capability.before_model_request(_run_context(), _request_context([]))
+        with metered_by(ledger), guarded_by(exhausted):
+            result = await _compact(capability, _long_history(), TestModel())
 
+        assert result is not None
         assert ledger.entries == []
 
-    async def test_tokens_spent_before_a_failure_are_still_booked(self):
-        """A strategy that raised after its summary call still spent the tokens."""
+    async def test_the_wrapped_strategy_still_compacts(self):
+        """Metering is a wrapper, not a replacement - the compaction has to happen."""
+        capability = MeteredCompaction(
+            wrapped=build_strategy(CompactionConfig(strategy="sliding_window", keep_messages=2))
+        )
+        history = _long_history(20)
+
+        result = await _compact(capability, history, TestModel())
+
+        assert result is not None
+        assert len(result.messages) < len(history)
+
+    async def test_a_providers_own_bill_is_what_is_booked(self):
+        """A model outside the catalog bills through its provider, and that bill is
+        stamped on the response's usage. What core hands back for a summary is a
+        bare token count, so it is booked from the summary's own responses."""
         ledger = SpendLedger()
-        capability = MeteredCompaction(wrapped=_Spender(input_tokens=500, raises=True))
+        model = _summary_model(name="stav/unlisted-model")
+        capability = MeteredCompaction(wrapped=build_strategy(CompactionConfig(keep_messages=2)))
 
-        with metered_by(ledger), pytest.raises(RuntimeError):
-            await capability.before_model_request(_run_context(), _request_context([]))
+        with (
+            metered_by(ledger),
+            patch.object(type(model), "request", _billed_by_the_provider(model.request)),
+        ):
+            await _compact(capability, _long_history(), model)
 
-        assert ledger.input_tokens == 500
+        assert ledger.total_usd == Decimal("0.5")
+        assert ledger.entries[0].provider_reported
+        assert not ledger.has_unpriced_models
 
     async def test_a_model_the_registry_cannot_price_is_booked_as_partial(self):
         """Not dropped, and not attributed to a guess.
@@ -348,15 +568,41 @@ class TestMetering:
         marks its cost partial rather than reporting a total that is quietly short.
         """
         ledger = SpendLedger()
-        capability = MeteredCompaction(wrapped=_Spender(input_tokens=100, output_tokens=10))
+        capability = MeteredCompaction(wrapped=build_strategy(CompactionConfig(keep_messages=2)))
 
         with metered_by(ledger):
-            await capability.before_model_request(
-                _run_context(), _request_context([], model=_UnpricedModel())
+            await _compact(
+                capability, _long_history(), _summary_model(name="fallback:test:one,test:two")
             )
 
         assert ledger.has_unpriced_models
         assert ledger.input_tokens == 100
+
+    async def test_an_attempt_the_summary_moved_past_is_booked_too(self):
+        """A fallback model that failed after the provider billed it, or a response
+        a hook rejected, rides on the response that finally answered."""
+        ledger = SpendLedger()
+        failed = ModelRequestAttempt(
+            model_name="gpt-4o",
+            outcome="error",
+            timestamp=datetime.now(UTC),
+            duration=timedelta(seconds=1),
+            usage=RequestUsage(input_tokens=30),
+        )
+        unbilled = replace(failed, usage=None)
+        response = ModelResponse(
+            parts=[TextPart("SUMMARY")],
+            usage=RequestUsage(input_tokens=100, output_tokens=7),
+            model_name="gpt-4o",
+            failed_attempts=[failed, unbilled],
+        )
+
+        with metered_by(ledger):
+            await _SummaryMeter().after_model_request(
+                _run_context(), request_context=_request_context([]), response=response
+            )
+
+        assert [entry.input_tokens for entry in ledger.entries] == [30, 100]
 
     async def test_a_model_that_names_itself_with_nothing_is_booked_as_unknown(self):
         """A blank name prices against nothing and reads in a log as an absent field.
@@ -365,31 +611,30 @@ class TestMetering:
         implementation answers `''` for a response that carried none.
         """
         ledger = SpendLedger()
-        capability = MeteredCompaction(wrapped=_Spender(input_tokens=100))
+        capability = MeteredCompaction(wrapped=build_strategy(CompactionConfig(keep_messages=2)))
 
         with metered_by(ledger):
-            await capability.before_model_request(
-                _run_context(), _request_context([], model=_NamelessModel())
+            await _compact(
+                capability, _long_history(), _summary_model(name="", model=_NamelessModel)
             )
 
         assert [entry.model_name for entry in ledger.entries] == ["unknown"]
 
-    async def test_the_wrapped_strategy_still_edits_the_request(self):
-        """Metering is a wrapper, not a replacement - the compaction has to happen."""
-        capability = MeteredCompaction(
-            wrapped=build_strategy(_triggers_immediately("sliding_window"))
-        )
-        messages = [_user(f"turn {index}: " + "words " * 20) for index in range(20)]
 
-        request_context = await capability.before_model_request(
-            _run_context(messages=messages), _request_context(list(messages))
-        )
+def _billed_by_the_provider(request: Any) -> Any:
+    """A model's `request`, with the provider's own USD bill stamped on its usage."""
 
-        assert len(request_context.messages) < len(messages)
+    async def stamped(self: Any, *args: Any, **kwargs: Any) -> ModelResponse:
+        response = await request(*args, **kwargs)
+        setattr(response.usage, "provider_reported_cost_usd", Decimal("0.5"))  # noqa: B010
+        setattr(response.usage, "provider_reported_requests", 1)  # noqa: B010
+        return response
+
+    return stamped
 
 
 class TestSwitchingToASmallerModel:
-    async def test_the_same_history_compacts_on_the_smaller_window(self):
+    async def test_the_same_history_is_compacted_on_the_smaller_window(self):
         """The reason the trigger is a fraction resolved per request.
 
         The chat lets somebody switch model between turns, so a history that sat
@@ -401,23 +646,17 @@ class TestSwitchingToASmallerModel:
         """
         history = [_user("w " * 2_000) for _ in range(250)]
 
-        def on(window: int) -> MeteredCompaction[None]:
-            return MeteredCompaction(
-                wrapped=build_strategy(
-                    CompactionConfig(strategy="sliding_window", keep_messages=10),
-                    recorded_window=window,
-                )
+        async def asked_on(window: int) -> bool:
+            capability = MeteredCompaction(
+                trigger=build_trigger(CompactionConfig(), recorded_window=window),
+                wrapped=build_strategy(CompactionConfig(strategy="sliding_window")),
             )
+            ctx = _run_context(history)
+            await capability.prepare_model_request(ctx, _request_context(list(history)))
+            return _asked(ctx)
 
-        roomy = await on(1_000_000).before_model_request(
-            _run_context(messages=history), _request_context(list(history))
-        )
-        cramped = await on(128_000).before_model_request(
-            _run_context(messages=history), _request_context(list(history))
-        )
-
-        assert len(roomy.messages) == len(history)
-        assert len(cramped.messages) < len(history)
+        assert not await asked_on(1_000_000)
+        assert await asked_on(128_000)
 
     async def test_an_agent_that_binds_nothing_is_only_told_how_bad_it_is(self):
         """The gauge reports; it never edits. An agent with no compaction bound
@@ -440,71 +679,62 @@ class TestAWindowWithNoRoomForASummary:
 
     Once it is past the trigger on its own, every request is over the line, every
     request buys a summary, and not one of them can bring the next below it. The
-    platform skips compaction rather than paying for that loop, and says why:
-    doing nothing silently is what a working setting also looks like.
+    platform does not ask for that loop, and says why: doing nothing silently is
+    what a working setting also looks like.
     """
 
     @staticmethod
-    def _wrapper(window: int, overhead: int | None) -> tuple[MeteredCompaction, list[Any]]:
-        """A wrapped summariser, and a history well past any trigger here."""
-        history = [_user("x" * 2_000) for _ in range(12)]
-        wrapped = build_strategy(
-            CompactionConfig(
-                strategy="summarize",
-                max_fraction=0.5,
-                keep_messages=2,
-                context_window=window,
-            )
+    def _wrapper(
+        window: int | None, overhead: int | None, *, strategy: str = "summarize"
+    ) -> tuple[MeteredCompaction[Any], list[ModelMessage]]:
+        """A wrapped strategy, and a history well past any trigger here."""
+        history: list[ModelMessage] = [_user("x" * 2_000) for _ in range(12)]
+        config = CompactionConfig(
+            strategy=strategy, max_fraction=0.5, keep_messages=2, context_window=window
         )
-        capability = MeteredCompaction(wrapped=wrapped, gauge=ContextGauge(overhead=overhead))
+        capability = MeteredCompaction(
+            trigger=build_trigger(config),
+            wrapped=build_strategy(config),
+            gauge=ContextGauge(overhead=overhead),
+        )
         return capability, history
+
+    @staticmethod
+    async def _asks(
+        capability: MeteredCompaction[Any], history: list[ModelMessage], sink: object = None
+    ) -> bool:
+        ctx = _run_context(history, deps=SimpleNamespace(on_compaction=sink))
+        await capability.prepare_model_request(ctx, _request_context(list(history)))
+        return _asked(ctx)
 
     async def test_an_overhead_under_the_trigger_compacts_as_configured(self):
         # 3,865 against a trigger of 5,000: there is room for a summary to land in.
         capability, history = self._wrapper(10_000, 3_865)
 
-        compacted = await capability.before_model_request(
-            _run_context(messages=history), _request_context(list(history))
-        )
+        assert await self._asks(capability, history)
 
-        assert len(compacted.messages) < len(history)
-
-    async def test_an_overhead_past_the_trigger_compacts_nothing(self):
+    async def test_an_overhead_past_the_trigger_asks_for_nothing(self):
         # 3,865 against a trigger of 2,500: no summary can get under it, so buying
         # one on this request and on every request after it is pure spend.
         capability, history = self._wrapper(5_000, 3_865)
 
-        compacted = await capability.before_model_request(
-            _run_context(messages=history), _request_context(list(history))
-        )
-
-        assert len(compacted.messages) == len(history)
+        assert not await self._asks(capability, history)
 
     async def test_a_reading_from_an_earlier_turn_is_enough_to_refuse(self):
         """The reading comes off a *response*, so a one-request turn - which is
         most chat turns - never measures one of its own before it has to decide.
-        Left per-run, this refusal never fired at all and the agent bought a
-        summary every turn in silence (#49); the conversation carries it now, and
-        `build_agent` seeds the gauge with it."""
+        The conversation carries it, and `build_agent` seeds the gauge with it."""
         capability, history = self._wrapper(5_000, None)
         capability.gauge = ContextGauge(overhead=3_865)
 
-        compacted = await capability.before_model_request(
-            _run_context(messages=history), _request_context(list(history))
-        )
-
-        assert len(compacted.messages) == len(history)
+        assert not await self._asks(capability, history)
 
     async def test_without_a_reading_nothing_is_skipped(self):
         """Nothing is measured until a response has been seen, and skipping on a
         guess is a run that never compacts for a reason nobody can see."""
         capability, history = self._wrapper(5_000, None)
 
-        compacted = await capability.before_model_request(
-            _run_context(messages=history), _request_context(list(history))
-        )
-
-        assert len(compacted.messages) < len(history)
+        assert await self._asks(capability, history)
 
     async def test_it_says_so_rather_than_going_quiet(self):
         seen: list[CompactionEvent] = []
@@ -514,7 +744,7 @@ class TestAWindowWithNoRoomForASummary:
 
         capability, history = self._wrapper(5_000, 3_865)
 
-        await capability.before_model_request(_ctx_with(sink), _request_context(list(history)))
+        await self._asks(capability, history, sink)
 
         assert [event.kind for event in seen] == ["compaction_impossible"]
         # The window, not the trigger: it is what the author set and can raise.
@@ -531,7 +761,7 @@ class TestAWindowWithNoRoomForASummary:
         capability, history = self._wrapper(5_000, 3_865)
 
         for _ in range(3):
-            await capability.before_model_request(_ctx_with(sink), _request_context(list(history)))
+            await self._asks(capability, history, sink)
 
         assert len(seen) == 1
 
@@ -543,55 +773,35 @@ class TestAWindowWithNoRoomForASummary:
 
         capability, history = self._wrapper(10_000, 3_865)
 
-        await capability.before_model_request(_ctx_with(sink), _request_context(list(history)))
+        await self._asks(capability, history, sink)
 
-        assert [event.kind for event in seen if event.kind == "compaction_impossible"] == []
+        assert seen == []
 
-    async def test_a_tiered_strategy_is_judged_on_the_target_it_stops_at(self):
-        """`TieredCompaction` carries `target_fraction` where a strategy carries
-        `max_fraction`, and reading the wrong one answers that nothing ever
-        triggers."""
-        wrapped = build_strategy(
-            CompactionConfig(strategy="tiered", max_fraction=0.5, context_window=5_000)
-        )
-        capability = MeteredCompaction(wrapped=wrapped, gauge=ContextGauge(overhead=3_865))
-        seen: list[CompactionEvent] = []
+    async def test_a_tiered_strategy_is_judged_on_the_same_line(self):
+        """`tiered` buys a summary in its last tier, so the loop is the same one."""
+        capability, history = self._wrapper(5_000, 3_865, strategy="tiered")
 
-        async def sink(event: CompactionEvent) -> None:
-            seen.append(event)
-
-        await capability.before_model_request(_ctx_with(sink), _request_context([]))
-
-        assert [event.kind for event in seen] == ["compaction_impossible"]
+        assert not await self._asks(capability, history)
 
     async def test_a_strategy_that_buys_nothing_is_left_to_run(self):
         """Dropping messages calls no model, so there is no loop to prevent - and
         a smaller request is still better than an unbounded one, however far past
         the trigger the overhead is."""
-        capability, history = self._wrapper(5_000, 3_865)
-        capability.wrapped = build_strategy(
-            CompactionConfig(strategy="sliding_window", max_fraction=0.5, keep_messages=2)
-        )
-        capability.wrapped.context_window = 5_000
+        capability, history = self._wrapper(5_000, 3_865, strategy="sliding_window")
 
-        compacted = await capability.before_model_request(
-            _run_context(messages=history), _request_context(list(history))
-        )
-
-        assert len(compacted.messages) < len(history)
+        assert await self._asks(capability, history)
 
     async def test_a_window_that_could_not_be_resolved_skips_nothing(self):
         """No window is no line to be past, and a run that silently stops
         compacting is the failure this whole area kept producing."""
-        wrapped = build_strategy(CompactionConfig(strategy="summarize", keep_messages=2))
-        wrapped.context_window = None
-        capability = MeteredCompaction(wrapped=wrapped, gauge=ContextGauge(overhead=3_865))
         seen: list[CompactionEvent] = []
 
         async def sink(event: CompactionEvent) -> None:
             seen.append(event)
 
-        await capability.before_model_request(_ctx_with(sink), _request_context([]))
+        capability, history = self._wrapper(None, 3_865)
+
+        await self._asks(capability, history, sink)
 
         assert seen == []
 
@@ -619,6 +829,7 @@ class TestTheSummaryPrompt:
         changed, and the difference between the prompt they edit and the prompt
         that runs would be invisible."""
         assert CompactionConfig().summary_prompt == DEFAULT_SUMMARY_PROMPT
+        assert SummarizingCompaction().summary_prompt == DEFAULT_SUMMARY_PROMPT
 
     def test_an_edited_prompt_reaches_the_strategy(self):
         built = build_strategy(CompactionConfig(summary_prompt="Keep the numbers: {messages}"))
@@ -646,9 +857,7 @@ class TestSayingItIsWorking:
 
     @staticmethod
     def _ctx(sink: object) -> RunContext[Any]:
-        return RunContext(
-            deps=SimpleNamespace(on_compaction=sink), model=TestModel(), usage=RunUsage()
-        )
+        return _run_context(deps=SimpleNamespace(on_compaction=sink))
 
     async def test_it_says_it_started_and_what_it_came_to(self):
         seen: list[CompactionEvent] = []
@@ -656,11 +865,15 @@ class TestSayingItIsWorking:
         async def sink(event: CompactionEvent) -> None:
             seen.append(event)
 
-        strategy = build_strategy(_triggers_immediately("summarize", keep_messages=2))
-        history = [_user(f"turn {index}: " + "words " * 20) for index in range(20)]
+        strategy = build_strategy(CompactionConfig(keep_messages=2))
+        history = _long_history(10)
 
-        with patch.object(SummarizingCompaction, "compact", AsyncMock(return_value=history[:3])):
-            await strategy.compact(history, self._ctx(sink))
+        with patch.object(
+            SummarizingCompaction,
+            "compact_history",
+            AsyncMock(return_value=_summarised(history[-2:])),
+        ):
+            await strategy.compact_history(self._ctx(sink), _compaction(history))
 
         assert [event.kind for event in seen] == ["compaction_started", "compaction_finished"]
         assert seen[0].messages_before == 20
@@ -673,29 +886,53 @@ class TestSayingItIsWorking:
         async def sink(event: CompactionEvent) -> None:
             seen.append(event)
 
-        strategy = build_strategy(_triggers_immediately("summarize"))
+        strategy = build_strategy(CompactionConfig())
 
         with (
-            patch.object(SummarizingCompaction, "compact", AsyncMock(side_effect=RuntimeError)),
+            patch.object(
+                SummarizingCompaction, "compact_history", AsyncMock(side_effect=RuntimeError)
+            ),
             pytest.raises(RuntimeError),
         ):
-            await strategy.compact([_user("x")], self._ctx(sink))
+            await strategy.compact_history(self._ctx(sink), _compaction([_user("x")]))
 
         assert [event.kind for event in seen] == ["compaction_started", "compaction_finished"]
         # Not a number: the history is whatever it was, and one here would report
         # a compaction that did not happen.
         assert seen[1].messages_after is None
 
+    async def test_a_summary_that_was_declined_closes_the_frame_with_nothing(self):
+        """A summary that failed or was no smaller is declined rather than raised,
+        and the request goes out as it was."""
+        seen: list[CompactionEvent] = []
+
+        async def sink(event: CompactionEvent) -> None:
+            seen.append(event)
+
+        gauge = ContextGauge()
+        strategy = build_strategy(CompactionConfig(), gauge=gauge)
+
+        with patch.object(SummarizingCompaction, "compact_history", AsyncMock(return_value=None)):
+            await strategy.compact_history(self._ctx(sink), _compaction([_user("x")]))
+
+        assert [event.kind for event in seen] == ["compaction_started", "compaction_finished"]
+        assert seen[1].messages_after is None
+        assert gauge.summarized is False
+
     async def test_a_summary_that_ran_is_marked_so_the_surface_can_keep_it(self):
         """Read off the built agent once the run is over. Without it the summary
         dies at the turn boundary and the next turn buys another over a history
-        one turn longer (#49)."""
+        one turn longer."""
         gauge = ContextGauge()
-        strategy = build_strategy(_triggers_immediately("summarize", keep_messages=2), gauge=gauge)
+        strategy = build_strategy(CompactionConfig(keep_messages=2), gauge=gauge)
         history = [_user("x") for _ in range(5)]
 
-        with patch.object(SummarizingCompaction, "compact", AsyncMock(return_value=history[:2])):
-            await strategy.compact(history, self._ctx(None))
+        with patch.object(
+            SummarizingCompaction,
+            "compact_history",
+            AsyncMock(return_value=_summarised(history[-2:])),
+        ):
+            await strategy.compact_history(self._ctx(None), _compaction(history))
 
         assert gauge.summarized is True
 
@@ -703,13 +940,15 @@ class TestSayingItIsWorking:
         """Nothing was reduced, so there is nothing to keep - and keeping the
         pre-summary history would freeze the thread at its longest."""
         gauge = ContextGauge()
-        strategy = build_strategy(_triggers_immediately("summarize"), gauge=gauge)
+        strategy = build_strategy(CompactionConfig(), gauge=gauge)
 
         with (
-            patch.object(SummarizingCompaction, "compact", AsyncMock(side_effect=RuntimeError)),
+            patch.object(
+                SummarizingCompaction, "compact_history", AsyncMock(side_effect=RuntimeError)
+            ),
             pytest.raises(RuntimeError),
         ):
-            await strategy.compact([_user("x")], self._ctx(None))
+            await strategy.compact_history(self._ctx(None), _compaction([_user("x")]))
 
         assert gauge.summarized is False
 
@@ -718,30 +957,30 @@ class TestSayingItIsWorking:
         permanent a loss the next turn would otherwise reconsider."""
         gauge = ContextGauge()
         strategy = build_strategy(
-            _triggers_immediately("sliding_window", keep_messages=2), gauge=gauge
+            CompactionConfig(strategy="sliding_window", keep_messages=2), gauge=gauge
         )
+        history = _long_history(5)
 
-        history = [_user("x") for _ in range(5)]
+        compacted = await strategy.compact_history(self._ctx(None), _compaction(history))
 
-        compacted = await strategy.compact(history, self._ctx(None))
-
-        assert len(compacted) < len(history), (
-            "the strategy has to have run for this to mean anything"
-        )
+        assert compacted is not None, "the strategy has to have run for this to mean anything"
         assert gauge.summarized is False
 
     async def test_a_surface_that_cannot_narrate_gets_a_silent_summary(self):
         """A progress report, not a permission: the summary still happens."""
-        strategy = build_strategy(_triggers_immediately("summarize", keep_messages=2))
+        strategy = build_strategy(CompactionConfig(keep_messages=2))
         history = [_user("x") for _ in range(5)]
 
         with patch.object(
-            SummarizingCompaction, "compact", AsyncMock(return_value=history[:2])
+            SummarizingCompaction,
+            "compact_history",
+            AsyncMock(return_value=_summarised(history[-2:])),
         ) as summarised:
-            compacted = await strategy.compact(history, self._ctx(None))
+            compacted = await strategy.compact_history(self._ctx(None), _compaction(history))
 
         assert summarised.await_count == 1
-        assert len(compacted) == 2
+        assert compacted is not None
+        assert len(compacted.messages) == 3
 
     def test_the_strategies_that_return_at_once_say_nothing(self):
         """A frame for them would be a spinner that appears and vanishes within a
@@ -751,8 +990,8 @@ class TestSayingItIsWorking:
             assert not isinstance(built, NotifyingSummarizingCompaction)
 
     def test_the_summarising_tier_of_tiered_is_narrated_too(self):
-        """`TieredCompaction` drives its tiers through the same `compact`, so the
-        hook covers the escalating strategy without a second implementation."""
+        """`TieredCompaction` drives its tiers through the same `compact_history`,
+        so the hook covers the escalating strategy without a second implementation."""
         tiered = build_strategy(CompactionConfig(strategy="tiered"))
 
         assert isinstance(tiered, TieredCompaction)
@@ -764,7 +1003,7 @@ class TestTheGauge:
 
     Attached to every agent rather than to one that compacts, because the warning
     matters most to the agent that will *not*: that is the one that reaches the
-    ceiling and is refused by the provider (#774).
+    ceiling and is refused by the provider.
     """
 
     async def test_it_reports_what_the_provider_says_the_request_carried(self):
@@ -858,27 +1097,25 @@ class TestToolPairingSurvives:
                     parts=[ToolReturnPart(tool_name="ls", content="ok", tool_call_id=f"c{index}")]
                 )
             )
-        history.append(ModelResponse(parts=[TextPart(content="done")]))
+        history.append(_user("and now?"))
 
         capability = MeteredCompaction(
-            wrapped=build_strategy(_triggers_immediately("sliding_window", keep_messages=3))
+            wrapped=build_strategy(CompactionConfig(strategy="sliding_window", keep_messages=3))
         )
-        request_context = await capability.before_model_request(
-            _run_context(messages=history), _request_context(list(history))
-        )
+        result = await _compact(capability, history, TestModel())
 
-        assert len(request_context.messages) < len(history)
-        assert _orphaned_returns(request_context.messages) == set()
+        assert result is not None
+        assert len(result.messages) < len(history)
+        assert _orphaned_returns(result.messages) == set()
 
 
 class TestTheSummaryInheritsTheRun:
     """The summariser writes through an `Agent` no `BudgetGuard` wraps, so it
-    inherits the run's content mode and model settings and is refused at a cap
-    (agenticos#1808 through #1810)."""
+    inherits the run's content mode and model settings and is refused at a cap."""
 
     @staticmethod
-    def _summariser(config: CompactionConfig) -> NotifyingSummarizingCompaction[Any]:
-        strategy = build_strategy(config)
+    def _summariser() -> NotifyingSummarizingCompaction[Any]:
+        strategy = build_strategy(CompactionConfig())
         assert isinstance(strategy, NotifyingSummarizingCompaction)
         return strategy
 
@@ -889,80 +1126,77 @@ class TestTheSummaryInheritsTheRun:
         )
 
     async def test_content_off_pins_a_content_free_summary_model(self):
-        strategy = self._summariser(_triggers_immediately("summarize"))
+        strategy = self._summariser()
         ctx: RunContext[None] = RunContext(
             deps=None, model=TestModel(), usage=RunUsage(), trace_include_content=False
         )
-        with patch.object(SummarizingCompaction, "compact", AsyncMock(return_value=[])):
-            await strategy.compact([_user("x")], ctx)
+        with patch.object(SummarizingCompaction, "compact_history", AsyncMock(return_value=None)):
+            await strategy.compact_history(ctx, _compaction([_user("x")]))
             first = strategy.model
             # A second pass leaves the wrapped model in place rather than re-wrapping.
-            await strategy.compact([_user("x")], ctx)
+            await strategy.compact_history(ctx, _compaction([_user("x")]))
         assert strategy.model is first
         assert isinstance(strategy.model, InstrumentedModel)
         assert strategy.model.instrumentation_settings.include_content is False
 
     async def test_the_summary_inherits_the_runs_model_settings(self):
-        strategy = self._summariser(_triggers_immediately("summarize"))
+        strategy = self._summariser()
         ctx: RunContext[None] = RunContext(
             deps=None, model=TestModel(), usage=RunUsage(), model_settings={"temperature": 0.2}
         )
-        with patch.object(SummarizingCompaction, "compact", AsyncMock(return_value=[])):
-            await strategy.compact([_user("x")], ctx)
+        with patch.object(SummarizingCompaction, "compact_history", AsyncMock(return_value=None)):
+            await strategy.compact_history(ctx, _compaction([_user("x")]))
         assert strategy.model_settings == {"temperature": 0.2}
 
     async def test_a_realtime_run_leaves_the_summary_model_unset(self):
         """The `isinstance(ctx.model, Model)` guard: a non-request-response model is
         left for the harness to reject, and `self.model` stays `None`."""
-        strategy = self._summariser(_triggers_immediately("summarize"))
+        strategy = self._summariser()
         ctx: RunContext[None] = RunContext(deps=None, model=object(), usage=RunUsage())
-        with patch.object(SummarizingCompaction, "compact", AsyncMock(return_value=[])):
-            await strategy.compact([_user("x")], ctx)
+        with patch.object(SummarizingCompaction, "compact_history", AsyncMock(return_value=None)):
+            await strategy.compact_history(ctx, _compaction([_user("x")]))
         assert strategy.model is None
 
-    async def test_at_a_cap_the_summary_is_skipped_and_history_unchanged(self):
-        strategy = self._summariser(_triggers_immediately("summarize"))
-        history = [_user("x") for _ in range(5)]
+    async def test_at_a_cap_the_summary_is_declined_and_the_request_goes_out_as_it_was(self):
+        strategy = self._summariser()
         ctx: RunContext[None] = RunContext(deps=None, model=TestModel(), usage=RunUsage())
         with (
-            patch.object(SummarizingCompaction, "compact", AsyncMock(return_value=[])) as summary,
+            patch.object(
+                SummarizingCompaction, "compact_history", AsyncMock(return_value=None)
+            ) as summary,
             guarded_by(self._exhausted()),
         ):
-            result = await strategy.compact(history, ctx)
-        assert result == history
+            result = await strategy.compact_history(ctx, _compaction(_long_history(5)))
+        assert result is None
         assert summary.await_count == 0
 
     async def test_a_zero_llm_strategy_still_runs_at_a_cap(self):
         """Clearing and sliding call no model, so a cap does not reach them - only
         the summary is skipped."""
-        strategy = build_strategy(_triggers_immediately("sliding_window", keep_messages=2))
-        history = [_user("x") for _ in range(5)]
+        strategy = build_strategy(CompactionConfig(strategy="sliding_window", keep_messages=2))
+        history = _long_history(5)
         ctx: RunContext[None] = RunContext(deps=None, model=TestModel(), usage=RunUsage())
         with guarded_by(self._exhausted()):
-            compacted = await strategy.compact(history, ctx)
-        assert len(compacted) < len(history)
+            compacted = await strategy.compact_history(ctx, _compaction(history))
+        assert compacted is not None
+        assert len(compacted.messages) < len(history)
 
 
-def _ctx_with(sink: object) -> RunContext[Any]:
-    """A run whose surface can be told things - the chat, in practice."""
-    return RunContext(deps=SimpleNamespace(on_compaction=sink), model=TestModel(), usage=RunUsage())
-
-
-def _triggers_immediately(strategy: str, *, keep_messages: int = 1) -> CompactionConfig:
+def _triggers_immediately(strategy: str = "summarize", *, keep_messages: int = 2) -> dict[str, Any]:
     """A configuration whose trigger a handful of short messages can reach.
 
-    `TestModel` is not in the pricing registry, so a fraction is taken of
-    `fallback_context_window`, and the default 200K puts the trigger far beyond
-    anything a test would build. Pinning the window is what the harness
+    `TestModel` and `FunctionModel` are not in the pricing registry, so a fraction
+    is taken of `fallback_context_window`, and the default 200K puts the trigger
+    far beyond anything a test would build. Pinning the window is what the harness
     documents for exactly this - the alternative is a test that passes because
     compaction never ran.
     """
-    return CompactionConfig(
-        strategy=strategy,
-        keep_messages=keep_messages,
-        max_fraction=0.05,
-        context_window=1_000,
-    )
+    return {
+        "strategy": strategy,
+        "keep_messages": keep_messages,
+        "max_fraction": 0.05,
+        "context_window": 1_000,
+    }
 
 
 def _user(text: str) -> ModelRequest:
@@ -988,29 +1222,13 @@ def _orphaned_returns(messages: list[ModelMessage]) -> set[str]:
     return returned - called
 
 
-class _UnpricedModel(TestModel):
-    """A model whose name resolves against no price, as a `FallbackModel`'s does."""
-
-    @property
-    def model_name(self) -> str:
-        return "fallback:test:one,test:two"
-
-
-class _NamelessModel(TestModel):
-    """A model that answers `''`, which core's own response wrapper can do."""
+class _NamelessModel(FunctionModel):
+    """A model that answers `''` for its name and its responses' names, which at
+    least one core implementation can do."""
 
     @property
     def model_name(self) -> str:
         return ""
 
-
-async def test_compaction_books_the_provider_bill_for_a_model_outside_the_catalog() -> None:
-    ledger = SpendLedger()
-    model = TestModel(model_name="stav/unlisted-model")
-    ctx = RunContext(deps=None, model=model, usage=RunUsage())
-    capability = MeteredCompaction(wrapped=_Spender(input_tokens=43, billed_usd=Decimal("0.5")))
-    with metered_by(ledger):
-        await capability.before_model_request(ctx, _request_context([], model=model))
-    assert ledger.total_usd == Decimal("0.5")
-    assert ledger.entries[0].provider_reported
-    assert not ledger.has_unpriced_models
+    async def request(self, *args: Any, **kwargs: Any) -> ModelResponse:
+        return replace(await super().request(*args, **kwargs), model_name="")
