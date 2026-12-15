@@ -320,13 +320,17 @@ class AnswerSink(Protocol):
     """Where a channel run's text and steps go: an edited placeholder or a native stream."""
 
     @property
-    def text(self) -> str: ...
+    def text(self) -> str:
+        """The answer as it stands, after every add and rewind."""
 
-    async def add(self, delta: str) -> None: ...
+    async def add(self, delta: str) -> None:
+        """Append streamed text to the answer."""
 
-    async def rewind(self, length: int) -> None: ...
+    async def rewind(self, length: int) -> None:
+        """Cut the answer back to its first `length` characters."""
 
-    async def step(self, step: AnswerStep) -> None: ...
+    async def step(self, step: AnswerStep) -> None:
+        """Show a step the run took beside the answer."""
 
 
 _BROWSE_TOOL = "browse_web"
