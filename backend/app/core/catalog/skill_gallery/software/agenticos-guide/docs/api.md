@@ -857,6 +857,11 @@ Both stream tokens as they arrive (an agent with an output guardrail streams a s
 at a time, see [Guardrails](https://vstorm-co.github.io/agenticos/reference/capabilities/#guardrails)) and both produce
 an ordinary run, with the same books as everything else.
 
+When a later attempt replaces the response being streamed, both send
+`response_replaced`: discard what the request streamed since
+`model_request_start`. The frames are listed under
+[the socket's frames](https://vstorm-co.github.io/agenticos/channels/#the-raw-websocket).
+
 A third, **`/api/v1/ws/events`**, only listens. It is how an open console
 [keeps up with changes made elsewhere](https://vstorm-co.github.io/agenticos/console/#changes-made-elsewhere):
 authenticated the same way, with the organization in `?organization_id=`, it
