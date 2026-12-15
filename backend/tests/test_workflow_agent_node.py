@@ -324,8 +324,80 @@ async def test_an_object_that_breaks_the_steps_schema_fails_before_the_next_step
     result, _scope = await _call(config={"structured_output_schema": schema})
 
     assert isinstance(result, Failed) and result.error.code == "STRUCTURED_OUTPUT_MISMATCH"
-    # Where and which rule, never the value: the value is the agent's answer.
-    assert result.error.details == {"path": "score", "rule": "type"}
+    # Never the value: the value is the agent's answer.
+    assert result.error.message == "The answer does not match the schema"
+    assert "high" not in str(result.error.details)
+
+
+def test_a_step_published_with_a_lookahead_pattern_still_checks_the_rest():
+    """A stored step's schema the validator cannot take runs with that pattern relaxed."""
+    schema = {
+        "type": "object",
+        "properties": {"code": {"type": "string", "pattern": "^(?=A)[A-Z]+$"}},
+        "required": ["code"],
+    }
+
+    assert agent_node._structured({"code": "lowercase"}, schema) == {"code": "lowercase"}
+    missing = agent_node._structured({}, schema)
+    assert isinstance(missing, Failed) and missing.error.code == "STRUCTURED_OUTPUT_MISMATCH"
+
+
+async def test_publishing_refuses_a_step_schema_the_validator_cannot_take(monkeypatch):
+    registry = _registry(
+        monkeypatch, get_pinned_spec=AsyncMock(return_value=(MagicMock(), MagicMock()))
+    )
+    ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="owner")
+    config = AgentRunConfig.model_validate(
+        {
+            "agent": _AGENT,
+            "structured_output_schema": {
+                "type": "object",
+                "properties": {"code": {"type": "string", "pattern": "(a)\\1"}},
+            },
+        }
+    )
+
+    problems = await agent_node.check_resources(MagicMock(), ctx, config)
+
+    assert [field for field, _ in problems] == ["structured_output_schema"]
+    assert "/properties/code" in problems[0][1]
+    registry.get_pinned_spec.assert_awaited_once()
+
+
+async def test_a_refused_step_schema_is_reported_beside_an_unreachable_agent(monkeypatch):
+    _registry(monkeypatch, get_pinned_spec=AsyncMock(side_effect=NotFoundError(message="Gone")))
+    ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="owner")
+    config = AgentRunConfig.model_validate(
+        {
+            "agent": _AGENT,
+            "structured_output_schema": {
+                "type": "object",
+                "properties": {"x": {"$ref": "https://example.test/x.json"}},
+            },
+        }
+    )
+
+    problems = await agent_node.check_resources(MagicMock(), ctx, config)
+
+    assert [field for field, _ in problems] == ["structured_output_schema", "agent"]
+
+
+async def test_publishing_refuses_an_inline_agents_step_schema_beside_its_spec(monkeypatch):
+    service = MagicMock(problems=AsyncMock(return_value=[]))
+    monkeypatch.setattr(agent_node, "WorkflowAgentService", lambda _db: service)
+    config = AgentRunConfig.model_validate(
+        {
+            "inline": _SPEC,
+            "structured_output_schema": {
+                "type": "object",
+                "properties": {"x": {"$schema": "http://json-schema.org/draft-07/schema#"}},
+            },
+        }
+    )
+
+    problems = await agent_node.check_resources(MagicMock(), _dispatch().auth, config)
+
+    assert [field for field, _ in problems] == ["structured_output_schema"]
 
 
 _SPEC = {"name": "Lead scorer", "instructions": "Score the lead from 0 to 10."}

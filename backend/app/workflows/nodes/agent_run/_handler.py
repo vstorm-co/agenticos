@@ -51,14 +51,22 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from jsonschema import exceptions as jsonschema_errors
-from jsonschema import validators
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    TypeAdapter,
+    ValidationError,
+    field_validator,
+    model_validator,
+)
+from pydantic_ai import StructuredDict
 from pydantic_ai.messages import BinaryContent
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.capabilities.guardrails import GuardrailBlocked
 from app.agents.failures import run_failure_summary
+from app.agents.output_schema import output_schema_problems, runnable_output_schema
 from app.agents.spec import AgentSpec, checked_output_schema
 from app.core.exceptions import AppException, BadRequestError
 from app.core.permissions import AuthContext
@@ -207,11 +215,19 @@ async def check_resources(
     not publish."""
     if not isinstance(config, AgentRunConfig):
         return []
+    schema_problems = (
+        [
+            ("structured_output_schema", problem)
+            for problem in output_schema_problems(config.structured_output_schema)
+        ]
+        if config.structured_output_schema is not None
+        else []
+    )
     if config.inline is not None:
         problems = await WorkflowAgentService(db).problems(ctx, config.inline)
-        return [("inline", problem) for problem in problems]
+        return schema_problems + [("inline", problem) for problem in problems]
     if config.agent is None:  # pragma: no cover - `_one_agent` holds one of the two
-        return []
+        return schema_problems
     registry = AgentRegistryService(db)
     try:
         if config.agent.version_id is None:  # `follow_live`: `_one_version` holds one of the two
@@ -219,8 +235,8 @@ async def check_resources(
         else:
             await registry.get_pinned_spec(ctx, config.agent.agent_id, config.agent.version_id)
     except AppException as exc:
-        return [("agent", exc.message)]
-    return []
+        return [*schema_problems, ("agent", exc.message)]
+    return schema_problems
 
 
 def _prompt(node_input: AgentRunInput) -> str:
@@ -241,20 +257,19 @@ def _prompt(node_input: AgentRunInput) -> str:
 
 
 def _structured(answer: dict[str, Any] | None, schema: dict[str, Any]) -> dict[str, Any] | Failed:
-    """The agent's object if it satisfies `schema`, or why it does not."""
+    """The agent's object if it satisfies `schema`, or why it does not.
+
+    Checked by the validator the run's own answer went through, on the same
+    relaxed copy for a step published before its schema was refused.
+    """
     if answer is None:
         return _mismatch("The agent answered in text, not with an object")
-    error = jsonschema_errors.best_match(
-        validators.validator_for(schema)(schema).iter_errors(answer)
-    )
-    if error is not None:
-        # The path and the rule broken, not the message: it quotes the offending
-        # value, and the value is the agent's answer.
-        return _mismatch(
-            "The answer does not match the schema",
-            path="/".join(str(part) for part in error.absolute_path),
-            rule=str(error.validator),
-        )
+    runnable, _ = runnable_output_schema(schema)
+    try:
+        TypeAdapter(StructuredDict(runnable, validate=True)).validate_python(answer)
+    except ValidationError:
+        # Not the error: it quotes the offending values, and they are the agent's answer.
+        return _mismatch("The answer does not match the schema")
     return answer
 
 
