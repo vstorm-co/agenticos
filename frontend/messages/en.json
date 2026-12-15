@@ -1457,6 +1457,7 @@
       "default": "Default",
       "defaultForNewChats": "Default agent for new chats",
       "label": "Agent",
+      "loadFailed": "Could not load agents",
       "loading": "Loading…",
       "makeDefaultForNewChats": "Set as default for new chats",
       "none": "Choose agent",

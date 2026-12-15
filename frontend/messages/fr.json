@@ -1447,6 +1447,7 @@
       "default": "Par défaut",
       "defaultForNewChats": "Agent par défaut des nouveaux chats",
       "label": "Agent",
+      "loadFailed": "Impossible de charger les agents",
       "loading": "Chargement…",
       "makeDefaultForNewChats": "Définir par défaut pour les nouveaux chats",
       "none": "Choisir un agent",

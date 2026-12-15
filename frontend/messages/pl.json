@@ -379,6 +379,7 @@
       "default": "Domyślny",
       "defaultForNewChats": "Domyślny agent dla nowych czatów",
       "label": "Agent",
+      "loadFailed": "Nie udało się wczytać agentów",
       "loading": "Wczytywanie…",
       "makeDefaultForNewChats": "Ustaw jako domyślny dla nowych czatów",
       "none": "Wybierz agenta",

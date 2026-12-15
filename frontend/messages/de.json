@@ -1453,6 +1453,7 @@
       "default": "Standard",
       "defaultForNewChats": "Standard-Agent für neue Chats",
       "label": "Agent",
+      "loadFailed": "Agenten konnten nicht geladen werden",
       "loading": "Wird geladen …",
       "makeDefaultForNewChats": "Als Standard für neue Chats setzen",
       "none": "Agent wählen",

@@ -24,7 +24,7 @@ export const HIGHLIGHT_UP_TO = 200_000;
  * get through rehype-highlight, so a file reads in the colours its code had in
  * the answer that wrote it - and the CSS for them is already there.
  */
-function highlighter(): Promise<Highlighter> {
+export function highlighter(): Promise<Highlighter> {
   loading ??= import("lowlight").then(({ common, createLowlight }) => createLowlight(common));
   return loading;
 }

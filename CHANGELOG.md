@@ -19,6 +19,19 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Chat continues Markdown lists with Shift+Enter, adjusts indentation with Tab
+  and Shift+Tab, and highlights fenced code as you type. A draft stays editable
+  until you choose a recipient. Cmd+Z or Ctrl+Z restores cleared text in an
+  empty composer. (#4114, #4115)
+
+### Fixed
+
+- The chat agent picker keeps your selection when a refresh fails and lets
+  you retry loading the list. Answered questions show readable labels, wrap
+  long answers and keep keyboard focus inside the card. (#4116)
+
 ### Security
 
 - FastMCP moves from 4.2.6 to 4.2.10, which fixes GHSA-53cj-f5h2-r9x2,

@@ -11347,6 +11347,7 @@
       "default": "Varsayılan",
       "defaultForNewChats": "Yeni chat'ler için varsayılan Agent",
       "label": "Agent",
+      "loadFailed": "Ajanlar yüklenemedi",
       "loading": "Yükleniyor…",
       "makeDefaultForNewChats": "Yeni chat'ler için varsayılan yap",
       "none": "Agent seçin",

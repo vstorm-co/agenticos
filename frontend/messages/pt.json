@@ -1457,6 +1457,7 @@
       "default": "Padrão",
       "defaultForNewChats": "Agente padrão para novas conversas",
       "label": "Agente",
+      "loadFailed": "Não foi possível carregar os agentes",
       "loading": "Carregando…",
       "makeDefaultForNewChats": "Definir como padrão para novas conversas",
       "none": "Escolha um agente",

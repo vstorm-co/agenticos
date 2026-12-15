@@ -1430,6 +1430,7 @@
       "default": "Mặc định",
       "defaultForNewChats": "Agent mặc định cho các chat mới",
       "label": "Agent",
+      "loadFailed": "Không thể tải tác nhân",
       "loading": "Đang tải…",
       "makeDefaultForNewChats": "Đặt làm mặc định cho các chat mới",
       "none": "Chọn agent",
