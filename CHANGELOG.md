@@ -19,6 +19,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+## [1.124.0] - 2026-12-15
+
 ### Added
 
 - Activity groups RAG requests and metered conversation summaries under
@@ -25098,7 +25100,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.123.2...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.124.0...HEAD
+[1.124.0]: https://github.com/vstorm-co/agenticos/compare/v1.123.2...v1.124.0
 [1.123.2]: https://github.com/vstorm-co/agenticos/compare/v1.123.1...v1.123.2
 [1.123.1]: https://github.com/vstorm-co/agenticos/compare/v1.123.0...v1.123.1
 [1.123.0]: https://github.com/vstorm-co/agenticos/compare/v1.122.0...v1.123.0
