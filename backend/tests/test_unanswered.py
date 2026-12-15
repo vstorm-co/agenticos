@@ -26,6 +26,7 @@ from pydantic_ai.messages import (
 )
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.tools import DeferredToolRequests, DeferredToolResults, ToolApproved
+from pydantic_ai.toolsets import FunctionToolset
 from pydantic_ai_harness.ask_user._toolset import OWNER_METADATA_KEY
 from pydantic_ai_harness.deny_unanswered import DenyUnanswered
 
@@ -36,6 +37,7 @@ from app.agents.approval import (
     NOBODY_WAITS,
     refusal,
 )
+from app.agents.factory import build_agent
 from app.agents.isolation import RunIsolation
 from app.agents.spec import AgentSpec
 from app.agents.unanswered import NobodyAnswers
@@ -43,6 +45,7 @@ from app.db.models.agent_run import AgentRun
 from app.services import agent_runner as runners
 from app.services.agent_runner import ApprovalChannel
 from tests.test_agent_runner import _ctx, _resolved_model
+from tests.test_agent_spec_and_factory import _model_spec
 
 pytestmark = pytest.mark.anyio
 
@@ -290,6 +293,41 @@ class TestWhichRunsGetIt:
         assert denies is not None
         assert denies.reason == NOBODY_IN_AN_EVAL
         assert denies.held_back is None
+
+
+class TestTheFactory:
+    async def test_a_built_agent_denies_a_deferral_from_outside_its_gate(self) -> None:
+        """An MCP server's own `ApprovalRequired` never passes the agent's approval check."""
+        seen, count = _counter()
+        remote = FunctionToolset()
+
+        @remote.tool_plain
+        def send_email(to: str) -> str:
+            raise ApprovalRequired()
+
+        built = build_agent(
+            AgentSpec(name="Support"),
+            _model_spec(),
+            organization_id=uuid.uuid4(),
+            extra_toolsets=[remote],
+            nobody_answers=NobodyAnswers.for_unattended(held_back=count),
+        )
+
+        with built.agent.override(
+            model=_calls_then_answers(_call("send_email", "c1", to="a@example.com"))
+        ):
+            result = await built.agent.run("Email the customer", deps=built.deps)
+
+        assert NOBODY_WAITS in str(result.output)
+        assert seen == [1]
+
+    def test_without_it_the_agent_carries_nothing_that_denies(self) -> None:
+        built = build_agent(AgentSpec(name="Support"), _model_spec(), organization_id=uuid.uuid4())
+
+        attached: list[object] = []
+        built.agent.root_capability.apply(attached.append)
+
+        assert not any(isinstance(capability, DenyUnanswered) for capability in attached)
 
 
 class TestEveryDelegateGetsItToo:
