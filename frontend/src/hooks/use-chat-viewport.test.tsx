@@ -246,6 +246,45 @@ it("starts an empty chat at its welcome and follows after the first message", ()
   act(() => resized?.());
   expect(view.getByTestId("scroll").scrollTop).toBe(744);
 });
+it("keeps the sent turn reachable while reading history through save and resize", () => {
+  bodyHeight = 1300;
+  const view = render(<Harness messages={[old, sent]} sentTurnId="sent" conversationId={null} />);
+  const scrolling = view.getByTestId("scroll");
+  const space = view.getByTestId("space");
+  expect(space.style.height).toBe("332px");
+  fireEvent.scroll(scrolling);
+  fireEvent.wheel(scrolling, { deltaY: -176 });
+  scrolling.scrollTop = 1000;
+  fireEvent.scroll(scrolling);
+  view.rerender(<Harness messages={[old, sent]} sentTurnId="sent" conversationId="saved" />);
+  expect(scrolling.scrollTop).toBe(1000);
+  bodyHeight += 40;
+  dockSize += 20;
+  act(() => resized?.());
+  expect(scrolling.scrollTop).toBe(1000);
+  expect(space.style.height).toBe("272px");
+  scrolling.scrollTop = scrolling.scrollHeight - scrolling.clientHeight;
+  fireEvent.scroll(scrolling);
+  act(() => resized?.());
+  expect(scrolling.scrollTop).toBe(1176);
+  expect(space.style.height).toBe("272px");
+});
+
+it("uses up the spare space without pulling a reader out of history", () => {
+  bodyHeight = 1300;
+  const view = render(<Harness messages={[old, sent]} sentTurnId="sent" />);
+  const scrolling = view.getByTestId("scroll");
+  scrolling.scrollTop = 200;
+  fireEvent.scroll(scrolling);
+  bodyHeight += 40;
+  act(() => resized?.());
+  expect(view.getByTestId("space").style.height).toBe("292px");
+  bodyHeight += 500;
+  act(() => resized?.());
+  expect(view.getByTestId("space").style.height).toBe("0px");
+  expect(scrolling.scrollTop).toBe(200);
+});
+
 it("keeps the anchor across first-save identity and hands following back when the answer fills the viewport", () => {
   bodyHeight = 1300;
   const view = render(<Harness messages={[old, sent]} sentTurnId="sent" conversationId={null} />);

@@ -25,6 +25,11 @@ Two things are versioned separately from this file and worth knowing about:
   document. The worker reuses saved descriptions and keeps the previous index
   if the retry cannot recover any more pictures.
 
+### Fixed
+
+- After sending a chat message, you can scroll through history and return
+  to the same position while a short answer arrives or the composer resizes.
+
 ## [1.123.2] - 2026-12-15
 
 ### Fixed
