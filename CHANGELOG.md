@@ -69,6 +69,18 @@ Two things are versioned separately from this file and worth knowing about:
   including imports into knowledge bases, sharing and deletion. Select it again
   after upgrading. The browser remembers it across chats for your account and
   organization. Each approval still appears in the audit history.
+- A model profile's fallbacks are sent their own settings, such as temperature,
+  token limit and caching, under the agent's `model_settings`. Before, every
+  fallback received the primary profile's settings. A Bedrock Nova profile in a
+  chain no longer narrows caching for the other profiles in it.
+- Fallbacks no longer retry a refusal or an answer cut off at `max_tokens` on
+  another provider. A profile that would silently ignore a setting the request
+  depends on, such as `stop_sequences`, is skipped before anything is sent.
+- The budget is checked before each fallback profile is tried, so an exhausted
+  budget stops the chain. A response the provider rejected after counting its
+  tokens is charged to the budget. A response a fallback served is priced at
+  that fallback provider's rates, and the run's manifest records each attempt
+  under its own model.
 - Tables shows your private task board first, even when it is empty. The other
   tables still appear in order of their latest change. Search and filters apply
   to every table, including your board.

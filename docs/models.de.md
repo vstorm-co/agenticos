@@ -1,5 +1,5 @@
 ---
-source_sha: "5572fb742ac8"
+source_sha: "dc12c7132932"
 ---
 
 # Modelle und Provider { #models-and-providers }
@@ -260,20 +260,49 @@ den Schlüssel zu ändern, bearbeiten Sie stattdessen das Profil.
 
 Der Runner verwendet nur die ersten drei Fallbacks; nur diese werden bei der Veröffentlichung geprüft.
 
-Ein Profile kann Fallback-Profiles auflisten, die der Reihe nach versucht werden.
-Der Ausfall eines Providers sollte die Agents einer Organisation nicht lahmlegen,
-wenn sie einen zweiten Key oder einen zweiten Provider konfiguriert hat.
+Ein Profile kann Fallback-Profile auflisten, die der Reihe nach versucht werden.
+Der Ausfall eines Providers soll die Agents einer Organisation nicht lahmlegen,
+wenn sie einen zweiten Key oder einen zweiten Provider eingerichtet hat.
 
-!!! warning "Ein Fallback ist im Run-Datensatz unsichtbar"
+Eine Anfrage wechselt zum nächsten Profile, wenn der Provider sie ablehnt - ein
+5xx, ein Rate-Limit, ein Timeout, eine abgebrochene Verbindung - oder wenn das
+Modell eine Einstellung, auf die sich die Anfrage verlässt, stillschweigend
+ignorieren würde, etwa `stop_sequences` oder `parallel_tool_calls: false`; ein
+solches Profile wird übersprungen, bevor etwas gesendet wird. Zwei Antworten
+bleiben stehen und gehen nie an einen anderen Provider:
 
-    Die Run-Zeile wird vor der ersten Anfrage geschrieben und trägt Label, Provider
-    und Secret-Id des **primären** Profiles. Hat ein Fallback den Zug bedient, nennt
-    der Run trotzdem das primäre.
+- **Eine Ablehnung** (`finish_reason` `content_filter`). Beurteilt wurde der
+  Inhalt, nicht der Provider; dieselbe Unterhaltung an Provider um Provider zu
+  schicken, bis einer zustimmt, ist nicht das, wofür eine Ablehnung da ist.
+- **Eine bei `max_tokens` abgeschnittene Antwort**. Ihre Tokens sind schon
+  bezahlt, und das nächste Profile würde sie für eine ebenso lange Antwort noch
+  einmal bezahlen.
 
-    "Was haben wir bei OpenAI ausgegeben" und "welcher Key kostet am meisten"
-    antworten also mit dem Profile, das zuerst *gefragt* wurde, nicht mit dem, das
-    geantwortet hat. Wissenswert, bevor Sie sich während eines Ausfalls auf diese
-    Zahlen verlassen.
+Jedes Fallback-Profile bekommt seine eigenen Einstellungen - seine Temperatur,
+sein Token-Limit, sein Caching - mit den `model_settings` des Agents darüber, wie
+das primäre. Jeder Run beginnt wieder beim primären; ein Fallback, der eine
+Anfrage bedient hat, wird für die nächste nicht gemerkt. Eine gestreamte Antwort
+wechselt nur vor ihrem ersten Ereignis: Hat Text den Leser schon erreicht, beendet
+ein Fehler den Zug.
+
+Das Budget wird vor jedem Profile geprüft, nicht nur vor dem ersten, sodass ein
+erschöpftes Budget die Kette anhält. Eine Antwort, die der Provider nach dem
+Zählen ihrer Tokens abgelehnt hat, wird ebenfalls dem Budget belastet. Ein
+persönlicher ChatGPT-Plan kann gar nicht in einer Kette stehen, und ein Fallback
+auf einer persönlichen Anmeldung wird nur im eigenen Chat seines Besitzers
+verwendet, nie für geplante oder Hintergrundarbeit.
+
+Das Manifest des Runs hält jeden Versuch fest, das Profile, das fehlschlug, und
+warum, und der Anfrage-Wasserfall und die Kostenaufstellung nennen das Modell, das
+geantwortet hat, bepreist zu den Tarifen seines eigenen Providers.
+
+!!! warning "Die Run-Zeile nennt das primäre"
+
+    Die Run-Zeile wird vor der ersten Anfrage geschrieben und trägt Label,
+    Provider und Secret-Id des **primären** Profiles, und behält sie, wenn ein
+    Fallback den Zug bedient hat. „Welcher Key kostet am meisten“ zählt die
+    Ausgaben eines Fallbacks also gegen den Key des primären. Öffnen Sie das
+    Manifest des Runs, um zu sehen, welches Profile geantwortet hat.
 
 ### Model Settings { #model-settings }
 
@@ -290,9 +319,9 @@ Caching annimmt - Anthropic, die Anthropic-Modelle bei Bedrock, die Anthropic-
 und Gemini-Modelle bei OpenRouter, OpenAI ab GPT-5.6 - und ändert nichts bei
 einem, der selbst cacht, wie Google. Die übrigen Bedrock-Modelle, Nova
 eingeschlossen, lehnen einen Cache-Punkt innerhalb einer Nachricht ab, deshalb
-werden bei ihnen nur Anweisungen und Tools gecacht. Enthält eine Fallback-Kette
-ein solches Modell, gilt die Präfixregel für alle Kandidaten, auch wenn ein Profil
-vollständiges Caching anfordert. Explizites `cache: false` bleibt ausgeschaltet;
+werden bei ihnen nur Anweisungen und Tools gecacht. Das gilt auch, wenn das Profile oder
+ein Fallback-Profile vollständiges Caching anfordert; die anderen Profiles derselben
+Kette behalten ihres. Explizites `cache: false` bleibt ausgeschaltet;
 ein widersprechendes `bedrock_cache_messages` wird deaktiviert.
 
 Ein Profil schaltet es mit
@@ -931,9 +960,7 @@ richtig bleibt, wenn ein Agent auf ein anderes Modell umzieht.
 
     Dieser Snapshot verzeichnet 1.000.000 für `anthropic:claude-sonnet-4-5` gegen
     reale 200.000, ein Auslöser bei 90 % landet also oberhalb der echten Obergrenze,
-    und die Verdichtung greift nie, bevor der Provider die Anfrage ablehnt. Ein
-    Profile mit Fallbacks ist schlimmer: es baut ein `FallbackModel`, dessen
-    zusammengesetzte Id auf gar nichts auflöst.
+    und die Verdichtung greift nie, bevor der Provider die Anfrage ablehnt.
 
 Null bedeutet **nicht erfasst**, nicht null als Zahl: ein Profile, das älter ist
 als die Spalte, ein Provider, der keine Länge veröffentlicht, eine kuratierte
@@ -944,9 +971,9 @@ Wenn Sie es besser wissen als beide, setzen Sie `context_window` am Binding. Ein
 Provider veröffentlicht das Maximum, das sich ein Modell annehmen *lässt*, und
 ein Beta- oder stufenbeschränktes Deployment bekommt weniger.
 
-Eine Kette von Fallbacks trägt die Zahl des **primären**. Ein `FallbackModel` hat
-kein eigenes Fenster, und welches Modell ein Run erreicht, ist erst bekannt,
-wenn eines abgelehnt hat.
+Eine Kette von Fallbacks trägt die Zahl des **primären**. Die Verdichtung richtet
+sich nach dem Modell, mit dem ein Run beginnt, denn welches Modell eine Anfrage
+erreicht, ist erst bekannt, wenn eines abgelehnt hat.
 
 ## Was ein Run kostet { #what-a-run-costs }
 

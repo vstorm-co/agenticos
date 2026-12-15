@@ -99,11 +99,11 @@ from app.agents.isolation import IsolationGuard, RunIsolation, capability_tools,
 from app.agents.loop_guard import LoopGuard, carried_loop
 from app.agents.manifest import (
     RecordedToolSearch,
-    RecordingModel,
     RequestAttempts,
     RunRecorder,
 )
-from app.agents.model_resolver import ModelRequestSpec, prompt_cache_for, provider_session
+from app.agents.model_fallback import build_chain
+from app.agents.model_resolver import ModelRequestSpec, provider_session
 from app.agents.native_model_spec import NativeContext, NativeModelSpec
 from app.agents.observability import instrument_agent, suppress_content
 from app.agents.output_schema import RelaxedKeyword, runnable_output_schema
@@ -698,6 +698,15 @@ def build_agent(
         RequestAttempts(recorder),
     ]
 
+    # A provider that routes by conversation (OpenCode Go) sees one session per
+    # stable agent identity in it, across all runs and display-name changes.
+    # Inline/dynamic specialists use an explicit parent-and-name scope because
+    # their attribution agent_id remains the parent's; it must not be invented.
+    if session_key is not None:
+        model_spec = replace(
+            model_spec, provider_session=provider_session(session_key, *session_scope)
+        )
+
     # Profile settings first, agent overrides second - the agent is the more
     # specific statement of intent. Under both, prompt caching, which a profile
     # can still turn off with `cache: false`.
@@ -707,21 +716,13 @@ def build_agent(
     # directions: it cannot blank out a value the model profile set, and it
     # cannot send `temperature: null` to a reasoning model, which rejects the
     # parameter however it is spelled. See `ModelSettingsSpec`.
-    model_settings = prompt_cache_for(
-        model_spec.provider,
-        model_spec.model,
-        model_spec.fallbacks,
-        settings=ModelSettings(**{**model_spec.params, **spec.model_settings.model_dump()}),
+    #
+    # Each fallback profile is merged the same way, with its own settings.
+    chain = build_chain(model_spec, ModelSettings(**spec.model_settings.model_dump()))
+    capabilities.extend(chain.capabilities())
+    budget.serving_provider = lambda model: (
+        None if (candidate := chain.serving(model)) is None else candidate.provider
     )
-
-    # A provider that routes by conversation (OpenCode Go) sees one session per
-    # stable agent identity in it, across all runs and display-name changes.
-    # Inline/dynamic specialists use an explicit parent-and-name scope because
-    # their attribution agent_id remains the parent's; it must not be invented.
-    if session_key is not None:
-        model_spec = replace(
-            model_spec, provider_session=provider_session(session_key, *session_scope)
-        )
 
     if isinstance(model_spec, NativeModelSpec):
         capabilities.append(NativeContext())
@@ -743,8 +744,8 @@ def build_agent(
         )
 
     agent = PydanticAgent[AgentDeps, AgentOutput](
-        model=RecordingModel(model_spec.build(), recorder),
-        model_settings=model_settings,
+        model=chain.primary.model,
+        model_settings=chain.model_settings,
         # Instructions are resolved on every run, including one continuing a
         # stored model history from an older published version.
         instructions=(spec.instructions or "")

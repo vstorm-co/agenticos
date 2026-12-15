@@ -36,6 +36,7 @@ from app.agents.capabilities.budget import (
     metered_nested_run,
     reserved_limits,
 )
+from app.agents.model_fallback import inherited_settings
 from app.agents.observability import auxiliary_model
 
 
@@ -60,7 +61,13 @@ def run_model_settings(ctx: RunContext[Any]) -> ModelSettings | None:
     :class:`~pydantic_ai.models.Model` - the caller has already excluded a realtime
     run before asking - so the settings are a `ModelSettings` there, narrowed with
     a cast the caller's guard makes safe.
+
+    On a profile with fallbacks they are the agent's own settings, for the
+    `FallbackModel` the call runs on: see `model_fallback.inherited_settings`.
     """
+    in_chain = inherited_settings(ctx)
+    if in_chain is not None:
+        return in_chain
     return cast(ModelSettings | None, ctx.model_settings)
 
 

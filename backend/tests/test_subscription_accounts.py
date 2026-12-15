@@ -14,6 +14,7 @@ from pydantic_ai.providers.openai_compatible import OpenAICompatibleProvider
 from app.agents.model_resolver import (
     PROVIDERS,
     ModelRequestSpec,
+    ProfileFallback,
     ResolvedCredential,
     _build_provider,
     lacks_key,
@@ -403,7 +404,7 @@ def _spec(credential: ResolvedCredential, fallbacks: list[ResolvedCredential]) -
         params={},
         credential=credential,
         secret_id=None,
-        fallbacks=[(fallback, "m") for fallback in fallbacks],
+        fallbacks=[ProfileFallback(fallback, "m") for fallback in fallbacks],
     )
 
 
@@ -419,8 +420,8 @@ async def test_a_run_reaches_the_runners_own_scope(enabled: None) -> None:
     assert resolved.credential.base_url == endpoint
     assert isinstance(resolved.credential.secret, ApiKeySecret)
     assert resolved.credential.secret.api_key.get_secret_value() == TOKEN
-    assert resolved.fallbacks[0][0].base_url == endpoint
-    assert resolved.fallbacks[1][0] is key
+    assert resolved.fallbacks[0].credential.base_url == endpoint
+    assert resolved.fallbacks[1].credential is key
     provider = _build_provider(PROVIDERS["subscription_accounts"], resolved.credential)
     assert isinstance(provider, OpenAICompatibleProvider)
     assert str(provider.client.base_url).rstrip("/") == endpoint

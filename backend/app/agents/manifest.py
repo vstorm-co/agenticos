@@ -328,7 +328,13 @@ class RunRecorder:
         )
 
     def observe_failure(
-        self, exc: BaseException, *, started: datetime, elapsed_ms: int, messages: int
+        self,
+        exc: BaseException,
+        *,
+        started: datetime,
+        elapsed_ms: int,
+        messages: int,
+        model: str | None = None,
     ) -> None:
         """Take down a request that never came back.
 
@@ -341,7 +347,7 @@ class RunRecorder:
                 index=len(self.requests),
                 started_at=started,
                 duration_ms=elapsed_ms,
-                model=None,
+                model=model,
                 message_count=messages,
                 input_tokens=0,
                 output_tokens=0,
@@ -375,6 +381,10 @@ class RequestAttempts(AbstractCapability[Any]):
     ) -> ModelRequestContext:
         self.recorder.attempting(ctx.run_step, request_context.attempt)
         return request_context
+
+    def get_wrapper_model(self, model: Model) -> Model:
+        """Record every attempt, on whichever model a fallback moved it to."""
+        return RecordingModel(model, self.recorder)
 
 
 class RecordingModel(WrapperModel):
@@ -427,7 +437,11 @@ class RecordingModel(WrapperModel):
             )
         except Exception as exc:
             self.recorder.observe_failure(
-                exc, started=started, elapsed_ms=_since(clock), messages=len(messages)
+                exc,
+                started=started,
+                elapsed_ms=_since(clock),
+                messages=len(messages),
+                model=self.model_name,
             )
             raise
         self.recorder.observe_response(
@@ -464,7 +478,11 @@ class RecordingModel(WrapperModel):
                 )
         except Exception as exc:
             self.recorder.observe_failure(
-                exc, started=started, elapsed_ms=_since(clock), messages=len(messages)
+                exc,
+                started=started,
+                elapsed_ms=_since(clock),
+                messages=len(messages),
+                model=self.model_name,
             )
             raise
 
