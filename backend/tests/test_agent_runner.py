@@ -3834,6 +3834,7 @@ class TestWhatAFailedRunIsAllowedToSay:
         summary = run_failure_summary(raised)
 
         assert summary.startswith("The run did not finish (ModelHTTPError, HTTP 404) - ")
+        assert "select an available model before retrying" in summary
         assert "sk-live-9f2c" not in summary
 
     def test_a_task_group_is_unwrapped_to_the_failure_it_is_hiding(self):
@@ -4845,6 +4846,34 @@ class TestParking:
 
 
 class TestResume:
+    @pytest.mark.anyio
+    @pytest.mark.parametrize("same_user", [True, False])
+    async def test_full_consent_rechecks_owner_and_policy(self, same_user: bool) -> None:
+        ctx = _ctx()
+        run = _parked_run(
+            user_id=ctx.user_id if same_user else uuid.uuid4(),
+            surface=RunSurface.WEB.value,
+            paused_state={
+                "messages": [],
+                "tool_call_ids": {},
+                "admitted_as": {"approval_mode": "approve_everything"},
+            },
+        )
+        with (
+            patch(
+                "app.services.agent_runner.agent_run_repo.claim_parked_run",
+                new=AsyncMock(return_value=run),
+            ),
+            patch(
+                "app.services.agent_runner.organization_repo.get_by_id",
+                new=AsyncMock(return_value=MagicMock(chat_may_waive_approvals=False)),
+            ),
+            pytest.raises(
+                AuthorizationError, match="organization" if same_user else "person who approved"
+            ),
+        ):
+            await AgentRunnerService(_db()).resume(ctx, run.id)
+
     @pytest.fixture(autouse=True)
     def _no_assistant(self):
         """None of these runs is the organization's assistant's (#2063)."""

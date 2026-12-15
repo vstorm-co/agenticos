@@ -4484,6 +4484,48 @@ class TestConsolePage:
 
 
 class TestSeveralAgentsInOneChat:
+    async def test_invalid_retry_cannot_become_a_fresh_send(self) -> None:
+        session = _session()
+        with _chat(AsyncMock()) as chat:
+            await session.process_message(_message(retry_of=42))
+        chat.prompt.assert_not_awaited()
+        assert "error" in _frame_types(session)
+
+    @pytest.mark.parametrize("files", ["linked", "missing", "unlinked"])
+    async def test_retry_reads_the_original_file_without_reassigning_the_run(
+        self, files: str
+    ) -> None:
+        session = _session()
+        source, agent, model = uuid4(), uuid4(), uuid4()
+        rows = (
+            []
+            if files == "missing"
+            else [MagicMock(message_id=source if files == "linked" else None)]
+        )
+        run = AsyncMock(return_value=_finished_turn())
+        frame = _message(
+            "review", retry_of=str(source), file_ids=["f1"], model_profile_id=str(model)
+        )
+        frame["agent_id"] = str(agent)
+        with (
+            _chat(run, prompt_message_id=source) as chat,
+            patch(
+                "app.services.agent_session.load_turn_attachments", new=AsyncMock(return_value=rows)
+            ),
+        ):
+            await session.process_message(frame)
+        assert chat.prompt.await_args.kwargs["retry_of"] == str(source)
+        if files != "linked":
+            run.assert_not_awaited()
+            assert "error" in _frame_types(session)
+            return
+        run.assert_awaited_once()
+        kwargs = run.await_args.kwargs
+        assert kwargs["agent_id"] == agent
+        assert kwargs["attachments"] == rows
+        assert kwargs["model_profile_id"] == model
+        assert kwargs["prompt_message_id"] is None
+
     """Agents brought into a chat with `@`, and the turn passed between them."""
 
     async def test_an_agent_named_with_at_answers_instead_of_the_picked_one(

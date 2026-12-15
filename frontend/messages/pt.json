@@ -1488,9 +1488,10 @@
       "summarizeDescription": "Resumir este chat",
       "summarizePrompt": "Por favor, faça um resumo conciso da nossa conversa até agora - principais tópicos, decisões e questões em aberto."
     },
-    "compacting": "Resumindo a conversa até agora, para mantê-la dentro do limite do modelo…",
+    "compactingReason": "A conversa está chegando ao limite de contexto do modelo.",
+    "compacting": "Resumindo mensagens anteriores…",
     "sandboxPreparing": "Preparando o sandbox. A primeira execução após uma atualização o constrói, o que pode levar alguns minutos…",
-    "compactingCount": "{count, plural, =1 {Resumindo 1 mensagem anterior…} other {Resumindo # mensagens anteriores…}}",
+    "compactingCount": "Mensagens no contexto · {count, number}",
     "compactionImpossible": "O gerenciamento de contexto está desligado: instruções e ferramentas usam {overhead, number} da janela de {window, number} tokens. Aumente a janela ou a fração na Toolbox.",
     "personalServices": {
       "intro": "Este agente trabalha nestes serviços pelas suas próprias contas. Conecte-as e depois pergunte novamente.",
@@ -1532,12 +1533,12 @@
       "moreActions": "Mais ações",
       "mode": {
         "follow_agent": "Seguir o agente",
-        "approve_all": "Aprovar tudo",
+        "approve_everything": "Aprovar tudo",
         "ask_all": "Perguntar sobre tudo"
       },
       "modeHint": {
         "follow_agent": "Use as regras de aprovação do agente.",
-        "approve_all": "Pule as aprovações opcionais neste chat. As aprovações obrigatórias continuam valendo.",
+        "approve_everything": "Aprove todas as ações que você pode autorizar, inclusive excluir e compartilhar. O modo continua ativo em outros chats até você alterá-lo.",
         "ask_all": "Pergunte antes de cada chamada de ferramenta."
       },
       "modelTitle": "Modelo: {model}",
@@ -1651,7 +1652,7 @@
       "activeApprovalMode": "Modo de permissão: {mode}",
       "compactMode": {
         "follow_agent": "Regras do agente",
-        "approve_all": "Aprovar tudo",
+        "approve_everything": "Aprovar tudo",
         "ask_all": "Perguntar sempre"
       },
       "afterFirstMessage": "Disponível após a primeira mensagem.",
@@ -8902,6 +8903,7 @@
       "moreUploads": "{count, plural, one {# arquivo a mais na fila de envio} other {# arquivos a mais na fila de envio}}",
       "indexDocument": "Indexar",
       "retryDocument": "Tentar novamente",
+      "missingPictures": "Descrições de imagens em falta",
       "indexDocumentNamed": "Indexar {name}",
       "retryPictures": "Tentar novamente as descrições em falta",
       "retryPicturesNamed": "Tentar novamente as descrições de imagens em falta em {name}",

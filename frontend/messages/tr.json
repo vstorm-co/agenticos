@@ -3729,6 +3729,7 @@
       "moreUploads": "Yükleme kuyruğunda {count, plural, one {# dosya daha} other {# dosya daha}}",
       "indexDocument": "Dizine ekle",
       "retryDocument": "Yeniden dene",
+      "missingPictures": "Eksik resim açıklamaları",
       "indexDocumentNamed": "{name} dosyasını dizine ekle",
       "retryPictures": "Eksik açıklamaları yeniden dene",
       "retryPicturesNamed": "{name} dosyasındaki eksik görsel açıklamalarını yeniden dene",
@@ -11357,9 +11358,10 @@
       "summarizeDescription": "Bu sohbeti özetle",
       "summarizePrompt": "Lütfen şu ana kadarki konuşmamızı ana konular, kararlar ve açık sorularla birlikte kısa biçimde özetle."
     },
-    "compacting": "Modelin sınırını aşmamak için şu ana kadarki konuşma özetleniyor…",
+    "compactingReason": "Sohbet, modelin bağlam sınırına yaklaşıyor.",
+    "compacting": "Önceki mesajlar özetleniyor…",
     "sandboxPreparing": "Sandbox hazırlanıyor. Güncellemeden sonraki ilk run sandbox'ı oluşturur; bu birkaç dakika sürebilir…",
-    "compactingCount": "{count, plural, =1 {1 önceki mesaj özetleniyor…} other {# önceki mesaj özetleniyor…}}",
+    "compactingCount": "Bağlamdaki mesaj sayısı · {count, number}",
     "compactionImpossible": "Bağlam yönetimi kapalı: talimatlar ve araçlar {window, number} token’lık pencerenin {overhead, number} kadarını kullanıyor. Toolbox’ta pencereyi veya oranı artırın.",
     "personalServices": {
       "intro": "Bu Agent bu hizmetlerde sizin hesaplarınız üzerinden çalışır. Hesapları bağlayıp yeniden sorun.",
@@ -11401,12 +11403,12 @@
       "moreActions": "Diğer işlemler",
       "mode": {
         "follow_agent": "Agent'ı izle",
-        "approve_all": "Her şeye izin ver",
+        "approve_everything": "Her şeye izin ver",
         "ask_all": "Her işlem için sor"
       },
       "modeHint": {
         "follow_agent": "Agent’ın onay kurallarını kullan.",
-        "approve_all": "Bu sohbette isteğe bağlı onayları atla. Zorunlu onaylar geçerliliğini korur.",
+        "approve_everything": "Silme ve paylaşma dahil, izin verebildiğiniz tüm işlemleri onaylayın. Siz değiştirene kadar diğer sohbetlerde de etkin kalır.",
         "ask_all": "Her araç çağrısından önce sor."
       },
       "modelTitle": "Model: {model}",
@@ -11520,7 +11522,7 @@
       "activeApprovalMode": "Onay modu: {mode}",
       "compactMode": {
         "follow_agent": "Agent kuralları",
-        "approve_all": "Tümünü onayla",
+        "approve_everything": "Tümünü onayla",
         "ask_all": "Her zaman sor"
       },
       "afterFirstMessage": "İlk mesajdan sonra kullanılabilir.",

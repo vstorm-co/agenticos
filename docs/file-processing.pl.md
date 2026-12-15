@@ -1,5 +1,5 @@
 ---
-source_sha: "062abfb5ea65"
+source_sha: "f4e9665c6f35"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -536,6 +536,8 @@ Model bazodanowy `ChatFile` śledzi wgrane pliki:
   z komunikatu, na którym już wisi.
 
 ## Ingestia dokumentów RAG { #rag-document-ingestion }
+
+W zakładce **Dokumenty** otwórz menu nazwy, parsera lub statusu, aby filtrować lub sortować całą bazę wiedzy. Możesz połączyć fragment nazwy z parserem i statusem. Filtr **Brak opisów obrazów** pokazuje ukończone pliki z obrazami do ponownego opisania. Ponowne wybranie tego samego kierunku sortowania przywraca kolejność od najnowszego pliku.
 
 W widoku [Aktywność → Uruchomienia → RAG i podsumowania](console.md#activity) jedna paczka fragmentów wysłana do modelu embeddingów to jedno żądanie. Każdy opis obrazu i każda strona wysłana do parsera wizyjnego mają własny wpis. Odczyt zapisanego opisu nie wywołuje modelu. Aktywność pokazuje zużycie, jeśli dostawca je raportuje. Rozliczenia nadal korzystają z zapisów uruchomień i indeksowania.
 

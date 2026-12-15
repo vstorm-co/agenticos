@@ -33,7 +33,7 @@ import { useShell } from "@/hooks/use-shell";
 import { isDesktopShell } from "@/lib/desktop/shell";
 
 /** Offered in this order: what the agent says, then looser, then tighter. */
-const APPROVAL_MODES: readonly ApprovalMode[] = ["follow_agent", "approve_all", "ask_all"];
+const APPROVAL_MODES: readonly ApprovalMode[] = ["follow_agent", "approve_everything", "ask_all"];
 
 /** The three answers to "how much do I want to be asked", server-side names. */
 export type { ApprovalMode } from "@/stores/chat-controls-store";
@@ -351,7 +351,7 @@ export function ChatControls({
                     // approvals here" is a fact worth reading, where a menu that is
                     // one item shorter for some people is a menu nobody can reason
                     // about. The reason is said beneath it.
-                    const offered = mode !== "approve_all" || mayWaive;
+                    const offered = mode !== "approve_everything" || mayWaive;
                     return (
                       <button
                         key={mode}

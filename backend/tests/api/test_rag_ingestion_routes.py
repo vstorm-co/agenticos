@@ -106,6 +106,7 @@ async def test_the_info_says_a_collection_with_documents_processing_is_indexing(
         "dim": 1536,
         "indexing_status": "indexing",
         "processing_count": 220,
+        "parsing_count": 0,
         "indexed_count": 11,
         "failed_count": 0,
     }
@@ -167,6 +168,7 @@ class TestAKnowledgeBasesOwnIngestion:
         assert resp.json() == {
             "indexing_status": "indexing",
             "processing_count": 3,
+            "parsing_count": 0,
             "indexed_count": 1,
             "failed_count": 2,
         }

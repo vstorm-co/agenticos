@@ -13,7 +13,7 @@ from unittest.mock import MagicMock, create_autospec, patch
 
 import pytest
 
-from app.core.exceptions import BadRequestError
+from app.core.exceptions import BadRequestError, NotFoundError
 from app.services.agent import persist_user_turn
 from app.services.conversation import ConversationService
 
@@ -107,3 +107,63 @@ async def test_invalid_submission_correlation_is_refused_before_persisting(value
     with pytest.raises(BadRequestError, match="Invalid client message id"):
         await _persist(service, "prompt", [], client_message_id=value)
     service.add_message.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "case",
+    ["ok", "missing", "archived", "deleted", "foreign", "other_user", "assistant", "changed"],
+)
+async def test_retry_reuses_only_an_unchanged_prompt_owned_by_the_caller(case: str) -> None:
+    service = _service([])
+    user = MagicMock(id=uuid.uuid4())
+    thread = uuid.uuid4()
+    organization = uuid.uuid4()
+    service.get_conversation.return_value = MagicMock(is_archived=case == "archived")
+    original = MagicMock(
+        id=uuid.uuid4(),
+        conversation_id=uuid.uuid4() if case == "foreign" else thread,
+        author_user_id=uuid.uuid4() if case == "other_user" else user.id,
+        role="assistant" if case == "assistant" else "user",
+        content="changed" if case == "changed" else "hello",
+    )
+    service.get_message.return_value = original
+    if case == "deleted":
+        service.get_message.side_effect = NotFoundError(message="Message not found")
+    service.model_text.return_value = "Original speaker: hello"
+    with (
+        patch("app.services.agent.get_db_context", _db_context),
+        patch("app.services.agent.ConversationService", return_value=service),
+        patch("app.services.agent.ChatParticipantService", autospec=True) as participants,
+    ):
+        agent = uuid.uuid4()
+        operation = persist_user_turn(
+            user,
+            "hello",
+            ["file"],
+            None if case == "missing" else str(thread),
+            None,
+            organization,
+            participant_agent_ids=[agent],
+            retry_of=str(original.id),
+        )
+        if case == "ok":
+            prompt = await operation
+            assert prompt.message_id == original.id
+            assert prompt.for_model == "Original speaker: hello"
+            service.get_conversation.assert_awaited_once_with(
+                thread,
+                organization_id=organization,
+                user_id=user.id,
+                for_write=True,
+                turn=True,
+                include_favourite=False,
+            )
+            participants.return_value.reserve.assert_awaited_once_with(
+                conversation_id=thread, organization_id=organization, agent_ids=[agent]
+            )
+        else:
+            with pytest.raises(BadRequestError):
+                await operation
+            participants.return_value.reserve.assert_not_awaited()
+    service.add_message.assert_not_called()
+    service.link_files_to_message.assert_not_called()

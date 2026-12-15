@@ -1461,9 +1461,10 @@
       "summarizeDescription": "Tóm tắt cuộc trò chuyện này",
       "summarizePrompt": "Hãy tóm tắt ngắn gọn cuộc trò chuyện của chúng ta đến giờ - các chủ đề chính, quyết định và những câu hỏi còn bỏ ngỏ."
     },
-    "compacting": "Đang tóm tắt hội thoại đến hiện tại để giữ trong giới hạn của mô hình…",
+    "compactingReason": "Cuộc trò chuyện sắp đạt giới hạn ngữ cảnh của mô hình.",
+    "compacting": "Đang tóm tắt các tin nhắn trước…",
     "sandboxPreparing": "Đang chuẩn bị sandbox. Run đầu tiên sau khi cập nhật sẽ dựng nó, có thể mất vài phút…",
-    "compactingCount": "{count, plural, =1 {Đang tóm tắt 1 tin nhắn trước đó…} other {Đang tóm tắt # tin nhắn trước đó…}}",
+    "compactingCount": "Số tin nhắn trong ngữ cảnh · {count, number}",
     "compactionImpossible": "Quản lý ngữ cảnh đang tắt: hướng dẫn và công cụ dùng {overhead, number} trong cửa sổ {window, number} token. Hãy tăng cửa sổ hoặc tỷ lệ trong Toolbox.",
     "personalServices": {
       "intro": "Agent này làm việc trong các dịch vụ này qua tài khoản của chính bạn. Hãy kết nối chúng, rồi hỏi lại.",
@@ -1505,12 +1506,12 @@
       "moreActions": "Thao tác khác",
       "mode": {
         "follow_agent": "Theo agent",
-        "approve_all": "Phê duyệt tất cả",
+        "approve_everything": "Phê duyệt tất cả",
         "ask_all": "Hỏi về mọi thứ"
       },
       "modeHint": {
         "follow_agent": "Dùng quy tắc phê duyệt của agent.",
-        "approve_all": "Bỏ qua các phê duyệt tuỳ chọn trong chat này. Các phê duyệt bắt buộc vẫn áp dụng.",
+        "approve_everything": "Phê duyệt mọi thao tác bạn có quyền cho phép, kể cả xóa và chia sẻ. Chế độ này vẫn bật trong các cuộc trò chuyện khác cho đến khi bạn thay đổi.",
         "ask_all": "Hỏi trước mỗi lệnh gọi công cụ."
       },
       "modelTitle": "Mô hình: {model}",
@@ -1624,7 +1625,7 @@
       "activeApprovalMode": "Chế độ quyền: {mode}",
       "compactMode": {
         "follow_agent": "Quy tắc của agent",
-        "approve_all": "Phê duyệt tất cả",
+        "approve_everything": "Phê duyệt tất cả",
         "ask_all": "Luôn hỏi"
       },
       "afterFirstMessage": "Khả dụng sau tin nhắn đầu tiên.",
@@ -8979,6 +8980,7 @@
       "moreUploads": "{count, plural, other {Còn # tệp nữa trong hàng đợi tải lên}}",
       "indexDocument": "Lập chỉ mục",
       "retryDocument": "Thử lại",
+      "missingPictures": "Thiếu mô tả hình ảnh",
       "indexDocumentNamed": "Lập chỉ mục {name}",
       "retryPictures": "Thử lại các mô tả còn thiếu",
       "retryPicturesNamed": "Thử lại các mô tả ảnh còn thiếu trong {name}",

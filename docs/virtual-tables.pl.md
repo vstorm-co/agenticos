@@ -1,5 +1,5 @@
 ---
-source_sha: "21cd00e9f2b7"
+source_sha: "d4d26e7d1cb1"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -92,14 +92,17 @@ dostaje nazwę, którą konsola podaje w Twoim języku, z numerem, gdy jest zaj�
 Backlog otwiera się na **Sprint board**, która działa w sprintach, obok widoków
 **Backlog** (rekordy bez sprintu), **By person**, **Timeline** i **All work**.
 
-**Ostatnie** listują wszystkie tabele, które możesz otworzyć, od najnowszej zmiany,
-łącznie z zapisem rekordu, z tym, do czego należą, ich widokami, rozmiarem i tym, kto
-zmienił je ostatni, z agentem nazwanym jako agent; **Filters** zawęża listę do tego,
-czyje są tabele. Wyszukiwanie zawęża listę, a nad znalezionymi tabelami pokazuje
-**Strony**: rekordy, których tytuł pasuje, z Twoich tabel mających kolumnę dokumentu,
-od najnowszej zmiany, każdy otwierany jako [strona](#record-page).
+W widoku **Tabele** Twoja prywatna tabela zadań jest pierwsza, jeśli pasuje do
+wyszukiwania i filtrów. Pozostałe tabele są uporządkowane od ostatnio zmienianych.
+Liczą się też zmiany rekordów. Na każdej karcie widać właściciela, widoki, rozmiar
+tabeli i autora ostatniej zmiany. Jeśli był nim agent, zobaczysz jego nazwę.
+Opcja **Filters** pozwala zawęzić listę według właściciela.
 
-Trasy za nią: `GET /tables?scope=` z `sort=last_change` i licznikami `scopes`,
+Nad znalezionymi tabelami w sekcji **Strony** zobaczysz rekordy o pasujących
+tytułach, od ostatnio zmienianych. Każdy wynik otwiera się jako [strona](#record-page).
+Wyniki pochodzą tylko z tabel z kolumną dokumentu.
+
+Trasy za nią: `GET /tables?scope=` z `sort=home` i licznikami `scopes`,
 `GET /tables/templates`, `POST /tables` z `template` oraz `GET /tables/pages?search=` dla stron po tytule.
 Tytułem strony jest pierwsza kolumna tekstowa jej tabeli; wyszukiwanie czyta 200 tabel,
 które zmieniono ostatnio.
