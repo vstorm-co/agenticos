@@ -32,14 +32,14 @@ class ApprovalMode(StrEnum):
     same three questions every turn, and their only way out was to republish the
     agent and change it for everybody, permanently, to fix an afternoon (#925).
 
-    Three modes, and the middle one of ChatGPT's three is deliberately absent:
-    "only ask about actions detected as potentially unsafe" is a heuristic this
-    platform does not have and should not invent.
+    The old wire value remains valid for saved runs and clients that offered
+    consent only for optional approvals.
 
     Attributes:
         FOLLOW_AGENT: The spec decides, which is exactly today's behaviour and
             the default for a client that sends nothing.
-        APPROVE_ALL: Standing consent for this conversation. Every gated call is
+        APPROVE_ALL: Legacy consent for optional approvals only.
+        APPROVE_EVERYTHING: Explicit web chat consent. Every eligible gated call is
             granted without parking - and each one still writes its row, naming
             who consented, or a waived run would be indistinguishable from an
             agent nobody ever gated.
@@ -51,6 +51,7 @@ class ApprovalMode(StrEnum):
 
     FOLLOW_AGENT = "follow_agent"
     APPROVE_ALL = "approve_all"
+    APPROVE_EVERYTHING = "approve_everything"
     ASK_ALL = "ask_all"
 
 
@@ -98,11 +99,10 @@ class ApprovalRequest:
     """A human named by the trusted routine policy for this exact action."""
 
     always_asks: bool = False
-    """Whether only a person's answer to this call may let it run.
+    """Require a personal decision, including explicit full web chat consent.
 
-    Set for a tool marked `always_requires_approval`. Standing consent and a
-    remembered "Always allow" are decisions made before the call existed, and
-    for such a tool the call is the decision."""
+    Remembered tool choices, legacy optional waivers and routine consent
+    cannot authorize these calls."""
 
     platform_call: bool = False
     """Whether the tool is one of the platform's own, as the platform binding marked

@@ -1488,9 +1488,10 @@
       "summarizeDescription": "Summarize this chat",
       "summarizePrompt": "Please give me a concise summary of our conversation so far - key topics, decisions, and any open questions."
     },
-    "compacting": "Summarising the conversation so far, to keep it inside the model's limit…",
+    "compactingReason": "The conversation is approaching the model’s context limit.",
+    "compacting": "Summarising earlier messages…",
     "sandboxPreparing": "Preparing the sandbox. The first run after an update builds it, which can take a few minutes…",
-    "compactingCount": "{count, plural, =1 {Summarising 1 earlier message…} other {Summarising # earlier messages…}}",
+    "compactingCount": "Messages in context · {count, number}",
     "compactionImpossible": "Context management is off: instructions and tools use {overhead, number} of the {window, number}-token window. Raise the window or the fraction in the Toolbox.",
     "personalServices": {
       "intro": "This agent works in these services through your own accounts. Connect them, then ask again.",
@@ -1532,12 +1533,12 @@
       "moreActions": "More actions",
       "mode": {
         "follow_agent": "Follow the agent",
-        "approve_all": "Approve everything",
+        "approve_everything": "Approve everything",
         "ask_all": "Ask about everything"
       },
       "modeHint": {
         "follow_agent": "Use the agent’s approval rules.",
-        "approve_all": "Skip optional approvals in this chat. Required approvals still apply.",
+        "approve_everything": "Allow every tool call you can approve, including deletion and sharing. Stays on across chats until you change it.",
         "ask_all": "Ask before every tool call."
       },
       "modelTitle": "Model: {model}",
@@ -1651,7 +1652,7 @@
       "activeApprovalMode": "Permission mode: {mode}",
       "compactMode": {
         "follow_agent": "Agent rules",
-        "approve_all": "Approve all",
+        "approve_everything": "Approve all",
         "ask_all": "Ask always"
       },
       "afterFirstMessage": "Available after the first message.",
@@ -9018,6 +9019,7 @@
       "moreUploads": "{count, plural, one {# more file in the upload queue} other {# more files in the upload queue}}",
       "indexDocument": "Index",
       "retryDocument": "Retry",
+      "missingPictures": "Missing picture descriptions",
       "indexDocumentNamed": "Index {name}",
       "retryPictures": "Retry missing descriptions",
       "retryPicturesNamed": "Retry missing picture descriptions in {name}",
@@ -9341,6 +9343,8 @@
       "spend": "Spend",
       "spendCouldNotBeRead": "Spend could not be read",
       "spendFacet": "Slice spend by",
+      "organizationSpendIncludes": "Includes indexing and workflow charges.",
+      "retainedMonthlySpend": "Includes {amount} for deleted runs across whole months. The selected period may cost less.",
       "spendWindow": "Spend",
       "started": "Started",
       "status": "Status",
@@ -9544,7 +9548,7 @@
       "undeliveredOther": "This answer was not delivered.",
       "surfaceWhatsapp": "WhatsApp",
       "rag": {
-        "title": "RAG",
+        "title": "RAG & summaries",
         "operation": "Operation",
         "all": "All operations",
         "embedding": "Document embeddings",
@@ -9556,10 +9560,13 @@
         "query_filters": "Query filters",
         "topic_embedding": "Topic embeddings",
         "success": "Completed",
-        "empty": "No RAG calls in this period",
-        "hint": "Model calls appear here when you index or search a knowledge base, or test an embedding model.",
-        "loadError": "Could not load RAG activity",
-        "truncated": "Part of this exchange exceeded the recording limit of 16 MiB."
+        "empty": "No calls in this period",
+        "hint": "Indexing, searches, embedding tests and conversation summaries appear here.",
+        "loadError": "Could not load model calls",
+        "truncated": "Part of this exchange exceeded the recording limit of 16 MiB.",
+        "agentRuns": "Agent runs",
+        "context_summary": "Conversation summary",
+        "accounting": "Summary costs are included in run totals. A dash means usage or price is unknown."
       }
     },
     "sandboxes": {
@@ -16336,14 +16343,6 @@
       "example2": "Continue a named session with another task",
       "needs": "Desktop app, a registered and signed-in ACP program, and an approved full-access folder.",
       "never": "Runs with your local account’s access. No read-only confinement or platform tool forwarding. Set Human approval to Always ask to approve each task."
-    },
-    "projects": {
-      "name": "Projects",
-      "does": "Find accessible projects, select their reference guidance, and read or update their shared text files.",
-      "example1": "Find project Atlas and summarize its brief",
-      "example2": "Update the agreed project report without running commands",
-      "needs": "Current access to the project and its files. Command execution separately needs Sandbox and an available executor.",
-      "never": "Selecting context does not move the chat, mount files into the agent workspace or grant command execution. Access and approvals still apply."
     },
     "run_limits": {
       "name": "Run limits",

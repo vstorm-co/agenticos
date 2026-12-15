@@ -1488,9 +1488,10 @@
       "summarizeDescription": "Resumir este chat",
       "summarizePrompt": "Por favor, faça um resumo conciso da nossa conversa até agora - principais tópicos, decisões e questões em aberto."
     },
-    "compacting": "Resumindo a conversa até agora, para mantê-la dentro do limite do modelo…",
+    "compactingReason": "A conversa está chegando ao limite de contexto do modelo.",
+    "compacting": "Resumindo mensagens anteriores…",
     "sandboxPreparing": "Preparando o sandbox. A primeira execução após uma atualização o constrói, o que pode levar alguns minutos…",
-    "compactingCount": "{count, plural, =1 {Resumindo 1 mensagem anterior…} other {Resumindo # mensagens anteriores…}}",
+    "compactingCount": "Mensagens no contexto · {count, number}",
     "compactionImpossible": "O gerenciamento de contexto está desligado: instruções e ferramentas usam {overhead, number} da janela de {window, number} tokens. Aumente a janela ou a fração na Toolbox.",
     "personalServices": {
       "intro": "Este agente trabalha nestes serviços pelas suas próprias contas. Conecte-as e depois pergunte novamente.",
@@ -1532,12 +1533,12 @@
       "moreActions": "Mais ações",
       "mode": {
         "follow_agent": "Seguir o agente",
-        "approve_all": "Aprovar tudo",
+        "approve_everything": "Aprovar tudo",
         "ask_all": "Perguntar sobre tudo"
       },
       "modeHint": {
         "follow_agent": "Use as regras de aprovação do agente.",
-        "approve_all": "Pule as aprovações opcionais neste chat. As aprovações obrigatórias continuam valendo.",
+        "approve_everything": "Aprove todas as ações que você pode autorizar, inclusive excluir e compartilhar. O modo continua ativo em outros chats até você alterá-lo.",
         "ask_all": "Pergunte antes de cada chamada de ferramenta."
       },
       "modelTitle": "Modelo: {model}",
@@ -1651,7 +1652,7 @@
       "activeApprovalMode": "Modo de permissão: {mode}",
       "compactMode": {
         "follow_agent": "Regras do agente",
-        "approve_all": "Aprovar tudo",
+        "approve_everything": "Aprovar tudo",
         "ask_all": "Perguntar sempre"
       },
       "afterFirstMessage": "Disponível após a primeira mensagem.",
@@ -8902,6 +8903,7 @@
       "moreUploads": "{count, plural, one {# arquivo a mais na fila de envio} other {# arquivos a mais na fila de envio}}",
       "indexDocument": "Indexar",
       "retryDocument": "Tentar novamente",
+      "missingPictures": "Descrições de imagens em falta",
       "indexDocumentNamed": "Indexar {name}",
       "retryPictures": "Tentar novamente as descrições em falta",
       "retryPicturesNamed": "Tentar novamente as descrições de imagens em falta em {name}",
@@ -9225,6 +9227,8 @@
       "spend": "Gastos",
       "spendCouldNotBeRead": "Não foi possível ler os gastos",
       "spendFacet": "Filtrar gastos por",
+      "organizationSpendIncludes": "Inclui custos de indexação e workflows.",
+      "retainedMonthlySpend": "Inclui {amount} de execuções excluídas em meses inteiros. O período escolhido pode custar menos.",
       "spendWindow": "Gastos",
       "started": "Iniciada",
       "status": "Status",
@@ -9428,7 +9432,7 @@
       "undeliveredWindowNoTemplate": "Resposta não entregue. A janela de 24 horas do WhatsApp encerrou e não há um modelo de resposta tardia configurado.",
       "undeliveredWindowTemplateFailed": "Resposta não entregue. A janela de 24 horas do WhatsApp encerrou e não foi possível enviar a mensagem com o modelo de resposta tardia.",
       "rag": {
-        "title": "RAG",
+        "title": "RAG e resumos",
         "operation": "Operação",
         "all": "Todas as operações",
         "embedding": "Embeddings de documentos",
@@ -9440,10 +9444,13 @@
         "query_filters": "Filtros da consulta",
         "topic_embedding": "Embeddings de tópicos",
         "success": "Concluído",
-        "empty": "Nenhuma chamada RAG neste período",
-        "hint": "Aqui aparecem as chamadas de modelos ao indexar ou pesquisar uma base de conhecimento e ao testar um modelo de embeddings.",
-        "loadError": "Não foi possível carregar a atividade RAG",
-        "truncated": "Parte dos dados excedeu o limite de registro de 16 MiB."
+        "empty": "Nenhuma chamada no período",
+        "hint": "Aqui aparecem indexação, buscas, testes de embeddings e resumos.",
+        "loadError": "Falha ao carregar chamadas",
+        "truncated": "Parte dos dados excedeu o limite de registro de 16 MiB.",
+        "agentRuns": "Execuções de agentes",
+        "context_summary": "Resumo da conversa",
+        "accounting": "Os resumos já estão incluídos no custo da execução. Um traço indica uso ou preço desconhecido."
       }
     },
     "sandboxes": {
@@ -16220,14 +16227,6 @@
       "example2": "Continuar uma sessão nomeada com outra tarefa",
       "needs": "Aplicativo de desktop, um programa ACP registrado e com login feito, e uma pasta aprovada com acesso total.",
       "never": "Executa com o acesso da sua conta local. Sem confinamento somente leitura nem encaminhamento de ferramentas da plataforma. Defina a Aprovação humana como Sempre perguntar para aprovar cada tarefa."
-    },
-    "projects": {
-      "name": "Projetos",
-      "does": "Encontra projetos acessíveis, seleciona seu contexto de referência e lê ou atualiza arquivos de texto compartilhados.",
-      "example1": "Encontre o projeto Atlas e resuma seu briefing",
-      "example2": "Atualize o relatório combinado sem executar comandos",
-      "needs": "Acesso atual ao projeto e aos arquivos. Comandos precisam separadamente de Sandbox e de um ambiente disponível.",
-      "never": "Selecionar contexto não move o chat, não monta arquivos na área do agente nem permite comandos. Permissões e aprovações continuam valendo."
     },
     "run_limits": {
       "name": "Limites de execução",

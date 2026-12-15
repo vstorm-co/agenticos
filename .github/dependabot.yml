@@ -53,6 +53,14 @@ updates:
           - pydantic-graph
           - logfire*
           - genai-prices
+      # `fastmcp` holds no code and wraps `fastmcp-slim`, whose exact pin the
+      # override in backend/pyproject.toml replaces, so only a shared group keeps
+      # the two on one release. The slim one is written with extras.
+      mcp-server:
+        applies-to: version-updates
+        patterns:
+          - fastmcp
+          - fastmcp-slim*
       # No `update-types` filter: majors included. Holding one back does not avoid
       # the upgrade, it only delays it until the jump is several versions wide and
       # nobody remembers what changed. CI runs the whole suite on the PR, which is
@@ -60,7 +68,7 @@ updates:
       backend-everything-else:
         applies-to: version-updates
         patterns: ["*"]
-        # Mirror the group above, wildcards included. Keep Monty updates separate
+        # Mirror the groups above, wildcards included. Keep Monty updates separate
         # so releases can account for paused workflow checkpoints.
         exclude-patterns:
           - fastapi
@@ -69,6 +77,8 @@ updates:
           - pydantic-graph
           - logfire*
           - genai-prices
+          - fastmcp
+          - fastmcp-slim*
           - pydantic-monty
 
   # A week before a release is offered. Nothing here is read the day it lands, so

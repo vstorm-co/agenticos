@@ -104,6 +104,7 @@ async def _call(
     status="completed",
     *,
     name: str | None = None,
+    presentation_kind: str | None = None,
     script: list[dict[str, object]] | None = None,
 ) -> None:
     db.add(
@@ -113,6 +114,7 @@ async def _call(
             tool_call_id=f"call-{uuid.uuid4().hex[:6]}",
             tool_name=name or tool_id or "mcp_tool",
             tool_id=tool_id,
+            presentation_kind=presentation_kind,
             args={},
             result=result,
             status=status,
@@ -159,6 +161,26 @@ async def test_a_run_s_results_are_its_completed_present_file_answers(db) -> Non
     await _call(db, later, "present_file", '{"second": true}', name="show_result")
     last = await _message(db, conversation, run, "And the sheet", NOW + timedelta(seconds=2))
     await _call(db, last, "present_project_file", '{"third": true}')
+    await _call(
+        db,
+        said,
+        None,
+        '{"third_party": true}',
+        name="agenticos_present_project_file",
+        presentation_kind="generic",
+    )
+    await _call(db, said, None, '{"unmarked": true}', name="agenticos_present_project_file")
+    platform = await _message(
+        db, conversation, run, "Project file", NOW + timedelta(milliseconds=2500)
+    )
+    await _call(
+        db,
+        platform,
+        None,
+        '{"platform": true}',
+        name="agenticos_present_project_file",
+        presentation_kind="platform",
+    )
     # A `run_code` script's presentations are entries of its row (Codex on #3991).
     scripted = await _message(db, conversation, run, "Both", NOW + timedelta(seconds=3))
     await _call(
@@ -179,6 +201,7 @@ async def test_a_run_s_results_are_its_completed_present_file_answers(db) -> Non
         '{"first": true}',
         '{"second": true}',
         '{"third": true}',
+        '{"platform": true}',
         '{"fourth": true}',
         '{"fifth": true}',
     ]

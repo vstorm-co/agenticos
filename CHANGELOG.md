@@ -21,9 +21,31 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
+- Activity groups RAG requests and metered conversation summaries under
+  Runs. Export the filtered model calls as CSV without prompts or results.
+- Filter and sort knowledge base documents by name, parser or status across all pages. The status menu can also find files with missing picture descriptions.
 - Knowledge base editors can retry missing picture descriptions on a finished
   document. The worker reuses saved descriptions and keeps the previous index
   if the retry cannot recover any more pictures.
+- Chat shows an animated notice when the agent summarises older messages to
+  stay within its context limit. Bots show the same activity in editable
+  replies and in Slack's native progress timeline.
+
+### Fixed
+
+- Knowledge base search aligns its button with the query field. Document
+  actions sit beside their status when space allows.
+- Editing a workflow note highlights the card once and keeps the text clear
+  of the resize handle.
+- Editing a cell keeps the column width stable. The person picker truncates
+  long labels and keeps its arrow and focus outline inside the cell.
+- **Retry** in chat reuses your saved message and attachments. If an agent fails
+  after another agent hands it the turn, Retry addresses the agent that failed.
+  A model provider returning HTTP 404 now prompts you to check the profile or
+  choose an available model before retrying.
+- After sending a chat message, you can scroll through history and return
+  to the same position while a short answer arrives or the composer resizes.
+- Activity includes indexing, direct workflow charges and retained costs from deleted runs in the selected period. Activity marks estimates for partial months when deleted runs contribute monthly totals. The per-run average still covers agent runs alone.
 
 ### Changed
 
@@ -34,6 +56,41 @@ Two things are versioned separately from this file and worth knowing about:
   same words the run's own refusals use, and an unattended run counts it among
   the calls it held back. A call the system finishes later still waits for it,
   and chats, operator-assisted routines and every other run park as before.
+- **Approve everything** in web chat now approves every tool call you can authorize,
+  including imports into knowledge bases, sharing and deletion. Select it again
+  after upgrading. The browser remembers it across chats for your account and
+  organization. Each approval still appears in the audit history.
+- Tables shows your private task board first, even when it is empty. The other
+  tables still appear in order of their latest change. Search and filters apply
+  to every table, including your board.
+- AgenticOS and Architect now use AgenticOS MCP to select projects and work
+  with their files. Projects no longer appears in the capability picker.
+
+### Upgrading
+
+- For custom agents that used the Projects capability, enable the required
+  project tools on the built-in AgenticOS MCP connection and review tool
+  names and approvals. Older specs still load. The upgrade does not add a
+  connection or expand an explicit tool list. Replace custom aliases in
+  instructions with the MCP tool names and republish the agent.
+
+### Security
+
+- The bundled agent framework moves to Pydantic AI 2.80 and harness 0.80, which
+  fix GHSA-985j-fggj-xw7r, GHSA-h696-j8vf-685g, GHSA-hhg5-78fg-8wp7 and
+  GHSA-7rc6-jpf2-2wcw. The first two reach AgenticOS: a value a code execution
+  or a deferred tool returns is no longer turned back into a file the next model
+  request fetches, and an MCP App page receives only the arguments the model
+  sent, never one added on the way. fastmcp stays at 4.2.6: Pydantic AI caps it
+  below that for MCP servers started as local processes, which AgenticOS never
+  starts.
+
+### Upgrading
+
+- Finish paused code executions before upgrading. A code execution waiting for
+  an approval was saved by harness 0.77 and is rejected after the upgrade: the
+  approved call does not run, completed calls are not repeated, and the agent is
+  told that the execution cannot continue.
 
 ## [1.123.2] - 2026-12-15
 

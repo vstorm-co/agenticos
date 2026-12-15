@@ -1461,9 +1461,10 @@
       "summarizeDescription": "Tóm tắt cuộc trò chuyện này",
       "summarizePrompt": "Hãy tóm tắt ngắn gọn cuộc trò chuyện của chúng ta đến giờ - các chủ đề chính, quyết định và những câu hỏi còn bỏ ngỏ."
     },
-    "compacting": "Đang tóm tắt hội thoại đến hiện tại để giữ trong giới hạn của mô hình…",
+    "compactingReason": "Cuộc trò chuyện sắp đạt giới hạn ngữ cảnh của mô hình.",
+    "compacting": "Đang tóm tắt các tin nhắn trước…",
     "sandboxPreparing": "Đang chuẩn bị sandbox. Run đầu tiên sau khi cập nhật sẽ dựng nó, có thể mất vài phút…",
-    "compactingCount": "{count, plural, =1 {Đang tóm tắt 1 tin nhắn trước đó…} other {Đang tóm tắt # tin nhắn trước đó…}}",
+    "compactingCount": "Số tin nhắn trong ngữ cảnh · {count, number}",
     "compactionImpossible": "Quản lý ngữ cảnh đang tắt: hướng dẫn và công cụ dùng {overhead, number} trong cửa sổ {window, number} token. Hãy tăng cửa sổ hoặc tỷ lệ trong Toolbox.",
     "personalServices": {
       "intro": "Agent này làm việc trong các dịch vụ này qua tài khoản của chính bạn. Hãy kết nối chúng, rồi hỏi lại.",
@@ -1505,12 +1506,12 @@
       "moreActions": "Thao tác khác",
       "mode": {
         "follow_agent": "Theo agent",
-        "approve_all": "Phê duyệt tất cả",
+        "approve_everything": "Phê duyệt tất cả",
         "ask_all": "Hỏi về mọi thứ"
       },
       "modeHint": {
         "follow_agent": "Dùng quy tắc phê duyệt của agent.",
-        "approve_all": "Bỏ qua các phê duyệt tuỳ chọn trong chat này. Các phê duyệt bắt buộc vẫn áp dụng.",
+        "approve_everything": "Phê duyệt mọi thao tác bạn có quyền cho phép, kể cả xóa và chia sẻ. Chế độ này vẫn bật trong các cuộc trò chuyện khác cho đến khi bạn thay đổi.",
         "ask_all": "Hỏi trước mỗi lệnh gọi công cụ."
       },
       "modelTitle": "Mô hình: {model}",
@@ -1624,7 +1625,7 @@
       "activeApprovalMode": "Chế độ quyền: {mode}",
       "compactMode": {
         "follow_agent": "Quy tắc của agent",
-        "approve_all": "Phê duyệt tất cả",
+        "approve_everything": "Phê duyệt tất cả",
         "ask_all": "Luôn hỏi"
       },
       "afterFirstMessage": "Khả dụng sau tin nhắn đầu tiên.",
@@ -8979,6 +8980,7 @@
       "moreUploads": "{count, plural, other {Còn # tệp nữa trong hàng đợi tải lên}}",
       "indexDocument": "Lập chỉ mục",
       "retryDocument": "Thử lại",
+      "missingPictures": "Thiếu mô tả hình ảnh",
       "indexDocumentNamed": "Lập chỉ mục {name}",
       "retryPictures": "Thử lại các mô tả còn thiếu",
       "retryPicturesNamed": "Thử lại các mô tả ảnh còn thiếu trong {name}",
@@ -9298,6 +9300,8 @@
       "spend": "Chi phí",
       "spendCouldNotBeRead": "Không thể đọc chi phí",
       "spendFacet": "Chia chi phí theo",
+      "organizationSpendIncludes": "Bao gồm chi phí lập chỉ mục và quy trình làm việc.",
+      "retainedMonthlySpend": "Bao gồm {amount} cho các lượt chạy đã xóa tính theo tháng trọn vẹn. Chi phí trong khoảng đã chọn có thể thấp hơn.",
       "spendWindow": "Chi phí",
       "started": "Bắt đầu lúc",
       "status": "Trạng thái",
@@ -9505,7 +9509,7 @@
       "undeliveredOther": "Câu trả lời này đã không được giải đáp.",
       "surfaceWhatsapp": "Áp dụng những gì",
       "rag": {
-        "title": "RAG",
+        "title": "RAG và tóm tắt",
         "operation": "Thao tác",
         "all": "Tất cả thao tác",
         "embedding": "Vectơ tài liệu",
@@ -9517,10 +9521,13 @@
         "query_filters": "Bộ lọc truy vấn",
         "topic_embedding": "Vectơ chủ đề",
         "success": "Đã hoàn thành",
-        "empty": "Không có lệnh gọi RAG trong khoảng thời gian này",
-        "hint": "Các lệnh gọi mô hình xuất hiện ở đây khi lập chỉ mục, tìm kiếm trong kho kiến thức hoặc kiểm tra mô hình nhúng.",
-        "loadError": "Không thể tải hoạt động RAG",
-        "truncated": "Một phần dữ liệu vượt quá giới hạn ghi 16 MiB."
+        "empty": "Không có lệnh gọi trong khoảng này",
+        "hint": "Tại đây có các lần lập chỉ mục, tìm kiếm, kiểm thử embedding và tóm tắt.",
+        "loadError": "Không tải được lệnh gọi mô hình",
+        "truncated": "Một phần dữ liệu vượt quá giới hạn ghi 16 MiB.",
+        "agentRuns": "Lượt chạy tác nhân",
+        "context_summary": "Tóm tắt cuộc trò chuyện",
+        "accounting": "Chi phí tóm tắt đã nằm trong tổng chi phí lượt chạy. Dấu gạch ngang cho biết mức dùng hoặc giá chưa rõ."
       }
     },
     "sandboxes": {
@@ -16297,14 +16304,6 @@
       "example2": "Tiếp tục phiên có tên với công việc khác",
       "needs": "Ứng dụng máy tính, chương trình ACP đã đăng ký và đăng nhập, cùng thư mục được phê duyệt truy cập đầy đủ.",
       "never": "Chạy với quyền của tài khoản cục bộ. Không bị giới hạn chỉ đọc và không chuyển tiếp công cụ nền tảng. Đặt Phê duyệt của con người thành Luôn hỏi để phê duyệt từng công việc."
-    },
-    "projects": {
-      "name": "Dự án",
-      "does": "Tìm dự án được phép truy cập, chọn hướng dẫn tham chiếu và đọc hoặc cập nhật tệp văn bản dùng chung.",
-      "example1": "Tìm dự án Atlas và tóm tắt đề bài",
-      "example2": "Cập nhật báo cáo dự án đã thống nhất mà không chạy lệnh",
-      "needs": "Quyền truy cập hiện tại vào dự án và tệp của dự án. Thực thi lệnh cần riêng Sandbox và môi trường thực thi khả dụng.",
-      "never": "Chọn ngữ cảnh không di chuyển cuộc trò chuyện, gắn tệp vào workspace của agent hay cấp quyền thực thi lệnh. Quyền truy cập và phê duyệt vẫn áp dụng."
     },
     "run_limits": {
       "name": "Giới hạn run",

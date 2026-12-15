@@ -1,5 +1,5 @@
 ---
-source_sha: "8eddd0270d18"
+source_sha: "8730923b2e33"
 ---
 
 # Glossar { #glossary }
@@ -172,7 +172,6 @@ Jede ist unter [Capabilities](capabilities.md) beschrieben.
 | Gedächtnis | `memory_files` |
 | Mirage (virtuelles Terminal) | `mirage` |
 | Planung | `planning` |
-| Projekte | `projects` |
 | Weiterarbeiten, während Tools laufen | `background_tools` |
 | Hintergrundthemen | `background_tasks` |
 | Einen Befehl beobachten | `monitor` |

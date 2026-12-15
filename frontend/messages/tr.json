@@ -3729,6 +3729,7 @@
       "moreUploads": "Yükleme kuyruğunda {count, plural, one {# dosya daha} other {# dosya daha}}",
       "indexDocument": "Dizine ekle",
       "retryDocument": "Yeniden dene",
+      "missingPictures": "Eksik resim açıklamaları",
       "indexDocumentNamed": "{name} dosyasını dizine ekle",
       "retryPictures": "Eksik açıklamaları yeniden dene",
       "retryPicturesNamed": "{name} dosyasındaki eksik görsel açıklamalarını yeniden dene",
@@ -5918,6 +5919,8 @@
       "spend": "Harcama",
       "spendCouldNotBeRead": "Harcama okunamadı",
       "spendFacet": "Harcamayı gruplandır",
+      "organizationSpendIncludes": "Dizin oluşturma ve iş akışı ücretleri dahildir.",
+      "retainedMonthlySpend": "Silinen çalıştırmaların tam aylara ait {amount} tutarındaki maliyeti dahildir. Seçilen dönemin maliyeti daha düşük olabilir.",
       "spendWindow": "Harcama",
       "started": "Başlangıç",
       "status": "Durum",
@@ -6071,7 +6074,7 @@
       "outcomes": "Sonuçlar",
       "outcomeVerdict": "{verdict, select, good {iyi} bad {kötü} other {nötr}}",
       "rag": {
-        "title": "RAG",
+        "title": "RAG ve özetler",
         "operation": "İşlem",
         "all": "Tüm işlemler",
         "embedding": "Belge vektörleri",
@@ -6083,10 +6086,13 @@
         "query_filters": "Sorgu filtreleri",
         "topic_embedding": "Konu vektörleri",
         "success": "Tamamlandı",
-        "empty": "Bu dönemde RAG çağrısı yok",
-        "hint": "Bilgi tabanını dizine eklerken, arama yaparken veya bir vektör modelini test ederken yapılan model çağrıları burada görünür.",
-        "loadError": "RAG etkinliği yüklenemedi",
-        "truncated": "Verilerin bir kısmı 16 MiB kayıt sınırını aştı."
+        "empty": "Bu dönemde çağrı yok",
+        "hint": "Dizinleme, arama, gömme testleri ve özetler burada görünür.",
+        "loadError": "Model çağrıları yüklenemedi",
+        "truncated": "Verilerin bir kısmı 16 MiB kayıt sınırını aştı.",
+        "agentRuns": "Ajan çalıştırmaları",
+        "context_summary": "Konuşma özeti",
+        "accounting": "Özet maliyeti çalıştırmaya dahildir. Çizgi, kullanım veya fiyatın bilinmediğini gösterir."
       }
     },
     "adminSettingsLayout": {
@@ -8019,14 +8025,6 @@
       "example2": "Adlandırılmış bir oturuma başka bir görevle devam edin",
       "needs": "Desktop uygulaması, kayıtlı ve oturum açılmış bir ACP programı ve tam erişimi onaylanmış bir klasör.",
       "never": "Yerel hesabınızın erişimiyle çalışır. Salt okunur yalıtım veya platform araçlarının iletimi yoktur. Her görev için insan onayını etkinleştirin."
-    },
-    "projects": {
-      "name": "Projeler",
-      "does": "Erişilebilir projeleri bulur, referans bağlamlarını seçer ve paylaşılan metin dosyalarını okur veya günceller.",
-      "example1": "Atlas projesini bul ve özetini çıkar",
-      "example2": "Kararlaştırılan proje raporunu komut çalıştırmadan güncelle",
-      "needs": "Projeye ve dosyalarına güncel erişim. Komut çalıştırmak ayrıca Sandbox ve kullanılabilir bir yürütme ortamı gerektirir.",
-      "never": "Bağlam seçmek sohbeti taşımaz, dosyaları agent çalışma alanına bağlamaz veya komut yetkisi vermez. Erişim kuralları ve onaylar geçerliliğini korur."
     },
     "run_limits": {
       "name": "Run sınırları",
@@ -11354,9 +11352,10 @@
       "summarizeDescription": "Bu sohbeti özetle",
       "summarizePrompt": "Lütfen şu ana kadarki konuşmamızı ana konular, kararlar ve açık sorularla birlikte kısa biçimde özetle."
     },
-    "compacting": "Modelin sınırını aşmamak için şu ana kadarki konuşma özetleniyor…",
+    "compactingReason": "Sohbet, modelin bağlam sınırına yaklaşıyor.",
+    "compacting": "Önceki mesajlar özetleniyor…",
     "sandboxPreparing": "Sandbox hazırlanıyor. Güncellemeden sonraki ilk run sandbox'ı oluşturur; bu birkaç dakika sürebilir…",
-    "compactingCount": "{count, plural, =1 {1 önceki mesaj özetleniyor…} other {# önceki mesaj özetleniyor…}}",
+    "compactingCount": "Bağlamdaki mesaj sayısı · {count, number}",
     "compactionImpossible": "Bağlam yönetimi kapalı: talimatlar ve araçlar {window, number} token’lık pencerenin {overhead, number} kadarını kullanıyor. Toolbox’ta pencereyi veya oranı artırın.",
     "personalServices": {
       "intro": "Bu Agent bu hizmetlerde sizin hesaplarınız üzerinden çalışır. Hesapları bağlayıp yeniden sorun.",
@@ -11398,12 +11397,12 @@
       "moreActions": "Diğer işlemler",
       "mode": {
         "follow_agent": "Agent'ı izle",
-        "approve_all": "Her şeye izin ver",
+        "approve_everything": "Her şeye izin ver",
         "ask_all": "Her işlem için sor"
       },
       "modeHint": {
         "follow_agent": "Agent’ın onay kurallarını kullan.",
-        "approve_all": "Bu sohbette isteğe bağlı onayları atla. Zorunlu onaylar geçerliliğini korur.",
+        "approve_everything": "Silme ve paylaşma dahil, izin verebildiğiniz tüm işlemleri onaylayın. Siz değiştirene kadar diğer sohbetlerde de etkin kalır.",
         "ask_all": "Her araç çağrısından önce sor."
       },
       "modelTitle": "Model: {model}",
@@ -11517,7 +11516,7 @@
       "activeApprovalMode": "Onay modu: {mode}",
       "compactMode": {
         "follow_agent": "Agent kuralları",
-        "approve_all": "Tümünü onayla",
+        "approve_everything": "Tümünü onayla",
         "ask_all": "Her zaman sor"
       },
       "afterFirstMessage": "İlk mesajdan sonra kullanılabilir.",

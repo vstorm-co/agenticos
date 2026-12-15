@@ -548,13 +548,23 @@ class MeteredCompaction(WrapperCapability[AgentDepsT]):
     ) -> ModelRequestContext:
         if await self._has_no_room(ctx):
             return request_context
+        from app.services.rag.activity import single_call
+
         before = usage_counts(ctx.usage)
-        try:
-            compacted = await self.wrapped.before_model_request(ctx, request_context)
-        finally:
-            spent = usage_delta(before, ctx.usage)
-            if spent is not None:
-                record_ambient_usage(_model_name(request_context), spent)
+        model = _model_name(request_context)
+        async with single_call(
+            "context_summary",
+            model,
+            request_context.model.system or "unknown",
+            {"messages_before": len(request_context.messages)},
+        ) as exchange:
+            try:
+                compacted = await self.wrapped.before_model_request(ctx, request_context)
+                exchange.response = {"messages_after": len(compacted.messages)}
+            finally:
+                spent = usage_delta(before, ctx.usage)
+                if spent is not None:
+                    record_ambient_usage(model, spent)
         if spent is not None:
             await assert_ambient_budget()
         return compacted

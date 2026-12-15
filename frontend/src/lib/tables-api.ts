@@ -55,9 +55,10 @@ export interface TableListQuery {
   includeArchived?: boolean;
   /**
    * `updated_at` orders by a table's own latest change, `last_change` also by its
-   * records' latest write, newest first; the server default is `name`.
+   * records' latest write. `home` places the viewer's private task board first.
+   * The server default is `name`.
    */
-  sort?: "name" | "updated_at" | "last_change";
+  sort?: "name" | "updated_at" | "last_change" | "home";
   /** One tab of the Tables home; none lists everything the caller may open. */
   scope?: TableScope | null;
   skip?: number;

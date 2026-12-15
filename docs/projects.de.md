@@ -2,7 +2,7 @@
 title: Projekte
 seo_title: Projekte - gemeinsame Dateien und Anweisungen
 description: Ein Projekt gibt laufender Arbeit einen Container mit Dateien und eine Reihe von Anweisungen, die jeder Chat darin teilt, egal welcher Agent antwortet.
-source_sha: "76e3c655a748"
+source_sha: "7bd4c131f31f"
 ---
 
 # Projekte { #projects }
@@ -78,8 +78,14 @@ Zwei Wege hinein:
 Ein Chat bleibt in dem Projekt, in dem er begonnen wurde. In einem bestehenden
 Chat nennt das **+**-Menü das Projekt und öffnet es.
 
-Die Capability **Projects** sucht zugängliche Projekte, wählt eine zurückgegebene
-ID und liest oder schreibt deren Dateien. AgenticOS und Architect enthalten sie.
+AgenticOS und Architect verwenden die integrierte AgenticOS-MCP-Verbindung,
+um ein Projekt zu suchen, für den aktuellen Lauf auszuwählen und seine Dateien
+zu bearbeiten. Falls ein eigener Agent Projects verwendet hat, aktiviere die
+benötigten Projektwerkzeuge in der MCP-Verbindung und prüfe die Freigaberegeln.
+Das Upgrade fügt keine Verbindung hinzu. Mit `agenticos_inspect_current_project_csv`
+prüfst du die CSV-Kopfzeile und mit `agenticos_present_project_file` zeigst du
+eine Datei im Chat an.
+
 In einer verknüpften privaten Mattermost- oder Slack-Unterhaltung kann der Agent
 Projekt XYZ über Werkzeuge suchen und auswählen; ein Name allein gewährt keinen
 Zugriff. Unverknüpfte Absender und Räume mit ungeprüftem Publikum erhalten keinen
@@ -162,7 +168,7 @@ abschließen; die Migration verweigert ihn, solange ein Desktop-Ressourcenjourna
 besteht. Öffne den Desktop nach Upgrade oder Rollback neu, statt den alten Pfad
 wiederzubeleben.
 
-`transfer_project_file` bleibt eine optionale explizite Bytekopie für ein getrenntes
+`agenticos_transfer_project_file` bleibt eine optionale explizite Bytekopie für ein getrenntes
 Ergebnis oder ein anderes unterstütztes Speicherziel. Binärdateien bis 100 MiB liefern
 Pfade, Größe und SHA-256-Beleg. Ein vorhandenes Ziel benötigt den aktuellen
 `expected_sha256`. Anders als beim Live-Mount werden spätere Änderungen nicht

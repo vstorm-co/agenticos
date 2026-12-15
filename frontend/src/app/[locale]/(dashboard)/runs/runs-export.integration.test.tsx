@@ -49,6 +49,18 @@ function serve(permissions: Permission[]) {
         is_app_admin: false,
         permissions: permissions.map((permission) => ({ permission, scope: "all" })),
       });
+    if (path === "/spend")
+      return Promise.resolve({
+        period_days: null,
+        month_to_date_usd: "0.00",
+        window_cost_usd: "0.00",
+        window_retained_usd: "0.00",
+        by_agent: [],
+        by_provider: [],
+        by_key: [],
+        by_day: [],
+        cache_by_agent_model: [],
+      });
     return Promise.resolve({ items: [], total: 0 });
   });
   vi.mocked(apiClient.raw).mockResolvedValue({

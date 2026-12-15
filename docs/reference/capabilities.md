@@ -123,7 +123,6 @@ across the sandbox boundary.
 | `knowledge` | Knowledge search | knowledge | `search_documents`, `view_picture` | `knowledge:read` | — | as-is |
 | `skills` | Skills | knowledge | `read_skill_resource` | `knowledge:read` | — | adapted |
 | `context` | Context | knowledge | `list_context`, `read_context` | — | — | as-is |
-| `projects` | Projects | knowledge | `search_projects`, `select_project_context`, `list_project_files`, `read_project_file`, `inspect_current_project_csv`, `write_project_file`, `present_project_file` | `projects:read`, `projects:write` | — | as-is |
 | `memory_files` | Memory | knowledge | `list_memory`, `read_memory`, `write_memory`, `edit_memory`, `delete_memory`, `remember`, `recall`, `correct_memory`, `share_memory` | — | — | as-is |
 | `conversation_search` | Past conversations | knowledge | `search_conversations`, `read_conversation` | `conversations:read` | — | as-is |
 | `workflows` | Workflows | automation | `list_workflows`, `run_workflow`, `get_workflow_run` | `workflows:run` | — | as-is |
@@ -247,7 +246,6 @@ and records:
 | `outlook_calendar` | `outlook_calendar_create_event`, `outlook_calendar_update_event` |
 | `outlook_mail` | `outlook_mail_create_draft`, `outlook_mail_send_mail` |
 | `phone_calls` | `get_phone_contact_policy`, `list_phone_transfer_contacts`, `call_me`, `transfer_phone_call`, `end_phone_call` |
-| `projects` | `write_project_file`, `transfer_project_file` |
 | `sandbox` | `write_file`, `edit_file`, `execute` |
 | `slack` | `slack_open_dm`, `slack_post_message`, `slack_react` |
 | `teams` | `teams_post_channel`, `teams_post_message` |
@@ -1429,28 +1427,6 @@ memory are the only limits worth setting.
 
     An author raising a limit for one data-heavy agent should not need an
     operator or a redeploy — and the ceilings are capped rather than open-ended.
-
-## Projects
-
-`search_projects`, `select_project_context`, `list_project_files`, `read_project_file`, `inspect_current_project_csv`,
-`write_project_file` and `present_project_file` work with projects the current member
-may use. The capability declares `projects:read` and `projects:write`; the run rechecks
-the write scope. Only `write_project_file` changes content. It does not grant shell
-execution.
-
-The Projects tool `inspect_current_project_csv` returns the column names, byte size and SHA-256 digest of a UTF-8 CSV in the selected project. Use the same delimiter and digest with `import_project_csv_batch` to import rows without passing their contents through the model.
-
-`present_project_file` shows an existing file of the selected project under the answer
-as a card with **Open** and **Download**: a workbook or PDF a script saved, without
-copying or rewriting it. The card refers to the stored project file, so each reader
-opens it with their own project access, and it says when the file was deleted or can no
-longer be opened.
-
-Selection opens no runtime, lasts one run and reports the separate command target.
-Linked private channel senders can use it; an unverified room audience cannot.
-Project text tools are bounded to 100 directory entries and 256 KB UTF-8 files;
-reserved paths, escaping symlinks and concurrent changes after a read are refused.
-See [Projects](../projects.md) for executor choices and file origins.
 
 ## Sandbox { #files-shell }
 
@@ -3741,8 +3717,6 @@ the agent is assembled:
 | `web:fetch` | `web_fetch` |
 | `web:browse` | `browser_use` |
 | `code:execute` | `code_execution` |
-| `projects:read` | `projects` |
-| `projects:write` | `projects` |
 | `sandbox:execute` | `sandbox` |
 | `agents:delegate` | `subagents` |
 | `tables:read` | every [table workflow node](workflow-nodes.md#virtual-tables) |

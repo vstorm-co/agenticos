@@ -26,6 +26,8 @@ export interface ChatMessageFile {
  * device so closing the app does not lose it (#2097).
  */
 export interface QueuedMessage {
+  /** Replay this saved prompt without linking its files a second time. */
+  retryOf?: string;
   id: string;
   /** A continuation keeps its requesting agent; undefined follows the current picker. */
   agentId?: string | null;

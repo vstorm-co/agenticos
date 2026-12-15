@@ -3,7 +3,7 @@ import re
 import secrets
 import zlib
 from collections.abc import Sequence
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Literal
 from uuid import UUID, uuid4
 
@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.audit import record_audit
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
 from app.core.field_errors import refused_field
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import AuthContext, Perm, Scope
 from app.core.secret_kinds import NOT_STORED_FOR_ADDRESS, SecretKind, may_send
 from app.db.locks import LockScope, hold_name
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
@@ -43,6 +43,15 @@ from app.services.access import COLLECTION, SECRET, resolve_access, visible_reso
 from app.services.collection_access import CollectionAccessService, readable_kb, writable_kb
 from app.services.embedding_probe_token import ProbeBinding, ProbePurpose, read_probe_token
 from app.services.embedding_resolution import EmbeddingSettings, TargetIdentity, identify_target
+from app.services.exporting import (
+    MAX_EXPORT_ROWS,
+    ExportResult,
+    cell,
+    csv_document,
+    guard_cap,
+    require_range,
+    stamp,
+)
 from app.services.ingestion_config import (
     IngestionConfig,
     IngestionConfigService,
@@ -281,6 +290,7 @@ class KnowledgeBaseService:
             self.db,
             organization_id=ctx.organization_id,
             bases=[kb.id for kb in await self.list_accessible(ctx)],
+            own_run_user_id=None if ctx.scope_for(Perm.RUNS_VIEW) >= Scope.ALL else ctx.subject_id,
             since=since,
             until=until,
             operation=operation,
@@ -289,6 +299,47 @@ class KnowledgeBaseService:
         )
         return RagCallList(items=[RagCallRead.model_validate(item) for item in items], total=total)
 
+    async def export_model_calls(
+        self,
+        ctx: AuthContext,
+        *,
+        since: datetime | None,
+        until: datetime | None,
+        operation: RagOperation | None,
+    ) -> ExportResult:
+        """Export the visible metadata across all pages, excluding exchange payloads."""
+        start, end = require_range(since, until)
+        result = await self.list_model_calls(
+            ctx,
+            since=start,
+            until=end,
+            operation=operation,
+            skip=0,
+            limit=MAX_EXPORT_ROWS,
+        )
+        guard_cap(result.total, remedy="Narrow the date range or choose an operation.")
+        header = list(RagCallRead.model_fields)
+        rows = [list(row.model_dump().values()) for row in result.items]
+        content = csv_document(header, rows)
+        await record_audit(
+            self.db,
+            actor_user_id=ctx.subject_id,
+            organization_id=ctx.organization_id,
+            action="runs.model_calls.export",
+            target_type="rag_model_call",
+            details={
+                "started_from": cell(start),
+                "started_to": cell(end),
+                "operation": operation,
+                "row_count": len(rows),
+            },
+        )
+        return ExportResult(
+            content=content,
+            filename=stamp("model_calls", datetime.now(UTC), "csv"),
+            row_count=len(rows),
+        )
+
     async def model_call(self, ctx: AuthContext, call_id: UUID) -> RagCallDetail:
         """Recheck visibility even when the caller already knows the request id."""
         row = await rag_call_repo.get_call(
@@ -296,6 +347,7 @@ class KnowledgeBaseService:
             organization_id=ctx.organization_id,
             call_id=call_id,
             bases=[kb.id for kb in await self.list_accessible(ctx)],
+            own_run_user_id=None if ctx.scope_for(Perm.RUNS_VIEW) >= Scope.ALL else ctx.subject_id,
         )
         if row is None:
             raise NotFoundError(message="RAG call not found", details={"call_id": str(call_id)})
