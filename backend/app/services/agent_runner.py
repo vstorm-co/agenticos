@@ -2447,6 +2447,9 @@ class PreparedRun:
             ]
         return self.approvals.parked
 
+    def _conversation_id(self) -> str | None:
+        return None if self.run.conversation_id is None else str(self.run.conversation_id)
+
     async def execute(
         self,
         user_prompt: str | Sequence[UserContent] | None,
@@ -2475,6 +2478,7 @@ class PreparedRun:
                 usage_limits=self.built.usage_limits,
                 workspace=self._workspace(),
                 usage=self._continuation(),
+                conversation_id=self._conversation_id(),
                 capabilities=[
                     *self._channel_references(
                         message_history, has_current_prompt=user_prompt is not None
@@ -2535,6 +2539,7 @@ class PreparedRun:
                 usage_limits=self.built.usage_limits,
                 workspace=self._workspace(),
                 usage=self._continuation(),
+                conversation_id=self._conversation_id(),
                 capabilities=[
                     *self._channel_references(
                         message_history, has_current_prompt=user_prompt is not None
@@ -2566,9 +2571,7 @@ class PreparedRun:
             usage_limits=UsageLimits(cost_limit=cost_limit, request_limit=None),
             message_history=message_history,
             run_id=str(self.run.id),
-            conversation_id=(
-                None if self.run.conversation_id is None else str(self.run.conversation_id)
-            ),
+            conversation_id=self._conversation_id(),
         )
 
     async def answer_offer(
