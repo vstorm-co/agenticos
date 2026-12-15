@@ -8,7 +8,7 @@ from uuid import uuid4
 import pytest
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from app.services.channels.base import IncomingPress
+from app.services.channels.base import IncomingPress, PromptMessage
 from app.services.workflow_execution import channel_buttons
 from app.workflows.contracts.io import Binding, LiteralValue, NodeOutputRef
 from app.workflows.graph.model import Edge, NodeInstance, NodePosition, WorkflowGraph
@@ -20,7 +20,10 @@ pytestmark = pytest.mark.anyio
 
 
 @pytest.mark.security
-async def test_only_the_first_reply_in_the_destination_wakes_the_send(engine: AsyncEngine):
+@pytest.mark.parametrize("early", [True, False])
+async def test_only_the_first_reply_in_the_destination_wakes_the_send(
+    engine: AsyncEngine, early: bool
+):
     bot_id = uuid4()
 
     def node(kind: str) -> NodeInstance:
@@ -75,7 +78,6 @@ async def test_only_the_first_reply_in_the_destination_wakes_the_send(engine: As
     adapter = SimpleNamespace(send_prompt=AsyncMock())
     with (
         patch.object(_channels, "get_worker_db_context", seeded.factory),
-        patch.object(channel_buttons, "get_worker_db_context", seeded.factory),
         patch.object(_channels.channel_bot_repo, "get_for_org", AsyncMock(return_value=bot)),
         patch.object(_channels.channel_bot_repo, "get_for_inbound", AsyncMock(return_value=bot)),
         patch.object(_channels, "unseal_bot_token", return_value="test"),
@@ -83,32 +85,41 @@ async def test_only_the_first_reply_in_the_destination_wakes_the_send(engine: As
     ):
         async with seeded.factory() as db:
             await validate_graph(db, seeded.ctx, graph)
-        assert (await drive(seeded)).status == "running"
-        prompt = adapter.send_prompt.await_args.args[1]
-        assert prompt.choices[0].url == "https://example.org"
-        press = IncomingPress(
-            platform="slack",
-            bot_id=str(bot_id),
-            platform_chat_id="C1",
-            platform_user_id="U1",
-            value=prompt.choices[1].value,
-        )
-        assert len(press.value.encode()) <= 64
-        async with seeded.factory.begin() as db:
-            assert await channel_buttons.receive(db, replace(press, platform_chat_id="C2")) is None
-            assert (
-                await channel_buttons.receive(
-                    db, replace(press, value=press.value.replace(":1:", ":2:"))
+
+        async def click(_token: str, prompt: PromptMessage, **_kwargs: object) -> None:
+            assert prompt.choices[0].url == "https://example.org"
+            press = IncomingPress(
+                platform="slack",
+                bot_id=str(bot_id),
+                platform_chat_id="C1",
+                platform_user_id="U1",
+                value=prompt.choices[1].value,
+            )
+            assert len(press.value.encode()) <= 64
+            async with seeded.factory.begin() as db:
+                assert (
+                    await channel_buttons.receive(db, replace(press, platform_chat_id="C2")) is None
                 )
-                is None
-            )
-            assert await channel_buttons.receive(db, press) == "accept"
-        async with seeded.factory.begin() as db:
-            assert (
-                await channel_buttons.receive(db, replace(press, value=prompt.choices[2].value))
-                is None
-            )
+                assert (
+                    await channel_buttons.receive(
+                        db, replace(press, value=press.value.replace(":1:", ":2:"))
+                    )
+                    is None
+                )
+                assert await channel_buttons.receive(db, press) == (None if early else "accept")
+            async with seeded.factory.begin() as db:
+                assert (
+                    await channel_buttons.receive(db, replace(press, value=prompt.choices[2].value))
+                    is None
+                )
+
+        if early:
+            adapter.send_prompt.side_effect = click
+        else:
+            assert (await drive(seeded)).status == "running"
+            await click(*adapter.send_prompt.await_args.args)
         ended = await drive(seeded)
         assert ended.status == "succeeded"
+        assert ended.output is not None
         assert ended.output["text"] == "accept"
         adapter.send_prompt.assert_awaited_once()

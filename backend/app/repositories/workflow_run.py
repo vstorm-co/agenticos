@@ -2125,6 +2125,23 @@ async def cancel_live_outbox_for_node_runs(
     return result.scalars().all()
 
 
+async def button_press_index(
+    db: AsyncSession, *, node_run_id: UUID, kind: str, attempt_no: int, card: str
+) -> int | None:
+    """Read the first signed reply to this attempt's card."""
+    return await db.scalar(
+        select(WorkflowEvent.payload["index"].as_integer())
+        .where(
+            WorkflowEvent.node_run_id == node_run_id,
+            WorkflowEvent.kind == kind,
+            WorkflowEvent.payload["attempt_no"].as_integer() == attempt_no,
+            WorkflowEvent.payload["card"].as_string() == card,
+        )
+        .order_by(WorkflowEvent.seq)
+        .limit(1)
+    )
+
+
 async def first_event_since(
     db: AsyncSession, *, node_run_id: UUID, kind: str, after_kind: str
 ) -> datetime | None:

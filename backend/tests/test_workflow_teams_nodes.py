@@ -112,19 +112,23 @@ async def _run(handle, node_input) -> Any:
 
 
 class TestSend:
-    async def test_only_a_link_continues_immediately(self, teams):
-        result = await _run(
-            send,
-            TeamsMessageSendInput.model_validate(
-                {
-                    "conversation_id": CONVERSATION,
-                    "text": "Check",
-                    "buttons": [
-                        {"label": "Open", "url": "https://example.org"},
-                    ],
-                }
-            ),
-        )
+    @pytest.mark.parametrize("attempt_no", [1, 2])
+    async def test_only_a_link_continues_immediately(self, teams, attempt_no):
+        from dataclasses import replace
+
+        with context.dispatching_as(replace(_dispatch(ORGANIZATION), attempt_no=attempt_no)):
+            result = await send(
+                CONFIG,
+                TeamsMessageSendInput.model_validate(
+                    {
+                        "conversation_id": CONVERSATION,
+                        "text": "Check",
+                        "buttons": [
+                            {"label": "Open", "url": "https://example.org"},
+                        ],
+                    }
+                ),
+            )
         assert isinstance(result, Completed)
         assert result.output.message_id == "1700000000001"
         assert "choice" not in result.output.model_dump()
@@ -468,12 +472,9 @@ async def test_a_platform_adapter_that_is_not_teams_is_a_call_failure(teams, mon
 @pytest.mark.parametrize("selection", [None, ("accept", "1700000000001")])
 async def test_a_woken_card_returns_the_original_id_without_another_post(teams, selection):
     from dataclasses import replace
-    from unittest.mock import patch
 
-    with (
-        context.dispatching_as(replace(_dispatch(ORGANIZATION), attempt_no=2)),
-        patch("app.services.workflow_execution.channel_buttons.selected", return_value=selection),
-    ):
+    wake = context.ButtonWake(*(selection or (None, None)))
+    with context.dispatching_as(replace(_dispatch(ORGANIZATION), attempt_no=2, button_wake=wake)):
         result = await send(
             CONFIG,
             TeamsMessageSendInput.model_validate(

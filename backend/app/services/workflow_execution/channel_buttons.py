@@ -1,6 +1,7 @@
 """One chat reply wakes exactly the workflow step that posted the buttons."""
 
 import base64
+import hashlib
 import hmac
 import re
 import secrets
@@ -13,12 +14,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.capabilities.follow_ups._buttons import MessageButton
 from app.core.config import settings
 from app.db.locks import LockScope, hold_subject
-from app.db.models.workflow_run import NodeRunStatus, WorkflowRunStatus
-from app.db.session import get_worker_db_context
+from app.db.models.workflow_run import (
+    NodeAttempt,
+    NodeAttemptStatus,
+    NodeRun,
+    NodeRunStatus,
+    WorkflowRunStatus,
+)
 from app.repositories import channel_bot_repo
 from app.repositories import workflow_run as runs
 from app.services.channels.base import ChannelChoice, IncomingPress, PromptMessage, channel_key
-from app.services.workflow_execution import context
+from app.services.workflow_execution import context, dispatch_queue, events
 from app.workflows.contracts.results import Waiting
 
 PREFIX = "aoswf:"
@@ -62,9 +68,9 @@ class ButtonWait(Waiting):
     message_id: str | None = None
 
 
-def _callback(node: UUID, bot: UUID, platform: str, chat: str, index: int) -> str:
+def _callback(node: UUID, attempt_no: int, bot: UUID, platform: str, chat: str, index: int) -> str:
     # Fit Telegram's 64 bytes. Teams supplies a different thread id on invoke.
-    data = f"workflow-button:{node}:{bot}:{platform}:{index}:{channel_key(chat)}"
+    data = f"workflow-button:{node}:{attempt_no}:{bot}:{platform}:{index}:{channel_key(chat)}"
     tag = hmac.digest(settings.SECRET_KEY.encode(), data.encode(), "sha256")[:15]
     return f"{PREFIX}{node.hex}:{index}:{base64.urlsafe_b64encode(tag).decode()}"
 
@@ -82,7 +88,14 @@ def prompt_for(
                 url=b.url,
                 value=""
                 if b.url
-                else _callback(context.current().node_run_id, bot, platform, chat, i),
+                else _callback(
+                    context.current().node_run_id,
+                    context.current().attempt_no,
+                    bot,
+                    platform,
+                    chat,
+                    i,
+                ),
             )
             for i, b in enumerate(buttons)
         ],
@@ -103,27 +116,47 @@ def wait_for_choice(
     )
 
 
-async def selected() -> tuple[str, str | None] | None:
-    """A wake only collects a choice. It must never repeat the remote write."""
-    async with get_worker_db_context() as db:
-        step = await runs.get_node_run_by_id(db, context.current().node_run_id)
-        if step is None or step.resume_payload is None:
-            return None
-        return step.resume_payload["choice"], step.resume_payload.get("message_id")
+def _card(message_id: str | None) -> str:
+    return hashlib.sha256(message_id.encode()).hexdigest() if message_id else ""
+
+
+async def _pressed(db: AsyncSession, attempt: NodeAttempt, card: str) -> int | None:
+    return await runs.button_press_index(
+        db,
+        node_run_id=attempt.node_run_id,
+        attempt_no=attempt.attempt_no,
+        kind=events.EventKind.NODE_BUTTON_PRESSED,
+        card=card,
+    )
+
+
+async def selection(db: AsyncSession, attempt: NodeAttempt, wait: ButtonWait) -> str | None:
+    index = await _pressed(db, attempt, _card(wait.message_id))
+    return wait.button_values[index] if index is not None else None
+
+
+async def resume(
+    db: AsyncSession, step: NodeRun, latest: NodeAttempt | None
+) -> context.ButtonWake | None:
+    """Only a durable button wait is a wake. Explicit reruns must post again."""
+    if (
+        step.waiting_reason != "timer"
+        or not latest
+        or not latest.result
+        or "button_values" not in latest.result
+    ):
+        return None
+    wait = ButtonWait.model_validate(latest.result)
+    return context.ButtonWake(await selection(db, latest, wait), wait.message_id)
 
 
 async def receive(db: AsyncSession, press: IncomingPress) -> str | None:
     """Accept the first platform-authenticated reply in the destination chat."""
-    from app.services.workflow_execution.resume import wake_with_payload
-
     match = re.fullmatch(r"aoswf:([0-9a-f]{32}):([0-2]):[A-Za-z0-9_-]{20}", press.value)
     if not match or not press.platform_user_id:
         return None
     node_id, index = UUID(match[1]), int(match[2])
     bot_id = UUID(press.bot_id)
-    expected = _callback(node_id, bot_id, press.platform, press.platform_chat_id, index)
-    if not secrets.compare_digest(expected, press.value):
-        return None
     bot = await channel_bot_repo.get_for_inbound(db, bot_id)
     if not bot or not bot.is_active or bot.platform != press.platform:
         return None
@@ -138,25 +171,49 @@ async def receive(db: AsyncSession, press: IncomingPress) -> str | None:
     if run is None or WorkflowRunStatus(run.status).is_terminal:
         return None
     step = await runs.get_node_run_by_id_for_update(db, node_id)
-    if (
-        not step
-        or step.status != NodeRunStatus.WAITING
-        or step.waiting_reason != "timer"
-        or step.resume_payload is not None
-    ):
+    if not step or step.status not in (NodeRunStatus.WAITING, NodeRunStatus.RUNNING):
         return None
     attempt = await runs.get_latest_attempt(db, node_run_id=node_id)
-    if not attempt or not attempt.result or "button_values" not in attempt.result:
+    if not attempt:
         return None
-    wait = ButtonWait.model_validate(attempt.result)
-    if (
-        wait.resume_at is None
-        or wait.resume_at <= datetime.now(UTC)
-        or index >= len(wait.button_values)
-    ):
+    expected = _callback(
+        node_id, attempt.attempt_no, bot_id, press.platform, press.platform_chat_id, index
+    )
+    if not secrets.compare_digest(expected, press.value):
         return None
-    choice = wait.button_values[index]
-    if not choice or (wait.message_id and wait.message_id != press.message_id):
+    card = _card(press.message_id) if press.platform == "teams" else ""
+    if await _pressed(db, attempt, card) is not None:
         return None
-    await wake_with_payload(db, run, [step], {"choice": choice, "message_id": wait.message_id})
+    choice = None
+    if step.status == NodeRunStatus.RUNNING:
+        if attempt.status != NodeAttemptStatus.IN_FLIGHT:
+            return None
+    else:
+        if (
+            step.waiting_reason != "timer"
+            or not attempt.result
+            or "button_values" not in attempt.result
+        ):
+            return None
+        wait = ButtonWait.model_validate(attempt.result)
+        if (
+            wait.resume_at is None
+            or wait.resume_at <= datetime.now(UTC)
+            or index >= len(wait.button_values)
+            or _card(wait.message_id) != card
+        ):
+            return None
+        choice = wait.button_values[index]
+    # The message may already be visible while the sender is still in flight.
+    # Record only the signed index. Settle reads it under the same run lock
+    # once it knows the actual card id and has persisted the choices.
+    await events.append(
+        db,
+        run=run,
+        kind=events.EventKind.NODE_BUTTON_PRESSED,
+        node_run_id=node_id,
+        payload={"attempt_no": attempt.attempt_no, "index": index, "card": card},
+    )
+    if choice is not None:
+        await dispatch_queue.wake_now(db, run=run, node_run_id=node_id)
     return choice

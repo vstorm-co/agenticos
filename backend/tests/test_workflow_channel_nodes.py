@@ -489,12 +489,15 @@ def test_a_choice_has_one_unambiguous_action(buttons):
         _interactive(buttons=buttons)
 
 
-async def test_slack_links_open_without_parking_or_sending_a_callback(bot_on):
+@pytest.mark.parametrize("attempt_no", [1, 2])
+async def test_slack_links_open_without_parking_or_sending_a_callback(bot_on, attempt_no):
     client = MagicMock(chat_postMessage=AsyncMock())
     bot_on("slack", SlackAdapter())
-    with patch("slack_sdk.web.async_client.AsyncWebClient", return_value=client):
-        result = await _run(
-            send_on("slack"),
+    with (
+        patch("slack_sdk.web.async_client.AsyncWebClient", return_value=client),
+        context.dispatching_as(replace(_dispatch(), attempt_no=attempt_no)),
+    ):
+        result = await send_on("slack")(
             ChannelBotConfig.model_validate(BOT),
             _interactive(buttons=[{"label": "Open", "url": "https://example.org"}]),
         )
@@ -554,14 +557,8 @@ async def test_a_worker_without_a_registered_adapter_starts_one(adapter):
 
 async def test_timeout_does_not_send_the_message_twice(adapter):
     adapter.send_prompt = AsyncMock()
-    with (
-        context.dispatching_as(replace(_dispatch(), attempt_no=2)),
-        patch.object(channel_buttons, "get_worker_db_context", _channels.get_worker_db_context),
-        patch.object(
-            channel_buttons.runs,
-            "get_node_run_by_id",
-            AsyncMock(return_value=MagicMock(resume_payload=None)),
-        ),
+    with context.dispatching_as(
+        replace(_dispatch(), attempt_no=2, button_wake=context.ButtonWake(None, None))
     ):
         result = await send_on("slack")(ChannelBotConfig.model_validate(BOT), _interactive())
     assert isinstance(result, Failed) and result.error.code == "CHANNEL_CHOICE_TIMEOUT"
@@ -570,7 +567,21 @@ async def test_timeout_does_not_send_the_message_twice(adapter):
 
 @pytest.mark.security
 @pytest.mark.parametrize(
-    "reason", ["invalid", "disabled", "foreign", "ended", "absent", "expired", "another_card"]
+    "reason",
+    [
+        "invalid",
+        "disabled",
+        "foreign",
+        "ended",
+        "absent",
+        "expired",
+        "another_card",
+        "old_attempt",
+        "no_attempt",
+        "inactive",
+        "uncertain",
+        "duplicate",
+    ],
 )
 async def test_invalid_or_stale_buttons_cannot_resume_a_run(reason):
     from app.services.channels.base import IncomingPress
@@ -587,7 +598,11 @@ async def test_invalid_or_stale_buttons_cannot_resume_a_run(reason):
     bot = MagicMock(platform="teams", is_active=reason != "disabled", organization_id=uuid.uuid4())
     step = MagicMock(
         organization_id=uuid.uuid4() if reason == "foreign" else bot.organization_id,
-        status="waiting",
+        status="failed"
+        if reason == "inactive"
+        else "running"
+        if reason == "uncertain"
+        else "waiting",
         waiting_reason="timer",
         resume_payload=None,
     )
@@ -605,7 +620,7 @@ async def test_invalid_or_stale_buttons_cannot_resume_a_run(reason):
             channel_buttons.channel_bot_repo, "get_for_inbound", AsyncMock(return_value=bot)
         ),
         patch.object(channel_buttons, "runs") as runs,
-        patch("app.services.workflow_execution.resume.wake_with_payload") as wake,
+        patch("app.services.workflow_execution.dispatch_queue.wake_now") as wake,
     ):
         runs.get_node_run_by_id = AsyncMock(return_value=step)
         runs.get_run_for_update = AsyncMock(
@@ -613,7 +628,34 @@ async def test_invalid_or_stale_buttons_cannot_resume_a_run(reason):
         )
         runs.get_node_run_by_id_for_update = AsyncMock(return_value=step)
         runs.get_latest_attempt = AsyncMock(
-            return_value=MagicMock(result={} if reason == "absent" else payload)
+            return_value=None
+            if reason == "no_attempt"
+            else MagicMock(
+                attempt_no=2 if reason == "old_attempt" else 1,
+                status="uncertain",
+                result={} if reason == "absent" else payload,
+            )
         )
+        runs.button_press_index = AsyncMock(return_value=0 if reason == "duplicate" else None)
         assert await channel_buttons.receive(MagicMock(), press) is None
         wake.assert_not_awaited()
+
+
+async def test_only_a_settled_wait_collects_a_reply(adapter):
+    adapter.send_prompt = AsyncMock()
+    with context.dispatching_as(replace(_dispatch(), attempt_no=2)):
+        result = await send_on("slack")(ChannelBotConfig.model_validate(BOT), _interactive())
+    assert isinstance(result, channel_buttons.ButtonWait)
+    attempt = MagicMock(result=result.model_dump(mode="json"))
+    db = MagicMock()
+    with patch.object(channel_buttons.runs, "button_press_index", AsyncMock(side_effect=[None, 0])):
+        assert await channel_buttons.resume(db, MagicMock(waiting_reason=None), attempt) is None
+        step = MagicMock(waiting_reason="timer")
+        assert await channel_buttons.resume(db, step, attempt) == context.ButtonWake(None, None)
+        wake = await channel_buttons.resume(db, step, attempt)
+        assert wake == context.ButtonWake("Yes", None)
+        with context.dispatching_as(replace(_dispatch(), attempt_no=3, button_wake=wake)):
+            completed = await send_on("slack")(ChannelBotConfig.model_validate(BOT), _interactive())
+    assert isinstance(completed, Completed)
+    assert completed.output.choice == "Yes"
+    adapter.send_prompt.assert_awaited_once()

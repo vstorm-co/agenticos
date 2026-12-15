@@ -95,11 +95,10 @@ def handler_on(platform: Platform) -> NodeHandler:
             chat = thread_key(node_input.channel_id, thread_id=thread_id, message_id=None)
             buttons = node_input.buttons if isinstance(node_input, InteractiveSendInput) else []
             choice = None
-            if buttons and context.current().attempt_no > 1:
-                result = await channel_buttons.selected()
-                if result is None:
+            if buttons and (wake := context.current().button_wake):
+                if wake.choice is None:
                     return failed("CHANNEL_CHOICE_TIMEOUT", "No reply arrived within 24 hours")
-                choice, _ = result
+                choice = wake.choice
             else:
                 if platform == "whatsapp":
                     if thread_id:

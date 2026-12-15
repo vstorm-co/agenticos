@@ -261,6 +261,12 @@ describe("message buttons", () => {
     expect(onRemove).toHaveBeenCalledWith("B", "buttons");
   });
 
+  it("falls back to the label after clearing the reply value", async () => {
+    const { onUpsert } = mount({ ...field, configValue: [{ label: "Yes", value: "accept" }] });
+    await userEvent.clear(screen.getByLabelText("Reply value (optional)"));
+    expect(onUpsert.mock.lastCall?.[0].source.value).toEqual([{ label: "Yes" }]);
+  });
+
   it("edits labels, reply values and HTTPS addresses in place and caps the list", async () => {
     const { onUpsert } = mount({
       ...field,

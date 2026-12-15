@@ -66,11 +66,10 @@ async def handle(config: BaseModel | None, node_input: BaseModel | None) -> Node
         # posted says so rather than read as one to retry (#3959 review).
         choice = None
         try:
-            if context.current().attempt_no > 1 and node_input.buttons:
-                result = await channel_buttons.selected()
-                if result is None:
+            if node_input.buttons and (wake := context.current().button_wake):
+                if wake.choice is None:
                     return failed("CHANNEL_CHOICE_TIMEOUT", "No reply arrived within 24 hours")
-                choice, message_id = result
+                choice, message_id = wake.choice, wake.message_id
             elif node_input.buttons:
                 prompt = channel_buttons.prompt_for(
                     config.bot_id, "teams", chat_id, node_input.text, node_input.buttons

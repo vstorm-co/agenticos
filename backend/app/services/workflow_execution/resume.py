@@ -129,35 +129,28 @@ class WorkflowResumeService:
         ]
         if not steps:
             raise WorkflowNotWaitingError(run_id=run_id)
-        await wake_with_payload(self.db, run, steps, payload)
-        return WorkflowResumed(run_id=run.id, resumed=len(steps))
-
-
-async def wake_with_payload(
-    db: AsyncSession, run: WorkflowRun, steps: list[NodeRun], payload: dict[str, Any]
-) -> None:
-    """Reserve and deliver a callback under the caller's quota and run locks."""
-    reserved = json_byte_size(payload, limit=(1 << 63) - 1) * len(steps)
-    scope = await admission.inline_storage_scope(
-        db,
-        organization_id=run.organization_id,
-        run_bytes=run.inline_result_bytes,
-        requested=reserved,
-    )
-    if scope is not None:
-        raise WorkflowInlineStorageLimitError(scope=scope)
-    await workflow_run_repo.update_run(
-        db,
-        run=run,
-        update_data={"inline_result_bytes": run.inline_result_bytes + reserved},
-    )
-    for step in steps:
-        await workflow_run_repo.update_node_run(
-            db, node_run=step, update_data={"resume_payload": payload}
+        reserved = json_byte_size(payload, limit=(1 << 63) - 1) * len(steps)
+        scope = await admission.inline_storage_scope(
+            self.db,
+            organization_id=run.organization_id,
+            run_bytes=run.inline_result_bytes,
+            requested=reserved,
         )
-        # Its dispatch row waits for the step's time limit; brought forward, it
-        # is due now, and the step reads what it was sent.
-        await dispatch_queue.wake_now(db, run=run, node_run_id=step.id)
+        if scope is not None:
+            raise WorkflowInlineStorageLimitError(scope=scope)
+        await workflow_run_repo.update_run(
+            self.db,
+            run=run,
+            update_data={"inline_result_bytes": run.inline_result_bytes + reserved},
+        )
+        for step in steps:
+            await workflow_run_repo.update_node_run(
+                self.db, node_run=step, update_data={"resume_payload": payload}
+            )
+            # Its dispatch row waits for the step's time limit; brought forward, it
+            # is due now, and the step reads what it was sent.
+            await dispatch_queue.wake_now(self.db, run=run, node_run_id=step.id)
+        return WorkflowResumed(run_id=run.id, resumed=len(steps))
 
 
 __all__ = ["WorkflowResumeService"]
