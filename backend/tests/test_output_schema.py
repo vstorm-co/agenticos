@@ -13,6 +13,7 @@ import uuid
 from importlib import import_module
 
 import pytest
+from jsonschema import Draft202012Validator
 from pydantic import TypeAdapter
 from pydantic_ai import StructuredDict
 from pydantic_ai.exceptions import UnexpectedModelBehavior
@@ -44,6 +45,10 @@ _LOOKAHEAD = {
 }
 
 _NARROWED = {
+    "one-of-two-name-patterns": (
+        {"type": "object", "patternProperties": {"^x": {}, "^(?=y)": {}}},
+        [RelaxedKeyword("/patternProperties/^(?=y)", "patternProperties")],
+    ),
     "lookahead": (_LOOKAHEAD, [RelaxedKeyword("/properties/code", "pattern")]),
     "backreference": (
         {"type": "object", "properties": {"pair": {"type": "string", "pattern": "^(a)\\1$"}}},
@@ -303,6 +308,86 @@ class TestAPublishedSchema:
             assert runnable_output_schema(schema)[1] == (), name
 
 
+_STARTS_WITH_A = {
+    "properties": {"code": {"type": "string", "pattern": "^(?=a)"}},
+    "required": ["code"],
+}
+
+_FLIPPED = {
+    "not": (
+        {"type": "object", "not": _STARTS_WITH_A},
+        [RelaxedKeyword("", "not")],
+        {"code": "b"},
+    ),
+    "one-of": (
+        {
+            "type": "object",
+            "oneOf": [_STARTS_WITH_A, {"properties": {"code": {"const": "b"}}}],
+        },
+        [RelaxedKeyword("", "oneOf"), RelaxedKeyword("/anyOf/0/properties/code", "pattern")],
+        {"code": "b"},
+    ),
+    "one-of-beside-any-of": (
+        {
+            "type": "object",
+            "anyOf": [{"type": "object"}],
+            "oneOf": [_STARTS_WITH_A, {"properties": {"code": {"const": "b"}}}],
+        },
+        [
+            RelaxedKeyword("", "oneOf"),
+            RelaxedKeyword("/allOf/0/anyOf/0/properties/code", "pattern"),
+        ],
+        {"code": "b"},
+    ),
+    "if-then-else": (
+        {
+            "type": "object",
+            "if": _STARTS_WITH_A,
+            "then": {"required": ["extra"]},
+            "else": {"required": ["code"]},
+        },
+        [RelaxedKeyword("", "if")],
+        {"code": "b"},
+    ),
+    "contains-with-max": (
+        {
+            "type": "object",
+            "properties": {
+                "tags": {"type": "array", "contains": {"pattern": "^(?=a)"}, "maxContains": 1}
+            },
+        },
+        [
+            RelaxedKeyword("/properties/tags", "maxContains"),
+            RelaxedKeyword("/properties/tags/contains", "pattern"),
+        ],
+        {"tags": ["a", "b"]},
+    ),
+    "reference-under-not": (
+        {
+            "type": "object",
+            "$defs": {"a": {"type": "string", "pattern": "^(?=a)"}},
+            "properties": {"code": {"not": {"$ref": "#/$defs/a"}}, "name": {"$ref": "#/$defs/a"}},
+        },
+        [RelaxedKeyword("/properties/code", "not"), RelaxedKeyword("/$defs/a", "pattern")],
+        {"code": "b", "name": "ab"},
+    ),
+    "negated-definition-used-under-not": (
+        {
+            "type": "object",
+            "$defs": {"d": {"not": {"type": "string", "pattern": "^(?=a)"}}},
+            "properties": {"x": {"not": {"$ref": "#/$defs/d"}}},
+        },
+        [RelaxedKeyword("/properties/x", "not"), RelaxedKeyword("/$defs/d", "not")],
+        {"x": "ab"},
+    ),
+    "double-negation": (
+        {"type": "object", "not": {"not": _STARTS_WITH_A}},
+        [RelaxedKeyword("", "not")],
+        {"code": "ab"},
+    ),
+}
+
+
 class TestAStoredSchemaTheValidatorCannotTake:
     @pytest.mark.parametrize(("schema", "relaxed"), _NARROWED.values(), ids=_NARROWED.keys())
     def test_only_the_unsupported_keyword_is_dropped_from_a_copy(self, schema, relaxed):
@@ -321,6 +406,37 @@ class TestAStoredSchemaTheValidatorCannotTake:
         answer = TypeAdapter(StructuredDict(runnable, validate=True))
 
         assert answer.validate_python({"id": "a", "xray": "b"}) == {"id": "a", "xray": "b"}
+
+    @pytest.mark.parametrize(
+        ("schema", "relaxed", "accepted"), _FLIPPED.values(), ids=_FLIPPED.keys()
+    )
+    def test_a_keyword_under_a_negation_takes_the_negation_out_instead(
+        self, schema, relaxed, accepted
+    ):
+        """Dropping a keyword under `not`, `if`, `oneOf` or `maxContains` would refuse more."""
+        assert Draft202012Validator(schema).is_valid(accepted)
+
+        runnable, dropped = runnable_output_schema(schema)
+
+        assert list(dropped) == relaxed
+        assert TypeAdapter(StructuredDict(runnable, validate=True)).validate_python(accepted)
+        problems = output_schema_problems(schema)
+        assert len(problems) == 1 and "linear time" in problems[0]
+
+    def test_a_recursive_negation_is_taken_out_once(self):
+        schema = {
+            "type": "object",
+            "$defs": {"d": {"pattern": "^(?=a)", "not": {"$ref": "#/$defs/d"}}},
+            "properties": {"x": {"$ref": "#/$defs/d"}},
+        }
+
+        runnable, dropped = runnable_output_schema(schema)
+
+        assert list(dropped) == [
+            RelaxedKeyword("/$defs/d", "not"),
+            RelaxedKeyword("/$defs/d", "pattern"),
+        ]
+        assert runnable["$defs"]["d"] == {}
 
     @pytest.mark.parametrize(("schema", "relaxed"), _NARROWED.values(), ids=_NARROWED.keys())
     def test_publishing_refuses_it_on_the_answer_format_field(self, schema, relaxed):
