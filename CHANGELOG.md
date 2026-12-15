@@ -32,6 +32,12 @@ Two things are versioned separately from this file and worth knowing about:
   proxies or mounted servers, MCP resources, per-user session state,
   multi-round-trip requests or `fastmcp dev apps`.
 
+### Fixed
+
+- An asynchronous API run (`Prefer: respond-async`) of an agent with an
+  `output_schema` returns its answer as `structured`, as the synchronous call
+  does; it was always null.
+
 ## [1.124.0] - 2026-12-15
 
 ### Added
