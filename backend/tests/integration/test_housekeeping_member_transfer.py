@@ -141,6 +141,28 @@ class TestHandOver:
         await db.refresh(routine)
         assert routine.created_by_user_id == heir.user_id
 
+    async def test_a_grant_the_member_held_on_their_own_item_goes_with_it(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        member = await _gone_quiet(db, tenant)
+        heir = await tenant.person("builder")
+        agent = await tenant.agent(owner=member)
+        db.add(
+            ResourceGrant(
+                organization_id=tenant.org.id,
+                subject_user_id=member.user_id,
+                resource_type="agent",
+                resource_id=agent.id,
+                level="edit",
+            )
+        )
+        await db.flush()
+
+        result = await _hand_over(db, tenant, member, [agent], heir)
+
+        assert result.outcomes[0].done is True
+        assert await _grants_to(db, member) == []
+
     async def test_the_review_offers_a_hand_over_and_names_who_cannot_receive_one(
         self, db: AsyncSession, tenant: Tenant
     ) -> None:

@@ -20,7 +20,7 @@ from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.skill import Skill
 from app.db.models.workflow import Workflow
-from app.repositories import housekeeping_repo, member_estate_repo
+from app.repositories import housekeeping_repo, member_estate_repo, resource_grant_repo
 from app.schemas.agent_trigger import TriggerUpdate
 from app.schemas.housekeeping import EstateAction, EstateResourceType, WindDownAction
 from app.services.access import AGENT, COLLECTION, SKILL, WORKFLOW, ResourceType
@@ -205,13 +205,19 @@ async def act(
             )
             return
         if isinstance(row, Agent | Workflow | KnowledgeBase | Skill):
-            await SharingService(db).transfer_owner(
-                ctx,
-                row,
-                resource_type=_SHARED_KINDS[type(row)],
-                to_user_id=to_user_id,
-                keep_previous_owner=False,
+            kind = _SHARED_KINDS[type(row)]
+            change = await SharingService(db).transfer_owner(
+                ctx, row, resource_type=kind, to_user_id=to_user_id, keep_previous_owner=False
             )
+            # A grant the member already held on their own item would outlive the hand-over.
+            if change.previous_owner_id is not None:
+                await resource_grant_repo.revoke(
+                    db,
+                    organization_id=ctx.organization_id,
+                    subject_user_id=change.previous_owner_id,
+                    resource_type=kind.key,
+                    resource_id=row.id,
+                )
             return
 
     match row, action:
