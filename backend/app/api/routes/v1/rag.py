@@ -565,7 +565,7 @@ async def retry_pictures(
     Requires document edit access. The worker reuses cached descriptions and
     refreshes the searchable chunks only when more pictures were described.
     """
-    tracked = await access.writable_document(ctx, doc_id)
+    tracked = await access.writable_document(ctx, doc_id, reingest=True)
     doc = await rag_doc_svc.retry_ingestion(str(tracked.id), pictures_only=True)
     return RAGRetryResponse(id=str(doc.id), status="processing", message="Picture retry queued")
 

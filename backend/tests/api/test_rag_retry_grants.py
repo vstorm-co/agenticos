@@ -52,8 +52,7 @@ async def test_indexing_delegates_to_the_document_access_decision(
         response = await client.post(url, json=arguments) if arguments else await client.post(url)
     success = 202 if override == "pictures" else 200
     assert response.status_code == (success if allowed else 403)
-    reingest = {} if override == "pictures" else {"reingest": True}
-    access.writable_document.assert_awaited_once_with(ctx, str(document.id), **reingest)
+    access.writable_document.assert_awaited_once_with(ctx, str(document.id), reingest=True)
     if allowed:
         if override == "pictures":
             service.retry_ingestion.assert_awaited_once_with(str(document.id), pictures_only=True)
