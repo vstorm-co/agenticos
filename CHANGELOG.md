@@ -58,6 +58,13 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Changed
 
+- An unattended run whose agent carries on rather than waits, and an isolated
+  eval, no longer end parked on an approval or a question that reached the end of
+  a step some other way than through the agent's own approval check - from an MCP
+  server, say, or a delegate at any depth. It is refused inside the run, in the
+  same words the run's own refusals use, and an unattended run counts it among
+  the calls it held back. A call the system finishes later still waits for it,
+  and chats, operator-assisted routines and every other run park as before.
 - **Approve everything** in web chat now approves every tool call you can authorize,
   including imports into knowledge bases, sharing and deletion. Select it again
   after upgrading. The browser remembers it across chats for your account and

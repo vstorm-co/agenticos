@@ -1619,7 +1619,11 @@ parks the run until a person decides, as every agent did before the setting
 existed, and is what a spec without it gets. `continue` refuses the call at once
 and the agent carries on: it finishes the rest and puts what the call would have
 sent or saved in its answer, so the person can do it. No card waits and nothing is
-replayed later. A routine's reviewed grant still runs what it names; a call that
+replayed later. The same applies inside every delegate the run starts, and to an
+approval or a question that reaches the end of a step some other way - from an MCP
+server, say: it is refused inside the run, in the same words, rather than leaving
+the run parked. A call the system finishes later, such as an export a job reports
+back on, still waits for it. A routine's reviewed grant still runs what it names; a call that
 always asks is refused. Agents made from a template or with **New agent**,
 AgenticOS included, start with `continue`; the Builder's **Wait for approval when
 nobody is following** switch changes it. Chats, channels, the API and workflow

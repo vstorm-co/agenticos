@@ -163,6 +163,21 @@ NOBODY_WAITS = (
 )
 """Why an unattended run's gated call was refused rather than parked (#3959)."""
 
+NOBODY_ANSWERS = (
+    "Nobody is following this run to answer. Do not wait for an answer: make a reasonable "
+    "choice, say which one you made, and finish the rest of the work."
+)
+"""What an unattended run's model reads for a question nobody is there to answer."""
+
+NOBODY_IN_AN_EVAL = "an evaluation run cannot ask anyone to approve it"
+"""Why an isolated eval's gated call was refused: it never has anybody to ask."""
+
+NOBODY_ANSWERS_IN_AN_EVAL = (
+    "An evaluation run cannot ask anyone a question. Do not wait for an answer: make a "
+    "reasonable choice, say which one you made, and finish the rest of the work."
+)
+"""What an isolated eval's model reads for a question it cannot put to anyone."""
+
 
 def refusal(tool_name: str, reason: str) -> str:
     """What the model reads when a gated call does not happen.

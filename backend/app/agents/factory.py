@@ -120,6 +120,7 @@ from app.agents.tool_errors import ToolErrors
 from app.agents.tool_identity import CaptureToolIdentity
 from app.agents.tool_recovery import ToolRecovery
 from app.agents.tool_repair import CountedRepair, RepairTally
+from app.agents.unanswered import NobodyAnswers
 from app.agents.voice import (
     AnswerUnknownTools,
     VoiceOptions,
@@ -284,6 +285,7 @@ def build_agent(
     voice: VoiceOptions | None = None,
     answering_call: VoiceOptions | None = None,
     offer_setup_tools: bool = True,
+    nobody_answers: NobodyAnswers | None = None,
 ) -> BuiltAgent:
     """Instantiate an agent from its spec.
 
@@ -381,6 +383,10 @@ def build_agent(
             it (#54). A text run in every respect but two: a gated call is put to
             the caller through `answering_call.on_deferred` rather than parked,
             because nobody resumes a call, and a visitor's carries no gated tool.
+        nobody_answers: For a run nobody will answer - an unattended run whose
+            agent carries on, or an eval: what denies, inside the run, an approval
+            or a question that would otherwise end it parked. `None` everywhere a
+            person may decide, which keeps the run parking as it always has.
 
     Raises:
         BadRequestError: If the spec references an unknown tool, an invalid tool
@@ -644,6 +650,7 @@ def build_agent(
                 *((WithoutApprovalTools(names=approval_required),) if call.anonymous else ()),
             )
         ),
+        *(() if nobody_answers is None else (nobody_answers,)),
         # After the configured ones, so a compaction that rebuilds the request in
         # its own before hook cannot drop the loop warning.
         *(

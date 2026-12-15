@@ -50,6 +50,7 @@ from pydantic_ai_backends import StateBackend
 from pydantic_ai_harness.ask_user import DECLINED
 from pydantic_ai_harness.planning import PlanItem, TaskStatus
 
+from app.agents.approval import NOBODY_IN_AN_EVAL, NOBODY_WAITS
 from app.agents.ask_user import park_the_question
 from app.agents.audience import RunAudience, for_no_person, run_impersonated
 from app.agents.capabilities.approval import (
@@ -94,6 +95,7 @@ from app.agents.subagent_events import SubagentFinished, SubagentTextDelta
 from app.agents.subagent_runtime import DelegationSpend, DelegationStash, ParkedDelegation
 from app.agents.tool_names import taken_tool_names
 from app.agents.tool_repair import RepairTally
+from app.agents.unanswered import NobodyAnswers
 from app.core.audit import set_impersonator
 from app.core.exceptions import (
     AuthorizationError,
@@ -1536,8 +1538,14 @@ class TestPrepare:
         assert build.call_args.args[0].capabilities == []
 
     @staticmethod
-    async def _period_lookups(ctx, surface: RunSurface = RunSurface.API) -> dict[str, object]:
-        """The two spend lookups the runner hands the factory, by argument name."""
+    async def _period_lookups(
+        ctx,
+        surface: RunSurface = RunSurface.API,
+        *,
+        spec: AgentSpec | None = None,
+        isolation: RunIsolation | None = None,
+    ) -> dict[str, object]:
+        """What the runner hands the factory, by argument name."""
         service = AgentRunnerService(_db())
         agent = MagicMock(
             id=uuid.uuid4(), current_version_id=uuid.uuid4(), system_key=None, kind="agent"
@@ -1549,7 +1557,11 @@ class TestPrepare:
                 service.registry,
                 "get_runnable_spec",
                 new=AsyncMock(
-                    return_value=(agent, AgentSpec(name="Support"), agent.current_version_id)
+                    return_value=(
+                        agent,
+                        spec or AgentSpec(name="Support"),
+                        agent.current_version_id,
+                    )
                 ),
             ),
             patch.object(
@@ -1562,9 +1574,44 @@ class TestPrepare:
             ),
             patch("app.services.agent_runner.build_agent") as build,
         ):
-            await service.prepare(ctx, agent.id, surface=surface)
+            await service.prepare(ctx, agent.id, surface=surface, isolation=isolation)
 
         return {"agent_id": agent.id, "run_id": run.id, **build.call_args.kwargs}
+
+    @pytest.mark.anyio
+    async def test_a_schedule_whose_agent_carries_on_denies_what_nobody_answers(self):
+        built = await self._period_lookups(
+            _ctx(),
+            RunSurface.SCHEDULE,
+            spec=AgentSpec(name="Support", unattended_approval="continue"),
+        )
+
+        assert isinstance(built["nobody_answers"], NobodyAnswers)
+        assert built["nobody_answers"].reason == NOBODY_WAITS
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize(
+        ("surface", "mode"),
+        [
+            (RunSurface.SCHEDULE, "wait"),
+            (RunSurface.WEB, "continue"),
+            (RunSurface.API, "continue"),
+            (RunSurface.WORKFLOW, "continue"),
+        ],
+    )
+    async def test_a_run_a_person_may_answer_keeps_parking(self, surface, mode):
+        built = await self._period_lookups(
+            _ctx(), surface, spec=AgentSpec(name="Support", unattended_approval=mode)
+        )
+
+        assert built["nobody_answers"] is None
+
+    @pytest.mark.anyio
+    async def test_an_eval_denies_what_nobody_answers_in_its_own_words(self):
+        built = await self._period_lookups(_ctx(), RunSurface.EVAL, isolation=RunIsolation())
+
+        assert isinstance(built["nobody_answers"], NobodyAnswers)
+        assert built["nobody_answers"].reason == NOBODY_IN_AN_EVAL
 
     @pytest.mark.anyio
     async def test_the_hourly_breaker_meters_only_a_run_nobody_follows(self):

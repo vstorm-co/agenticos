@@ -1,5 +1,5 @@
 ---
-source_sha: "33ea8d12f78a"
+source_sha: "16ef02a9510a"
 ---
 
 # Governance { #governance }
@@ -1824,7 +1824,12 @@ an, bis eine Person entscheidet, wie bei jedem Agenten vor dieser Einstellung; e
 Spec ohne das Feld bekommt es. `continue` lehnt den Aufruf sofort ab, und der Agent
 macht weiter: Er erledigt den Rest und schreibt in seine Antwort, was der Aufruf
 gesendet oder gespeichert hätte, damit die Person es selbst tun kann. Keine Karte
-wartet, und nichts wird später wiederholt. Die geprüfte Freigabe einer Routine führt
+wartet, und nichts wird später wiederholt. Dasselbe gilt in jedem Delegierten, den
+der Lauf startet, und für eine Freigabe oder Frage, die auf anderem Weg das Ende eines
+Schritts erreicht - etwa von einem MCP-Server: Sie wird im Lauf mit denselben Worten
+abgelehnt, statt den Lauf angehalten zu lassen. Ein Aufruf, den das System später
+abschließt, etwa ein Export, über den ein Job zurückmeldet, wartet weiterhin darauf.
+Die geprüfte Freigabe einer Routine führt
 weiterhin aus, was sie nennt; ein Aufruf, der immer fragt, wird abgelehnt. Agenten aus
 einer Vorlage oder über **Neuer Agent**, AgenticOS eingeschlossen, beginnen mit
 `continue`; der Schalter **Auf Freigabe warten, wenn niemand den Lauf verfolgt** im
