@@ -87,6 +87,7 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
     kb,
     documents,
     documentsTotal,
+    documentQuery,
     ingestionPending,
     syncSources,
     orgIntegrations,
@@ -123,9 +124,13 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
   const mayEdit = mayManage && !archived;
   const [archiving, setArchiving] = useState(false);
   const { restore } = useKBArchive();
+  const collectionTotal =
+    documentQuery?.name_contains || documentQuery?.parser || documentQuery?.status
+      ? (kb?.document_count ?? 0)
+      : documentsTotal;
+  const { can } = usePermissions();
   // A topic is made of people's questions, which the server shows only to a
   // member who reads every run.
-  const { can } = usePermissions();
   const maySeeGaps = can(Perm.runsView);
   const tab = parseTab(tabParam, maySeeGaps);
 
@@ -367,14 +372,14 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
           data-tour="kb-tabs"
         >
           <TabsTrigger
-            aria-description={t("documentCount", { count: documentsTotal })}
+            aria-description={t("documentCount", { count: collectionTotal })}
             value="documents"
             data-tour="kb-tab-documents"
           >
             <Files className="size-4 shrink-0" aria-hidden />
             {t("documents")}
             <Badge variant="secondary" aria-hidden className="shrink-0 px-1.5 tabular-nums">
-              {documentsTotal}
+              {collectionTotal}
             </Badge>
           </TabsTrigger>
           <TabsTrigger value="search" data-tour="kb-tab-search">
@@ -400,6 +405,8 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
             kbId={id}
             documents={documents}
             documentsTotal={documentsTotal}
+            query={documentQuery}
+            onQuery={(next) => void goToDocumentsPage(0, next)}
             page={documentsPage}
             pageSize={documentsPageSize}
             isLoading={isLoading}
@@ -467,7 +474,7 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
         open={deletingCollection}
         onOpenChange={setDeletingCollection}
         title={t("deleteCollectionTitle", { name: kb.name })}
-        description={t("deleteCollectionWarning", { count: documentsTotal })}
+        description={t("deleteCollectionWarning", { count: collectionTotal })}
         confirmLabel={t("delete")}
         destructive
         loading={confirmBusy}

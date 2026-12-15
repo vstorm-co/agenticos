@@ -62,13 +62,7 @@ class WorkflowContent(BaseSchema):
 
 
 def workflow_pins(content: WorkflowContent) -> tuple[ResourcePin, ...]:
-    try:
-        return _workflow_pins(content)
-    except (TypeError, ValueError) as exc:
-        raise BadRequestError(message="A workflow resource reference is malformed") from exc
-
-
-def _workflow_pins(content: WorkflowContent) -> tuple[ResourcePin, ...]:
+    """Read typed settings and locate bad references in the draft's untyped step configs."""
     found = list(
         schema_resource_pins(
             _OBJECT.validate_python(content.settings.model_dump(mode="json")),
@@ -81,13 +75,19 @@ def _workflow_pins(content: WorkflowContent) -> tuple[ResourcePin, ...]:
     for index, node in enumerate(content.graph.nodes):
         definition = _registry.get(node.definition_id, node.definition_version)
         if definition.config_schema is not None:
-            found.extend(
-                schema_resource_pins(
-                    _OBJECT.validate_python(node.config),
-                    _OBJECT.validate_python(definition.config_schema.model_json_schema()),
-                    prefix=("graph", "nodes", index, "config"),
+            try:
+                found.extend(
+                    schema_resource_pins(
+                        _OBJECT.validate_python(node.config),
+                        _OBJECT.validate_python(definition.config_schema.model_json_schema()),
+                        prefix=("graph", "nodes", index, "config"),
+                    )
                 )
-            )
+            except (TypeError, ValueError) as exc:
+                raise BadRequestError(
+                    message=f"A workflow resource reference is malformed in step {index + 1} ({definition.id})",
+                    details={"node_id": str(node.id), "field": f"graph.nodes.{index}.config"},
+                ) from exc
     for index, binding in enumerate(content.graph.bindings):
         if binding.source.kind == "table":
             from app.schemas.resource_bundle import BundleResourceKind

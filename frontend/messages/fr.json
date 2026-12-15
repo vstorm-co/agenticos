@@ -1525,9 +1525,10 @@
       "summarizeDescription": "Résumer ce chat",
       "summarizePrompt": "Veuillez me donner un résumé concis de notre conversation jusqu’ici - sujets clés, décisions et questions encore ouvertes."
     },
-    "compacting": "Résumé de la conversation jusqu’ici, pour la maintenir dans la limite du modèle…",
+    "compactingReason": "La conversation approche de la limite de contexte du modèle.",
+    "compacting": "Résumé des messages précédents en cours…",
     "sandboxPreparing": "Préparation de la sandbox. Le premier run après une mise à jour la construit, ce qui peut prendre quelques minutes…",
-    "compactingCount": "{count, plural, =1 {Résumé d’1 message précédent…} other {Résumé de # messages précédents…}}",
+    "compactingCount": "Messages dans le contexte · {count, number}",
     "compactionImpossible": "La gestion du contexte est désactivée : instructions et outils occupent {overhead, number} de la fenêtre de {window, number} tokens. Augmentez la fenêtre ou la fraction dans la Toolbox.",
     "personalServices": {
       "intro": "Cet agent travaille dans ces services via vos propres comptes. Connectez-les, puis redemandez.",
@@ -1567,12 +1568,12 @@
       "moreActions": "Plus d’actions",
       "mode": {
         "follow_agent": "Suivre l’agent",
-        "approve_all": "Tout approuver",
+        "approve_everything": "Tout approuver",
         "ask_all": "Tout demander"
       },
       "modeHint": {
         "follow_agent": "Utiliser les règles d’approbation de l’agent.",
-        "approve_all": "Ignorer les approbations facultatives dans ce chat. Les approbations requises s’appliquent toujours.",
+        "approve_everything": "Approuver toutes les actions que vous pouvez autoriser, y compris la suppression et le partage. Ce mode reste actif dans les autres chats jusqu’à ce que vous le changiez.",
         "ask_all": "Demander avant chaque appel d’outil."
       },
       "modelTitle": "Modèle : {model}",
@@ -1660,7 +1661,7 @@
       "activeApprovalMode": "Mode de permission : {mode}",
       "compactMode": {
         "follow_agent": "Règles de l’agent",
-        "approve_all": "Tout approuver",
+        "approve_everything": "Tout approuver",
         "ask_all": "Toujours demander"
       },
       "afterFirstMessage": "Disponible après le premier message.",
@@ -8824,6 +8825,7 @@
       "moreUploads": "{count, plural, one {# fichier de plus dans la file de téléversement} other {# fichiers de plus dans la file de téléversement}}",
       "indexDocument": "Indexer",
       "retryDocument": "Réessayer",
+      "missingPictures": "Descriptions d’images manquantes",
       "indexDocumentNamed": "Indexer {name}",
       "retryPictures": "Réessayer les descriptions manquantes",
       "retryPicturesNamed": "Réessayer les descriptions d’images manquantes dans {name}",
@@ -9134,6 +9136,12 @@
       "cacheExpired": "cache expiré",
       "cacheBustDetail": "{missed, number} tokens en cache non relus depuis le cache - quelque chose avant eux dans le prompt a changé",
       "cacheExpiredDetail": "{missed, number} tokens en cache non relus depuis le cache - le cache du provider avait expiré",
+      "responseIncomplete": "incomplète",
+      "responseIncompleteDetail": "Le flux s'est terminé avant l'événement final du provider : cette réponse est peut-être tronquée. Le run a continué avec elle.",
+      "responseReplaced": "remplacée",
+      "responseReplacedDetail": "Une tentative ultérieure à cette étape a remplacé cette réponse.",
+      "earlierAttempts": "{count, plural, one {# tentative précédente} other {# tentatives précédentes}}",
+      "earlierAttemptDetail": "{model} : {outcome, select, error {échec {error}} other {réponse rejetée}}",
       "requestIndex": "#{index}",
       "requests": "{count, plural, =0 {Requêtes} =1 {1 requête} other {# requêtes}}",
       "resizeRunDetail": "Redimensionner le détail du run",
@@ -9156,6 +9164,8 @@
       "spend": "Dépense",
       "spendCouldNotBeRead": "Les dépenses n’ont pas pu être lues",
       "spendFacet": "Répartir les dépenses par",
+      "organizationSpendIncludes": "Inclut les frais d’indexation et des workflows.",
+      "retainedMonthlySpend": "Inclut {amount} pour les exécutions supprimées sur des mois entiers. Le coût de la période peut être inférieur.",
       "spendWindow": "Dépense",
       "started": "Démarré",
       "status": "Statut",
@@ -9353,7 +9363,7 @@
       "approveNeedsItsAdminPerson": "Seule la personne pour laquelle ce run agit, connectée en tant qu’administrateur du déploiement, peut approuver. Vous pouvez refuser.",
       "spendOverTimeHint": "Ce qu’a coûté chaque jour de la période, en jours UTC.",
       "rag": {
-        "title": "RAG",
+        "title": "RAG et résumés",
         "operation": "Opération",
         "all": "Toutes les opérations",
         "embedding": "Embeddings du document",
@@ -9365,10 +9375,13 @@
         "query_filters": "Filtres de requête",
         "topic_embedding": "Embeddings des thèmes",
         "success": "Terminé",
-        "empty": "Aucun appel RAG sur cette période",
-        "hint": "Les appels apparaissent ici lors de l’indexation ou de la recherche dans une base de connaissances et des tests de modèles d’embeddings.",
-        "loadError": "Impossible de charger l’activité RAG",
-        "truncated": "Une partie des données a dépassé la limite d’enregistrement de 16 Mio."
+        "empty": "Aucun appel sur cette période",
+        "hint": "Indexation, recherches, tests d’embeddings et résumés apparaissent ici.",
+        "loadError": "Impossible de charger les appels",
+        "truncated": "Une partie des données a dépassé la limite d’enregistrement de 16 Mio.",
+        "agentRuns": "Exécutions des agents",
+        "context_summary": "Résumé de conversation",
+        "accounting": "Le coût du résumé est inclus dans celui de l’exécution. Un tiret indique un prix ou une consommation inconnus."
       }
     },
     "sandboxes": {
@@ -13702,7 +13715,8 @@
     "dataView": {
       "table": "Table",
       "json": "JSON",
-      "schema": "Champs"
+      "schema": "Champs",
+      "record": "Enregistrement"
     },
     "dataEmpty": "Rien dedans",
     "dataMoreRows": "{count, plural, one {Afficher # ligne de plus} other {Afficher # lignes de plus}}",
@@ -14133,7 +14147,26 @@
     "pythonToolArguments": "Schéma des arguments de l’outil",
     "pythonRequiredConfigArgs": "Fournissez {fields} à chaque appel ou définissez une valeur par défaut ci-dessous.",
     "pythonOverrideFields": "Valeurs modifiables : {fields}. Omettez ces arguments pour utiliser les valeurs configurées.",
-    "pythonResultFields": "Champs du résultat : {fields}"
+    "pythonResultFields": "Champs du résultat : {fields}",
+    "dataFind": "Rechercher des champs ou chemins",
+    "dataPreviousRecord": "Enregistrement précédent",
+    "dataNextRecord": "Enregistrement suivant",
+    "dataNoMatch": "Aucun champ correspondant",
+    "dataWholeOutput": "Sortie complète",
+    "testChangeNextRun": "Cette modification prendra effet au prochain test. Le test en cours utilise le brouillon de départ.",
+    "dataRefine": "Les {count} premiers résultats sont affichés. Affinez votre recherche pour en voir d’autres.",
+    "nodeSortBy": "Trier par",
+    "nodeSortCreated": "Création",
+    "nodeSortUpdated": "Dernière mise à jour",
+    "stepTestRerun": "Les résultats de ces étapes sont trop volumineux. Elles seront relancées : {steps}.",
+    "bindingTypes": "{field} attend {target}. {path} renvoie {source}.",
+    "exprAction": "Expression pour {field}",
+    "exprFrom": "Expression sur {step}",
+    "exprRoot": "Utilisez {root}. Les listes commencent à {first}.",
+    "exprOutput": "Utilisez @ pour la sortie ou saisissez un chemin. Opérateurs disponibles + - * / %.",
+    "exprWrapper": "@ désigne le conteneur. Utilisez {root} pour les données liées.",
+    "exprUnknown": "Chemin absent des données disponibles",
+    "exprUnavailable": "Impossible de vérifier l’expression."
   },
   "artifacts": {
     "title": "Apps",
@@ -16099,14 +16132,6 @@
       "example2": "Planifier une mise à jour hebdomadaire dans un fil convenu",
       "needs": "Une liaison de bot active, des actions sélectionnées et l’appartenance à chaque destination. Les routines exigent une revue de la source et de l’action.",
       "never": "Ne rejoint jamais un canal, n’emprunte jamais le bot d’un autre agent et ne retente jamais en silence un envoi incertain."
-    },
-    "projects": {
-      "name": "Projets",
-      "does": "Recherche les projets accessibles, sélectionne leur contexte de référence et lit ou met à jour leurs fichiers texte partagés.",
-      "example1": "Trouver le projet Atlas et résumer son brief",
-      "example2": "Mettre à jour le rapport convenu sans exécuter de commandes",
-      "needs": "Un accès actuel au projet et à ses fichiers. Les commandes nécessitent séparément Sandbox et un environnement disponible.",
-      "never": "Sélectionner un contexte ne déplace pas le chat, ne monte pas de fichiers dans l’espace de l’agent et n’autorise pas de commandes. Accès et approbations restent applicables."
     },
     "run_limits": {
       "name": "Limites d’exécution",

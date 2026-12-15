@@ -7,6 +7,7 @@ from app.workflows.nodes.agent_run._handler import (
     AgentRunInput,
     AgentRunOutput,
     AgentVersionPin,
+    check_config,
     check_resources,
     handle,
 )
@@ -36,5 +37,6 @@ register(
         handler=handle,
         spends_budget=True,
         resource_check=check_resources,
+        config_check=check_config,
     )
 )

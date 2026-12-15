@@ -1,5 +1,5 @@
 ---
-source_sha: "2dad2ae49069"
+source_sha: "5dfa12d36dba"
 ---
 
 # Einen Agent dorthin bringen, wo die Menschen schon sind { #putting-an-agent-where-people-already-are }
@@ -329,6 +329,7 @@ Jeder Frame trägt `{ "type": …, "data": { … } }`.
 | `call_tools_start` | — | Der Agent ist im Begriff, Tools zu benutzen. |
 | `tool_call` | `tool_call_id`, `tool_name`, `args` | Ein Schritt. `args` nur, wenn der Betreiber Ergebnisse zeigt. |
 | `tool_call_delta` | `index`, `args_delta` | Die Argumente eines Aufrufs, während sie streamen. |
+| `response_replaced` | `attempt` | Ein späterer Versuch hat die gerade streamende Antwort ersetzt, etwa ein Guardrail, der sie angehalten und selbst geantwortet hat. Verwerfen Sie alles, was diese Anfrage seit `model_request_start` gestreamt hat; der Ersatz streamt danach. Wird immer gesendet: Er trägt keinen Inhalt. |
 | `tool_result` | `tool_call_id`, `content` | Was der Schritt zurückgegeben hat. |
 | `sources` | `names` | Die Dokumente, die eine Suche in der Wissensbasis geliefert hat, beim Namen. **Nur bei einem Widget, dessen Betreiber Quellen eingeschaltet hat**, und nie die Passagen. |
 | `final_result_start` | `tool_name` | Die Antwort wird von einem Output-Tool erzeugt. |
@@ -357,7 +358,7 @@ eine verschlechterte Antwort, kein geparkter Run.
 
 **Ein Client ignoriert, was er nicht zeichnet**, und `widget.js` ist das
 durchgearbeitete Beispiel: es liest `model_request_start`, `text_delta`,
-`final_result`, `complete` und `error` für die Antwort, `tool_call` und
+`response_replaced`, `final_result`, `complete` und `error` für die Antwort, `tool_call` und
 `tool_result`, um jeden Schritt als Chip zu zeigen (*Durchsucht die
 Wissensbasis*), und `sources` für die Dokumente, die eine Antwort genannt hat. Das
 Reasoning ignoriert es mit Absicht. Es trägt das Gesicht des Agents, rendert die
@@ -390,8 +391,11 @@ Ein minimaler Client:
 ```js
 const socket = new WebSocket(`${BASE}/api/v1/embed/${KEY}/ws`);
 let answer = "";
+let mark = 0;
 socket.onmessage = (event) => {
   const { type, data } = JSON.parse(event.data);
+  if (type === "model_request_start") mark = answer.length;
+  if (type === "response_replaced") render((answer = answer.slice(0, mark)));
   if (type === "text_delta") render((answer += data.content));
   if (type === "final_result" && data.output) render((answer = data.output));
   if (type === "complete") answer = "";
@@ -428,7 +432,7 @@ Nachricht und bietet Freigaben und Fragen als Schaltflächen an: siehe [WhatsApp
 | `environment_id` | ja | **nein, bewusst** — siehe unten | ja | **nein** — die Bindung entscheidet, wie auf jeder Chat-Plattform |
 | Modell-Übersteuerung | ja | **nein, bewusst**: eine öffentliche Oberfläche darf ihren Besucher nicht wählen lassen, was er ausgibt | **nein**: die Anfrage trägt keine `model_profile_id`. Welche Version läuft, bleibt über `environment_id` die Entscheidung des Aufrufers, und eine Umgebung kann eine anheften, die nie die Standardversion war | **nein**, wie auf jeder Chat-Plattform |
 | `ask_user` | ja | **nein, noch nicht** — siehe unten | **nein, zu Recht**: niemand wartet an einem HTTP-Request, um eine Frage zu beantworten | ja, als Adaptive Card |
-| Verdichtungshinweis | ja | ja | entfällt — es streamt nichts, dem man es sagen könnte | nein — die Antwort kommt, wenn sie fertig ist |
+| Laufende Zusammenfassung | Animation über dem Eingabefeld | Live-Ereignisse | bei synchronen Anfragen nicht verfügbar | Status in bearbeitbaren Antworten und ein Schritt in Slack-Streams |
 | Delegations-Frames | ja | **nein, bewusst**: ein angehängter Sink lässt die Bibliothek pro Kind einen *gestreamten* Request öffnen, also bricht ein Delegierter, dessen Anbieter nicht streamen kann, in dem Moment, in dem jemand zusieht | entfällt — nichts wird gestreamt, worin man sie zeichnen könnte | **nein** — die Antwort kommt, wenn sie fertig ist, ohne gezeichnete Schritte |
 | Freigaben: parken den Lauf | ja | ja | ja | ja |
 | Freigaben: ein Weg zur Entscheidung | ja (`/runs`) | ein Satz, bewusst: einem Fremden mit einem Link zeigt man keine URL in die Konsole eines anderen | ja — das Ergebnis trägt `parked` und nennt, worauf gewartet wird und an welche Freigabe zu senden ist | ja — eine Adaptive Card, entschieden als das Mitglied, das sie drückt |

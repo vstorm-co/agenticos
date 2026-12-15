@@ -368,6 +368,12 @@ browser-policy headers.
 
 ## data.map { #data-map }
 
+Workflow expressions support numeric `+`, `-`, `*`, `/` and `%` and list slices such as
+`source[1:]`. Map exposes `source`, If and Switch expose `value`, and Filter and Edit fields
+expose `item` and `index`. In these steps a top-level `@` means the wrapper. To check for
+results, use `length(value) > 0`. In a node output binding, `expression` applies to the
+selected value after `field_path`.
+
 Builds a small typed record from earlier outputs. Each mapping reads one value
 with a JMESPath expression and converts it to `string`, `number`, `integer`,
 `boolean`, `json`, `file_ref` or `table_ref`. A value that cannot be converted
@@ -867,9 +873,14 @@ An agent with an answer format of its own hands its object on as `structured`.
 with that schema, and an answer that breaks it is sent back to the model to be
 fixed. The object is checked once more before anything downstream runs. An
 agent that never produces one that fits fails the step with `AGENT_RUN_FAILED`,
-and the error message names the rule the last answer broke, or says the model
-kept answering in another form. It never quotes the answer. An answer with no
-object where one was asked for fails the step with `STRUCTURED_OUTPUT_MISMATCH`.
+and the error message says the last answer did not match the schema, or that
+the model kept answering in another form. It never quotes the answer. An answer
+with no object where one was asked for fails the step with
+`STRUCTURED_OUTPUT_MISMATCH`.
+
+Publishing refuses a schema the validator cannot check, such as a pattern with a
+lookaround or a backreference. A step published before that refusal runs with
+that keyword left unchecked.
 
 A model that cannot be forced to call a tool while it thinks, such as Claude,
 which thinks by default from the 5 family, gets the schema through its

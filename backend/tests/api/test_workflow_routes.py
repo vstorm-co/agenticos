@@ -964,3 +964,15 @@ async def test_an_inaccessible_input_contract_is_not_disclosed(viewer_client: Op
             response = await http.get(_url(f"/{uuid.uuid4()}/input-schema"))
     assert response.status_code == 404
     fetched.assert_not_awaited()
+
+
+async def test_expression_check_matches_the_workflow_parser(owner_client: OpenClient) -> None:
+    async with owner_client() as http:
+        good = await http.post(
+            _url("/check-expression"), json={"expression": "source[1:].x | sum(@) + 2"}
+        )
+        assert good.status_code == 200
+        assert good.json() == {"error": None}
+        bad = await http.post(_url("/check-expression"), json={"expression": "value +"})
+        assert bad.status_code == 200
+        assert "does not parse" in bad.json()["error"]

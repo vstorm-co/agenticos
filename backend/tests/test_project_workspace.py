@@ -167,10 +167,10 @@ class TestOpeningItOutsideARun:
 
 
 class TestARunInAProject:
-    def test_an_agent_without_sandbox_gets_project_files_but_not_shell_tools(self) -> None:
+    def test_project_guidance_does_not_grant_an_agent_mcp_or_shell_tools(self) -> None:
         project = _project(description="The Q3 launch.", instructions="  Cite sources.  ")
         spec = _in_project(AgentSpec(name="Writer", instructions="You write."), project)
-        assert [binding.id for binding in spec.capabilities] == ["projects"]
+        assert spec.capabilities == [] and spec.mcp_servers == []
         assert spec.instructions.startswith("You write.\n\n## Project context")
         assert f"Current project_id is {project.id}" in spec.instructions
         assert "scope='project'" in spec.instructions and "create_task" in spec.instructions
@@ -193,7 +193,6 @@ class TestARunInAProject:
             "coding_agent",
             "web_search",
             "sandbox",
-            "projects",
         ]
         assert stored.capabilities[2].config["backend"] == "state"
         assert coder.capabilities[2].config["backend"] == "service"
@@ -213,7 +212,7 @@ class TestARunInAProject:
             ],
         )
         ran = _in_project(spec, _project(backend="service"))
-        assert [binding.id for binding in ran.capabilities] == ["sandbox", "projects"]
+        assert [binding.id for binding in ran.capabilities] == ["sandbox"]
         assert ran.capabilities[0] == spec.capabilities[0]
         assert not ran.capabilities[0].enabled
 
@@ -289,5 +288,4 @@ def test_project_context_preserves_an_explicitly_disabled_projects_binding() -> 
     original = AgentSpec(name="Writer", capabilities=[{"id": "projects", "enabled": False}])
     contextual = _in_project(original, _project())
     assert contextual.capabilities == original.capabilities
-    assert len(contextual.capabilities) == 1
-    assert not contextual.capabilities[0].enabled
+    assert not contextual.capabilities and not contextual.mcp_servers

@@ -352,6 +352,14 @@ class WorkflowInputSchema(BaseSchema):
     entries: list[WorkflowEntryInputSchema]
 
 
+class WorkflowExpressionCheck(BaseSchema):
+    expression: str
+
+
+class WorkflowExpressionResult(BaseSchema):
+    error: str | None
+
+
 class NodeCatalogPort(BaseSchema):
     """One port of a catalog entry, as the editor draws a connection point."""
 

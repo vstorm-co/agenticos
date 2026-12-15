@@ -173,21 +173,24 @@ vi.mock("@/components/workflows/canvas", () => ({
     onContinued,
     children,
   }: {
-    runId: string;
+    runId: string | null;
     onClose: () => void;
     onContinued: (runId: string) => void;
     children: ReactNode;
-  }) => (
-    <div data-testid="live-run" data-run={runId}>
-      <button type="button" onClick={onClose}>
-        hide
-      </button>
-      <button type="button" onClick={() => onContinued("run-2")}>
-        continue
-      </button>
-      {children}
-    </div>
-  ),
+  }) =>
+    runId === null ? (
+      children
+    ) : (
+      <div data-testid="live-run" data-run={runId}>
+        <button type="button" onClick={onClose}>
+          hide
+        </button>
+        <button type="button" onClick={() => onContinued("run-2")}>
+          continue
+        </button>
+        {children}
+      </div>
+    ),
   LiveRunStop: ({ runId }: { runId: string }) => (
     <div data-testid="live-run-stop" data-run={runId} />
   ),

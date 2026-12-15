@@ -1,4 +1,6 @@
-import { render } from "@testing-library/react";
+import { act, render } from "@testing-library/react";
+import { toast } from "sonner";
+import { echo, graph } from "@/components/workflows/validation/fixtures";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { WorkflowNodeRunRead, WorkflowRunRead } from "@/lib/workflows/types";
@@ -19,6 +21,7 @@ vi.mock("@/hooks", () => ({
   useWorkflowRun: (runId: string) => read(runId),
 }));
 
+vi.mock("sonner", () => ({ toast: { info: vi.fn() } }));
 const store = useWorkflowEditorStore;
 afterEach(() => {
   store.getState().teardown();
@@ -135,4 +138,23 @@ it("resets example provenance when the editor changes workflow", () => {
   };
   view.rerender(<StepDataFeed workflowId="second-workflow" />);
   expect(store.getState().stepData["same-step"]?.output).toEqual({ n: 1 });
+});
+
+it("notifies on pin, unpin and switch changes only while testing", () => {
+  store.getState().seedGraph(graph({ entry: "a", nodes: [echo("a")] }));
+  store.getState().watchRun("active", "a");
+  runsById.active = { run: { mode: "test", status: "running" }, nodes: [] };
+  const page = render(<StepDataFeed workflowId="wf" />);
+  act(() => {
+    store.getState().updateNodeDetails("a", { pinned_output: { x: 1 } });
+    store.getState().updateNodeDetails("a", { pinned_output: null });
+    store.getState().updateNodeDetails("a", { disabled: true });
+    store.getState().updateNodeDetails("a", { label: "Changed" });
+  });
+  expect(toast.info).toHaveBeenCalledTimes(3);
+  expect(toast.info).toHaveBeenCalledWith(expect.stringContaining("next test"), expect.anything());
+  runsById.active = { run: { mode: "test", status: "succeeded" }, nodes: [] };
+  page.rerender(<StepDataFeed workflowId="wf" />);
+  act(() => store.getState().updateNodeDetails("a", { disabled: false }));
+  expect(toast.info).toHaveBeenCalledTimes(3);
 });

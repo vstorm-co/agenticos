@@ -1,5 +1,5 @@
 ---
-source_sha: "e7b11069c1c6"
+source_sha: "a4628182905e"
 ---
 
 # Koncepcje { #concepts }
@@ -564,6 +564,14 @@ Tym, co przetrwa cokolwiek się stanie, są ustawienia i wodospad żądań.
 inny, strumieniowane czy nie. Niesie klasę wyjątku i nigdy jego komunikat, bo SDK
 providera wstawia w ten ciąg URL, który zawiódł — a więc i klucz w jego query
 stringu.
+
+Odpowiedź, której strumień **skończył się przed końcowym zdarzeniem providera**,
+jest oznaczona `incomplete`. Run działa na niej tak, jakby była cała, a jego status
+mówi „zakończony”, więc to oznaczenie jest miejscem, gdzie widać uciętą odpowiedź.
+Każdy wpis podaje też krok żądania, na który odpowiadał, i którą był próbą. Gdy
+fallback albo ponowienie próbowały tego kroku wcześniej, wpis wymienia te próby —
+model, czy rzuciła wyjątek, czy jej odpowiedź odrzucono, i klasę wyjątku — a
+odpowiedź zastąpioną przez późniejszą próbę oznacza `replaced`.
 
 ---
 

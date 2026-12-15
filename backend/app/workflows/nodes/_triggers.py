@@ -103,7 +103,7 @@ class TableRecordTriggerConfig(_Frozen):
     """Which table, which of its records' events, and which records, start the workflow."""
 
     table: TableIORef = Field(
-        json_schema_extra={"x-resource": "table", "x-columns": "stored"},
+        json_schema_extra={"x-resource": "table", "x-resource-object": True, "x-columns": "stored"},
         description="The table, and the columns whose change starts it - any column's "
         "when none are chosen.",
     )

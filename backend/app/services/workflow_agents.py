@@ -17,6 +17,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.agents.output_schema import runnable_output_schema
 from app.agents.spec import SPEC_VERSION, AgentSpec
 from app.core.exceptions import BadRequestError
 from app.core.permissions import AuthContext
@@ -33,6 +34,21 @@ def _frozen(spec: AgentSpec) -> dict[str, object]:
     return spec.model_copy(update={"spec_version": SPEC_VERSION}).model_dump(mode="json")
 
 
+def _checkable(spec: AgentSpec) -> AgentSpec:
+    """The spec as the publish check sees it: its answer format as the run will validate it.
+
+    A step's answer format is refused when its graph is published
+    (`schema_problems`, a `ConfigCheck`). A step stored before that rule
+    publishes its agent here, at its first run or after its spec changed, and
+    must run as a stored agent version does - with the unsupported keyword
+    relaxed - rather than being refused now. The version keeps the spec as written.
+    """
+    if spec.output_schema is None:
+        return spec
+    runnable, _ = runnable_output_schema(spec.output_schema)
+    return spec.model_copy(update={"output_schema": runnable})
+
+
 class WorkflowAgentService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
@@ -41,7 +57,7 @@ class WorkflowAgentService:
     async def problems(self, ctx: AuthContext, spec: AgentSpec) -> list[str]:
         """What stops this spec from being published, in the publish check's words."""
         try:
-            await self.registry.validate_spec(ctx, spec)
+            await self.registry.validate_spec(ctx, _checkable(spec))
         except BadRequestError as exc:
             return [str(problem) for problem in (exc.details or {}).get("problems", [exc.message])]
         return []
@@ -67,7 +83,9 @@ class WorkflowAgentService:
             )
             if newest is not None and newest.spec == frozen:
                 return agent.id, newest.id
-        await self.registry.validate_spec(ctx, spec, agent_id=agent.id if agent else None)
+        await self.registry.validate_spec(
+            ctx, _checkable(spec), agent_id=agent.id if agent else None
+        )
         if agent is None:
             agent = await self._create(ctx, workflow_id=workflow_id, node_id=node_id, spec=spec)
         number = await agent_repo.next_version_number(self.db, agent_id=agent.id)

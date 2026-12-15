@@ -408,7 +408,10 @@ async def action_resource_problems(
                 (path, f"This deployment has not granted: {', '.join(sorted(missing))}")
             )
         validated = action.binding_config()
-        if definition.resource_check is not None and validated is not None:
-            for field, message in await definition.resource_check(db, ctx, validated):
-                problems.append((f"{path}.config.{field}", message))
+        if validated is None:
+            continue
+        found = definition.config_check(validated) if definition.config_check is not None else []
+        if definition.resource_check is not None:
+            found += await definition.resource_check(db, ctx, validated)
+        problems.extend((f"{path}.config.{field}", message) for field, message in found)
     return problems

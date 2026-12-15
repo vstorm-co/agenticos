@@ -134,6 +134,21 @@ export function withTableDrift(
   ];
 }
 
+/** Validate just the chosen test branch, including only tables it can use. */
+export function testProblems(
+  graph: WorkflowGraph,
+  catalog: NodeCatalog,
+  drift: readonly TableDrift[],
+  t: ValidationTranslator,
+): ValidationProblem[] {
+  const active = new Set(graph.nodes.filter((node) => !node.disabled).map((node) => node.id));
+  return withTableDrift(
+    validateGraph(graph, catalog, t),
+    drift.filter((problem) => active.has(problem.nodeId)),
+    t,
+  );
+}
+
 /**
  * Validate a graph against the client-side mirror of #1786's rules.
  *

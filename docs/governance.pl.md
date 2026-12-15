@@ -1,5 +1,5 @@
 ---
-source_sha: "45a7d58bc55d"
+source_sha: "8095861d1a3c"
 ---
 
 # Governance { #governance }
@@ -1154,6 +1154,10 @@ i zagnieżdżanie należy do niego, a nie do jednej szytej na miarę tabeli run�
 
 ### Co pokazuje ekran kosztów { #what-the-cost-screen-shows }
 
+Kwota w zakładce **Koszty** pochodzi z pola `window_cost_usd` dla wybranego okresu. Obejmuje uruchomienia agentów, indeksowanie, bezpośrednie koszty workflow oraz koszty zachowane po usunięciu uruchomień. Średnia i zestawienia szczegółowe dotyczą tylko uruchomień agentów. Suma już uwzględnia podsumowania rozliczone w tych uruchomieniach.
+
+Pole `window_retained_usd` podaje koszt usuniętych uruchomień. Po usunięciu pozostają tylko sumy miesięczne. Dla niepełnych miesięcy widok Aktywność oznacza wynik symbolem ≈ i pokazuje, jaka część pochodzi z sum miesięcznych. Faktyczny koszt może być niższy.
+
 `GET /spend` przyjmuje swoje okno na dwa sposoby, bo strona pyta o oba rodzaje:
 `days` dla presetów _ostatnich N dni_ oraz `from`/`to` dla _tego miesiąca_,
 _poprzedniego miesiąca_ i zakresu z kalendarza. Gdy przychodzą oba, wygrywa
@@ -1176,7 +1180,7 @@ co jest regułą tej strony na całej jej długości:
 
 |  |  |
 | --- | --- |
-| `cost_usd` | Jego udział w oknie, **wyłącznie runy najwyższego poziomu**, więc kolumna sumuje się do sumy nad nią |
+| `cost_usd` | Jego udział w oknie, **wyłącznie runy najwyższego poziomu** |
 | `month_to_date_usd` | Jego **własny** miesiąc kalendarzowy, ze zdelegowanymi wierszami **włącznie** — wydatki, na które `monthly_cap_usd` jest limitem. Nie sumuje się do miesiąca organizacji i nie jest rysowany, jakby się sumował |
 
 `partial_run_count` mówi, ile z tego wszystkiego jest faktem: ilu **runów
@@ -1715,6 +1719,11 @@ tak jak każdy agent przed pojawieniem się tego ustawienia; dostaje je specyfik
 bez tego pola. `continue` od razu odrzuca wywołanie, a agent pracuje dalej: kończy
 resztę i umieszcza w odpowiedzi to, co wywołanie by wysłało lub zapisało, żeby osoba
 mogła to zrobić sama. Żadna karta nie czeka i nic nie jest później odtwarzane.
+To samo dotyczy każdego delegata, którego przebieg uruchamia, oraz akceptacji lub
+pytania, które dotrze do końca kroku inną drogą - na przykład z serwera MCP: zostaje
+odrzucone wewnątrz przebiegu, tymi samymi słowami, zamiast zostawiać przebieg
+wstrzymany. Wywołanie, które system kończy później, na przykład eksport, o którego
+wyniku zadanie da znać, nadal na to czeka.
 Przejrzane uprawnienie rutyny nadal uruchamia to, co nazywa; wywołanie, które zawsze
 pyta, zostaje odrzucone. Agenci utworzeni z szablonu lub przez **Nowy agent**, w tym
 AgenticOS, zaczynają od `continue`; zmienia to przełącznik Buildera **Czekaj na
@@ -1879,7 +1888,7 @@ Pięć właściwości, które warto znać:
 
 ### Jak bardzo jedna rozmowa chce być pytana { #how-much-one-conversation-wants-to-be-asked }
 
-Karta akceptacji oferuje również **Zezwalaj na ten tool w tej rozmowie** i **Zawsze zezwalaj na ten tool dla tego agenta**. Zgoda dotyczy tylko wskazanego narzędzia i konta, osoby udzielającej zgody oraz opublikowanej wersji agenta. Wymaga tego samego uprawnienia i przełącznika organizacji co zatwierdzanie wszystkiego. Nie upoważnia delegata ani pracy bez nadzoru. Zmiana wersji agenta wymaga ponownego wyboru. Tool, który pyta za każdym razem, taki jak `share_memory`, nigdy nie jest zapamiętywany i nie odpowiada na niego zatwierdzanie wszystkiego: jego karta nie oferuje żadnej z tych opcji, a serwer odmawia zapamiętania.
+Karta akceptacji oferuje również **Zezwalaj na ten tool w tej rozmowie** i **Zawsze zezwalaj na ten tool dla tego agenta**. Zgoda dotyczy tylko wskazanego narzędzia i konta, osoby udzielającej zgody oraz opublikowanej wersji agenta. Wymaga tego samego uprawnienia i przełącznika organizacji co zatwierdzanie wszystkiego. Nie upoważnia delegata ani pracy bez nadzoru. Zmiana wersji agenta wymaga ponownego wyboru. Serwer nie zapamiętuje pojedynczych decyzji dla narzędzi wymagających osobistej zgody, takich jak `share_memory`.
 
 Wybory są zapisywane na serwerze. **Chat controls → Preferences → Zapamiętane akceptacje tooli → Pytaj ponownie** cofa zgodę bez usuwania historii pierwotnej akceptacji. Przed każdym automatycznym zatwierdzeniem ponownie sprawdzane są członkostwo, uprawnienie do akceptacji i polityka organizacji. Tryb pytania o wszystko ma pierwszeństwo przed zapisanymi zgodami. Każde automatyczne zatwierdzenie nadal zapisuje osobę udzielającą zgody i rzeczywiste argumenty wywołania.
 
@@ -1909,7 +1918,7 @@ modelu, wczytywany do runa:
 | Tryb | Co robi |
 | --- | --- |
 | **Follow the agent** (domyślny) | Rozstrzyga spec. Dokładnie to zachowanie, które istniało, zanim powstała ta kontrolka, i to, co dostaje klient, który nie wysyła niczego |
-| **Approve everything** | Stała zgoda dla tej rozmowy: każde zabramkowane wywołanie jest przyznawane bez parkowania — i każde dalej zapisuje swój wiersz |
+| **Approve everything** | Przeglądarka zachowuje zgodę dla Twojego konta i organizacji w kolejnych czatach do czasu zmiany ustawienia. Każde wywołanie, które wolno Ci zatwierdzić, w tym udostępnianie i usuwanie, otrzymuje zapisaną zgodę. Po aktualizacji wybierz ten tryb ponownie. |
 | **Ask about everything** | Bramkuj każde narzędzie, do którego agent może sięgnąć, łącznie z tymi, których spec nie zabramkował, i z tymi, których nie posiada żadna capability |
 
 Cztery rzeczy czynią z tego ustawienie sesji, a nie dziurę w modelu:

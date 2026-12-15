@@ -82,6 +82,7 @@ import {
 } from "@/lib/workflows/triggers";
 
 import { BindingField } from "./binding-field";
+import { ExpressionInput } from "./expression-input";
 import { type ConditionRoot, ConditionField, useConditionFields } from "./condition-field";
 import { AgentSourceField } from "@/components/workflows/agent-step/agent-source-field";
 import {
@@ -90,7 +91,7 @@ import {
   useMcpToolSchema,
 } from "@/components/workflows/pickers/mcp-tool-picker";
 import { newFilter } from "@/components/tables/record-filters";
-import { FilterColumnField } from "./filter-column-field";
+import { FilterColumnField, SortColumnField } from "./filter-column-field";
 import { FilterValueField } from "./filter-value-field";
 import { ReplyMailboxPicker } from "./reply-mailbox-picker";
 import { NotificationChannels } from "./notification-channels";
@@ -568,6 +569,27 @@ function ConfigLeaf({
     );
   }
 
+  const root = schema["x-expression"];
+  if (root === "source" || root === "item") {
+    return (
+      <>
+        <ExpressionInput
+          root={root}
+          label={labelOf(schema, name)}
+          context={{
+            graph: ctx.graph,
+            catalog: ctx.catalog,
+            bindings: ctx.bindings,
+            nodeId: ctx.node.id,
+          }}
+          value={typeof value === "string" ? value : ""}
+          disabled={ctx.disabled}
+          onChange={(next) => onChange(next || undefined)}
+        />
+        {error && <p className="text-destructive text-xs">{error}</p>}
+      </>
+    );
+  }
   const condition = schema["x-condition"];
   if (condition === "item" || condition === "value") {
     return (
@@ -707,6 +729,12 @@ function ConfigCondition({
   const fields = useConditionFields(root, ctx.node.id, ctx.graph, ctx.catalog, ctx.bindings);
   return (
     <ConditionField
+      context={{
+        graph: ctx.graph,
+        catalog: ctx.catalog,
+        bindings: ctx.bindings,
+        nodeId: ctx.node.id,
+      }}
       root={root}
       label={labelOf(schema, name)}
       required={required}
@@ -1205,6 +1233,18 @@ function ConfigNode({
         defs={defs}
         ctx={ctx}
         value={value}
+        onChange={onChange}
+      />
+    );
+  }
+
+  if (ctx.node.definition_id === "table.record.query" && path.join("/") === "sort/by") {
+    return (
+      <SortColumnField
+        tableId={strOrNull(record(ctx.node.config["table"])["table_id"])}
+        value={value}
+        disabled={ctx.disabled}
+        error={ctx.errors.get(bindingFieldPath(path))}
         onChange={onChange}
       />
     );

@@ -1,5 +1,5 @@
 ---
-source_sha: "8fdfeb837724"
+source_sha: "a28ae3fbb9a9"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -281,9 +281,7 @@ Promotion, öffentlicher App-Link, Inbox-Abschluss, Ausführung oder kostenpflic
 Operation verlangt eine neue Antwort. Dazu gehören Tests, Evaluationen und
 Verbesserungsschritte, Ingestion/Sync, Verbindungstests, Automationsdefinitionen,
 sofortige Routinen, Agent-Umgebungen, Profil-/Modell-/Embedding-Änderungen,
-Einladungen sowie Verwaltungs- und Proaktivitätseinstellungen. Alles genehmigen,
-gespeicherte Entscheidungen und die Einstellung **Ohne Rückfrage** einer Routine heben diese Pflicht
-nicht auf. Eigene Sprache und Oberflächenpräferenzen bleiben ohne Freigabe.
+Einladungen sowie Verwaltungs- und Proaktivitätseinstellungen. Im Webchat genehmigt **Alles freigeben** jeden Aufruf, den Sie freigeben dürfen, einschließlich des Imports von Projektdateien. Gespeicherte Einzelentscheidungen und Routinen können das nicht. Eigene Sprache und Oberflächenpräferenzen bleiben ohne Freigabe.
 
 Verwenden Sie im Builder das Schild eines Tools oder die Gruppensteuerung, um
 auch für standardmäßig freie Aktionen Bestätigung zu verlangen. `tool_approval`
@@ -1820,8 +1818,7 @@ einzuschalten bindet ihn als `mcp_servers: [{account: platform, approval: writes
   Autors - ein von einem Builder veröffentlichter Agent kann also im Run eines
   Owners keinen Admin ohne Rückfrage einladen. Ihr Schild lässt sich nicht
   ausschalten, und das Veröffentlichen lehnt `never` für beide ab. Jeder Aufruf
-  wartet auf eine eigene Antwort: Weder **Alles freigeben** noch eine gemerkte
-  Entscheidung lässt ihn laufen.
+  akzeptiert **Alles freigeben** im Webchat. Eine gemerkte Einzelentscheidung reicht nicht aus.
 - **Manche davon dürfen im Gespräch frei laufen.** Ein Werkzeug, das die Person
   sieht und rückgängig machen kann - ihre eigenen Routinen und Watches, Tests,
   Projektdateien, Importe, Synchronisierungen, eine Änderung an einem Skill oder
@@ -1931,8 +1928,7 @@ und Schreibfreigaben bleiben bestehen.
 
 `update_skill`, `add_skill_resource` und
 `update_context_file` ändern, was laufende Agenten beim nächsten Lauf lesen, also
-fragt jeder Aufruf zuerst die Person, auch bei stehender Zustimmung; ein neuer
-Skill oder eine neue Context-Datei wird standardmäßig angelegt.
+braucht jeder Aufruf Ihre Freigabe, außer Sie wählen **Alles freigeben**. Ein neuer Skill oder eine neue Context-Datei wird standardmäßig angelegt.
 
 ### Herkunft und Berechtigung verbundener Konten { #connected-account-source-authority }
 

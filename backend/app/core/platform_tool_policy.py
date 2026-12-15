@@ -149,9 +149,11 @@ ALWAYS_ASKS: frozenset[str] = frozenset(
         "update_watch",
         "use_attempt",
         "write_project_file",
+        "write_current_project_file",
+        "transfer_project_file",
     }
 )
-"""A fresh human answer is required for every call, including under standing consent.
+"""Each call needs personal approval. Explicit full web chat consent qualifies.
 
 Except where a binding names a tool in :data:`WAIVABLE` `never`, in a conversation
 with the person the agent runs for.
@@ -175,6 +177,8 @@ WAIVABLE: frozenset[str] = frozenset(
         "run_agent",
         "update_project",
         "write_project_file",
+        "write_current_project_file",
+        "transfer_project_file",
         "import_virtual_table_records",
         "import_project_file_into_table",
         "add_document",

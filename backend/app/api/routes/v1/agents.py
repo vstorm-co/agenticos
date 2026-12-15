@@ -125,7 +125,7 @@ from app.schemas.resource_bundle import (
 from app.services import agent_templates, mcp_listing, transcription
 from app.services.attachments import load_attached_files
 from app.services.capability_contracts import tool_contracts
-from app.services.platform_mcp import platform_tool_catalog
+from app.services.platform_mcp import agent_platform_tool_catalog
 from app.services.shipped_agents import ShippedAgentService
 
 router = APIRouter(dependencies=[PUBLIC])
@@ -347,7 +347,7 @@ async def list_platform_mcp_tools() -> Any:
             default_approval_free=tool.default_approval_free,
             conditional_approval=tool.conditional_approval,
         )
-        for tool in platform_tool_catalog()
+        for tool in agent_platform_tool_catalog()
     ]
     return PlatformMcpToolList(items=items, total=len(items))
 

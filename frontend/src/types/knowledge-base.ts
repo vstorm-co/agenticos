@@ -379,6 +379,14 @@ export interface KBDocument {
   organizational_unit: string | null;
 }
 
+export interface KBDocumentQuery {
+  name_contains?: string;
+  parser?: PdfParser | "unrecorded";
+  status?: "stored" | "processing" | "done" | "error" | "parsing" | "missing_pictures";
+  sort_by?: "filename" | "parser" | "status";
+  direction?: "asc" | "desc";
+}
+
 export interface KBDocumentList {
   items: KBDocument[];
   total: number;
@@ -393,6 +401,7 @@ export interface KBDocumentList {
 export interface KBIngestion {
   indexing_status: "indexing" | "complete";
   processing_count: number;
+  parsing_count?: number;
   indexed_count: number;
   failed_count: number;
 }

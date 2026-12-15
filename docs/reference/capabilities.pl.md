@@ -1,5 +1,5 @@
 ---
-source_sha: "e48c404cf735"
+source_sha: "22c9c854fa47"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -130,7 +130,6 @@ zatrzymania po przejściu przez granicę sandboxa.
 | `knowledge` | Wyszukiwanie wiedzy | wiedza | `search_documents`, `view_picture` | `knowledge:read` | — | bez zmian |
 | `skills` | Skille | wiedza | `read_skill_resource` | `knowledge:read` | — | dostosowana |
 | `context` | Kontekst | wiedza | `list_context`, `read_context` | — | — | bez zmian |
-| `projects` | Projects | knowledge | `search_projects`, `select_project_context`, `list_project_files`, `read_project_file`, `inspect_current_project_csv`, `write_project_file`, `present_project_file` | `projects:read`, `projects:write` | — | as-is |
 | `memory_files` | Pamięć | wiedza | `list_memory`, `read_memory`, `write_memory`, `edit_memory`, `delete_memory`, `remember`, `recall`, `correct_memory`, `share_memory` | — | — | bez zmian |
 | `conversation_search` | Poprzednie rozmowy | wiedza | `search_conversations`, `read_conversation` | `conversations:read` | — | bez zmian |
 | `workflows` | Workflowy | automatyzacja | `list_workflows`, `run_workflow`, `get_workflow_run` | `workflows:run` | — | bez zmian |
@@ -259,7 +258,6 @@ wstrzymuje i zapisuje:
 | `outlook_calendar` | `outlook_calendar_create_event`, `outlook_calendar_update_event` |
 | `outlook_mail` | `outlook_mail_create_draft`, `outlook_mail_send_mail` |
 | `phone_calls` | `get_phone_contact_policy`, `list_phone_transfer_contacts`, `call_me`, `transfer_phone_call`, `end_phone_call` |
-| `projects` | `write_project_file`, `transfer_project_file` |
 | `sandbox` | `write_file`, `edit_file`, `execute` |
 | `slack` | `slack_open_dm`, `slack_post_message`, `slack_react` |
 | `teams` | `teams_post_channel`, `teams_post_message` |
@@ -1476,28 +1474,6 @@ jedynymi limitami wartymi ustawienia.
     Autor podnoszący limit dla jednego agenta przetwarzającego dużo danych nie
     powinien potrzebować operatora ani ponownego wdrożenia — a górne granice są
     ograniczone, a nie otwarte.
-
-## Projekty { #projects }
-
-`search_projects`, `select_project_context`, `list_project_files`, `read_project_file`, `inspect_current_project_csv`,
-`write_project_file` i `present_project_file` działają na projektach dostępnych
-bieżącemu członkowi.
-Capability deklaruje `projects:read` i `projects:write`; run ponownie sprawdza zakres zapisu. Tylko
-`write_project_file` zmienia treść; capability nie daje powłoki.
-
-Narzędzie `inspect_current_project_csv` zwraca nazwy kolumn, rozmiar w bajtach i skrót SHA-256 pliku CSV w kodowaniu UTF-8 z wybranego projektu. Przekaż ten sam separator i skrót do `import_project_csv_batch`, aby zaimportować rekordy bez przekazywania ich zawartości do modelu.
-
-`present_project_file` pokazuje istniejący plik wybranego projektu pod odpowiedzią jako
-kartę z **Open** i **Download**: skoroszyt albo PDF zapisany przez skrypt, bez kopiowania
-i przepisywania. Karta wskazuje zapisany plik projektu, więc każdy czytelnik otwiera go
-ze swoim dostępem do projektu, a karta mówi, gdy plik usunięto albo nie da się go już
-otworzyć.
-
-Wybór nie uruchamia środowiska, trwa jeden run i pokazuje osobny cel poleceń.
-Działa dla połączonych nadawców prywatnych kanałów, ale nie niezweryfikowanej
-publiczności pokoju. Limity tekstu: 100 wpisów katalogu i 256 KB UTF-8. Ścieżki
-zastrzeżone, dowiązania poza projektem i zmiany równoległe po odczycie są odrzucane.
-Wybór środowiska i pochodzenie plików opisują [Projekty](../projects.md).
 
 ## Sandbox { #files-shell }
 
@@ -3868,8 +3844,6 @@ sprawdzane w chwili składania agenta:
 | `web:fetch` | `web_fetch` |
 | `web:browse` | `browser_use` |
 | `code:execute` | `code_execution` |
-| `projects:read` | `projects` |
-| `projects:write` | `projects` |
 | `sandbox:execute` | `sandbox` |
 | `agents:delegate` | `subagents` |
 | `tables:read` | `virtual_tables` i każdy [węzeł workflow dla tabel](workflow-nodes.md#virtual-tables) |

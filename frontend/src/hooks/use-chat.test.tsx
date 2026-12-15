@@ -306,6 +306,32 @@ describe("useChat - attributing the answer", () => {
     expect(assistant?.agentId).toBe("agent-1");
   });
 
+  it("retries a saved prompt once without posting a second copy of the user's file", () => {
+    useAgentSelectionStore.getState().select("agent-legal");
+    const { result } = renderHook(() => useChat({ conversationId: "c-1" }), { wrapper });
+    act(() => {
+      result.current.sendMessage("review", ["file-1"], undefined, undefined, "prompt-id");
+      result.current.sendMessage("review", ["file-1"], undefined, undefined, "prompt-id");
+    });
+    expect(frame()).toMatchObject({
+      retry_of: "prompt-id",
+      agent_id: "agent-legal",
+      file_ids: ["file-1"],
+      conversation_id: "c-1",
+    });
+    expect(frame()).not.toHaveProperty("client_message_id");
+    expect(result.current.messages).toHaveLength(0);
+    expect(result.current.queuedMessages).toHaveLength(0);
+    receive("user_prompt", { message_id: "prompt-id" });
+    receive("error", { message: "Model unavailable" });
+    expect(result.current.messages.at(-1)).toMatchObject({
+      role: "assistant",
+      agentId: "agent-legal",
+      runFailed: true,
+      runError: "Model unavailable",
+    });
+  });
+
   it("draws the answer of an agent handed the turn as its own bubble", () => {
     useAgentSelectionStore.getState().select("agent-1");
     const { result } = renderHook(() => useChat(), { wrapper });
@@ -731,6 +757,67 @@ describe("useChat - the streamed answer", () => {
     receive("tool_call_delta", { index: 1, args_delta: '{"q":' });
 
     expect(streaming()?.toolCalls?.[0]?.status).toBe("running");
+  });
+
+  it("takes back what a replaced response streamed, and keeps what came before it", () => {
+    useVisualStreamStore.setState({ args: {} });
+    renderHook(() => useChat(), { wrapper });
+    receive("model_request_start", {});
+    receive("text_delta", { index: 0, content: "Before the tool. " });
+    receive("tool_call", { tool_call_id: "tc-0", tool_name: "search", args: {} });
+    receive("model_request_start", {});
+    receive("thinking_delta", { index: 0, content: "A draft's reasoning" });
+    receive("text_delta", { index: 1, content: "A draft" });
+    receive("part_start", {
+      index: 2,
+      part_type: "ToolCallPart",
+      tool_name: "draw",
+      tool_call_id: "tc-draw",
+    });
+    receive("tool_call_delta", { index: 2, args_delta: '{"title": "Draft"' });
+    receive("part_start", {
+      index: 3,
+      part_type: "ToolCallPart",
+      tool_name: "search",
+      tool_call_id: "tc-search",
+    });
+
+    receive("response_replaced", { attempt: 2 });
+    receive("text_delta", { index: 0, content: "The answer." });
+
+    const message = streaming();
+    expect(message?.content).toBe("Before the tool. The answer.");
+    expect(message?.thinking).toBeUndefined();
+    expect(message?.toolCalls?.map((call) => call.id)).toEqual(["tc-0"]);
+    expect(message?.parts?.map((part) => [part.type, part.content])).toEqual([
+      ["text", "Before the tool. "],
+      ["tool", undefined],
+      ["text", "The answer."],
+    ]);
+    expect(useVisualStreamStore.getState().args).toEqual({});
+    // The replaced response's part indices mean nothing to the new one.
+    receive("tool_call_delta", { index: 2, args_delta: '{"q":' });
+    expect(useVisualStreamStore.getState().args).toEqual({});
+  });
+
+  it("ignores a replacement whose message has left the transcript", () => {
+    renderHook(() => useChat(), { wrapper });
+    receive("model_request_start", {});
+    act(() => useChatStore.setState({ messages: [] }));
+
+    receive("response_replaced", { attempt: 2 });
+    receive("model_request_start", {});
+    receive("response_replaced", { attempt: 3 });
+
+    expect(useChatStore.getState().messages).toEqual([]);
+  });
+
+  it("ignores a replacement with no message open", () => {
+    renderHook(() => useChat(), { wrapper });
+
+    receive("response_replaced", { attempt: 2 });
+
+    expect(useChatStore.getState().messages).toEqual([]);
   });
 
   it("ignores the narration frames the server sends around every turn", () => {
@@ -1806,6 +1893,13 @@ describe("useChat - the summary of its own history", () => {
     });
 
     expect(result.current.compacting).toMatchObject({ messages_before: 62 });
+  });
+
+  it("clears an interrupted summary even if the finish frame never arrives", () => {
+    const { result } = renderHook(() => useChat(), { wrapper });
+    receive("compaction_started", { kind: "compaction_started", messages_before: 62 });
+    receive("error", { message: "Run failed" });
+    expect(result.current.compacting).toBeNull();
   });
 
   it("clears it when the summary finishes", () => {
@@ -3650,9 +3744,9 @@ describe("useChat - what goes out with a turn", () => {
 
   it("stops carrying it when the mode goes back to the agent's", () => {
     const { result } = renderHook(() => useChat(), { wrapper });
-    act(() => result.current.setApprovalMode("approve_all"));
+    act(() => result.current.setApprovalMode("approve_everything"));
     act(() => result.current.sendMessage("first"));
-    expect(frame(0)).toMatchObject({ approval_mode: "approve_all" });
+    expect(frame(0)).toMatchObject({ approval_mode: "approve_everything" });
 
     act(() => result.current.setApprovalMode("follow_agent"));
     receive("complete", {});

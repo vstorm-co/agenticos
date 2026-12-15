@@ -115,3 +115,36 @@ async def test_the_route_refuses_a_limit_over_the_ceiling(client: AsyncClient) -
         response = await opened.get(f"{settings.API_V1_STR}/rag/documents", params={"limit": 5000})
 
     assert response.status_code == 422
+
+
+async def test_kb_list_validates_and_forwards_column_filters(
+    client: AsyncClient, mock_db_session: AsyncMock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    kb_id = uuid.uuid4()
+    kb = MagicMock(get=AsyncMock())
+    app.dependency_overrides[deps.get_knowledge_base_service] = lambda: kb
+    app.dependency_overrides[deps.get_rag_document_service] = lambda: RAGDocumentService(
+        db=mock_db_session
+    )
+    listing = AsyncMock(return_value=([_doc()], 23))
+    monkeypatch.setattr(rag_document_repo, "get_for_kb", listing)
+    path = f"{settings.API_V1_STR}/kb/{kb_id}/documents"
+    filters: dict[str, str | int] = {
+        "skip": 20,
+        "limit": 20,
+        "name_contains": "a_&%",
+        "parser": "pymupdf",
+        "status": "missing_pictures",
+        "sort_by": "filename",
+        "direction": "desc",
+    }
+    async with client:
+        for key in ("parser", "status", "direction", "sort_by"):
+            assert (await client.get(path, params={key: "invalid"})).status_code == 422
+        response = await client.get(path, params=filters)
+        assert response.status_code == 200
+        assert response.json()["total"] == 23
+        kb.get.assert_awaited_once()
+        listing.assert_awaited_once_with(mock_db_session, kb_id, filename=None, **filters)
+        assert (await client.get(path, params={"filename": " report.pdf"})).status_code == 200
+        assert listing.await_args_list[-1].kwargs["filename"] == " report.pdf"

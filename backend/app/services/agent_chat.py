@@ -176,8 +176,7 @@ def requested_approval_mode(frame: Mapping[str, Any]) -> ApprovalMode:
     This only refuses a value that is not a mode at all.
 
     Raises:
-        BadRequestError: If the frame names something that is not one of the three
-            modes. Falling back to `FOLLOW_AGENT` would leave somebody believing
+        BadRequestError: If the frame names an unknown mode. Falling back to `FOLLOW_AGENT` would leave somebody believing
             they had turned the questions off, and the next gated call parks a run
             they think is running.
     """

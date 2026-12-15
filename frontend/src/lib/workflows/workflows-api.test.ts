@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { apiClient } from "@/lib/api-client";
 import {
   archiveWorkflow,
+  checkExpression,
   createWorkflow,
   exportWorkflow,
   importWorkflow,
@@ -47,6 +48,13 @@ const GRAPH: WorkflowGraph = {
 };
 
 describe("workflows-api", () => {
+  it("checks syntax without sending the sample or running the workflow", async () => {
+    vi.mocked(apiClient.post).mockResolvedValue({ error: null });
+    await expect(checkExpression("item.price * 2")).resolves.toEqual({ error: null });
+    expect(apiClient.post).toHaveBeenCalledWith("/workflows/check-expression", {
+      expression: "item.price * 2",
+    });
+  });
   it("fetches the node catalog", async () => {
     vi.mocked(apiClient.get).mockResolvedValue({ items: [], total: 0 });
     await expect(getNodeCatalog()).resolves.toEqual({ items: [], total: 0 });

@@ -1,5 +1,5 @@
 ---
-source_sha: "dd7fa919a25c"
+source_sha: "f14ec8432592"
 ---
 
 # Nodos de workflow { #workflow-nodes }
@@ -386,6 +386,12 @@ CORS y de políticas del navegador.
 ::: app.workflows.nodes.webhook_respond.WebhookRespondConfig
 
 ## data.map { #data-map }
+
+Las expresiones admiten las operaciones numéricas `+`, `-`, `*`, `/` y `%` y segmentos de
+listas como `source[1:]`. Map ofrece `source`, If y Switch ofrecen `value`, y Filter y Edit
+fields ofrecen `item` e `index`. En estos pasos, `@` en el nivel superior representa el
+objeto que contiene los datos. Usa `length(value) > 0` para comprobar si hay resultados. En
+un enlace de salida, `expression` se aplica al valor seleccionado mediante `field_path`.
 
 Construye un registro pequeño y tipado a partir de salidas anteriores. Cada
 mapeo lee un valor con una expresión JMESPath y lo convierte a `string`,
@@ -911,9 +917,13 @@ Un agent con un formato de respuesta propio pasa su objeto como `structured`.
 ese esquema, y una respuesta que lo incumple vuelve al modelo para corregirla. El
 objeto se comprueba una vez más antes de que se ejecute nada después. Un agent que
 nunca produce uno que encaje hace fallar el paso con `AGENT_RUN_FAILED`, y el
-mensaje de error nombra la regla que incumplió la última respuesta, o dice que el
+mensaje de error dice que la última respuesta no encajaba en el esquema, o que el
 modelo siguió respondiendo de otra forma. Nunca cita la respuesta. Una respuesta
 sin objeto donde se pidió uno hace fallar el paso con `STRUCTURED_OUTPUT_MISMATCH`.
+
+Publicar rechaza un esquema que el validador no puede comprobar, como un patrón
+con un lookaround o una referencia hacia atrás; un paso publicado antes de ese
+rechazo se ejecuta sin comprobar esa palabra clave.
 
 Un modelo al que no se le puede forzar una llamada a una herramienta mientras
 piensa, como Claude, que piensa por defecto desde la familia 5, recibe el esquema

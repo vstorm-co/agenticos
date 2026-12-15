@@ -73,8 +73,13 @@ Two ways in:
 A chat stays in the project it was started in. In an existing chat the **+**
 menu names the project and opens it.
 
-The **Projects** capability lets an agent search accessible projects, select a
-returned ID and read or write their files. AgenticOS and Architect include it.
+AgenticOS and Architect use the built-in AgenticOS MCP connection to find a
+project, select it for the current run and work with its files. If a custom
+agent used Projects, enable the project tools it needs in the MCP connection
+and review its approvals. Upgrading does not add a connection.
+Use `agenticos_inspect_current_project_csv` to check a CSV header and
+`agenticos_present_project_file` to show a file in chat.
+
 In a linked private Mattermost or Slack conversation, ask the agent to use project
 XYZ: it searches and selects through tools, rather than treating a name as access.
 Unlinked senders and rooms with an unverified audience cannot read private project
@@ -152,7 +157,7 @@ desktops and drain their cleanup jobs before downgrading; the migration refuses 
 desktop provider journal remains. Reopen the desktop after an upgrade or rollback rather
 than reviving its old path.
 
-`transfer_project_file` remains an optional explicit byte copy for a separate result
+`agenticos_transfer_project_file` remains an optional explicit byte copy for a separate result
 or another supported storage target. It accepts binary files up to 100 MiB and returns
 paths, size and a SHA-256 receipt. An existing destination requires its current
 `expected_sha256`. Unlike live mounted access, this copy does not propagate later

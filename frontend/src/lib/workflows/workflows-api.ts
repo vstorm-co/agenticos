@@ -31,6 +31,10 @@ import type {
 
 const ROOT = "/workflows";
 
+export function checkExpression(expression: string): Promise<{ error: string | null }> {
+  return apiClient.post(`${ROOT}/check-expression`, { expression });
+}
+
 /** What the workflow's real runs did over the last `days` days. */
 export async function getWorkflowStats(workflowId: string, days: number): Promise<WorkflowStats> {
   return apiClient.get<WorkflowStats>(`${ROOT}/${workflowId}/stats`, {

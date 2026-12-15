@@ -5,6 +5,8 @@ import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import type { ManifestRequest } from "@/types/runs";
 
+const MARK = "rounded px-1 py-px text-[10px] font-medium";
+
 /**
  * Every model request the run made, as bars against the longest one.
  *
@@ -52,24 +54,7 @@ export function RunWaterfall({ requests }: { requests: ManifestRequest[] }) {
             </div>
           </div>
           <span className="flex items-center gap-1.5">
-            {/* The request whose cached prompt prefix collapsed, and how many tokens
-                it re-sent at the full input rate - what an investigation into a
-                run's cost is looking for (#2109). */}
-            {request.cache && (
-              <span
-                className={cn(
-                  "rounded px-1 py-px text-[10px] font-medium",
-                  request.cache === "bust"
-                    ? "bg-warning/15 text-warning"
-                    : "bg-muted text-muted-foreground",
-                )}
-                title={t(request.cache === "bust" ? "cacheBustDetail" : "cacheExpiredDetail", {
-                  missed: request.cache_missed_tokens,
-                })}
-              >
-                {t(request.cache === "bust" ? "cacheBust" : "cacheExpired")}
-              </span>
-            )}
+            <RequestMarks request={request} />
             <span
               className="text-muted-foreground font-mono text-xs tabular-nums"
               title={t("requestDetail", {
@@ -85,5 +70,70 @@ export function RunWaterfall({ requests }: { requests: ManifestRequest[] }) {
         </li>
       ))}
     </ol>
+  );
+}
+
+/**
+ * What happened to one request besides its timing.
+ *
+ * A collapsed cache prefix, and how many tokens it re-sent at the full input
+ * rate - what an investigation into a run's cost is looking for. A stream
+ * that ended before the provider's final event, which the run still acted on as
+ * if it were whole. A response a later attempt replaced, and the attempts a
+ * fallback or a retry made before this one answered.
+ */
+function RequestMarks({ request }: { request: ManifestRequest }) {
+  const t = useTranslations("pages.runs");
+  const attempts = request.failed_attempts ?? [];
+  return (
+    <>
+      {request.cache && (
+        <span
+          className={cn(
+            MARK,
+            request.cache === "bust"
+              ? "bg-warning/15 text-warning"
+              : "bg-muted text-muted-foreground",
+          )}
+          title={t(request.cache === "bust" ? "cacheBustDetail" : "cacheExpiredDetail", {
+            missed: request.cache_missed_tokens,
+          })}
+        >
+          {t(request.cache === "bust" ? "cacheBust" : "cacheExpired")}
+        </span>
+      )}
+      {request.state === "incomplete" && (
+        <span
+          className={cn(MARK, "bg-warning/15 text-warning")}
+          title={t("responseIncompleteDetail")}
+        >
+          {t("responseIncomplete")}
+        </span>
+      )}
+      {request.replaced && (
+        <span
+          className={cn(MARK, "bg-muted text-muted-foreground")}
+          title={t("responseReplacedDetail")}
+        >
+          {t("responseReplaced")}
+        </span>
+      )}
+      {attempts.length > 0 && (
+        <span
+          className={cn(MARK, "bg-muted text-muted-foreground")}
+          title={attempts
+            .map((attempt) =>
+              t("earlierAttemptDetail", {
+                model: attempt.model,
+                outcome: attempt.outcome,
+                error: attempt.error ?? "-",
+              }),
+            )
+            .join("\n")}
+        >
+          {t("earlierAttempts", { count: attempts.length })}
+        </span>
+      )}
+    </>
   );
 }

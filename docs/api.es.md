@@ -1,5 +1,5 @@
 ---
-source_sha: "2ce8569397ae"
+source_sha: "aab87aa3c884"
 ---
 
 # La API HTTP { #the-http-api }
@@ -920,6 +920,11 @@ Dos endpoints WebSocket, para dos públicos.
 Los dos emiten tokens según llegan (un agent con guardrail de salida transmite paso
 a paso, consulta [Guardrails](reference/capabilities.md#guardrails)) y los dos
 producen un run corriente, con la misma contabilidad que todo lo demás.
+
+Cuando un intento posterior reemplaza la respuesta que se está transmitiendo, los
+dos envían `response_replaced`: descarta lo que la petición transmitió desde
+`model_request_start`. Los frames se describen en
+[los frames del socket](channels.md#the-raw-websocket).
 
 Un tercero, **`/api/v1/ws/events`**, solo escucha. Es como una consola abierta
 [se mantiene al día con los cambios hechos en otro lugar](console.md#changes-made-elsewhere):

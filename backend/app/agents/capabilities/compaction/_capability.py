@@ -548,13 +548,23 @@ class MeteredCompaction(WrapperCapability[AgentDepsT]):
     ) -> ModelRequestContext:
         if await self._has_no_room(ctx):
             return request_context
+        from app.services.rag.activity import single_call
+
         before = usage_counts(ctx.usage)
-        try:
-            compacted = await self.wrapped.before_model_request(ctx, request_context)
-        finally:
-            spent = usage_delta(before, ctx.usage)
-            if spent is not None:
-                record_ambient_usage(_model_name(request_context), spent)
+        model = _model_name(request_context)
+        async with single_call(
+            "context_summary",
+            model,
+            request_context.model.system or "unknown",
+            {"messages_before": len(request_context.messages)},
+        ) as exchange:
+            try:
+                compacted = await self.wrapped.before_model_request(ctx, request_context)
+                exchange.response = {"messages_after": len(compacted.messages)}
+            finally:
+                spent = usage_delta(before, ctx.usage)
+                if spent is not None:
+                    record_ambient_usage(model, spent)
         if spent is not None:
             await assert_ambient_budget()
         return compacted
@@ -640,12 +650,9 @@ def _trigger_tokens(strategy: AbstractCapability[Any]) -> tuple[int, int] | None
 def _model_name(request_context: ModelRequestContext) -> str:
     """What to price the summary against.
 
-    The model this request is going to, which is the one the strategy inherits
-    when nothing named another. A `FallbackModel` answers with its composite
-    `fallback:...` id, which `genai-prices` cannot resolve - so the entry is
-    booked unpriced and the run is marked `cost_is_partial`, which is the honest
-    outcome rather than a number attributed to whichever entry happened to be
-    first.
+    The model this step starts on, which is the one the strategy inherits when
+    nothing named another. With fallback profiles that is the primary: compaction
+    runs once per step, before a fallback could take the request.
 
     `model_name` is abstract on `AbstractModel`, so it is always there - but at
     least one implementation answers `''` for a response that never carried one,

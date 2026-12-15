@@ -1,5 +1,5 @@
 ---
-source_sha: "45a7d58bc55d"
+source_sha: "8095861d1a3c"
 ---
 
 # Governance { #governance }
@@ -1222,6 +1222,10 @@ Run-Tabelle.
 
 ### Was der Kostenbildschirm zeigt { #what-the-cost-screen-shows }
 
+Die Ausgaben für den gewählten Zeitraum stammen aus `window_cost_usd`. Sie umfassen Agentenläufe, Indexierung, direkte Workflow-Kosten und gespeicherte Kosten gelöschter Läufe. Der Durchschnitt pro Lauf und die Aufschlüsselungen beziehen sich nur auf Agentenläufe. Darin abgerechnete Zusammenfassungen sind im Gesamtbetrag enthalten.
+
+Das Feld `window_retained_usd` enthält die Kosten gelöschter Läufe. Nach dem Löschen bleiben nur Monatssummen erhalten. Bei Teilmonaten kennzeichnet die Aktivitätsansicht den Gesamtbetrag mit ≈ und zeigt den Anteil aus Monatssummen. Die tatsächlichen Kosten können niedriger sein.
+
 `GET /spend` nimmt sein Fenster auf zwei Wegen, weil die Seite nach beiden Arten
 fragt: `days` für die Voreinstellungen _letzte N Tage_ und `from`/`to` für
 _diesen Monat_, _letzten Monat_ und einen Kalenderbereich. `from` gewinnt, wenn
@@ -1246,7 +1250,7 @@ und das ist die Regel dieser Seite durchgehend:
 
 |  |  |
 | --- | --- |
-| `cost_usd` | Sein Anteil am Fenster, **nur Runs der obersten Ebene**, sodass sich die Spalte auf die Summe darüber addiert |
+| `cost_usd` | Sein Anteil am Fenster, **nur Runs der obersten Ebene** |
 | `month_to_date_usd` | Sein **eigener** Kalendermonat, delegierte Zeilen **eingeschlossen** — die Ausgaben, auf die sein `monthly_cap_usd` ein Cap ist. Er addiert sich nicht auf den Monat der Organisation und wird auch nicht so gezeichnet |
 
 `partial_run_count` sagt, wie viel davon überhaupt eine Tatsache ist: wie viele
@@ -1820,7 +1824,12 @@ an, bis eine Person entscheidet, wie bei jedem Agenten vor dieser Einstellung; e
 Spec ohne das Feld bekommt es. `continue` lehnt den Aufruf sofort ab, und der Agent
 macht weiter: Er erledigt den Rest und schreibt in seine Antwort, was der Aufruf
 gesendet oder gespeichert hätte, damit die Person es selbst tun kann. Keine Karte
-wartet, und nichts wird später wiederholt. Die geprüfte Freigabe einer Routine führt
+wartet, und nichts wird später wiederholt. Dasselbe gilt in jedem Delegierten, den
+der Lauf startet, und für eine Freigabe oder Frage, die auf anderem Weg das Ende eines
+Schritts erreicht - etwa von einem MCP-Server: Sie wird im Lauf mit denselben Worten
+abgelehnt, statt den Lauf angehalten zu lassen. Ein Aufruf, den das System später
+abschließt, etwa ein Export, über den ein Job zurückmeldet, wartet weiterhin darauf.
+Die geprüfte Freigabe einer Routine führt
 weiterhin aus, was sie nennt; ein Aufruf, der immer fragt, wird abgelehnt. Agenten aus
 einer Vorlage oder über **Neuer Agent**, AgenticOS eingeschlossen, beginnen mit
 `continue`; der Schalter **Auf Freigabe warten, wenn niemand den Lauf verfolgt** im
@@ -1995,7 +2004,7 @@ Fünf Eigenschaften, die man kennen sollte:
 
 ### Wie sehr eine Unterhaltung gefragt werden will { #how-much-one-conversation-wants-to-be-asked }
 
-Die Freigabekarte bietet auch **Dieses Tool in diesem Chat erlauben** und **Dieses Tool für diesen Agenten immer erlauben**. Die Auswahl gilt nur für das benannte Tool und Konto, die zustimmende Person und die veröffentlichte Agentenversion. Sie erfordert dieselbe Berechtigung und Organisationseinstellung wie die Freigabe aller Aktionen. Sie autorisiert weder Delegierte noch unbeaufsichtigte Ausführungen. Eine neue Agentenversion erfordert eine neue Auswahl. Ein Tool, das jedes Mal fragt, etwa `share_memory`, wird nie gespeichert und von der Freigabe aller Aktionen nicht beantwortet: Seine Karte bietet keine der beiden Optionen an, und der Server lehnt das Speichern ab.
+Die Freigabekarte bietet auch **Dieses Tool in diesem Chat erlauben** und **Dieses Tool für diesen Agenten immer erlauben**. Die Auswahl gilt nur für das benannte Tool und Konto, die zustimmende Person und die veröffentlichte Agentenversion. Sie erfordert dieselbe Berechtigung und Organisationseinstellung wie die Freigabe aller Aktionen. Sie autorisiert weder Delegierte noch unbeaufsichtigte Ausführungen. Eine neue Agentenversion erfordert eine neue Auswahl. Für Tools wie `share_memory`, die eine persönliche Freigabe erfordern, speichert der Server keine Einzelentscheidungen.
 
 Die Auswahl wird auf dem Server gespeichert. **Chat controls → Preferences → Gespeicherte Tool-Freigaben → Erneut fragen** widerruft eine Zustimmung, ohne die ursprüngliche Entscheidung zu löschen. Vor jeder automatischen Freigabe werden Mitgliedschaft, Freigabeberechtigung und Organisationsrichtlinie erneut geprüft. Der Modus zum Nachfragen bei jeder Aktion hat Vorrang. Jede automatische Freigabe protokolliert weiterhin die zustimmende Person und die tatsächlichen Aufrufargumente.
 
@@ -2025,7 +2034,7 @@ der Modell-Übersteuerung und in den Run hineingelesen:
 | Modus | Was er tut |
 | --- | --- |
 | **Follow the agent** (Voreinstellung) | Der Spec entscheidet. Genau das Verhalten, das es vor dem Bedienelement gab, und das, was ein Client bekommt, der nichts sendet |
-| **Approve everything** | Stehende Zustimmung für diese Unterhaltung: Jeder gegatete Aufruf wird gewährt, ohne zu parken — und jeder schreibt trotzdem seine Zeile |
+| **Approve everything** | Der Browser speichert Ihre Zustimmung für Ihr Konto und Ihre Organisation chatübergreifend, bis Sie sie ändern. Jede zulässige Freigabe wird protokolliert, auch beim Teilen und Löschen. Wählen Sie den Modus nach dem Upgrade erneut aus. |
 | **Ask about everything** | Gate jedes Tool, das der Agent erreichen kann, einschließlich derer, die der Spec ungegatet ließ, und derer, die keiner Capability gehören |
 
 Vier Dinge machen es zu einer Sitzungseinstellung statt zu einem Loch im Modell:

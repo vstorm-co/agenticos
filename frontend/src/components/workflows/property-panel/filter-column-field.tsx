@@ -12,7 +12,7 @@ import {
 } from "@/components/ui";
 import { filterable } from "@/components/tables/record-filters";
 import { useWorkflowTable } from "@/hooks";
-import type { ColumnDef } from "@/types/tables";
+import { UNSORTABLE_TYPES, type ColumnDef } from "@/types/tables";
 
 /**
  * A record filter's column, chosen by name from the step's own table rather than
@@ -80,6 +80,65 @@ export function FilterColumnField({
       </Select>
       {error !== undefined && (
         <p id={`${id}-error`} className="text-destructive text-xs">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Save the stable column id even when the draft started with a label. */
+export function SortColumnField({
+  tableId,
+  value,
+  disabled,
+  error,
+  onChange,
+}: {
+  tableId: string | null;
+  value: unknown;
+  disabled?: boolean;
+  error?: string;
+  onChange: (value: string) => void;
+}) {
+  const t = useTranslations("workflows");
+  const { table } = useWorkflowTable(tableId);
+  const columns =
+    table?.columns.filter((column) => !column.archived && !UNSORTABLE_TYPES.has(column.type)) ?? [];
+  const saved = (typeof value === "string" && value.trim()) || "created_at";
+  const timestamp = saved === "created_at" || saved === "updated_at";
+  const column = timestamp
+    ? undefined
+    : (columns.find((item) => item.id === saved) ??
+      columns.find((item) => item.label.toLowerCase() === saved.toLowerCase()));
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor="cfg-sort-by">{t("nodeSortBy")}</Label>
+      <Select value={column?.id ?? saved} onValueChange={onChange} disabled={disabled}>
+        <SelectTrigger
+          id="cfg-sort-by"
+          aria-invalid={error !== undefined}
+          aria-describedby={error === undefined ? undefined : "cfg-sort-by-error"}
+        >
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="created_at">{t("nodeSortCreated")}</SelectItem>
+          <SelectItem value="updated_at">{t("nodeSortUpdated")}</SelectItem>
+          {!timestamp && !column && (
+            <SelectItem value={saved} disabled>
+              {saved}
+            </SelectItem>
+          )}
+          {columns.map((item) => (
+            <SelectItem key={item.id} value={item.id}>
+              {item.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      {error !== undefined && (
+        <p id="cfg-sort-by-error" className="text-destructive text-xs">
           {error}
         </p>
       )}
