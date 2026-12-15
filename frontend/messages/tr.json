@@ -645,7 +645,9 @@
       "housekeepingPauseFailed": "Temizlik {kind, select, routine {“{name}” rutinini} other {“{name}” için zamanlanmış eşitlemeleri}} duraklatamadı. Bir sonraki çalışmasında yeniden deneyecek.",
       "apiKeyRevocationCalledOff": "“{key}” API anahtarınız artık iptal edilmeyecek: {reason, select, kept {biri onu sakladı} used {yeniden kullanıldı} policy_off {otomatik iptal kapatıldı} other {iptali bir haftadan daha ileriye kaydı}}.",
       "apiKeyRevokeFailed": "Temizlik “{key}” API anahtarını iptal edemedi. Bir sonraki çalışmasında yeniden deneyecek.",
-      "housekeepingMemberInactive": "{name} burada {days, plural, one {# gündür} other {# gündür}} etkin değil. {owned, plural, =0 {Üyeliğini inceleyin.} one {Ona ait öğeyi inceleyin.} other {Ona ait # öğeyi inceleyin.}}"
+      "housekeepingMemberInactive": "{name} burada {days, plural, one {# gündür} other {# gündür}} etkin değil. {owned, plural, =0 {Üyeliğini inceleyin.} one {Ona ait öğeyi inceleyin.} other {Ona ait # öğeyi inceleyin.}}",
+      "resourceOwnerGiven": "{by} sizi sahip yaptı: {kind, select, agent {agent} workflow {workflow} collection {bilgi tabanı} skill {skill} dataset {dataset} routine {rutin} eval_suite {test paketi} other {öğe}} “{name}”.{paused, select, yes { Siz devam ettirene kadar duraklatıldı.} other {}}",
+      "resourceOwnerTaken": "Yeni sahip – {kind, select, agent {agent} workflow {workflow} collection {bilgi tabanı} skill {skill} dataset {dataset} routine {rutin} eval_suite {test paketi} other {öğe}} “{name}”: {owner} (değiştiren: {by})."
     },
     "repeated": "{count} kez tekrarlandı"
   },
@@ -873,6 +875,34 @@
     "shareNamed": "{name} paylaş",
     "requestSent": "İstek {name} kişisine gönderildi",
     "requestSentNobody": "İstek gönderildi. Henüz kimse bunu onaylayamıyor."
+  },
+  "ownership": {
+    "transfer": "Devret",
+    "transferAria": "Sahipliği devret",
+    "noOwner": "Şu anda sahibi yok",
+    "title": "Sahipliği devret",
+    "why": "Bunu başka bir üyeye devredin. Onayladığınız anda sahibi olur; kullanılan kimlik bilgileri onları kaydeden kişide kalır.",
+    "newOwner": "Yeni sahip",
+    "choose": "Bir üye seçin",
+    "keepMine": "Düzenleme erişimimi koru",
+    "keepTheirs": "{name} düzenleyici olarak kalsın",
+    "noTakingBack": "Bundan sonra yalnızca yeni sahip ya da bir Owner veya Admin geri devredebilir.",
+    "back": "Geri",
+    "cancel": "İptal",
+    "continue": "Devam et",
+    "submit": "Sahipliği devret",
+    "handedOver": "Yeni sahibi: {name}.",
+    "handedBack": "{kind, select, routine {Önceki sahibine geri devredildi. Devir onu duraklattıysa, sahibi yeniden gözden geçirene kadar duraklatılmış kalır.} other {Önceki sahibine geri devredildi.}}",
+    "undo": "Geri al",
+    "consequence": {
+      "agent": "Bundan sonra bu agent'ın sahibi {name}; yapılandırmasını, paylaşımını ve sürümlerini yönetir. Bağlantıları ve kimlik bilgileri olduğu gibi kalır.",
+      "workflow": "Bundan sonra bu workflow'un sahibi {name} ve onu yönetir. Tetikleyicileri onu yayımlayan kişi adına çalışmaya devam eder.",
+      "collection": "Bundan sonra bu bilgi tabanının sahibi {name}; belgelerini ve kaynaklarını yönetir.",
+      "skill": "Bundan sonra bu skill'in sahibi {name}; skill'i ve sürümlerini yönetir.",
+      "dataset": "Bundan sonra bu dataset'in sahibi {name}; vakalarını yönetir.",
+      "routine": "Bundan sonra bu rutinin sahibi {name} ve rutin onun adına çalışır. {name} neye erişebileceğini gözden geçirene kadar duraklatılır ve oluşturucusu adına çalışıyorsa bunu bırakır. Önceki sahip yalnızca agent'a zaten sahip olduğu erişimi korur.",
+      "eval_suite": "Bundan sonra bu test paketinin sahibi {name} ve zamanlanmış run'ları onun adına çalışır. Önceki sahip yalnızca agent'a zaten sahip olduğu erişimi korur."
+    }
   },
   "skills": {
     "addFile": "Dosya ekle",
@@ -4912,6 +4942,7 @@
       "prefApiKeyRevocation": "Kullanılmayan API anahtarları",
       "prefApiKeyRevocationTrigger": "API anahtarlarınızdan biri kimse kullanmadığı için iptal edilmek üzere ya da iptal edildi.",
       "prefHousekeepingMemberInactive": "Artık işlem yapmayan üyeler",
+      "prefResourceOwnerChanged": "Sahiplik değişiklikleri",
       "prefHousekeepingMemberInactiveTrigger": "Üyelerini yönettiğiniz bir kuruluştaki biri, temizlik eşiği boyunca etkin olmadı."
     },
     "rag": {
@@ -29705,6 +29736,13 @@
         "refused": "“{name}” değiştirilmedi: {reason}",
         "revokeWarning": "İptal edilen bir API anahtarı geri yüklenemez. Geri al diğer her şeyi geri getirir.",
         "windDown": "{count, plural, =0 {Kapat} one {# öğeyi kapat} other {# öğeyi kapat}}",
+        "transferTo": "Şuna devret…",
+        "transferTitle": "{count, plural, one {# öğeyi başka bir üyeye devret} other {# öğeyi başka bir üyeye devret}}",
+        "transferWhy": "Seçtikleriniz bundan sonra yeni sahibine ait olur ve {name} bunlara erişimini kaybeder. Bir rutin, yeni sahibi gözden geçirene kadar duraklatılır.",
+        "transferSkipped": "{count, plural, one {Seçtiğiniz # öğe devredilemez ve olduğu gibi kalır.} other {Seçtiğiniz # öğe devredilemez ve olduğu gibi kalır.}}",
+        "transferSubmit": "{count, plural, one {# öğeyi devret: {name}} other {# öğeyi devret: {name}}}",
+        "handedOver": "{count, plural, =0 {Hiçbir şey devredilmedi} one {# öğenin yeni sahibi: {name}} other {# öğenin yeni sahibi: {name}}}",
+        "handedBack": "{routines, select, yes {{count, plural, one {# öğe geri devredildi. Devirle duraklatılan bir rutin, yeniden gözden geçirilene kadar duraklatılmış kalır.} other {# öğe geri devredildi. Devirle duraklatılan bir rutin, yeniden gözden geçirilene kadar duraklatılmış kalır.}}} other {{count, plural, one {# öğe geri devredildi} other {# öğe geri devredildi}}}}",
         "done": "{count, plural, =0 {Hiçbir şey kapatılmadı} one {# öğe kapatıldı} other {# öğe kapatıldı}}",
         "restored": "{count, plural, =0 {Hiçbir şey geri getirilmedi} one {# öğe geri getirildi} other {# öğe geri getirildi}}",
         "remove": "Üyeyi Üyeler sekmesinden çıkarın"

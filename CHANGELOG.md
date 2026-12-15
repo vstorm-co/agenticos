@@ -21,6 +21,15 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
+- **Hand something you own to another member.** An agent, workflow, organization
+  knowledge base, skill or dataset changes hands from **Transfer** on the owner's row of
+  the Share dialog; a routine and an eval suite from their own row. Its owner, or an
+  Owner or Admin, picks a member whose role can manage it, and the previous owner keeps
+  an edit grant unless that is turned off. A routine pauses until the new owner reviews
+  it. Credentials never move.
+  Both owners are notified, and an inactive member's review offers **Transfer to…** for
+  what they own.
+  See [Changing the owner](docs/permissions.md#changing-the-owner).
 - **Housekeeping finds what nobody uses any more, and archiving keeps it instead of
   deleting it.** See [Housekeeping](docs/governance.md#housekeeping).
   - **Archive and restore** agents, routines, watches, knowledge bases, skills and MCP
@@ -106,6 +115,8 @@ Two things are versioned separately from this file and worth knowing about:
   and backfills it from session, API key and linked chat history. A member with none
   on record starts from the upgrade, so nobody is suggested for review until the
   threshold (30 days by default) has passed after it.
+- `0490_resource_owner_changed` adds the `resource_owner_changed` notification type.
+  It changes no existing rows.
 - Automatic pause and automatic revocation of unused API keys are off by default.
   Nothing is paused or revoked until an organization switches them on: pausing under
   **Organization settings → Budget and approvals → Housekeeping**, revocation under

@@ -267,10 +267,11 @@ async def get_housekeeping_member_estate(
 async def wind_down_housekeeping_member(
     membership_id: UUID, data: HousekeepingWindDown, service: HousekeepingSvc, ctx: Auth
 ) -> Any:
-    """Archive, pause or revoke an inactive member's items, or bring them back to undo it.
+    """Archive, pause, revoke or hand over an inactive member's items, or undo a wind-down.
 
     Each item answers done or refused on its own; an item that is not the member's is
-    refused. Answers 404 unless the caller may review the member and the suggestion to
+    refused, and so is a `transfer` to the member or to anyone else who stopped acting
+    here. Answers 404 unless the caller may review the member and the suggestion to
     is open.
     """
     return await service.wind_down(ctx, membership_id, data)

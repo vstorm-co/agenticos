@@ -45,6 +45,7 @@ from app.schemas.portal import (
     PortalTargetList,
     PortalTargetRead,
 )
+from app.schemas.resource_grant import NewOwner
 from app.schemas.routine_access import RoutineAccessReview, RoutineAccessUpdate
 from app.schemas.routine_readiness import TriggerReadinessList, TriggerReadinessRequest
 from app.schemas.trigger_template import TriggerTemplateList, TriggerTemplateRead
@@ -303,6 +304,19 @@ async def unarchive_trigger(
 ) -> Any:
     """Bring an archived routine back paused, with its failure count and month's budget reset."""
     return await service.unarchive(ctx, agent_id, trigger_id)
+
+
+@router.put("/{agent_id}/triggers/{trigger_id}/owner", response_model=TriggerRead)
+async def transfer_trigger_owner(
+    agent_id: UUID, trigger_id: UUID, data: NewOwner, ctx: Auth, service: AgentTriggerSvc
+) -> Any:
+    """Hand a routine to another member, whom every fire then runs as.
+
+    Its creator or an Owner or Admin, signed in as themselves. "Run as me" goes off; a
+    routine that acted as its creator has its sources reviewed again, by the new one,
+    and stops if it was running.
+    """
+    return await service.transfer_owner(ctx, agent_id, trigger_id, to_user_id=data.user_id)
 
 
 @router.delete(

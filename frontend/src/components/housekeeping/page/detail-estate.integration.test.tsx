@@ -3,9 +3,10 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { apiClient } from "@/lib/api-client";
+import { ApiError } from "@/lib/api-error";
 import type {
   EstateItem,
   HousekeepingFinding,
@@ -13,18 +14,30 @@ import type {
   MemberRemoval,
   WindDownItem,
 } from "@/lib/housekeeping-api";
+import type { OrganizationMember } from "@/types";
+import type { PermissionScope } from "@/types/permissions";
 import { MemberReviewBadge } from "../member-review-badge";
-import { DetailEstate } from "./detail-estate";
+import { DetailEstate, inStepOrder } from "./detail-estate";
 
 vi.mock("@/lib/api-client", async () => {
   const actual = await vi.importActual<typeof import("@/lib/api-client")>("@/lib/api-client");
-  return { ...actual, apiClient: { get: vi.fn(), post: vi.fn() } };
+  return { ...actual, apiClient: { get: vi.fn(), post: vi.fn(), put: vi.fn() } };
 });
 vi.mock("@/hooks/use-organizations", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/hooks/use-organizations")>()),
   useTenantId: () => "org-1",
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+const people = vi.hoisted(() => ({ members: [] as OrganizationMember[] }));
+vi.mock("@/hooks", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/hooks")>()),
+  useMembers: () => ({ members: people.members }),
+}));
+const permissions = vi.hoisted(() => ({ scope: "all" as PermissionScope }));
+vi.mock("@/hooks/use-permissions", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/hooks/use-permissions")>()),
+  usePermissions: () => ({ scopeOf: () => permissions.scope }),
+}));
 
 const MEMBER = "m1";
 
@@ -64,6 +77,7 @@ function estate(
     user_id: "u1",
     name: "Ada Lovelace",
     since: "2026-11-01T00:00:00Z",
+    inactive_user_ids: ["u1", "u-quiet"],
     items,
     personal,
     removal,
@@ -92,10 +106,35 @@ function wrapper({ children }: { children: ReactNode }) {
 
 const get = vi.mocked(apiClient.get);
 const post = vi.mocked(apiClient.post);
+const put = vi.mocked(apiClient.put);
+
+function person(userId: string, email: string): OrganizationMember {
+  return { user_id: userId, email, full_name: null, role: "member" } as OrganizationMember;
+}
+
+async function pickOwner(email: string) {
+  await userEvent.click(screen.getByRole("button", { name: "Transfer to…" }));
+  await userEvent.click(screen.getByRole("combobox"));
+  await userEvent.click(await screen.findByRole("option", { name: email }));
+}
+
+beforeAll(() => {
+  Element.prototype.hasPointerCapture = () => false;
+  Element.prototype.setPointerCapture = () => {};
+  Element.prototype.releasePointerCapture = () => {};
+  Element.prototype.scrollIntoView = () => {};
+});
 
 beforeEach(() => {
   get.mockReset();
   post.mockReset();
+  put.mockReset();
+  people.members = [
+    person("u1", "ada@example.com"),
+    person("u-quiet", "quiet@example.com"),
+    person("u-grace", "grace@example.com"),
+  ];
+  permissions.scope = "all";
   vi.mocked(toast.success).mockReset();
   vi.mocked(toast.error).mockReset();
 });
@@ -151,7 +190,7 @@ describe("an inactive member's review", () => {
       ],
     });
     await waitFor(() => expect(toast.success).toHaveBeenCalled());
-    const [message, options] = vi.mocked(toast.success).mock.lastCall as [
+    const [message, options] = vi.mocked(toast.success).mock.lastCall as unknown as [
       string,
       { action: { label: string; onClick: () => void } },
     ];
@@ -294,7 +333,7 @@ describe("an inactive member's review", () => {
     expect(sent()[0]!.some((item) => item.resource_type === "agent")).toBe(false);
     expect(sent()[1]).toEqual([{ resource_type: "agent", resource_id: "a1", action: "archive" }]);
 
-    const [, options] = vi.mocked(toast.success).mock.lastCall as [
+    const [, options] = vi.mocked(toast.success).mock.lastCall as unknown as [
       string,
       { action: { label: string; onClick: () => void } },
     ];
@@ -327,7 +366,7 @@ describe("an inactive member's review", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Wind down 201 items" }));
 
     await waitFor(() => expect(toast.error).toHaveBeenCalled());
-    const [message, options] = vi.mocked(toast.success).mock.lastCall as [
+    const [message, options] = vi.mocked(toast.success).mock.lastCall as unknown as [
       string,
       { action: { label: string; onClick: () => void } },
     ];
@@ -367,6 +406,178 @@ describe("an inactive member's review", () => {
   });
 });
 
+describe("handing a member's items to someone else", () => {
+  const MOVABLE = entry({ actions: ["archive", "transfer"] });
+  const MOVABLE_ROUTINE = entry({
+    resource_type: "routine",
+    resource_id: "r1",
+    name: "Digest",
+    actions: ["pause", "archive", "transfer"],
+    agent_id: "a1",
+  });
+
+  it("offers neither the member nor anyone else who stopped acting, and hands over what can move", async () => {
+    get.mockResolvedValue(estate([MOVABLE, MOVABLE_ROUTINE, KEY]));
+    post.mockResolvedValue({
+      outcomes: [
+        {
+          resource_type: "agent",
+          resource_id: "a1",
+          action: "transfer",
+          done: true,
+          message: null,
+        },
+        {
+          resource_type: "routine",
+          resource_id: "r1",
+          action: "transfer",
+          done: true,
+          message: null,
+        },
+      ],
+    });
+    render(<DetailEstate membershipId={MEMBER} onRemoved={vi.fn()} />, { wrapper });
+    await screen.findByRole("checkbox", { name: "Choose Digest" });
+
+    await userEvent.click(screen.getByRole("button", { name: "Transfer to…" }));
+    await userEvent.click(screen.getByRole("combobox"));
+    expect(screen.queryByRole("option", { name: "ada@example.com" })).toBeNull();
+    expect(screen.queryByRole("option", { name: "quiet@example.com" })).toBeNull();
+    await userEvent.click(await screen.findByRole("option", { name: "grace@example.com" }));
+    expect(screen.getByText(/1 item you picked can't change hands/)).toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Hand 2 items to grace@example.com" }),
+    );
+
+    expect(post).toHaveBeenCalledWith(`/housekeeping/members/${MEMBER}/wind-down`, {
+      items: [
+        { resource_type: "agent", resource_id: "a1", action: "transfer", to_user_id: "u-grace" },
+        { resource_type: "routine", resource_id: "r1", action: "transfer", to_user_id: "u-grace" },
+      ],
+    });
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+    const [message, options] = vi.mocked(toast.success).mock.lastCall as unknown as [
+      string,
+      { action: { onClick: () => void } },
+    ];
+    expect(message).toBe("2 items now belong to grace@example.com");
+
+    put.mockResolvedValue({});
+    options.action.onClick();
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenLastCalledWith(
+        "2 items handed back. A routine the hand-over paused stays paused until it is reviewed again.",
+      ),
+    );
+    expect(put).toHaveBeenCalledWith("/agents/a1/triggers/r1/owner", { user_id: "u1" });
+    expect(put).toHaveBeenCalledWith("/agents/a1/owner", {
+      user_id: "u1",
+      keep_previous_owner: false,
+    });
+  });
+
+  it("offers no Undo to a reviewer who may not hand over anybody's, and none for nothing done", async () => {
+    permissions.scope = "own";
+    get.mockResolvedValue(estate([MOVABLE]));
+    post.mockResolvedValue({
+      outcomes: [
+        {
+          resource_type: "agent",
+          resource_id: "a1",
+          action: "transfer",
+          done: false,
+          message: "Their role can't manage this kind of thing.",
+        },
+      ],
+    });
+    render(<DetailEstate membershipId={MEMBER} onRemoved={vi.fn()} />, { wrapper });
+    await screen.findByRole("checkbox", { name: "Choose Support" });
+    await pickOwner("grace@example.com");
+    await userEvent.click(screen.getByRole("button", { name: "Hand 1 item to grace@example.com" }));
+
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith("Nothing changed hands", { action: undefined }),
+    );
+    expect(
+      screen.getByText("Support was not changed: Their role can't manage this kind of thing."),
+    ).toBeInTheDocument();
+  });
+
+  it("says when handing back stops part-way, and what it did hand back", async () => {
+    get.mockResolvedValue(
+      estate([
+        MOVABLE,
+        entry({
+          resource_type: "skill",
+          resource_id: "s1",
+          name: "Refunds",
+          actions: ["archive", "transfer"],
+        }),
+      ]),
+    );
+    post.mockResolvedValue({
+      outcomes: [
+        {
+          resource_type: "skill",
+          resource_id: "s1",
+          action: "transfer",
+          done: true,
+          message: null,
+        },
+        {
+          resource_type: "agent",
+          resource_id: "a1",
+          action: "transfer",
+          done: true,
+          message: null,
+        },
+      ],
+    });
+    render(<DetailEstate membershipId={MEMBER} onRemoved={vi.fn()} />, { wrapper });
+    await screen.findByRole("checkbox", { name: "Choose Refunds" });
+    await pickOwner("grace@example.com");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Hand 2 items to grace@example.com" }),
+    );
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+    const [, options] = vi.mocked(toast.success).mock.lastCall as unknown as [
+      string,
+      { action: { onClick: () => void } },
+    ];
+
+    put.mockResolvedValueOnce({}).mockRejectedValueOnce(new ApiError(403, "Refused"));
+    options.action.onClick();
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    await waitFor(() => expect(toast.success).toHaveBeenLastCalledWith("1 item handed back"));
+  });
+
+  it("shows a refused hand-over as an error and claims nothing changed hands", async () => {
+    get.mockResolvedValue(estate([MOVABLE]));
+    post.mockRejectedValue(new ApiError(500, "Server error"));
+    render(<DetailEstate membershipId={MEMBER} onRemoved={vi.fn()} />, { wrapper });
+    await screen.findByRole("checkbox", { name: "Choose Support" });
+    await pickOwner("grace@example.com");
+    await userEvent.click(screen.getByRole("button", { name: "Hand 1 item to grace@example.com" }));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+
+  it("cannot be started without a member, or with nothing that can move", async () => {
+    get.mockResolvedValue(estate([KEY]));
+    render(<DetailEstate membershipId={MEMBER} onRemoved={vi.fn()} />, { wrapper });
+    expect(await screen.findByRole("button", { name: "Transfer to…" })).toBeDisabled();
+    cleanup();
+
+    get.mockResolvedValue(estate([MOVABLE]));
+    render(<DetailEstate membershipId={MEMBER} onRemoved={vi.fn()} />, { wrapper });
+    await userEvent.click(await screen.findByRole("button", { name: "Transfer to…" }));
+    expect(screen.getByRole("button", { name: "Transfer ownership" })).toBeDisabled();
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
 describe("the members page badge", () => {
   const FINDING = {
     id: "f1",
@@ -391,6 +602,31 @@ describe("the members page badge", () => {
 
     await waitFor(() => expect(get).toHaveBeenCalled());
     expect(screen.queryByRole("link")).toBeNull();
+  });
+});
+
+describe("the order a batch is sent in", () => {
+  const item = (
+    resource_type: WindDownItem["resource_type"],
+    action: WindDownItem["action"],
+  ): WindDownItem => ({ resource_type, resource_id: `${resource_type}-${action}`, action });
+
+  it("hands an agent over before the routine that runs it", () => {
+    const routine = item("routine", "transfer");
+    const agent = item("agent", "transfer");
+
+    expect(inStepOrder([routine, agent])).toEqual([agent, routine]);
+  });
+
+  it("archives an agent after its routines and restores it before them", () => {
+    expect(inStepOrder([item("agent", "archive"), item("routine", "pause")])).toEqual([
+      item("routine", "pause"),
+      item("agent", "archive"),
+    ]);
+    expect(inStepOrder([item("routine", "resume"), item("agent", "unarchive")])).toEqual([
+      item("agent", "unarchive"),
+      item("routine", "resume"),
+    ]);
   });
 });
 

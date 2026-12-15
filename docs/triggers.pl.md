@@ -1,5 +1,5 @@
 ---
-source_sha: "14ce7ff2cea7"
+source_sha: "0c434515c1e3"
 ---
 
 # Konfigurowanie triggera zdarzeniowego { #setting-up-an-event-trigger }
@@ -167,6 +167,12 @@ niezależnie od tego, co ją zatrzymało.
 
 Archiwizacja agenta archiwizuje też jego rutyny i obserwacje, a jego przywrócenie sprowadza je
 wstrzymane; zobacz [Archiwizowanie agenta](concepts.md#archiving-an-agent).
+
+Rutynę można przekazać innemu członkowi, który może uruchomić jej agenta, ikoną przekazania w jej
+wierszu. Rutyna, która działała jako jej twórca, przestaje tak działać: **Uruchamiaj jako ja** się
+wyłącza, to, do czego sięgała na komputerze lub w czacie twórcy, zostaje odcięte, a ona jest
+wstrzymana, dopóki nowy właściciel nie przejrzy, do czego ma dostęp. Tak samo każda inna rutyna, bo jej przegląd był zgodą poprzedniego twórcy. Oddanie jej z powrotem nie włącza ponownie **Uruchamiaj jako ja**;
+zobacz [Zmiana właściciela](permissions.md#changing-the-owner).
 
 ## Porządki w rutynach { #housekeeping }
 

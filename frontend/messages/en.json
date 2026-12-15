@@ -10079,6 +10079,7 @@
       "prefApiKeyRevocation": "Unused API keys",
       "prefApiKeyRevocationTrigger": "An API key of yours is about to be revoked, or was revoked, because nobody used it.",
       "prefHousekeepingMemberInactive": "Members who stopped acting",
+      "prefResourceOwnerChanged": "Ownership changes",
       "prefHousekeepingMemberInactiveTrigger": "Somebody in an organization where you manage members has not been active for the housekeeping threshold."
     },
     "skills": {
@@ -11318,6 +11319,34 @@
     "shareNamed": "Share {name}",
     "requestSent": "Request sent to {name}",
     "requestSentNobody": "Request sent. Nobody can approve it yet."
+  },
+  "ownership": {
+    "transfer": "Transfer",
+    "transferAria": "Transfer ownership",
+    "noOwner": "No current owner",
+    "title": "Transfer ownership",
+    "why": "Hand this to another member. They own it from the moment you confirm; credentials it uses stay with whoever stored them.",
+    "newOwner": "New owner",
+    "choose": "Choose a member",
+    "keepMine": "Keep my access as an editor",
+    "keepTheirs": "Keep {name} as an editor",
+    "noTakingBack": "Once it's theirs, only they or an Owner or Admin can hand it back.",
+    "back": "Back",
+    "cancel": "Cancel",
+    "continue": "Continue",
+    "submit": "Transfer ownership",
+    "handedOver": "{name} owns it now.",
+    "handedBack": "{kind, select, routine {Handed back to its previous owner. If handing it over paused it, it stays paused until its owner reviews it again.} other {Handed back to its previous owner.}}",
+    "undo": "Undo",
+    "consequence": {
+      "agent": "{name} owns this agent from now on and manages its configuration, sharing and versions. Its connections and credentials stay as they are.",
+      "workflow": "{name} owns this workflow from now on and manages it. Its triggers keep running as whoever published it.",
+      "collection": "{name} owns this knowledge base from now on and manages its documents and sources.",
+      "skill": "{name} owns this skill from now on and manages it and its versions.",
+      "dataset": "{name} owns this dataset from now on and manages its cases.",
+      "routine": "{name} owns this routine from now on, and it runs as them. It pauses until {name} reviews what it may reach, and one that acted as its creator stops doing so. The previous owner keeps only the access they already have to the agent.",
+      "eval_suite": "{name} owns this eval suite from now on, and its scheduled runs run as them. The previous owner keeps only the access they already have to the agent."
+    }
   },
   "skills": {
     "addFile": "Add file",
@@ -13853,7 +13882,9 @@
       "housekeepingPauseFailed": "Housekeeping could not pause {kind, select, routine {the routine “{name}”} other {the scheduled syncs of “{name}”}}. It will try again on its next pass.",
       "apiKeyRevocationCalledOff": "Your API key “{key}” will no longer be revoked: {reason, select, kept {somebody kept it} used {it was used again} policy_off {automatic revocation was switched off} other {its revocation moved more than a week away}}.",
       "apiKeyRevokeFailed": "Housekeeping could not revoke the API key “{key}”. It will try again on its next pass.",
-      "housekeepingMemberInactive": "{name} hasn't been active here for {days, plural, one {# day} other {# days}}. {owned, plural, =0 {Review their membership.} one {Review the item they own.} other {Review the # items they own.}}"
+      "housekeepingMemberInactive": "{name} hasn't been active here for {days, plural, one {# day} other {# days}}. {owned, plural, =0 {Review their membership.} one {Review the item they own.} other {Review the # items they own.}}",
+      "resourceOwnerGiven": "{by} made you the owner of the {kind, select, agent {agent} workflow {workflow} collection {knowledge base} skill {skill} dataset {dataset} routine {routine} eval_suite {eval suite} other {item}} “{name}”.{paused, select, yes { It is paused until you resume it.} other {}}",
+      "resourceOwnerTaken": "{by} made {owner} the owner of the {kind, select, agent {agent} workflow {workflow} collection {knowledge base} skill {skill} dataset {dataset} routine {routine} eval_suite {eval suite} other {item}} “{name}”."
     },
     "needsAttention": "Needs attention",
     "repeated": "Repeated {count} times"
@@ -32927,6 +32958,13 @@
         "refused": "{name} was not changed: {reason}",
         "revokeWarning": "A revoked API key cannot be restored. Undo brings back everything else.",
         "windDown": "{count, plural, =0 {Wind down} one {Wind down # item} other {Wind down # items}}",
+        "transferTo": "Transfer to…",
+        "transferTitle": "{count, plural, one {Hand # item to another member} other {Hand # items to another member}}",
+        "transferWhy": "They own what you picked from now on, and {name} keeps no access to it. A routine pauses until its new owner reviews it.",
+        "transferSkipped": "{count, plural, one {# item you picked can't change hands and stays as it is.} other {# items you picked can't change hands and stay as they are.}}",
+        "transferSubmit": "{count, plural, one {Hand # item to {name}} other {Hand # items to {name}}}",
+        "handedOver": "{count, plural, =0 {Nothing changed hands} one {# item now belongs to {name}} other {# items now belong to {name}}}",
+        "handedBack": "{routines, select, yes {{count, plural, one {# item handed back. A routine the hand-over paused stays paused until it is reviewed again.} other {# items handed back. A routine the hand-over paused stays paused until it is reviewed again.}}} other {{count, plural, one {# item handed back} other {# items handed back}}}}",
         "done": "{count, plural, =0 {Nothing was wound down} one {# item wound down} other {# items wound down}}",
         "restored": "{count, plural, =0 {Nothing was brought back} one {# item brought back} other {# items brought back}}",
         "remove": "Remove the member on the Members tab"

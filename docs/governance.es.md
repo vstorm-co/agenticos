@@ -1,5 +1,5 @@
 ---
-source_sha: "208f7c94b984"
+source_sha: "c13b9527f7e7"
 ---
 
 # Governance { #governance }
@@ -3266,8 +3266,8 @@ bases de conocimiento de la organización, skills, servidores MCP de la
 organización y las claves de API que emitió. Cada elemento dice qué hará
 desactivarlo: archivarlo, pausar una rutina en marcha o revocar una clave. Un
 elemento que otra persona usó dentro del umbral, o que vincula el agent de otro
-propietario, está marcado y empieza sin elegir. Primero dale un nuevo propietario
-desde su propia página o compártelo.
+propietario, está marcado y empieza sin elegir. Primero pásalo a otra persona o
+compártelo.
 
 Las vigilancias y las bases de conocimiento
 personales se cuentan pero no se listan, porque solo su propietario puede
@@ -3281,6 +3281,14 @@ porque archivar un agent archiva sus rutinas, y vuelven primero. **Deshacer**
 recupera todo salvo una clave revocada. Una rutina que vuelve a ejecutarse puede
 quedar retenida hasta que se revisen sus fuentes. El historial registra la
 desactivación una vez, junto a la entrada propia de cada elemento.
+
+**Transferir a…** pasa los agents, rutinas, workflows, bases de conocimiento y
+skills elegidos a un miembro, como hace
+[cambiar el propietario](permissions.md#changing-the-owner), salvo que el miembro
+revisado no conserva acceso. Ni él ni nadie más que haya superado el umbral se
+ofrece como nuevo propietario, y el servidor rechaza ambos casos. Las claves y los
+servidores MCP no pueden cambiar de propietario y se quedan como están.
+**Deshacer** devuelve los elementos, si quien revisa puede pasar los de cualquiera.
 
 **Eliminar de la organización** se ofrece en la revisión cuando el miembro
 también lleva inactivo el umbral *Eliminar a un miembro revisado inactivo tanto

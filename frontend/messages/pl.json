@@ -4725,6 +4725,7 @@
       "prefApiKeyRevocation": "Nieużywane klucze API",
       "prefApiKeyRevocationTrigger": "Twój klucz API zaraz zostanie unieważniony albo został unieważniony, bo nikt go nie używał.",
       "prefHousekeepingMemberInactive": "Członkowie, którzy przestali działać",
+      "prefResourceOwnerChanged": "Zmiany właściciela",
       "prefHousekeepingMemberInactiveTrigger": "Ktoś w organizacji, w której zarządzasz członkami, nie był aktywny przez próg Porządków."
     },
     "tables": {
@@ -10803,6 +10804,34 @@
     "requestSent": "Prośba wysłana do: {name}",
     "requestSentNobody": "Prośba wysłana. Nikt nie może jeszcze jej zatwierdzić."
   },
+  "ownership": {
+    "transfer": "Przekaż",
+    "transferAria": "Przekaż własność",
+    "noOwner": "Brak obecnego właściciela",
+    "title": "Przekaż własność",
+    "why": "Przekaż to innemu członkowi. Staje się właścicielem od razu po potwierdzeniu; dane uwierzytelniające zostają u tego, kto je zapisał.",
+    "newOwner": "Nowy właściciel",
+    "choose": "Wybierz członka",
+    "keepMine": "Zachowaj mój dostęp do edycji",
+    "keepTheirs": "Zachowaj dostęp do edycji dla {name}",
+    "noTakingBack": "Potem oddać to może tylko nowy właściciel albo Owner lub Admin.",
+    "back": "Wstecz",
+    "cancel": "Anuluj",
+    "continue": "Dalej",
+    "submit": "Przekaż własność",
+    "handedOver": "Właściciel: {name}.",
+    "handedBack": "{kind, select, routine {Oddano poprzedniemu właścicielowi. Jeśli przekazanie ją wstrzymało, pozostaje wstrzymana, dopóki właściciel ponownie jej nie przejrzy.} other {Oddano poprzedniemu właścicielowi.}}",
+    "undo": "Cofnij",
+    "consequence": {
+      "agent": "Od teraz właścicielem tego agenta jest {name} i zarządza jego konfiguracją, udostępnianiem i wersjami. Jego połączenia i dane uwierzytelniające zostają bez zmian.",
+      "workflow": "Od teraz właścicielem tego workflow jest {name} i nim zarządza. Jego wyzwalacze dalej działają jako osoba, która go opublikowała.",
+      "collection": "Od teraz właścicielem tej bazy wiedzy jest {name} i zarządza jej dokumentami i źródłami.",
+      "skill": "Od teraz właścicielem tego skilla jest {name} i zarządza nim oraz jego wersjami.",
+      "dataset": "Od teraz właścicielem tego datasetu jest {name} i zarządza jego przypadkami.",
+      "routine": "Od teraz właścicielem tej rutyny jest {name} i rutyna działa w imieniu tej osoby. Zostaje wstrzymana, dopóki {name} nie przejrzy, do czego ma dostęp, a jeśli działała jako jej twórca, przestaje tak działać. Poprzedni właściciel zachowuje tylko taki dostęp do agenta, jaki już miał.",
+      "eval_suite": "Od teraz właścicielem tej suity ewaluacji jest {name}, a jej zaplanowane runy działają w imieniu tej osoby. Poprzedni właściciel zachowuje tylko taki dostęp do agenta, jaki już miał."
+    }
+  },
   "vault": {
     "webhookCredentials": "Dane logowania webhooka",
     "access": "Dostęp",
@@ -14674,7 +14703,9 @@
       "housekeepingPauseFailed": "Porządkom nie udało się wstrzymać {kind, select, routine {rutyny „{name}”} other {zaplanowanych synchronizacji „{name}”}}. Spróbują ponownie przy następnym przebiegu.",
       "apiKeyRevocationCalledOff": "Twój klucz API „{key}” nie zostanie już unieważniony: {reason, select, kept {ktoś go zachował} used {znów go użyto} policy_off {automatyczne unieważnianie wyłączono} other {jego unieważnienie przesunęło się o ponad tydzień}}.",
       "apiKeyRevokeFailed": "Porządkom nie udało się unieważnić klucza API „{key}”. Spróbują ponownie przy następnym przebiegu.",
-      "housekeepingMemberInactive": "{name} nie był(a) tu aktywny(a) od {days, plural, one {# dnia} few {# dni} many {# dni} other {# dnia}}. {owned, plural, =0 {Przejrzyj członkostwo.} one {Przejrzyj # element tej osoby.} few {Przejrzyj # elementy tej osoby.} many {Przejrzyj # elementów tej osoby.} other {Przejrzyj # elementu tej osoby.}}"
+      "housekeepingMemberInactive": "{name} nie był(a) tu aktywny(a) od {days, plural, one {# dnia} few {# dni} many {# dni} other {# dnia}}. {owned, plural, =0 {Przejrzyj członkostwo.} one {Przejrzyj # element tej osoby.} few {Przejrzyj # elementy tej osoby.} many {Przejrzyj # elementów tej osoby.} other {Przejrzyj # elementu tej osoby.}}",
+      "resourceOwnerGiven": "{by} przekazuje Ci własność: {kind, select, agent {agent} workflow {workflow} collection {baza wiedzy} skill {skill} dataset {dataset} routine {rutyna} eval_suite {suita ewaluacji} other {element}} „{name}”.{paused, select, yes { Jest wstrzymana, dopóki jej nie wznowisz.} other {}}",
+      "resourceOwnerTaken": "Nowy właściciel – {kind, select, agent {agent} workflow {workflow} collection {baza wiedzy} skill {skill} dataset {dataset} routine {rutyna} eval_suite {suita ewaluacji} other {element}} „{name}”: {owner} (zmiana: {by})."
     },
     "needsAttention": "Wymaga uwagi",
     "repeated": "Powtórzone {count, plural, one {# raz} few {# razy} many {# razy} other {# razy}}"
@@ -32694,6 +32725,13 @@
         "refused": "Nie zmieniono „{name}”: {reason}",
         "revokeWarning": "Unieważnionego klucza API nie da się przywrócić. Cofnij przywraca całą resztę.",
         "windDown": "{count, plural, =0 {Wygaś} one {Wygaś # element} few {Wygaś # elementy} many {Wygaś # elementów} other {Wygaś # elementu}}",
+        "transferTo": "Przekaż…",
+        "transferTitle": "{count, plural, one {Przekaż # element innemu członkowi} few {Przekaż # elementy innemu członkowi} many {Przekaż # elementów innemu członkowi} other {Przekaż # elementu innemu członkowi}}",
+        "transferWhy": "Od teraz to, co wybrano, należy do nowego właściciela, a {name} traci do tego dostęp. Rutyna zostaje wstrzymana, dopóki nowy właściciel jej nie przejrzy.",
+        "transferSkipped": "{count, plural, one {# wybrany element nie może zmienić właściciela i zostaje bez zmian.} few {# wybrane elementy nie mogą zmienić właściciela i zostają bez zmian.} many {# wybranych elementów nie może zmienić właściciela i zostaje bez zmian.} other {# wybranego elementu nie można przekazać; zostaje bez zmian.}}",
+        "transferSubmit": "{count, plural, one {Przekaż # element: {name}} few {Przekaż # elementy: {name}} many {Przekaż # elementów: {name}} other {Przekaż # elementu: {name}}}",
+        "handedOver": "{count, plural, =0 {Nic nie zmieniło właściciela} one {# element należy teraz do: {name}} few {# elementy należą teraz do: {name}} many {# elementów należy teraz do: {name}} other {# elementu należy teraz do: {name}}}",
+        "handedBack": "{routines, select, yes {{count, plural, one {Oddano # element. Rutyna wstrzymana przez przekazanie pozostaje wstrzymana do ponownego przeglądu.} few {Oddano # elementy. Rutyna wstrzymana przez przekazanie pozostaje wstrzymana do ponownego przeglądu.} many {Oddano # elementów. Rutyna wstrzymana przez przekazanie pozostaje wstrzymana do ponownego przeglądu.} other {Oddano # elementu. Rutyna wstrzymana przez przekazanie pozostaje wstrzymana do ponownego przeglądu.}}} other {{count, plural, one {Oddano # element} few {Oddano # elementy} many {Oddano # elementów} other {Oddano # elementu}}}}",
         "done": "{count, plural, =0 {Niczego nie wygaszono} one {Wygaszono # element} few {Wygaszono # elementy} many {Wygaszono # elementów} other {Wygaszono # elementu}}",
         "restored": "{count, plural, =0 {Niczego nie przywrócono} one {Przywrócono # element} few {Przywrócono # elementy} many {Przywrócono # elementów} other {Przywrócono # elementu}}",
         "remove": "Usuń tę osobę na karcie Członkowie"

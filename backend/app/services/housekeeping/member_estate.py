@@ -20,7 +20,7 @@ from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.skill import Skill
 from app.db.models.workflow import Workflow
-from app.repositories import housekeeping_repo, member_estate_repo
+from app.repositories import housekeeping_repo, member_estate_repo, resource_grant_repo
 from app.schemas.agent_trigger import TriggerUpdate
 from app.schemas.housekeeping import (
     EstateAction,
@@ -29,18 +29,20 @@ from app.schemas.housekeeping import (
     RemovalStepKind,
     WindDownAction,
 )
+from app.services.access import AGENT, COLLECTION, SKILL, WORKFLOW, ResourceType
 from app.services.resource_usage import live_agents_binding_each, live_agents_binding_mcp_each
 
 ACTIONS: dict[EstateResourceType, tuple[EstateAction, ...]] = {
-    "agent": ("archive",),
-    "routine": ("pause", "archive"),
-    "workflow": ("archive",),
-    "knowledge_base": ("archive",),
-    "skill": ("archive",),
+    "agent": ("archive", "transfer"),
+    "routine": ("pause", "archive", "transfer"),
+    "workflow": ("archive", "transfer"),
+    "knowledge_base": ("archive", "transfer"),
+    "skill": ("archive", "transfer"),
     "mcp_connection": ("archive",),
     "api_key": ("revoke",),
 }
-"""What the review offers for each kind; a paused routine is offered only its archive."""
+"""What the review offers for each kind, its wind-down step first; a paused routine is not
+offered a pause."""
 
 
 END_MEMBERSHIP_STEPS: dict[str, RemovalStepKind | None] = {
@@ -88,6 +90,7 @@ class EstateEntry:
     name: str
     others_use: bool
     actions: tuple[EstateAction, ...]
+    agent_id: UUID | None = None
 
 
 @dataclass(frozen=True)
@@ -139,6 +142,7 @@ async def estate_of(
                 name=housekeeping_repo.resource_name(row),
                 others_use=row.id in others,
                 actions=_actions(resource_type, row),
+                agent_id=row.agent_id if isinstance(row, AgentTrigger) else None,
             )
             for row in rows
         )
@@ -149,7 +153,7 @@ def _actions(
     resource_type: EstateResourceType, row: housekeeping_repo.HousekeepingResource
 ) -> tuple[EstateAction, ...]:
     if isinstance(row, AgentTrigger) and not row.is_active:
-        return ("archive",)
+        return ("archive", "transfer")
     return ACTIONS[resource_type]
 
 
@@ -189,6 +193,17 @@ async def _bound_by_others(
     }
 
 
+_SHARED_KINDS: dict[type, ResourceType] = {
+    Agent: AGENT,
+    Workflow: WORKFLOW,
+    KnowledgeBase: COLLECTION,
+    Skill: SKILL,
+}
+"""The kinds a review hands over through the sharing service."""
+
+_CANNOT = {"transfer": "This item cannot change hands from a review"}
+
+
 def is_theirs(row: housekeeping_repo.HousekeepingResource, user_id: UUID) -> bool:
     """Whether a review may act on the row for the member: theirs, and not personal."""
     if isinstance(row, KnowledgeBase) and row.scope == KBScope.PERSONAL.value:
@@ -203,9 +218,13 @@ async def act(
     ctx: AuthContext,
     row: housekeeping_repo.HousekeepingResource,
     action: WindDownAction,
+    *,
+    to_user_id: UUID | None = None,
 ) -> None:
     """Take one review action through the service that owns the item, as the caller, so
     each service's own permission check and audit entry apply.
+
+    A transfer leaves the member no edit grant: the review is winding their estate down.
 
     Raises:
         BadRequestError: The action does not apply to that kind of item.
@@ -217,8 +236,32 @@ async def act(
     from app.services.api_key import ApiKeyService
     from app.services.knowledge_base import KnowledgeBaseService
     from app.services.mcp_connection import McpConnectionService
+    from app.services.sharing import SharingService
     from app.services.skills import SkillService
     from app.services.workflow_registry import WorkflowRegistryService
+
+    if action == "transfer" and to_user_id is not None:
+        if isinstance(row, AgentTrigger):
+            await AgentTriggerService(db).transfer_owner(
+                ctx, row.agent_id, row.id, to_user_id=to_user_id
+            )
+            return
+        if isinstance(row, Agent | Workflow | KnowledgeBase | Skill):
+            kind = _SHARED_KINDS[type(row)]
+            change = await SharingService(db).transfer_owner(
+                ctx, row, resource_type=kind, to_user_id=to_user_id, keep_previous_owner=False
+            )
+            # A review only reaches the member's own items, so there is always a previous owner,
+            # and a grant they already held on it would outlive the hand-over.
+            assert change.previous_owner_id is not None
+            await resource_grant_repo.revoke(
+                db,
+                organization_id=ctx.organization_id,
+                subject_user_id=change.previous_owner_id,
+                resource_type=kind.key,
+                resource_id=row.id,
+            )
+            return
 
     match row, action:
         case Agent(), "archive":
@@ -253,6 +296,6 @@ async def act(
             await ApiKeyService(db).revoke(ctx, row.id)
         case _:
             raise BadRequestError(
-                message=f"This item cannot be {action}d from a review",
+                message=_CANNOT.get(action, f"This item cannot be {action}d from a review"),
                 details={"action": action},
             )

@@ -1,5 +1,5 @@
 ---
-source_sha: "14ce7ff2cea7"
+source_sha: "0c434515c1e3"
 ---
 
 # Configurar un trigger de evento { #setting-up-an-event-trigger }
@@ -172,6 +172,13 @@ La base de datos registra cuándo cada rutina y cada vigilancia dejó de ejecuta
 
 Archivar un agent también archiva sus rutinas y vigilancias, y restaurarlo las devuelve en pausa;
 consulta [Archivar un agent](concepts.md#archiving-an-agent).
+
+Una rutina se puede pasar a otro miembro que pueda ejecutar su agent, con el icono de transferir de su
+fila. Una que actuaba como su creador deja de hacerlo: **Ejecutar como yo** se desactiva, lo que
+alcanzaba en el equipo o el chat del creador se pierde, y queda en pausa hasta que el nuevo propietario
+revise a qué puede acceder. Lo mismo ocurre con cualquier otra rutina, porque su revisión era el consentimiento del creador anterior.
+Devolverla no vuelve a activar **Ejecutar como yo**; consulta
+[Cambiar el propietario](permissions.md#changing-the-owner).
 
 ## Limpieza de rutinas { #housekeeping }
 

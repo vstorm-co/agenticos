@@ -81,6 +81,8 @@ export interface ResourceSharing {
   owner_user_id: string | null;
   visibility: Visibility;
   grants: ResourceGrant[];
+  /** Whether the caller may hand it to another member; false for kinds that never change hands. */
+  may_change_owner?: boolean;
 }
 
 /**

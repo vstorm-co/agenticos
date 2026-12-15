@@ -16,11 +16,15 @@ import { getErrorMessage } from "@/lib/api-error";
 import {
   UNDO_ACTION,
   type EstateItem,
+  type MemberEstate,
   type WindDownItem,
   type WindDownOutcome,
 } from "@/lib/housekeeping-api";
+import { displayName } from "@/components/orgs/member-identity";
+import type { OrganizationMember } from "@/types";
 import { SectionTitle } from "./detail-activity";
 import { DetailRemoval } from "./detail-removal";
+import { EstateTransfer, transferable, useHandBack } from "./estate-transfer";
 
 /** The most items one wind-down request takes, as the server caps it. */
 const WIND_DOWN_BATCH = 200;
@@ -38,11 +42,16 @@ const step = (item: EstateItem): WindDownItem => ({
 /**
  * The steps in the order the server takes them, across every batch: archiving an agent
  * archives its routines too, so agents go last on the way down and first on the way back.
+ * A routine's new creator must be able to run its agent, so an agent changing hands goes
+ * before everything else.
  */
 export function inStepOrder(steps: readonly WindDownItem[]): WindDownItem[] {
-  const late = (item: WindDownItem) =>
-    (item.resource_type === "agent") !== (item.action === "unarchive" || item.action === "resume");
-  return [...steps].sort((a, b) => Number(late(a)) - Number(late(b)));
+  const rank = (item: WindDownItem) => {
+    const agent = item.resource_type === "agent";
+    if (agent && item.action === "transfer") return 0;
+    return agent !== (item.action === "unarchive" || item.action === "resume") ? 2 : 1;
+  };
+  return [...steps].sort((a, b) => rank(a) - rank(b));
 }
 
 /** The inverse of each item that was done, for Undo; a revoked key has none. */
@@ -88,8 +97,7 @@ export function DetailEstate({
       </SectionTitle>
       <Estate
         membershipId={membershipId}
-        items={read.data.items}
-        personal={read.data.personal}
+        estate={read.data}
         removable={read.data.removal !== null}
       />
       {read.data.removal !== null && (
@@ -106,21 +114,21 @@ export function DetailEstate({
 
 function Estate({
   membershipId,
-  items,
-  personal,
+  estate,
   removable,
 }: {
   membershipId: string;
-  items: EstateItem[];
-  personal: number;
+  estate: MemberEstate;
   removable: boolean;
 }) {
+  const { items, personal } = estate;
   const t = useTranslations("housekeeping.detail.estate");
   const tType = useTranslations("teams.housekeeping.history.types");
   const tHk = useTranslations("housekeeping");
   const tErrors = useTranslations("errors");
   const orgId = useTenantId();
   const windDown = useWindDown(membershipId);
+  const handBack = useHandBack(estate);
   // The items whose box differs from its default, so the list can refetch under it.
   const [flipped, setFlipped] = useState<ReadonlySet<string>>(new Set());
   const [refused, setRefused] = useState<{ key: string; name: string; reason: string }[]>([]);
@@ -135,9 +143,8 @@ function Estate({
     setFlipped(next);
   }
 
-  // Undo runs after the refetch has dropped what it brings back, so it carries the names.
   // A batch that fails leaves the earlier ones done, so their outcomes and Undo still show.
-  async function run(steps: WindDownItem[], named: ReadonlyMap<string, string>, undoing: boolean) {
+  async function send(steps: WindDownItem[], named: ReadonlyMap<string, string>) {
     const ordered = inStepOrder(steps);
     const outcomes: WindDownOutcome[] = [];
     let failure: { error: unknown } | null = null;
@@ -159,18 +166,43 @@ function Estate({
             : [{ key: key(outcome), name: named.get(key(outcome))!, reason: outcome.message }],
         ),
       );
-      const done = outcomes.filter((outcome) => outcome.done).length;
-      const back = undoSteps(outcomes);
-      const message = undoing ? t("restored", { count: done }) : t("done", { count: done });
-      toast.success(message, {
-        action:
-          !undoing && back.length > 0
-            ? { label: tHk("undo"), onClick: () => void run(back, named, true) }
-            : undefined,
-      });
     }
     if (failure !== null) toast.error(getErrorMessage(failure.error, tErrors));
+    return outcomes;
   }
+
+  // Undo runs after the refetch has dropped what it brings back, so it carries the names.
+  async function run(steps: WindDownItem[], named: ReadonlyMap<string, string>, undoing: boolean) {
+    const outcomes = await send(steps, named);
+    if (outcomes.length === 0) return;
+    const done = outcomes.filter((outcome) => outcome.done).length;
+    const back = undoSteps(outcomes);
+    toast.success(undoing ? t("restored", { count: done }) : t("done", { count: done }), {
+      action:
+        !undoing && back.length > 0
+          ? { label: tHk("undo"), onClick: () => void run(back, named, true) }
+          : undefined,
+    });
+  }
+
+  async function transfer(to: OrganizationMember) {
+    const moving = picked.filter(transferable);
+    const outcomes = await send(
+      moving.map((item) => ({ ...step(item), action: "transfer", to_user_id: to.user_id })),
+      named(),
+    );
+    if (outcomes.length === 0) return;
+    const done = outcomes.filter((outcome) => outcome.done);
+    const back = handBack.targets(done, moving);
+    toast.success(t("handedOver", { count: done.length, name: displayName(to) }), {
+      action:
+        back.length > 0
+          ? { label: tHk("undo"), onClick: () => void handBack.run(back) }
+          : undefined,
+    });
+  }
+
+  const named = () => new Map(items.map((item) => [key(item), item.name]));
 
   return (
     <div className="space-y-3">
@@ -220,12 +252,17 @@ function Estate({
           type="button"
           size="sm"
           disabled={picked.length === 0 || windDown.isPending}
-          onClick={() =>
-            void run(picked.map(step), new Map(items.map((item) => [key(item), item.name])), false)
-          }
+          onClick={() => void run(picked.map(step), named(), false)}
         >
           {t("windDown", { count: picked.length })}
         </Button>
+        <EstateTransfer
+          member={{ user_id: estate.user_id, name: estate.name }}
+          inactive={estate.inactive_user_ids}
+          picked={picked}
+          pending={windDown.isPending}
+          onTransfer={(to) => void transfer(to)}
+        />
         {!removable && (
           <Link
             href={membersHref(orgId)}

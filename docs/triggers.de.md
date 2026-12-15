@@ -1,5 +1,5 @@
 ---
-source_sha: "14ce7ff2cea7"
+source_sha: "0c434515c1e3"
 ---
 
 # Einen Event-Trigger einrichten { #setting-up-an-event-trigger }
@@ -174,6 +174,12 @@ Die Datenbank hält fest, wann jede Routine und jede Beobachtung zuletzt angehal
 
 Das Archivieren eines Agents archiviert auch seine Routinen und Beobachtungen, und sein Wiederherstellen
 bringt sie pausiert zurück; siehe [Einen Agent archivieren](concepts.md#archiving-an-agent).
+
+Eine Routine lässt sich über das Übertragen-Symbol in ihrer Zeile an ein anderes Mitglied übergeben,
+das ihren Agent ausführen darf. Eine, die als ihr Ersteller handelte, tut das nicht mehr: **Als ich
+ausführen** wird ausgeschaltet, was sie auf dem Computer oder im Chat des Erstellers erreichte, fällt
+weg, und sie wird pausiert, bis der neue Eigentümer prüft, worauf sie zugreifen darf. Ebenso jede andere Routine, denn ihre Prüfung war die Zustimmung des bisherigen Erstellers. Sie zurückzugeben schaltet **Als ich ausführen**
+nicht wieder ein; siehe [Den Eigentümer ändern](permissions.md#changing-the-owner).
 
 ## Aufräumen bei Routinen { #housekeeping }
 

@@ -86,6 +86,9 @@ class NotificationEventType(enum.StrEnum):
     HOUSEKEEPING_DIGEST = "housekeeping_digest"
     # A member stopped acting in the organization: told once to those who manage members.
     HOUSEKEEPING_MEMBER_INACTIVE = "housekeeping_member_inactive"
+    # An agent, workflow, knowledge base, skill, dataset, routine or eval suite changed
+    # hands: told to its new owner and its previous one, never to whoever moved it.
+    RESOURCE_OWNER_CHANGED = "resource_owner_changed"
     # A routine archived or restored because its agent was, told to whoever answers for it.
     ROUTINE_MOVED_WITH_AGENT = "routine_moved_with_agent"
     # Somebody reported a message, or blocked its author: told to those who hold
@@ -228,7 +231,8 @@ class Notification(Base, TimestampMixin):
             "'workflow_log_alert', 'mentioned', 'channel_binding_requested', 'channel_binding_decided', "
             "'api_key_revocation', 'housekeeping_pause_planned', 'housekeeping_digest', "
             "'routine_moved_with_agent', 'content_reported', 'workflow_input_requested', "
-            "'table_cells_review', 'memory_deadline_change', 'housekeeping_member_inactive')",
+            "'table_cells_review', 'memory_deadline_change', 'housekeeping_member_inactive', "
+            "'resource_owner_changed')",
             name="ck_notifications_event_type",
         ),
         # The dedup guarantee (Decision 2): a retried trigger for the same fact,

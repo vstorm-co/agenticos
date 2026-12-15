@@ -1,5 +1,5 @@
 ---
-source_sha: "74e013a04917"
+source_sha: "cadb205e2c5f"
 ---
 
 # Permisos { #permissions }
@@ -345,6 +345,33 @@ archivos de contexto, las [tablas](virtual-tables.md), los workflows y las clave
 contrapartida es que la base de datos no puede borrar en cascada una concesión
 cuando su objetivo desaparece, así que los servicios borran las concesiones junto
 al recurso.
+
+### Cambiar el propietario { #changing-the-owner }
+
+Un agent, un workflow, una base de conocimiento de la organización, un skill o un
+dataset se pueden pasar a otro miembro con **Transferir** en la fila del
+propietario del diálogo de compartir. Una rutina y una suite de evaluación se
+pasan desde su propia fila. El cambio es inmediato; nadie tiene que aceptarlo.
+
+| | |
+| --- | --- |
+| Quién puede | su propietario, o quien tenga el permiso de edición de ese tipo con alcance `ALL` (un Owner o Admin). Nunca mediante una concesión y nunca durante una suplantación |
+| Quién puede recibirlo | un miembro activo de la misma organización cuyo rol pueda editar ese tipo. Una rutina necesita además a alguien que pueda ejecutar su agent; una suite de evaluación, a alguien que pueda editar y ejecutar el agent, ejecutar su dataset y ver ejecuciones |
+| Qué conserva el propietario anterior | una concesión `edit`, salvo que quien hizo el cambio la desactivara. Las rutinas y las suites de evaluación no tienen concesiones: el propietario anterior conserva solo el acceso al agent que ya tenía |
+| Qué nunca se mueve | las credenciales. Las conexiones que usa el elemento se quedan con quien las guardó |
+
+Una rutina que actuaba como su creador (**Ejecutar como yo**) deja de hacerlo,
+pierde el equipo y el chat del creador y queda en pausa hasta que el nuevo
+propietario revise a qué puede acceder. Lo mismo ocurre con cualquier otra rutina: su revisión era el consentimiento del creador anterior, y el nuevo propietario da el suyo. Una suite de evaluación conserva su programación
+y se ejecuta como el nuevo propietario.
+
+Se avisa a ambos propietarios, salvo a quien hizo el cambio. El registro de
+auditoría guarda `resource.owner_changed`. La API es `PUT /{kind}/{id}/owner` para
+los cinco tipos compartibles, y `PUT /agents/{agent_id}/triggers/{id}/owner` y
+`PUT /agents/{agent_id}/eval-suites/{id}/owner` en la consola. Las bases de
+conocimiento personales, las claves, los servidores MCP y las claves de API nunca
+cambian de propietario, y una página tiene su propio
+[cambio de propietario](#a-page-that-reads-data).
 
 ## Cómo se combinan las capas { #how-the-layers-combine }
 

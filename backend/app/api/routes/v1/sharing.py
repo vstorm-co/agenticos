@@ -37,13 +37,13 @@ from app.services.access import (
 )
 
 agent_sharing_router = build_sharing_router(
-    resource_type=AGENT, load=load_agent, platform_tools=True
+    resource_type=AGENT, load=load_agent, platform_tools=True, transferable=True
 )
 collection_sharing_router = build_sharing_router(
-    resource_type=COLLECTION, load=load_collection, platform_tools=True
+    resource_type=COLLECTION, load=load_collection, platform_tools=True, transferable=True
 )
 skill_sharing_router = build_sharing_router(
-    resource_type=SKILL, load=load_skill, platform_tools=True
+    resource_type=SKILL, load=load_skill, platform_tools=True, transferable=True
 )
 context_sharing_router = build_sharing_router(
     resource_type=CONTEXT, load=load_context, platform_tools=True
@@ -53,13 +53,13 @@ table_sharing_router = build_sharing_router(
     resource_type=TABLE, load=load_table, platform_tools=True
 )
 workflow_sharing_router = build_sharing_router(
-    resource_type=WORKFLOW, load=load_workflow, platform_tools=True
+    resource_type=WORKFLOW, load=load_workflow, platform_tools=True, transferable=True
 )
 artifact_sharing_router = build_sharing_router(
     resource_type=ARTIFACT, load=load_artifact, platform_tools=True
 )
 dataset_sharing_router = build_sharing_router(
-    resource_type=DATASET, load=load_dataset, platform_tools=True
+    resource_type=DATASET, load=load_dataset, platform_tools=True, transferable=True
 )
 mcp_connection_sharing_router = build_sharing_router(
     resource_type=MCP_CONNECTION, load=load_mcp_connection

@@ -158,6 +158,11 @@ _WORDINGS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "artifact_version_published": (("artifact_title", "version"), ()),
     "artifact_owner_given": (("by_name", "title"), ()),
     "artifact_owner_taken": (("by_name", "title", "new_owner_name"), ()),
+    "resource_owner_given": (("by_name", "resource_kind", "resource_name"), ("paused",)),
+    "resource_owner_taken": (
+        ("by_name", "resource_kind", "resource_name", "new_owner_name"),
+        (),
+    ),
     "resource_shared": (("resource_name", "group_name"), ()),
     "conversation_shared": (("shared_by",), ("conversation_title",)),
     "mentioned": (("mentioned_by",), ("conversation_title", "excerpt")),
