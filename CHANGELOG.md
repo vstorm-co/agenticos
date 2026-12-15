@@ -21,13 +21,47 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
+- Filter and sort knowledge base documents by name, parser or status across all pages. The status menu can also find files with missing picture descriptions.
 - Knowledge base editors can retry missing picture descriptions on a finished
   document. The worker reuses saved descriptions and keeps the previous index
   if the retry cannot recover any more pictures.
+- Chat shows an animated notice when the agent summarises older messages to
+  stay within its context limit. Bots show the same activity in editable
+  replies and in Slack's native progress timeline.
 
 ### Fixed
 
+- Knowledge base search aligns its button with the query field. Document
+  actions sit beside their status when space allows.
+- Editing a cell keeps the column width stable. The person picker truncates
+  long labels and keeps its arrow and focus outline inside the cell.
+- **Retry** in chat reuses your saved message and attachments. If an agent fails
+  after another agent hands it the turn, Retry addresses the agent that failed.
+  A model provider returning HTTP 404 now prompts you to check the profile or
+  choose an available model before retrying.
+- After sending a chat message, you can scroll through history and return
+  to the same position while a short answer arrives or the composer resizes.
 - Activity includes indexing, direct workflow charges and retained costs from deleted runs in the selected period. Activity marks estimates for partial months when deleted runs contribute monthly totals. The per-run average still covers agent runs alone.
+
+### Changed
+
+- **Approve everything** in web chat now approves every tool call you can authorize,
+  including imports into knowledge bases, sharing and deletion. Select it again
+  after upgrading. The browser remembers it across chats for your account and
+  organization. Each approval still appears in the audit history.
+- Tables shows your private task board first, even when it is empty. The other
+  tables still appear in order of their latest change. Search and filters apply
+  to every table, including your board.
+- AgenticOS and Architect now use AgenticOS MCP to select projects and work
+  with their files. Projects no longer appears in the capability picker.
+
+### Upgrading
+
+- For custom agents that used the Projects capability, enable the required
+  project tools on the built-in AgenticOS MCP connection and review tool
+  names and approvals. Older specs still load. The upgrade does not add a
+  connection or expand an explicit tool list. Replace custom aliases in
+  instructions with the MCP tool names and republish the agent.
 
 ## [1.123.2] - 2026-12-15
 

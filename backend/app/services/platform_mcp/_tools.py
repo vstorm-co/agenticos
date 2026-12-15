@@ -217,9 +217,9 @@ def _recorded_tool_window(
 
 
 @dataclass(frozen=True)
-class PlatformTool:
+class PlatformTool[T = dict[str, Any]]:
     name: str
-    function: Callable[..., Awaitable[dict[str, Any]]]
+    function: Callable[..., Awaitable[T]]
     writes: bool
     """Whether it changes something. An MCP client is told so through the tool's
     read-only hint. Approval defaults are a separate contract: a write remains

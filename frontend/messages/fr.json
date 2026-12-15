@@ -1478,9 +1478,10 @@
       "summarizeDescription": "Résumer ce chat",
       "summarizePrompt": "Veuillez me donner un résumé concis de notre conversation jusqu’ici - sujets clés, décisions et questions encore ouvertes."
     },
-    "compacting": "Résumé de la conversation jusqu’ici, pour la maintenir dans la limite du modèle…",
+    "compactingReason": "La conversation approche de la limite de contexte du modèle.",
+    "compacting": "Résumé des messages précédents en cours…",
     "sandboxPreparing": "Préparation de la sandbox. Le premier run après une mise à jour la construit, ce qui peut prendre quelques minutes…",
-    "compactingCount": "{count, plural, =1 {Résumé d’1 message précédent…} other {Résumé de # messages précédents…}}",
+    "compactingCount": "Messages dans le contexte · {count, number}",
     "compactionImpossible": "La gestion du contexte est désactivée : instructions et outils occupent {overhead, number} de la fenêtre de {window, number} tokens. Augmentez la fenêtre ou la fraction dans la Toolbox.",
     "personalServices": {
       "intro": "Cet agent travaille dans ces services via vos propres comptes. Connectez-les, puis redemandez.",
@@ -1520,12 +1521,12 @@
       "moreActions": "Plus d’actions",
       "mode": {
         "follow_agent": "Suivre l’agent",
-        "approve_all": "Tout approuver",
+        "approve_everything": "Tout approuver",
         "ask_all": "Tout demander"
       },
       "modeHint": {
         "follow_agent": "Utiliser les règles d’approbation de l’agent.",
-        "approve_all": "Ignorer les approbations facultatives dans ce chat. Les approbations requises s’appliquent toujours.",
+        "approve_everything": "Approuver toutes les actions que vous pouvez autoriser, y compris la suppression et le partage. Ce mode reste actif dans les autres chats jusqu’à ce que vous le changiez.",
         "ask_all": "Demander avant chaque appel d’outil."
       },
       "modelTitle": "Modèle : {model}",
@@ -1613,7 +1614,7 @@
       "activeApprovalMode": "Mode de permission : {mode}",
       "compactMode": {
         "follow_agent": "Règles de l’agent",
-        "approve_all": "Tout approuver",
+        "approve_everything": "Tout approuver",
         "ask_all": "Toujours demander"
       },
       "afterFirstMessage": "Disponible après le premier message.",
@@ -8567,6 +8568,7 @@
       "moreUploads": "{count, plural, one {# fichier de plus dans la file de téléversement} other {# fichiers de plus dans la file de téléversement}}",
       "indexDocument": "Indexer",
       "retryDocument": "Réessayer",
+      "missingPictures": "Descriptions d’images manquantes",
       "indexDocumentNamed": "Indexer {name}",
       "retryPictures": "Réessayer les descriptions manquantes",
       "retryPicturesNamed": "Réessayer les descriptions d’images manquantes dans {name}",
@@ -15596,14 +15598,6 @@
       "example2": "Planifier une mise à jour hebdomadaire dans un fil convenu",
       "needs": "Une liaison de bot active, des actions sélectionnées et l’appartenance à chaque destination. Les routines exigent une revue de la source et de l’action.",
       "never": "Ne rejoint jamais un canal, n’emprunte jamais le bot d’un autre agent et ne retente jamais en silence un envoi incertain."
-    },
-    "projects": {
-      "name": "Projets",
-      "does": "Recherche les projets accessibles, sélectionne leur contexte de référence et lit ou met à jour leurs fichiers texte partagés.",
-      "example1": "Trouver le projet Atlas et résumer son brief",
-      "example2": "Mettre à jour le rapport convenu sans exécuter de commandes",
-      "needs": "Un accès actuel au projet et à ses fichiers. Les commandes nécessitent séparément Sandbox et un environnement disponible.",
-      "never": "Sélectionner un contexte ne déplace pas le chat, ne monte pas de fichiers dans l’espace de l’agent et n’autorise pas de commandes. Accès et approbations restent applicables."
     },
     "run_limits": {
       "name": "Limites d’exécution",

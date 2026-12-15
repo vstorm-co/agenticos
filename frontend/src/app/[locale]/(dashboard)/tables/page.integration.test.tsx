@@ -146,11 +146,11 @@ describe("the tables home", () => {
     expect(screen.queryByRole("table")).toBeNull();
   });
 
-  it("lists every table newest change first, with no tabs to pick from", async () => {
+  it("requests the private task board first with the remaining tables in recent order", async () => {
     serve();
     render(<TablesPage />, { wrapper });
     await screen.findByText("Orders");
-    expect(lastListParams()).toMatchObject({ sort: "last_change" });
+    expect(lastListParams()).toMatchObject({ sort: "home" });
     expect(lastListParams()).not.toHaveProperty("scope");
     expect(screen.queryByRole("tab")).not.toBeInTheDocument();
   });

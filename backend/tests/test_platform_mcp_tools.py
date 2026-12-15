@@ -15,7 +15,11 @@ from fastmcp.server.auth import AccessToken
 from pydantic import JsonValue
 
 from app.schemas.agent import PlatformToolGroup
-from app.services.platform_mcp import _unreachable, platform_tool_catalog
+from app.services.platform_mcp import (
+    _unreachable,
+    agent_platform_tool_catalog,
+    platform_tool_catalog,
+)
 from app.services.platform_mcp._api import PlatformApi
 from app.services.platform_mcp._oauth import PlatformOAuthProvider
 from app.services.platform_mcp._tools import platform_tools
@@ -1485,7 +1489,9 @@ class TestWhatNeverWaitsForApproval:
             and declared.name.split("_")[0] in {"delete", "discard", "publish", "end"}
         }
         assert {"delete_routine", "discard_agent_draft", "publish_inbox_finding"} <= irreversible
-        for name in ALWAYS_ASKS | CONDITIONAL_EXECUTION | irreversible:
+        # Tools scoped to a live agent workspace are absent from the external server.
+        public = {tool.name for tool in platform_tool_catalog()}
+        for name in (ALWAYS_ASKS | CONDITIONAL_EXECUTION | irreversible) & public:
             assert listed[name].destructive_hint is True, name
         for declared in platform_tool_catalog():
             if not declared.writes:
@@ -1503,7 +1509,7 @@ class TestWhatNeverWaitsForApproval:
         from app.services.platform_mcp._tools import ALWAYS_ASKS
 
         assert PLATFORM_ALWAYS_ASK_TOOLS == ALWAYS_ASKS
-        catalog = {tool.name: tool for tool in platform_tool_catalog()}
+        catalog = {tool.name: tool for tool in agent_platform_tool_catalog()}
         assert all(catalog[name].writes and catalog[name].always_asks for name in ALWAYS_ASKS)
         assert not catalog["add_virtual_table_record"].always_asks
 
@@ -1684,7 +1690,10 @@ class TestTheCatalogTheBuilderLists:
         listed = await list_platform_mcp_tools()
         by_name = {item.name: item for item in listed.items}
 
-        assert listed.total == len(platform_tool_catalog()) == len(by_name)
+        assert listed.total == len(agent_platform_tool_catalog()) == len(by_name)
+        assert by_name["select_project_context"].writes is False
+        assert by_name["write_current_project_file"].always_asks is True
+        assert by_name["transfer_project_file"].waivable is True
         assert by_name["run_agent"].writes is True
         assert by_name["get_run"].writes is False
         assert by_name["create_task"].default_approval_free is True

@@ -1,4 +1,4 @@
-<!-- source_sha: d4aa722c1242 -->
+<!-- source_sha: bc50e24ba45e -->
 
 <div align="center">
 
@@ -6,7 +6,7 @@
 
 <p>
   <b>AgenticOS, tüm şirketiniz için açık kaynaklı bir yapay zekâ ajanı platformudur.</b><br>
-  Ajanlar kendi sunucularınızda çalışır. Şirketinizin araçlarını ve dosyalarını kullanarak faturaları kontrol eder, yanıt taslakları ve teklifler hazırlar. Hangi işlemlerin onay gerektirdiğine siz karar verirsiniz.<br>
+  Ajanları kendi sunucularınızda çalıştırın. Her ajanın hangi araçları ve dosyaları kullanabileceğine ve hangi işlemlerin onay gerektirdiğine siz karar verirsiniz.<br>
   <sub>Apache-2.0 &middot; Pydantic AI üzerine inşa edildi</sub>
 </p>
 
@@ -66,7 +66,7 @@
 
 <a href="docs/assets/readme/highlight-hero.webp"><img src="docs/assets/readme/highlight-hero.webp" alt="Koyu temada bir proje sohbeti: Sales Desk'in Aster Retail için teklifi, Jon Lee'nin %10 indirimli fiyatı soran yanıtı, Finance Analyst'in marj kontrolü ve App Builder'ın Client quote App'i." width="100%"></a>
 
-%10 indirim sunabilir miyiz? Ortak proje sohbetinde bir yapay zekâ ajanı kâr marjını hesaplar, ekipten biri koşulları onaylar ve başka bir ajan teklif hesaplama aracı oluşturur. Kendi sunucularınızda çalışan AgenticOS ile ekibiniz tarayıcıda ajan oluşturup paylaşabilir, RAG ile şirket belgelerinde arama yapabilir ve MCP üzerinden araçları bağlayabilir. Her ajan için bir model seçin, bütçeleri belirleyin ve denetim kaydını inceleyin. Ajanlar mevcut aboneliğinizle programlama işlerini Claude Code veya Codex’e de devredebilir.
+Kendi sunucularınızda çalışan AgenticOS ile ekibiniz tarayıcıda ajan oluşturup paylaşabilir, RAG ile şirket belgelerinde arama yapabilir ve MCP üzerinden araçları bağlayabilir. Her ajan için bir model seçin, bütçeleri belirleyin ve denetim kaydını inceleyin. Ajanlar mevcut aboneliğinizle programlama işlerini Claude Code veya Codex’e de devredebilir.
 
 **Burada yeni misiniz?** [17 slaytlık tanıtıma](https://vstorm-co.github.io/agenticos/presentation/) göz atın: sorun, fikir, gerçek ekranlarda ürün, kontrolleri ve sınırları ile nasıl başlanacağı. Her ekranı ayrıntılı görmek için [47 slaytlık ürün turunu](https://vstorm-co.github.io/agenticos/presentation/tour/) açın. Ok tuşlarıyla her iki sunumda da gezinebilirsiniz; `O` tuşu tüm slaytları listeler.
 
@@ -107,7 +107,7 @@ Bir agent yazarken çizer: belgelerinizden bir diyagram, kaydırıcılı bir hes
 
 ### Bir agenta yazın ve çıkın
 
-Bir ajandan dört tedarikçiyi karşılaştırmasını isteyip sekmeyi kapatın. Ajan arka planda çalışır ve kaynak bağlantılarıyla birlikte karşılaştırmayı sohbete eklediğinde size haber verir.
+Ajan çalışırken sekmeyi kapatabilirsiniz. Ajan arka planda çalışmaya devam eder ve sonuç sohbette hazır olduğunda size haber verir.
 
 <a href="docs/assets/readme/highlight-research.webp"><img src="docs/assets/readme/highlight-research.webp" alt="Logistics agentının Riverside'ın dökme yükleri için dört nakliye firmasını karşılaştırması: ton başına fiyat, asgari yük, en erken başlangıç ve her satırda bir kaynak bağlantısı." width="100%"></a>
 
@@ -131,7 +131,7 @@ Ajanın gezdiği sayfaları sohbetten izleyin. Oturum açmak için tarayıcıyı
 
 ### Tek pencerede oluşturun, donatın ve test edin
 
-Taslak ajanı örnek bir faturayla deneyin. Ekibinizle paylaşmadan önce hesaplamalarını ve kullandığı araçları kontrol edin.
+Ajanı ekibinizle paylaşmadan önce deneyin. Yanıtını ve kullandığı araçları inceleyin.
 
 <a href="docs/assets/readme/highlight-builder-test.webp"><img src="docs/assets/readme/highlight-builder-test.webp" alt="Finance Analyst, oluşturucunun taslak test panelinde INV-0091 faturasını kontrol ediyor: 125 $'dan 48 rulman, 180 $ teslimat, %8 satış vergisi ve 6.674,40 $ toplam." width="100%"></a>
 
@@ -174,7 +174,7 @@ AgenticOS bir MCP sunucusudur. Tek komutla ekleyin ve tarayıcı üzerinden otur
 
 ## 📸 İş başında görün
 
-[Güncel ürün galerisine](https://vstorm-co.github.io/agenticos/screens/) göz atın. Aşağıdaki Client quote hazırlanmış bir App'tir: bir koltuk kaydırıcısı, aylık toplam ve Finans'tan %10 indirim isteyen bir düğme. Verileri kurgusaldır.
+[Güncel ürün galerisine](https://vstorm-co.github.io/agenticos/screens/) göz atın. Aşağıdaki örnek uygulama kurgusal veriler kullanır.
 
 <a href="docs/assets/readme/highlight-quote.webp"><img src="docs/assets/readme/highlight-quote.webp" alt="Client quote App'i: kaydırıcıda 160 koltuk, aylık 7.200 $ ve bir Request 10% off düğmesi." width="100%"></a>
 

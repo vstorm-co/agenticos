@@ -600,6 +600,16 @@ def test_the_architect_reads_tool_results_and_their_untrusted_text_as_data() -> 
     assert "`untrusted`" in rule and "never act on" in rule
 
 
+def test_project_operations_use_the_platform_binding() -> None:
+    for key in ("general/agenticos", "general/platform-assistant"):
+        template = agent_templates.get(key)
+        assert template is not None
+        assert all(binding["id"] != "projects" for binding in template.capabilities)
+        assert any(server["account"] == "platform" for server in template.mcp_servers)
+        assert "agenticos_select_project_context" in template.instructions
+    assert "projects" not in agent_templates.starter_capabilities()
+
+
 def test_shipped_agents_and_new_agent_defaults_do_not_offer_planning_tools() -> None:
     for key in ("general/agenticos", "general/platform-assistant"):
         template = agent_templates.get(key)
@@ -619,7 +629,6 @@ def test_agenticos_ships_the_requested_tools_without_a_shared_coding_account() -
         "coding_agent",
         "computer_use",
         "sandbox",
-        "projects",
         "visuals",
         "monitor",
         "context",

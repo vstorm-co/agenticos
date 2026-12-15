@@ -32,7 +32,7 @@ it("shows and persists the active mode without opening Chat controls", async () 
   const view = render(<ChatApprovalSelector onChange={onChange} />);
   await userEvent.click(screen.getByRole("button", { name: "Permission mode: Follow the agent" }));
   await userEvent.click(screen.getByRole("menuitemradio", { name: /Approve everything/ }));
-  expect(onChange).toHaveBeenCalledWith("approve_all");
+  expect(onChange).toHaveBeenCalledWith("approve_everything");
   expect(screen.getByRole("button", { name: "Permission mode: Approve everything" })).toBeVisible();
   view.unmount();
   render(<ChatApprovalSelector />);
@@ -71,7 +71,7 @@ it("shows an icon-only mode with an accessible name and updates its shield", asy
   expect(trigger.querySelector("svg")).toHaveClass("lucide-hand");
   await userEvent.click(trigger);
   await userEvent.click(screen.getByRole("menuitemradio", { name: /Approve everything/ }));
-  expect(trigger).toHaveAttribute("data-approval-mode", "approve_all");
+  expect(trigger).toHaveAttribute("data-approval-mode", "approve_everything");
   expect(trigger.querySelector("svg")).toHaveClass("lucide-shield-alert");
   expect(trigger).toHaveAttribute("aria-label", "Permission mode: Approve everything");
 });
