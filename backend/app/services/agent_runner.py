@@ -11486,6 +11486,12 @@ class AgentRunnerService:
             f"?q=trace_id%3D%27{run.logfire_trace_id}%27"
         )
 
+    async def window_spend(
+        self, ctx: AuthContext, *, since: datetime, until: datetime | None
+    ) -> Decimal:
+        """Use the same organization ledger as the monthly cap for the selected period."""
+        return await organization_spend_since(self.db, ctx.organization_id, since, until=until)
+
     async def monthly_spend(self, ctx: AuthContext, *, agent_id: UUID | None = None) -> Decimal:
         """Spend so far this calendar month, for the org or one agent.
 

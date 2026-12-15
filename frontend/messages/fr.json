@@ -8885,6 +8885,7 @@
       "spend": "Dépense",
       "spendCouldNotBeRead": "Les dépenses n’ont pas pu être lues",
       "spendFacet": "Répartir les dépenses par",
+      "organizationSpendIncludes": "Inclut les frais d’indexation et des workflows.",
       "spendWindow": "Dépense",
       "started": "Démarré",
       "status": "Statut",

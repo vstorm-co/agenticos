@@ -876,6 +876,7 @@ async def get_spend(
         period_days=None if from_date is not None else days,
         from_date=since,
         to_date=to_date,
+        window_cost_usd=await service.window_spend(ctx, since=since, until=to_date),
         month_to_date_usd=await service.monthly_spend(ctx),
         # How much of everything below is a fact. Summed from the per-agent rows
         # rather than queried again, so this figure and `by_agent` cannot

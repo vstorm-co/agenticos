@@ -9083,6 +9083,7 @@
       "spend": "Витрати",
       "spendCouldNotBeRead": "Витрати неможливо прочитати",
       "spendFacet": "Клейкі витрати",
+      "organizationSpendIncludes": "Включає витрати на індексацію та робочі процеси.",
       "spendWindow": "Витрати",
       "started": "Почато",
       "status": "Стан",

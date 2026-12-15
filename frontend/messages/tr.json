@@ -5918,6 +5918,7 @@
       "spend": "Harcama",
       "spendCouldNotBeRead": "Harcama okunamadı",
       "spendFacet": "Harcamayı gruplandır",
+      "organizationSpendIncludes": "Dizin oluşturma ve iş akışı ücretleri dahildir.",
       "spendWindow": "Harcama",
       "started": "Başlangıç",
       "status": "Durum",

@@ -8511,6 +8511,7 @@
       "spend": "Ausgaben",
       "spendCouldNotBeRead": "Die Ausgaben konnten nicht gelesen werden",
       "spendFacet": "Ausgaben aufschlüsseln nach",
+      "organizationSpendIncludes": "Enthält Kosten für Indexierung und Workflows.",
       "spendWindow": "Ausgaben",
       "started": "Gestartet",
       "status": "Status",

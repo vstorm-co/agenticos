@@ -327,6 +327,13 @@ describe("the agent facet, which is the tab's opening view", () => {
 });
 
 describe("the window these figures cover", () => {
+  it("uses the organization total for the period and agent spend for the average", async () => {
+    serve({ window_cost_usd: "9.80", by_agent: [agentRow()] });
+    render(<SpendTab period={PERIOD} />, { wrapper });
+    expect(await screen.findByText("$9.80")).toBeVisible();
+    expect(screen.getByText("$0.25")).toBeVisible();
+  });
+
   it("names an explicit range rather than the default number of days", async () => {
     // `GET /spend` answers `period_days: null` whenever `from` was sent, because
     // a count of days beside a range is a second answer to a settled question.

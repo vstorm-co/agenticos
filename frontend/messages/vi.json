@@ -9298,6 +9298,7 @@
       "spend": "Chi phí",
       "spendCouldNotBeRead": "Không thể đọc chi phí",
       "spendFacet": "Chia chi phí theo",
+      "organizationSpendIncludes": "Bao gồm chi phí lập chỉ mục và quy trình làm việc.",
       "spendWindow": "Chi phí",
       "started": "Bắt đầu lúc",
       "status": "Trạng thái",

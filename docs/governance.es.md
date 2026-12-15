@@ -1,5 +1,5 @@
 ---
-source_sha: "59ba9edbc02e"
+source_sha: "0f44ccca0aa4"
 ---
 
 # Governance { #governance }
@@ -1169,6 +1169,8 @@ pertenece a ese y no a una tabla de runs hecha a medida.
 
 ### Qué muestra la pantalla de coste { #what-the-cost-screen-shows }
 
+El gasto del periodo seleccionado procede de `window_cost_usd`. Incluye las ejecuciones de agentes, la indexación, los costes directos de los workflows y los costes conservados tras eliminar ejecuciones. La media por ejecución y los desgloses solo incluyen ejecuciones de agentes. El total ya incluye los resúmenes cobrados en esas ejecuciones.
+
 `GET /spend` toma su ventana de dos maneras, porque la página pide las dos: `days`
 para los preajustes de _últimos N días_, y `from`/`to` para _este mes_, _el mes
 pasado_ y un rango de calendario. `from` gana cuando llegan ambos — un rango
@@ -1190,7 +1192,7 @@ la regla de esta página de principio a fin:
 
 |  |  |
 | --- | --- |
-| `cost_usd` | Su parte de la ventana, **solo runs de nivel superior**, así que la columna suma el total de encima |
+| `cost_usd` | Su parte de la ventana, **solo runs de nivel superior** |
 | `month_to_date_usd` | Su **propio** mes natural, filas delegadas **incluidas** — el gasto del que su `monthly_cap_usd` es tope. No suma el mes de la organización y no se dibuja como si lo hiciera |
 
 `partial_run_count` dice cuánto de todo eso es un hecho: cuántos **runs de nivel

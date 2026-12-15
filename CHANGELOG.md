@@ -25,6 +25,10 @@ Two things are versioned separately from this file and worth knowing about:
   document. The worker reuses saved descriptions and keeps the previous index
   if the retry cannot recover any more pictures.
 
+### Fixed
+
+- Activity includes indexing, direct workflow charges and retained costs from deleted runs in the selected period. The per-run average still covers agent runs alone.
+
 ## [1.123.2] - 2026-12-15
 
 ### Fixed

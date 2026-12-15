@@ -9225,6 +9225,7 @@
       "spend": "Gastos",
       "spendCouldNotBeRead": "Não foi possível ler os gastos",
       "spendFacet": "Filtrar gastos por",
+      "organizationSpendIncludes": "Inclui custos de indexação e workflows.",
       "spendWindow": "Gastos",
       "started": "Iniciada",
       "status": "Status",

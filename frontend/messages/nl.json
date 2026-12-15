@@ -9225,6 +9225,7 @@
       "spend": "Uitgaven",
       "spendCouldNotBeRead": "Uitgaven konden niet worden gelezen",
       "spendFacet": "Uitgaven opdelen per",
+      "organizationSpendIncludes": "Inclusief kosten voor indexering en workflows.",
       "spendWindow": "Uitgaven",
       "started": "Gestart",
       "status": "Status",

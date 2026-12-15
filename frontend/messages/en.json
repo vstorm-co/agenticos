@@ -9341,6 +9341,7 @@
       "spend": "Spend",
       "spendCouldNotBeRead": "Spend could not be read",
       "spendFacet": "Slice spend by",
+      "organizationSpendIncludes": "Includes indexing and workflow charges.",
       "spendWindow": "Spend",
       "started": "Started",
       "status": "Status",

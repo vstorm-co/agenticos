@@ -201,7 +201,11 @@ export default function RunsPage() {
     if (row.top < bounds.top) list.scrollTop += row.top - bounds.top;
     else if (row.bottom > bounds.bottom) list.scrollTop += row.bottom - bounds.bottom;
   }, [focusedRunId]);
-  const spent = (spend?.by_agent ?? []).reduce((sum, row) => sum + Number(row.cost_usd), 0);
+  const spent = Number(
+    spend?.window_cost_usd ??
+      spend?.by_agent.reduce((sum, row) => sum + Number(row.cost_usd), 0) ??
+      0,
+  );
 
   return (
     <div className={cn("flex min-h-0 flex-1 flex-col", PAGE_CLEARANCE)}>

@@ -4212,6 +4212,7 @@
       "spend": "Wydatki",
       "spendCouldNotBeRead": "Nie udało się odczytać wydatków",
       "spendFacet": "Podziel wydatki według",
+      "organizationSpendIncludes": "Uwzględnia koszty indeksowania i workflow.",
       "spendWindow": "Wydatki",
       "started": "Rozpoczęto",
       "status": "Status",
