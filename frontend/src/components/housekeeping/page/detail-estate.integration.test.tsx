@@ -16,7 +16,7 @@ import type {
 import type { OrganizationMember } from "@/types";
 import type { PermissionScope } from "@/types/permissions";
 import { MemberReviewBadge } from "../member-review-badge";
-import { DetailEstate } from "./detail-estate";
+import { DetailEstate, inStepOrder } from "./detail-estate";
 
 vi.mock("@/lib/api-client", async () => {
   const actual = await vi.importActual<typeof import("@/lib/api-client")>("@/lib/api-client");
@@ -432,8 +432,8 @@ describe("handing a member's items to someone else", () => {
 
     expect(post).toHaveBeenCalledWith(`/housekeeping/members/${MEMBER}/wind-down`, {
       items: [
-        { resource_type: "routine", resource_id: "r1", action: "transfer", to_user_id: "u-grace" },
         { resource_type: "agent", resource_id: "a1", action: "transfer", to_user_id: "u-grace" },
+        { resource_type: "routine", resource_id: "r1", action: "transfer", to_user_id: "u-grace" },
       ],
     });
     await waitFor(() => expect(toast.success).toHaveBeenCalled());
@@ -583,5 +583,30 @@ describe("the members page badge", () => {
 
     await waitFor(() => expect(get).toHaveBeenCalled());
     expect(screen.queryByRole("link")).toBeNull();
+  });
+});
+
+describe("the order a batch is sent in", () => {
+  const item = (
+    resource_type: WindDownItem["resource_type"],
+    action: WindDownItem["action"],
+  ): WindDownItem => ({ resource_type, resource_id: `${resource_type}-${action}`, action });
+
+  it("hands an agent over before the routine that runs it", () => {
+    const routine = item("routine", "transfer");
+    const agent = item("agent", "transfer");
+
+    expect(inStepOrder([routine, agent])).toEqual([agent, routine]);
+  });
+
+  it("archives an agent after its routines and restores it before them", () => {
+    expect(inStepOrder([item("agent", "archive"), item("routine", "pause")])).toEqual([
+      item("routine", "pause"),
+      item("agent", "archive"),
+    ]);
+    expect(inStepOrder([item("routine", "resume"), item("agent", "unarchive")])).toEqual([
+      item("agent", "unarchive"),
+      item("routine", "resume"),
+    ]);
   });
 });

@@ -17,7 +17,7 @@ from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.knowledge_base import KnowledgeBase
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.organization import OrganizationMember
-from app.db.models.resource_grant import ResourceGrant
+from app.db.models.resource_grant import ResourceGrant, Visibility
 from app.db.models.skill import Skill
 from app.db.models.workflow import Workflow
 from app.schemas.housekeeping import (
@@ -121,6 +121,25 @@ class TestHandOver:
         ).one()
         assert step.details is not None
         assert (step.details["done"], step.details["actions"]) == (5, ["transfer"])
+
+    async def test_a_private_agent_changes_hands_before_the_routine_that_runs_it(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        """The heir can run the agent only once it is theirs, whatever order it was picked in."""
+        member = await _gone_quiet(db, tenant)
+        heir = await tenant.person("member")
+        agent = await tenant.agent(owner=member)
+        agent.visibility = Visibility.PRIVATE.value
+        routine = await tenant.routine(agent, creator=member)
+        await db.flush()
+
+        result = await _hand_over(db, tenant, member, [routine, agent], heir)
+
+        assert [(outcome.done, outcome.message) for outcome in result.outcomes] == [
+            (True, None)
+        ] * 2
+        await db.refresh(routine)
+        assert routine.created_by_user_id == heir.user_id
 
     async def test_the_review_offers_a_hand_over_and_names_who_cannot_receive_one(
         self, db: AsyncSession, tenant: Tenant

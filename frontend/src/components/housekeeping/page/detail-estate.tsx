@@ -41,11 +41,16 @@ const step = (item: EstateItem): WindDownItem => ({
 /**
  * The steps in the order the server takes them, across every batch: archiving an agent
  * archives its routines too, so agents go last on the way down and first on the way back.
+ * A routine's new creator must be able to run its agent, so an agent changing hands goes
+ * before everything else.
  */
 export function inStepOrder(steps: readonly WindDownItem[]): WindDownItem[] {
-  const late = (item: WindDownItem) =>
-    (item.resource_type === "agent") !== (item.action === "unarchive" || item.action === "resume");
-  return [...steps].sort((a, b) => Number(late(a)) - Number(late(b)));
+  const rank = (item: WindDownItem) => {
+    const agent = item.resource_type === "agent";
+    if (agent && item.action === "transfer") return 0;
+    return agent !== (item.action === "unarchive" || item.action === "resume") ? 2 : 1;
+  };
+  return [...steps].sort((a, b) => rank(a) - rank(b));
 }
 
 /** The inverse of each item that was done, for Undo; a revoked key has none. */

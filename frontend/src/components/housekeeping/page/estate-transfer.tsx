@@ -68,7 +68,8 @@ export function useHandBack(estate: Pick<MemberEstate, "user_id">) {
       .flatMap((item) => {
         const target = ownerTarget(item);
         return target && scopeOf(HANDS_OVER_ANY[target.kind]) === "all" ? [target] : [];
-      });
+      })
+      .sort((a, b) => Number(a.kind !== "agent") - Number(b.kind !== "agent"));
   }
 
   async function run(back: readonly OwnerTarget[]) {

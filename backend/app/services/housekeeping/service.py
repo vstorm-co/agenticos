@@ -175,6 +175,19 @@ def _not_found(resource_type: str, resource_id: UUID) -> NotFoundError:
     )
 
 
+def _step_rank(item: HousekeepingWindDownItem) -> int:
+    """Where one step goes in a batch; the answers keep the order the items came in.
+
+    Archiving an agent archives its routines too, so agents go last on the way down and first
+    on the way back. A routine's new creator must be able to run its agent, so an agent
+    changing hands goes before everything else.
+    """
+    agent = item.resource_type == "agent"
+    if agent and item.action == "transfer":
+        return 0
+    return 1 + (agent != (item.action in ("unarchive", "resume")))
+
+
 def _acted_since(finding: HousekeepingFinding, last_active_at: datetime | None) -> bool:
     """Whether a member acted here after the pass that found them inactive."""
     since = finding.params.get("since")
@@ -1646,15 +1659,7 @@ class HousekeepingService:
         if any(item.action == "transfer" for item in data.items):
             cutoff = await self._inactive_cutoff(ctx, datetime.now(UTC))
             unfit |= await self._inactive_user_ids(ctx, cutoff)
-        # Archiving an agent archives its routines too, so agents go last on the way down
-        # and first on the way back; the answers keep the order the items came in.
-        order = sorted(
-            range(len(data.items)),
-            key=lambda index: (
-                (data.items[index].resource_type == "agent")
-                != (data.items[index].action in ("unarchive", "resume"))
-            ),
-        )
+        order = sorted(range(len(data.items)), key=lambda index: _step_rank(data.items[index]))
         answered: dict[int, HousekeepingWindDownOutcome] = {}
         with winding_down(review):
             for index in order:

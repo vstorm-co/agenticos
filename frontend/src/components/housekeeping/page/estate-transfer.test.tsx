@@ -75,6 +75,16 @@ describe("useHandBack", () => {
     expect(limited.current.targets([done(AGENT)], [AGENT])).toEqual([]);
   });
 
+  it("hands an agent back before the routine that runs it", () => {
+    const routine = { ...ROUTINE, agent_id: "a1" };
+    const { result } = renderHook(() => useHandBack({ user_id: "u1" }), { wrapper });
+
+    expect(result.current.targets([done(routine), done(AGENT)], [routine, AGENT])).toEqual([
+      { kind: "agent", id: "a1" },
+      { kind: "routine", agentId: "a1", id: "r1" },
+    ]);
+  });
+
   it("says why handing back failed, and claims nothing it did not hand back", async () => {
     vi.mocked(apiClient.put).mockRejectedValue(new Error("The member left."));
     const { result } = renderHook(() => useHandBack({ user_id: "u1" }), { wrapper });
