@@ -154,6 +154,9 @@ interface ChatInputProps {
   autoFocus?: boolean;
   /** Re-arm entry focus for an explicit New chat without remounting the editor. */
   focusRequest?: number;
+  /** A draft can be written while the picker has no runnable recipient. */
+  missingRecipient?: boolean;
+  undoScope?: string;
   onSend: (
     message: string,
     fileIds?: string[],
@@ -303,6 +306,8 @@ export function ChatInput({
   containerConversationId,
   autoFocus = false,
   focusRequest = 0,
+  missingRecipient = false,
+  undoScope,
   onSend,
   disabled,
   isProcessing,
@@ -351,6 +356,12 @@ export function ChatInput({
   const tDictation = useTranslations("chat.dictation");
   const { chatMaxUploadSizeMb } = usePublicConfig();
   const [message, setMessage] = useState("");
+  // Clearing through React bypasses contentEditable's undo history. Keep one
+  // text snapshot, never references to files already bound to another message.
+  const cleared = useRef("");
+  useEffect(() => {
+    cleared.current = "";
+  }, [focusRequest, undoScope]);
   const [lastComposerDraft, setLastComposerDraft] = useState<string>();
   if (composerDraft?.text !== lastComposerDraft) {
     setLastComposerDraft(composerDraft?.text);
@@ -592,11 +603,13 @@ export function ChatInput({
   const typed = (text: string, at: number) => {
     if (pendingMentionSubmission.current) return;
     stopBrowserDictationForDraft();
+    cleared.current = text ? "" : message;
     setMessage(text);
     setMentionQuery(mentionAt(text, at));
     if (text.trim()) onTyping?.();
   };
 
+  const needsRecipient = missingRecipient && !mentions.some((item) => item.kind === "participant");
   const full = mentions.length >= MAX_MENTIONS;
   const pickMention = (item: Mentionable) => {
     if (mentionQuery === null) return;
@@ -647,17 +660,20 @@ export function ChatInput({
   const clearSentDraft = useCallback(() => {
     // The dock keeps focus through a tap. Release it only once the draft is sent.
     if (touchKeyboard()) editorRef.current?.blur();
+    cleared.current = message;
     setMessage("");
     setAttachedFiles([]);
-  }, []);
+  }, [message]);
 
   const runSlashCommand = useCallback(
     (cmd: SlashCommand) => {
       if (cmd.action.kind === "client") {
         cmd.action.run(slashContext!);
+        cleared.current = message;
         setMessage("");
         return;
       }
+      if (missingRecipient) return;
       // send-as-message - replace the slash with the canned prompt and send
       // through the normal flow so it lands as a regular user turn.
       const files = attachedFiles.length > 0 ? attachedFiles.map((a) => a.file) : undefined;
@@ -668,7 +684,7 @@ export function ChatInput({
       );
       clearSentDraft();
     },
-    [attachedFiles, clearSentDraft, onSend, slashContext],
+    [attachedFiles, clearSentDraft, message, missingRecipient, onSend, slashContext],
   );
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -681,7 +697,7 @@ export function ChatInput({
     const trimmed =
       minimal && isListening ? message.replaceAll("\u200B", "").trim() : message.trim();
     if (!trimmed && attachedFiles.length === 0) return;
-    if (disabled || isUploading || isReading) return;
+    if (needsRecipient || disabled || isUploading || isReading) return;
 
     stopBrowserDictationForDraft();
     const files = attachedFiles.length > 0 ? attachedFiles.map((a) => a.file) : undefined;
@@ -729,6 +745,20 @@ export function ChatInput({
       }
       return;
     }
+    if (
+      !disabled &&
+      !message &&
+      cleared.current &&
+      (e.metaKey || e.ctrlKey) &&
+      !e.shiftKey &&
+      !e.altKey &&
+      e.key.toLowerCase() === "z"
+    ) {
+      e.preventDefault();
+      setMessage(cleared.current);
+      cleared.current = "";
+      return;
+    }
     if (mentionOpen) {
       if (e.key === "Escape") {
         e.preventDefault();
@@ -774,6 +804,7 @@ export function ChatInput({
       }
       if (e.key === "Escape") {
         e.preventDefault();
+        cleared.current = message;
         setMessage("");
         return;
       }
@@ -1148,7 +1179,8 @@ export function ChatInput({
         : isReading
           ? t("waitingForAttachments")
           : t("send");
-  const sendDisabled = disabled || isUploading || isReading || confirmingMentions || !hasDraft;
+  const sendDisabled =
+    needsRecipient || disabled || isUploading || isReading || confirmingMentions || !hasDraft;
 
   const stopButtonRef = useRef<HTMLButtonElement>(null);
   const sendHadFocus = useRef(false);

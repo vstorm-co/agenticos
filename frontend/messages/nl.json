@@ -1457,6 +1457,7 @@
       "default": "Standaard",
       "defaultForNewChats": "Standaardagent voor nieuwe chats",
       "label": "Agent",
+      "loadFailed": "Agenten laden is mislukt",
       "loading": "Laden…",
       "makeDefaultForNewChats": "Instellen als standaard voor nieuwe chats",
       "none": "Agent kiezen",

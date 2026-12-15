@@ -356,6 +356,32 @@ beforeEach(() => {
   voiceCall.call = initialCall;
 });
 
+function chooseAgent(id = "a-1") {
+  const base = get.getMockImplementation()!;
+  get.mockImplementation((url: string) =>
+    url === "/agents"
+      ? Promise.resolve({
+          items: [{ id, name: "AgenticOS", status: "published", slug: "agenticos" }],
+          total: 1,
+        })
+      : base(url),
+  );
+  useAgentSelectionStore.setState({ selectedAgentId: id });
+}
+
+it.each([null, "removed-agent"])(
+  "keeps a draft without a valid agent (%s)",
+  async (selectedAgentId) => {
+    useAgentSelectionStore.setState({ selectedAgentId });
+    mount(undefined, true);
+    const editor = await screen.findByRole("textbox", { name: /^Message / });
+    await userEvent.type(editor, "Keep this{Enter}");
+    expect(messageOf(editor)).toBe("Keep this");
+    expect(screen.getByRole("button", { name: "Send message" })).toBeDisabled();
+    expect(socket.send).not.toHaveBeenCalledWith(expect.objectContaining({ message: "Keep this" }));
+  },
+);
+
 const composerLayouts = [
   { layout: "standard", mainChat: false },
   { layout: "minimal", mainChat: true },
@@ -365,6 +391,7 @@ it.each(composerLayouts)(
   "keeps Stop keyboard-accessible after activating Send ($layout)",
   async ({ mainChat }) => {
     const user = userEvent.setup();
+    chooseAgent();
     mount(undefined, mainChat);
     const editor = await screen.findByRole("textbox", { name: /^Message / });
     await user.type(editor, "First prompt");
@@ -383,6 +410,7 @@ it.each(composerLayouts)(
   "keeps the draft if the turn completes mid-click on Stop ($layout)",
   async ({ mainChat }) => {
     const user = userEvent.setup();
+    chooseAgent();
     mount(undefined, mainChat);
     const editor = await screen.findByRole("textbox", { name: /^Message / });
     await user.type(editor, "First prompt{Enter}");
@@ -436,6 +464,7 @@ describe("the chat container - answering a durable question", () => {
       content: "Ask about format",
       timestamp: new Date(),
     });
+    chooseAgent();
     mount(undefined, true);
     const editor = await screen.findByRole("textbox", { name: /^Message / });
     await userEvent.type(editor, "My unsent draft");
@@ -1888,7 +1917,7 @@ describe("the chat container - @-mentions (#2189)", () => {
           })
         : base(url),
     );
-    useAgentSelectionStore.setState({ selectedAgentId: "a-chief" });
+    chooseAgent("a-chief");
     socket.send.mockClear();
     mount();
 
@@ -2125,6 +2154,7 @@ describe("routine answers arriving in the open source conversation", () => {
 });
 
 it("keeps the draft focused when tapping dock buttons while leaving keyboard focus available", async () => {
+  chooseAgent();
   mount();
   const editor = await screen.findByRole("textbox", { name: /^Message / });
   await userEvent.type(editor, "An unsent phone draft");
