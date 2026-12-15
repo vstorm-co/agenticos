@@ -1,5 +1,5 @@
 ---
-source_sha: "98b351796193"
+source_sha: "7fe1308a544c"
 ---
 
 # Branches und was sie schützt { #branches-and-what-protects-them }
@@ -306,7 +306,11 @@ wöchentlich genutzt wird, und ein Release-Weg, den niemand beschreiben kann.
 
 Das Backend läuft wöchentlich, wobei die Agent-Frameworks getrennt von allem
 anderen gruppiert sind — sie bewegen sich schnell, und diese Codebasis soll ihnen
-folgen. Das Frontend läuft monatlich, nach einer Abkühlzeit von sieben Tagen.
+folgen. `fastmcp` und `fastmcp-slim` bilden eine eigene Gruppe: `fastmcp` enthält
+keinen Code und pinnt `fastmcp-slim` auf das eigene Release, und der uv-Override
+im Backend ersetzt diesen Pin. Deshalb werden beide zusammen vorgeschlagen, und
+`tests/test_fastmcp_override.py` schlägt fehl, wenn sie auseinanderlaufen. Das
+Frontend läuft monatlich, nach einer Abkühlzeit von sieben Tagen.
 
 Dependabot schlägt Aktualisierungen für **direkte** Abhängigkeiten vor. Alles
 darunter bewegt sich nur, wenn eine direkte es mitzieht, und genau dafür gibt es
