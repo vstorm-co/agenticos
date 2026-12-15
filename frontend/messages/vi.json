@@ -23399,6 +23399,10 @@
       "memory_observe": {
         "description": "Ghi nhận việc bàn giao đã xác minh vào bộ nhớ tổ chức, kèm ngày và bằng chứng.",
         "name": "Ghi quan sát vào bộ nhớ"
+      },
+      "whatsapp_message_send": {
+        "name": "Gửi tin nhắn",
+        "description": "Gửi tin nhắn trong vòng 24 giờ bằng ID người dùng WhatsApp của khách hàng dành riêng cho doanh nghiệp của bạn."
       }
     },
     "port": {
@@ -24914,6 +24918,22 @@
           "thread_id": {
             "title": "Luồng",
             "description": "Luồng để trả lời: dấu thời gian của một luồng Slack, ID bài gốc của Mattermost, một chủ đề diễn đàn Telegram"
+          },
+          "buttons": {
+            "title": "Nút",
+            "description": "Thêm tối đa ba nút. Dùng '{'\"label\":\"Mở\",\"url\":\"https://example.org\"'}' để mở liên kết hoặc '{'\"label\":\"Có\",\"value\":\"yes\"'}' để chờ lựa chọn trong tối đa 24 giờ."
+          },
+          "buttons__items__label": {
+            "title": "Nhãn",
+            "description": "Văn bản ngắn hiển thị trên nút"
+          },
+          "buttons__items__url": {
+            "title": "URL",
+            "description": "Liên kết HTTPS. Để trống để trả lời bằng nhãn."
+          },
+          "buttons__items__value": {
+            "title": "Giá trị",
+            "description": "Giá trị trả về trong trường choice. Mặc định là nhãn."
           }
         }
       },
@@ -25323,6 +25343,22 @@
           "reply_to": {
             "title": "Trả lời",
             "description": "Id tin nhắn đầu tiên của một luồng, để trả lời trong luồng đó; để trống sẽ đăng tin nhắn mới"
+          },
+          "buttons": {
+            "title": "Nút",
+            "description": "Thêm tối đa ba nút. Dùng '{'\"label\":\"Mở\",\"url\":\"https://example.org\"'}' để mở liên kết hoặc '{'\"label\":\"Có\",\"value\":\"yes\"'}' để chờ lựa chọn trong tối đa 24 giờ."
+          },
+          "buttons__items__label": {
+            "title": "Nhãn",
+            "description": "Văn bản ngắn hiển thị trên nút"
+          },
+          "buttons__items__url": {
+            "title": "URL",
+            "description": "Liên kết HTTPS. Để trống để trả lời bằng nhãn."
+          },
+          "buttons__items__value": {
+            "title": "Giá trị",
+            "description": "Giá trị trả về trong trường choice. Mặc định là nhãn."
           }
         }
       },
@@ -25386,6 +25422,22 @@
           "thread_id": {
             "title": "Luồng",
             "description": "Luồng để trả lời: dấu thời gian của một luồng Slack, ID bài gốc của Mattermost, một chủ đề diễn đàn Telegram"
+          },
+          "buttons": {
+            "title": "Nút",
+            "description": "Thêm tối đa ba nút. Dùng '{'\"label\":\"Mở\",\"url\":\"https://example.org\"'}' để mở liên kết hoặc '{'\"label\":\"Có\",\"value\":\"yes\"'}' để chờ lựa chọn trong tối đa 24 giờ."
+          },
+          "buttons__items__label": {
+            "title": "Nhãn",
+            "description": "Văn bản ngắn hiển thị trên nút"
+          },
+          "buttons__items__url": {
+            "title": "URL",
+            "description": "Liên kết HTTPS. Để trống để trả lời bằng nhãn."
+          },
+          "buttons__items__value": {
+            "title": "Giá trị",
+            "description": "Giá trị trả về trong trường choice. Mặc định là nhãn."
           }
         }
       },
@@ -31225,6 +31277,43 @@
           "use_key_prefix": {
             "description": "Dùng khoá đối tượng nghiệp vụ làm không gian tên kết thúc bằng '/', ví dụ crm:deals/.",
             "title": "Cho phép không gian tên của webhook đã ký"
+          }
+        }
+      },
+      "whatsapp_message_send": {
+        "config": {
+          "bot_id": {
+            "title": "Bot WhatsApp",
+            "description": "Bot WhatsApp của tổ chức dùng để gửi tin nhắn ở bước này"
+          }
+        },
+        "input": {
+          "channel_id": {
+            "title": "Kênh",
+            "description": "ID kênh của nền tảng"
+          },
+          "text": {
+            "title": "Tin nhắn"
+          },
+          "thread_id": {
+            "title": "Luồng",
+            "description": "Luồng để trả lời: dấu thời gian của một luồng Slack, ID bài gốc của Mattermost, một chủ đề diễn đàn Telegram"
+          },
+          "buttons": {
+            "title": "Nút",
+            "description": "Thêm tối đa ba nút. Dùng '{'\"label\":\"Mở\",\"url\":\"https://example.org\"'}' để mở liên kết hoặc '{'\"label\":\"Có\",\"value\":\"yes\"'}' để chờ lựa chọn trong tối đa 24 giờ."
+          },
+          "buttons__items__label": {
+            "title": "Nhãn",
+            "description": "Văn bản ngắn hiển thị trên nút"
+          },
+          "buttons__items__url": {
+            "title": "URL",
+            "description": "Liên kết HTTPS. Để trống để trả lời bằng nhãn."
+          },
+          "buttons__items__value": {
+            "title": "Giá trị",
+            "description": "Giá trị trả về trong trường choice. Mặc định là nhãn."
           }
         }
       }

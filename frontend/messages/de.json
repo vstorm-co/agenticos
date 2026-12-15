@@ -22797,6 +22797,10 @@
       "memory_observe": {
         "name": "Beobachtung speichern",
         "description": "Speichere eine verifizierte Zustellung mit Datum und Beleg im Organisationsgedächtnis."
+      },
+      "whatsapp_message_send": {
+        "name": "Nachricht senden",
+        "description": "Senden Sie innerhalb von 24 Stunden eine Nachricht an die unternehmensspezifische WhatsApp-Benutzer-ID des Kunden."
       }
     },
     "port": {
@@ -24335,6 +24339,22 @@
           "thread_id": {
             "title": "Thread",
             "description": "Der Thread, in dem geantwortet wird: der Zeitstempel eines Slack-Threads, die ID eines Mattermost-Root-Posts, ein Telegram-Forenthema"
+          },
+          "buttons": {
+            "title": "Schaltflächen",
+            "description": "Bis zu drei Schaltflächen. Verwenden Sie '{'\"label\":\"Öffnen\",\"url\":\"https://example.org\"'}' für einen Link oder '{'\"label\":\"Ja\",\"value\":\"yes\"'}', um bis zu 24 Stunden auf eine Auswahl zu warten."
+          },
+          "buttons__items__label": {
+            "title": "Beschriftung",
+            "description": "Kurzer Text auf der Schaltfläche"
+          },
+          "buttons__items__url": {
+            "title": "URL",
+            "description": "HTTPS-Link. Lassen Sie das Feld leer, um mit der Beschriftung zu antworten."
+          },
+          "buttons__items__value": {
+            "title": "Wert",
+            "description": "In choice zurückgegebener Wert. Standardmäßig ist dies die Beschriftung."
           }
         }
       },
@@ -24744,6 +24764,22 @@
           "reply_to": {
             "title": "Antwort auf",
             "description": "Die ID der ersten Nachricht eines Threads, um in diesem Thread zu antworten; leer postet eine neue Nachricht"
+          },
+          "buttons": {
+            "title": "Schaltflächen",
+            "description": "Bis zu drei Schaltflächen. Verwenden Sie '{'\"label\":\"Öffnen\",\"url\":\"https://example.org\"'}' für einen Link oder '{'\"label\":\"Ja\",\"value\":\"yes\"'}', um bis zu 24 Stunden auf eine Auswahl zu warten."
+          },
+          "buttons__items__label": {
+            "title": "Beschriftung",
+            "description": "Kurzer Text auf der Schaltfläche"
+          },
+          "buttons__items__url": {
+            "title": "URL",
+            "description": "HTTPS-Link. Lassen Sie das Feld leer, um mit der Beschriftung zu antworten."
+          },
+          "buttons__items__value": {
+            "title": "Wert",
+            "description": "In choice zurückgegebener Wert. Standardmäßig ist dies die Beschriftung."
           }
         }
       },
@@ -24807,6 +24843,22 @@
           "thread_id": {
             "title": "Thread",
             "description": "Der Thread, in dem geantwortet wird: der Zeitstempel eines Slack-Threads, die ID eines Mattermost-Root-Posts, ein Telegram-Forenthema"
+          },
+          "buttons": {
+            "title": "Schaltflächen",
+            "description": "Bis zu drei Schaltflächen. Verwenden Sie '{'\"label\":\"Öffnen\",\"url\":\"https://example.org\"'}' für einen Link oder '{'\"label\":\"Ja\",\"value\":\"yes\"'}', um bis zu 24 Stunden auf eine Auswahl zu warten."
+          },
+          "buttons__items__label": {
+            "title": "Beschriftung",
+            "description": "Kurzer Text auf der Schaltfläche"
+          },
+          "buttons__items__url": {
+            "title": "URL",
+            "description": "HTTPS-Link. Lassen Sie das Feld leer, um mit der Beschriftung zu antworten."
+          },
+          "buttons__items__value": {
+            "title": "Wert",
+            "description": "In choice zurückgegebener Wert. Standardmäßig ist dies die Beschriftung."
           }
         }
       },
@@ -30623,6 +30675,43 @@
           "subject": {
             "title": "Eigenschaft",
             "description": "Verwende für Gmail deadline."
+          }
+        }
+      },
+      "whatsapp_message_send": {
+        "config": {
+          "bot_id": {
+            "title": "WhatsApp-Bot",
+            "description": "Als welcher der WhatsApp-Bots der Organisation dieser Schritt handelt"
+          }
+        },
+        "input": {
+          "channel_id": {
+            "title": "Kanal",
+            "description": "Die Kanal-ID der Plattform"
+          },
+          "text": {
+            "title": "Nachricht"
+          },
+          "thread_id": {
+            "title": "Thread",
+            "description": "Der Thread, in dem geantwortet wird: der Zeitstempel eines Slack-Threads, die ID eines Mattermost-Root-Posts, ein Telegram-Forenthema"
+          },
+          "buttons": {
+            "title": "Schaltflächen",
+            "description": "Bis zu drei Schaltflächen. Verwenden Sie '{'\"label\":\"Öffnen\",\"url\":\"https://example.org\"'}' für einen Link oder '{'\"label\":\"Ja\",\"value\":\"yes\"'}', um bis zu 24 Stunden auf eine Auswahl zu warten."
+          },
+          "buttons__items__label": {
+            "title": "Beschriftung",
+            "description": "Kurzer Text auf der Schaltfläche"
+          },
+          "buttons__items__url": {
+            "title": "URL",
+            "description": "HTTPS-Link. Lassen Sie das Feld leer, um mit der Beschriftung zu antworten."
+          },
+          "buttons__items__value": {
+            "title": "Wert",
+            "description": "In choice zurückgegebener Wert. Standardmäßig ist dies die Beschriftung."
           }
         }
       }
