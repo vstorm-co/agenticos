@@ -40,6 +40,12 @@ from app.workflows.contracts.io import TableIORef
 from app.workflows.contracts.results import Failed, NodeResult, WorkflowError
 from app.workflows.graph.validate import table_ref_problems
 
+RECORD_FILTERS_FIELD = Field(
+    default_factory=list,
+    max_length=20,
+    json_schema_extra={"x-bindable-filter-values": True, "x-binding-example": "filters/0/value"},
+)
+
 TABLE_FIELD = Field(
     json_schema_extra={"x-resource": "table", "x-resource-object": True},
     description="The table this step works on, pinned when the workflow is published.",

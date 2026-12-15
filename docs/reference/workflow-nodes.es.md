@@ -1,5 +1,5 @@
 ---
-source_sha: "eda708d1db83"
+source_sha: "29ddb4095af9"
 ---
 
 # Nodos de workflow { #workflow-nodes }
@@ -1466,6 +1466,14 @@ después. Las dos preguntas salen por exactamente un puerto, y un `logic.merge`
 puede volver a unir las ramas.
 
 `table.record.exists` y `table.record.query` aceptan etiquetas de opciones de selección además de IDs en filtros guardados. Resuelven las etiquetas con la tabla actual antes de consultar; las etiquetas desconocidas o ambiguas siguen causando errores de validación.
+
+Un filtro puede tomar su valor de un paso anterior. Elige la columna y el
+operador y selecciona **Data** junto a **Value**. Para leer un hilo de correo,
+usa `eq` en la columna del identificador del hilo. En el grafo, vincula
+`filters/0/value` al puerto `out` del disparador manual y asigna
+`["payload", "thread_id"]` a `field_path`. La primera fila tiene el índice 0.
+Si falta el valor, el paso se detiene antes de la consulta. El texto de la
+configuración es literal. Los filtros de una acción de Python son fijos.
 
 ::: app.workflows.nodes.table_list._handler.TableListOutput
 

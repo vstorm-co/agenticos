@@ -58,21 +58,27 @@ export function FilterValueField({
   value: unknown;
   error?: string;
   disabled?: boolean;
-  fallback: ReactNode;
+  fallback: (type?: "boolean" | "integer" | "number" | "string") => ReactNode;
   onChange: (value: unknown) => void;
 }) {
   const t = useTranslations("workflows");
   const { table } = useWorkflowTable(tableId);
   const column = table?.columns.find((entry) => entry.id === columnId);
-  if (column === undefined || !SELECT_TYPES.has(column.type) || op === "is_null") {
-    return <>{fallback}</>;
+  // The catalog's operand union includes lists. Only "in" takes a list.
+  if (op === "is_null") return fallback("boolean");
+  if (column === undefined) return fallback();
+  if (!SELECT_TYPES.has(column.type)) {
+    if (op === "in") return fallback();
+    if (column.type === "boolean" || column.type === "number") return fallback(column.type);
+    if (["integer", "rating", "autonumber"].includes(column.type)) return fallback("integer");
+    return fallback("string");
   }
   const many = op === "in";
-  if (many && value !== undefined && !Array.isArray(value)) return <>{fallback}</>;
+  if (many && value !== undefined && !Array.isArray(value)) return fallback();
   const stored = many ? (Array.isArray(value) ? value : []) : value === undefined ? [] : [value];
   const chosen = stored.map((item) => optionFor(column.options, item));
   const chosenIds = chosen.flatMap((option) => (option === null ? [] : [option.id]));
-  if (chosenIds.length !== stored.length) return <>{fallback}</>;
+  if (chosenIds.length !== stored.length) return fallback();
   const offered = column.options.filter(
     (option) => !option.archived || chosenIds.includes(option.id),
   );

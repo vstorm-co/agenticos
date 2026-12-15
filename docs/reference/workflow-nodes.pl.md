@@ -1,5 +1,5 @@
 ---
-source_sha: "eda708d1db83"
+source_sha: "29ddb4095af9"
 ---
 
 # Węzły workflow { #workflow-nodes }
@@ -1439,6 +1439,13 @@ pytania wychodzą dokładnie jednym portem, a `logic.merge` może z powrotem
 połączyć gałęzie.
 
 `table.record.exists` i `table.record.query` przyjmują w zapisanych filtrach etykiety opcji select obok identyfikatorów. Rozwiązują etykiety według bieżącej tabeli przed zapytaniem; nieznane lub niejednoznaczne etykiety nadal powodują błąd walidacji.
+
+Filtr może pobrać wartość z wcześniejszego kroku. Wybierz kolumnę i operator,
+a następnie **Dane** obok pola **Wartość**. Aby odczytać jeden wątek e-mail,
+ustaw `eq` dla kolumny z identyfikatorem wątku. W grafie powiąż `filters/0/value`
+z portem `out` wyzwalacza ręcznego i ustaw `field_path` na `["payload", "thread_id"]`.
+Pierwszy wiersz ma indeks 0. Brak wartości zatrzymuje krok przed zapytaniem.
+Tekst w konfiguracji jest wartością dosłowną. Filtry w akcji Pythona pozostają stałe.
 
 ::: app.workflows.nodes.table_list._handler.TableListOutput
 

@@ -53,6 +53,11 @@ Two things are versioned separately from this file and worth knowing about:
 - Python with actions now compresses large checkpoints before the next call.
   Scripts can resume with up to 4 MiB of state when it fits the 512 KiB storage
   limit. A script that exceeds either bound stops before dispatching that call.
+- The `table.record.query` and `table.record.exists` steps can filter by an earlier step's value.
+  In the editor, a comma in a text filter stays part of that value.
+  MCP shows how to bind a filter and includes incoming bindings when you read
+  a saved step. Looking up one step type loads only its matching definitions.
+- The project file tool warns when it cannot read the complete listing.
 
 ## [1.123.1] - 2026-12-14
 
