@@ -245,3 +245,56 @@ def test_reasoning_deltas_preserve_word_boundaries(chunks: list[str]) -> None:
         timeline.add_thinking(chunk)
     assert timeline.thinking == "".join(chunks)
     assert timeline.parts[0].text == "".join(chunks)
+
+
+class TestRewindingAReplacedResponse:
+    def test_what_came_after_the_mark_is_dropped(self):
+        timeline = TurnTimeline()
+        timeline.add_text("Before. ")
+        timeline.add_tool("call-1")
+        timeline.next_response()
+        mark = timeline.mark()
+        timeline.add_thinking("a draft's reasoning")
+        timeline.add_text("A draft.")
+
+        timeline.rewind(mark)
+        timeline.add_text("The answer.")
+
+        assert [(part.type, part.text, part.tool_call_id) for part in timeline.parts] == [
+            ("text", "Before. ", None),
+            ("tool", None, "call-1"),
+            ("text", "The answer.", None),
+        ]
+        assert timeline.thinking is None
+
+    def test_a_part_the_replaced_response_extended_is_cut_back_to_its_length(self):
+        timeline = TurnTimeline()
+        timeline.add_text("Kept")
+        mark = timeline.mark()
+        timeline.add_text(" and replaced")
+
+        timeline.rewind(mark)
+
+        assert timeline.text == "Kept"
+        assert len(timeline.parts) == 1
+
+    def test_the_seal_is_restored_so_the_next_response_opens_its_own_part(self):
+        timeline = TurnTimeline()
+        timeline.add_text("First response.")
+        timeline.next_response()
+        mark = timeline.mark()
+        timeline.add_text("Replaced.")
+
+        timeline.rewind(mark)
+        timeline.add_text("Second response.")
+
+        assert [part.text for part in timeline.parts] == ["First response.", "Second response."]
+
+    def test_an_empty_turn_rewinds_to_empty(self):
+        timeline = TurnTimeline()
+        mark = timeline.mark()
+        timeline.add_text("Replaced.")
+
+        timeline.rewind(mark)
+
+        assert timeline.parts == []

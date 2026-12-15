@@ -99,7 +99,12 @@ from app.agents.deps import AgentDeps, ApprovalCallback
 from app.agents.failures import OUTPUT_RETRIES, OutputSchemaRetry
 from app.agents.isolation import IsolationGuard, RunIsolation, capability_tools, kept_local
 from app.agents.loop_guard import LoopGuard, carried_loop
-from app.agents.manifest import RecordedToolSearch, RecordingModel, RunRecorder
+from app.agents.manifest import (
+    RecordedToolSearch,
+    RecordingModel,
+    RequestAttempts,
+    RunRecorder,
+)
 from app.agents.model_resolver import ModelRequestSpec, prompt_cache_for, provider_session
 from app.agents.native_model_spec import NativeContext, NativeModelSpec
 from app.agents.observability import instrument_agent, suppress_content
@@ -683,6 +688,7 @@ def build_agent(
         # Every agent: a provider that numbers its calls afresh on each response
         # would otherwise give a later drawing or approval an earlier one's id.
         UniqueToolCallIds(),
+        RequestAttempts(recorder),
     ]
 
     # Profile settings first, agent overrides second - the agent is the more
