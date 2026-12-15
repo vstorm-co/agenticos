@@ -19,6 +19,12 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Knowledge base editors can retry missing picture descriptions on a finished
+  document. The worker reuses saved descriptions and keeps the previous index
+  if the retry cannot recover any more pictures.
+
 ### Changed
 
 - Dependabot proposes Pydantic AI Harness together with Pydantic AI, its graph and Skills, since the four only move as one tuple. A new CI check runs the platform's Code Mode, guardrail, Skills and delegation contracts against the locked tuple and the newest one the lock allows, and names the tuple it tested. `make test-agent-frameworks` runs the same tests locally.
