@@ -17,6 +17,7 @@ reads a secret, logs one, or puts one in a span attribute.
 """
 
 import logging
+from collections.abc import Callable
 from typing import Any
 
 import logfire
@@ -151,7 +152,12 @@ def inherited_instrumentation(
     return host.instrument
 
 
-def auxiliary_model(ctx: RunContext[Any], model: Model | None = None) -> AbstractModel:
+def auxiliary_model(
+    ctx: RunContext[Any],
+    model: Model | None = None,
+    *,
+    beneath: Callable[[Model], Model] | None = None,
+) -> AbstractModel:
     """The run's model for an auxiliary call, traced the way the run is.
 
     A capability that writes through an `Agent` it builds itself - a system
@@ -173,8 +179,14 @@ def auxiliary_model(ctx: RunContext[Any], model: Model | None = None) -> Abstrac
 
     `model` is a model of the call's own - a run reviewer's, on a profile of its
     own - traced the same way the run's would be.
+
+    `beneath` wraps the model inside that instrumentation, never around it: an
+    `Agent` honours an `InstrumentedModel` only as the outermost model, and takes
+    the global default for anything else.
     """
     chosen = inherited_model(ctx) if model is None else model
+    if beneath is not None and isinstance(chosen, Model):
+        chosen = beneath(chosen)
     settings = inherited_instrumentation(ctx.agent)
     if not isinstance(settings, InstrumentationSettings) or not isinstance(chosen, Model):
         return chosen

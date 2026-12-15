@@ -31,7 +31,7 @@ updates:
     open-pull-requests-limit: 5
     labels: [dependencies, backend]
     groups:
-      # The two wildcards are load-bearing; the rest are exact on purpose.
+      # The three dependencies with extras need wildcards. The others match exactly.
       #
       # pydantic-ai-slim pins pydantic-graph exactly, and pydantic-ai-harness
       # pins slim exactly (Harness 0.N needs slim 2.N), so the three resolve

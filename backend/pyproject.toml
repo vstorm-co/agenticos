@@ -66,9 +66,9 @@ dependencies = [
     # whatever is current, which is fine as long as the lock resolves to at least
     # as new: this group's bump once locked 2.30.0 while `main` already held
     # 2.31.0, and the image installs the lock verbatim (`uv sync --frozen`).
-    "pydantic-ai-slim[openai,typesafe,openrouter,anthropic,google,duckduckgo,web-fetch,groq,mistral,cohere,huggingface,xai,openai-realtime,google-realtime,xai-realtime,elevenlabs-realtime,jsonschema]>=2.80.0",
+    "pydantic-ai-slim[openai,typesafe,openrouter,anthropic,google,duckduckgo,web-fetch,groq,mistral,cohere,huggingface,xai,openai-realtime,google-realtime,xai-realtime,elevenlabs-realtime,jsonschema]>=2.81.0",
     "genai-prices>=0.3.0",
-    "pydantic-ai-slim[mcp]>=2.80.0",
+    "pydantic-ai-slim[mcp]>=2.81.0",
     # The MCP SDK. Uncapped since #1820 moved the one path where our code and
     # the SDK exchange HTTP objects onto `httpx2`, which 2.0 migrated the whole
     # SDK to: `PinnedAsyncClient` (`app/core/pinned_http.py`) and the MCP OAuth
@@ -88,10 +88,10 @@ dependencies = [
     # search all build and send their own requests.
     "mcp>=2.3.0",
     # The platform's own MCP server and its OAuth endpoints (#2058, #2059).
-    "fastmcp>=4.2.6",
+    "fastmcp>=4.2.10",
     # The code `fastmcp` wraps, declared so a dependency update moves both: the
     # override in `[tool.uv]` replaces the exact pin that otherwise ties them.
-    "fastmcp-slim[client,server]>=4.2.6",
+    "fastmcp-slim[client,server]>=4.2.10",
     # Wrapped by three capabilities: `guardrails` (the ready-made secret/PII
     # detectors and the input/output/tool guard edges), `planning` (the plan
     # store, tools and cache-safe tail reminder) and `compaction` (the
@@ -100,7 +100,7 @@ dependencies = [
     # freeze the detectors and the model registry they read. Every agent also
     # wraps RepairToolArguments, whose json-repair dependency is selected by
     # its capability extra in the 0.64 release.
-    "pydantic-ai-harness[boxd,code-mode,e2b,opensandbox,repair-tool-arguments]>=0.80.0",
+    "pydantic-ai-harness[boxd,code-mode,e2b,opensandbox,repair-tool-arguments]>=0.81.0",
     # The provider adapter uses SDK 1.2 retry and transport configuration explicitly.
     "opensandbox>=1.2.1,<2",
     "websockets>=17.4",
@@ -2991,5 +2991,5 @@ constraint-dependencies = ["opentelemetry-api>=1.45.2"]
 override-dependencies = [
     "pydantic[email]>=2.14.4",
     "packaging>=26.3",
-    "fastmcp-slim[client,server]>=4.2.6",
+    "fastmcp-slim[client,server]>=4.2.10",
 ]
