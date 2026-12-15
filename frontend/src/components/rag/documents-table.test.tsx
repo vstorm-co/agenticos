@@ -240,6 +240,35 @@ describe("picture description warning", () => {
     expect(screen.getByText(text)).toBeInTheDocument();
   });
 
+  it.each([1, 3])("retries %i missing descriptions on a finished document", async (failed) => {
+    const doc = warned(failed, 8);
+    const onRetry = vi.fn().mockResolvedValue(undefined);
+    show({ documents: [doc], onRetry });
+    const retry = screen.getByRole("button", {
+      name: "Retry missing picture descriptions in handbook.pdf",
+    });
+    await userEvent.click(retry);
+    expect(onRetry).toHaveBeenCalledExactlyOnceWith(doc);
+  });
+
+  it.each([
+    [false, true],
+    [true, false],
+  ])(
+    "keeps the warning without offering an unavailable retry (edit=%s, file=%s)",
+    (mayEdit, hasFile) => {
+      show({ documents: [{ ...warned(1, 8), has_file: hasFile }], mayEdit });
+      expect(screen.getByText("Pictures not described: 1 of 8")).toBeVisible();
+      expect(screen.queryByRole("button", { name: /Retry missing/ })).toBeNull();
+    },
+  );
+
+  it("keeps a failed retry visible and actionable without marking the whole document failed", () => {
+    show({ documents: [{ ...warned(1, 8), error_message: "Previous index kept" }] });
+    expect(screen.getByText("Previous index kept")).toBeVisible();
+    expect(screen.getByRole("button", { name: /Retry missing/ })).toBeEnabled();
+  });
+
   it("is silent without a warning, with none failed, or when the document is not done", () => {
     show({
       documents: [

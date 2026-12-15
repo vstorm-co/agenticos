@@ -5165,6 +5165,7 @@
     "updated": "Kennisbank bijgewerkt",
     "uploadFailed": "Upload mislukt",
     "uploaded": "{name} geüpload",
+    "pictureRetryQueued": "Afbeeldingsbeschrijvingen opnieuw in de wachtrij gezet",
     "documentIndexingQueued": "Documentindexering in de wachtrij geplaatst"
   },
   "layout": {
@@ -8902,6 +8903,9 @@
       "indexDocument": "Indexeren",
       "retryDocument": "Opnieuw",
       "indexDocumentNamed": "{name} indexeren",
+      "retryPictures": "Ontbrekende beschrijvingen opnieuw proberen",
+      "retryPicturesNamed": "Ontbrekende afbeeldingsbeschrijvingen in {name} opnieuw proberen",
+      "retryPicturesHint": "Opgeslagen beschrijvingen blijven behouden. Nieuwe beschrijvingen werken de index bij. Er kunnen kosten zijn.",
       "retryDocumentNamed": "{name} opnieuw proberen",
       "indexDocumentHint": "Indexeert dit origineel met de huidige kennisbankinstellingen en wachtende uploadwijzigingen. Er kunnen providerkosten gelden.",
       "revertPendingChanges": "Terugdraaien",
