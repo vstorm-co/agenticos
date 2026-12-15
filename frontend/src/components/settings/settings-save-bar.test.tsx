@@ -83,5 +83,6 @@ it("stays above the keyboard and the phone's safe area", () => {
   const bar = screen
     .getByRole("region", { name: "Unsaved changes" })
     .closest('[data-slot="settings-save-bar"]');
+  expect(screen.getByRole("region", { name: "Unsaved changes" })).toHaveClass("mx-auto", "w-full");
   expect(bar).toHaveClass("sticky", "bottom-0", "pb-[max(1rem,env(safe-area-inset-bottom))]");
 });

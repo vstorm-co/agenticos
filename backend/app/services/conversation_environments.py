@@ -210,7 +210,11 @@ class ConversationEnvironmentService:
                 target,
                 refusal=ConversationEnvironmentRefusal(
                     code="capacity_reached",
-                    message="End another environment before opening a new one.",
+                    message=(
+                        "You reached your limit of browser and desktop environments in this "
+                        f"organization ({settings.CONVERSATION_ENVIRONMENTS_PER_USER}). "
+                        "End an unused browser or desktop before opening another."
+                    ),
                 ),
             )
         row = await environments.add(

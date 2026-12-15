@@ -1,5 +1,5 @@
 ---
-source_sha: "78c12d4a6f1c"
+source_sha: "dd7fa919a25c"
 ---
 
 # Workflow-Knoten { #workflow-nodes }
@@ -1517,6 +1517,14 @@ Port, und ein `logic.merge` kann die Zweige wieder zusammenführen.
 
 `table.record.exists` und `table.record.query` akzeptieren in gespeicherten Filtern Optionsnamen von Auswahlspalten sowie IDs. Sie lösen Namen anhand der aktuellen Tabelle vor der Abfrage auf; unbekannte oder mehrdeutige Namen bleiben Validierungsfehler.
 
+Ein Filter kann seinen Wert aus einem früheren Schritt übernehmen. Wähle die
+Spalte und den Operator und dann **Daten** neben **Wert**. Für einen einzelnen
+E-Mail-Verlauf verwende `eq` für die Spalte mit der Thread-ID. Verbinde im Graphen
+`filters/0/value` mit dem Port `out` des manuellen Auslösers und setze `field_path`
+auf `["payload", "thread_id"]`. Die erste Zeile hat den Index 0. Fehlt der Wert,
+hält der Schritt vor der Abfrage an. Text in der Konfiguration gilt wörtlich.
+Filter in einer Python-Aktion bleiben fest.
+
 ::: app.workflows.nodes.table_list._handler.TableListOutput
 
 ::: app.workflows.nodes.table_describe._handler.TableDescribeOutput
@@ -1630,7 +1638,9 @@ Wenn du den Textvergleich als `compare` gespeichert hast, gibt `compare(a=args["
 
 Wenn du eine MCP-Tool-Bindung als `lookup` gespeichert hast, rufst du `lookup(arguments={"hostname": "leaf-01"})` auf und liest das Feld `structured` oder `text`. Schlägt eine Aktion fehl, gilt die Fehlerbehandlung des Workflow-Schritts, nicht eine Python-`except`-Klausel. Für erwartete Verzweigungen verwendest du ein Ergebnis wie die Freigabeentscheidung.
 
-Ein Skript führt bis zu 100 Aufrufe nacheinander aus. Vor jedem Aufruf speichert der Interpreter seine Position (bis zu 512 KiB Zustand). Eine Freigabe gilt nur für diesen Aufruf. Bei einem Schreibvorgang mit ungewissem Ausgang gelten die Wiederherstellungsregeln der Aktion. Beim erneuten Versuch nutzt der Lauf abgeschlossene Aufrufe mit denselben Argumenten und wiederholt einen unbestätigten Schreibvorgang nicht stillschweigend. Auslöser, Verzweigungen und beide Abschlussschritte bleiben auf der Arbeitsfläche.
+Ein Skript führt bis zu 100 Aufrufe nacheinander aus. Vor jedem Aufruf speichert der Interpreter seine Position. Der Interpreter komprimiert Zustände über 512 KiB. Er akzeptiert bis zu 4 MiB vor der Komprimierung und speichert bis zu 512 KiB. Leeren Sie beim seitenweisen Abruf die vorherige Seite und die Schleifenvariablen vor dem nächsten Aufruf.
+
+Eine Freigabe gilt nur für diesen Aufruf. Bei einem Schreibvorgang mit ungewissem Ausgang gelten die Wiederherstellungsregeln der Aktion. Beim erneuten Versuch nutzt der Lauf abgeschlossene Aufrufe mit denselben Argumenten und wiederholt einen unbestätigten Schreibvorgang nicht stillschweigend. Auslöser, Verzweigungen und beide Abschlussschritte bleiben auf der Arbeitsfläche.
 
 Die Wiederverwendung eines gespeicherten Ergebnisses reserviert kein Budget. Erhält dieselbe reine Aktion oder derselbe HTTP-GET-Aufruf beim erneuten Versuch andere Argumente, wird sie bzw. er mit den neuen Werten ausgeführt. Bei einem neuen Versuch darf ein fehlgeschlagener Schreibvorgang erneut laufen, wenn für jeden vorherigen Versuch feststeht, dass nichts gesendet wurde. Nach einer Zeitüberschreitung beim Warten auf die Antwort oder bei einem älteren Versuch ohne diesen Nachweis wird nicht automatisch erneut gesendet.
 
@@ -1646,7 +1656,7 @@ Ein pausierter Schritt **Python mit Aktionen** lässt sich nur mit der Monty-Ver
 | Das Skript wartet gleichzeitig auf mehrere Aufrufe | `PYTHON_ACTION_ASYNC` |
 | Das Skript startet einen 101. Aufruf | `PYTHON_ACTION_LIMIT` |
 | Die Aufrufargumente überschreiten das Byte-Limit für Inline-Daten | `PYTHON_ACTION_INPUT_TOO_LARGE` |
-| Der Interpreterzustand eines Aufrufs überschreitet 512 KiB | `PYTHON_CHECKPOINT_TOO_LARGE` |
+| Der Zustand überschreitet 4 MiB oder nach der Komprimierung noch 512 KiB | `PYTHON_CHECKPOINT_TOO_LARGE` |
 | Der Interpreter kann einen gespeicherten Zustand nicht wiederherstellen | `PYTHON_CHECKPOINT_INVALID`, wird nie umgangen |
 | Eine gebundene Aktion oder ihre Ressourcen stehen dem Lauf nicht mehr zur Verfügung | `SCRIPT_ACTION_UNAVAILABLE`, der Lauf endet |
 | Bei einer Wiederholung lässt sich nicht nachweisen, dass ein früherer Schreibvorgang nicht gesendet wurde | `SCRIPT_ACTION_RETRY_UNSAFE`, der Lauf endet |

@@ -131,11 +131,10 @@ A restarted exporter invalidates its NFS handles: execution stops until the sand
 filesystem is explicitly recovered, preserving its own workspace rather than
 silently replacing it with an empty one.
 
-For a conversation-retained Computer use desktop on a mount-enabled private Docker
-conversation workspace, the GUI receives a separate immutable environment path from its
-first use. Its first actual Project file or execute tool can prepare the desktop; merely
-viewing chat or starting a model does not. `PROJECT_DIR` then names the same environment
-path before any shell-launched GUI app opens.
+The agent can list, read and write shared project files without starting its desktop.
+On a private Docker workspace with project mounts and a desktop kept between turns,
+the first command in the agent workspace can prepare the desktop. The shell and GUI
+then use the same fixed project path in `PROJECT_DIR`.
 
 Ending the agent run revokes its separate run lease, while an editor already open in the
 live desktop can still save through the environment path. Every filesystem request

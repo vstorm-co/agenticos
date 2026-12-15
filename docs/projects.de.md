@@ -2,7 +2,7 @@
 title: Projekte
 seo_title: Projekte - gemeinsame Dateien und Anweisungen
 description: Ein Projekt gibt laufender Arbeit einen Container mit Dateien und eine Reihe von Anweisungen, die jeder Chat darin teilt, egal welcher Agent antwortet.
-source_sha: "78158e2f9558"
+source_sha: "76e3c655a748"
 ---
 
 # Projekte { #projects }
@@ -139,12 +139,11 @@ Eigentümers werden abgelehnt. Ein Exporter-Neustart macht NFS-Handles ungültig
 Ausführung stoppt bis zur expliziten Wiederherstellung des Sandbox-Dateisystems.
 Der eigene Workspace bleibt erhalten und wird nicht still durch einen leeren ersetzt.
 
-Für einen über die Unterhaltung erhaltenen Computer-use-Desktop in einem privaten
-Docker-Unterhaltungs-Workspace mit Mount erhält die GUI ab der ersten Nutzung einen
-eigenen unveränderlichen Umgebungspfad. Das erste tatsächlich verwendete Projektdatei-
-oder Ausführungswerkzeug kann den Desktop vorbereiten; das Anzeigen des Chats oder
-Starten eines Modells tut dies nicht. `PROJECT_DIR` bezeichnet dann denselben
-Umgebungspfad, bevor eine aus der Shell gestartete GUI-App geöffnet wird.
+Der Agent kann gemeinsame Projektdateien auflisten, lesen und schreiben, ohne seinen
+Desktop zu starten. In einem privaten Docker-Workspace mit eingebundenen Projektdateien
+und einem über mehrere Nachrichten hinweg verfügbaren Desktop kann der erste Befehl im
+Workspace des Agenten den Desktop vorbereiten. Shell und grafische Anwendungen nutzen
+dann denselben festen Projektpfad in `PROJECT_DIR`.
 
 Das Laufende widerruft die separate Lauf-Lease, während ein bereits im aktiven Desktop
 geöffneter Editor weiter über den Umgebungspfad speichern kann. Jede Dateisystemanfrage

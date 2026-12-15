@@ -52,6 +52,8 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
   const chatsCounted = project !== undefined && (chatCount ?? 0) > 0;
   const [tabParam, setTabParam] = useUrlState("tab");
   const tab: Tab = TABS.find((entry) => entry === tabParam) ?? "chats";
+  // The Files tab unmounts while another tab is open.
+  const folders = useState<Set<string> | null>(null);
   // The Tasks tab puts its board's New task here, in place of New chat.
   const [taskActions, setTaskActions] = useState<HTMLElement | null>(null);
 
@@ -193,7 +195,7 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
           {project ? (
             <ProjectTasks project={project} actionsSlot={taskActions} />
           ) : (
-            <LoadingState variant="skeleton-list" rows={4} />
+            <LoadingState variant="skeleton-board" />
           )}
         </TabsContent>
         <TabsContent value="resources" className="flex min-h-0 flex-1 flex-col overflow-hidden">
@@ -201,7 +203,7 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
         </TabsContent>
         <TabsContent value="files" className="flex min-h-0 flex-1 flex-col overflow-hidden">
           {project ? (
-            <ProjectFiles project={project} />
+            <ProjectFiles project={project} folders={folders} />
           ) : (
             <FileExplorer source={{ kind: "project", id }} files={null} isLoading error={null} />
           )}

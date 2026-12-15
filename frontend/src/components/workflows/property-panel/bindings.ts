@@ -159,6 +159,8 @@ export function sourceCandidates(
   catalog: NodeCatalog,
   targetNodeId: Uuid,
   targetSchema: Schema,
+  /** A particular row can be referenced without enumerating every item in the picker. */
+  indexed?: { nodeId: Uuid; path: string[] },
 ): SourceCandidate[] {
   const available = availableSourceNodes(graph, catalog, targetNodeId);
   const definitions = resolveDefinitions(graph, catalog);
@@ -170,7 +172,18 @@ export function sourceCandidates(
     if (definition === undefined || definition === null) continue;
     for (const port of definition.ports) {
       if (port.kind !== "output") continue;
-      for (const fieldPath of [[], ...outputFieldPaths(definition, port.id)]) {
+      const paths = [[], ...outputFieldPaths(definition, port.id)];
+      if (
+        indexed?.nodeId === node.id &&
+        indexed.path.some((part) => /^\d+$/.test(part)) &&
+        !paths.some(
+          (path) =>
+            candidateKey(node.id, port.id, path) === candidateKey(node.id, port.id, indexed.path),
+        )
+      ) {
+        paths.push(indexed.path);
+      }
+      for (const fieldPath of paths) {
         const sourceType = resolveFieldType(definition, port.id, fieldPath);
         // A free-form value is offered to any field: what fits is a field inside
         // it, named by the path typed under the picker.
@@ -240,6 +253,22 @@ export function candidateForField(
     if (found !== undefined) return found;
   }
   return undefined;
+}
+
+/** Resolve a visible data field, including an explicit row outside the picker. */
+export function referenceCandidate(
+  candidates: readonly SourceCandidate[],
+  graph: WorkflowGraph,
+  catalog: NodeCatalog,
+  targetNodeId: Uuid,
+  schema: Schema,
+  nodeId: Uuid,
+  path: string[],
+) {
+  const match = candidateForField(candidates, nodeId, path);
+  if (match || !path.some((part) => /^\d+$/.test(part))) return match;
+  const indexed = sourceCandidates(graph, catalog, targetNodeId, schema, { nodeId, path });
+  return candidateForField(indexed, nodeId, path);
 }
 
 /** A candidate resolved from a `Select` value, or undefined when none matches. */

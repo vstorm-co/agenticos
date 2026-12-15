@@ -22,7 +22,7 @@ import {
 } from "@/lib/workflows/types";
 import { useWorkflowEditorStore } from "@/stores/workflow-editor-store";
 
-import { candidateForField, sourceCandidates, type SourceCandidate } from "./bindings";
+import { referenceCandidate, sourceCandidates, type SourceCandidate } from "./bindings";
 import { DataSourceMenu } from "./data-source";
 import { nodeNames } from "./problems";
 import { TemplateBox } from "./template-box";
@@ -172,7 +172,15 @@ export function TextValueField({
   }
 
   const resolve = (nodeId: Uuid, path: string[]): NodeOutputRef | null => {
-    const found = candidateForField(candidates, nodeId, path);
+    const found = referenceCandidate(
+      candidates,
+      graph,
+      catalog,
+      targetNodeId,
+      ANY_VALUE,
+      nodeId,
+      path,
+    );
     return found === undefined ? null : refOf(found.candidate, found.extraPath);
   };
 
@@ -218,6 +226,7 @@ export function TextValueField({
     const field = droppedField(event);
     if (field === null) return;
     event.preventDefault();
+    if (disabled) return;
     const ref = resolve(field.nodeId, field.path);
     if (ref === null) setUnknown(placeholderText(field.nodeId, field.path, names));
     else insert(ref);

@@ -29,11 +29,8 @@ export interface MarkdownContentProps {
   inertLinks?: boolean;
   /** Document media: render direct video links with playback controls. */
   documentMedia?: boolean;
-  /**
-   * The text is still arriving: each word is wrapped so it fades in as it
-   * lands. Off once the turn ends, so a finished answer is plain markup.
-   */
-  streaming?: boolean;
+  /** Defer expensive diagrams until settled. Only local setup copy animates word by word. */
+  streaming?: boolean | "replay";
   /** Highlight unresolved template variables when inspecting recorded prompts. */
   highlightVariables?: boolean;
 }

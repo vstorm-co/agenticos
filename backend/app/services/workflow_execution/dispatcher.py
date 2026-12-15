@@ -118,6 +118,8 @@ from app.workflows.contracts.io import (
     NodeOutputRef,
     TableIORef,
     TemplateValue,
+    filter_value_index,
+    output_index,
     output_refs,
     target_path,
 )
@@ -470,9 +472,12 @@ def _read_output(ref: NodeOutputRef, outputs: dict[UUID, dict[str, Any] | None])
     if stored.get("status") != wanted:
         value = None
     for part in ref.field_path:
-        # A dynamic value may stop being an object partway through the path.
-        # Treat that as missing; the target schema decides whether it accepts null.
-        value = value.get(part) if isinstance(value, dict) else None
+        # A missing row follows the same contract as a missing object field.
+        if isinstance(value, (list, tuple)):
+            index = output_index(part)
+            value = value[index] if index is not None and index < len(value) else None
+        else:
+            value = value.get(part) if isinstance(value, dict) else None
     return value
 
 
@@ -557,6 +562,21 @@ def _resolve_io(
             if isinstance(binding.source, TemplateValue)
             else _resolve_source(binding.source, outputs)
         )
+        row = filter_value_index(definition.id, binding.target_field)
+        if row is not None:
+            # Copy on write. Different iterations share the saved graph, never their operands.
+            filters = config_overrides.get("filters", node.config.get("filters"))
+            if (
+                value is None
+                or not isinstance(filters, list)
+                or row >= len(filters)
+                or not isinstance(filters[row], dict)
+            ):
+                raise InvalidBindingError(node_instance_id=node.id, field=binding.target_field)
+            updated = list(filters)
+            updated[row] = {**filters[row], "value": value}
+            config_overrides["filters"] = updated
+            continue
         field, key = target_path(binding.target_field)
         # No owner cannot happen for a published graph - rule 9
         # (`_binding_target_field_problems`) already refused it at publish.

@@ -1,5 +1,5 @@
 ---
-source_sha: "9b5328e2c2a3"
+source_sha: "fdb2f2890ba8"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -436,6 +436,8 @@ Methode `parse_async` auf, die die Anbindung nicht definiert.
 ### Größengrenzen { #size-limits }
 
 Ein verbundener sandboxd-Container nimmt Dateien über 100 MiB in Teilen von 8 MiB an. Lassen Sie den Tab geöffnet. Der Browser zeigt den Fortschritt an. Der Container gibt die Datei nach dem letzten Teil frei. Die Datei muss in das verbleibende Projekt- oder Chatkontingent passen. Vergeben Sie bei einer Namenskollision einen neuen Namen.
+
+Läuft das Zugriffstoken während des Uploads ab, aktualisiert die Konsole die Sitzung und sendet nur den abgelehnten Teil einmal erneut. Wenn Sie den Tab schließen oder sich abmelden, bricht die Übertragung ab.
 
 Bestätigen Sie im Projektchat die Freigabe für das Projekt. Starten Sie für einen separaten Chat zuerst eine Unterhaltung mit eigenem sandboxd-Arbeitsbereich. Der Pfad erscheint im Nachrichtenentwurf. Das Entfernen des Pfads oder das Löschen der Datei in der Shell gibt das Chatkontingent nicht wieder frei. Verarbeiten Sie große Dateien im Container. Für reguläre Anhänge, Wissensimport, Vorschau und Downloads gelten separate Limits.
 

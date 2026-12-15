@@ -1463,10 +1463,13 @@ class AgentSession:
         self._steering = steering
         visual_reports = VisualReports(send_images=self._visual_images)
         self._visual_reports = visual_reports
-        # The run row, as soon as `prepare` opens one. A list because the
-        # callback is `list.append` and a turn opens at most one run - it is
-        # empty when the run was refused before it existed.
         opened: list[OpenedRun] = []
+
+        def remember_run(run: OpenedRun) -> None:
+            opened.append(run)
+            if self._live_turn is not None:
+                self._live_turn.run_id = run.run_id
+
         self._turn_agent_id = agent_id
         self._turn_runs = opened
         # Whether the assistant turn reached the database. Read by the `finally`,
@@ -1589,7 +1592,7 @@ class AgentSession:
                     ask_questions=self._ask_questions,
                     runtime_questions=self._runtime_questions,
                     stream=frames.drive,
-                    on_run_open=opened.append,
+                    on_run_open=remember_run,
                     subagent_events=self._subagent_event,
                     on_compaction=self._compaction_event,
                     browser_events=self._browser_event,

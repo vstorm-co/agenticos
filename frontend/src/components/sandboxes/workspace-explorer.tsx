@@ -6,6 +6,8 @@ import {
   useMemo,
   useRef,
   useState,
+  type Dispatch,
+  type SetStateAction,
   type DragEvent,
   type ReactNode,
 } from "react";
@@ -68,7 +70,10 @@ interface WorkspaceExplorerProps {
   workspaceId: string;
 }
 
+export type FolderState = [Set<string> | null, Dispatch<SetStateAction<Set<string> | null>>];
+
 interface FileExplorerProps {
+  folders?: FolderState;
   source: FileSource;
   files: WorkspaceFiles | null;
   isLoading: boolean;
@@ -119,11 +124,13 @@ function countFiles(nodes: TreeNode[]): number {
  */
 const OPEN_ALL_UP_TO = 200;
 
-function initiallyOpen(nodes: TreeNode[]): Set<string> {
+function initiallyOpen(nodes: TreeNode[], project: boolean): Set<string> {
   const open = new Set<string>();
   const walk = (items: TreeNode[], deep: boolean) => {
     for (const node of items) {
       if (!node.isDir) continue;
+      // Chat attachments can fill the project tree before a reader opens any files.
+      if (project && node.path === "uploads") continue;
       open.add(node.path);
       if (deep) walk(node.children, deep);
     }
@@ -172,6 +179,7 @@ export function FileExplorer({
   onMove,
   onUpload,
   renderEditor,
+  folders: folderState,
 }: FileExplorerProps) {
   const t = useTranslations("sandboxes.workspaces");
   const tc = useTranslations("common");
@@ -208,7 +216,8 @@ export function FileExplorer({
   // the box was cleared. `null` until the reader touches a folder, so the first
   // render already shows what `initiallyOpen` wants rather than opening it a
   // frame later.
-  const [open, setOpen] = useState<Set<string> | null>(null);
+  const localFolders = useState<Set<string> | null>(null);
+  const [open, setOpen] = folderState ?? localFolders;
 
   // Memoised, because it is the dependency of the two memos below: `?? []` builds a
   // fresh array on every render, which would recompute both of them every time.
@@ -224,7 +233,10 @@ export function FileExplorer({
     [all, query],
   );
   const tree = useMemo(() => treeOf(all), [all]);
-  const opened = useMemo(() => open ?? initiallyOpen(tree), [open, tree]);
+  const opened = useMemo(
+    () => open ?? initiallyOpen(tree, source.kind === "project"),
+    [open, tree, source.kind],
+  );
   const [dropTarget, setDropTarget] = useState<string | null>(null);
   const draggedPath = useRef<string | null>(null);
   const [checked, setChecked] = useState(new Set<string>());
@@ -252,7 +264,7 @@ export function FileExplorer({
     if (!dropTarget || opened.has(dropTarget)) return;
     const timer = setTimeout(() => setOpen(new Set([...opened, dropTarget])), 600);
     return () => clearTimeout(timer);
-  }, [dropTarget, opened]);
+  }, [dropTarget, opened, setOpen]);
 
   const leaveTarget = (event: DragEvent<HTMLElement>) => {
     if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))

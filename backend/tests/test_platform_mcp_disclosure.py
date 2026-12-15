@@ -529,6 +529,11 @@ async def test_workflow_catalog_keeps_large_contracts_navigable_without_guessing
     api.refuse.side_effect = ToolError("Invalid reference")
     with pytest.raises(ToolError, match="Invalid reference"):
         await node("agent.run", section="input", schema_ref="Unknown")
+    for kind in ("table.record.query", "table.record.exists"):
+        info = await node(kind)
+        assert info["contract"]["config"]["binding_examples"] == ["filters/0/value"]
+        operand = await node(kind, schema_ref="RecordFilter")
+        assert "value" in operand["schema"]["properties"]
     matching = await node("table.record.exists")
     assert "filters" in matching["contract"]["config"]["fields"]
     assert matching["contract"]["input"]["fields"] == []

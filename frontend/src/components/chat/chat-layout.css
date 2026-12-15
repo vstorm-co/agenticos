@@ -31,9 +31,7 @@
 }
 .chat-layout .chat-answer-copy :is(p, li) {
   line-height: inherit;
-}
-.chat-layout .chat-answer-copy:not(.stream-in) :is(p, li) {
-  text-wrap: pretty;
+  text-wrap: wrap;
 }
 .chat-layout .chat-answer-copy :is(h1, h2, h3) {
   font-size: 1.0625rem;
