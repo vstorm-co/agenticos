@@ -108,6 +108,18 @@ def test_the_server_a_run_attaches_is_an_address() -> None:
     assert not _LAUNCH_FIELDS & fields
 
 
+def test_fastmcp_and_the_slim_package_it_wraps_stay_on_one_release() -> None:
+    """`fastmcp` holds no code and pins `fastmcp-slim` to its own version.
+
+    The override replaces that pin, so a bump of `fastmcp` alone would leave the
+    code serving our MCP server behind.
+    """
+    assert version("fastmcp-slim") == version("fastmcp"), (
+        "fastmcp and fastmcp-slim are on different releases. Run "
+        "`uv lock --upgrade-package fastmcp --upgrade-package fastmcp-slim` in backend/."
+    )
+
+
 def test_the_override_is_dropped_once_slim_no_longer_caps_fastmcp() -> None:
     """While slim refuses 4.2.6, the override is what lets the lock carry it.
 

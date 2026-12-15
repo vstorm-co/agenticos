@@ -2979,8 +2979,10 @@ constraint-dependencies = ["opentelemetry-api>=1.45.2"]
 # kept-alive stdio client leaks its server process. Every MCP server here is
 # reached over HTTP, so the leak cannot occur, and the cap would hold Pydantic AI
 # at 2.77 or our own MCP server below 4.2.6. Both extras, because an override
-# replaces fastmcp's own requirement on fastmcp-slim too. tests/test_fastmcp_override.py
-# refuses a stdio transport and fails once slim drops the cap; remove this then.
+# replaces fastmcp's own exact pin on fastmcp-slim too, which also means the lock
+# no longer moves fastmcp-slim with fastmcp: upgrade both packages together.
+# tests/test_fastmcp_override.py refuses a stdio transport, fails when the two
+# versions part, and fails once slim drops the cap; remove this then.
 override-dependencies = [
     "pydantic[email]>=2.14.4",
     "packaging>=26.3",
