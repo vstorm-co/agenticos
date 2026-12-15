@@ -5165,6 +5165,7 @@
     "updated": "Knowledge base updated",
     "uploadFailed": "Upload failed",
     "uploaded": "Uploaded {name}",
+    "pictureRetryQueued": "Picture descriptions queued for retry",
     "documentIndexingQueued": "Document indexing queued"
   },
   "layout": {
@@ -9018,6 +9019,9 @@
       "indexDocument": "Index",
       "retryDocument": "Retry",
       "indexDocumentNamed": "Index {name}",
+      "retryPictures": "Retry missing descriptions",
+      "retryPicturesNamed": "Retry missing picture descriptions in {name}",
+      "retryPicturesHint": "Reuse saved descriptions and reindex if more pictures are described. Provider charges may apply.",
       "retryDocumentNamed": "Retry {name}",
       "indexDocumentHint": "Indexes this original with the current knowledge-base settings and pending upload changes. Provider costs may apply.",
       "revertPendingChanges": "Revert",

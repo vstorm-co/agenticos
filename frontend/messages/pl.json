@@ -2377,6 +2377,7 @@
     "uploadFailed": "Przesyłanie nie powiodło się",
     "uploaded": "Przesłano {name}",
     "failedCreateSyncSource": "Nie udało się utworzyć źródła synchronizacji",
+    "pictureRetryQueued": "Dodano brakujące opisy obrazów do kolejki",
     "documentIndexingQueued": "Dodano indeksowanie dokumentu do kolejki"
   },
   "billing": {
@@ -3892,6 +3893,9 @@
       "indexDocument": "Indeksuj",
       "retryDocument": "Ponów",
       "indexDocumentNamed": "Indeksuj {name}",
+      "retryPictures": "Ponów brakujące opisy",
+      "retryPicturesNamed": "Ponów brakujące opisy obrazów w pliku {name}",
+      "retryPicturesHint": "Zachowamy zapisane opisy i zaktualizujemy indeks, jeśli powstaną nowe. Dostawca może naliczyć opłaty.",
       "retryDocumentNamed": "Ponów {name}",
       "indexDocumentHint": "Indeksuje oryginał z bieżącymi ustawieniami bazy wiedzy i oczekującymi zmianami przesyłania. Mogą wystąpić koszty providera.",
       "revertPendingChanges": "Cofnij",

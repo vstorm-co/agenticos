@@ -5126,6 +5126,7 @@
     "updated": "Đã cập nhật kho tri thức",
     "uploadFailed": "Tải lên thất bại",
     "uploaded": "Đã tải lên {name}",
+    "pictureRetryQueued": "Đã xếp hàng để thử lại mô tả ảnh",
     "documentIndexingQueued": "Đã xếp hàng lập chỉ mục tài liệu"
   },
   "layout": {
@@ -8979,6 +8980,9 @@
       "indexDocument": "Lập chỉ mục",
       "retryDocument": "Thử lại",
       "indexDocumentNamed": "Lập chỉ mục {name}",
+      "retryPictures": "Thử lại các mô tả còn thiếu",
+      "retryPicturesNamed": "Thử lại các mô tả ảnh còn thiếu trong {name}",
+      "retryPicturesHint": "Giữ lại mô tả đã lưu và cập nhật chỉ mục khi có mô tả mới. Có thể phát sinh phí.",
       "retryDocumentNamed": "Thử lại {name}",
       "indexDocumentHint": "Lập chỉ mục bản gốc bằng cài đặt cơ sở tri thức hiện tại và các thay đổi tải lên đang chờ. Có thể phát sinh chi phí provider.",
       "revertPendingChanges": "Hoàn tác",

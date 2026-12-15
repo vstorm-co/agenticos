@@ -741,6 +741,7 @@
     "updated": "Bilgi tabanı güncellendi",
     "uploadFailed": "Yükleme başarısız oldu",
     "uploaded": "{name} yüklendi",
+    "pictureRetryQueued": "Görsel açıklamaları yeniden denemek için sıraya alındı",
     "documentIndexingQueued": "Belge dizine ekleme işlemi kuyruğa alındı"
   },
   "members": {
@@ -3729,6 +3730,9 @@
       "indexDocument": "Dizine ekle",
       "retryDocument": "Yeniden dene",
       "indexDocumentNamed": "{name} dosyasını dizine ekle",
+      "retryPictures": "Eksik açıklamaları yeniden dene",
+      "retryPicturesNamed": "{name} dosyasındaki eksik görsel açıklamalarını yeniden dene",
+      "retryPicturesHint": "Kayıtlı açıklamalar korunur. Yeni açıklamalar dizini günceller. Ücret alınabilir.",
       "retryDocumentNamed": "{name} dosyasını yeniden dene",
       "indexDocumentHint": "Bu aslı güncel bilgi tabanı ayarları ve bekleyen yükleme değişiklikleriyle indeksler. Sağlayıcı maliyetleri oluşabilir.",
       "revertPendingChanges": "Geri al",
