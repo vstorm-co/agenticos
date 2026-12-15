@@ -14503,3 +14503,63 @@ class TestAConversationWithThePerson:
         assert not _with_the_person(self._ctx(**fields), heard, surface=surface, routine=routine), (
             case
         )
+
+
+@pytest.mark.anyio
+class TestPreparedRunConversationId:
+    """Every text run of a conversation must carry its AgenticOS conversation id."""
+
+    @staticmethod
+    def _instrumented_prepared(
+        conversation_id: uuid.UUID | None,
+    ) -> tuple[PreparedRun, Any]:
+        from opentelemetry.sdk.trace import TracerProvider
+        from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+        from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+        from pydantic_ai import Agent, UsageLimits
+        from pydantic_ai.models.instrumented import InstrumentationSettings
+        from pydantic_ai.models.test import TestModel
+
+        exporter = InMemorySpanExporter()
+        provider = TracerProvider()
+        provider.add_span_processor(SimpleSpanProcessor(exporter))
+        agent = Agent(TestModel(custom_output_text="pong"))
+        agent.instrument = InstrumentationSettings(tracer_provider=provider)
+
+        prepared = _prepared(conversation_id=conversation_id)
+        prepared.built.agent = agent
+        prepared.built.usage_limits = UsageLimits()
+        prepared.built.deps.run_person = None
+        prepared.built.deps.impersonated = False
+        return prepared, exporter
+
+    async def test_execute_passes_conversation_id_to_agent_run_span(self) -> None:
+        conversation_id = uuid.uuid4()
+        prepared, exporter = self._instrumented_prepared(conversation_id)
+
+        await prepared.execute("ping", message_history=None, deferred_tool_results=None)
+
+        runs = [s for s in exporter.get_finished_spans() if s.name.startswith("invoke_agent")]
+        assert runs
+        assert runs[-1].attributes.get("gen_ai.conversation.id") == str(conversation_id)
+
+    async def test_iterate_passes_conversation_id_to_agent_iter_span(self) -> None:
+        conversation_id = uuid.uuid4()
+        prepared, exporter = self._instrumented_prepared(conversation_id)
+
+        async with prepared.iterate("ping", message_history=None) as iteration:
+            async for _node in iteration:
+                pass
+
+        runs = [s for s in exporter.get_finished_spans() if s.name.startswith("invoke_agent")]
+        assert runs
+        assert runs[-1].attributes.get("gen_ai.conversation.id") == str(conversation_id)
+
+    async def test_execute_allows_missing_conversation_id(self) -> None:
+        prepared, exporter = self._instrumented_prepared(None)
+
+        await prepared.execute("ping", message_history=None, deferred_tool_results=None)
+
+        runs = [s for s in exporter.get_finished_spans() if s.name.startswith("invoke_agent")]
+        assert runs
+        assert isinstance(runs[-1].attributes.get("gen_ai.conversation.id"), str)
