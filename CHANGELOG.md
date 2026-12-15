@@ -42,6 +42,9 @@ Two things are versioned separately from this file and worth knowing about:
   Queued messages pause if a recovered stream ends without an outcome.
   After reconnecting, chat keeps follow-ups in order and offers Send now
   only when the connection can deliver it to the running task.
+- Project settings group instructions and details above the shared workspace
+  with one Save button. The unsaved changes bar sits in the center of the
+  settings column on wide screens.
 - A temporary network or server error during a large project or chat upload retries the affected part up to three times. The final request still requires confirmation before the console reports success.
 - Python with actions now compresses large checkpoints before the next call.
   Scripts can resume with up to 4 MiB of state when it fits the 512 KiB storage
