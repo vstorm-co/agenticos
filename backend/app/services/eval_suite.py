@@ -652,8 +652,8 @@ class EvalSuiteService:
 
         Its owner may, or anyone holding `agents:edit` at scope `ALL`, signed in as
         themselves, and either way only someone who may set suites up on the agent.
-        The new owner must be an active member who may edit and run the agent and run
-        the suite's dataset, the same access saving a suite takes. Its schedule and state
+        The new owner must be an active member who may edit and run the agent, run the
+        suite's dataset and see runs, the same access saving a suite takes. Its schedule and state
         stay as they are; a suite paused because its owner could no longer run it stays
         paused for the new owner to resume. Audited `resource.owner_changed`.
 
@@ -686,6 +686,8 @@ class EvalSuiteService:
             raise refused_field(
                 "user_id", "The new owner can't run this suite's dataset."
             ) from None
+        if not recipient.has(Perm.RUNS_VIEW):
+            raise refused_field("user_id", "The new owner can't see the runs this suite makes.")
         previous = suite.owner_user_id
         suite = await eval_suite_repo.update(
             self.db, suite=suite, values={"owner_user_id": to_user_id}

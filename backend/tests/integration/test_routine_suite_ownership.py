@@ -324,3 +324,18 @@ class TestEvalSuiteRefusals:
             await _hand_suite(db, tenant.owner, suite, member)
 
         assert "dataset" in refused.value.message
+
+    async def test_a_recipient_who_cannot_see_runs_is_refused(
+        self, db: AsyncSession, tenant: Tenant
+    ) -> None:
+        """Its next scheduled run would fail as theirs and pause the suite."""
+        member = await tenant.person("member")
+        agent = await tenant.agent(owner=member, published=True)
+        suite = await _suite(db, tenant, agent)
+
+        with pytest.raises(BadRequestError) as refused:
+            await _hand_suite(db, tenant.owner, suite, member)
+
+        assert refused.value.message == "The new owner can't see the runs this suite makes."
+        await db.refresh(suite)
+        assert suite.owner_user_id == tenant.owner.user_id
