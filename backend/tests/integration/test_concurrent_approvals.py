@@ -17,13 +17,21 @@ usable, which the parent's committed terminal row is the evidence of.
 """
 
 import uuid
+from dataclasses import replace
 from datetime import UTC, datetime
 from typing import Any
 from unittest.mock import MagicMock
 
 import pytest
 from pydantic_ai.capabilities import AbstractCapability
-from pydantic_ai.messages import ModelMessage, ModelMessagesTypeAdapter, ModelResponse, ToolCallPart
+from pydantic_ai.messages import (
+    ModelMessage,
+    ModelMessagesTypeAdapter,
+    ModelResponse,
+    TextPart,
+    ToolCallPart,
+    ToolReturnPart,
+)
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.tools import DeferredToolRequests
 from pydantic_ai.toolsets import AbstractToolset, FunctionToolset
@@ -43,7 +51,7 @@ from app.agents.model_resolver import ModelRequestSpec, ResolvedCredential
 from app.agents.spec import AgentSpec
 from app.core.secret_kinds import ApiKeySecret
 from app.db.models.agent import Agent, AgentVersion
-from app.db.models.agent_run import AgentRun, ApprovalStatus, RunStatus, ToolApproval
+from app.db.models.agent_run import AgentRun, ApprovalStatus, RunStatus, RunSurface, ToolApproval
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
 from app.repositories import agent_run_repo
@@ -54,6 +62,8 @@ from app.services.agent_runner import (
     PausedRunState,
     PreparedRun,
 )
+from app.services.approvals import ApprovalService
+from tests.integration.test_platform_flows import _keyed_model_profile, _published_agent, _tenant
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -86,7 +96,7 @@ def gated_capability():
 
 
 class _GatedAction(AbstractCapability[Any]):
-    """One tool that runs only after a human says yes - and never does here."""
+    """One tool that runs only after a human says yes - returning a local receipt."""
 
     def get_toolset(self) -> AbstractToolset[Any]:
         def send_email(to: str) -> str:
@@ -106,6 +116,14 @@ def _two_gated_caller() -> FunctionModel:
     """
 
     async def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        receipts = [
+            str(part.content)
+            for message in messages
+            for part in message.parts
+            if isinstance(part, ToolReturnPart)
+        ]
+        if receipts:
+            return ModelResponse(parts=[TextPart(", ".join(sorted(receipts)))])
         return ModelResponse(
             parts=[
                 ToolCallPart(tool_name=GATED_TOOL, args={"to": "customer"}, tool_call_id="call-a"),
@@ -349,3 +367,37 @@ async def test_a_delegate_deleted_before_the_write_leaves_the_approval_with_a_nu
     # doing, not a blanket drop of every delegate's attribution.
     kept_row = rows[parked_by_call["call-kept"].approval_id]
     assert kept_row.subagent_agent_id == kept.id
+
+
+async def test_key_run_resumes_after_its_owner_approves_both_calls(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    tenant = await _tenant(db, name="API approval")
+    model = await _keyed_model_profile(db, tenant)
+    agent = await _published_agent(
+        db,
+        tenant,
+        spec=AgentSpec(
+            name="Clerk",
+            model_profile_id=model.id,
+            capabilities=[{"id": GATED_CAPABILITY, "approval": "required"}],
+        ),
+    )
+    monkeypatch.setattr(ModelRequestSpec, "build", lambda self: _two_gated_caller())
+    runner = AgentRunnerService(db)
+    key = replace(tenant.ctx, api_key_id=uuid.uuid4())
+    _, run = await runner.execute(key, agent.id, "Send both emails", surface=RunSurface.API)
+    assert run.status == RunStatus.AWAITING_APPROVAL.value
+    assert run.user_id == tenant.user.id
+    assert PausedRunState.model_validate(run.paused_state).admitted_as.audience_user_id is None
+
+    approvals = await agent_run_repo.list_approvals_for_run(
+        db, run_id=run.id, organization_id=tenant.organization.id
+    )
+    assert len(approvals) == 2
+    for approval in approvals:
+        await ApprovalService(db).decide(tenant.ctx, approval.id, approved=True)
+    await db.commit()
+
+    segment = await runner.resume(tenant.ctx, run.id)
+    assert segment.output == "sent to customer, sent to manager"

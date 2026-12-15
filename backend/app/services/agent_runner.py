@@ -5333,10 +5333,13 @@ class AgentRunnerService:
                     details={"model_profile_id": str(model_spec.profile_id)},
                 )
 
+        # Bind history to the identity recorded on the run at admission. An API
+        # key has an owner even though its restored personal audience is empty.
+        provenance_user_id = ctx.user_id if existing_run is None else existing_run.user_id
         history_provenance = (
             None
             if model_spec is None
-            else _history_provenance(agent.id, spec, model_spec, models_ctx.user_id)
+            else _history_provenance(agent.id, spec, model_spec, provenance_user_id)
         )
         if model_spec is not None and expected_history_provenance is not None:
             assert history_provenance is not None
@@ -6188,7 +6191,7 @@ class AgentRunnerService:
                 service = await describe_service(session_id, service_id, "model")
                 model_spec = local_model_spec(profile_id, session_id, service)
                 history_provenance = _bind_mcp_provenance(
-                    _history_provenance(agent.id, spec, model_spec, models_ctx.user_id),
+                    _history_provenance(agent.id, spec, model_spec, provenance_user_id),
                     resolved.sources,
                 )
                 _require_history_provenance(expected_history_provenance, history_provenance)
