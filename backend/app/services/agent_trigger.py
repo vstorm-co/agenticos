@@ -3888,6 +3888,7 @@ class AgentTriggerService:
     ) -> None:
         """The fire itself, once the row is loaded - split out so `fire` can clear the
         scheduled path's in-flight marker in a `finally` around every path through it."""
+        fired_for = trigger.created_by_user_id
         if (not trigger.is_active and not manual) or trigger.archived_at is not None:
             logger.info("trigger_fire_skipped", extra={"trigger_id": str(trigger.id)})
             return
@@ -4283,10 +4284,13 @@ class AgentTriggerService:
             return
         trigger = current
         await self._expire_if_ended(trigger)
+        # A routine handed over mid-run must not show its new creator what the run
+        # reached as the previous one.
         delivery_allowed = (
             (trigger.is_active or manual)
             and trigger.archived_at is None
             and (trigger.ends_at is None or trigger.ends_at > datetime.now(UTC))
+            and trigger.created_by_user_id == fired_for
         )
 
         if (
@@ -4358,6 +4362,7 @@ class AgentTriggerService:
             run.status == RunStatus.COMPLETED.value
             and trigger.result_mode != "inbox"
             and trigger.one_shot is not True
+            and trigger.created_by_user_id == fired_for
         ):
             await NotificationService(self.db).routine_finished(
                 run,

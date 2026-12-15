@@ -11,6 +11,7 @@ mocked, so these tests are about triggers, not about re-proving that.
 
 import asyncio
 import contextlib
+import copy
 import hashlib
 import hmac
 import json
@@ -1970,6 +1971,34 @@ class TestFiring:
             "answer": "Three new tickets",
             "source_conversation_id": None,
         }
+
+    @pytest.mark.security
+    async def test_a_routine_handed_over_mid_run_tells_nobody_what_it_found(
+        self, routine_notices: AsyncMock
+    ):
+        """The answer was reached as the previous creator; the new one must not read it."""
+        agent = _agent()
+        service = _service(agent)
+        trigger = _trigger(agent_id=agent.id, conversation_id=uuid.uuid4())
+        handed_over = copy.copy(trigger)
+        handed_over.created_by_user_id = uuid.uuid4()
+        run = MagicMock(id=uuid.uuid4(), status=RunStatus.COMPLETED.value)
+        deliver = AsyncMock()
+        with (
+            patch("app.services.agent_trigger.agent_trigger_repo") as repo,
+            patch("app.services.agent_trigger.member_repo") as members,
+            patch("app.services.agent_trigger.conversation_repo"),
+            patch("app.services.agent_trigger.record_audit", new=AsyncMock()),
+            patch("app.services.agent_runner.AgentRunnerService") as runner_cls,
+            patch.object(service, "_deliver", new=deliver),
+        ):
+            repo.get_by_id = AsyncMock(side_effect=[trigger, handed_over])
+            members.get_active = AsyncMock(return_value=MagicMock(role=OrgRoleName.OWNER))
+            runner_cls.return_value.execute = AsyncMock(return_value=("Olga's inbox says", run))
+            await service.fire(trigger.id)
+
+        routine_notices.assert_not_awaited()
+        deliver.assert_not_awaited()
 
     async def test_a_routine_that_did_not_finish_sends_no_answer(self, routine_notices: AsyncMock):
         """A failed run is the failure notification's to tell, not this one's."""
