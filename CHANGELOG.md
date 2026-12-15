@@ -40,6 +40,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Changed
 
+- The agent builder starts Knowledge search and Past conversations with Never ask. Existing approval choices stay in place.
 - Pydantic AI moves to 2.81 and its harness to 0.81. An agent that compacts
   now also compacts a request the provider refuses as too long, and sends it
   once more instead of failing the turn. A summary request counts towards the
