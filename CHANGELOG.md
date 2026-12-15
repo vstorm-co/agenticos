@@ -32,6 +32,10 @@ Two things are versioned separately from this file and worth knowing about:
   proxies or mounted servers, MCP resources, per-user session state,
   multi-round-trip requests or `fastmcp dev apps`.
 
+### Changed
+
+- The agent builder starts Knowledge search and Past conversations with Never ask. Existing approval choices stay in place.
+
 ## [1.124.0] - 2026-12-15
 
 ### Added

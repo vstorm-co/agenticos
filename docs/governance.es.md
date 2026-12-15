@@ -1,5 +1,5 @@
 ---
-source_sha: "16ef02a9510a"
+source_sha: "eeb472b15cc8"
 ---
 
 # Governance { #governance }
@@ -1696,8 +1696,8 @@ MCP rechazado sigue fallando sin invocar la herramienta.
 
 Una herramienta con aprobación aparca el run y espera a una persona. El Builder ofrece
 **Preguntar siempre** y **No preguntar nunca** para una capability; las herramientas
-individuales también pueden seguir su política. Las capabilities nuevas del Builder
-empiezan con **Preguntar siempre**. Los bindings existentes, incluso sin approval o con
+individuales también pueden seguir su política. El Builder configura **Knowledge search** y **Past conversations** con **No preguntar nunca**.
+Las demás capabilities nuevas empiezan con **Preguntar siempre**. Los bindings existentes, incluso sin approval o con
 `default` almacenado, conservan su política anterior.
 
 Algunas herramientas preguntan sin que nadie lo elija:
