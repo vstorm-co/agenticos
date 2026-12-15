@@ -27,6 +27,7 @@ import {
 import type { Binding, NodeCatalog, Uuid, WorkflowGraph } from "@/lib/workflows/types";
 import { useWorkflowEditorStore } from "@/stores/workflow-editor-store";
 
+import { ExpressionInput } from "./expression-input";
 import { outputFieldPaths } from "./bindings";
 import { isRecord } from "./schema-model";
 
@@ -88,6 +89,7 @@ export function conditionFields(
  */
 export function ConditionField({
   root,
+  context,
   label,
   required,
   hint,
@@ -98,6 +100,7 @@ export function ConditionField({
   onChange,
 }: {
   root: ConditionRoot;
+  context?: React.ComponentProps<typeof ExpressionInput>["context"];
   label: string;
   required: boolean;
   /** What the expression may say, for the expression box. */
@@ -145,16 +148,30 @@ export function ConditionField({
     return (
       <div className="space-y-1.5">
         {heading}
-        <Input
-          id={`${id}-expression`}
-          className="font-mono text-base md:text-xs"
-          value={saved}
-          disabled={disabled}
-          onChange={(event) => {
-            setSeen(event.target.value);
-            onChange(event.target.value === "" ? undefined : event.target.value);
-          }}
-        />
+        {context ? (
+          <ExpressionInput
+            id={id + "-expression"}
+            root={root}
+            context={context}
+            value={saved}
+            disabled={disabled}
+            onChange={(next) => {
+              setSeen(next);
+              onChange(next || undefined);
+            }}
+          />
+        ) : (
+          <Input
+            id={`${id}-expression`}
+            className="font-mono text-base md:text-xs"
+            value={saved}
+            disabled={disabled}
+            onChange={(event) => {
+              setSeen(event.target.value);
+              onChange(event.target.value === "" ? undefined : event.target.value);
+            }}
+          />
+        )}
         {hint !== undefined && <p className="text-muted-foreground text-xs">{hint}</p>}
         {error !== undefined && <p className="text-destructive text-xs">{error}</p>}
         {!disabled && (

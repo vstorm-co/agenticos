@@ -73,6 +73,13 @@ async def check_resources(
     return await _model_step.problems(db, ctx, _spec(config))
 
 
+def check_config(config: BaseModel) -> list[tuple[str, str]]:
+    """Refuse an answer format the validator cannot check."""
+    if not isinstance(config, AiPromptConfig):
+        return []
+    return _model_step.schema_problems("structured_output_schema", config.structured_output_schema)
+
+
 async def handle(config: BaseModel | None, node_input: BaseModel | None) -> NodeResult:
     if not isinstance(config, AiPromptConfig) or not isinstance(node_input, AiPromptInput):
         return Failed(

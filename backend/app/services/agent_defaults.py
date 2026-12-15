@@ -69,11 +69,21 @@ def previous_fingerprint(previous: dict[str, str], field: DefaultField) -> str |
 
 
 def matches_previous(spec: AgentSpec, field: DefaultField, previous: dict[str, str]) -> bool:
-    """Accept the legacy capabilities hash, which included the thinking binding."""
+    """Recognize saved defaults before thinking and Projects were separated."""
     saved = previous_fingerprint(previous, field)
     if fingerprint(spec, field) == saved:
         return True
-    return field == "capabilities" and digest(spec.model_dump(mode="json")[field]) == saved
+    if field != "capabilities":
+        return False
+    if digest(spec.model_dump(mode="json")[field]) == saved:
+        return True
+    # Both shipped templates put Projects first. Older hashes still include
+    # that default binding even though loading a spec now retires it.
+    projects = CapabilityBindingSpec(id="projects")
+    return (
+        fingerprint(spec.model_copy(update={"capabilities": [projects, *spec.capabilities]}), field)
+        == saved
+    )
 
 
 def merge_defaults(spec: AgentSpec, target: AgentSpec, previous: dict[str, str]) -> AgentSpec:

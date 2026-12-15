@@ -12,6 +12,7 @@ import { create } from "zustand";
 
 import { createHistoryRecorder, type HistoryRecorder } from "@/components/workflows/history";
 import { carryPortRenameToMerges } from "@/components/workflows/property-panel/merge-config";
+import type { ValidationProblem } from "@/components/workflows/validation";
 import { clientUuid } from "@/lib/ids";
 import { carryMergeKeyRename, mergeKeyRename } from "@/lib/workflows/merge-key-rename";
 import { carryPortRename, portRename } from "@/lib/workflows/port-rename";
@@ -200,6 +201,8 @@ export interface WorkflowEditorState {
    * was tried, so a step just added is not covered in red before anything is set.
    */
   problemsRevealed: boolean;
+  /** Publish errors belong to one draft and expire with its first edit. */
+  editingProblems: { graph: WorkflowGraph; problems: ValidationProblem[] } | null;
   /**
    * Table references whose table's schema moved on in a way the editor would not
    * settle unasked - a column they read was removed or retyped. Each is a
@@ -261,7 +264,11 @@ export interface WorkflowEditorState {
   /** Select a step and ask the canvas to bring it into view - a problem pointing at it. */
   focusNode: (nodeId: Uuid) => void;
   /** Open one step's settings, selecting it, at a loop iteration; `null` closes them. */
-  editNode: (nodeId: Uuid | null, iteration?: number[]) => void;
+  editNode: (
+    nodeId: Uuid | null,
+    iteration?: number[],
+    editingProblems?: WorkflowEditorState["editingProblems"],
+  ) => void;
   /**
    * Add an edge for a validated `@xyflow/react` connection, with any bindings it
    * implies and the configs it changes (a merge's mode and branch names), as one
@@ -413,6 +420,7 @@ const CLEARED = {
   editingNodeId: null,
   editingIteration: [] as number[],
   problemsRevealed: false,
+  editingProblems: null,
   tableDrift: [] as TableDrift[],
   tablesStale: 0,
   overlay: null as CanvasOverlay,
@@ -758,13 +766,14 @@ export const useWorkflowEditorStore = create<WorkflowEditorState>()((set, get) =
     focusNode: (nodeId) =>
       set({ selection: { nodeIds: [nodeId], edgeIds: [] }, revealNodeId: nodeId }),
 
-    editNode: (nodeId, iteration = []) =>
+    editNode: (nodeId, iteration = [], editingProblems = null) =>
       set(
         nodeId === null
-          ? { editingNodeId: null, editingIteration: [] }
+          ? { editingNodeId: null, editingIteration: [], editingProblems: null }
           : {
               editingNodeId: nodeId,
               editingIteration: iteration,
+              editingProblems,
               selection: { nodeIds: [nodeId], edgeIds: [] },
             },
       ),

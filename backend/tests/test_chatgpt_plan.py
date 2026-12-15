@@ -13,7 +13,12 @@ from pydantic_ai.exceptions import UserError
 from pydantic_ai.providers.openai_chatgpt import OpenAIChatGPTCredentials
 
 from app.agents.chatgpt_plan import ChatGPTPlanProvider
-from app.agents.model_resolver import ResolvedCredential, build_model, build_with_fallbacks
+from app.agents.model_resolver import (
+    ProfileFallback,
+    ResolvedCredential,
+    build_model,
+    build_with_fallbacks,
+)
 from app.core.exceptions import BadRequestError, ConflictError, NotFoundError
 from app.core.secret_kinds import (
     OpenAIChatGPTSecret,
@@ -311,7 +316,9 @@ async def test_model_construction_requires_a_durable_official_source_and_has_no_
     with pytest.raises(BadRequestError, match="durable"):
         build_model(credential, "gpt-6.1-sol")
     with pytest.raises(BadRequestError, match="fallback"):
-        build_with_fallbacks((credential, "gpt-6.1-sol"), [(credential, "gpt-6.1-sol")])
+        build_with_fallbacks(
+            (credential, "gpt-6.1-sol"), [ProfileFallback(credential, "gpt-6.1-sol")]
+        )
     source = VaultChatGPTCredentials(organization_id=uuid4(), secret_id=uuid4(), generation=uuid4())
     model = build_model(
         ResolvedCredential(provider="openai_chatgpt", secret=value, chatgpt_source=source),

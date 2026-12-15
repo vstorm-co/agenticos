@@ -210,7 +210,7 @@ def platform_tool_options(spec: AgentSpec, *, as_creator: bool) -> list[RoutineP
         return []
     # Imported here: the platform's tools reach workflow execution, whose node
     # handlers import the agent registry, which this module imports.
-    from app.services.platform_mcp import platform_tool_catalog
+    from app.services.platform_mcp import agent_platform_tool_catalog
 
     # The floor a run applies: the platform's default never drops below `writes`.
     policy = "all" if ref.approval == "all" else "writes"
@@ -234,7 +234,7 @@ def platform_tool_options(spec: AgentSpec, *, as_creator: bool) -> list[RoutineP
                 )
             ),
         )
-        for tool in platform_tool_catalog()
+        for tool in agent_platform_tool_catalog()
         if tool.name != INBOX_FINDING
         and (ref.allowed_tools is None or tool.name in ref.allowed_tools)
     ]

@@ -21,6 +21,37 @@ import { cn } from "@/lib/utils";
 
 import { matchSuggestions, SuggestionList, type Suggestion } from "./template-suggest";
 
+/**
+ * Hit-test the synced text layer. Native controls may only expose the position
+ * before or after the entire control, especially for wrapped textarea lines.
+ */
+export function templateOffsetAt(
+  box: HTMLInputElement | HTMLTextAreaElement,
+  x: number,
+  y: number,
+): number | undefined {
+  const copy = box.parentElement?.querySelector<HTMLElement>("[data-template-backdrop]");
+  if (!copy) return;
+  const previous = box.style.pointerEvents;
+  const layer = copy.style.pointerEvents;
+  try {
+    box.style.pointerEvents = "none";
+    copy.style.pointerEvents = "auto";
+    const position = document.caretPositionFromPoint?.(x, y);
+    const range = position ? null : document.caretRangeFromPoint?.(x, y);
+    const node = position?.offsetNode ?? range?.startContainer;
+    const offset = position?.offset ?? range?.startOffset;
+    if (!node || offset === undefined || !copy.contains(node)) return;
+    const prefix = document.createRange();
+    prefix.selectNodeContents(copy);
+    prefix.setEnd(node, offset);
+    return Math.min(prefix.toString().length, box.value.length);
+  } finally {
+    box.style.pointerEvents = previous;
+    copy.style.pointerEvents = layer;
+  }
+}
+
 interface TemplateBoxProps {
   id: string;
   value: string;

@@ -111,6 +111,7 @@ from app.workflows.graph.joins import (
 )
 from app.workflows.graph.model import Edge, NodeInstance, ScopeBoundary, WorkflowGraph
 from app.workflows.graph.quick_log import references, refused_reference
+from app.workflows.nodes import _expr
 from app.workflows.nodes._port_names import clash_message
 from app.workflows.nodes.control_foreach._handler import DONE_PORT
 from app.workflows.python_actions import (
@@ -643,7 +644,8 @@ def _error_port_clash_problems(graph: WorkflowGraph, definitions: DefinitionMap)
 async def _resource_problems(
     db: AsyncSession, ctx: AuthContext, graph: WorkflowGraph, definitions: DefinitionMap
 ) -> Problems:
-    """What each node's config names, checked against the graph's author.
+    """What each node's config names, checked against the graph's author, and the
+    publish-time rules its config must meet.
 
     Only for a config that validates on its own: a config with a field still to
     be bound at run time, or one already refused above, has nothing settled to
@@ -656,7 +658,7 @@ async def _resource_problems(
         if (
             definition is None
             or node.disabled
-            or definition.resource_check is None
+            or (definition.resource_check is None and definition.config_check is None)
             or definition.config_schema is None
         ):
             continue
@@ -664,7 +666,10 @@ async def _resource_problems(
             config = definition.config_schema.model_validate(node.config)
         except PydanticValidationError:
             continue
-        for field, message in await definition.resource_check(db, ctx, config):
+        found = definition.config_check(config) if definition.config_check is not None else []
+        if definition.resource_check is not None:
+            found += await definition.resource_check(db, ctx, config)
+        for field, message in found:
             problems.append((f"nodes.{node.id}.config.{field}", message))
     return problems
 
@@ -928,6 +933,13 @@ def _rule_3_type_compatibility(
             problems.append(
                 (f"bindings.{index}", "This field path does not exist on the source port's schema")
             )
+            continue
+        if ref.expression is not None:
+            # The expression can change the type. The target schema checks its result at dispatch.
+            try:
+                _expr.check(ref.expression)
+            except _expr.ExpressionError as exc:
+                problems.append((f"bindings.{index}", str(exc)))
             continue
         if templated:
             # A placeholder becomes text whatever it holds; the field taking text

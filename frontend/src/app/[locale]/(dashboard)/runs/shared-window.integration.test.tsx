@@ -54,6 +54,10 @@ describe("the Runs figure and the Spend figure", () => {
       if (path === "/spend") {
         return {
           month_to_date_usd: "31.20",
+          from_date: "2026-07-08T00:00:00Z",
+          to_date: null,
+          window_cost_usd: "12.50",
+          window_retained_usd: "1.25",
           by_agent: [],
           by_provider: [],
           by_key: [],
@@ -64,6 +68,11 @@ describe("the Runs figure and the Spend figure", () => {
       if (path === "/approvals") return { items: [], total: 0 };
       return { items: [], total: 8412 };
     }) as typeof apiClient.get);
+  });
+
+  it("marks the spend badge as approximate for a partial month with retained charges", async () => {
+    renderPage();
+    expect(await screen.findByText("≈ $12.50")).toBeVisible();
   });
 
   it("counts runs over the very instants the spend request names", async () => {

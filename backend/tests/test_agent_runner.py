@@ -50,6 +50,7 @@ from pydantic_ai_backends import StateBackend
 from pydantic_ai_harness.ask_user import DECLINED
 from pydantic_ai_harness.planning import PlanItem, TaskStatus
 
+from app.agents.approval import NOBODY_IN_AN_EVAL, NOBODY_WAITS
 from app.agents.ask_user import park_the_question
 from app.agents.audience import RunAudience, for_no_person, run_impersonated
 from app.agents.capabilities.approval import (
@@ -76,7 +77,7 @@ from app.agents.code_checkpoint import CodeContinuations
 from app.agents.computer_on_use import RequestComputerOnUse
 from app.agents.connect_on_use import ConnectionRequest, ConnectOnUse
 from app.agents.deps import AgentDeps
-from app.agents.failures import OUTPUT_RETRIES, OutputSchemaRetry
+from app.agents.failures import OUTPUT_RETRIES, SCHEMA_MISMATCH
 from app.agents.isolation import InterceptedCall, RecordedCall, RunIsolation, ToolRecording
 from app.agents.loop_guard import ToolLoopStopped
 from app.agents.memory_scope import may_inject_memory, memory_owner_key
@@ -94,6 +95,7 @@ from app.agents.subagent_events import SubagentFinished, SubagentTextDelta
 from app.agents.subagent_runtime import DelegationSpend, DelegationStash, ParkedDelegation
 from app.agents.tool_names import taken_tool_names
 from app.agents.tool_repair import RepairTally
+from app.agents.unanswered import NobodyAnswers
 from app.core.audit import set_impersonator
 from app.core.exceptions import (
     AuthorizationError,
@@ -873,7 +875,9 @@ class TestPrepare:
             "recheck_sources": False,
             # A run naming no environment is production, which swaps nothing.
             "test_connections": {},
-            # Nothing in this spec binds the platform's own server.
+            # Ordinary runs may attach a workspace, but this spec does not
+            # bind the platform server, so there is no platform credential.
+            "include_project_workspace": True,
             "platform_credential": None,
             "personal_sources": None,
             "organization_sources": None,
@@ -1148,6 +1152,9 @@ class TestPrepare:
     ):
         """Whichever agent answers, and whatever scope its own binding asks for:
         the project's files are what the person put there for any agent to use."""
+        from app.services.platform_mcp._projects import ProjectMcpContext
+
+        project_context = ProjectMcpContext()
         ctx = _ctx()
         service = AgentRunnerService(_db())
         agent = MagicMock(
@@ -1182,7 +1189,11 @@ class TestPrepare:
             ),
             patch(
                 "app.services.agent_runner.build_toolsets_for_agent",
-                new=AsyncMock(return_value=ResolvedMcpToolsets([], [])),
+                new=AsyncMock(
+                    return_value=ResolvedMcpToolsets(
+                        [], [], project_context=project_context if not aside else None
+                    )
+                ),
             ),
             patch(
                 "app.services.agent_runner.ProjectService.for_run",
@@ -1213,6 +1224,7 @@ class TestPrepare:
 
             if not aside:
                 assert prepared.project_workspace is not None
+                assert project_context.port is prepared.project_workspace
                 factory = prepared.project_workspace.open_agent_executor
                 assert factory is not None
                 executor_db = _db()
@@ -1248,9 +1260,7 @@ class TestPrepare:
         assert opened.await_args.kwargs["on_wait"] is heard
         assert opened.await_args.kwargs["identity"].project_id == project.id
         opened_spec = opened.await_args.args[0]
-        assert [binding.id for binding in opened_spec.capabilities] == (
-            [] if aside else ["projects"]
-        )
+        assert opened_spec.capabilities == []
         if aside:
             project_files.assert_not_awaited()
             assert build.call_args.args[0].capabilities == []
@@ -1536,8 +1546,14 @@ class TestPrepare:
         assert build.call_args.args[0].capabilities == []
 
     @staticmethod
-    async def _period_lookups(ctx, surface: RunSurface = RunSurface.API) -> dict[str, object]:
-        """The two spend lookups the runner hands the factory, by argument name."""
+    async def _period_lookups(
+        ctx,
+        surface: RunSurface = RunSurface.API,
+        *,
+        spec: AgentSpec | None = None,
+        isolation: RunIsolation | None = None,
+    ) -> dict[str, object]:
+        """What the runner hands the factory, by argument name."""
         service = AgentRunnerService(_db())
         agent = MagicMock(
             id=uuid.uuid4(), current_version_id=uuid.uuid4(), system_key=None, kind="agent"
@@ -1549,7 +1565,11 @@ class TestPrepare:
                 service.registry,
                 "get_runnable_spec",
                 new=AsyncMock(
-                    return_value=(agent, AgentSpec(name="Support"), agent.current_version_id)
+                    return_value=(
+                        agent,
+                        spec or AgentSpec(name="Support"),
+                        agent.current_version_id,
+                    )
                 ),
             ),
             patch.object(
@@ -1562,9 +1582,44 @@ class TestPrepare:
             ),
             patch("app.services.agent_runner.build_agent") as build,
         ):
-            await service.prepare(ctx, agent.id, surface=surface)
+            await service.prepare(ctx, agent.id, surface=surface, isolation=isolation)
 
         return {"agent_id": agent.id, "run_id": run.id, **build.call_args.kwargs}
+
+    @pytest.mark.anyio
+    async def test_a_schedule_whose_agent_carries_on_denies_what_nobody_answers(self):
+        built = await self._period_lookups(
+            _ctx(),
+            RunSurface.SCHEDULE,
+            spec=AgentSpec(name="Support", unattended_approval="continue"),
+        )
+
+        assert isinstance(built["nobody_answers"], NobodyAnswers)
+        assert built["nobody_answers"].reason == NOBODY_WAITS
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize(
+        ("surface", "mode"),
+        [
+            (RunSurface.SCHEDULE, "wait"),
+            (RunSurface.WEB, "continue"),
+            (RunSurface.API, "continue"),
+            (RunSurface.WORKFLOW, "continue"),
+        ],
+    )
+    async def test_a_run_a_person_may_answer_keeps_parking(self, surface, mode):
+        built = await self._period_lookups(
+            _ctx(), surface, spec=AgentSpec(name="Support", unattended_approval=mode)
+        )
+
+        assert built["nobody_answers"] is None
+
+    @pytest.mark.anyio
+    async def test_an_eval_denies_what_nobody_answers_in_its_own_words(self):
+        built = await self._period_lookups(_ctx(), RunSurface.EVAL, isolation=RunIsolation())
+
+        assert isinstance(built["nobody_answers"], NobodyAnswers)
+        assert built["nobody_answers"].reason == NOBODY_IN_AN_EVAL
 
     @pytest.mark.anyio
     async def test_the_hourly_breaker_meters_only_a_run_nobody_follows(self):
@@ -1847,6 +1902,37 @@ class TestSpendReporting:
         assert total.call_args.kwargs["organization_id"] == ctx.organization_id
         assert total.call_args.kwargs["since"] == month_start()
         assert total.call_args.kwargs["agent_id"] == agent_id
+
+    @pytest.mark.anyio
+    async def test_window_spend_includes_ingestion_and_direct_workflow_fees(self) -> None:
+        ctx = _ctx()
+        db = _db()
+        since = month_start()
+        with (
+            patch(
+                "app.services.spend.workflow_run_repo.node_spend_since",
+                new=AsyncMock(return_value=Decimal("0.4")),
+            ),
+            patch(
+                "app.services.spend.agent_run_repo.sum_cost_since",
+                new=AsyncMock(return_value=Decimal("10")),
+            ),
+            patch(
+                "app.services.spend.ingestion_spend_repo.sum_cost_since",
+                new=AsyncMock(return_value=Decimal("2.5")),
+            ) as ingestion,
+            patch(
+                "app.services.spend.retention_repo.sum_purged_cost_since",
+                new=AsyncMock(return_value=Decimal("1")),
+            ),
+        ):
+            until = since.replace(day=5)
+            window = await AgentRunnerService(db).window_spend(ctx, since=since, until=until)
+        assert window.total == Decimal("13.9")
+        assert window.retained == Decimal("1")
+        ingestion.assert_awaited_once_with(
+            db, organization_id=ctx.organization_id, since=since, until=until
+        )
 
     @pytest.mark.anyio
     async def test_the_organizations_month_includes_what_ingestion_embedded(self):
@@ -3786,11 +3872,13 @@ class TestWhatAFailedRunIsAllowedToSay:
         assert "max_steps" in summary
         assert "retry it" not in summary
 
-    def test_spent_output_retries_name_the_broken_rule_and_never_the_answer(self):
-        from app.agents.factory import _fits_schema
+    def test_spent_output_retries_say_the_schema_refused_it_and_never_the_answer(self):
+        from pydantic import TypeAdapter, ValidationError
+        from pydantic_ai import StructuredDict
 
-        with pytest.raises(OutputSchemaRetry) as refused:
-            _fits_schema({"type": "object", "properties": {"tier": {"enum": ["hot"]}}})(
+        schema = {"type": "object", "properties": {"tier": {"enum": ["hot"]}}}
+        with pytest.raises(ValidationError) as refused:
+            TypeAdapter(StructuredDict(schema, validate=True)).validate_python(
                 {"tier": "PRIVATE_VALUE"}
             )
         exhausted = UnexpectedModelBehavior(f"Exceeded maximum output retries ({OUTPUT_RETRIES})")
@@ -3798,7 +3886,7 @@ class TestWhatAFailedRunIsAllowedToSay:
 
         summary = run_failure_summary(exhausted)
 
-        assert "properties/tier/enum" in summary
+        assert summary.startswith(SCHEMA_MISMATCH)
         assert "PRIVATE_VALUE" not in summary
 
     def test_spent_output_retries_with_no_schema_refusal_say_the_form_was_wrong(self):
@@ -3842,6 +3930,7 @@ class TestWhatAFailedRunIsAllowedToSay:
         summary = run_failure_summary(raised)
 
         assert summary.startswith("The run did not finish (ModelHTTPError, HTTP 404) - ")
+        assert "select an available model before retrying" in summary
         assert "sk-live-9f2c" not in summary
 
     def test_a_task_group_is_unwrapped_to_the_failure_it_is_hiding(self):
@@ -4853,6 +4942,34 @@ class TestParking:
 
 
 class TestResume:
+    @pytest.mark.anyio
+    @pytest.mark.parametrize("same_user", [True, False])
+    async def test_full_consent_rechecks_owner_and_policy(self, same_user: bool) -> None:
+        ctx = _ctx()
+        run = _parked_run(
+            user_id=ctx.user_id if same_user else uuid.uuid4(),
+            surface=RunSurface.WEB.value,
+            paused_state={
+                "messages": [],
+                "tool_call_ids": {},
+                "admitted_as": {"approval_mode": "approve_everything"},
+            },
+        )
+        with (
+            patch(
+                "app.services.agent_runner.agent_run_repo.claim_parked_run",
+                new=AsyncMock(return_value=run),
+            ),
+            patch(
+                "app.services.agent_runner.organization_repo.get_by_id",
+                new=AsyncMock(return_value=MagicMock(chat_may_waive_approvals=False)),
+            ),
+            pytest.raises(
+                AuthorizationError, match="organization" if same_user else "person who approved"
+            ),
+        ):
+            await AgentRunnerService(_db()).resume(ctx, run.id)
+
     @pytest.fixture(autouse=True)
     def _no_assistant(self):
         """None of these runs is the organization's assistant's (#2063)."""

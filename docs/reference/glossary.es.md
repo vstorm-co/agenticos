@@ -1,5 +1,5 @@
 ---
-source_sha: "fd9738e1ff9b"
+source_sha: "c35fdcbc5c91"
 ---
 
 # Glosario { #glossary }
@@ -182,7 +182,6 @@ se describe en [Capabilities](capabilities.md).
 | Memory | `memory_files` |
 | Mirage (terminal virtual) | `mirage` |
 | Planning | `planning` |
-| Proyectos | `projects` |
 | Work while tools run | `background_tools` |
 | Temas en segundo plano | `background_tasks` |
 | Watch a command | `monitor` |

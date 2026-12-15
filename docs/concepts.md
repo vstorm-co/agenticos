@@ -537,6 +537,14 @@ A request that **failed** is an entry in that waterfall like any other, streamed
 not. It carries the exception's class and never its message, since a provider SDK
 puts the failing URL — and therefore a key in its query string — in that string.
 
+A response whose stream **ended before the provider's final event** is marked
+`incomplete`. The run acts on it as if it were whole, and its status says
+completed, so this mark is where a cut-short answer shows. Each entry also names
+the request step it answered and which attempt it was. When a fallback or a retry
+tried the step first, the entry lists those attempts — the model, whether it raised
+or its response was rejected, and the exception's class — and a response a later
+attempt replaced is marked `replaced`.
+
 ---
 
 ## Three more, because they are easy to confuse

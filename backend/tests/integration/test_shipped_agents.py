@@ -703,29 +703,29 @@ async def test_bundled_context_waits_as_a_proposal_and_is_not_duplicated(
 @pytest.mark.parametrize(
     "name,key", [("AgenticOS", "general/agenticos"), ("Architect", "general/platform-assistant")]
 )
-async def test_projects_reaches_existing_shipped_agents_without_replacing_their_model(
+async def test_retired_projects_preserves_the_shipped_model_and_platform_connection(
     db: AsyncSession, name: str, key: str
 ) -> None:
     ctx = await _owner(db)
     await AssistantService(db).install(ctx)
     agent = (await _agents(db, ctx))[name]
     current = AgentSpec.model_validate(agent.draft_spec)
-    assert any(binding.id == "projects" for binding in current.capabilities)
-    previous = current.model_copy(
-        update={
-            "capabilities": [
-                binding for binding in current.capabilities if binding.id != "projects"
-            ]
-        }
+    legacy = current.model_copy(
+        update={"capabilities": [CapabilityBindingSpec(id="projects"), *current.capabilities]}
     )
-    await AgentRegistryService(db).save_draft(ctx, agent.id, previous)
     await agent_repo.update(
-        db, agent=agent, update_data={"shipped_template": baseline(key, previous)}
+        db,
+        agent=agent,
+        update_data={
+            "draft_spec": legacy.model_dump(mode="json"),
+            "shipped_template": baseline(key, legacy),
+        },
     )
     await ShippedAgentService(db).refresh(ctx, agent, key)
     updated = AgentSpec.model_validate(agent.draft_spec)
-    assert any(binding.id == "projects" for binding in updated.capabilities)
-    assert updated.model_profile_id == previous.model_profile_id
+    assert all(binding.id != "projects" for binding in updated.capabilities)
+    assert updated.mcp_servers == current.mcp_servers
+    assert updated.model_profile_id == current.model_profile_id
 
 
 @pytest.mark.parametrize("lifetime", [None, "run", "conversation"])
@@ -749,7 +749,7 @@ async def test_automatic_refresh_preserves_existing_remote_environment_lifetimes
     original = AgentSpec.model_validate(agent.draft_spec)
     bindings = []
     for binding in original.capabilities:
-        if binding.id == "projects":
+        if binding.id == "drafts":
             continue
         if binding.id not in {"browser_use", "computer_use"}:
             bindings.append(binding)
@@ -770,7 +770,7 @@ async def test_automatic_refresh_preserves_existing_remote_environment_lifetimes
     await service.refresh(ctx, agent, STARTER)
 
     _, published, _ = await registry.get_runnable_spec(ctx, agent.id)
-    assert any(binding.id == "projects" for binding in published.capabilities)
+    assert any(binding.id == "drafts" for binding in published.capabilities)
     assert agent.shipped_template is not None
     assert agent.shipped_template["capabilities"] == fingerprint(published, "capabilities")
     for spec in (AgentSpec.model_validate(agent.draft_spec), published):

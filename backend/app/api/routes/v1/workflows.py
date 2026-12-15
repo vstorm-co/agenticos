@@ -41,6 +41,8 @@ from app.schemas.workflow import (
     WorkflowDetail,
     WorkflowDraftCheck,
     WorkflowDraftUpdate,
+    WorkflowExpressionCheck,
+    WorkflowExpressionResult,
     WorkflowInputSchema,
     WorkflowList,
     WorkflowPreparationCreate,
@@ -106,6 +108,16 @@ async def download_workflow_bundle(
             "Content-Disposition": f'attachment; filename="workflow-{workflow_id}.{data.file_format}"'
         },
     )
+
+
+@router.post(
+    "/check-expression",
+    response_model=WorkflowExpressionResult,
+    dependencies=[Depends(require(Perm.WORKFLOWS_VIEW))],
+)
+async def check_expression(data: WorkflowExpressionCheck, service: WorkflowRegistrySvc) -> Any:
+    """Check a workflow expression without executing it or loading a workflow."""
+    return service.check_expression(data.expression)
 
 
 @router.get(

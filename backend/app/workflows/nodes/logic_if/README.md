@@ -29,10 +29,12 @@ of one `logic.if`, so they can never both run.
 
 It can select, filter and compare values, and call a fixed set of pure
 functions (`length`, `contains`, `starts_with`, `to_number` and a few others).
-It cannot assign, loop or call anything else, so a workflow never executes
-code. A function outside the set, or an expression that does not parse, is
-refused when the graph is validated. A condition that fails on its data
-(`length()` given a number) fails the node rather than picking a branch.
+Arithmetic supports `+`, `-`, `*`, `/`, `%` and parentheses. For example,
+`value.count % 2 == 0` checks whether a count is even. Operands must be finite
+numbers. Use `to_number(value.count)` for a numeric string.
+
+Graph validation rejects unsupported functions and syntax. A data error, such
+as division by zero or calling `length` on a number, fails the node.
 
 ## Effect kind and retries
 

@@ -128,9 +128,9 @@ export function KBSearchTab({ kbId, collectionName }: { kbId: string; collection
           <Button
             type="submit"
             disabled={status === "searching" || !query.trim()}
-            className="rounded-xl"
+            className="h-10 shrink-0 rounded-xl"
           >
-            <Search className="mr-2 h-4 w-4" />
+            <Search className="size-4" />
             {status === "searching" ? t("searching") : t("button")}
           </Button>
         </div>

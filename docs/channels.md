@@ -308,6 +308,7 @@ Every frame carries `{ "type": …, "data": { … } }`.
 | `call_tools_start` | — | The agent is about to use tools. |
 | `tool_call` | `tool_call_id`, `tool_name`, `args` | A step. `args` only when the operator shows results. |
 | `tool_call_delta` | `index`, `args_delta` | A call's arguments as they stream. |
+| `response_replaced` | `attempt` | A later attempt replaced the response being streamed, for example a guardrail that stopped it and answered instead. Discard everything this request streamed since `model_request_start`; the replacement streams next. Always sent: it carries no content. |
 | `tool_result` | `tool_call_id`, `content` | What the step returned. |
 | `sources` | `names` | The documents a knowledge search returned, by name. **Only on a widget whose operator turned sources on**, and never the passages. |
 | `final_result_start` | `tool_name` | The answer is being produced by an output tool. |
@@ -332,8 +333,8 @@ who can open it and here they are a stranger holding a link. `ask_user` does
 on to answer without the input — a degraded answer, not a parked run.
 
 **A client ignores what it does not draw**, and `widget.js` is the worked example:
-it reads `model_request_start`, `text_delta`, `final_result`, `complete` and
-`error` for the answer, `tool_call` and `tool_result` to show each step as a chip
+it reads `model_request_start`, `text_delta`, `response_replaced`, `final_result`,
+`complete` and `error` for the answer, `tool_call` and `tool_result` to show each step as a chip
 (*Searching the knowledge base*), and `sources` for the documents an answer named.
 It ignores the reasoning on purpose. It wears the agent's face, renders the answer
 as Markdown into nodes rather than HTML, follows the visitor's light or dark
@@ -363,8 +364,11 @@ A minimal client:
 ```js
 const socket = new WebSocket(`${BASE}/api/v1/embed/${KEY}/ws`);
 let answer = "";
+let mark = 0;
 socket.onmessage = (event) => {
   const { type, data } = JSON.parse(event.data);
+  if (type === "model_request_start") mark = answer.length;
+  if (type === "response_replaced") render((answer = answer.slice(0, mark)));
   if (type === "text_delta") render((answer += data.content));
   if (type === "final_result" && data.output) render((answer = data.output));
   if (type === "complete") answer = "";
@@ -400,7 +404,7 @@ offers approvals and questions as buttons: see [WhatsApp](#whatsapp).
 | `environment_id` | yes | **no, deliberately** — see below | yes | **no** — the binding decides, as on every chat platform |
 | Model override | yes | **no, deliberately**: a public surface must not let its visitor choose what they are spending | **no**: the request carries no `model_profile_id`. Which version runs is still the caller's through `environment_id`, and an environment can pin one that was never the default | **no**, as on every chat platform |
 | `ask_user` | yes | **no, not yet** — see below | **no, correctly**: nobody is waiting on an HTTP request to answer a question | yes, as an Adaptive Card |
-| Compaction notice | yes | yes | n/a — nothing is streaming to tell | no — the answer arrives when it is done |
+| Summary in progress | animated above the composer | live events | unavailable for synchronous requests | live status in editable replies and a step in Slack streams |
 | Delegation frames | yes | **no, deliberately**: attaching a sink makes the library open a *streamed* request per child, so a delegate whose provider cannot stream breaks the moment somebody watches it | n/a — nothing is streaming to draw them in | **no** — the answer arrives when it is done, its steps undrawn |
 | Approvals: parks the run | yes | yes | yes | yes |
 | Approvals: a path to the decision | yes (`/runs`) | one sentence, deliberately: a stranger holding a link is not shown a URL into somebody's console | yes — the result carries `parked`, naming what is waiting and the approval to post to | yes — an Adaptive Card, decided by the member who presses it |

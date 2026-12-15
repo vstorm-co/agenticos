@@ -1177,6 +1177,8 @@ Every message is a bubble: an agent's in a light tint of its avatar colour with 
 
 Point at a message to react: the face opens six emoji (**+** offers more). From the same row you can **Reply** or open **⋯**: copy, regenerate, make a skill, fork, run the request on a schedule or make an agent of it, rate the answer, add it to a dataset, or report it. The foot of **⋯** shows when the message was written and what the answer cost.
 
+If an answer fails after a handover, **Retry** addresses the agent that failed. It reuses your saved question and its attachments. For a model error (HTTP 404), select an available model before retrying.
+
 A long answer repeats the row at its end, so you need not scroll back up: copy first, then the reactions, **Reply** and **⋯**, with the time and cost beside them. On a phone, rest a finger on a message for the same reactions and actions, and pull it sideways to reply.
 
 Reactions are social. They sit on the message with the faces of the people who reacted, and anyone who can read the chat can add one. A reaction never counts as a rating. The agent that wrote an answer reads the reactions on it at the start of its next turn, as each emoji, how many people added it and who, set apart as data from the console so a name never reads as the person's own words. Ratings stay where dashboards, evals and datasets read them: the chat asks **Was this helpful?** under the latest answer while the pointer rests on it, and **Rate this answer** in **⋯** asks under any other.
@@ -1247,7 +1249,9 @@ The board button at the top of the list opens the **Chat board**: one column per
 
 ## Activity { #activity }
 
-Open **RAG** to see model calls for indexing, search and embedding tests. Filter by period and operation, then select a row to inspect the input, image, generated text or embedding vectors. Calls from before the upgrade have no individual recording. The list requires `runs:view` and rechecks access to the source knowledge base.
+Open **Runs → RAG & summaries** to see model calls for indexing, search and embedding tests. Filter by period and operation, then select a row to inspect the input, image, generated text or embedding vectors. Calls from before the upgrade have no individual recording. The list requires `runs:view` and rechecks access to the source knowledge base.
+
+The same view lists metered conversation summaries. Only message counts are recorded for the exchange. Summary charges already count towards the run. Export CSV applies the period and operation filters across all pages and omits request and response content.
 
 **Activity** lists every run in the organization to a holder of `runs:view`:
 conversations, the organization's agents answering eval cases, and the

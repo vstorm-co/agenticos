@@ -40,6 +40,10 @@ of a published version.
 
 ### Templates, exporting and importing { #templates-exporting-and-importing }
 
+Export keeps table filters, including their column IDs. If you select a different table
+during import, check each filter against its columns before publishing. A malformed resource
+reference in a step reports its position and type.
+
 The templates with tables are **Public API → table** and **Markdown notebook**. The server prepares a table and a fully configured draft in one transaction. Templates start private; an explicit audience applies to both the workflow and its table. No account, API key or table selection is needed. The first fetches a sample post from [JSONPlaceholder](https://jsonplaceholder.typicode.com/) and saves its title and body; the second writes a Markdown note. Later runs reuse the table and upsert the same example record. Creating them requires permission to create and edit tables. **Starter** and **Two-step sequence** remain small local examples.
 
 **Await a reply** starts a private manual workflow against a connected Gmail or
@@ -417,6 +421,22 @@ Triggers, **Loop item** and **Loop result** must always stay on.
 A switched-off step may keep its saved error policy and file or table bindings even when the resource is no longer accessible. It reads none of them; switching it back on checks them again. A step set aside appears as **Switched off** in the run's Steps tab without an execution row. Connect it to a trigger before using **Test step**.
 
 ### A step's data, test data and testing one step { #a-steps-data-pinning-and-testing-one-step }
+
+Search either pane by field name or path. In **Record**, move between rows to read long
+values in full. Drag the handle in a heading for the whole output or drop a field at the
+cursor in a text box. In **Data** and placeholders, `records.0.fields.number` selects a
+column of the first row.
+
+For a calculation, choose **Expression** beside **Data**, pick the source step and enter
+`records[0].fields.number + 1`. The path starts at the selected output. The editor checks
+syntax as you type. In **List records**, pick a sort column or enter a unique column label.
+An empty sort key uses `created_at`.
+
+**Test draft** checks the branch from the selected trigger. **Test step** checks the portion
+needed for the test. Publishing still checks the full workflow. If a previous result exceeds
+64,000 bytes or the combined results would exceed 262,144 bytes, review the steps listed
+before confirming. They may run again, including writes. Changing pins or switching steps
+off during a test affects the next run.
 
 Editing a workflow, the dialog puts a step's parameters between two panes. **Input**
 shows what one earlier step handed on, the nearest first; when there are more, its

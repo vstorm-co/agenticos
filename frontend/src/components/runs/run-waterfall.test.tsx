@@ -44,6 +44,47 @@ function renderWaterfall(requests: ManifestRequest[]) {
 }
 
 describe("the requests a run made", () => {
+  it("marks a response whose stream was cut short, and one a later attempt replaced", () => {
+    renderWaterfall([
+      request({ step: 1, attempt: 1, replaced: true, state: "complete" }),
+      request({ index: 1, step: 1, attempt: 2, state: "incomplete" }),
+    ]);
+
+    expect(screen.getByText("incomplete")).toHaveAttribute(
+      "title",
+      expect.stringContaining("may be cut short"),
+    );
+    expect(screen.getAllByText("replaced")).toHaveLength(1);
+  });
+
+  it("lists what a fallback tried before the response, by exception class only", () => {
+    renderWaterfall([
+      request({
+        failed_attempts: [
+          {
+            model: "primary",
+            provider: "openai",
+            outcome: "error",
+            error: "ModelHTTPError",
+            duration_ms: 30,
+          },
+          { model: "second", provider: null, outcome: "rejected", error: null, duration_ms: 5 },
+        ],
+      }),
+    ]);
+
+    expect(screen.getByText("2 earlier attempts")).toHaveAttribute(
+      "title",
+      "primary: failed with ModelHTTPError\nsecond: response rejected",
+    );
+  });
+
+  it("marks nothing on a recording made before attempts were recorded", () => {
+    renderWaterfall([request()]);
+
+    expect(screen.queryByText(/incomplete|replaced|earlier attempt/)).not.toBeInTheDocument();
+  });
+
   it("marks the request whose prompt cache collapsed, and an expiry apart from a bust", () => {
     renderWaterfall([
       request(),

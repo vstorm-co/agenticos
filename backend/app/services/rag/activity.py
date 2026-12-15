@@ -84,6 +84,9 @@ async def capture_calls(
         yield
     finally:
         _current.reset(token)
+        if operation == "context_summary":
+            # The compaction hook also runs on requests that need no summary.
+            batch.rows = [row for row in batch.rows if row.input_tokens is not None]
         if batch.rows:
             try:
                 async with asyncio.timeout(5), get_independent_db_context() as db:

@@ -1,5 +1,5 @@
 ---
-source_sha: "3a13dd908e4a"
+source_sha: "5cce2fd8fd2c"
 ---
 
 # Modele i providery { #models-and-providers }
@@ -246,15 +246,42 @@ Profil może wymienić profile zapasowe, wypróbowywane po kolei. Awaria jednego
 providera nie powinna kłaść agentów organizacji, gdy ma ona drugi klucz albo
 skonfigurowanego drugiego providera.
 
-!!! warning "Fallback jest niewidoczny w zapisie runa"
+Żądanie przechodzi do następnego profilu, gdy provider je odrzuci - 5xx, limit
+zapytań, przekroczony czas, zerwane połączenie - albo gdy model po cichu
+zignorowałby ustawienie, od którego żądanie zależy, jak `stop_sequences` czy
+`parallel_tool_calls: false`; taki profil jest pomijany, zanim cokolwiek zostanie
+wysłane. Dwie odpowiedzi są zachowywane i nigdy nie trafiają do innego providera:
+
+- **Odmowa** (`finish_reason` `content_filter`). Oceniona została treść, a nie
+  provider; wysyłanie tej samej rozmowy do kolejnych providerów, aż któryś się
+  zgodzi, nie jest tym, czemu odmowa służy.
+- **Odpowiedź ucięta na `max_tokens`**. Jej tokeny już kosztowały, a następny
+  profil zapłaciłby za nie jeszcze raz, za równie długą odpowiedź.
+
+Każdy profil zapasowy dostaje własne ustawienia - swoją temperaturę, swój limit
+tokenów, swoje cache'owanie - z `model_settings` agenta na wierzchu, tak jak
+podstawowy. Każdy run zaczyna znowu od podstawowego; fallback, który obsłużył
+jedno żądanie, nie jest zapamiętywany dla następnego. Odpowiedź strumieniowana
+przechodzi do fallbacku tylko przed pierwszym zdarzeniem: gdy tekst dotarł już do
+czytelnika, błąd kończy turę.
+
+Budżet jest sprawdzany przed każdym profilem, a nie tylko przed pierwszym, więc
+wyczerpany budżet zatrzymuje łańcuch. Odpowiedź, którą provider odrzucił po
+policzeniu tokenów, też obciąża budżet. Osobisty plan ChatGPT w ogóle nie może
+być w łańcuchu, a fallback na osobistym logowaniu jest używany tylko w czacie
+jego właściciela, nigdy w pracy zaplanowanej ani w tle.
+
+Manifest runa zapisuje każdą próbę, profil, który zawiódł, i powód, a waterfall
+żądań i rozbicie kosztów nazywają model, który odpowiedział, wyceniony według
+stawek jego własnego providera.
+
+!!! warning "Wiersz runa nazywa podstawowy"
 
     Wiersz runa zapisywany jest przed pierwszym żądaniem i niesie etykietę,
-    providera oraz id sekretu profilu **podstawowego**. Jeśli turę obsłużył
-    fallback, run i tak nazywa podstawowy.
-
-    Więc „ile wydaliśmy w OpenAI” i „który klucz kosztuje najwięcej” odpowiadają
-    profilem, którego *zapytano* jako pierwszego, a nie tym, który odpowiedział.
-    Warto to wiedzieć, zanim oprzesz się na tych liczbach w czasie awarii.
+    providera oraz id sekretu profilu **podstawowego**, i zachowuje je, gdy turę
+    obsłużył fallback. Więc „który klucz kosztuje najwięcej” liczy wydatki
+    fallbacku na klucz podstawowego. Otwórz manifest runa, żeby zobaczyć, który
+    profil odpowiedział.
 
 ### Ustawienia modelu { #model-settings }
 
@@ -270,9 +297,9 @@ dostawca przyjmuje jawne cache'owanie - Anthropic, modele Anthropic w Bedrock,
 modele Anthropic i Gemini w OpenRouter, OpenAI od GPT-5.6 - i niczego nie zmienia
 u dostawcy, który cache'uje sam, jak Google. Pozostałe modele Bedrock, w tym Nova,
 odrzucają punkt cache wewnątrz wiadomości, więc u nich cache obejmuje tylko
-instrukcje i narzędzia. Jeśli łańcuch modeli zapasowych zawiera taki model,
-wszyscy kandydaci korzystają tylko z cache prefiksu, także gdy profil żąda
-pełnego cache. Jawne `cache: false` nadal wyłącza cache; sprzeczne ustawienie
+instrukcje i narzędzia. Dzieje się tak także wtedy, gdy profil albo profil
+zapasowy żąda pełnego cache; pozostałe profile w tym samym łańcuchu zachowują
+swoje. Jawne `cache: false` nadal wyłącza cache; sprzeczne ustawienie
 `bedrock_cache_messages` jest wyłączane.
 
 Profil wyłącza je
@@ -889,8 +916,6 @@ przenosi się na inny model.
     Ta migawka zapisuje 1 000 000 dla `anthropic:claude-sonnet-4-5` wobec
     rzeczywistych 200 000, więc wyzwalacz przy 90% ląduje powyżej prawdziwego
     sufitu i kompaktowanie nigdy nie odpala, zanim provider odrzuci żądanie.
-    Profil z fallbackami jest gorszy: buduje `FallbackModel`, którego złożone id
-    nie rozwiązuje się do niczego w ogóle.
 
 Null znaczy **niezapisane**, a nie zero: profil starszy niż ta kolumna, provider,
 który nie publikuje długości, lista kuratorowana albo listing, którego nie dało się
@@ -900,9 +925,9 @@ Jeśli wiesz lepiej niż oba, ustaw `context_window` na powiązaniu. Provider
 publikuje maksimum, jakie model *da się* zmusić przyjąć, a deployment w becie albo
 w bramkowanym progu dostaje mniej.
 
-Łańcuch fallbacków niesie liczbę **podstawowego**. `FallbackModel` nie ma
-własnego okna, a to, do którego modelu run dotrze, nie jest wiadome, dopóki jeden
-nie odmówi.
+Łańcuch fallbacków niesie liczbę **podstawowego**. Kompaktowanie jest
+dopasowane do modelu, od którego run zaczyna, bo to, do którego modelu trafi
+żądanie, nie jest wiadome, dopóki jeden nie odmówi.
 
 ## Ile kosztuje run { #what-a-run-costs }
 

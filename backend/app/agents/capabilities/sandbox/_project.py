@@ -56,7 +56,7 @@ def project_tools(port: ProjectWorkspacePort | None) -> FunctionToolset[object]:
     async def select_project_workspace(project_id: UUID | None = None) -> str:
         """Select an accessible project's shared files without changing the command target.
 
-        Find the ID with Projects search or the platform's project listing first.
+        Find the ID with AgenticOS MCP project search or listing first.
         Explicit Project file tools use that project. Commands keep the selected
         executor. On a mount-enabled private Docker workspace, PROJECT_DIR points
         to its live shared files without copying; Python reads os.environ["PROJECT_DIR"].

@@ -111,6 +111,12 @@ async def test_private_activity_rechecks_access_and_cascades(
             },
         )
         assert page.json()["items"] == [embedded]
+        export = await client.get(path + "/export", params=page.request.url.params)
+        assert export.status_code == 200
+        assert export.headers["content-type"].startswith("text/csv")
+        assert embedded["id"] in export.text and picture["id"] not in export.text
+        assert "request" not in export.text and "fake-test-key" not in export.text
+        assert "manual.pdf" in export.text and "input_tokens" in export.text
         assert (await client.get(path, params={"limit": 1, "skip": 1})).json()["items"] == [picture]
         assert (await client.get(path, params={"operation": "other"})).status_code == 422
         image_url = path + "/" + picture["id"]
@@ -125,6 +131,18 @@ async def test_private_activity_rechecks_access_and_cascades(
         detail = (await client.get(path + "/" + embedded["id"])).json()
         assert detail["request"]["input"] == ["First paragraph", "Second paragraph"]
         assert detail["response"] == [[0.1, 0.2], [0.2, 0.3]]
+        own_page, own_count = await calls.list_calls(
+            db,
+            organization_id=org.id,
+            bases=[kb.id],
+            own_run_user_id=user.id,
+            since=None,
+            until=None,
+            operation=None,
+            skip=0,
+            limit=10,
+        )
+        assert len(own_page) == own_count == 2
         ctx = AuthContext(user_id=user.id, organization_id=uuid4(), role="owner")
         assert (await client.get(path)).json()["total"] == 0
         assert (await client.get(image_url)).status_code == 404

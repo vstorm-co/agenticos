@@ -86,6 +86,8 @@ interface Turn {
    * turn is over.
    */
   live?: boolean;
+  /** How far the live turn had got when the current model request began. */
+  mark?: { parts: number; lastPart: number | null };
 }
 
 /**
@@ -108,6 +110,14 @@ export function fold(said: readonly Turn[], type: string, data: Record<string, n
           at: message.at,
           parts: [{ id: `h${index}`, type: "text", content: message.text }],
         }),
+      );
+    case "model_request_start":
+      return said.map((turn) =>
+        turn.live === true ? { ...turn, mark: markOf(turn.parts) } : turn,
+      );
+    case "response_replaced":
+      return said.map((turn) =>
+        turn.live === true ? { ...turn, parts: rewound(turn.parts, turn.mark) } : turn,
       );
     case "text_delta":
       return intoLive(said, (parts) => extend(parts, "text", String(payload.content)));
@@ -219,6 +229,19 @@ function offered(transport: VoiceTransport): VoiceReadiness {
 /** Now, as the turn records it. Its own function so a test can hold it still. */
 function now(): string {
   return new Date().toISOString();
+}
+
+function markOf(parts: MessagePart[]): NonNullable<Turn["mark"]> {
+  const content = parts.at(-1)?.content;
+  return { parts: parts.length, lastPart: content === undefined ? null : content.length };
+}
+
+function rewound(parts: MessagePart[], mark: Turn["mark"]): MessagePart[] {
+  if (mark === undefined) return [];
+  const kept = parts.slice(0, mark.parts);
+  const last = kept.at(-1);
+  if (last?.content === undefined || mark.lastPart === null) return kept;
+  return [...kept.slice(0, -1), { ...last, content: last.content.slice(0, mark.lastPart) }];
 }
 
 /** Append to the trailing part of this kind, or open one. */

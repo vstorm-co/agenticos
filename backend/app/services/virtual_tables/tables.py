@@ -256,7 +256,7 @@ class TableOperations(Operations):
                 table_home_repo.scope_clause(scope, user_id=ctx.subject_id, shared_ids=granted),
             ]
         items, total = await virtual_table_repo.list_tables_visible(
-            self.db, where=where, sort=sort, skip=skip, limit=limit
+            self.db, where=where, user_id=ctx.subject_id, sort=sort, skip=skip, limit=limit
         )
         summaries = await self._list_items(ctx, items)
         return TableList(
@@ -287,6 +287,7 @@ class TableOperations(Operations):
                 managed_ids=managed,
                 excluded_ids=excluded,
             ),
+            user_id=ctx.subject_id,
             sort="last_change",
             limit=PAGE_SEARCH_TABLES,
         )

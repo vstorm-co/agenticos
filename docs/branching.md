@@ -274,8 +274,11 @@ weekly, and a release path nobody can describe.
 ## Dependency updates
 
 The backend runs weekly, with the agent frameworks grouped apart from everything
-else — they move fast and this codebase is meant to track them. The frontend
-runs monthly, after a seven-day cooldown.
+else — they move fast and this codebase is meant to track them. `fastmcp` and
+`fastmcp-slim` are a group of their own: `fastmcp` holds no code and pins
+`fastmcp-slim` to its own release, a pin the backend's uv override replaces, so
+the two are proposed together, and `tests/test_fastmcp_override.py` fails if
+they part. The frontend runs monthly, after a seven-day cooldown.
 
 Dependabot proposes updates for **direct** dependencies. Everything under them
 moves only when a direct one drags it along, which is why
