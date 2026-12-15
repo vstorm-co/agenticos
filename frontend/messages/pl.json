@@ -4416,7 +4416,7 @@
       "undeliveredOther": "Ta odpowiedź nie została dostarczona.",
       "surfaceWhatsapp": "WhatsApp",
       "rag": {
-        "title": "RAG",
+        "title": "RAG i podsumowania",
         "operation": "Operacja",
         "all": "Wszystkie operacje",
         "embedding": "Embeddingi dokumentu",
@@ -4428,10 +4428,13 @@
         "query_filters": "Filtry zapytania",
         "topic_embedding": "Embeddingi tematów",
         "success": "Zakończono",
-        "empty": "Brak wywołań RAG w tym okresie",
-        "hint": "Tu pojawią się wywołania modeli podczas indeksowania i przeszukiwania bazy wiedzy oraz testów embeddingów.",
-        "loadError": "Nie udało się wczytać aktywności RAG",
-        "truncated": "Część danych przekroczyła limit zapisu wynoszący 16 MiB."
+        "empty": "Brak wywołań w tym okresie",
+        "hint": "Tutaj zobaczysz indeksowanie, wyszukiwanie, testy embeddingów i podsumowania rozmów.",
+        "loadError": "Nie udało się wczytać wywołań modeli",
+        "truncated": "Część danych przekroczyła limit zapisu wynoszący 16 MiB.",
+        "agentRuns": "Uruchomienia agentów",
+        "context_summary": "Podsumowanie rozmowy",
+        "accounting": "Koszt podsumowania jest już wliczony w koszt uruchomienia. Kreska oznacza brak danych o zużyciu lub cenie."
       }
     },
     "sandboxes": {

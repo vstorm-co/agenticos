@@ -9546,7 +9546,7 @@
       "undeliveredOther": "This answer was not delivered.",
       "surfaceWhatsapp": "WhatsApp",
       "rag": {
-        "title": "RAG",
+        "title": "RAG & summaries",
         "operation": "Operation",
         "all": "All operations",
         "embedding": "Document embeddings",
@@ -9558,10 +9558,13 @@
         "query_filters": "Query filters",
         "topic_embedding": "Topic embeddings",
         "success": "Completed",
-        "empty": "No RAG calls in this period",
-        "hint": "Model calls appear here when you index or search a knowledge base, or test an embedding model.",
-        "loadError": "Could not load RAG activity",
-        "truncated": "Part of this exchange exceeded the recording limit of 16 MiB."
+        "empty": "No calls in this period",
+        "hint": "Indexing, searches, embedding tests and conversation summaries appear here.",
+        "loadError": "Could not load model calls",
+        "truncated": "Part of this exchange exceeded the recording limit of 16 MiB.",
+        "agentRuns": "Agent runs",
+        "context_summary": "Conversation summary",
+        "accounting": "Summary costs are included in run totals. A dash means usage or price is unknown."
       }
     },
     "sandboxes": {

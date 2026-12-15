@@ -1238,7 +1238,9 @@ The board button at the top of the list opens the **Chat board**: one column per
 
 ## Activity { #activity }
 
-Open **RAG** to see model calls for indexing, search and embedding tests. Filter by period and operation, then select a row to inspect the input, image, generated text or embedding vectors. Calls from before the upgrade have no individual recording. The list requires `runs:view` and rechecks access to the source knowledge base.
+Open **Runs → RAG & summaries** to see model calls for indexing, search and embedding tests. Filter by period and operation, then select a row to inspect the input, image, generated text or embedding vectors. Calls from before the upgrade have no individual recording. The list requires `runs:view` and rechecks access to the source knowledge base.
+
+The same view lists metered conversation summaries. Only message counts are recorded for the exchange. Summary charges already count towards the run. Export CSV applies the period and operation filters across all pages and omits request and response content.
 
 **Activity** lists every run in the organization to a holder of `runs:view`:
 conversations, the organization's agents answering eval cases, and the

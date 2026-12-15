@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, Database, ShieldCheck, Wallet } from "lucide-react";
+import { Activity, ShieldCheck, Wallet } from "lucide-react";
 
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -15,7 +15,7 @@ import { RagActivityTab } from "@/components/runs/rag-activity-tab";
 import { RunHistoryTab } from "@/components/runs/run-history-tab";
 import { SpendTab } from "@/components/runs/spend-tab";
 import { ErrorState, LoadingState } from "@/components/states";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui";
+import { Button, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui";
 import {
   useApprovals,
   usePermissions,
@@ -159,6 +159,8 @@ export default function RunsPage() {
       (steps.isLoading && steps.isFetched) ||
       (personalHistory.isLoading && personalHistory.isFetched));
   const canOpenApprovals = canDecide || steps.total > 0 || hasPersonalApprovalContext;
+  const tab = parseRunsTab(tabParam, canOpenApprovals, canView);
+  const showingCalls = tab === "rag";
   const resolvingPersonalApprovals =
     personalApprovalsLink && !canOpenApprovals && (steps.isLoading || personalHistory.isLoading);
   // A linked request still owes the reader an explanation if access was withdrawn.
@@ -233,7 +235,7 @@ export default function RunsPage() {
             />
           )}
           <Tabs
-            value={parseRunsTab(tabParam, canOpenApprovals, canView)}
+            value={showingCalls ? "runs" : tab}
             className="flex min-h-0 flex-1 flex-col"
             onValueChange={(next) => {
               // `null` for the default, so switching back to Runs leaves no
@@ -263,12 +265,6 @@ export default function RunsPage() {
                   <ShieldCheck className="size-4 shrink-0" aria-hidden />
                   {t("approvals")}
                   {waiting > 0 && <TabCount>{waiting}</TabCount>}
-                </TabsTrigger>
-              )}
-              {canView && (
-                <TabsTrigger value="rag">
-                  <Database className="size-4 shrink-0" aria-hidden />
-                  {t("rag.title")}
                 </TabsTrigger>
               )}
               <TabsTrigger value="spend" data-tour="activity-tab-spend">
@@ -311,34 +307,45 @@ export default function RunsPage() {
                   data-tour="activity-runs"
                   className="mt-0 min-h-0 flex-1 flex-col data-[state=active]:flex"
                 >
-                  {/* The export lives on the tab's control row, beside the
-                      filters it exports the result of - see RunHistoryTab. */}
-                  <RunHistoryTab
-                    periodControl={periodControl}
-                    agentId={agentId}
-                    period={period}
-                    filters={filters}
-                    onFiltersChange={changeFilters}
-                    onAgentChange={changeAgent}
-                    onFocusRun={focusRun}
-                    focusedRunId={focusedRunId}
-                    initialDurationSort={sortParam === "duration"}
-                  />
-                </TabsContent>
-
-                {canView && (
-                  <TabsContent
-                    value="rag"
-                    className="mt-0 min-h-0 flex-1 flex-col data-[state=active]:flex"
-                  >
+                  {canView && (
+                    <div className="mb-3 flex shrink-0 flex-wrap gap-1">
+                      {(["runs", "rag"] as const).map((view) => (
+                        <Button
+                          key={view}
+                          size="sm"
+                          variant={tab === view ? "secondary" : "ghost"}
+                          aria-pressed={tab === view}
+                          onClick={() => {
+                            changeTab(view === "runs" ? null : view);
+                            runView.replace(null);
+                          }}
+                        >
+                          {view === "runs" ? t("rag.agentRuns") : t("rag.title")}
+                        </Button>
+                      ))}
+                    </div>
+                  )}
+                  {showingCalls ? (
                     <RagActivityTab
                       key={JSON.stringify(range)}
                       periodControl={periodControl}
                       from={range.from}
                       to={range.to}
                     />
-                  </TabsContent>
-                )}
+                  ) : (
+                    <RunHistoryTab
+                      periodControl={periodControl}
+                      agentId={agentId}
+                      period={period}
+                      filters={filters}
+                      onFiltersChange={changeFilters}
+                      onAgentChange={changeAgent}
+                      onFocusRun={focusRun}
+                      focusedRunId={focusedRunId}
+                      initialDurationSort={sortParam === "duration"}
+                    />
+                  )}
+                </TabsContent>
 
                 <TabsContent value="spend" data-tour="activity-spend" className="mt-0">
                   <SpendTab period={period} periodControl={periodControl} />

@@ -158,3 +158,28 @@ async def test_vision_receipt_omits_headers_and_keeps_page_and_usage(
     assert b"private" not in raw
     assert json.loads(raw)["request"]["page"] == 2
     assert json.loads(raw)["response"] == "Test page"
+
+
+async def test_context_summary_records_only_metered_work_once(saved: list[RagModelCall]) -> None:
+    from app.agents.capabilities.compaction._capability import MeteredCompaction
+    from tests.test_compaction_capability import _request_context, _run_context, _Spender
+
+    ledger = SpendLedger(organization_id=uuid4(), run_id=uuid4())
+    with metered_by(ledger):
+        for tokens in (0, 40):
+            await MeteredCompaction(wrapped=_Spender(input_tokens=tokens)).before_model_request(
+                _run_context(), _request_context([])
+            )
+        with pytest.raises(RuntimeError):
+            await MeteredCompaction(
+                wrapped=_Spender(input_tokens=10, raises=True)
+            ).before_model_request(_run_context(), _request_context([]))
+    assert ledger.input_tokens == 50
+    summary, failed = saved
+    assert summary.operation == "context_summary" and summary.run_id == ledger.run_id
+    assert summary.input_tokens == 40 and failed.input_tokens == 10
+    assert failed.error == "RuntimeError"
+    assert json.loads(zlib.decompress(summary.payload)) == {
+        "request": {"messages_before": 0},
+        "response": {"messages_after": 0},
+    }

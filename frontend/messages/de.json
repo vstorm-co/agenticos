@@ -8716,7 +8716,7 @@
       "undeliveredOther": "Diese Antwort wurde nicht zugestellt.",
       "surfaceWhatsapp": "WhatsApp",
       "rag": {
-        "title": "RAG",
+        "title": "RAG und Zusammenfassungen",
         "operation": "Vorgang",
         "all": "Alle Vorgänge",
         "embedding": "Dokument-Embeddings",
@@ -8728,10 +8728,13 @@
         "query_filters": "Suchfilter",
         "topic_embedding": "Themen-Embeddings",
         "success": "Abgeschlossen",
-        "empty": "Keine RAG-Aufrufe in diesem Zeitraum",
-        "hint": "Hier erscheinen Modellaufrufe beim Indexieren und Durchsuchen einer Wissensdatenbank oder beim Testen eines Embedding-Modells.",
-        "loadError": "RAG-Aktivität konnte nicht geladen werden",
-        "truncated": "Ein Teil der Daten überschritt das Aufzeichnungslimit von 16 MiB."
+        "empty": "Keine Aufrufe in diesem Zeitraum",
+        "hint": "Hier erscheinen Indexierung, Suche, Embedding-Tests und Zusammenfassungen.",
+        "loadError": "Modellaufrufe konnten nicht geladen werden",
+        "truncated": "Ein Teil der Daten überschritt das Aufzeichnungslimit von 16 MiB.",
+        "agentRuns": "Agentenläufe",
+        "context_summary": "Gesprächszusammenfassung",
+        "accounting": "Die Laufkosten enthalten die Zusammenfassungen. Ein Strich steht für fehlende Verbrauchs- oder Preisangaben."
       }
     },
     "sandboxes": {

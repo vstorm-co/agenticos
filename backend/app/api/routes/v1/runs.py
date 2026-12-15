@@ -319,9 +319,30 @@ async def list_rag_calls(
     skip: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=100),
 ) -> Any:
-    """List RAG model calls in Activity without loading prompts, pictures or vectors."""
+    """List retrieval and summary model calls in Activity without loading prompts, pictures or vectors."""
     return await service.list_model_calls(
         ctx, since=started_from, until=started_to, operation=operation, skip=skip, limit=limit
+    )
+
+
+@router.get(
+    "/runs/rag/export",
+    response_model=None,
+    openapi_extra=INTERNAL,
+    dependencies=[Depends(require(Perm.RUNS_VIEW))],
+)
+async def export_model_calls(
+    service: KnowledgeBaseSvc,
+    ctx: Auth,
+    started_from: datetime | None = None,
+    started_to: datetime | None = None,
+    operation: RagOperation | None = None,
+) -> Any:
+    """Download model call metadata as CSV within a required date range."""
+    return csv_response(
+        await service.export_model_calls(
+            ctx, since=started_from, until=started_to, operation=operation
+        )
     )
 
 

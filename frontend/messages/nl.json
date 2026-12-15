@@ -9430,7 +9430,7 @@
       "undeliveredWindowNoTemplate": "Niet afgeleverd. Het 24-uursvenster van WhatsApp is gesloten en er is geen sjabloon voor late antwoorden ingesteld.",
       "undeliveredWindowTemplateFailed": "Niet afgeleverd. Het 24-uursvenster van WhatsApp is gesloten en het bericht met het sjabloon voor late antwoorden kon niet worden verstuurd.",
       "rag": {
-        "title": "RAG",
+        "title": "RAG en samenvattingen",
         "operation": "Bewerking",
         "all": "Alle bewerkingen",
         "embedding": "Documentembeddings",
@@ -9442,10 +9442,13 @@
         "query_filters": "Zoekfilters",
         "topic_embedding": "Onderwerpembeddings",
         "success": "Voltooid",
-        "empty": "Geen RAG-aanroepen in deze periode",
-        "hint": "Hier staan modelaanroepen voor het indexeren of doorzoeken van een kennisbank en het testen van een embeddingmodel.",
-        "loadError": "Kan RAG-activiteit niet laden",
-        "truncated": "Een deel van de gegevens overschreed de opnamelimiet van 16 MiB."
+        "empty": "Geen aanroepen in deze periode",
+        "hint": "Hier staan indexering, zoekopdrachten, embeddingtests en samenvattingen.",
+        "loadError": "Modelaanroepen laden mislukt",
+        "truncated": "Een deel van de gegevens overschreed de opnamelimiet van 16 MiB.",
+        "agentRuns": "Agentuitvoeringen",
+        "context_summary": "Gesprekssamenvatting",
+        "accounting": "Samenvattingen zijn al in de kosten van de uitvoering opgenomen. Een streepje betekent dat gebruik of prijs onbekend is."
       }
     },
     "sandboxes": {
