@@ -21,6 +21,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
+- Straitly is a model provider: an OpenAI-compatible profile with a vault key,
+  `https://api.straitly.ai/v1` or your own endpoint, and the models the key
+  lists. Like the other gateways it bills its own rates, so a run with a dollar
+  cap needs the profile's prices set.
 - Activity groups RAG requests and metered conversation summaries under
   Runs. Export the filtered model calls as CSV without prompts or results.
 - Filter and sort knowledge base documents by name, parser or status across all pages. The status menu can also find files with missing picture descriptions.

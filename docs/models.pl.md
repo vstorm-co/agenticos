@@ -1,5 +1,5 @@
 ---
-source_sha: "5572fb742ac8"
+source_sha: "8d126d776e49"
 ---
 
 # Modele i providery { #models-and-providers }
@@ -403,6 +403,7 @@ Standardowe providery korzystają z wnioskowania modeli i providerów w Pydantic
 | MartLLM | `martllm` | klucz API | ✓ |
 | Requesty | `requesty` | klucz API | ✓ |
 | Atlara | `atlara` | klucz API | ✓ |
+| Straitly | `straitly` | klucz API | ✓ |
 | Mistral | `mistral` | klucz API | |
 | MiniMax | `minimax` | klucz API | ✓ |
 | Kimi Code (plan) | `kimi_code` | klucz API | ✓ |
@@ -448,7 +449,7 @@ Klucz planu nie jest zamienny z kluczem zwykłego API rozliczanego według użyc
 
 OpenCode Go jest przeznaczone do typowego ruchu agentów programistycznych. Nagłówki routingu nie zmieniają dozwolonego użycia subskrypcji; konfiguracja profilu Go nie daje nieograniczonego API ogólnego przeznaczenia.
 
-**Kolejne konta zgodne z OpenAI.** Nous Portal, Inception, Cline, MartLLM, Requesty, Atlara, Chutes i Synthetic przyjmują klucz z konsoli danej usługi. Puste pole Endpoint używa domyślnego adresu poniżej, a lista modeli pochodzi z katalogu klucza. Subskrypcje Nous Portal, Chutes i Synthetic są niewyceniane. AgenticOS wycenia kredyty Cline i użycie Inception tam, gdzie zna cenę modelu.
+**Kolejne konta zgodne z OpenAI.** Nous Portal, Inception, Cline, MartLLM, Requesty, Atlara, Straitly, Chutes i Synthetic przyjmują klucz z konsoli danej usługi. Puste pole Endpoint używa domyślnego adresu poniżej, a lista modeli pochodzi z katalogu klucza. Subskrypcje Nous Portal, Chutes i Synthetic są niewyceniane. AgenticOS wycenia kredyty Cline i użycie Inception tam, gdzie zna cenę modelu.
 
 | Provider | Domyślny endpoint |
 |---|---|
@@ -458,6 +459,7 @@ OpenCode Go jest przeznaczone do typowego ruchu agentów programistycznych. Nag�
 | MartLLM | `https://api.martllm.com/v1` |
 | Requesty | `https://router.requesty.ai/v1` |
 | Atlara | `https://api.atlara.ai/v1` |
+| Straitly | `https://api.straitly.ai/v1` |
 | Chutes | `https://llm.chutes.ai/v1` |
 | Synthetic | `https://api.synthetic.new/openai/v1` |
 
@@ -466,6 +468,8 @@ OpenCode Go jest przeznaczone do typowego ruchu agentów programistycznych. Nag�
 **Ceny Requesty.** Requesty może doliczyć marżę do stawki dostawcy modelu. Ustaw własne ceny tokenów w profilu, by korzystać z limitu kosztu. Bez tych cen można uruchamiać modele bez limitu kosztu, a ich użycie w Requesty pozostaje niewycenione. Zobacz [cennik Requesty](https://www.requesty.ai/pricing).
 
 **Ceny Atlara.** Atlara może naliczać inną stawkę niż dostawca modelu, a jej lista modeli nie zawiera cen. Ustaw własne ceny tokenów w profilu, by korzystać z limitu kosztu. Bez tych cen można uruchamiać modele bez limitu kosztu, a ich użycie w Atlara pozostaje niewycenione. Zobacz [modele Atlara](https://atlara.ai/models).
+
+**Ceny Straitly.** Straitly nalicza własne stawki za tokeny, które mogą różnić się od stawek dostawcy modelu. Ustaw własne ceny tokenów w profilu, by korzystać z limitu kosztu. Bez tych cen można uruchamiać modele bez limitu kosztu, a ich użycie w Straitly pozostaje niewycenione. Zobacz [ceny Straitly](https://straitly.ai/pricing).
 
 **Ceny MartLLM.** Stawki marketplace’u zależą od trasy. AgenticOS nie wylicza rachunku z cennika producenta modelu ani ze średniej w katalogu. Dla uruchomień z limitem kosztu ustaw własne ceny tokenów w profilu; bez nich dostępne są uruchomienia bez limitu, a koszt pozostaje niewyceniony. Własne stawki są Twoją polityką rozliczeń, a nie potwierdzonym rachunkiem marketplace’u. Zobacz [rozliczenia i limity cen MartLLM](https://martllm.com/docs/pricing).
 
@@ -760,7 +764,7 @@ Endpointy katalogów udostępniają aktualne listy modeli tych providerów:
 `cohere`, `deepseek`, `xai`, `sambanova`, `vercel`, `ovhcloud`, `huggingface`,
 `cerebras`, `fireworks`, `nebius`, `moonshotai`, `zai`, `alibaba`,
 `kimi_code`, `alibaba_coding_plan`, `opencode_go`, `ollama_cloud`, `cliproxyapi`, `nous_portal`,
-`inception`, `cline`, `martllm`, `requesty`, `atlara`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
+`inception`, `cline`, `martllm`, `requesty`, `atlara`, `straitly`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
 
 Kształty odpowiedzi się różnią — tablica siedzi w `data`, w `models` albo w
 korzeniu dokumentu; id to `id`, `name` albo `model`; Gemini poprzedza je
