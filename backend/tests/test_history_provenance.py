@@ -64,11 +64,12 @@ def _model() -> ModelRequestSpec:
         "credential-generation",
         "routing",
         "fallback-credential",
+        "fallback-params",
     ],
 )
 def test_each_recipient_and_agent_configuration_change_partitions_replay(change: str) -> None:
     model = _model()
-    if change in {"fallback-endpoint", "fallback-credential"}:
+    if change in {"fallback-endpoint", "fallback-credential", "fallback-params"}:
         model = replace(model, fallbacks=[ProfileFallback(replace(model.credential), "fallback")])
     before = _history_provenance(_AGENT, _SPEC, model, _USER)
     agent, spec, user = _AGENT, _SPEC, _USER
@@ -117,6 +118,15 @@ def test_each_recipient_and_agent_configuration_change_partitions_replay(change:
             model,
             fallbacks=[
                 ProfileFallback(replace(model.credential, credential_id=uuid4()), "fallback")
+            ],
+        )
+    elif change == "fallback-params":
+        model = replace(
+            model,
+            fallbacks=[
+                ProfileFallback(
+                    model.fallbacks[0].credential, "fallback", {"extra_headers": {"x-route": "b"}}
+                )
             ],
         )
     elif change == "subject":
