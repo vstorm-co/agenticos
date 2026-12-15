@@ -8902,6 +8902,7 @@
       "moreUploads": "{count, plural, one {Nog # bestand in de uploadwachtrij} other {Nog # bestanden in de uploadwachtrij}}",
       "indexDocument": "Indexeren",
       "retryDocument": "Opnieuw",
+      "missingPictures": "Ontbrekende afbeeldingsbeschrijvingen",
       "indexDocumentNamed": "{name} indexeren",
       "retryPictures": "Ontbrekende beschrijvingen opnieuw proberen",
       "retryPicturesNamed": "Ontbrekende afbeeldingsbeschrijvingen in {name} opnieuw proberen",

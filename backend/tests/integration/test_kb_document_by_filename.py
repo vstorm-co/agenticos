@@ -71,3 +71,35 @@ async def test_without_a_name_the_whole_base_is_listed(db) -> None:
     _, total = await rag_document_repo.get_for_kb(db, handbook)
 
     assert total == 2
+
+
+async def test_filters_and_order_apply_before_pagination(db) -> None:
+    kb_id = await _kb(db, "kbfilters")
+    for filename in ["a_1.md", "a_2.md", "ax2.md", "a_3.md"]:
+        key = await _doc(db, kb_id=kb_id, collection="kbfilters", filename=filename)
+        doc = await db.get(RAGDocument, key)
+        doc.ingestion_config = {"pdf_parser": "pymupdf"}
+        if filename == "a_3.md":
+            doc.status = DocumentStatus.STORED
+            doc.parse_state = "parsing"
+        if filename == "a_2.md":
+            doc.ingestion_warnings = {"image_description": {"failed": 1, "total": 2}}
+    await db.flush()
+    rows, total = await rag_document_repo.get_for_kb(
+        db,
+        kb_id,
+        name_contains="A_",
+        parser="pymupdf",
+        status="done",
+        sort_by="filename",
+        direction="desc",
+        skip=1,
+        limit=1,
+    )
+    assert total == 2 and rows[0].filename == "a_1.md"
+    for status, expected in (("parsing", "a_3.md"), ("missing_pictures", "a_2.md")):
+        rows, total = await rag_document_repo.get_for_kb(db, kb_id, status=status, sort_by="status")
+        assert total == 1 and rows[0].filename == expected
+    assert (await rag_document_repo.get_for_kb(db, kb_id, parser="unrecorded", sort_by="parser"))[
+        1
+    ] == 0

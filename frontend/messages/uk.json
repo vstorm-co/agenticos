@@ -8760,6 +8760,7 @@
       "moreUploads": "{count, plural, one {# Ще один файл у черзі вивантаження} other {# файлів у черзі вивантаження} few {# додаткові файли у черзі вивантаження} many {# додаткових файлів у черзі вивантаження}}",
       "indexDocument": "Індекс",
       "retryDocument": "Спробувати ще раз",
+      "missingPictures": "Бракує описів зображень",
       "indexDocumentNamed": "Індекс {name}",
       "retryPictures": "Повторити відсутні описи",
       "retryPicturesNamed": "Повторити відсутні описи зображень у файлі {name}",

@@ -3892,6 +3892,7 @@
       "moreUploads": "{count, plural, one {Jeszcze # plik w kolejce przesyłania} few {Jeszcze # pliki w kolejce przesyłania} many {Jeszcze # plików w kolejce przesyłania} other {Jeszcze # pliku w kolejce przesyłania}}",
       "indexDocument": "Indeksuj",
       "retryDocument": "Ponów",
+      "missingPictures": "Brak opisów obrazów",
       "indexDocumentNamed": "Indeksuj {name}",
       "retryPictures": "Ponów brakujące opisy",
       "retryPicturesNamed": "Ponów brakujące opisy obrazów w pliku {name}",

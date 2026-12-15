@@ -522,6 +522,33 @@ describe("one collection's page", () => {
     expect(result.current.hasMoreDocuments).toBe(true);
   });
 
+  it("starts filtered results on page one and preserves the query on the next page", async () => {
+    serveDetail({ documents: [document("d-1")], documentsTotal: 55 });
+    const { result } = renderHook(() => useKBDetail("kb-1"), { wrapper });
+    await waitFor(() => expect(result.current.documentsTotal).toBe(55));
+    const query = {
+      name_contains: "A & B",
+      status: "done",
+      parser: "pymupdf",
+      sort_by: "filename",
+      direction: "desc",
+    } as const;
+    await act(async () => result.current.goToDocumentsPage(0, query));
+    expect(result.current.documentQuery).toEqual(query);
+    await act(async () => result.current.goToDocumentsPage(1));
+    expect(
+      vi
+        .mocked(apiClient.get)
+        .mock.calls.some(
+          ([url]) =>
+            url ===
+            "/kb/kb-1/documents?skip=20&limit=20&name_contains=A+%26+B&status=done&parser=pymupdf&sort_by=filename&direction=desc",
+        ),
+    ).toBe(true);
+    await act(async () => result.current.goToDocumentsPage(0, {}));
+    expect(result.current.documentQuery).toEqual({});
+  });
+
   it("shows the next page in place of this one", async () => {
     serveDetail({ documents: [document("d-1")], documentsTotal: 30 });
     const { result } = renderHook(() => useKBDetail("kb-1"), { wrapper });

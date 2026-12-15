@@ -51,6 +51,7 @@ from app.repositories import rag_document_picture as document_picture_repo
 from app.repositories import rag_image_description as image_description_repo
 from app.repositories.rag_document import CollectionScope, IngestionCounts
 from app.schemas.rag import (
+    KBDocumentQuery,
     RAGCollectionInfo,
     RAGIngestionStatus,
     RAGIngestResponse,
@@ -242,12 +243,19 @@ class RAGDocumentService:
             total=total,
         )
 
-    async def list_for_kb(
-        self, *, kb_id: UUID, skip: int = 0, limit: int = 50, filename: str | None = None
-    ) -> RAGTrackedDocumentList:
+    async def list_for_kb(self, *, kb_id: UUID, query: KBDocumentQuery) -> RAGTrackedDocumentList:
         """List documents ingested into a Knowledge Base, paginated, optionally by name."""
         rows, total = await rag_document_repo.get_for_kb(
-            self.db, kb_id, skip=skip, limit=limit, filename=filename
+            self.db,
+            kb_id,
+            skip=query.skip,
+            limit=query.limit,
+            filename=query.filename,
+            name_contains=query.name_contains,
+            parser=query.parser,
+            status=query.status,
+            sort_by=query.sort_by,
+            direction=query.direction,
         )
         return RAGTrackedDocumentList(
             items=[_tracked_item(d) for d in rows],

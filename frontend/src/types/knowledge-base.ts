@@ -371,6 +371,14 @@ export interface KBDocument {
   organizational_unit: string | null;
 }
 
+export interface KBDocumentQuery {
+  name_contains?: string;
+  parser?: PdfParser | "unrecorded";
+  status?: "stored" | "processing" | "done" | "error" | "parsing" | "missing_pictures";
+  sort_by?: "filename" | "parser" | "status";
+  direction?: "asc" | "desc";
+}
+
 export interface KBDocumentList {
   items: KBDocument[];
   total: number;

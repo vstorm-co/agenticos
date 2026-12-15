@@ -8191,6 +8191,7 @@
       "moreUploads": "{count, plural, one {# weitere Datei in der Upload-Warteschlange} other {# weitere Dateien in der Upload-Warteschlange}}",
       "indexDocument": "Indexieren",
       "retryDocument": "Wiederholen",
+      "missingPictures": "Fehlende Bildbeschreibungen",
       "indexDocumentNamed": "{name} indexieren",
       "retryPictures": "Fehlende Beschreibungen erneut versuchen",
       "retryPicturesNamed": "Fehlende Bildbeschreibungen in {name} erneut versuchen",
