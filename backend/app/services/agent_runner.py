@@ -439,6 +439,7 @@ from app.services.channels.formatting import (
     for_stranger,
     house_style,
     runtime_context,
+    screen_channel_reference,
 )
 from app.services.channels.handback import (
     STOPPED_NOTICE,
@@ -2423,15 +2424,13 @@ class PreparedRun:
         if not self.channel_authors:
             self.channel_authors.update(channel_author_references(list(history or [])))
         if not (
-            self.channel_context
-            or self.channel_author_context
+            self.channel_author_context
             or self.run.channel_identity_id is not None
             or self.channel_authors
         ):
             return []
         return [
             ChannelReference(
-                self.channel_context,
                 author_context=self.channel_author_context,
                 author_identity_id=self.run.channel_identity_id,
                 screen=input_screen_for(self.spec),
@@ -3408,22 +3407,32 @@ def _with_personal_service_gaps(
     return spec.model_copy(update={"instructions": f"{spec.instructions}\n\n{added}"})
 
 
-def _with_account_notes(spec: AgentSpec, notes: Sequence[AccountNote]) -> AgentSpec:
-    """The spec told which account each prefix reaches, where a service has several.
+ACCOUNT_NOTES_RULE = (
+    "Some services are reached through several accounts, and the account notes say "
+    "which tool prefix acts as which account. Use the account the person means; if it "
+    "is unclear which, ask before acting."
+)
+
+
+def _with_account_notes(
+    spec: AgentSpec, notes: Sequence[AccountNote]
+) -> tuple[AgentSpec, list[StandingText]]:
+    """The spec told how to choose an account, and the notes saying which prefix is which.
 
     Two Outlook accounts are `outlook_send` and `outlook_info_send` to the
     model, and nothing in those names says which one is the company mailbox -
     so the run names each account beside its prefix and asks the model to use
     the one the person means (#2125). Per run, like the gaps: which accounts a
-    person holds is true of this message, not of the published version.
+    person holds is true of this message, not of the published version. The
+    labels are members' writing, so the notes are a standing text of their own.
     """
     if not notes:
-        return spec
+        return spec, []
     services: dict[str, list[AccountNote]] = {}
     for note in notes:
         services.setdefault(note.service, []).append(note)
     lines = [
-        f"You reach {service} through {len(held)} accounts: "
+        f"{service} is reached through {len(held)} accounts: "
         + "; ".join(
             f"tools starting `{note.prefix}_` act as "
             + (
@@ -3433,11 +3442,13 @@ def _with_account_notes(spec: AgentSpec, notes: Sequence[AccountNote]) -> AgentS
             )
             for note in held
         )
-        + ". Use the account the person means; if it is unclear which, ask before acting."
+        + "."
         for service, held in services.items()
     ]
-    added = "\n\n".join(lines)
-    return spec.model_copy(update={"instructions": f"{spec.instructions}\n\n{added}"})
+    return (
+        spec.model_copy(update={"instructions": f"{spec.instructions}\n\n{ACCOUNT_NOTES_RULE}"}),
+        [StandingText("account_labels", "\n\n".join(lines))],
+    )
 
 
 def _connect_on_use(
@@ -4073,6 +4084,13 @@ def _delegate_builder(
     return build
 
 
+SPECIALIST_FRAME = (
+    "You are a specialist another agent created for one task. Its brief for you is "
+    "attached below as the user's: carry it out within these instructions."
+)
+"""A dynamic specialist's own instructions; the brief its parent's model wrote is sent at `user`."""
+
+
 def _dynamic_builder(
     delegation: _Delegation,
     *,
@@ -4117,7 +4135,7 @@ def _dynamic_builder(
             # run's prompts should start leaving from.
             spec=AgentSpec(
                 name=name,
-                instructions=instructions,
+                instructions=SPECIALIST_FRAME,
                 model_profile_id=profiles[model].profile_id,
                 model_credential_mode="personal" if personal else "organization",
                 observability=trace_content_block(trace_content),
@@ -4130,6 +4148,7 @@ def _dynamic_builder(
                 "kb_vector_scopes": {},
                 "skills": [],
                 CONTEXT_FILES_RESOURCE: [],
+                STANDING_TEXTS_RESOURCE: [StandingText("specialist_instructions", instructions)],
             },
             secrets={},
             extra_toolsets=[],
@@ -5821,7 +5840,8 @@ class AgentRunnerService:
             if isinstance(gap, UnavailablePersonalService)
         ]
         unavailable_services = UnavailableServices(missing_services) if missing_services else None
-        spec = _with_account_notes(spec, resolved.accounts)
+        spec, account_notes = _with_account_notes(spec, resolved.accounts)
+        resources[STANDING_TEXTS_RESOURCE] += account_notes
         if routine is not None and routine.routine_kind == "trigger":
             assert routine.source_policy is not None
             # A trusting routine leaves out the creator's own accounts nobody
@@ -6852,6 +6872,21 @@ class AgentRunnerService:
                         desktop_environment.finish
                     )
 
+        # Resolved once per run; a resumed run keeps the snapshot its first turn read.
+        channel_context = (
+            restored_channel_context
+            if existing_run is not None
+            else ""
+            if channel_directory is None
+            else await resolve_prompt_variables(CHANNEL_CONTEXT, channel_directory)
+        )
+        if channel_context:
+            resources[STANDING_TEXTS_RESOURCE].append(
+                StandingText(
+                    "channel_context",
+                    screen_channel_reference(channel_context, input_screen_for(spec)),
+                )
+            )
         built = build_agent(
             spoken_spec if voice is not None else spec,
             model_spec,
@@ -6949,13 +6984,7 @@ class AgentRunnerService:
             mcp_origins=resolved.origins,
             workspace_at_start=started_with,
             automatic_outbound=surface not in _CHANNEL_SURFACES and channel_directory is None,
-            channel_context=(
-                restored_channel_context
-                if existing_run is not None
-                else ""
-                if channel_directory is None
-                else await resolve_prompt_variables(CHANNEL_CONTEXT, channel_directory)
-            ),
+            channel_context=channel_context,
             history_provenance=history_provenance,
             shared_history=audience.room_key is not None or audience.shared_transcript,
             channel_authors=dict(restored_channel_authors or {}),
@@ -7823,7 +7852,9 @@ class AgentRunnerService:
             sender_present=delegation.sender_present,
             stranger=delegation.runs_as_agent,
         )
-        runnable = _with_account_notes(runnable, resolved.accounts)
+        runnable, account_notes = _with_account_notes(runnable, resolved.accounts)
+        if account_notes:
+            delegate_resources[STANDING_TEXTS_RESOURCE] = account_notes
         secrets = await self.secrets.resolve_for_bindings(
             ctx, _secret_ids(runnable), addresses=_secret_addresses(runnable)
         )

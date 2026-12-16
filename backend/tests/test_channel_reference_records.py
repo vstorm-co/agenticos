@@ -102,7 +102,6 @@ async def test_history_uses_opaque_refs_and_resolves_names_only_for_the_model(
 
     lookup = AsyncMock(return_value={identity_id: identity})
     reference = ChannelReference(
-        "- Topic: classified",
         screen=input_screen(GuardrailsConfig(redact_pii_in=True, blocked_keywords_in="classified")),
         lookup_authors=lookup,
         authors_by_timestamp=channel_author_references(history),
@@ -142,9 +141,7 @@ async def test_history_uses_opaque_refs_and_resolves_names_only_for_the_model(
     restored = PausedRunState.model_validate_json(encoded)
     lookup.return_value = {}
     observed.clear()
-    resumed = ChannelReference(
-        "", authors_by_timestamp=restored.channel_authors, lookup_authors=lookup
-    )
+    resumed = ChannelReference(authors_by_timestamp=restored.channel_authors, lookup_authors=lookup)
     await Agent(RecordingModel(FunctionModel(respond), recorder), capabilities=[resumed]).run(
         "After erasure", message_history=ModelMessagesTypeAdapter.validate_python(restored.messages)
     )
@@ -168,7 +165,7 @@ async def test_resumed_current_author_is_resolved_from_the_run_identity() -> Non
         return ModelResponse(parts=[TextPart(content="ok")])
 
     lookup = AsyncMock(return_value={identity_id: identity})
-    reference = ChannelReference("", author_identity_id=identity_id, lookup_authors=lookup)
+    reference = ChannelReference(author_identity_id=identity_id, lookup_authors=lookup)
     await Agent(FunctionModel(respond), capabilities=[reference]).run("Continue")
     assert "U-ACTIVE" in str(seen)
     assert '"display_name": null' in str(seen)
@@ -256,7 +253,6 @@ async def test_streamed_author_references_are_screened_and_not_retained() -> Non
         platform_display_name="private@example.com",
     )
     reference = ChannelReference(
-        "- Topic: confidential",
         author_context=authored_prompt("", incoming),
         screen=input_screen(
             GuardrailsConfig(redact_pii_in=True, blocked_keywords_in="confidential")
@@ -349,7 +345,7 @@ async def test_replayed_channel_history_is_screened_only_for_dispatch(adjacent: 
         return ModelResponse(parts=[TextPart(content="ok")])
 
     reference = ChannelReference(
-        "- Name: room",
+        author_context="- Name: room",
         screen=input_screen(GuardrailsConfig(redact_pii_in=True, blocked_keywords_in="classified")),
     )
     await Agent(FunctionModel(respond), deps_type=AgentDeps, capabilities=[reference]).run(
@@ -391,7 +387,7 @@ async def test_resumed_channel_dispatch_screens_the_last_saved_user_prompt(saved
         return ModelResponse(parts=[TextPart(content="ok")])
 
     reference = ChannelReference(
-        "- Name: room",
+        author_context="- Name: room",
         screen=input_screen(
             GuardrailsConfig(
                 redact_pii_in=True, redact_secrets_in=True, blocked_keywords_in="classified"
@@ -433,7 +429,7 @@ async def test_a_new_channel_turn_keeps_its_opaque_author_in_the_checkpoint() ->
 
     identity = uuid4()
     reference = ChannelReference(
-        "", author_identity_id=identity, lookup_authors=AsyncMock(return_value={})
+        author_identity_id=identity, lookup_authors=AsyncMock(return_value={})
     )
 
     def reply(_messages: list[ModelMessage], _info: AgentInfo) -> ModelResponse:

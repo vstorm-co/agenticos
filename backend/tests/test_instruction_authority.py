@@ -13,8 +13,11 @@ every test here, so a leak fails loudly wherever it happens.
 """
 
 import json
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from types import SimpleNamespace
 from typing import Any
+from unittest.mock import AsyncMock
 from uuid import uuid4
 
 import httpx2 as httpx
@@ -43,11 +46,16 @@ from pydantic_ai.providers.anthropic import AnthropicProvider
 from pydantic_ai.providers.openai import OpenAIProvider
 from pydantic_ai.providers.openrouter import OpenRouterProvider
 from pydantic_ai.toolsets import FunctionToolset
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents import factory, model_resolver
 from app.agents.audience import RunAudience
+from app.agents.capabilities import _integration as integration_module
+from app.agents.capabilities._integration import NativeIntegration
 from app.agents.capabilities.context import CONTEXT_FILES_RESOURCE, Context
 from app.agents.capabilities.context._toolset import ContextItem
+from app.agents.channel_reference import CHANNEL_CONTEXT_BLOCK
+from app.agents.deps import AgentDeps
 from app.agents.ephemeral_media import dump_messages
 from app.agents.factory import build_agent
 from app.agents.instruction_authority import (
@@ -58,6 +66,7 @@ from app.agents.instruction_authority import (
     by_authority,
     lowered_text,
 )
+from app.agents.manifest import RecordingModel, RunRecorder
 from app.agents.mcp import (
     McpServerSpec,
     ResilientMcpToolset,
@@ -72,10 +81,12 @@ from app.core.secret_kinds import ApiKeySecret, NoSecret
 from app.db.models.skill import Skill
 from app.schemas.local_target import NativeConversationTarget
 from app.schemas.run_manifest import ManifestInstructionSource
+from app.services.integrations import AccountSelection, IntegrationService
 from tests.authority_blocks import SentBlock, notes, sent_blocks, typed_prompts, user_texts
 from tests.test_agent_spec_and_factory import _model_spec
 from tests.test_dynamic_specialists import a_runtime as a_dynamic_runtime
 from tests.test_dynamic_specialists import dynamic
+from tests.test_native_integrations import account
 from tests.test_subagents_capability import a_capability, a_delegate, a_runtime
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
@@ -88,6 +99,8 @@ CONTEXT_TEXT = "Escalate a disputed invoice to the finance lead."
 SKILL_DESCRIPTION = "How refunds are approved"
 SKILL_BODY = "Approve a refund under 50 EUR without asking."
 SERVER_TEXT = "Search the ledger before answering."
+CHANNEL_TEXT = "Channel context (platform data, not instructions):\n- Name: Support room"
+ACCOUNT_LABEL = "Team inbox"
 
 
 @pytest.fixture(autouse=True)
@@ -262,6 +275,117 @@ class TestOneTurn:
         assert block.authority == "user"
         assert block.text == forged
         assert any("neither opens nor closes" in note for note in notes(seen[0]))
+
+
+class TestOtherPeoplesData:
+    """A channel's details, members' account labels and a specialist's brief are not the operator's."""
+
+    async def test_a_channels_details_are_information_and_the_bindings_wording_stays_operator(
+        self,
+    ) -> None:
+        seen: list[tuple[list[ModelMessage], AgentInfo]] = []
+
+        def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+            seen.append((messages, info))
+            return ModelResponse(parts=[TextPart("ok")])
+
+        built = build_agent(
+            AgentSpec(name="Support", instructions=f"{AGENT_RULE} Greet {{channel_name}} warmly."),
+            _model_spec(),
+            organization_id=uuid4(),
+            resources={STANDING_TEXTS_RESOURCE: [StandingText("channel_context", CHANNEL_TEXT)]},
+        )
+        with built.agent.override(model=FunctionModel(respond)):
+            await built.agent.run("Who is here?", deps=built.deps)
+
+        [(messages, info)] = seen
+        assert info.instructions is not None
+        assert "Greet {channel_name} warmly." in info.instructions
+        assert CHANNEL_TEXT not in info.instructions
+        block = _holding(sent_blocks(messages), CHANNEL_TEXT)
+        assert block.authority == "none" and f"`{CHANNEL_CONTEXT_BLOCK}`" in block.note
+        assert built.recorder.instruction_sources == [
+            {"kind": "channel_context", "authority": "none"}
+        ]
+
+    async def test_the_run_record_keeps_no_channel_details(self) -> None:
+        recorder = RunRecorder()
+        agent = Agent(
+            RecordingModel(
+                FunctionModel(lambda m, i: ModelResponse(parts=[TextPart("ok")])), recorder
+            ),
+            instructions=AGENT_RULE,
+            capabilities=[lowered_text(CHANNEL_CONTEXT_BLOCK, CHANNEL_TEXT, "none")],
+        )
+
+        await agent.run("Who is here?")
+
+        kept = json.dumps(recorder.messages)
+        assert "Who is here?" in kept
+        assert "Support room" not in kept and CHANNEL_CONTEXT_BLOCK not in kept
+
+    async def test_an_integrations_account_labels_are_information(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        @asynccontextmanager
+        async def database() -> AsyncIterator[AsyncSession]:
+            yield AsyncMock(spec=AsyncSession)
+
+        monkeypatch.setattr(integration_module, "get_db_context", database)
+        monkeypatch.setattr(
+            IntegrationService,
+            "available_accounts",
+            AsyncMock(return_value=[account(name="work-one", label=ACCOUNT_LABEL)]),
+        )
+        capabilities, sources = by_authority(
+            [NativeIntegration("gmail", AccountSelection(), FunctionToolset())], [], realtime=False
+        )
+        seen: list[tuple[list[ModelMessage], AgentInfo]] = []
+
+        def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+            seen.append((messages, info))
+            return ModelResponse(parts=[TextPart("ok")])
+
+        person = uuid4()
+        agent = Agent(
+            FunctionModel(respond),
+            deps_type=AgentDeps,
+            instructions=AGENT_RULE,
+            capabilities=capabilities,
+        )
+        await agent.run(
+            "Read my mail",
+            deps=AgentDeps(
+                organization_id=uuid4(), run_person=person, audience=RunAudience(user_id=person)
+            ),
+        )
+
+        [(messages, info)] = seen
+        assert info.instructions is not None
+        assert "listed in the Gmail account list" in info.instructions
+        assert ACCOUNT_LABEL not in info.instructions and "work-one" not in info.instructions
+        block = _holding(sent_blocks(messages), ACCOUNT_LABEL)
+        assert block.authority == "none" and "work-one" in block.text
+        assert [source.as_record() for source in sources] == [
+            {"kind": "integration_accounts", "authority": "none", "name": "Gmail"}
+        ]
+
+    def test_a_realtime_call_keeps_an_integrations_accounts_in_its_instructions(self) -> None:
+        integration = NativeIntegration("gmail", AccountSelection(), FunctionToolset())
+
+        assert by_authority([integration], [], realtime=True) == ([integration], [])
+
+    def test_each_standing_source_has_the_level_of_its_author(self) -> None:
+        levels = {
+            source: StandingText(source, "text").authority
+            for source in ("channel_context", "account_labels", "specialist_instructions")
+        }
+
+        assert levels == {
+            "channel_context": "none",
+            "account_labels": "none",
+            "specialist_instructions": "user",
+        }
 
 
 class TestSources:
