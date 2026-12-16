@@ -630,6 +630,41 @@ describe("the housekeeping card", () => {
     ).toBeInTheDocument();
   });
 
+  it("reads the weekly saving in the reporting currency as the server added it up", async () => {
+    state.currency = {
+      currency: "EUR",
+      default_currency: "EUR",
+      inherited: false,
+      reporting_units_per_usd: "0.92",
+      rates: { USD: "1", EUR: "0.92" },
+    };
+    summarize([item()]);
+    state.weekly = {
+      data: {
+        weeks: [
+          {
+            week_start: "2026-11-30",
+            count: 3,
+            estimated_monthly_usd: "30.31",
+            estimated_monthly_reported: "27.90",
+          },
+        ],
+        money_visible: true,
+      },
+      error: null,
+      refetch: vi.fn(),
+    };
+    show();
+
+    await userEvent.click(screen.getByRole("button", { name: "Saving" }));
+
+    const dollars = screen.getByRole("list", { name: "Saving trend in dollars" });
+    expect(within(dollars).getByRole("listitem")).toHaveTextContent("Nov 30: 27.9");
+    expect(
+      screen.getByRole("table", { name: "Possible monthly saving at the end of each week" }),
+    ).toHaveTextContent(/Nov 30EUR\s27\.90/);
+  });
+
   it("shows a failed trend read in its place and retries it", async () => {
     summarize([item()]);
     const refetch = vi.fn();

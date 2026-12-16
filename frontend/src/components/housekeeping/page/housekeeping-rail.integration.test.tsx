@@ -5,8 +5,10 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Measure } from "@/components/dashboard/widgets/housekeeping-charts";
+import { CurrencyProvider } from "@/components/providers/currency-provider";
 import { TooltipProvider } from "@/components/ui";
 import { apiClient } from "@/lib/api-client";
+import type { CurrencyContext } from "@/lib/currency-api";
 import type {
   HousekeepingFinding,
   HousekeepingKeep,
@@ -18,6 +20,9 @@ import type {
 import { useAuthStore } from "@/stores/auth-store";
 import type { User } from "@/types";
 import { HousekeepingRail } from "./housekeeping-rail";
+
+const currency = vi.hoisted(() => ({ context: null as CurrencyContext | null }));
+vi.mock("@/hooks/use-currencies", () => ({ useCurrencies: () => ({ data: currency.context }) }));
 
 vi.mock("@/lib/api-client", async () => {
   const actual = await vi.importActual<typeof import("@/lib/api-client")>("@/lib/api-client");
@@ -190,6 +195,43 @@ afterEach(() => {
 });
 
 describe("the rail's Could save", () => {
+  it("totals the saving in the reporting currency as the sum of the type amounts shown", async () => {
+    currency.context = {
+      currency: "EUR",
+      default_currency: "EUR",
+      inherited: false,
+      reporting_units_per_usd: "0.92",
+      rates: { USD: "1", EUR: "0.92" },
+    };
+    summary = {
+      ...summary,
+      items: (["routine", "agent", "skill"] as const).map((type) => ({
+        ...item(type, 1, "10.10"),
+        estimated_monthly_reported: "9.30",
+      })),
+    };
+    render(
+      <HousekeepingRail
+        summary={summary}
+        measure="amount"
+        type={null}
+        onMeasure={vi.fn()}
+        onType={vi.fn()}
+        onShowDue={vi.fn()}
+        onOpenHidden={vi.fn()}
+      />,
+      {
+        wrapper: ({ children }) =>
+          wrapper({ children: <CurrencyProvider>{children}</CurrencyProvider> }),
+      },
+    );
+
+    const save = card("Could save");
+    expect(within(save).getByText(/^EUR\s27\.90$/)).toBeVisible();
+    expect(within(save).getAllByText(/EUR\s9\.30/)).toHaveLength(3);
+    currency.context = null;
+  });
+
   it("totals the saving, counts the resources that are priced, and bars each section", async () => {
     show();
     const save = card("Could save");

@@ -23,7 +23,9 @@ import {
   useRowFindings,
   useRowKeeps,
 } from "@/hooks/use-housekeeping-findings";
+import { CurrencyProvider } from "@/components/providers/currency-provider";
 import { apiClient } from "@/lib/api-client";
+import type { CurrencyContext } from "@/lib/currency-api";
 import type { HousekeepingFinding, PlannedPause, ResourceUsage } from "@/lib/housekeeping-api";
 
 vi.mock("@/lib/api-client", async () => {
@@ -32,6 +34,8 @@ vi.mock("@/lib/api-client", async () => {
 });
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 const tenant = vi.hoisted(() => ({ id: "org-1" as string | null }));
+const currency = vi.hoisted(() => ({ context: null as CurrencyContext | null }));
+vi.mock("@/hooks/use-currencies", () => ({ useCurrencies: () => ({ data: currency.context }) }));
 vi.mock("@/hooks/use-organizations", () => ({ useTenantId: () => tenant.id }));
 vi.mock("@/stores", () => ({
   useAuthStore: (select: (state: { user: { id: string } }) => unknown) =>
@@ -922,6 +926,35 @@ describe("the review banner", () => {
     expect(screen.getByText(/· could save about \$10\.00 a month/)).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Review" }));
     expect(onReview).toHaveBeenCalledOnce();
+  });
+
+  it("totals the saving in the reporting currency as the sum of the type amounts shown", async () => {
+    currency.context = {
+      currency: "EUR",
+      default_currency: "EUR",
+      inherited: false,
+      reporting_units_per_usd: "0.92",
+      rates: { USD: "1", EUR: "0.92" },
+    };
+    const priced = summary();
+    priced.items[0]!.estimated_monthly_reported = "9.30";
+    priced.items[1]!.estimated_monthly_usd = "10.10";
+    priced.items[1]!.estimated_monthly_reported = "9.30";
+    routes[SUMMARY] = priced;
+    render(
+      <HousekeepingBanner
+        list="routines"
+        resourceTypes={["routine", "watch"]}
+        onReview={vi.fn()}
+      />,
+      {
+        wrapper: ({ children }) =>
+          wrapper({ children: <CurrencyProvider>{children}</CurrencyProvider> }),
+      },
+    );
+
+    expect(await screen.findByText(/· could save about EUR\s18\.60 a month/)).toBeVisible();
+    currency.context = null;
   });
 
   it("counts the knowledge bases on the Knowledge list, under its own tour anchor", async () => {
