@@ -1,5 +1,5 @@
 ---
-source_sha: "c3947e1c91d6"
+source_sha: "7156bc0cd831"
 ---
 
 # Governance { #governance }
@@ -1697,7 +1697,9 @@ Lo guardado no se filtra. El modelo lee cada resultado al reproducir y al reanud
 
 Una llamada privada que espera una aprobación se muestra como `redacted` en cuanto su tarjeta de aprobación la nombra: en vivo, en un canal, guardada y cuando se ejecuta tras la decisión. Una llamada privada que se ejecuta sin tarjeta sigue siendo privada, porque una aprobación se recordó, la conversación lo aprueba todo o la cubría un plan aprobado.
 
-En un agente con una herramienta privada, solo quien puede ver su configuración puede preguntar por cada herramienta, porque cada tarjeta nombraría una llamada privada: a todos los que leen la conversación, no solo a quien lo activó. Para los demás la opción no está disponible, con el motivo al lado. Una solicitud se rechaza con el código `ASK_ALL_NEEDS_CONFIGURATION` y nunca se sustituye en silencio por las aprobaciones del propio agente. La comprobación se hace al empezar el turno y de nuevo antes de la primera llamada al modelo, cuando un toolset hace privada una herramienta en tiempo de ejecución. Una herramienta `redacted` no cuenta.
+En un agente con una herramienta privada, solo quien puede ver su configuración puede preguntar por cada herramienta, porque cada tarjeta nombraría una llamada privada: a todos los que leen la conversación, no solo a quien lo activó. Para los demás la opción no está disponible, con el motivo al lado. Una solicitud se rechaza con el código `ASK_ALL_NEEDS_CONFIGURATION` y nunca se sustituye en silencio por las aprobaciones del propio agente. Una herramienta `redacted` no cuenta.
+
+La comprobación se hace al empezar el turno y de nuevo antes de la primera llamada al modelo, cuando un toolset hace privada una herramienta en tiempo de ejecución. Cuando un run en pausa continúa, se comprueba a quien activó el modo, no a quien aprobó la tarjeta, que ya ha visto la llamada en ella. Si quien lo activó ha perdido ese acceso desde entonces, la continuación se rechaza y el run sigue en pausa.
 
 Algunos casos son fijos. Una llamada privada que espera una respuesta se omite en el chat en vivo, y tras la respuesta o al recargar el chat se muestra como `redacted`. Las herramientas de salida y las externas siempre se muestran. Code mode nunca pliega una herramienta oculta en un script, porque las llamadas de un script se muestran como un solo paso. Una herramienta de un servidor MCP aún no tiene este ajuste.
 

@@ -22,8 +22,9 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.agents.tool_identity import ASK_ALL_NEEDS_CONFIGURATION
 from app.core.audit import set_impersonator
-from app.core.exceptions import RunExecutionError
+from app.core.exceptions import AuthorizationError, RunExecutionError
 from app.core.permissions import Perm
 from app.db.models.agent_run import AgentRun, ApprovalStatus, RunStatus
 from app.db.session import get_db_context
@@ -140,9 +141,15 @@ async def _attempt(
             idempotency_key=f"web-chat-completion:{run_id}",
         )
 
-    # A failed run is recorded terminal and committed already; the chat reads it there.
-    with contextlib.suppress(RunExecutionError):
-        await AgentRunnerService(db).resume(decider, run_id, on_segment=queue_notification)
+    try:
+        # A failed run is recorded terminal and committed already; the chat reads it there.
+        with contextlib.suppress(RunExecutionError):
+            await AgentRunnerService(db).resume(decider, run_id, on_segment=queue_notification)
+    except AuthorizationError as refused:
+        # Its owner may no longer ask about every tool; a retry would be refused alike.
+        if (refused.details or {}).get("code") != ASK_ALL_NEEDS_CONFIGURATION:
+            raise
+        logger.info("web_chat_continuation_refused run_id=%s", run_id)
 
 
 async def tell_chat_starter(db: AsyncSession, *, organization_id: UUID, run_id: UUID) -> None:

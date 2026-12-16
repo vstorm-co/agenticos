@@ -18,7 +18,7 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any, cast
+from typing import Any, ClassVar, cast
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -5169,6 +5169,7 @@ class TestResume:
         run_key_scopes: list[str] | None = None,
         spec: AgentSpec | None = None,
         configures: bool = True,
+        owner_left: bool = False,
     ) -> MagicMock:
         """Resume a parked run and hand back the `build_agent` mock.
 
@@ -5205,6 +5206,17 @@ class TestResume:
 
         if stream_receipt:
             run.conversation_id = uuid.uuid4()
+        # `configures` is the run owner's configuration access; nobody else has it.
+        self.viewing = AsyncMock(
+            side_effect=lambda ctx, _agent: configures and ctx.user_id == run.user_id
+        )
+        owner = AsyncMock(
+            side_effect=lambda _db, *, organization_id, user_id: (
+                None
+                if owner_left
+                else AuthContext(user_id=user_id, organization_id=organization_id, role="member")
+            )
+        )
 
         with (
             patch.object(service, "_resume_stream", new=traced)
@@ -5233,6 +5245,7 @@ class TestResume:
                 new=AsyncMock(return_value=version),
             ),
             patch("app.services.agent_runner.build_agent", return_value=self._built()) as build,
+            patch("app.services.access.member_context", new=owner),
             patch(
                 "app.services.agent_runner.agent_run_repo.finish_run", new=AsyncMock()
             ) as finished,
@@ -5251,12 +5264,9 @@ class TestResume:
                 service.models, "resolve", new=AsyncMock(return_value=_resolved_model("gpt-4.1"))
             ) as resolve,
             patch.object(service.skills, "resolve_for_agent", new=AsyncMock(return_value=[])),
-            patch.object(
-                service.registry,
-                "may_view_configuration",
-                new=AsyncMock(return_value=configures),
-            ),
+            patch.object(service.registry, "may_view_configuration", new=self.viewing),
         ):
+            self.build = build
             self.finished = finished
             self.resolve = resolve
             resumer = resumer or _ctx()
@@ -5480,6 +5490,18 @@ class TestResume:
         assert reference.authors_by_timestamp == {timestamp: identity_id}
         assert reference.author_context == ""
 
+    _ASKING_ABOUT_EVERY_TOOL: ClassVar[dict[str, Any]] = {
+        "messages": [],
+        "tool_call_ids": {},
+        "admitted_as": {"approval_mode": "ask_all", "acts_for_sender": False},
+    }
+    _HIDING_A_TOOL = AgentSpec(
+        name="Clerk",
+        capabilities=[
+            {"id": "drafts", "tool_overrides": {"write_draft": {"ui_visibility": "private"}}}
+        ],
+    )
+
     @pytest.mark.anyio
     @pytest.mark.parametrize("configures", [True, False])
     async def test_a_run_parked_under_ask_all_is_rebuilt_with_the_gate_it_parked_behind(
@@ -5493,16 +5515,69 @@ class TestResume:
         rejection.
         """
         build = await self._resumed(
-            paused_state={
-                "messages": [],
-                "tool_call_ids": {},
-                "admitted_as": {"approval_mode": "ask_all", "acts_for_sender": False},
-            },
-            configures=configures,
+            paused_state=dict(self._ASKING_ABOUT_EVERY_TOOL), configures=configures
         )
 
         assert build.call_args.kwargs["gate_every_tool"] is True
         assert build.call_args.kwargs["may_see_hidden_calls"] is configures
+
+    @pytest.mark.anyio
+    @pytest.mark.security
+    async def test_an_approver_without_configuration_access_continues_the_owners_ask_all(self):
+        """The approver saw the call on its card; the owner's access is what counts."""
+        build = await self._resumed(
+            paused_state=dict(self._ASKING_ABOUT_EVERY_TOOL),
+            spec=self._HIDING_A_TOOL,
+            resumer=_ctx(),
+        )
+
+        assert self.resumer.user_id != self.resumed_run.user_id
+        assert build.call_args.kwargs["may_see_hidden_calls"] is True
+        assert {call.args[0].user_id for call in self.viewing.await_args_list} == {
+            self.resumed_run.user_id
+        }
+
+    @pytest.mark.anyio
+    @pytest.mark.security
+    @pytest.mark.parametrize(
+        ("configures", "owner_left"),
+        [
+            pytest.param(False, False, id="owner-lost-configuration-access"),
+            pytest.param(True, True, id="owner-left-the-organization"),
+        ],
+    )
+    async def test_an_owner_who_may_no_longer_ask_leaves_the_run_parked(
+        self, configures: bool, owner_left: bool
+    ):
+        with pytest.raises(AuthorizationError) as refused:
+            await self._resumed(
+                paused_state=dict(self._ASKING_ABOUT_EVERY_TOOL),
+                spec=self._HIDING_A_TOOL,
+                configures=configures,
+                owner_left=owner_left,
+            )
+
+        assert refused.value.details is not None
+        assert refused.value.details["code"] == "ASK_ALL_NEEDS_CONFIGURATION"
+        self.build.assert_not_called()
+        self.finished.assert_not_awaited()
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize(
+        ("owner_left", "orphaned"),
+        [pytest.param(True, False, id="owner-left"), pytest.param(False, True, id="owner-deleted")],
+    )
+    async def test_an_owner_who_is_gone_does_not_stop_an_agent_hiding_nothing(
+        self, owner_left: bool, orphaned: bool
+    ):
+        build = await self._resumed(
+            paused_state=dict(self._ASKING_ABOUT_EVERY_TOOL),
+            owner_left=owner_left,
+            orphaned=orphaned,
+        )
+
+        assert build.call_args.kwargs["gate_every_tool"] is True
+        assert build.call_args.kwargs["may_see_hidden_calls"] is False
 
     @pytest.mark.anyio
     async def test_a_run_parked_before_this_was_recorded_resumes_as_it_always_did(self):

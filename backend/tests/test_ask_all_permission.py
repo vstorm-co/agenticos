@@ -257,7 +257,7 @@ class TestATooltheRunHides:
         assert isinstance(result.output, DeferredToolRequests) == ask_all
 
     async def test_a_resume_is_refused_too(self) -> None:
-        """Parked by somebody who could ask; continued by somebody who may not."""
+        """Parked while its owner could ask; rebuilt for an owner who no longer may."""
         parked_by = _built(ask_all=True, may_see_hidden_calls=True)
         model, _calls = _counting()
         with parked_by.agent.override(model=model):

@@ -4942,6 +4942,7 @@ class AgentRunnerService:
                     agent=agent,
                     spec=spec,
                 ),
+                asked_by=ctx,
                 local=local,
                 project_execution_target=project_execution_target,
                 answer_only=aside,
@@ -5075,6 +5076,32 @@ class AgentRunnerService:
             raise ask_all_refused(agent.id)
         return requested
 
+    async def _ask_all_owner(
+        self, ctx: AuthContext, run: AgentRun, *, agent: Agent, spec: AgentSpec
+    ) -> AuthContext | None:
+        """The member who turned on asking about every tool, as they are now.
+
+        Whoever releases the run was shown its calls on their cards already, so
+        their own configuration access decides nothing. The owner's is read again:
+        one who lost it since the park is refused here, before anything replays,
+        so the run stays parked rather than failing.
+        `None` for an owner who is no longer a member, on an agent hiding nothing.
+        """
+        from app.services.access import member_context
+
+        owner = (
+            None
+            if run.user_id is None
+            else await member_context(
+                self.db, organization_id=ctx.organization_id, user_id=run.user_id
+            )
+        )
+        if owner is not None:
+            await self._allowed_to_ask_all(owner, ApprovalMode.ASK_ALL, agent=agent, spec=spec)
+        elif hides_tools(spec.capabilities):
+            raise ask_all_refused(agent.id)
+        return owner
+
     async def _allowed_approval_mode(
         self, ctx: AuthContext, requested: ApprovalMode, *, surface: RunSurface
     ) -> ApprovalMode:
@@ -5174,6 +5201,7 @@ class AgentRunnerService:
         carded_continuations: frozenset[str] = frozenset(),
         already_stopped_plans: Collection[UUID] = (),
         approval_mode: ApprovalMode = ApprovalMode.FOLLOW_AGENT,
+        asked_by: AuthContext | None = None,
         local: LocalTarget | None = None,
         project_execution_target: ProjectExecutionTarget | None = None,
         answer_only: bool = False,
@@ -6722,6 +6750,9 @@ class AgentRunnerService:
             if workspace is not None and (local is None or local.folder is None):
                 resources[WORKSPACE_RESOURCE] = project_workspace.workspace
         hand_off: CallWorker | None = None
+        may_see_hidden_calls = approval_mode is not ApprovalMode.ASK_ALL or (
+            asked_by is not None and await self.registry.may_view_configuration(asked_by, agent)
+        )
         handed = [] if voice is None else handed_off(spec)
         if voice is not None and handed:
             call = voice.options
@@ -6758,6 +6789,7 @@ class AgentRunnerService:
                     extra_toolsets=[*(extra_toolsets or []), *spec_toolsets],
                     request_approval=channel,
                     gate_every_tool=approval_mode is ApprovalMode.ASK_ALL,
+                    may_see_hidden_calls=may_see_hidden_calls,
                     shared_budget=run_budget.guard,
                     answering_call=call,
                 )
@@ -6949,8 +6981,7 @@ class AgentRunnerService:
             request_approval=None if organization_mcp_only else channel,
             routine_action_check=None if routine is None else routine.action_policy,
             gate_every_tool=approval_mode is ApprovalMode.ASK_ALL,
-            may_see_hidden_calls=approval_mode is not ApprovalMode.ASK_ALL
-            or await self.registry.may_view_configuration(ctx, agent),
+            may_see_hidden_calls=may_see_hidden_calls,
             # Both from one read of the conversation (see
             # `_recorded_conversation_state`): the request overhead, without which
             # a one-request turn cannot tell a window with no room for a summary
@@ -9808,6 +9839,11 @@ class AgentRunnerService:
             plan.results.calls[question] = given.get(question, DECLINED)
 
         agent, spec = await self._parked_spec(ctx, run)
+        asked_by = (
+            await self._ask_all_owner(ctx, run, agent=agent, spec=spec)
+            if state.admitted_as.approval_mode is ApprovalMode.ASK_ALL
+            else None
+        )
         # The continuation traces where the original did: the environment that
         # routed the run still owns its observability.
         spec = await self._with_environment_observability(
@@ -9853,6 +9889,7 @@ class AgentRunnerService:
             # path where somebody had said no (#1326), and read a direct message
             # as a channel (#1343).
             approval_mode=state.admitted_as.approval_mode,
+            asked_by=asked_by,
             local=state.admitted_as.local,
             project_execution_target=state.admitted_as.project_execution_target,
             model_profile_id=state.admitted_as.model_profile_id,

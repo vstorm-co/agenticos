@@ -15,8 +15,9 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
+from app.agents.tool_identity import ask_all_refused
 from app.core.audit import current_impersonator, set_impersonator
-from app.core.exceptions import BadRequestError, RunExecutionError
+from app.core.exceptions import AuthorizationError, BadRequestError, RunExecutionError
 from app.core.permissions import AuthContext, OrgRoleName
 from app.db.models.agent_run import ApprovalStatus, RunStatus
 from app.services.web_chat_continuation import continue_in_web_chat, tell_chat_starter
@@ -235,6 +236,22 @@ async def test_an_unexpected_failure_is_raised_so_the_job_tries_again() -> None:
     with _Patched() as p:
         p.resume.side_effect = BadRequestError(message="The run cannot be rebuilt")
         with pytest.raises(BadRequestError):
+            await _continue()
+
+
+async def test_an_owner_who_may_no_longer_ask_about_every_tool_leaves_the_run_parked(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    with _Patched() as p, caplog.at_level(logging.INFO):
+        p.resume.side_effect = ask_all_refused(uuid.uuid4())
+        await _continue()
+    assert "web_chat_continuation_refused" in caplog.text
+
+
+async def test_another_refusal_while_continuing_is_raised() -> None:
+    with _Patched() as p:
+        p.resume.side_effect = AuthorizationError(message="Only the person who approved it")
+        with pytest.raises(AuthorizationError):
             await _continue()
 
 
