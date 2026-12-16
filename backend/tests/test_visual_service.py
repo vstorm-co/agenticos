@@ -835,7 +835,7 @@ class TestTheIndex:
             created_at=datetime(2026, 10, 16, tzinfo=UTC),
         )
         with patch(
-            "app.services.visual.visual_repo.recent", new=AsyncMock(return_value=[row])
+            "app.services.visual.visual_repo.recent", new=AsyncMock(return_value=[(row, None)])
         ) as recent:
             listed = await VisualService(MagicMock()).recent(ctx, limit=6)
         assert recent.await_args.kwargs == {
@@ -845,16 +845,58 @@ class TestTheIndex:
         }
         assert listed.items[0].has_thumbnail is True
 
+    async def test_one_agent_s_hidden_drawings_ask_its_author_once(self) -> None:
+        from datetime import UTC, datetime
+
+        agent = uuid.uuid4()
+        rows = [
+            (
+                SimpleNamespace(
+                    id=uuid.uuid4(),
+                    conversation_id=uuid.uuid4(),
+                    tool_call_id=call_id,
+                    agent_id=agent,
+                    title=call_id,
+                    kind="svg",
+                    revision_of=None,
+                    artifact_id=None,
+                    thumbnail_path=None,
+                    created_at=datetime(2026, 10, 16, tzinfo=UTC),
+                ),
+                "private",
+            )
+            for call_id in ("a", "b")
+        ]
+        author = AsyncMock(return_value=True)
+        with (
+            patch("app.services.visual.visual_repo.recent", new=AsyncMock(return_value=rows)),
+            patch(
+                "app.services.agent_registry.AgentRegistryService.may_see_hidden_calls", new=author
+            ),
+        ):
+            listed = await VisualService(MagicMock()).recent(_ctx(), limit=6)
+        assert [item.title for item in listed.items] == ["a", "b"]
+        assert author.await_count == 1
+
     async def test_a_key_with_no_person_has_no_recent_drawings(self) -> None:
         assert (await VisualService(MagicMock()).recent(_ctx(user=False), limit=6)).items == []
 
     async def test_a_thumbnail_is_read_only_by_its_person(self) -> None:
         ctx = _ctx()
-        mine = SimpleNamespace(user_id=ctx.user_id, thumbnail_path="media/t")
+        mine = SimpleNamespace(
+            user_id=ctx.user_id,
+            thumbnail_path="media/t",
+            conversation_id=uuid.uuid4(),
+            tool_call_id="d",
+        )
         theirs = SimpleNamespace(user_id=uuid.uuid4(), thumbnail_path="media/t")
         storage = MagicMock(load=AsyncMock(return_value=PNG))
         with (
             patch("app.services.visual.get_file_storage", return_value=storage),
+            patch(
+                "app.services.visual.conversation_repo.tool_call_in_conversation",
+                new=AsyncMock(return_value=ToolCallArgs("d", "draw", {})),
+            ),
             patch("app.services.visual.visual_repo.get", new=AsyncMock(side_effect=[mine, theirs])),
         ):
             assert await VisualService(MagicMock()).thumbnail(ctx, uuid.uuid4()) == PNG
@@ -867,9 +909,19 @@ class TestTheIndex:
             patch(
                 "app.services.visual.visual_repo.get",
                 new=AsyncMock(
-                    return_value=SimpleNamespace(user_id=ctx.user_id, thumbnail_path=None)
+                    return_value=SimpleNamespace(
+                        user_id=ctx.user_id,
+                        thumbnail_path=None,
+                        conversation_id=uuid.uuid4(),
+                        tool_call_id="d",
+                    )
                 ),
             ),
+            patch(
+                "app.services.visual.conversation_repo.tool_call_in_conversation",
+                new=AsyncMock(return_value=ToolCallArgs("d", "draw", {})),
+            ),
+            patch("app.services.visual_render.available", return_value=False),
             pytest.raises(NotFoundError),
         ):
             await VisualService(MagicMock()).thumbnail(ctx, uuid.uuid4())
@@ -967,6 +1019,10 @@ class TestThumbnailDrawnOnDemand:
         with (
             patch(
                 "app.services.visual.visual_repo.get", new=AsyncMock(return_value=self._row(ctx))
+            ),
+            patch(
+                "app.services.visual.conversation_repo.tool_call_in_conversation",
+                new=AsyncMock(return_value=ToolCallArgs("d", "draw", {})),
             ),
             patch("app.services.visual_render.available", return_value=False),
             pytest.raises(NotFoundError),

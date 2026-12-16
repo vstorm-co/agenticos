@@ -1582,6 +1582,8 @@ A tool can return what the agent needs and the people in the chat should not rea
 
 The rule applies wherever a person reads a call: the chat socket, stored transcripts and the conversation API, run transcripts and continuations, the website widget, channel replies and their buttons, voice calls, shared drafts, visuals, the delegate panel and the personal data export. It is decided per reader, so two people in one room can see different things. A person who may view the agent's configuration sees every call, marked with a badge.
 
+A delegation follows the call that opened it. When that call is private, nobody else sees the delegate's panel; when it is redacted, the panel shows that the delegate started, waited and finished, without its text, thinking or calls. A coding worker's panel follows its call the same way. A forked conversation keeps each call's setting.
+
 What is stored is not filtered. The model reads every result on replay and on resume, and the run manifest keeps the whole record for an access request or an audit.
 
 A private call that waits for an approval shows as redacted as soon as its approval card names it: live, in a channel, stored, and when it runs after the decision. A private call that runs without a card stays private, because an approval was remembered, the conversation approves everything or an approved plan covered it. A conversation that asks about every tool asks about private tools too, so each private call it makes is shown by name and arguments from the moment the call starts: to everyone who reads the conversation, not only the person who switched it on.

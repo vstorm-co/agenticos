@@ -20,6 +20,7 @@ from typing import Literal, Self
 from uuid import UUID, uuid5
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, model_validator
+from pydantic_ai.tools import ToolUIVisibility
 
 
 class Pool(enum.StrEnum):
@@ -227,6 +228,7 @@ class ChannelHandbackCall(Payload):
     tool_name: str
     args: dict[str, JsonValue]
     result: str | None = None
+    ui_visibility: ToolUIVisibility | None = None
 
 
 class ChannelHandbackFile(Payload):

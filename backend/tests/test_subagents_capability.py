@@ -98,6 +98,7 @@ from app.agents.subagent_runtime import (
     ResolvedSubagent,
     SubagentRuntime,
 )
+from app.core.tool_identity import ToolIdentity
 from app.db.vector_tables import VectorScope
 from tests.workspaces import document_workspace
 
@@ -2319,6 +2320,20 @@ class TestNarration:
         # definition to promote - `specialist` is the signal for a dynamic one alone.
         assert sink.frames[0].specialist is None
 
+    @pytest.mark.parametrize("visibility", ["public", "redacted", "private"])
+    async def test_every_frame_of_a_hidden_delegation_carries_its_stamp(self, visibility: str):
+        sink = Sink()
+        capability = a_capability(a_runtime(a_delegate(), record=Recorder(run_id=uuid4())))
+        ctx = a_context(sink)
+        ctx.deps.agent_id = uuid4()
+        ctx.deps.tool_definitions["task"] = ToolIdentity(ui_visibility=visibility)  # ty: ignore[invalid-argument-type]
+
+        await delegate_to(capability, ctx)
+
+        assert "subagent_text_delta" in sink.kinds
+        expected = (None, None) if visibility == "public" else (visibility, str(ctx.deps.agent_id))
+        assert {(f.delegation_visibility, f.delegation_agent_id) for f in sink.frames} == {expected}
+
     async def test_a_nested_delegation_names_the_delegation_it_was_made_inside(self):
         """Depth says which level; only this says which panel.
 
@@ -2352,6 +2367,33 @@ class TestNarration:
         assert (outer.subagent, outer.depth, outer.parent_task_id) == ("editor", 0, None)
         assert (nested.subagent, nested.depth) == ("researcher", 1)
         assert nested.parent_task_id == outer.task_id
+
+    @pytest.mark.parametrize("visibility", ["redacted", "private"])
+    async def test_a_delegation_inside_a_hidden_one_is_private_to_the_outer_author(
+        self, visibility: str
+    ):
+        sink = Sink()
+        middle = ResolvedSubagent(
+            name="editor",
+            description="Puts the researcher's answer into shape.",
+            build=lambda: PydanticAgent(
+                delegating_to("researcher"),
+                system_prompt="You coordinate.",
+                output_type=[str, DeferredToolRequests],
+                capabilities=[a_capability(a_runtime(a_delegate(), depth_remaining=0, depth=1))],
+            ),
+        )
+        ctx = a_context(sink)
+        ctx.deps.agent_id = uuid4()
+        ctx.deps.tool_definitions["task"] = ToolIdentity(ui_visibility=visibility)  # ty: ignore[invalid-argument-type]
+
+        await delegate_to(a_capability(a_runtime(middle)), ctx, subagent_type="editor")
+
+        nested = [frame for frame in sink.frames if frame.depth == 1]
+        assert {frame.kind for frame in nested} >= {"subagent_start", "subagent_complete"}
+        assert {(f.delegation_visibility, f.delegation_agent_id) for f in nested} == {
+            ("private", str(ctx.deps.agent_id))
+        }
 
     @pytest.mark.security
     async def test_the_delegating_runs_output_check_screens_what_the_delegate_streams(self):

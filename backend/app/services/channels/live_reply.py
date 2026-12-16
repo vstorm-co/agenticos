@@ -20,7 +20,7 @@ changed, keeps it readable and keeps us a good citizen of a server we do not own
 
 import logging
 import time
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Awaitable, Callable, Iterable, Mapping
 from typing import Any, Protocol
 from uuid import UUID, uuid4
 
@@ -47,6 +47,7 @@ from app.services.agent_runner import AgentIteration, RunStream
 from app.services.channels.base import AnswerStep, NativeAnswer, StepSource
 from app.services.channels.i18n import DEFAULT_LOCALE, PHRASES, phrase
 from app.services.tool_visibility import Shown, shown_as
+from app.services.transcript import RecordedToolCall
 
 logger = logging.getLogger(__name__)
 
@@ -379,11 +380,19 @@ async def _follow_browse(
             )
 
 
-async def with_preview_links(answer: str, run_id: UUID) -> str:
-    """Retain authenticated views when the platform replaces streamed progress."""
+async def with_preview_links(answer: str, run_id: UUID, called: Iterable[RecordedToolCall]) -> str:
+    """Retain authenticated views when the platform replaces streamed progress.
+
+    A browse whose author hid it entirely leaves no link, as it left no step.
+    """
     if not answer:
         return answer
-    links = await live_browse.view_links(str(run_id))
+    links = await live_browse.view_links(
+        str(run_id),
+        leaving_out={
+            call.tool_call_id for call in called if shown_as(call.ui_visibility) == "private"
+        },
+    )
     additions = [f"[Live view (sign-in required)]({url})" for url in links if url not in answer]
     return "\n\n".join([answer, *additions])
 
