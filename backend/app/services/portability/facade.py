@@ -9,6 +9,7 @@ from uuid import UUID
 from pydantic import JsonValue, ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app import __version__
 from app.agents.spec import AgentSpec
 from app.core.exceptions import AuthorizationError, BadRequestError, ConflictError, NotFoundError
 from app.core.permissions import AuthContext, Perm
@@ -54,6 +55,7 @@ from app.services.portability.content import (
     KnowledgeBaseContent,
     McpContent,
     ModelContent,
+    ProjectContent,
     SkillContent,
     SkillSnapshotContent,
 )
@@ -65,6 +67,7 @@ from app.services.portability.contracts import (
     owner_key,
     references_for,
     require_agent_root,
+    require_project_root,
     require_supported_root,
     require_workflow_root,
     verify_references,
@@ -79,6 +82,7 @@ from app.services.portability.documents import (
 from app.services.portability.file_bundle import externalize_text
 from app.services.portability.knowledge import KnowledgeTransfer
 from app.services.portability.mapping import rebind_definition
+from app.services.portability.projects import create_project, export_files
 from app.services.portability.snapshots import agent_snapshot
 from app.services.portability.sources import BundleSources, agent_spec_from_source
 from app.services.portability.workflows import WorkflowContent
@@ -92,6 +96,8 @@ _READABLE = frozenset(
         BundleResourceKind.AGENT,
         BundleResourceKind.WORKFLOW,
         BundleResourceKind.TABLE,
+        BundleResourceKind.APP,
+        BundleResourceKind.PROJECT,
         BundleResourceKind.AGENT_VERSION,
         BundleResourceKind.CONTEXT,
         BundleResourceKind.SKILL,
@@ -132,6 +138,25 @@ class PortabilityService:
             require_agent_root(bundle)
         return await self.preview_import(ctx, bundle)
 
+    async def preview_project(self, ctx: AuthContext, text: str) -> BundlePreview:
+        bundle = parse_document(text)
+        require_project_root(bundle)
+        return await self.preview_import(ctx, bundle)
+
+    async def import_project(
+        self, ctx: AuthContext, request: BundleImportCreate
+    ) -> BundleImportRead:
+        require_project_root(request.bundle)
+        return await self.import_bundle(ctx, request)
+
+    async def download_project(
+        self, ctx: AuthContext, project_id: UUID, selection: BundleDownloadCreate
+    ) -> bytes:
+        bundle, _ = await self.selected_agent(
+            ctx, project_id, selection, root_kind=BundleResourceKind.PROJECT
+        )
+        return document_bytes(bundle, selection.file_format)
+
     async def download_agent(
         self, ctx: AuthContext, agent_id: UUID, selection: BundleDownloadCreate
     ) -> bytes:
@@ -153,6 +178,7 @@ class PortabilityService:
         selection: BundleDownloadCreate,
         *,
         asset_directory: Path | None = None,
+        project_paths: tuple[str, ...] = (),
         root_kind: BundleResourceKind = BundleResourceKind.AGENT,
     ) -> tuple[ResourceBundle, dict[str, Path]]:
         """Load selected bodies one resource at a time; ZIP content is staged immediately."""
@@ -196,6 +222,22 @@ class PortabilityService:
                     item = staged.resources[0]
                     assets.extend(staged.assets)
                     files.update(paths)
+                    if (
+                        item.kind == BundleResourceKind.PROJECT
+                        and BundleContentLayer.PROJECT_FILES in selection.resources[item.key]
+                    ):
+                        project_assets, project_files = await export_files(
+                            self.db,
+                            ctx,
+                            item,
+                            project_paths,
+                            asset_directory,
+                            budget=MAX_EXPORT_ASSET_BYTES
+                            - sum(asset.size_bytes for asset in assets),
+                        )
+                        assets.extend(project_assets)
+                        files.update(project_files)
+                        item = item.model_copy(update={"included": selection.resources[item.key]})
                     if item.kind == BundleResourceKind.KNOWLEDGE_BASE:
                         item, kb_assets, kb_files, count = await KnowledgeTransfer(
                             self.db, storage=self.storage
@@ -228,11 +270,11 @@ class PortabilityService:
                     )
                 if (
                     asset_directory is None
-                    and item.kind == BundleResourceKind.KNOWLEDGE_BASE
+                    and item.kind in (BundleResourceKind.PROJECT, BundleResourceKind.KNOWLEDGE_BASE)
                     and selection.resources[item.key] - {BundleContentLayer.DEFINITION}
                 ):
                     raise BadRequestError(
-                        message="Knowledge files and parsed text require a ZIP bundle"
+                        message="Project files, knowledge files and parsed text require a ZIP bundle"
                     )
             resources.append(item)
         bundle = preview.bundle.model_copy(
@@ -275,15 +317,15 @@ class PortabilityService:
         if kind == BundleResourceKind.AGENT:
             agent = await AgentRegistryService(self.db).get(ctx, identity)
             bundle = agent_snapshot(agent_spec_from_source(agent.draft_spec), source_id=agent.id)
-        elif kind == BundleResourceKind.WORKFLOW:
+        elif kind in (BundleResourceKind.WORKFLOW, BundleResourceKind.PROJECT):
             source = await self.sources.read(
                 ctx,
                 BundleResource(
-                    key=f"workflow/{identity}", kind=kind, name="workflow", source_id=identity
+                    key=f"{kind.value}/{identity}", kind=kind, name=kind.value, source_id=identity
                 ),
             )
             root = BundleResource(
-                key=f"workflow/{identity}",
+                key=f"{kind.value}/{identity}",
                 kind=kind,
                 name=source.name,
                 source_id=identity,
@@ -292,7 +334,7 @@ class PortabilityService:
             )
             bundle = ResourceBundle(roots=(root.key,), resources=(root,))
         else:
-            raise BadRequestError(message="Choose an agent or workflow root")
+            raise BadRequestError(message="Choose an agent or workflow root, or a project")
         resources = {item.key: item for item in bundle.resources}
         options: dict[str, BundleResourceOption] = {}
         pending = list(resources)
@@ -331,7 +373,9 @@ class PortabilityService:
                 resources[key] = loaded.model_copy(
                     update={"definition": None, "references": (), "included": frozenset()}
                 )
-        result = ResourceBundle(roots=bundle.roots, resources=tuple(resources.values()))
+        result = ResourceBundle(
+            roots=bundle.roots, resources=tuple(resources.values()), agenticos_version=__version__
+        )
         verify_references(result)
         return BundlePreview(bundle=result, options=tuple(options.values()))
 
@@ -396,6 +440,8 @@ class PortabilityService:
                 }
             )
             if item.kind == BundleResourceKind.KNOWLEDGE_BASE
+            else frozenset({BundleContentLayer.DEFINITION, BundleContentLayer.PROJECT_FILES})
+            if item.kind == BundleResourceKind.PROJECT
             else frozenset({BundleContentLayer.DEFINITION})
             if source.copyable and item.kind in DEFINITION_MODELS
             else frozenset(),
@@ -534,6 +580,22 @@ class PortabilityService:
                         destination = await self._create_skill_snapshot(
                             ctx, resource.kind, definition
                         )
+                    elif resource.kind == BundleResourceKind.PROJECT:
+                        new_default = any(
+                            ref.path == ("default_agent_id",)
+                            and result[ref.target]["action"] == "create"
+                            for ref in resource.references
+                        )
+                        destination = BundleDestination(
+                            id=await create_project(
+                                self.db,
+                                ctx,
+                                ProjectContent.model_validate(definition),
+                                new_default=new_default,
+                            )
+                        )
+                        if attach is not None:
+                            await attach(content, destination.id)
                     else:
                         destination = BundleDestination(
                             id=await self._create(ctx, resource.kind, definition)

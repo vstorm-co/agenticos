@@ -9,8 +9,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.spec import AgentSpec
 from app.core.exceptions import AuthorizationError, BadRequestError
 from app.core.permissions import AuthContext, Perm
+from app.db.models.project_resource import ProjectResourceKind
 from app.schemas.resource_bundle import BundleResource, BundleResourceKind
 from app.services.agent_registry import AgentRegistryService
+from app.services.artifact import ArtifactService
 from app.services.context import ContextService
 from app.services.knowledge_base import KnowledgeBaseService
 from app.services.mcp_connection import McpConnectionService
@@ -21,12 +23,15 @@ from app.services.portability.content import (
     KnowledgeBaseContent,
     McpContent,
     ModelContent,
+    ProjectContent,
     SkillContent,
     SkillFileContent,
     SkillSnapshotContent,
     portable_connection_settings,
 )
 from app.services.portability.workflows import WorkflowBundleSettings, WorkflowContent
+from app.services.project import ProjectService
+from app.services.project_resources import ProjectResourceService
 from app.services.sandbox_connection import SandboxConnectionService
 from app.services.service_connection import ServiceConnectionService
 from app.services.skill_versions import SkillVersionService
@@ -88,6 +93,38 @@ class BundleSources:
             )
         if identity is None:
             raise BadRequestError(message="This dependency does not identify a source resource")
+        if kind == BundleResourceKind.PROJECT:
+            project = await ProjectService(self.db).get(ctx, identity, perm=Perm.PROJECTS_EDIT)
+            if not with_content:
+                return SourceDefinition(project.id, project.name)
+            links = await ProjectResourceService(self.db).list_resources(ctx, identity)
+            if links.total >= 500:
+                raise BadRequestError(message="Export at most 500 linked resources at once")
+
+            def linked(kind: ProjectResourceKind) -> tuple[UUID, ...]:
+                return tuple(item.resource_id for item in links.items if item.kind == kind)
+
+            default = (await ProjectService(self.db).read(ctx, project)).default_agent_id
+            return SourceDefinition(
+                project.id,
+                project.name,
+                ProjectContent(
+                    name=project.name,
+                    description=project.description,
+                    instructions=project.instructions,
+                    default_agent_id=default,
+                    main_workflow_id=next(
+                        (link.resource_id for link in links.items if link.is_entrypoint), None
+                    ),
+                    agents=linked(ProjectResourceKind.AGENT),
+                    workflows=linked(ProjectResourceKind.WORKFLOW),
+                    apps=linked(ProjectResourceKind.APP),
+                    tables=linked(ProjectResourceKind.TABLE),
+                ),
+            )
+        if kind == BundleResourceKind.APP:
+            app = await ArtifactService(self.db).get(ctx, identity)
+            return SourceDefinition(app.id, app.title, copyable=False)
         if kind == BundleResourceKind.TABLE:
             row = await VirtualTableService(self.db).describe_table(ctx, identity)
             return SourceDefinition(

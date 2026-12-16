@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Copy a project with its instructions, selected files and linked agent and workflow drafts. Review resource mappings before creating a private copy.
+
 ## [1.125.0] - 2026-12-16
 
 ### Added

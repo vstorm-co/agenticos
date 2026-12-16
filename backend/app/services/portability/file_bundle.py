@@ -124,6 +124,11 @@ def hydrate_text(bundle: ResourceBundle, files: Mapping[str, Path]) -> ResourceB
     replacements: dict[str, dict[str, str]] = {}
     for asset in bundle.assets:
         resource = by_key[asset.resource]
+        if (
+            resource.kind == BundleResourceKind.PROJECT
+            and asset.layer == BundleContentLayer.PROJECT_FILES
+        ):
+            continue
         if resource.kind == BundleResourceKind.KNOWLEDGE_BASE:
             if asset.layer not in (
                 BundleContentLayer.KB_DOCUMENTS,

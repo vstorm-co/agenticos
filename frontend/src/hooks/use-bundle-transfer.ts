@@ -71,7 +71,15 @@ export function useBundleTransfer(enabled: boolean, scope?: string) {
       resources: Record<string, string[]>;
       requestId: string;
       rootKind?: BundleRootKind;
-    }) => startBundleExport(data.rootId, data.resources, data.requestId, data.rootKind),
+      projectPaths?: string[];
+    }) =>
+      startBundleExport(
+        data.rootId,
+        data.resources,
+        data.requestId,
+        data.rootKind,
+        data.projectPaths,
+      ),
     onSuccess: remember,
   });
   const uploadZip = useMutation({

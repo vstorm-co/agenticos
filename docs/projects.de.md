@@ -2,7 +2,7 @@
 title: Projekte
 seo_title: Projekte - gemeinsame Dateien und Anweisungen
 description: Ein Projekt gibt laufender Arbeit einen Container mit Dateien und eine Reihe von Anweisungen, die jeder Chat darin teilt, egal welcher Agent antwortet.
-source_sha: "7bd4c131f31f"
+source_sha: "c1caedfb9971"
 ---
 
 # Projekte { #projects }
@@ -466,6 +466,12 @@ Der Tab **Ressourcen** gruppiert vorhandene Agenten, Workflows, Apps und Tabelle
 Verknüpfungen gewähren keinen Zugriff: Jede Ressource behält ihre Berechtigungen, Versionen und Zeitpläne. Das Entfernen einer Verknüpfung oder Löschen eines Projekts lässt die ursprüngliche Ressource bestehen. Das Löschen einer Ressource entfernt ihre Verknüpfungen. Das Festlegen eines Hauptworkflows führt ihn nicht aus.
 
 Ein Projekt öffnet standardmäßig **Chats**; ein Link mit einem bestimmten Tab öffnet weiterhin diesen Tab. Das Plus neben einem kürzlich verwendeten Projekt in der Chat-Seitenleiste startet dort einen neuen Chat. Schreibgeschützte Projekte bieten diese Aktion nicht an.
+
+## Ein Projekt kopieren { #copy-a-project }
+
+Öffnen Sie ein Projekt und wählen Sie **Exportieren**. Wählen Sie die verknüpften Definitionen aus. Um Dateien zu kopieren, wählen Sie ZIP und die einzelnen Dateien aus. Prüfen Sie zuerst den Inhalt auf private Informationen.
+
+Wählen Sie unter **Projekte** die Option **Importieren** und prüfen Sie jede Zuordnung. Die Kopie ist privat und verwendet gespeicherte Dateien. Neue Agenten und Workflows bleiben Entwürfe. Verknüpfen Sie bestehende Apps und Tabellen am Ziel oder überspringen Sie diese. Freigaben, Zugangsdaten, Sandbox-Einstellungen und der Ausführungsverlauf bleiben im ursprünglichen Projekt.
 
 ## Gemeinsame Arbeitsmappe mit privatem Skill { #private-skill-workbook }
 

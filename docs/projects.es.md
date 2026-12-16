@@ -2,7 +2,7 @@
 title: Proyectos
 seo_title: Proyectos - archivos e instrucciones compartidos
 description: Un proyecto da al trabajo en curso un contenedor de archivos y unas instrucciones que comparte cada chat iniciado en él, responda el agent que responda.
-source_sha: "7bd4c131f31f"
+source_sha: "c1caedfb9971"
 ---
 
 # Proyectos { #projects }
@@ -461,6 +461,12 @@ La pestaña **Recursos** agrupa agentes, workflows, aplicaciones y tablas existe
 Los vínculos no conceden acceso: cada recurso conserva sus propios permisos, versiones y horarios. Quitar un vínculo o eliminar un proyecto mantiene intacto el recurso original. Eliminar un recurso elimina sus vínculos. Marcar un workflow principal no lo ejecuta.
 
 Un proyecto abre **Chats** por defecto; un enlace a una pestaña concreta sigue abriendo esa pestaña. Usa el signo más junto a un proyecto reciente en la barra lateral del chat para iniciar allí un nuevo chat. Los proyectos de solo lectura no ofrecen esta acción.
+
+## Copiar un proyecto { #copy-a-project }
+
+Abra un proyecto y seleccione **Exportar**. Elija las definiciones vinculadas. Para copiar archivos, elija ZIP y seleccione cada archivo. Revise primero el contenido porque puede incluir información privada.
+
+En **Proyectos**, seleccione **Importar** y revise cada asignación. La copia es privada y usa archivos almacenados. Los agentes y flujos de trabajo nuevos quedan como borradores. Vincule las aplicaciones y tablas existentes en el destino u omítalas. Los permisos, las credenciales, la configuración del entorno aislado y el historial de ejecuciones se quedan en el proyecto original.
 
 ## Libro compartido con una habilidad privada { #private-skill-workbook }
 

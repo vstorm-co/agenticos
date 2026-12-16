@@ -23,7 +23,10 @@ type TransferDirection = Literal["export", "import"]
 
 class BundleExportStart(BundleSelection):
     request_id: UUID
-    root_kind: Literal["agent", "workflow"]
+    root_kind: Literal["agent", "workflow", "project"]
+    project_paths: tuple[str, ...] = Field(
+        default=(), max_length=500, exclude_if=lambda paths: not paths
+    )
     root_id: UUID
 
 

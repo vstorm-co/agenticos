@@ -197,6 +197,7 @@ it("selects ZIP document layers without exporting indexes, credentials or chunk 
       }),
       expect.any(String),
       "workflow",
+      [],
     ),
   );
   expect(api.downloadResourceExport).not.toHaveBeenCalled();
@@ -710,3 +711,49 @@ it.each(["close", "file", "text", "restart", "openDraft", "legacy"] as const)(
       expect(screen.getByRole("button", { name: "Choose a ZIP, YAML or JSON file" })).toBeVisible();
   },
 );
+
+vi.mock("@/hooks/use-projects", () => ({
+  useProjectFiles: () => ({
+    files: {
+      items: [
+        { path: "/docs/report.pdf", is_dir: false },
+        { path: "/docs/notes.txt", is_dir: false },
+        { path: "/.env", is_dir: false },
+        { path: "/docs", is_dir: true },
+      ],
+    },
+  }),
+}));
+it("exports only explicitly selected project files, with no hidden files or implicit directories", async () => {
+  const root = resource("project/id", "project", "Demo");
+  vi.mocked(api.previewResourceExport).mockResolvedValue({
+    ...preview,
+    bundle: { ...preview.bundle, roots: [root.key], resources: [root] },
+    options: [
+      {
+        key: root.key,
+        layers: ["definition", "project_files"],
+        available: true,
+        can_create: true,
+        reusable_id: null,
+      },
+    ],
+  });
+  render(<ExportResourceDialog resourceId="id" rootKind="project" open onOpenChange={vi.fn()} />, {
+    wrapper: Wrapper,
+  });
+  const file = await screen.findByRole("checkbox", { name: "docs/report.pdf" });
+  expect(file).not.toBeChecked();
+  expect(screen.queryByText(".env")).not.toBeInTheDocument();
+  await userEvent.click(file);
+  await userEvent.click(screen.getByRole("button", { name: "Download" }));
+  await waitFor(() =>
+    expect(api.startBundleExport).toHaveBeenCalledWith(
+      "id",
+      { "project/id": ["definition", "project_files"] },
+      expect.any(String),
+      "project",
+      ["docs/report.pdf"],
+    ),
+  );
+});

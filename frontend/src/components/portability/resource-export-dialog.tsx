@@ -22,6 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui";
+import { ProjectFileSelection } from "./project-file-selection";
 import { useResourceExport } from "@/hooks/use-portability";
 import { ExportResourceList } from "./export-resource-list";
 import { useAgent } from "@/hooks/use-agents";
@@ -47,7 +48,10 @@ function ExportResourceContent({
   const { agent } = useAgent(rootKind === "agent" && open ? resourceId : null);
   const [layersByKey, setLayersByKey] = useState<Record<string, string[]>>({});
   const [excluded, setExcluded] = useState<Set<string>>(new Set());
-  const [format, setFormat] = useState<"yaml" | "json" | "zip">("yaml");
+  const [format, setFormat] = useState<"yaml" | "json" | "zip">(
+    rootKind === "project" ? "zip" : "yaml",
+  );
+  const [projectPaths, setProjectPaths] = useState<string[]>([]);
   const [requestId, setRequestId] = useState(clientUuid);
   const zip = useBundleTransfer(open, `export:${rootKind}:${resourceId}`);
   const zipDownload = useMutation({ mutationFn: downloadBundleTransfer });
@@ -88,7 +92,18 @@ function ExportResourceContent({
         );
         if (format === "zip") {
           if (zip.transfer.data?.can_download) zipDownload.mutate(zip.transfer.data.id);
-          else zip.exportZip.mutate({ rootId: resourceId, rootKind, resources, requestId });
+          else {
+            const root = data.bundle.roots[0];
+            if (rootKind === "project" && projectPaths.length && root)
+              resources[root]?.push("project_files");
+            zip.exportZip.mutate({
+              rootId: resourceId,
+              rootKind,
+              resources,
+              requestId,
+              projectPaths,
+            });
+          }
         } else download.mutate({ format, resources });
       }
     : undefined;
@@ -102,10 +117,22 @@ function ExportResourceContent({
       <DialogContent className={`${DIALOG_WIDE} ${DIALOG_COLUMN}`}>
         <DialogHeader>
           <DialogTitle>
-            {t(rootKind === "workflow" ? "exportWorkflowTitle" : "exportTitle")}
+            {t(
+              rootKind === "project"
+                ? "exportProjectTitle"
+                : rootKind === "workflow"
+                  ? "exportWorkflowTitle"
+                  : "exportTitle",
+            )}
           </DialogTitle>
           <DialogDescription>
-            {t(rootKind === "workflow" ? "exportWorkflowDescription" : "exportDescription")}
+            {t(
+              rootKind === "project"
+                ? "exportProjectDescription"
+                : rootKind === "workflow"
+                  ? "exportWorkflowDescription"
+                  : "exportDescription",
+            )}
           </DialogDescription>
         </DialogHeader>
         <div className={`${DIALOG_BODY} space-y-5`}>
@@ -163,6 +190,16 @@ function ExportResourceContent({
               onLayers={async (key, selected) => {
                 if (!(await resetZip())) return;
                 setLayersByKey((previous) => ({ ...previous, [key]: selected }));
+              }}
+            />
+          )}
+          {data && open && rootKind === "project" && format === "zip" && (
+            <ProjectFileSelection
+              projectId={resourceId}
+              selected={projectPaths}
+              busy={busy}
+              onChange={async (paths) => {
+                if (await resetZip()) setProjectPaths(paths);
               }}
             />
           )}

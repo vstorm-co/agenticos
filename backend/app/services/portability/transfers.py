@@ -52,6 +52,7 @@ from app.services.portability.knowledge import (
     persistent_prefix,
     validate_knowledge_assets,
 )
+from app.services.portability.projects import check_files, restore_files
 from app.services.rag.parsed_snapshot import MAX_SNAPSHOT_CHUNKS
 from app.worker.jobs import PORTABLE_TRANSFER, PortableTransferPayload
 
@@ -86,8 +87,16 @@ def _read_zip(path: Path, directory: Path) -> tuple[ResourceBundle, dict[str, Pa
                 for chunk in archive.asset_chunks(asset):
                     output.write(chunk)
             files[asset.sha256] = target
+        file_budget = BundleLimits().expanded_bytes
         parsed_chunks = 0
         for resource in archive.manifest.resources:
+            if resource.kind == BundleResourceKind.PROJECT:
+                file_budget = check_files(
+                    tuple(
+                        asset for asset in archive.manifest.assets if asset.resource == resource.key
+                    ),
+                    file_budget,
+                )
             if (
                 resource.kind == BundleResourceKind.KNOWLEDGE_BASE
                 and resource.definition is not None
@@ -111,9 +120,13 @@ class PortableTransferService:
 
     @staticmethod
     def _require(ctx: AuthContext) -> None:
-        if ctx.user_id is None or not (ctx.has(Perm.AGENTS_EDIT) or ctx.has(Perm.WORKFLOWS_CREATE)):
+        if ctx.user_id is None or not (
+            ctx.has(Perm.AGENTS_EDIT)
+            or ctx.has(Perm.WORKFLOWS_CREATE)
+            or ctx.has(Perm.PROJECTS_EDIT)
+        ):
             raise AuthorizationError(
-                message="Resource transfers require a signed-in agent or workflow creator"
+                message="Resource transfers require a signed-in agent, workflow or project creator"
             )
 
     async def _owned(
@@ -408,6 +421,7 @@ class PortableTransferService:
                     BundleDownloadCreate(resources=request.resources, file_format="json"),
                     asset_directory=root,
                     root_kind=BundleResourceKind(request.root_kind),
+                    project_paths=request.project_paths,
                 )
                 output = root / "output.zip"
                 await run_blocking_settled(_write_zip, output, bundle, files)
@@ -437,6 +451,19 @@ class PortableTransferService:
                         return content.resources[0]
 
                     async def attach(resource: BundleResource, destination: UUID) -> None:
+                        if resource.kind == BundleResourceKind.PROJECT:
+                            await restore_files(
+                                self.db,
+                                ctx,
+                                destination,
+                                tuple(
+                                    asset
+                                    for asset in bundle.assets
+                                    if asset.resource == resource.key
+                                ),
+                                files,
+                            )
+                            return
                         await KnowledgeTransfer(self.db, storage=self.storage).import_documents(
                             ctx,
                             operation=row.id,

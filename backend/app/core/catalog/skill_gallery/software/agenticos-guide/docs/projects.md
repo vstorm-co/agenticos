@@ -434,6 +434,12 @@ Links do not grant access: each resource keeps its own permissions, versions and
 
 A project opens on **Chats** by default; an explicit tab link still opens that tab. Use the plus beside a recent project in the chat sidebar to start a new chat there. Read-only projects do not offer this action.
 
+## Copy a project { #copy-a-project }
+
+Open a project and select **Export**. Choose the linked definitions to include. To copy files, select ZIP and choose individual files. Review the content first. A file can contain private information.
+
+In **Projects**, select **Import** and review each mapping. The copy is private and uses stored files. New agents and workflows remain drafts. Link existing Apps and tables at the destination or skip them. Sharing, credentials, sandbox settings and run history stay with the original project.
+
 ## Generate a shared workbook with a private skill { #private-skill-workbook }
 
 The [workbook example](https://github.com/vstorm-co/agenticos/tree/main/examples/project-workbook)

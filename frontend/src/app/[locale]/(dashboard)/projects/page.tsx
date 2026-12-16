@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Lock, Plus } from "lucide-react";
+import { ImportResourceDialog } from "@/components/portability/resource-import-dialog";
+import { Upload, Lock, Plus } from "lucide-react";
 import { ProjectIcon as FolderKanban } from "@/components/icons/product-icons";
 import { useTranslations } from "next-intl";
 
@@ -34,6 +35,8 @@ import { Perm } from "@/types/permissions";
  */
 export default function ProjectsPage() {
   const t = useTranslations("projects");
+  const tp = useTranslations("portability");
+  const [importOpen, setImportOpen] = useState(false);
   const tc = useTranslations("common");
   const tErrors = useTranslations("errors");
   const router = useRouter();
@@ -56,10 +59,16 @@ export default function ProjectsPage() {
       description={t("pageDescription")}
       actions={
         canCreate ? (
-          <Button data-tour="projects-new" onClick={() => setCreateOpen(true)}>
-            <Plus className="h-4 w-4" />
-            {t("newProject")}
-          </Button>
+          <>
+            <Button variant="outline" onClick={() => setImportOpen(true)}>
+              <Upload className="size-4" />
+              {tp("importProjectTitle")}
+            </Button>
+            <Button data-tour="projects-new" onClick={() => setCreateOpen(true)}>
+              <Plus className="h-4 w-4" />
+              {t("newProject")}
+            </Button>
+          </>
         ) : undefined
       }
     />
@@ -79,6 +88,9 @@ export default function ProjectsPage() {
   return (
     <div className="flex flex-1 flex-col space-y-4">
       {header}
+      {importOpen && (
+        <ImportResourceDialog open={importOpen} onOpenChange={setImportOpen} rootKind="project" />
+      )}
       <ListCard
         layout="grid"
         fill

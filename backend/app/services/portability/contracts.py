@@ -18,6 +18,7 @@ from app.services.portability.content import (
     KnowledgeBaseContent,
     McpContent,
     ModelContent,
+    ProjectContent,
     SkillContent,
     SkillSnapshotContent,
 )
@@ -25,6 +26,7 @@ from app.services.portability.references import ResourcePin, resource_pins
 from app.services.portability.workflows import WorkflowContent, workflow_omissions, workflow_pins
 
 DEFINITION_MODELS: dict[BundleResourceKind, type[BaseModel]] = {
+    BundleResourceKind.PROJECT: ProjectContent,
     BundleResourceKind.AGENT: AgentSpec,
     BundleResourceKind.WORKFLOW: WorkflowContent,
     BundleResourceKind.AGENT_VERSION: AgentSpec,
@@ -38,6 +40,7 @@ DEFINITION_MODELS: dict[BundleResourceKind, type[BaseModel]] = {
 }
 
 CREATE_PERMISSIONS = {
+    BundleResourceKind.PROJECT: "projects:edit",
     BundleResourceKind.AGENT: "agents:edit",
     BundleResourceKind.WORKFLOW: "workflows:create",
     BundleResourceKind.CONTEXT: "context:edit",
@@ -188,8 +191,17 @@ def require_supported_root(bundle: ResourceBundle) -> None:
     if len(bundle.roots) != 1 or by_key[bundle.roots[0]].kind not in (
         BundleResourceKind.AGENT,
         BundleResourceKind.WORKFLOW,
+        BundleResourceKind.PROJECT,
     ):
-        raise BadRequestError(message="This importer requires exactly one agent or workflow root")
+        raise BadRequestError(
+            message="This importer requires exactly one agent, workflow or project root"
+        )
+
+
+def require_project_root(bundle: ResourceBundle) -> None:
+    by_key = {resource.key: resource for resource in bundle.resources}
+    if len(bundle.roots) != 1 or by_key[bundle.roots[0]].kind != BundleResourceKind.PROJECT:
+        raise BadRequestError(message="This importer requires exactly one project root")
 
 
 def require_workflow_root(bundle: ResourceBundle) -> None:

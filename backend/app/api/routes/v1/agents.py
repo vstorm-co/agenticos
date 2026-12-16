@@ -46,6 +46,7 @@ from app.api.deps import (
     limit_agent_run,
     limit_dictation,
     require,
+    require_any,
 )
 from app.api.public_api import INTERNAL, PUBLIC
 from app.api.routes.v1._stored_bytes import stored_image_response
@@ -126,7 +127,9 @@ router = APIRouter(dependencies=[PUBLIC])
 @router.get(
     "/import-destinations",
     response_model=BundleDestinationList,
-    dependencies=[Depends(require(Perm.AGENTS_EDIT))],
+    dependencies=[
+        Depends(require_any(Perm.AGENTS_EDIT, Perm.WORKFLOWS_CREATE, Perm.PROJECTS_EDIT))
+    ],
 )
 async def list_import_destinations(
     query: Annotated[BundleDestinationQuery, Query()], service: PortabilitySvc, ctx: Auth

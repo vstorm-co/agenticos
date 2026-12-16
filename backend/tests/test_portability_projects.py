@@ -1,0 +1,197 @@
+"""Project selections, import remapping and workspace file isolation."""
+
+from hashlib import sha256
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
+from uuid import uuid4
+
+import pytest
+
+from app.agents.spec import AgentSpec
+from app.core.exceptions import BadRequestError
+from app.core.permissions import Perm
+from app.db.models.project_resource import ProjectResourceKind
+from app.schemas.resource_bundle import BundleContentLayer as Layer
+from app.schemas.resource_bundle import BundleDownloadCreate, BundleImportChoice
+from app.schemas.resource_bundle import BundleResourceKind as Kind
+from app.schemas.workflow import WorkflowSettings
+from app.services.file_storage import LocalFileStorage
+from app.services.portability import transfers
+from app.services.portability.contracts import require_project_root
+from app.services.portability.facade import PortabilityService
+from app.services.portability.file_bundle import hydrate_text
+from app.services.portability.projects import check_files, export_files
+from app.services.portability.snapshots import agent_snapshot
+from app.services.portability.transfers import _read_zip, _write_zip
+from app.services.project import ProjectService
+from app.services.project_resources import ProjectResourceService
+from app.worker.jobs import PortableTransferPayload
+from tests.test_portability_flow import actor, receipts, request_for
+from tests.test_portability_transfers import _row
+
+pytestmark = pytest.mark.anyio
+
+
+async def test_project_zip_rebinds_links_and_keeps_drafts_inactive(
+    mock_db_session: AsyncMock, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    ctx = actor()
+    project, agent, workflow, app = uuid4(), uuid4(), uuid4(), uuid4()
+    source = SimpleNamespace(
+        id=project,
+        name="Demo",
+        description=None,
+        instructions="Check carefully",
+        secret="DO NOT COPY",
+    )
+    get = AsyncMock(return_value=source)
+    monkeypatch.setattr(ProjectService, "get", get)
+    monkeypatch.setattr(
+        ProjectService, "read", AsyncMock(return_value=SimpleNamespace(default_agent_id=agent))
+    )
+    links = [
+        SimpleNamespace(resource_id=uid, kind=kind, is_entrypoint=uid == workflow)
+        for uid, kind in (
+            (agent, ProjectResourceKind.AGENT),
+            (workflow, ProjectResourceKind.WORKFLOW),
+            (app, ProjectResourceKind.APP),
+        )
+    ]
+    listing = AsyncMock(return_value=SimpleNamespace(items=links, total=len(links)))
+    monkeypatch.setattr(ProjectResourceService, "list_resources", listing)
+    monkeypatch.setattr(
+        "app.services.portability.sources.AgentRegistryService.get",
+        AsyncMock(return_value=SimpleNamespace(id=agent, name="Demo", draft_spec={"name": "Demo"})),
+    )
+    monkeypatch.setattr(
+        "app.services.portability.sources.WorkflowRegistryService.get",
+        AsyncMock(
+            return_value=SimpleNamespace(
+                id=workflow,
+                name="Steps",
+                description=None,
+                draft_graph=None,
+                tags=[],
+                settings=WorkflowSettings(),
+            )
+        ),
+    )
+    monkeypatch.setattr(
+        "app.services.portability.sources.ArtifactService.get",
+        AsyncMock(return_value=SimpleNamespace(id=app, title="Portal")),
+    )
+    service = PortabilityService(mock_db_session)
+    root = f"project/{project}"
+    options = BundleDownloadCreate(
+        resources={
+            root: frozenset({Layer.DEFINITION, Layer.PROJECT_FILES}),
+            f"agent/{agent}": frozenset({Layer.DEFINITION}),
+        }
+    )
+    body = b"binary\x00file"
+    read = AsyncMock(return_value=body)
+    monkeypatch.setattr(ProjectService, "file_bytes", read)
+    bundle, staged = await service.selected_agent(
+        ctx,
+        project,
+        options,
+        root_kind=Kind.PROJECT,
+        asset_directory=tmp_path,
+        project_paths=("docs/input.bin",),
+    )
+    get.assert_awaited_with(ctx, project, perm=Perm.PROJECTS_EDIT)
+    read.assert_awaited_once_with(ctx, project, path="docs/input.bin")
+    assert "DO NOT COPY" not in bundle.model_dump_json()
+    assert len(bundle.resources) == 4 and bundle.agenticos_version
+    assert len(bundle.assets) == 1
+    assert hydrate_text(bundle, staged).resources == bundle.resources
+    path = tmp_path / "test.zip"
+    _write_zip(path, bundle, staged)
+    folder = tmp_path / "output"
+    folder.mkdir()
+    target, files = _read_zip(path, folder)
+    assert target == bundle
+    require_project_root(target)
+    with pytest.raises(BadRequestError, match="ZIP"):
+        await service.download_project(ctx, project, options)
+    inline = await service.download_project(
+        ctx, project, BundleDownloadCreate(resources={root: frozenset({Layer.DEFINITION})})
+    )
+    preview = await service.preview_project(ctx, inline.decode())
+    assert preview.bundle.roots == (root,)
+    request = request_for(target)
+    new_project, new_agent, new_workflow = uuid4(), uuid4(), uuid4()
+    request.choices[f"workflow/{workflow}"] = BundleImportChoice(
+        action="reuse", destination_id=new_workflow
+    )
+    monkeypatch.setattr(
+        "app.services.portability.sources.WorkflowRegistryService.get",
+        AsyncMock(return_value=SimpleNamespace(id=new_workflow, name="Destination")),
+    )
+    receipts(monkeypatch)
+    monkeypatch.setattr(
+        "app.services.portability.facade.AgentRegistryService.create",
+        AsyncMock(return_value=SimpleNamespace(id=new_agent)),
+    )
+    created = SimpleNamespace(id=new_project, default_agent_id=None)
+    create = AsyncMock(return_value=created)
+    add = AsyncMock()
+    entry = AsyncMock()
+    monkeypatch.setattr(ProjectService, "create", create)
+    monkeypatch.setattr(ProjectResourceService, "add", add)
+    monkeypatch.setattr(ProjectResourceService, "set_entrypoint", entry)
+    attach = AsyncMock()
+    receipt = await service.import_project(
+        ctx, request.model_copy(update={"bundle": target.model_copy(update={"assets": ()})})
+    )
+    assert receipt.roots[root] == new_project
+    assert created.default_agent_id == new_agent
+    assert create.await_args is not None
+    data = create.await_args.args[1]
+    assert (
+        data.backend == "state"
+        and data.visibility == "private"
+        and data.instructions == "Check carefully"
+    )
+    entry.assert_awaited_once_with(ctx, new_project, new_workflow)
+    assert add.await_args is not None
+    assert {item.resource_id for item in add.await_args.args[2]} == {new_agent, new_workflow}
+    assert receipt.skipped == (f"app/{app}",)
+    monkeypatch.setattr(ProjectService, "add_file", attach)
+    row = _row(ctx)
+    row.phase = "apply"
+    row.source_path = "project.zip"
+    row.source_bytes = path.stat().st_size
+    row.source_sha256 = sha256(path.read_bytes()).hexdigest()
+    row.choices = request.model_dump(mode="json")["choices"]
+    storage = LocalFileStorage(tmp_path / "storage")
+    assert row.source_path is not None
+    await storage.save_at(row.source_path, path.read_bytes())
+    transfer = transfers.PortableTransferService(mock_db_session, storage=storage)
+    monkeypatch.setattr(transfers.operations, "get_for_worker", AsyncMock(return_value=row))
+    monkeypatch.setattr(transfers.operations, "save", AsyncMock())
+    monkeypatch.setattr(transfer, "context", AsyncMock(return_value=ctx))
+    monkeypatch.setattr(transfer, "_fence", AsyncMock())
+    await transfer.run(
+        PortableTransferPayload(
+            operation_id=row.id, organization_id=ctx.organization_id, revision=row.revision
+        ),
+        attempt=1,
+    )
+    assert row.status == "ready"
+    attach.assert_awaited_once_with(ctx, new_project, path="docs/input.bin", data=body)
+    with pytest.raises(BadRequestError, match="500 linked"):
+        listing.return_value = SimpleNamespace(total=500)
+        await service.export_resource(ctx, Kind.PROJECT, project)
+    with pytest.raises(BadRequestError, match="project root"):
+        require_project_root(agent_snapshot(AgentSpec(name="No project"), source_id=agent))
+    for paths in ((), (".env",), ("a/../b",), ("same", "same")):
+        with pytest.raises(BadRequestError):
+            await export_files(mock_db_session, ctx, target.resources[0], paths, folder, budget=100)
+    with pytest.raises(BadRequestError, match="transfer limits"):
+        await export_files(mock_db_session, ctx, target.resources[0], ("file",), folder, budget=1)
+    with pytest.raises(BadRequestError, match="transfer limit"):
+        check_files(target.assets, 1)
+    with pytest.raises(BadRequestError, match="500 files"):
+        check_files(target.assets * 501, 10000)
