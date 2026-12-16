@@ -1,5 +1,5 @@
 ---
-source_sha: "f22b9175ed25"
+source_sha: "02e597fe4d1f"
 ---
 
 # Governance { #governance }
@@ -1780,6 +1780,8 @@ Ein Tool kann zurückgeben, was der Agent braucht und die Menschen im Chat nicht
 | Nichts (`private`) | Keine Spur des Aufrufs |
 
 Die Regel gilt überall, wo eine Person einen Aufruf liest: am Chat-Socket, in gespeicherten Transkripten und der Konversations-API, in Run-Transkripten und Fortsetzungen, im Website-Widget, in Kanalantworten und ihren Schaltflächen, in Sprachanrufen, geteilten Entwürfen, Visuals, im Delegationsbereich und im Export personenbezogener Daten. Sie wird pro Leser entschieden, sodass zwei Personen in einem Raum Verschiedenes sehen können. Wer die Konfiguration des Agents sehen darf, sieht jeden Aufruf, mit einem Hinweis markiert.
+
+Eine Delegation folgt dem Aufruf, der sie geöffnet hat. Ist dieser Aufruf privat, sieht niemand sonst den Bereich des Delegierten; ist er `redacted`, zeigt der Bereich, dass der Delegierte begonnen, gewartet und geendet hat, ohne seinen Text, sein Denken und seine Aufrufe. Der Bereich eines Coding-Workers folgt seinem Aufruf ebenso. Eine abgezweigte Konversation behält die Einstellung jedes Aufrufs.
 
 Was gespeichert ist, wird nicht gefiltert. Das Modell liest jedes Ergebnis beim erneuten Abspielen und beim Fortsetzen, und das Run-Manifest behält den ganzen Datensatz für ein Auskunftsersuchen oder ein Audit.
 

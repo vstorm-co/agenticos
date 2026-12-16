@@ -1,5 +1,5 @@
 ---
-source_sha: "f22b9175ed25"
+source_sha: "02e597fe4d1f"
 ---
 
 # Governance { #governance }
@@ -1690,6 +1690,8 @@ Una herramienta puede devolver lo que el agent necesita y las personas del chat 
 | Nada (`private`) | Ningún rastro de la llamada |
 
 La regla se aplica allí donde una persona lee una llamada: el socket del chat, las transcripciones guardadas y la API de conversaciones, las transcripciones y continuaciones de runs, el widget del sitio web, las respuestas en canales y sus botones, las llamadas de voz, los borradores compartidos, los visuales, el panel de delegación y la exportación de datos personales. Se decide para cada lector, así que dos personas en una misma sala pueden ver cosas distintas. Quien puede ver la configuración del agent ve todas las llamadas, marcadas con una etiqueta.
+
+Una delegación sigue a la llamada que la abrió. Cuando esa llamada es privada, nadie más ve el panel del delegado; cuando es `redacted`, el panel muestra que el delegado empezó, esperó y terminó, sin su texto, su razonamiento ni sus llamadas. El panel de un worker de código sigue a su llamada de la misma forma. Una conversación bifurcada conserva el ajuste de cada llamada.
 
 Lo guardado no se filtra. El modelo lee cada resultado al reproducir y al reanudar, y el manifiesto del run conserva el registro completo para una solicitud de acceso o una auditoría.
 
