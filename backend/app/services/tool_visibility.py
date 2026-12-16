@@ -125,12 +125,16 @@ def delegation_stamp(visibility: ToolUIVisibility | None, agent_id: object) -> D
     return DelegationStamp(delegation_visibility=shown, delegation_agent_id=str(agent_id))
 
 
-def result_stamp(result: AgentRunResult, agent_id: object) -> dict[str, str]:
-    """What a frame carrying this run result needs for each reader's socket to filter it."""
-    hidden = any(step.ui_visibility for step in result.steps) or any(
+def hides_calls(result: AgentRunResult) -> bool:
+    """Whether a run result holds a call its agent hides from some readers."""
+    return any(step.ui_visibility for step in result.steps) or any(
         call.ui_visibility for call in result.settled
     )
-    return {"agent_id": str(agent_id)} if hidden else {}
+
+
+def result_stamp(result: AgentRunResult, agent_id: object) -> dict[str, str]:
+    """What a frame carrying this run result needs for each reader's socket to filter it."""
+    return {"agent_id": str(agent_id)} if hides_calls(result) else {}
 
 
 def view_frame(kind: str, payload: object, *, may_see_hidden: bool) -> object | None:

@@ -1836,7 +1836,9 @@ class TestResumeAnswersWithWhatTheContinuationDid:
         # And what the call the approver decided returned. It is not a step - the
         # caller drew that one before the run parked - so it arrives separately and
         # updates it, rather than putting the same command in the turn twice.
-        assert response.json()["settled"] == [{"tool_call_id": "call-0", "result": "read 6 sheets"}]
+        assert response.json()["settled"] == [
+            {"tool_call_id": "call-0", "result": "read 6 sheets", "ui_visibility": None}
+        ]
         assert response.json()["conversation_id"] == str(run.conversation_id)
         # The cache split, so the resumed turn's cost can be read like any other (#2170).
         assert (response.json()["cache_read_tokens"], response.json()["cache_write_tokens"]) == (

@@ -45,7 +45,7 @@ from app.services.channels.continuation import continue_in_chat
 from app.services.channels.handback import chat_destination, continues_in_chat, decided_by_a_person
 from app.services.channels.handback_jobs import queue_segment
 from app.services.channels.prompts import ChannelPrompts
-from app.services.tool_visibility import shown_as, view_run_result
+from app.services.tool_visibility import hides_calls, shown_as, view_run_result
 from app.worker.jobs import CONTINUE_WEB_CHAT, ContinueWebChat
 
 
@@ -416,7 +416,7 @@ async def run_result(
         questions=await service.parked_questions(ctx, run),
         continues_in_chat=continues_in_chat,
     )
-    if not for_caller:
+    if not for_caller or not hides_calls(result):
         return result
     return view_run_result(
         result, may_see_hidden=await service.registry.may_see_hidden_calls(ctx, run.agent_id)
