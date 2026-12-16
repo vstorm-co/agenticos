@@ -41,7 +41,7 @@ export function DetailActions({
   const reviewing = lead !== null && lead.snoozed_until === null && !item.muted;
   return (
     <section aria-labelledby="hk-detail-actions">
-      <SectionTitle tone="bg-[var(--series-1)]">
+      <SectionTitle>
         <span id="hk-detail-actions">{t("title")}</span>
       </SectionTitle>
       <div className="space-y-2.5">

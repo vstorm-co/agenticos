@@ -560,16 +560,40 @@ describe("a rarely used agent on a costly model", () => {
     };
   }
 
-  it("names both models and what a run costs on each, above the agent's tabs", async () => {
-    housekeeping.findings = [costly({ per_run_usd: "0.4", cheaper_per_run_usd: "0.05" })];
+  async function figures() {
+    const notice = await screen.findByRole("note");
+    await userEvent.click(within(notice).getByRole("button", { name: "About these figures" }));
+    return screen.findByRole("dialog");
+  }
+
+  it("says what it spends and could save above the agent's tabs, the rest behind ?", async () => {
+    housekeeping.findings = [
+      {
+        ...costly({
+          spent_usd: "5.54",
+          cheaper_spent_usd: "1.98",
+          recorded_usd: "10.08",
+          rest: "test",
+        }),
+        estimated_monthly_usd: "3.56",
+      },
+    ];
     await mount();
 
     const notice = await screen.findByRole("note");
-    expect(notice).toHaveTextContent(
-      /12 runs in 30 days on Opus \(about \$0\.40 per run\)\. Haiku, from the same provider, costs about \$0\.05 per run/,
-    );
-    expect(notice).toHaveTextContent("Nothing changes until you switch the model.");
+    expect(notice).toHaveTextContent("Spending: $5.54 · Opus");
+    expect(notice).toHaveTextContent("Could save: $3.56 a month · Haiku");
+    expect(notice).not.toHaveTextContent(/runs in 30 days|Saves about/);
     expect(notice.closest("[data-tour='agent-model']")).toBeNull();
+    const details = await figures();
+    expect(details).toHaveTextContent("Opus: 12 runs in 30 days, costing about $5.54.");
+    expect(details).toHaveTextContent(
+      "Haiku, from the same provider, would cost about $1.98 for the same tokens.",
+    );
+    expect(details).toHaveTextContent(
+      "The $10.08 spent in these days also counts test runs, which these figures leave out.",
+    );
+    expect(details).toHaveTextContent("Nothing changes until you switch the model.");
   });
 
   it("stays at the top whichever tab is open", async () => {
@@ -577,16 +601,22 @@ describe("a rarely used agent on a costly model", () => {
     housekeeping.findings = [costly()];
     await mount();
 
-    expect(await screen.findByRole("note")).toHaveTextContent("12 runs in 30 days on Opus.");
+    expect(await screen.findByRole("note")).toHaveTextContent("Model: Opus");
   });
 
   it("leaves the amounts out for a reader who may not see spending", async () => {
     housekeeping.findings = [costly({ same_provider: false })];
     await mount();
 
-    expect(await screen.findByRole("note")).toHaveTextContent(
-      "12 runs in 30 days on Opus. Haiku, from another provider your organization has a key for, costs less at the same token counts.",
+    const notice = await screen.findByRole("note");
+    expect(notice).toHaveTextContent("Model: Opus");
+    expect(notice).toHaveTextContent("Cheaper option: Haiku");
+    const details = await figures();
+    expect(details).toHaveTextContent("Opus: 12 runs in 30 days.");
+    expect(details).toHaveTextContent(
+      "Haiku, from another provider your organization has a key for, costs less for the same tokens.",
     );
+    expect(details).not.toHaveTextContent("$");
   });
 
   it("says when the cheaper model is one of the provider's not added yet", async () => {
@@ -599,7 +629,7 @@ describe("a rarely used agent on a costly model", () => {
     ];
     await mount();
 
-    expect(await screen.findByRole("note")).toHaveTextContent(
+    expect(await figures()).toHaveTextContent(
       "Haiku, from the same provider and not added yet, costs less",
     );
   });
@@ -831,7 +861,7 @@ describe("a rarely used agent on a costly model", () => {
     ];
     await mount();
 
-    expect(await screen.findByRole("note")).toHaveTextContent("12 runs in 30 days on Opus.");
+    expect(await screen.findByRole("note")).toHaveTextContent("Model: Opus");
   });
 
   it("leaves the agent's suggestions to the Model card, not the Usage card", async () => {

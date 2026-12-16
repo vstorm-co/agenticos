@@ -170,7 +170,7 @@ export function DetailNext({ item, member }: { item: HousekeepingItem; member: b
   const keep = item.keep;
   return (
     <section aria-labelledby="hk-detail-next" className="space-y-2">
-      <SectionTitle tone="bg-[var(--series-3)]">
+      <SectionTitle>
         <span id="hk-detail-next">{t("title")}</span>
       </SectionTitle>
       {planned !== null && planned.done_at === null ? (

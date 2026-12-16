@@ -32235,9 +32235,19 @@
       "schedule_unchanged": "{unchanged} z {runs, plural, one {# zaplanowanego runu} other {# zaplanowanych runów}} w {days} dni nie poprzedziła żadna zmiana agenta ani tego, co czyta. Uruchamianie tylko po zmianie sprawdza każdą zmianę raz.",
       "no_run": "Nic go nie uruchomiło od {days, plural, one {# dnia} other {# dni}}. Testowe runy z edytora się nie liczą. Archiwizacja wstrzymuje jego wyzwalacze.",
       "model_never_used": "Nic nie użyło tego modelu przez {days, plural, one {# dzień} other {# dni}} od jego dodania: nie wskazuje go żaden agent, workflow, baza wiedzy ani run.",
-      "expensive_model": "{runs, plural, one {# run} few {# runy} many {# runów} other {# runu}} w {days} dni na {profile}{perRun, select, none {} other { (około {perRun} za run)}}. {cheaper}{source, select, own {, od tego samego dostawcy,} add {, od tego samego dostawcy i jeszcze niedodany,} elsewhere {, od innego dostawcy, do którego organizacja ma klucz,} other {}} {cheaperPerRun, select, none {kosztuje mniej} other {kosztuje około {cheaperPerRun} za run}} przy tej samej liczbie tokenów. Nic się nie zmienia, dopóki nie przełączysz modelu.",
       "archived_bindings": "Wciąż używa {count, plural, one {# zarchiwizowanego skilla, bazy wiedzy lub serwera MCP} other {# zarchiwizowanych skilli, baz wiedzy lub serwerów MCP}}. Usuń je z agenta i opublikuj.",
       "member_inactive": "Nie działa w tej organizacji od {days, plural, one {# dnia} few {# dni} many {# dni} other {# dnia}}{owned, plural, =0 {.} one { i ma tu # element.} few { i ma tu # elementy.} many { i ma tu # elementów.} other { i ma tu # elementu.}}"
+    },
+    "expensiveModel": {
+      "spending": "Wydatki: {amount} · {profile}",
+      "couldSave": "Możliwa oszczędność: {amount} miesięcznie · {model}",
+      "model": "Model: {profile}",
+      "cheaperOption": "Tańsza opcja: {model}",
+      "about": "O tych kwotach",
+      "runs": "{profile}: {runs, plural, one {# run} few {# runy} many {# runów} other {# runu}} w {days} dni{spent, select, none {} other {, koszt około {spent}}}.",
+      "cheaper": "{model}{source, select, own {, od tego samego dostawcy,} add {, od tego samego dostawcy i jeszcze niedodany,} elsewhere {, od innego dostawcy, do którego organizacja ma klucz,} other {}} {cost, select, none {kosztuje mniej} other {kosztowałby około {cost}}} przy tych samych tokenach.",
+      "rest": "Kwota {recorded} wydana w tych dniach obejmuje też {rest, select, test {runy testowe} models {runy na innych modelach} other {runy testowe i runy na innych modelach}}, których te kwoty nie liczą.",
+      "nothingChanges": "Nic się nie zmienia, dopóki nie przełączysz modelu."
     },
     "saving": "Oszczędza około {amount} miesięcznie",
     "spends": "Kosztuje około {amount} miesięcznie",
@@ -32660,7 +32670,7 @@
           "eval_runs": "Runy ewaluacji",
           "other": "Na innych modelach"
         },
-        "events": "Zdarzenia",
+        "eventCount": "{count, plural, one {# zdarzenie} few {# zdarzenia} many {# zdarzeń} other {# zdarzenia}}",
         "empty": {
           "agent": "Nikt go nie uruchomił w tych 90 dniach",
           "routine": "Nie uruchomiła się w tych 90 dniach",
@@ -32678,7 +32688,6 @@
           "retention": "Wcześniejsze tygodnie nie są już przechowywane. Wykres zaczyna się {date}.",
           "tracking_started": "Czytanie zaczęto rejestrować w tygodniu od {date}."
         },
-        "before": "← Ostatnie użycie {date}",
         "notKept": "Nieprzechowywane",
         "spent": "Wydano {amount}",
         "week": "Tydzień od {date}",

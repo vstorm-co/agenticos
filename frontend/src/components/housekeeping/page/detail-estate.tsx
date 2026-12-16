@@ -92,7 +92,7 @@ export function DetailEstate({
       data-tour="housekeeping-member-estate"
       className="space-y-3"
     >
-      <SectionTitle tone="bg-[var(--series-2)]">
+      <SectionTitle>
         <span id="hk-detail-estate">{t("title")}</span>
       </SectionTitle>
       <Estate

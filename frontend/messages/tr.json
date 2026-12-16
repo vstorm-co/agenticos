@@ -29246,9 +29246,19 @@
       "schedule_unchanged": "{days} günde {runs, plural, other {# zamanlanmış run}} içinden {unchanged} tanesi agent'ta ya da okuduklarında hiçbir değişiklikten sonra gelmedi. Yalnızca değişiklikte çalıştırmak her değişikliği bir kez kontrol eder.",
       "no_run": "{days, plural, other {# gündür}} onu hiçbir şey başlatmadı. Düzenleyicideki test run'ları sayılmaz. Arşivlemek tetikleyicilerini duraklatır.",
       "model_never_used": "Bu model eklendiğinden bu yana geçen {days, plural, one {# günde} other {# günde}} hiçbir şey onu kullanmadı: hiçbir agent, workflow, bilgi tabanı veya run onu adlandırmıyor.",
-      "expensive_model": "{profile} üzerinde {days} günde {runs, plural, one {# run} other {# run}}{perRun, select, none {} other { (run başına yaklaşık {perRun})}}. {source, select, own {Aynı sağlayıcının } add {Aynı sağlayıcının henüz eklenmemiş } elsewhere {Kuruluşunuzun anahtarı olan başka bir sağlayıcının } other {}}{cheaper} modeli, aynı token sayılarıyla {cheaperPerRun, select, none {daha ucuz} other {run başına yaklaşık {cheaperPerRun}}}. Modeli değiştirene kadar hiçbir şey değişmez.",
       "archived_bindings": "Hâlâ {count, plural, other {# arşivlenmiş skill, bilgi tabanı veya MCP sunucusu}} kullanıyor. Bunları agent'tan kaldırıp yayımlayın.",
       "member_inactive": "Bu kuruluşta {days, plural, one {# gündür} other {# gündür}} işlem yapmadı{owned, plural, =0 {.} one { ve burada # öğesi var.} other { ve burada # öğesi var.}}"
+    },
+    "expensiveModel": {
+      "spending": "Harcama: {amount} · {profile}",
+      "couldSave": "Olası tasarruf: ayda {amount} · {model}",
+      "model": "Model: {profile}",
+      "cheaperOption": "Daha ucuz seçenek: {model}",
+      "about": "Bu tutarlar hakkında",
+      "runs": "{profile}: {days} günde {runs, plural, one {# run} other {# run}}{spent, select, none {} other {, maliyet yaklaşık {spent}}}.",
+      "cheaper": "{source, select, own {Aynı sağlayıcının } add {Aynı sağlayıcının henüz eklenmemiş } elsewhere {Kuruluşunuzun anahtarı olan başka bir sağlayıcının } other {}}{model} modeli, aynı token'larla {cost, select, none {daha ucuz} other {yaklaşık {cost} tutardı}}.",
+      "rest": "Bu günlerde harcanan {recorded}, bu tutarların dışarıda bıraktığı {rest, select, test {test run'larını} models {diğer modellerdeki run'ları} other {test run'larını ve diğer modellerdeki run'ları}} de içerir.",
+      "nothingChanges": "Modeli değiştirene kadar hiçbir şey değişmez."
     },
     "saving": "Ayda yaklaşık {amount} tasarruf sağlar",
     "spends": "Ayda yaklaşık {amount} tutuyor",
@@ -29671,7 +29681,7 @@
           "eval_runs": "Eval run'ları",
           "other": "Diğer modellerde"
         },
-        "events": "Olaylar",
+        "eventCount": "{count, plural, other {# olay}}",
         "empty": {
           "agent": "Bu 90 günde kimse çalıştırmadı",
           "routine": "Bu 90 günde çalışmadı",
@@ -29689,7 +29699,6 @@
           "retention": "Önceki haftalar artık saklanmıyor. Grafik {date} tarihinde başlıyor.",
           "tracking_started": "Okuma ilk kez {date} haftasında kaydedildi."
         },
-        "before": "← Son kullanım {date}",
         "notKept": "Veri tutulmuyor",
         "spent": "{amount} harcandı",
         "week": "{date} haftası",

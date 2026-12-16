@@ -32468,9 +32468,19 @@
       "schedule_unchanged": "{unchanged} of {runs, plural, one {# scheduled run} other {# scheduled runs}} in {days} days followed no change to the agent or what it reads. Run on change only checks each change once.",
       "no_run": "Nothing has started it for {days, plural, one {# day} other {# days}}. Test runs from the editor do not count. Archiving it pauses its triggers.",
       "model_never_used": "Nothing has used this model in the {days, plural, one {# day} other {# days}} since it was added: no agent, workflow, knowledge base or run names it.",
-      "expensive_model": "{runs, plural, one {# run} other {# runs}} in {days} days on {profile}{perRun, select, none {} other { (about {perRun} per run)}}. {cheaper}{source, select, own {, from the same provider,} add {, from the same provider and not added yet,} elsewhere {, from another provider your organization has a key for,} other {}} {cheaperPerRun, select, none {costs less} other {costs about {cheaperPerRun} per run}} at the same token counts. Nothing changes until you switch the model.",
       "archived_bindings": "It still uses {count, plural, one {# archived skill, knowledge base or MCP server} other {# archived skills, knowledge bases or MCP servers}}. Remove them from the agent and publish.",
       "member_inactive": "Hasn't acted in this organization for {days, plural, one {# day} other {# days}}{owned, plural, =0 {.} one { and owns # item here.} other { and owns # items here.}}"
+    },
+    "expensiveModel": {
+      "spending": "Spending: {amount} · {profile}",
+      "couldSave": "Could save: {amount} a month · {model}",
+      "model": "Model: {profile}",
+      "cheaperOption": "Cheaper option: {model}",
+      "about": "About these figures",
+      "runs": "{profile}: {runs, plural, one {# run} other {# runs}} in {days} days{spent, select, none {} other {, costing about {spent}}}.",
+      "cheaper": "{model}{source, select, own {, from the same provider,} add {, from the same provider and not added yet,} elsewhere {, from another provider your organization has a key for,} other {}} {cost, select, none {costs less} other {would cost about {cost}}} for the same tokens.",
+      "rest": "The {recorded} spent in these days also counts {rest, select, test {test runs} models {runs on other models} other {test runs and runs on other models}}, which these figures leave out.",
+      "nothingChanges": "Nothing changes until you switch the model."
     },
     "saving": "Saves about {amount} a month",
     "spends": "Costs about {amount} a month",
@@ -32893,7 +32903,7 @@
           "eval_runs": "Eval runs",
           "other": "On other models"
         },
-        "events": "Events",
+        "eventCount": "{count, plural, one {# event} other {# events}}",
         "empty": {
           "agent": "Nobody ran it in these 90 days",
           "routine": "It didn't run in these 90 days",
@@ -32911,7 +32921,6 @@
           "retention": "Earlier weeks are no longer kept. The chart starts on {date}.",
           "tracking_started": "Reading was first recorded in the week of {date}."
         },
-        "before": "← Last used {date}",
         "notKept": "Not kept",
         "spent": "{amount} spent",
         "week": "Week of {date}",

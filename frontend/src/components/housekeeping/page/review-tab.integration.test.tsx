@@ -350,6 +350,37 @@ describe("the To review tab", () => {
     expect(cards()).toHaveLength(4);
   });
 
+  it("gives a costly model two lines of figures, the rest behind ?", async () => {
+    const user = userEvent.setup();
+    findings = [
+      finding({
+        id: "costly",
+        resource_id: "a9",
+        resource_name: "Contract reviewer",
+        rule: "agent_expensive_model",
+        reason_key: "expensive_model",
+        params: {
+          runs: 9,
+          days: 30,
+          profile: "Opus",
+          cheaper_profile: "Sonnet",
+          same_provider: true,
+          spent_usd: "5.54",
+          cheaper_spent_usd: "1.98",
+        },
+        estimated_monthly_usd: "3.56",
+      }),
+    ];
+    show();
+    const card = (await screen.findAllByTestId("housekeeping-card"))[0]!;
+    expect(card).toHaveTextContent("Spending: $5.54 · Opus");
+    expect(card).toHaveTextContent("Could save: $3.56 a month · Sonnet");
+    await user.click(within(card).getByRole("button", { name: "About these figures" }));
+    expect(await screen.findByRole("dialog")).toHaveTextContent(
+      "Opus: 9 runs in 30 days, costing about $5.54.",
+    );
+  });
+
   it("shows no amounts to a reader who may not see spending", async () => {
     show(false);
     await screen.findByText("Ticket triage");
