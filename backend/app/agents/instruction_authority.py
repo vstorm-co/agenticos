@@ -7,10 +7,13 @@ somebody else wrote reaches it below that, through Pydantic AI's
 instructions:
 
 - `user`: what a member or the person attached for the agent to follow - project
-  instructions, skills, context files, the person's own briefing and their local
-  instruction files. The model reads it as the user's request.
+  instructions, skills, context files, the person's own briefing, their local
+  instruction files, and the brief a parent model wrote for a dynamic specialist.
+  The model reads it as the user's request.
 - `none`: text from a third party - an MCP server's instructions, the list of
-  delegates other publishers described. The model reads it as information.
+  delegates other publishers described, a channel's details and members, and the
+  names and labels members gave their connected accounts. The model reads it as
+  information.
 
 A lowered block is recorded in the run's history as an `InstructionDeltaPart`
 carrying its level, so a resumed or compacted run states it again at that level
@@ -38,7 +41,29 @@ InstructionSourceKind = Literal[
     "context_files",
     "mcp_server",
     "delegates",
+    "channel_context",
+    "account_labels",
+    "integration_accounts",
+    "specialist_instructions",
 ]
+
+type StandingSource = Literal[
+    "project",
+    "person",
+    "local_instructions",
+    "channel_context",
+    "account_labels",
+    "specialist_instructions",
+]
+
+_LEVELS: dict[StandingSource, Authority] = {
+    "project": "user",
+    "person": "user",
+    "local_instructions": "user",
+    "channel_context": "none",
+    "account_labels": "none",
+    "specialist_instructions": "user",
+}
 
 
 @dataclass(frozen=True)
@@ -50,8 +75,13 @@ class StandingText:
         text: The text itself, as the model will read it.
     """
 
-    source: Literal["project", "person", "local_instructions"]
+    source: StandingSource
     text: str
+
+    @property
+    def authority(self) -> Authority:
+        """The level this source is sent at."""
+        return _LEVELS[self.source]
 
 
 @dataclass(frozen=True)
@@ -61,7 +91,8 @@ class InstructionSource:
     Attributes:
         kind: What the source is.
         authority: The level it was sent at.
-        name: Which one, where there can be several of a kind: the MCP server's name.
+        name: Which one, where there can be several of a kind: the MCP server's
+            name, or the product an integration's accounts belong to.
     """
 
     kind: InstructionSourceKind
@@ -145,8 +176,8 @@ def by_authority(
         else:
             kept += lowered.capabilities
             sources += lowered.sources
-    kept += [lowered_text(_block(text), text.text, "user") for text in texts]
-    sources += [InstructionSource(text.source, "user") for text in texts]
+    kept += [lowered_text(_block(text), text.text, text.authority) for text in texts]
+    sources += [InstructionSource(text.source, text.authority) for text in texts]
     return kept, sources
 
 
