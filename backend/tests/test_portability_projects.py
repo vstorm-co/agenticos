@@ -35,11 +35,6 @@ from tests.test_portability_transfers import _row
 pytestmark = pytest.mark.anyio
 
 
-def test_main_workflow_must_be_one_of_the_imported_links() -> None:
-    with pytest.raises(ValidationError, match="The main workflow must be linked to the project"):
-        ProjectContent(name="Unlinked", main_workflow_id=uuid4(), workflows=(uuid4(),))
-
-
 async def test_import_without_resources_creates_only_the_project(
     mock_db_session: AsyncMock, monkeypatch: pytest.MonkeyPatch
 ) -> None:

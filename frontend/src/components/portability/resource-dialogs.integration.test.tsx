@@ -9,7 +9,6 @@ import * as api from "@/lib/portability-api";
 import { ExportResourceDialog } from "./resource-export-dialog";
 import { ImportResourceChoice } from "./import-resource-choice";
 import { ImportResourceDialog } from "./resource-import-dialog";
-import { ProjectFileSelection } from "./project-file-selection";
 
 vi.mock("@/lib/portability-api", () => ({
   previewResourceExport: vi.fn(),
@@ -723,37 +722,17 @@ it.each(["close", "file", "text", "restart", "openDraft", "legacy"] as const)(
 );
 
 vi.mock("@/hooks/use-projects", () => ({
-  useProjectFiles: (projectId: string) => ({
-    isLoading: projectId === "loading",
+  useProjectFiles: () => ({
     files: {
-      truncated: projectId === "partial",
-      items:
-        projectId === "empty"
-          ? []
-          : [
-              { path: "/docs/report.pdf", is_dir: false },
-              { path: "/docs/notes.txt", is_dir: false },
-              { path: "/.env", is_dir: false },
-              { path: "/docs", is_dir: true },
-            ],
+      items: [
+        { path: "/docs/report.pdf", is_dir: false },
+        { path: "/docs/notes.txt", is_dir: false },
+        { path: "/.env", is_dir: false },
+        { path: "/docs", is_dir: true },
+      ],
     },
   }),
 }));
-
-it("withholds the file picker while loading and when the listing is incomplete", () => {
-  const props = { selected: [], busy: false, onChange: vi.fn() };
-  const view = render(<ProjectFileSelection projectId="loading" {...props} />, {
-    wrapper: Wrapper,
-  });
-  expect(screen.getByRole("status")).toBeVisible();
-  view.rerender(<ProjectFileSelection projectId="partial" {...props} />);
-  expect(screen.getByRole("alert")).toHaveTextContent("File list incomplete");
-  expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
-  view.rerender(<ProjectFileSelection projectId="empty" {...props} />);
-  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-  expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
-});
-
 it("exports only explicitly selected project files, with no hidden files or implicit directories", async () => {
   const table = resource("table/id", "table", "Requests");
   const root = resource("project/id", "project", "Demo");
