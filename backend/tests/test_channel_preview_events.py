@@ -63,11 +63,11 @@ async def test_final_answer_retains_authenticated_views_after_stream_replacement
     with patch(
         "app.services.channels.live_reply.live_browse.view_links", AsyncMock(return_value=(url,))
     ):
-        answer = await with_preview_links("Finished the work.", run_id)
+        answer = await with_preview_links("Finished the work.", run_id, [])
         assert "Finished the work." in answer
         assert f"[Live view (sign-in required)]({url})" in answer
-        assert await with_preview_links(answer, run_id) == answer
-        assert await with_preview_links("", run_id) == ""
+        assert await with_preview_links(answer, run_id, []) == answer
+        assert await with_preview_links("", run_id, []) == ""
 
 
 async def test_resumed_channel_delivery_carries_the_authenticated_preview() -> None:

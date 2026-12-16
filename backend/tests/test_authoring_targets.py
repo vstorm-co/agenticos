@@ -131,7 +131,15 @@ def test_a_hunk_changes_instructions_a_tool_one_allowed_field_or_a_skill_body_on
         "kind IN ('instructions', 'tool_override', 'spec_field', 'create_skill', "
         "'skill_body', 'skill_description')"
     )
-    assert set(ToolOverride.model_fields) == {"name", "description"}
+    # A tool change proposes prompt surface only; who sees the tool's calls is not in it.
+    assert set(ToolChange.model_fields) == {
+        "capability_id",
+        "tool_id",
+        "name",
+        "description",
+        "rationale",
+        "evidence",
+    }
     assert {op.value for op in FieldOp} == {"set", "add", "remove"}
 
 

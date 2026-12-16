@@ -2681,6 +2681,42 @@ describe("useChat - approvals and questions", () => {
     expect(parked?.toolCall?.status).toBe("completed");
   });
 
+  it("replays an approved call in the turn that asked for it, past a later question", () => {
+    const { result } = renderHook(() => useChat(), { wrapper });
+    receive("model_request_start", {});
+    receive("tool_call", { tool_call_id: "tc-1", tool_name: "execute", args: {} });
+    receive("tool_approval_required", {
+      run_id: "r-9",
+      action_requests: [{ id: "ar-1", tool_call_id: "tc-1", tool_name: "execute", args: {} }],
+      review_configs: [],
+    });
+    receive("complete", {});
+    receive("session_ready", {});
+    act(() => result.current.sendMessage("And meanwhile?"));
+    receive("model_request_start", {});
+    receive("text_delta", { index: 0, content: "Waiting on your approval." });
+    receive("complete", {});
+    receive("session_ready", {});
+
+    receive("model_request_start", {});
+    receive("tool_call", {
+      tool_call_id: "tc-1",
+      tool_name: "execute",
+      args: {},
+      ui_visibility: "redacted",
+    });
+    receive("tool_result", { tool_call_id: "tc-1", content: "done" });
+
+    const holding = useChatStore
+      .getState()
+      .messages.filter((message) => message.toolCalls?.some((call) => call.id === "tc-1"));
+    expect(holding).toHaveLength(1);
+    expect(holding[0]?.toolCalls?.find((call) => call.id === "tc-1")).toMatchObject({
+      status: "completed",
+      ui_visibility: "redacted",
+    });
+  });
+
   it("marks a refused call refused, on the turn it was drawn in", async () => {
     post.mockResolvedValue({});
     const { result } = renderHook(() => useChat(), { wrapper });

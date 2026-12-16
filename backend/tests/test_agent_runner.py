@@ -47,7 +47,7 @@ from pydantic_ai.models import Model
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.models.instrumented import InstrumentationSettings
 from pydantic_ai.models.test import TestModel
-from pydantic_ai.tools import DeferredToolRequests
+from pydantic_ai.tools import DeferredToolRequests, DeferredToolResults
 from pydantic_ai.usage import RequestUsage, RunUsage
 from pydantic_ai.workspaces import LocalWorkspaceBackend, Workspace, WorkspaceRef
 from pydantic_ai_backends import StateBackend
@@ -114,7 +114,7 @@ from app.core.permissions import AuthContext, OrgRoleName, Perm
 from app.core.secret_kinds import ApiKeySecret, NoSecret
 from app.db.models.agent_environment import AgentEnvironmentConnection
 from app.db.models.agent_exposure import AgentExposure
-from app.db.models.agent_run import ApprovalStatus, RunStatus, RunSurface
+from app.db.models.agent_run import ApprovalDecidedVia, ApprovalStatus, RunStatus, RunSurface
 from app.db.models.intercepted_tool_call import InterceptionOutcome, InterceptionReason
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.skill import Skill
@@ -141,6 +141,7 @@ from app.services.agent_runner import (
     _classify_output,
     _connect_on_use,
     _history_provenance,
+    _ResumePlan,
     _RunRendering,
     _spend_already_booked,
     _start_turn_on_first_use,
@@ -5007,6 +5008,48 @@ class TestResume:
             note=note,
             decided_by_user_id=decided_by_user_id,
         )
+
+    @pytest.mark.anyio
+    async def test_only_a_delegation_approved_on_its_own_card_continues_as_carded(self):
+        """A remembered approval, the conversation's mode or a plan let the others
+        through without naming them to anybody, so they stay as private as they ran."""
+        rows = []
+        for call, via in (
+            ("task-click", ApprovalDecidedVia.CLICK),
+            ("task-standing", ApprovalDecidedVia.STANDING),
+            ("task-plan", ApprovalDecidedVia.PLAN),
+            ("not-continued", ApprovalDecidedVia.CLICK),
+        ):
+            row = self._approval(status=ApprovalStatus.APPROVED.value, tool_args={})
+            row.tool_call_id, row.decided_via = call, via.value
+            rows.append(row)
+        continuing = {"task-click": None, "task-standing": None, "task-plan": None}
+
+        with (
+            patch(
+                "app.services.agent_runner.agent_run_repo.list_approvals_for_run",
+                new=AsyncMock(return_value=rows),
+            ),
+            patch(
+                "app.services.agent_runner._resume_plan",
+                return_value=_ResumePlan(
+                    results=DeferredToolResults(),
+                    delegations={},
+                    spent={},
+                    started={},
+                    continuing=continuing,
+                    specialists={},
+                ),
+            ),
+        ):
+            _decided, plan = await AgentRunnerService(_db())._decisions(
+                _ctx(),
+                run=_parked_run(paused_state={}),
+                state=PausedRunState(messages=[], tool_call_ids={}),
+            )
+
+        assert plan.carded == {"task-click"}
+        assert plan.continuing == continuing
 
     @pytest.mark.anyio
     async def test_each_decision_names_who_made_it(self):
