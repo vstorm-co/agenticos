@@ -26,6 +26,7 @@ from app.db.models.agent import AgentKind
 from app.db.models.agent_run import PartialReason, RunStatus
 from app.db.models.resource_grant import Visibility
 from app.schemas.base import BaseSchema
+from app.schemas.mcp_connection import McpPersonalField
 from app.schemas.promotion_gate import PromotionOverrideRead
 from app.schemas.resource_grant import AudienceChoice
 
@@ -937,6 +938,9 @@ class McpCatalogCheck(BaseSchema):
 
 class McpCatalogEntry(BaseSchema):
     """One connectable MCP server, curated, mirrored or custom."""
+
+    personal_fields: tuple[McpPersonalField, ...] = ()
+    field_revision: str | None = None
 
     key: str
     name: str

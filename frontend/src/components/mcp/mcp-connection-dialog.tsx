@@ -134,7 +134,17 @@ function ConnectionForm({
   const [name, setName] = useState(
     draft.existing?.name ?? draft.suggestedName ?? slugForPrefix(draft.row.entry?.key ?? ""),
   );
-  const [url, setUrl] = useState(draft.existing?.url ?? draft.row.entry?.url ?? "");
+  const fields = draft.row.entry?.personal_fields ?? [];
+  const personal = fields.length > 0 || draft.existing?.auth_type === "fields";
+  const [values, setValues] = useState<Record<string, string>>({});
+  const replacing = Object.values(values).some(Boolean);
+  const revision = draft.row.entry?.field_revision;
+  const [url, setUrl] = useState(
+    (personal ? draft.row.entry?.url : draft.existing?.url) ??
+      draft.row.entry?.url ??
+      draft.existing?.url ??
+      "",
+  );
   const [token, setToken] = useState("");
   const [auth, setAuth] = useState<DraftAuth>(() => initialAuth(draft));
   const [clearToken, setClearToken] = useState(false);
@@ -145,7 +155,7 @@ function ConnectionForm({
   const [mcpAppDomains, setMcpAppDomains] = useState(
     (draft.existing?.mcp_app_domains ?? []).join("\n"),
   );
-  const [scope, setScope] = useState<Scope>(draft.scope);
+  const [scope, setScope] = useState<Scope>(personal ? "personal" : draft.scope);
   const [clientId, setClientId] = useState("");
   const [clientSecret, setClientSecret] = useState("");
   const [audience, setAudience] = useState<Audience>(EVERYONE);
@@ -173,7 +183,7 @@ function ConnectionForm({
   }, [custom, draft.existing, draft.row.entry?.auth, url]);
   const recommended = recommendedScope(draft);
   const scopes = (["organization", "personal"] as const).filter(
-    (option) => option !== "organization" || canManageOrganization,
+    (option) => option !== "organization" || (canManageOrganization && !personal),
   );
 
   // A server added by its address is asked whether people can sign in to it,
@@ -273,6 +283,7 @@ function ConnectionForm({
       <Label htmlFor="mcp-url">{t("serverUrl")}</Label>
       <Input
         id="mcp-url"
+        readOnly={personal}
         value={url}
         onChange={(event) => {
           setUrl(event.target.value);
@@ -426,7 +437,7 @@ function ConnectionForm({
           </div>
         )}
 
-        {!known && authField}
+        {!known && !personal && authField}
 
         {auth === "oauth" && draft.row.tokenHint && (
           <p className="text-muted-foreground text-sm">{draft.row.tokenHint}</p>
@@ -457,31 +468,76 @@ function ConnectionForm({
         )}
 
         <div className={cn(auth !== "token" && "hidden")}>
-          <Label htmlFor="mcp-token">{t("accessToken")}</Label>
-          {/* The catalog's own advice for *this* server, which used to sit on
+          {personal ? (
+            <div className="space-y-4">
+              {known && urlField}
+              {fields.map((field) => (
+                <div key={field.name}>
+                  <div className="flex flex-wrap items-baseline justify-between gap-1">
+                    <Label htmlFor={`mcp-field-${field.name}`} className="break-all">
+                      {field.label}
+                      {field.required && <span aria-hidden="true"> *</span>}
+                    </Label>
+                    <code className="text-muted-foreground text-xs break-all">{field.header}</code>
+                  </div>
+                  <Input
+                    id={`mcp-field-${field.name}`}
+                    aria-describedby={field.description ? `hint-${field.name}` : undefined}
+                    className="mt-1.5"
+                    type={field.sensitive ? "password" : field.type}
+                    autoComplete="off"
+                    spellCheck={false}
+                    required={field.required && (replacing || !draft.existing?.has_auth_token)}
+                    disabled={clearToken}
+                    maxLength={4096}
+                    value={values[field.name] ?? ""}
+                    placeholder={
+                      draft.existing?.has_auth_token && !replacing && !clearToken ? "••••••" : ""
+                    }
+                    onChange={(event) => setValues({ ...values, [field.name]: event.target.value })}
+                  />
+                  {field.description && (
+                    <p
+                      id={`hint-${field.name}`}
+                      className="text-muted-foreground mt-1 text-xs break-words"
+                    >
+                      {field.description}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <>
+              <Label htmlFor="mcp-token">{t("accessToken")}</Label>
+              {/* The catalog's own advice for *this* server, which used to sit on
               the card. It is instructions for filling in the field below it,
               so it belongs next to the field and not in a list somebody is
               still browsing. Generic guidance is the main reason token setup
               fails, which is why the backend carries a per-entry hint. */}
-          {draft.row.tokenHint && (
-            <p className="text-muted-foreground mt-1.5 text-xs">{draft.row.tokenHint}</p>
+              {draft.row.tokenHint && (
+                <p className="text-muted-foreground mt-1.5 text-xs">{draft.row.tokenHint}</p>
+              )}
+              <Input
+                id="mcp-token"
+                type="password"
+                value={token}
+                onChange={(event) => {
+                  setToken(event.target.value);
+                  if (event.target.value) setClearToken(false);
+                }}
+                placeholder={
+                  draft.existing?.has_auth_token
+                    ? "•••••• (stored - type to replace)"
+                    : t("pasteHere")
+                }
+                maxLength={4096}
+                className="mt-1.5 font-mono text-base md:text-sm"
+              />
+            </>
           )}
-          <Input
-            id="mcp-token"
-            type="password"
-            value={token}
-            onChange={(event) => {
-              setToken(event.target.value);
-              if (event.target.value) setClearToken(false);
-            }}
-            placeholder={
-              draft.existing?.has_auth_token ? "•••••• (stored - type to replace)" : t("pasteHere")
-            }
-            maxLength={4096}
-            className="mt-1.5 font-mono text-base md:text-sm"
-          />
           <p className="text-muted-foreground mt-1 text-xs">{t("storedEncryptedNeverShown")}</p>
-          {draft.existing?.has_auth_token && !token && (
+          {draft.existing?.has_auth_token && !token && !replacing && (
             <div className="mt-2 flex items-center gap-2">
               <Switch id="mcp-clear-token" checked={clearToken} onCheckedChange={setClearToken} />
               <Label htmlFor="mcp-clear-token" className="text-xs font-normal">
@@ -558,8 +614,8 @@ function ConnectionForm({
           >
             {known && (
               <>
-                {urlField}
-                {authField}
+                {!personal && urlField}
+                {!personal && authField}
                 {!needsLabel && identity}
               </>
             )}
@@ -588,6 +644,9 @@ function ConnectionForm({
               return;
             }
             onSubmit({
+              ...(replacing && revision
+                ? { personal: { auth_fields: values, field_revision: revision } }
+                : {}),
               label,
               name: name === draft.existing?.name ? name : normalizeIdentifier(name),
               url,
@@ -610,7 +669,13 @@ function ConnectionForm({
               audience: audiencePayload(audience),
             });
           }}
-          disabled={submitting}
+          disabled={
+            submitting ||
+            (personal &&
+              !clearToken &&
+              (replacing || !draft.existing?.has_auth_token || url !== draft.existing.url) &&
+              (!revision || fields.some((field) => field.required && !values[field.name]?.trim())))
+          }
           data-tour="mcp-dialog-connect"
         >
           {submitting ? t("saving") : draft.existing ? t("save") : t("connectCheck")}

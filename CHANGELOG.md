@@ -19,6 +19,12 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- MCP catalog servers can ask each person for several credentials. The connection
+  form shows the destination and header names. Replacing the destination or
+  mapping requires fresh authorization.
+
 ## [1.125.0] - 2026-12-16
 
 ### Added

@@ -12,12 +12,16 @@ the auth flow works, that the description is honest - and a mirrored registry
 cannot make that promise. Adding an entry is cheap; the URL is what varies.
 """
 
+import hashlib
+import json
 from dataclasses import dataclass
 from enum import StrEnum
 
 from pydantic import TypeAdapter
+from pydantic_ai.mcp import infer_transport_type_from_url
 
 from app.core import catalog
+from app.schemas.mcp_connection import McpPersonalField
 
 
 class CatalogAuth(StrEnum):
@@ -48,6 +52,32 @@ class CatalogEntry:
     # monogram, which is a deliberate look rather than a missing one - every
     # icon set is finite and this catalog is not.
     icon: str = ""
+    personal_fields: tuple[McpPersonalField, ...] = ()
+
+    def __post_init__(self) -> None:
+        fields = self.personal_fields
+        if not fields:
+            return
+        if (
+            self.auth != CatalogAuth.TOKEN
+            or not self.url.startswith("https://")
+            or infer_transport_type_from_url(self.url) == "sse"
+        ):
+            raise ValueError("Personal fields require a fixed HTTPS token server")
+        if len(fields) > 12 or not any(field.required for field in fields):
+            raise ValueError("Define up to twelve fields with at least one required value")
+        if len({f.name for f in fields}) != len(fields) or len(
+            {f.header.lower() for f in fields}
+        ) != len(fields):
+            raise ValueError("Each variable and header must be unique")
+
+    @property
+    def field_revision(self) -> str | None:
+        """A change of endpoint or mapping invalidates previously entered credentials."""
+        if not self.personal_fields:
+            return None
+        definition = [self.key, self.url, [f.model_dump() for f in self.personal_fields]]
+        return hashlib.sha256(json.dumps(definition, sort_keys=True).encode()).hexdigest()
 
 
 # Loaded from data rather than written out here: the entries are pure metadata,

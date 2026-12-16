@@ -38,6 +38,23 @@ from app.schemas.mfa import MfaVerify
 pytestmark = pytest.mark.anyio
 
 
+def test_personal_mcp_fields_and_validation_inputs_are_redacted():
+    from app.core.logfire_setup import redact_secret_arguments
+    from app.schemas.mcp_connection import McpConnectionUpdate
+
+    request = Request(
+        {"type": "http", "path": "/api/v1/me/mcp-connections", "query_string": b"", "headers": []}
+    )
+    values = McpConnectionUpdate.model_validate(
+        {"auth_fields": {"KEY": "private-value"}, "auth_token": "private-value"}
+    )
+    attributes = {
+        "values": {"data": values},
+        "errors": [{"loc": ("body", "auth_fields", "KEY"), "input": "private-value"}],
+    }
+    assert "private-value" not in repr(redact_secret_arguments(request, attributes))
+
+
 @dataclass
 class Captured:
     exporter: TestExporter

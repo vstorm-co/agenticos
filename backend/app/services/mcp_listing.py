@@ -26,6 +26,7 @@ from app.db.models.mcp_registry_server import McpRegistryServer
 from app.db.models.mcp_server_check import CheckOutcome, McpServerCheck
 from app.repositories import mcp_registry_server_repo, mcp_server_check_repo
 from app.schemas.console_catalogs import catalog_intersection
+from app.schemas.mcp_connection import McpPersonalField
 from app.services import mcp_catalog
 from app.services.console_catalogs import ConsoleCatalogService
 from app.services.mcp_audit import BUNDLED_CHECKS, StoredCheck, auth_found, verified
@@ -66,6 +67,8 @@ class ListedServer:
     custom: bool = False
     connection_ids: tuple[UUID, ...] | None = None
     gallery_visible: bool = True
+    personal_fields: tuple[McpPersonalField, ...] = ()
+    field_revision: str | None = None
 
 
 @dataclass(frozen=True)
@@ -105,6 +108,8 @@ def _curated(entry: CatalogEntry, check: McpServerCheck | StoredCheck | None) ->
         description=entry.description,
         category=entry.category,
         auth=entry.auth.value,
+        personal_fields=entry.personal_fields,
+        field_revision=entry.field_revision,
         url=entry.url or None,
         docs_url=entry.docs_url or None,
         token_hint=entry.token_hint or None,

@@ -3415,6 +3415,182 @@ class TestOAuthSweep:
 
 class TestMcpConnectionService:
     @pytest.fixture
+    def field_server(self, monkeypatch):
+        from app.schemas.mcp_connection import McpPersonalField
+        from app.services.mcp_catalog import BY_KEY, CatalogAuth, CatalogEntry
+
+        _allow_any_url(monkeypatch)
+        entry = CatalogEntry(
+            key="helpdesk",
+            name="Helpdesk",
+            description="",
+            category="support",
+            url="https://example.com/mcp",
+            auth=CatalogAuth.TOKEN,
+            personal_fields=(
+                McpPersonalField(name="KEY", label="API key", header="X-Service-Key"),
+                McpPersonalField(
+                    name="TEAM", label="Team", header="X-Service-Team", required=False
+                ),
+            ),
+        )
+        monkeypatch.setitem(BY_KEY, entry.key, entry)
+        return entry
+
+    def test_only_unique_application_headers_on_fixed_servers(self, field_server):
+        from dataclasses import replace
+
+        from app.schemas.mcp_connection import McpPersonalField
+
+        for header in ("Authorization", "Host", "X-Forwarded-For", "X-API-K\ney"):
+            with pytest.raises(ValueError):
+                McpPersonalField(name="KEY", label="Key", header=header)
+        for url in ("http://example.com/mcp", "https://example.com/sse"):
+            with pytest.raises(ValueError):
+                replace(field_server, url=url)
+        key, team = field_server.personal_fields
+        with pytest.raises(ValueError):
+            replace(field_server, personal_fields=(team,))
+        with pytest.raises(ValueError):
+            replace(
+                field_server,
+                personal_fields=(key, team.model_copy(update={"header": key.header.lower()})),
+            )
+
+    @pytest.mark.anyio
+    async def test_personal_fields_are_user_scoped_sealed_and_bound_to_definition(
+        self, service, repo, field_server, monkeypatch
+    ):
+        from dataclasses import replace
+
+        from app.services.mcp_catalog import BY_KEY
+
+        user = uuid4()
+        data = McpConnectionCreate.model_validate(
+            {
+                "name": "support",
+                "url": field_server.url,
+                "catalog_key": field_server.key,
+                "auth_fields": {"KEY": "example-key"},
+                "field_revision": field_server.field_revision,
+            }
+        )
+        await service.create(user_id=user, data=data)
+        conn = _connection(**repo.create.call_args.kwargs)
+        repo.get_by_id.return_value = conn
+        assert conn.auth_type == "fields"
+        assert (
+            "example-key"
+            not in repr(data)
+            + conn.auth_token
+            + McpConnectionRead.from_model(conn).model_dump_json()
+        )
+        assert await resolve_auth_headers(conn) == {"X-Service-Key": "example-key"}
+        original = conn.auth_token
+        conn.url += "/other"
+        assert await resolve_auth_headers(conn) is None
+        conn.url = field_server.url
+        monkeypatch.setitem(
+            BY_KEY,
+            field_server.key,
+            replace(field_server, personal_fields=field_server.personal_fields[:1]),
+        )
+        assert await resolve_auth_headers(conn) is None
+        monkeypatch.setitem(BY_KEY, field_server.key, field_server)
+        for payload in (
+            {"auth_token": "bearer"},
+            {"url": "https://example.com/other"},
+            {"auth_token": "", "auth_fields": {}},
+        ):
+            with pytest.raises(BadRequestError):
+                await service.update(
+                    user_id=user,
+                    connection_id=conn.id,
+                    data=McpConnectionUpdate.model_validate(payload),
+                )
+        update = McpConnectionUpdate.model_validate(
+            {
+                "auth_fields": {"KEY": "new-key", "TEAM": "east"},
+                "field_revision": field_server.field_revision,
+            }
+        )
+        await service.update(user_id=user, connection_id=conn.id, data=update)
+        patch = repo.update.call_args.kwargs["update_data"]
+        assert patch["authorization_generation"] != conn.authorization_generation
+        conn.auth_token = patch["auth_token"]
+        assert conn.auth_token != original
+        assert await resolve_auth_headers(conn) == {
+            "X-Service-Key": "new-key",
+            "X-Service-Team": "east",
+        }
+        await service.update(
+            user_id=user, connection_id=conn.id, data=McpConnectionUpdate(auth_token="")
+        )
+        conn.auth_token = repo.update.call_args.kwargs["update_data"]["auth_token"]
+        assert conn.auth_token is None and not conn.account_authorized
+        assert await resolve_auth_headers(conn) is None
+
+    @pytest.mark.anyio
+    async def test_refuse_invalid_or_mixed_personal_fields(self, service, repo, field_server):
+        base = {"name": "support", "url": field_server.url, "catalog_key": field_server.key}
+        for changes in (
+            {"auth_token": "other"},
+            {"url": field_server.url + "/other"},
+            {"auth_fields": {"BAD": "x"}},
+            {"auth_fields": {}},
+            {"auth_fields": {"KEY": "a\rb"}},
+            {"field_revision": None},
+        ):
+            data = McpConnectionCreate.model_validate(
+                {
+                    **base,
+                    "auth_fields": {"KEY": "ok"},
+                    "field_revision": field_server.field_revision,
+                    **changes,
+                }
+            )
+            with pytest.raises(BadRequestError):
+                await service.create(user_id=uuid4(), data=data)
+        with pytest.raises(BadRequestError):
+            await service.oauth_start(user_id=uuid4(), **base)
+        with pytest.raises(BadRequestError):
+            await service.oauth_start_for_org(MagicMock(), **base)
+        with pytest.raises(BadRequestError):
+            await service.create_for_org(MagicMock(), OrgMcpConnectionCreate(**base))
+        repo.create.assert_not_called()
+
+    @pytest.mark.anyio
+    async def test_personal_probe_and_toolset_do_not_follow_redirects(
+        self, monkeypatch, field_server
+    ):
+        import httpx2
+        import mcp.client.streamable_http as http_mod
+
+        from app.agents.mcp_apps import _app_http_client
+
+        clients = []
+
+        def fake_stream(url, *, http_client):
+            clients.append(http_client)
+            return _acm(("read", "write"))
+
+        monkeypatch.setattr(http_mod, "streamable_http_client", fake_stream)
+        headers = {"X-Service-Key": "example-key"}
+        url = field_server.url
+        spec = McpServerSpec(name="helpdesk", url=url, headers=headers)
+        assert "example-key" not in repr(spec)
+        _make_toolset(spec)
+        async with (
+            _mcp_transport(url, headers, timeout=10),
+            _app_http_client(headers, endpoint=url) as app,
+        ):
+            for client in (*clients, app):
+                guard = client.event_hooks["request"][-1]
+                await guard(httpx2.Request("GET", url))
+                with pytest.raises(httpx2.RequestError):
+                    await guard(httpx2.Request("GET", url + "/redirect"))
+
+    @pytest.fixture
     def service(self):
         return McpConnectionService(db=AsyncMock())
 

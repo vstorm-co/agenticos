@@ -607,6 +607,7 @@ export function McpServerList({
     try {
       if (existing === null) {
         const created = await api(scope).create({
+          ...values.personal,
           name,
           url,
           ...(label ? { label } : {}),
@@ -632,6 +633,7 @@ export function McpServerList({
         // result, and a stale green tick is how somebody publishes an agent
         // bound to a server nobody has reached.
         await api(scope).update(existing.id, {
+          ...values.personal,
           ...(name !== existing.name ? { name } : {}),
           // `""` is what clears one, so an emptied field has to be sent rather
           // than treated as "nothing to say".

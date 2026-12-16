@@ -25,7 +25,7 @@ export interface McpConnectionRecord {
   /** Administrator-approved exact HTTPS origins for server-requested page resources. */
   mcp_app_domains: string[];
   /** "bearer" (static token) or "oauth" (authorization-code flow). */
-  auth_type: "bearer" | "oauth";
+  auth_type: "bearer" | "oauth" | "fields";
   /** OAuth connection that finished consent and has usable tokens. */
   oauth_authorized: boolean;
   /**
@@ -121,6 +121,8 @@ export async function listMcpConnections(): Promise<McpConnectionRecord[]> {
 }
 
 export async function createMcpConnection(input: {
+  auth_fields?: Record<string, string>;
+  field_revision?: string;
   name: string;
   url: string;
   auth_token?: string;
@@ -136,6 +138,8 @@ export async function createMcpConnection(input: {
 export async function updateMcpConnection(
   id: string,
   patch: {
+    auth_fields?: Record<string, string>;
+    field_revision?: string;
     name?: string;
     url?: string;
     /** "" clears the stored token. */

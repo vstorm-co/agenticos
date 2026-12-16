@@ -19,6 +19,16 @@ export type McpAuthKind = "none" | "token" | "oauth";
 
 /** One connectable server in the organization catalog. */
 export interface McpCatalogEntry {
+  personal_fields?: {
+    name: string;
+    label: string;
+    description: string;
+    type: "password" | "text";
+    required: boolean;
+    sensitive: boolean;
+    header: string;
+  }[];
+  field_revision?: string | null;
   key: string;
   name: string;
   description: string;
