@@ -652,6 +652,9 @@ export const MessageItem = memo(function MessageItem({
             answer introduces belongs with the answer, not after its receipt. */}
           <TurnFiles message={message} />
           <TurnExtras message={message} agentName={agent?.name} />
+          {/* In a room, what the run waits on and who answered it: part of the
+            answer, so above the actions and the question whether it helped. */}
+          {!isUser && endsTurn && message.runId !== undefined && room?.approval?.(message.runId)}
 
           {canShowActions &&
             ((!isUser && message.wasStopped === true && !stopFolded) ||

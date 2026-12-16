@@ -2486,6 +2486,37 @@ describe("a message in a room (#3902)", () => {
     expect(container.querySelector("[data-message-id]")).toHaveClass("gap-0.5");
   });
 
+  it("draws what its run waits on inside the answer, above the question whether it helped", () => {
+    const approval = vi.fn((runId: string) => <p>waits on {runId}</p>);
+    render(
+      <RoomThreadsContext value={{ replies: () => [], approval }}>
+        <MessageItem message={message({ runId: "run-1" })} latest />
+      </RoomThreadsContext>,
+    );
+
+    const waits = screen.getByText("waits on run-1");
+    const asked = screen.getByText("Was this helpful?");
+    expect(waits.compareDocumentPosition(asked) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // In the answer's own column, so the gap under the words is the answer's.
+    expect(waits.closest("[data-message-id]")).not.toBeNull();
+    expect(approval).toHaveBeenCalledWith("run-1");
+  });
+
+  it.each([
+    ["a segment the turn goes on after", { runId: "run-1" }, false],
+    ["an answer no run wrote", {}, true],
+    ["a person's message", { role: "user" as const, runId: "run-1" }, true],
+  ])("asks nothing about %s", (_case, overrides, ends) => {
+    const approval = vi.fn(() => <p>waits</p>);
+    render(
+      <RoomThreadsContext value={{ replies: () => [], approval }}>
+        <MessageItem message={message(overrides)} endsTurn={ends} />
+      </RoomThreadsContext>,
+    );
+
+    expect(approval).not.toHaveBeenCalled();
+  });
+
   it("marks an agent's answer as an agent's, beside its name", () => {
     roomItem({}, { agent: { id: "a-1", slug: "support", name: "Support" } as Agent });
     expect(screen.getByText("Support")).toBeVisible();

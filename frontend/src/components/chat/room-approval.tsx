@@ -33,8 +33,8 @@ export function RoomApproval({
   const t = useTranslations("chat.room");
   if (approval) {
     return (
-      // Under the message's words, beside its author's face, as a room sets it.
-      <div data-room-approval className="max-w-2xl pb-3 pl-11">
+      // Under the message's words, in the answer's own column.
+      <div data-room-approval className="max-w-2xl pt-1">
         <ToolApprovalDialog
           savedDecisions={approval.savedDecisions}
           actionRequests={approval.actionRequests}
@@ -55,7 +55,7 @@ export function RoomApproval({
   return (
     <p
       data-room-decision={decision.status}
-      className="text-muted-foreground flex items-center gap-1.5 pb-3 pl-11 text-xs"
+      className="text-muted-foreground flex items-center gap-1.5 text-xs"
     >
       <Icon className="size-3.5" aria-hidden />
       {decision.status === "approved" ? t("approved", said) : t("rejected", said)}

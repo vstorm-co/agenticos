@@ -35,13 +35,13 @@ beforeEach(() => {
 });
 
 describe("RoomApproval (#3902)", () => {
-  it("puts the decision under the agent's message, beside its face", () => {
+  it("offers the decision as a card", () => {
     const { container } = render(
       <RoomApproval approval={waiting()} onDecisions={vi.fn()} disabled={false} />,
     );
 
     expect(screen.getByRole("group", { name: "Tool approval required" })).toBeVisible();
-    expect(container.querySelector("[data-room-approval]")).toHaveClass("pl-11");
+    expect(container.querySelector("[data-room-approval]")).not.toBeNull();
   });
 
   it.each([

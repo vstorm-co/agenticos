@@ -8,7 +8,6 @@ import {
   endsTurn,
   layoutMessages,
 } from "./message-list";
-import { RoomThreadsContext } from "./room-threads";
 import type { ChatMessage } from "@/types";
 
 const state = vi.hoisted(() => ({
@@ -785,40 +784,5 @@ describe("a question whose run failed before it answered", () => {
 
     expect(screen.getByRole("alert")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
-  });
-});
-
-describe("what an agent's run waits on in a room (#3902)", () => {
-  it("is drawn once, under the last of the run's messages, and nowhere else", () => {
-    const approval = vi.fn((runId: string) => <p>waits on {runId}</p>);
-    render(
-      <RoomThreadsContext value={{ replies: () => [], approval }}>
-        <MessageList
-          messages={[
-            message({ id: "q", role: "user", content: "publish it" }),
-            message({ id: "a-1", runId: "run-1" }),
-            message({ id: "a-2", runId: "run-1" }),
-            message({ id: "b-1", runId: "run-2" }),
-          ]}
-        />
-      </RoomThreadsContext>,
-    );
-
-    expect(approval.mock.calls.map(([runId]) => runId)).toEqual(["run-1", "run-2"]);
-    const waits = screen.getByText("waits on run-1");
-    expect(
-      screen.getByTestId("message-a-2").compareDocumentPosition(waits) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    expect(
-      waits.compareDocumentPosition(screen.getByTestId("message-b-1")) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-  });
-
-  it("is not asked about outside a room", () => {
-    render(<MessageList messages={[message({ id: "a-1", runId: "run-1" })]} />);
-
-    expect(screen.queryByText(/waits on/)).toBeNull();
   });
 });

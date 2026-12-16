@@ -15,7 +15,7 @@ import type { AskedBefore } from "@/components/datasets/follows-on";
 import type { ChatMessage, TurnUsage, Delegation, ToolCall, MessagePart } from "@/types";
 import type { PinnedPrompts } from "./chat-container";
 import { MessageItem } from "./message-item";
-import { ThreadLink, useRoomThreads } from "./room-threads";
+import { ThreadLink } from "./room-threads";
 import { RunFailedNotice } from "./run-failed-notice";
 
 interface MessageListProps {
@@ -231,7 +231,6 @@ export function MessageList({
   const { agents } = useAgents({ includeArchived: true });
   const byId = useMemo(() => new Map(agents.map((agent) => [agent.id, agent])), [agents]);
   const router = useRouter();
-  const room = useRoomThreads();
 
   const layout = useMemo(() => layoutMessages(messages), [messages]);
 
@@ -303,10 +302,6 @@ export function MessageList({
                 : undefined
             }
           />
-          {room?.approval &&
-            message.runId !== undefined &&
-            layout[index + 1]?.message.runId !== message.runId &&
-            room.approval(message.runId)}
           <ThreadLink message={message} agents={byId} />
           {index === messages.length - 1 &&
             message.role === "user" &&

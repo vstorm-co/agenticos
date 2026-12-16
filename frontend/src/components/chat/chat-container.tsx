@@ -1067,7 +1067,9 @@ export function ChatContainer({
         inRoom={inRoom}
         onRetryAccess={access.retry}
         sendMessage={send}
+        // A room's message needs no agent: one sent without one is for its people.
         missingRecipient={
+          !inRoom &&
           !selectedWorkflow &&
           (!selectedAgentId || (!agentFixed && (!selectedAgent || !isRunnable(selectedAgent))))
         }
