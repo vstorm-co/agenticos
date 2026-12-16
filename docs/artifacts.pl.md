@@ -1,5 +1,5 @@
 ---
-source_sha: "e5782159e860"
+source_sha: "0576b412c53d"
 ---
 
 # Aplikacje { #artifacts }
@@ -637,6 +637,29 @@ swoją. Odpięcie workflowu od agenta później nie edytuje opublikowanej wersji
 samego workflowu i dostęp każdego oglądającego są sprawdzane przy każdym otwarciu strony
 i jeszcze raz, gdy startuje run.
 
+### Dostęp gości { #visitor-access }
+
+Linki publiczne i strony osadzone domyślnie pozwalają tylko na podgląd. Przy linku bez
+hasła właściciel aplikacji może w sekcji **Dostęp gości** wybrać jeden zadeklarowany
+workflow, który może edytować i uruchamiać. Przed włączeniem sprawdź połączenia, koszty
+i odpowiedź końcową. Każdy z linkiem może uruchomić ten workflow z uprawnieniami
+właściciela i zobaczyć tekst oraz dane strukturalne odpowiedzi. Gość nie dostaje konta
+w konsoli ani dostępu do logów.
+
+Ustaw limit 1–30 uruchomień na minutę dla aplikacji i czas przechowywania 1–168 godzin
+od zakończenia. Domyślnie przesyłanie plików i pobieranie wyników są wyłączone. Podaj
+dozwolone rozszerzenia i limity na uruchomienie (maksymalnie 10 plików i 25 MB łącznie).
+
+Użyj `agenticos.chooseFiles`, `run`, `onRun` i `openFile` jak w aplikacji członka organizacji.
+Podgląd obsługuje tekst i popularne obrazy rastrowe. HTML widać jako kod źródłowy.
+Gość otrzymuje tylko pliki zwrócone przez to uruchomienie. Pobierz je przed zamknięciem
+lub przeładowaniem karty, które usuwa prywatny klucz dostępu. Najbliższe czyszczenie
+po upływie ustawionego czasu usuwa uruchomienia i pliki.
+
+Zmiana ustawień linku, jego wymiana lub wyłączenie uruchamiania unieważnia klucze.
+Inna wersja aplikacji lub workflowu wymaga ponownego sprawdzenia. Cofnięcie dostępu
+nie anuluje rozpoczętej pracy.
+
 ### Kto widzi które akcje { #who-sees-which-actions }
 
 Gdy konsola otwiera stronę, wymienia akcje, które **podana wersja** deklaruje i które ten
@@ -648,7 +671,7 @@ strona, która uruchamia też agentów, nazywa je **Uruchom** i linkuje stronę 
 Strona nie dostaje akcji, a jej wywołanie `run` jest od razu odrzucane, gdy jest
 pokazywana:
 
-- w publicznym linku, embedzie, podglądzie albo miniaturze karty;
+- w publicznym linku lub embedzie bez [dostępu gości](#visitor-access), w podglądzie albo miniaturze karty;
 - jako starsza wersja z historii albo wersja, która nie jest tą podaną temu
   oglądającemu (grono odbiorców wciąż czeka na zgodę dla nowszej);
 - członkowi, który nie może uruchomić żadnego z jej workflowów, albo sesji
@@ -706,7 +729,7 @@ formułuje swój komunikat:
 | `unknown_action` | Żadna zadeklarowana akcja, którą oglądający może uruchomić, nie pasuje |
 | `invalid_input` | Wartości brakuje, jest nieznana albo ma zły typ; `error.problems` wymienia `{field, kind}` tylko wtedy, gdy problem znalazła konsola, a nie ma go, gdy serwer odpowiedział 422 |
 | `rate_limited` | Za dużo runów od tej osoby albo kwota przyjęć wywołującego lub organizacji |
-| `not_found`, `unavailable` | Akcji już nie ma, nie da się jej już startować ręcznie albo jest zarchiwizowana, albo strona w ogóle nie może tu uruchamiać akcji (publiczny link, embed, podgląd, historia, oglądający bez żadnej akcji do uruchomienia) |
+| `not_found`, `unavailable` | Akcji już nie ma, nie da się jej już startować ręcznie albo jest zarchiwizowana, albo strona w ogóle nie może tu uruchamiać akcji (link lub embed tylko do odczytu, podgląd, historia, oglądający bez żadnej akcji do uruchomienia) |
 | `failed` | Runa nie dało się uruchomić albo śledzić |
 | `page_changed` | Strona została zastąpiona, gdy pytanie było otwarte |
 | `no_task` | Dane wejściowe wskazują plik, a nie jest otwarte żadne [zadanie](#app-tasks), które osoba może kontynuować |
@@ -1409,8 +1432,7 @@ ani osoby, która ją ogląda:
   [dane na żywo w publicznym linku](#live-data-on-a-public-link) i
   [stronę o bezpieczeństwie](security.md#a-pages-data-and-its-address).
 - Strona może poprosić o uruchomienie [workflowu](#actions) tym samym mostem, przez
-  `agenticos.run`, a oferuje to tylko oglądający stronę w konsoli: adres niesie prawo do
-  proszenia, a publiczny link, embed, podgląd i miniatura odrzucają wywołanie od razu.
+  `agenticos.run`. Linki i strony osadzone wymagają [dostępu gości](#visitor-access).
   Prośba jest znów **tylko prośbą**. Konsola przyjmuje ją z własnej ramki, z nonce tego
   załadowania, dopasowuje do akcji, którą serwer wymienił dla tego oglądającego i podanej
   wersji, i pyta osobę w oknie, zanim cokolwiek wystartuje. Run jest wtedy jej, więc

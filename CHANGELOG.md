@@ -19,6 +19,13 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- App owners can let visitors run one approved workflow through a public link
+  or embed. Set limits for starts, uploads and retention, and choose whether
+  visitors can preview and download their own results. Existing links remain
+  view-only by default.
+
 ### Fixed
 
 - Chat checks each attachment as soon as its upload finishes. Adding another file no longer interrupts a pending read, and a tab that comes back online checks again immediately.
