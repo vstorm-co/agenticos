@@ -1,5 +1,5 @@
 ---
-source_sha: "2c96857bcaac"
+source_sha: "c3947e1c91d6"
 ---
 
 # Governance { #governance }
@@ -1785,7 +1785,9 @@ Eine Delegation folgt dem Aufruf, der sie geöffnet hat. Ist dieser Aufruf priva
 
 Was gespeichert ist, wird nicht gefiltert. Das Modell liest jedes Ergebnis beim erneuten Abspielen und beim Fortsetzen, und das Run-Manifest behält den ganzen Datensatz für ein Auskunftsersuchen oder ein Audit.
 
-Ein privater Aufruf, der auf eine Freigabe wartet, erscheint als `redacted`, sobald seine Freigabekarte ihn nennt: live, in einem Kanal, gespeichert und wenn er nach der Entscheidung läuft. Ein privater Aufruf, der ohne Karte läuft, bleibt privat, weil eine Freigabe gespeichert war, die Unterhaltung alles freigibt oder ein freigegebener Plan ihn abdeckte. Eine Unterhaltung, die bei jedem Tool fragt, fragt auch bei privaten Tools, deshalb erscheint jeder ihrer privaten Aufrufe mit Name und Argumenten ab dem Moment, in dem er beginnt: für alle, die die Unterhaltung lesen, nicht nur für die Person, die sie eingeschaltet hat.
+Ein privater Aufruf, der auf eine Freigabe wartet, erscheint als `redacted`, sobald seine Freigabekarte ihn nennt: live, in einem Kanal, gespeichert und wenn er nach der Entscheidung läuft. Ein privater Aufruf, der ohne Karte läuft, bleibt privat, weil eine Freigabe gespeichert war, die Unterhaltung alles freigibt oder ein freigegebener Plan ihn abdeckte.
+
+Bei einem Agent mit einem privaten Tool darf nur fragen, wer seine Konfiguration sehen darf, ob bei jedem Tool gefragt wird, denn jede Karte würde einen privaten Aufruf nennen: für alle, die die Unterhaltung lesen, nicht nur für die Person, die es eingeschaltet hat. Für alle anderen ist die Auswahl nicht verfügbar, mit dem Grund daneben. Eine Anfrage danach wird mit dem Code `ASK_ALL_NEEDS_CONFIGURATION` abgelehnt und nie stillschweigend durch die Freigaben des Agents ersetzt. Die Prüfung läuft beim Start des Turns und erneut vor dem ersten Modellaufruf, wenn ein Toolset ein Tool erst zur Laufzeit privat macht. Ein `redacted` Tool zählt nicht.
 
 Einige Fälle sind fest. Ein privater Aufruf, der auf eine Antwort wartet, fehlt im Live-Chat und erscheint nach der Antwort oder einem Neuladen des Chats als `redacted`. Ausgabe-Tools und externe Tools werden immer gezeigt. Code Mode faltet ein verborgenes Tool nie in ein Skript, weil die Aufrufe eines Skripts als ein Schritt gezeigt werden. Ein Tool eines MCP-Servers hat diese Einstellung noch nicht.
 
@@ -2090,7 +2092,8 @@ Vier Dinge machen es zu einer Sitzungseinstellung statt zu einem Loch im Modell:
   liefen; die Zeile ist der Ort, an dem sie jemand hinterher liest.
 
 **Ask about everything verschärft die Regeln der Sitzung.** Für die Auswahl dieses
-strengeren Modus ist keine besondere Berechtigung nötig. Der Modus erfasst MCP-Aufrufe,
+strengeren Modus ist keine besondere Berechtigung nötig, außer bei einem Agent, der
+[einige seiner Tool-Aufrufe verbirgt](#hidden-tool-calls). Der Modus erfasst MCP-Aufrufe,
 die der Runner ausführt, obwohl diese Tools nicht von Capabilities deklariert
 werden. Erlaubnislisten an Verbindung und Agent-Bindung bestimmen, welche
 MCP-Tools verfügbar sind; was sie für eine Person zurückhält, ist die eigene

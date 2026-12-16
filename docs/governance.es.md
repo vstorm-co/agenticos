@@ -1,5 +1,5 @@
 ---
-source_sha: "2c96857bcaac"
+source_sha: "c3947e1c91d6"
 ---
 
 # Governance { #governance }
@@ -1695,7 +1695,9 @@ Una delegación sigue a la llamada que la abrió. Cuando esa llamada es privada,
 
 Lo guardado no se filtra. El modelo lee cada resultado al reproducir y al reanudar, y el manifiesto del run conserva el registro completo para una solicitud de acceso o una auditoría.
 
-Una llamada privada que espera una aprobación se muestra como `redacted` en cuanto su tarjeta de aprobación la nombra: en vivo, en un canal, guardada y cuando se ejecuta tras la decisión. Una llamada privada que se ejecuta sin tarjeta sigue siendo privada, porque una aprobación se recordó, la conversación lo aprueba todo o la cubría un plan aprobado. Una conversación que pregunta por cada herramienta pregunta también por las privadas, así que cada llamada privada que hace se muestra con su nombre y sus argumentos desde el momento en que empieza: a todos los que leen la conversación, no solo a quien la activó.
+Una llamada privada que espera una aprobación se muestra como `redacted` en cuanto su tarjeta de aprobación la nombra: en vivo, en un canal, guardada y cuando se ejecuta tras la decisión. Una llamada privada que se ejecuta sin tarjeta sigue siendo privada, porque una aprobación se recordó, la conversación lo aprueba todo o la cubría un plan aprobado.
+
+En un agente con una herramienta privada, solo quien puede ver su configuración puede preguntar por cada herramienta, porque cada tarjeta nombraría una llamada privada: a todos los que leen la conversación, no solo a quien lo activó. Para los demás la opción no está disponible, con el motivo al lado. Una solicitud se rechaza con el código `ASK_ALL_NEEDS_CONFIGURATION` y nunca se sustituye en silencio por las aprobaciones del propio agente. La comprobación se hace al empezar el turno y de nuevo antes de la primera llamada al modelo, cuando un toolset hace privada una herramienta en tiempo de ejecución. Una herramienta `redacted` no cuenta.
 
 Algunos casos son fijos. Una llamada privada que espera una respuesta se omite en el chat en vivo, y tras la respuesta o al recargar el chat se muestra como `redacted`. Las herramientas de salida y las externas siempre se muestran. Code mode nunca pliega una herramienta oculta en un script, porque las llamadas de un script se muestran como un solo paso. Una herramienta de un servidor MCP aún no tiene este ajuste.
 
@@ -1987,7 +1989,8 @@ Cuatro cosas hacen de esto un ajuste de sesión y no un agujero en el modelo:
   que se ejecutaran; la fila es donde alguien los lee después.
 
 **Ask about everything hace más estricta la política de la sesión.** Seleccionar
-este modo más estricto no requiere permisos especiales. Incluye las llamadas MCP que ejecuta el
+este modo más estricto no requiere permisos especiales, salvo en un agente que
+[oculta algunas de sus llamadas a herramientas](#hidden-tool-calls). Incluye las llamadas MCP que ejecuta el
 runner, aunque sus herramientas no estén declaradas por capabilities. Las listas
 de herramientas permitidas de la conexión y del vínculo con el agente controlan
 qué herramientas MCP están disponibles; lo que las retiene para una persona es la

@@ -29,6 +29,15 @@ Two things are versioned separately from this file and worth knowing about:
   transcripts, the API, the website widget, channels, voice calls and the
   personal data export. (#3570)
 
+### Changed
+
+- **Ask about everything** on an agent that hides some of its tool calls is
+  now only for people who may view the agent's configuration, because every
+  approval card would name a hidden call to everyone reading the
+  conversation. For anybody else the choice is unavailable with the reason
+  beside it, and a request for it is refused with
+  `ASK_ALL_NEEDS_CONFIGURATION` instead of running. (#4167)
+
 ### Fixed
 
 - A hidden tool call waiting for an approval now shows as redacted in the

@@ -1586,7 +1586,9 @@ A delegation follows the call that opened it. When that call is private, nobody 
 
 What is stored is not filtered. The model reads every result on replay and on resume, and the run manifest keeps the whole record for an access request or an audit.
 
-A private call that waits for an approval shows as redacted as soon as its approval card names it: live, in a channel, stored, and when it runs after the decision. A private call that runs without a card stays private, because an approval was remembered, the conversation approves everything or an approved plan covered it. A conversation that asks about every tool asks about private tools too, so each private call it makes is shown by name and arguments from the moment the call starts: to everyone who reads the conversation, not only the person who switched it on.
+A private call that waits for an approval shows as redacted as soon as its approval card names it: live, in a channel, stored, and when it runs after the decision. A private call that runs without a card stays private, because an approval was remembered, the conversation approves everything or an approved plan covered it.
+
+On an agent with a private tool, only somebody who may view its configuration can ask about every tool, because every card would name a private call: to everyone who reads the conversation, not only the person who switched it on. Anybody else finds the choice unavailable, with the reason beside it, and a request for it is refused with the code `ASK_ALL_NEEDS_CONFIGURATION`, never quietly replaced by the agent's own approvals. The check runs when the turn starts, and again before the first model call for a tool its toolset makes private at run time. A redacted tool does not count.
 
 Some cases are fixed. A private call that waits for an answer is left out of the live chat and shows as redacted once it is answered or the chat is reloaded. Output tools and external tools are always shown. Code mode never folds a hidden tool into a script, because a script's calls are shown as one step. A tool from an MCP server has no setting yet.
 
@@ -1860,7 +1862,8 @@ Four things make it a session setting rather than a hole in the model:
   the row is where somebody reads them afterwards.
 
 **Ask about everything tightens the session's policy.** Selecting this stricter
-mode needs no special permission. It includes MCP calls handled by the runner, even though those
+mode needs no special permission, except on an agent that
+[hides some of its tool calls](#hidden-tool-calls). It includes MCP calls handled by the runner, even though those
 tools are not declared by capabilities. Connection and binding allowlists control
 which MCP tools are exposed; what holds them for a person is the binding's own
 `approval` policy - `writes` or `all` - which the default **Follow the agent**
