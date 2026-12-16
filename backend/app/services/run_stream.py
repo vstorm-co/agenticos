@@ -331,3 +331,12 @@ class RunFrames:
                         ),
                     },
                 )
+        # A private call that parked was named on its approval card, so the people
+        # who may not see it whole are shown it now, as the card shows it.
+        for call_id, call in pending.items():
+            if "result" in call or stamps[call_id].get("ui_visibility") != "private":
+                continue
+            identity = self.identity(call["tool_name"], call_id)
+            if identity.ui_visibility == "redacted":
+                call.update(identity.wire())
+                await self.emit("tool_call", {**call, **self.stamp(identity)})

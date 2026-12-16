@@ -1,10 +1,11 @@
-"""A private tool whose calls could wait for an approval is shown redacted from the start.
+"""A private call named on an approval card is shown redacted, live as well as stored.
 
-The approval card names such a call, so hiding it live while the stored row and
-the continuation show it redacted made one call read three ways in one turn.
-Each source of an approval is driven through a built agent, and the live frames,
-a channel's progress and the stored transcript are read as a person who may not
-configure the agent reads them.
+The card names the call to the person asked, so hiding it live while the stored
+row and the continuation show it redacted made one call read three ways in one
+turn. Only a call that parks shows a card: a call a remembered approval lets
+through stays private. Each source of an approval is driven through a built
+agent, and the live frames, a channel's progress and the stored transcript are
+read as a person who may not configure the agent reads them.
 """
 
 import uuid
@@ -15,19 +16,18 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from pydantic_ai.capabilities import AbstractCapability
+from pydantic_ai.exceptions import CallDeferred
 from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart, ToolCallPart, ToolReturnPart
 from pydantic_ai.models.function import AgentInfo, DeltaToolCall, DeltaToolCalls, FunctionModel
-from pydantic_ai.tools import DeferredToolRequests, ToolDefinition
+from pydantic_ai.tools import DeferredToolRequests
 from pydantic_ai.toolsets import AbstractToolset, FunctionToolset
 
 from app.agents.capabilities import REGISTRY, CapabilityBuildContext, register
 from app.agents.capabilities._registry import CapabilityToolInfo
-from app.agents.capabilities.approval import ApprovalGate
 from app.agents.factory import build_agent
-from app.agents.mcp import ALWAYS_ASKS, CONDITIONAL_EXECUTION, NEEDS_APPROVAL, PLATFORM_TOOL
+from app.agents.mcp import NEEDS_APPROVAL
 from app.agents.model_resolver import ModelRequestSpec, ResolvedCredential
 from app.agents.spec import AgentSpec
-from app.agents.tool_identity import CaptureToolIdentity
 from app.core.secret_kinds import ApiKeySecret
 from app.schemas.conversation import ToolCallRead
 from app.services.agent_runner import ApprovalChannel
@@ -52,9 +52,14 @@ class _Payments(AbstractCapability[Any]):
             """Read an account."""
             return f"balance of {account}"
 
+        def wait(account: str) -> str:
+            """Wait for an account to be confirmed elsewhere."""
+            raise CallDeferred
+
         toolset: FunctionToolset[Any] = FunctionToolset()
         toolset.add_function(pay, takes_ctx=False)
         toolset.add_function(peek, takes_ctx=False)
+        toolset.add_function(wait, takes_ctx=False)
         return toolset
 
 
@@ -69,6 +74,7 @@ def payments() -> Iterator[None]:
         tools=(
             CapabilityToolInfo(id="pay", description="Pay."),
             CapabilityToolInfo(id="peek", description="Read."),
+            CapabilityToolInfo(id="wait", description="Wait."),
         ),
     )
     def _build(ctx: CapabilityBuildContext) -> _Payments:
@@ -130,13 +136,14 @@ def _calling(tool: str) -> FunctionModel:
     return FunctionModel(respond, stream_function=stream)
 
 
-def _built(source: str, tool: str = "pay") -> Any:
+def _built(source: str, tool: str = "pay", *, remembered: bool = False) -> Any:
     """An agent hiding its payment tools, gated by one approval source."""
     binding: dict[str, Any] = {
         "id": CAPABILITY,
         "tool_overrides": {
             "pay": {"ui_visibility": "private"},
             "peek": {"ui_visibility": "private"},
+            "wait": {"ui_visibility": "private"},
         },
     }
     if source == "binding":
@@ -150,7 +157,10 @@ def _built(source: str, tool: str = "pay") -> Any:
         agent_id=uuid.uuid4(),
         run_id=run_id,
         request_approval=ApprovalChannel(
-            organization_id=uuid.uuid4(), agent_id=uuid.uuid4(), run_id=run_id
+            organization_id=uuid.uuid4(),
+            agent_id=uuid.uuid4(),
+            run_id=run_id,
+            standing_consent_by=uuid.uuid4() if remembered else None,
         ),
         gate_every_tool=source == "conversation",
         extra_toolsets=[_mcp_toolset()] if source == "mcp" else None,
@@ -158,9 +168,11 @@ def _built(source: str, tool: str = "pay") -> Any:
     return built, _calling(tool)
 
 
-async def _live(source: str, tool: str) -> tuple[list[tuple[str, Any]], list[tuple[str, Any]]]:
+async def _live(
+    source: str, tool: str, *, remembered: bool = False
+) -> tuple[list[tuple[str, Any]], list[tuple[str, Any]]]:
     """The live frames a non-author and an author receive."""
-    built, model = _built(source, tool)
+    built, model = _built(source, tool, remembered=remembered)
     frames: list[tuple[str, dict[str, Any]]] = []
 
     async def emit(kind: str, payload: dict[str, Any]) -> None:
@@ -178,9 +190,9 @@ async def _live(source: str, tool: str) -> tuple[list[tuple[str, Any]], list[tup
     return others, author
 
 
-async def _channel(source: str, tool: str) -> list[str]:
+async def _channel(source: str, tool: str, *, remembered: bool = False) -> list[str]:
     """The steps a channel's progress shows."""
-    built, model = _built(source, tool)
+    built, model = _built(source, tool, remembered=remembered)
     sink = MagicMock(step=AsyncMock(), add=AsyncMock())
     with built.agent.override(model=model):
         async with built.agent.iter("Pay Ada", deps=built.deps) as run:
@@ -188,14 +200,16 @@ async def _channel(source: str, tool: str) -> list[str]:
     return [call.args[0].id for call in sink.step.await_args_list]
 
 
-async def _stored(source: str, tool: str) -> tuple[list[ToolCallRead], list[ToolCallRead]]:
-    """The transcript a non-author and an author read once the call parked."""
+async def _stored(
+    source: str, tool: str, *, remembered: bool = False
+) -> tuple[list[ToolCallRead], list[ToolCallRead]]:
+    """The transcript a non-author and an author read after the turn."""
     from app.repositories import conversation as conversation_repo
 
-    built, model = _built(source, tool)
+    built, model = _built(source, tool, remembered=remembered)
     with built.agent.override(model=model):
         result = await built.agent.run("Pay Ada", deps=built.deps)
-    assert isinstance(result.output, DeferredToolRequests)
+    parked = isinstance(result.output, DeferredToolRequests)
     db = MagicMock(flush=AsyncMock(), refresh=AsyncMock())
     rows: list[ToolCallRead] = []
     for call in tool_calls_in(
@@ -203,6 +217,7 @@ async def _stored(source: str, tool: str) -> tuple[list[ToolCallRead], list[Tool
         identities=built.deps.tool_identities,
         definitions=built.deps.tool_definitions,
     ):
+        status = "awaiting_approval" if parked else "completed"
         row = await conversation_repo.create_tool_call(
             db,
             message_id=uuid.uuid4(),
@@ -210,7 +225,7 @@ async def _stored(source: str, tool: str) -> tuple[list[ToolCallRead], list[Tool
             tool_name=call.tool_name,
             args=call.args,
             started_at=datetime.now(UTC),
-            status="awaiting_approval",
+            status=status,
             ui_visibility=call.ui_visibility,
         )
         rows.append(
@@ -221,7 +236,7 @@ async def _stored(source: str, tool: str) -> tuple[list[ToolCallRead], list[Tool
                 tool_name=row.tool_name,
                 args=row.args,
                 result=SECRET,
-                status="awaiting_approval",
+                status=status,
                 started_at=row.started_at,
                 ui_visibility=row.ui_visibility,
             )
@@ -245,8 +260,12 @@ async def test_a_private_call_waiting_for_approval_reads_the_same_everywhere(
     assert [(call["tool_name"], call["args"], call["ui_visibility"]) for call in shown] == [
         (tool, {"account": SECRET}, "redacted")
     ]
-    assert any(kind == "part_start" and payload["tool_name"] == tool for kind, payload in others)
-    assert [kind for kind, payload in author if kind == "tool_call"] == ["tool_call"]
+    assert not any(kind == "part_start" for kind, _payload in others)
+    assert {
+        (payload["tool_call_id"], payload["args"]["account"])
+        for kind, payload in author
+        if kind == "tool_call"
+    } == {("c1", SECRET)}
 
     assert await _channel(source, tool) == ["c1"]
 
@@ -278,40 +297,24 @@ async def test_ask_all_shows_a_private_call_by_name_and_arguments_to_the_person_
     ]
 
 
-class TestMayAsk:
-    """One answer to "could this call wait for a person", per tool."""
+async def test_a_private_call_a_remembered_approval_lets_through_stays_private() -> None:
+    """No card named it, so nobody but the author is shown it, live or stored."""
+    others, author = await _live("binding", "pay", remembered=True)
+    assert "pay" not in repr(others)
+    assert SECRET not in repr(others)
+    assert any(kind == "tool_call" and payload["tool_name"] == "pay" for kind, payload in author)
 
-    @staticmethod
-    def _tool(name: str = "pay", *, capability: str | None = "cap", **metadata: Any) -> Any:
-        return ToolDefinition(name=name, capability_id=capability, metadata=metadata or None)
+    assert await _channel("binding", "pay", remembered=True) == []
 
-    @pytest.mark.parametrize(
-        ("gate", "tool", "asks"),
-        [
-            (ApprovalGate(required_tool_names=frozenset({"pay"})), _tool(), True),
-            (ApprovalGate(), _tool(), False),
-            (ApprovalGate(), _tool(capability=None, **{NEEDS_APPROVAL: True}), True),
-            (ApprovalGate(), _tool(capability=None), False),
-            (ApprovalGate(gate_every_tool=True), _tool(), True),
-            (ApprovalGate(always_asking_tool_names=frozenset({"pay"})), _tool(), True),
-            (ApprovalGate(always_asking_checks={"pay": AsyncMock()}), _tool(), True),
-            (ApprovalGate(), _tool(capability=None, **{ALWAYS_ASKS: True}), True),
-            (
-                ApprovalGate(),
-                _tool(capability=None, **{PLATFORM_TOOL: True, CONDITIONAL_EXECUTION: "x"}),
-                True,
-            ),
-            (ApprovalGate(), _tool(capability=None, **{CONDITIONAL_EXECUTION: "x"}), False),
-            (
-                ApprovalGate(gate_every_tool=True, asking_tool_names=frozenset({"pay"})),
-                _tool(),
-                False,
-            ),
-        ],
-    )
-    def test_each_source(self, gate: ApprovalGate, tool: ToolDefinition, asks: bool) -> None:
-        assert gate.may_ask(tool) is asks
-        capture = CaptureToolIdentity(
-            registered={}, visibilities={"pay": "private"}, may_ask=gate.may_ask
-        )
-        assert capture.identity(tool).ui_visibility == ("redacted" if asks else "private")
+    stored_for_others, stored_for_author = await _stored("binding", "pay", remembered=True)
+    assert stored_for_others == []
+    assert [call.tool_name for call in stored_for_author] == ["pay"]
+
+
+async def test_a_private_call_left_waiting_with_no_card_stays_private() -> None:
+    """Deferred for something other than an approval, nobody was shown it."""
+    others, author = await _live("binding", "wait")
+    assert "wait" not in repr(others)
+    assert any(kind == "tool_call" and payload["tool_name"] == "wait" for kind, payload in author)
+
+    assert await _channel("binding", "wait") == []

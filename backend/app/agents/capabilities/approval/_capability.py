@@ -243,28 +243,6 @@ class ApprovalGate(AbstractCapability[AgentDeps]):
             )
         )
 
-    def may_ask(self, tool_def: ToolDefinition) -> bool:
-        """Whether a call to this tool could wait for a person's decision.
-
-        Per tool, without the call's arguments: :meth:`gates`, or a tool that
-        asks for some or all of its calls whatever was decided in advance. A
-        routine's own policy is decided per run and is not part of the answer.
-        """
-        if tool_def.name in self.asking_tool_names:
-            return False
-        if self.gates(tool_def):
-            return True
-        if tool_def.capability_id is not None:
-            return (
-                tool_def.name in self.always_asking_tool_names
-                or tool_def.name in self.always_asking_checks
-            )
-        metadata = tool_def.metadata or {}
-        return metadata.get(ALWAYS_ASKS) is True or (
-            metadata.get(PLATFORM_TOOL) is True
-            and isinstance(metadata.get(CONDITIONAL_EXECUTION), str)
-        )
-
     async def _unasked(
         self,
         ctx: RunContext[AgentDeps],
@@ -399,6 +377,7 @@ class ApprovalGate(AbstractCapability[AgentDeps]):
             )
         )
         if isinstance(decision, ApprovalPending):
+            _named_on_a_card(ctx.deps, call.tool_call_id)
             # Ends the run with the parked call recorded against it, rather than
             # holding a coroutine open for however long a person takes.
             if active_code.get() == call.tool_call_id:
@@ -451,3 +430,14 @@ class ApprovalGate(AbstractCapability[AgentDeps]):
                 raise
             decision.on_result(result)
             return result
+
+
+def _named_on_a_card(deps: AgentDeps, tool_call_id: str) -> None:
+    """Show a private call redacted once its approval card names it to the person asked.
+
+    Only a call that parks shows a card: one a remembered approval, an approved
+    plan or a check that did not ask let through stays private.
+    """
+    identity = deps.tool_identities.get(tool_call_id)
+    if identity is not None and identity.ui_visibility == "private":
+        deps.tool_identities[tool_call_id] = replace(identity, ui_visibility="redacted")

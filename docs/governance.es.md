@@ -1,5 +1,5 @@
 ---
-source_sha: "c0aedc1a6e20"
+source_sha: "e12b8c14454e"
 ---
 
 # Governance { #governance }
@@ -1693,7 +1693,7 @@ La regla se aplica allí donde una persona lee una llamada: el socket del chat, 
 
 Lo guardado no se filtra. El modelo lee cada resultado al reproducir y al reanudar, y el manifiesto del run conserva el registro completo para una solicitud de acceso o una auditoría.
 
-Una herramienta privada cuyas llamadas pueden esperar una aprobación, porque su vinculación la pide o la conversación pregunta por cada herramienta, se muestra como `redacted` desde su primera llamada, en vivo y guardada, porque la tarjeta de aprobación nombra la llamada. Así, quien cambia su conversación para que pregunte por cada herramienta ve el nombre y los argumentos de cada llamada privada.
+Una llamada privada que espera una aprobación se muestra como `redacted` en cuanto su tarjeta de aprobación la nombra: en vivo, en un canal y guardada. Una llamada privada que se ejecuta sin tarjeta, porque una aprobación se recordó o la cubría un plan aprobado, sigue siendo privada. Una conversación que pregunta por cada herramienta pregunta también por las privadas, así que quien la activa ve el nombre y los argumentos de cada llamada privada.
 
 Algunos casos son fijos. Una llamada privada que espera una respuesta se omite en el chat en vivo, y tras la respuesta o al recargar el chat se muestra como `redacted`. Las herramientas de salida y las externas siempre se muestran. Code mode nunca pliega una herramienta oculta en un script, porque las llamadas de un script se muestran como un solo paso. Una herramienta de un servidor MCP aún no tiene este ajuste.
 

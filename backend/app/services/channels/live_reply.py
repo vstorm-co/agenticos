@@ -532,6 +532,7 @@ def channel_stream(reply: AnswerSink, locale: str = DEFAULT_LOCALE) -> RunStream
                         ):
                             await reply.add(event.delta.content_delta)
             elif Agent.is_call_tools_node(node):
+                withheld: dict[str, str] = {}
                 async with node.stream(agent_run.ctx) as tool_stream:
                     async for event in tool_stream:
                         if isinstance(event, FunctionToolCallEvent):
@@ -546,6 +547,7 @@ def channel_stream(reply: AnswerSink, locale: str = DEFAULT_LOCALE) -> RunStream
                             )
                             hidden[call_id] = shown_as(identity.ui_visibility)
                             if hidden[call_id] == "private":
+                                withheld[call_id] = event.part.tool_name
                                 continue
                             name = (
                                 ""
@@ -591,5 +593,19 @@ def channel_stream(reply: AnswerSink, locale: str = DEFAULT_LOCALE) -> RunStream
                                     ),
                                 )
                             )
+                # A private call that parked was named on its approval card, so
+                # the channel shows it as the card does.
+                for call_id, tool_name in withheld.items():
+                    identity = deps.tool_identities.get(call_id, ToolIdentity())
+                    if identity.ui_visibility != "redacted":
+                        continue
+                    hidden[call_id] = "redacted"
+                    name = (
+                        ""
+                        if identity.presentation_kind == "generic"
+                        else identity.tool_id or tool_name
+                    )
+                    titles[call_id] = doing(name, locale)
+                    await reply.step(AnswerStep(call_id, titles[call_id], "in_progress"))
 
     return stream
