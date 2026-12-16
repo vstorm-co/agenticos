@@ -155,45 +155,60 @@ describe("the App task beside a page", () => {
     useArtifactViewMock.mockReturnValue(viewOf());
   });
 
-  it("reviews the configured Project before creating one task and uploading the file", async () => {
-    const destination = {
-      project_id: "p1",
-      root: "Mailings",
-      group_by: "product",
-      layout: "flat",
-      collision: "timestamp",
-    };
-    const view = viewOf();
-    useArtifactViewMock.mockReturnValue({
-      ...view,
-      data: {
-        ...view.data,
-        actions: [{ ...REVIEW, destination, project_name: "Product launches" }],
-      },
-    });
-    const post = vi.spyOn(apiClient, "post").mockResolvedValue(TASK);
-    const upload = vi.spyOn(apiClient, "upload").mockResolvedValue(CONTRACT);
-    const select = vi.fn();
-    const { frame, replies } = page(null, undefined, false, select);
-    await ask(frame, { op: "choose", field: "contract", multiple: false });
-    expect(screen.getByText("Product launches")).toBeInTheDocument();
-    expect(screen.getByText("/{product}")).toBeInTheDocument();
-    expect(post).not.toHaveBeenCalled();
-    const picker = document.querySelector<HTMLInputElement>('input[type="file"]')!;
-    fireEvent.change(picker, {
-      target: { files: [new File(["%PDF"], "annex.pdf", { type: "application/pdf" })] },
-    });
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Add 1 file" })));
-    await settle();
-    expect(post).toHaveBeenCalledWith("/apps/a1/tasks", {
-      request_id: expect.any(String),
-      workflow_id: "w1",
-      destination,
-    });
-    expect(select).toHaveBeenCalledWith("t1");
-    expect(upload).toHaveBeenCalledWith("/app-tasks/t1/inputs", expect.any(FormData));
-    expect(replies().at(-1)).toMatchObject({ ok: true });
-  });
+  it.each([false, true])(
+    "confirms the Project and uploads only for the same frame (reload %s)",
+    async (reload) => {
+      const destination = {
+        project_id: "p1",
+        root: "Mailings",
+        group_by: "product",
+        layout: "flat",
+        collision: "timestamp",
+      };
+      const view = viewOf();
+      useArtifactViewMock.mockReturnValue({
+        ...view,
+        data: {
+          ...view.data,
+          actions: [{ ...REVIEW, destination, project_name: "Product launches" }],
+        },
+      });
+      const pending = Promise.withResolvers<typeof TASK>();
+      const post = vi.spyOn(apiClient, "post").mockReturnValue(pending.promise);
+      const upload = vi.spyOn(apiClient, "upload").mockResolvedValue(CONTRACT);
+      const select = vi.fn();
+      const { frame, replies } = page(null, undefined, false, select);
+      await ask(frame, { op: "choose", field: "contract", multiple: false });
+      await ask(frame, { id: "another", op: "choose", field: "contract", multiple: false });
+      expect(replies().at(-1)).toMatchObject({ id: "another", ok: false, reason: "busy" });
+      expect(screen.getByText("Product launches")).toBeInTheDocument();
+      expect(screen.getByText("/{product}")).toBeInTheDocument();
+      expect(post).not.toHaveBeenCalled();
+      const picker = document.querySelector<HTMLInputElement>('input[type="file"]')!;
+      fireEvent.change(picker, {
+        target: { files: [new File(["%PDF"], "annex.pdf", { type: "application/pdf" })] },
+      });
+      await act(async () => fireEvent.click(screen.getByRole("button", { name: "Add 1 file" })));
+      await settle();
+      expect(post).toHaveBeenCalledWith("/apps/a1/tasks", {
+        request_id: expect.any(String),
+        workflow_id: "w1",
+        destination,
+      });
+      if (reload) fireEvent.load(frame);
+      pending.resolve(TASK);
+      await settle();
+      if (reload) {
+        expect(select).not.toHaveBeenCalled();
+        expect(upload).not.toHaveBeenCalled();
+        expect(replies()).toHaveLength(1);
+        return;
+      }
+      expect(select).toHaveBeenCalledWith("t1");
+      expect(upload).toHaveBeenCalledWith("/app-tasks/t1/inputs", expect.any(FormData));
+      expect(replies().at(-1)).toMatchObject({ ok: true });
+    },
+  );
   afterEach(() => {
     vi.useRealTimers();
     vi.restoreAllMocks();

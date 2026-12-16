@@ -58,6 +58,7 @@ from app.db.models.artifact import Artifact, ArtifactVersion
 from app.db.models.project import Project
 from app.db.models.workflow_file import WorkflowFile
 from app.db.models.workflow_run import WorkflowRun, WorkflowRunStatus
+from app.db.session import get_worker_db_context
 from app.repositories import app_task as task_repo
 from app.repositories import member_repo, user_repo
 from app.repositories import project as project_repo
@@ -1068,6 +1069,24 @@ class AppTaskService:
             ConflictError: The run's results were delivered, or are not ready.
             BadRequestError: The run's files are no longer kept.
         """
+        pending = await task_repo.get(self.db, task_id, organization_id=ctx.organization_id)
+        if pending and pending.filing and not pending.filing["reserved"]:
+            # An external workspace write survives a request rollback. Keep its folder
+            # in an independent transaction before writing, as the worker does.
+            async with get_worker_db_context() as db:
+                reservation = AppTaskService(db)
+                task, run, _ = await reservation._retry_sources(ctx, task_id, run_id, group_name)
+                await reservation._reserve_folder(ctx, task, run, group_name)
+            self.db.expire(pending)
+            group_name = None
+        task, run, refs = await self._retry_sources(ctx, task_id, run_id, group_name)
+        await self._deliver_run(ctx, task, run, refs)
+        return await self.read(ctx, task.id)
+
+    async def _retry_sources(
+        self, ctx: AuthContext, task_id: UUID, run_id: UUID, group_name: str | None
+    ) -> tuple[AppTask, WorkflowRun, list[FileRef]]:
+        """Lock and recheck the caller, delivery status and retained results in this transaction."""
         task, _project = await self._task(ctx, task_id, act=True)
         run = await workflow_run_repo.get_run(self.db, run_id, organization_id=ctx.organization_id)
         if run is None or run.app_task_id != task.id:
@@ -1098,8 +1117,7 @@ class AppTaskService:
             raise BadRequestError(
                 message="Only an unresolved grouping field can be corrected with a safe folder name"
             )
-        await self._deliver_run(ctx, task, run, refs, group_name=group_name)
-        return await self.read(ctx, task.id)
+        return task, run, refs
 
     async def _delivery_source(self, run: WorkflowRun, ref: FileRef) -> WorkflowFile | None:
         return await workflow_file_repo.get_for_run(
@@ -1147,9 +1165,9 @@ class AppTaskService:
         return rule
 
     async def _file_originals(
-        self, principal: AuthContext, task: AppTask, run: WorkflowRun, group_name: str | None = None
+        self, principal: AuthContext, task: AppTask, run: WorkflowRun
     ) -> None:
-        rule = await self._reserve_folder(principal, task, run, group_name)
+        rule = await self._reserve_folder(principal, task, run)
         assert task.folder is not None
         parent = (
             task.folder if rule.layout == "flat" else posixpath.join(task.folder, INPUTS_FOLDER)
@@ -1174,8 +1192,6 @@ class AppTaskService:
         task: AppTask,
         run: WorkflowRun,
         refs: Sequence[FileRef],
-        *,
-        group_name: str | None = None,
     ) -> int:
         """Deliver `refs` as `principal` and record how it ended; answers how many were."""
         delivered = 0
@@ -1183,7 +1199,7 @@ class AppTaskService:
         storage = get_file_storage()
         try:
             if task.filing is not None:
-                await self._file_originals(principal, task, run, group_name)
+                await self._file_originals(principal, task, run)
             for index, ref in enumerate(refs, start=1):
                 file_id = _deliverable_id(task, run, ref)
                 if file_id in kept:

@@ -325,9 +325,24 @@ async def test_worker_commits_one_reservation_before_files_and_retries_with_a_co
     monkeypatch.setattr(app_task.project_repo, "get", AsyncMock())
     monkeypatch.setattr(mock_db_session, "scalars", AsyncMock(return_value=[]))
     assert await service.collect(ctx.organization_id, run.id, pause_after_reservation=True) == 0
+    independent = MagicMock()
+    session = independent.return_value
+    session.__aenter__.return_value = mock_db_session
+    monkeypatch.setattr(app_task, "get_worker_db_context", independent)
+    monkeypatch.setattr(app_task, "AppTaskService", lambda db: service)
+    monkeypatch.setattr(mock_db_session, "expire", MagicMock())
     with pytest.raises(BadRequestError):
         await service.redeliver(ctx, task.id, run.id, group_name="../outside")
-    await service.redeliver(ctx, task.id, run.id, group_name="Product A")
+    session.__aexit__.reset_mock()
+    deliver = AsyncMock(side_effect=RuntimeError("worker interrupted"))
+    monkeypatch.setattr(service, "_deliver_run", deliver)
+    with pytest.raises(RuntimeError, match="interrupted"):
+        await service.redeliver(ctx, task.id, run.id, group_name="Product A")
+    session.__aexit__.assert_awaited_once_with(None, None, None)
+    mock_db_session.expire.assert_called_once_with(task)
+    deliver.side_effect = None
+    await service.redeliver(ctx, task.id, run.id)
+    session.__aexit__.assert_awaited_once()
     assert task.folder == "Mailings/Product A"
     with pytest.raises(BadRequestError):
         await service.redeliver(ctx, task.id, run.id, group_name="Redirect")
