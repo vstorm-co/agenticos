@@ -1,5 +1,5 @@
 ---
-source_sha: "b0bc63da30ec"
+source_sha: "c6f6b36e5565"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1337,6 +1337,8 @@ Cada mensaje aparece a la izquierda bajo el nombre de su autor y la hora, tambi�
 Las personas de una sala se escriben entre sí en ella. Un mensaje llega a la vez a todos los miembros, y un agente solo responde si alguien lo nombra. Nombrar a un miembro con `@` le avisa en [la campana](#the-bell). Alguien nombrado que no está en la sala solo queda nombrado: no recibe aviso y la sala no se comparte con esa persona.
 
 Nombrar a un agente con `@` le hace una pregunta. Puedes nombrar a cualquier agente que puedas usar, y todos en la sala leen su respuesta mientras se escribe. El agente se ejecuta como tú y cuenta para tus presupuestos. Recuerda la sala y no a ti: no usa tu memoria, tus cuentas personales ni tu navegador con sesión iniciada. Todo lo que cambiaría en la plataforma espera a que lo apruebes, y su workspace dura solo esa respuesta.
+
+Cuando un agente al que se preguntó en una sala espera una [aprobación](governance.md#approvals), la llamada que quiere hacer aparece bajo su mensaje para todos en la sala. Quién puede responderla no cambia: un cambio en la plataforma espera a la persona que preguntó al agente, y cualquier otra llamada a alguien que pueda decidir aprobaciones. Los demás ven la llamada y a quién espera, sin botones. Cuando alguien responde, todos en la sala ven a la vez que se aprobó o se rechazó, y quién lo hizo, y el agente sigue respondiendo donde se le preguntó: en la sala o en su hilo.
 
 **Responder** en un mensaje de una sala abre su hilo junto a la sala, y puedes seguir escribiendo en la sala mientras el hilo está abierto. El mensaje muestra cuántas respuestas tiene debajo, quién las escribió y cuándo llegó la última. Una respuesta a una respuesta se queda en el mismo hilo. En el hilo bajo la respuesta de un agente, cada respuesta vuelve a preguntar a ese agente, sin necesidad de nombrarlo. En un hilo que empezó una persona, las personas se escriben entre sí y nombran a un agente con `@` para preguntarle. Un agente que responde en un hilo lee ese hilo y la sala hasta el mensaje con el que empezó, nunca otro hilo.
 
