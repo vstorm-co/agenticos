@@ -29,6 +29,7 @@ from pydantic_ai.tools import RunContext
 
 from app import __version__
 from app.agents.model_fallback import inherited_model
+from app.core.logfire_setup import RunPersonProcessor
 
 logger = logging.getLogger(__name__)
 
@@ -90,6 +91,8 @@ def instrument_agent(
         try:
             instance = logfire.configure(
                 local=True,
+                distributed_tracing=False,
+                additional_span_processors=[RunPersonProcessor()],
                 token=token,
                 service_name=service_name,
                 service_version=__version__,

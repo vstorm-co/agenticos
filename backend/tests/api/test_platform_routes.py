@@ -2384,6 +2384,11 @@ UNAUTHENTICATED_ROUTES: frozenset[tuple[str, str]] = frozenset(
         # the capability, as for the link itself, and its policy lets only the
         # origins the artifact names frame it.
         ("GET", f"{V1}/artifact-embed/{{public_key}}"),
+        # An owner enables one workflow for visitors. Status and downloads
+        # additionally require the receipt for the visitor's own task.
+        ("POST", f"{V1}/artifact-embed/{{public_key}}/tasks"),
+        ("POST", f"{V1}/artifact-embed/{{public_key}}/tasks/state"),
+        ("POST", f"{V1}/artifact-embed/{{public_key}}/tasks/files/{{file_id}}"),
         # Avatars, rendered by `<img src>` in contexts that have no session -
         # an invitation email, a public share. An id, and a picture the owner
         # uploaded to be seen.
