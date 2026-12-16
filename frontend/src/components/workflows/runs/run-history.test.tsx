@@ -120,7 +120,7 @@ describe("RunHistory", () => {
         .mockResolvedValue({ ...selected, status: "cancelled" });
       render(<RunHistory workflowId={workflowId} />);
       expect(screen.getAllByRole("button", { name: "Cancel run" })).toHaveLength(2);
-      const cancelIn = (runId: string) =>
+      const cancelButtonForRun = (runId: string) =>
         within(
           screen.getByText(runId, { selector: "code" }).closest("tr") as HTMLElement,
         ).getByRole("button", {
@@ -128,11 +128,11 @@ describe("RunHistory", () => {
         });
 
       const user = userEvent.setup();
-      cancelIn("selected").focus();
+      cancelButtonForRun("selected").focus();
       await user.keyboard(workflowId === undefined ? "{Enter}" : " ");
       expect(apiClient.post).toHaveBeenCalledExactlyOnceWith("/workflow-runs/selected/cancel");
       expect(push).not.toHaveBeenCalled();
-      await user.click(cancelIn("other"));
+      await user.click(cancelButtonForRun("other"));
       expect(apiClient.post).toHaveBeenLastCalledWith("/workflow-runs/other/cancel");
       expect(push).not.toHaveBeenCalled();
     },

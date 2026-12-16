@@ -362,10 +362,17 @@ describe("the workflow editor page permission gate", () => {
     });
     vi.mocked(apiClient.post).mockResolvedValue({ ...starterRun, status: "cancelled" });
     await renderPage();
-    await userEvent.click(await screen.findByRole("button", { name: "Active runs" }));
-    expect(screen.queryByRole("button", { name: "Cancel run" })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Next page" }));
-    await userEvent.click(await screen.findByRole("button", { name: "Cancel run" }));
+    const user = userEvent.setup();
+    const activeRuns = await screen.findByRole("button", { name: "Active runs" });
+    await user.click(activeRuns);
+    expect(screen.getByText("No runs on this page can be cancelled.")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Next page" }));
+    expect(await screen.findByRole("button", { name: "Cancel run" })).toBeVisible();
+    await user.keyboard("{Escape}");
+    await user.click(activeRuns);
+    expect(screen.getByText("No runs on this page can be cancelled.")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Next page" }));
+    await user.click(await screen.findByRole("button", { name: "Cancel run" }));
     expect(apiClient.post).toHaveBeenCalledExactlyOnceWith("/workflow-runs/starter-run/cancel");
   });
 
