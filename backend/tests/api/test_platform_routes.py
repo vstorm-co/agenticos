@@ -631,6 +631,22 @@ CALLS: tuple[Call, ...] = (
     # to be advertised in the matrix and checked nowhere.
     Call("GET", "/mcp-connections", Perm.MCP_MANAGE),
     Call(
+        "PUT",
+        "/mcp-connections/templates/{slug}",
+        Perm.MCP_MANAGE,
+        body={
+            "name": "Helpdesk",
+            "url": "https://helpdesk.example/mcp",
+            "personal_fields": [{"name": "KEY", "label": "Key", "header": "X-API-Key"}],
+        },
+    ),
+    Call(
+        "DELETE",
+        "/mcp-connections/templates/{slug}",
+        Perm.MCP_MANAGE,
+        query="?revision=" + "a" * 64,
+    ),
+    Call(
         # Declared above `/{connection_id}`, which would otherwise read the
         # literal segment as a malformed UUID and answer 422 before the gate.
         "POST",
