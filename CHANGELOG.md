@@ -22,6 +22,7 @@ Two things are versioned separately from this file and worth knowing about:
 ### Fixed
 
 - Chat checks each attachment as soon as its upload finishes. Adding another file no longer interrupts a pending read, and a tab that comes back online checks again immediately.
+- HTML previews show images from the same folder and its subfolders. An unavailable image leaves the rest of the page readable.
 
 ## [1.125.0] - 2026-12-16
 

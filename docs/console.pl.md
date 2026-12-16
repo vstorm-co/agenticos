@@ -1,5 +1,5 @@
 ---
-source_sha: "b0bc63da30ec"
+source_sha: "f0c1ce33604f"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -199,6 +199,8 @@ Na telefonie fokus w polu wiadomości przełącza czat w zwarty wiersz pisania z
 Wejście do głównego czatu ustawia fokus w polu wiadomości, gdy tylko można w nim pisać, także jeśli podczas łączenia fokus pozostał na przycisku nawigacji. Kontrolka świadomie użyta podczas łączenia zachowuje fokus.
 
 Na telefonie przytrzymaj palec na wiadomości, żeby na nią zareagować albo otworzyć jej akcje, a przeciągnij ją w bok, żeby odpowiedzieć; zobacz [Reakcje i akcje wiadomości](#reactions). Na komputerze te same akcje pojawiają się po najechaniu kursorem na wiadomość.
+
+W podglądzie HTML ścieżki względne do obrazów zaczynają się w folderze pliku HTML. Obrazy wczytują się zgodnie z Twoimi uprawnieniami. Jeśli brakuje obrazu, reszta strony pozostaje widoczna.
 
 Importy CSS, obrazy i fonty w podglądzie są rozwiązywane względem arkusza przez ten sam autoryzowany dostęp do plików. Podgląd dopuszcza cztery zagnieżdżone poziomy, 64 zasoby, 8 MiB wejściowych zasobów i 16 MiB rozwiniętego wyniku. Skróty plików zachowują konwersację lub folder z chwili wykonania tury, zapisane z jej osią czasu. Zmiana Work on nie przekierowuje skrótów. Starsze tury bez zapisanego źródła nie otrzymują zgadywanych linków. Otwarcie lokalnego pliku nadal wymaga aktualnej zgody na folder.
 
