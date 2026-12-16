@@ -20,7 +20,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui";
-import { usePermissions, useRuns } from "@/hooks";
+import { useRuns } from "@/hooks";
 import { useTriggerActivation, useTriggerAttempts } from "@/hooks/use-triggers";
 import { useStopParkedRun } from "@/hooks/use-stop-parked-run";
 import { ApiError } from "@/lib/api-error";
@@ -28,7 +28,6 @@ import { ROUTES } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores";
 import type { AgentRun } from "@/types/runs";
-import { Perm } from "@/types/permissions";
 import type { Trigger, TriggerAttemptList } from "@/types/triggers";
 
 /** A read the caller may not make: the run list needs `runs:view`, attempts the agent's configuration. */
@@ -362,8 +361,6 @@ export function TriggerRunsSheet({
   review?: UsageReview;
 }) {
   const t = useTranslations("triggers");
-  const { can, isLoaded } = usePermissions();
-  const mayRead = can(Perm.runsView) || can(Perm.agentsConfiguration);
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="bg-background w-full sm:max-w-xl">
@@ -378,12 +375,7 @@ export function TriggerRunsSheet({
             <UsageCard resourceType="routine" resourceId={trigger.id} review={review} />
           </div>
         )}
-        {open && isLoaded && !mayRead && (
-          <p className="text-muted-foreground p-5 text-sm">{t("runsNotYours")}</p>
-        )}
-        {open && mayRead && (
-          <TriggerRunsView trigger={trigger} activationId={activationId} jobId={jobId} />
-        )}
+        {open && <TriggerRunsView trigger={trigger} activationId={activationId} jobId={jobId} />}
       </SheetContent>
     </Sheet>
   );

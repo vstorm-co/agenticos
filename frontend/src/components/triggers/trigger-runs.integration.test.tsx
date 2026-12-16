@@ -431,14 +431,13 @@ describe("TriggerRow run list", () => {
     expect(screen.queryByText(/Could not read attempts/)).toBeNull();
   });
 
-  it("offers no run history to somebody who may neither see runs nor configure the agent", async () => {
+  it("shows the row but no way into its runs to somebody who may neither see runs nor configure the agent", async () => {
     access.granted = new Set();
     serveRuns([run({ status: "completed" })]);
-    render(<TriggerRow trigger={trigger()} />, { wrapper });
+    render(<TriggerRow trigger={trigger({ name: "Morning digest" })} />, { wrapper });
 
-    await userEvent.click(screen.getByRole("button", OPEN));
-
-    expect(await screen.findByText("You can't see this routine's runs.")).toBeVisible();
+    expect(await screen.findByText("Morning digest")).toBeVisible();
+    expect(screen.queryByRole("button", OPEN)).toBeNull();
     expect(vi.mocked(apiClient.get).mock.calls.map(([path]) => path)).not.toContain("/runs");
   });
 });
