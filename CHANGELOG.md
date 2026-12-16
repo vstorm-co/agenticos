@@ -19,6 +19,35 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Changed
+
+- Text the agent's publisher did not write can no longer override the agent's
+  instructions. Project instructions, skills, injected context files, the
+  person's details and their local instruction files go to the model as the
+  user's request. MCP server instructions and the list of delegates go as
+  information only. The agent's instructions and the exposure's instructions
+  stay the system prompt. The run manifest names each source and its level,
+  never its text. A realtime voice call is unchanged. See
+  [instruction authority](docs/security.md#instruction-authority). (#3562)
+- A channel's name, purpose, topic and members, and the names, labels and
+  addresses of connected accounts, now go to the model as information only,
+  outside the system prompt. A placeholder such as `{channel_name}` in a
+  binding's text stays as written and refers to that value. The brief a model
+  writes for a dynamic specialist reaches the specialist as the user's request,
+  below a fixed platform frame, instead of as its system prompt. The run
+  manifest records these sources and their levels, and keeps no channel
+  details. (#4153)
+
+### Upgrading
+
+- An agent that relied on an MCP server's instructions as commands now treats
+  them as information. Move any instruction the agent must follow into the
+  agent's own instructions. A run paused before the upgrade keeps its earlier
+  turns as they were sent, and states each skill it read again at the new level
+  when it continues.
+
+## [1.126.0] - 2026-12-16
+
 ### Added
 
 - MCP managers can publish personal servers for their organization. Servers
@@ -50,23 +79,6 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Changed
 
-- Text the agent's publisher did not write can no longer override the agent's
-  instructions. Project instructions, skills, injected context files, the
-  person's details and their local instruction files go to the model as the
-  user's request. MCP server instructions and the list of delegates go as
-  information only. The agent's instructions and the exposure's instructions
-  stay the system prompt. The run manifest names each source and its level,
-  never its text. A realtime voice call is unchanged. See
-  [instruction authority](docs/security.md#instruction-authority). (#3562)
-- A channel's name, purpose, topic and members, and the names, labels and
-  addresses of connected accounts, now go to the model as information only,
-  outside the system prompt. A placeholder such as `{channel_name}` in a
-  binding's text stays as written and refers to that value. The brief a model
-  writes for a dynamic specialist reaches the specialist as the user's request,
-  below a fixed platform frame, instead of as its system prompt. The run
-  manifest records these sources and their levels, and keeps no channel
-  details. (#4153)
-
 - Traces identify agents by name and, with full content enabled, record the initiating member's UUID as `user.id`. Anonymous and agent-only runs omit it. The API ignores incoming trace context and omits outgoing HTTP baggage.
 - The `compaction_started` and `compaction_finished` frames carry a `reason`:
   `threshold` when the history reached the trigger, `context_overflow` when the
@@ -82,6 +94,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- Update Vite to 8.2.6 in the frontend test toolchain to address GHSA-p4f5-76q4-ffq7.
 - A correction sent to a running agent now reaches the model through Pydantic
   AI's message queue, as a request of its own. On a run that continued a stored
   history, the correction was written into a message that history already held,
@@ -110,11 +123,6 @@ Two things are versioned separately from this file and worth knowing about:
 - Apply `0470_app_project_filing.py` to store optional App filing rules and the destination each task confirms. Existing tasks keep their layout.
 - Migration `0491_tool_call_ui_visibility` adds a nullable
   `tool_calls.ui_visibility` column. Existing calls stay visible to everyone.
-- An agent that relied on an MCP server's instructions as commands now treats
-  them as information. Move any instruction the agent must follow into the
-  agent's own instructions. A run paused before the upgrade keeps its earlier
-  turns as they were sent, and states each skill it read again at the new level
-  when it continues.
 
 ## [1.125.0] - 2026-12-16
 
@@ -25255,7 +25263,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.125.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.126.0...HEAD
+[1.126.0]: https://github.com/vstorm-co/agenticos/compare/v1.125.0...v1.126.0
 [1.125.0]: https://github.com/vstorm-co/agenticos/compare/v1.124.0...v1.125.0
 [1.124.0]: https://github.com/vstorm-co/agenticos/compare/v1.123.2...v1.124.0
 [1.123.2]: https://github.com/vstorm-co/agenticos/compare/v1.123.1...v1.123.2
