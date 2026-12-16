@@ -1,5 +1,5 @@
 ---
-source_sha: "b08d037afc9a"
+source_sha: "ec20dfc73c67"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -205,6 +205,8 @@ Auf dem Telefon wechselt das Nachrichtenfeld beim Fokussieren in eine kompakte S
 Beim Öffnen des Hauptchats erhält das Eingabefeld den Fokus, sobald es beschreibbar ist, auch wenn während des Verbindungsaufbaus noch die Navigationsschaltfläche fokussiert war. Ein währenddessen bewusst verwendetes Bedienelement behält den Fokus.
 
 Auf dem Smartphone halten Sie einen Finger auf eine Nachricht, um darauf zu reagieren oder ihre Aktionen zu öffnen, und ziehen sie zur Seite, um zu antworten; siehe [Reaktionen und Nachrichtenaktionen](#reactions). Am Desktop erscheinen dieselben Aktionen, wenn der Zeiger auf einer Nachricht ruht.
+
+Die HTML-Vorschau lädt Bilder mit relativen Pfaden ausgehend vom Ordner der HTML-Datei mit Ihren bestehenden Zugriffsrechten. Fehlt ein Bild, bleibt der Rest der Seite sichtbar.
 
 CSS-Importe, Bilder und Fonts werden relativ zum Stylesheet über dieselbe autorisierte Dateiquelle aufgelöst. Vorschauen erlauben vier verschachtelte Ebenen, 64 Ressourcen, 8 MiB Eingabedaten und 16 MiB expandierte Ausgabe. Dateilinks behalten ihre ursprüngliche Konversation oder ihren lokalen Ordner, gespeichert mit dem Verlauf des Turns. Eine Änderung von Work on leitet sie nicht um. Ältere Turns ohne gespeicherte Herkunft erhalten keine geratenen Links. Lokale Dateien benötigen weiterhin eine aktuelle native Ordnerfreigabe.
 

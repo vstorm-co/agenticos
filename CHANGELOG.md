@@ -23,6 +23,15 @@ Two things are versioned separately from this file and worth knowing about:
 
 - Find agents and apps in Explore, filter by department and pin shortcuts to
   the sidebar. Search agents by name or description in chat (#4152).
+- App owners can let visitors run one approved workflow through a public link
+  or embed. Set limits for starts, uploads and retention, and choose whether
+  visitors can preview and download their own results. Existing links remain
+  view-only by default.
+
+### Fixed
+
+- Chat checks each attachment as soon as its upload finishes. Adding another file no longer interrupts a pending read, and a tab that comes back online checks again immediately.
+- HTML previews show images from the same folder and its subfolders. An unavailable image leaves the rest of the page readable.
 
 ## [1.125.0] - 2026-12-16
 

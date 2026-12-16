@@ -69,7 +69,24 @@ export interface Artifact {
 }
 
 /** The public link's settings, which hold whether or not the link is on. */
+interface PublicWorkflow {
+  app_version_id: string;
+  workflow_id: string;
+  workflow_version_id: string;
+}
+
+export interface PublicAppExecution extends PublicWorkflow {
+  retention_hours: number;
+  runs_per_minute: number;
+  max_files: number;
+  max_mb: number;
+  suffixes: string[];
+  results: boolean;
+}
+
 export interface ArtifactPublicLink {
+  execution_choices?: (PublicWorkflow & { name: string; label: string; version: number })[];
+  execution?: PublicAppExecution | null;
   expires_at: string | null;
   pinned_version_id: string | null;
   pinned_version: number | null;
@@ -302,6 +319,7 @@ export interface ArtifactDisclosure {
  * `null` clears the expiry, the pin or the password.
  */
 export interface ArtifactPublicLinkUpdate {
+  execution?: PublicAppExecution | null;
   expires_at?: string | null;
   pinned_version_id?: string | null;
   password?: string | null;
@@ -507,6 +525,7 @@ export interface ArtifactData {
 export type PublicArtifact =
   | {
       password_required: false;
+      interactive_url?: string | null;
       title: string;
       published_at: string;
       view: ArtifactView;
