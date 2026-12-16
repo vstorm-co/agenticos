@@ -191,11 +191,11 @@ describe("the Hidden and kept tab", () => {
     for (const [name, href] of [
       ["Quarterly writer", "/agents/a1"],
       ["Ticket triage", "/routines?routine=r1"],
-      ["Unnamed resource", "/skills?skill=s1"],
+      ["Unnamed resource", "/skills/s1"],
       ["Loose fork", "/skills"],
       ["Old flow", "/workflows/w1"],
       ["Inbox watch", "/routines?watch=wa1"],
-      ["Legacy rules", "/skills?skill=s7"],
+      ["Legacy rules", "/skills/s7"],
       ["Seasonal wiki", "/rag/kb1"],
       ["Nightly checks", "/agents/a9?tab=evals"],
       ["Loose suite", "/evals/suites"],

@@ -342,9 +342,9 @@ export function hiddenHref(resource: HiddenResource, orgId: string | null): stri
     case "knowledge_base":
       return ROUTES.RAG_DETAIL(resource.resource_id);
     case "skill":
-      return `${ROUTES.SKILLS}?skill=${resource.resource_id}`;
+      return ROUTES.SKILL_DETAIL(resource.resource_id);
     case "skill_fork":
-      return resource.parent_id ? `${ROUTES.SKILLS}?skill=${resource.parent_id}` : ROUTES.SKILLS;
+      return resource.parent_id ? ROUTES.SKILL_DETAIL(resource.parent_id) : ROUTES.SKILLS;
     case "eval_suite":
       return resource.parent_id
         ? `${ROUTES.AGENT_DETAIL(resource.parent_id)}?tab=evals`

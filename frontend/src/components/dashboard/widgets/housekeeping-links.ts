@@ -69,9 +69,9 @@ export function resourceHref(finding: HousekeepingFinding, orgId: string | null)
     case "knowledge_base":
       return ROUTES.RAG_DETAIL(finding.resource_id);
     case "skill":
-      return `${ROUTES.SKILLS}?skill=${finding.resource_id}`;
+      return ROUTES.SKILL_DETAIL(finding.resource_id);
     case "skill_fork":
-      return `${ROUTES.SKILLS}?skill=${String(finding.params.skill_id)}`;
+      return ROUTES.SKILL_DETAIL(String(finding.params.skill_id));
     case "mcp_connection":
       return typeof finding.params.server_key === "string"
         ? `${ROUTES.MCP_SERVERS}?server=${encodeURIComponent(finding.params.server_key)}`

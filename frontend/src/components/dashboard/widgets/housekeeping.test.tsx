@@ -456,10 +456,10 @@ describe("the housekeeping card", () => {
     [finding({ resource_type: "watch", resource_id: "w9" }), "/routines?watch=w9"],
     [finding({ resource_type: "workflow", resource_id: "wf9" }), "/workflows/wf9"],
     [finding({ resource_type: "knowledge_base", resource_id: "kb9" }), "/rag/kb9"],
-    [finding({ resource_type: "skill", resource_id: "s9" }), "/skills?skill=s9"],
+    [finding({ resource_type: "skill", resource_id: "s9" }), "/skills/s9"],
     [
       finding({ resource_type: "skill_fork", resource_id: "f9", params: { skill_id: "s9" } }),
-      "/skills?skill=s9",
+      "/skills/s9",
     ],
     [finding({ resource_type: "api_key", resource_id: "k9" }), "/settings/api-keys?show=review"],
     [finding({ resource_type: "secret", resource_id: "s9" }), "/vault?show=review"],
