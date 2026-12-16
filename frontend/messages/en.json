@@ -1277,16 +1277,16 @@
       "delegators": "{named, plural, =0 {{hidden, plural, one {# agent you cannot see delegates to it} other {# agents you cannot see delegate to it}}} other {Agents that delegate to it: <names></names>{hidden, plural, =0 {} other { and # more you cannot see}}}}. Their runs fail while it is archived."
     },
     "archivedBinding": {
-      "notice": "Knowledge base »{name}« is archived — the agent doesn't use it",
+      "notice": "Knowledge base »{name}« is archived and is skipped when the agent runs",
       "restore": "Restore",
       "unbind": "Unbind",
       "publishNote": "{count, plural, =1 {The archived knowledge base {names} stays bound, and the agent will not search it.} other {The archived knowledge bases {names} stay bound, and the agent will not search them.}}",
-      "skillNotice": "Skill »{name}« is archived — the agent doesn't use it",
+      "skillNotice": "Skill »{name}« is archived and is skipped when the agent runs",
       "publishSkillNote": "{count, plural, =1 {The archived skill {names} stays bound, and the agent will not load it.} other {The archived skills {names} stay bound, and the agent will not load them.}}",
-      "connectionNotice": "MCP connection »{name}« is archived — the agent doesn't use its tools",
+      "connectionNotice": "MCP connection »{name}« is archived; its tools are skipped when the agent runs",
       "publishConnectionNote": "{count, plural, =1 {The archived MCP connection {names} stays bound, and the agent will not use its tools.} other {The archived MCP connections {names} stay bound, and the agent will not use their tools.}}",
       "title": "Archived items",
-      "summary": "{count, plural, one {# archived item in use} other {# archived items in use}} · {names}"
+      "summary": "{count, plural, one {# archived item still linked} other {# archived items still linked}} · {names}"
     },
     "onePerLine": "One per line",
     "enableIntegrationTool": "Enable {tool}",
@@ -32444,7 +32444,7 @@
       "no_run": "No run in {days, plural, one {# day} other {# days}}",
       "model_never_used": "Never used",
       "expensive_model": "Costly model, {runs, plural, one {# run} other {# runs}} in 30 days",
-      "archived_bindings": "Uses {count, plural, one {# archived item} other {# archived items}}",
+      "archived_bindings": "{count, plural, one {# archived item still linked} other {# archived items still linked}}",
       "member_inactive": "Inactive for {days, plural, one {# day} other {# days}}"
     },
     "details": {
@@ -32470,7 +32470,7 @@
       "schedule_unchanged": "{unchanged} of {runs, plural, one {# scheduled run} other {# scheduled runs}} in {days} days followed no change to the agent or what it reads. Run on change only checks each change once.",
       "no_run": "Nothing has started it for {days, plural, one {# day} other {# days}}. Test runs from the editor do not count. Archiving it pauses its triggers.",
       "model_never_used": "Nothing has used this model in the {days, plural, one {# day} other {# days}} since it was added: no agent, workflow, knowledge base or run names it.",
-      "archived_bindings": "It still uses {count, plural, one {# archived skill, knowledge base or MCP server} other {# archived skills, knowledge bases or MCP servers}}. Remove them from the agent and publish.",
+      "archived_bindings": "It still links {count, plural, one {# archived skill, knowledge base or MCP server, which is skipped when it runs} other {# archived skills, knowledge bases or MCP servers, which are skipped when it runs}}. Remove them from the agent and publish.",
       "member_inactive": "Hasn't acted in this organization for {days, plural, one {# day} other {# days}}{owned, plural, =0 {.} one { and owns # item here.} other { and owns # items here.}}"
     },
     "expensiveModel": {

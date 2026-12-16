@@ -62,7 +62,9 @@ it("restores the base or takes it out of the draft", async () => {
   );
 
   expect(
-    screen.getByText("Knowledge base »Old policies« is archived — the agent doesn't use it"),
+    screen.getByText(
+      "Knowledge base »Old policies« is archived and is skipped when the agent runs",
+    ),
   ).toBeVisible();
   await userEvent.click(screen.getByRole("button", { name: "Restore" }));
   await userEvent.click(screen.getByRole("button", { name: "Unbind" }));
@@ -116,7 +118,9 @@ it("restores an archived skill or takes it out of the draft", async () => {
     />,
   );
 
-  expect(screen.getByText("Skill »Old tone« is archived — the agent doesn't use it")).toBeVisible();
+  expect(
+    screen.getByText("Skill »Old tone« is archived and is skipped when the agent runs"),
+  ).toBeVisible();
   await userEvent.click(screen.getByRole("button", { name: "Restore" }));
   await userEvent.click(screen.getByRole("button", { name: "Unbind" }));
 
@@ -201,7 +205,9 @@ it("restores an archived organization connection or unbinds only that connection
   );
 
   expect(
-    screen.getByText("MCP connection »Old ledger« is archived — the agent doesn't use its tools"),
+    screen.getByText(
+      "MCP connection »Old ledger« is archived; its tools are skipped when the agent runs",
+    ),
   ).toBeVisible();
   expect(
     screen.getByText(
@@ -259,7 +265,9 @@ it("tells a reader without mcp:manage about an archived connection, with no Rest
   );
 
   expect(
-    screen.getByText("MCP connection »Old ledger« is archived — the agent doesn't use its tools"),
+    screen.getByText(
+      "MCP connection »Old ledger« is archived; its tools are skipped when the agent runs",
+    ),
   ).toBeVisible();
   expect(screen.queryByRole("button", { name: "Restore" })).toBeNull();
   await userEvent.click(screen.getByRole("button", { name: "Unbind" }));

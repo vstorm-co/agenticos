@@ -1277,16 +1277,16 @@
       "delegators": "{named, plural, =0 {{hidden, plural, one {# agent que você não vê delega a ele} other {# agents que você não vê delegam a ele}}} other {Agents que delegam a ele: <names></names>{hidden, plural, =0 {} other { e mais # que você não vê}}}}. As runs deles falham enquanto ele estiver arquivado."
     },
     "archivedBinding": {
-      "notice": "A base de conhecimento »{name}« está arquivada — o agent não a usa",
+      "notice": "A base de conhecimento »{name}« está arquivada e é ignorada quando o agent é executado",
       "restore": "Restaurar",
       "unbind": "Desvincular",
       "publishNote": "{count, plural, =1 {A base de conhecimento arquivada {names} continua vinculada, e o agent não a pesquisará.} other {As bases de conhecimento arquivadas {names} continuam vinculadas, e o agent não as pesquisará.}}",
-      "skillNotice": "O skill »{name}« está arquivado — o agent não o usa",
+      "skillNotice": "O skill »{name}« está arquivado e é ignorado quando o agent é executado",
       "publishSkillNote": "{count, plural, =1 {O skill arquivado {names} continua vinculado, e o agent não o carregará.} other {Os skills arquivados {names} continuam vinculados, e o agent não os carregará.}}",
-      "connectionNotice": "A conexão MCP »{name}« está arquivada — o agent não usa as suas ferramentas",
+      "connectionNotice": "A conexão MCP »{name}« está arquivada; as ferramentas dela são ignoradas quando o agent é executado",
       "publishConnectionNote": "{count, plural, =1 {A conexão MCP arquivada {names} continua vinculada, e o agent não usará as suas ferramentas.} other {As conexões MCP arquivadas {names} continuam vinculadas, e o agent não usará as suas ferramentas.}}",
       "title": "Itens arquivados",
-      "summary": "{count, plural, one {# item arquivado em uso} other {# itens arquivados em uso}} · {names}"
+      "summary": "{count, plural, one {# item arquivado ainda vinculado} other {# itens arquivados ainda vinculados}} · {names}"
     },
     "onePerLine": "Um por linha",
     "askAnAdministrator": "Peça a um administrador",
@@ -32328,7 +32328,7 @@
       "no_run": "Sem execução há {days, plural, one {# dia} other {# dias}}",
       "model_never_used": "Nunca usado",
       "expensive_model": "Modelo caro, {runs, plural, one {# run} other {# runs}} em 30 dias",
-      "archived_bindings": "Usa {count, plural, one {# item arquivado} other {# itens arquivados}}",
+      "archived_bindings": "{count, plural, one {# item arquivado ainda vinculado} other {# itens arquivados ainda vinculados}}",
       "member_inactive": "Inativo há {days, plural, one {# dia} other {# dias}}"
     },
     "details": {
@@ -32354,7 +32354,7 @@
       "schedule_unchanged": "{unchanged} de {runs, plural, one {# execução agendada} other {# execuções agendadas}} em {days} dias não seguiram nenhuma mudança no agente nem no que ele lê. Executar só após mudanças verifica cada mudança uma vez.",
       "no_run": "Nada o iniciou há {days, plural, one {# dia} other {# dias}}. As execuções de teste no editor não contam. Arquivá-lo pausa seus gatilhos.",
       "model_never_used": "Nada usou este modelo nos {days, plural, one {# dia} other {# dias}} desde que foi adicionado: nenhum agent, workflow, base de conhecimento ou run o menciona.",
-      "archived_bindings": "Ainda usa {count, plural, one {# skill, base de conhecimento ou servidor MCP arquivado} other {# skills, bases de conhecimento ou servidores MCP arquivados}}. Remova-os do agente e publique.",
+      "archived_bindings": "Ele ainda tem vinculado {count, plural, one {# skill, base de conhecimento ou servidor MCP arquivado, ignorado quando ele é executado} other {# skills, bases de conhecimento ou servidores MCP arquivados, ignorados quando ele é executado}}. Remova-os do agent e publique.",
       "member_inactive": "Não age nesta organização há {days, plural, one {# dia} other {# dias}}{owned, plural, =0 {.} one { e tem aqui # item.} other { e tem aqui # itens.}}"
     },
     "expensiveModel": {

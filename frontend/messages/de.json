@@ -1276,16 +1276,16 @@
       "delegators": "{named, plural, =0 {{hidden, plural, one {# Agent, den Sie nicht sehen, delegiert an ihn} other {# Agents, die Sie nicht sehen, delegieren an ihn}}} other {Agents, die an ihn delegieren: <names></names>{hidden, plural, =0 {} other { und # weitere, die Sie nicht sehen}}}}. Ihre Runs schlagen fehl, solange er archiviert ist."
     },
     "archivedBinding": {
-      "notice": "Wissensdatenbank »{name}« ist archiviert — der Agent nutzt sie nicht",
+      "notice": "Wissensdatenbank »{name}« ist archiviert und wird übersprungen, wenn der Agent läuft",
       "restore": "Wiederherstellen",
       "unbind": "Lösen",
       "publishNote": "{count, plural, =1 {Die archivierte Wissensdatenbank {names} bleibt gebunden, und der Agent durchsucht sie nicht.} other {Die archivierten Wissensdatenbanken {names} bleiben gebunden, und der Agent durchsucht sie nicht.}}",
-      "skillNotice": "Skill »{name}« ist archiviert — der Agent nutzt ihn nicht",
+      "skillNotice": "Skill »{name}« ist archiviert und wird übersprungen, wenn der Agent läuft",
       "publishSkillNote": "{count, plural, =1 {Der archivierte Skill {names} bleibt gebunden, und der Agent lädt ihn nicht.} other {Die archivierten Skills {names} bleiben gebunden, und der Agent lädt sie nicht.}}",
-      "connectionNotice": "Die MCP-Verbindung »{name}« ist archiviert — der Agent nutzt ihre Tools nicht",
+      "connectionNotice": "MCP-Verbindung »{name}« ist archiviert; ihre Tools werden übersprungen, wenn der Agent läuft",
       "publishConnectionNote": "{count, plural, =1 {Die archivierte MCP-Verbindung {names} bleibt gebunden, und der Agent nutzt ihre Tools nicht.} other {Die archivierten MCP-Verbindungen {names} bleiben gebunden, und der Agent nutzt ihre Tools nicht.}}",
       "title": "Archivierte Elemente",
-      "summary": "{count, plural, one {# archiviertes Element in Verwendung} other {# archivierte Elemente in Verwendung}} · {names}"
+      "summary": "{count, plural, one {# archiviertes Element noch verknüpft} other {# archivierte Elemente noch verknüpft}} · {names}"
     },
     "onePerLine": "Eine pro Zeile",
     "enableIntegrationTool": "{tool} aktivieren",
@@ -31758,7 +31758,7 @@
       "no_run": "Seit {days, plural, one {# Tag} other {# Tagen}} kein Run",
       "model_never_used": "Nie genutzt",
       "expensive_model": "Teures Modell, {runs, plural, one {# Run} other {# Runs}} in 30 Tagen",
-      "archived_bindings": "Nutzt {count, plural, one {# archiviertes Element} other {# archivierte Elemente}}",
+      "archived_bindings": "{count, plural, one {# archiviertes Element noch verknüpft} other {# archivierte Elemente noch verknüpft}}",
       "member_inactive": "Seit {days, plural, one {# Tag} other {# Tagen}} inaktiv"
     },
     "details": {
@@ -31784,7 +31784,7 @@
       "schedule_unchanged": "{unchanged} von {runs, plural, one {# geplanten Run} other {# geplanten Runs}} in {days} Tagen folgten auf keine Änderung am Agent oder an dem, was er liest. Nur bei Änderung prüft jede Änderung einmal.",
       "no_run": "Seit {days, plural, one {# Tag} other {# Tagen}} hat nichts ihn gestartet. Test-Runs aus dem Editor zählen nicht. Das Archivieren pausiert seine Auslöser.",
       "model_never_used": "Seit dieses Modell vor {days, plural, one {# Tag} other {# Tagen}} hinzugefügt wurde, hat es nichts genutzt: Kein Agent, Workflow, keine Wissensdatenbank und kein Run nennt es.",
-      "archived_bindings": "Nutzt noch {count, plural, one {# archivierten Skill, eine Wissensdatenbank oder einen MCP-Server} other {# archivierte Skills, Wissensdatenbanken oder MCP-Server}}. Entferne sie aus dem Agent und veröffentliche.",
+      "archived_bindings": "Er ist noch mit {count, plural, one {# archivierten Skill, Wissensdatenbank oder MCP-Server verknüpft, der beim Lauf übersprungen wird} other {# archivierten Skills, Wissensdatenbanken oder MCP-Servern verknüpft, die beim Lauf übersprungen werden}}. Entferne sie aus dem Agent und veröffentliche.",
       "member_inactive": "Hat in dieser Organisation seit {days, plural, one {# Tag} other {# Tagen}} nichts getan{owned, plural, =0 {.} one { und besitzt hier # Element.} other { und besitzt hier # Elemente.}}"
     },
     "expensiveModel": {

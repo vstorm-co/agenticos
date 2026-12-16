@@ -9464,16 +9464,16 @@
       "delegators": "{named, plural, =0 {{hidden, plural, other {Göremediğiniz # agent ona görev devrediyor}}} other {Ona görev devreden agent'lar: <names></names>{hidden, plural, =0 {} other { ve göremediğiniz # tane daha}}}}. Arşivde kaldığı sürece run'ları başarısız olur."
     },
     "archivedBinding": {
-      "notice": "»{name}« bilgi tabanı arşivlendi — agent onu kullanmıyor",
+      "notice": "»{name}« bilgi tabanı arşivlendi ve agent çalışırken atlanıyor",
       "restore": "Geri yükle",
       "unbind": "Bağlantıyı kaldır",
       "publishNote": "{count, plural, =1 {Arşivlenmiş {names} bilgi tabanı bağlı kalır ve agent onda arama yapmaz.} other {Arşivlenmiş {names} bilgi tabanları bağlı kalır ve agent onlarda arama yapmaz.}}",
-      "skillNotice": "»{name}« skill’i arşivlendi — agent onu kullanmıyor",
+      "skillNotice": "»{name}« skill’i arşivlendi ve agent çalışırken atlanıyor",
       "publishSkillNote": "{count, plural, =1 {Arşivlenmiş {names} skill’i bağlı kalır ve agent onu yüklemez.} other {Arşivlenmiş {names} skill’leri bağlı kalır ve agent onları yüklemez.}}",
-      "connectionNotice": "»{name}« MCP bağlantısı arşivlendi — agent araçlarını kullanmıyor",
+      "connectionNotice": "»{name}« MCP bağlantısı arşivlendi; araçları agent çalışırken atlanıyor",
       "publishConnectionNote": "{count, plural, =1 {Arşivlenmiş {names} MCP bağlantısı bağlı kalır ve agent araçlarını kullanmaz.} other {Arşivlenmiş {names} MCP bağlantıları bağlı kalır ve agent araçlarını kullanmaz.}}",
       "title": "Arşivlenmiş öğeler",
-      "summary": "{count, plural, other {Kullanımda # arşivlenmiş öğe}} · {names}"
+      "summary": "{count, plural, one {# arşivlenmiş öğe hâlâ bağlı} other {# arşivlenmiş öğe hâlâ bağlı}} · {names}"
     },
     "onePerLine": "Satır başına bir tane",
     "enableIntegrationTool": "{tool} etkinleştir",
@@ -29222,7 +29222,7 @@
       "no_run": "{days, plural, other {# gündür}} run yok",
       "model_never_used": "Hiç kullanılmadı",
       "expensive_model": "Pahalı model, 30 günde {runs, plural, one {# run} other {# run}}",
-      "archived_bindings": "{count, plural, other {# arşivlenmiş öğe}} kullanıyor",
+      "archived_bindings": "{count, plural, one {# arşivlenmiş öğe hâlâ bağlı} other {# arşivlenmiş öğe hâlâ bağlı}}",
       "member_inactive": "{days, plural, one {# gündür} other {# gündür}} etkin değil"
     },
     "details": {
@@ -29248,7 +29248,7 @@
       "schedule_unchanged": "{days} günde {runs, plural, other {# zamanlanmış run}} içinden {unchanged} tanesi agent'ta ya da okuduklarında hiçbir değişiklikten sonra gelmedi. Yalnızca değişiklikte çalıştırmak her değişikliği bir kez kontrol eder.",
       "no_run": "{days, plural, other {# gündür}} onu hiçbir şey başlatmadı. Düzenleyicideki test run'ları sayılmaz. Arşivlemek tetikleyicilerini duraklatır.",
       "model_never_used": "Bu model eklendiğinden bu yana geçen {days, plural, one {# günde} other {# günde}} hiçbir şey onu kullanmadı: hiçbir agent, workflow, bilgi tabanı veya run onu adlandırmıyor.",
-      "archived_bindings": "Hâlâ {count, plural, other {# arşivlenmiş skill, bilgi tabanı veya MCP sunucusu}} kullanıyor. Bunları agent'tan kaldırıp yayımlayın.",
+      "archived_bindings": "Hâlâ {count, plural, one {çalışırken atlanan # arşivlenmiş skill, bilgi tabanı veya MCP sunucusuna bağlı} other {çalışırken atlanan # arşivlenmiş skill, bilgi tabanı veya MCP sunucusuna bağlı}}. Bunları agent’tan kaldırıp yayımlayın.",
       "member_inactive": "Bu kuruluşta {days, plural, one {# gündür} other {# gündür}} işlem yapmadı{owned, plural, =0 {.} one { ve burada # öğesi var.} other { ve burada # öğesi var.}}"
     },
     "expensiveModel": {

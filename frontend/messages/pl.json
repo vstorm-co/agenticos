@@ -12794,16 +12794,16 @@
       "delegators": "{named, plural, =0 {{hidden, plural, one {# agent, którego nie widzisz, deleguje do niego zadania} few {# agenty, których nie widzisz, delegują do niego zadania} many {# agentów, których nie widzisz, deleguje do niego zadania} other {# agenta, których nie widzisz, deleguje do niego zadania}}} other {Agenty, które delegują do niego zadania: <names></names>{hidden, plural, =0 {} other { i # innych, których nie widzisz}}}}. Ich runy kończą się błędem, dopóki jest zarchiwizowany."
     },
     "archivedBinding": {
-      "notice": "Baza wiedzy »{name}« jest zarchiwizowana — agent z niej nie korzysta",
+      "notice": "Baza wiedzy »{name}« jest zarchiwizowana i pomijana podczas działania agenta",
       "restore": "Przywróć",
       "unbind": "Odepnij",
       "publishNote": "{count, plural, =1 {Zarchiwizowana baza wiedzy {names} pozostaje podpięta, a agent jej nie przeszuka.} other {Zarchiwizowane bazy wiedzy {names} pozostają podpięte, a agent ich nie przeszuka.}}",
-      "skillNotice": "Skill »{name}« jest zarchiwizowany — agent z niego nie korzysta",
+      "skillNotice": "Skill »{name}« jest zarchiwizowany i pomijany podczas działania agenta",
       "publishSkillNote": "{count, plural, =1 {Zarchiwizowany skill {names} pozostaje podpięty, a agent go nie wczyta.} other {Zarchiwizowane skille {names} pozostają podpięte, a agent ich nie wczyta.}}",
-      "connectionNotice": "Połączenie MCP »{name}« jest zarchiwizowane — agent nie korzysta z jego narzędzi",
+      "connectionNotice": "Połączenie MCP »{name}« jest zarchiwizowane; jego narzędzia są pomijane podczas działania agenta",
       "publishConnectionNote": "{count, plural, =1 {Zarchiwizowane połączenie MCP {names} pozostaje podpięte, a agent nie użyje jego narzędzi.} other {Zarchiwizowane połączenia MCP {names} pozostają podpięte, a agent nie użyje ich narzędzi.}}",
       "title": "Zarchiwizowane elementy",
-      "summary": "{count, plural, one {# zarchiwizowany element w użyciu} few {# zarchiwizowane elementy w użyciu} many {# zarchiwizowanych elementów w użyciu} other {# zarchiwizowanego elementu w użyciu}} · {names}"
+      "summary": "{count, plural, one {# zarchiwizowany element nadal podpięty} few {# zarchiwizowane elementy nadal podpięte} many {# zarchiwizowanych elementów nadal podpiętych} other {# zarchiwizowanego elementu nadal podpiętego}} · {names}"
     },
     "onePerLine": "Jeden w wierszu",
     "enableIntegrationTool": "Włącz {tool}",
@@ -32211,7 +32211,7 @@
       "no_run": "Bez runu od {days, plural, one {# dnia} other {# dni}}",
       "model_never_used": "Nigdy nieużywany",
       "expensive_model": "Drogi model, {runs, plural, one {# run} few {# runy} many {# runów} other {# runu}} w 30 dni",
-      "archived_bindings": "Używa {count, plural, one {# zarchiwizowanego elementu} other {# zarchiwizowanych elementów}}",
+      "archived_bindings": "{count, plural, one {# zarchiwizowany element nadal podpięty} few {# zarchiwizowane elementy nadal podpięte} many {# zarchiwizowanych elementów nadal podpiętych} other {# zarchiwizowanego elementu nadal podpiętego}}",
       "member_inactive": "Nieaktywny od {days, plural, one {# dnia} few {# dni} many {# dni} other {# dnia}}"
     },
     "details": {
@@ -32237,7 +32237,7 @@
       "schedule_unchanged": "{unchanged} z {runs, plural, one {# zaplanowanego runu} other {# zaplanowanych runów}} w {days} dni nie poprzedziła żadna zmiana agenta ani tego, co czyta. Uruchamianie tylko po zmianie sprawdza każdą zmianę raz.",
       "no_run": "Nic go nie uruchomiło od {days, plural, one {# dnia} other {# dni}}. Testowe runy z edytora się nie liczą. Archiwizacja wstrzymuje jego wyzwalacze.",
       "model_never_used": "Nic nie użyło tego modelu przez {days, plural, one {# dzień} other {# dni}} od jego dodania: nie wskazuje go żaden agent, workflow, baza wiedzy ani run.",
-      "archived_bindings": "Wciąż używa {count, plural, one {# zarchiwizowanego skilla, bazy wiedzy lub serwera MCP} other {# zarchiwizowanych skilli, baz wiedzy lub serwerów MCP}}. Usuń je z agenta i opublikuj.",
+      "archived_bindings": "Nadal ma podpięte {count, plural, one {# zarchiwizowany skill, bazę wiedzy lub serwer MCP, pomijany podczas działania} few {# zarchiwizowane skille, bazy wiedzy lub serwery MCP, pomijane podczas działania} many {# zarchiwizowanych skilli, baz wiedzy lub serwerów MCP, pomijanych podczas działania} other {# zarchiwizowanego skilla, bazy wiedzy lub serwera MCP, pomijanego podczas działania}}. Usuń je z agenta i opublikuj.",
       "member_inactive": "Nie działa w tej organizacji od {days, plural, one {# dnia} few {# dni} many {# dni} other {# dnia}}{owned, plural, =0 {.} one { i ma tu # element.} few { i ma tu # elementy.} many { i ma tu # elementów.} other { i ma tu # elementu.}}"
     },
     "expensiveModel": {

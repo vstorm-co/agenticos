@@ -1250,16 +1250,16 @@
       "delegators": "{named, plural, =0 {{hidden, plural, other {# agent mà bạn không thấy đang ủy quyền cho nó}}} other {Các agent ủy quyền cho nó: <names></names>{hidden, plural, =0 {} other { và # agent khác mà bạn không thấy}}}}. Các run của chúng sẽ thất bại khi nó còn được lưu trữ."
     },
     "archivedBinding": {
-      "notice": "Kho tri thức »{name}« đã được lưu trữ — agent không dùng nó",
+      "notice": "Cơ sở tri thức »{name}« đã được lưu trữ và bị bỏ qua khi agent chạy",
       "restore": "Khôi phục",
       "unbind": "Gỡ liên kết",
       "publishNote": "{count, plural, =1 {Kho tri thức đã lưu trữ {names} vẫn được liên kết, và agent sẽ không tìm kiếm trong đó.} other {Các kho tri thức đã lưu trữ {names} vẫn được liên kết, và agent sẽ không tìm kiếm trong chúng.}}",
-      "skillNotice": "Skill »{name}« đã được lưu trữ — agent không dùng nó",
+      "skillNotice": "Skill »{name}« đã được lưu trữ và bị bỏ qua khi agent chạy",
       "publishSkillNote": "{count, plural, =1 {Skill đã lưu trữ {names} vẫn được liên kết, và agent sẽ không tải nó.} other {Các skill đã lưu trữ {names} vẫn được liên kết, và agent sẽ không tải chúng.}}",
-      "connectionNotice": "Kết nối MCP »{name}« đã được lưu trữ — agent không dùng công cụ của nó",
+      "connectionNotice": "Kết nối MCP »{name}« đã được lưu trữ; các công cụ của nó bị bỏ qua khi agent chạy",
       "publishConnectionNote": "{count, plural, =1 {Kết nối MCP đã lưu trữ {names} vẫn được liên kết, và agent sẽ không dùng công cụ của nó.} other {Các kết nối MCP đã lưu trữ {names} vẫn được liên kết, và agent sẽ không dùng công cụ của chúng.}}",
       "title": "Mục đã lưu trữ",
-      "summary": "{count, plural, other {# mục đã lưu trữ đang dùng}} · {names}"
+      "summary": "{count, plural, other {# mục đã lưu trữ vẫn được liên kết}} · {names}"
     },
     "enableIntegrationTool": "Bật {tool}",
     "noteForAdministratorPlaceholder": "Vì sao {bot} nên dùng agent này để trả lời khách hàng",
@@ -32444,7 +32444,7 @@
       "no_run": "Không có run nào trong {days, plural, other {# ngày}}",
       "model_never_used": "Chưa từng dùng",
       "expensive_model": "Mô hình đắt, {runs, plural, other {# run}} trong 30 ngày",
-      "archived_bindings": "Dùng {count, plural, other {# mục đã lưu trữ}}",
+      "archived_bindings": "{count, plural, other {# mục đã lưu trữ vẫn được liên kết}}",
       "member_inactive": "Không hoạt động {days, plural, other {# ngày}}"
     },
     "details": {
@@ -32470,7 +32470,7 @@
       "schedule_unchanged": "{unchanged} trong {runs, plural, other {# run theo lịch}} trong {days} ngày không đi sau thay đổi nào của agent hay những gì nó đọc. Chỉ chạy khi có thay đổi sẽ kiểm tra mỗi thay đổi một lần.",
       "no_run": "Không có gì khởi chạy nó trong {days, plural, other {# ngày}}. Các run thử từ trình soạn thảo không được tính. Lưu trữ sẽ tạm dừng các trình kích hoạt của nó.",
       "model_never_used": "Không có gì dùng mô hình này trong {days, plural, other {# ngày}} kể từ khi được thêm: không agent, quy trình, cơ sở tri thức hay run nào nhắc đến nó.",
-      "archived_bindings": "Vẫn dùng {count, plural, other {# skill, cơ sở tri thức hoặc server MCP đã lưu trữ}}. Hãy gỡ chúng khỏi agent rồi xuất bản.",
+      "archived_bindings": "Nó vẫn liên kết {count, plural, other {# skill, cơ sở tri thức hoặc máy chủ MCP đã lưu trữ, vốn bị bỏ qua khi nó chạy}}. Hãy gỡ chúng khỏi agent và xuất bản.",
       "member_inactive": "Không hoạt động trong tổ chức này {days, plural, other {# ngày}}{owned, plural, =0 {.} other { và sở hữu # mục ở đây.}}"
     },
     "expensiveModel": {

@@ -479,7 +479,8 @@ describe("embedded organization MCP management", () => {
 
 describe("an archived organization connection the agent binds", () => {
   const OLD = { id: "c-old", name: "Old ledger", archived_at: "2026-11-30T00:00:00Z" };
-  const NOTICE = "MCP connection »Old ledger« is archived — the agent doesn't use its tools";
+  const NOTICE =
+    "MCP connection »Old ledger« is archived; its tools are skipped when the agent runs";
 
   afterEach(() => localStorage.clear());
 
@@ -504,7 +505,7 @@ describe("an archived organization connection the agent binds", () => {
     await mount();
 
     expect(await screen.findByRole("note", { name: "Archived items" })).toHaveTextContent(
-      "1 archived item in use · Old ledger",
+      "1 archived item still linked · Old ledger",
     );
     expect(screen.queryByRole("button", { name: "Restore" })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Details" }));

@@ -1277,16 +1277,16 @@
       "delegators": "{named, plural, =0 {{hidden, plural, one {# agent die je niet ziet delegeert aan deze agent} other {# agents die je niet ziet delegeren aan deze agent}}} other {Agents die aan deze agent delegeren: <names></names>{hidden, plural, =0 {} other { en # andere die je niet ziet}}}}. Hun runs mislukken zolang deze gearchiveerd is."
     },
     "archivedBinding": {
-      "notice": "Kennisbank »{name}« is gearchiveerd — de agent gebruikt haar niet",
+      "notice": "Kennisbank »{name}« is gearchiveerd en wordt overgeslagen als de agent draait",
       "restore": "Herstellen",
       "unbind": "Ontkoppelen",
       "publishNote": "{count, plural, =1 {De gearchiveerde kennisbank {names} blijft gekoppeld, en de agent doorzoekt haar niet.} other {De gearchiveerde kennisbanken {names} blijven gekoppeld, en de agent doorzoekt ze niet.}}",
-      "skillNotice": "Skill »{name}« is gearchiveerd — de agent gebruikt hem niet",
+      "skillNotice": "Skill »{name}« is gearchiveerd en wordt overgeslagen als de agent draait",
       "publishSkillNote": "{count, plural, =1 {De gearchiveerde skill {names} blijft gekoppeld, en de agent laadt hem niet.} other {De gearchiveerde skills {names} blijven gekoppeld, en de agent laadt ze niet.}}",
-      "connectionNotice": "MCP-verbinding »{name}« is gearchiveerd — de agent gebruikt haar tools niet",
+      "connectionNotice": "MCP-verbinding »{name}« is gearchiveerd; de tools ervan worden overgeslagen als de agent draait",
       "publishConnectionNote": "{count, plural, =1 {De gearchiveerde MCP-verbinding {names} blijft gekoppeld, en de agent gebruikt haar tools niet.} other {De gearchiveerde MCP-verbindingen {names} blijven gekoppeld, en de agent gebruikt hun tools niet.}}",
       "title": "Gearchiveerde items",
-      "summary": "{count, plural, one {# gearchiveerd item in gebruik} other {# gearchiveerde items in gebruik}} · {names}"
+      "summary": "{count, plural, one {# gearchiveerd item nog gekoppeld} other {# gearchiveerde items nog gekoppeld}} · {names}"
     },
     "onePerLine": "Eén per regel",
     "askAnAdministrator": "Vraag het aan een beheerder",
@@ -32328,7 +32328,7 @@
       "no_run": "Geen run in {days, plural, one {# dag} other {# dagen}}",
       "model_never_used": "Nooit gebruikt",
       "expensive_model": "Duur model, {runs, plural, one {# run} other {# runs}} in 30 dagen",
-      "archived_bindings": "Gebruikt {count, plural, one {# gearchiveerd item} other {# gearchiveerde items}}",
+      "archived_bindings": "{count, plural, one {# gearchiveerd item nog gekoppeld} other {# gearchiveerde items nog gekoppeld}}",
       "member_inactive": "Al {days, plural, one {# dag} other {# dagen}} inactief"
     },
     "details": {
@@ -32354,7 +32354,7 @@
       "schedule_unchanged": "{unchanged} van {runs, plural, one {# geplande run} other {# geplande runs}} in {days} dagen volgden op geen wijziging aan de agent of wat die leest. Alleen bij wijziging controleert elke wijziging één keer.",
       "no_run": "Niets heeft hem gestart in {days, plural, one {# dag} other {# dagen}}. Testruns uit de editor tellen niet. Archiveren pauzeert zijn triggers.",
       "model_never_used": "Niets heeft dit model gebruikt in de {days, plural, one {# dag} other {# dagen}} sinds het werd toegevoegd: geen agent, workflow, kennisbank of run noemt het.",
-      "archived_bindings": "Gebruikt nog {count, plural, one {# gearchiveerde skill, kennisbank of MCP-server} other {# gearchiveerde skills, kennisbanken of MCP-servers}}. Haal ze uit de agent en publiceer.",
+      "archived_bindings": "Hij is nog gekoppeld aan {count, plural, one {# gearchiveerde skill, kennisbank of MCP-server, die wordt overgeslagen als hij draait} other {# gearchiveerde skills, kennisbanken of MCP-servers, die worden overgeslagen als hij draait}}. Verwijder ze uit de agent en publiceer.",
       "member_inactive": "Heeft al {days, plural, one {# dag} other {# dagen}} niets gedaan in deze organisatie{owned, plural, =0 {.} one { en heeft hier # item.} other { en heeft hier # items.}}"
     },
     "expensiveModel": {

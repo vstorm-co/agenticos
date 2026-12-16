@@ -282,7 +282,9 @@ describe("housekeeping on the agents gallery", () => {
     vi.mocked(apiClient.put).mockReset().mockResolvedValue({});
     render(<AgentsPage />, { wrapper });
 
-    expect(await within(await card("Live")).findByText("Uses 2 archived items")).toBeVisible();
+    expect(
+      await within(await card("Live")).findByText("2 archived items still linked"),
+    ).toBeVisible();
     await openReview("Live");
     expect(screen.getByRole("menuitem", { name: "Remove Old wiki from the agent" })).toBeVisible();
     expect(screen.queryByRole("menuitem", { name: "Archive" })).toBeNull();

@@ -1291,16 +1291,16 @@
       "delegators": "{named, plural, =0 {{hidden, plural, one {# agent que vous ne voyez pas lui délègue des tâches} other {# agents que vous ne voyez pas lui délèguent des tâches}}} other {Agents qui lui délèguent des tâches : <names></names>{hidden, plural, =0 {} other { et # autres que vous ne voyez pas}}}}. Leurs runs échouent tant qu'il est archivé."
     },
     "archivedBinding": {
-      "notice": "La base de connaissances »{name}« est archivée — l’agent ne l’utilise pas",
+      "notice": "La base de connaissances »{name}« est archivée et ignorée quand l’agent s’exécute",
       "restore": "Restaurer",
       "unbind": "Délier",
       "publishNote": "{count, plural, =1 {La base de connaissances archivée {names} reste liée, et l’agent ne la consultera pas.} other {Les bases de connaissances archivées {names} restent liées, et l’agent ne les consultera pas.}}",
-      "skillNotice": "Le skill »{name}« est archivé — l’agent ne l’utilise pas",
+      "skillNotice": "Le skill »{name}« est archivé et ignoré quand l’agent s’exécute",
       "publishSkillNote": "{count, plural, =1 {Le skill archivé {names} reste lié, et l’agent ne le chargera pas.} other {Les skills archivés {names} restent liés, et l’agent ne les chargera pas.}}",
-      "connectionNotice": "La connexion MCP »{name}« est archivée — l’agent n’utilise pas ses outils",
+      "connectionNotice": "La connexion MCP »{name}« est archivée ; ses outils sont ignorés quand l’agent s’exécute",
       "publishConnectionNote": "{count, plural, =1 {La connexion MCP archivée {names} reste liée, et l’agent n’utilisera pas ses outils.} other {Les connexions MCP archivées {names} restent liées, et l’agent n’utilisera pas leurs outils.}}",
       "title": "Éléments archivés",
-      "summary": "{count, plural, one {# élément archivé utilisé} other {# éléments archivés utilisés}} · {names}"
+      "summary": "{count, plural, one {# élément archivé encore lié} other {# éléments archivés encore liés}} · {names}"
     },
     "profileSettings": "Paramètres du profil"
   },
@@ -30485,7 +30485,7 @@
       "no_run": "Aucun run depuis {days, plural, one {# jour} other {# jours}}",
       "model_never_used": "Jamais utilisé",
       "expensive_model": "Modèle coûteux, {runs, plural, one {# run} other {# runs}} en 30 jours",
-      "archived_bindings": "Utilise {count, plural, one {# élément archivé} other {# éléments archivés}}",
+      "archived_bindings": "{count, plural, one {# élément archivé encore lié} other {# éléments archivés encore liés}}",
       "member_inactive": "Inactif depuis {days, plural, one {# jour} other {# jours}}"
     },
     "details": {
@@ -30511,7 +30511,7 @@
       "schedule_unchanged": "{unchanged} sur {runs, plural, one {# run planifié} other {# runs planifiés}} en {days} jours n'ont suivi aucun changement de l'agent ni de ce qu'il lit. Lancer seulement après un changement vérifie chaque changement une fois.",
       "no_run": "Rien ne l'a démarré depuis {days, plural, one {# jour} other {# jours}}. Les runs de test depuis l'éditeur ne comptent pas. L'archiver met ses déclencheurs en pause.",
       "model_never_used": "Rien n'a utilisé ce modèle depuis son ajout il y a {days, plural, one {# jour} other {# jours}} : aucun agent, workflow, base de connaissances ni run ne le nomme.",
-      "archived_bindings": "Utilise encore {count, plural, one {# skill, base de connaissances ou serveur MCP archivé} other {# skills, bases de connaissances ou serveurs MCP archivés}}. Retirez-les de l’agent et publiez.",
+      "archived_bindings": "Il reste lié à {count, plural, one {# skill, base de connaissances ou serveur MCP archivé, ignoré quand il s’exécute} other {# skills, bases de connaissances ou serveurs MCP archivés, ignorés quand il s’exécute}}. Retirez-les de l’agent et publiez.",
       "member_inactive": "N'a rien fait dans cette organisation depuis {days, plural, one {# jour} other {# jours}}{owned, plural, =0 {.} one { et possède # élément ici.} other { et possède # éléments ici.}}"
     },
     "expensiveModel": {
