@@ -1,5 +1,5 @@
 ---
-source_sha: "3a72288a6d5e"
+source_sha: "ad4fa80b7b1b"
 ---
 
 # Governance { #governance }
@@ -1682,7 +1682,7 @@ Reguła działa wszędzie, gdzie ktoś czyta wywołanie: na sockecie czatu, w za
 
 To, co zapisane, nie jest filtrowane. Model czyta każdy wynik przy odtworzeniu i wznowieniu, a manifest runa zachowuje cały zapis na potrzeby żądania dostępu lub audytu.
 
-Prywatne wywołanie czekające na zatwierdzenie jest pokazywane jako `redacted`, gdy tylko nazwie je karta zatwierdzenia: na żywo, w kanale, w zapisie i wtedy, gdy wykonuje się po decyzji. Prywatne wywołanie, które wykonuje się bez karty, pozostaje prywatne, bo zatwierdzenie zostało zapamiętane, rozmowa zatwierdza wszystko albo obejmował je zatwierdzony plan. Rozmowa, która pyta o każde narzędzie, pyta też o prywatne, więc osoba, która to włączy, widzi nazwę i argumenty każdego prywatnego wywołania od chwili, gdy się zaczyna.
+Prywatne wywołanie czekające na zatwierdzenie jest pokazywane jako `redacted`, gdy tylko nazwie je karta zatwierdzenia: na żywo, w kanale, w zapisie i wtedy, gdy wykonuje się po decyzji. Prywatne wywołanie, które wykonuje się bez karty, pozostaje prywatne, bo zatwierdzenie zostało zapamiętane, rozmowa zatwierdza wszystko albo obejmował je zatwierdzony plan. Rozmowa, która pyta o każde narzędzie, pyta też o prywatne, więc nazwa i argumenty każdego jej prywatnego wywołania są widoczne od chwili, gdy się zaczyna: dla każdego, kto czyta tę rozmowę, nie tylko dla osoby, która to włączyła.
 
 Niektóre przypadki są stałe. Prywatne wywołanie czekające na odpowiedź jest pomijane na czacie na żywo, a po odpowiedzi albo przeładowaniu czatu jest pokazywane jako `redacted`. Narzędzia wyjściowe i zewnętrzne są zawsze pokazywane. Code mode nigdy nie składa ukrytego narzędzia do skryptu, bo wywołania skryptu są pokazywane jako jeden krok. Narzędzie z serwera MCP nie ma jeszcze tego ustawienia.
 
