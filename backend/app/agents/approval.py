@@ -123,12 +123,18 @@ class ApprovalGranted:
     """Told what the call returned once it has run, or `None` when it raised: a step
     of an approved plan settles before the plan's next step may run (#3959 review)."""
 
+    on_card: bool = False
+    """Whether a person decided it on an approval card, which named the call to them."""
+
 
 @dataclass(frozen=True)
 class ApprovalRejected:
     """A human refused the call."""
 
     note: str | None = None
+
+    on_card: bool = False
+    """Whether a person decided it on an approval card, which named the call to them."""
 
 
 @dataclass(frozen=True)

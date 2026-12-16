@@ -38,6 +38,7 @@ from pydantic_ai.realtime import (
 from app.core.tool_identity import ToolIdentity
 from app.schemas.conversation import MessageRead
 from app.schemas.voice import CaptionFrame, NoticeFrame, StateFrame, ToolFrame, TurnSavedFrame
+from app.services.tool_visibility import shown_as, view_tool_calls
 from app.services.transcript import tool_failure_notice, tool_result_text
 from app.services.voice.approvals import SendFrame
 from app.services.voice.guard import WITHHELD
@@ -265,9 +266,12 @@ class EventPump:
                 tool_name=part.tool_name,
                 tool_id=identity.tool_id,
                 presentation_kind=identity.presentation_kind,
+                ui_visibility=identity.ui_visibility,
                 args=part.args_as_dict(),
                 started_at=datetime.now(UTC),
             )
+            if shown_as(identity.ui_visibility) == "private":
+                return
             await self._state("tool_running")
             await self._send(ToolFrame(type="tool", name=part.tool_name, status="running"))
         elif isinstance(event, FunctionToolResultEvent):
@@ -282,7 +286,8 @@ class EventPump:
                     tool.result = tool_result_text(event.part.content)
                     tool.success = event.part.outcome == "success"
                 tool.completed_at = datetime.now(UTC)
-                await self._send(ToolFrame(type="tool", name=tool.tool_name, status="done"))
+                if shown_as(tool.ui_visibility) != "private":
+                    await self._send(ToolFrame(type="tool", name=tool.tool_name, status="done"))
         else:
             await self._state("awaiting_approval")
 
@@ -370,4 +375,11 @@ class EventPump:
 
 
 def _saved(message: MessageRead) -> TurnSavedFrame:
-    return TurnSavedFrame(type="turn_saved", message=message.model_dump(mode="json"))
+    """The saved turn, its calls shown as everyone but the agent's author sees them.
+
+    A caller who may configure the agent reads the rest from the transcript.
+    """
+    shown = message.model_copy(
+        update={"tool_calls": view_tool_calls(message.tool_calls, may_see_hidden=False)}
+    )
+    return TurnSavedFrame(type="turn_saved", message=shown.model_dump(mode="json"))

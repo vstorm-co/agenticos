@@ -1,5 +1,5 @@
 ---
-source_sha: "298ebb15a9bb"
+source_sha: "ee20b459e399"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -3117,6 +3117,13 @@ ten agent płaci, jest księgowana w rejestrze runa, z rachunkiem samego provide
 jeśli go podaje. Streszczenie jest pomijane, gdy run jest już na limicie, a takie,
 które limit przekracza, zatrzymuje run, zanim wyjdzie żądanie, dla którego powstało.
 
+**Run zapisuje każde wywołanie narzędzia, które wykonał, niezależnie od kompaktowania.**
+Kompaktowanie w trakcie runa usuwa jego wcześniejsze wiadomości z historii, z którą
+run kończy. Jego transkrypt, jego zatwierdzenia i to, co przekazuje do kroku workflow
+albo do kanału, nadal wymieniają każde jego wywołanie z wynikiem, który zwróciło,
+odczytane z tego, co kompaktowanie zastąpiło. Wywołania z wcześniejszych tur nie są
+zapisywane ponownie.
+
 **Wskaźnik obok nie jest częścią tego powiązania.** To, jak pełne było okno,
 raportuje każdy agent, niezależnie od tego, czy kompaktuje — zobacz
 [jak pełne jest okno kontekstu](../governance.md#how-full-the-context-window-is).
@@ -3812,7 +3819,7 @@ korzystam" i może zmienić cztery rzeczy:
 | `config` | Walidowane wobec schematu tej capability **przy publikacji**, a nie w czasie działania |
 | `approval` | `default` \ | `required` \ | `never` dla każdego narzędzia, które wnosi capability |
 | `tool_approval` | To samo, per narzędzie, nadpisując `approval` |
-| `tool_overrides` | `name` i `description`, które widzi model, per narzędzie |
+| `tool_overrides` | Per narzędzie: `name` i `description`, które widzi model, oraz `ui_visibility`, kto widzi jego wywołania |
 | `secret_id` | Który sekret organizacji spełnia zadeklarowany wymóg klucza |
 | `enabled` | Wyłączenie bez utraty konfiguracji |
 
@@ -3837,6 +3844,8 @@ nikogo; `side_effecting` mówi Builderowi tylko, które narzędzia działają na
     tego nie zgłasza. Id, którego żadna taka capability nie wystawia, zostaje
 
 odrzucone przy publikacji, i tak samo nazwa, której żaden model nie mógłby zawołać, albo taka, którą ma już inne narzędzie agenta - narzędzie innej capability albo takie, które platforma dodaje sama, jak `request_capability`. Nowa nazwa nie może też zaczynać się od `agenticos_`, którym nazywają się własne narzędzia platformy. To, kto może zatwierdzić wywołanie, nigdy nie zależy od jego nazwy: binding platformy oznacza jej własne narzędzia, a wywołanie zapisuje ten znacznik, gdy czeka na zatwierdzenie.
+
+`ui_visibility` decyduje, co ludzie widzą z wywołań narzędzia; model zawsze czyta cały wynik. `public`, domyślne, pokazuje wszystko. `redacted` pokazuje nazwę i argumenty wywołania, a wynik zastępuje tekstem `[REDACTED]`. `private` pomija wywołanie. Każdy, kto może zobaczyć konfigurację agenta, nadal widzi każde wywołanie, oznaczone plakietką. [Ukryte wywołania narzędzi](../governance.md#hidden-tool-calls) wymienia każdą powierzchnię, której dotyczy to ustawienie.
 
 ## Zakresy { #scopes }
 

@@ -597,6 +597,8 @@
       "permissionsSection": "Uprawnienia",
       "waiverPermission": "Ten tryb wymaga uprawnienia do zatwierdzania. Poproś administratora organizacji.",
       "waiverOrg": "Organizacja wyłączyła ten tryb. Można go włączyć w sekcji Budżet i zatwierdzenia.",
+      "askAllLocked": "Ten agent ukrywa część wywołań narzędzi, więc tryb „Pytaj o wszystko” jest tylko dla osób, które mogą zobaczyć jego konfigurację.",
+      "askAllStillWaiting": "Nadal czeka: osoba, która włączyła „Pytaj o wszystko”, nie może już zobaczyć konfiguracji tego agenta, więc zdecydowane wywołania nie mogą być kontynuowane. Zatrzymaj run albo poproś o dostęp do konfiguracji.",
       "waiverUnknown": "Ustawienia zatwierdzeń organizacji nie są jeszcze dostępne. Spróbuj po załadowaniu organizacji.",
       "waiverSettings": "Otwórz ustawienia zatwierdzeń",
       "toolsTab": "Narzędzia i pliki",
@@ -1389,7 +1391,10 @@
       "presentedFile": "Pokazano plik",
       "openingPicture": "Otwieranie obrazu",
       "documentPicture": "Obraz z dokumentu",
-      "documentPictureFrom": "{document}, strona {page}"
+      "documentPictureFrom": "{document}, strona {page}",
+      "resultHidden": "Wynik ukryty",
+      "hiddenFromOthers": "Ukryte przed innymi",
+      "resultHiddenFromOthers": "Wynik ukryty przed innymi"
     },
     "turnWasStopped": "zatrzymano",
     "unfavourite": "Usuń z ulubionych",
@@ -12403,7 +12408,11 @@
     "attachmentReaderMissing": "Serwer parsera, który nie jest już dostępny",
     "attachmentReaderOrganization": "Tak jak w organizacji",
     "attachmentReaderHint": "Co czyta dokumenty dołączone w czatach tego agenta zamiast wyboru organizacji. Serwer parsera jest sprawdzany przy publikacji agenta.",
-    "profileSettings": "Ustawienia profilu"
+    "profileSettings": "Ustawienia profilu",
+    "callsShown": "Widoczne na czacie",
+    "callsShownAll": "Wszystko",
+    "callsShownArgs": "Nazwa i argumenty, bez wyniku",
+    "callsShownNone": "Nic"
   },
   "steps": {
     "skills-gallery": {
