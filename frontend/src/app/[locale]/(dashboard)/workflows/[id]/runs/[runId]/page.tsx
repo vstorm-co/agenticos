@@ -287,8 +287,10 @@ export default function WorkflowRunPage({ params }: PageProps) {
   );
   const cancelledSandbox = stepsOnCancelledRun.some((step) => {
     if (step.status !== "cancelled" || step.started_at === null) return false;
-    const definition = graph?.nodes.find(
-      (node) => node.id === step.node_instance_id,
+    // A child action row shares its parent's node instance, so resolve the bound action.
+    const definition = runStepInstance(
+      graph?.nodes.find((node) => node.id === step.node_instance_id),
+      step,
     )?.definition_id;
     return definition === "code.python.sandbox" || definition === "code.javascript.sandbox";
   });

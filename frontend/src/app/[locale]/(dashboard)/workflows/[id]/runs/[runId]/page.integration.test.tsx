@@ -242,6 +242,41 @@ describe("work remaining after cancellation", () => {
     expect(screen.queryByText(inFlightNotice)).not.toBeInTheDocument();
   });
 
+  it("warns when a script's sandbox action call was cancelled after it started", async () => {
+    seed({ status: "cancelled" }, "succeeded");
+    vi.mocked(runsApi.getWorkflowRunGraph).mockResolvedValue({
+      ...sandboxGraph,
+      nodes: [
+        sandboxGraph.nodes[0],
+        {
+          id: "script",
+          definition_id: "code.python.actions",
+          definition_version: 1,
+          config: { actions: { box: { type: "code.python.sandbox", version: 1, config: {} } } },
+          layout: { x: 100, y: 0 },
+        },
+      ],
+      edges: [],
+    });
+    vi.mocked(runsApi.listWorkflowRunNodes).mockResolvedValue({
+      items: [
+        step("succeeded"),
+        { ...step("cancelled"), id: "n2", node_instance_id: "script" },
+        {
+          ...step("cancelled"),
+          id: "n3",
+          node_instance_id: "script",
+          scope_path: [{ action: "box", index: 0 }],
+          started_at: "2026-12-16T00:00:00Z",
+        },
+      ],
+      total: 3,
+    });
+    await renderPage();
+
+    expect(await screen.findByText(externalWorkNotice)).toBeInTheDocument();
+  });
+
   it.each([
     ["has no execution record", []],
     ["was cancelled before starting", [{ ...step("cancelled"), attempts: 0 }]],
