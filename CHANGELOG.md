@@ -65,6 +65,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- Update Vite to 8.2.6 in the frontend test toolchain to address GHSA-p4f5-76q4-ffq7.
 - A correction sent to a running agent now reaches the model through Pydantic
   AI's message queue, as a request of its own. On a run that continued a stored
   history, the correction was written into a message that history already held,
