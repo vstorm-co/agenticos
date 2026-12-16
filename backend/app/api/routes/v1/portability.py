@@ -22,9 +22,6 @@ router = APIRouter(prefix="/portability", tags=["Portability"])
     "/exports",
     response_model=PortabilityOperationRead,
     status_code=status.HTTP_202_ACCEPTED,
-    dependencies=[
-        Depends(require_any(Perm.AGENTS_EDIT, Perm.WORKFLOWS_CREATE, Perm.PROJECTS_EDIT))
-    ],
 )
 async def start_export(data: BundleExportStart, service: PortableTransferSvc, ctx: Auth) -> Any:
     """Queue a ZIP export. The same request ID replays the same transfer."""

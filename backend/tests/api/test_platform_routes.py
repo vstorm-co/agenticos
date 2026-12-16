@@ -345,7 +345,6 @@ CALLS: tuple[Call, ...] = (
     # How close the organization is to its agent limit: only a caller who can
     # create an agent has a use for it.
     Call("GET", "/agents/ceiling", Perm.AGENTS_EDIT),
-    Call("GET", "/agents/import-destinations", Perm.AGENTS_EDIT, query="?kind=agent"),
     Call("POST", "/agents/import-preview", Perm.AGENTS_EDIT, body={"text": "{}"}),
     Call(
         "POST",
@@ -915,6 +914,23 @@ _READ_ONLY_POSTS = frozenset(
 WRITE_CALLS: tuple[Call, ...] = tuple(
     call for call in CALLS if call.method != "GET" and call.path not in _READ_ONLY_POSTS
 )
+
+
+@pytest.mark.security
+@pytest.mark.usefixtures("synthetic_roles")
+async def test_import_destinations_accepts_any_bundle_editor_only(
+    as_role: ClientFactory, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    url = _url("/agents/import-destinations", "?kind=agent")
+    allowed = (Perm.AGENTS_EDIT, Perm.WORKFLOWS_CREATE, Perm.PROJECTS_EDIT)
+    for permission in allowed:
+        async with as_role(only(permission)) as client:
+            # The service stand-in answers 404 once the permission check succeeds.
+            assert (await client.get(url)).status_code == 404
+    other = tuple(permission for permission in Perm if permission not in allowed)
+    monkeypatch.setitem(ROLE_PERMS, exactly(other), dict.fromkeys(other, Scope.ALL))
+    async with as_role(exactly(other)) as client:
+        assert (await client.get(url)).status_code == 403
 
 
 class TestEachRouteDemandsItsOwnPermission:

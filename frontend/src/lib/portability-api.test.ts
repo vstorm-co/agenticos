@@ -133,6 +133,8 @@ it("saves the ZIP download only after an authorized successful response", async 
 it("uses workflow bundle endpoints while retaining the existing agent HTTP paths", async () => {
   vi.mocked(apiClient.get).mockResolvedValue({});
   vi.mocked(apiClient.post).mockResolvedValue({});
+  await previewResourceExport("project", "project-id");
+  expect(apiClient.get).toHaveBeenLastCalledWith("/projects/project-id/export-preview");
   await previewResourceExport("workflow", "workflow-id");
   expect(apiClient.get).toHaveBeenLastCalledWith("/workflows/workflow-id/export-preview");
   await previewResourceImport("workflow", "bundle");
