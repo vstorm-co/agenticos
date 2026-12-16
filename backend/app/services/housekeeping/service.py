@@ -28,6 +28,7 @@ from app.db.models.housekeeping import (
     READ_DAY_TYPES,
     HousekeepingFinding,
     HousekeepingKeep,
+    HousekeepingPlannedAction,
     HousekeepingSnooze,
 )
 from app.db.models.mcp_connection import McpConnection
@@ -248,6 +249,23 @@ def _acted_since(finding: HousekeepingFinding, last_active_at: datetime | None) 
 
 
 CENT = Decimal("0.01")
+
+
+def _pause_returning(
+    keep: HousekeepingKeep, actions: Sequence[HousekeepingPlannedAction]
+) -> datetime | None:
+    """When the pause this keep called off would fall, were the keep withdrawn now: one
+    closed with its reason `kept` at the instant the keep was recorded."""
+    return min(
+        (
+            action.due_at
+            for action in actions
+            if action.resource_type == keep.resource_type
+            and action.resource_id == keep.resource_id
+            and action.closed_at == keep.created_at
+        ),
+        default=None,
+    )
 
 
 def sum_of_cents(amounts: Iterable[Decimal]) -> Decimal:
@@ -1421,12 +1439,21 @@ class HousekeepingService:
             resources=[(keep.resource_type, keep.resource_id) for keep in keeps],
         )
         settings = await self.settings(ctx) if keeps else None
-        now = datetime.now(UTC)
+        returning = (
+            await housekeeping_repo.kept_planned_actions(
+                self.db,
+                organization_id=ctx.organization_id,
+                resource_ids=[keep.resource_id for keep in keeps],
+                due_after=datetime.now(UTC),
+            )
+            if settings is not None
+            else []
+        )
         reads = []
         for keep in keeps:
             read = HousekeepingKeepRead.model_validate(keep)
             if settings is not None and pause_allowed(settings, keep.resource_type):
-                read.pause_returns_on = await self._pause_returning(keep, now=now)
+                read.pause_returns_on = _pause_returning(keep, returning)
             author = authors.get(keep.decided_by_user_id) if keep.decided_by_user_id else None
             read.decided_by_name = None if author is None else author.full_name
             about = described.get((keep.resource_type, keep.resource_id), Description())
@@ -1434,11 +1461,6 @@ class HousekeepingService:
             read.owner, read.identity = about.owner, about.identity
             reads.append(read)
         return reads
-
-    async def _pause_returning(self, keep: HousekeepingKeep, *, now: datetime) -> datetime | None:
-        """When the pause this keep called off would fall, were the keep withdrawn now."""
-        _, actions = await housekeeping_repo.closed_by_keep(self.db, keep=keep)
-        return min((action.due_at for action in actions if action.due_at > now), default=None)
 
     async def unsnooze(self, ctx: AuthContext, finding_id: UUID) -> None:
         finding = await self._visible_finding(ctx, finding_id)

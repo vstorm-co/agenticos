@@ -491,8 +491,13 @@ class TestCalledOffAtOnce:
 
         keep = await service.record_keep(tenant.owner, _keeping(routine))
         assert await _open_findings(db, routine.id) == []
-        [kept] = (await service.keeps(tenant.owner, resource_type="routine")).items
-        assert kept.pause_returns_on == due
+        other = await _unread(tenant)
+        await service.record_keep(tenant.owner, _keeping(other))
+        returns = {
+            each.resource_id: each.pause_returns_on
+            for each in (await service.keeps(tenant.owner, resource_type="routine")).items
+        }
+        assert returns == {routine.id: due, other.id: None}
         await service.revoke_keep(tenant.owner, keep.id)
 
         [back] = await _open_findings(db, routine.id)

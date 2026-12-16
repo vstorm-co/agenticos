@@ -1132,6 +1132,21 @@ async def closed_by_keep(
     return list(findings.scalars().all()), list(actions.scalars().all())
 
 
+async def kept_planned_actions(
+    db: AsyncSession, *, organization_id: UUID, resource_ids: Sequence[UUID], due_after: datetime
+) -> list[HousekeepingPlannedAction]:
+    """The planned pauses a keep called off on any of these resources, still due later."""
+    result = await db.execute(
+        select(HousekeepingPlannedAction).where(
+            HousekeepingPlannedAction.organization_id == organization_id,
+            HousekeepingPlannedAction.resource_id.in_(resource_ids),
+            HousekeepingPlannedAction.closed_reason == "kept",
+            HousekeepingPlannedAction.due_at > due_after,
+        )
+    )
+    return list(result.scalars().all())
+
+
 async def open_planned_actions(
     db: AsyncSession,
     *,
