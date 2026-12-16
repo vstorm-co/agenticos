@@ -59,13 +59,12 @@ export function KeepDialog({
     }
   }
 
-  async function save() {
-    if (reason === null) return;
+  async function save(chosen: KeepReason) {
     try {
       const kept = await keep.mutateAsync({
         resource_type: resourceType,
         resource_id: resourceId,
-        reason,
+        reason: chosen,
         duration,
         note: note.trim() || null,
       });
@@ -138,7 +137,10 @@ export function KeepDialog({
           <Button variant="outline" onClick={onClose}>
             {tc("cancel")}
           </Button>
-          <Button onClick={() => void save()} disabled={reason === null || keep.isPending}>
+          <Button
+            onClick={reason === null ? undefined : () => void save(reason)}
+            disabled={reason === null || keep.isPending}
+          >
             {t("save")}
           </Button>
         </DialogFooter>
