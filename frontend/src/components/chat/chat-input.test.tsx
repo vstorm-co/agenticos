@@ -406,6 +406,56 @@ describe("ChatInput attachments", () => {
     expect(state.info).toHaveBeenCalledWith("f-pdf");
   });
 
+  it("keeps a slow poll alive while another upload completes and retries a missed read", async () => {
+    const first = uploaded({ id: "first", filename: "first.pdf", read_status: "pending" });
+    const second = uploaded({ id: "second", filename: "second.pdf", read_status: "pending" });
+    state.upload.mockResolvedValueOnce(first).mockResolvedValueOnce(second);
+    const slow = Promise.withResolvers<FileUploadResponse>();
+    state.info.mockImplementation((id) => {
+      if (id === first.id) return slow.promise;
+      if (state.info.mock.calls.length === 2) return Promise.reject(new Error("offline"));
+      return Promise.resolve({ ...second, read_status: "failed" });
+    });
+    const { container } = render(<ChatInput onSend={vi.fn()} />);
+    const input = container.querySelector<HTMLInputElement>('input[type="file"]')!;
+    await userEvent.upload(input, new File(["a"], first.filename, { type: "application/pdf" }));
+    await waitFor(() => expect(state.info).toHaveBeenCalledWith(first.id));
+    await userEvent.upload(input, new File(["b"], second.filename, { type: "application/pdf" }));
+    expect(await screen.findByText("Could not be read")).toBeVisible();
+    expect(screen.getByText("Reading…")).toBeVisible();
+    expect(state.info.mock.calls.map(([id]) => id)).toEqual(["first", "second", "second"]);
+    slow.resolve({ ...first, read_status: "ready" });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Send message" })).toBeEnabled());
+  });
+
+  it("checks straight away on reconnect and stops checking a removed file", async () => {
+    const file = uploaded({ filename: "brief.pdf", read_status: "pending" });
+    state.upload.mockResolvedValueOnce(file);
+    const slow = Promise.withResolvers<FileUploadResponse>();
+    state.info.mockResolvedValueOnce(file).mockReturnValue(slow.promise);
+    const { container } = render(<ChatInput onSend={vi.fn()} />);
+    await act(async () => {
+      pick(
+        container.querySelector<HTMLInputElement>('input[type="file"]')!,
+        new File(["a"], file.filename, { type: "application/pdf" }),
+      );
+    });
+    expect(state.info).toHaveBeenCalledTimes(1);
+    const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+    fireEvent(document, new Event("visibilitychange"));
+    expect(state.info).toHaveBeenCalledTimes(1);
+    hidden.mockRestore();
+    fireEvent(document, new Event("visibilitychange"));
+    // The online event often follows tab activation before the first response.
+    fireEvent(window, new Event("online"));
+    expect(state.info).toHaveBeenCalledTimes(2);
+    fireEvent.click(screen.getByRole("button", { name: /remove.*brief.pdf/i }));
+    await act(async () => slow.resolve(file));
+    fireEvent(window, new Event("online"));
+    expect(state.info).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText("Reading…")).toBeNull();
+  });
+
   it("says a file the parser could not read failed, with the reason on hover", async () => {
     state.upload.mockResolvedValueOnce(
       uploaded({
@@ -1423,4 +1473,59 @@ describe("the empty box", () => {
     render(<ChatInput onSend={vi.fn()} />);
     expect(screen.getByRole("textbox", { name: "Message your agent" })).toBeInTheDocument();
   });
+});
+
+describe("draft recovery", () => {
+  it("preserves an attached file while waiting for the picker and restores only text after send", async () => {
+    const file = uploaded({ filename: "notes.txt", size: 2 });
+    state.upload.mockResolvedValue(file);
+    const onSend = vi.fn();
+    const { container, rerender } = render(<ChatInput onSend={onSend} missingRecipient />);
+    pick(
+      container.querySelector<HTMLInputElement>('input[type="file"]')!,
+      new File(["hi"], "notes.txt", { type: "text/plain" }),
+    );
+    await screen.findByText("notes.txt");
+    const editor = screen.getByRole("textbox");
+    await userEvent.type(editor, "first{Enter}");
+    expect(screen.getByText("notes.txt")).toBeVisible();
+    expect(onSend).not.toHaveBeenCalled();
+    rerender(<ChatInput onSend={onSend} agentId="a-1" />);
+    fireEvent.keyDown(editor, { key: "Enter" });
+    expect(onSend).toHaveBeenCalledWith("first", [file.id], [file], undefined);
+    fireEvent.keyDown(editor, { key: "z", ctrlKey: true });
+    expect(messageOf(editor)).toBe("first");
+    expect(screen.queryByText("notes.txt")).toBeNull();
+  });
+
+  it("keeps a list editable until a recipient is available", async () => {
+    const onSend = vi.fn();
+    const { rerender } = render(<ChatInput onSend={onSend} missingRecipient />);
+    const editor = screen.getByRole("textbox");
+    await userEvent.type(editor, "- one{Shift>}{Enter}{/Shift}two{Enter}");
+    expect(messageOf(editor)).toBe("- one\n- two");
+    expect(screen.getByRole("button", { name: "Send message" })).toBeDisabled();
+    expect(onSend).not.toHaveBeenCalled();
+    rerender(<ChatInput onSend={onSend} agentId="a-1" />);
+    fireEvent.keyDown(editor, { key: "Enter" });
+    expect(onSend.mock.calls[0]?.[0]).toBe("- one\n- two");
+    expect(messageOf(editor)).toBe("");
+  });
+
+  it.each([{ metaKey: true }, { ctrlKey: true }])(
+    "restores cleared text once in the same conversation with %j",
+    async (modifier) => {
+      const onSend = vi.fn();
+      const { rerender } = render(<ChatInput onSend={onSend} undoScope="c-1" />);
+      const editor = screen.getByRole("textbox");
+      await userEvent.type(editor, "first{Enter}");
+      fireEvent.keyDown(editor, { key: "z", ...modifier });
+      expect(messageOf(editor)).toBe("first");
+      expect(onSend).toHaveBeenCalledOnce();
+      fireEvent.keyDown(editor, { key: "Enter" });
+      rerender(<ChatInput onSend={onSend} undoScope="c-2" />);
+      fireEvent.keyDown(editor, { key: "z", ...modifier });
+      expect(messageOf(editor)).toBe("");
+    },
+  );
 });

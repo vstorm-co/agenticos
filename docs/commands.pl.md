@@ -1,5 +1,5 @@
 ---
-source_sha: "ece416bbd1db"
+source_sha: "af3fa17f6986"
 ---
 
 # Polecenia { #commands }
@@ -27,6 +27,7 @@ Uruchamiaj je z katalogu głównego projektu.
 | `make routes` | Pokazuje wszystkie zarejestrowane trasy API |
 | `make test` | Zestaw testów backendu plus bramka 100% na warstwie platformy. Biegnie w wielu procesach roboczych (`-n auto --maxprocesses 4`); `pytest-cov` scala ich dane, więc bramka pozostaje ta sama |
 | `make test-cov` | Uruchamia testy z raportem pokrycia (HTML + terminal). Biegnie w wielu procesach roboczych, tak jak `make test` |
+| `make test-agent-frameworks` | Same kontrakty z Pydantic AI, jego grafem, Harness i Skills: Code Mode i jego checkpointy, guardrails i recenzenci, Skills, zagnieżdżone delegowanie. Bez bazy danych, w niecałą minutę. `.github/workflows/agent-frameworks.yml` uruchamia go na krotce z locka i na najnowszej, na jaką lock pozwala; zob. [Aktualizacje zależności](branching.md#dependency-updates) |
 | `make format` | Automatycznie formatuje kod — ruff na backendzie, prettier na frontendzie |
 | `make lint` | Każde sprawdzenie statyczne: ruff, ruff format, ty, vulture, deptry, eslint, prettier, tsc, skrypty strażnicze (backtick, i18n, trasy, komentarze-banery), sprawdzenie zależności przez knip oraz codespell nad całym drzewem |
 | `make lint-backend` / `make lint-frontend` | Jedna połowa powyższego. CI uruchamia je w dwóch różnych zadaniach, więc każde da się uruchomić osobno |

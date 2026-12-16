@@ -129,8 +129,7 @@ export function resolveToolApproval(
 }
 
 /**
- * Legacy `default` remains ungated. Newly added bindings use `required`, while
- * opening an existing spec must neither change its policy nor write it back.
+ * Legacy `default` remains ungated. Opening an existing spec must neither change its policy nor write it back.
  */
 function resolveCapabilityApproval(mode: ApprovalMode): ResolvedApproval {
   return mode === "required" ? "required" : "never";

@@ -158,7 +158,7 @@ across the sandbox boundary.
 | `phone_calls` | [Telephone calls](../voice.md#telephone-calls) | channels | `get_phone_contact_policy`, `call_me`, `list_phone_transfer_contacts`, `transfer_phone_call`, `end_phone_call` | `endpoint_id` | — | — |
 | `ask_user` | Ask the user | utility | `ask_user_question` | — | — | on screen |
 | `drafts` | Drafts | utility | `write_draft` | — | — | not available |
-| `follow_ups` | Follow-ups | utility | `suggest_next_steps`, `propose_setup` | — | — | not available |
+| `follow_ups` | Follow-ups | utility | `offer_buttons`, `suggest_next_steps`, `propose_setup` | — | — | not available |
 
 Seven of those have no tools on purpose. `thinking` changes how the model runs
 rather than what it can reach, `clock` puts the date in the instructions,
@@ -225,7 +225,7 @@ and records:
 | `drafts` | `write_draft` |
 | `excel` | `excel_append_rows` |
 | `external_acp` | `run_acp_agent`, `inspect_acp_agent` |
-| `follow_ups` | `suggest_next_steps`, `propose_setup` |
+| `follow_ups` | `offer_buttons`, `suggest_next_steps`, `propose_setup` |
 | `gmail` | `gmail_create_draft`, `gmail_modify_labels`, `gmail_send_message` |
 | `google_calendar` | `google_calendar_create_event`, `google_calendar_update_event` |
 | `google_docs` | `google_docs_batch_update`, `google_docs_create` |
@@ -2981,17 +2981,16 @@ fires. `context_window` overrides everything and is the answer to both — a
 provider publishes the maximum a model *can* be made to accept, and a beta- or
 tier-gated deployment gets less.
 
-**The trigger allows for what every request carries.** It measures the message
-parts; a request also carries the instructions and every tool schema. On a real
-agent the estimator saw 60 tokens where the provider charged for 3,865 — so the
-overhead is measured against each response and the trigger's window is moved down
-by it, which is what keeps the gauge and the trigger describing one ceiling rather
-than two.
+**The trigger counts what every request carries.** A request also carries the
+instructions and every tool schema, which the message parts alone do not show: on
+a real agent the estimator saw 60 tokens where the provider charged for 3,865. So
+the trigger measures from the provider's own count for the last request, which
+includes them, and estimates only what came after.
 
-It waits for a response to measure from, so the first request of a run triggers on
-the messages alone. And it gives up when the overhead alone is past the trigger:
-no summary can get under it, the schemas are not in the history, and a corrected
-window would buy a summary on every request for ever.
+Before a run's first response there is nothing to measure from, so its first
+request counts the messages alone. And it gives up when the overhead alone is past
+the trigger: no summary can get under it, because the schemas are not in the
+history, and asking would buy a summary on every request for ever.
 
 **When it gives up, it says so.** A `context_window` smaller than the agent's own
 overhead is that case, and doing nothing about it is indistinguishable on screen
@@ -3000,6 +2999,10 @@ window it was measured against, which is the pair somebody needs to pick a numbe
 that works. Once per run, because it describes a configuration rather than an
 event, and it is displaced the moment a summary actually runs.
 
+**A request the provider refuses as too long is compacted and sent once more**,
+whatever the trigger said, so a window the profile overstated costs a compaction
+rather than the turn. A summary request counts towards the run's request limit.
+
 **A summary says it is happening.** It is a whole model request between two of the
 turn's own, where nothing else streams — the chat used to stop dead for the length
 of it, which reads as a broken screen and gets the page reloaded, cancelling the
@@ -3007,10 +3010,10 @@ turn. The chat now shows what is being summarised while it happens. Only the
 summarising strategy: the others edit a list and return.
 
 **A summary is metered.** The strategy writes it through an agent it builds
-itself, which no budget guard wraps, so the capability measures the run's usage
-across the hook and books the difference against the run's ledger. It is recorded
-rather than prevented: the guard refuses on the *next* request, so a compaction
-that crosses a cap stops the run after it, not during it.
+itself, which no budget guard wraps, so each response that agent is billed for is
+booked against the run's ledger, with the provider's own bill where it gives one.
+A summary is skipped when the run is already at a cap, and one that crosses a cap
+stops the run before the request it was made for goes out.
 
 **The gauge beside it is not part of this binding.** How full the window was is
 reported by every agent, whether or not it compacts — see
@@ -3617,6 +3620,8 @@ also read once for how they like such drafts written, and the agent
     [#2740](https://github.com/vstorm-co/agenticos/issues/2740).
 
 ## Follow-ups { #follow-ups }
+
+On Teams, Slack, WhatsApp and Telegram, **Follow-ups** also gives the main agent `offer_buttons` for explicit actions on a completed channel reply. No suggestion model is required. Ask for up to three buttons. A link opens an HTTPS address. A reply sends its visible label as the next message and replaces automatic suggestions for that turn. A reply grants no approval.
 
 Buttons are supported in console chat and the messaging channels above.
 Public widgets, hosted pages and raw embed sockets do not consume suggestion

@@ -475,11 +475,9 @@ def build_agent(
         },
         secrets=secrets,
     )
-    # Before hooks run in list order, and a compaction strategy rebuilds the
-    # request from the run's history in its own: reminders appended before it
-    # would be dropped (see `SystemReminders.before_model_request`).
-    # Browser tables must also be pruned after compaction rebuilds the request,
-    # and packed results placed after it, or the rebuild sends them whole.
+    # Reminders, browser-table pruning and result packing rewrite the request
+    # every other hook built, so they run after them. Core compacts once all the
+    # hooks have run and keeps their rewrites on whatever messages it keeps.
     configured.sort(key=_after_compaction)
     if any(binding.enabled and binding.capability_id == "skills" for binding in bindings) and (
         resources or {}
@@ -610,8 +608,8 @@ def build_agent(
         # instructions.
         ReinjectSystemPrompt(),
         # Before every configured capability: it writes the person's mid-run
-        # words into the history, and a compaction strategy that rebuilds the
-        # request from that history must find them there.
+        # words into the history, and a compaction made from that history must
+        # find them there.
         Steering(),
         budget,
         # Outside the isolation guard and the approval gate: the manifest lists every

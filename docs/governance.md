@@ -1586,7 +1586,8 @@ a rejected **Call an MCP tool** step still fails without calling the tool.
 
 A gated tool parks the run and waits for a person. The Builder offers **Always ask**
 and **Never ask** for a capability; individual tools can also **Follow the capability**.
-New capabilities added in the Builder start with **Always ask**. Existing bindings,
+The Builder starts **Knowledge search** and **Past conversations** with **Never ask**.
+Other new capabilities start with **Always ask**. Existing bindings,
 including omitted approval and stored `default`, keep their previous policy.
 
 Some tools ask without anyone choosing it:

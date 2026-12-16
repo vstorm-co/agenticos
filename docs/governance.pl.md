@@ -1,5 +1,5 @@
 ---
-source_sha: "16ef02a9510a"
+source_sha: "eeb472b15cc8"
 ---
 
 # Governance { #governance }
@@ -1685,7 +1685,8 @@ narzędzia.
 
 Narzędzie objęte bramką parkuje run i czeka na osobę. Builder oferuje **Zawsze pytaj**
 i **Nigdy nie pytaj** dla capability; pojedyncze narzędzia mogą też dziedziczyć jej tryb.
-Nowa capability dodana w Builderze zaczyna od **Zawsze pytaj**. Istniejące bindingi,
+W Builderze **Knowledge search** i **Past conversations** mają domyślnie ustawione **Nigdy nie pytaj**.
+Pozostałe nowe capability zaczynają od **Zawsze pytaj**. Istniejące bindingi,
 w tym pominięte approval i zapisane `default`, zachowują wcześniejszą politykę.
 
 Niektóre narzędzia pytają, choć nikt tego nie wybrał:

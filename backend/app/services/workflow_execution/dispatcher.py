@@ -86,6 +86,7 @@ from app.services.api_key import ApiKeyService
 from app.services.workflow_execution import (
     admission,
     budget,
+    channel_buttons,
     cleanup,
     context,
     delivery,
@@ -1246,6 +1247,7 @@ async def begin_attempt(
         node_run_id=node_run.id,
         node_instance_id=context_id,
         attempt_no=attempt_no,
+        button_wake=await channel_buttons.resume(db, node_run, latest),
         script_resume=call.script_resume,
         auth=auth,
         resumed_agent_run_id=node_run.waiting_agent_run_id,
@@ -2685,7 +2687,10 @@ async def _settle_waiting(
             db,
             run=run,
             node_run_id=node_run.id,
-            available_at=result.resume_at,
+            available_at=None
+            if isinstance(result, channel_buttons.ButtonWait)
+            and await channel_buttons.selection(db, attempt, result) is not None
+            else result.resume_at,
         )
         return
     await refresh_run_status(db, run=run)

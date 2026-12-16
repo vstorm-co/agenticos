@@ -1457,6 +1457,7 @@
       "default": "Standaard",
       "defaultForNewChats": "Standaardagent voor nieuwe chats",
       "label": "Agent",
+      "loadFailed": "Agenten laden is mislukt",
       "loading": "Laden…",
       "makeDefaultForNewChats": "Instellen als standaard voor nieuwe chats",
       "none": "Agent kiezen",
@@ -13493,6 +13494,16 @@
     "dataSourceWhole": "alles wat hij doorgeeft",
     "dataSourceInsert": "Gegevens van een eerdere stap invoegen in {field}",
     "dataSourceRead": "{field} uit een eerdere stap nemen",
+    "messageButtons": {
+      "title": "Knoppen",
+      "label": "Knoptekst",
+      "remove": "Knop verwijderen",
+      "url": "HTTPS-adres",
+      "choice": "Antwoordwaarde (optioneel)",
+      "reply": "Antwoord toevoegen",
+      "link": "Link toevoegen",
+      "hint": "Het eerste antwoord bepaalt choice. De stap wacht maximaal 24 uur. Zonder waarde geldt de knoptekst."
+    },
     "dataSourceClear": "In plaats daarvan {field} typen",
     "dataSourceGone": "Een stap die niet meer voor deze komt",
     "category": {
@@ -13515,6 +13526,7 @@
       "slack": "Slack",
       "mattermost": "Mattermost",
       "telegram": "Telegram",
+      "whatsapp": "WhatsApp",
       "transform": "Transformeren",
       "model": "Modellen",
       "mcp": "MCP-servers",
@@ -23352,6 +23364,10 @@
       "memory_observe": {
         "name": "Waarneming opslaan",
         "description": "Sla een geverifieerde levering met datum en bewijs op in het organisatiegeheugen."
+      },
+      "whatsapp_message_send": {
+        "name": "Een bericht versturen",
+        "description": "Stuur binnen 24 uur een bericht naar de klant via de WhatsApp-gebruikers-ID die bij je bedrijf hoort."
       }
     },
     "port": {
@@ -24867,6 +24883,22 @@
           "thread_id": {
             "title": "Thread",
             "description": "De thread waarin geantwoord wordt: de tijdstempel van een Slack-thread, de ID van een Mattermost-rootpost, een Telegram-forumonderwerp"
+          },
+          "buttons": {
+            "title": "Knoppen",
+            "description": "Maximaal drie knoppen. Gebruik '{'\"label\":\"Openen\",\"url\":\"https://example.org\"'}' voor een link of '{'\"label\":\"Ja\",\"value\":\"yes\"'}' om maximaal 24 uur op een keuze te wachten."
+          },
+          "buttons__items__label": {
+            "title": "Label",
+            "description": "Korte tekst op de knop"
+          },
+          "buttons__items__url": {
+            "title": "URL",
+            "description": "HTTPS-link. Laat het veld leeg om te antwoorden met het label."
+          },
+          "buttons__items__value": {
+            "title": "Waarde",
+            "description": "Waarde die in choice wordt teruggegeven. Standaard is dit het label."
           }
         }
       },
@@ -25276,6 +25308,22 @@
           "reply_to": {
             "title": "Antwoord op",
             "description": "Het id van het eerste bericht van een thread, om in die thread te antwoorden; leeg plaatst een nieuw bericht"
+          },
+          "buttons": {
+            "title": "Knoppen",
+            "description": "Maximaal drie knoppen. Gebruik '{'\"label\":\"Openen\",\"url\":\"https://example.org\"'}' voor een link of '{'\"label\":\"Ja\",\"value\":\"yes\"'}' om maximaal 24 uur op een keuze te wachten."
+          },
+          "buttons__items__label": {
+            "title": "Label",
+            "description": "Korte tekst op de knop"
+          },
+          "buttons__items__url": {
+            "title": "URL",
+            "description": "HTTPS-link. Laat het veld leeg om te antwoorden met het label."
+          },
+          "buttons__items__value": {
+            "title": "Waarde",
+            "description": "Waarde die in choice wordt teruggegeven. Standaard is dit het label."
           }
         }
       },
@@ -25339,6 +25387,22 @@
           "thread_id": {
             "title": "Thread",
             "description": "De thread waarin geantwoord wordt: de tijdstempel van een Slack-thread, de ID van een Mattermost-rootpost, een Telegram-forumonderwerp"
+          },
+          "buttons": {
+            "title": "Knoppen",
+            "description": "Maximaal drie knoppen. Gebruik '{'\"label\":\"Openen\",\"url\":\"https://example.org\"'}' voor een link of '{'\"label\":\"Ja\",\"value\":\"yes\"'}' om maximaal 24 uur op een keuze te wachten."
+          },
+          "buttons__items__label": {
+            "title": "Label",
+            "description": "Korte tekst op de knop"
+          },
+          "buttons__items__url": {
+            "title": "URL",
+            "description": "HTTPS-link. Laat het veld leeg om te antwoorden met het label."
+          },
+          "buttons__items__value": {
+            "title": "Waarde",
+            "description": "Waarde die in choice wordt teruggegeven. Standaard is dit het label."
           }
         }
       },
@@ -31178,6 +31242,43 @@
           "subject": {
             "title": "Eigenschap",
             "description": "Gebruik deadline voor Gmail."
+          }
+        }
+      },
+      "whatsapp_message_send": {
+        "config": {
+          "bot_id": {
+            "title": "WhatsApp-bot",
+            "description": "Als welke WhatsApp-bot van de organisatie deze stap handelt"
+          }
+        },
+        "input": {
+          "channel_id": {
+            "title": "Kanaal",
+            "description": "De kanaal-ID van het platform"
+          },
+          "text": {
+            "title": "Bericht"
+          },
+          "thread_id": {
+            "title": "Thread",
+            "description": "De thread waarin geantwoord wordt: de tijdstempel van een Slack-thread, de ID van een Mattermost-rootpost, een Telegram-forumonderwerp"
+          },
+          "buttons": {
+            "title": "Knoppen",
+            "description": "Maximaal drie knoppen. Gebruik '{'\"label\":\"Openen\",\"url\":\"https://example.org\"'}' voor een link of '{'\"label\":\"Ja\",\"value\":\"yes\"'}' om maximaal 24 uur op een keuze te wachten."
+          },
+          "buttons__items__label": {
+            "title": "Label",
+            "description": "Korte tekst op de knop"
+          },
+          "buttons__items__url": {
+            "title": "URL",
+            "description": "HTTPS-link. Laat het veld leeg om te antwoorden met het label."
+          },
+          "buttons__items__value": {
+            "title": "Waarde",
+            "description": "Waarde die in choice wordt teruggegeven. Standaard is dit het label."
           }
         }
       }
