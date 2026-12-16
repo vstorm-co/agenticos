@@ -32,9 +32,11 @@ from app.services.run_stream import RunFrames
 from app.services.tool_visibility import (
     HIDDEN_CALL_FRAMES,
     REDACTED_RESULT,
+    delegation_stamp,
     result_stamp,
     shown_as,
     stamp,
+    view_delegation_frame,
     view_exported_call,
     view_frame,
     view_run_result,
@@ -102,6 +104,43 @@ def _message(visibility: Visibility) -> MessageRead:
 
 
 class TestTheRule:
+    def test_a_delegation_is_stamped_only_when_the_call_that_opened_it_is_hidden(self) -> None:
+        assert delegation_stamp(None, AGENT_ID) == {}
+        assert delegation_stamp("public", AGENT_ID) == {}
+        assert delegation_stamp("redacted", AGENT_ID) == {
+            "delegation_visibility": "redacted",
+            "delegation_agent_id": str(AGENT_ID),
+        }
+
+    @pytest.mark.parametrize(
+        ("kind", "redacted"),
+        [
+            ("subagent_start", True),
+            ("subagent_text_delta", False),
+            ("subagent_thinking_delta", False),
+            ("subagent_tool_call", False),
+            ("subagent_tool_result", False),
+            ("subagent_awaiting_approval", True),
+            ("subagent_complete", True),
+        ],
+    )
+    def test_a_hidden_delegation_shows_at_most_that_it_ran(self, kind: str, redacted: bool) -> None:
+        frame = {"task_id": "t", "delta": SECRET, "error": SECRET}
+        private = {**frame, **delegation_stamp("private", AGENT_ID)}
+        hidden = {**frame, **delegation_stamp("redacted", AGENT_ID)}
+        assert view_delegation_frame(kind, private, may_see_hidden=False) is None
+        assert view_delegation_frame(kind, private, may_see_hidden=True) == private
+        shown = view_delegation_frame(kind, hidden, may_see_hidden=False)
+        assert (shown is not None) == redacted
+        if kind == "subagent_complete":
+            assert shown == {key: value for key, value in hidden.items() if key != "error"}
+
+    def test_a_frame_from_no_hidden_delegation_passes_unchanged(self) -> None:
+        public = {"task_id": "t", "delta": SECRET}
+        assert view_delegation_frame("subagent_text_delta", public, may_see_hidden=False) == public
+        assert view_delegation_frame("tool_result", public, may_see_hidden=False) == public
+        assert view_delegation_frame("subagent_start", "text", may_see_hidden=False) == "text"
+
     @pytest.mark.parametrize(
         ("stored", "deferred", "shown"),
         [
@@ -540,6 +579,250 @@ async def _channel_picture(
     return "whole" if read.called else None
 
 
+async def _full_conversation(
+    visibility: Visibility, author: bool, monkeypatch: pytest.MonkeyPatch
+) -> Seen:
+    from app.api.routes.v1.conversations import get_conversation
+    from app.schemas.conversation import ConversationReadWithMessages
+    from app.services import agent_registry
+    from app.services.conversation import ConversationService
+
+    monkeypatch.setattr(
+        agent_registry.AgentRegistryService,
+        "may_see_hidden_calls",
+        AsyncMock(return_value=author),
+    )
+    service = ConversationService(MagicMock())
+    stored = ConversationReadWithMessages(
+        id=uuid4(),
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        created_at=datetime.now(UTC),
+        messages=[_message(visibility)],
+    )
+    monkeypatch.setattr(service, "get_conversation", AsyncMock(return_value=stored))
+    read = await get_conversation(
+        conversation_id=stored.id,
+        conversation_service=service,
+        current_user=MagicMock(id=uuid4()),
+        active_org=MagicMock(id=stored.organization_id),
+        ctx=MagicMock(),
+        costs=MagicMock(conversation=AsyncMock(side_effect=lambda _ctx, data: data)),
+        include_messages=True,
+    )
+    calls = read.messages[0].tool_calls
+    return _seen(calls[0].result) if calls else None
+
+
+def _drawing_seen(shown: bool, visibility: Visibility, author: bool) -> Seen:
+    # A drawing is its arguments, which a redacted call still shows.
+    if not shown:
+        return None
+    return "redacted" if visibility == "redacted" and not author else "whole"
+
+
+async def _visual_dashboard(
+    visibility: Visibility, author: bool, monkeypatch: pytest.MonkeyPatch
+) -> Seen:
+    from app.services import agent_registry
+    from app.services import visual as module
+
+    monkeypatch.setattr(
+        agent_registry.AgentRegistryService,
+        "may_see_hidden_calls",
+        AsyncMock(return_value=author),
+    )
+    row = SimpleNamespace(
+        id=uuid4(),
+        conversation_id=uuid4(),
+        tool_call_id="c",
+        agent_id=AGENT_ID,
+        title="Accounts",
+        kind="svg",
+        revision_of=None,
+        artifact_id=None,
+        thumbnail_path=None,
+        created_at=datetime.now(UTC),
+    )
+    monkeypatch.setattr(
+        module.visual_repo,
+        "recent",
+        AsyncMock(return_value=[(row, None if visibility == "public" else visibility)]),
+    )
+    ctx = MagicMock(user_id=uuid4(), organization_id=uuid4())
+    listed = await module.VisualService(MagicMock()).recent(ctx, limit=6)
+    return _drawing_seen(bool(listed.items), visibility, author)
+
+
+async def _visual_thumbnail(
+    visibility: Visibility, author: bool, monkeypatch: pytest.MonkeyPatch
+) -> Seen:
+    from app.core.exceptions import NotFoundError
+    from app.repositories.conversation import ToolCallArgs
+    from app.services import agent_registry
+    from app.services import visual as module
+
+    monkeypatch.setattr(
+        agent_registry.AgentRegistryService,
+        "may_see_hidden_calls",
+        AsyncMock(return_value=author),
+    )
+    ctx = MagicMock(user_id=uuid4(), organization_id=uuid4())
+    row = SimpleNamespace(
+        user_id=ctx.user_id, conversation_id=uuid4(), tool_call_id="c", thumbnail_path="media/t"
+    )
+    monkeypatch.setattr(module.visual_repo, "get", AsyncMock(return_value=row))
+    monkeypatch.setattr(
+        module.conversation_repo,
+        "tool_call_in_conversation",
+        AsyncMock(
+            return_value=ToolCallArgs(
+                "c",
+                "draw",
+                {},
+                AGENT_ID,
+                None,
+                None if visibility == "public" else visibility,
+            )
+        ),
+    )
+    monkeypatch.setattr(
+        module, "get_file_storage", lambda: MagicMock(load=AsyncMock(return_value=b"png"))
+    )
+    try:
+        await module.VisualService(MagicMock()).thumbnail(ctx, uuid4())
+    except NotFoundError:
+        return None
+    return _drawing_seen(True, visibility, author)
+
+
+async def _picture_seen(called: list[Any]) -> Seen:
+    from app.services.channels.mentions import drawn_picture
+
+    with pytest.MonkeyPatch.context() as patch:
+        read = MagicMock(return_value=None)
+        patch.setattr("app.services.channels.mentions.parse_generated_image", read)
+        await drawn_picture(called, organization_id=uuid4(), conversation_id=None)
+    return "whole" if read.called else None
+
+
+async def _channel_approved_call(
+    visibility: Visibility, _author: bool, _monkeypatch: pytest.MonkeyPatch
+) -> Seen:
+    from pydantic_ai.messages import ModelMessagesTypeAdapter, ModelResponse
+
+    from app.services.agent_runner import RunSegment
+    from app.services.channels.prompts import ChannelPrompts
+
+    paused = {
+        "messages": ModelMessagesTypeAdapter.dump_python(
+            [ModelResponse(parts=[ToolCallPart("generate_image", {}, tool_call_id="c")])],
+            mode="json",
+        ),
+        "tool_call_ids": {"approval": "c"},
+        "tool_identities": {
+            "c": ToolIdentity(
+                tool_id="generate_image",
+                ui_visibility=None if visibility == "public" else visibility,
+            )
+        },
+    }
+    inherited = ChannelPrompts.inherited_calls(MagicMock(paused_state=paused))
+    segment = ChannelPrompts.with_inherited(
+        RunSegment(run=MagicMock(), output="Done.", tool_calls=[], settled={"c": "receipt"}),
+        inherited,
+    )
+    return await _picture_seen(list(segment.tool_calls))
+
+
+async def _channel_handback(
+    visibility: Visibility, _author: bool, monkeypatch: pytest.MonkeyPatch
+) -> Seen:
+    from app.services.transcript import RecordedToolCall
+    from app.worker.jobs import ChannelHandback, ChannelHandbackCall
+    from app.worker.tasks import channel_tasks
+
+    recorded = RecordedToolCall(
+        tool_call_id="c",
+        tool_name="generate_image",
+        tool_id="generate_image",
+        args={},
+        result="receipt",
+        ui_visibility=None if visibility == "public" else visibility,
+    )
+    job = ChannelHandback(
+        organization_id=uuid4(),
+        run_id=uuid4(),
+        bot_id=uuid4(),
+        platform_chat_id="chat",
+        private_chat=True,
+        output="Done.",
+        tool_calls=[ChannelHandbackCall.model_validate(recorded, from_attributes=True)],
+    )
+    queued = ChannelHandback.model_validate_json(job.model_dump_json())
+    deliver = AsyncMock(return_value=True)
+    monkeypatch.setattr(channel_tasks, "ensure_channel_adapters", lambda: None)
+    monkeypatch.setattr(channel_tasks, "deliver_in_chat", deliver)
+    await channel_tasks.deliver_handback(queued)
+    return await _picture_seen(list(deliver.await_args.kwargs["said"].tool_calls))
+
+
+async def _channel_live_view(
+    visibility: Visibility, _author: bool, monkeypatch: pytest.MonkeyPatch
+) -> Seen:
+    from app.services import live_browse
+    from app.services.channels.live_reply import with_preview_links
+    from app.services.transcript import RecordedToolCall
+
+    monkeypatch.setattr(live_browse, "_redis", MagicMock())
+    monkeypatch.setattr(live_browse, "_open_calls", AsyncMock(return_value=["c"]))
+    answer = await with_preview_links(
+        "Done.",
+        uuid4(),
+        [
+            RecordedToolCall(
+                tool_call_id="c",
+                tool_name="browse",
+                args={},
+                ui_visibility=None if visibility == "public" else visibility,
+            )
+        ],
+    )
+    # The link opens the browse as it runs, which a redacted call still shows.
+    if "Live view" not in answer:
+        return None
+    return "redacted" if visibility == "redacted" else "whole"
+
+
+async def _delegation(
+    visibility: Visibility, author: bool, monkeypatch: pytest.MonkeyPatch
+) -> Seen:
+    from app.agents.subagent_events import SubagentTextDelta
+    from app.services import agent_session as module
+    from app.services.tool_visibility import delegation_stamp
+
+    @asynccontextmanager
+    async def db() -> AsyncGenerator[MagicMock]:
+        yield MagicMock()
+
+    monkeypatch.setattr(module, "get_db_context", db)
+    monkeypatch.setattr(
+        module.AgentRegistryService, "may_see_hidden_calls", AsyncMock(return_value=author)
+    )
+    ws = _Ws()
+    session = module.AgentSession(ws, MagicMock(id=uuid4()), MagicMock())  # ty: ignore[invalid-argument-type]
+    monkeypatch.setattr(session, "_chat_context", AsyncMock())
+    frame = SubagentTextDelta(
+        task_id="t",
+        subagent="Researcher",
+        depth=0,
+        delta=SECRET,
+        **delegation_stamp(None if visibility == "public" else visibility, AGENT_ID),
+    )
+    await session._subagent_event(frame)
+    return "whole" if ws.sent and ws.sent[0][1]["delta"] == SECRET else None
+
+
 @dataclass(frozen=True)
 class Sink:
     name: str
@@ -560,6 +843,23 @@ SINKS = (
     Sink("delegate panel", _subagent_panel, has_an_author=True),
     Sink("personal export", _personal_export, has_an_author=False),
     Sink("channel picture", _channel_picture, has_an_author=False, shows_redacted=False),
+    Sink("full conversation", _full_conversation, has_an_author=True),
+    Sink("visual dashboard", _visual_dashboard, has_an_author=True),
+    Sink("kept visual thumbnail", _visual_thumbnail, has_an_author=True),
+    Sink(
+        "channel picture of an approved call",
+        _channel_approved_call,
+        has_an_author=False,
+        shows_redacted=False,
+    ),
+    Sink(
+        "channel picture after a queued handback",
+        _channel_handback,
+        has_an_author=False,
+        shows_redacted=False,
+    ),
+    Sink("channel live view link", _channel_live_view, has_an_author=False),
+    Sink("hidden delegation's answer", _delegation, has_an_author=True, shows_redacted=False),
 )
 
 
@@ -576,11 +876,15 @@ async def test_every_sink_shows_a_hidden_call_as_its_reader_may_see_it(
 
 
 SINK_MODULES = {
+    "app/agents/capabilities/coding_agent/_narration.py",
     "app/agents/capabilities/subagents/_events.py",
+    "app/agents/capabilities/subagents/_journal.py",
+    "app/agents/capabilities/subagents/_toolset.py",
     "app/services/agent_session.py",
     "app/services/channels/live_reply.py",
     "app/services/channels/mentions.py",
     "app/services/channels/next_steps.py",
+    "app/services/channels/prompts.py",
     "app/services/conversation.py",
     "app/services/conversation_share.py",
     "app/services/embed_session.py",
@@ -596,13 +900,12 @@ SINK_MODULES = {
 NOT_SINKS = {
     "app/agents/capabilities/coding_agent/_acp.py": "reads a coding worker's own protocol",
     "app/agents/capabilities/coding_agent/_harness.py": "reads a coding worker's own log",
-    "app/agents/capabilities/coding_agent/_narration.py": "a worker's steps, never spec tools",
     "app/agents/capabilities/guardrails/_capability.py": "names a guarded edge",
     "app/agents/factory.py": "registers the step recorder",
     "app/agents/native_conversation.py": "model history, which keeps every result",
     "app/agents/run_step.py": "the step recorder",
     "app/agents/subagent_events.py": "the delegate frame models",
-    "app/api/routes/v1/conversations.py": "serializes what the conversation service filtered",
+    "app/api/routes/v1/conversations.py": "serializes what `ConversationService` filtered",
     "app/api/routes/v1/runs.py": "serializes what the run services filtered",
     "app/repositories/personal_data.py": "reads rows the export filters",
     "app/schemas/agent.py": "the run result models",
@@ -630,7 +933,7 @@ _CALL_BUILDERS = {
     "SubagentToolResult",
     "tool_calls_in",
 }
-_TRANSCRIPT_READS = {"MessageRead", "RunTranscriptMessage"}
+_TRANSCRIPT_READS = {"MessageRead", "RunTranscriptMessage", "ConversationReadWithMessages"}
 
 
 def _touches_tool_calls(tree: ast.AST) -> bool:
