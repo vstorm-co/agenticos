@@ -24,6 +24,7 @@ Two things are versioned separately from this file and worth knowing about:
 - Workflow editors and authorized starters can cancel active runs from history
   or the editor. Cancelled run details show step attempts still awaiting a
   result and warn that already-started sandbox work may continue.
+- Chat checks each attachment as soon as its upload finishes. Adding another file no longer interrupts a pending read, and a tab that comes back online checks again immediately.
 
 ## [1.125.0] - 2026-12-16
 
