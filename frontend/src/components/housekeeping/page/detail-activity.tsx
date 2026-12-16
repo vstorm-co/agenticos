@@ -295,7 +295,11 @@ function EventLabels({
             <TooltipTrigger asChild>
               <button
                 type="button"
-                aria-label={lines.join("; ")}
+                aria-label={
+                  lines.length === 1
+                    ? lines[0]
+                    : `${t("eventCount", { count: lines.length })}: ${lines.join("; ")}`
+                }
                 className={cn(
                   "focus-visible:ring-ring absolute top-0 truncate rounded-sm px-1 text-[10px] leading-5 text-[var(--series-3)] focus-visible:ring-2 focus-visible:outline-none",
                   label.side === "before" ? "text-right" : "text-left",
@@ -309,8 +313,8 @@ function EventLabels({
               </button>
             </TooltipTrigger>
             <TooltipContent className="flex flex-col gap-0.5 text-xs">
-              {lines.map((line) => (
-                <span key={line}>{line}</span>
+              {lines.map((line, index) => (
+                <span key={`${index}-${line}`}>{line}</span>
               ))}
             </TooltipContent>
           </Tooltip>

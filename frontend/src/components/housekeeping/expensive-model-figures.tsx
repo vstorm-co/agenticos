@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { HousekeepingFinding } from "@/lib/housekeeping-api";
 
+import { ReviewScope } from "./housekeeping-notice";
+
 function text(value: unknown): string {
   return typeof value === "string" ? value : "";
 }
@@ -56,38 +58,40 @@ export function ExpensiveModelFigures({
             : t("couldSave", { amount: saving, model: cheaper })}
         </span>
       </span>
-      <Popover>
-        <PopoverTrigger asChild>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="text-muted-foreground -mt-0.5 size-6 shrink-0"
-            aria-label={t("about")}
-          >
-            <CircleHelp aria-hidden className="size-4" />
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent align="end" className="space-y-1.5 text-xs">
-          <p>
-            {t("runs", {
-              runs: typeof params.runs === "number" ? params.runs : 0,
-              days: typeof params.days === "number" ? params.days : 30,
-              profile,
-              spent: spent ?? "none",
-            })}
-          </p>
-          <p>
-            {t("cheaper", {
-              model: cheaper,
-              source: modelSource(params),
-              cost: cheaperSpent ?? "none",
-            })}
-          </p>
-          {recorded !== null && rest !== "" && <p>{t("rest", { recorded, rest })}</p>}
-          <p className="text-muted-foreground">{t("nothingChanges")}</p>
-        </PopoverContent>
-      </Popover>
+      <ReviewScope>
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="text-muted-foreground -mt-0.5 size-6 shrink-0"
+              aria-label={t("about")}
+            >
+              <CircleHelp aria-hidden className="size-4" />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent align="end" className="space-y-1.5 text-xs">
+            <p>
+              {t("runs", {
+                runs: typeof params.runs === "number" ? params.runs : 0,
+                days: typeof params.days === "number" ? params.days : 30,
+                profile,
+                spent: spent ?? "none",
+              })}
+            </p>
+            <p>
+              {t("cheaper", {
+                model: cheaper,
+                source: modelSource(params),
+                cost: cheaperSpent ?? "none",
+              })}
+            </p>
+            {recorded !== null && rest !== "" && <p>{t("rest", { recorded, rest })}</p>}
+            <p className="text-muted-foreground">{t("nothingChanges")}</p>
+          </PopoverContent>
+        </Popover>
+      </ReviewScope>
     </span>
   );
 }

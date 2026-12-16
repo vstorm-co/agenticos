@@ -686,7 +686,7 @@ describe("the Housekeeping detail panel", () => {
     expect(panel().getByText("Switched to Sonnet · Jan 2")).toBeVisible();
     const label = within(panel().getByTestId("event-labels")).getByText("3 events");
     expect(label).toHaveAccessibleName(
-      "Last used Oct 22; Switched to Opus · Oct 20; Model changed · Oct 21",
+      "3 events: Last used Oct 22; Switched to Opus · Oct 20; Model changed · Oct 21",
     );
     const marked = panel()
       .getAllByRole("listitem", { name: /^Week of / })

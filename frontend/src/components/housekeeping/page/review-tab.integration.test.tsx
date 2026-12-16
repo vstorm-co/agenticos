@@ -75,6 +75,8 @@ function wrapper({ children }: { children: ReactNode }) {
   );
 }
 
+const opened = vi.fn();
+
 function Tab({
   moneyVisible,
   otherTypes,
@@ -83,7 +85,12 @@ function Tab({
   otherTypes: HousekeepingResourceType[];
 }) {
   return (
-    <ReviewTab filters={useReviewFilters()} moneyVisible={moneyVisible} otherTypes={otherTypes} />
+    <ReviewTab
+      filters={useReviewFilters()}
+      moneyVisible={moneyVisible}
+      otherTypes={otherTypes}
+      onOpen={opened}
+    />
   );
 }
 
@@ -181,6 +188,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.mocked(apiClient.get).mockReset();
+  opened.mockReset();
   useAuthStore.setState({ user: null });
 });
 
@@ -376,9 +384,10 @@ describe("the To review tab", () => {
     expect(card).toHaveTextContent("Spending: $5.54 · Opus");
     expect(card).toHaveTextContent("Could save: $3.56 a month · Sonnet");
     await user.click(within(card).getByRole("button", { name: "About these figures" }));
-    expect(await screen.findByRole("dialog")).toHaveTextContent(
-      "Opus: 9 runs in 30 days, costing about $5.54.",
-    );
+    const details = await screen.findByRole("dialog");
+    expect(details).toHaveTextContent("Opus: 9 runs in 30 days, costing about $5.54.");
+    await user.click(within(details).getByText(/9 runs in 30 days/));
+    expect(opened).not.toHaveBeenCalled();
   });
 
   it("shows no amounts to a reader who may not see spending", async () => {
