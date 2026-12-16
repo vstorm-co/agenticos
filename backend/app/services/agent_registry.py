@@ -1885,6 +1885,13 @@ class AgentRegistryService:
         groups = await groups_sharing(
             self.db, ctx, resource_type=AGENT, resource_ids=[agent.id for agent in agents]
         )
+        departments = await groups_sharing(
+            self.db,
+            ctx,
+            resource_type=AGENT,
+            resource_ids=[key for key, names in groups.items() if names],
+            member_only=True,
+        )
         assistant = (
             await organization_assistant_repo.get(self.db, ctx.organization_id)
             if any(
@@ -1925,6 +1932,7 @@ class AgentRegistryService:
                     published_with_model=agent.current_version_id in profile_ids,
                 ),
                 shared_user_count=shared_counts.get(agent.id, 0) if agent.id in configurable else 0,
+                my_departments=departments.get(agent.id, []),
                 shared_groups=groups[agent.id] if agent.id in configurable else [],
                 channels=surfaces.get(agent.id, []) if agent.id in configurable else [],
                 budget_monthly_usd=(
@@ -3590,14 +3598,29 @@ class AgentRegistryService:
                 problems.extend(_platform_tool_approval_problems(ref))
                 continue
             if isinstance(ref, PersonalMcpServerRef):
-                if mcp_catalog.get_entry(ref.catalog_key) is None:
+                owner = mcp_catalog.template_owner(ref.catalog_key)
+                known = (
+                    owner == ctx.organization_id
+                    and any(
+                        entry.key == ref.catalog_key
+                        for entry in await mcp_catalog.organization_entries(self.db, owner)
+                    )
+                    if owner
+                    else mcp_catalog.get_entry(ref.catalog_key) is not None
+                )
+                if not known:
                     problems.append(
                         f"No MCP catalog entry is called {ref.catalog_key!r}. A binding to each "
                         "person's own account names a catalog service, so their connections can "
                         "be matched to it."
                     )
                     continue
-                prefixed.append((ref.catalog_key, f"each person's own {ref.catalog_key}"))
+                prefixed.append(
+                    (
+                        mcp_catalog.binding_name(ref.catalog_key),
+                        f"each person's own {ref.catalog_key}",
+                    )
+                )
                 continue
             connection = found.get(ref.connection_id)
             if (

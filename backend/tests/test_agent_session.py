@@ -4492,6 +4492,7 @@ class TestConsolePage:
         [
             "/",
             "/dashboard",
+            "/explore",
             "/tables/5b1f8a2e/",
             "/agents/7a3eae41-1c2d-4e5f-8a9b-0c1d2e3f4a5b/settings",
             "/settings/api-keys/reference",

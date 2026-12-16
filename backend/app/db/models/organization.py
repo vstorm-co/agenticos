@@ -299,6 +299,10 @@ class Organization(Base, TimestampMixin):
         JSONB(none_as_null=True), nullable=True
     )
 
+    mcp_field_templates: Mapped[dict[str, JsonValue] | None] = mapped_column(
+        JSONB(none_as_null=True), nullable=True
+    )
+
     console_role_defaults: Mapped[dict[str, JsonValue] | None] = mapped_column(
         JSONB(none_as_null=True), nullable=True
     )

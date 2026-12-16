@@ -52,6 +52,7 @@ from app.services.portability.knowledge import (
     persistent_prefix,
     validate_knowledge_assets,
 )
+from app.services.portability.projects import check_files, restore_files
 from app.services.rag.parsed_snapshot import MAX_SNAPSHOT_CHUNKS
 from app.worker.jobs import PORTABLE_TRANSFER, PortableTransferPayload
 
@@ -86,8 +87,16 @@ def _read_zip(path: Path, directory: Path) -> tuple[ResourceBundle, dict[str, Pa
                 for chunk in archive.asset_chunks(asset):
                     output.write(chunk)
             files[asset.sha256] = target
+        file_budget = BundleLimits().expanded_bytes
         parsed_chunks = 0
         for resource in archive.manifest.resources:
+            if resource.kind == BundleResourceKind.PROJECT:
+                file_budget = check_files(
+                    tuple(
+                        asset for asset in archive.manifest.assets if asset.resource == resource.key
+                    ),
+                    file_budget,
+                )
             if (
                 resource.kind == BundleResourceKind.KNOWLEDGE_BASE
                 and resource.definition is not None
@@ -110,16 +119,28 @@ class PortableTransferService:
         self.portability = PortabilityService(db, storage=self.storage)
 
     @staticmethod
-    def _require(ctx: AuthContext) -> None:
-        if ctx.user_id is None or not (ctx.has(Perm.AGENTS_EDIT) or ctx.has(Perm.WORKFLOWS_CREATE)):
+    def _member(ctx: AuthContext) -> None:
+        if ctx.user_id is None:
+            raise AuthorizationError(message="Resource transfers require a signed-in member")
+
+    @classmethod
+    def _require(cls, ctx: AuthContext, *, project_export: bool = False) -> None:
+        cls._member(ctx)
+        # Project export checks the actual root via resolve_access at preflight,
+        # archive creation and download, including explicit resource grants.
+        if not project_export and not (
+            ctx.has(Perm.AGENTS_EDIT)
+            or ctx.has(Perm.WORKFLOWS_CREATE)
+            or ctx.has(Perm.PROJECTS_EDIT)
+        ):
             raise AuthorizationError(
-                message="Resource transfers require a signed-in agent or workflow creator"
+                message="Resource transfers require a signed-in agent, workflow or project creator"
             )
 
     async def _owned(
         self, ctx: AuthContext, identity: UUID, *, lock: bool = False
     ) -> PortabilityOperation:
-        self._require(ctx)
+        self._member(ctx)
         row = await operations.get(
             self.db,
             identity,
@@ -132,6 +153,10 @@ class PortableTransferService:
         if row.expires_at <= datetime.now(UTC):
             raise ConflictError(message="This transfer expired; start a new transfer")
         # A narrower API key cannot inherit a browser session's transfer.
+        self._require(
+            ctx,
+            project_export=row.direction == "export" and row.request.get("root_kind") == "project",
+        )
         if row.api_key_id != ctx.api_key_id:
             raise AuthorizationError(
                 message="Use the same sign-in method that started this transfer"
@@ -146,7 +171,9 @@ class PortableTransferService:
         direction: TransferDirection,
         request: dict[str, JsonValue],
     ) -> tuple[PortabilityOperation, bool]:
-        self._require(ctx)
+        self._require(
+            ctx, project_export=direction == "export" and request.get("root_kind") == "project"
+        )
         await operations.lock_owner(
             self.db, organization_id=ctx.organization_id, user_id=ctx.subject_id
         )
@@ -192,11 +219,15 @@ class PortableTransferService:
     async def start_export(
         self, ctx: AuthContext, request: BundleExportStart
     ) -> PortabilityOperationRead:
-        self._require(ctx)
+        self._require(ctx, project_export=request.root_kind == "project")
         # Check root authority before persisting work; it is checked again by
         # the worker and before download, against current resource grants.
         await self.portability.export_resource(
-            ctx, BundleResourceKind(request.root_kind), request.root_id, metadata_only=True
+            ctx,
+            BundleResourceKind(request.root_kind),
+            request.root_id,
+            metadata_only=True,
+            published=request.published,
         )
         row, created = await self._start(
             ctx,
@@ -266,7 +297,7 @@ class PortableTransferService:
 
     async def cancel(self, ctx: AuthContext, identity: UUID) -> None:
         """Expire an idle ticket; cleanup preserves already imported resources."""
-        self._require(ctx)
+        self._member(ctx)
         row = await operations.get(
             self.db,
             identity,
@@ -276,6 +307,10 @@ class PortableTransferService:
         )
         if row is None:
             return
+        self._require(
+            ctx,
+            project_export=row.direction == "export" and row.request.get("root_kind") == "project",
+        )
         if row.api_key_id != ctx.api_key_id:
             raise AuthorizationError(
                 message="Use the same sign-in method that started this transfer"
@@ -338,7 +373,9 @@ class PortableTransferService:
         for item in bundle.resources:
             if item.definition is not None:
                 # A stored archive does not freeze the owner's read authority.
-                await self.portability.sources.read(ctx, item, with_content=False)
+                await self.portability.sources.read(
+                    ctx, item, with_content=item.kind == BundleResourceKind.TABLE
+                )
         return await self.storage.open_stream(row.output_path)
 
     async def context(self, row: PortabilityOperation) -> AuthContext:
@@ -363,7 +400,10 @@ class PortableTransferService:
                 role=membership.role,
                 is_app_admin=user.is_app_admin,
             )
-        self._require(ctx)
+        self._require(
+            ctx,
+            project_export=row.direction == "export" and row.request.get("root_kind") == "project",
+        )
         return ctx
 
     async def claim(self, payload: PortableTransferPayload, *, attempt: int) -> bool:
@@ -405,9 +445,12 @@ class PortableTransferService:
                 bundle, files = await self.portability.selected_agent(
                     ctx,
                     request.root_id,
-                    BundleDownloadCreate(resources=request.resources, file_format="json"),
+                    BundleDownloadCreate(
+                        resources=request.resources, file_format="json", published=request.published
+                    ),
                     asset_directory=root,
                     root_kind=BundleResourceKind(request.root_kind),
+                    project_paths=request.project_paths,
                 )
                 output = root / "output.zip"
                 await run_blocking_settled(_write_zip, output, bundle, files)
@@ -437,6 +480,19 @@ class PortableTransferService:
                         return content.resources[0]
 
                     async def attach(resource: BundleResource, destination: UUID) -> None:
+                        if resource.kind == BundleResourceKind.PROJECT:
+                            await restore_files(
+                                self.db,
+                                ctx,
+                                destination,
+                                tuple(
+                                    asset
+                                    for asset in bundle.assets
+                                    if asset.resource == resource.key
+                                ),
+                                files,
+                            )
+                            return
                         await KnowledgeTransfer(self.db, storage=self.storage).import_documents(
                             ctx,
                             operation=row.id,

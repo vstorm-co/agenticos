@@ -98,6 +98,7 @@ describe("getFileInfo", () => {
 
     expect(await getFileInfo("f-1")).toMatchObject({ read_status: "ready" });
     expect(fetchMock.mock.calls[0]![0]).toBe("/api/files/f-1/info");
+    expect(fetchMock.mock.calls[0]![1]).toMatchObject({ cache: "no-store" });
   });
 });
 

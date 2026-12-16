@@ -105,5 +105,12 @@ async def test_bundle_export_routes_preserve_the_legacy_export_contract(wired) -
     assert preview.json()["bundle"]["roots"] == [root.key]
     assert download.status_code == 200 and download.headers["content-type"] == "application/json"
     service.export_resource.assert_awaited_once_with(
-        _CTX, BundleResourceKind.WORKFLOW, identity, metadata_only=True
+        _CTX, BundleResourceKind.WORKFLOW, identity, metadata_only=True, published=False
+    )
+    published = await client.get(
+        f"{settings.API_V1_STR}/workflows/{identity}/export-preview?published=true"
+    )
+    assert published.status_code == 200
+    service.export_resource.assert_awaited_with(
+        _CTX, BundleResourceKind.WORKFLOW, identity, metadata_only=True, published=True
     )

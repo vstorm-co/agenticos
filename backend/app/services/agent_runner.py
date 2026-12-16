@@ -331,6 +331,7 @@ from app.core.exceptions import (
     RunExecutionError,
     RunFailedError,
 )
+from app.core.logfire_setup import tracing_person
 from app.core.permissions import AuthContext, Perm, Scope
 from app.core.redaction import scrubbed
 from app.core.secret_kinds import ApiKeySecret, StorableSecret
@@ -2474,6 +2475,9 @@ class PreparedRun:
             metered_by(self.built.ledger),
             with_overlay(None if self.isolation is None else self.isolation.knowledge_overlay),
             acting_for_no_person(self.built.deps.run_person is None),
+            tracing_person(
+                self.built.deps.run_person, include_content=self.spec.trace_content != "none"
+            ),
             acting_impersonated(self.built.deps.impersonated),
         ):
             return await self.built.agent.run(
@@ -2535,6 +2539,9 @@ class PreparedRun:
             metered_by(self.built.ledger),
             with_overlay(None if self.isolation is None else self.isolation.knowledge_overlay),
             acting_for_no_person(self.built.deps.run_person is None),
+            tracing_person(
+                self.built.deps.run_person, include_content=self.spec.trace_content != "none"
+            ),
             acting_impersonated(self.built.deps.impersonated),
         ):
             async with self.built.agent.iter(
@@ -2584,7 +2591,13 @@ class PreparedRun:
         self, realtime: AgentRealtime[AgentDeps], sdp_offer: str
     ) -> WebRTCAnswer:
         """Answer a browser's SDP offer, metered: it resolves the tools, MCP included, once."""
-        with guarded_by(self.built.budget), metered_by(self.built.ledger):
+        with (
+            guarded_by(self.built.budget),
+            metered_by(self.built.ledger),
+            tracing_person(
+                self.built.deps.run_person, include_content=self.spec.trace_content != "none"
+            ),
+        ):
             return await realtime.answer_webrtc_offer(sdp_offer)
 
     @asynccontextmanager
@@ -2598,7 +2611,13 @@ class PreparedRun:
 
         `transcript_only`: no audio is kept, in memory or anywhere else.
         """
-        with guarded_by(self.built.budget), metered_by(self.built.ledger):
+        with (
+            guarded_by(self.built.budget),
+            metered_by(self.built.ledger),
+            tracing_person(
+                self.built.deps.run_person, include_content=self.spec.trace_content != "none"
+            ),
+        ):
             async with realtime.session(
                 provider_session=provider_session, audio_retention="transcript_only"
             ) as session:
@@ -7574,6 +7593,7 @@ class AgentRunnerService:
         )
         return ResolvedSubagent(
             name=specialist.name,
+            trace_content=spec.trace_content != "none",
             description=specialist.description,
             build=_delegate_builder(
                 delegation,
@@ -7819,6 +7839,7 @@ class AgentRunnerService:
         )
         return ResolvedSubagent(
             name=delegate.slug,
+            trace_content=runnable.trace_content != "none",
             # What the parent's model reads before deciding to delegate. The name
             # is the fallback because a delegate with no description still has to
             # be describable - "helper" gets ignored, but an empty string is not
@@ -8781,6 +8802,7 @@ class AgentRunnerService:
             error=error,
             partial_reason=partial_reason if status == RunStatus.COMPLETED else None,
             logfire_trace_id=current_trace_id(),
+            logfire_project_url=prepared.built.logfire_project_url,
             paused_state=None if parked is None else parked.model_dump(mode="json"),
             # Added to what the run's earlier segments counted: a resumed run is
             # the same row, built again with a fresh tally.
@@ -10593,6 +10615,11 @@ class AgentRunnerService:
         merged = ObservabilitySpec(
             token_secret_id=token_secret_id,
             service_name=environment.service_name or (base.service_name if base else None),
+            # Only the agent's own token has corresponding project slugs.
+            organization=base.organization
+            if base and environment.logfire_token_secret_id is None
+            else None,
+            project=base.project if base and environment.logfire_token_secret_id is None else None,
             environment=environment.name,
             content=base.content if base else "full",
         )
@@ -11545,11 +11572,9 @@ class AgentRunnerService:
         the row regardless, because it is useful to anybody with Logfire access
         even with no URL in the product.
 
-        Resolved per run rather than once per deployment because
-        `ObservabilitySpec` exists to send *one agent's* traces to a client's own
-        project - so a link built from the deployment's slugs would point at a
-        project that does not contain this run. The agent's own slugs win; the
-        deployment's are the fallback for every agent that redirects nothing.
+        New runs record the chosen exporter alongside the trace ID. An empty
+        string means the destination was unknown. Only legacy rows have NULL.
+        Avoid guessing past environment settings for those older traces.
 
         Offered on the detail read only. Resolving it needs the version's stored
         spec, which is a lookup per row, and a list of fifty runs has no use for
@@ -11560,16 +11585,25 @@ class AgentRunnerService:
         boundary - a spec fetched by id alone would be one place a listing could
         widen.
         """
-        if run.logfire_trace_id is None:
+        if run.organization_id != ctx.organization_id or run.logfire_trace_id is None:
+            return None
+        if run.logfire_project_url is not None:
+            if not run.logfire_project_url:
+                return None
+            return f"{run.logfire_project_url}?q=trace_id%3D%27{run.logfire_trace_id}%27"
+        if run.environment_id is not None:
             return None
         organization, project = settings.LOGFIRE_ORGANIZATION, settings.LOGFIRE_PROJECT
+        observability = _observability_of(run.test_spec) if run.test_spec is not None else None
         if run.agent_version_id is not None:
             version = await agent_repo.get_version(
                 self.db, run.agent_version_id, organization_id=ctx.organization_id
             )
-            observability = None if version is None else _observability_of(version.spec)
-            if observability is not None and observability.organization and observability.project:
-                organization, project = observability.organization, observability.project
+            if version is None:
+                return None
+            observability = _observability_of(version.spec)
+        if observability is not None and observability.token_secret_id is not None:
+            organization, project = observability.organization, observability.project
         if not organization or not project:
             return None
         return (

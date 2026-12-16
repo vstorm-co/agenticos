@@ -31,7 +31,7 @@ export const qk = {
     exportPreview: (
       org: string | null,
       user: string | null,
-      kind: "agent" | "workflow",
+      kind: "agent" | "workflow" | "project",
       id: string,
     ) => ["portability", org, user, kind, id, "export-preview"] as const,
     destinations: (
@@ -682,6 +682,7 @@ export const qk = {
     recent: (limit: number) => ["visuals", "recent", limit] as const,
   },
   artifacts: {
+    explore: (scope: string | null) => ["artifacts", "explore", scope] as const,
     all: () => ["artifacts"] as const,
     list: (query: {
       search: string;

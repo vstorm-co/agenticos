@@ -1,5 +1,5 @@
 ---
-source_sha: "de84eb98e1a1"
+source_sha: "4f9b0162f3f8"
 ---
 
 # Protección de datos { #data-protection }
@@ -399,6 +399,8 @@ una laguna, y así queda dicho.
 | Avisos legales | Las URL de Términos y Privacidad propias del deployment sustituyen a las páginas incorporadas | [El deployment](deployment.md#identity) |
 
 ### Trazas { #traces }
+
+Los spans del agente incluyen su nombre. En las trazas completas, `user.id` indica el UUID del miembro que inició la ejecución, también en las llamadas delegadas. Se omite para visitantes anónimos, ejecuciones en nombre del agente y con `content: none`. AgenticOS ignora el contexto de trazado entrante y omite el baggage en las cabeceras HTTP salientes.
 
 `instrument_pydantic_ai()` se ejecuta con el valor por defecto de la biblioteca,
 así que un span contiene el mensaje del usuario, la respuesta del modelo y cada

@@ -17,14 +17,13 @@ import { useOrgMcpConnections } from "./use-org-mcp-connections";
 /**
  * The organization's MCP catalog.
  *
- * Cached indefinitely: the list is hand-curated in the backend and changes when
- * it is redeployed, not while someone is reading it.
+ * A manager can publish new personal server templates between visits.
  */
 export function useMcpCatalog(enabled = true) {
   const { data, isLoading, error } = useQuery({
     queryKey: qk.mcpServers.catalog(),
     queryFn: () => apiClient.get<McpCatalog>("/agents/mcp-catalog"),
-    staleTime: Infinity,
+    staleTime: 60_000,
     enabled,
   });
   return { servers: data?.items ?? [], isLoading, error };

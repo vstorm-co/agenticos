@@ -30,6 +30,8 @@ from app.schemas.mcp_connection import (
     GithubOAuthStart,
     McpConnectionRead,
     McpConnectionTestResult,
+    McpFieldTemplate,
+    McpFieldTemplateRead,
     McpOAuthStartResult,
     McpToolCallList,
     McpToolRead,
@@ -42,6 +44,35 @@ from app.schemas.mcp_connection import (
 )
 
 router = APIRouter()
+
+
+@router.put(
+    "/templates/{slug}",
+    response_model=McpFieldTemplateRead,
+    dependencies=[Depends(require(Perm.MCP_MANAGE))],
+)
+async def publish_personal_server(
+    slug: str,
+    data: McpFieldTemplate,
+    service: McpConnectionSvc,
+    ctx: Auth,
+    revision: str | None = None,
+) -> Any:
+    """Publish a personal server in this organization's gallery. For edits, supply its current field revision."""
+    return await service.publish_template(ctx, slug, data, revision)
+
+
+@router.delete(
+    "/templates/{slug}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_model=None,
+    dependencies=[Depends(require(Perm.MCP_MANAGE))],
+)
+async def withdraw_personal_server(
+    slug: str, revision: str, service: McpConnectionSvc, ctx: Auth
+) -> Any:
+    """Withdraw the definition and revoke the corresponding personal field grants."""
+    await service.publish_template(ctx, slug, None, revision)
 
 
 @router.get(
