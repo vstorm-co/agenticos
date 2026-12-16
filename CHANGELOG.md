@@ -48,9 +48,6 @@ Two things are versioned separately from this file and worth knowing about:
 - Chat checks each attachment as soon as its upload finishes. Adding another file no longer interrupts a pending read, and a tab that comes back online checks again immediately.
 - HTML previews show images from the same folder and its subfolders. An unavailable image leaves the rest of the page readable.
 - A run links to the Logfire project selected when the agent was built. Environment tokens without known project names and agent tokens with missing slugs no longer produce misleading links.
-
-### Fixed
-
 - A hidden tool call waiting for an approval now shows as redacted in the
   live chat and in a channel's progress once its approval card names it, and
   stays redacted when it runs after the decision, as the stored transcript
