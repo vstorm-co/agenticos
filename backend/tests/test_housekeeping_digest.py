@@ -125,3 +125,18 @@ def test_type_lines_read_in_the_readers_language() -> None:
     counted = digest._types([_finding("not_called", {}), _finding("not_called", {})], "pl", uuid4())
 
     assert [kind.label for kind in counted] == ["Agenci 2"]
+
+
+def test_the_digest_total_is_the_sum_of_the_amounts_it_prints() -> None:
+    findings = [_finding("never_used", {}) for _ in range(3)]
+    for finding in findings:
+        finding.estimated_monthly_usd = Decimal("10.104")
+
+    assert digest._total(findings) == Decimal("30.30")
+
+
+def test_a_digest_whose_amounts_round_to_nothing_names_no_total() -> None:
+    finding = _finding("never_used", {})
+    finding.estimated_monthly_usd = Decimal("0.004")
+
+    assert digest._total([finding]) is None

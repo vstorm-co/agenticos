@@ -26,7 +26,7 @@ from app.schemas.housekeeping import (
 )
 from app.services.housekeeping.describe import Description, describe
 from app.services.housekeeping.digest_i18n import locale_of, phrase, reason, type_line
-from app.services.housekeeping.service import HousekeepingService, zone_of
+from app.services.housekeeping.service import HousekeepingService, sum_of_cents, zone_of
 from app.services.housekeeping.visibility import may_see_money
 from app.services.notifications import NotificationService
 
@@ -189,7 +189,7 @@ def _in_language(
 
 
 def _total(findings: list[HousekeepingFinding]) -> Decimal | None:
-    total = sum((_saving(finding) for finding in findings), Decimal(0))
+    total = sum_of_cents(_saving(finding) for finding in findings)
     return total or None
 
 

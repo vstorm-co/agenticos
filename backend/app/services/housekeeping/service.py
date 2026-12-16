@@ -2,7 +2,7 @@
 
 import logging
 from collections import defaultdict
-from collections.abc import Awaitable, Callable, Sequence
+from collections.abc import Awaitable, Callable, Iterable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, time, timedelta, tzinfo
 from decimal import ROUND_HALF_EVEN, Decimal
@@ -250,12 +250,14 @@ def _acted_since(finding: HousekeepingFinding, last_active_at: datetime | None) 
 CENT = Decimal("0.01")
 
 
-def _largest_saving_each(findings: list[HousekeepingFinding]) -> Decimal | None:
-    """The largest saving per resource, each rounded to the cent, added up.
+def sum_of_cents(amounts: Iterable[Decimal]) -> Decimal:
+    """Amounts added up as the console shows them: each rounded to the cent first, so a
+    total always equals the sum of the parts printed beside it."""
+    return sum((amount.quantize(CENT, rounding=ROUND_HALF_EVEN) for amount in amounts), Decimal(0))
 
-    Rounding each part first keeps the total equal to the sum of the amounts the console
-    shows beside it. `None` when none of them names an amount.
-    """
+
+def _largest_saving_each(findings: list[HousekeepingFinding]) -> Decimal | None:
+    """The largest saving per resource, added up to the cent; `None` when none names an amount."""
     largest: dict[UUID, Decimal] = {}
     for finding in findings:
         if finding.estimated_monthly_usd is None:
@@ -264,10 +266,7 @@ def _largest_saving_each(findings: list[HousekeepingFinding]) -> Decimal | None:
         largest[finding.resource_id] = max(largest.get(finding.resource_id, saving), saving)
     if not largest:
         return None
-    return sum(
-        (saving.quantize(CENT, rounding=ROUND_HALF_EVEN) for saving in largest.values()),
-        Decimal(0),
-    )
+    return sum_of_cents(largest.values())
 
 
 HISTORY_WEEKS = 8
