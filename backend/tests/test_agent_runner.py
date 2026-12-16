@@ -5033,9 +5033,13 @@ class TestResume:
                 _ctx(), run=_parked_run(paused_state={}), state=state
             )
 
-        assert decided["call-a"] == ApprovalGranted(tool_args={"n": 1}, decided_by=first)
-        assert decided["call-b"] == ApprovalGranted(tool_args={"n": 2}, decided_by=second)
-        assert decided["call-c"] == ApprovalRejected(note="no")
+        assert decided["call-a"] == ApprovalGranted(
+            tool_args={"n": 1}, decided_by=first, on_card=True
+        )
+        assert decided["call-b"] == ApprovalGranted(
+            tool_args={"n": 2}, decided_by=second, on_card=True
+        )
+        assert decided["call-c"] == ApprovalRejected(note="no", on_card=True)
 
     @pytest.mark.anyio
     @pytest.mark.parametrize("project_id", [None, uuid.uuid4()])
@@ -5103,7 +5107,7 @@ class TestResume:
         assert deferred.approvals["call-1"].override_args == {"to": "customer@example.com"}
         channel = build.call_args.kwargs["request_approval"]
         assert channel.decided["call-1"] == ApprovalGranted(
-            tool_args={"to": "customer@example.com"}
+            tool_args={"to": "customer@example.com"}, on_card=True
         )
 
     async def _resumed(
@@ -6173,7 +6177,7 @@ class TestResume:
         assert recorded["cost_usd"] == Decimal("0.25")
         assert recorded["input_tokens"] == 1000
         channel = build.call_args.kwargs["request_approval"]
-        assert channel.decided["call-1"] == ApprovalRejected(note="no")
+        assert channel.decided["call-1"] == ApprovalRejected(note="no", on_card=True)
 
     @pytest.mark.anyio
     async def test_a_decision_from_an_earlier_park_is_not_replayed(self):
