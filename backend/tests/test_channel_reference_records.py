@@ -440,3 +440,34 @@ async def test_a_new_channel_turn_keeps_its_opaque_author_in_the_checkpoint() ->
         result.all_messages(), channel_authors=reference.authors_by_timestamp
     )
     assert set(channel_author_references(saved).values()) == {identity}
+
+
+def test_an_unprepared_history_is_recorded_without_the_channel_blocks_deltas() -> None:
+    from pydantic_ai.messages import (
+        CapabilityInstructionSource,
+        InstructionDeltaPart,
+        InstructionId,
+        UserPromptPart,
+    )
+
+    from app.agents.channel_reference import (
+        CHANNEL_CONTEXT_BLOCK,
+        recorded_channel_messages,
+        without_channel_context,
+    )
+
+    def delta(block: str | None) -> InstructionDeltaPart:
+        source = None if block is None else InstructionId(CapabilityInstructionSource(block))
+        return InstructionDeltaPart(id=source, content=f"{block} text", authority="none")
+
+    prompt = UserPromptPart(content="Who is here?")
+    other, untitled = delta("project-instructions"), delta(None)
+    history: list[ModelMessage] = [
+        ModelRequest(parts=[prompt, delta(CHANNEL_CONTEXT_BLOCK), other, untitled]),
+        ModelResponse(parts=[TextPart(content="answer")]),
+    ]
+
+    assert recorded_channel_messages(history)[0].parts == [prompt, other, untitled]
+    assert without_channel_context(history)[0].parts == [prompt, other, untitled]
+    unchanged = history[1:]
+    assert without_channel_context(unchanged) is unchanged

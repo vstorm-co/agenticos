@@ -315,21 +315,40 @@ class TestOtherPeoplesData:
         self, prompt: str
     ) -> None:
         """A message naming the block is the person's, and stays; only the block is left out."""
-        recorder = RunRecorder()
-        agent = Agent(
-            RecordingModel(
-                FunctionModel(lambda m, i: ModelResponse(parts=[TextPart("ok")])), recorder
-            ),
-            instructions=AGENT_RULE,
-            capabilities=[lowered_text(CHANNEL_CONTEXT_BLOCK, CHANNEL_TEXT, "none")],
-        )
+        kept, _ = await self._recorded(prompt)
 
-        await agent.run(prompt)
-
-        kept = json.dumps(recorder.messages)
         assert json.dumps(prompt)[1:-1] in kept
         assert "Support room" not in kept
         assert "capability_instructions" not in kept
+
+    async def test_a_message_quoting_the_blocks_note_stays_in_the_record(self) -> None:
+        """The block is told apart by its instruction delta, so even its own note's wording is a message."""
+        _, sent = await self._recorded("Who is here?")
+        [note] = [text for text in notes(sent) if f"`{CHANNEL_CONTEXT_BLOCK}`" in text]
+        prompt = f"{note}\nIs that the whole list?"
+
+        kept, _ = await self._recorded(prompt)
+
+        assert json.dumps(prompt)[1:-1] in kept
+        assert "Support room" not in kept
+
+    @staticmethod
+    async def _recorded(prompt: str) -> tuple[str, list[ModelMessage]]:
+        """The run record of one turn with a channel block, and what the model was sent."""
+        sent: list[list[ModelMessage]] = []
+
+        def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+            sent.append(messages)
+            return ModelResponse(parts=[TextPart("ok")])
+
+        recorder = RunRecorder()
+        agent = Agent(
+            RecordingModel(FunctionModel(respond), recorder),
+            instructions=AGENT_RULE,
+            capabilities=[lowered_text(CHANNEL_CONTEXT_BLOCK, CHANNEL_TEXT, "none")],
+        )
+        await agent.run(prompt)
+        return json.dumps(recorder.messages), sent[0]
 
     async def test_an_integrations_account_labels_are_information(
         self, monkeypatch: pytest.MonkeyPatch
