@@ -69,7 +69,7 @@ from app.agents.spec import AgentSpec
 from app.core.secret_kinds import ApiKeySecret
 from app.db.models.skill import Skill
 from app.schemas.run_manifest import ManifestInstructionSource
-from tests.authority_blocks import SentBlock, notes, sent_blocks
+from tests.authority_blocks import SentBlock, notes, sent_blocks, typed_prompts, user_texts
 from tests.test_agent_spec_and_factory import _model_spec
 from tests.test_dynamic_specialists import a_runtime as a_dynamic_runtime
 from tests.test_dynamic_specialists import dynamic
@@ -220,6 +220,23 @@ class TestOneTurn:
         assert [source.model_dump() for source in stored] == [
             {"name": None, **record} for record in records
         ]
+
+    async def test_the_prompt_reaches_the_model_as_its_own_part_exactly_as_given(self) -> None:
+        """Blocks are parts of their own; none is joined onto the text a caller sends."""
+        prompt = "Score this lead"
+        seen: list[list[ModelMessage]] = []
+
+        def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+            seen.append(messages)
+            return ModelResponse(parts=[TextPart("ok")])
+
+        built = _built()
+        with built.agent.override(model=FunctionModel(respond)):
+            await built.agent.run(prompt, deps=built.deps)
+
+        assert typed_prompts(seen[0]) == [prompt]
+        assert [text for text in user_texts(seen[0]) if prompt in text] == [prompt]
+        assert sent_blocks(seen[0])
 
     async def test_text_that_forges_the_end_of_its_frame_stays_inside_its_block(self) -> None:
         """A block's text closing the frame it is sent in does not open a second one."""

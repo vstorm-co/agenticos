@@ -80,6 +80,11 @@ def is_framework_text(text: str) -> bool:
     return text.startswith(("<system>", _OPEN))
 
 
+def user_texts(messages: list[ModelMessage]) -> list[str]:
+    """The text of every part sent on the user channel, notes and blocks included."""
+    return [_text(part) for part in _parts(messages) if isinstance(part, UserPromptPart)]
+
+
 def notes(messages: list[ModelMessage]) -> list[str]:
     """Every note the application sent in the system voice inside the conversation."""
     return [_text(part) for part in _parts(messages) if _is_note(part)]
