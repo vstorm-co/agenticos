@@ -473,7 +473,9 @@ class TestStrangers:
             "published_at",
             "view",
             "show_agenticos_attribution",
+            "interactive_url",
         }
+        assert response.json()["interactive_url"] is None
         assert response.json()["show_agenticos_attribution"] is enabled
 
     @pytest.mark.security
@@ -778,6 +780,7 @@ class TestStrangersWithAPassword:
                     json={"password": "wrong-one"},
                 )
         assert asked.json() == {
+            "interactive_url": None,
             "show_agenticos_attribution": True,
             "password_required": True,
             "title": None,
