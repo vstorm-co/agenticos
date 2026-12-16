@@ -327,11 +327,11 @@ describe("the housekeeping card", () => {
 
   it.each([
     ["routine", "Routines", "/routines?show=review"],
-    ["watch", "Watches", "/routines?show=review"],
+    ["watch", "Routines", "/routines?show=review"],
     ["knowledge_base", "Knowledge bases", "/rag?show=review"],
     ["agent", "Agents", "/agents?show=review"],
     ["skill", "Skills", "/skills?show=review"],
-    ["skill_fork", "Skill forks", "/skills?show=review"],
+    ["skill_fork", "Skills", "/skills?show=review"],
     ["mcp_connection", "MCP servers", "/mcp-servers?show=review"],
     ["channel_bot", "Channel bots", "/channels?show=review"],
     ["api_key", "API keys", "/settings/api-keys?show=review"],
@@ -354,7 +354,7 @@ describe("the housekeeping card", () => {
       item({ resource_type: "workflow", count: 4, estimated_monthly_usd: null }),
       item({ resource_type: "secret", count: 2, estimated_monthly_usd: null }),
       item({ resource_type: "api_key", count: 1, estimated_monthly_usd: "4" }),
-      item({ resource_type: "watch", count: 1, estimated_monthly_usd: null }),
+      item({ resource_type: "channel_bot", count: 1, estimated_monthly_usd: null }),
     ]);
     show();
 
@@ -375,7 +375,7 @@ describe("the housekeeping card", () => {
       item({ resource_type: "workflow", count: 4 }),
       item({ resource_type: "secret", count: 2 }),
       item({ resource_type: "api_key", count: 1, estimated_monthly_usd: "0.5" }),
-      item({ resource_type: "watch", count: 1, estimated_monthly_usd: "0.25" }),
+      item({ resource_type: "channel_bot", count: 1, estimated_monthly_usd: "0.25" }),
     ]);
     show();
 
@@ -505,11 +505,12 @@ describe("the housekeeping card", () => {
     expect(screen.getByRole("menuitem", { name: "Open" })).toHaveAttribute("href", href);
   });
 
-  it("draws one bar per type, largest first, by count or by saving", async () => {
+  it("draws one bar per section, largest first, by count or by saving", async () => {
     summarize([
       item({ resource_type: "agent", count: 2, estimated_monthly_usd: "16" }),
       item({ resource_type: "routine", count: 3, estimated_monthly_usd: "30" }),
-      item({ resource_type: "watch", count: 1, estimated_monthly_usd: null }),
+      item({ resource_type: "watch", count: 1, estimated_monthly_usd: "2" }),
+      item({ resource_type: "workflow", count: 1, estimated_monthly_usd: null }),
     ]);
     show();
 
@@ -517,16 +518,16 @@ describe("the housekeeping card", () => {
       screen
         .getAllByRole("link")
         .map((link) => link.getAttribute("aria-label"))
-        .filter((label) => ["Agents", "Routines", "Watches"].includes(label ?? ""));
-    expect(names()).toEqual(["Routines", "Agents", "Watches"]);
-    expect(screen.getByRole("link", { name: "Routines" })).toHaveTextContent("3");
+        .filter((label) => ["Agents", "Routines", "Watches", "Workflows"].includes(label ?? ""));
+    expect(names()).toEqual(["Routines", "Agents", "Workflows"]);
+    expect(screen.getByRole("link", { name: "Routines" })).toHaveTextContent("4");
 
     await userEvent.click(screen.getByRole("button", { name: "Saving" }));
 
     expect(screen.getByRole("button", { name: "Saving" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("link", { name: "Routines" })).toHaveTextContent("$30.00");
-    expect(screen.getByRole("link", { name: "Watches" })).toHaveTextContent("no amount");
-    expect(names()).toEqual(["Routines", "Agents", "Watches"]);
+    expect(screen.getByRole("link", { name: "Routines" })).toHaveTextContent("$32.00");
+    expect(screen.getByRole("link", { name: "Workflows" })).toHaveTextContent("no amount");
+    expect(names()).toEqual(["Routines", "Agents", "Workflows"]);
   });
 
   it("offers no saving to somebody who may not see spending", () => {
