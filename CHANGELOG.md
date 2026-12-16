@@ -26,6 +26,10 @@ Two things are versioned separately from this file and worth knowing about:
   visitors can preview and download their own results. Existing links remain
   view-only by default.
 
+### Changed
+
+- Traces identify agents by name and, with full content enabled, record the initiating member's UUID as `user.id`. Anonymous and agent-only runs omit it. The API ignores incoming trace context and omits outgoing HTTP baggage.
+
 ### Fixed
 
 - An asynchronous API run (`Prefer: respond-async`) of an agent with an
@@ -33,6 +37,11 @@ Two things are versioned separately from this file and worth knowing about:
   does. Previously the field was always null.
 - Chat checks each attachment as soon as its upload finishes. Adding another file no longer interrupts a pending read, and a tab that comes back online checks again immediately.
 - HTML previews show images from the same folder and its subfolders. An unavailable image leaves the rest of the page readable.
+- A run links to the Logfire project selected when the agent was built. Environment tokens without known project names and agent tokens with missing slugs no longer produce misleading links.
+
+### Upgrading
+
+- Apply the database migration to store each new trace's project URL. Earlier runs with an environment keep their trace ID but lose the link because their original destination cannot be verified.
 
 ## [1.125.0] - 2026-12-16
 

@@ -378,6 +378,8 @@ one.
 
 ### Traces
 
+Agent spans carry the agent name. In full traces, `user.id` identifies the member behind a run by UUID, including on delegated calls. Anonymous runs, runs acting as the agent and runs with `content: none` omit that attribute. AgenticOS ignores incoming trace context and keeps baggage out of outgoing HTTP headers.
+
 `instrument_pydantic_ai()` runs with the library's default, so a span holds the
 user's message, the model's answer and every tool argument and result. With
 `LOGFIRE_TOKEN` unset, no `observability` token on any spec and no
