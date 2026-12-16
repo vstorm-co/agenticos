@@ -309,6 +309,7 @@ _CONSOLE_ROUTES = frozenset(
         "email-change",
         "evals",
         "event-sources",
+        "explore",
         "f",
         "fonts",
         "forgot-password",

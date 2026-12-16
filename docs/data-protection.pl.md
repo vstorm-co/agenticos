@@ -1,5 +1,5 @@
 ---
-source_sha: "a0c29ad9a396"
+source_sha: "4bb01a1a4e8d"
 ---
 
 # Ochrona danych { #data-protection }
@@ -391,6 +391,8 @@ jest luką — i tak jest nazwany.
 | Noty prawne | Własne adresy Regulaminu i Polityki prywatności wdrożenia zastępują strony wbudowane | [Wdrożenie](deployment.md#identity) |
 
 ### Trace'y { #traces }
+
+Spany agenta zawierają jego nazwę. W pełnych śladach `user.id` wskazuje UUID osoby, która zainicjowała wykonanie, również w wywołaniach delegowanych. Atrybut jest pomijany dla anonimowych użytkowników, wykonań w imieniu agenta i przy `content: none`. AgenticOS ignoruje przychodzący kontekst śledzenia i pomija baggage w wychodzących nagłówkach HTTP.
 
 `instrument_pydantic_ai()` działa z domyślnym ustawieniem biblioteki, więc span
 trzyma wiadomość użytkownika, odpowiedź modelu oraz każdy argument i wynik

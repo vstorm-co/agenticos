@@ -1896,6 +1896,13 @@ class AgentRegistryService:
         groups = await groups_sharing(
             self.db, ctx, resource_type=AGENT, resource_ids=[agent.id for agent in agents]
         )
+        departments = await groups_sharing(
+            self.db,
+            ctx,
+            resource_type=AGENT,
+            resource_ids=[key for key, names in groups.items() if names],
+            member_only=True,
+        )
         assistant = (
             await organization_assistant_repo.get(self.db, ctx.organization_id)
             if any(
@@ -1936,6 +1943,7 @@ class AgentRegistryService:
                     published_with_model=agent.current_version_id in profile_ids,
                 ),
                 shared_user_count=shared_counts.get(agent.id, 0) if agent.id in configurable else 0,
+                my_departments=departments.get(agent.id, []),
                 shared_groups=groups[agent.id] if agent.id in configurable else [],
                 channels=surfaces.get(agent.id, []) if agent.id in configurable else [],
                 budget_monthly_usd=(

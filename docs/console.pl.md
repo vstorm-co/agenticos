@@ -1,5 +1,5 @@
 ---
-source_sha: "b0bc63da30ec"
+source_sha: "ec20dfc73c67"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -200,6 +200,8 @@ Wejście do głównego czatu ustawia fokus w polu wiadomości, gdy tylko można 
 
 Na telefonie przytrzymaj palec na wiadomości, żeby na nią zareagować albo otworzyć jej akcje, a przeciągnij ją w bok, żeby odpowiedzieć; zobacz [Reakcje i akcje wiadomości](#reactions). Na komputerze te same akcje pojawiają się po najechaniu kursorem na wiadomość.
 
+W podglądzie HTML ścieżki względne do obrazów zaczynają się w folderze pliku HTML. Obrazy wczytują się zgodnie z Twoimi uprawnieniami. Jeśli brakuje obrazu, reszta strony pozostaje widoczna.
+
 Importy CSS, obrazy i fonty w podglądzie są rozwiązywane względem arkusza przez ten sam autoryzowany dostęp do plików. Podgląd dopuszcza cztery zagnieżdżone poziomy, 64 zasoby, 8 MiB wejściowych zasobów i 16 MiB rozwiniętego wyniku. Skróty plików zachowują konwersację lub folder z chwili wykonania tury, zapisane z jej osią czasu. Zmiana Work on nie przekierowuje skrótów. Starsze tury bez zapisanego źródła nie otrzymują zgadywanych linków. Otwarcie lokalnego pliku nadal wymaga aktualnej zgody na folder.
 
 Metadane linków do plików zapisują dla lokalnych tur tylko niejawny identyfikator źródła. Powiązanie z folderem pozostaje na komputerze inicjującym, w zakresie konta i organizacji; inni uczestnicy i komputery nie mogą rozwiązać tych linków. Starsze źródła zawierające lokalną ścieżkę są pomijane przy odczycie zapisanych tur.
@@ -371,6 +373,14 @@ migawkę, którą chciałeś zachować.
     od tego, czy układ pochodzi z domyślnego, czy z twojego zapisanego.
 
 ## Twoi agenci w pasku bocznym { #agents-sidebar }
+
+W sekcji **Odkrywaj** znajdziesz agentów dostępnych na czacie i opublikowane
+aplikacje, które możesz otworzyć w tej organizacji. Wyszukuj po nazwie lub
+filtruj według działu, typu, kategorii i tagu. **Moje działy** uwzględniają
+Twoje bieżące członkostwo w grupach. Przypnij kartę do paska bocznego.
+Przypięte i ostatnio używane narzędzia są zapisywane osobno dla każdego konta,
+organizacji i przeglądarki. Na czacie wybór agenta pokazuje je na początku
+listy i pozwala wyszukiwać po nazwie i opisie.
 
 Sekcja **Agenci** w pasku bocznym czatu pokazuje agentów, którzy pracują dla ciebie: przypiętych, pięciu ostatnio używanych w ciągu dwóch tygodni, pięciu utworzonych i edytowanych przez ciebie w tym czasie (także szkice) i każdego agenta z runem w twoim imieniu. Najpierw ci, którzy najbardziej potrzebują uwagi: czekający na ciebie, potem zatrzymani, pracujący, myślący, z nieotwartą odpowiedzią, a na końcu bezczynni. Liczą się tylko twoje runy: czaty, które zacząłeś, rutyny, które utworzyłeś, i praca, którą agent zlecił w twoim imieniu. Run współdzielonego agenta uruchomiony przez inną osobę widać na stronie agenta, nie tutaj.
 
