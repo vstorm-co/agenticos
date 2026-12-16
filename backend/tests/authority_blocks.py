@@ -75,6 +75,11 @@ def sent_blocks(messages: list[ModelMessage]) -> list[SentBlock]:
     return blocks
 
 
+def is_framework_text(text: str) -> bool:
+    """Whether user-channel `text` is the application's note or a lowered block, not a prompt."""
+    return text.startswith(("<system>", _OPEN))
+
+
 def notes(messages: list[ModelMessage]) -> list[str]:
     """Every note the application sent in the system voice inside the conversation."""
     return [_text(part) for part in _parts(messages) if _is_note(part)]
@@ -85,7 +90,5 @@ def typed_prompts(messages: list[ModelMessage]) -> list[str]:
     return [
         _text(part)
         for part in _parts(messages)
-        if isinstance(part, UserPromptPart)
-        and not _is_note(part)
-        and not _text(part).startswith(_OPEN)
+        if isinstance(part, UserPromptPart) and not is_framework_text(_text(part))
     ]

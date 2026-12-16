@@ -76,6 +76,7 @@ from app.workflows.contracts.io import (
 )
 from app.workflows.graph.model import Edge, NodeInstance, NodePosition, WorkflowGraph
 from app.workflows.nodes.knowledge_search import _handler as search_handler
+from tests.authority_blocks import is_framework_text
 from tests.integration.workflow_run_support import SeededRun, drive, seed_member, tick
 
 pytestmark = pytest.mark.anyio
@@ -105,7 +106,11 @@ class _Agents:
                     content = getattr(part, "content", None)
                     if part.part_kind == "system-prompt" and isinstance(content, str):
                         told.append(content)
-                    elif part.part_kind == "user-prompt" and isinstance(content, str):
+                    elif (
+                        part.part_kind == "user-prompt"
+                        and isinstance(content, str)
+                        and not is_framework_text(content)
+                    ):
                         asked.append(content)
             marker = next(key for key in self.answers if any(key in text for text in told))
             self.prompts[marker] += asked
