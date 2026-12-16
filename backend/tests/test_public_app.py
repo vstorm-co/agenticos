@@ -187,14 +187,17 @@ async def test_only_admitted_uploads_and_one_visitors_final_outputs(page, monkey
     with pytest.raises(NotFoundError):
         await p.state(db, KEY, VisitorReceipt(run_id=run.id, receipt="x" * 43))
     run.status = "succeeded"
-    monkeypatch.setattr(
-        p.file_repo, "list_for_run", AsyncMock(return_value=[source, WorkflowFile(id=uuid4())])
-    )
+    # A called workflow still owns the file it handed to this run.
+    source.workflow_run_id = uuid4()
+    imported = AsyncMock(return_value=source)
+    monkeypatch.setattr(p.file_repo, "get_for_run", imported)
     result = await p.state(db, KEY, ticket)
     assert result.finished and result.output_structured == {"answer": 42}
     assert [f.name for f in result.files] == ["report.txt"]
     assert not p.deliverables(run, grant.model_copy(update={"results": False}))
-    monkeypatch.setattr(p.file_repo, "get", AsyncMock(return_value=source))
+    imported.assert_awaited_once_with(
+        db, source.id, organization_id=run.organization_id, workflow_run_id=run.id
+    )
     storage = AsyncMock()
     storage.load.return_value = b"report"
     monkeypatch.setattr(p, "get_file_storage", lambda: storage)
@@ -202,7 +205,8 @@ async def test_only_admitted_uploads_and_one_visitors_final_outputs(page, monkey
     storage.load.side_effect = FileNotFoundError()
     with pytest.raises(NotFoundError):
         await p.download(db, KEY, ticket, source.id)
-    source.workflow_run_id = uuid4()
+    imported.return_value = None
+    assert (await p.state(db, KEY, ticket)).files == []
     with pytest.raises(NotFoundError):
         await p.download(db, KEY, ticket, source.id)
     with pytest.raises(NotFoundError):
@@ -228,7 +232,7 @@ async def test_only_admitted_uploads_and_one_visitors_final_outputs(page, monkey
         AsyncMock(return_value=p.rate_limit.Decision(allowed=False, retry_after_seconds=10)),
     )
     with pytest.raises(RateLimitError):
-        await p.start(db, KEY, approved.generation, {}, [])
+        await p.admit(db, KEY, approved.generation)
     artifact.public_execution = None
     with pytest.raises(NotFoundError):
         await p.state(db, KEY, ticket)
@@ -251,6 +255,8 @@ async def test_enable_embed_and_revoke(page, monkeypatch):
             artifact.id,
             ArtifactPublicLinkUpdate(execution=grant, password="example-new-password"),
         )
+    await service.update_public_link(ctx, artifact.id, ArtifactPublicLinkUpdate())
+    update.assert_not_awaited()
     await service.update_public_link(ctx, artifact.id, ArtifactPublicLinkUpdate(execution=grant))
     artifact.public_execution = update.await_args_list[-1].kwargs["update_data"]["public_execution"]
     version.media_type = "text/html"
@@ -296,28 +302,72 @@ async def test_enable_embed_and_revoke(page, monkeypatch):
         await service.update_public_link(ctx, artifact.id, ArtifactPublicLinkUpdate(execution=None))
 
 
-async def test_guest_endpoints(monkeypatch):
+async def test_selected_entry_schema(page):
+    ctx, artifact, version, flow, grant = page
+    db = MagicMock()
+    current = await p.workflow_repo.get_version(
+        db, flow.current_version_id, organization_id=ctx.organization_id
+    )
+    flow.live_trigger = "trigger.webhook"
+    flow.live_triggers = ["trigger.webhook", "core.input"]
+    current.graph["nodes"][0]["definition_id"] = "trigger.webhook"
+    assert not await p.available(db, ctx, version)
+    current.graph["nodes"].append(
+        {
+            "id": "second",
+            "definition_id": "core.input",
+            "config": {
+                "input_schema": {"type": "object", "properties": {"seats": {"type": "number"}}}
+            },
+        }
+    )
+    approved = await p.authorize(db, ctx, artifact, grant)
+    artifact.public_execution = approved.model_dump(mode="json")
+    active = await p.granted(db, KEY)
+    assert active.action.schema_input and not active.action.fields
+    p.validate_submission(active, {"seats": 3}, [])
+
+
+async def test_guest_endpoints(page, monkeypatch):
     from io import BytesIO
 
     from fastapi import UploadFile
+    from starlette.datastructures import FormData
 
     from app.api.routes.v1 import artifacts as routes
 
     db = MagicMock()
-    generation = uuid4()
+    ctx, artifact, _version, _flow, grant = page
+    approved = await p.authorize(db, ctx, artifact, grant)
+    artifact.public_execution = approved.model_dump(mode="json")
+    generation = approved.generation
     receipt = VisitorReceipt(run_id=uuid4(), receipt="A" * 43)
     start = AsyncMock(return_value=receipt)
     monkeypatch.setattr(p, "start", start)
     file = UploadFile(filename="example.pdf", file=BytesIO(b"example"))
-    assert await routes.start_public_app_task(KEY, db, generation, "{}", ["doc"], [file]) == receipt
+    request = MagicMock()
+    with pytest.raises(NotFoundError):
+        await routes.start_public_app_task(KEY, db, request, uuid4())
+    request.form.assert_not_called()
+    form = request.form.return_value.__aenter__
+    form.return_value = FormData({"payload": "{}", "fields": "doc", "files": file})
+    assert await routes.start_public_app_task(KEY, db, request, generation) == receipt
+    request.form.assert_called_once_with(max_files=1, max_fields=2, max_part_size=65536)
     assert start.await_args_list[-1].args[-1][0].data == b"example"
+    for items in (
+        {"payload": "{}", "files": file},
+        {"payload": "null"},
+        {"payload": "{}", "fields": "doc", "files": "bad"},
+    ):
+        form.return_value = FormData(items)
+        with pytest.raises(BadRequestError):
+            await routes.start_public_app_task(KEY, db, request, generation)
+    form.return_value = FormData({"payload": "{}", "fields": "doc", "files": file})
+    monkeypatch.setattr(
+        file, "read", AsyncMock(return_value=b"0" * (grant.max_mb * 1024 * 1024 + 1))
+    )
     with pytest.raises(BadRequestError):
-        await routes.start_public_app_task(KEY, db, generation, "{}", [], [file])
-    with pytest.raises(BadRequestError):
-        await routes.start_public_app_task(KEY, db, generation, "null", [], [])
-    monkeypatch.setattr(file, "read", AsyncMock(return_value=b"0" * (25 * 1024 * 1024 + 1)))
-    with pytest.raises(BadRequestError):
-        await routes.start_public_app_task(KEY, db, generation, "{}", ["doc"], [file])
+        await routes.start_public_app_task(KEY, db, request, generation)
     monkeypatch.setattr(p, "state", AsyncMock(return_value="pending"))
     assert await routes.public_app_task_state(KEY, receipt, db) == "pending"
     monkeypatch.setattr(p, "download", AsyncMock(return_value=b"output"))
@@ -325,3 +375,17 @@ async def test_guest_endpoints(monkeypatch):
     assert response.body == b"output"
     assert response.headers["Cache-Control"] == "no-store"
     await file.close()
+
+
+async def test_retention_rechecks_the_whole_visitor_tree_under_lock(monkeypatch):
+    candidate = MagicMock()
+    candidate.all.return_value = [(uuid4(), uuid4())]
+    stale = MagicMock()
+    stale.all.return_value = []
+    busy = MagicMock()
+    busy.all.return_value = [WorkflowRun(id=uuid4())]
+    monkeypatch.setattr(p.run_repo, "hold_subject", AsyncMock())
+    db = MagicMock()
+    db.execute = AsyncMock(side_effect=[candidate, stale, candidate, busy])
+    for _ in range(2):
+        assert await p.run_repo._expired_visitor_tree(db, now=datetime.now(UTC), limit=5) == []

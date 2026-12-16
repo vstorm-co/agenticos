@@ -43,6 +43,7 @@ from app.services.file_storage import get_file_storage
 from app.services.workflow_execution import WorkflowExecutionService
 from app.services.workflow_execution.staged_files import ALLOWED_SUFFIXES, Upload
 from app.workflows.contracts.io import file_refs
+from app.workflows.triggers import BY_HAND
 
 MISSING = "This public task is unavailable."
 
@@ -56,6 +57,7 @@ class Grant(PublicExecution):
 class Action:
     choice: PublicWorkflowChoice
     fields: dict[str, str]
+    schema_input: bool
 
 
 async def available(db: AsyncSession, ctx: AuthContext, version: ArtifactVersion) -> list[Action]:
@@ -78,6 +80,23 @@ async def available(db: AsyncSession, ctx: AuthContext, version: ArtifactVersion
         )
         if current is None or current.workflow_id != workflow.id:
             continue
+        # Match the Manual/API entry selected for the APP door. The workflow
+        # service validates a JSON Schema contract against the complete value.
+        graph = current.graph
+        primary = graph.get("entry_node_id")
+        nodes = sorted(graph.get("nodes", []), key=lambda node: node["id"] != primary)
+        entry = next(
+            (
+                node
+                for node in nodes
+                if node["definition_id"] in BY_HAND
+                or (node["id"] == primary and workflow.live_trigger in BY_HAND)
+            ),
+            None,
+        )
+        if entry is None:
+            continue
+        selected = {**graph, "entry_node_id": entry["id"]}
         actions.append(
             Action(
                 PublicWorkflowChoice(
@@ -88,7 +107,8 @@ async def available(db: AsyncSession, ctx: AuthContext, version: ArtifactVersion
                     name=workflow.name,
                     version=current.version,
                 ),
-                {field.name: field.type for field in artifact_actions.fields_of(current.graph)},
+                {field.name: field.type for field in artifact_actions.fields_of(selected)},
+                (entry.get("config") or {}).get("input_schema") is not None,
             )
         )
     return actions
@@ -192,7 +212,10 @@ def validate_submission(
     grant = active.grant
     fields = active.action.fields
     if (
-        any(fields.get(name) in {None, "file", "files"} for name in payload)
+        (
+            not active.action.schema_input
+            and any(fields.get(name) in {None, "file", "files"} for name in payload)
+        )
         or next(file_refs(payload), None) is not None
         or len(uploads) > grant.max_files
         or sum(len(u.data) for u in uploads) > grant.max_mb * 1024 * 1024
@@ -203,6 +226,22 @@ def validate_submission(
         )
     ):
         raise BadRequestError(message="Check the inputs and file limits for this App.")
+
+
+async def admit(db: AsyncSession, key: str, generation: UUID) -> Grant:
+    """Charge the reviewed App before request parsing. Recheck under lock at execution."""
+    active = await granted(db, key)
+    grant = active.grant
+    if grant.generation != generation:
+        raise NotFoundError(message=MISSING)
+    decision = await rate_limit.consume_with_local_floor(
+        surface="artifact_action",
+        caller=f"public:{active.artifact.id}",
+        limit=rate_limit.Limit(attempts=grant.runs_per_minute),
+    )
+    if not decision.allowed:
+        raise RateLimitError(message="This App is busy. Try again in a minute.")
+    return grant
 
 
 async def start(
@@ -216,13 +255,6 @@ async def start(
     grant = active.grant
     if grant.generation != generation:
         raise NotFoundError(message=MISSING)
-    decision = await rate_limit.consume_with_local_floor(
-        surface="artifact_action",
-        caller=f"public:{active.artifact.id}",
-        limit=rate_limit.Limit(attempts=grant.runs_per_minute),
-    )
-    if not decision.allowed:
-        raise RateLimitError(message="This App is busy. Try again in a minute.")
     validate_submission(active, payload, uploads)
     try:
         started = await WorkflowExecutionService(db).start(
@@ -302,13 +334,13 @@ async def state(db: AsyncSession, key: str, receipt: VisitorReceipt) -> Artifact
     status = WorkflowRunStatus(run.status)
     output = run.output if status == WorkflowRunStatus.SUCCEEDED and run.output else {}
     ids = deliverables(run, grant)
-    files = (
-        await file_repo.list_for_run(
-            db, organization_id=run.organization_id, workflow_run_id=run.id
+    files = []
+    for file_id in sorted(ids):
+        row = await file_repo.get_for_run(
+            db, file_id, organization_id=run.organization_id, workflow_run_id=run.id
         )
-        if ids
-        else []
-    )
+        if row is not None:
+            files.append(row)
     structured = output.get("structured")
     return ArtifactActionRun(
         status=run.status,
@@ -329,7 +361,6 @@ async def state(db: AsyncSession, key: str, receipt: VisitorReceipt) -> Artifact
                 id=f.id, name=f.filename or "result", content_type=f.content_type, size=f.byte_size
             )
             for f in files
-            if f.id in ids
         ],
     )
 
@@ -338,8 +369,10 @@ async def download(db: AsyncSession, key: str, receipt: VisitorReceipt, file_id:
     run, grant = await task(db, key, receipt)
     if file_id not in deliverables(run, grant):
         raise NotFoundError(message=MISSING)
-    row = await file_repo.get(db, file_id, organization_id=run.organization_id)
-    if row is None or row.workflow_run_id != run.id:
+    row = await file_repo.get_for_run(
+        db, file_id, organization_id=run.organization_id, workflow_run_id=run.id
+    )
+    if row is None:
         raise NotFoundError(message=MISSING)
     try:
         return await get_file_storage().load(row.storage_path)

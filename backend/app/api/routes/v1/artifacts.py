@@ -19,8 +19,9 @@ public link.
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile, status
+from fastapi import APIRouter, Depends, Header, Query, Request, Response, status
 from pydantic import JsonValue, TypeAdapter, ValidationError
+from starlette.datastructures import UploadFile
 
 from app.api.deps import (
     ArtifactPublicDataSvc,
@@ -677,26 +678,35 @@ async def get_artifact_embed(public_key: str, service: ArtifactSvc) -> Response:
 async def start_public_app_task(
     public_key: str,
     db: DBSession,
-    generation: UUID = Form(),
-    payload: str = Form(max_length=65536),
-    fields: list[str] = Form(default=[]),
-    files: list[UploadFile] = File(default=[]),
+    request: Request,
+    generation: UUID = Header(alias="X-App-Generation"),
 ) -> Any:
-    """Submit one anonymous task with files for declared fields. Keep its receipt in the host."""
-    if len(files) != len(fields) or len(files) > 10:
-        raise BadRequestError(message="Check the file fields.")
-    try:
-        values = TypeAdapter(dict[str, JsonValue]).validate_json(payload)
-    except ValidationError as exc:
-        raise BadRequestError(message="Check the inputs.") from exc
+    """Submit one anonymous multipart task. Pair each file with its declared field."""
+    # A FastAPI File/Form parameter would parse and spool the whole request
+    # before checking the link. Admit first and cap even the multipart parser.
+    grant = await public_app.admit(db, public_key, generation)
     uploads: list[Upload] = []
-    remaining = 25 * 1024 * 1024
-    for field, file in zip(fields, files, strict=True):
-        data = await file.read(remaining + 1)
-        remaining -= len(data)
-        if remaining < 0:
-            raise BadRequestError(message="The files are too large.")
-        uploads.append(Upload(field=field, filename=file.filename, data=data))
+    remaining = grant.max_mb * 1024 * 1024
+    async with request.form(
+        max_files=grant.max_files, max_fields=1 + grant.max_files, max_part_size=65536
+    ) as form:
+        files = form.getlist("files")
+        fields = form.getlist("fields")
+        payload = form.get("payload")
+        if len(files) != len(fields) or not isinstance(payload, str):
+            raise BadRequestError(message="Check the file fields.")
+        try:
+            values = TypeAdapter(dict[str, JsonValue]).validate_json(payload)
+        except ValidationError as exc:
+            raise BadRequestError(message="Check the inputs.") from exc
+        for field, file in zip(fields, files, strict=True):
+            if not isinstance(field, str) or not isinstance(file, UploadFile):
+                raise BadRequestError(message="Check the file fields.")
+            data = await file.read(remaining + 1)
+            remaining -= len(data)
+            if remaining < 0:
+                raise BadRequestError(message="The files are too large.")
+            uploads.append(Upload(field=field, filename=file.filename, data=data))
     return await public_app.start(db, public_key, generation, values, uploads)
 
 

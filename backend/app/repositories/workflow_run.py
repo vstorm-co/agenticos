@@ -2262,10 +2262,71 @@ async def create_resource_ref(
     return resource_ref
 
 
+async def _expired_visitor_tree(db: AsyncSession, *, now: datetime, limit: int) -> list[UUID]:
+    """Take a complete expired task, including files passed in either direction.
+
+    An ordinary sweep waits for child runs and retained imports. A child can
+    reference its caller's inputs while the caller references its result. Only
+    remove these together, and keep an externally referenced tree intact.
+    """
+    child = aliased(WorkflowRun)
+    candidates = await db.execute(
+        select(WorkflowRun.id, WorkflowRun.organization_id)
+        .where(
+            WorkflowRun.visitor_hours.is_not(None),
+            WorkflowRun.ended_at
+            < literal(now) - func.make_interval(0, 0, 0, 0, WorkflowRun.visitor_hours),
+            exists().where(child.root_run_id == WorkflowRun.id, child.id != WorkflowRun.id),
+            ~exists().where(child.root_run_id == WorkflowRun.id, child.ended_at.is_(None)),
+        )
+        .order_by(WorkflowRun.ended_at)
+        .limit(limit)
+    )
+    for root, org in sorted(candidates.all(), key=lambda row: row[1]):
+        await hold_subject(db, LockScope.WORKFLOW_FILE_BYTES, org)
+        rows = (
+            await db.execute(
+                select(WorkflowRun.id, WorkflowRun.workflow_id, WorkflowRun.ended_at)
+                .where(WorkflowRun.root_run_id == root, WorkflowRun.organization_id == org)
+                .order_by(WorkflowRun.id)
+                .with_for_update()
+            )
+        ).all()
+        if not rows or any(row.ended_at is None for row in rows):
+            continue
+        ids = [row.id for row in rows]
+        if (
+            await db.scalar(
+                select(WorkflowRun.id)
+                .where(
+                    WorkflowRun.retry_of_run_id.in_(ids),
+                    WorkflowRun.root_run_id != root,
+                    WorkflowRun.status != WorkflowRunStatus.SUCCEEDED.value,
+                )
+                .limit(1)
+            )
+            is not None
+        ):
+            continue
+        for row in rows:
+            if await workflow_file_repo.files_are_referenced(
+                db,
+                organization_id=org,
+                workflow_id=row.workflow_id,
+                run_id=row.id,
+                include_same_workflow=True,
+                deleting_tree_id=root,
+            ):
+                break
+        else:
+            return ids
+    return []
+
+
 async def take_expired_runs(
     db: AsyncSession, *, now: datetime, limit: int
 ) -> list[tuple[UUID, list[str]]]:
-    """Remove up to `limit` ended runs their workflow's settings no longer keep, and
+    """Remove one expired visitor task or up to `limit` ordinary ended runs and
     answer each one's id with the storage paths of the files it made.
 
     A run past `run_retention_days` since it ended, or one that succeeded more
@@ -2276,6 +2337,9 @@ async def take_expired_runs(
     and files imported by other retained runs stay too. The files' rows go with the run; the stored bytes are
     the caller's to unlink once this commits.
     """
+    tree = await _expired_visitor_tree(db, now=now, limit=limit)
+    if tree:
+        return await _archive_expired(db, tree, visitor_tree=True)
     days = Workflow.settings["run_retention_days"].as_integer()
     keeps_succeeded = Workflow.settings["keep_succeeded_runs"].as_boolean()
     descendant = aliased(WorkflowRun)
@@ -2365,6 +2429,12 @@ async def take_expired_runs(
     )
     if not run_ids:
         return []
+    return await _archive_expired(db, run_ids, visitor_tree=False)
+
+
+async def _archive_expired(
+    db: AsyncSession, run_ids: list[UUID], *, visitor_tree: bool
+) -> list[tuple[UUID, list[str]]]:
     files = await db.execute(
         select(WorkflowFile.workflow_run_id, WorkflowFile.storage_path).where(
             WorkflowFile.workflow_run_id.in_(run_ids)
@@ -2374,7 +2444,7 @@ async def take_expired_runs(
     for run_id, storage_path in files.all():
         paths[run_id].append(storage_path)
     with_files = [identifier for identifier, stored in paths.items() if stored]
-    if with_files:
+    if with_files and not visitor_tree:
         metadata = await db.execute(
             select(WorkflowRun.id, WorkflowRun.organization_id, WorkflowRun.workflow_id).where(
                 WorkflowRun.id.in_(with_files)

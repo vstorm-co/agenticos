@@ -64,7 +64,7 @@ function publicTask(config) {
       credentials: "omit",
       redirect: "error",
       ...(body instanceof FormData
-        ? { body }
+        ? { body, headers: { "X-App-Generation": config.generation } }
         : {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(body),
@@ -151,11 +151,12 @@ function publicTask(config) {
     close.onclick = () => dialog.close();
     const save = document.createElement("a");
     const url = URL.createObjectURL(
-      blob.slice(0, blob.size, "application/octet-stream"),
+      new Blob([await blob.arrayBuffer()], { type: "application/octet-stream" }),
     );
-    save.href = url;
     save.textContent = "Download";
     save.download = meta.name;
+    if (!url.startsWith("blob:")) fail("unknown_file");
+    save.href = url;
     header.append(title, save, close);
     dialog.append(header);
     dialog.onclose = () => {
@@ -236,12 +237,19 @@ function publicTask(config) {
       }
       delete payload[field];
     }
-    form.append("generation", config.generation);
     form.append("payload", JSON.stringify(payload));
     status.textContent = "Starting…";
     const ticket = await (await post("", form)).json();
     for (;;) {
-      const state = await (await post("/state", ticket)).json();
+      let state;
+      try {
+        state = await (await post("/state", ticket)).json();
+      } catch (error) {
+        if (error.message !== "busy") throw error;
+        status.textContent = "Waiting to check progress…";
+        await new Promise((resolve) => setTimeout(resolve, 10000));
+        continue;
+      }
       task.status = state.status;
       status.textContent = state.finished
         ? state.status === "succeeded"
