@@ -2302,6 +2302,11 @@ async def take_expired_runs(
             WorkflowRun.ended_at.is_not(None),
             or_(
                 and_(
+                    WorkflowRun.visitor_hours.is_not(None),
+                    WorkflowRun.ended_at
+                    < literal(now) - func.make_interval(0, 0, 0, 0, WorkflowRun.visitor_hours),
+                ),
+                and_(
                     days.is_not(None),
                     WorkflowRun.ended_at < literal(now) - func.make_interval(0, 0, 0, days),
                 ),

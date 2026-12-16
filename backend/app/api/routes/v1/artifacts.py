@@ -19,13 +19,15 @@ public link.
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Response, status
+from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile, status
+from pydantic import JsonValue, TypeAdapter, ValidationError
 
 from app.api.deps import (
     ArtifactPublicDataSvc,
     ArtifactRequestSvc,
     ArtifactSvc,
     Auth,
+    DBSession,
     McpAppSvc,
     limit_artifact_content,
     limit_artifact_data,
@@ -43,6 +45,7 @@ from app.api.routes.v1._artifact_bytes import (
     mcp_app_page_response,
     visual_frame_response,
 )
+from app.core.exceptions import BadRequestError
 from app.core.permissions import Perm
 from app.schemas.artifact import (
     ArtifactActionRun,
@@ -65,6 +68,7 @@ from app.schemas.artifact import (
     ArtifactView,
     PublicArtifactRead,
     PublicArtifactUnlock,
+    VisitorReceipt,
 )
 from app.schemas.artifact_share_request import (
     ArtifactAccessRequestCreate,
@@ -73,9 +77,10 @@ from app.schemas.artifact_share_request import (
     ArtifactShareRequestRead,
     ArtifactVersionReview,
 )
-from app.services import tile_proxy
+from app.services import public_app, tile_proxy
 from app.services.artifact import library_file
 from app.services.visual import frame_document
+from app.services.workflow_execution.staged_files import Upload
 
 router = APIRouter(dependencies=[PUBLIC])
 public_router = APIRouter()
@@ -662,3 +667,65 @@ async def get_artifact_content(token: str, service: ArtifactSvc) -> Response:
 async def get_artifact_embed(public_key: str, service: ArtifactSvc) -> Response:
     """The document another site puts in an `<iframe>` for a public link."""
     return embed_response(await service.embed(public_key))
+
+
+@embed_router.post(
+    "/{public_key}/tasks",
+    response_model=VisitorReceipt,
+    dependencies=[Depends(limit_public_artifact)],
+)
+async def start_public_app_task(
+    public_key: str,
+    db: DBSession,
+    generation: UUID = Form(),
+    payload: str = Form(max_length=65536),
+    fields: list[str] = Form(default=[]),
+    files: list[UploadFile] = File(default=[]),
+) -> Any:
+    """Submit one anonymous task with files for declared fields. Keep its receipt in the host."""
+    if len(files) != len(fields) or len(files) > 10:
+        raise BadRequestError(message="Check the file fields.")
+    try:
+        values = TypeAdapter(dict[str, JsonValue]).validate_json(payload)
+    except ValidationError as exc:
+        raise BadRequestError(message="Check the inputs.") from exc
+    uploads: list[Upload] = []
+    remaining = 25 * 1024 * 1024
+    for field, file in zip(fields, files, strict=True):
+        data = await file.read(remaining + 1)
+        remaining -= len(data)
+        if remaining < 0:
+            raise BadRequestError(message="The files are too large.")
+        uploads.append(Upload(field=field, filename=file.filename, data=data))
+    return await public_app.start(db, public_key, generation, values, uploads)
+
+
+@embed_router.post(
+    "/{public_key}/tasks/state",
+    response_model=ArtifactActionRun,
+    dependencies=[Depends(limit_public_artifact)],
+)
+async def public_app_task_state(public_key: str, receipt: VisitorReceipt, db: DBSession) -> Any:
+    """Read only this receipt's status and final answer, never the workflow log."""
+    return await public_app.state(db, public_key, receipt)
+
+
+@embed_router.post(
+    "/{public_key}/tasks/files/{file_id}",
+    response_class=Response,
+    dependencies=[Depends(limit_public_artifact)],
+)
+async def public_app_task_file(
+    public_key: str, file_id: UUID, receipt: VisitorReceipt, db: DBSession
+) -> Response:
+    """Fetch an output of the visitor's task as inert bytes."""
+    return Response(
+        content=await public_app.download(db, public_key, receipt, file_id),
+        media_type="application/octet-stream",
+        headers={
+            "Content-Disposition": "attachment",
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "no-store",
+            "Content-Security-Policy": "default-src 'none'; sandbox",
+        },
+    )
