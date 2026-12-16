@@ -122,7 +122,12 @@ class TestWhatTheBotSaysAboutWhatItCost:
         router.runner = MagicMock(monthly_spend=AsyncMock(return_value=None))
 
         answered = await router._with_usage(
-            _ctx(), "here you go", MagicMock(id=uuid.uuid4()), usage_reporting=None, turn=1
+            _ctx(),
+            "here you go",
+            MagicMock(id=uuid.uuid4()),
+            called=[],
+            usage_reporting=None,
+            turn=1,
         )
 
         assert answered == "here you go"
@@ -141,7 +146,12 @@ class TestWhatTheBotSaysAboutWhatItCost:
 
         assert (
             await router._with_usage(
-                _ctx(), "", MagicMock(id=uuid.uuid4()), usage_reporting={"mode": "always"}, turn=1
+                _ctx(),
+                "",
+                MagicMock(id=uuid.uuid4()),
+                called=[],
+                usage_reporting={"mode": "always"},
+                turn=1,
             )
             == ""
         )
@@ -162,6 +172,7 @@ class TestWhatTheBotSaysAboutWhatItCost:
             _ctx(),
             "here you go",
             MagicMock(id=uuid.uuid4()),
+            called=[],
             usage_reporting={"mode": "always"},
             turn=1,
         )
@@ -186,6 +197,7 @@ class TestWhatTheBotSaysAboutWhatItCost:
             agent_context(organization_id=uuid.uuid4(), agent_id=uuid.uuid4()),
             "here you go",
             MagicMock(id=uuid.uuid4()),
+            called=[],
             usage_reporting={"mode": "always"},
             turn=1,
         )
@@ -214,6 +226,7 @@ class TestWhatTheBotSaysAboutWhatItCost:
             replace(_ctx(), subject_is_publisher_fallback=True),
             "here you go",
             MagicMock(id=uuid.uuid4()),
+            called=[],
             usage_reporting={"mode": "always"},
             turn=1,
         )
@@ -234,6 +247,7 @@ class TestWhatTheBotSaysAboutWhatItCost:
             _ctx(),
             "here you go",
             MagicMock(id=uuid.uuid4()),
+            called=[],
             usage_reporting={"mode": "off"},
             turn=1,
         )

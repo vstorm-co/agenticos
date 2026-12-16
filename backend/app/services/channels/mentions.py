@@ -39,7 +39,7 @@ handle typed into a public channel is a name, not a key.
 import asyncio
 import logging
 import re
-from collections.abc import AsyncGenerator, Set
+from collections.abc import AsyncGenerator, Iterable, Set
 from dataclasses import dataclass, field
 from decimal import Decimal
 from functools import partial
@@ -576,7 +576,12 @@ class ChannelAgentRouter:
         rendered_answer = saved_rendering()
         if rendered_answer is None:
             rendered_answer = await self._with_usage(
-                ctx, answer, run, usage_reporting=exposure.usage_reporting, turn=turn
+                ctx,
+                answer,
+                run,
+                called=called,
+                usage_reporting=exposure.usage_reporting,
+                turn=turn,
             )
         return AnsweredTurn(
             text=rendered_answer,
@@ -716,7 +721,12 @@ class ChannelAgentRouter:
         rendered_answer = saved_rendering()
         if rendered_answer is None:
             rendered_answer = await self._with_usage(
-                ctx, answer, run, usage_reporting=exposure.usage_reporting, turn=turn
+                ctx,
+                answer,
+                run,
+                called=called,
+                usage_reporting=exposure.usage_reporting,
+                turn=turn,
             )
         return AnsweredTurn(
             text=rendered_answer,
@@ -753,7 +763,12 @@ class ChannelAgentRouter:
         turn: int,
     ) -> str:
         return await self._with_usage(
-            ctx, segment.output, segment.run, usage_reporting=usage_reporting, turn=turn
+            ctx,
+            segment.output,
+            segment.run,
+            called=segment.tool_calls,
+            usage_reporting=usage_reporting,
+            turn=turn,
         )
 
     async def _with_usage(
@@ -762,6 +777,7 @@ class ChannelAgentRouter:
         answer: str,
         run: Any,
         *,
+        called: Iterable[RecordedToolCall],
         usage_reporting: dict[str, Any] | None,
         turn: int,
     ) -> str:
@@ -781,7 +797,7 @@ class ChannelAgentRouter:
         Never raises. This hangs off an answer somebody is waiting for; a
         workspace that cannot be measured must not turn a good turn into an error.
         """
-        answer = await with_preview_links(answer, run.id)
+        answer = await with_preview_links(answer, run.id, called)
         try:
             report = await self.usage.for_run(
                 ctx,
