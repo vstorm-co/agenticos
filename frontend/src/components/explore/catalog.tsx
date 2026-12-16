@@ -1,0 +1,289 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { ArrowUpRight, Pin, PinOff, UsersRound } from "lucide-react";
+import { AppIcon } from "@/components/icons/product-icons";
+import { AgentAvatar } from "@/components/agents/agent-avatar";
+import { SearchInput } from "@/components/ui";
+import { NativeSelect } from "@/components/ui/native-select";
+import { PageHeader } from "@/components/dashboard/page-header";
+import { useExplore } from "@/hooks/use-explore";
+import { quickRank, useQuickAccess } from "@/hooks/use-quick-access";
+import { choices, matchesSearch, type CatalogItem } from "@/lib/explore";
+import { cn } from "@/lib/utils";
+
+function ResourceIcon({ item, small = false }: { item: CatalogItem; small?: boolean }) {
+  if (item.agent)
+    return (
+      <AgentAvatar
+        agentId={item.agent.id}
+        slug={item.agent.slug}
+        colorSlot={item.agent.avatar_color}
+        hasAvatar={item.agent.has_avatar}
+        size={small ? "sm" : "md"}
+      />
+    );
+  return (
+    <span
+      className={cn(
+        "bg-foreground/5 flex shrink-0 items-center justify-center rounded-lg",
+        small ? "size-6" : "size-9",
+      )}
+    >
+      <AppIcon className={small ? "size-4" : "size-5"} aria-hidden />
+    </span>
+  );
+}
+
+function Filter({
+  label,
+  values,
+  value,
+  onChange,
+}: {
+  label: string;
+  values: string[];
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  if (!values.length && !value) return null;
+  return (
+    <NativeSelect
+      className="h-(--field-height) w-auto max-w-full md:max-w-52"
+      aria-label={label}
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+    >
+      <option value="">{label}</option>
+      {values.map((v) => (
+        <option key={v}>{v}</option>
+      ))}
+    </NativeSelect>
+  );
+}
+
+export function ExploreCatalog() {
+  const t = useTranslations("explore");
+  const common = useTranslations("common");
+  const { items, shortcuts, loading, error, retry } = useExplore();
+  const [query, search] = useState("");
+  const [type, setType] = useState("");
+  const [department, setDepartment] = useState("");
+  const [category, setCategory] = useState("");
+  const [tag, setTag] = useState("");
+  const [section, setSection] = useState("all");
+  const departments = choices(items.flatMap((item) => item.departments));
+  const categories = choices(items.flatMap((item) => item.agent?.categories ?? []));
+  const tags = choices(items.flatMap((item) => item.agent?.tags ?? []));
+  const visible = items
+    .filter((item) => {
+      if (type && (item.agent ? "agent" : "app") !== type) return false;
+      if (department && !item.departments.includes(department)) return false;
+      if (category && !item.agent?.categories?.includes(category)) return false;
+      if (tag && !item.agent?.tags?.includes(tag)) return false;
+      if (section === "pinned" && !shortcuts.pinned.includes(item.key)) return false;
+      if (section === "recent" && !shortcuts.recent.includes(item.key)) return false;
+      if (section === "mine" && !item.departments.length) return false;
+      if (section === "organization" && !item.organization) return false;
+      return matchesSearch(
+        query,
+        item.name,
+        item.description,
+        ...item.departments,
+        ...(item.agent?.tags ?? []),
+        ...(item.agent?.categories ?? []),
+      );
+    })
+    .sort((a, b) =>
+      section === "recent"
+        ? shortcuts.recent.indexOf(a.key) - shortcuts.recent.indexOf(b.key)
+        : quickRank(a.key, shortcuts) - quickRank(b.key, shortcuts) || a.name.localeCompare(b.name),
+    );
+  return (
+    <div className="flex flex-1 flex-col gap-5">
+      <PageHeader title={t("title")} description={t("description")} />
+      <div data-tour="explore" className="space-y-4">
+        <div className="border-border flex gap-5 overflow-x-auto border-b">
+          {(["all", "pinned", "recent", "mine", "organization"] as const).map((key) => (
+            <button
+              type="button"
+              key={key}
+              aria-pressed={section === key}
+              onClick={() => setSection(key)}
+              className={cn(
+                "shrink-0 border-b-2 px-1 pb-2 text-sm font-medium",
+                key === section
+                  ? "text-foreground border-foreground"
+                  : "text-muted-foreground hover:text-foreground border-transparent",
+              )}
+            >
+              {t(key)}
+            </button>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <SearchInput
+            className="w-full sm:w-72"
+            placeholder={t("search")}
+            value={query}
+            onChange={search}
+          />
+          <NativeSelect
+            className="h-(--field-height) w-auto"
+            aria-label={t("types")}
+            value={type}
+            onChange={(event) => setType(event.target.value)}
+          >
+            <option value="">{t("types")}</option>
+            <option value="agent">{t("agents")}</option>
+            <option value="app">{t("apps")}</option>
+          </NativeSelect>
+          <Filter
+            label={t("department")}
+            values={departments}
+            value={department}
+            onChange={setDepartment}
+          />
+          <Filter
+            label={t("category")}
+            values={categories}
+            value={category}
+            onChange={setCategory}
+          />
+          <Filter label={t("tag")} values={tags} value={tag} onChange={setTag} />
+          {(query || type || department || category || tag) && (
+            <button
+              type="button"
+              className="text-muted-foreground px-2 text-sm hover:underline"
+              onClick={() => {
+                search("");
+                setType("");
+                setDepartment("");
+                setCategory("");
+                setTag("");
+              }}
+            >
+              {t("clear")}
+            </button>
+          )}
+        </div>
+      </div>
+      {error && (
+        <p role="alert" className="text-sm">
+          {t("failed")}{" "}
+          <button type="button" className="underline" onClick={retry}>
+            {common("retry")}
+          </button>
+        </p>
+      )}
+      {loading ? (
+        <p role="status">{common("loading")}</p>
+      ) : !error && !visible.length ? (
+        <p role="status" className="text-muted-foreground py-12 text-center text-sm">
+          {t(section === "pinned" ? "noPins" : "empty")}
+        </p>
+      ) : null}
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+        {visible.map((item) => {
+          const pinned = shortcuts.pinned.includes(item.key);
+          const teams = item.departments.length ? item.departments : item.groups;
+          return (
+            <article
+              key={item.key}
+              className="bg-card border-border flex min-w-0 flex-col gap-3 rounded-2xl border p-4"
+            >
+              <div className="flex items-center gap-3">
+                <ResourceIcon item={item} />
+                <div className="min-w-0 flex-1">
+                  <h2 className="truncate font-semibold" title={item.name}>
+                    {item.name}
+                  </h2>
+                  <p className="text-muted-foreground text-xs">{t(item.agent ? "agent" : "app")}</p>
+                </div>
+                <button
+                  type="button"
+                  aria-pressed={pinned}
+                  title={t(pinned ? "unpin" : "pin", { name: item.name })}
+                  aria-label={t(pinned ? "unpin" : "pin", { name: item.name })}
+                  onClick={() => shortcuts.pin(item.key)}
+                  className="hover:bg-foreground/5 flex size-8 shrink-0 items-center justify-center rounded-lg"
+                >
+                  <Pin
+                    aria-hidden
+                    className={cn("size-4", pinned ? "fill-current" : "text-muted-foreground")}
+                  />
+                </button>
+              </div>
+              <p className="text-muted-foreground line-clamp-2 text-sm">
+                {item.description || t(item.agent ? "agent" : "appFallback")}
+              </p>
+              <div className="border-border mt-auto flex items-center justify-between gap-3 border-t pt-3">
+                <span className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs">
+                  <UsersRound className="size-3.5 shrink-0" aria-hidden />
+                  <span className="truncate" title={teams.join(", ")}>
+                    {teams.join(", ") || t(item.organization ? "organization" : "direct")}
+                  </span>
+                </span>
+                <Link
+                  className="inline-flex shrink-0 items-center gap-1 text-sm font-medium hover:underline"
+                  href={item.href}
+                  onClick={() => shortcuts.visit(item.key)}
+                >
+                  {t(item.agent ? "chat" : "open")}
+                  <ArrowUpRight className="size-4" aria-hidden />
+                </Link>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+export function SidebarPins({ onNavigate }: { onNavigate?: () => void }) {
+  const { pinned } = useQuickAccess();
+  return pinned.length ? <AuthorizedPins onNavigate={onNavigate} /> : null;
+}
+
+function AuthorizedPins({ onNavigate }: { onNavigate?: () => void }) {
+  const { items, shortcuts } = useExplore(true);
+  const t = useTranslations("explore");
+  const pins = items
+    .filter((item) => shortcuts.pinned.includes(item.key))
+    .sort((a, b) => quickRank(a.key, shortcuts) - quickRank(b.key, shortcuts));
+  if (!pins.length) return null;
+  return (
+    <div>
+      <p className="text-muted-foreground px-2 py-1 text-xs font-medium">{t("pinned")}</p>
+      {pins.map((item) => (
+        <div
+          key={item.key}
+          className="group hover:bg-foreground/5 flex items-center rounded-lg px-2"
+        >
+          <Link
+            href={item.href}
+            className="flex min-w-0 flex-1 items-center gap-2 py-1 text-sm"
+            onClick={() => {
+              shortcuts.visit(item.key);
+              onNavigate?.();
+            }}
+          >
+            <ResourceIcon item={item} small />
+            <span className="truncate">{item.name}</span>
+          </Link>
+          <button
+            type="button"
+            aria-label={t("unpin", { name: item.name })}
+            className="text-muted-foreground p-1 opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+            onClick={() => shortcuts.pin(item.key)}
+          >
+            <PinOff className="size-3.5" aria-hidden />
+          </button>
+        </div>
+      ))}
+    </div>
+  );
+}

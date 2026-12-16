@@ -70,6 +70,14 @@ class CompactionEvent(BaseModel):
         default=None,
         description="On `compaction_impossible`: the window the trigger was measured against.",
     )
+    reason: str | None = Field(
+        default=None,
+        description=(
+            "On the start and finish frames: why the history is being compacted - "
+            "`threshold` when it reached the trigger, `context_overflow` when the "
+            "provider refused a request as too long and it is being sent again."
+        ),
+    )
     messages_after: int | None = Field(
         default=None,
         description=(

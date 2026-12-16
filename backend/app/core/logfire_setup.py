@@ -1,12 +1,17 @@
 """Logfire observability configuration."""
 
-from collections.abc import Mapping
+from collections.abc import Generator, Mapping
+from contextlib import contextmanager
+from contextvars import ContextVar
 from typing import Any, Final
+from uuid import UUID
 
 import logfire
 from opentelemetry.context import Context
+from opentelemetry.propagate import set_global_textmap
 from opentelemetry.sdk.trace import ReadableSpan, SpanProcessor
 from opentelemetry.trace import Span
+from opentelemetry.trace.propagation.tracecontext import TraceContextTextMapPropagator
 from pydantic import BaseModel
 from starlette.requests import HTTPConnection
 
@@ -16,6 +21,22 @@ from app.core.logging import SECRET_PATH_MARKER, SECRET_QUERY_PARAMS, redact_sec
 from app.core.otel_compat import patch_lifespan_dependencies, patch_route_details
 
 WORKER_SERVICE_SUFFIX = "-worker"
+_trace_person: ContextVar[UUID | None] = ContextVar("trace_person", default=None)
+
+
+@contextmanager
+def tracing_person(person: UUID | None, *, include_content: bool) -> Generator[None]:
+    """Keep the caller local to this run, including nested tools and delegates."""
+    with _trace_person.set(person if include_content else None):
+        yield
+
+
+class RunPersonProcessor(SpanProcessor):
+    """Identify a member on the span without putting the ID in outgoing headers."""
+
+    def on_start(self, span: Span, parent_context: Context | None = None) -> None:
+        if (person := _trace_person.get()) is not None:
+            span.set_attribute("user.id", str(person))
 
 
 def setup_logfire(*, service_name: str | None = None) -> None:
@@ -37,13 +58,16 @@ def setup_logfire(*, service_name: str | None = None) -> None:
     them anywhere. A developer can enable `LOGFIRE_CONSOLE` to inspect spans
     locally, independently of the application logs emitted by `setup_logging`.
     """
+    # Keep trace context, but do not send Pydantic AI's agent names in HTTP baggage.
+    set_global_textmap(TraceContextTextMapPropagator())
     logfire.configure(
         token=settings.LOGFIRE_TOKEN,
         service_name=service_name or settings.LOGFIRE_SERVICE_NAME,
         environment=settings.LOGFIRE_ENVIRONMENT,
         service_version=__version__,
         send_to_logfire="if-token-present",
-        additional_span_processors=[SecretPathRedactionProcessor()],
+        distributed_tracing=False,
+        additional_span_processors=[SecretPathRedactionProcessor(), RunPersonProcessor()],
         console=None if settings.LOGFIRE_CONSOLE else False,
     )
 
@@ -179,7 +203,8 @@ def redact_secret_arguments(request: HTTPConnection, attributes: dict[str, Any])
         and error.get("loc")
         and (
             error["loc"][-1] in secret
-            or error["loc"][-1] in SECRET_BODY_FIELDS
+            or any(part in SECRET_BODY_FIELDS for part in error["loc"])
+            or _scrub_body(error.get("input"))[1]
             or (mfa_body and error["loc"][0] == "body")
         )
         else error
@@ -193,8 +218,8 @@ def redact_secret_arguments(request: HTTPConnection, attributes: dict[str, Any])
     return redacted_attributes
 
 
-SECRET_BODY_FIELDS: Final = frozenset({"phone"})
-"""Request body fields whose value never reaches a trace: a customer's phone number."""
+SECRET_BODY_FIELDS: Final = frozenset({"phone", "auth_fields", "auth_token"})
+"""Request body fields whose values never reach a trace."""
 
 
 def _scrub_body(value: Any) -> tuple[Any, bool]:

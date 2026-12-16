@@ -59,6 +59,7 @@ export interface DraftState {
  * and drilling a setter each into the dialog.
  */
 export interface ConnectionFormValues {
+  personal?: { auth_fields: Record<string, string>; field_revision: string };
   /** What a person reads. Empty means the connection shows its slug instead. */
   label: string;
   name: string;

@@ -5483,6 +5483,19 @@
     "weDoNotTrainOnCustomerData": "<b>We don't train on your Customer Data.</b> Period."
   },
   "mcp": {
+    "personalTemplates": {
+      "title": "Personal servers",
+      "new": "New server",
+      "hint": "Each member enters their own credentials. Define the fields here and keep at least one required.",
+      "variable": "Variable",
+      "header": "HTTP header",
+      "help": "Help text",
+      "required": "Required",
+      "masked": "Masked",
+      "add": "Add field",
+      "reauthorize": "Changing or deleting this definition revokes existing credentials. Members must connect again.",
+      "publish": "Publish"
+    },
     "onboarding": {
       "browseAll": "Browse all services",
       "showFeatured": "Back to suggested services",
@@ -5680,7 +5693,37 @@
     "title": "Members",
     "you": "(you)"
   },
+  "explore": {
+    "title": "Explore",
+    "description": "Find agents and apps available to you.",
+    "all": "All available",
+    "pinned": "Pinned",
+    "recent": "Recently used",
+    "mine": "My departments",
+    "organization": "Organization-wide",
+    "search": "Search agents and apps",
+    "types": "All types",
+    "agents": "Agents",
+    "apps": "Apps",
+    "department": "All departments",
+    "category": "All categories",
+    "tag": "All tags",
+    "clear": "Clear filters",
+    "failed": "Could not load the catalog.",
+    "noPins": "Pin an agent or app to see it here and in the sidebar.",
+    "empty": "No matches",
+    "agent": "Agent",
+    "app": "App",
+    "pin": "Pin {name}",
+    "unpin": "Unpin {name}",
+    "appFallback": "Published app",
+    "chat": "Start chat",
+    "open": "Open",
+    "direct": "Personal access",
+    "searchAgents": "Search agents"
+  },
   "nav": {
+    "explore": "Explore",
     "accountActivity": "Account activity",
     "members": "Members",
     "roles": "Roles",
@@ -5858,6 +5901,10 @@
       "improvement-session": {
         "title": "Walk through this session",
         "body": "See what each step did: the questions, today's answers, the result, and what publishing changes where people use the agent."
+      },
+      "import-project": {
+        "title": "Copy a project",
+        "body": "Open Import project to create a private copy from a bundle."
       },
       "create-project-tracker": {
         "title": "Set up a project tracker?",
@@ -6389,6 +6436,10 @@
         "title": "Service connections",
         "body": "Service connections: embedding and OCR endpoints - an Ollama, an OpenAI-compatible gateway with its Vault key, an OCR server - registered once and chosen per collection."
       },
+      "explore": {
+        "title": "Explore",
+        "body": "Search by name or department. Pin agents and apps to keep them in your sidebar on this device."
+      },
       "artifacts-list": {
         "title": "Published pages",
         "body": "Reports and dashboards your agents published. Open one to see it, pick an earlier version, share it with colleagues or give it a public link."
@@ -6605,6 +6656,10 @@
       "agent-identity": {
         "title": "Call it something recognizable",
         "body": "Open the three-dot menu and choose Details to edit the name, description, categories and tags. Renaming keeps the handle that other agents use."
+      },
+      "projects-import": {
+        "title": "Copy a project",
+        "body": "Open Import project to create a private copy from a bundle."
       },
       "projects-new": {
         "title": "Start a project",
@@ -6977,6 +7032,10 @@
       "project-tracking": {
         "title": "Keep project on track",
         "body": "Choose Automate task updates. Review a published source agent and its accounts before explicitly publishing a private tracker that updates the project’s task table on a schedule."
+      },
+      "flow-project-import-review": {
+        "title": "Review linked resources",
+        "body": "Select a ZIP, YAML or JSON file. Review which resources to create, reuse or skip before importing."
       },
       "flow-project-tracker-create": {
         "title": "Set up a project tracker?",
@@ -14710,6 +14769,20 @@
     },
     "lightTheme": "Use light app theme",
     "darkTheme": "Use dark app theme",
+    "visitorTitle": "Visitor access",
+    "visitorEnabled": "Interactive",
+    "visitorViewer": "View only",
+    "visitorStop": "Disable execution",
+    "visitorWarning": "Anyone with the link can run this workflow under your permissions and see its final answer. Review the workflow, connected accounts and costs first.",
+    "visitorAction": "Workflow",
+    "visitorRate": "Runs per minute",
+    "visitorRetention": "Retention (hours)",
+    "visitorUpload": "Allow file uploads",
+    "visitorTypes": "File extensions",
+    "visitorCount": "Maximum files",
+    "visitorLimit": "Total size (MB)",
+    "visitorResults": "Allow preview and download of results",
+    "visitorEnable": "Enable public execution",
     "linkSettings": "Link settings",
     "passwordProtected": "Password protected",
     "expiresOn": "Expires {date}",
@@ -14727,6 +14800,18 @@
       "aProject": "a Project",
       "chooseFiles": "Choose files",
       "chooseFile": "Choose a file",
+      "filing": "Project destination",
+      "filingWhy": "Start a Project task when a member adds files to this workflow. Optionally use a workflow output field to name its subfolder.",
+      "manual": "Choose a task manually",
+      "groupBy": "Output field (optional)",
+      "layout": "File layout",
+      "flatFiles": "Keep files together",
+      "separateFiles": "Separate inputs and results",
+      "collision": "If the folder exists",
+      "timestamp": "Create a timestamped subfolder",
+      "stopCollision": "Stop delivery",
+      "saveFiling": "Save destination",
+      "automaticWhy": "Adding files starts a new task in this Project. The workflow supplies the folder name in braces.",
       "chooseWhy": "The page asks for it. What you add is kept by the task \"{task}\" and goes to its next run.",
       "fromComputer": "From your computer",
       "fromProject": "From the Project",
@@ -31872,6 +31957,14 @@
     "zipTooLarge": "ZIP bundles must not exceed 512 MiB.",
     "noTransferSelected": "No transfer selected",
     "noReviewedTransfer": "No reviewed transfer selected",
+    "exportProjectTitle": "Export project",
+    "importProjectTitle": "Import project",
+    "openProject": "Open project",
+    "exportProjectDescription": "Choose what to copy into a private project.",
+    "projectRootDefinition": "Project settings · required",
+    "projectFiles": "Project files",
+    "projectFilesHint": "Select up to 500 files. Check each for confidential data before exporting.",
+    "projectFilesUnavailable": "File list incomplete. You can still export the configuration.",
     "exportWorkflowTitle": "Export workflow",
     "exportWorkflowDescription": "Choose the workflow definition and linked content to include.",
     "workflowRootDefinition": "Workflow definition · required",
@@ -31885,6 +31978,8 @@
     "layerDefinition": "Definition",
     "layerSkillFiles": "Skill files",
     "layerContext": "Context content",
+    "usePublished": "Use published agents and workflows instead of drafts",
+    "layerRecords": "Table records (ZIP only)",
     "layerOriginals": "Original documents",
     "layerParsedText": "Parsed text snapshots",
     "unavailableLayer": "Unavailable content layer",

@@ -155,6 +155,10 @@ class Artifact(Base, TimestampMixin):
     )
     name: Mapped[str] = mapped_column(String(64), nullable=False)
     title: Mapped[str] = mapped_column(String(200), nullable=False)
+    task_destinations: Mapped[dict[str, dict[str, str | None]] | None] = mapped_column(
+        JSONB, nullable=True
+    )
+    """Optional Project filing rules keyed by workflow, used only in the authenticated viewer."""
     # The unguessable half of an "anyone with the link" address, or null when
     # the artifact has none. Clearing it is the revocation; a fresh one is a
     # rotation. 192 bits, the same rule the hosted page's key follows.
@@ -167,6 +171,7 @@ class Artifact(Base, TimestampMixin):
     # A version number rather than a foreign key: the version rows reference
     # this table, and a number is what "keep this one" means to pruning.
     public_version_number: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    public_execution: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
     public_password_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
     public_view_count: Mapped[int] = mapped_column(
         Integer, nullable=False, default=0, server_default="0"
