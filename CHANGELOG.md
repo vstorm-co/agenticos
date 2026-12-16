@@ -19,6 +19,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+## [1.126.0] - 2026-12-16
+
 ### Added
 
 - MCP managers can publish personal servers for their organization. Servers
@@ -70,6 +72,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- Update Vite to 8.2.6 in the frontend test toolchain to address GHSA-p4f5-76q4-ffq7.
 - A correction sent to a running agent now reaches the model through Pydantic
   AI's message queue, as a request of its own. On a run that continued a stored
   history, the correction was written into a message that history already held,
@@ -25238,7 +25241,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.125.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.126.0...HEAD
+[1.126.0]: https://github.com/vstorm-co/agenticos/compare/v1.125.0...v1.126.0
 [1.125.0]: https://github.com/vstorm-co/agenticos/compare/v1.124.0...v1.125.0
 [1.124.0]: https://github.com/vstorm-co/agenticos/compare/v1.123.2...v1.124.0
 [1.123.2]: https://github.com/vstorm-co/agenticos/compare/v1.123.1...v1.123.2
