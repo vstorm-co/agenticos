@@ -5786,6 +5786,10 @@
         "title": "Deze sessie doorlopen",
         "body": "Bekijk wat elke stap deed: de vragen, de antwoorden van vandaag, het resultaat, en wat publiceren verandert waar mensen de agent gebruiken."
       },
+      "import-project": {
+        "title": "Project kopiëren",
+        "body": "Kies Project importeren om een privékopie te maken vanuit een pakket."
+      },
       "create-project-tracker": {
         "title": "Een projecttracker instellen?",
         "body": "Bekijk een bewerkbare gepubliceerde agent en de accounts ervan, en publiceer dan bewust een privétracker met een takentabel en geplande controles."
@@ -6533,6 +6537,10 @@
         "title": "Geef hem een herkenbare naam",
         "body": "Open het menu met de drie puntjes en kies Details om de naam, beschrijving, categorieën en tags te bewerken. Hernoemen behoudt de handle die andere agents gebruiken."
       },
+      "projects-import": {
+        "title": "Project kopiëren",
+        "body": "Kies Project importeren om een privékopie te maken vanuit een pakket."
+      },
       "projects-new": {
         "title": "Een project starten",
         "body": "Geef doorlopend werk een thuis: instructies die elke agent erin leest, en bestanden die elke chat erin deelt."
@@ -6888,6 +6896,10 @@
       "project-tracking": {
         "title": "Houd je project op koers",
         "body": "Kies Taken automatisch bijwerken. Bekijk een gepubliceerde bronagent en de accounts voordat je bewust een privétracker publiceert die de takentabel van het project volgens een schema bijwerkt."
+      },
+      "flow-project-import-review": {
+        "title": "Gekoppelde bronnen controleren",
+        "body": "Kies een ZIP-, YAML- of JSON-bestand. Controleer welke bronnen u wilt maken, hergebruiken of overslaan."
       },
       "flow-project-tracker-create": {
         "title": "Een projecttracker instellen?",
@@ -31691,6 +31703,14 @@
     "zipTooLarge": "ZIP-bundels mogen niet groter zijn dan 512 MiB.",
     "noTransferSelected": "Geen overdracht geselecteerd",
     "noReviewedTransfer": "Geen gecontroleerde overdracht geselecteerd",
+    "exportProjectTitle": "Project exporteren",
+    "importProjectTitle": "Project importeren",
+    "openProject": "Project openen",
+    "exportProjectDescription": "Kies de inhoud van de privékopie van het project.",
+    "projectRootDefinition": "Projectinstellingen · vereist",
+    "projectFiles": "Projectbestanden",
+    "projectFilesHint": "Selecteer maximaal 500 bestanden. Controleer elk bestand op vertrouwelijke gegevens voor het exporteren.",
+    "projectFilesUnavailable": "De bestandslijst is onvolledig. U kunt de configuratie nog steeds exporteren.",
     "exportWorkflowTitle": "Workflow exporteren",
     "exportWorkflowDescription": "Kies de workflowdefinitie en gekoppelde inhoud.",
     "workflowRootDefinition": "Workflowdefinitie · verplicht",
@@ -31704,6 +31724,8 @@
     "layerDefinition": "Definitie",
     "layerSkillFiles": "Skill-bestanden",
     "layerContext": "Contextinhoud",
+    "usePublished": "Gepubliceerde agents en workflows gebruiken in plaats van concepten",
+    "layerRecords": "Tabelrecords (alleen ZIP)",
     "layerOriginals": "Originele documenten",
     "layerParsedText": "Momentopnamen van verwerkte tekst",
     "unavailableLayer": "Inhoudslaag niet beschikbaar",

@@ -5594,6 +5594,10 @@
         "title": "Parcourir cette session",
         "body": "Voyez ce qu’a fait chaque étape : les questions, les réponses actuelles, le résultat, et ce que la publication change là où les gens utilisent l’agent."
       },
+      "import-project": {
+        "title": "Copier un projet",
+        "body": "Choisissez Importer un projet pour créer une copie privée à partir d’un paquet."
+      },
       "create-project-tracker": {
         "title": "Configurer un suivi de projet ?",
         "body": "Examinez un agent publié modifiable et ses comptes, puis publiez explicitement un suivi privé avec une table de tâches et des vérifications planifiées."
@@ -6341,6 +6345,10 @@
         "title": "Donnez-lui un nom reconnaissable",
         "body": "Ouvrez le menu à trois points et choisissez Détails pour modifier le nom, la description, les catégories et les tags. Renommer conserve le handle utilisé par les autres agents."
       },
+      "projects-import": {
+        "title": "Copier un projet",
+        "body": "Choisissez Importer un projet pour créer une copie privée à partir d’un paquet."
+      },
       "projects-new": {
         "title": "Démarrer un projet",
         "body": "Donnez un foyer au travail en cours : des instructions que tous les agents du projet lisent, et des fichiers que tous les chats du projet partagent."
@@ -6696,6 +6704,10 @@
       "project-tracking": {
         "title": "Garder le projet sur la bonne voie",
         "body": "Choisissez Automatiser la mise à jour des tâches. Examinez un agent source publié et ses comptes avant de publier explicitement un suivi privé qui met à jour le tableau des tâches du projet selon un calendrier."
+      },
+      "flow-project-import-review": {
+        "title": "Vérifier les ressources liées",
+        "body": "Choisissez un fichier ZIP, YAML ou JSON. Vérifiez les ressources à créer, à réutiliser ou à ignorer avant l’importation."
       },
       "flow-project-tracker-create": {
         "title": "Configurer un suivi de projet ?",
@@ -29795,6 +29807,14 @@
     "zipTooLarge": "Les archives ZIP ne doivent pas dépasser 512 Mio.",
     "noTransferSelected": "Aucun transfert sélectionné",
     "noReviewedTransfer": "Aucun transfert vérifié sélectionné",
+    "exportProjectTitle": "Exporter le projet",
+    "importProjectTitle": "Importer le projet",
+    "openProject": "Ouvrir le projet",
+    "exportProjectDescription": "Choisissez le contenu de la copie privée du projet.",
+    "projectRootDefinition": "Paramètres du projet · obligatoires",
+    "projectFiles": "Fichiers du projet",
+    "projectFilesHint": "Sélectionnez jusqu’à 500 fichiers. Vérifiez la présence de données confidentielles avant l’exportation.",
+    "projectFilesUnavailable": "Liste de fichiers incomplète. Vous pouvez toujours exporter la configuration.",
     "exportWorkflowTitle": "Exporter le workflow",
     "exportWorkflowDescription": "Choisissez la définition du workflow et les contenus liés.",
     "workflowRootDefinition": "Définition du workflow · obligatoire",
@@ -29808,6 +29828,8 @@
     "layerDefinition": "Définition",
     "layerSkillFiles": "Fichiers Skill",
     "layerContext": "Contenu du contexte",
+    "usePublished": "Utiliser les agents et workflows publiés plutôt que les brouillons",
+    "layerRecords": "Enregistrements de la table (ZIP uniquement)",
     "layerOriginals": "Documents originaux",
     "layerParsedText": "Instantanés du texte traité",
     "unavailableLayer": "Couche de contenu indisponible",

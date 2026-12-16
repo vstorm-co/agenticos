@@ -8141,6 +8141,10 @@
         "title": "Przejdź przez tę sesję",
         "body": "Zobacz, co zrobił każdy krok: pytania, dzisiejsze odpowiedzi, wynik i co publikacja zmieni tam, gdzie ludzie używają agenta."
       },
+      "import-project": {
+        "title": "Skopiuj projekt",
+        "body": "Wybierz Importuj projekt, aby utworzyć prywatną kopię z pakietu."
+      },
       "create-project-tracker": {
         "title": "Skonfigurować opiekuna projektu?",
         "body": "Przejrzyj opublikowanego agenta, którego możesz edytować, i jego konta. Następnie jawnie opublikuj prywatnego opiekuna z tabelą zadań i cyklicznymi sprawdzeniami."
@@ -8892,6 +8896,10 @@
         "title": "Nadaj mu rozpoznawalną nazwę",
         "body": "Otwórz menu z trzema kropkami i wybierz Szczegóły, żeby zmienić nazwę, opis, kategorie i tagi. Zmiana nazwy zachowuje identyfikator, którego używają inne agenty."
       },
+      "projects-import": {
+        "title": "Skopiuj projekt",
+        "body": "Wybierz Importuj projekt, aby utworzyć prywatną kopię z pakietu."
+      },
       "projects-new": {
         "title": "Załóż projekt",
         "body": "Daj bieżącej pracy dom: instrukcje, które czyta każdy agent w nim, i pliki wspólne dla każdego czatu."
@@ -9263,6 +9271,10 @@
       "project-tracking": {
         "title": "Pilnuj projektu",
         "body": "Wybierz Automatyzuj aktualizację zadań. Przejrzyj opublikowanego agenta źródłowego i jego konta, zanim jawnie opublikujesz prywatnego opiekuna, który będzie cyklicznie aktualizował tabelę zadań projektu."
+      },
+      "flow-project-import-review": {
+        "title": "Sprawdź powiązane zasoby",
+        "body": "Wybierz plik ZIP, YAML lub JSON. Przed importem zdecyduj, które zasoby utworzyć, powiązać lub pominąć."
       },
       "flow-project-tracker-create": {
         "title": "Skonfigurować opiekuna projektu?",
@@ -31712,6 +31724,14 @@
     "zipTooLarge": "Pakiety ZIP nie mogą przekraczać 512 MiB.",
     "noTransferSelected": "Nie wybrano transferu",
     "noReviewedTransfer": "Nie wybrano przejrzanego transferu",
+    "exportProjectTitle": "Eksportuj projekt",
+    "importProjectTitle": "Importuj projekt",
+    "openProject": "Otwórz projekt",
+    "exportProjectDescription": "Wybierz zawartość prywatnej kopii projektu.",
+    "projectRootDefinition": "Ustawienia projektu · wymagane",
+    "projectFiles": "Pliki projektu",
+    "projectFilesHint": "Wybierz do 500 plików. Przed eksportem sprawdź, czy zawierają dane poufne.",
+    "projectFilesUnavailable": "Lista plików jest niepełna. Nadal możesz wyeksportować konfigurację.",
     "exportWorkflowTitle": "Eksportuj workflow",
     "exportWorkflowDescription": "Wybierz definicję workflow i powiązane treści do dołączenia.",
     "workflowRootDefinition": "Definicja workflow · wymagana",
@@ -31725,6 +31745,8 @@
     "layerDefinition": "Definicja",
     "layerSkillFiles": "Pliki Skilla",
     "layerContext": "Treść kontekstu",
+    "usePublished": "Użyj opublikowanych wersji agentów i przepływów pracy zamiast szkiców",
+    "layerRecords": "Rekordy tabeli (tylko ZIP)",
     "layerOriginals": "Oryginalne dokumenty",
     "layerParsedText": "Zapisany przetworzony tekst",
     "unavailableLayer": "Niedostępna warstwa treści",

@@ -363,3 +363,40 @@ async def test_restored_upload_exposes_declared_size_before_any_bytes_arrive(
     assert restored.completed_bytes == restored.total_bytes == 0
     row.direction = "export"
     assert (await service.get(ctx, row.id)).upload_size_bytes is None
+
+
+async def test_project_export_scopes_transfer_to_a_granted_viewer(
+    mock_db_session: AsyncMock, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="viewer")
+    request = BundleExportStart(
+        root_id=uuid4(), request_id=uuid4(), root_kind="project", resources={}
+    )
+    row = _row(ctx)
+    row.direction = "export"
+    row.request = request.model_dump(mode="json")
+    service = transfers.PortableTransferService(mock_db_session, storage=LocalFileStorage(tmp_path))
+    preflight = AsyncMock(side_effect=AuthorizationError(message="No grant"))
+    monkeypatch.setattr(service.portability, "export_resource", preflight)
+    with pytest.raises(AuthorizationError, match="No grant"):
+        await service.start_export(ctx, request)
+    preflight.side_effect = None
+    monkeypatch.setattr(transfers.operations, "get", AsyncMock(return_value=row))
+    monkeypatch.setattr(transfers.operations, "lock_owner", AsyncMock())
+    monkeypatch.setattr(transfers.operations, "for_request", AsyncMock(return_value=None))
+    monkeypatch.setattr(transfers.operations, "count_open", AsyncMock(return_value=0))
+    monkeypatch.setattr(transfers.operations, "create", AsyncMock(return_value=row))
+    monkeypatch.setattr(service, "_queue", AsyncMock())
+    monkeypatch.setattr(
+        transfers.member_repo, "get_active", AsyncMock(return_value=SimpleNamespace(role="viewer"))
+    )
+    monkeypatch.setattr(
+        transfers.user_repo,
+        "get_by_id",
+        AsyncMock(return_value=SimpleNamespace(is_active=True, is_app_admin=False)),
+    )
+    assert (await service.start_export(ctx, request)).id == row.id
+    assert (await service.context(row)).user_id == ctx.user_id
+    assert (await service.get(ctx, row.id)).id == row.id
+    with pytest.raises(AuthorizationError):
+        await service.start_export(ctx, request.model_copy(update={"root_kind": "agent"}))

@@ -84,6 +84,7 @@ const DESTINATION_KINDS = new Set([
   "agent",
   "agent_version",
   "workflow",
+  "app",
   "table",
   "context",
   "skill",
