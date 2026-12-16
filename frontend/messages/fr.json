@@ -31053,7 +31053,11 @@
         "neverEffect": "Arrête ces suggestions pour cette ressource ; vous pouvez l'annuler dans Masqués et conservés.",
         "remindNowEffect": "Remet la suggestion dans À examiner dès maintenant.",
         "unmuteEffect": "Ses suggestions réapparaissent dès le prochain passage.",
-        "stopKeepingEffect": "Met fin à la conservation ; la ressource peut de nouveau être suggérée dès le prochain passage."
+        "stopKeepingEffect": "Met fin à la conservation ; la ressource peut de nouveau être suggérée dès le prochain passage.",
+        "cadence": {
+          "proposed": "Planification suggérée : {schedule}.",
+          "saving": "Environ {now} par mois avec la planification actuelle, environ {after} avec celle suggérée : {saving} de moins."
+        }
       },
       "history": {
         "title": "Historique",

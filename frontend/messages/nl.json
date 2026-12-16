@@ -32896,7 +32896,11 @@
         "neverEffect": "Stopt deze suggesties ervoor; je kunt dit ongedaan maken onder Verborgen en behouden.",
         "remindNowEffect": "Zet de suggestie nu terug in Te beoordelen.",
         "unmuteEffect": "Suggesties ervoor verschijnen weer vanaf de volgende ronde.",
-        "stopKeepingEffect": "Beëindigt het behouden; vanaf de volgende ronde kan het weer worden voorgesteld."
+        "stopKeepingEffect": "Beëindigt het behouden; vanaf de volgende ronde kan het weer worden voorgesteld.",
+        "cadence": {
+          "proposed": "Voorgesteld schema: {schedule}.",
+          "saving": "Ongeveer {now} per maand met het huidige schema, ongeveer {after} met het voorgestelde: {saving} minder."
+        }
       },
       "history": {
         "title": "Geschiedenis",

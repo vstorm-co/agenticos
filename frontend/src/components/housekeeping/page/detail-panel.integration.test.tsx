@@ -474,6 +474,36 @@ describe("the Housekeeping detail panel", () => {
     expect(panel().getByText("Failed")).toBeVisible();
   });
 
+  it.each([
+    [
+      true,
+      "About $6.00 a month at the current schedule, about $0.21 at the suggested one: $5.79 less.",
+    ],
+    [false, null],
+  ])(
+    "says which schedule a cadence suggestion proposes and how it saves (amounts %s)",
+    async (money, calculation) => {
+      moneyVisible = money;
+      const cadence = finding({
+        id: "f-cadence",
+        rule: "routine_cadence",
+        reason_key: "fires_more_than_read",
+        params: money
+          ? { proposed_interval_seconds: 7 * 86400, monthly_cost: "6.000000", cost_30d: "6.000000" }
+          : { proposed_interval_seconds: 7 * 86400 },
+        estimated_monthly_usd: money ? "5.785714" : null,
+      });
+      items[`routine:${R1}`] = item(cadence, { suggestions: [cadence] });
+      show(`item=routine:${R1}`);
+      await heading("Daily digest");
+
+      expect(panel().getByText("Suggested schedule: Every 7 days.")).toBeVisible();
+      if (calculation === null)
+        expect(panel().queryByText(/at the current schedule/)).not.toBeInTheDocument();
+      else expect(panel().getByText(calculation)).toBeVisible();
+    },
+  );
+
   it("shows a member no amounts and no owner, and plans nothing on what is theirs", async () => {
     caller.permissions = new Set();
     moneyVisible = false;

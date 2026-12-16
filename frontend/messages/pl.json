@@ -32779,7 +32779,11 @@
         "neverEffect": "Wyłącza te sugestie dla tego zasobu; cofniesz to w zakładce Ukryte i zachowane.",
         "remindNowEffect": "Od razu przenosi sugestię z powrotem do zakładki Do przejrzenia.",
         "unmuteEffect": "Sugestie o nim pojawią się znów od następnego przeglądu.",
-        "stopKeepingEffect": "Kończy zachowanie; od następnego przeglądu znów może pojawić się sugestia."
+        "stopKeepingEffect": "Kończy zachowanie; od następnego przeglądu znów może pojawić się sugestia.",
+        "cadence": {
+          "proposed": "Sugerowany harmonogram: {schedule}.",
+          "saving": "Około {now} miesięcznie przy obecnym harmonogramie, około {after} przy sugerowanym: o {saving} mniej."
+        }
       },
       "history": {
         "title": "Historia",

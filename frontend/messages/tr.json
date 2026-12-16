@@ -29790,7 +29790,11 @@
         "neverEffect": "Bununla ilgili önerileri durdurur; bunu Gizlenen ve tutulan sekmesinde geri alabilirsiniz.",
         "remindNowEffect": "Öneriyi hemen İncelenecek sekmesine geri getirir.",
         "unmuteEffect": "Önerileri bir sonraki taramadan itibaren yeniden görünür.",
-        "stopKeepingEffect": "Saklamayı bitirir; bir sonraki taramadan itibaren yeniden önerilebilir."
+        "stopKeepingEffect": "Saklamayı bitirir; bir sonraki taramadan itibaren yeniden önerilebilir.",
+        "cadence": {
+          "proposed": "Önerilen zamanlama: {schedule}.",
+          "saving": "Mevcut zamanlamayla ayda yaklaşık {now}, önerilenle yaklaşık {after}: {saving} daha az."
+        }
       },
       "history": {
         "title": "Geçmiş",

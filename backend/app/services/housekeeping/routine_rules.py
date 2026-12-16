@@ -46,14 +46,18 @@ def _scheduled_every_days(routine: LiveRoutine) -> Decimal:
     return Decimal(routine.interval_seconds or 0) / _DAY
 
 
-def _saving(fires: RoutineFires, current: Decimal, proposed: int) -> Decimal:
-    """A month at the current cadence less a month at the proposed one.
+def _monthly(fires: RoutineFires, current: Decimal) -> Decimal:
+    """A month at the current cadence.
 
     The window's spend is at the observed cadence, which is more often than the
-    current one when the routine was retimed within it, so it is scaled down first.
+    current one when the routine was retimed within it, so it is scaled down.
     """
-    monthly = fires.cost_usd * _fires_every_days(fires) / current
-    return (monthly * (1 - current / proposed)).quantize(Decimal("0.000001"))
+    return fires.cost_usd * _fires_every_days(fires) / current
+
+
+def _saving(fires: RoutineFires, current: Decimal, proposed: int) -> Decimal:
+    """A month at the current cadence less a month at the proposed one."""
+    return (_monthly(fires, current) * (1 - current / proposed)).quantize(Decimal("0.000001"))
 
 
 def _watch_minutes(current_days: Decimal) -> int:
@@ -165,7 +169,7 @@ class RoutineCadence:
     """
 
     key = "routine_cadence"
-    money_params: tuple[str, ...] = ("cost_30d",)
+    money_params: tuple[str, ...] = ("cost_30d", "monthly_cost")
 
     async def candidates(self, rule_input: RuleInput) -> list[Candidate]:
         if not rule_input.settings.routine_cadence.enabled:
@@ -224,7 +228,7 @@ class RoutineUnchanged:
     """The last five completed runs answered the same → suggest firing less often, or a watch."""
 
     key = "routine_unchanged"
-    money_params: tuple[str, ...] = ("cost_30d",)
+    money_params: tuple[str, ...] = ("cost_30d", "monthly_cost")
 
     async def candidates(self, rule_input: RuleInput) -> list[Candidate]:
         if not rule_input.settings.routine_unchanged.enabled:
@@ -282,6 +286,7 @@ def _cadence_params(
         "fires_every_days": float(round(current, 1)),
         "proposed_interval_seconds": proposed * _DAY,
         "cost_30d": str(spent.cost_usd),
+        "monthly_cost": str(_monthly(spent, current).quantize(Decimal("0.000001"))),
     }
     if read_every is not None:
         params["read_every_days"] = read_every

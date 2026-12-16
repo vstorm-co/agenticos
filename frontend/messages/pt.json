@@ -32896,7 +32896,11 @@
         "neverEffect": "Deixa de sugerir isto para este recurso; você pode desfazer em Ocultos e mantidos.",
         "remindNowEffect": "Traz a sugestão de volta para Para revisar agora.",
         "unmuteEffect": "As sugestões voltam a aparecer a partir da próxima análise.",
-        "stopKeepingEffect": "Encerra a manutenção; o recurso pode voltar a ser sugerido a partir da próxima análise."
+        "stopKeepingEffect": "Encerra a manutenção; o recurso pode voltar a ser sugerido a partir da próxima análise.",
+        "cadence": {
+          "proposed": "Agendamento sugerido: {schedule}.",
+          "saving": "Cerca de {now} por mês com o agendamento atual, cerca de {after} com o sugerido: {saving} a menos."
+        }
       },
       "history": {
         "title": "Histórico",

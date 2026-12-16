@@ -33012,7 +33012,11 @@
         "neverEffect": "Stops these suggestions for it; you can undo this in Hidden and kept.",
         "remindNowEffect": "Brings the suggestion back to To review now.",
         "unmuteEffect": "Its suggestions show again from the next pass.",
-        "stopKeepingEffect": "Ends the keep; it can be suggested again from the next pass."
+        "stopKeepingEffect": "Ends the keep; it can be suggested again from the next pass.",
+        "cadence": {
+          "proposed": "Suggested schedule: {schedule}.",
+          "saving": "About {now} a month at the current schedule, about {after} at the suggested one: {saving} less."
+        }
       },
       "history": {
         "title": "History",

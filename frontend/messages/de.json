@@ -32326,7 +32326,11 @@
         "neverEffect": "Beendet diese Vorschläge dafür; du kannst das unter Ausgeblendet und behalten rückgängig machen.",
         "remindNowEffect": "Holt den Vorschlag jetzt zurück nach Zu prüfen.",
         "unmuteEffect": "Vorschläge dazu erscheinen ab dem nächsten Durchlauf wieder.",
-        "stopKeepingEffect": "Beendet das Behalten; ab dem nächsten Durchlauf kann es wieder vorgeschlagen werden."
+        "stopKeepingEffect": "Beendet das Behalten; ab dem nächsten Durchlauf kann es wieder vorgeschlagen werden.",
+        "cadence": {
+          "proposed": "Vorgeschlagener Zeitplan: {schedule}.",
+          "saving": "Etwa {now} im Monat mit dem aktuellen Zeitplan, etwa {after} mit dem vorgeschlagenen: {saving} weniger."
+        }
       },
       "history": {
         "title": "Verlauf",

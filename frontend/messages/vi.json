@@ -33012,7 +33012,11 @@
         "neverEffect": "Dừng các đề xuất này cho mục này; bạn có thể hoàn tác trong Đã ẩn và giữ lại.",
         "remindNowEffect": "Đưa đề xuất trở lại Cần xem lại ngay bây giờ.",
         "unmuteEffect": "Các đề xuất về nó hiện lại từ lượt quét tiếp theo.",
-        "stopKeepingEffect": "Kết thúc việc giữ lại; mục này có thể được đề xuất lại từ lượt quét tiếp theo."
+        "stopKeepingEffect": "Kết thúc việc giữ lại; mục này có thể được đề xuất lại từ lượt quét tiếp theo.",
+        "cadence": {
+          "proposed": "Lịch đề xuất: {schedule}.",
+          "saving": "Khoảng {now} mỗi tháng với lịch hiện tại, khoảng {after} với lịch đề xuất: ít hơn {saving}."
+        }
       },
       "history": {
         "title": "Lịch sử",
