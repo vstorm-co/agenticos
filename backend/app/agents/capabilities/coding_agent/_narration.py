@@ -34,7 +34,7 @@ from app.agents.subagent_events import (
     SubagentToolResult,
 )
 from app.core.tool_identity import ToolIdentity
-from app.services.tool_visibility import DelegationStamp, delegation_stamp
+from app.services.tool_visibility import DelegationStamp, delegation_stamp, nested_stamp
 
 
 @dataclass
@@ -61,7 +61,9 @@ class Narration:
             harness=harness,
             depth=0 if acting is None else acting.depth + 1,
             parent_task_id=None if acting is None else acting.task_id,
-            hidden=_stamp_of(deps, task_id),
+            hidden=nested_stamp(
+                DelegationStamp() if acting is None else acting.hidden, _stamp_of(deps, task_id)
+            ),
         )
 
     async def started(self, task: str) -> None:

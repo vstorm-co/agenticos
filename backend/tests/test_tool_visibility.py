@@ -32,7 +32,9 @@ from app.services.run_stream import RunFrames
 from app.services.tool_visibility import (
     HIDDEN_CALL_FRAMES,
     REDACTED_RESULT,
+    DelegationStamp,
     delegation_stamp,
+    nested_stamp,
     result_stamp,
     shown_as,
     stamp,
@@ -134,6 +136,14 @@ class TestTheRule:
         assert (shown is not None) == redacted
         if kind == "subagent_complete":
             assert shown == {key: value for key, value in hidden.items() if key != "error"}
+
+    def test_work_inside_a_hidden_delegation_is_private_to_its_author(self) -> None:
+        other = uuid4()
+        outer = delegation_stamp("redacted", AGENT_ID)
+        own = delegation_stamp("redacted", other)
+        assert nested_stamp(outer, DelegationStamp()) == delegation_stamp("private", AGENT_ID)
+        assert nested_stamp(outer, own) == delegation_stamp("private", AGENT_ID)
+        assert nested_stamp(DelegationStamp(), own) == own
 
     def test_a_frame_from_no_hidden_delegation_passes_unchanged(self) -> None:
         public = {"task_id": "t", "delta": SECRET}

@@ -125,6 +125,19 @@ def delegation_stamp(visibility: ToolUIVisibility | None, agent_id: object) -> D
     return DelegationStamp(delegation_visibility=shown, delegation_agent_id=str(agent_id))
 
 
+def nested_stamp(enclosing: DelegationStamp, own: DelegationStamp) -> DelegationStamp:
+    """The stamp of a delegation opened inside another one.
+
+    Inside a hidden delegation, everything is the enclosing delegate's work,
+    including the start of a nested one, so it is private to the enclosing
+    delegation's author whatever the nested call's own setting.
+    """
+    agent_id = enclosing.get("delegation_agent_id")
+    if agent_id is None:
+        return own
+    return DelegationStamp(delegation_visibility="private", delegation_agent_id=agent_id)
+
+
 def hides_calls(result: AgentRunResult) -> bool:
     """Whether a run result holds a call its agent hides from some readers."""
     return any(step.ui_visibility for step in result.steps) or any(

@@ -45,6 +45,7 @@ from app.agents.capabilities.coding_agent import (
     CodingAgent,
     CodingAgentConfig,
     _changes,
+    _narration,
     _task,
     _toolset,
 )
@@ -76,6 +77,7 @@ from app.agents.capabilities.coding_agent._toolset import (
     build_coding_toolset,
 )
 from app.agents.capabilities.subagents import _journal
+from app.agents.capabilities.subagents._journal import ActingDelegate
 from app.agents.deps import AgentDeps
 from app.agents.spec import AgentSpec
 from app.agents.subagent_events import SubagentEvent
@@ -84,6 +86,7 @@ from app.core.secret_kinds import ApiKeySecret, OpenAICodexSecret, SecretKind
 from app.core.tool_identity import ToolIdentity
 from app.schemas.coding_task_change import ChangeSet
 from app.services.agent_registry import _coding_agent_problems
+from app.services.tool_visibility import delegation_stamp
 from tests.workspaces import ShellFailing, document_workspace
 
 pytestmark = pytest.mark.anyio
@@ -874,6 +877,28 @@ class TestRunningATask:
             (visibility, str(ctx.deps.agent_id))
         }
 
+    async def test_a_worker_inside_a_hidden_delegation_is_private_to_its_author(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        outer = uuid4()
+        monkeypatch.setattr(
+            _narration,
+            "acting_delegate",
+            lambda: ActingDelegate(
+                name="writer",
+                task_id="delegate-A",
+                agent_id=None,
+                depth=0,
+                hidden=delegation_stamp("redacted", outer),
+            ),
+        )
+        frames: list[SubagentEvent] = []
+        shell = _Shell(events=_lines(_claude_stream(result=_CLAUDE_DONE)))
+        await _call(shell, "Fix it", frames=frames)
+        assert {(f.delegation_visibility, f.delegation_agent_id) for f in frames} == {
+            ("private", str(outer))
+        }
+
     async def test_a_long_stream_is_read_in_chunks_and_a_split_line_is_joined(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
@@ -1325,9 +1350,11 @@ class TestWatchingItWork:
 
     async def test_a_task_handed_on_by_a_delegate_streams_inside_its_panel(self) -> None:
         frames: list[SubagentEvent] = []
-        # Only the four fields `acting_delegate` reads; a whole `Delegation` is a
+        # Only the fields `acting_delegate` reads; a whole `Delegation` is a
         # running delegation's bookkeeping, none of which this is about.
-        enclosing = SimpleNamespace(name="tech-lead", public_id="task-9", agent_id=None, depth=0)
+        enclosing = SimpleNamespace(
+            name="tech-lead", public_id="task-9", agent_id=None, depth=0, hidden={}
+        )
         token = _journal._CURRENT.set(enclosing)  # ty: ignore[invalid-argument-type]
         try:
             await _call(_Shell(events=_lines(_claude_stream(result=_CLAUDE_DONE))), frames=frames)
