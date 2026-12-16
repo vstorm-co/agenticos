@@ -441,6 +441,12 @@ describe("ChatInput attachments", () => {
       );
     });
     expect(state.info).toHaveBeenCalledTimes(1);
+    const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+    fireEvent(document, new Event("visibilitychange"));
+    expect(state.info).toHaveBeenCalledTimes(1);
+    hidden.mockRestore();
+    fireEvent(document, new Event("visibilitychange"));
+    // The online event often follows tab activation before the first response.
     fireEvent(window, new Event("online"));
     expect(state.info).toHaveBeenCalledTimes(2);
     fireEvent.click(screen.getByRole("button", { name: /remove.*brief.pdf/i }));
