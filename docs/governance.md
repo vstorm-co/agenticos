@@ -1570,6 +1570,22 @@ New budget and periodic usage notifications retain the reporting quote used when
 Routine monthly limits preserve six USD decimal places. Writes with extra fractional precision are refused before storage. Downgrading to the previous four-decimal routine column is blocked while a limit would be rounded or overflow.
 
 
+## Hidden tool calls { #hidden-tool-calls }
+
+A tool can return what the agent needs and the people in the chat should not read: an account balance, an internal identifier, a lookup in another system. Set **Shown in chat** on the tool in the Builder, or `ui_visibility` in its `tool_overrides` entry, to hide its calls from people who may not view the agent's configuration.
+
+| Setting | What everyone else sees |
+|---|---|
+| Everything (`public`, the default) | The whole call |
+| Name and arguments, no result (`redacted`) | The call's name and arguments. The result reads `[REDACTED]`, and no MCP App page, sources or picture taken from it is shown |
+| Nothing (`private`) | No trace of the call |
+
+The rule applies wherever a person reads a call: the chat socket, stored transcripts and the conversation API, run transcripts and continuations, the website widget, channel replies and their buttons, voice calls, shared drafts, visuals, the delegate panel and the personal data export. It is decided per reader, so two people in one room can see different things. A person who may view the agent's configuration sees every call, marked with a badge.
+
+What is stored is not filtered. The model reads every result on replay and on resume, and the run manifest keeps the whole record for an access request or an audit.
+
+Some cases are fixed. A call that waits for an approval or an answer shows as redacted, because the approval card names it. Output tools and external tools are always shown. Code mode never folds a hidden tool into a script, because a script's calls are shown as one step. A tool from an MCP server has no setting yet.
+
 ## Approvals
 
 In web chat, Activity → Approvals, or Inbox, choose **Reject with feedback** to

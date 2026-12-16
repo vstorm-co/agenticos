@@ -1,5 +1,5 @@
 ---
-source_sha: "eeb472b15cc8"
+source_sha: "7a9035dffd40"
 ---
 
 # Governance { #governance }
@@ -1678,6 +1678,22 @@ Las nuevas notificaciones de presupuesto e informes periódicos conservan la cot
 
 Los límites mensuales de rutinas conservan seis decimales USD. Se rechaza una precisión fraccionaria mayor antes de almacenar. Se bloquea la vuelta a la columna anterior de cuatro decimales mientras algún límite se redondearía o excedería su capacidad.
 
+
+## Llamadas de herramientas ocultas { #hidden-tool-calls }
+
+Una herramienta puede devolver lo que el agent necesita y las personas del chat no deberían leer: el saldo de una cuenta, un identificador interno, una consulta en otro sistema. Ajuste **Visible en el chat** en la herramienta dentro del Builder, o `ui_visibility` en su entrada de `tool_overrides`, para ocultar sus llamadas a quien no puede ver la configuración del agent.
+
+| Ajuste | Lo que ven todos los demás |
+|---|---|
+| Todo (`public`, el valor por defecto) | La llamada completa |
+| Nombre y argumentos, sin resultado (`redacted`) | El nombre y los argumentos de la llamada. El resultado dice `[REDACTED]`, y no se muestra ninguna página de MCP App, fuentes ni imagen tomadas de él |
+| Nada (`private`) | Ningún rastro de la llamada |
+
+La regla se aplica allí donde una persona lee una llamada: el socket del chat, las transcripciones guardadas y la API de conversaciones, las transcripciones y continuaciones de runs, el widget del sitio web, las respuestas en canales y sus botones, las llamadas de voz, los borradores compartidos, los visuales, el panel de delegación y la exportación de datos personales. Se decide para cada lector, así que dos personas en una misma sala pueden ver cosas distintas. Quien puede ver la configuración del agent ve todas las llamadas, marcadas con una etiqueta.
+
+Lo guardado no se filtra. El modelo lee cada resultado al reproducir y al reanudar, y el manifiesto del run conserva el registro completo para una solicitud de acceso o una auditoría.
+
+Algunos casos son fijos. Una llamada que espera una aprobación o una respuesta se muestra como `redacted`, porque la tarjeta de aprobación la nombra. Las herramientas de salida y las externas siempre se muestran. Code mode nunca pliega una herramienta oculta en un script, porque las llamadas de un script se muestran como un solo paso. Una herramienta de un servidor MCP aún no tiene este ajuste.
 
 ## Aprobaciones { #approvals }
 

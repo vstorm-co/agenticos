@@ -1,5 +1,5 @@
 ---
-source_sha: "de84eb98e1a1"
+source_sha: "a0c29ad9a396"
 ---
 
 # Datenschutz { #data-protection }
@@ -26,6 +26,8 @@ Das Capability-Inventar enthält auch den pro Konversation auswählbaren lokalen
 Personendatenexporte enthalten Dateinamen und Patches der Coding-Aufgaben aus den exportierten Unterhaltungen; deren JSON zählt zur vorab geprüften Größenbegrenzung. Das Ende einer Organisationsmitgliedschaft entfernt die persönlichen Coding-Verbindungen in derselben Transaktion. Ein erneuter Beitritt erfordert eine neue Verbindung und Zustimmung; die bisherige Freigabe lebt nicht wieder auf.
 
 Personendatenexporte enthalten auch private Aufgabentafeln, Datensatzwerte, erhaltene Änderungshistorien und Spaltenschemata sowie die Zugriffsprüfungen ihrer Routinen mit der Einstellung jedes Tools. Diese JSON-Daten zählen zum Größenlimit der Exportvorprüfung. Gemeinsame Projekt-, Gruppen- und Organisationstabellen werden nicht allein deshalb exportiert, weil die Person darin eine Aufgabe erstellt hat.
+
+Personendatenexporte zeigen Tool-Aufrufe so, wie eine Person ohne Zugriff auf die Konfiguration des Agents sie im Chat sieht: Ein Aufruf, den sein Agent verbirgt, fehlt, und ein `redacted`-Aufruf behält Name und Argumente ohne sein Ergebnis. Die Organisation erreicht den ganzen Aufruf weiterhin über das Run-Manifest, wenn sie ein Auskunftsersuchen beantwortet. Siehe [Verborgene Tool-Aufrufe](governance.md#hidden-tool-calls).
 
 ## Was standardmäßig das System verlässt { #nothing-leaves-by-default }
 

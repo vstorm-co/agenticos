@@ -1,5 +1,5 @@
 ---
-source_sha: "eeb472b15cc8"
+source_sha: "7a9035dffd40"
 ---
 
 # Governance { #governance }
@@ -1768,6 +1768,22 @@ Neue Budgetmitteilungen und periodische Nutzungsberichte speichern den Berichtsk
 
 Monatliche Routinenlimits bewahren sechs USD-Nachkommastellen. Höhere Nachkommagenauigkeit wird vor dem Speichern abgelehnt. Die Rückkehr zur früheren Routinen-Spalte mit vier Nachkommastellen wird blockiert, solange ein Limit gerundet würde oder den Wertebereich überschritte.
 
+
+## Verborgene Tool-Aufrufe { #hidden-tool-calls }
+
+Ein Tool kann zurückgeben, was der Agent braucht und die Menschen im Chat nicht lesen sollen: einen Kontostand, eine interne Kennung, eine Abfrage in einem anderen System. Setzen Sie **Im Chat sichtbar** beim Tool im Builder oder `ui_visibility` in seinem `tool_overrides`-Eintrag, um seine Aufrufe vor Personen zu verbergen, die die Konfiguration des Agents nicht sehen dürfen.
+
+| Einstellung | Was alle anderen sehen |
+|---|---|
+| Alles (`public`, die Voreinstellung) | Den ganzen Aufruf |
+| Name und Argumente, kein Ergebnis (`redacted`) | Name und Argumente des Aufrufs. Das Ergebnis lautet `[REDACTED]`, und keine MCP-App-Seite, keine Quellen und kein Bild daraus werden gezeigt |
+| Nichts (`private`) | Keine Spur des Aufrufs |
+
+Die Regel gilt überall, wo eine Person einen Aufruf liest: am Chat-Socket, in gespeicherten Transkripten und der Konversations-API, in Run-Transkripten und Fortsetzungen, im Website-Widget, in Kanalantworten und ihren Schaltflächen, in Sprachanrufen, geteilten Entwürfen, Visuals, im Delegationsbereich und im Export personenbezogener Daten. Sie wird pro Leser entschieden, sodass zwei Personen in einem Raum Verschiedenes sehen können. Wer die Konfiguration des Agents sehen darf, sieht jeden Aufruf, mit einem Hinweis markiert.
+
+Was gespeichert ist, wird nicht gefiltert. Das Modell liest jedes Ergebnis beim erneuten Abspielen und beim Fortsetzen, und das Run-Manifest behält den ganzen Datensatz für ein Auskunftsersuchen oder ein Audit.
+
+Einige Fälle sind fest. Ein Aufruf, der auf eine Freigabe oder eine Antwort wartet, erscheint als `redacted`, weil die Freigabekarte ihn nennt. Ausgabe-Tools und externe Tools werden immer gezeigt. Code Mode faltet ein verborgenes Tool nie in ein Skript, weil die Aufrufe eines Skripts als ein Schritt gezeigt werden. Ein Tool eines MCP-Servers hat diese Einstellung noch nicht.
 
 ## Freigaben { #approvals }
 

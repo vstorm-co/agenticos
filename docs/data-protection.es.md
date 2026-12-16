@@ -1,5 +1,5 @@
 ---
-source_sha: "de84eb98e1a1"
+source_sha: "a0c29ad9a396"
 ---
 
 # Protección de datos { #data-protection }
@@ -25,6 +25,8 @@ El inventario de capabilities incluye también el coding agent local seleccionab
 Las exportaciones de datos personales incluyen nombres de archivo y parches de tareas de programación de las conversaciones exportadas; su JSON cuenta para el límite de tamaño comprobado previamente. Al terminar la pertenencia a una organización se eliminan las conexiones personales de programación en la misma transacción. Volver a unirse requiere una conexión nueva y consentimiento nuevo; no reactiva el permiso anterior.
 
 La exportación de datos personales también incluye tableros privados de tareas, valores de registros, historial conservado y esquemas de columnas, además de las revisiones de acceso de sus rutinas, con el ajuste de cada herramienta. Estos datos JSON cuentan para el límite previo de exportación. Las tablas compartidas de proyectos, grupos y organizaciones no se incluyen solo porque la persona haya creado una tarea en ellas.
+
+La exportación de datos personales muestra las llamadas de herramientas como las ve en el chat una persona sin acceso a la configuración del agent: una llamada que su agent oculta se omite, y una llamada `redacted` conserva su nombre y sus argumentos sin el resultado. La organización puede seguir accediendo a la llamada completa mediante el manifiesto del run cuando responde a una solicitud de acceso. Vea [Llamadas de herramientas ocultas](governance.md#hidden-tool-calls).
 
 ## Qué sale por defecto { #nothing-leaves-by-default }
 
