@@ -1,5 +1,5 @@
 ---
-source_sha: "6478b4f30408"
+source_sha: "ea0a5716102b"
 ---
 
 # Governance { #governance }
@@ -3335,15 +3335,18 @@ Klucz API sięga podpowiedzi o obserwacji tylko wtedy, gdy wydano go zarówno na
 ### Zostaw albo przypomnij później { #housekeeping-keep }
 
 **Zostaw** zapisuje dla całej organizacji, że zasób jest potrzebny: powód
-(sezonowy, używany poza platformą albo inny), opcjonalną notatkę i czas
-obowiązywania - 3 miesiące, 6 miesięcy albo do odwołania. Zamyka otwarte
+(sezonowy, używany poza platformą albo inny), o który okno pyta, zamiast
+wybierać go samo, opcjonalną notatkę i czas obowiązywania - 3 miesiące, 6 miesięcy albo do odwołania. Zamyka otwarte
 podpowiedzi zasobu, a po wygaśnięciu następny przebieg podpowie zasób ponownie
 tylko wtedy, gdy podpowiedź nadal ma zastosowanie. Odwołać ją może każdy, kto
 może coś zrobić z zasobem, a jej autor tylko dopóki nadal może, przez
 **Przestań zachowywać** albo **Cofnij** w komunikacie, który ją potwierdził. Odwołanie od razu przywraca to,
 co zamknęła: podpowiedzi wracają z pierwotnymi datami, jeśli nadal mają
 zastosowanie, a zaplanowana pauza wraca ze swoim dniem i ostrzeżeniem, dopóki
-ten dzień jeszcze nie minął, a ustawienia nadal pozwalają na pauzę. Dziennik audytu zapisuje
+ten dzień jeszcze nie minął, a ustawienia nadal pozwalają na pauzę. Gdy tak by się
+stało, **Przestań zachowywać** najpierw prosi o potwierdzenie i podaje dzień, na
+który pauza wraca, a Historia znów pokazuje pauzę jako zaplanowaną
+(`housekeeping.pause_replanned`). Dziennik audytu zapisuje
 `housekeeping.keep_recorded` i `housekeeping.keep_revoked` bez notatki, która
 jest danymi osobowymi i jest czyszczona, gdy autor zostanie wymazany.
 
@@ -3426,19 +3429,26 @@ stronie to, co porządki podpowiadają i planują w całej organizacji. Może j�
 otworzyć każdy członek, a pokazuje mu tylko to, z czym może coś zrobić. Gdy
 porządki są wyłączone, strona o tym mówi, z linkiem do ich włączenia dla tego,
 kto zarządza ustawieniami organizacji; dla niego nagłówek linkuje też do
-**Reguł i przełączników**.
+**Reguł i przełączników**, które otwierają kartę porządków w ustawieniach
+organizacji z otwartym **Dostosuj reguły**. Link do zakładki ustawień, której
+czytający nie może otworzyć, pokazuje **Członków** z wierszem, który o tym
+mówi, i usuwa zakładkę z adresu.
 
 Trzy zakładki stoją obok kolumny z trzema kartami, która w wąskim oknie staje
 się paskiem nad zakładkami:
 
 - **Możliwa oszczędność** sumuje, ile miesięcznie zaoszczędziłoby zajęcie się
-  podpowiedziami, gdy kwoty są dla Ciebie widoczne, a gdy nie, liczy je, z
+  podpowiedziami, gdy kwoty są dla Ciebie widoczne, dodając każdą kwotę
+  zaokrągloną do grosza tak, jak jest pokazana, a gdy nie, liczy je, z
   paskiem dla każdego typu: siedmiu największych, potem **Inne**. Pasek filtruje
   **Do przejrzenia** do swojego typu.
 - **W tym tygodniu** pokazuje, dzień po dniu, wstrzymania i unieważnienia kluczy
   zaplanowane przez porządki na wszystkim, czym zarządzasz, łącznie z kluczami
   członków dla tego, kto nimi zarządza, każde z menu do zachowania zasobu.
-  **Pokaż na liście** filtruje do nich Do przejrzenia.
+  Jej nagłówek podaje, ile ich zaplanowano i ile z nich jest na Twojej liście;
+  takie, którego Do przejrzenia Ci nie pokazuje, na przykład klucz innego
+  członka, mówi o tym. **Pokaż na liście** filtruje Do przejrzenia do tych z
+  Twojej listy.
 - **Odłożone** liczy to, co odroczone, wyciszone i zachowane, i otwiera tę
   zakładkę.
 
@@ -3451,7 +3461,8 @@ Zakładki:
   pokazuje najpierw największe zyski, czyli to, co coś oszczędza albo przypada
   na ten tydzień, a **Pokaż pozostałe N** wyświetla resztę. Filtry zawężają ją
   według typu, właściciela i powodu, wyszukiwarka według nazwy, a sortuje się
-  według oszczędności, czasu oczekiwania albo terminu działania. Gdy jesteś
+  według oszczędności, czasu oczekiwania albo terminu działania. Bez kwot
+  zaczyna od czasu oczekiwania i nie oferuje sortowania według oszczędności. Gdy jesteś
   właścicielem któregoś zasobu z listy, Twoje są pierwsze pod **Twoje**, potem
   **Pozostałe**, każde w tej kolejności, a widok największych zysków nigdy ich
   nie zwija; panel szczegółów też podaje właściciela, przy Twoich **Ty**.
@@ -3489,7 +3500,8 @@ podsumowanie linkuje każdy wymieniony zasób. Panel pokazuje:
   bliskie, by je podpisać osobno, dzielą jedną etykietę, która je liczy i
   wymienia po najechaniu albo fokusie. Ostatnie użycie sprzed 13 tygodni nie
   powtarza się pod wykresem, gdy podaje je liczba **Ostatnie użycie**; zmiana
-  modelu sprzed nich tak. Klucz API, klucz vaulta i fork skilla nie mają wykresu, tylko
+  modelu sprzed nich tak. Pod wykresem podpowiedź oceniana na podstawie okna
+  podaje, którego, na przykład ostatnich 30 dni. Klucz API, klucz vaulta i fork skilla nie mają wykresu, tylko
   daty niżej;
 - tydzień, którego zapisów platforma już nie ma, jako niezachowany, a nie jako
   zero, z powodem: zasób jeszcze nie istniał, [retencja](#retention) albo
@@ -3512,6 +3524,10 @@ podsumowanie linkuje każdy wymieniony zasób. Panel pokazuje:
   pierwszej podpowiedzi, terminu zaplanowanego działania, końca zachowania i
   wygaśnięcia klucza. Ostatnia zmiana to najnowszy wpis audytu o zasobie,
   którego nie zapisały porządki;
+- **Co możesz zrobić**: działania z menu Przejrzyj, każde z tym, co zmienia.
+  Podpowiedź, by uruchamiać rutynę rzadziej, podaje proponowany harmonogram i,
+  temu, kto może widzieć kwoty, miesiąc przy obecnym harmonogramie, miesiąc
+  przy proponowanym i różnicę, czyli oszczędność;
 - pięć najnowszych wpisów jego **Historii**, z linkiem do reszty.
 
 Zasób, z którym nie możesz nic zrobić, odpowiada tak, jak odpowiedziałby
@@ -3535,7 +3551,9 @@ zawierają już tylko kartę **Historia** z odnośnikiem do niej.
   (`housekeeping.policy_paused`) i unieważniony klucz.
 - Zaplanowane wstrzymanie lub unieważnienie, z dniem, na który przypada, i z
   tym, kogo ostrzeżono (`housekeeping.pause_planned`,
-  `housekeeping.key_revocation_planned`). Dopóki ostrzeżenie klucza obowiązuje,
+  `housekeeping.key_revocation_planned`), oraz wstrzymanie zaplanowane ponownie,
+  gdy zakończono zachowanie, które je odwołało (`housekeeping.pause_replanned`).
+  Dopóki ostrzeżenie klucza obowiązuje,
   jego wpis podaje dzień, w którym klucz zostanie teraz unieważniony, ten sam,
   który pokazuje strona kluczy API: limit podniesiony o mniej niż tydzień
   przesuwa ten dzień bez drugiego ostrzeżenia.
@@ -3646,7 +3664,9 @@ kluczy vaulta, suit ewaluacji i modeli, które możesz zobaczyć, z miesięczną
 kwotą, jaką by oszczędziły, gdy kwoty są dla Ciebie widoczne. Pod sumą są dwa
 wykresy:
 
-- **Według typu**, jeden pasek na rodzaj, największy najpierw. Każdy pasek
+- **Według typu**, jeden pasek na rodzaj, największy najpierw, pogrupowane tak
+  jak w kolumnie strony Porządki: obserwacje liczą się do rutyn, a forki do
+  skilli. Każdy pasek
   otwiera filtr Do przejrzenia tego rodzaju. Powyżej czterech rodzajów
   najmniejsze dzielą jeden pasek, a wymienia je strona Porządki.
 - **Ostatnie 8 tygodni**, ile zasobów czekało na koniec każdego tygodnia.
@@ -3682,8 +3702,11 @@ i przełącza. Gdy nie ma
 nic do przejrzenia, karta nie zajmuje miejsca na stronie; **Customize** i
 katalog nadal ją pokazują.
 
-Pierwsza podpowiedź, która do Ciebie trafi, ma jednozdaniowe wyjaśnienie.
-Widać je tylko podczas tej wizyty, a **Rozumiem** ukrywa je od razu; tak czy
+Pierwsza podpowiedź, która do Ciebie trafi, ma jednozdaniowe wyjaśnienie:
+nic się nie zmienia, dopóki nie zadziałasz, albo, gdy organizacja pozwala
+porządkom samodzielnie wstrzymywać i unieważniać nieużywane klucze, że to
+dzieje się w swoim dniu, chyba że zasób zostanie zachowany, a wszystko inne
+czeka na Ciebie. Widać je tylko podczas tej wizyty, a **Rozumiem** ukrywa je od razu; tak czy
 inaczej nie wraca do Ciebie w tej organizacji, na żadnym urządzeniu.
 
 ### Cotygodniowe podsumowanie { #housekeeping-digest }

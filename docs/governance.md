@@ -3161,15 +3161,18 @@ An API key reaches a watch's suggestion only when it was issued for both
 ### Keep it, or remind me later { #housekeeping-keep }
 
 **Keep** records that a resource is needed, for the whole organization: a
-reason (seasonal, used outside the platform, or other), an optional note, and
-how long it holds - 3 months, 6 months or until revoked. It closes the
+reason (seasonal, used outside the platform, or other), which the dialog asks
+for rather than choosing one, an optional note, and how long it holds - 3
+months, 6 months or until revoked. It closes the
 resource's open suggestions, and after it expires the next pass suggests the
 resource again only if the suggestion still applies. Anybody who may act on the
 resource can revoke it, its author included only while they still may, with
 **Stop keeping** or the **Undo** on the message that confirmed it. Revoking gives back at once what the keep closed:
 the suggestions reopen with their original dates, if they still apply, and a
 planned pause returns with its day and its warning while that day is still
-ahead and the settings still allow pausing. The audit log records
+ahead and the settings still allow pausing. When it would, **Stop keeping**
+first asks to confirm and names the day the pause returns on, and History
+lists the pause as planned again (`housekeeping.pause_replanned`). The audit log records
 `housekeeping.keep_recorded` and `housekeeping.keep_revoked` without the note,
 which is personal data and is cleared when its author is erased.
 
@@ -3244,18 +3247,24 @@ are never paused: only their owner may change them.
 housekeeping suggests and plans across the organization. Every member can open
 it, and it lists only what they may act on. While housekeeping is off, the page
 says so, with a link to switch it on for whoever manages the organization's
-settings; for them the header also links to **Rules and switches**.
+settings; for them the header also links to **Rules and switches**, which
+opens the housekeeping card in the organization's settings with **Customise
+rules** open. A link to a settings tab the reader may not open shows
+**Members** with a line saying so, and drops the tab from the address.
 
 Three tabs sit beside a rail of three cards, which becomes a strip above the
 tabs on a narrow window:
 
 - **Could save** totals what acting on the suggestions would save a month when
-  amounts are shown to you, or counts them when not, with a bar per type: the
+  amounts are shown to you, adding each amount rounded to the cent as it is
+  shown, or counts them when not, with a bar per type: the
   seven largest, then **Other**. A bar filters **To review** to its type.
 - **This week** lists, by day, the pauses and key revocations housekeeping has
   planned on whatever you manage, a member's keys included for whoever manages
-  them, each with its menu to keep the resource. **Show in list** filters To
-  review to them.
+  them, each with its menu to keep the resource. Its header says how many are
+  planned and how many of those are in your list; one To review does not show
+  you, such as another member's key, says so. **Show in list** filters To
+  review to those in your list.
 - **Set aside** counts what is snoozed, muted and kept, and opens that tab.
 
 The tabs:
@@ -3267,7 +3276,8 @@ The tabs:
   no filter, it shows the biggest wins first, those that save something or are
   due this week, and **Show the other N** lists the rest. Filters narrow it by
   type, owner and reason, a search by name, and it sorts by saving, by how long
-  a resource has waited or by when its action is due. When you own any listed
+  a resource has waited or by when its action is due. Without amounts it starts
+  with how long a resource has waited and offers no sort by saving. When you own any listed
   resource, yours come first under **Yours**, then **Others**, each in that
   order, and the biggest-wins view never folds yours away; the detail panel
   names the owner too, **You** on your own.
@@ -3303,7 +3313,8 @@ links each resource it lists that way. The panel shows:
   lines too close to label apart share one label that counts them and lists
   them on hover or focus. A last use before the 13 weeks is not repeated under
   the chart when the **Last used** figure gives it; a model change before them
-  is. An API key, a vault key and a skill
+  is. Under the chart, a suggestion judged on a window says which, for example
+  the last 30 days. An API key, a vault key and a skill
   fork have no chart, only the dates below;
 - a week the platform no longer holds the records of as not kept, rather than as
   zero, with why: the resource did not exist yet, [retention](#retention) or a
@@ -3324,6 +3335,10 @@ links each resource it lists that way. The panel shows:
 - dates: created, first published, last used, last changed, first suggested, a
   planned action due, a keep ending and a key expiring. Last changed is the
   newest audit entry about the resource that housekeeping did not write;
+- **What you can do**: the Review menu's actions, each with what it changes.
+  A suggestion to run a routine less often names the schedule it proposes and,
+  for whoever may see amounts, a month at the current schedule, a month at the
+  proposed one and the difference, which is the saving;
 - the five newest entries of its **History**, with a link to the rest.
 
 A resource you may not act on answers as one that does not exist would. The
@@ -3346,7 +3361,9 @@ do, and nothing deletes those yet ([Retention](#retention)).
 - What the policy did on its own, with nobody named: a routine or base it paused
   (`housekeeping.policy_paused`) and a key it revoked.
 - A pause or revocation it planned, with the day it is due and who was warned
-  (`housekeeping.pause_planned`, `housekeeping.key_revocation_planned`). While a
+  (`housekeeping.pause_planned`, `housekeeping.key_revocation_planned`), and a
+  pause planned again when the keep that called it off was stopped
+  (`housekeeping.pause_replanned`). While a
   key's warning stands, its entry gives the day the key is revoked now, the same
   day the API keys page shows: a limit raised by less than a week moves that day
   without a second warning.
@@ -3455,8 +3472,9 @@ fork, MCP server, channel bot, API key, vault key, eval suite and model
 suggestions you may see, with the monthly amount they would save when amounts
 are shown to you. Two charts sit under the total:
 
-- **By type**, one bar per type, the largest first. Each bar opens that type's
-  To review filter. Past four types, the smallest share one bar, and the
+- **By type**, one bar per type, the largest first, grouped as the
+  Housekeeping page's rail groups them: watches count under routines and forks
+  under skills. Each bar opens that type's To review filter. Past four types, the smallest share one bar, and the
   Housekeeping page lists them.
 - **Last 8 weeks**, how many resources were waiting at the end of each week.
   Weeks start on Monday in your own time zone. This week is the total above.
@@ -3488,7 +3506,10 @@ schedule or a model are decided. **Open** on an agent on a costly model goes to
 its Model panel, where **Review** compares the two models and switches. With nothing to review the card takes no space on the page; **Customize**
 and the catalog still show it.
 
-The first suggestion that reaches you comes with a one-line explanation. It
+The first suggestion that reaches you comes with a one-line explanation:
+nothing changes until you act, or, while the organization lets housekeeping
+pause or revoke unused keys on its own, that those happen on their day unless
+the resource is kept and everything else waits for you. It
 shows for that visit only, and **Got it** hides it at once; either way it does
 not come back for you in this organization, on any device.
 

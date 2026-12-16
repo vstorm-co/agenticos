@@ -1,5 +1,5 @@
 ---
-source_sha: "6478b4f30408"
+source_sha: "ea0a5716102b"
 ---
 
 # Governance { #governance }
@@ -3573,8 +3573,8 @@ Seiten der Beobachtungen verlangen.
 ### Behalten oder später erinnern { #housekeeping-keep }
 
 **Behalten** hält für die ganze Organisation fest, dass eine Ressource gebraucht
-wird: einen Grund (saisonal, außerhalb der Plattform genutzt oder anderer), eine
-optionale Notiz und wie lange es gilt - 3 Monate, 6 Monate oder bis zum
+wird: einen Grund (saisonal, außerhalb der Plattform genutzt oder anderer), nach
+dem der Dialog fragt, statt selbst einen zu wählen, eine optionale Notiz und wie lange es gilt - 3 Monate, 6 Monate oder bis zum
 Widerruf. Es schließt die offenen Vorschläge der Ressource, und nach Ablauf
 schlägt der nächste Durchlauf sie nur dann erneut vor, wenn der Vorschlag noch
 zutrifft. Widerrufen kann es jeder, der mit der Ressource etwas tun darf, sein
@@ -3582,7 +3582,10 @@ Autor nur, solange er das noch darf, mit **Nicht mehr behalten** oder dem
 **Rückgängig** der Meldung, die es bestätigt hat. Der Widerruf gibt sofort zurück, was das Behalten geschlossen hat:
 Die Vorschläge öffnen sich mit ihren ursprünglichen Daten wieder, sofern sie noch
 zutreffen, und eine geplante Pause kehrt mit ihrem Tag und ihrer Warnung zurück,
-solange dieser Tag noch bevorsteht und die Einstellungen das Pausieren noch erlauben. Das Audit-Log zeichnet `housekeeping.keep_recorded` und
+solange dieser Tag noch bevorsteht und die Einstellungen das Pausieren noch erlauben. Wäre das
+der Fall, fragt **Nicht mehr behalten** zuerst nach einer Bestätigung und nennt den
+Tag, an dem die Pause zurückkehrt, und der Verlauf führt die Pause wieder als
+geplant (`housekeeping.pause_replanned`). Das Audit-Log zeichnet `housekeeping.keep_recorded` und
 `housekeeping.keep_revoked` ohne die Notiz auf, die personenbezogen ist und
 geleert wird, wenn ihr Autor gelöscht wird.
 
@@ -3668,19 +3671,27 @@ Seite, was das Aufräumen in der ganzen Organisation vorschlägt und plant. Jede
 Mitglied kann sie öffnen, und sie zeigt nur, worum es sich kümmern darf.
 Solange Aufräumen ausgeschaltet ist, sagt die Seite das, mit einem Link zum
 Einschalten für alle, die die Einstellungen der Organisation verwalten; für
-sie verlinkt die Kopfzeile auch auf **Regeln und Schalter**.
+sie verlinkt die Kopfzeile auch auf **Regeln und Schalter**, was die Karte
+Aufräumen in den Einstellungen der Organisation mit geöffnetem **Regeln
+anpassen** öffnet. Ein Link auf einen Einstellungs-Tab, den der Leser nicht
+öffnen darf, zeigt **Mitglieder** mit einer Zeile, die das sagt, und entfernt
+den Tab aus der Adresse.
 
 Drei Tabs stehen neben einer Spalte aus drei Karten, die in einem schmalen
 Fenster zu einem Streifen über den Tabs wird:
 
 - **Mögliche Ersparnis** summiert, was es im Monat sparen würde, sich um die
-  Vorschläge zu kümmern, wenn dir Beträge angezeigt werden, und zählt sie sonst,
+  Vorschläge zu kümmern, wenn dir Beträge angezeigt werden, wobei jeder Betrag
+  so auf den Cent gerundet addiert wird, wie er angezeigt wird, und zählt sie sonst,
   mit einem Balken je Typ: die sieben größten, dann **Sonstige**. Ein Balken
   filtert **Zu prüfen** auf seinen Typ.
 - **Diese Woche** listet nach Tagen die Pausen und Schlüsselwiderrufe, die das
   Aufräumen für alles geplant hat, was du verwaltest, die Schlüssel eines
   Mitglieds eingeschlossen für alle, die sie verwalten, jeweils mit dem Menü zum
-  Behalten der Ressource. **In der Liste zeigen** filtert Zu prüfen auf sie.
+  Behalten der Ressource. Ihre Kopfzeile sagt, wie viele geplant sind und wie
+  viele davon in deiner Liste stehen; einer, den Zu prüfen dir nicht zeigt, etwa
+  der Schlüssel eines anderen Mitglieds, sagt das. **In der Liste zeigen**
+  filtert Zu prüfen auf die in deiner Liste.
 - **Zurückgestellt** zählt, was verschoben, stummgeschaltet und behalten ist,
   und öffnet diesen Tab.
 
@@ -3694,6 +3705,8 @@ Die Tabs:
   etwas spart oder diese Woche fällig ist, und **Die anderen N zeigen** listet
   den Rest. Filter grenzen sie nach Typ, Eigentümer und Grund ein, eine Suche
   nach Name, und sortiert wird nach Ersparnis, Wartezeit oder Fälligkeit.
+  Ohne Beträge beginnt sie mit der Wartezeit und bietet keine Sortierung nach
+  Ersparnis an.
   Gehört dir eine der gelisteten Ressourcen, stehen deine zuerst unter
   **Deine**, dann **Andere**, jeweils in dieser Reihenfolge, und die Ansicht
   der größten Gewinne klappt deine nie weg; auch das Detailfenster nennt den
@@ -3738,8 +3751,9 @@ Ressource, die sie auflistet. Das Panel zeigt:
   eine Beschriftung, die sie zählt und bei Hover oder Fokus auflistet. Eine
   letzte Nutzung vor den 13 Wochen wird unter dem Diagramm nicht wiederholt,
   wenn die Kennzahl **Zuletzt genutzt** sie nennt; ein Modellwechsel davor
-  schon. Ein API-Schlüssel, ein Vault-Schlüssel und ein
-  Skill-Fork haben kein Diagramm, nur die Daten unten;
+  schon. Unter dem Diagramm sagt ein Vorschlag, der über ein Zeitfenster
+  beurteilt wird, über welches, zum Beispiel die letzten 30 Tage. Ein
+  API-Schlüssel, ein Vault-Schlüssel und ein Skill-Fork haben kein Diagramm, nur die Daten unten;
 - eine Woche, deren Datensätze die Plattform nicht mehr hat, als nicht
   aufbewahrt statt als null, mit dem Grund: die Ressource gab es noch nicht,
   die [Aufbewahrung](#retention) oder die eigene Einstellung eines Workflows,
@@ -3765,6 +3779,11 @@ Ressource, die sie auflistet. Das Panel zeigt:
   zuerst vorgeschlagen, eine geplante Aktion fällig, ein Behalten endet und ein
   Schlüssel läuft ab. Zuletzt geändert ist der neueste Audit-Eintrag zur
   Ressource, den nicht das Aufräumen geschrieben hat;
+- **Was du tun kannst**: die Aktionen des Menüs Prüfen, jeweils mit dem, was
+  sie ändern. Ein Vorschlag, eine Routine seltener laufen zu lassen, nennt den
+  Zeitplan, den er vorschlägt, und für wen Beträge sehen darf, einen Monat im
+  aktuellen Zeitplan, einen Monat im vorgeschlagenen und die Differenz, also die
+  Ersparnis;
 - die fünf neuesten Einträge ihres **Verlaufs**, mit einem Link zum Rest.
 
 Eine Ressource, um die du dich nicht kümmern darfst, antwortet so, wie eine
@@ -3790,7 +3809,9 @@ verlinkt.
   widerrufener Schlüssel.
 - Eine geplante Pause oder ein geplanter Widerruf, mit dem fälligen Tag und wer
   gewarnt wurde (`housekeeping.pause_planned`,
-  `housekeeping.key_revocation_planned`). Solange die Warnung eines Schlüssels
+  `housekeeping.key_revocation_planned`), und eine erneut geplante Pause, wenn
+  das Behalten, das sie abgesagt hatte, beendet wurde
+  (`housekeeping.pause_replanned`). Solange die Warnung eines Schlüssels
   gilt, nennt sein Eintrag den Tag, an dem der Schlüssel jetzt widerrufen wird,
   denselben, den die Seite der API-Schlüssel zeigt: Ein um weniger als eine
   Woche angehobenes Limit verschiebt diesen Tag ohne zweite Warnung.
@@ -3913,7 +3934,9 @@ API-Schlüsseln, Vault-Schlüsseln, Eval-Suites und Modellen, die Sie sehen dür
 mit dem monatlichen Betrag, den sie sparen würden, wenn Ihnen Beträge angezeigt
 werden. Unter der Summe stehen zwei Diagramme:
 
-- **Nach Typ**, ein Balken je Art, der größte zuerst. Jeder Balken öffnet den
+- **Nach Typ**, ein Balken je Art, der größte zuerst, gruppiert wie in der
+  Spalte der Seite Aufräumen: Beobachtungen zählen zu Routinen und Forks zu
+  Skills. Jeder Balken öffnet den
   Filter Zu prüfen dieser Art. Ab der fünften Art teilen sich die kleinsten
   einen Balken, und die Seite Aufräumen listet sie auf.
 - **Letzte 8 Wochen**, wie viele Ressourcen am Ende jeder Woche warteten. Wochen
@@ -3948,8 +3971,11 @@ wird. **Öffnen** bei einem Agent auf einem teuren Modell führt zu seinem
 Model-Panel, wo **Prüfen** die beiden Modelle vergleicht und wechselt. Gibt es nichts zu prüfen, nimmt die Karte keinen
 Platz auf der Seite ein; **Customize** und der Katalog zeigen sie weiterhin.
 
-Der erste Vorschlag, der Sie erreicht, kommt mit einer einzeiligen Erklärung.
-Sie steht nur bei diesem Besuch da, und **Verstanden** blendet sie sofort aus;
+Der erste Vorschlag, der Sie erreicht, kommt mit einer einzeiligen Erklärung:
+Nichts ändert sich, bis Sie handeln, oder, solange die Organisation dem
+Aufräumen erlaubt, selbst zu pausieren oder ungenutzte Schlüssel zu widerrufen,
+dass das an seinem Tag geschieht, sofern die Ressource nicht behalten wird, und
+alles andere auf Sie wartet. Sie steht nur bei diesem Besuch da, und **Verstanden** blendet sie sofort aus;
 so oder so kommt sie für Sie in dieser Organisation auf keinem Gerät wieder.
 
 ### Wöchentliche Übersicht { #housekeeping-digest }

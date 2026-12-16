@@ -51,6 +51,11 @@ Two things are versioned separately from this file and worth knowing about:
   - **Automatic pause and revocation**, which an organization switches on: housekeeping
     pauses unread routines and unsearched syncs, and revokes unused API keys, a week
     after warning whoever answers for them.
+  - **What happens on its own is said before it happens.** The first suggestion says
+    whether the organization pauses or revokes anything automatically, the rail's This
+    week says which planned actions are in your list, and stopping a keep that brings a
+    pause back asks first and names its day. A cadence suggestion names the schedule it
+    proposes and how its saving is worked out.
   - **History** lists what was archived, paused, revoked, kept or restored, and by whom.
   - **The Architect** lists what can be cleaned up and, when asked, archives, pauses or
     keeps it, each change on its own approval card.

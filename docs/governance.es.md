@@ -1,5 +1,5 @@
 ---
-source_sha: "6478b4f30408"
+source_sha: "ea0a5716102b"
 ---
 
 # Governance { #governance }
@@ -3376,15 +3376,18 @@ Una API key solo llega a la sugerencia de una vigilancia si se emitió para
 ### Conservar o recordar más tarde { #housekeeping-keep }
 
 **Conservar** registra para toda la organización que un recurso se necesita: un
-motivo (estacional, usado fuera de la plataforma u otro), una nota opcional y
-cuánto dura - 3 meses, 6 meses o hasta que se revoque. Cierra las sugerencias
+motivo (estacional, usado fuera de la plataforma u otro), que el diálogo
+pregunta en lugar de elegir uno, una nota opcional y cuánto dura - 3 meses, 6 meses o hasta que se revoque. Cierra las sugerencias
 abiertas del recurso y, cuando caduca, la siguiente pasada vuelve a sugerirlo
 solo si la sugerencia sigue aplicando. Puede revocarlo cualquiera que pueda
 actuar sobre el recurso, su autor solo mientras siga pudiendo, con **Dejar de
 conservar** o el **Deshacer** del mensaje que lo confirmó. Revocarlo devuelve en el acto lo que cerró: las
 sugerencias se reabren con sus fechas originales, si siguen aplicando, y una
 pausa planificada vuelve con su día y su aviso mientras ese día no haya
-pasado y la configuración siga permitiendo pausar. El registro de auditoría anota
+pasado y la configuración siga permitiendo pausar. Cuando sería así, **Dejar de
+conservar** pide antes confirmación y nombra el día en que vuelve la pausa, y
+History vuelve a mostrar la pausa como planificada
+(`housekeeping.pause_replanned`). El registro de auditoría anota
 `housekeeping.keep_recorded` y `housekeeping.keep_revoked` sin la nota, que es
 un dato personal y se borra cuando se borra a su autor.
 
@@ -3464,19 +3467,26 @@ lo que la limpieza sugiere y planifica en toda la organización. Cualquier
 miembro puede abrirla, y solo muestra aquello sobre lo que puede actuar.
 Mientras la limpieza está apagada, la página lo dice, con un enlace para
 activarla para quien gestiona la configuración de la organización; para esa
-persona, la cabecera también enlaza con **Rules and switches**.
+persona, la cabecera también enlaza con **Rules and switches**, que abre la
+tarjeta de housekeeping en la configuración de la organización con **Customise
+rules** abierto. Un enlace a una pestaña de configuración que el lector no
+puede abrir muestra **Miembros** con una línea que lo dice, y quita la pestaña
+de la dirección.
 
 Tres pestañas están junto a una columna de tres tarjetas, que en una ventana
 estrecha se convierte en una franja sobre las pestañas:
 
 - **Could save** suma cuánto ahorraría al mes ocuparse de las sugerencias
-  cuando se te muestran importes, o las cuenta si no, con una barra por tipo:
+  cuando se te muestran importes, sumando cada importe redondeado al céntimo
+  tal como se muestra, o las cuenta si no, con una barra por tipo:
   los siete mayores y luego **Other**. Una barra filtra **To review** por su
   tipo.
 - **This week** muestra, por día, las pausas y revocaciones de clave que la
   limpieza ha planificado sobre todo lo que gestionas, incluidas las claves de
   un miembro para quien las gestiona, cada una con su menú para conservar el
-  recurso. **Show in list** filtra To review por ellas.
+  recurso. Su cabecera dice cuántas hay planificadas y cuántas de ellas están en
+  tu lista; una que To review no te muestra, como la clave de otro miembro, lo
+  dice. **Show in list** filtra To review por las de tu lista.
 - **Set aside** cuenta lo pospuesto, silenciado y conservado, y abre esa
   pestaña.
 
@@ -3489,7 +3499,8 @@ Las pestañas:
   primero las mayores ganancias, lo que ahorra algo o vence esta semana, y
   **Show the other N** muestra el resto. Los filtros la acotan por tipo,
   propietario y motivo, una búsqueda por nombre, y se ordena por ahorro, por
-  cuánto lleva esperando o por cuándo vence su acción. Cuando eres
+  cuánto lleva esperando o por cuándo vence su acción. Sin importes empieza
+  por cuánto lleva esperando y no ofrece ordenar por ahorro. Cuando eres
   propietario de algún recurso de la lista, los tuyos van primero bajo
   **Yours**, luego **Others**, cada grupo en ese orden, y la vista de las
   mayores ganancias nunca oculta los tuyos; el panel de detalle también nombra
@@ -3531,7 +3542,8 @@ muestra:
   para etiquetarlas por separado comparten una etiqueta que las cuenta y las
   enumera al pasar el puntero o al enfocarla. Un último uso anterior a las 13
   semanas no se repite bajo el gráfico cuando la cifra **Último uso** lo da; un
-  cambio de modelo anterior sí. Una clave de API, una clave del vault y un fork de skill no tienen gráfico,
+  cambio de modelo anterior sí. Bajo el gráfico, una sugerencia juzgada sobre
+  una ventana dice cuál, por ejemplo los últimos 30 días. Una clave de API, una clave del vault y un fork de skill no tienen gráfico,
   solo las fechas de abajo;
 - una semana cuyos registros la plataforma ya no tiene, como no conservada y no
   como cero, con el motivo: el recurso aún no existía, la
@@ -3556,6 +3568,10 @@ muestra:
   sugerencia, vencimiento de una acción planificada, fin de una conservación y
   caducidad de una clave. El último cambio es la entrada de auditoría más
   reciente sobre el recurso que no escribió la limpieza;
+- **What you can do**: las acciones del menú Review, cada una con lo que
+  cambia. Una sugerencia de ejecutar una rutina con menos frecuencia nombra el
+  horario que propone y, para quien puede ver importes, un mes con el horario
+  actual, un mes con el propuesto y la diferencia, que es el ahorro;
 - las cinco entradas más recientes de su **History**, con un enlace al resto.
 
 Un recurso sobre el que no puedes actuar responde como respondería uno que no
@@ -3578,8 +3594,9 @@ Housekeeping** solo conserva una tarjeta **Historial** que enlaza con ella.
 - Lo que la política hizo por su cuenta, sin nombrar a nadie: una rutina o base
   que pausó (`housekeeping.policy_paused`) y una clave que revocó.
 - Una pausa o una revocación que planificó, con el día previsto y a quién se
-  avisó (`housekeeping.pause_planned`, `housekeeping.key_revocation_planned`).
-  Mientras el aviso de una clave sigue en pie, su entrada da el día en que la
+  avisó (`housekeeping.pause_planned`, `housekeeping.key_revocation_planned`),
+  y una pausa planificada de nuevo cuando se detuvo la conservación que la
+  había cancelado (`housekeeping.pause_replanned`). Mientras el aviso de una clave sigue en pie, su entrada da el día en que la
   clave se revoca ahora, el mismo que muestra la página de claves de API: un
   límite subido menos de una semana mueve ese día sin un segundo aviso.
 - Una pausa que se canceló, y por qué: se conservó, se pausó a mano, se volvió a
@@ -3695,7 +3712,9 @@ de canal, claves de API, claves del vault, suites de evaluación y modelos que
 puede ver, con el importe mensual que ahorrarían cuando se le muestran importes.
 Bajo el total hay dos gráficos:
 
-- **By type**, una barra por tipo, la mayor primero. Cada barra abre el filtro
+- **By type**, una barra por tipo, la mayor primero, agrupadas como las agrupa
+  la columna de la página Housekeeping: las vigilancias cuentan como rutinas y
+  los forks como skills. Cada barra abre el filtro
   To review de ese tipo. A partir del quinto tipo, los más pequeños comparten
   una barra, y la página Housekeeping los enumera.
 - **Last 8 weeks**, cuántos recursos esperaban al final de cada semana. Las
@@ -3729,8 +3748,10 @@ y cambiar un horario o un modelo. **Open** en un agent en un modelo caro lleva a
 su panel Model, donde **Review** compara los dos modelos y cambia. Sin nada que revisar, la tarjeta no
 ocupa espacio en la página; **Customize** y el catálogo la siguen mostrando.
 
-La primera sugerencia que le llega trae una explicación de una línea. Se
-muestra solo durante esa visita, y **Got it** la oculta al momento; en
+La primera sugerencia que le llega trae una explicación de una línea: nada
+cambia hasta que usted actúe o, mientras la organización deje a la limpieza
+pausar o revocar claves sin uso por su cuenta, que eso ocurre en su día salvo
+que se conserve el recurso, y todo lo demás le espera. Se muestra solo durante esa visita, y **Got it** la oculta al momento; en
 cualquier caso no vuelve para usted en esta organización, en ningún
 dispositivo.
 

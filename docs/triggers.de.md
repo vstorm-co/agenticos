@@ -1,5 +1,5 @@
 ---
-source_sha: "0c434515c1e3"
+source_sha: "f234b82c0f2e"
 ---
 
 # Einen Event-Trigger einrichten { #setting-up-an-event-trigger }
@@ -209,7 +209,9 @@ Das Lauf-Panel jeder Routine hat eine
 Karte **Nutzung**: wann und von wem ihre Ergebnisse zuletzt gelesen wurden, an wie vielen von 60 Tagen
 sie gelesen wurden, wie oft sie lief und was das in 30 Tagen kostete, das Behalten, das ihre
 Vorschläge zurückhält, und den Vorschlag zur Routine mit seinem Menü **Prüfen**. Der
-Einstellungsdialog einer Beobachtung hat dieselbe Karte für die Beobachtung.
+Einstellungsdialog einer Beobachtung hat dieselbe Karte für die Beobachtung. Ihre Runs brauchen
+`runs:view` oder `agents:configuration`: ohne eine der beiden, oder wenn der Server das Lesen verweigert, zeigt
+das Panel die Karte und sagt, dass die Runs der Routine nicht für Sie sichtbar sind.
 
 Hat die Organisation [das automatische Pausieren](governance.md#housekeeping-auto-pause)
 eingeschaltet, zeigt eine Routine, deren Ergebnisse niemand liest, den Tag, an dem das Aufräumen sie
