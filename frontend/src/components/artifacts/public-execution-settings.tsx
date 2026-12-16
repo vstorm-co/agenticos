@@ -33,7 +33,7 @@ export function PublicExecutionSettings({ link, saving, problem, onSave }: Props
   const [results, setResults] = useState(active?.results ?? false);
   const [uploads, setUploads] = useState((active?.max_files ?? 0) > 0);
   const choice = choices.find((c) => c.workflow_version_id === selected) ?? choices[0];
-  if (!choices.length && !active) return null;
+  if (!choice && !active) return null;
   const current = choices.some(
     (c) =>
       c.workflow_version_id === active?.workflow_version_id &&
@@ -58,12 +58,11 @@ export function PublicExecutionSettings({ link, saving, problem, onSave }: Props
           {t("visitorStop")}
         </Button>
       )}
-      {!active && (
+      {!active && choice && (
         <form
           className="space-y-3"
           onSubmit={(event) => {
             event.preventDefault();
-            if (!choice) return;
             const data = new FormData(event.currentTarget);
             void onSave({
               app_version_id: choice.app_version_id,
@@ -82,7 +81,7 @@ export function PublicExecutionSettings({ link, saving, problem, onSave }: Props
         >
           <p className="text-muted-foreground text-xs leading-relaxed">{t("visitorWarning")}</p>
           <FormField label={t("visitorAction")} htmlFor="visitor-workflow">
-            <Select value={choice?.workflow_version_id} onValueChange={setSelected}>
+            <Select value={choice.workflow_version_id} onValueChange={setSelected}>
               <SelectTrigger id="visitor-workflow">
                 <SelectValue />
               </SelectTrigger>
@@ -163,7 +162,7 @@ export function PublicExecutionSettings({ link, saving, problem, onSave }: Props
             {t("visitorResults")}
             <Switch checked={results} onCheckedChange={setResults} />
           </label>
-          <Button type="submit" disabled={!choice || saving}>
+          <Button type="submit" disabled={saving}>
             {t("visitorEnable")}
           </Button>
         </form>
