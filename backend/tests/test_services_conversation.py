@@ -2325,6 +2325,7 @@ class TestSayingATurnWasStopped:
                 ASK_ALL_OWNER_LOST_CONFIGURATION,
             ),
             ("awaiting_approval", None, None),
+            ("awaiting_approval", "Some other note", None),
             ("failed", ASK_ALL_OWNER_LOST_CONFIGURATION, None),
         ],
     )

@@ -381,6 +381,7 @@ async def test_the_reason_a_run_still_waits_is_recorded_on_it_and_cleared_on_res
             ASK_ALL_OWNER_LOST_CONFIGURATION,
         ),
         ("failed", "The model failed", "The model failed", None),
+        ("awaiting_approval", "Some other note", "Some other note", None),
         ("cancelled", ASK_ALL_OWNER_LOST_CONFIGURATION, ASK_ALL_OWNER_LOST_CONFIGURATION, None),
     ],
 )
