@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- HTML previews show images from the same folder and its subfolders. An unavailable image leaves the rest of the page readable.
+
 ## [1.125.0] - 2026-12-16
 
 ### Added

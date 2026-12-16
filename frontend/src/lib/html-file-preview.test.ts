@@ -224,3 +224,54 @@ it.each(["load", "error"])("surfaces an asset reader %s failure", async (event) 
     vi.unstubAllGlobals();
   }
 });
+
+it("shares an authorized image read across HTML and CSS without changing the source", async () => {
+  const content =
+    '<link rel="stylesheet" href="theme.css"><img src="banner.png?v=2"><img src="assets/a%20b.jpg"><img src="./banner.png">';
+  const file = { content, truncated: false };
+  const bytes = vi.fn(async () => new Blob(["img"]));
+  const result = await prepareHtmlFilePreview(
+    "reports/index.html",
+    file,
+    async () => ({ content: "body{background:url(banner.png)}", truncated: false }),
+    bytes,
+  );
+  expect(bytes.mock.calls).toEqual([["reports/banner.png"], ["reports/assets/a b.jpg"]]);
+  expect(result.content.match(/data:image\/png;base64,aW1n/g)).toHaveLength(3);
+  expect(result.content).toContain("data:image/jpeg;base64,aW1n");
+  expect(file.content).toBe(content);
+});
+
+it("keeps the document and later images when an image is unavailable or outside the workspace", async () => {
+  const bytes = vi.fn(async (path: string) => {
+    if (path === "missing.png") throw new Error("unavailable");
+    return new Blob(["img"]);
+  });
+  const result = await prepareHtmlFilePreview(
+    "index.html",
+    {
+      content:
+        '<p>Report</p><img alt="Missing" src="missing.png"><img src="../private.png"><img src="notes.txt"><img src="good.png"><img src="https://example.test/a.png"><img src="data:image/png;base64,eA=="><img src="">',
+      truncated: false,
+    },
+    vi.fn(),
+    bytes,
+  );
+  expect(bytes.mock.calls.flat()).toEqual(["missing.png", "notes.txt", "good.png"]);
+  expect(result.content).toContain(
+    '<p>Report</p><img alt="Missing"><img><img><img src="data:image/png;base64,aW1n">',
+  );
+  expect(result.content).toContain('src="https://example.test/a.png"');
+  expect(result.content).toContain('src="data:image/png;base64,eA=="');
+});
+
+it("stops reading after the shared asset limit even if every image is missing", async () => {
+  const bytes = vi.fn().mockRejectedValue(new Error("not found"));
+  const file = {
+    content: Array.from({ length: 70 }, (_, i) => `<img src="${i}.png">`).join(""),
+    truncated: false,
+  };
+  const result = await prepareHtmlFilePreview("index.html", file, vi.fn(), bytes);
+  expect(bytes).toHaveBeenCalledTimes(64);
+  expect(result.content).not.toContain("src=");
+});
