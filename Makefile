@@ -563,6 +563,25 @@ test-fast:
 	$(TEST_DB_START)
 	$(TEST_DB_ENV) uv run --directory backend pytest tests/ -q --no-cov -n auto --maxprocesses 4
 
+# The contracts this platform holds with Pydantic AI, its graph, Harness and Skills:
+# Code Mode and its checkpoints, guardrails and reviewers, Skills, and nested
+# delegation. `.github/workflows/agent-frameworks.yml` runs it against the locked
+# tuple and the newest one the lock allows. Unit-level, so no database.
+AGENT_FRAMEWORK_TESTS := \
+	tests/test_code_mode.py tests/test_code_mode_errors.py tests/test_code_continuation.py \
+	tests/test_code_diagnostics.py \
+	tests/test_guardrails_capability.py tests/test_guardrails_answer_tools.py tests/test_run_reviewer.py \
+	tests/test_skills.py tests/test_capability_layout.py tests/test_read_skill_loader.py \
+	tests/test_skill_package_runtime.py \
+	tests/test_subagents_capability.py tests/test_subagents_library_contract.py \
+	tests/test_subagent_nested_resume.py tests/test_delegation_seams.py \
+	tests/test_gated_delegation_resume.py tests/test_delegate_partial_reason.py \
+	tests/test_tool_text_shape.py tests/test_loop_guard.py
+
+.PHONY: test-agent-frameworks
+test-agent-frameworks:
+	uv run --directory backend pytest $(AGENT_FRAMEWORK_TESTS) -q --no-cov -n auto --maxprocesses 4
+
 # Integration tests only. These talk to a real database: the throwaway one above.
 test-integration:
 	$(TEST_DB_START)
@@ -1182,6 +1201,7 @@ help:
 	@echo "Development:"
 	@echo "  make run           Start dev server (with hot reload)"
 	@echo "  make test          Run tests"
+	@echo "  make test-agent-frameworks  The Pydantic AI and Harness contracts alone"
 	@echo "  make lint          Every static check: ruff, ty, eslint, prettier, tsc, the guards, codespell"
 	@echo "  make desktop-dev   Open the desktop shell against a console you name"
 	@echo "  make desktop-build Package the desktop shell for this machine"
