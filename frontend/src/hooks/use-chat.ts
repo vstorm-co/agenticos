@@ -62,6 +62,7 @@ import type {
   ReviewConfig,
   SubagentFrame,
   ToolCall,
+  ToolUIVisibilityStamp,
   TurnUsage,
   TurnFileSource,
   WSEvent,
@@ -1356,13 +1357,15 @@ export function useChat(options: UseChatOptions = {}) {
           // a `write_file` carrying a whole report can take minutes to write them -
           // time the chat used to spend showing nothing but a cursor. So the step is
           // drawn now, as `pending`, and `tool_call` fills it in.
-          const { index, tool_name, tool_call_id, tool_id, presentation_kind } = wsEvent.data as {
-            tool_id?: string | null;
-            presentation_kind?: "draft" | "generic" | "platform" | null;
-            index: number;
-            tool_name?: string;
-            tool_call_id?: string;
-          };
+          const { index, tool_name, tool_call_id, tool_id, presentation_kind, ui_visibility } =
+            wsEvent.data as {
+              tool_id?: string | null;
+              presentation_kind?: "draft" | "generic" | "platform" | null;
+              ui_visibility?: ToolUIVisibilityStamp | null;
+              index: number;
+              tool_name?: string;
+              tool_call_id?: string;
+            };
           if (currentMessageIdRef.current && tool_name && tool_call_id) {
             streamingCallsRef.current.set(index, tool_call_id);
             if (isVisualTool(toolLookupName({ name: tool_name, tool_id, presentation_kind })))
@@ -1372,6 +1375,7 @@ export function useChat(options: UseChatOptions = {}) {
               name: tool_name,
               tool_id,
               presentation_kind,
+              ui_visibility,
               args: {},
               status: "pending",
             });
@@ -1453,18 +1457,21 @@ export function useChat(options: UseChatOptions = {}) {
             setWorkspaceActivity({ id: wire.tool_call_id, scope, panel, settled: false });
           }
           if (currentMessageIdRef.current) {
-            const { tool_name, args, tool_call_id, tool_id, presentation_kind } = wsEvent.data as {
-              tool_name: string;
-              tool_id?: string | null;
-              presentation_kind?: "draft" | "generic" | "platform" | null;
-              args: Record<string, unknown>;
-              tool_call_id: string;
-            };
+            const { tool_name, args, tool_call_id, tool_id, presentation_kind, ui_visibility } =
+              wsEvent.data as {
+                tool_name: string;
+                tool_id?: string | null;
+                presentation_kind?: "draft" | "generic" | "platform" | null;
+                ui_visibility?: ToolUIVisibilityStamp | null;
+                args: Record<string, unknown>;
+                tool_call_id: string;
+              };
             const toolCall: ToolCall = {
               id: tool_call_id,
               name: tool_name,
               tool_id,
               presentation_kind,
+              ui_visibility,
               args,
               status: "running",
             };
@@ -3027,6 +3034,7 @@ export function useChat(options: UseChatOptions = {}) {
           name: step.tool_name,
           tool_id: step.tool_id,
           presentation_kind: step.presentation_kind,
+          ui_visibility: step.ui_visibility ?? null,
           args: step.args,
           result: step.result ?? undefined,
           // A call with a pending approval against it has not run and never

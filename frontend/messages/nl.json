@@ -1261,7 +1261,11 @@
     "attachmentReaderMissing": "Een parserserver die niet meer beschikbaar is",
     "attachmentReaderOrganization": "Zoals in de organisatie",
     "attachmentReaderHint": "Wat documenten leest die in de chats van deze agent zijn bijgevoegd, in plaats van de keuze van de organisatie. Een parserserver wordt gecontroleerd bij het publiceren.",
-    "profileSettings": "Profielinstellingen"
+    "profileSettings": "Profielinstellingen",
+    "callsShown": "Zichtbaar in chat",
+    "callsShownAll": "Alles",
+    "callsShownArgs": "Naam en argumenten, geen resultaat",
+    "callsShownNone": "Niets"
   },
   "auth": {
     "mfa": {
@@ -2438,7 +2442,10 @@
       "presentedFile": "Bestand getoond",
       "openingPicture": "Afbeelding openen",
       "documentPicture": "Afbeelding uit document",
-      "documentPictureFrom": "{document}, pagina {page}"
+      "documentPictureFrom": "{document}, pagina {page}",
+      "resultHidden": "Resultaat verborgen",
+      "hiddenFromOthers": "Verborgen voor anderen",
+      "resultHiddenFromOthers": "Resultaat verborgen voor anderen"
     },
     "turnWasStopped": "gestopt",
     "unfavourite": "Uit favorieten verwijderen",

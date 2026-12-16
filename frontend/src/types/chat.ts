@@ -183,9 +183,17 @@ export interface ChatMessage {
   usage?: TurnUsage;
 }
 
+/** How a hidden call is shown: name and arguments only, or not at all to most readers. */
+export type ToolUIVisibilityStamp = "redacted" | "private";
+
+/** What a redacted call carries instead of its result for a reader who may not see it. */
+export const REDACTED_RESULT = "[REDACTED]";
+
 export interface ToolCall {
   tool_id?: string | null;
   presentation_kind?: "draft" | "generic" | "platform" | null;
+  /** Set when the agent hides this call from people who may not configure it. */
+  ui_visibility?: ToolUIVisibilityStamp | null;
   id: string;
   name: string;
   args: Record<string, unknown>;

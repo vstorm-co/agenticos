@@ -9,6 +9,7 @@ import type {
   MessageReply,
   ReactionGroup,
   ToolCall,
+  ToolUIVisibilityStamp,
   TurnFileSource,
 } from "@/types";
 
@@ -21,6 +22,7 @@ export interface RawToolCall {
   tool_name: string;
   tool_id?: string | null;
   presentation_kind?: "draft" | "generic" | "platform" | null;
+  ui_visibility?: ToolUIVisibilityStamp | null;
   args: Record<string, unknown>;
   result?: unknown;
   status: string;
@@ -236,6 +238,7 @@ export function conversationMessageToChatMessage(msg: RawMessage): ChatMessage {
     name: tc.tool_name,
     tool_id: tc.tool_id,
     presentation_kind: tc.presentation_kind,
+    ui_visibility: tc.ui_visibility ?? null,
     args: tc.args,
     result: tc.result,
     status: replayedStatus(tc.status, msg.run_status),

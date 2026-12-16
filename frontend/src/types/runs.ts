@@ -1,4 +1,4 @@
-import type { ReactionGroup } from "./chat";
+import type { ReactionGroup, ToolUIVisibilityStamp } from "./chat";
 
 /** Types for run history, approvals and the cost dashboard. */
 
@@ -703,6 +703,8 @@ export interface ParkedCall {
 export interface RunStep {
   tool_id?: string | null;
   presentation_kind?: "draft" | "generic" | "platform" | null;
+  /** Set when the agent hides this call from people who may not configure it. */
+  ui_visibility?: ToolUIVisibilityStamp | null;
   tool_call_id: string;
   tool_name: string;
   args: Record<string, unknown>;

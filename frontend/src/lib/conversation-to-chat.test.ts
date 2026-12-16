@@ -557,6 +557,25 @@ it("keeps renderer identity when rebuilding a saved or run-timeline turn", () =>
   });
 });
 
+it("keeps a hidden call's stamp when rebuilding a saved turn", () => {
+  const call = {
+    tool_call_id: "call",
+    tool_name: "look_up_account",
+    args: {},
+    result: "[REDACTED]",
+    status: "completed",
+  };
+  const message = conversationMessageToChatMessage(
+    raw({
+      tool_calls: [
+        { ...call, ui_visibility: "redacted" },
+        { ...call, tool_call_id: "other" },
+      ],
+    }),
+  );
+  expect(message.toolCalls?.map((tc) => tc.ui_visibility)).toEqual(["redacted", null]);
+});
+
 it("restores a failed turn's state and safe cause after reloading", () => {
   const message = conversationMessageToChatMessage(
     raw({

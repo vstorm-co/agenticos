@@ -9290,7 +9290,11 @@
     "attachmentReaderMissing": "Artık kullanılamayan bir ayrıştırıcı sunucusu",
     "attachmentReaderOrganization": "Kuruluştaki gibi",
     "attachmentReaderHint": "Kuruluşun seçimi yerine bu ajanın sohbetlerine eklenen belgeleri okuyan şey. Ayrıştırıcı sunucusu ajan yayımlanırken denetlenir.",
-    "profileSettings": "Profil ayarları"
+    "profileSettings": "Profil ayarları",
+    "callsShown": "Sohbette görünür",
+    "callsShownAll": "Her şey",
+    "callsShownArgs": "Ad ve argümanlar, sonuç yok",
+    "callsShownNone": "Hiçbir şey"
   },
   "dashboard": {
     "edit": {
@@ -12305,7 +12309,10 @@
       "presentedFile": "Dosya gösterildi",
       "openingPicture": "Görsel açılıyor",
       "documentPicture": "Belge görseli",
-      "documentPictureFrom": "{document}, sayfa {page}"
+      "documentPictureFrom": "{document}, sayfa {page}",
+      "resultHidden": "Sonuç gizli",
+      "hiddenFromOthers": "Diğerlerinden gizli",
+      "resultHiddenFromOthers": "Sonuç diğerlerinden gizli"
     },
     "turnWasStopped": "durduruldu",
     "unfavourite": "Favorilerden çıkar",

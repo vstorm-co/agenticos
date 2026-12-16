@@ -1234,7 +1234,11 @@
     "attachmentReaderMissing": "Máy chủ trình phân tích không còn khả dụng",
     "attachmentReaderOrganization": "Theo cài đặt của tổ chức",
     "attachmentReaderHint": "Thứ đọc tài liệu đính kèm trong các cuộc chat của tác nhân này thay cho lựa chọn của tổ chức. Máy chủ trình phân tích được kiểm tra khi xuất bản tác nhân.",
-    "profileSettings": "Cài đặt hồ sơ"
+    "profileSettings": "Cài đặt hồ sơ",
+    "callsShown": "Hiển thị trong chat",
+    "callsShownAll": "Tất cả",
+    "callsShownArgs": "Tên và đối số, không có kết quả",
+    "callsShownNone": "Không gì cả"
   },
   "auth": {
     "agreeToTerms": "Khi tạo tài khoản, bạn đồng ý với <terms>Điều khoản</terms> và <privacy>Chính sách quyền riêng tư</privacy> của chúng tôi.",
@@ -2411,7 +2415,10 @@
       "presentedFile": "Đã hiển thị tệp",
       "openingPicture": "Đang mở hình ảnh",
       "documentPicture": "Hình ảnh trong tài liệu",
-      "documentPictureFrom": "{document}, trang {page}"
+      "documentPictureFrom": "{document}, trang {page}",
+      "resultHidden": "Đã ẩn kết quả",
+      "hiddenFromOthers": "Ẩn với người khác",
+      "resultHiddenFromOthers": "Ẩn kết quả với người khác"
     },
     "turnWasStopped": "đã dừng",
     "unfavourite": "Bỏ khỏi mục yêu thích",

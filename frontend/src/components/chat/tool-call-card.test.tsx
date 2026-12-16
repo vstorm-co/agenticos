@@ -543,3 +543,28 @@ it("serializes large result payloads only on explicit expansion", async () => {
     stringify.mockRestore();
   }
 });
+
+describe("a call its agent hides from people", () => {
+  it("says nothing on a call shown to everyone", () => {
+    card();
+    expect(screen.queryByText(/hidden/i)).not.toBeInTheDocument();
+  });
+
+  it("tells someone who may configure the agent that others do not see the call", () => {
+    card({ ui_visibility: "private" });
+    expect(row()).toHaveTextContent("Hidden from others");
+  });
+
+  it("tells them when others see the call without its result", () => {
+    card({ ui_visibility: "redacted" });
+    expect(row()).toHaveTextContent("Result hidden from others");
+  });
+
+  it("tells everyone else the result was withheld, and draws no view of it", async () => {
+    card({ name: "web_search", ui_visibility: "redacted", result: "[REDACTED]" });
+    expect(row()).toHaveTextContent("Result hidden");
+    expect(row()).not.toHaveTextContent("from others");
+    await open();
+    expect(screen.getByText("[REDACTED]")).toBeInTheDocument();
+  });
+});

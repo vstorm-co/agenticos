@@ -53,9 +53,14 @@ export interface LocalCodingAgent {
   access: "edit" | "read_only";
 }
 
+/** Who sees a tool's calls in chat: everyone, its name and arguments only, or nobody else. */
+export type ToolUIVisibility = "public" | "redacted" | "private";
+
 export interface ToolOverride {
   name?: string;
   description?: string;
+  /** Absent shows the calls to everyone; the agent's configurers always see them. */
+  ui_visibility?: ToolUIVisibility;
 }
 
 export interface CapabilityBindingSpec {

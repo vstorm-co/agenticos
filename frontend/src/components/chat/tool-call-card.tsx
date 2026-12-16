@@ -4,7 +4,7 @@ import { toolLookupName } from "@/lib/tool-identity";
 import { memo, useMemo, useState, type ReactNode } from "react";
 import { Code2 } from "lucide-react";
 import { toolIcon } from "@/lib/step-icons";
-import type { ToolCall } from "@/types";
+import { REDACTED_RESULT, type ToolCall } from "@/types";
 import { toolStep } from "@/lib/tool-steps";
 import { toolEntry, type ToolRenderer } from "@/lib/tool-catalog";
 import { isTableTool } from "@/lib/table-tool-calls";
@@ -91,6 +91,8 @@ export const ToolCallCard = memo(function ToolCallCard({
     toolCall,
   );
 
+  const hidden = hiddenCallNote(toolCall);
+
   // One agent asking another reads as that, with the delegate's own face.
   const delegate =
     renderer === "delegation" && typeof toolCall.args?.subagent_type === "string"
@@ -146,6 +148,7 @@ export const ToolCallCard = memo(function ToolCallCard({
                 : "done"
       }
       parkedOn={toolCall.status === "awaiting_answer" ? "answer" : "approval"}
+      hiddenNote={hidden === null ? null : t(hidden)}
       expanded={expanded}
       onToggle={() => {
         setExpanded(!expanded);
@@ -183,6 +186,18 @@ export const ToolCallCard = memo(function ToolCallCard({
 });
 
 /**
+ * What the step says about readers it is hidden from: to a reader who may not
+ * see the result, that it is withheld; to one who may, who else cannot.
+ */
+function hiddenCallNote(
+  toolCall: ToolCall,
+): "resultHidden" | "hiddenFromOthers" | "resultHiddenFromOthers" | null {
+  if (!toolCall.ui_visibility) return null;
+  if (toolCall.result === REDACTED_RESULT) return "resultHidden";
+  return toolCall.ui_visibility === "private" ? "hiddenFromOthers" : "resultHiddenFromOthers";
+}
+
+/**
  * What an opened step shows: its tool's own view when the result is one that
  * view can draw, and the readable input and output otherwise - a failure, a
  * view's payload that turned out not to be one, and every other tool, MCP
@@ -199,6 +214,9 @@ function ToolResultBody({
   renderer: ToolRenderer | undefined;
   error: string | null;
 }) {
+  if (toolCall.result === REDACTED_RESULT) {
+    return <ReadableToolResult toolCall={toolCall} resultText={resultText} error={error} />;
+  }
   if (renderer === "run-python") {
     return <RunPythonResult toolCall={toolCall} resultText={resultText} />;
   }

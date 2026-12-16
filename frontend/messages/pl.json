@@ -1359,7 +1359,10 @@
       "presentedFile": "Pokazano plik",
       "openingPicture": "Otwieranie obrazu",
       "documentPicture": "Obraz z dokumentu",
-      "documentPictureFrom": "{document}, strona {page}"
+      "documentPictureFrom": "{document}, strona {page}",
+      "resultHidden": "Wynik ukryty",
+      "hiddenFromOthers": "Ukryte przed innymi",
+      "resultHiddenFromOthers": "Wynik ukryty przed innymi"
     },
     "turnWasStopped": "zatrzymano",
     "unfavourite": "Usuń z ulubionych",
@@ -12344,7 +12347,11 @@
     "attachmentReaderMissing": "Serwer parsera, który nie jest już dostępny",
     "attachmentReaderOrganization": "Tak jak w organizacji",
     "attachmentReaderHint": "Co czyta dokumenty dołączone w czatach tego agenta zamiast wyboru organizacji. Serwer parsera jest sprawdzany przy publikacji agenta.",
-    "profileSettings": "Ustawienia profilu"
+    "profileSettings": "Ustawienia profilu",
+    "callsShown": "Widoczne na czacie",
+    "callsShownAll": "Wszystko",
+    "callsShownArgs": "Nazwa i argumenty, bez wyniku",
+    "callsShownNone": "Nic"
   },
   "steps": {
     "skills-gallery": {

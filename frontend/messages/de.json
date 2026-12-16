@@ -1260,7 +1260,11 @@
     "attachmentReaderMissing": "Ein Parser-Server, der nicht mehr verfügbar ist",
     "attachmentReaderOrganization": "Wie in der Organisation",
     "attachmentReaderHint": "Was die in den Chats dieses Agenten angehängten Dokumente liest, statt der Wahl der Organisation. Ein Parser-Server wird beim Veröffentlichen geprüft.",
-    "profileSettings": "Profileinstellungen"
+    "profileSettings": "Profileinstellungen",
+    "callsShown": "Im Chat sichtbar",
+    "callsShownAll": "Alles",
+    "callsShownArgs": "Name und Argumente, kein Ergebnis",
+    "callsShownNone": "Nichts"
   },
   "auth": {
     "mfa": {
@@ -2434,7 +2438,10 @@
       "presentedFile": "Datei angezeigt",
       "openingPicture": "Bild wird geöffnet",
       "documentPicture": "Bild aus Dokument",
-      "documentPictureFrom": "{document}, Seite {page}"
+      "documentPictureFrom": "{document}, Seite {page}",
+      "resultHidden": "Ergebnis verborgen",
+      "hiddenFromOthers": "Vor anderen verborgen",
+      "resultHiddenFromOthers": "Ergebnis vor anderen verborgen"
     },
     "turnWasStopped": "gestoppt",
     "unfavourite": "Aus den Favoriten entfernen",

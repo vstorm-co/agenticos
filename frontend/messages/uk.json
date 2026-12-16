@@ -1234,7 +1234,11 @@
     "attachmentReaderMissing": "Сервер парсера, який більше недоступний",
     "attachmentReaderOrganization": "Як в організації",
     "attachmentReaderHint": "Що читає документи, вкладені в чати цього агента, замість вибору організації. Сервер парсера перевіряється під час публікації агента.",
-    "profileSettings": "Налаштування профілю"
+    "profileSettings": "Налаштування профілю",
+    "callsShown": "Видно в чаті",
+    "callsShownAll": "Усе",
+    "callsShownArgs": "Назва й аргументи, без результату",
+    "callsShownNone": "Нічого"
   },
   "auth": {
     "mfa": {
@@ -2411,7 +2415,10 @@
       "presentedFile": "Файл показано",
       "openingPicture": "Відкриття зображення",
       "documentPicture": "Зображення з документа",
-      "documentPictureFrom": "{document}, сторінка {page}"
+      "documentPictureFrom": "{document}, сторінка {page}",
+      "resultHidden": "Результат приховано",
+      "hiddenFromOthers": "Приховано від інших",
+      "resultHiddenFromOthers": "Результат приховано від інших"
     },
     "turnWasStopped": "зупинено",
     "unfavourite": "Вилучити з улюблених",

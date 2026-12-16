@@ -1261,7 +1261,11 @@
     "attachmentReaderMissing": "Um servidor do analisador que já não está disponível",
     "attachmentReaderOrganization": "Como na organização",
     "attachmentReaderHint": "O que lê os documentos anexados nos chats deste agente, em vez da escolha da organização. Um servidor do analisador é verificado quando o agente é publicado.",
-    "profileSettings": "Configurações do perfil"
+    "profileSettings": "Configurações do perfil",
+    "callsShown": "Visível no chat",
+    "callsShownAll": "Tudo",
+    "callsShownArgs": "Nome e argumentos, sem resultado",
+    "callsShownNone": "Nada"
   },
   "auth": {
     "mfa": {
@@ -2438,7 +2442,10 @@
       "presentedFile": "Ficheiro mostrado",
       "openingPicture": "Abrindo uma imagem",
       "documentPicture": "Imagem do documento",
-      "documentPictureFrom": "{document}, página {page}"
+      "documentPictureFrom": "{document}, página {page}",
+      "resultHidden": "Resultado oculto",
+      "hiddenFromOthers": "Oculto para outros",
+      "resultHiddenFromOthers": "Resultado oculto para outros"
     },
     "turnWasStopped": "interrompido",
     "unfavourite": "Remover dos favoritos",

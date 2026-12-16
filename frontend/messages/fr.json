@@ -1253,7 +1253,11 @@
     "attachmentReaderMissing": "Un serveur d’analyse qui n’est plus disponible",
     "attachmentReaderOrganization": "Comme dans l’organisation",
     "attachmentReaderHint": "Ce qui lit les documents joints dans les chats de cet agent, au lieu du choix de l’organisation. Un serveur d’analyse est vérifié à la publication de l’agent.",
-    "profileSettings": "Paramètres du profil"
+    "profileSettings": "Paramètres du profil",
+    "callsShown": "Visible dans le chat",
+    "callsShownAll": "Tout",
+    "callsShownArgs": "Nom et arguments, sans résultat",
+    "callsShownNone": "Rien"
   },
   "auth": {
     "mfa": {
@@ -2386,7 +2390,10 @@
       "presentedFile": "Fichier affiché",
       "openingPicture": "Ouverture d’une image",
       "documentPicture": "Image du document",
-      "documentPictureFrom": "{document}, page {page}"
+      "documentPictureFrom": "{document}, page {page}",
+      "resultHidden": "Résultat masqué",
+      "hiddenFromOthers": "Masqué pour les autres",
+      "resultHiddenFromOthers": "Résultat masqué pour les autres"
     },
     "turnWasStopped": "arrêté",
     "unfavourite": "Retirer des favoris",
