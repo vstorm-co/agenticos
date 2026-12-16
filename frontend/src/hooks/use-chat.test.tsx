@@ -1,5 +1,6 @@
 import { useThemeStore } from "@/stores/theme-store";
-import { useChatControlsStore } from "@/stores/chat-controls-store";
+import { currentChatControlScope, useChatControlsStore } from "@/stores/chat-controls-store";
+import en from "@/../messages/en.json";
 import { projectFolderKey, useProjectFoldersStore } from "@/stores/project-folders-store";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
@@ -3753,6 +3754,35 @@ describe("useChat - what goes out with a turn", () => {
     receive("session_ready", {});
     act(() => result.current.sendMessage("second"));
 
+    expect(frame(1)).not.toHaveProperty("approval_mode");
+  });
+
+  it("does not ask about everything on an agent that hides calls from this person", () => {
+    useChatControlsStore.getState().update(currentChatControlScope(), { approvalMode: "ask_all" });
+    const { result } = renderHook(() => useChat({ askAllLocked: true }), { wrapper });
+
+    act(() => result.current.sendMessage("first"));
+
+    expect(frame(0)).not.toHaveProperty("approval_mode");
+  });
+
+  it("says why asking about everything was refused and goes back to the agent's approvals", () => {
+    useChatControlsStore.getState().update(currentChatControlScope(), { approvalMode: "ask_all" });
+    const { result } = renderHook(() => useChat(), { wrapper });
+    act(() => result.current.sendMessage("first"));
+    expect(frame(0)).toMatchObject({ approval_mode: "ask_all" });
+
+    receive("error", {
+      code: "ASK_ALL_NEEDS_CONFIGURATION",
+      message: "Only somebody who may view this agent's configuration can ask about every tool.",
+    });
+
+    expect(useChatStore.getState().messages.at(-1)?.runError).toBe(en.chat.controls.askAllLocked);
+    expect(useChatControlsStore.getState().byScope[currentChatControlScope()]?.approvalMode).toBe(
+      "follow_agent",
+    );
+    receive("session_ready", {});
+    act(() => result.current.sendMessage("second"));
     expect(frame(1)).not.toHaveProperty("approval_mode");
   });
 

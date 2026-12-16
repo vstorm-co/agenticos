@@ -567,6 +567,7 @@
       "permissionsSection": "Uprawnienia",
       "waiverPermission": "Ten tryb wymaga uprawnienia do zatwierdzania. Poproś administratora organizacji.",
       "waiverOrg": "Organizacja wyłączyła ten tryb. Można go włączyć w sekcji Budżet i zatwierdzenia.",
+      "askAllLocked": "Ten agent ukrywa część wywołań narzędzi, więc tryb „Pytaj o wszystko” jest tylko dla osób, które mogą zobaczyć jego konfigurację.",
       "waiverUnknown": "Ustawienia zatwierdzeń organizacji nie są jeszcze dostępne. Spróbuj po załadowaniu organizacji.",
       "waiverSettings": "Otwórz ustawienia zatwierdzeń",
       "toolsTab": "Narzędzia i pliki",

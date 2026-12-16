@@ -13,7 +13,8 @@ import type { EnvironmentExecutionTarget } from "@/lib/conversation-environments
 import { toolLookupName } from "@/lib/tool-identity";
 
 import type { Mentionable } from "@/types/mention";
-import { useSavedChatControls } from "@/hooks/use-saved-chat-controls";
+import { ASK_ALL_NEEDS_CONFIGURATION, useSavedChatControls } from "@/hooks/use-saved-chat-controls";
+import { currentChatControlScope, useChatControlsStore } from "@/stores/chat-controls-store";
 import type { ApprovalMode } from "@/components/chat/chat-controls";
 
 import { useDesktopLiveTurn } from "./use-desktop-live-turn";
@@ -124,6 +125,8 @@ interface ConversationRef {
 
 interface UseChatOptions {
   conversationId?: string | null;
+  /** The selected agent hides calls this person may not see; see `locksAskAll`. */
+  askAllLocked?: boolean;
   requestedQuestionRunId?: string | null;
   onConversationCreated?: (conversationId: string) => void;
   /**
@@ -231,6 +234,7 @@ export function useChat(options: UseChatOptions = {}) {
 
   const {
     conversationId,
+    askAllLocked = false,
     requestedQuestionRunId,
     onConversationCreated,
     onConversationListable,
@@ -1643,7 +1647,18 @@ export function useChat(options: UseChatOptions = {}) {
         }
 
         case "error": {
-          const { message, code } = wsEvent.data as { message: string; code?: string };
+          const { message: said, code } = wsEvent.data as { message: string; code?: string };
+          // A tool the agent hides only at run time is not in the agent list, so the
+          // refusal is the one signal; the saved mode goes back to the agent's.
+          const askAllRefused = code === ASK_ALL_NEEDS_CONFIGURATION;
+          if (askAllRefused) {
+            approvalModeRef.current = "follow_agent";
+            useChatControlsStore
+              .getState()
+              .update(currentChatControlScope(), { approvalMode: "follow_agent" });
+            void queryClient.invalidateQueries({ queryKey: qk.agents.all() });
+          }
+          const message = askAllRefused ? t("controls.askAllLocked") : said;
           if (
             code !== "message_save_failed" &&
             followingRef.current === null &&
@@ -2830,6 +2845,7 @@ export function useChat(options: UseChatOptions = {}) {
   const savedControls = useSavedChatControls(
     can(Perm.approvalsDecide) &&
       controlOrgs?.find((org) => org.id === activeOrgId)?.chat_may_waive_approvals === true,
+    askAllLocked,
   );
   useEffect(() => {
     modelProfileRef.current = savedControls.modelProfileId;

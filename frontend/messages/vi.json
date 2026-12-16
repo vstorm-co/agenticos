@@ -1622,6 +1622,7 @@
       "permissionsSection": "Quyền",
       "waiverPermission": "Bạn cần có quyền quyết định phê duyệt để dùng chế độ này. Hãy hỏi quản trị viên tổ chức.",
       "waiverOrg": "Tổ chức của bạn đã tắt chế độ này. Có thể bật lại trong mục Budget và phê duyệt.",
+      "askAllLocked": "Agent này ẩn một số lệnh gọi công cụ, nên chế độ “Hỏi về mọi thứ” chỉ dành cho người được xem cấu hình của agent.",
       "waiverUnknown": "Cài đặt phê duyệt của tổ chức chưa khả dụng. Hãy thử lại khi tổ chức đã tải xong.",
       "waiverSettings": "Mở cài đặt phê duyệt",
       "toolsTab": "Công cụ & tệp",

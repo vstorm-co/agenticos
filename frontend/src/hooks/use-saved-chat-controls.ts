@@ -10,7 +10,21 @@ import {
   DEFAULT_CHAT_CONTROLS,
   useChatControlsStore,
 } from "@/stores/chat-controls-store";
-export function useSavedChatControls(mayWaive?: boolean) {
+
+/** The `code` of the error frame the server refuses a locked `ask_all` with. */
+export const ASK_ALL_NEEDS_CONFIGURATION = "ASK_ALL_NEEDS_CONFIGURATION";
+
+/**
+ * Whether asking about every tool is closed to this person on this agent: it hides
+ * tool calls, which every card would name, and they may not view its configuration.
+ */
+export function locksAskAll(
+  agent: Pick<Agent, "hides_tool_calls" | "can_view_configuration"> | undefined,
+): boolean {
+  return agent?.hides_tool_calls === true && agent.can_view_configuration !== true;
+}
+
+export function useSavedChatControls(mayWaive?: boolean, askAllLocked = false) {
   const user = useAuthStore((s) => s.user?.id);
   const org = useOrgStore((s) => s.activeOrgId);
   const scope = chatControlScope(user, org);
@@ -21,7 +35,7 @@ export function useSavedChatControls(mayWaive?: boolean) {
     // Older browsers saved "approve_all" for optional prompts only. Only
     // restore full consent after the person selected the new mode.
     approvalMode:
-      prefs.approvalMode === "ask_all" ||
+      (prefs.approvalMode === "ask_all" && !askAllLocked) ||
       (prefs.approvalMode === "approve_everything" && mayWaive !== false)
         ? prefs.approvalMode
         : ("follow_agent" as const),

@@ -1649,6 +1649,7 @@
       "permissionsSection": "Permissions",
       "waiverPermission": "You need permission to decide approvals to use this mode. Ask an organization administrator.",
       "waiverOrg": "Your organization has disabled this mode. It can be enabled under Budget and approvals.",
+      "askAllLocked": "This agent hides some of its tool calls, so asking about everything is only for people who may view its configuration.",
       "waiverUnknown": "Organization approval settings are not available yet. Try again when the organization has loaded.",
       "waiverSettings": "Open approval settings",
       "toolsTab": "Tools & files",

@@ -1649,6 +1649,7 @@
       "permissionsSection": "Permissões",
       "waiverPermission": "Você precisa de permissão para decidir aprovações e usar este modo. Peça a um administrador da organização.",
       "waiverOrg": "Sua organização desativou este modo. Ele pode ser ativado em Orçamento e aprovações.",
+      "askAllLocked": "Este agent oculta algumas das suas chamadas de ferramentas, por isso “Perguntar sobre tudo” é só para quem pode ver a configuração dele.",
       "waiverUnknown": "As configurações de aprovação da organização ainda não estão disponíveis. Tente novamente quando a organização tiver carregado.",
       "waiverSettings": "Abrir configurações de aprovação",
       "toolsTab": "Ferramentas e arquivos",
