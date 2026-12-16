@@ -50,6 +50,7 @@ from app.repositories import chat_file as chat_file_repo
 from app.repositories import conversation as conversation_repo
 
 if TYPE_CHECKING:
+    from pydantic_ai import AgentRunResult
     from sqlalchemy.ext.asyncio import AsyncSession
 
     from app.db.models.agent_run import AgentRun
@@ -224,6 +225,33 @@ def _size(entry: ScriptCallEntry) -> int:
     return len(json.dumps(entry, ensure_ascii=False).encode())
 
 
+def run_messages(result: AgentRunResult[Any]) -> list[ModelMessage]:
+    """This run's messages, including the ones a compaction during it took away.
+
+    `result.new_messages()` reads the history the run ended with. A compaction
+    partway through replaces the start of that history with a summary or drops
+    it, so the run's own earlier tool calls are no longer there to record. Each
+    kept compaction holds what it replaced, and the run's part of it is put back
+    in front, oldest first. A message from an earlier run - another execution of
+    a parked run, or a stored history, which may carry no run id at all - is left
+    out: it was recorded by the run that made it.
+
+    Clearing tool results rewrites a message rather than removing it, so the
+    original and its cleared copy can both be here, in that order. A message is
+    listed where it first appears, which keeps each call ahead of its returns.
+    :func:`tool_calls_in` and :func:`settled_calls_in` keep the first return of
+    each call for that reason.
+    """
+    seen: set[int] = set()
+    recovered: list[ModelMessage] = []
+    for record in result.compactions:
+        for message in record.summarized or ():
+            if message.run_id == result.run_id and id(message) not in seen:
+                seen.add(id(message))
+                recovered.append(message)
+    return [*recovered, *(message for message in result.new_messages() if id(message) not in seen)]
+
+
 def tool_calls_in(
     messages: Sequence[ModelMessage],
     *,
@@ -234,7 +262,7 @@ def tool_calls_in(
 ) -> list[RecordedToolCall]:
     """Every tool call in these messages, each paired with what it returned.
 
-    Pass `result.new_messages()`, never `all_messages()`. A resumed run is handed
+    Pass :func:`run_messages`, never `all_messages()`. A resumed run is handed
     everything up to the park as history, so the wider list would write the first
     attempt's calls a second time under the same run - and a transcript that
     shows one `send_email` twice is one nobody can use to decide whether the
@@ -270,7 +298,11 @@ def tool_calls_in(
                     tool_id=identity.tool_id,
                     presentation_kind=identity.presentation_kind,
                 )
-            elif isinstance(part, ToolReturnPart) and part.tool_call_id in calls:
+            elif (
+                isinstance(part, ToolReturnPart)
+                and part.tool_call_id in calls
+                and part.tool_call_id not in results
+            ):
                 results[part.tool_call_id] = _result_text(part)
                 if (app := app_record(part.metadata)) is not None:
                     apps[part.tool_call_id] = app
@@ -311,12 +343,12 @@ def settled_calls_in(messages: Sequence[ModelMessage]) -> dict[str, str]:
         for part in message.parts
         if isinstance(part, ToolCallPart)
     }
-    return {
-        part.tool_call_id: _result_text(part)
-        for message in messages
-        for part in message.parts
-        if isinstance(part, ToolReturnPart) and part.tool_call_id not in called
-    }
+    settled: dict[str, str] = {}
+    for message in messages:
+        for part in message.parts:
+            if isinstance(part, ToolReturnPart) and part.tool_call_id not in called:
+                settled.setdefault(part.tool_call_id, _result_text(part))
+    return settled
 
 
 def settled_apps_in(messages: Sequence[ModelMessage]) -> dict[str, McpAppRecord]:
@@ -331,14 +363,17 @@ def settled_apps_in(messages: Sequence[ModelMessage]) -> dict[str, McpAppRecord]
         for part in message.parts
         if isinstance(part, ToolCallPart)
     }
-    return {
-        part.tool_call_id: app
-        for message in messages
-        for part in message.parts
-        if isinstance(part, ToolReturnPart)
-        and part.tool_call_id not in called
-        and (app := app_record(part.metadata)) is not None
-    }
+    apps: dict[str, McpAppRecord] = {}
+    for message in messages:
+        for part in message.parts:
+            if (
+                isinstance(part, ToolReturnPart)
+                and part.tool_call_id not in called
+                and part.tool_call_id not in apps
+                and (app := app_record(part.metadata)) is not None
+            ):
+                apps[part.tool_call_id] = app
+    return apps
 
 
 def what_arrived(attachments: Sequence[ChatFile]) -> str:

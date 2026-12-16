@@ -3252,7 +3252,7 @@ class TestForwardingCompactionFrames:
         session = _session()
 
         await session._compaction_event(
-            CompactionEvent(kind="compaction_started", messages_before=62)
+            CompactionEvent(kind="compaction_started", messages_before=62, reason="threshold")
         )
 
         assert _sent_events(session) == [
@@ -3261,6 +3261,7 @@ class TestForwardingCompactionFrames:
                 {
                     "kind": "compaction_started",
                     "messages_before": 62,
+                    "reason": "threshold",
                     "messages_after": None,
                     "overhead_tokens": None,
                     "window_tokens": None,
