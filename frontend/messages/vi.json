@@ -2461,7 +2461,10 @@
       "typing": "{count, plural, =1 {{name} đang nhập} other {{name} đang nhập}}",
       "agent": "agent",
       "answering": "{count, plural, =1 {{name} đang trả lời} other {{name} đang trả lời}}",
-      "placeholder": "{name, select, none {Nhắn trong phòng} other {Nhắn trong #{name}}}"
+      "placeholder": "{name, select, none {Nhắn trong phòng} other {Nhắn trong #{name}}}",
+      "waitsFor": "Đang chờ {name} trả lời.",
+      "approved": "{named, select, no {Đã duyệt} other {{name} đã duyệt}}",
+      "rejected": "{named, select, no {Đã từ chối} other {{name} đã từ chối}}"
     },
     "rail": {
       "label": "Chuyển đến một tin nhắn",

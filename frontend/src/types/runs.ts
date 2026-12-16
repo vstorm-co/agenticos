@@ -1,4 +1,5 @@
 import type { ReactionGroup } from "./chat";
+import type { ChatPerson } from "./conversation";
 
 /** Types for run history, approvals and the cost dashboard. */
 
@@ -697,6 +698,8 @@ export interface ParkedCall {
   may_decide?: boolean;
   /** As `ToolApproval.may_approve`. */
   may_approve?: boolean;
+  /** The one person whose answer this call waits for, when nobody else's will do. */
+  waits_for?: ChatPerson | null;
 }
 
 /** One tool call an execution of a run made, and what came back from it. */

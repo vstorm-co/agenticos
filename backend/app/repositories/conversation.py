@@ -2330,6 +2330,21 @@ class Attributed(NamedTuple):
     cache_write_tokens: int = 0
 
 
+async def thread_of_run(db: AsyncSession, run_id: UUID) -> UUID | None:
+    """The room thread this run's messages were written in, if they were (#3902).
+
+    A run asked in a room's thread writes its first half there; a run that parks
+    and is resumed writes its continuation as another row, which belongs in the
+    same thread. `None` for a run whose rows are in the main line, or who wrote none.
+    """
+    result = await db.execute(
+        select(Message.reply_to_message_id)
+        .where(Message.run_id == run_id, Message.reply_to_message_id.is_not(None))
+        .limit(1)
+    )
+    return result.scalar_one_or_none()
+
+
 async def attributed_to_run(db: AsyncSession, run_id: UUID) -> Attributed:
     """What this run's messages already claim of what the run spent.
 

@@ -6373,6 +6373,37 @@ class TestResume:
         assert parked[0].tool_call_id is None
 
     @pytest.mark.anyio
+    async def test_a_call_waiting_for_a_person_no_longer_found_names_nobody(self):
+        """`waits_for` draws a person; with no row left to draw, the call names nobody."""
+        service = AgentRunnerService(_db())
+        pending = MagicMock(
+            id=uuid.uuid4(),
+            status="pending",
+            tool_id="agenticos_publish_agent",
+            tool_args={},
+            capability_tool_id=None,
+            context=None,
+            account=None,
+            subagent_name=None,
+            subagent_agent_id=None,
+            always_asks=True,
+            platform_call=True,
+        )
+        with (
+            patch(
+                "app.services.agent_runner.agent_run_repo.list_approvals_for_run",
+                new=AsyncMock(return_value=[pending]),
+            ),
+            patch(
+                "app.services.agent_runner.user_repo.get_by_id", new=AsyncMock(return_value=None)
+            ) as looked_up,
+        ):
+            [call] = await service.parked_calls(_ctx(), _parked_run())
+
+        looked_up.assert_awaited_once()
+        assert call.waits_for is None
+
+    @pytest.mark.anyio
     async def test_a_run_that_is_not_parked_cannot_be_resumed(self):
         """Resuming a completed run would replay tool calls it already made."""
         service = AgentRunnerService(_db())

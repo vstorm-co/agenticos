@@ -1655,6 +1655,7 @@ class TestReadingWhatARunIsParkedOn:
                 "platform_call": False,
                 "may_decide": False,
                 "may_approve": False,
+                "waits_for": None,
             },
             {
                 "id": str(shared_id),
@@ -1673,6 +1674,7 @@ class TestReadingWhatARunIsParkedOn:
                 "platform_call": False,
                 "may_decide": False,
                 "may_approve": False,
+                "waits_for": None,
             },
         ]
 

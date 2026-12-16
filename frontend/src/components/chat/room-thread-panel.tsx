@@ -23,6 +23,7 @@ export function RoomThreadPanel({
   onClose,
   composer,
   present,
+  approval,
 }: {
   root: ChatMessage;
   replies: ChatMessage[];
@@ -31,10 +32,15 @@ export function RoomThreadPanel({
   composer: ReactNode;
   /** Who has the room open now, by user id. */
   present: ReadonlySet<string>;
+  /** What an agent's run asked in the thread waits on, as the room draws it. */
+  approval?: RoomThreads["approval"];
 }) {
   const t = useTranslations("chat.thread");
   // Inside the thread nothing opens another one, and no reply heads one.
-  const inThread = useMemo<RoomThreads>(() => ({ replies: () => [], present }), [present]);
+  const inThread = useMemo<RoomThreads>(
+    () => ({ replies: () => [], present, approval }),
+    [present, approval],
+  );
   return (
     <ChatSidePanel label={t("title")} contained={contained} onClose={onClose} sizing="sources">
       {/* The sidebar's shade, not the card's: the room stays the brightest, the

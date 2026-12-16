@@ -371,6 +371,17 @@ async def _runtime_label(runtime_name: str) -> str:
         return await DeploymentSettingsService(db).app_name_or(PRODUCT_NAME)
 
 
+def _undecidable(approval: dict[str, Any]) -> dict[str, Any]:
+    """A `tool_approval_required` frame with nothing in it that lets its reader decide."""
+    return {
+        **approval,
+        "action_requests": [
+            {**request, "may_decide": False, "may_approve": False}
+            for request in approval["action_requests"]
+        ],
+    }
+
+
 class AgentSession:
     """One WebSocket session with the AI agent."""
 
@@ -418,6 +429,9 @@ class AgentSession:
         # Whether the agent answering this turn clears secrets from what the person
         # writes, so a typed answer is cleared before the timeline records it.
         self._turn_redacts = False
+        # Whether this turn was asked in a room (#3902), where everybody following
+        # it is somebody other than the person who asked.
+        self._turn_room = False
         self._question_detached = False
         # One question round on the wire at a time. The client renders a single
         # `ask_user` form and its `ask_user_response` carries no correlation, and
@@ -1329,6 +1343,7 @@ class AgentSession:
         # In a room only an agent named with `@` answers (#3902). The test panel
         # and the setup reply belong to a person's own chat, so neither runs here.
         in_room = await self._turn_in_room(data)
+        self._turn_room = in_room
         if in_room and requested_testing(data).test:
             await self._emit("error", {"message": "Test an agent in its own chat"})
             return
@@ -1857,56 +1872,61 @@ class AgentSession:
             if turn.parked:
                 async with get_db_context() as db:
                     decider = await self._chat_context(db)
+                approval = {
+                    "run_id": str(turn.run_id),
+                    "action_requests": [
+                        {
+                            "id": str(parked.approval_id),
+                            "tool_call_id": parked.tool_call_id,
+                            "tool_name": parked.tool_name,
+                            "subagent_name": parked.subagent,
+                            "subagent_agent_id": (
+                                None
+                                if parked.subagent_agent_id is None
+                                else str(parked.subagent_agent_id)
+                            ),
+                            "can_remember": turn.agent_version_id is not None
+                            and parked.subagent is None
+                            and not parked.always_asks,
+                            "args": parked.tool_args,
+                            "capability_tool_id": parked.capability_tool_id,
+                            "context": parked.context,
+                            "account": parked.account,
+                            "always_asks": parked.always_asks,
+                            "platform_call": parked.platform_call,
+                            "may_decide": may_decide(
+                                decider,
+                                always_asks=parked.always_asks,
+                                platform_call=parked.platform_call,
+                                person_id=self.user.id,
+                            ),
+                            "may_approve": may_approve(
+                                decider,
+                                tool_id=parked.tool_name,
+                                always_asks=parked.always_asks,
+                                platform_call=parked.platform_call,
+                                person_id=self.user.id,
+                                content_hidden=False,
+                            ),
+                        }
+                        for parked in turn.parked
+                    ],
+                    # Editing a parked call is not offered: the arguments were
+                    # already recorded on the row the approver is deciding
+                    # about, and letting the chat rewrite them would mean
+                    # approving something other than what was asked.
+                    "review_configs": [
+                        {"tool_name": parked.tool_name, "allow_edit": False}
+                        for parked in turn.parked
+                    ],
+                }
+                # `may_decide` and `may_approve` are the asker's. The rest of a room
+                # follows the same turn and reads its own from the run's parked
+                # calls, so it is handed the calls without them.
                 await self._emit(
                     "tool_approval_required",
-                    {
-                        "run_id": str(turn.run_id),
-                        "action_requests": [
-                            {
-                                "id": str(parked.approval_id),
-                                "tool_call_id": parked.tool_call_id,
-                                "tool_name": parked.tool_name,
-                                "subagent_name": parked.subagent,
-                                "subagent_agent_id": (
-                                    None
-                                    if parked.subagent_agent_id is None
-                                    else str(parked.subagent_agent_id)
-                                ),
-                                "can_remember": turn.agent_version_id is not None
-                                and parked.subagent is None
-                                and not parked.always_asks,
-                                "args": parked.tool_args,
-                                "capability_tool_id": parked.capability_tool_id,
-                                "context": parked.context,
-                                "account": parked.account,
-                                "always_asks": parked.always_asks,
-                                "platform_call": parked.platform_call,
-                                "may_decide": may_decide(
-                                    decider,
-                                    always_asks=parked.always_asks,
-                                    platform_call=parked.platform_call,
-                                    person_id=self.user.id,
-                                ),
-                                "may_approve": may_approve(
-                                    decider,
-                                    tool_id=parked.tool_name,
-                                    always_asks=parked.always_asks,
-                                    platform_call=parked.platform_call,
-                                    person_id=self.user.id,
-                                    content_hidden=False,
-                                ),
-                            }
-                            for parked in turn.parked
-                        ],
-                        # Editing a parked call is not offered: the arguments were
-                        # already recorded on the row the approver is deciding
-                        # about, and letting the chat rewrite them would mean
-                        # approving something other than what was asked.
-                        "review_configs": [
-                            {"tool_name": parked.tool_name, "allow_edit": False}
-                            for parked in turn.parked
-                        ],
-                    },
+                    approval,
+                    followed=_undecidable(approval) if self._turn_room else None,
                 )
 
             if turn.questions and not turn.parked and turn.run_id is not None:
@@ -2517,16 +2537,20 @@ class AgentSession:
             self.websocket, kind, accounting.data if visible else accounting.redacted()
         )
 
-    async def _emit(self, kind: str, payload: Any) -> bool:
+    async def _emit(self, kind: str, payload: Any, *, followed: Any = None) -> bool:
         """Send one frame to this socket, and keep it for whoever follows the turn.
 
         Kept even when the socket is gone, which is the point: a person who left
         and came back follows the rest of the turn from another socket. Answers
-        whether this socket took it, as `send_event` does.
+        whether this socket took it, as `send_event` does. `followed` is what the
+        followers are handed instead, where the frame says something true only
+        for this socket's person.
         """
         sent = await self._send_chat_frame(kind, payload)
         if self._live_turn is not None:
-            await live_turn.publish(self._live_turn, kind, payload)
+            await live_turn.publish(
+                self._live_turn, kind, payload if followed is None else followed
+            )
         return sent
 
     async def _attach(self, raw: object) -> None:
@@ -2703,6 +2727,18 @@ class AgentSession:
                         "room_message",
                         {"conversation_id": conversation_id, "message": event.get("message")},
                     )
+            elif event["type"] == chat_room.APPROVAL_DECIDED:
+                await send_event(
+                    self.websocket,
+                    "approval_decided",
+                    {
+                        "conversation_id": conversation_id,
+                        "approval_id": event.get("approval_id"),
+                        "run_id": event.get("run_id"),
+                        "status": event.get("status"),
+                        "decided_by": event.get("decided_by"),
+                    },
+                )
             else:
                 await self._follow_if_running(conversation_id)
 

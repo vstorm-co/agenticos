@@ -2461,7 +2461,10 @@
       "typing": "{count, plural, =1 {Набирання {name}} other {Набирання {name}} one {Набирання {name}} few {Набирання {name}} many {Набирання {name}}}",
       "agent": "агент",
       "answering": "{count, plural, =1 {{name} відповідає} other {{name} відповідають}}",
-      "placeholder": "{name, select, none {Написати в кімнату} other {Написати в #{name}}}"
+      "placeholder": "{name, select, none {Написати в кімнату} other {Написати в #{name}}}",
+      "waitsFor": "Очікує на відповідь: {name}.",
+      "approved": "{named, select, no {Схвалено} other {Схвалено: {name}}}",
+      "rejected": "{named, select, no {Відхилено} other {Відхилено: {name}}}"
     },
     "rail": {
       "label": "Перейти до повідомлення",

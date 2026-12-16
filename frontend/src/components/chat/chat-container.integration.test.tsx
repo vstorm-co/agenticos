@@ -2550,6 +2550,64 @@ describe("the chat container - a conversation shared with the reader", () => {
     ).toBeVisible();
   });
 
+  it("puts what an agent waits on under its message in a room, then who answered it", async () => {
+    openShared({ user_id: null, kind: "room", is_archived: false });
+    useConversationStore.getState().setCurrentMessages([
+      {
+        id: "m-1",
+        conversation_id: "c-theirs",
+        role: "assistant",
+        content: "I will publish it once Ada says so.",
+        created_at: "2026-11-06T10:00:00Z",
+        run_id: "run-1",
+        run_status: "awaiting_approval",
+        tool_calls: [
+          {
+            tool_call_id: "tc-1",
+            tool_name: "agenticos_publish_agent",
+            args: {},
+            status: "awaiting_approval",
+          },
+        ],
+      },
+    ] as never);
+    const read = get.getMockImplementation()!;
+    get.mockImplementation((url: string) =>
+      url === "/runs/run-1/parked"
+        ? Promise.resolve([
+            {
+              id: "ar-1",
+              tool_call_id: "tc-1",
+              tool_name: "agenticos_publish_agent",
+              tool_args: {},
+              always_asks: true,
+              platform_call: true,
+              may_decide: false,
+              may_approve: false,
+              waits_for: { user_id: "u-ada", name: "Ada", has_avatar: false, avatar_color: null },
+            },
+          ])
+        : read(url),
+    );
+    mount();
+
+    const waiting = await screen.findByText("Waiting for Ada to answer this.", undefined, SETTLE);
+    expect(waiting.closest("[data-room-approval]")).not.toBeNull();
+    expect(document.querySelector("[data-chat-approval-overlay]")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
+
+    receive("approval_decided", {
+      conversation_id: "c-theirs",
+      approval_id: "ar-1",
+      run_id: "run-1",
+      status: "approved",
+      decided_by: { user_id: "u-ada", name: "Ada", has_avatar: false, avatar_color: null },
+    });
+
+    expect(await screen.findByText("Approved by Ada")).toBeVisible();
+    expect(screen.queryByText("Waiting for Ada to answer this.")).toBeNull();
+  });
+
   it("reads a teammate's room message as it arrives in the open room", async () => {
     openShared({ user_id: null, kind: "room", is_archived: false });
     mount();

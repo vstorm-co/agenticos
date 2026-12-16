@@ -40,6 +40,7 @@ TURN_BEGUN = "turn_begun"
 TYPING = "typing"
 NEXT_STEPS = "next_steps"
 MESSAGE = "message"
+APPROVAL_DECIDED = "approval_decided"
 
 _redis: RedisClient | None = None
 
@@ -173,6 +174,30 @@ async def message(conversation_id: str, payload: dict[str, Any], *, socket: str)
     await _announce(conversation_id, MESSAGE, message=payload, socket=socket)
 
 
+async def approval_decided(
+    conversation_id: str,
+    *,
+    approval_id: str,
+    run_id: str,
+    status: str,
+    decided_by: dict[str, Any] | None,
+) -> None:
+    """Tell a room an agent's waiting call was answered, and by whom (#3902). Never raises.
+
+    Said after the decision is committed. Everybody in the room sees the call
+    waiting under the agent's answer, so everybody sees it answered at once,
+    not on their next load. `decided_by` is the person as a chat draws them.
+    """
+    await _announce(
+        conversation_id,
+        APPROVAL_DECIDED,
+        approval_id=approval_id,
+        run_id=run_id,
+        status=status,
+        decided_by=decided_by,
+    )
+
+
 async def _announce(conversation_id: str, kind: str, **fields: Any) -> None:
     if _redis is None:
         return
@@ -215,6 +240,7 @@ async def events(conversation_id: str) -> AsyncGenerator[dict[str, Any]]:
                 TYPING,
                 NEXT_STEPS,
                 MESSAGE,
+                APPROVAL_DECIDED,
             ):
                 yield event
     finally:

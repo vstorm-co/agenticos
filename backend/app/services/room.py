@@ -362,6 +362,19 @@ class RoomService:
             and conversation.kind == "room"
         )
 
+    async def has_member(self, organization_id: UUID, conversation_id: UUID, user_id: UUID) -> bool:
+        """Whether `conversation_id` is this organization's room and `user_id` is in it.
+
+        A room's members read everything said in it, an agent's waiting calls
+        included (#3902). Archived or not: a member reads their archived room.
+        """
+        if not await self.is_room(organization_id, conversation_id):
+            return False
+        member = await conversation_member_repo.get(
+            self.db, conversation_id=conversation_id, user_id=user_id
+        )
+        return member is not None
+
     async def thread_agent(
         self, organization_id: UUID, conversation_id: UUID, reply_to: UUID
     ) -> UUID | None:

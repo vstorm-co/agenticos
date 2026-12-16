@@ -83,6 +83,7 @@ import { MessageList, coalesceActivity } from "./message-list";
 import { RoomThreadPanel } from "./room-thread-panel";
 import { RoomHeader } from "@/components/rooms/room-header";
 import { useRooms } from "@/hooks/use-rooms";
+import { RoomApproval } from "./room-approval";
 import { RoomThreadsContext, roomThread, type RoomThreads } from "./room-threads";
 import { TurnRail } from "./turn-rail";
 import { DelegationPanels } from "./delegation-panel";
@@ -103,6 +104,7 @@ import { ToolApprovalDialog } from "./tool-approval-dialog";
 import { QuestionInteractionContext } from "./question-interaction";
 import type {
   PendingApproval,
+  RoomDecision,
   AskUserQuestion,
   ActionRequest,
   AskUserAnswer,
@@ -558,6 +560,7 @@ export function ChatContainer({
     setModelProfile,
     setApprovalMode,
     pendingApproval,
+    roomDecisions,
     mayRememberApproval,
     sendResumeDecisions,
     pendingQuestions,
@@ -1097,6 +1100,7 @@ export function ChatContainer({
         onJumpToLatest={jumpToLatest}
         sentTurnSpacerRef={sentTurnSpacerRef}
         pendingApproval={pendingApproval}
+        roomDecisions={roomDecisions}
         onResumeDecisions={sendResumeDecisions}
         mayRememberApproval={mayRememberApproval}
         pendingQuestions={pendingQuestions}
@@ -1250,6 +1254,8 @@ interface ChatUIProps {
   onJumpToLatest?: () => void;
   sentTurnSpacerRef: React.RefObject<HTMLDivElement | null>;
   pendingApproval?: PendingApproval | null;
+  /** A room's answered calls by run, and who answered them. */
+  roomDecisions?: Record<string, RoomDecision>;
   onResumeDecisions?: (decisions: Decision[], requests?: ActionRequest[]) => void;
   mayRememberApproval?: boolean;
   pendingQuestions?: AskUserQuestion[] | null;
@@ -1353,6 +1359,7 @@ function ChatUIContent({
   onJumpToLatest,
   sentTurnSpacerRef,
   pendingApproval,
+  roomDecisions,
   onResumeDecisions,
   mayRememberApproval,
   pendingQuestions,
@@ -1470,6 +1477,29 @@ function ChatUIContent({
     rootId: string;
   } | null>(null);
   const presentIds = useMemo(() => new Set(present.map((person) => person.user_id)), [present]);
+  // In a room a decision is read under the agent's message that asked for it, by
+  // everybody there, rather than over the composer of whoever happens to look.
+  const roomApproval = useCallback(
+    (runId: string) =>
+      onResumeDecisions ? (
+        <RoomApproval
+          approval={pendingApproval?.runId === runId ? pendingApproval : null}
+          decision={roomDecisions?.[runId]}
+          onDecisions={onResumeDecisions}
+          mayRemember={mayRememberApproval}
+          disabled={readOnly || !isConnected || isStopping}
+        />
+      ) : null,
+    [
+      pendingApproval,
+      roomDecisions,
+      onResumeDecisions,
+      mayRememberApproval,
+      readOnly,
+      isConnected,
+      isStopping,
+    ],
+  );
   const roomThreads = useMemo<RoomThreads | null>(() => {
     if (!inRoom) return null;
     const threads = threadsOf(messages);
@@ -1477,8 +1507,9 @@ function ChatUIContent({
       open: (rootId) => setOpenThread({ conversationId, rootId }),
       replies: (messageId) => threads.get(messageId) ?? [],
       present: presentIds,
+      approval: roomApproval,
     };
-  }, [inRoom, messages, conversationId, presentIds]);
+  }, [inRoom, messages, conversationId, presentIds, roomApproval]);
   const shownMessages = useMemo(() => (inRoom ? roomLine(messages) : messages), [inRoom, messages]);
   const threadRoot =
     inRoom && openThread?.conversationId === conversationId
@@ -2019,7 +2050,7 @@ function ChatUIContent({
             )}
           >
             {/* Floating decisions must not resize the measured dock or shift the transcript. */}
-            {pendingApproval && onResumeDecisions && (
+            {pendingApproval && onResumeDecisions && !inRoom && (
               <div
                 data-chat-approval-overlay
                 className="absolute inset-x-0 bottom-full mx-(--chat-scroll-gutter) pb-2"
@@ -2040,21 +2071,23 @@ function ChatUIContent({
             )}
             {/* Back to the newest message, floating over the transcript just
                 above the composer, round as the phone app's own chrome is. */}
-            {behindLatest && onJumpToLatest && !(pendingApproval && onResumeDecisions) && (
-              <button
-                type="button"
-                onClick={onJumpToLatest}
-                aria-label={t("jumpToLatest")}
-                title={t("jumpToLatest")}
-                data-chat-jump-latest
-                className={cn(
-                  ROUND_CHROME,
-                  "absolute bottom-full left-1/2 mb-2 size-9 -translate-x-1/2 [&_svg]:size-4",
-                )}
-              >
-                <ArrowDown aria-hidden />
-              </button>
-            )}
+            {behindLatest &&
+              onJumpToLatest &&
+              !(pendingApproval && onResumeDecisions && !inRoom) && (
+                <button
+                  type="button"
+                  onClick={onJumpToLatest}
+                  aria-label={t("jumpToLatest")}
+                  title={t("jumpToLatest")}
+                  data-chat-jump-latest
+                  className={cn(
+                    ROUND_CHROME,
+                    "absolute bottom-full left-1/2 mb-2 size-9 -translate-x-1/2 [&_svg]:size-4",
+                  )}
+                >
+                  <ArrowDown aria-hidden />
+                </button>
+              )}
             <div data-chat-composer-region className="mx-(--chat-scroll-gutter)">
               {/* Findings sit beside the composer. */}
               {conversationId && !compact && (
@@ -2558,6 +2591,7 @@ function ChatUIContent({
           replies={roomThreads.replies(threadRoot.id)}
           contained={compact}
           present={presentIds}
+          approval={roomApproval}
           onClose={() => setOpenThread(null)}
           composer={
             <ChatInput

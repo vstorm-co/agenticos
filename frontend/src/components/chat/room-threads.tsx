@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext } from "react";
+import { createContext, useContext, type ReactNode } from "react";
 import { Bot } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -25,6 +25,11 @@ export interface RoomThreads {
   replies: (messageId: string) => ChatMessage[];
   /** Who has the room open now, by user id: their faces carry a dot. */
   present?: ReadonlySet<string>;
+  /**
+   * What an agent's run waits on, or how it was answered, drawn under the last of
+   * that run's messages: in a room a decision is read where the agent asked for it.
+   */
+  approval?: (runId: string) => ReactNode;
 }
 
 export const RoomThreadsContext = createContext<RoomThreads | null>(null);

@@ -1,0 +1,419 @@
+"""An agent's run waiting on an approval in a room, against real rows (#3902, stage 5).
+
+Everybody in the room reads the agent's answer, so everybody reads what it is
+waiting on and who may answer it. Who may answer is today's rule and no wider:
+a platform call that always asks is approved by the person who asked the agent
+alone, and any other call by somebody holding `approvals:decide`. Somebody
+outside the room learns nothing from it they could not learn before.
+"""
+
+import uuid
+from collections.abc import Coroutine
+from datetime import UTC, datetime
+from typing import Any
+from unittest.mock import AsyncMock
+
+import pytest
+from pydantic_ai.messages import ModelMessagesTypeAdapter, ModelRequest, ModelResponse, ToolCallPart
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.exceptions import AuthorizationError
+from app.core.permissions import AuthContext, OrgRoleName
+from app.db.models.agent import Agent
+from app.db.models.agent_run import AgentRun, ApprovalStatus, RunStatus, RunSurface, ToolApproval
+from app.db.models.conversation import Conversation
+from app.db.models.organization import Organization, OrganizationMember
+from app.db.models.user import User
+from app.repositories import conversation_repo
+from app.schemas.conversation import HistoryProvenance
+from app.schemas.room import RoomCreate
+from app.services import approvals as approvals_module
+from app.services.agent_runner import AgentRunnerService, PausedRunState
+from app.services.approvals import ApprovalService
+from app.services.room import RoomService
+from app.services.transcript import TranscriptService
+
+pytestmark = [pytest.mark.anyio, pytest.mark.security]
+
+_NOW = datetime(2026, 12, 16, 12, 0, tzinfo=UTC)
+
+
+class _Org:
+    def __init__(self, organization: Organization) -> None:
+        self.organization = organization
+        self.people: dict[str, AuthContext] = {}
+
+    async def person(self, db: AsyncSession, name: str, role: OrgRoleName) -> AuthContext:
+        user = User(
+            email=f"{uuid.uuid4().hex}@example.com",
+            full_name=name,
+            hashed_password="x",
+            is_active=True,
+        )
+        db.add(user)
+        await db.flush()
+        db.add(
+            OrganizationMember(
+                organization_id=self.organization.id, user_id=user.id, role=role.value
+            )
+        )
+        await db.flush()
+        ctx = AuthContext(user_id=user.id, organization_id=self.organization.id, role=role.value)
+        self.people[name] = ctx
+        return ctx
+
+
+async def _org(db: AsyncSession) -> _Org:
+    founder = User(email=f"{uuid.uuid4().hex}@example.com", hashed_password="x", is_active=True)
+    db.add(founder)
+    await db.flush()
+    organization = Organization(
+        name="Acme", slug=f"acme-{uuid.uuid4().hex[:8]}", created_by_user_id=founder.id
+    )
+    db.add(organization)
+    await db.flush()
+    return _Org(organization)
+
+
+async def _parked_in(
+    db: AsyncSession,
+    org: _Org,
+    asker: AuthContext,
+    room_id: uuid.UUID,
+    *,
+    tool_id: str,
+    platform_call: bool,
+    always_asks: bool,
+) -> AgentRun:
+    """`asker`'s run in the room, parked on one call."""
+    agent = Agent(
+        organization_id=org.organization.id,
+        slug=f"scout-{uuid.uuid4().hex[:8]}",
+        name="Scout",
+        draft_spec={},
+    )
+    db.add(agent)
+    await db.flush()
+    approval_id = uuid.uuid4()
+    arguments = {"title": "Friday's release"}
+    state = PausedRunState(
+        messages=ModelMessagesTypeAdapter.dump_python(
+            [
+                ModelRequest.user_text_prompt("Write it up"),
+                ModelResponse(parts=[ToolCallPart(tool_id, arguments, tool_call_id="call-1")]),
+            ],
+            mode="json",
+        ),
+        tool_call_ids={str(approval_id): "call-1"},
+        history_provenance=HistoryProvenance(
+            agent_id=agent.id, configuration_digest="a" * 64, mcp_destination_digest="b" * 64
+        ),
+    )
+    run = AgentRun(
+        organization_id=org.organization.id,
+        agent_id=agent.id,
+        user_id=asker.user_id,
+        conversation_id=room_id,
+        status=RunStatus.AWAITING_APPROVAL.value,
+        surface=RunSurface.WEB.value,
+        started_at=_NOW,
+        paused_state=state.model_dump(mode="json"),
+    )
+    db.add(run)
+    await db.flush()
+    db.add(
+        ToolApproval(
+            id=approval_id,
+            organization_id=org.organization.id,
+            run_id=run.id,
+            agent_id=agent.id,
+            tool_id=tool_id,
+            tool_args=arguments,
+            status=ApprovalStatus.PENDING.value,
+            always_asks=always_asks,
+            platform_call=platform_call,
+            created_at=_NOW,
+        )
+    )
+    await db.flush()
+    return run
+
+
+async def _room_with(db: AsyncSession, org: _Org, *names: str) -> uuid.UUID:
+    owner, *others = names
+    room = await RoomService(db).create(
+        org.people[owner],
+        RoomCreate(
+            name=f"Launch {uuid.uuid4().hex[:6]}",
+            visibility="private",
+            member_ids=[org.people[name].user_id for name in others],
+        ),
+    )
+    return room.id
+
+
+class TestReadingWhatARoomRunWaitsOn:
+    async def test_a_member_who_may_not_decide_reads_the_call_and_who_it_waits_for(
+        self, db: AsyncSession
+    ) -> None:
+        org = await _org(db)
+        ada = await org.person(db, "Ada", OrgRoleName.MEMBER)
+        grace = await org.person(db, "Grace", OrgRoleName.MEMBER)
+        room_id = await _room_with(db, org, "Ada", "Grace")
+        run = await _parked_in(
+            db,
+            org,
+            ada,
+            room_id,
+            tool_id="agenticos_publish_agent",
+            platform_call=True,
+            always_asks=True,
+        )
+        service = AgentRunnerService(db)
+
+        [call] = await service.parked_calls(grace, run, for_decision=True)
+
+        assert call.tool_name == "agenticos_publish_agent"
+        assert call.tool_call_id == "call-1"
+        assert (call.may_decide, call.may_approve) == (False, False)
+        assert call.waits_for is not None
+        assert (call.waits_for.user_id, call.waits_for.name) == (ada.user_id, "Ada")
+
+        # The person who asked answers it, and still alone may approve it.
+        [own] = await service.parked_calls(ada, run, for_decision=True)
+        assert (own.may_decide, own.may_approve) == (True, True)
+
+    async def test_an_approver_in_the_room_may_reject_a_call_made_for_somebody_else(
+        self, db: AsyncSession
+    ) -> None:
+        org = await _org(db)
+        ada = await org.person(db, "Ada", OrgRoleName.MEMBER)
+        linus = await org.person(db, "Linus", OrgRoleName.OPERATOR)
+        room_id = await _room_with(db, org, "Ada", "Linus")
+        run = await _parked_in(
+            db,
+            org,
+            ada,
+            room_id,
+            tool_id="agenticos_publish_agent",
+            platform_call=True,
+            always_asks=True,
+        )
+
+        [call] = await AgentRunnerService(db).parked_calls(linus, run, for_decision=True)
+
+        assert (call.may_decide, call.may_approve) == (True, False)
+
+    async def test_a_call_any_approver_may_answer_waits_for_nobody_by_name(
+        self, db: AsyncSession
+    ) -> None:
+        org = await _org(db)
+        ada = await org.person(db, "Ada", OrgRoleName.MEMBER)
+        grace = await org.person(db, "Grace", OrgRoleName.MEMBER)
+        linus = await org.person(db, "Linus", OrgRoleName.OPERATOR)
+        room_id = await _room_with(db, org, "Ada", "Grace", "Linus")
+        run = await _parked_in(
+            db, org, ada, room_id, tool_id="send_email", platform_call=False, always_asks=False
+        )
+        service = AgentRunnerService(db)
+
+        [seen] = await service.parked_calls(grace, run, for_decision=True)
+        assert (seen.may_decide, seen.waits_for) == (False, None)
+        # The person who asked holds no `approvals:decide`, so they wait too.
+        [asked] = await service.parked_calls(ada, run, for_decision=True)
+        assert asked.may_decide is False
+        [decided] = await service.parked_calls(linus, run, for_decision=True)
+        assert (decided.may_decide, decided.may_approve) == (True, True)
+
+    async def test_nobody_outside_the_room_reads_it_without_approvals_decide(
+        self, db: AsyncSession
+    ) -> None:
+        org = await _org(db)
+        ada = await org.person(db, "Ada", OrgRoleName.MEMBER)
+        outsider = await org.person(db, "Mallory", OrgRoleName.MEMBER)
+        room_id = await _room_with(db, org, "Ada")
+        run = await _parked_in(
+            db, org, ada, room_id, tool_id="send_email", platform_call=False, always_asks=False
+        )
+
+        with pytest.raises(AuthorizationError):
+            await AgentRunnerService(db).parked_calls(outsider, run, for_decision=True)
+
+    async def test_a_chat_run_is_still_refused_to_a_member_who_may_not_decide(
+        self, db: AsyncSession
+    ) -> None:
+        """Outside a room nothing changes: a chat's run is not read this way."""
+        org = await _org(db)
+        ada = await org.person(db, "Ada", OrgRoleName.MEMBER)
+        grace = await org.person(db, "Grace", OrgRoleName.MEMBER)
+        chat = Conversation(organization_id=org.organization.id, user_id=ada.user_id, title="Plans")
+        db.add(chat)
+        await db.flush()
+        no_conversation = await _parked_in(
+            db, org, ada, chat.id, tool_id="send_email", platform_call=False, always_asks=False
+        )
+        in_chat = await _parked_in(
+            db, org, ada, chat.id, tool_id="send_email", platform_call=False, always_asks=False
+        )
+        no_conversation.conversation_id = None
+        await db.flush()
+
+        service = AgentRunnerService(db)
+        for run in (in_chat, no_conversation):
+            with pytest.raises(AuthorizationError):
+                await service.parked_calls(grace, run, for_decision=True)
+
+
+class TestTellingTheRoomWhatWasDecided:
+    """A decision reaches everybody with the room open, under the decider's name."""
+
+    @staticmethod
+    def _spawned(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+        """Run what a decision queues for after its commit by name, ignoring the rest."""
+        names: list[str] = []
+
+        def spawn(_db: AsyncSession, coro: Coroutine[Any, Any, Any], *, name: str) -> None:
+            names.append(name)
+            coro.close()
+
+        monkeypatch.setattr(approvals_module, "spawn_after_commit", spawn)
+        return names
+
+    async def test_the_room_hears_who_decided(
+        self, db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        org = await _org(db)
+        ada = await org.person(db, "Ada", OrgRoleName.MEMBER)
+        await org.person(db, "Grace", OrgRoleName.MEMBER)
+        room_id = await _room_with(db, org, "Ada", "Grace")
+        run = await _parked_in(
+            db,
+            org,
+            ada,
+            room_id,
+            tool_id="agenticos_publish_agent",
+            platform_call=True,
+            always_asks=True,
+        )
+        [call] = await AgentRunnerService(db).parked_calls(ada, run, for_decision=True)
+        announced = AsyncMock()
+        monkeypatch.setattr(approvals_module.chat_room, "approval_decided", announced)
+        spawned = self._spawned(monkeypatch)
+
+        await ApprovalService(db).decide(ada, call.id, approved=False)
+
+        assert "room-approval-decided" in spawned
+        announced.assert_called_once()
+        assert announced.call_args.args == (str(room_id),)
+        assert announced.call_args.kwargs == {
+            "approval_id": str(call.id),
+            "run_id": str(run.id),
+            "status": "rejected",
+            "decided_by": {
+                "user_id": str(ada.user_id),
+                "name": "Ada",
+                "has_avatar": False,
+                "avatar_color": None,
+            },
+        }
+
+    async def test_a_decider_no_longer_found_is_announced_as_nobody(
+        self, db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        org = await _org(db)
+        ada = await org.person(db, "Ada", OrgRoleName.OPERATOR)
+        room_id = await _room_with(db, org, "Ada")
+        run = await _parked_in(
+            db, org, ada, room_id, tool_id="send_email", platform_call=False, always_asks=False
+        )
+        [call] = await AgentRunnerService(db).parked_calls(ada, run, for_decision=True)
+        announced = AsyncMock()
+        monkeypatch.setattr(approvals_module.chat_room, "approval_decided", announced)
+        monkeypatch.setattr(approvals_module.user_repo, "get_by_id", AsyncMock(return_value=None))
+        self._spawned(monkeypatch)
+
+        await ApprovalService(db).decide(ada, call.id, approved=True)
+
+        assert announced.call_args.kwargs["decided_by"] is None
+
+    async def test_a_chat_hears_nothing(
+        self, db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        org = await _org(db)
+        ada = await org.person(db, "Ada", OrgRoleName.OPERATOR)
+        chat = Conversation(organization_id=org.organization.id, user_id=ada.user_id, title="Plans")
+        db.add(chat)
+        await db.flush()
+        run = await _parked_in(
+            db, org, ada, chat.id, tool_id="send_email", platform_call=False, always_asks=False
+        )
+        [call] = await AgentRunnerService(db).parked_calls(ada, run, for_decision=True)
+        announced = AsyncMock()
+        monkeypatch.setattr(approvals_module.chat_room, "approval_decided", announced)
+        spawned = self._spawned(monkeypatch)
+
+        await ApprovalService(db).decide(ada, call.id, approved=True)
+
+        assert "room-approval-decided" not in spawned
+        announced.assert_not_called()
+
+
+class TestTheAnswerAfterADecision:
+    async def test_an_answer_asked_in_a_thread_goes_on_in_that_thread(
+        self, db: AsyncSession
+    ) -> None:
+        """The continuation is the same run's next row: where its first half was
+        written, under the message the thread hangs off, it goes on there too,
+        not in the room's main line."""
+        org = await _org(db)
+        ada = await org.person(db, "Ada", OrgRoleName.MEMBER)
+        room_id = await _room_with(db, org, "Ada")
+        run = await _parked_in(
+            db, org, ada, room_id, tool_id="send_email", platform_call=False, always_asks=False
+        )
+        root = await conversation_repo.create_message(
+            db,
+            conversation_id=room_id,
+            role="user",
+            content="Launch on Friday?",
+            author_user_id=ada.user_id,
+        )
+        await conversation_repo.create_message(
+            db,
+            conversation_id=room_id,
+            role="assistant",
+            content="I'll write it up",
+            agent_id=run.agent_id,
+            run_id=run.id,
+            reply_to_message_id=root.id,
+        )
+
+        written = await TranscriptService(db).record(run, prompt=None, answer="Sent.")
+
+        assert written is not None
+        continued = await conversation_repo.get_message_by_id(db, written)
+        assert continued is not None
+        assert continued.reply_to_message_id == root.id
+
+    async def test_an_answer_in_the_main_line_stays_there(self, db: AsyncSession) -> None:
+        org = await _org(db)
+        ada = await org.person(db, "Ada", OrgRoleName.MEMBER)
+        room_id = await _room_with(db, org, "Ada")
+        run = await _parked_in(
+            db, org, ada, room_id, tool_id="send_email", platform_call=False, always_asks=False
+        )
+        await conversation_repo.create_message(
+            db,
+            conversation_id=room_id,
+            role="assistant",
+            content="I'll write it up",
+            agent_id=run.agent_id,
+            run_id=run.id,
+        )
+
+        written = await TranscriptService(db).record(run, prompt=None, answer="Sent.")
+
+        assert written is not None
+        continued = await conversation_repo.get_message_by_id(db, written)
+        assert continued is not None
+        assert continued.reply_to_message_id is None

@@ -5579,6 +5579,74 @@ class TestAskingAnAgentInARoom:
         assert run.await_args.kwargs["agent_id"] == finance
 
 
+class TestAnApprovalInARoom:
+    """An agent asked in a room parks on a call (#3902, stage 5).
+
+    The asker's socket is told what they may do about it. Everybody else in the
+    room follows the turn too, and is told only what waits: what each of them may
+    do is their own question, read per person from the run's parked calls.
+    """
+
+    async def _parked_turn(self, in_room: bool) -> tuple[AgentSession, AsyncMock]:
+        session = _session()
+        # A platform call that always asks: the asker answers it, nobody else approves it.
+        published = (
+            replace(
+                _parked_call()[0],
+                tool_name="agenticos_publish_agent",
+                always_asks=True,
+                platform_call=True,
+            ),
+        )
+        publish = AsyncMock()
+        frame = _message(
+            "send the summary",
+            conversation_id=_CONVERSATION,
+            mentions=[{"kind": "participant", "id": str(uuid4())}],
+        )
+        with (
+            _chat(AsyncMock(return_value=_finished_turn(output="", parked=published))),
+            patch(
+                "app.services.agent_session.live_turn.begin", AsyncMock(return_value=MagicMock())
+            ),
+            patch("app.services.agent_session.live_turn.publish", publish),
+            patch("app.services.agent_session.live_turn.end", AsyncMock()),
+            patch.object(AgentSession, "_turn_in_room", AsyncMock(return_value=in_room)),
+        ):
+            await session.process_message(frame)
+        return session, publish
+
+    @staticmethod
+    def _approval(frames: list[tuple[str, Any]]) -> dict[str, Any]:
+        [data] = [data for kind, data in frames if kind == "tool_approval_required"]
+        return data
+
+    @pytest.mark.security
+    async def test_the_room_is_not_handed_the_askers_say_over_the_call(self) -> None:
+        session, publish = await self._parked_turn(in_room=True)
+
+        own = self._approval(_sent_events(session))
+        followed = self._approval(
+            [(call.args[1], call.args[2]) for call in publish.await_args_list]
+        )
+        [asked] = own["action_requests"]
+        assert asked["may_decide"] and asked["may_approve"]
+        [seen] = followed["action_requests"]
+        assert (seen["may_decide"], seen["may_approve"]) == (False, False)
+        # The rest of the call is the same, so the room draws the same card.
+        assert {**seen, "may_decide": True, "may_approve": True} == {
+            **asked,
+            "may_decide": True,
+            "may_approve": True,
+        }
+
+    async def test_a_chat_followed_elsewhere_is_handed_the_same_frame(self) -> None:
+        session, publish = await self._parked_turn(in_room=False)
+
+        followed = [(call.args[1], call.args[2]) for call in publish.await_args_list]
+        assert self._approval(followed) == self._approval(_sent_events(session))
+
+
 class TestAnsweringInARoomsThread:
     """A reply under an agent's message asks it, and its answer stays there (#3902)."""
 

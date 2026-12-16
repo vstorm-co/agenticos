@@ -283,6 +283,24 @@ class TestHearingTheRoom:
             {"conversation_id": ROOM, "message": theirs}
         ]
 
+    async def test_an_answered_approval_is_drawn_answered_by_whoever_answered(self) -> None:
+        session = _session()
+        ada = {"user_id": str(uuid4()), "name": "Ada", "has_avatar": False, "avatar_color": 3}
+        decided = {
+            "approval_id": str(uuid4()),
+            "run_id": str(uuid4()),
+            "status": "approved",
+            "decided_by": ada,
+        }
+
+        with patch.object(session, "_follow_if_running", AsyncMock()) as follow:
+            await self._hear(session, [{"type": "approval_decided", **decided}])
+
+        assert [data for kind, data in _sent_events(session) if kind == "approval_decided"] == [
+            {"conversation_id": ROOM, **decided}
+        ]
+        follow.assert_not_awaited()
+
     async def test_a_message_is_not_mistaken_for_a_turn_to_follow(self) -> None:
         session = _session()
         with patch.object(session, "_follow_if_running", AsyncMock()) as follow:

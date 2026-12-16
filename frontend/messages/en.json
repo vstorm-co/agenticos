@@ -2488,7 +2488,10 @@
       "typing": "{count, plural, =1 {{name} is typing} other {{name} are typing}}",
       "agent": "agent",
       "answering": "{count, plural, =1 {{name} is answering} other {{name} are answering}}",
-      "placeholder": "{name, select, none {Message the room} other {Message #{name}}}"
+      "placeholder": "{name, select, none {Message the room} other {Message #{name}}}",
+      "waitsFor": "Waiting for {name} to answer this.",
+      "approved": "{named, select, no {Approved} other {Approved by {name}}}",
+      "rejected": "{named, select, no {Rejected} other {Rejected by {name}}}"
     },
     "rail": {
       "label": "Jump to a message",

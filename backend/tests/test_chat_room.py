@@ -187,6 +187,9 @@ class TestWhatTheRoomHears:
         await chat_room.turn_begun(ROOM, anna)
         await chat_room.next_steps(ROOM, "message-1", ["Make a table"])
         await chat_room.message(ROOM, {"id": "message-2", "content": "Friday?"}, socket="tab")
+        await chat_room.approval_decided(
+            ROOM, approval_id="a-1", run_id="r-1", status="rejected", decided_by=None
+        )
         store.published += [(channel, "not json"), (channel, '{"type": "other"}')]
         store.published.append((f"room:{uuid4()}:events", '{"type": "presence"}'))
 
@@ -201,6 +204,13 @@ class TestWhatTheRoomHears:
                 "type": chat_room.MESSAGE,
                 "message": {"id": "message-2", "content": "Friday?"},
                 "socket": "tab",
+            },
+            {
+                "type": chat_room.APPROVAL_DECIDED,
+                "approval_id": "a-1",
+                "run_id": "r-1",
+                "status": "rejected",
+                "decided_by": None,
             },
         ]
 

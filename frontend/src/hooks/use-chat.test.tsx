@@ -9055,6 +9055,139 @@ it("does not replace live activity with an older legacy frame replayed after rec
   expect(result.current.workspaceActivity).toBe(current);
 });
 
+describe("useChat - an agent's call waiting in a room (#3902)", () => {
+  const ada = { user_id: "u-1", name: "Ada", has_avatar: false, avatar_color: null };
+  const room = (permissions = wrapper) =>
+    renderHook(() => useChat({ conversationId: "r-1", inRoom: true }), {
+      wrapper: permissions,
+    });
+  const waiting = {
+    id: "ar-1",
+    tool_call_id: "tc-1",
+    tool_name: "agenticos_publish_agent",
+    tool_args: {},
+    always_asks: true,
+    platform_call: true,
+    may_decide: false,
+    may_approve: false,
+    waits_for: ada,
+  };
+
+  beforeEach(() => useConversationStore.getState().setCurrentConversationId("r-1"));
+
+  /** The agent's turn as everybody in the room follows it, up to the park. */
+  function parks(mayDecide: boolean): void {
+    receive("model_request_start", {});
+    receive("tool_call", { tool_name: "agenticos_publish_agent", args: {}, tool_call_id: "tc-1" });
+    receive("tool_approval_required", {
+      run_id: "run-1",
+      action_requests: [
+        {
+          id: "ar-1",
+          tool_call_id: "tc-1",
+          tool_name: "agenticos_publish_agent",
+          args: {},
+          may_decide: mayDecide,
+          may_approve: mayDecide,
+        },
+      ],
+      review_configs: [],
+    });
+    receive("complete", {});
+  }
+
+  it("reads what each person may do, not what the frame says the asker may", async () => {
+    get.mockImplementation(async (url: string) => (url.endsWith("/parked") ? [waiting] : false));
+    const { result } = room();
+
+    parks(true);
+
+    await waitFor(() => expect(get).toHaveBeenCalledWith("/runs/run-1/parked"));
+    await waitFor(() =>
+      expect(result.current.pendingApproval?.actionRequests[0]).toMatchObject({
+        id: "ar-1",
+        may_decide: false,
+        waits_for: ada,
+      }),
+    );
+  });
+
+  it("shows a member who may not decide what waits, as a card with no answer in it", async () => {
+    get.mockImplementation(async (url: string) =>
+      url.endsWith("/parked")
+        ? [{ ...waiting, tool_name: "send_email", always_asks: false, waits_for: null }]
+        : false,
+    );
+    useChatStore.getState().addMessage({
+      ...parkedTurn(),
+      conversationId: "r-1",
+      runId: "run-1",
+    });
+    const { result } = room();
+
+    await waitFor(() => expect(result.current.pendingApproval?.runId).toBe("run-1"));
+    expect(result.current.pendingApproval?.actionRequests[0]?.may_decide).toBe(false);
+  });
+
+  it("puts the answer in front of everybody at once, under whoever gave it", async () => {
+    get.mockImplementation(async (url: string) => (url.endsWith("/parked") ? [waiting] : false));
+    const { result } = room();
+    parks(false);
+    await waitFor(() => expect(result.current.pendingApproval?.runId).toBe("run-1"));
+
+    receive("approval_decided", {
+      conversation_id: "r-1",
+      approval_id: "ar-1",
+      run_id: "run-1",
+      status: "approved",
+      decided_by: ada,
+    });
+
+    expect(result.current.pendingApproval).toBeNull();
+    expect(result.current.roomDecisions).toEqual({
+      "run-1": { status: "approved", decidedBy: ada },
+    });
+    // Decided, so a later look at the transcript does not offer it again.
+    act(() => useChatStore.getState().addMessage({ ...parkedTurn(), id: "m-9", runId: "run-1" }));
+    await act(async () => {});
+    expect(get.mock.calls.filter(([url]) => url === "/runs/run-1/parked")).toHaveLength(1);
+  });
+
+  it("keeps a call waiting while others in its batch are still undecided", async () => {
+    get.mockImplementation(async (url: string) =>
+      url.endsWith("/parked") ? [waiting, { ...waiting, id: "ar-2", tool_call_id: "tc-2" }] : false,
+    );
+    const { result } = room();
+    parks(false);
+    await waitFor(() => expect(result.current.pendingApproval?.actionRequests).toHaveLength(2));
+
+    receive("approval_decided", {
+      conversation_id: "r-1",
+      approval_id: "ar-1",
+      run_id: "run-1",
+      status: "rejected",
+      decided_by: null,
+    });
+
+    expect(result.current.pendingApproval?.actionRequests.map((call) => call.id)).toEqual(["ar-2"]);
+    expect(result.current.roomDecisions["run-1"]).toEqual({ status: "rejected", decidedBy: null });
+  });
+
+  it("does not take another room's decision for this one's", () => {
+    const { result } = room();
+
+    receive("approval_decided", {
+      conversation_id: "r-2",
+      approval_id: "ar-1",
+      run_id: "run-1",
+      status: "approved",
+      decided_by: ada,
+    });
+
+    expect(result.current.roomDecisions).toEqual({});
+  });
+});
+
 describe("useChat - people writing in a room (#3902)", () => {
   const anna = { user_id: "u-2", name: "Anna", has_avatar: false, avatar_color: null };
   const room = () =>

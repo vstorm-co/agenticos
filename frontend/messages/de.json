@@ -2484,7 +2484,10 @@
       "typing": "{count, plural, =1 {{name} schreibt} other {{name} schreiben}}",
       "agent": "Agent",
       "answering": "{count, plural, =1 {{name} antwortet} other {{name} antworten}}",
-      "placeholder": "{name, select, none {Nachricht an den Raum} other {Nachricht an #{name}}}"
+      "placeholder": "{name, select, none {Nachricht an den Raum} other {Nachricht an #{name}}}",
+      "waitsFor": "Wartet auf die Antwort von {name}.",
+      "approved": "{named, select, no {Genehmigt} other {Genehmigt von {name}}}",
+      "rejected": "{named, select, no {Abgelehnt} other {Abgelehnt von {name}}}"
     },
     "rail": {
       "label": "Zu einer Nachricht springen",

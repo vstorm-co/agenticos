@@ -61,6 +61,7 @@ import type {
   PendingApproval,
   QueuedMessage,
   ReviewConfig,
+  RoomDecision,
   RoomThread,
   SubagentFrame,
   ToolCall,
@@ -486,6 +487,8 @@ export function useChat(options: UseChatOptions = {}) {
   const offeredApprovalBatchesRef = useRef<Set<string>>(new Set());
   const parkedApprovalReadsRef = useRef(new Map<string, Promise<ParkedCall[]>>());
   const decidedApprovalIdsRef = useRef(new Set<string>());
+  // A room's answered calls by run, as everybody in it was told (#3902).
+  const [roomDecisions, setRoomDecisions] = useState<Record<string, RoomDecision>>({});
   const terminalRunIdsRef = useRef(new Set<string>());
   const decidingApprovalRef = useRef<object | null>(null);
   const [continuingApproval, setContinuingApproval] = useState(false);
@@ -1821,18 +1824,23 @@ export function useChat(options: UseChatOptions = {}) {
           );
           if (actionable.length === 0) break;
           continueAfterComputerRef.current = null;
-          offeredApprovalBatchesRef.current.add(
-            JSON.stringify([run_id, actionable.map((request) => request.tool_call_id).sort()]),
-          );
-          setPendingApproval({
-            actionRequests: actionable,
-            reviewConfigs: review_configs.filter((config) =>
-              actionable.some((request) => request.tool_name === config.tool_name),
-            ),
-            runId: run_id,
-            // Captured now, because `complete` follows this frame and clears it.
-            messageId: currentMessageIdRef.current,
-          });
+          // In a room everybody follows the turn, and the frame says what the person
+          // who asked may do. Each reads their own from the run's parked calls
+          // instead, once the steps below say what waits (#3902).
+          if (!inRoomRef.current) {
+            offeredApprovalBatchesRef.current.add(
+              JSON.stringify([run_id, actionable.map((request) => request.tool_call_id).sort()]),
+            );
+            setPendingApproval({
+              actionRequests: actionable,
+              reviewConfigs: review_configs.filter((config) =>
+                actionable.some((request) => request.tool_name === config.tool_name),
+              ),
+              runId: run_id,
+              // Captured now, because `complete` follows this frame and clears it.
+              messageId: currentMessageIdRef.current,
+            });
+          }
           // Resolve the cards rather than leaving them spinning. A parked call
           // produces no `tool_result` until somebody decides, so "running" is a
           // state it can sit in forever.
@@ -1848,6 +1856,30 @@ export function useChat(options: UseChatOptions = {}) {
             // conversation gets it from the stored message instead.
             updateMessage(id, (msg) => ({ ...msg, runId: run_id }));
           }
+          break;
+        }
+
+        case "approval_decided": {
+          // Somebody in the room answered an agent's waiting call: it stops waiting
+          // for everybody at once, and says who answered (#3902).
+          const data = wsEvent.data as {
+            conversation_id: string;
+            approval_id: string;
+            run_id: string;
+            status: RoomDecision["status"];
+            decided_by: ChatPerson | null;
+          };
+          if (conversationApi.getState().currentConversationId !== data.conversation_id) break;
+          decidedApprovalIdsRef.current.add(data.approval_id);
+          setRoomDecisions((decisions) => ({
+            ...decisions,
+            [data.run_id]: { status: data.status, decidedBy: data.decided_by },
+          }));
+          setPendingApproval((current) => {
+            if (current?.runId !== data.run_id) return current;
+            const left = current.actionRequests.filter((call) => call.id !== data.approval_id);
+            return left.length === 0 ? null : { ...current, actionRequests: left };
+          });
           break;
         }
 
@@ -2861,6 +2893,7 @@ export function useChat(options: UseChatOptions = {}) {
     setFollowing(null);
     clearQueued();
     setPendingApproval(null);
+    setRoomDecisions({});
     setPendingQuestions(null);
     setSubmittingQuestions(false);
     liveQuestionSubmission.current = null;
@@ -2953,6 +2986,7 @@ export function useChat(options: UseChatOptions = {}) {
     setSteers([]);
     closeBrowserPanel();
     setPendingApproval(null);
+    setRoomDecisions({});
     setPendingQuestions(null);
     setSubmittingQuestions(false);
     liveQuestionSubmission.current = null;
@@ -3031,7 +3065,13 @@ export function useChat(options: UseChatOptions = {}) {
       seenRuns.add(message.runId);
       // Without `approvals:decide` a person answers only their own platform call; a turn
       // showing no calls (a delegated child's approval) is still asked, and its rows say whose.
-      if (!canDecide && calls.length > 0 && !calls.some((call) => isPlatformTool(call.name)))
+      // In a room everybody reads what waits, whoever may answer it (#3902).
+      if (
+        !canDecide &&
+        !inRoom &&
+        calls.length > 0 &&
+        !calls.some((call) => isPlatformTool(call.name))
+      )
         return [];
       const key = JSON.stringify([
         message.runId,
@@ -3065,7 +3105,8 @@ export function useChat(options: UseChatOptions = {}) {
           offeredApprovalBatchesRef.current.add(key);
           const actionable = parked.filter((call) => !decidedApprovalIdsRef.current.has(call.id));
           if (actionable.length === 0) continue;
-          if (!canDecide && !actionable.some((call) => call.may_decide === true)) continue;
+          if (!canDecide && !inRoom && !actionable.some((call) => call.may_decide === true))
+            continue;
           const ids = new Set(actionable.map((call) => call.tool_call_id));
           const owner =
             messages.findLast(
@@ -3093,6 +3134,7 @@ export function useChat(options: UseChatOptions = {}) {
               platform_call: call.platform_call,
               may_decide: call.may_decide,
               may_approve: call.may_approve,
+              waits_for: call.waits_for,
             })),
             reviewConfigs: actionable.map((call) => ({
               tool_name: call.tool_name,
@@ -3122,6 +3164,7 @@ export function useChat(options: UseChatOptions = {}) {
     continuingApproval,
     permissionsLoaded,
     canDecide,
+    inRoom,
     activeConversationId,
     updateToolCallPart,
   ]);
@@ -4613,6 +4656,8 @@ export function useChat(options: UseChatOptions = {}) {
       approvalModeRef.current = mode;
     },
     pendingApproval,
+    /** A room's answered calls by run, and who answered them (#3902). */
+    roomDecisions,
     continuingApproval,
     mayRememberApproval:
       canDecide &&

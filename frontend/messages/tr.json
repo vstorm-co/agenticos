@@ -12348,7 +12348,10 @@
       "typing": "{count, plural, =1 {{name} yazıyor} other {{name} yazıyor}}",
       "agent": "agent",
       "answering": "{count, plural, =1 {{name} yanıtlıyor} other {{name} yanıtlıyor}}",
-      "placeholder": "{name, select, none {Odaya yaz} other {#{name} odasına yaz}}"
+      "placeholder": "{name, select, none {Odaya yaz} other {#{name} odasına yaz}}",
+      "waitsFor": "{name} adlı kişinin yanıtı bekleniyor.",
+      "approved": "{named, select, no {Onaylandı} other {{name} onayladı}}",
+      "rejected": "{named, select, no {Reddedildi} other {{name} reddetti}}"
     },
     "rail": {
       "label": "Bir mesaja git",

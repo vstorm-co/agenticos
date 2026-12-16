@@ -376,6 +376,8 @@ export type WSEventType =
   | "presence"
   // A person's message in a room, saved and sent to its members (`agent_session._post_in_room`).
   | "room_message"
+  // An agent's waiting call in a room was answered, and by whom (`chat_room.approval_decided`).
+  | "approval_decided"
   | "typing"
   | "turn_followed_to_end"
   // Sent on every turn and deliberately unread, because each only announces a step
@@ -595,6 +597,8 @@ export interface ActionRequest {
   may_decide?: boolean;
   /** Whether an approval from this person would be accepted. */
   may_approve?: boolean;
+  /** The one person whose answer the call waits for, when nobody else's will do. */
+  waits_for?: ChatPerson | null;
 }
 
 export interface ReviewConfig {
@@ -603,6 +607,13 @@ export interface ReviewConfig {
   allow_edit?: boolean;
   /** Maximum time to wait for decision (seconds) */
   timeout?: number;
+}
+
+/** A room's waiting call answered, as everybody in the room is told (#3902). */
+export interface RoomDecision {
+  status: "approved" | "rejected";
+  /** Who answered it; null when they could not be named. */
+  decidedBy: ChatPerson | null;
 }
 
 export interface PendingApproval {

@@ -2488,7 +2488,10 @@
       "typing": "{count, plural, =1 {{name} está digitando} other {{name} estão digitando}}",
       "agent": "agente",
       "answering": "{count, plural, =1 {{name} está respondendo} other {{name} estão respondendo}}",
-      "placeholder": "{name, select, none {Escrever na sala} other {Escrever em #{name}}}"
+      "placeholder": "{name, select, none {Escrever na sala} other {Escrever em #{name}}}",
+      "waitsFor": "Aguardando a resposta de {name}.",
+      "approved": "{named, select, no {Aprovado} other {Aprovado por {name}}}",
+      "rejected": "{named, select, no {Rejeitado} other {Rejeitado por {name}}}"
     },
     "rail": {
       "label": "Ir para uma mensagem",

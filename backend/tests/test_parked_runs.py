@@ -368,6 +368,8 @@ class TestDeciding:
             ),
             patch(f"{_MODULE}.agent_run_repo.get_approval", AsyncMock(return_value=pending)),
             patch(f"{_MODULE}.agent_run_repo.get_run", AsyncMock(return_value=_run("api"))),
+            # Its conversation is not a room, so nobody else is told.
+            patch("app.services.approvals.RoomService.is_room", AsyncMock(return_value=False)),
         ):
             service = ParkedRunService(db, runner=MagicMock(), approvals=ApprovalService(db))
             await service.decide(_person(), APPROVAL, approved=True, note=None)
