@@ -26,6 +26,10 @@ Two things are versioned separately from this file and worth knowing about:
   visitors can preview and download their own results. Existing links remain
   view-only by default.
 
+### Fixed
+
+- Chat checks each attachment as soon as its upload finishes. Adding another file no longer interrupts a pending read, and a tab that comes back online checks again immediately.
+
 ## [1.125.0] - 2026-12-16
 
 ### Added
