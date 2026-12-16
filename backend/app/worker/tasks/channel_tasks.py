@@ -69,6 +69,7 @@ async def deliver_handback(job: ChannelHandback) -> bool:
                             call.result,
                             call.tool_id,
                             call.presentation_kind,
+                            ui_visibility=call.ui_visibility,
                         )
                         for call in job.tool_calls
                     ),

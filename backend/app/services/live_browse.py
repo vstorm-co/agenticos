@@ -26,7 +26,7 @@ import json
 import logging
 import time
 from collections import deque
-from collections.abc import AsyncGenerator, AsyncIterable, Awaitable, Callable
+from collections.abc import AsyncGenerator, AsyncIterable, Awaitable, Callable, Collection
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from uuid import UUID
@@ -185,12 +185,16 @@ async def _open_calls(run_id: str) -> list[str]:
     ]
 
 
-async def view_links(run_id: str) -> tuple[str, ...]:
-    """Existing views for a trusted run ID; URLs still require normal sign-in/access."""
+async def view_links(run_id: str, *, leaving_out: Collection[str] = ()) -> tuple[str, ...]:
+    """Existing views for a trusted run ID, but those of the calls `leaving_out` names.
+
+    The URLs still require normal sign-in and access.
+    """
     if _redis is None:
         return ()
     try:
-        return tuple(link(run_id, call_id) for call_id in (await _open_calls(run_id))[-8:])
+        calls = [call for call in await _open_calls(run_id) if call not in leaving_out]
+        return tuple(link(run_id, call_id) for call_id in calls[-8:])
     except Exception:
         logger.exception("live_browse_links_failed")
         return ()

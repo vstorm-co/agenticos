@@ -401,6 +401,17 @@ class TestKeepingATurn:
         ]
         await live_turn.end(turn)
 
+    @pytest.mark.security
+    async def test_a_private_call_leaves_no_name_for_a_later_reader(self, store: _Store) -> None:
+        turn = await _begin()
+        turn.run_id = uuid4()
+        hidden = {"tool_name": "look_up_account", "tool_call_id": "a", "ui_visibility": "private"}
+        await live_turn.publish(turn, "part_start", hidden)
+        await live_turn.publish(turn, "tool_call", hidden)
+        await live_turn.publish(turn, "tool_call", {**hidden, "ui_visibility": "redacted"})
+        assert await live_turn.recent_steps(UUID(CONVERSATION), turn.run_id) == ["look_up_account"]
+        await live_turn.end(turn)
+
     async def test_only_recent_names_survive_loss_of_the_writer(self, store: _Store) -> None:
         turn = await _begin()
         turn.run_id = run_id = uuid4()

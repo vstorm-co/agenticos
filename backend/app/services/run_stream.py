@@ -49,6 +49,7 @@ from app.agents.tool_call_ids import fresh_call_id, used_call_ids
 from app.core.tool_identity import ToolIdentity
 from app.services.agent_chat import display_output
 from app.services.chat_timeline import TurnTimeline
+from app.services.tool_visibility import NAMED_ON_A_CARD, stamp
 from app.services.transcript import script_calls_record, tool_failure_notice, tool_result_text
 
 logger = logging.getLogger(__name__)
@@ -96,6 +97,10 @@ class RunFrames:
         return self._deps.tool_identities.get(
             call_id, self._deps.tool_definitions.get(name, ToolIdentity())
         )
+
+    def stamp(self, identity: ToolIdentity) -> dict[str, str]:
+        """What a frame about this call carries for each reader's socket to filter on."""
+        return stamp(identity.ui_visibility, None if self._deps is None else self._deps.agent_id)
 
     async def drive(self, agent_run: Any) -> None:
         """Iterate the run, dispatching each node to its streaming half.
@@ -187,6 +192,8 @@ class RunFrames:
         """
         origins = ResponseOrigins()
         before, held = self.timeline.mark(), frozenset(used)
+        # A tool call's arguments stream by part index, without its name.
+        stamps: dict[int, dict[str, str]] = {}
         async for event in request_stream:
             admission = origins.admit(event)
             if admission == "drop":
@@ -210,9 +217,10 @@ class RunFrames:
                     # whole report, can take minutes before `tool_call` exists.
                     start["tool_name"] = event.part.tool_name
                     start["tool_call_id"] = event.part.tool_call_id
-                    start.update(
-                        self.identity(event.part.tool_name, event.part.tool_call_id).wire()
-                    )
+                    identity = self.identity(event.part.tool_name, event.part.tool_call_id)
+                    stamps[event.index] = self.stamp(identity)
+                    start.update(identity.wire())
+                    start.update(stamps[event.index])
                 await self.emit("part_start", start)
                 if isinstance(event.part, TextPart) and event.part.content:
                     self.timeline.add_text(event.part.content)
@@ -248,7 +256,12 @@ class RunFrames:
                     # an `isinstance` here was a third condition that could not be
                     # false.
                     await self.emit(
-                        "tool_call_delta", {"index": event.index, "args_delta": delta.args_delta}
+                        "tool_call_delta",
+                        {
+                            "index": event.index,
+                            "args_delta": delta.args_delta,
+                            **stamps.get(event.index, {}),
+                        },
                     )
             elif isinstance(event, FinalResultEvent):
                 await self.emit("final_result_start", {"tool_name": event.tool_name})
@@ -261,6 +274,7 @@ class RunFrames:
         two calls that did not come back in the order they were made.
         """
         pending: dict[str, dict[str, Any]] = {}
+        stamps: dict[str, dict[str, str]] = {}
         async for tool_event in handle_stream:
             if isinstance(tool_event, FunctionToolCallEvent):
                 call = {
@@ -268,9 +282,9 @@ class RunFrames:
                     "tool_name": tool_event.part.tool_name,
                     "args": tool_event.part.args_as_dict(raise_if_invalid=False),
                 }
-                call.update(
-                    self.identity(tool_event.part.tool_name, tool_event.part.tool_call_id).wire()
-                )
+                identity = self.identity(tool_event.part.tool_name, tool_event.part.tool_call_id)
+                call.update(identity.wire())
+                stamps[tool_event.part.tool_call_id] = self.stamp(identity)
                 if call.get("presentation_kind") != "generic" and tool_event.part.tool_name in (
                     self.draft_tools()
                     if self.draft_tools is not None
@@ -280,7 +294,7 @@ class RunFrames:
                 self.tool_calls.append(call)
                 self.timeline.add_tool(tool_event.part.tool_call_id)
                 pending[tool_event.part.tool_call_id] = call
-                await self.emit("tool_call", call)
+                await self.emit("tool_call", {**call, **stamps[tool_event.part.tool_call_id]})
             elif isinstance(tool_event, FunctionToolResultEvent):
                 # `.part`, not `.result`. Pydantic AI 2 renamed the field when
                 # `ToolResultEvent` became the shared base of the function and
@@ -303,6 +317,7 @@ class RunFrames:
                 app = app_record(tool_event.part.metadata)
                 call = pending.get(tool_event.tool_call_id)
                 if call is not None:
+                    await self._named_on_a_card(tool_event.tool_call_id, call, stamps)
                     call["result"] = content
                     if app is not None:
                         call["mcp_app"] = app
@@ -312,5 +327,31 @@ class RunFrames:
                         "tool_call_id": tool_event.tool_call_id,
                         "content": content,
                         **({"mcp_app": page_view(app)} if app is not None else {}),
+                        **stamps.get(
+                            tool_event.tool_call_id,
+                            self.stamp(
+                                self.identity(tool_event.part.tool_name, tool_event.tool_call_id)
+                            ),
+                        ),
                     },
                 )
+        for call_id, call in pending.items():
+            if "result" not in call:
+                await self._named_on_a_card(call_id, call, stamps)
+
+    async def _named_on_a_card(
+        self, call_id: str, call: dict[str, Any], stamps: dict[str, dict[str, str]]
+    ) -> None:
+        """Show a private call to everyone else once the approval gate redacted it.
+
+        Its `tool_call` frame went out before the gate ran, kept from everyone but
+        the people who may see it whole.
+        """
+        if stamps[call_id].get("ui_visibility") != "private":
+            return
+        identity = self.identity(call["tool_name"], call_id)
+        if identity.ui_visibility != "redacted":
+            return
+        call.update(identity.wire())
+        stamps[call_id] = self.stamp(identity)
+        await self.emit("tool_call", {**call, **stamps[call_id], NAMED_ON_A_CARD: True})

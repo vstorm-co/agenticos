@@ -1261,7 +1261,11 @@
     "attachmentReaderMissing": "Een parserserver die niet meer beschikbaar is",
     "attachmentReaderOrganization": "Zoals in de organisatie",
     "attachmentReaderHint": "Wat documenten leest die in de chats van deze agent zijn bijgevoegd, in plaats van de keuze van de organisatie. Een parserserver wordt gecontroleerd bij het publiceren.",
-    "profileSettings": "Profielinstellingen"
+    "profileSettings": "Profielinstellingen",
+    "callsShown": "Zichtbaar in chat",
+    "callsShownAll": "Alles",
+    "callsShownArgs": "Naam en argumenten, geen resultaat",
+    "callsShownNone": "Niets"
   },
   "auth": {
     "mfa": {
@@ -1645,6 +1649,8 @@
       "permissionsSection": "Rechten",
       "waiverPermission": "Je hebt het recht nodig om over goedkeuringen te beslissen om deze modus te gebruiken. Vraag het aan een beheerder van de organisatie.",
       "waiverOrg": "Je organisatie heeft deze modus uitgeschakeld. Hij kan worden ingeschakeld onder Budget en goedkeuringen.",
+      "askAllLocked": "Deze agent verbergt een deel van zijn toolaanroepen, dus ‘Altijd vragen’ is alleen voor mensen die zijn configuratie mogen bekijken.",
+      "askAllStillWaiting": "Wacht nog: wie ‘Altijd vragen’ aanzette, mag de configuratie van deze agent niet meer bekijken, dus de beslissingen kunnen niet verder. Stop de run of vraag toegang tot de configuratie.",
       "waiverUnknown": "Goedkeuringsinstellingen van de organisatie zijn nog niet beschikbaar. Probeer het opnieuw als de organisatie is geladen.",
       "waiverSettings": "Goedkeuringsinstellingen openen",
       "toolsTab": "Tools en bestanden",
@@ -2438,7 +2444,10 @@
       "presentedFile": "Bestand getoond",
       "openingPicture": "Afbeelding openen",
       "documentPicture": "Afbeelding uit document",
-      "documentPictureFrom": "{document}, pagina {page}"
+      "documentPictureFrom": "{document}, pagina {page}",
+      "resultHidden": "Resultaat verborgen",
+      "hiddenFromOthers": "Verborgen voor anderen",
+      "resultHiddenFromOthers": "Resultaat verborgen voor anderen"
     },
     "turnWasStopped": "gestopt",
     "unfavourite": "Uit favorieten verwijderen",

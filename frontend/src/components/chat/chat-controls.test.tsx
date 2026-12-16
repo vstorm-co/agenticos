@@ -1,4 +1,5 @@
-import { useChatControlsStore } from "@/stores/chat-controls-store";
+import { currentChatControlScope, useChatControlsStore } from "@/stores/chat-controls-store";
+import en from "@/../messages/en.json";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -31,6 +32,7 @@ const state = vi.hoisted(() => ({
   query: "",
   openPage: vi.fn(),
   personalHarness: null as "claude_code" | "codex" | null,
+  hidesToolCalls: false,
 }));
 
 vi.mock("@/hooks/use-shell", () => ({
@@ -96,6 +98,8 @@ vi.mock("@/hooks/use-agents", () => ({
         personal_coding_harness: state.personalHarness,
         personal_model_key: state.personalModel,
         published_model: state.publishedModel,
+        hides_tool_calls: state.hidesToolCalls,
+        can_view_configuration: false,
       },
     ],
   }),
@@ -161,6 +165,7 @@ beforeEach(() => {
   state.query = "";
   state.openPage = vi.fn();
   state.personalHarness = null;
+  state.hidesToolCalls = false;
 });
 
 describe("the page's tips", () => {
@@ -362,6 +367,21 @@ describe("the approval mode", () => {
     await openControls();
 
     expect(screen.getByRole("radio", { name: /Ask about everything/ })).toBeEnabled();
+  });
+
+  it("does not offer asking about everything on an agent that hides calls from this person", async () => {
+    useChatControlsStore.getState().update(currentChatControlScope(), { approvalMode: "ask_all" });
+    state.hidesToolCalls = true;
+    await openControls();
+
+    const askAll = screen.getByRole("radio", { name: /Ask about everything/ });
+    expect(askAll).toBeDisabled();
+    expect(askAll).toHaveAttribute("title", en.chat.controls.askAllLocked);
+    expect(screen.getByText(en.chat.controls.askAllLocked)).toBeVisible();
+    expect(screen.getByRole("radio", { name: /Follow the agent/ })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
   });
 
   it("marks the trigger as overridden once the mode is not the agent's", async () => {

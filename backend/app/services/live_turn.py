@@ -51,6 +51,7 @@ from uuid import UUID
 
 from app.clients.redis import RedisClient
 from app.services import redis_view
+from app.services.tool_visibility import shown_as
 
 logger = logging.getLogger(__name__)
 
@@ -352,8 +353,14 @@ async def _numbered_append(turn: Turn, kind: str, data: Any, *, ttl: int) -> Non
 
 
 def _step_name(turn: Turn, kind: str, data: object) -> str | None:
-    """A long argument stream may stop before the full tool call arrives."""
+    """A long argument stream may stop before the full tool call arrives.
+
+    A private call leaves no name: these are read back by every reader of the
+    transcript, whoever the turn was hidden from.
+    """
     if kind not in {"part_start", "tool_call"} or not isinstance(data, dict):
+        return None
+    if shown_as(data.get("ui_visibility")) == "private":
         return None
     name = data.get("tool_name")
     if not isinstance(name, str) or not name:

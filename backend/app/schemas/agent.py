@@ -284,6 +284,13 @@ class AgentRead(BaseSchema):
             "Null when the binding leaves the window to the model. Filled by the listing."
         ),
     )
+    hides_tool_calls: bool = Field(
+        default=False,
+        description=(
+            "Whether the published version hides some tool calls from the people using it. "
+            "Asking about every tool then needs permission to view the configuration."
+        ),
+    )
     can_view_configuration: bool = False
     can_run: bool = Field(
         default=False,
@@ -400,6 +407,13 @@ class AgentCard(BaseSchema):
     can_edit: bool = False
     can_publish: bool = False
     can_view_configuration: bool
+    hides_tool_calls: bool = Field(
+        default=False,
+        description=(
+            "Whether the published version hides some tool calls from the people using it. "
+            "Asking about every tool then needs permission to view the configuration."
+        ),
+    )
     starters: list[str] = Field(default_factory=list)
 
 
@@ -1246,6 +1260,10 @@ class RunStep(BaseSchema):
     tool_name: str
     tool_id: str | None = None
     presentation_kind: Literal["draft", "generic", "platform"] | None = None
+    ui_visibility: Literal["redacted", "private"] | None = Field(
+        default=None,
+        description="How the agent's author hid this call; null for a public call.",
+    )
     args: dict[str, Any] = Field(default_factory=dict)
     result: str | None = Field(
         default=None,
@@ -1264,6 +1282,10 @@ class SettledCall(BaseSchema):
         description="The step a surface already drew, which is the one to update rather than add."
     )
     result: str
+    ui_visibility: Literal["redacted", "private"] | None = Field(
+        default=None,
+        description="How the agent's author hid this call; null for a public call.",
+    )
 
 
 class SettledDelegation(BaseSchema):
