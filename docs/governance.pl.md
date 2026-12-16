@@ -1,5 +1,5 @@
 ---
-source_sha: "8c19de238b5e"
+source_sha: "6478b4f30408"
 ---
 
 # Governance { #governance }
@@ -3446,15 +3446,15 @@ Zakładki:
 
 - **Do przejrzenia** pokazuje jedną kartę na zasób, z powodem i jego dowodem,
   miesięczną oszczędnością, **+1 więcej**, gdy zasób ma kilka podpowiedzi, dniem
-  zaplanowanego wstrzymania albo unieważnienia, właścicielem, gdy lista obejmuje
-  więcej niż jednego, i menu **Przejrzyj**. Przy ponad 15 zasobach i bez filtra
+  zaplanowanego wstrzymania albo unieważnienia, właścicielem, przy Twoich
+  **Ty**, i menu **Przejrzyj**. Przy ponad 15 zasobach i bez filtra
   pokazuje najpierw największe zyski, czyli to, co coś oszczędza albo przypada
   na ten tydzień, a **Pokaż pozostałe N** wyświetla resztę. Filtry zawężają ją
   według typu, właściciela i powodu, wyszukiwarka według nazwy, a sortuje się
   według oszczędności, czasu oczekiwania albo terminu działania. Gdy jesteś
   właścicielem któregoś zasobu z listy, Twoje są pierwsze pod **Twoje**, potem
   **Pozostałe**, każde w tej kolejności, a widok największych zysków nigdy ich
-  nie zwija; panel szczegółów oznacza Twoje plakietką **Twoje**.
+  nie zwija; panel szczegółów też podaje właściciela, przy Twoich **Ty**.
 - **Ukryte i zachowane** pokazuje kartę dla każdej rzeczy, którą odłożyłeś, z
   dniem powrotu i **Przypomnij teraz**; dla każdej, dla której wybrałeś
   **Nigdy**, z **Cofnij**; i dla każdego zachowania tego, z czym możesz coś

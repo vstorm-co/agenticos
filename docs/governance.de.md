@@ -1,5 +1,5 @@
 ---
-source_sha: "8c19de238b5e"
+source_sha: "6478b4f30408"
 ---
 
 # Governance { #governance }
@@ -3688,16 +3688,16 @@ Die Tabs:
 
 - **Zu prüfen** zeigt eine Karte pro Ressource, mit dem Grund und seinem Beleg,
   der monatlichen Ersparnis, **+1 weitere**, wenn sie mehrere Vorschläge hat,
-  dem Tag einer geplanten Pause oder eines Widerrufs, dem Eigentümer, wenn die
-  Liste mehr als einen umfasst, und dem Menü **Prüfen**. Bei mehr als 15
+  dem Tag einer geplanten Pause oder eines Widerrufs, dem Eigentümer, bei deinen
+  **Du**, und dem Menü **Prüfen**. Bei mehr als 15
   Ressourcen und ohne Filter zeigt sie zuerst die größten Gewinne, also was
   etwas spart oder diese Woche fällig ist, und **Die anderen N zeigen** listet
   den Rest. Filter grenzen sie nach Typ, Eigentümer und Grund ein, eine Suche
   nach Name, und sortiert wird nach Ersparnis, Wartezeit oder Fälligkeit.
   Gehört dir eine der gelisteten Ressourcen, stehen deine zuerst unter
   **Deine**, dann **Andere**, jeweils in dieser Reihenfolge, und die Ansicht
-  der größten Gewinne klappt deine nie weg; das Detailfenster markiert deine
-  mit dem Abzeichen **Deins**.
+  der größten Gewinne klappt deine nie weg; auch das Detailfenster nennt den
+  Eigentümer, bei deinen **Du**.
 - **Ausgeblendet und behalten** zeigt eine Karte für alles, was du
   zurückgestellt hast, mit dem Tag seiner Rückkehr und **Jetzt erinnern**; für
   alles, wofür du **Nie** gewählt hast, mit **Rückgängig**; und für jedes

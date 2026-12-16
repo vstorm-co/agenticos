@@ -3262,15 +3262,15 @@ The tabs:
 
 - **To review** shows one card per resource, with its reason and the evidence
   for it, what it would save a month, **+1 more** when it has several
-  suggestions, a planned pause or revocation's day, the owner when the list
-  spans more than one, and the **Review** menu. With more than 15 resources and
+  suggestions, a planned pause or revocation's day, the owner, **You** on your
+  own, and the **Review** menu. With more than 15 resources and
   no filter, it shows the biggest wins first, those that save something or are
   due this week, and **Show the other N** lists the rest. Filters narrow it by
   type, owner and reason, a search by name, and it sorts by saving, by how long
   a resource has waited or by when its action is due. When you own any listed
   resource, yours come first under **Yours**, then **Others**, each in that
   order, and the biggest-wins view never folds yours away; the detail panel
-  marks your own with a **Yours** badge.
+  names the owner too, **You** on your own.
 - **Hidden and kept** shows a card for each thing you snoozed, with the day it
   returns and **Remind me now**; each you chose **Never** for, with **Undo**;
   and each keep on what you may act on, with the reason and any note, until when,

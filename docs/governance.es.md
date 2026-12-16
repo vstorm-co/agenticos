@@ -1,5 +1,5 @@
 ---
-source_sha: "8c19de238b5e"
+source_sha: "6478b4f30408"
 ---
 
 # Governance { #governance }
@@ -3484,16 +3484,16 @@ Las pestañas:
 
 - **To review** muestra una tarjeta por recurso, con el motivo y su evidencia,
   el ahorro al mes, **+1 more** cuando tiene varias sugerencias, el día de una
-  pausa o revocación planificada, el propietario cuando la lista abarca más de
-  uno, y el menú **Review**. Con más de 15 recursos y sin filtro, muestra
+  pausa o revocación planificada, el propietario, **You** en los tuyos, y el
+  menú **Review**. Con más de 15 recursos y sin filtro, muestra
   primero las mayores ganancias, lo que ahorra algo o vence esta semana, y
   **Show the other N** muestra el resto. Los filtros la acotan por tipo,
   propietario y motivo, una búsqueda por nombre, y se ordena por ahorro, por
   cuánto lleva esperando o por cuándo vence su acción. Cuando eres
   propietario de algún recurso de la lista, los tuyos van primero bajo
   **Yours**, luego **Others**, cada grupo en ese orden, y la vista de las
-  mayores ganancias nunca oculta los tuyos; el panel de detalle marca los
-  tuyos con una insignia **Yours**.
+  mayores ganancias nunca oculta los tuyos; el panel de detalle también nombra
+  al propietario, **You** en los tuyos.
 - **Hidden and kept** muestra una tarjeta por cada cosa que pospusiste, con el
   día en que vuelve y **Remind me now**; por cada una para la que elegiste
   **Never**, con **Undo**; y por cada conservación de aquello sobre lo que
