@@ -26,6 +26,7 @@ from app.core.field_errors import refused_field
 from app.core.permissions import AuthContext, Perm
 from app.db.models.conversation import Conversation, Message
 from app.db.models.conversation_member import ConversationMember
+from app.db.updates import writable
 from app.repositories import (
     conversation_member_repo,
     conversation_repo,
@@ -48,6 +49,12 @@ from app.schemas.room import (
 
 OWNER = "owner"
 MEMBER = "member"
+
+_REQUIRED = {
+    "name": "A room needs a name",
+    "visibility": "A room is open or private",
+    "is_archived": "A room is archived or it is not",
+}
 
 
 class RoomService:
@@ -131,7 +138,12 @@ class RoomService:
             AuthorizationError: They see it and may not change this.
             AlreadyExistsError: Another room already has the new name.
         """
-        values = data.model_dump(exclude_unset=True)
+        # A null sent for one of these asks to remove what a room cannot be
+        # without; it is refused by name rather than dropped as `writable` would.
+        for field, message in _REQUIRED.items():
+            if field in data.model_fields_set and getattr(data, field) is None:
+                raise refused_field(field, message)
+        values = writable(data, over=Conversation)
         if not values:
             return await self.get(ctx, room_id)
         administers = ctx.has(Perm.ORG_SETTINGS) and set(values) == {"is_archived"}
@@ -141,14 +153,8 @@ class RoomService:
             room, member = await self._visible(ctx, room_id)
             _require_owner(member, room)
         if "name" in values:
-            if values["name"] is None:
-                raise refused_field("name", "A room needs a name")
             await self._require_free_name(ctx.organization_id, values["name"], excluding=room.id)
             values["title"] = values.pop("name")
-        if values.get("visibility", "") is None:
-            raise refused_field("visibility", "A room is open or private")
-        if values.get("is_archived", False) is None:
-            raise refused_field("is_archived", "A room is archived or it is not")
         try:
             async with self.db.begin_nested():
                 room = await room_repo.update(self.db, room, values=values)
