@@ -34,7 +34,8 @@ function checklist(
     approval: McpApproval;
     toolApproval: McpToolApproval;
     onApproval: (next: McpApproval, toolApproval: McpToolApproval) => void;
-    visibility: McpToolVisibility;
+    /** `null` for a binding that does not hold the choice. */
+    visibility: McpToolVisibility | null;
     onVisibility: (next: McpToolVisibility) => void;
   }> = {},
 ) {
@@ -46,8 +47,11 @@ function checklist(
       approval={props.approval ?? "writes"}
       toolApproval={props.toolApproval ?? {}}
       onApproval={props.onApproval ?? vi.fn()}
-      visibility={props.visibility ?? {}}
-      onVisibility={props.onVisibility ?? vi.fn()}
+      visibility={
+        props.visibility === null
+          ? undefined
+          : { hidden: props.visibility ?? {}, onChange: props.onVisibility ?? vi.fn() }
+      }
       prefix="notion"
     />
   );
@@ -298,8 +302,7 @@ describe("McpToolChecklist", () => {
         approval="writes"
         toolApproval={{}}
         onApproval={vi.fn()}
-        visibility={{ "notion-fetch": "private" }}
-        onVisibility={vi.fn()}
+        visibility={{ hidden: { "notion-fetch": "private" }, onChange: vi.fn() }}
         prefix="notion"
         disabled
       />,
@@ -333,6 +336,13 @@ describe("McpToolChecklist", () => {
     await userEvent.click(await screen.findByRole("menuitemradio", { name: "Everything" }));
 
     expect(onVisibility).toHaveBeenLastCalledWith({});
+  });
+
+  it("offers no choice on a binding that does not hold one", () => {
+    render(checklist({ visibility: null }));
+
+    expect(own("notion-search")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Who sees the calls of/ })).toBeNull();
   });
 });
 

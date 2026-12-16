@@ -191,7 +191,6 @@ export function McpToolChecklist({
   toolApproval,
   onApproval,
   visibility,
-  onVisibility,
   prefix,
   disabled,
 }: {
@@ -203,9 +202,8 @@ export function McpToolChecklist({
   toolApproval: McpToolApproval;
   /** One callback for both: choosing for a group changes the two together. */
   onApproval: (approval: McpApproval, toolApproval: McpToolApproval) => void;
-  /** What people see of each tool's calls, where any is hidden. */
-  visibility: McpToolVisibility;
-  onVisibility: (next: McpToolVisibility) => void;
+  /** Who sees each tool's calls, on a binding that holds the choice. */
+  visibility?: { hidden: McpToolVisibility; onChange: (next: McpToolVisibility) => void };
   /** The server's catalog key, which its tool names usually start with. */
   prefix: string | null;
   disabled?: boolean;
@@ -252,9 +250,13 @@ export function McpToolChecklist({
         : { ...others, [tool.name]: ask ? "required" : "never" },
     );
   };
-  const seen = (tool: McpToolInfo): ToolUIVisibility => visibility[tool.name] ?? "public";
-  const setToolSeen = (tool: McpToolInfo, next: ToolUIVisibility) =>
-    onVisibility(withVisibility(visibility, tool.name, next));
+  const seen =
+    visibility &&
+    ((tool: McpToolInfo): ToolUIVisibility => visibility.hidden[tool.name] ?? "public");
+  const setToolSeen =
+    visibility &&
+    ((tool: McpToolInfo, next: ToolUIVisibility) =>
+      visibility.onChange(withVisibility(visibility.hidden, tool.name, next)));
 
   return (
     <div className="space-y-4">

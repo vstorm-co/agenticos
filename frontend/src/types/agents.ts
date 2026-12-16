@@ -395,7 +395,8 @@ export type McpToolApproval = Record<string, "required" | "never">;
 /**
  * What the people using the agent see of each tool's calls, keyed by the name
  * the server gives the tool. A tool not named is public; the API leaves the map
- * out while no tool is hidden and sorts it by name.
+ * out while no tool is hidden and sorts it by name. Only an organization binding
+ * holds it: a personal account acts as the person asking.
  */
 export type McpToolVisibility = Record<string, Exclude<ToolUIVisibility, "public">>;
 
@@ -415,7 +416,6 @@ export interface PersonalMcpServerRef {
   allowed_tools: string[] | null;
   approval: McpApproval;
   tool_approval?: McpToolApproval;
-  tool_ui_visibility?: McpToolVisibility;
 }
 
 /**
