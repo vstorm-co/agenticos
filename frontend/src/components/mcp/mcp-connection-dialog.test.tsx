@@ -63,7 +63,7 @@ async function typeAddress(url: string) {
 describe("Personal credential fields", () => {
   it("binds the form to the displayed destination and submits the reviewed mapping", async () => {
     const row = rowForEntry({
-      key: "helpdesk",
+      key: "org-helpdesk-" + "a".repeat(32),
       name: "Helpdesk",
       auth: "token",
       category: "support",
@@ -116,6 +116,7 @@ describe("Personal credential fields", () => {
     expect(submit).toHaveBeenCalledWith(
       expect.objectContaining({
         scope: "personal",
+        name: "helpdesk",
         personal: {
           auth_fields: { ACCOUNT: "team-42", KEY: "example" },
           field_revision: "a".repeat(64),

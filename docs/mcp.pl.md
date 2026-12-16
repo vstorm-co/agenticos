@@ -1,5 +1,5 @@
 ---
-source_sha: "d23b8f3194a6"
+source_sha: "775a8cfea349"
 ---
 
 # MCP — narzędzia, których nikt tutaj nie musi pisać { #mcp-the-tools-nobody-here-has-to-write }
@@ -410,6 +410,12 @@ Trzy tryby — i to jedyne, co naprawdę różni serwery między sobą.
     instrukcje są głównym powodem, dla którego konfiguracja tokena się nie udaje.
 
     `PATCH` z `auth_token: ""` go czyści.
+
+    Jeśli zarządzasz MCP w organizacji, wybierz **Serwery osobiste** na liście
+    serwerów. Podaj nazwę, prefiks narzędzi i adres HTTPS. Dodaj zmienne wraz
+    z nagłówkami i etykietami, po czym wybierz **Opublikuj**. Użytkownicy łączą
+    się z poziomu galerii. Wpisz tu tylko definicje pól. Edycja lub wycofanie
+    unieważnia dotychczasowe zgody, nawet gdy opublikujesz tę samą definicję.
 
     Jeśli serwer wymaga kilku nagłówków, administrator instalacji może dodać
     `personal_fields` do wpisu z tokenem w `backend/app/core/catalog/mcp_servers.json`.

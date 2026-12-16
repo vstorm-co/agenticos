@@ -1,5 +1,5 @@
 ---
-source_sha: "d23b8f3194a6"
+source_sha: "775a8cfea349"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -428,6 +428,13 @@ unterscheidet.
     scheitert.
 
     `PATCH` mit `auth_token: ""` löscht es.
+
+    Wenn Sie MCP für die Organisation verwalten, wählen Sie **Persönliche Server**
+    in der Serverliste. Geben Sie Name, Werkzeugpräfix und HTTPS-Adresse ein.
+    Fügen Sie jede Variable mit Header und Bezeichnung hinzu und wählen Sie
+    **Veröffentlichen**. Mitglieder verbinden sich über die Galerie. Geben Sie
+    hier nur Felddefinitionen ein. Eine Änderung oder Löschung widerruft auch
+    bei erneuter Veröffentlichung derselben Definition alle bisherigen Freigaben.
 
     Für Server mit mehreren Headern kann der Administrator der Installation
     `personal_fields` zu einem Token-Eintrag in

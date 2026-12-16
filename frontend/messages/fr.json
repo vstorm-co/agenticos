@@ -5182,6 +5182,19 @@
     "weDoNotTrainOnCustomerData": "<b>Nous n’entraînons pas sur vos Données client.</b> Point final."
   },
   "mcp": {
+    "personalTemplates": {
+      "title": "Serveurs personnels",
+      "new": "Nouveau serveur",
+      "hint": "Chaque membre saisit ses propres identifiants. Définissez les champs et rendez au moins un champ obligatoire.",
+      "variable": "Variable",
+      "header": "En-tête HTTP",
+      "help": "Aide",
+      "required": "Obligatoire",
+      "masked": "Masqué",
+      "add": "Ajouter un champ",
+      "reauthorize": "Modifier ou supprimer cette définition révoque les identifiants existants. Chaque membre doit se reconnecter.",
+      "publish": "Publier"
+    },
     "accessToken": "Token d’accès",
     "accountsOnThisServer": "Chaque compte connecté à ce serveur, et où il peut être utilisé.",
     "addCustomServer": "Ajouter un serveur personnalisé",

@@ -5444,6 +5444,19 @@
     "weDoNotTrainOnCustomerData": "<b>Chúng tôi không huấn luyện trên Dữ liệu khách hàng của bạn.</b> Chấm hết."
   },
   "mcp": {
+    "personalTemplates": {
+      "title": "Máy chủ cá nhân",
+      "new": "Máy chủ mới",
+      "hint": "Mỗi thành viên nhập thông tin xác thực riêng. Hãy thiết lập các trường và đặt ít nhất một trường bắt buộc.",
+      "variable": "Biến",
+      "header": "Tiêu đề HTTP",
+      "help": "Gợi ý",
+      "required": "Bắt buộc",
+      "masked": "Ẩn",
+      "add": "Thêm trường",
+      "reauthorize": "Thay đổi hoặc xóa cấu hình sẽ thu hồi thông tin xác thực hiện tại. Thành viên phải kết nối lại.",
+      "publish": "Xuất bản"
+    },
     "accessToken": "Token truy cập",
     "accountsOnThisServer": "Từng tài khoản được kết nối với server này, và nơi có thể dùng chúng.",
     "addCustomServer": "Thêm server tuỳ chỉnh",

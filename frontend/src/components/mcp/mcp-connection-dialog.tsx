@@ -135,7 +135,7 @@ function ConnectionForm({
     draft.existing?.name ?? draft.suggestedName ?? slugForPrefix(draft.row.entry?.key ?? ""),
   );
   const fields = draft.row.entry?.personal_fields ?? [];
-  const personal = fields.length > 0 || draft.existing?.auth_type === "fields";
+  const personal = draft.existing ? draft.existing.auth_type === "fields" : fields.length > 0;
   const [values, setValues] = useState<Record<string, string>>({});
   const replacing = Object.values(values).some(Boolean);
   const revision = draft.row.entry?.field_revision;

@@ -391,6 +391,12 @@ Three modes, which is the only thing that really varies between servers.
 
     `PATCH` with `auth_token: ""` clears it.
 
+    If you manage MCP for the organization, choose **Personal servers** in the
+    server list. Enter a name, tool prefix and HTTPS endpoint. Add each variable
+    with its header and label, then choose **Publish**. Members connect from
+    the gallery. Enter only field definitions here. An edit or withdrawal
+    revokes existing grants even if you publish the same definition again.
+
     For a server that requires several headers, the deployment administrator
     can add `personal_fields` to a token entry in
     `backend/app/core/catalog/mcp_servers.json`. Set a fixed HTTPS URL for

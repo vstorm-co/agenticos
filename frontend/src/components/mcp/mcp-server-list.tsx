@@ -2,7 +2,8 @@
 
 import { normalizeIdentifier } from "@/lib/normalize-identifier";
 import { useEffect, useMemo, useState } from "react";
-import { Plug, Plus, Settings2 } from "lucide-react";
+import { Plug, Plus, Settings2, ListPlus } from "lucide-react";
+import { McpTemplateDialog } from "./mcp-template-dialog";
 import { toast } from "sonner";
 
 import {
@@ -204,6 +205,7 @@ export function McpServerList({
   const createdToast = useCreatedToast();
   // The whole curated catalog, for the category filter alone - see below.
   const catalog = useMcpCatalog(allowMcpServers);
+  const [templatesOpen, setTemplatesOpen] = useState(false);
   const [browsing, setBrowsing] = useState(false);
   const onboarding = presentation === "onboarding";
   const featured = onboarding && !browsing;
@@ -872,6 +874,17 @@ export function McpServerList({
                 </div>
               </ListFilters>
               {canManageOrganization && allowMcpServers && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  title={t("personalTemplates.title")}
+                  onClick={() => setTemplatesOpen(true)}
+                >
+                  <ListPlus className="size-3.5" aria-hidden />
+                  <span className="max-lg:sr-only">{t("personalTemplates.title")}</span>
+                </Button>
+              )}
+              {canManageOrganization && allowMcpServers && (
                 // Beside Filters on a phone, as a mark: spelled out, it wrapped
                 // to a row of its own under the search.
                 <Button
@@ -1077,6 +1090,9 @@ export function McpServerList({
         )}
       </ListCard>
 
+      {canManageOrganization && allowMcpServers && templatesOpen && (
+        <McpTemplateDialog servers={catalog.servers} close={() => setTemplatesOpen(false)} />
+      )}
       <ServerConnectionsDialog
         row={managing}
         canManageOrganization={canManageOrganization}
@@ -1145,7 +1161,8 @@ function defaultScope(row: McpServerRow, canManageOrganization: boolean): Scope 
   // a shared one deserves a deliberate choice, since every agent in the
   // organization then acts through it. Once you hold your own, a second account
   // is the organization's - where an administrator can make one.
-  if (row.personals.length === 0 || !canManageOrganization) return "personal";
+  if (row.entry?.personal_fields?.length || row.personals.length === 0 || !canManageOrganization)
+    return "personal";
   return "organization";
 }
 

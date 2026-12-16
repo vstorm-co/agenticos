@@ -163,6 +163,7 @@ async def _connected(
     query: str,
     auth: str,
     organization_only: bool = False,
+    templates: tuple[CatalogEntry, ...] = (),
 ) -> list[ListedServer]:
     """Resolve only accessible saved accounts, including servers no longer offered.
 
@@ -194,6 +195,7 @@ async def _connected(
     )
     curated_keys = {entry.key for entry in mcp_catalog.CATALOG}
     entries = [
+        *[_curated(entry, None) for entry in templates],
         *[_curated(entry, checks.get(entry.key)) for entry in mcp_catalog.CATALOG],
         *[
             _mirrored(server, checks.get(server.id))
@@ -204,16 +206,19 @@ async def _connected(
     by_key = {entry.key: entry for entry in entries}
     by_url: dict[str, ListedServer] = {}
     for entry in entries:
-        if entry.url:
+        if entry.url and not entry.personal_fields:
             by_url.setdefault(_normalize_url(entry.url), entry)
 
     accounts: dict[str, list[McpConnection]] = {}
     customs: dict[tuple[str, str], list[McpConnection]] = {}
     for one in connections:
+        owner = mcp_catalog.template_owner(one.catalog_key or "")
+        if owner and owner != ctx.organization_id:
+            continue
         entry = (
             by_key.get(one.catalog_key or "")
             or by_url.get(_normalize_url(one.url))
-            or by_key.get(one.name)
+            or (None if owner else by_key.get(one.name))
         )
         if entry is None:
             identity = (
@@ -282,11 +287,16 @@ async def _gallery_scope(
 async def catalog_for_reader(db: AsyncSession, ctx: AuthContext) -> ServerPage:
     """Gallery metadata plus accessible existing bindings, including retired choices."""
     allowed, approved = await _gallery_scope(db, ctx)
-    connected = await _connected(db, ctx, query="", auth="") if allowed is not None else []
+    templates = await mcp_catalog.organization_entries(db, ctx.organization_id)
+    connected = (
+        await _connected(db, ctx, query="", auth="", templates=templates)
+        if allowed is not None
+        else []
+    )
     saved_keys = {entry.key for entry in connected}
     entries = tuple(
         replace(entry, gallery_visible=allowed is None or entry.key in allowed)
-        for entry in await curated(db)
+        for entry in (*(_curated(record, None) for record in templates), *await curated(db))
         if allowed is None or entry.key in allowed or entry.key in saved_keys
     )
     entries += tuple(
@@ -348,7 +358,8 @@ async def page(
     found dead, broken or duplicated; Connected keeps their saved accounts
     manageable. Every filter is applied before counting and pagination.
     """
-    connected = await _connected(db, ctx, query=query, auth=auth)
+    templates = await mcp_catalog.organization_entries(db, ctx.organization_id) if ctx else ()
+    connected = await _connected(db, ctx, query=query, auth=auth, templates=templates)
     allowed, approved = await _gallery_scope(db, ctx)
     mirror_total = await mcp_registry_server_repo.count(db, allowed_ids=allowed)
     if state == "connected":
@@ -369,7 +380,7 @@ async def page(
     accounts = {row.key: row.connection_ids for row in connected}
     matched_curated = tuple(
         entry
-        for entry in mcp_catalog.matching(query, category=category)
+        for entry in mcp_catalog.matching(query, category=category, templates=templates)
         if not auth or entry.auth.value == auth
         if allowed is None or entry.key in allowed
         if state != "not-connected" or entry.key not in accounts

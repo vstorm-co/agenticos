@@ -3414,6 +3414,96 @@ class TestOAuthSweep:
 
 
 class TestMcpConnectionService:
+    @pytest.mark.anyio
+    async def test_publish_personal_server_bind_and_revoke(
+        self, service, repo, field_server, monkeypatch
+    ):
+        from app.api.routes.v1.org_mcp_connections import (
+            publish_personal_server,
+            withdraw_personal_server,
+        )
+        from app.db.models.organization import Organization
+        from app.repositories import member_repo, organization_repo
+        from app.schemas.mcp_connection import McpFieldTemplate
+        from app.services.agent_registry import AgentRegistryService
+
+        user = uuid4()
+        ctx = AuthContext(user_id=user, organization_id=uuid4(), role=OrgRoleName.OWNER)
+        org = Organization(id=ctx.organization_id)
+        monkeypatch.setattr(organization_repo, "get_by_id", AsyncMock(return_value=org))
+        locked = AsyncMock(return_value=org)
+        monkeypatch.setattr(organization_repo, "get_by_id_for_update", locked)
+        membership = AsyncMock(return_value=True)
+        monkeypatch.setattr(member_repo, "get_active", membership)
+        monkeypatch.setattr(mcp_connection_service, "get_db_context", lambda: _acm(service.db))
+        data = McpFieldTemplate(
+            name="Helpdesk", url=field_server.url, personal_fields=field_server.personal_fields
+        )
+        with pytest.raises(AuthorizationError):
+            await service.publish_template(AuthContext.anonymous(org.id), "help", data, None)
+        with pytest.raises(BadRequestError):
+            await service.publish_template(ctx, "HELP", data, None)
+        with pytest.raises(BadRequestError):
+            await service.publish_template(
+                ctx,
+                "help",
+                data.model_copy(update={"personal_fields": field_server.personal_fields * 2}),
+                None,
+            )
+        with pytest.raises(NotFoundError):
+            await service.publish_template(ctx, "help", None, "missing")
+        published = await publish_personal_server("help", data, service, ctx)
+        with pytest.raises(AlreadyExistsError):
+            await service.publish_template(ctx, "help", data, None)
+        ref = PersonalMcpServerRef(account="personal", catalog_key=published.key)
+        registry = AgentRegistryService(service.db)
+        assert not await registry._mcp_problems(ctx, [ref], taken={})
+        other = AuthContext(user_id=user, organization_id=uuid4(), role=OrgRoleName.OWNER)
+        assert await registry._mcp_problems(other, [ref], taken={})
+        assert (
+            await mcp_connection_service._own_specs(
+                service.db, ref, user_id=user, organization_id=other.organization_id
+            )
+            == "not_connected"
+        )
+        request = McpConnectionCreate.model_validate(
+            {
+                "name": "help",
+                "url": published.url,
+                "catalog_key": published.key,
+                "auth_fields": {"KEY": "per-user"},
+                "field_revision": published.field_revision,
+            }
+        )
+        await service.create(user_id=user, data=request)
+        account = _connection(**repo.create.call_args.kwargs)
+        assert await resolve_auth_headers(account) == {"X-Service-Key": "per-user"}
+        repo.list_user_scoped_by_catalog_key.return_value = [account]
+        accounts = await mcp_connection_service._own_specs(
+            service.db, ref, user_id=user, organization_id=org.id
+        )
+        assert isinstance(accounts, list) and accounts[0].spec.name == "help"
+        repo.list_user_scoped_by_catalog_key.return_value = []
+        membership.return_value = None
+        assert await resolve_auth_headers(account) is None
+        with pytest.raises(BadRequestError):
+            await service.create(user_id=user, data=request)
+        membership.return_value = True
+        changed = await publish_personal_server(
+            "help", data, service, ctx, published.field_revision
+        )
+        assert changed.field_revision != published.field_revision
+        assert await resolve_auth_headers(account) is None
+        await withdraw_personal_server("help", changed.field_revision, service, ctx)
+        assert org.mcp_field_templates is None
+        assert await resolve_auth_headers(account) is None
+        org.mcp_field_templates = {str(n): None for n in range(64)}
+        with pytest.raises(BadRequestError):
+            await service.publish_template(ctx, "help", data, None)
+        locked.return_value = None
+        with pytest.raises(NotFoundError):
+            await service.publish_template(ctx, "help", data, None)
+
     @pytest.fixture
     def field_server(self, monkeypatch):
         from app.schemas.mcp_connection import McpPersonalField

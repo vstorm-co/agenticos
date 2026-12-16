@@ -50,7 +50,10 @@ def test_personal_mcp_fields_and_validation_inputs_are_redacted():
     )
     attributes = {
         "values": {"data": values},
-        "errors": [{"loc": ("body", "auth_fields", "KEY"), "input": "private-value"}],
+        "errors": [
+            {"loc": ("body", "auth_fields", "KEY"), "input": "private-value"},
+            {"loc": ("body", "url"), "input": {"auth_fields": {"KEY": "private-value"}}},
+        ],
     }
     assert "private-value" not in repr(redact_secret_arguments(request, attributes))
 

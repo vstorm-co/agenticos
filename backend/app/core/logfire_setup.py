@@ -180,6 +180,7 @@ def redact_secret_arguments(request: HTTPConnection, attributes: dict[str, Any])
         and (
             error["loc"][-1] in secret
             or any(part in SECRET_BODY_FIELDS for part in error["loc"])
+            or _scrub_body(error.get("input"))[1]
             or (mfa_body and error["loc"][0] == "body")
         )
         else error

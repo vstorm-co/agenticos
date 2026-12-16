@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Any, Literal
 from uuid import UUID
 
-from pydantic import Field, SecretStr, model_validator
+from pydantic import ConfigDict, Field, SecretStr, model_validator
 
 from app.core.secret_kinds import CredentialStr
 from app.db.models.mcp_connection import McpConnection
@@ -38,6 +38,8 @@ class McpToolRead(BaseSchema):
 class McpPersonalField(BaseSchema):
     """Public catalog metadata. Only these application-specific headers may be mapped."""
 
+    model_config = ConfigDict(extra="forbid")
+
     name: str = Field(pattern=r"^[A-Z][A-Z0-9_]{0,47}$")
     label: str = Field(min_length=1, max_length=80)
     description: str = Field(default="", max_length=240)
@@ -48,6 +50,26 @@ class McpPersonalField(BaseSchema):
         max_length=80,
         pattern=r"(?i)^X-(?:Service|Tenant|Account|API|Client|User)-[A-Z0-9]+(?:-[A-Z0-9]+)*$",
     )
+
+
+class McpFieldTemplate(BaseSchema):
+    """Public metadata only. Each person provides the values in their connection."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str = Field(min_length=1, max_length=80)
+    description: str = Field(default="", max_length=240)
+    url: str = Field(max_length=2048, pattern=r"^https://[^?#@]+$")
+    personal_fields: tuple[McpPersonalField, ...] = Field(min_length=1, max_length=12)
+
+
+class StoredMcpTemplate(McpFieldTemplate):
+    grant: UUID
+
+
+class McpFieldTemplateRead(McpFieldTemplate):
+    key: str
+    field_revision: str
 
 
 class McpPersonalValues(BaseSchema):

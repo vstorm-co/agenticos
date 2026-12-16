@@ -115,6 +115,26 @@ const ROOT = "/me/mcp-connections";
 /** The organization's own router, mounted beside `/me/...` rather than under `/orgs`. */
 const ORG_ROOT = "/mcp-connections";
 
+export async function publishPersonalServer(
+  slug: string,
+  revision: string | null,
+  definition: {
+    name: string;
+    url: string;
+    description: string;
+    personal_fields: NonNullable<import("@/types/mcp").McpCatalogEntry["personal_fields"]>;
+  },
+) {
+  const suffix = revision ? `?revision=${encodeURIComponent(revision)}` : "";
+  await apiClient.put(`${ORG_ROOT}/templates/${encodeURIComponent(slug)}${suffix}`, definition);
+}
+
+export async function withdrawPersonalServer(slug: string, revision: string) {
+  await apiClient.delete(
+    `${ORG_ROOT}/templates/${encodeURIComponent(slug)}?revision=${encodeURIComponent(revision)}`,
+  );
+}
+
 export async function listMcpConnections(): Promise<McpConnectionRecord[]> {
   const data = await apiClient.get<McpConnectionList>(ROOT);
   return data.items;

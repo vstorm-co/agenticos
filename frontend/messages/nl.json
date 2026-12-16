@@ -5367,6 +5367,19 @@
     "weDoNotTrainOnCustomerData": "<b>We trainen niet op je Klantgegevens.</b> Punt."
   },
   "mcp": {
+    "personalTemplates": {
+      "title": "Persoonlijke servers",
+      "new": "Nieuwe server",
+      "hint": "Elk lid voert eigen inloggegevens in. Stel de velden in en maak er minstens één verplicht.",
+      "variable": "Variabele",
+      "header": "HTTP-header",
+      "help": "Helptekst",
+      "required": "Verplicht",
+      "masked": "Gemaskerd",
+      "add": "Veld toevoegen",
+      "reauthorize": "Bij wijzigen of verwijderen vervallen de bestaande inloggegevens. Leden moeten opnieuw verbinding maken.",
+      "publish": "Publiceren"
+    },
     "onboarding": {
       "browseAll": "Alle services bekijken",
       "showFeatured": "Terug naar voorgestelde services",

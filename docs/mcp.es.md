@@ -1,5 +1,5 @@
 ---
-source_sha: "d23b8f3194a6"
+source_sha: "775a8cfea349"
 ---
 
 # MCP — las herramientas que aquí nadie tiene que escribir { #mcp-the-tools-nobody-here-has-to-write }
@@ -424,6 +424,13 @@ Tres modos, que es lo único que varía de verdad entre servidores.
     configuración de un token.
 
     `PATCH` con `auth_token: ""` lo borra.
+
+    Si administras MCP para la organización, elige **Personal servers** en la
+    lista de servidores. Introduce el nombre, el prefijo de herramientas y la
+    dirección HTTPS. Añade cada variable con su cabecera y etiqueta, y elige
+    **Publish**. Los miembros se conectan desde la galería. Introduce aquí solo
+    definiciones de campos. Editar o retirar una definición revoca los permisos
+    anteriores, aunque vuelvas a publicar la misma definición.
 
     Para servidores que requieren varias cabeceras, el administrador de la
     instalación puede añadir `personal_fields` a una entrada de token en

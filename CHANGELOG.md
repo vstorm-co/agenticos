@@ -21,7 +21,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
-- MCP catalog servers can ask each person for several credentials. The connection
+- MCP managers can publish personal servers for their organization. Servers
+  can ask each person for several credentials. The connection
   form shows the destination and header names. Replacing the destination or
   mapping requires fresh authorization.
 

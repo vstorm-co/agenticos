@@ -5483,6 +5483,19 @@
     "weDoNotTrainOnCustomerData": "<b>We don't train on your Customer Data.</b> Period."
   },
   "mcp": {
+    "personalTemplates": {
+      "title": "Personal servers",
+      "new": "New server",
+      "hint": "Each member enters their own credentials. Define the fields here and keep at least one required.",
+      "variable": "Variable",
+      "header": "HTTP header",
+      "help": "Help text",
+      "required": "Required",
+      "masked": "Masked",
+      "add": "Add field",
+      "reauthorize": "Changing or deleting this definition revokes existing credentials. Members must connect again.",
+      "publish": "Publish"
+    },
     "onboarding": {
       "browseAll": "Browse all services",
       "showFeatured": "Back to suggested services",
