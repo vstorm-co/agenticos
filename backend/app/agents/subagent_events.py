@@ -51,6 +51,19 @@ class _SubagentFrame(BaseModel):
             "run's own agent called; 1 is one that specialist called."
         ),
     )
+    delegation_visibility: Literal["redacted", "private"] | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description=(
+            "How the delegating agent's author hid the call that opened this "
+            "delegation; absent for a public one."
+        ),
+    )
+    delegation_agent_id: str | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description="The agent whose configuration access shows a hidden delegation whole.",
+    )
 
 
 class SpecialistDefinition(BaseModel):

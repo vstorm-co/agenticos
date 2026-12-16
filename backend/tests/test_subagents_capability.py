@@ -98,6 +98,7 @@ from app.agents.subagent_runtime import (
     ResolvedSubagent,
     SubagentRuntime,
 )
+from app.core.tool_identity import ToolIdentity
 from app.db.vector_tables import VectorScope
 from tests.workspaces import document_workspace
 
@@ -2318,6 +2319,20 @@ class TestNarration:
         # A configured delegate is already keepable, so its opening frame carries no
         # definition to promote - `specialist` is the signal for a dynamic one alone.
         assert sink.frames[0].specialist is None
+
+    @pytest.mark.parametrize("visibility", ["public", "redacted", "private"])
+    async def test_every_frame_of_a_hidden_delegation_carries_its_stamp(self, visibility: str):
+        sink = Sink()
+        capability = a_capability(a_runtime(a_delegate(), record=Recorder(run_id=uuid4())))
+        ctx = a_context(sink)
+        ctx.deps.agent_id = uuid4()
+        ctx.deps.tool_definitions["task"] = ToolIdentity(ui_visibility=visibility)  # ty: ignore[invalid-argument-type]
+
+        await delegate_to(capability, ctx)
+
+        assert "subagent_text_delta" in sink.kinds
+        expected = (None, None) if visibility == "public" else (visibility, str(ctx.deps.agent_id))
+        assert {(f.delegation_visibility, f.delegation_agent_id) for f in sink.frames} == {expected}
 
     async def test_a_nested_delegation_names_the_delegation_it_was_made_inside(self):
         """Depth says which level; only this says which panel.

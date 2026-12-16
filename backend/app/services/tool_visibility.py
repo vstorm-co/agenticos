@@ -10,6 +10,9 @@ module, so the rule is stated once:
   source links) is sent.
 - `private`: nothing at all - no name, no arguments, no result, no step.
 
+A delegation is the call that opened it: what the delegate said and did is that
+call's result, hidden as its result is (:func:`view_delegation_frame`).
+
 A private call that waited for an approval or an answer is shown redacted: the
 person asked to decide had to see the call. Whoever may view the agent's
 configuration (`AgentRegistry.may_view_configuration`) sees every call whole,
@@ -21,7 +24,7 @@ Every function here is pure: the caller decides who is reading.
 """
 
 from collections.abc import Iterable, Mapping
-from typing import Any, Final, Literal, cast
+from typing import Any, Final, Literal, TypedDict, cast
 
 from pydantic_ai.tools import ToolUIVisibility
 
@@ -46,6 +49,29 @@ TOOL_FRAMES: Final = frozenset(
 
 HIDDEN_CALL_FRAMES: Final = TOOL_FRAMES | {"run_answer_result"}
 """Every frame :func:`view_frame` may narrow."""
+
+DELEGATION_FRAMES: Final = frozenset(
+    {
+        "subagent_start",
+        "subagent_text_delta",
+        "subagent_thinking_delta",
+        "subagent_tool_call",
+        "subagent_tool_result",
+        "subagent_awaiting_approval",
+        "subagent_complete",
+    }
+)
+"""The frames of one delegation, each stamped with the visibility of the call that opened it."""
+
+_DELEGATION_WORK: Final = frozenset(
+    {
+        "subagent_text_delta",
+        "subagent_thinking_delta",
+        "subagent_tool_call",
+        "subagent_tool_result",
+    }
+)
+"""What a delegate did and said: the result of the call that delegated to it."""
 
 _RESULT_DERIVED: Final = ("mcp_app", "sources")
 """What a `tool_result` frame carries that was read out of the result."""
@@ -80,6 +106,25 @@ def stamp(visibility: ToolUIVisibility | None, agent_id: object) -> dict[str, st
     return {"ui_visibility": shown, "agent_id": str(agent_id)}
 
 
+class DelegationStamp(TypedDict, total=False):
+    """The keys a delegation's frames carry when the call that opened it is hidden."""
+
+    delegation_visibility: Literal["redacted", "private"]
+    delegation_agent_id: str
+
+
+def delegation_stamp(visibility: ToolUIVisibility | None, agent_id: object) -> DelegationStamp:
+    """The keys every frame of a delegation carries when the call that opened it is hidden.
+
+    Kept apart from :func:`stamp`: a delegate's own tool calls carry their own
+    visibility, which the delegate's author set, not the delegating agent's.
+    """
+    shown = shown_as(visibility)
+    if shown is None:
+        return DelegationStamp()
+    return DelegationStamp(delegation_visibility=shown, delegation_agent_id=str(agent_id))
+
+
 def result_stamp(result: AgentRunResult, agent_id: object) -> dict[str, str]:
     """What a frame carrying this run result needs for each reader's socket to filter it."""
     hidden = any(step.ui_visibility for step in result.steps) or any(
@@ -109,6 +154,24 @@ def view_frame(kind: str, payload: object, *, may_see_hidden: bool) -> object | 
         return None
     if shown == "redacted" and kind == "tool_result":
         return _redacted(data, "content")
+    return payload
+
+
+def view_delegation_frame(kind: str, payload: object, *, may_see_hidden: bool) -> object | None:
+    """One delegation frame as this reader may see it; `None` when they may not see it.
+
+    A private delegation shows nothing. A redacted one shows that it started, what
+    it was asked and how it ended, but nothing the delegate said or did, nor why
+    it failed.
+    """
+    if may_see_hidden or not isinstance(payload, dict) or kind not in DELEGATION_FRAMES:
+        return payload
+    data = cast(dict[str, Any], payload)
+    shown = shown_as(data.get("delegation_visibility"))
+    if shown == "private" or (shown == "redacted" and kind in _DELEGATION_WORK):
+        return None
+    if shown == "redacted" and kind == "subagent_complete":
+        return {key: value for key, value in data.items() if key != "error"}
     return payload
 
 

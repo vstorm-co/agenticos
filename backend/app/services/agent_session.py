@@ -110,7 +110,13 @@ from app.services.onboarding import OnboardingService
 from app.services.parked_runs import run_result
 from app.services.run_stream import RunFrames
 from app.services.shipped_agents import ShippedAgentService
-from app.services.tool_visibility import HIDDEN_CALL_FRAMES, result_stamp, view_frame
+from app.services.tool_visibility import (
+    DELEGATION_FRAMES,
+    HIDDEN_CALL_FRAMES,
+    result_stamp,
+    view_delegation_frame,
+    view_frame,
+)
 from app.services.usage_report import usage_frame
 from app.services.ws_auth import authenticate_socket_session, authenticate_socket_token
 
@@ -2344,10 +2350,17 @@ class AgentSession:
     async def _shown(self, kind: str, payload: object) -> object | None:
         """The frame as this socket's person may see it; `None` when they may not see it.
 
-        Only a frame about a hidden call is stamped with its agent, so a public
-        frame costs no lookup. A failed lookup shows the frame as everyone else
-        sees it.
+        Only a frame about a hidden call, or from a hidden delegation, names the
+        agent whose author hid it, so a public frame costs no lookup.
         """
+        if (
+            kind in DELEGATION_FRAMES
+            and isinstance(payload, dict)
+            and isinstance(delegating := payload.get("delegation_agent_id"), str)
+        ):
+            payload = view_delegation_frame(
+                kind, payload, may_see_hidden=await self._sees_hidden_calls(delegating)
+            )
         if not isinstance(payload, dict) or kind not in HIDDEN_CALL_FRAMES:
             return payload
         agent_id = payload.get("agent_id")
@@ -2355,6 +2368,13 @@ class AgentSession:
             kind != "run_answer_result" and payload.get("ui_visibility") is None
         ):
             return payload
+        return view_frame(kind, payload, may_see_hidden=await self._sees_hidden_calls(agent_id))
+
+    async def _sees_hidden_calls(self, agent_id: str) -> bool:
+        """Whether this socket's person sees the agent's hidden calls whole, cached briefly.
+
+        A failed lookup shows the call as everyone else sees it.
+        """
         cached = self._sees_hidden.get(agent_id)
         if cached is None or time.monotonic() >= cached[1]:
             try:
@@ -2369,7 +2389,7 @@ class AgentSession:
                 sees = False
             cached = (sees, time.monotonic() + ROOM_READS_FOR_SECONDS)
             self._sees_hidden[agent_id] = cached
-        return view_frame(kind, payload, may_see_hidden=cached[0])
+        return cached[0]
 
     async def _send_chat_frame(self, kind: str, payload: object) -> bool:
         shown = await self._shown(kind, payload)

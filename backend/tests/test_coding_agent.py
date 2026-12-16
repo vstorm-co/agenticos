@@ -81,6 +81,7 @@ from app.agents.spec import AgentSpec
 from app.agents.subagent_events import SubagentEvent
 from app.core.exceptions import BadRequestError
 from app.core.secret_kinds import ApiKeySecret, OpenAICodexSecret, SecretKind
+from app.core.tool_identity import ToolIdentity
 from app.schemas.coding_task_change import ChangeSet
 from app.services.agent_registry import _coding_agent_problems
 from tests.workspaces import ShellFailing, document_workspace
@@ -859,6 +860,19 @@ class TestRunningATask:
         assert results == {"t1": True, "t2": False, "t3": False, "t5": False}
         assert any(f.kind == "subagent_text_delta" and f.delta == "Looking.\n\n" for f in frames)
         assert frames[-1].kind == "subagent_complete" and frames[-1].status == "completed"
+
+    @pytest.mark.parametrize("visibility", ["redacted", "private"])
+    async def test_a_hidden_call_stamps_every_frame_of_its_panel(self, visibility: str) -> None:
+        frames: list[SubagentEvent] = []
+        shell = _Shell(events=_lines(_claude_stream(result=_CLAUDE_DONE)))
+        ctx = _ctx(shell, frames=frames)
+        ctx.deps.agent_id = uuid4()
+        ctx.deps.tool_identities["call-1"] = ToolIdentity(ui_visibility=visibility)  # ty: ignore[invalid-argument-type]
+        await _tools()["run_coding_agent"].function(ctx, task="Fix it", fresh_session=False)
+        assert "subagent_text_delta" in [frame.kind for frame in frames]
+        assert {(f.delegation_visibility, f.delegation_agent_id) for f in frames} == {
+            (visibility, str(ctx.deps.agent_id))
+        }
 
     async def test_a_long_stream_is_read_in_chunks_and_a_split_line_is_joined(
         self, monkeypatch: pytest.MonkeyPatch

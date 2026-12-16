@@ -33,6 +33,8 @@ from app.agents.subagent_events import (
     SubagentToolCall,
     SubagentToolResult,
 )
+from app.core.tool_identity import ToolIdentity
+from app.services.tool_visibility import DelegationStamp, delegation_stamp
 
 
 @dataclass
@@ -44,6 +46,8 @@ class Narration:
     harness: AcpHarness
     depth: int
     parent_task_id: str | None
+    hidden: DelegationStamp = field(default_factory=DelegationStamp)
+    """The stamp of the call that started the worker, when its author hid it."""
     _open_steps: dict[str, str] = field(default_factory=dict)
 
     @classmethod
@@ -57,6 +61,7 @@ class Narration:
             harness=harness,
             depth=0 if acting is None else acting.depth + 1,
             parent_task_id=None if acting is None else acting.task_id,
+            hidden=_stamp_of(deps, task_id),
         )
 
     async def started(self, task: str) -> None:
@@ -69,6 +74,7 @@ class Narration:
                 prompt=task,
                 parent_task_id=self.parent_task_id,
                 harness=self.harness,
+                **self.hidden,
             )
         )
 
@@ -115,8 +121,20 @@ class Narration:
         await self._send(SubagentFinished(**self._labels(), status=status, error=error))
 
     def _labels(self) -> dict[str, Any]:
-        return {"task_id": self.task_id, "subagent": LABELS[self.harness], "depth": self.depth}
+        return {
+            "task_id": self.task_id,
+            "subagent": LABELS[self.harness],
+            "depth": self.depth,
+            **self.hidden,
+        }
 
     async def _send(self, frame: SubagentEvent) -> None:
         if self.sink is not None:
             await self.sink(frame)
+
+
+def _stamp_of(deps: Any, call_id: str) -> DelegationStamp:
+    identity: ToolIdentity | None = getattr(deps, "tool_identities", {}).get(call_id)
+    if identity is None:
+        return DelegationStamp()
+    return delegation_stamp(identity.ui_visibility, deps.agent_id)
