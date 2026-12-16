@@ -9297,7 +9297,8 @@
       "backgroundServices": "Achtergrondservices",
       "deploymentAdminHint": "Heeft alle rechten in deze organisatie, ongeacht de toegewezen rol.",
       "removeFromOrganization": "Uit organisatie verwijderen",
-      "removeMemberHint": "{name} verliest direct toegang tot deze organisatie. Het account en andere organisaties blijven."
+      "removeMemberHint": "{name} verliest direct toegang tot deze organisatie. Het account en andere organisaties blijven.",
+      "tabUnavailable": "Dat tabblad is in deze organisatie niet voor jou beschikbaar, dus Leden wordt getoond."
     },
     "rag": {
       "active": "Actief",

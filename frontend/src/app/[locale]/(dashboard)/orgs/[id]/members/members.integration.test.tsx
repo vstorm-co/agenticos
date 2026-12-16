@@ -756,6 +756,20 @@ describe("organization settings tabs", () => {
     });
   });
 
+  it("says a settings tab the caller may not open is unavailable, and drops it from the URL", async () => {
+    serve("member");
+    query.mockReturnValue(new URLSearchParams("tab=security"));
+    window.history.replaceState({}, "", "/orgs/org-1/members?tab=security");
+    await mount();
+
+    expect(
+      await screen.findByText(
+        "That tab isn't available to you in this organization, so Members is shown instead.",
+      ),
+    ).toBeVisible();
+    await waitFor(() => expect(window.location.search).toBe(""));
+  });
+
   it("clears the old section anchor when opening a different organization tab", async () => {
     serve("owner", [{ permission: Perm.orgSettings, scope: "all" }]);
     query.mockReturnValue(new URLSearchParams("tab=voice"));

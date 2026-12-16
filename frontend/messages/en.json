@@ -9413,7 +9413,8 @@
       "backgroundServices": "Background services",
       "deploymentAdminHint": "Has all organization permissions here, regardless of the assigned role.",
       "removeFromOrganization": "Remove from organization",
-      "removeMemberHint": "{name} loses access to this organization at once. Their account and other organizations stay."
+      "removeMemberHint": "{name} loses access to this organization at once. Their account and other organizations stay.",
+      "tabUnavailable": "That tab isn't available to you in this organization, so Members is shown instead."
     },
     "rag": {
       "active": "Active",

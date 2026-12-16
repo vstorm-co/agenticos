@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useId, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
@@ -77,7 +77,7 @@ export function OrganizationSettingsLayout({ id, children }: { id: string; child
   const pathname = stripLocale(usePathname());
   const { data: orgs } = useOrganizationList();
   const org = orgs?.find((item) => item.id === id);
-  const { can } = usePermissions();
+  const { can, isLoaded } = usePermissions();
   const activeOrgId = useOrgStore((state) => state.activeOrgId);
   const tenantId = useTenantId();
   const memberHref = ROUTES.ORG_MEMBERS(id);
@@ -114,6 +114,20 @@ export function OrganizationSettingsLayout({ id, children }: { id: string; child
     (requestedTab === "assistant" && canShowServices)
       ? requestedTab
       : "members";
+  // Only tabs decided by permissions alone: AI & services also waits on the assistant read.
+  const refused =
+    memberPage &&
+    isLoaded &&
+    tenantId === id &&
+    tab === "members" &&
+    (["reports", "governance", "security", "account-activity"] as const).some(
+      (name) => name === requestedTab,
+    );
+  const [unavailable, setUnavailable] = useState(false);
+  if (refused && !unavailable) setUnavailable(true);
+  useEffect(() => {
+    if (refused) setTabParam(null);
+  }, [refused, setTabParam]);
 
   const hints = [
     ...(org && canSettings ? voiceSetupHints(org) : []),
@@ -193,6 +207,7 @@ export function OrganizationSettingsLayout({ id, children }: { id: string; child
       current.hash = "";
       window.history.replaceState(window.history.state, "", current);
     }
+    setUnavailable(false);
     setTabParam(next);
   };
 
@@ -263,6 +278,11 @@ export function OrganizationSettingsLayout({ id, children }: { id: string; child
             </span>
           )}
         </div>
+        {unavailable && (
+          <p role="status" className="text-muted-foreground text-sm">
+            {t("tabUnavailable")}
+          </p>
+        )}
         <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col">{children}</div>
       </div>
       <Dialog

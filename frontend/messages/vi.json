@@ -9374,7 +9374,8 @@
       "backgroundServices": "Dịch vụ nền",
       "deploymentAdminHint": "Có mọi quyền trong tổ chức này, bất kể vai trò được gán.",
       "removeFromOrganization": "Xóa khỏi tổ chức",
-      "removeMemberHint": "{name} mất quyền truy cập tổ chức này ngay lập tức. Tài khoản và các tổ chức khác vẫn giữ nguyên."
+      "removeMemberHint": "{name} mất quyền truy cập tổ chức này ngay lập tức. Tài khoản và các tổ chức khác vẫn giữ nguyên.",
+      "tabUnavailable": "Thẻ đó không khả dụng với bạn trong tổ chức này, nên Thành viên được hiển thị thay thế."
     },
     "rag": {
       "active": "Đang hoạt động",

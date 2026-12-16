@@ -3934,7 +3934,8 @@
       "backgroundServices": "Arka plan hizmetleri",
       "deploymentAdminHint": "Atanan rol ne olursa olsun bu kuruluştaki tüm izinlere sahiptir.",
       "removeFromOrganization": "Kuruluştan çıkar",
-      "removeMemberHint": "{name} bu kuruluşa erişimini hemen kaybeder. Hesabı ve diğer kuruluşları kalır."
+      "removeMemberHint": "{name} bu kuruluşa erişimini hemen kaybeder. Hesabı ve diğer kuruluşları kalır.",
+      "tabUnavailable": "Bu sekme bu kuruluşta sizin için kullanılamıyor, bu yüzden Üyeler gösteriliyor."
     },
     "admin": {
       "activeSessions": "Etkin oturumlar",

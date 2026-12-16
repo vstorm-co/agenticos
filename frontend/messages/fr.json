@@ -8961,7 +8961,8 @@
       "backgroundServices": "Services en arrière-plan",
       "deploymentAdminHint": "Dispose de toutes les autorisations dans cette organisation, quel que soit le rôle attribué.",
       "removeFromOrganization": "Retirer de l'organisation",
-      "removeMemberHint": "{name} perd immédiatement l'accès à cette organisation. Son compte et ses autres organisations restent."
+      "removeMemberHint": "{name} perd immédiatement l'accès à cette organisation. Son compte et ses autres organisations restent.",
+      "tabUnavailable": "Cet onglet ne vous est pas accessible dans cette organisation ; les membres sont affichés à la place."
     },
     "rag": {
       "active": "Actif",

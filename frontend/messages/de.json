@@ -8581,7 +8581,8 @@
       "backgroundServices": "Hintergrunddienste",
       "deploymentAdminHint": "Hat in dieser Organisation unabhängig von der zugewiesenen Rolle alle Berechtigungen.",
       "removeFromOrganization": "Aus der Organisation entfernen",
-      "removeMemberHint": "{name} verliert sofort den Zugang zu dieser Organisation. Das Konto und andere Organisationen bleiben."
+      "removeMemberHint": "{name} verliert sofort den Zugang zu dieser Organisation. Das Konto und andere Organisationen bleiben.",
+      "tabUnavailable": "Dieser Tab ist für dich in dieser Organisation nicht verfügbar, daher werden die Mitglieder angezeigt."
     },
     "rag": {
       "active": "Aktiv",

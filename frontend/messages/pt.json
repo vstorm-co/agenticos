@@ -9297,7 +9297,8 @@
       "backgroundServices": "Serviços em segundo plano",
       "deploymentAdminHint": "Tem todas as permissões nesta organização, independentemente da função atribuída.",
       "removeFromOrganization": "Remover da organização",
-      "removeMemberHint": "{name} perde de imediato o acesso a esta organização. A conta e as outras organizações mantêm-se."
+      "removeMemberHint": "{name} perde de imediato o acesso a esta organização. A conta e as outras organizações mantêm-se.",
+      "tabUnavailable": "Essa aba não está disponível para você nesta organização, então Membros é exibido no lugar."
     },
     "rag": {
       "active": "Ativo",
