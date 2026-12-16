@@ -266,6 +266,11 @@ class BundleSelection(BaseSchema):
 
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=False)
 
+    published: bool = Field(
+        default=False,
+        exclude_if=lambda value: not value,
+        description="Use current published agent specifications and workflow graphs instead of drafts.",
+    )
     resources: dict[BundleKey, BundleLayers] = Field(max_length=10_000)
 
 

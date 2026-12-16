@@ -7,6 +7,7 @@ from unittest.mock import AsyncMock
 from uuid import uuid4
 
 import pytest
+from pydantic import ValidationError
 
 from app.agents.spec import AgentSpec
 from app.core.exceptions import BadRequestError
@@ -18,10 +19,11 @@ from app.schemas.resource_bundle import BundleResourceKind as Kind
 from app.schemas.workflow import WorkflowSettings
 from app.services.file_storage import LocalFileStorage
 from app.services.portability import transfers
+from app.services.portability.content import ProjectContent
 from app.services.portability.contracts import require_project_root
 from app.services.portability.facade import PortabilityService
 from app.services.portability.file_bundle import hydrate_text
-from app.services.portability.projects import check_files, export_files
+from app.services.portability.projects import check_files, create_project, export_files
 from app.services.portability.snapshots import agent_snapshot
 from app.services.portability.transfers import _read_zip, _write_zip
 from app.services.project import ProjectService
@@ -31,6 +33,29 @@ from tests.test_portability_flow import actor, receipts, request_for
 from tests.test_portability_transfers import _row
 
 pytestmark = pytest.mark.anyio
+
+
+def test_main_workflow_must_be_one_of_the_imported_links() -> None:
+    with pytest.raises(ValidationError, match="The main workflow must be linked to the project"):
+        ProjectContent(name="Unlinked", main_workflow_id=uuid4(), workflows=(uuid4(),))
+
+
+async def test_import_without_resources_creates_only_the_project(
+    mock_db_session: AsyncMock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    project_id = uuid4()
+    create = AsyncMock(return_value=SimpleNamespace(id=project_id))
+    add = AsyncMock()
+    entry = AsyncMock()
+    monkeypatch.setattr(ProjectService, "create", create)
+    monkeypatch.setattr(ProjectResourceService, "add", add)
+    monkeypatch.setattr(ProjectResourceService, "set_entrypoint", entry)
+    identity = await create_project(
+        mock_db_session, actor(), ProjectContent(name="Empty"), new_default=False
+    )
+    assert identity == project_id
+    add.assert_not_awaited()
+    entry.assert_not_awaited()
 
 
 async def test_project_zip_rebinds_links_and_keeps_drafts_inactive(
