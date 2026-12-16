@@ -160,7 +160,6 @@ export function ReviewTab({
   const shownOthers = leading ? otherWins : others;
   const shown = [...yours, ...shownOthers];
   const grouped = yours.length > 0 && others.length > 0;
-  const owners = new Set(shown.map(ownerKey));
 
   function grid(rows: readonly ResourceRow[], first: boolean) {
     return (
@@ -171,7 +170,7 @@ export function ReviewTab({
             tour={first && index === 0 ? "housekeeping-detail" : undefined}
             row={row}
             moneyVisible={moneyVisible}
-            showOwner={owners.size > 1}
+            showOwner
             showType={types === null || sectionOf(type) === null}
             opening={
               onOpen && {
@@ -206,6 +205,7 @@ export function ReviewTab({
           rows={shown}
           total={matching.length}
           leading={leading}
+          yours={yours.length > 0}
           type={type}
           moneyVisible={moneyVisible}
         />
@@ -283,12 +283,15 @@ function Heading({
   rows,
   total,
   leading,
+  yours,
   type,
   moneyVisible,
 }: {
   rows: readonly ResourceRow[];
   total: number;
   leading: boolean;
+  /** Whether the reader's own rows lead the list, whatever they save. */
+  yours: boolean;
   type: string | null;
   moneyVisible: boolean;
 }) {
@@ -298,7 +301,10 @@ function Heading({
   const saving = rows.reduce((sum, row) => sum + Number(row.saving ?? 0), 0);
   const title = useListTitle()(leading, type);
   const caption = leading
-    ? t("review.biggestWinsCount", { shown: rows.length, total })
+    ? t(yours ? "review.biggestWinsYoursCount" : "review.biggestWinsCount", {
+        shown: rows.length,
+        total,
+      })
     : moneyVisible
       ? t("review.countSaving", {
           count: rows.length,

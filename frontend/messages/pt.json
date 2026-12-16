@@ -32582,6 +32582,7 @@
         "moreReasons": "{count, plural, one {+# outra} other {+# outras}}",
         "biggestWins": "Maiores ganhos primeiro",
         "biggestWinsCount": "{shown} de {total} · economizam ou vencem",
+        "biggestWinsYoursCount": "{shown} de {total} · os seus, depois o que economiza ou vence",
         "all": "Todas as sugestões",
         "otherTypes": "Outros",
         "countSaving": "{count} · economia possível de {amount} por mês",
@@ -32631,7 +32632,9 @@
       },
       "row": {
         "member": "Membro",
-        "owner": "Pertence a {name}"
+        "owner": "Pertence a {name}",
+        "you": "Você",
+        "ownedByYou": "Pertence a você"
       },
       "sections": {
         "agents": "Agents",
@@ -32930,8 +32933,7 @@
           "subscription_sign_ins": "Os logins de assinatura dela aqui são excluídos",
           "page_edit_consents": "{count, plural, one {Editores de # página dela não podem mais republicá-la} other {Editores de # páginas dela não podem mais republicá-las}}"
         }
-      },
-      "yours": "Seu"
+      }
     },
     "strip": {
       "show": "Detalhes",

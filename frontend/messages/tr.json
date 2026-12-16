@@ -29476,6 +29476,7 @@
         "moreReasons": "{count, plural, other {+# daha}}",
         "biggestWins": "Önce en büyük kazançlar",
         "biggestWinsCount": "{total} içinden {shown} · tasarruf sağlar veya vadesi gelir",
+        "biggestWinsYoursCount": "{shown} / {total} · sizinkiler, ardından tasarruf sağlayan veya süresi dolanlar",
         "all": "Tüm öneriler",
         "otherTypes": "Diğer",
         "countSaving": "{count} · ayda {amount} tasarruf edilebilir",
@@ -29525,7 +29526,9 @@
       },
       "row": {
         "member": "Üye",
-        "owner": "Sahibi: {name}"
+        "owner": "Sahibi: {name}",
+        "you": "Siz",
+        "ownedByYou": "Size ait"
       },
       "sections": {
         "agents": "Agent'lar",
@@ -29824,8 +29827,7 @@
           "subscription_sign_ins": "Buradaki abonelik oturumları silinir",
           "page_edit_consents": "{count, plural, one {Ona ait # sayfanın düzenleyicileri onu artık yeniden yayımlayamaz} other {Ona ait # sayfanın düzenleyicileri onları artık yeniden yayımlayamaz}}"
         }
-      },
-      "yours": "Sizin"
+      }
     },
     "strip": {
       "show": "Ayrıntılar",

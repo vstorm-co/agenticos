@@ -32698,6 +32698,7 @@
         "moreReasons": "{count, plural, other {+# nữa}}",
         "biggestWins": "Lợi ích lớn nhất trước",
         "biggestWinsCount": "{shown}/{total} · tiết kiệm tiền hoặc sắp đến hạn",
+        "biggestWinsYoursCount": "{shown} trên {total} · của bạn, rồi những mục tiết kiệm hoặc sắp đến hạn",
         "all": "Tất cả đề xuất",
         "otherTypes": "Khác",
         "countSaving": "{count} · có thể tiết kiệm {amount} mỗi tháng",
@@ -32747,7 +32748,9 @@
       },
       "row": {
         "member": "Thành viên",
-        "owner": "Thuộc về {name}"
+        "owner": "Thuộc về {name}",
+        "you": "Bạn",
+        "ownedByYou": "Thuộc về bạn"
       },
       "sections": {
         "agents": "Agent",
@@ -33046,8 +33049,7 @@
           "subscription_sign_ins": "Các lần đăng nhập gói đăng ký của họ ở đây bị xóa",
           "page_edit_consents": "{count, plural, other {Người chỉnh sửa # trang của họ không thể tái xuất bản nữa}}"
         }
-      },
-      "yours": "Của bạn"
+      }
     },
     "strip": {
       "show": "Chi tiết",

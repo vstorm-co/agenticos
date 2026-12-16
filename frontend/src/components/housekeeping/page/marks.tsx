@@ -18,6 +18,7 @@ import {
 import { useTranslations } from "next-intl";
 
 import { EntityAvatar } from "@/components/ui/entity-avatar";
+import { useAuthStore } from "@/stores/auth-store";
 import type { HousekeepingOwner } from "@/lib/housekeeping-api";
 
 /** What kind of finding a rule raises, drawn on its reason chip. */
@@ -59,6 +60,7 @@ export function RuleIcon({ rule, className }: { rule: string; className?: string
  */
 export function OwnerLine({ owner }: { owner: HousekeepingOwner | null }) {
   const t = useTranslations("housekeeping.page");
+  const me = useAuthStore((state) => state.user?.id);
   if (owner === null)
     return (
       <span className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs">
@@ -69,13 +71,14 @@ export function OwnerLine({ owner }: { owner: HousekeepingOwner | null }) {
       </span>
     );
   const name = owner.name ?? t("row.member");
+  const yours = me !== undefined && owner.user_id === me;
   return (
     <span
       className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs"
-      title={t("row.owner", { name })}
+      title={yours ? t("row.ownedByYou") : t("row.owner", { name })}
     >
       <EntityAvatar seed={owner.user_id} name={name} size="sm" ariaHidden />
-      <span className="truncate">{name.split(" ")[0]}</span>
+      <span className="truncate">{yours ? t("row.you") : name.split(" ")[0]}</span>
     </span>
   );
 }

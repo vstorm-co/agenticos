@@ -32012,6 +32012,7 @@
         "moreReasons": "{count, plural, other {+# weitere}}",
         "biggestWins": "Größte Gewinne zuerst",
         "biggestWinsCount": "{shown} von {total} · sparen Geld oder werden fällig",
+        "biggestWinsYoursCount": "{shown} von {total} · deine, dann was spart oder fällig ist",
         "all": "Alle Vorschläge",
         "otherTypes": "Sonstige",
         "countSaving": "{count} · mögliche Ersparnis {amount} im Monat",
@@ -32061,7 +32062,9 @@
       },
       "row": {
         "member": "Mitglied",
-        "owner": "Gehört {name}"
+        "owner": "Gehört {name}",
+        "you": "Du",
+        "ownedByYou": "Gehört dir"
       },
       "sections": {
         "agents": "Agents",
@@ -32360,8 +32363,7 @@
           "subscription_sign_ins": "Ihre Abo-Anmeldungen hier werden gelöscht",
           "page_edit_consents": "{count, plural, one {Bearbeiter von # ihrer Seiten können sie nicht mehr neu veröffentlichen} other {Bearbeiter von # ihrer Seiten können sie nicht mehr neu veröffentlichen}}"
         }
-      },
-      "yours": "Deins"
+      }
     },
     "strip": {
       "show": "Details",

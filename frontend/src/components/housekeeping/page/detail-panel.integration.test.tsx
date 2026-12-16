@@ -767,15 +767,17 @@ describe("the Housekeeping detail panel", () => {
     expect(tip).toHaveTextContent("Last used Dec 1");
   });
 
-  it("marks the reader's own resource as theirs in the header", async () => {
+  it("names the owner in the header, the reader as You", async () => {
     show(`item=routine:${R1}`);
     await heading("Daily digest");
-    expect(within(panel().getByRole("banner")).queryByText("Yours")).not.toBeInTheDocument();
+    expect(within(panel().getByRole("banner")).getByText("Ada")).toBeVisible();
     cleanup();
     useAuthStore.setState({ user: { id: "u2" } as User });
     show(`item=routine:${R1}`);
     await heading("Daily digest");
-    expect(within(panel().getByRole("banner")).getByText("Yours")).toBeVisible();
+    const header = within(panel().getByRole("banner"));
+    expect(header.getByText("You")).toBeVisible();
+    expect(header.queryByText("Ada")).not.toBeInTheDocument();
     useAuthStore.setState({ user: null });
   });
 

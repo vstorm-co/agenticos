@@ -32582,6 +32582,7 @@
         "moreReasons": "{count, plural, other {+# meer}}",
         "biggestWins": "Grootste winst eerst",
         "biggestWinsCount": "{shown} van {total} · besparen geld of vervallen",
+        "biggestWinsYoursCount": "{shown} van {total} · die van jou, dan wat bespaart of binnenkort verloopt",
         "all": "Alle suggesties",
         "otherTypes": "Overig",
         "countSaving": "{count} · mogelijke besparing van {amount} per maand",
@@ -32631,7 +32632,9 @@
       },
       "row": {
         "member": "Lid",
-        "owner": "Eigendom van {name}"
+        "owner": "Eigendom van {name}",
+        "you": "Jij",
+        "ownedByYou": "Van jou"
       },
       "sections": {
         "agents": "Agents",
@@ -32930,8 +32933,7 @@
           "subscription_sign_ins": "Hun abonnementsaanmeldingen hier worden verwijderd",
           "page_edit_consents": "{count, plural, one {Bewerkers van # pagina van hen kunnen die niet meer opnieuw publiceren} other {Bewerkers van # pagina's van hen kunnen die niet meer opnieuw publiceren}}"
         }
-      },
-      "yours": "Van jou"
+      }
     },
     "strip": {
       "show": "Details",

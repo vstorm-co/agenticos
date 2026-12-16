@@ -32698,6 +32698,7 @@
         "moreReasons": "{count, plural, other {+# more}}",
         "biggestWins": "Biggest wins first",
         "biggestWinsCount": "{shown} of {total} · save money or fall due",
+        "biggestWinsYoursCount": "{shown} of {total} · yours, then what saves money or falls due",
         "all": "All suggestions",
         "otherTypes": "Other",
         "countSaving": "{count} · could save {amount} a month",
@@ -32747,7 +32748,9 @@
       },
       "row": {
         "member": "Member",
-        "owner": "Owned by {name}"
+        "owner": "Owned by {name}",
+        "you": "You",
+        "ownedByYou": "Owned by you"
       },
       "sections": {
         "agents": "Agents",
@@ -33046,8 +33049,7 @@
           "subscription_sign_ins": "Their subscription sign-ins here are deleted",
           "page_edit_consents": "{count, plural, one {Editors of # page they own can no longer republish it} other {Editors of # pages they own can no longer republish them}}"
         }
-      },
-      "yours": "Yours"
+      }
     },
     "strip": {
       "show": "Details",

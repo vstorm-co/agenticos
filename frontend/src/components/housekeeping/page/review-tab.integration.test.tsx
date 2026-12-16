@@ -76,6 +76,7 @@ function wrapper({ children }: { children: ReactNode }) {
 }
 
 const opened = vi.fn();
+const ordered = vi.fn();
 
 function Tab({
   moneyVisible,
@@ -90,6 +91,7 @@ function Tab({
       moneyVisible={moneyVisible}
       otherTypes={otherTypes}
       onOpen={opened}
+      onOrder={ordered}
     />
   );
 }
@@ -103,6 +105,15 @@ function cards() {
   return screen
     .getAllByTestId("housekeeping-card")
     .map((card) => within(card).getAllByRole("link")[0]!.textContent);
+}
+
+/** The card whose name link reads `name`. */
+function cardOf(name: string) {
+  const found = screen
+    .getAllByTestId("housekeeping-card")
+    .find((card) => within(card).getAllByRole("link")[0]!.textContent === name);
+  if (!found) throw new Error(`no card named ${name}`);
+  return found;
 }
 
 /** Sixteen unpriced keys with nothing planned: enough rows to lead with the wins. */
@@ -189,6 +200,7 @@ afterEach(() => {
   cleanup();
   vi.mocked(apiClient.get).mockReset();
   opened.mockReset();
+  ordered.mockReset();
   useAuthStore.setState({ user: null });
 });
 
@@ -207,16 +219,26 @@ describe("the To review tab", () => {
     expect(screen.queryByText("Snoozed one")).not.toBeInTheDocument();
   });
 
-  it("names owners only when the cards have more than one", async () => {
+  it("names every card's owner, the reader as You", async () => {
+    findings = findings.map((each) =>
+      each.id === "kpi" ? { ...each, owner: { user_id: "me", name: "Maya Member" } } : each,
+    );
     show();
     await screen.findByText("Ticket triage");
-    expect(screen.getAllByText("Olivia")).toHaveLength(2);
-    expect(screen.getByText("The organization")).toBeVisible();
-    cleanup();
-    findings = findings.filter((each) => each.owner?.user_id === "olivia");
+    expect(within(cardOf("KPI pull")).getByText("You")).toBeVisible();
+    expect(within(cardOf("KPI pull")).queryByText("Maya")).not.toBeInTheDocument();
+    expect(within(cardOf("Quarterly writer")).getByText("Ana")).toBeVisible();
+    expect(within(cardOf("Ticket triage")).getByText("Olivia")).toBeVisible();
+    expect(within(cardOf("OLD_TOKEN")).getByText("The organization")).toBeVisible();
+  });
+
+  it("keeps the owner on every card for a reader who owns them all", async () => {
+    findings = findings.map((each) => ({ ...each, owner: { user_id: "me", name: "Maya" } }));
     show();
     await screen.findByText("Ticket triage");
-    expect(screen.queryByText("Olivia")).not.toBeInTheDocument();
+    for (const each of screen.getAllByTestId("housekeeping-card")) {
+      expect(within(each).getByText("You")).toBeVisible();
+    }
   });
 
   it("leads with what saves money or falls due past fifteen cards, then shows the others", async () => {
@@ -244,6 +266,10 @@ describe("the To review tab", () => {
     expect(within(yours!).getByRole("heading", { name: "Yours" })).toBeVisible();
     expect(within(others!).getByRole("heading", { name: "Others" })).toBeVisible();
     expect(cards()).toEqual(["KPI pull", "OLD_TOKEN", "Ticket triage", "Quarterly writer"]);
+    expect(ordered).toHaveBeenLastCalledWith(
+      ["routine:r2", "secret:s1", "routine:r1", "agent:a1"],
+      "All suggestions",
+    );
   });
 
   it("never folds the reader's own rows away behind the biggest wins", async () => {
@@ -256,6 +282,9 @@ describe("the To review tab", () => {
     show();
     await screen.findByText("Ticket triage");
     expect(cards()).toEqual(["Key 0", "Ticket triage", "Quarterly writer", "KPI pull"]);
+    expect(screen.getByRole("heading", { name: /Biggest wins first/ })).toHaveTextContent(
+      "4 of 20 · yours, then what saves money or falls due",
+    );
     await userEvent.click(screen.getByRole("button", { name: "Show the other 16" }));
     expect(cards()).toHaveLength(20);
     expect(cards()[0]).toBe("Key 0");

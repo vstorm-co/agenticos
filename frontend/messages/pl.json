@@ -32465,6 +32465,7 @@
         "moreReasons": "{count, plural, one {+# więcej} few {+# więcej} many {+# więcej} other {+# więcej}}",
         "biggestWins": "Największe zyski najpierw",
         "biggestWinsCount": "{shown} z {total} · oszczędzają lub mają termin",
+        "biggestWinsYoursCount": "{shown} z {total} · Twoje, potem to, co oszczędza albo przypada na ten tydzień",
         "all": "Wszystkie sugestie",
         "otherTypes": "Inne",
         "countSaving": "{count} · możliwa oszczędność {amount} miesięcznie",
@@ -32514,7 +32515,9 @@
       },
       "row": {
         "member": "Członek",
-        "owner": "Właściciel: {name}"
+        "owner": "Właściciel: {name}",
+        "you": "Ty",
+        "ownedByYou": "Należy do Ciebie"
       },
       "sections": {
         "agents": "Agenci",
@@ -32813,8 +32816,7 @@
           "subscription_sign_ins": "Jej logowania do subskrypcji w tej organizacji zostają usunięte",
           "page_edit_consents": "{count, plural, one {Edytorzy # jej strony nie mogą jej już ponownie publikować} few {Edytorzy # jej stron nie mogą ich już ponownie publikować} many {Edytorzy # jej stron nie mogą ich już ponownie publikować} other {Edytorzy # jej strony nie mogą jej już ponownie publikować}}"
         }
-      },
-      "yours": "Twoje"
+      }
     },
     "strip": {
       "show": "Szczegóły",
