@@ -12385,7 +12385,9 @@
     "callsShown": "Widoczne na czacie",
     "callsShownAll": "Wszystko",
     "callsShownArgs": "Nazwa i argumenty, bez wyniku",
-    "callsShownNone": "Nic"
+    "callsShownNone": "Nic",
+    "callsShownForTool": "Kto widzi wywołania: {tool}",
+    "callsShownNow": "Widoczne na czacie: {shown}"
   },
   "steps": {
     "skills-gallery": {

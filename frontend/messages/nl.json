@@ -1265,7 +1265,9 @@
     "callsShown": "Zichtbaar in chat",
     "callsShownAll": "Alles",
     "callsShownArgs": "Naam en argumenten, geen resultaat",
-    "callsShownNone": "Niets"
+    "callsShownNone": "Niets",
+    "callsShownForTool": "Wie de aanroepen van {tool} ziet",
+    "callsShownNow": "Zichtbaar in chat: {shown}"
   },
   "auth": {
     "mfa": {

@@ -1308,7 +1308,14 @@ describe("a server's settings", () => {
       <McpServerPicker
         connections={[gh]}
         catalog={[NOTION]}
-        value={[{ ...personal("notion"), approval: "all", tool_approval: { fetch: "never" } }]}
+        value={[
+          {
+            ...personal("notion"),
+            approval: "all",
+            tool_approval: { fetch: "never" },
+            tool_ui_visibility: { fetch: "private" },
+          },
+        ]}
         onChange={onChange}
         onTools={vi.fn()}
         onConnect={vi.fn()}
@@ -1319,8 +1326,40 @@ describe("a server's settings", () => {
     await userEvent.click(kind("organization"));
 
     expect(onChange).toHaveBeenCalledWith([
-      { ...bound("c1"), approval: "all", tool_approval: { fetch: "never" } },
+      {
+        ...bound("c1"),
+        approval: "all",
+        tool_approval: { fetch: "never" },
+        tool_ui_visibility: { fetch: "private" },
+      },
     ]);
+  });
+
+  it("writes who sees each tool's calls as the API answers it: sorted, and absent once all are shown", async () => {
+    const onChange = vi.fn();
+    const hidden: PersonalMcpServerRef = {
+      ...personal("notion"),
+      tool_ui_visibility: { "notion-search": "redacted" },
+    };
+    mount({ value: [hidden], onChange });
+
+    await settings("Pages.");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Who sees the calls of notion-create-pages" }),
+    );
+    await userEvent.click(await screen.findByRole("menuitemradio", { name: "Nothing" }));
+    const [[written]] = onChange.mock.lastCall as [PersonalMcpServerRef[]];
+    expect(JSON.stringify(written!.tool_ui_visibility)).toBe(
+      JSON.stringify({ "notion-create-pages": "private", "notion-search": "redacted" }),
+    );
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Who sees the calls of notion-search" }),
+    );
+    await userEvent.click(await screen.findByRole("menuitemradio", { name: "Everything" }));
+    const [[cleared]] = onChange.mock.lastCall as [PersonalMcpServerRef[]];
+    expect(cleared).toEqual(personal("notion"));
+    expect("tool_ui_visibility" in cleared!).toBe(false);
   });
 
   it("connects another of the reader's own accounts, and counts the ones it reaches", async () => {

@@ -1238,7 +1238,9 @@
     "callsShown": "Hiển thị trong chat",
     "callsShownAll": "Tất cả",
     "callsShownArgs": "Tên và đối số, không có kết quả",
-    "callsShownNone": "Không gì cả"
+    "callsShownNone": "Không gì cả",
+    "callsShownForTool": "Ai thấy các lệnh gọi {tool}",
+    "callsShownNow": "Hiển thị trong chat: {shown}"
   },
   "auth": {
     "agreeToTerms": "Khi tạo tài khoản, bạn đồng ý với <terms>Điều khoản</terms> và <privacy>Chính sách quyền riêng tư</privacy> của chúng tôi.",

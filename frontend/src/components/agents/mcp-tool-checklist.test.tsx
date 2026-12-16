@@ -3,12 +3,13 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import type { McpToolInfo } from "@/lib/mcp-connections-api";
-import type { McpApproval, McpToolApproval } from "@/types/agents";
+import type { McpApproval, McpToolApproval, McpToolVisibility } from "@/types/agents";
 import {
   asksFirst,
   McpToolChecklist,
   readableToolName,
   runsChangesUnasked,
+  withVisibility,
 } from "./mcp-tool-checklist";
 
 const MANY: McpToolInfo[] = Array.from({ length: 10 }, (_, i) => ({
@@ -33,6 +34,8 @@ function checklist(
     approval: McpApproval;
     toolApproval: McpToolApproval;
     onApproval: (next: McpApproval, toolApproval: McpToolApproval) => void;
+    visibility: McpToolVisibility;
+    onVisibility: (next: McpToolVisibility) => void;
   }> = {},
 ) {
   return (
@@ -43,6 +46,8 @@ function checklist(
       approval={props.approval ?? "writes"}
       toolApproval={props.toolApproval ?? {}}
       onApproval={props.onApproval ?? vi.fn()}
+      visibility={props.visibility ?? {}}
+      onVisibility={props.onVisibility ?? vi.fn()}
       prefix="notion"
     />
   );
@@ -50,6 +55,10 @@ function checklist(
 
 /** A tool's own approval control, pressed while it asks first. */
 const own = (name: string) => screen.getByRole("button", { name: `Ask first before ${name}` });
+
+/** Who sees one tool's calls. */
+const seenControl = (name: string) =>
+  screen.getByRole("button", { name: `Who sees the calls of ${name}` });
 
 const group = (name: string) => screen.getByRole("heading", { name }).closest("section")!;
 
@@ -289,12 +298,48 @@ describe("McpToolChecklist", () => {
         approval="writes"
         toolApproval={{}}
         onApproval={vi.fn()}
+        visibility={{ "notion-fetch": "private" }}
+        onVisibility={vi.fn()}
         prefix="notion"
         disabled
       />,
     );
 
     expect(own("notion-search")).toBeDisabled();
+    expect(seenControl("notion-fetch")).toBeDisabled();
+  });
+
+  it("hides one tool's calls and leaves the others as they were", async () => {
+    const onVisibility = vi.fn();
+    render(checklist({ visibility: { "notion-search": "redacted" }, onVisibility }));
+
+    await userEvent.click(seenControl("notion-create-pages"));
+    await userEvent.click(await screen.findByRole("menuitemradio", { name: "Nothing" }));
+
+    expect(onVisibility).toHaveBeenLastCalledWith({
+      "notion-search": "redacted",
+      "notion-create-pages": "private",
+    });
+  });
+
+  it("shows a hidden tool's calls again by forgetting it", async () => {
+    const onVisibility = vi.fn();
+    render(checklist({ visibility: { "notion-search": "redacted" }, onVisibility }));
+
+    expect(seenControl("notion-search")).toHaveAccessibleDescription(
+      "Shown in chat: Name and arguments, no result",
+    );
+    await userEvent.click(seenControl("notion-search"));
+    await userEvent.click(await screen.findByRole("menuitemradio", { name: "Everything" }));
+
+    expect(onVisibility).toHaveBeenLastCalledWith({});
+  });
+});
+
+describe("withVisibility", () => {
+  it("writes public as no entry, so a binding that hides nothing stores nothing", () => {
+    expect(withVisibility({ a: "private" }, "a", "public")).toEqual({});
+    expect(withVisibility({}, "b", "redacted")).toEqual({ b: "redacted" });
   });
 });
 
