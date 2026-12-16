@@ -32954,7 +32954,8 @@
           "agents": "Agent dùng nó",
           "lastUsed": "Dùng lần cuối",
           "notUsed": "Không có ghi nhận"
-        }
+        },
+        "judgedOn": "Gợi ý dựa trên {days, plural, other {# ngày gần nhất}}."
       },
       "months": {
         "title": "Chi phí theo tháng",

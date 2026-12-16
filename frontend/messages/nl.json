@@ -32838,7 +32838,8 @@
           "agents": "Agents die het gebruiken",
           "lastUsed": "Laatst gebruikt",
           "notUsed": "Niet geregistreerd"
-        }
+        },
+        "judgedOn": "De suggestie gaat uit van {days, plural, one {de laatste # dag} other {de laatste # dagen}}."
       },
       "months": {
         "title": "Kosten per maand",

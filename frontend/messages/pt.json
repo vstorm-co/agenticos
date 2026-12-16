@@ -32838,7 +32838,8 @@
           "agents": "Agentes que o usam",
           "lastUsed": "Último uso",
           "notUsed": "Sem registro"
-        }
+        },
+        "judgedOn": "A sugestão usa {days, plural, one {o último # dia} other {os últimos # dias}}."
       },
       "months": {
         "title": "Custo por mês",

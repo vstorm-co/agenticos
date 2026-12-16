@@ -228,6 +228,7 @@ describe("the Hidden and kept tab", () => {
     expect(within(writer).getByText(/^Comes back on /)).toBeVisible();
     expect(within(writer).getByText(/^Nobody has run it for 40 days/)).toBeVisible();
     expect(within(writer).getByTestId("planned-pause")).toBeVisible();
+    expect(within(writer).getByText(/^The pause on .+ still happens\.$/)).toBeVisible();
   });
 
   it("dates a mute and says what it means", async () => {

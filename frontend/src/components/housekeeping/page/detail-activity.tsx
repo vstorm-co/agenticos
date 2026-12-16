@@ -87,6 +87,25 @@ export function DetailActivity({
   );
 }
 
+/** Reasons judged on the last 30 days of activity, as their own sentences say. */
+const MONTH_REASONS = new Set([
+  "fires_more_than_read",
+  "same_answer",
+  "synced_more_than_searched",
+  "syncs_change_nothing",
+  "expensive_model",
+]);
+
+/** How many days the suggestion was judged on, when that is shorter than the chart. */
+function judgedOnDays(item: HousekeepingItem): number | null {
+  for (const finding of item.suggestions) {
+    const days = finding.params.days;
+    if (finding.reason_key === "schedule_unchanged" && typeof days === "number") return days;
+    if (MONTH_REASONS.has(finding.reason_key)) return 30;
+  }
+  return null;
+}
+
 function Chart({
   item,
   activity,
@@ -112,6 +131,7 @@ function Chart({
   );
   const labels = eventLabels(model.markers, model.columns.length);
   const gap = activity.gap_reason;
+  const judgedOn = judgedOnDays(item);
   return (
     <div className="space-y-3">
       <ul className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 text-xs">
@@ -177,6 +197,9 @@ function Chart({
             </span>
           ))}
         </p>
+      )}
+      {judgedOn !== null && (
+        <p className="text-muted-foreground text-xs">{t("judgedOn", { days: judgedOn })}</p>
       )}
       <Figures item={item} activity={activity} totals={model.totals} label={label} />
       <MonthlyCosts item={item} />

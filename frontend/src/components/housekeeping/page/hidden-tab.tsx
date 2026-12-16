@@ -217,14 +217,29 @@ function useReason(item: Item): { title: ReactNode; detail: ReactNode } {
   const t = useTranslations("housekeeping.page.hidden");
   const tKeep = useTranslations("housekeeping.keep.reasons");
   const tUsage = useTranslations("housekeeping.usage");
+  const tActions = useTranslations("housekeeping.detail.actions");
   const locale = useLocale();
   const me = useAuthStore((state) => state.user?.id);
   switch (item.state) {
-    case "snoozed":
+    case "snoozed": {
+      const planned = item.finding.planned_action;
       return {
         title: t("comesBack", { date: formatDate(item.finding.snoozed_until, locale) }),
-        detail: <FindingEvidence finding={item.finding} />,
+        detail: (
+          <>
+            <FindingEvidence finding={item.finding} />
+            {planned && (
+              <span className="block">
+                {tActions("stillHappens", {
+                  kind: planned.kind,
+                  date: formatDate(planned.due_at, locale),
+                })}
+              </span>
+            )}
+          </>
+        ),
       };
+    }
     case "muted":
       return {
         title: t("since", { date: formatDate(item.mute.muted_at, locale) }),

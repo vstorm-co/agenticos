@@ -32268,7 +32268,8 @@
           "agents": "Nutzende Agents",
           "lastUsed": "Zuletzt genutzt",
           "notUsed": "Nicht erfasst"
-        }
+        },
+        "judgedOn": "Der Vorschlag stützt sich auf {days, plural, one {den letzten # Tag} other {die letzten # Tage}}."
       },
       "months": {
         "title": "Kosten pro Monat",

@@ -32954,7 +32954,8 @@
           "agents": "Agents using it",
           "lastUsed": "Last used",
           "notUsed": "Not on record"
-        }
+        },
+        "judgedOn": "The suggestion uses the last {days, plural, one {# day} other {# days}}."
       },
       "months": {
         "title": "Cost by month",

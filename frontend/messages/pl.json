@@ -32721,7 +32721,8 @@
           "agents": "Używające agenty",
           "lastUsed": "Ostatnie użycie",
           "notUsed": "Brak w zapisach"
-        }
+        },
+        "judgedOn": "Sugestia opiera się na {days, plural, one {ostatnim # dniu} few {ostatnich # dniach} many {ostatnich # dniach} other {ostatnich # dnia}}."
       },
       "months": {
         "title": "Koszt w kolejnych miesiącach",

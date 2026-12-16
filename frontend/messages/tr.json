@@ -29732,7 +29732,8 @@
           "agents": "Kullanan agent'lar",
           "lastUsed": "Son kullanım",
           "notUsed": "Kayıtta yok"
-        }
+        },
+        "judgedOn": "Öneri son {days, plural, one {# günü} other {# günü}} temel alır."
       },
       "months": {
         "title": "Aylık maliyet",

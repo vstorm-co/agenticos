@@ -468,6 +468,7 @@ describe("the Housekeeping detail panel", () => {
     expect(panel().getByTitle(/Ada Lovelace/)).toBeVisible();
     expect(panel().getByText("could save a month")).toBeVisible();
     expect(panel().getAllByRole("listitem", { name: /^Week of / })).toHaveLength(13);
+    expect(panel().getByText("The suggestion uses the last 30 days.")).toBeVisible();
     expect(panel().getByText("Cost by month")).toBeVisible();
     expect(panel().getByText(/Acting on the suggestion would save about/)).toBeVisible();
     expect(panel().getByText("Failed")).toBeVisible();
@@ -699,6 +700,19 @@ describe("the Housekeeping detail panel", () => {
     expect(tip).toHaveTextContent(/Last used Oct 22/);
   });
 
+  it("names the window a scheduled-run suggestion was judged on under the chart", async () => {
+    const triage = finding({
+      id: "f8",
+      rule: "eval_schedule_unchanged",
+      reason_key: "schedule_unchanged",
+      params: { unchanged: 20, runs: 24, days: 30 },
+    });
+    items[`routine:${R1}`] = item(triage);
+    show(`item=routine:${R1}`);
+    await heading("Daily digest");
+    expect(panel().getByText("The suggestion uses the last 30 days.")).toBeVisible();
+  });
+
   it("says a knowledge base's planned pause stops only its scheduled syncs", async () => {
     const base = finding({
       id: "f7",
@@ -752,6 +766,7 @@ describe("the Housekeeping detail panel", () => {
     show(`item=knowledge_base:${B1}`);
     expect(await heading("Unnamed resource")).toBeVisible();
     expect(panel().getByText("It wasn't synced or searched in these 90 days")).toBeVisible();
+    expect(panel().queryByText(/The suggestion uses the last/)).not.toBeInTheDocument();
     expect(panel().getByText("Agents calling")).toBeVisible();
     expect(panel().getByText("Agents using it").nextElementSibling).toHaveTextContent("4");
     expect(panel().getByText("Not on record")).toBeVisible();

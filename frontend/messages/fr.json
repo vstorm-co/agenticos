@@ -30995,7 +30995,8 @@
           "agents": "Agents qui l'utilisent",
           "lastUsed": "Dernière utilisation",
           "notUsed": "Aucune trace"
-        }
+        },
+        "judgedOn": "La suggestion s'appuie sur {days, plural, one {le dernier # jour} other {les # derniers jours}}."
       },
       "months": {
         "title": "Coût par mois",
