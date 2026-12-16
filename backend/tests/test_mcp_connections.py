@@ -2228,7 +2228,7 @@ class TestEachPersonsOwnAccount:
 
     @pytest.mark.anyio
     @pytest.mark.security
-    async def test_each_tool_s_own_settings_hold_on_every_account_that_answers(self, monkeypatch):
+    async def test_each_tool_s_own_approval_holds_on_every_account_that_answers(self, monkeypatch):
         seen = self._capture(monkeypatch)
         self._owns(
             monkeypatch,
@@ -2245,14 +2245,12 @@ class TestEachPersonsOwnAccount:
                 self._personal(
                     approval="writes",
                     tool_approval={"search": "never"},
-                    tool_ui_visibility={"fetch": "private"},
                 )
             ],
             sender_user_id=uuid4(),
         )
 
         assert [spec.tool_approval for spec in seen[0]] == [{"search": "never"}] * 2
-        assert [spec.tool_ui_visibility for spec in seen[0]] == [{"fetch": "private"}] * 2
 
     @pytest.mark.anyio
     async def test_a_collision_between_same_named_bindings_names_the_binding(self, monkeypatch):

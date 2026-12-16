@@ -5070,7 +5070,6 @@ async def _own_specs(
             allowed_tools=_narrowed_tools(ref.allowed_tools, account.allowed_tools),
             approval=ref.approval,
             tool_approval=ref.tool_approval,
-            tool_ui_visibility=ref.tool_ui_visibility,
             include_instructions=account.include_instructions,
             mcp_apps=account.mcp_apps,
             # Named on an approval wherever it is a question: one of several accounts

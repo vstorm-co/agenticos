@@ -1034,7 +1034,9 @@ McpToolVisibility = Annotated[dict[str, ToolUIVisibility], AfterValidator(_hidde
 """What the people using the agent see of each MCP tool's calls, by the server's tool name.
 
 `ToolOverride.ui_visibility` for a server's tools, whose names a capability
-binding cannot hold because they come from the server at run time.
+binding cannot hold because they come from the server at run time. Only an
+organization binding holds it: a personal account and the platform's server act
+as the person asking, who sees what was done in their name.
 """
 
 _TOOL_UI_VISIBILITY_DESCRIPTION = (
@@ -1177,11 +1179,6 @@ class PersonalMcpServerRef(BaseModel):
         default_factory=dict,
         exclude_if=lambda decided: not decided,
         description=_TOOL_APPROVAL_DESCRIPTION,
-    )
-    tool_ui_visibility: McpToolVisibility = Field(
-        default_factory=dict,
-        exclude_if=lambda hidden: not hidden,
-        description=_TOOL_UI_VISIBILITY_DESCRIPTION,
     )
 
 

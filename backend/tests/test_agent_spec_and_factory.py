@@ -178,12 +178,10 @@ class TestSpecContract:
         ]
         assert AgentSpec.from_yaml(spec.to_yaml()) == spec
 
-    @pytest.mark.parametrize("account", ["organization", "personal"])
-    def test_hidden_mcp_tools_are_stored_sorted_and_only_where_hidden(self, account):
+    def test_hidden_mcp_tools_are_stored_sorted_and_only_where_hidden(self):
         """`public` is the same statement as no entry, so a binding that shows every
         call stores none and keeps its fingerprint."""
-        ref = {"account": account, "catalog_key": "notion", "connection_id": str(uuid.uuid4())}
-        ref.pop("connection_id" if account == "personal" else "catalog_key")
+        ref = {"account": "organization", "connection_id": str(uuid.uuid4())}
         shown = {"search": "public", "fetch": "private", "create": "redacted"}
         spec = AgentSpec(name="x", mcp_servers=[{**ref, "tool_ui_visibility": shown}])
 
@@ -202,6 +200,11 @@ class TestSpecContract:
         [
             {"account": "platform", "tool_ui_visibility": {"list_agents": "private"}},
             {
+                "account": "personal",
+                "catalog_key": "notion",
+                "tool_ui_visibility": {"search": "redacted"},
+            },
+            {
                 "account": "organization",
                 "connection_id": str(uuid.uuid4()),
                 "tool_ui_visibility": {"search": "hidden"},
@@ -209,8 +212,8 @@ class TestSpecContract:
         ],
     )
     def test_who_sees_mcp_calls_is_refused_where_it_is_not_a_choice(self, binding):
-        """The platform's own server acts as the person asking, who sees what it
-        did in their name; and only the three visibilities exist."""
+        """The platform's server and a personal account act as the person asking,
+        who sees what was done in their name; and only the three visibilities exist."""
         with pytest.raises(ValidationError):
             AgentSpec(name="x", mcp_servers=[binding])
 
