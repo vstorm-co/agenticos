@@ -572,8 +572,18 @@ async def mark_running(db: AsyncSession, *, run: AgentRun) -> AgentRun:
     """
     run.status = RunStatus.RUNNING.value
     run.ended_at = None
+    run.error = None
     # The next park starts unannounced.
     run.chat_notice_sent_at = None
+    db.add(run)
+    await db.flush()
+    await db.refresh(run)
+    return run
+
+
+async def note_still_waiting(db: AsyncSession, *, run: AgentRun, reason: str) -> AgentRun:
+    """Record why a parked run did not continue, leaving it parked."""
+    run.error = reason
     db.add(run)
     await db.flush()
     await db.refresh(run)

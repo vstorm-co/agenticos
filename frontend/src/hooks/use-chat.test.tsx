@@ -1,5 +1,6 @@
 import { useThemeStore } from "@/stores/theme-store";
-import { useChatControlsStore } from "@/stores/chat-controls-store";
+import { currentChatControlScope, useChatControlsStore } from "@/stores/chat-controls-store";
+import en from "@/../messages/en.json";
 import { projectFolderKey, useProjectFoldersStore } from "@/stores/project-folders-store";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
@@ -2680,6 +2681,42 @@ describe("useChat - approvals and questions", () => {
     expect(parked?.toolCall?.status).toBe("completed");
   });
 
+  it("replays an approved call in the turn that asked for it, past a later question", () => {
+    const { result } = renderHook(() => useChat(), { wrapper });
+    receive("model_request_start", {});
+    receive("tool_call", { tool_call_id: "tc-1", tool_name: "execute", args: {} });
+    receive("tool_approval_required", {
+      run_id: "r-9",
+      action_requests: [{ id: "ar-1", tool_call_id: "tc-1", tool_name: "execute", args: {} }],
+      review_configs: [],
+    });
+    receive("complete", {});
+    receive("session_ready", {});
+    act(() => result.current.sendMessage("And meanwhile?"));
+    receive("model_request_start", {});
+    receive("text_delta", { index: 0, content: "Waiting on your approval." });
+    receive("complete", {});
+    receive("session_ready", {});
+
+    receive("model_request_start", {});
+    receive("tool_call", {
+      tool_call_id: "tc-1",
+      tool_name: "execute",
+      args: {},
+      ui_visibility: "redacted",
+    });
+    receive("tool_result", { tool_call_id: "tc-1", content: "done" });
+
+    const holding = useChatStore
+      .getState()
+      .messages.filter((message) => message.toolCalls?.some((call) => call.id === "tc-1"));
+    expect(holding).toHaveLength(1);
+    expect(holding[0]?.toolCalls?.find((call) => call.id === "tc-1")).toMatchObject({
+      status: "completed",
+      ui_visibility: "redacted",
+    });
+  });
+
   it("marks a refused call refused, on the turn it was drawn in", async () => {
     post.mockResolvedValue({});
     const { result } = renderHook(() => useChat(), { wrapper });
@@ -3753,6 +3790,35 @@ describe("useChat - what goes out with a turn", () => {
     receive("session_ready", {});
     act(() => result.current.sendMessage("second"));
 
+    expect(frame(1)).not.toHaveProperty("approval_mode");
+  });
+
+  it("does not ask about everything on an agent that hides calls from this person", () => {
+    useChatControlsStore.getState().update(currentChatControlScope(), { approvalMode: "ask_all" });
+    const { result } = renderHook(() => useChat({ askAllLocked: true }), { wrapper });
+
+    act(() => result.current.sendMessage("first"));
+
+    expect(frame(0)).not.toHaveProperty("approval_mode");
+  });
+
+  it("says why asking about everything was refused and goes back to the agent's approvals", () => {
+    useChatControlsStore.getState().update(currentChatControlScope(), { approvalMode: "ask_all" });
+    const { result } = renderHook(() => useChat(), { wrapper });
+    act(() => result.current.sendMessage("first"));
+    expect(frame(0)).toMatchObject({ approval_mode: "ask_all" });
+
+    receive("error", {
+      code: "ASK_ALL_NEEDS_CONFIGURATION",
+      message: "Only somebody who may view this agent's configuration can ask about every tool.",
+    });
+
+    expect(useChatStore.getState().messages.at(-1)?.runError).toBe(en.chat.controls.askAllLocked);
+    expect(useChatControlsStore.getState().byScope[currentChatControlScope()]?.approvalMode).toBe(
+      "follow_agent",
+    );
+    receive("session_ready", {});
+    act(() => result.current.sendMessage("second"));
     expect(frame(1)).not.toHaveProperty("approval_mode");
   });
 

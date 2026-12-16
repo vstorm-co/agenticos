@@ -17,6 +17,7 @@ from uuid import uuid4
 
 import pytest
 
+from app.agents.failures import ASK_ALL_OWNER_LOST_CONFIGURATION
 from app.core.exceptions import ExportTooLargeError, ValidationError
 from app.core.permissions import AuthContext, Scope
 from app.repositories import agent_run_repo
@@ -204,6 +205,26 @@ class TestRunsExport:
         assert header[-1] == "partial_reason"
         column = header.index("partial_reason")
         assert [row[column] for row in rows] == ["request_limit", ""]
+
+    async def test_a_run_still_waiting_exports_no_failure(self, monkeypatch):
+        service = _service(monkeypatch)
+        runs = [
+            _run(status="awaiting_approval", error=ASK_ALL_OWNER_LOST_CONFIGURATION),
+            _run(status="failed", error="The model failed"),
+        ]
+        monkeypatch.setattr(agent_run_repo, "list_runs", AsyncMock(return_value=(runs, 2)))
+
+        result = await service.export_runs(
+            _ctx(Scope.ALL),
+            agent_id=None,
+            parent_run_id=None,
+            include_delegations=False,
+            filters=RunFilters(started_from=_WINDOW[0], started_to=_WINDOW[1]),
+        )
+
+        header, *rows = _parsed(result.content)
+        column = header.index("error")
+        assert [row[column] for row in rows] == ["", "The model failed"]
 
     async def test_a_negative_cost_exports_as_a_plain_summable_number(self, monkeypatch):
         """A credit or adjustment exports as `-1.50`, not the quoted `'-1.50` a

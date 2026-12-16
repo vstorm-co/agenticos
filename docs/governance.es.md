@@ -1,5 +1,5 @@
 ---
-source_sha: "eeb472b15cc8"
+source_sha: "7a4c44e4688e"
 ---
 
 # Governance { #governance }
@@ -1679,6 +1679,30 @@ Las nuevas notificaciones de presupuesto e informes periódicos conservan la cot
 Los límites mensuales de rutinas conservan seis decimales USD. Se rechaza una precisión fraccionaria mayor antes de almacenar. Se bloquea la vuelta a la columna anterior de cuatro decimales mientras algún límite se redondearía o excedería su capacidad.
 
 
+## Llamadas de herramientas ocultas { #hidden-tool-calls }
+
+Una herramienta puede devolver lo que el agent necesita y las personas del chat no deberían leer: el saldo de una cuenta, un identificador interno, una consulta en otro sistema. Ajuste **Visible en el chat** en la herramienta dentro del Builder, o `ui_visibility` en su entrada de `tool_overrides`, para ocultar sus llamadas a quien no puede ver la configuración del agent.
+
+| Ajuste | Lo que ven todos los demás |
+|---|---|
+| Todo (`public`, el valor por defecto) | La llamada completa |
+| Nombre y argumentos, sin resultado (`redacted`) | El nombre y los argumentos de la llamada. El resultado dice `[REDACTED]`, y no se muestra ninguna página de MCP App, fuentes ni imagen tomadas de él |
+| Nada (`private`) | Ningún rastro de la llamada |
+
+La regla se aplica allí donde una persona lee una llamada: el socket del chat, las transcripciones guardadas y la API de conversaciones, las transcripciones y continuaciones de runs, el widget del sitio web, las respuestas en canales y sus botones, las llamadas de voz, los borradores compartidos, los visuales, el panel de delegación y la exportación de datos personales. Se decide para cada lector, así que dos personas en una misma sala pueden ver cosas distintas. Quien puede ver la configuración del agent ve todas las llamadas, marcadas con una etiqueta.
+
+Una delegación sigue a la llamada que la abrió. Cuando esa llamada es privada, nadie más ve el panel del delegado; cuando es `redacted`, el panel muestra que el delegado empezó, esperó y terminó, sin su texto, su razonamiento ni sus llamadas. El panel de un worker de código sigue a su llamada de la misma forma. Una conversación bifurcada conserva el ajuste de cada llamada.
+
+Lo guardado no se filtra. El modelo lee cada resultado al reproducir y al reanudar, y el manifiesto del run conserva el registro completo para una solicitud de acceso o una auditoría.
+
+Una llamada privada que espera una aprobación se muestra como `redacted` en cuanto su tarjeta de aprobación la nombra: en vivo, en un canal, guardada y cuando se ejecuta tras la decisión. Una llamada privada que se ejecuta sin tarjeta sigue siendo privada, porque una aprobación se recordó, la conversación lo aprueba todo o la cubría un plan aprobado.
+
+En un agente con una herramienta privada, solo quien puede ver su configuración puede preguntar por cada herramienta, porque cada tarjeta nombraría una llamada privada: a todos los que leen la conversación, no solo a quien lo activó. Para los demás la opción no está disponible, con el motivo al lado. Una solicitud se rechaza con el código `ASK_ALL_NEEDS_CONFIGURATION` y nunca se sustituye en silencio por las aprobaciones del propio agente. Una herramienta `redacted` no cuenta.
+
+La comprobación se hace al empezar el turno y de nuevo antes de la primera llamada al modelo, cuando un toolset hace privada una herramienta en tiempo de ejecución. Cuando un run en pausa continúa, se comprueba a quien activó el modo, no a quien aprobó la tarjeta, que ya ha visto la llamada en ella. Si quien lo activó ha perdido ese acceso desde entonces, la continuación se rechaza, el run sigue en pausa y su turno en el chat explica por qué.
+
+Algunos casos son fijos. Una llamada privada que espera una respuesta se omite en el chat en vivo, y tras la respuesta o al recargar el chat se muestra como `redacted`. Las herramientas de salida y las externas siempre se muestran. Code mode nunca pliega una herramienta oculta en un script, porque las llamadas de un script se muestran como un solo paso. Una herramienta de un servidor MCP aún no tiene este ajuste.
+
 ## Aprobaciones { #approvals }
 
 En el chat web, en Actividad → Aprobaciones o en la bandeja de entrada, elige
@@ -1967,7 +1991,8 @@ Cuatro cosas hacen de esto un ajuste de sesión y no un agujero en el modelo:
   que se ejecutaran; la fila es donde alguien los lee después.
 
 **Ask about everything hace más estricta la política de la sesión.** Seleccionar
-este modo más estricto no requiere permisos especiales. Incluye las llamadas MCP que ejecuta el
+este modo más estricto no requiere permisos especiales, salvo en un agente que
+[oculta algunas de sus llamadas a herramientas](#hidden-tool-calls). Incluye las llamadas MCP que ejecuta el
 runner, aunque sus herramientas no estén declaradas por capabilities. Las listas
 de herramientas permitidas de la conexión y del vínculo con el agente controlan
 qué herramientas MCP están disponibles; lo que las retiene para una persona es la

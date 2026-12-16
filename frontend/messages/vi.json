@@ -1234,7 +1234,11 @@
     "attachmentReaderMissing": "Máy chủ trình phân tích không còn khả dụng",
     "attachmentReaderOrganization": "Theo cài đặt của tổ chức",
     "attachmentReaderHint": "Thứ đọc tài liệu đính kèm trong các cuộc chat của tác nhân này thay cho lựa chọn của tổ chức. Máy chủ trình phân tích được kiểm tra khi xuất bản tác nhân.",
-    "profileSettings": "Cài đặt hồ sơ"
+    "profileSettings": "Cài đặt hồ sơ",
+    "callsShown": "Hiển thị trong chat",
+    "callsShownAll": "Tất cả",
+    "callsShownArgs": "Tên và đối số, không có kết quả",
+    "callsShownNone": "Không gì cả"
   },
   "auth": {
     "agreeToTerms": "Khi tạo tài khoản, bạn đồng ý với <terms>Điều khoản</terms> và <privacy>Chính sách quyền riêng tư</privacy> của chúng tôi.",
@@ -1618,6 +1622,8 @@
       "permissionsSection": "Quyền",
       "waiverPermission": "Bạn cần có quyền quyết định phê duyệt để dùng chế độ này. Hãy hỏi quản trị viên tổ chức.",
       "waiverOrg": "Tổ chức của bạn đã tắt chế độ này. Có thể bật lại trong mục Budget và phê duyệt.",
+      "askAllLocked": "Agent này ẩn một số lệnh gọi công cụ, nên chế độ “Hỏi về mọi thứ” chỉ dành cho người được xem cấu hình của agent.",
+      "askAllStillWaiting": "Vẫn đang chờ: người đã bật “Hỏi về mọi thứ” không còn được xem cấu hình của agent này, nên các lệnh gọi đã quyết định không thể tiếp tục. Hãy dừng run hoặc xin quyền xem cấu hình.",
       "waiverUnknown": "Cài đặt phê duyệt của tổ chức chưa khả dụng. Hãy thử lại khi tổ chức đã tải xong.",
       "waiverSettings": "Mở cài đặt phê duyệt",
       "toolsTab": "Công cụ & tệp",
@@ -2411,7 +2417,10 @@
       "presentedFile": "Đã hiển thị tệp",
       "openingPicture": "Đang mở hình ảnh",
       "documentPicture": "Hình ảnh trong tài liệu",
-      "documentPictureFrom": "{document}, trang {page}"
+      "documentPictureFrom": "{document}, trang {page}",
+      "resultHidden": "Đã ẩn kết quả",
+      "hiddenFromOthers": "Ẩn với người khác",
+      "resultHiddenFromOthers": "Ẩn kết quả với người khác"
     },
     "turnWasStopped": "đã dừng",
     "unfavourite": "Bỏ khỏi mục yêu thích",

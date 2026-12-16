@@ -306,6 +306,24 @@ class TestTools:
         assert applied is not None
         assert applied[1] == {"name": "find_policy", "description": "Mine"}
 
+    def test_a_change_and_its_undo_keep_who_sees_the_tool_s_calls(self):
+        hidden = {"search_knowledge": ToolOverride(ui_visibility="private")}
+        hunk = _tool_hunk(new_description="Proposed", status="accepted")
+
+        applied = hunks.apply_tool(_spec(overrides=hidden), hunk)
+
+        assert applied is not None
+        assert applied[0].capabilities[1].tool_overrides["search_knowledge"] == ToolOverride(
+            description="Proposed", ui_visibility="private"
+        )
+        assert applied[1] == {"description": "Proposed"}
+        hunk.accepted_override = applied[1]
+        undone = hunks.undo_tool(applied[0], hunk)
+        assert undone is not None
+        assert (
+            undone.capabilities[1].tool_overrides["search_knowledge"] == hidden["search_knowledge"]
+        )
+
     def test_a_newer_manual_edit_or_an_unbound_capability_makes_it_stale(self):
         hunk = _tool_hunk(new_description="Proposed")
         edited = _spec(overrides={"search_knowledge": ToolOverride(description="Mine")})

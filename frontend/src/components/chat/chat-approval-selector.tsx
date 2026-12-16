@@ -30,11 +30,14 @@ export function ChatApprovalSelector({
   onChange,
   disabled = false,
   iconOnly = false,
+  askAllLocked = false,
   tour,
 }: {
   onChange?: (mode: ApprovalMode) => void;
   disabled?: boolean;
   iconOnly?: boolean;
+  /** The selected agent hides calls this person may not see; see `locksAskAll`. */
+  askAllLocked?: boolean;
   /** The page tour's name for this control, where the tour points at it. */
   tour?: string;
 }) {
@@ -46,7 +49,7 @@ export function ChatApprovalSelector({
   const mayDecide = can(Perm.approvalsDecide);
   const mayOpenSettings = can(Perm.orgSettings) || can(Perm.budgetsManage) || mayDecide;
   const mayWaive = mayDecide && org?.chat_may_waive_approvals === true;
-  const { approvalMode, update } = useSavedChatControls(mayWaive);
+  const { approvalMode, update } = useSavedChatControls(mayWaive, askAllLocked);
   const Icon = MODE_ICONS[approvalMode];
   return (
     <DropdownMenu>
@@ -91,7 +94,12 @@ export function ChatApprovalSelector({
           value={approvalMode}
           aria-label={t("approvalMode")}
           onValueChange={(value) => {
-            if (!isMode(value) || (value === "approve_everything" && !mayWaive)) return;
+            if (
+              !isMode(value) ||
+              (value === "approve_everything" && !mayWaive) ||
+              (value === "ask_all" && askAllLocked)
+            )
+              return;
             update({ approvalMode: value });
             onChange?.(value);
           }}
@@ -103,7 +111,11 @@ export function ChatApprovalSelector({
                 key={mode}
                 value={mode}
                 indicator="check"
-                disabled={mode === "approve_everything" && !mayWaive}
+                disabled={
+                  (mode === "approve_everything" && !mayWaive) ||
+                  (mode === "ask_all" && askAllLocked)
+                }
+                title={mode === "ask_all" && askAllLocked ? t("askAllLocked") : undefined}
                 className="data-[state=checked]:bg-control items-start gap-2.5 px-2.5 py-2 pr-8"
               >
                 {/* Waiving approvals is marked by its icon alone; the words stay
@@ -127,6 +139,9 @@ export function ChatApprovalSelector({
             );
           })}
         </DropdownMenuRadioGroup>
+        {askAllLocked && (
+          <p className="text-muted-foreground mx-2.5 mt-1 text-xs leading-5">{t("askAllLocked")}</p>
+        )}
         {!mayWaive && (
           <div className="border-border/60 mx-2.5 mt-1 border-t pt-2 pb-1">
             <p className="text-muted-foreground text-xs leading-5">

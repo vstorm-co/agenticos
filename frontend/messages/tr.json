@@ -9359,7 +9359,11 @@
     "attachmentReaderMissing": "Artık kullanılamayan bir ayrıştırıcı sunucusu",
     "attachmentReaderOrganization": "Kuruluştaki gibi",
     "attachmentReaderHint": "Kuruluşun seçimi yerine bu ajanın sohbetlerine eklenen belgeleri okuyan şey. Ayrıştırıcı sunucusu ajan yayımlanırken denetlenir.",
-    "profileSettings": "Profil ayarları"
+    "profileSettings": "Profil ayarları",
+    "callsShown": "Sohbette görünür",
+    "callsShownAll": "Her şey",
+    "callsShownArgs": "Ad ve argümanlar, sonuç yok",
+    "callsShownNone": "Hiçbir şey"
   },
   "dashboard": {
     "edit": {
@@ -11631,6 +11635,8 @@
       "permissionsSection": "İzinler",
       "waiverPermission": "Bu modu kullanmak için onaylara karar verme izni gerekir. Kuruluş yöneticisinden isteyin.",
       "waiverOrg": "Kuruluşunuz bu modu devre dışı bırakmış. Budget ve approvals bölümünden etkinleştirilebilir.",
+      "askAllLocked": "Bu agent bazı araç çağrılarını gizler; bu yüzden “Her işlem için sor” yalnızca yapılandırmasını görebilen kişiler içindir.",
+      "askAllStillWaiting": "Hâlâ bekliyor: “Her işlem için sor”u açan kişi artık bu agent'ın yapılandırmasını göremiyor, bu yüzden karar verilen çağrılar devam edemez. Run'ı durdurun veya yapılandırma erişimi isteyin.",
       "waiverUnknown": "Kuruluşun onay ayarları henüz kullanılamıyor. Kuruluş yüklendikten sonra yeniden deneyin.",
       "waiverSettings": "Onay ayarlarını aç",
       "toolsTab": "Tool'lar ve dosyalar",
@@ -12390,7 +12396,10 @@
       "presentedFile": "Dosya gösterildi",
       "openingPicture": "Görsel açılıyor",
       "documentPicture": "Belge görseli",
-      "documentPictureFrom": "{document}, sayfa {page}"
+      "documentPictureFrom": "{document}, sayfa {page}",
+      "resultHidden": "Sonuç gizli",
+      "hiddenFromOthers": "Diğerlerinden gizli",
+      "resultHiddenFromOthers": "Sonuç diğerlerinden gizli"
     },
     "turnWasStopped": "durduruldu",
     "unfavourite": "Favorilerden çıkar",

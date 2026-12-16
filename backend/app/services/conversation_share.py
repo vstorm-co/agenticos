@@ -40,6 +40,7 @@ from app.services import visual as visuals
 from app.services.conversation import ConversationService
 from app.services.mfa import require_organization_session
 from app.services.notifications import NotificationService
+from app.services.tool_visibility import shown_as
 
 logger = logging.getLogger(__name__)
 
@@ -86,6 +87,7 @@ def shared_drafts(conversation: Conversation) -> dict[UUID, list[SharedDraft]]:
         if call.status == "completed"
         and (call.result or "").startswith(DRAFTED)
         and call.presentation_kind == "draft"
+        and shown_as(call.ui_visibility) != "private"
     ]
     shared: dict[UUID, list[SharedDraft]] = {}
     budget = SHARED_MAX_DRAFT_CHARS

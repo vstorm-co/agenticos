@@ -1,5 +1,5 @@
 ---
-source_sha: "eeb472b15cc8"
+source_sha: "7a4c44e4688e"
 ---
 
 # Governance { #governance }
@@ -1769,6 +1769,30 @@ Neue Budgetmitteilungen und periodische Nutzungsberichte speichern den Berichtsk
 Monatliche Routinenlimits bewahren sechs USD-Nachkommastellen. Höhere Nachkommagenauigkeit wird vor dem Speichern abgelehnt. Die Rückkehr zur früheren Routinen-Spalte mit vier Nachkommastellen wird blockiert, solange ein Limit gerundet würde oder den Wertebereich überschritte.
 
 
+## Verborgene Tool-Aufrufe { #hidden-tool-calls }
+
+Ein Tool kann zurückgeben, was der Agent braucht und die Menschen im Chat nicht lesen sollen: einen Kontostand, eine interne Kennung, eine Abfrage in einem anderen System. Setzen Sie **Im Chat sichtbar** beim Tool im Builder oder `ui_visibility` in seinem `tool_overrides`-Eintrag, um seine Aufrufe vor Personen zu verbergen, die die Konfiguration des Agents nicht sehen dürfen.
+
+| Einstellung | Was alle anderen sehen |
+|---|---|
+| Alles (`public`, die Voreinstellung) | Den ganzen Aufruf |
+| Name und Argumente, kein Ergebnis (`redacted`) | Name und Argumente des Aufrufs. Das Ergebnis lautet `[REDACTED]`, und keine MCP-App-Seite, keine Quellen und kein Bild daraus werden gezeigt |
+| Nichts (`private`) | Keine Spur des Aufrufs |
+
+Die Regel gilt überall, wo eine Person einen Aufruf liest: am Chat-Socket, in gespeicherten Transkripten und der Konversations-API, in Run-Transkripten und Fortsetzungen, im Website-Widget, in Kanalantworten und ihren Schaltflächen, in Sprachanrufen, geteilten Entwürfen, Visuals, im Delegationsbereich und im Export personenbezogener Daten. Sie wird pro Leser entschieden, sodass zwei Personen in einem Raum Verschiedenes sehen können. Wer die Konfiguration des Agents sehen darf, sieht jeden Aufruf, mit einem Hinweis markiert.
+
+Eine Delegation folgt dem Aufruf, der sie geöffnet hat. Ist dieser Aufruf privat, sieht niemand sonst den Bereich des Delegierten; ist er `redacted`, zeigt der Bereich, dass der Delegierte begonnen, gewartet und geendet hat, ohne seinen Text, sein Denken und seine Aufrufe. Der Bereich eines Coding-Workers folgt seinem Aufruf ebenso. Eine abgezweigte Konversation behält die Einstellung jedes Aufrufs.
+
+Was gespeichert ist, wird nicht gefiltert. Das Modell liest jedes Ergebnis beim erneuten Abspielen und beim Fortsetzen, und das Run-Manifest behält den ganzen Datensatz für ein Auskunftsersuchen oder ein Audit.
+
+Ein privater Aufruf, der auf eine Freigabe wartet, erscheint als `redacted`, sobald seine Freigabekarte ihn nennt: live, in einem Kanal, gespeichert und wenn er nach der Entscheidung läuft. Ein privater Aufruf, der ohne Karte läuft, bleibt privat, weil eine Freigabe gespeichert war, die Unterhaltung alles freigibt oder ein freigegebener Plan ihn abdeckte.
+
+Bei einem Agent mit einem privaten Tool darf nur fragen, wer seine Konfiguration sehen darf, ob bei jedem Tool gefragt wird, denn jede Karte würde einen privaten Aufruf nennen: für alle, die die Unterhaltung lesen, nicht nur für die Person, die es eingeschaltet hat. Für alle anderen ist die Auswahl nicht verfügbar, mit dem Grund daneben. Eine Anfrage danach wird mit dem Code `ASK_ALL_NEEDS_CONFIGURATION` abgelehnt und nie stillschweigend durch die Freigaben des Agents ersetzt. Ein `redacted` Tool zählt nicht.
+
+Die Prüfung läuft beim Start des Turns und erneut vor dem ersten Modellaufruf, wenn ein Toolset ein Tool erst zur Laufzeit privat macht. Wird ein angehaltener Run fortgesetzt, prüft sie die Person, die den Modus eingeschaltet hat, nicht die Person, die die Karte freigegeben hat, denn diese hat den Aufruf auf der Karte schon gesehen. Hat die Person, die ihn eingeschaltet hat, den Zugriff seitdem verloren, wird die Fortsetzung abgelehnt, der Run bleibt angehalten, und sein Turn im Chat sagt, warum.
+
+Einige Fälle sind fest. Ein privater Aufruf, der auf eine Antwort wartet, fehlt im Live-Chat und erscheint nach der Antwort oder einem Neuladen des Chats als `redacted`. Ausgabe-Tools und externe Tools werden immer gezeigt. Code Mode faltet ein verborgenes Tool nie in ein Skript, weil die Aufrufe eines Skripts als ein Schritt gezeigt werden. Ein Tool eines MCP-Servers hat diese Einstellung noch nicht.
+
 ## Freigaben { #approvals }
 
 Wählen Sie im Webchat, unter Aktivität → Freigaben oder im Posteingang
@@ -2070,7 +2094,8 @@ Vier Dinge machen es zu einer Sitzungseinstellung statt zu einem Loch im Modell:
   liefen; die Zeile ist der Ort, an dem sie jemand hinterher liest.
 
 **Ask about everything verschärft die Regeln der Sitzung.** Für die Auswahl dieses
-strengeren Modus ist keine besondere Berechtigung nötig. Der Modus erfasst MCP-Aufrufe,
+strengeren Modus ist keine besondere Berechtigung nötig, außer bei einem Agent, der
+[einige seiner Tool-Aufrufe verbirgt](#hidden-tool-calls). Der Modus erfasst MCP-Aufrufe,
 die der Runner ausführt, obwohl diese Tools nicht von Capabilities deklariert
 werden. Erlaubnislisten an Verbindung und Agent-Bindung bestimmen, welche
 MCP-Tools verfügbar sind; was sie für eine Person zurückhält, ist die eigene

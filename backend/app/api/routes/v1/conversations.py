@@ -363,7 +363,7 @@ async def get_conversation(
 
     if not include_messages:
         return ConversationRead.model_validate(conversation)
-    return await costs.conversation(ctx, ConversationReadWithMessages.model_validate(conversation))
+    return await costs.conversation(ctx, await conversation_service.as_read(conversation, ctx))
 
 
 @router.post(

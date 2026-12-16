@@ -53,9 +53,14 @@ export interface LocalCodingAgent {
   access: "edit" | "read_only";
 }
 
+/** Who sees a tool's calls in chat: everyone, its name and arguments only, or nobody else. */
+export type ToolUIVisibility = "public" | "redacted" | "private";
+
 export interface ToolOverride {
   name?: string;
   description?: string;
+  /** Absent shows the calls to everyone; the agent's configurers always see them. */
+  ui_visibility?: ToolUIVisibility;
 }
 
 export interface CapabilityBindingSpec {
@@ -598,6 +603,11 @@ export interface Agent {
    * backend re-checks on every create, so it is not a security boundary.
    */
   can_view_configuration?: boolean;
+  /**
+   * Whether the published version hides some tool calls from the people using it.
+   * Asking about every tool then needs `can_view_configuration`.
+   */
+  hides_tool_calls?: boolean;
   can_run: boolean;
   /**
    * Whether the current caller may edit this agent - resolved per caller like
