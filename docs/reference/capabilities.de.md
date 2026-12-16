@@ -1,5 +1,5 @@
 ---
-source_sha: "298ebb15a9bb"
+source_sha: "732f60429018"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -3348,6 +3348,13 @@ die diesem Agent berechnet wird, auf das Konto des Runs gebucht, mit der Rechnun
 des Providers, wo er eine liefert. Eine Zusammenfassung wird übersprungen, wenn der
 Run bereits an einem Cap steht, und eine, die ein Cap überschreitet, stoppt den Run,
 bevor die Anfrage hinausgeht, für die sie gemacht wurde.
+
+**Ein Run erfasst jeden Tool-Aufruf, den er gemacht hat, was auch immer komprimiert wurde.**
+Eine Komprimierung mitten in einem Run nimmt dessen frühere Nachrichten aus der
+History, mit der er endet. Sein Transkript, seine Freigaben und was er an einen
+Workflow-Schritt oder einen Kanal übergibt, führen trotzdem jeden seiner Aufrufe mit
+dem Ergebnis, das er zurückgab, gelesen aus dem, was die Komprimierung ersetzt hat.
+Aufrufe aus früheren Zügen werden nicht erneut erfasst.
 
 **Die Anzeige daneben gehört nicht zu dieser Bindung.** Wie voll das Fenster war,
 meldet jeder Agent, ob er komprimiert oder nicht — siehe

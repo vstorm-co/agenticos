@@ -44,6 +44,9 @@ Two things are versioned separately from this file and worth knowing about:
 ### Changed
 
 - Traces identify agents by name and, with full content enabled, record the initiating member's UUID as `user.id`. Anonymous and agent-only runs omit it. The API ignores incoming trace context and omits outgoing HTTP baggage.
+- The `compaction_started` and `compaction_finished` frames carry a `reason`:
+  `threshold` when the history reached the trigger, `context_overflow` when the
+  provider refused a request as too long. The console does not show it yet.
 
 ### Fixed
 
@@ -53,6 +56,12 @@ Two things are versioned separately from this file and worth knowing about:
 - Chat checks each attachment as soon as its upload finishes. Adding another file no longer interrupts a pending read, and a tab that comes back online checks again immediately.
 - HTML previews show images from the same folder and its subfolders. An unavailable image leaves the rest of the page readable.
 - A run links to the Logfire project selected when the agent was built. Environment tokens without known project names and agent tokens with missing slugs no longer produce misleading links.
+- API, channel, schedule and workflow runs that compact their history partway
+  through keep every tool call they made. Before, the calls made before the
+  compaction were missing from the run's transcript and from what it handed to
+  a workflow step or a channel. An approval left open across a compaction is
+  still settled once. A provider that reuses a tool call id across the
+  compaction no longer has a later call recorded with an earlier call's result.
 
 ### Upgrading
 

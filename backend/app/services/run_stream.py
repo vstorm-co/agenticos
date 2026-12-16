@@ -145,7 +145,10 @@ class RunFrames:
                 await self.emit("model_request_start", {})
                 async with node.stream(agent_run.ctx) as request_stream:
                     await self.request(
-                        request_stream, used_call_ids(agent_run.ctx.state.message_history)
+                        request_stream,
+                        used_call_ids(
+                            agent_run.ctx.state.message_history, agent_run.ctx.state.compactions
+                        ),
                     )
             elif Agent.is_call_tools_node(node):
                 await self.emit("call_tools_start", {})

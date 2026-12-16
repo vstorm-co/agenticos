@@ -814,6 +814,11 @@ export interface Compaction {
   messages_before: number | null;
   /** How many it holds now. Null while it is running, and null if it failed. */
   messages_after: number | null;
+  /**
+   * Why it is compacting: `threshold` at the trigger, `context_overflow` when the
+   * provider refused a request as too long and it is sent again. Not rendered.
+   */
+  reason?: string | null;
   /** On `compaction_impossible`: what every request carries before any message. */
   overhead_tokens?: number | null;
   /** On `compaction_impossible`: the window the trigger was measured against. */
