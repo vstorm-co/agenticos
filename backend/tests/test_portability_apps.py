@@ -1,0 +1,200 @@
+"""An App travels as source. Only an explicit restore may activate declarations."""
+
+from hashlib import sha256
+from pathlib import Path
+from unittest.mock import AsyncMock, MagicMock
+from uuid import uuid4
+
+import pytest
+from pydantic import ValidationError
+
+from app.core.exceptions import BadRequestError, NotFoundError
+from app.core.permissions import Perm
+from app.db.models.artifact import Artifact, ArtifactVersion
+from app.schemas.artifact import ArtifactActionRunCreate, ArtifactBinding, BindingReach
+from app.schemas.resource_bundle import BundleContentLayer, BundleResource, ResourceBundle
+from app.schemas.resource_bundle import BundleResourceKind as Kind
+from app.schemas.virtual_table import ColumnDef, OptionDef, RecordFilter, RecordSort
+from app.services.portability import apps
+from app.services.portability.contracts import references_for, verify_references
+from app.services.portability.facade import PortabilityService
+from app.services.portability.file_bundle import externalize_text, hydrate_text
+from app.services.portability.mapping import rebind_definition
+from app.services.portability.sources import BundleSources
+from app.services.virtual_tables import TableSource
+from tests.test_portability_flow import actor
+
+pytestmark = pytest.mark.anyio
+PAGE = "  <!doctype html><html><body>Report</body></html>\n"
+
+
+def table() -> TableSource:
+    col = ColumnDef(
+        id=uuid4(),
+        label="Status",
+        type="single_select",
+        options=[OptionDef(id=uuid4(), label="Sent")],
+    )
+    return TableSource(id=uuid4(), name="Customers", archived=False, columns=[col])
+
+
+def query(t: TableSource) -> ArtifactBinding:
+    col = t.columns[0]
+    return ArtifactBinding(
+        name="customers",
+        table_id=t.id,
+        filters=[RecordFilter(column_id=col.id, op="eq", value=str(col.options[0].id))],
+        sort=RecordSort(by=str(col.id)),
+        limit=10,
+        fields={"status": col.id},
+        reach=BindingReach(tables={}),
+    )
+
+
+async def test_selected_app_stages_raw_content_and_imports_only_a_private_static_copy(
+    mock_db_session: AsyncMock, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    db = mock_db_session
+    ctx = actor()
+    app = Artifact(
+        id=uuid4(),
+        organization_id=ctx.organization_id,
+        agent_id=uuid4(),
+        name="report",
+        title="Review",
+        public_key="never-archive-this",
+    )
+    workflow = uuid4()
+    source = table()
+    version = ArtifactVersion(
+        number=4,
+        media_type="text/html",
+        sha256=sha256(PAGE.encode()).hexdigest(),
+        actions=[{"workflow_id": str(workflow), "label": "Generate"}],
+        bindings=[
+            query(source).model_dump(mode="json"),
+            {"kind": "workflow_log", "name": "lines", "workflow_id": str(workflow), "lines": 5},
+        ],
+    )
+    read = AsyncMock(return_value=app)
+    monkeypatch.setattr(apps.artifact.ArtifactService, "get", read)
+    get_version = AsyncMock(return_value=version)
+    monkeypatch.setattr(apps.artifact_repo, "latest_version", get_version)
+    monkeypatch.setattr(apps.artifact, "_load_version", AsyncMock(return_value=PAGE.encode()))
+    table_source = AsyncMock(return_value=source)
+    monkeypatch.setattr(apps.VirtualTableService, "table_source", table_source)
+    resource = BundleResource(key=f"app/{app.id}", kind=Kind.APP, source_id=app.id, name=app.title)
+    service = BundleSources(db)
+    assert (await service.read(ctx, resource, with_content=False)).definition is None
+    get_version.assert_not_called()
+    original = await service.read(ctx, resource)
+    read.assert_awaited_with(ctx, app.id, perm=Perm.ARTIFACTS_EDIT)
+    assert isinstance(original.content, apps.AppContent)
+    refs = references_for(original.content)
+    assert len(refs) == 4
+    resource = resource.model_copy(
+        update={
+            "definition": original.definition,
+            "included": frozenset({BundleContentLayer.DEFINITION}),
+            "references": tuple(ref for ref, _ in refs),
+        }
+    )
+    deps = {
+        ref.target: BundleResource(
+            key=ref.target, kind=pin.kind, name="linked", source_id=pin.source_id
+        )
+        for ref, pin in refs
+    }
+    bundle = ResourceBundle(roots=(resource.key,), resources=(resource, *deps.values()))
+    verify_references(bundle)
+    zipped, paths = externalize_text(bundle, tmp_path)
+    assert zipped.assets[0].layer == BundleContentLayer.APP_ASSETS
+    assert paths[version.sha256].read_bytes() == PAGE.encode()
+    assert "never-archive-this" not in zipped.model_dump_json()
+    assert str(source.columns[0].id) not in zipped.model_dump_json()
+    verify_references(zipped)
+    loaded = hydrate_text(zipped, paths).resources[0]
+    target = table()
+    table_source.return_value = target
+    author, flow = uuid4(), uuid4()
+    mapped = rebind_definition(
+        loaded,
+        {
+            f"workflow/{workflow}": flow,
+            f"agent/{app.agent_id}": author,
+            f"table/{source.id}": target.id,
+        },
+    )
+    check = AsyncMock()
+    monkeypatch.setattr(apps.AgentRegistryService, "get", check)
+    copy = Artifact(id=uuid4(), organization_id=ctx.organization_id)
+    create = AsyncMock(return_value=copy)
+    write = AsyncMock()
+    monkeypatch.setattr(apps.artifact_repo, "create", create)
+    monkeypatch.setattr(apps.artifact_repo, "create_version", write)
+    monkeypatch.setattr(apps, "record_audit", AsyncMock())
+    storage = MagicMock(save_at=AsyncMock())
+    monkeypatch.setattr(apps, "get_file_storage", lambda: storage)
+    assert await PortabilityService(db)._create(ctx, Kind.APP, mapped.definition) == copy.id
+    check.assert_awaited_once_with(ctx, author, perm=Perm.AGENTS_EDIT)
+    created = create.await_args_list[0].kwargs
+    assert created["agent_id"] == author and created["owner_user_id"] == ctx.subject_id
+    assert created["name"] != app.name and "public_key" not in created
+    assert storage.save_at.await_args_list[0].args[1] == PAGE.encode()
+    old, current = [call.kwargs for call in write.await_args_list]
+    assert old["actions"][0]["workflow_id"] == str(flow)
+    bound, log = old["bindings"]
+    assert log["workflow_id"] == str(flow)
+    assert bound["fields"]["status"] == str(target.columns[0].id) == bound["sort"]["by"]
+    assert bound["filters"][0]["value"] == str(target.columns[0].options[0].id)
+    assert current["actions"] == current["bindings"] == []
+    app_service = apps.artifact.ArtifactService(db)
+    read.return_value = copy
+    static = ArtifactVersion(id=uuid4(), number=current["number"], actions=current["actions"])
+    monkeypatch.setattr(app_service, "_served", AsyncMock(return_value=MagicMock(version=static)))
+    with pytest.raises(NotFoundError):
+        await app_service.start_action(ctx, copy.id, uuid4(), flow, ArtifactActionRunCreate())
+
+    with pytest.raises(ValidationError):
+        apps.AppContent.model_validate({**mapped.definition, "source": "tampered"})
+    with pytest.raises(ValidationError):
+        apps.AppContent.model_validate({**mapped.definition, "media_type": "text/markdown"})
+    with pytest.raises(ValidationError):
+        apps.AppContent.model_validate({**mapped.definition, "logs": original.content.logs * 2})
+    with pytest.raises(ValidationError):
+        apps.LogQuery(workflow_id=flow, name="test")
+    placeholder = apps.AppContent.model_validate(zipped.resources[0].definition)
+    with pytest.raises(BadRequestError):
+        await apps.create_app(db, ctx, placeholder)
+    monkeypatch.setattr(apps.settings, "ARTIFACT_MAX_VERSIONS", 1)
+    with pytest.raises(BadRequestError):
+        await apps.create_app(db, ctx, original.content)
+    write.reset_mock()
+    await apps.create_app(
+        db, ctx, original.content.model_copy(update={"actions": [], "tables": [], "logs": []})
+    )
+    write.assert_awaited_once()
+    table_source.return_value = source
+    version.bindings[1]["run"] = "abcd"
+    assert await apps.export_app(db, ctx, app) is None
+    get_version.return_value = None
+    assert await apps.export_app(db, ctx, app) is None
+
+
+async def test_refuse_missing_mismatched_and_unreadable_columns(
+    mock_db_session: AsyncMock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    t = table()
+    binding = query(t)
+    portable = apps.TableQuery.from_query(binding, t)
+    binding.sort = RecordSort()
+    assert apps.TableQuery.from_query(binding, t).sort.by == "created_at"
+    monkeypatch.setattr(apps.VirtualTableService, "table_source", AsyncMock(return_value=t))
+    with pytest.raises(BadRequestError):
+        await portable.model_copy(update={"limit": 1000000}).resolve(mock_db_session, actor())
+    t.columns[0].type = "text"
+    with pytest.raises(BadRequestError):
+        await portable.resolve(mock_db_session, actor())
+    t.columns.clear()
+    with pytest.raises(BadRequestError):
+        apps.TableQuery.from_query(binding, t)

@@ -81,6 +81,7 @@ async def test_project_zip_rebinds_links_and_keeps_drafts_inactive(
         "app.services.portability.sources.ArtifactService.get",
         AsyncMock(return_value=SimpleNamespace(id=app, title="Portal")),
     )
+    monkeypatch.setattr("app.services.portability.sources.export_app", AsyncMock(return_value=None))
     service = PortabilityService(mock_db_session)
     root = f"project/{project}"
     options = BundleDownloadCreate(

@@ -13,6 +13,7 @@ from app.schemas.resource_bundle import (
     BundleResourceKind,
     ResourceBundle,
 )
+from app.services.portability.apps import AppContent
 from app.services.portability.content import (
     ContextContent,
     KnowledgeBaseContent,
@@ -26,6 +27,7 @@ from app.services.portability.references import ResourcePin, resource_pins
 from app.services.portability.workflows import WorkflowContent, workflow_omissions, workflow_pins
 
 DEFINITION_MODELS: dict[BundleResourceKind, type[BaseModel]] = {
+    BundleResourceKind.APP: AppContent,
     BundleResourceKind.PROJECT: ProjectContent,
     BundleResourceKind.AGENT: AgentSpec,
     BundleResourceKind.WORKFLOW: WorkflowContent,
@@ -40,6 +42,7 @@ DEFINITION_MODELS: dict[BundleResourceKind, type[BaseModel]] = {
 }
 
 CREATE_PERMISSIONS = {
+    BundleResourceKind.APP: "artifacts:edit",
     BundleResourceKind.PROJECT: "projects:edit",
     BundleResourceKind.AGENT: "agents:edit",
     BundleResourceKind.WORKFLOW: "workflows:create",
