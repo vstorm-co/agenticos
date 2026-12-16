@@ -144,6 +144,7 @@ class TestWhereTheTraceCanBeRead:
             "https://logfire-us.pydantic.dev/vstorm/agenticos?q=trace_id%3D%27" + "b" * 32 + "%27"
         )
 
+    @pytest.mark.security
     async def test_snapshot_survives_environment_changes_and_never_crosses_tenants(self):
         service = AgentRunnerService(MagicMock())
         run = self._run(
