@@ -9619,7 +9619,7 @@
         "review": "{count, plural, =1 {incelenecek 1 yanıt} other {incelenecek # yanıt}}",
         "suites": "{count, plural, =1 {başarısız 1 test paketi} other {başarısız # test paketi}}",
         "suggestions": "{count, plural, other {Gelen Kutusunda # öneri}}",
-        "deadlines": "{count, plural, other {bu hafta # planlı duraklatma veya iptal}}"
+        "deadlines": "{count, plural, one {bu hafta ilgilenebileceğiniz # planlı duraklatma veya iptal} other {bu hafta ilgilenebileceğiniz # planlı duraklatma veya iptal}}"
       },
       "summary": "Agentlarınız bu dönemde <b>{runs, plural, =0 {hiç çalışmadı} =1 {1 kez çalıştı} other {# kez çalıştı}}</b>. {waiting, plural, =0 {Sizden yanıt bekleyen yok.} =1 {Sizden yanıt bekleyen <b>1 çağrı</b> var.} other {Sizden yanıt bekleyen <b># çağrı</b> var.}}",
       "ran": "Agentlarınız bu dönemde <b>{runs, plural, =0 {hiç çalışmadı} =1 {1 kez çalıştı} other {# kez çalıştı}}</b>.",
@@ -29586,7 +29586,10 @@
         "keepToCallOff": "Eylemini iptal etmek için kaynağı tutun.",
         "setAside": "Kenara ayrılan",
         "open": "Aç",
-        "nothingSetAside": "Hiçbir şeyi ertelemediniz, susturmadınız veya tutmadınız."
+        "nothingSetAside": "Hiçbir şeyi ertelemediniz, susturmadınız veya tutmadınız.",
+        "plannedListed": "Bu hafta · {count} planlı · listenizde {listed}",
+        "othersKey": "{name} adlı kişinin anahtarı · listenizde değil",
+        "notListed": "Listenizde değil"
       },
       "header": {
         "rules": "Kurallar ve anahtarlar"

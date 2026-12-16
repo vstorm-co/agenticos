@@ -4496,7 +4496,7 @@
         "review": "{count, plural, =1 {1 answer to review} other {# answers to review}}",
         "suites": "{count, plural, =1 {1 failing suite} other {# failing suites}}",
         "suggestions": "{count, plural, one {# suggestion in Inbox} other {# suggestions in Inbox}}",
-        "deadlines": "{count, plural, one {# planned pause or revocation this week} other {# planned pauses or revocations this week}}"
+        "deadlines": "{count, plural, one {# planned pause or revocation you can act on this week} other {# planned pauses or revocations you can act on this week}}"
       },
       "summary": "Your agents ran <b>{runs, plural, =0 {nothing} =1 {once} other {# times}}</b> in this period. {waiting, plural, =0 {Nothing is waiting on you.} =1 {<b>One call</b> is waiting on you.} other {<b># calls</b> are waiting on you.}}",
       "help": "Your day at a glance: what your agents did, what is waiting on you and what is left to set up. The tabs switch between your own work, the organization and the deployment."
@@ -32808,7 +32808,10 @@
         "keepToCallOff": "Keep a resource to call its action off.",
         "setAside": "Set aside",
         "open": "Open",
-        "nothingSetAside": "You have snoozed, muted or kept nothing."
+        "nothingSetAside": "You have snoozed, muted or kept nothing.",
+        "plannedListed": "This week · {count} planned · {listed} in your list",
+        "othersKey": "{name}'s key · not in your list",
+        "notListed": "Not in your list"
       },
       "header": {
         "rules": "Rules and switches"

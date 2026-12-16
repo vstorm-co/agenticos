@@ -162,7 +162,9 @@ describe("a person's own period", () => {
 
     expect(screen.getByText("Due this week")).toBeVisible();
     expect(
-      screen.getByRole("link", { name: "2 planned pauses or revocations this week" }),
+      screen.getByRole("link", {
+        name: "2 planned pauses or revocations you can act on this week",
+      }),
     ).toHaveAttribute("href", "/rag?show=review");
     others.deadlines = 0;
   });

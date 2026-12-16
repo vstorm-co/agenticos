@@ -17,7 +17,14 @@ import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth-store";
 import { PlannedActionMenu } from "../planned-pause";
 import { useResourceIdentity } from "./resource-identity";
-import { RAIL_TYPES, SECTION_OF, TYPE_ICONS, sectionItems } from "./sections";
+import {
+  RAIL_TYPES,
+  SECTION_OF,
+  TYPE_ICONS,
+  dueThisWeek,
+  resourceRows,
+  sectionItems,
+} from "./sections";
 
 /** Shown from the rail's own column up; below it the rail is a strip of three cards. */
 const WIDE = "hidden @[62rem]/hk:flex";
@@ -189,6 +196,15 @@ function ThisWeek({ onShowDue }: { onShowDue: () => void }) {
   const tc = useTranslations("common");
   const locale = useLocale();
   const { thisWeek, isLoading, error, refetch } = useComingUp();
+  const findings = useAllFindings();
+  const listed = new Set(
+    resourceRows((findings.data ?? []).filter((finding) => finding.snoozed_until === null))
+      .filter((row) => dueThisWeek(row))
+      .map((row) => `${row.primary.resource_type}:${row.primary.resource_id}`),
+  );
+  const inList = (action: PlannedPause) =>
+    listed.has(`${action.resource_type}:${action.resource_id}`);
+  const listedCount = thisWeek.filter(inList).length;
   const day = new Intl.DateTimeFormat(locale, { weekday: "short", month: "short", day: "numeric" });
   const days = new Map<string, PlannedPause[]>();
   for (const action of thisWeek) {
@@ -200,9 +216,11 @@ function ThisWeek({ onShowDue }: { onShowDue: () => void }) {
     <RailCard
       tone="amber"
       label={
-        thisWeek.length > 0
-          ? t("rail.plannedCount", { count: thisWeek.length })
-          : t("rail.thisWeek")
+        thisWeek.length === 0
+          ? t("rail.thisWeek")
+          : findings.data === undefined || listedCount === thisWeek.length
+            ? t("rail.plannedCount", { count: thisWeek.length })
+            : t("rail.plannedListed", { count: thisWeek.length, listed: listedCount })
       }
       action={
         thisWeek.length > 0 && <LinkButton onClick={onShowDue}>{t("rail.showInList")}</LinkButton>
@@ -234,7 +252,11 @@ function ThisWeek({ onShowDue }: { onShowDue: () => void }) {
                 <h3 className="text-xs font-semibold text-[var(--series-3)]">{label}</h3>
                 <ul className="flex flex-col gap-1.5">
                   {actions.map((action) => (
-                    <WeekLine key={action.id} action={action} />
+                    <WeekLine
+                      key={action.id}
+                      action={action}
+                      listed={findings.data === undefined || inList(action)}
+                    />
                   ))}
                 </ul>
               </section>
@@ -249,15 +271,30 @@ function ThisWeek({ onShowDue }: { onShowDue: () => void }) {
   );
 }
 
-function WeekLine({ action }: { action: PlannedPause }) {
+/**
+ * One action due this week. One the reader's list does not show - another member's key,
+ * or something they set aside - says so, since Show in list cannot find it.
+ */
+function WeekLine({ action, listed }: { action: PlannedPause; listed: boolean }) {
   const t = useTranslations("housekeeping.page");
   const me = useAuthStore((state) => state.user?.id);
   const name = action.resource_name ?? "";
   const { mark } = useResourceIdentity({ ...action, resource_name: name }, { size: "sm" });
+  const owner = action.owner;
+  const theirs = action.kind === "revoke" && owner != null && owner.user_id !== me;
   return (
     <li className="flex items-center gap-2 text-sm">
       {mark}
-      <span className="min-w-0 flex-1 truncate">{name || t("review.unnamed")}</span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate">{name || t("review.unnamed")}</span>
+        {!listed && (
+          <span className="text-muted-foreground truncate text-xs">
+            {theirs
+              ? t("rail.othersKey", { name: owner.name?.split(" ")[0] ?? t("row.member") })
+              : t("rail.notListed")}
+          </span>
+        )}
+      </span>
       <PlannedActionMenu
         planned={action}
         label={t(action.kind === "revoke" ? "rail.revokes" : "rail.pauses")}

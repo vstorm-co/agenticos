@@ -7376,7 +7376,7 @@
         "review": "{count, plural, one {1 odpowiedź do przeglądu} few {# odpowiedzi do przeglądu} many {# odpowiedzi do przeglądu} other {# odpowiedzi do przeglądu}}",
         "suites": "{count, plural, one {1 oblana suita} few {# oblane suity} many {# oblanych suit} other {# oblanej suity}}",
         "suggestions": "{count, plural, one {# sugestię w Inbox} few {# sugestie w Inbox} other {# sugestii w Inbox}}",
-        "deadlines": "{count, plural, one {# zaplanowane wstrzymanie lub unieważnienie w tym tygodniu} few {# zaplanowane wstrzymania lub unieważnienia w tym tygodniu} many {# zaplanowanych wstrzymań lub unieważnień w tym tygodniu} other {# zaplanowanego wstrzymania lub unieważnienia w tym tygodniu}}"
+        "deadlines": "{count, plural, one {# zaplanowane wstrzymanie lub unieważnienie, którym możesz się zająć w tym tygodniu} few {# zaplanowane wstrzymania lub unieważnienia, którymi możesz się zająć w tym tygodniu} many {# zaplanowanych wstrzymań lub unieważnień, którymi możesz się zająć w tym tygodniu} other {# zaplanowanego wstrzymania lub unieważnienia, którym możesz się zająć w tym tygodniu}}"
       },
       "summary": "Twoje agenty uruchomiono <b>{runs, plural, =0 {ani razu} =1 {raz} few {# razy} many {# razy} other {# razy}}</b> w tym okresie. {waiting, plural, =0 {Nic nie czeka na Ciebie.} =1 {<b>Jedno wywołanie</b> czeka na Ciebie.} few {<b># wywołania</b> czekają na Ciebie.} many {<b># wywołań</b> czeka na Ciebie.} other {<b># wywołań</b> czeka na Ciebie.}}",
       "help": "Twój dzień w skrócie: co zrobili Twoi agenci, co czeka na Ciebie i co zostało do skonfigurowania. Karty przełączają między Twoją pracą, organizacją i wdrożeniem."
@@ -32575,7 +32575,10 @@
         "keepToCallOff": "Zachowaj zasób, by odwołać zaplanowaną akcję.",
         "setAside": "Odłożone",
         "open": "Otwórz",
-        "nothingSetAside": "Nic nie zostało odłożone, wyciszone ani zachowane."
+        "nothingSetAside": "Nic nie zostało odłożone, wyciszone ani zachowane.",
+        "plannedListed": "W tym tygodniu · zaplanowane: {count} · na Twojej liście: {listed}",
+        "othersKey": "Klucz: {name} · poza Twoją listą",
+        "notListed": "Poza Twoją listą"
       },
       "header": {
         "rules": "Reguły i przełączniki"

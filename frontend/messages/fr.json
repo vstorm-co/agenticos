@@ -4389,7 +4389,7 @@
         "review": "{count, plural, =1 {1 réponse à revoir} other {# réponses à revoir}}",
         "suites": "{count, plural, =1 {1 suite en échec} other {# suites en échec}}",
         "suggestions": "{count, plural, one {# suggestion dans la boîte de réception} other {# suggestions dans la boîte de réception}}",
-        "deadlines": "{count, plural, one {# mise en pause ou révocation prévue cette semaine} other {# mises en pause ou révocations prévues cette semaine}}"
+        "deadlines": "{count, plural, one {# pause ou révocation prévue que vous pouvez traiter cette semaine} other {# pauses ou révocations prévues que vous pouvez traiter cette semaine}}"
       },
       "summary": "Vos agents se sont exécutés <b>{runs, plural, =0 {aucune fois} =1 {une fois} other {# fois}}</b> sur cette période. {waiting, plural, =0 {Rien ne vous attend.} =1 {<b>Un appel</b> vous attend.} other {<b># appels</b> vous attendent.}}",
       "help": "Votre journée en un coup d'œil : ce qu'ont fait vos agents, ce qui vous attend et ce qui reste à configurer. Les onglets passent de votre travail à l'organisation et au déploiement."
@@ -30849,7 +30849,10 @@
         "keepToCallOff": "Conservez une ressource pour annuler son action.",
         "setAside": "Mis de côté",
         "open": "Ouvrir",
-        "nothingSetAside": "Vous n'avez rien reporté, ignoré ni conservé."
+        "nothingSetAside": "Vous n'avez rien reporté, ignoré ni conservé.",
+        "plannedListed": "Cette semaine · {count} prévues · {listed} dans votre liste",
+        "othersKey": "Clé de {name} · absente de votre liste",
+        "notListed": "Absent de votre liste"
       },
       "header": {
         "rules": "Règles et réglages"

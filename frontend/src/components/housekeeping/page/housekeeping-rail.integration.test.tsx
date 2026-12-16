@@ -262,7 +262,7 @@ describe("the rail's This week", () => {
     show();
     const week = card(/This week/);
     expect(
-      await within(week).findByRole("heading", { name: "This week · 3 planned" }),
+      await within(week).findByRole("heading", { name: "This week · 3 planned · 0 in your list" }),
     ).toBeVisible();
     const days = within(week).getAllByRole("region");
     expect(days).toHaveLength(2);
@@ -276,6 +276,29 @@ describe("the rail's This week", () => {
     expect(within(week).queryByText("Old wiki")).not.toBeInTheDocument();
     expect(within(week).queryByText("Paused already")).not.toBeInTheDocument();
     expect(within(week).getByText("Keep a resource to call its action off.")).toBeVisible();
+  });
+
+  it("says how many of the week's actions the reader's list holds, and marks the rest", async () => {
+    findings = [
+      finding({
+        id: "own-key",
+        resource_type: "api_key",
+        resource_id: "k1",
+        planned_action: { kind: "revoke", warned_at: SINCE, due_at: actions[2]!.due_at },
+      }),
+    ];
+    show();
+    const week = card(/This week/);
+    expect(
+      await within(week).findByRole("heading", {
+        name: "This week · 3 planned · 1 in your list",
+      }),
+    ).toBeVisible();
+    const lines = within(week).getAllByRole("listitem");
+    expect(lines[0]).not.toHaveTextContent("Not in your list");
+    expect(lines[1]).toHaveTextContent("Not in your list");
+    expect(lines[2]).toHaveTextContent("Bo's key · not in your list");
+    expect(within(lines[2]!).getByRole("button", { name: "Revokes" })).toBeVisible();
   });
 
   it("shows what falls due in the list", async () => {
