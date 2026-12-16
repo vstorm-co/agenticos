@@ -54,7 +54,13 @@ from pydantic_ai.toolsets import AbstractToolset, WrapperToolset
 from pydantic_ai.toolsets.abstract import ToolsetTool
 
 from app.agents.deps import AgentDeps
-from app.agents.mcp_apps import McpAppResults, app_client, visible_to_model
+from app.agents.mcp_apps import (
+    McpAppResults,
+    app_client,
+    personal_headers,
+    pin_endpoint,
+    visible_to_model,
+)
 from app.agents.spec import ApprovalMode, McpApproval
 from app.agents.untrusted_text import as_data
 from app.core.platform_tool_policy import (
@@ -235,7 +241,7 @@ class McpServerSpec:
 
     name: str
     url: str
-    headers: dict[str, str] = field(default_factory=dict)
+    headers: dict[str, str] = field(default_factory=dict, repr=False)
     # None = expose every tool the server offers.
     allowed_tools: list[str] | None = None
     test: bool = False
@@ -434,11 +440,11 @@ async def _mcp_transport(
         from mcp.client.streamable_http import create_mcp_http_client, streamable_http_client
 
         limits = httpx2.Timeout(timeout, connect=CONNECT_TIMEOUT_SECS)
-        async with (
-            create_mcp_http_client(headers=headers or None, timeout=limits) as http_client,
-            streamable_http_client(url, http_client=http_client) as (read, write),
-        ):
-            yield read, write
+        async with create_mcp_http_client(headers=headers or None, timeout=limits) as http_client:
+            if personal_headers(headers):
+                pin_endpoint(http_client, url)
+            async with streamable_http_client(url, http_client=http_client) as (read, write):
+                yield read, write
 
 
 async def probe_mcp_server(
@@ -605,10 +611,12 @@ def _make_toolset(spec: McpServerSpec) -> Any:
     Repeats stay bounded by the run's step limit.
     """
     prefix = tool_prefix(spec.name)
-    if apps_served(spec):
+    if apps_served(spec) or (not spec.in_process and personal_headers(spec.headers)):
         # A client of our own: one that says it shows pages, and reads a page whole.
         server: Any = MCPToolset(
-            app_client(spec.url, spec.headers, init_timeout=CONNECT_TIMEOUT_SECS),
+            app_client(
+                spec.url, spec.headers, init_timeout=CONNECT_TIMEOUT_SECS, pages=apps_served(spec)
+            ),
             id=f"mcp-{prefix}",
             tool_error_behavior="failed",
             include_instructions=spec.include_instructions,

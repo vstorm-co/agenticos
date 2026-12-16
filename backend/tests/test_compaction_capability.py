@@ -904,6 +904,124 @@ class TestTheSummaryPrompt:
             CompactionConfig(summary_prompt="Summarise everything above.")
 
 
+class TestEachSummaryIsNarratedOnce:
+    """Real runs: one start and one finish per compaction that calls a model, and
+    none for the strategies that only edit the list. Core's own start event is
+    sent for every compaction attempt, before a tier is chosen, so the frames are
+    sent from the summary itself."""
+
+    @staticmethod
+    def _summary_model() -> FunctionModel:
+        return FunctionModel(
+            lambda _messages, _info: ModelResponse(parts=[TextPart("SUMMARY")]),
+            model_name="summary",
+        )
+
+    async def _frames(
+        self,
+        config: CompactionConfig,
+        history: list[ModelMessage],
+        *,
+        overflow: bool = False,
+    ) -> tuple[list[CompactionEvent], int]:
+        seen: list[CompactionEvent] = []
+
+        async def sink(event: CompactionEvent) -> None:
+            seen.append(event)
+
+        strategy = build_strategy(config)
+        for summariser in (strategy, *getattr(strategy, "tiers", ())):
+            if isinstance(summariser, NotifyingSummarizingCompaction):
+                summariser.model = self._summary_model()
+        sent: list[int] = []
+
+        def answer(messages: list[ModelMessage], _info: AgentInfo) -> ModelResponse:
+            sent.append(len(messages))
+            if overflow and len(sent) == 1:
+                raise ModelContextWindowExceededError("test", "too long")
+            return ModelResponse(parts=[TextPart("ok")])
+
+        trigger = None if overflow else build_trigger(config)
+        capability = MeteredCompaction(trigger=trigger, wrapped=strategy)
+        result = await Agent(FunctionModel(answer), capabilities=[capability]).run(
+            "go", message_history=history, deps=SimpleNamespace(on_compaction=sink)
+        )
+        return seen, len(result.compactions)
+
+    @staticmethod
+    def _tool_history(results: int) -> list[ModelMessage]:
+        return [
+            message
+            for index in range(results)
+            for message in (
+                ModelResponse(parts=[ToolCallPart("lookup", "{}", tool_call_id=f"t{index}")]),
+                ModelRequest(
+                    parts=[ToolReturnPart("lookup", "result " * 400, tool_call_id=f"t{index}")]
+                ),
+            )
+        ]
+
+    async def test_a_summary_at_the_trigger_says_so_once(self):
+        config = CompactionConfig(keep_messages=2, context_window=1_000, max_fraction=0.5)
+
+        seen, _compacted = await self._frames(config, _long_history(40))
+
+        assert [(event.kind, event.reason) for event in seen] == [
+            ("compaction_started", "threshold"),
+            ("compaction_finished", "threshold"),
+        ]
+        assert seen[1].messages_after is not None
+
+    async def test_a_request_refused_as_too_long_says_it_is_being_sent_again(self):
+        config = CompactionConfig(keep_messages=2)
+
+        seen, _compacted = await self._frames(config, _long_history(), overflow=True)
+
+        assert [(event.kind, event.reason) for event in seen] == [
+            ("compaction_started", "context_overflow"),
+            ("compaction_finished", "context_overflow"),
+        ]
+
+    async def test_tiered_says_so_once_when_it_reaches_its_summary(self):
+        config = CompactionConfig(
+            strategy="tiered", keep_messages=2, context_window=1_000, max_fraction=0.5
+        )
+
+        seen, _compacted = await self._frames(config, _long_history(40))
+
+        assert [event.kind for event in seen] == ["compaction_started", "compaction_finished"]
+
+    async def test_tiered_says_nothing_when_clearing_was_enough(self):
+        config = CompactionConfig(
+            strategy="tiered",
+            keep_tool_pairs=0,
+            context_window=2_000,
+            max_fraction=0.5,
+        )
+
+        seen, compacted = await self._frames(config, [_user("go"), *self._tool_history(3)])
+
+        assert compacted == 1
+        assert seen == []
+
+    @pytest.mark.parametrize("strategy", ["clear_tool_results", "sliding_window"])
+    async def test_a_strategy_that_only_edits_the_list_says_nothing(self, strategy):
+        config = CompactionConfig(
+            strategy=strategy,
+            keep_messages=2,
+            keep_tool_pairs=0,
+            context_window=1_000,
+            max_fraction=0.5,
+        )
+
+        seen, compacted = await self._frames(
+            config, [_user("go"), *self._tool_history(3), *_long_history()]
+        )
+
+        assert compacted >= 1
+        assert seen == []
+
+
 class TestSayingItIsWorking:
     """The frames a summary emits, and the two it deliberately does not.
 

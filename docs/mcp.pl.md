@@ -1,5 +1,5 @@
 ---
-source_sha: "0c8b4861425e"
+source_sha: "2be92224783d"
 ---
 
 # MCP — narzędzia, których nikt tutaj nie musi pisać { #mcp-the-tools-nobody-here-has-to-write }
@@ -437,6 +437,27 @@ Trzy tryby — i to jedyne, co naprawdę różni serwery między sobą.
     instrukcje są głównym powodem, dla którego konfiguracja tokena się nie udaje.
 
     `PATCH` z `auth_token: ""` go czyści.
+
+    Jeśli zarządzasz MCP w organizacji, wybierz **Serwery osobiste** na liście
+    serwerów. Podaj nazwę, prefiks narzędzi i adres HTTPS. Dodaj zmienne wraz
+    z nagłówkami i etykietami, po czym wybierz **Opublikuj**. Użytkownicy łączą
+    się z poziomu galerii. Wpisz tu tylko definicje pól. Edycja lub wycofanie
+    unieważnia dotychczasowe zgody, nawet gdy opublikujesz tę samą definicję.
+
+    Jeśli serwer wymaga kilku nagłówków, administrator instalacji może dodać
+    `personal_fields` do wpisu z tokenem w `backend/app/core/catalog/mcp_servers.json`.
+    Ustaw stały adres HTTPS dla Streamable HTTP. Każdy element określa zmienną
+    i nagłówek, np. `{"name":"KEY","label":"API key","header":"X-Service-Key"}`.
+    Możesz też ustawić `description`, `type` (`text` lub `password`), `required`
+    i `sensitive`. Domyślnie pola są wymagane i maskowane jak hasła. Zdefiniuj
+    do dwunastu unikatowych pól, w tym przynajmniej jedno wymagane. Nagłówki
+    mają prefiks `X-Service-`, `X-Account-`, `X-API-`, `X-User-`, `X-Client-` lub `X-Tenant-`.
+
+    Każdy użytkownik wpisuje własne wartości. Konsola wysyła `auth_fields`
+    i `field_revision` z katalogu. Sejf szyfruje cały zestaw wraz z polami
+    tekstowymi. Przy wymianie ponownie podaj wszystkie wymagane wartości.
+    Zmiana adresu lub przypisania nagłówków unieważnia poprzednią zgodę.
+    Przekierowanie nie przeniesie nagłówków na inną ścieżkę ani do innego hosta.
 
 === "OAuth 2.1"
 

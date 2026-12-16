@@ -327,7 +327,11 @@ class NotifyingSummarizingCompaction(SummarizingCompaction[AgentDepsT]):
         sink = getattr(ctx.deps, "on_compaction", None)
         compacted: CompactionResult | None = None
         if sink is not None:
-            await sink(CompactionEvent(kind="compaction_started", messages_before=before))
+            await sink(
+                CompactionEvent(
+                    kind="compaction_started", messages_before=before, reason=request.reason
+                )
+            )
         try:
             compacted = await super().compact_history(ctx, request)
             return compacted
@@ -339,6 +343,7 @@ class NotifyingSummarizingCompaction(SummarizingCompaction[AgentDepsT]):
                     CompactionEvent(
                         kind="compaction_finished",
                         messages_before=before,
+                        reason=request.reason,
                         # A summary that raised or was declined compacted nothing.
                         messages_after=None if compacted is None else len(compacted.messages),
                     )

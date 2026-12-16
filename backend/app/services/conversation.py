@@ -39,7 +39,7 @@ from app.agents.capabilities.media._store import (
     MediaReadLimitError,
 )
 from app.agents.ephemeral_media import dump_messages
-from app.agents.failures import REAPED_ERROR, stored_failure_summary
+from app.agents.failures import REAPED_ERROR, still_waiting_reason, stored_failure_summary
 from app.agents.model_context import ModelContextCheck
 from app.agents.steering import STEER_PREFIX
 from app.agents.untrusted_text import as_data
@@ -2695,6 +2695,9 @@ class ConversationService:
                     stored_failure_summary(outcome.error)
                     if outcome and outcome.status == "failed"
                     else None
+                )
+                msg_schema.run_waiting_reason = (
+                    still_waiting_reason(outcome.status, outcome.error) if outcome else None
                 )
                 msg_schema.run_duration_ms = outcome.duration_ms if outcome else None
                 msg_schema.run_started_at = outcome.started_at if outcome else None

@@ -417,6 +417,28 @@ Three modes, which is the only thing that really varies between servers.
 
     `PATCH` with `auth_token: ""` clears it.
 
+    If you manage MCP for the organization, choose **Personal servers** in the
+    server list. Enter a name, tool prefix and HTTPS endpoint. Add each variable
+    with its header and label, then choose **Publish**. Members connect from
+    the gallery. Enter only field definitions here. An edit or withdrawal
+    revokes existing grants even if you publish the same definition again.
+
+    For a server that requires several headers, the deployment administrator
+    can add `personal_fields` to a token entry in
+    `backend/app/core/catalog/mcp_servers.json`. Set a fixed HTTPS URL for
+    Streamable HTTP. Each item defines one variable and its destination header.
+    For example, use `{"name":"KEY","label":"API key","header":"X-Service-Key"}`.
+    You can also set `description`, `type` (`text` or `password`), `required` and
+    `sensitive`. Fields default to required, masked passwords. Define up to
+    twelve unique fields and require at least one. Headers start with
+    `X-Service-`, `X-Account-`, `X-API-`, `X-User-`, `X-Client-` or `X-Tenant-`.
+
+    Each member enters their own values. The console sends `auth_fields` and
+    the catalog's `field_revision`. The vault encrypts the whole set, including
+    text fields. Replacing it requires all required values again. A new endpoint
+    or mapping invalidates the previous grant. Requests cannot redirect those
+    headers to another path or host.
+
 === "OAuth 2.1"
 
     Most business servers — Notion, Linear, Atlassian, Asana — return `401` with a

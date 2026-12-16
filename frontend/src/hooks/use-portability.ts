@@ -15,17 +15,22 @@ import { useAuthStore, useOrgStore } from "@/stores";
 import { invalidateImportedResources } from "@/lib/bundle-cache";
 import { qk } from "@/lib/query-keys";
 
-export function useResourceExport(kind: BundleRootKind, id: string, enabled: boolean) {
+export function useResourceExport(
+  kind: BundleRootKind,
+  id: string,
+  enabled: boolean,
+  published = false,
+) {
   const user = useAuthStore((state) => state.user?.id ?? null);
   const org = useOrgStore((state) => state.activeOrgId);
   const preview = useQuery({
-    queryKey: qk.portability.exportPreview(org, user, kind, id),
-    queryFn: () => previewResourceExport(kind, id),
+    queryKey: [...qk.portability.exportPreview(org, user, kind, id), published],
+    queryFn: () => previewResourceExport(kind, id, published),
     enabled,
   });
   const download = useMutation({
     mutationFn: (data: { format: "yaml" | "json"; resources: Record<string, string[]> }) =>
-      downloadResourceExport(kind, id, data.format, data.resources),
+      downloadResourceExport(kind, id, data.format, data.resources, published),
   });
   return { preview, download };
 }

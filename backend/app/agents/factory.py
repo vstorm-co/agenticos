@@ -278,6 +278,7 @@ def build_agent(
     group_limits: Sequence[SpendLimit] = (),
     request_approval: ApprovalCallback | None = None,
     gate_every_tool: bool = False,
+    may_see_hidden_calls: bool = True,
     routine_action_check: RoutineToolCheck | None = None,
     shared_budget: BudgetGuard | None = None,
     recorded_overhead: int | None = None,
@@ -315,8 +316,11 @@ def build_agent(
         conversation_project_id: The project of the admitted chat, for project-scoped tasks.
         gate_every_tool: Ask about every tool the agent can reach, not only the
             ones the spec gated - `ApprovalMode.ASK_ALL` on a chat session
-            (#925). It only ever tightens, so nothing checks a permission for
-            it; the spec's own gates stay where they are underneath.
+            (#925). It needs no permission unless it would put a private tool
+            on a card; the spec's own gates stay where they are underneath.
+        may_see_hidden_calls: Whether the run's person may see the agent's hidden
+            calls whole. With `gate_every_tool`, a run for somebody who may not is
+            refused before its first model call if it offers a private tool.
         conversation_id: The thread this run belongs to, where it belongs to
             one. Read by the `media` capability, whose offloaded bytes live under
             the thread's own prefix so that deleting the thread deletes them -
@@ -603,15 +607,18 @@ def build_agent(
         CountedRepair(tally=repairs),
         ToolErrors(),
         ToolRecovery(),
-        CaptureToolIdentity.for_spec(spec),
+        CaptureToolIdentity.for_spec(
+            spec,
+            asked_every_call=gate.gates if gate_every_tool else None,
+            may_see_hidden=may_see_hidden_calls,
+        ),
         RecordRunStep(),
         # Long conversations drift away from their instructions; re-stating the
         # system prompt is cheap insurance for an agent whose behaviour *is* its
         # instructions.
         ReinjectSystemPrompt(),
-        # Before every configured capability: it writes the person's mid-run
-        # words into the history, and a compaction made from that history must
-        # find them there.
+        # Ahead of every configured capability, so the person's mid-run words are
+        # enqueued before anything those capabilities add to the same request.
         Steering(),
         budget,
         # Outside the isolation guard and the approval gate: the manifest lists every

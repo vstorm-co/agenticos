@@ -613,6 +613,11 @@ export interface Agent {
    * backend re-checks on every create, so it is not a security boundary.
    */
   can_view_configuration?: boolean;
+  /**
+   * Whether the published version hides some tool calls from the people using it.
+   * Asking about every tool then needs `can_view_configuration`.
+   */
+  hides_tool_calls?: boolean;
   can_run: boolean;
   /**
    * Whether the current caller may edit this agent - resolved per caller like

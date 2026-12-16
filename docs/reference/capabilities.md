@@ -3015,6 +3015,12 @@ booked against the run's ledger, with the provider's own bill where it gives one
 A summary is skipped when the run is already at a cap, and one that crosses a cap
 stops the run before the request it was made for goes out.
 
+**A run records every tool call it made, whatever was compacted.** A compaction
+partway through a run takes the run's earlier messages out of the history it ends
+with. Its transcript, its approvals and what it hands to a workflow step or a
+channel still list each of its calls with the result it returned, read from what
+the compaction replaced. Calls from earlier turns are not recorded again.
+
 **The gauge beside it is not part of this binding.** How full the window was is
 reported by every agent, whether or not it compacts — see
 [how full the context window is](../governance.md#how-full-the-context-window-is).

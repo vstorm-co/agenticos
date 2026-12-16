@@ -5,7 +5,7 @@ import * as org from "./org-mcp-connections-api";
 import { apiClient } from "./api-client";
 
 vi.mock("./api-client", () => ({
-  apiClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
+  apiClient: { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() },
 }));
 
 /**
@@ -45,6 +45,43 @@ describe("a person's own connections", () => {
 
     await personal.testMcpConnection("c-1");
     expect(apiClient.post).toHaveBeenCalledWith("/me/mcp-connections/c-1/test");
+  });
+});
+
+describe("personal server templates in the organization catalog", () => {
+  it("publishes without a revision and sends the current revision for edits", async () => {
+    const definition = {
+      name: "Helpdesk",
+      url: "https://helpdesk.example/mcp",
+      description: "Search tickets",
+      personal_fields: [
+        {
+          name: "KEY",
+          label: "Key",
+          description: "Personal API key",
+          type: "password" as const,
+          required: true,
+          sensitive: true,
+          header: "X-API-Key",
+        },
+      ],
+    };
+
+    await personal.publishPersonalServer("help", null, definition);
+    expect(apiClient.put).toHaveBeenCalledWith("/mcp-connections/templates/help", definition);
+
+    await personal.publishPersonalServer("help", "rev+2", definition);
+    expect(apiClient.put).toHaveBeenCalledWith(
+      "/mcp-connections/templates/help?revision=rev%2B2",
+      definition,
+    );
+  });
+
+  it("withdraws only the specified revision and encodes the slug as a path segment", async () => {
+    await personal.withdrawPersonalServer("help/desk", "rev+2");
+    expect(apiClient.delete).toHaveBeenCalledWith(
+      "/mcp-connections/templates/help%2Fdesk?revision=rev%2B2",
+    );
   });
 });
 

@@ -18,7 +18,8 @@ every envelope in the row.
 `allowed_tools` is NULL when the user exposes every tool the server
 offers; otherwise it's the list of unprefixed tool names they picked.
 
-`auth_type` is `"bearer"` (a static token in `auth_token`) or
+`auth_type` is `"bearer"` (a static token in `auth_token`),
+`"fields"` (a member's sealed headers and mapping revision in `auth_token`) or
 `"oauth"` (the OAuth 2.1 authorization-code flow, RFC 9728 / 8414 /
 7591 + PKCE). For OAuth connections the discovered endpoints, registered
 client credentials and access/refresh tokens live vault-sealed in
@@ -404,5 +405,5 @@ class McpConnection(Base, TimestampMixin):
                 self.secret_key_version
             )
         if self.auth_token is None:
-            return True
+            return self.auth_type != "fields"
         return is_key_version_available(self.secret_key_version)
