@@ -65,6 +65,7 @@ from app.agents.capabilities.subagents._journal import DelegationJournal, enclos
 from app.agents.capabilities.subagents._toolset import DelegatingToolset
 from app.agents.deps import AgentDeps
 from app.agents.factory import DEFAULT_MAX_STEPS
+from app.agents.instruction_authority import InstructionSource, Lowered, lowered_text
 from app.agents.run_counts import carried_usage, forces_final_answer, merge_usage
 from app.agents.spec import DelegationMode
 from app.agents.subagent_runtime import (
@@ -583,6 +584,8 @@ class Delegation(WrapperCapability[AgentDeps]):
 
     journal: DelegationJournal
     delegate_without_asking: bool
+    roster_apart: bool = False
+    """Whether the delegates' descriptions are stated in a block of their own (see `lowered`)."""
 
     _delegating: AbstractToolset[AgentDeps] | None = field(
         default=None, init=False, repr=False, compare=False
@@ -641,6 +644,25 @@ class Delegation(WrapperCapability[AgentDeps]):
             if part
         )
 
+    def lowered(self) -> Lowered:
+        """The delegates' descriptions sent as information: other publishers wrote them."""
+        if not self.journal.runtime.subagents:
+            return Lowered((self,), ())
+        return Lowered(
+            (
+                replace(self, roster_apart=True),
+                lowered_text("delegates", f"Delegates:\n{self._listing()}", "none"),
+            ),
+            (InstructionSource("delegates", "none"),),
+        )
+
+    def _listing(self) -> str:
+        """Each delegate this agent was given, with its description."""
+        return "\n".join(
+            f"- **{entry.name}**: {entry.description}{self._override_note(entry)}"
+            for entry in self.journal.runtime.subagents
+        )
+
     def _delegates_note(self) -> str:
         """The specialists this agent was given, or nothing when it was given none.
 
@@ -656,13 +678,13 @@ class Delegation(WrapperCapability[AgentDeps]):
         delegates = self.journal.runtime.subagents
         if not delegates:
             return ""
-        listed = "\n".join(
-            f"- **{entry.name}**: {entry.description}{self._override_note(entry)}"
-            for entry in delegates
+        listed = (
+            "the specialists in the list of delegates" if self.roster_apart else "these specialists"
         )
+        roster = "" if self.roster_apart else f":\n\n{self._listing()}\n\n"
         return (
-            "Hand a self-contained piece of work to one of these specialists with "
-            f"the `task` tool:\n\n{listed}\n\n"
+            f"Hand a self-contained piece of work to one of {listed} with "
+            f"the `task` tool{roster or '. '}"
             "A specialist cannot see this conversation, so put everything it needs in "
             "the description, and synthesise what comes back rather than relaying it."
         )
