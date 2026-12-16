@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  sumOfCents,
   averageUsd,
   canonicalUsd,
   compareUsd,
@@ -160,4 +161,15 @@ it("normalizes API amounts and compares exact monetary bounds", () => {
   expect(compareUsd("25", "25.0000")).toBe(0);
   expect(compareUsd("invalid", "25")).toBeNull();
   expect(compareUsd("25", "invalid")).toBeNull();
+});
+
+describe("adding amounts as they are read", () => {
+  it("rounds each part to the cent before adding, so the total matches the parts shown", () => {
+    expect(sumOfCents(["10.104", "10.104", "10.104"])).toBe("30.30");
+  });
+
+  it("counts a missing amount as zero", () => {
+    expect(sumOfCents([null, "1.005", undefined])).toBe("1.00");
+    expect(sumOfCents([])).toBe("0.00");
+  });
 });

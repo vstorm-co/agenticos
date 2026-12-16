@@ -22,6 +22,7 @@ import type {
   HousekeepingResourceType,
   HousekeepingSummaryItem,
 } from "@/lib/housekeeping-api";
+import { sumOfCents } from "@/lib/money";
 
 /** One card of the To review tab when it groups by type. */
 export interface Section {
@@ -80,10 +81,7 @@ export function sectionItems(items: readonly HousekeepingSummaryItem[]): Houseke
     merged.set(type, {
       ...seen,
       count: seen.count + item.count,
-      estimated_monthly_usd:
-        amounts.length === 0
-          ? null
-          : String(amounts.reduce((total, amount) => total + Number(amount), 0)),
+      estimated_monthly_usd: amounts.length === 0 ? null : sumOfCents(amounts),
       oldest_since: seen.oldest_since < item.oldest_since ? seen.oldest_since : item.oldest_since,
       newest_since: seen.newest_since > item.newest_since ? seen.newest_since : item.newest_since,
     });

@@ -69,6 +69,19 @@ function localized(value: Decimal, currency: string, locale: string, digits: num
   return currency === "USD" ? `$${rendered}` : rendered;
 }
 
+/**
+ * Amounts added up the way they are read: each rounded to the cent first, so a total
+ * equals the sum of the parts shown beside it. A missing amount counts as zero.
+ */
+export function sumOfCents(amounts: readonly Amount[]): string {
+  return amounts
+    .reduce<Decimal>(
+      (total, value) => total.plus((decimal(value) ?? new Money(0)).toDecimalPlaces(2)),
+      new Money(0),
+    )
+    .toFixed(2);
+}
+
 const CENT = new Money("0.01");
 const SMALLEST_SHOWN = new Money("0.0001");
 

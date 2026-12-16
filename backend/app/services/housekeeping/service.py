@@ -5,7 +5,7 @@ from collections import defaultdict
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, time, timedelta, tzinfo
-from decimal import Decimal
+from decimal import ROUND_HALF_EVEN, Decimal
 from itertools import pairwise
 from typing import get_args
 from uuid import UUID
@@ -246,15 +246,27 @@ def _acted_since(finding: HousekeepingFinding, last_active_at: datetime | None) 
     )
 
 
+CENT = Decimal("0.01")
+
+
 def _largest_saving_each(findings: list[HousekeepingFinding]) -> Decimal | None:
-    """The largest saving per resource, added up; `None` when none of them names an amount."""
+    """The largest saving per resource, each rounded to the cent, added up.
+
+    Rounding each part first keeps the total equal to the sum of the amounts the console
+    shows beside it. `None` when none of them names an amount.
+    """
     largest: dict[UUID, Decimal] = {}
     for finding in findings:
         if finding.estimated_monthly_usd is None:
             continue
         saving = finding.estimated_monthly_usd
         largest[finding.resource_id] = max(largest.get(finding.resource_id, saving), saving)
-    return sum(largest.values(), Decimal(0)) if largest else None
+    if not largest:
+        return None
+    return sum(
+        (saving.quantize(CENT, rounding=ROUND_HALF_EVEN) for saving in largest.values()),
+        Decimal(0),
+    )
 
 
 HISTORY_WEEKS = 8

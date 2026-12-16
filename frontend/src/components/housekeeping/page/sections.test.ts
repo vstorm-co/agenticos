@@ -50,7 +50,7 @@ describe("the summary by section", () => {
       {
         resource_type: "routine",
         count: 3,
-        estimated_monthly_usd: "3.5",
+        estimated_monthly_usd: "3.50",
         oldest_since: "2026-11-01T00:00:00Z",
         newest_since: "2026-11-03T00:00:00Z",
       },
