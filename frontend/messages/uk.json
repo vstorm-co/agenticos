@@ -32438,7 +32438,9 @@
     "kept": {
       "label": "{until, select, never {Залишено} other {Залишено до {until}}}{who, select, you { вами} nobody {} other { ({name})}}",
       "stop": "Скасувати",
-      "stopped": "Більше не залишено"
+      "stopped": "Більше не залишено",
+      "confirmTitle": "Більше не залишати?",
+      "confirmPause": "Призупинення, яке скасувало залишення, повертається: прибирання призупинить це {date}. Пропозиції теж повернуться."
     },
     "undo": "Вернути",
     "removedFromDraft": "Прибрано з чернетки. Опублікуйте агента, щоб його запуски перестали це використовувати.",
@@ -32620,7 +32622,8 @@
           "switchedOn": "<actor>{actor}</actor> · Прибирання ввімкнено",
           "switchedOff": "<actor>{actor}</actor> · Прибирання вимкнено",
           "wound_down": "<actor>{actor}</actor> згорнув(-ла) те, що належало <resource></resource>",
-          "member_removed": "<actor>{actor}</actor> вилучає <resource></resource> з організації"
+          "member_removed": "<actor>{actor}</actor> вилучає <resource></resource> з організації",
+          "pause_replanned": "<actor>{actor}</actor> · Призупинення знову заплановано <resource></resource>"
         },
         "actor": "{who, select, you {Ви} policy {Прибирання} system {Система} former {Колишній учасник} other {{name}}}",
         "caption": "хто що вирішив і що зробило прибирання",

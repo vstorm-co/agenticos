@@ -32553,7 +32553,9 @@
     "kept": {
       "label": "{until, select, never {Behouden} other {Behouden tot {until}}}{who, select, you { door jou} nobody {} other { door {name}}}",
       "stop": "Niet meer behouden",
-      "stopped": "Wordt niet meer behouden"
+      "stopped": "Wordt niet meer behouden",
+      "confirmTitle": "Niet meer behouden?",
+      "confirmPause": "De pauze die het behouden afblies, komt terug: opruimen pauzeert het op {date}. De suggesties komen ook terug."
     },
     "undo": "Ongedaan maken",
     "removedFromDraft": "Uit het concept gehaald. Publiceer de agent zodat zijn runs het niet meer gebruiken.",
@@ -32735,7 +32737,8 @@
           "switchedOn": "<actor>{actor}</actor> · Opruimen ingeschakeld",
           "switchedOff": "<actor>{actor}</actor> · Opruimen uitgeschakeld",
           "wound_down": "<actor>{actor}</actor> heeft afgebouwd wat van <resource></resource> was",
-          "member_removed": "<actor>{actor}</actor> heeft <resource></resource> uit de organisatie verwijderd"
+          "member_removed": "<actor>{actor}</actor> heeft <resource></resource> uit de organisatie verwijderd",
+          "pause_replanned": "<actor>{actor}</actor> · Pauze opnieuw gepland <resource></resource>"
         },
         "actor": "{who, select, you {Jij} policy {Opruimen} system {Het systeem} former {Een voormalig lid} other {{name}}}",
         "caption": "wie wat besliste en wat opruimen deed",

@@ -26,6 +26,7 @@ import { formatDate } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth-store";
 import { FindingEvidence } from "../finding-badge";
 import { PlannedActionBadge } from "../planned-pause";
+import { useStopKeeping } from "../stop-keeping";
 import { type CardOpening, ResourceCard } from "./finding-card";
 import { ReportOrder } from "./report-order";
 import type { IdentifiedResource } from "./resource-identity";
@@ -282,6 +283,9 @@ function UndoButton({ item }: { item: Item }) {
       toast.error(getErrorMessage(failure, tErrors));
     }
   }
+  const stopKeeping = useStopKeeping((keep) =>
+    run(revoke.mutateAsync(keep.id), th("kept.stopped")),
+  );
 
   const [label, pending, undo] =
     item.state === "snoozed"
@@ -303,15 +307,14 @@ function UndoButton({ item }: { item: Item }) {
                 th("unmuted"),
               ),
           ]
-        : [
-            th("kept.stop"),
-            revoke.isPending,
-            () => run(revoke.mutateAsync(item.keep.id), th("kept.stopped")),
-          ];
+        : [th("kept.stop"), revoke.isPending, () => stopKeeping.request(item.keep)];
   return (
-    <Button variant="outline" size="sm" disabled={pending} onClick={() => void undo()}>
-      {label}
-    </Button>
+    <>
+      <Button variant="outline" size="sm" disabled={pending} onClick={() => void undo()}>
+        {label}
+      </Button>
+      {stopKeeping.confirm}
+    </>
   );
 }
 

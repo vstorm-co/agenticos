@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -47,6 +47,28 @@ beforeEach(() => {
 });
 
 describe("the kept badge", () => {
+  it("asks first when stopping brings back a pause, and names its date", async () => {
+    render(<KeptBadge keep={keep({ pause_returns_on: "2026-12-23T12:00:00Z" })} />, { wrapper });
+
+    await userEvent.click(screen.getByRole("button", { name: "Stop keeping" }));
+
+    const dialog = await screen.findByRole("dialog", { name: "Stop keeping it?" });
+    expect(dialog).toHaveTextContent("housekeeping pauses it on Dec 23, 2026");
+    expect(apiClient.delete).not.toHaveBeenCalled();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Stop keeping" }));
+    await waitFor(() => expect(apiClient.delete).toHaveBeenCalledWith("/housekeeping/keeps/k1"));
+  });
+
+  it("stops nothing when the question is cancelled", async () => {
+    render(<KeptBadge keep={keep({ pause_returns_on: "2026-12-23T12:00:00Z" })} />, { wrapper });
+
+    await userEvent.click(screen.getByRole("button", { name: "Stop keeping" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(apiClient.delete).not.toHaveBeenCalled();
+  });
+
   it("says until when and by whom, and stops the keep without opening the row", async () => {
     const opened = vi.fn();
     render(

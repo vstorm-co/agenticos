@@ -32669,7 +32669,9 @@
     "kept": {
       "label": "{until, select, never {Kept} other {Kept until {until}}}{who, select, you { by you} nobody {} other { by {name}}}",
       "stop": "Stop keeping",
-      "stopped": "No longer kept"
+      "stopped": "No longer kept",
+      "confirmTitle": "Stop keeping it?",
+      "confirmPause": "The pause the keep called off comes back: housekeeping pauses it on {date}. Its suggestions return too."
     },
     "undo": "Undo",
     "removedFromDraft": "Removed from the draft. Publish the agent for its runs to stop using it.",
@@ -32851,7 +32853,8 @@
           "switchedOn": "<actor>{actor}</actor> turned housekeeping on",
           "switchedOff": "<actor>{actor}</actor> turned housekeeping off",
           "wound_down": "<actor>{actor}</actor> wound down items <resource></resource> owned",
-          "member_removed": "<actor>{actor}</actor> removed <resource></resource> from the organization"
+          "member_removed": "<actor>{actor}</actor> removed <resource></resource> from the organization",
+          "pause_replanned": "<actor>{actor}</actor> planned to pause <resource></resource> again"
         },
         "actor": "{who, select, you {You} policy {Housekeeping} system {The system} former {A former member} other {{name}}}",
         "caption": "who decided what, and what housekeeping did",

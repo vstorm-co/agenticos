@@ -56,6 +56,7 @@ MUTED = "housekeeping.muted"
 UNMUTED = "housekeeping.unmuted"
 SNOOZED = "housekeeping.snoozed"
 UNSNOOZED = "housekeeping.unsnoozed"
+PAUSE_REPLANNED = "housekeeping.pause_replanned"
 
 WOUND_DOWN = "housekeeping.member_wound_down"
 MEMBER_REMOVED_ON_REVIEW = "housekeeping.member_removed"
@@ -71,6 +72,7 @@ HOUSEKEEPING_ACTIONS: dict[str, HousekeepingHistoryKind] = {
     KEEP_EXPIRED: "keep_expired",
     POLICY_PAUSED: "paused_by_policy",
     "housekeeping.pause_planned": "pause_planned",
+    PAUSE_REPLANNED: "pause_replanned",
     "housekeeping.key_revocation_planned": "revocation_planned",
     "housekeeping.key_revocation_withdrawn": "revocation_withdrawn",
     "housekeeping.policy_pause_failed": "pause_failed",
@@ -436,6 +438,9 @@ def _why(
         )
     if item.kind in ("pause_planned", "revocation_planned"):
         return _Why(days=_days(details.get("days", details.get("unused_days"))))
+    if item.kind == "pause_replanned":
+        due_at = _text(details.get("due_at"))
+        return _Why(reason="pause_planned", params={} if due_at is None else {"due_at": due_at})
     if item.kind in (
         "kept",
         "keep_withdrawn",

@@ -238,6 +238,8 @@ export interface HousekeepingKeep {
   parent_id?: string | null;
   owner?: HousekeepingOwner | null;
   identity?: HousekeepingIdentity | null;
+  /** When the pause this keep called off comes back if it is withdrawn; null when none would. */
+  pause_returns_on?: string | null;
 }
 
 /** The query naming one resource type, or none for every type. */
@@ -383,6 +385,7 @@ export type HousekeepingHistoryKind =
   | "restored"
   | "resumed"
   | "pause_planned"
+  | "pause_replanned"
   | "revocation_planned"
   | "revocation_withdrawn"
   | "pause_failed"

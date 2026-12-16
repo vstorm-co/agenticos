@@ -108,6 +108,7 @@ from app.services.housekeeping.history import (
     KEEP_EXPIRED,
     MEMBER_REMOVED_ON_REVIEW,
     MUTED,
+    PAUSE_REPLANNED,
     RESOLVED,
     SNOOZED,
     UNMUTED,
@@ -1220,6 +1221,15 @@ class HousekeepingService:
                 await housekeeping_repo.update_planned_action(
                     self.db, action=action, update_data={"closed_at": None, "closed_reason": None}
                 )
+                await record_audit(
+                    self.db,
+                    actor_user_id=None,
+                    organization_id=keep.organization_id,
+                    action=PAUSE_REPLANNED,
+                    target_type=action.resource_type,
+                    target_id=str(action.resource_id),
+                    details={"rule": action.rule, "due_at": action.due_at.isoformat()},
+                )
                 await NotificationService(self.db).housekeeping_pause_restored(action.id)
         await self.reconsider(
             keep.organization_id,
@@ -1411,9 +1421,13 @@ class HousekeepingService:
             organization_id=ctx.organization_id,
             resources=[(keep.resource_type, keep.resource_id) for keep in keeps],
         )
+        settings = await self.settings(ctx) if keeps else None
+        now = datetime.now(UTC)
         reads = []
         for keep in keeps:
             read = HousekeepingKeepRead.model_validate(keep)
+            if settings is not None and pause_allowed(settings, keep.resource_type):
+                read.pause_returns_on = await self._pause_returning(keep, now=now)
             author = authors.get(keep.decided_by_user_id) if keep.decided_by_user_id else None
             read.decided_by_name = None if author is None else author.full_name
             about = described.get((keep.resource_type, keep.resource_id), Description())
@@ -1421,6 +1435,11 @@ class HousekeepingService:
             read.owner, read.identity = about.owner, about.identity
             reads.append(read)
         return reads
+
+    async def _pause_returning(self, keep: HousekeepingKeep, *, now: datetime) -> datetime | None:
+        """When the pause this keep called off would fall, were the keep withdrawn now."""
+        _, actions = await housekeeping_repo.closed_by_keep(self.db, keep=keep)
+        return min((action.due_at for action in actions if action.due_at > now), default=None)
 
     async def unsnooze(self, ctx: AuthContext, finding_id: UUID) -> None:
         finding = await self._visible_finding(ctx, finding_id)

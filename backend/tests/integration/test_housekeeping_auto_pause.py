@@ -491,6 +491,8 @@ class TestCalledOffAtOnce:
 
         keep = await service.record_keep(tenant.owner, _keeping(routine))
         assert await _open_findings(db, routine.id) == []
+        [kept] = (await service.keeps(tenant.owner, resource_type="routine")).items
+        assert kept.pause_returns_on == due
         await service.revoke_keep(tenant.owner, keep.id)
 
         [back] = await _open_findings(db, routine.id)
@@ -500,6 +502,13 @@ class TestCalledOffAtOnce:
         assert [
             item.resource_id for item in (await service.planned_actions(tenant.owner)).items
         ] == [routine.id]
+        history = await service.history(
+            tenant.owner, resource_type="routine", resource_id=routine.id
+        )
+        replanned = [item for item in history.items if item.kind == "pause_replanned"]
+        assert [(item.reason, item.params) for item in replanned] == [
+            ("pause_planned", {"due_at": due.isoformat()})
+        ]
         [warning] = await _warnings(db, tenant.owner.user_id)
         assert "resolved" not in (warning.render_context or {})
         [note] = await _warnings(db, tenant.owner.user_id, "housekeeping_pause_called_off")
@@ -523,6 +532,9 @@ class TestCalledOffAtOnce:
         await service.update_settings(
             tenant.owner, HousekeepingSettingsUpdate.model_validate(switched_off)
         )
+
+        kept = (await service.keeps(tenant.owner, resource_type="routine")).items
+        assert [each.pause_returns_on for each in kept] == [None] * len(kept)
 
         await service.revoke_keep(tenant.owner, keep.id)
 

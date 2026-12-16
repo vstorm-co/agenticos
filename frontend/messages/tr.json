@@ -29447,7 +29447,9 @@
     "kept": {
       "label": "{until, select, never {Saklanıyor} other {{until} tarihine kadar saklanıyor}}{who, select, you { (siz)} nobody {} other { ({name})}}",
       "stop": "Saklamayı bırak",
-      "stopped": "Artık saklanmıyor"
+      "stopped": "Artık saklanmıyor",
+      "confirmTitle": "Saklamayı bırakalım mı?",
+      "confirmPause": "Saklamanın iptal ettiği duraklatma geri gelir: Temizlik bunu {date} tarihinde duraklatır. Önerileri de geri döner."
     },
     "undo": "Geri al",
     "removedFromDraft": "Taslaktan kaldırıldı. Run'ların bunu kullanmayı bırakması için agent'ı yayımlayın.",
@@ -29629,7 +29631,8 @@
           "switchedOn": "<actor>{actor}</actor> · Temizlik açıldı",
           "switchedOff": "<actor>{actor}</actor> · Temizlik kapatıldı",
           "wound_down": "<actor>{actor}</actor>, <resource></resource> kişisine ait olanları kapattı",
-          "member_removed": "<actor>{actor}</actor>, <resource></resource> kişisini kuruluştan çıkardı"
+          "member_removed": "<actor>{actor}</actor>, <resource></resource> kişisini kuruluştan çıkardı",
+          "pause_replanned": "<actor>{actor}</actor> · Duraklatma yeniden planlandı <resource></resource>"
         },
         "actor": "{who, select, you {Siz} policy {Temizlik} system {Sistem} former {Eski bir üye} other {{name}}}",
         "caption": "kim neye karar verdi ve temizlik ne yaptı",

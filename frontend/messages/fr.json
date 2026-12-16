@@ -30710,7 +30710,9 @@
     "kept": {
       "label": "{until, select, never {Conservé} other {Conservé jusqu’au {until}}}{who, select, you { par vous} nobody {} other { par {name}}}",
       "stop": "Ne plus conserver",
-      "stopped": "N’est plus conservé"
+      "stopped": "N’est plus conservé",
+      "confirmTitle": "Ne plus le conserver ?",
+      "confirmPause": "La pause annulée par la conservation revient : le rangement le met en pause le {date}. Ses suggestions reviennent aussi."
     },
     "undo": "Annuler",
     "removedFromDraft": "Retiré du brouillon. Publiez l’agent pour que ses runs cessent de l’utiliser.",
@@ -30892,7 +30894,8 @@
           "switchedOn": "<actor>{actor}</actor> · Rangement activé",
           "switchedOff": "<actor>{actor}</actor> · Rangement désactivé",
           "wound_down": "<actor>{actor}</actor> a mis en sommeil ce qui appartenait à <resource></resource>",
-          "member_removed": "<actor>{actor}</actor> a retiré <resource></resource> de l'organisation"
+          "member_removed": "<actor>{actor}</actor> a retiré <resource></resource> de l'organisation",
+          "pause_replanned": "<actor>{actor}</actor> · Pause de nouveau planifiée <resource></resource>"
         },
         "actor": "{who, select, you {Vous} policy {Le rangement} system {Le système} former {Un ancien membre} other {{name}}}",
         "caption": "qui a décidé quoi, et ce qu'a fait le rangement",

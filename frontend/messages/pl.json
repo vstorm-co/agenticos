@@ -32436,7 +32436,9 @@
     "kept": {
       "label": "{until, select, never {Zachowane} other {Zachowane do {until}}}{who, select, you { przez ciebie} nobody {} other { przez {name}}}",
       "stop": "Przestań zachowywać",
-      "stopped": "Już nie jest zachowane"
+      "stopped": "Już nie jest zachowane",
+      "confirmTitle": "Przestać zachowywać?",
+      "confirmPause": "Wstrzymanie odwołane przez zachowanie wraca: porządki wstrzymają to {date}. Sugestie też wrócą."
     },
     "undo": "Cofnij",
     "removedFromDraft": "Usunięto z wersji roboczej. Opublikuj agenta, aby jego runy przestały tego używać.",
@@ -32618,7 +32620,8 @@
           "switchedOn": "<actor>{actor}</actor> · Włączono porządki",
           "switchedOff": "<actor>{actor}</actor> · Wyłączono porządki",
           "wound_down": "<actor>{actor}</actor> wygasił(a) to, co należało do <resource></resource>",
-          "member_removed": "<actor>{actor}</actor> usuwa <resource></resource> z organizacji"
+          "member_removed": "<actor>{actor}</actor> usuwa <resource></resource> z organizacji",
+          "pause_replanned": "<actor>{actor}</actor> · Ponownie zaplanowano wstrzymanie <resource></resource>"
         },
         "actor": "{who, select, you {Ty} policy {Porządki} system {System} former {Były członek} other {{name}}}",
         "caption": "kto co zdecydował i co zrobiły porządki",

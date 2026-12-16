@@ -32553,7 +32553,9 @@
     "kept": {
       "label": "{until, select, never {Mantido} other {Mantido até {until}}}{who, select, you { por você} nobody {} other { por {name}}}",
       "stop": "Parar de manter",
-      "stopped": "Não é mais mantido"
+      "stopped": "Não é mais mantido",
+      "confirmTitle": "Deixar de manter?",
+      "confirmPause": "A pausa que manter cancelou volta: a arrumação o pausa em {date}. As sugestões também voltam."
     },
     "undo": "Desfazer",
     "removedFromDraft": "Removido do rascunho. Publique o agente para que os runs deixem de o usar.",
@@ -32735,7 +32737,8 @@
           "switchedOn": "<actor>{actor}</actor> · Arrumação ativada",
           "switchedOff": "<actor>{actor}</actor> · Arrumação desativada",
           "wound_down": "<actor>{actor}</actor> desativou o que pertencia a <resource></resource>",
-          "member_removed": "<actor>{actor}</actor> removeu <resource></resource> da organização"
+          "member_removed": "<actor>{actor}</actor> removeu <resource></resource> da organização",
+          "pause_replanned": "<actor>{actor}</actor> · Pausa planejada de novo <resource></resource>"
         },
         "actor": "{who, select, you {Você} policy {A arrumação} system {O sistema} former {Um ex-membro} other {{name}}}",
         "caption": "quem decidiu o quê e o que a arrumação fez",

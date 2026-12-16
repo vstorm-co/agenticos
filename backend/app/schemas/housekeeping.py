@@ -436,6 +436,8 @@ class HousekeepingKeepRead(BaseModel):
     parent_id: UUID | None = None
     owner: HousekeepingOwner | None = None
     identity: HousekeepingIdentity = Field(default_factory=HousekeepingIdentity)
+    pause_returns_on: datetime | None = None
+    """When the pause this keep called off comes back if the keep is withdrawn; None when none would."""
 
 
 class HousekeepingKeepList(BaseModel):
@@ -476,6 +478,7 @@ HousekeepingHistoryKind = Literal[
     "restored",
     "resumed",
     "pause_planned",
+    "pause_replanned",
     "revocation_planned",
     "revocation_withdrawn",
     "pause_failed",

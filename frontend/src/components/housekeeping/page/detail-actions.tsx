@@ -18,6 +18,7 @@ import { getErrorMessage } from "@/lib/api-error";
 import type { HousekeepingFinding, HousekeepingItem } from "@/lib/housekeeping-api";
 import { cn } from "@/lib/utils";
 import { type FindingAction, useFindingDecisions } from "../finding-actions";
+import { useStopKeeping } from "../stop-keeping";
 import { SectionTitle } from "./detail-activity";
 
 /**
@@ -202,6 +203,9 @@ function SetAside({ item, lead }: { item: HousekeepingItem; lead: HousekeepingFi
       toast.error(getErrorMessage(failure, tErrors));
     }
   };
+  const stopKeeping = useStopKeeping((kept) =>
+    run(revoke.mutateAsync(kept.id), th("kept.stopped")),
+  );
   const snoozed = lead !== null && lead.snoozed_until !== null ? lead : null;
   const keep = item.keep;
   return (
@@ -238,11 +242,12 @@ function SetAside({ item, lead }: { item: HousekeepingItem; lead: HousekeepingFi
           action={{
             key: "stopKeeping",
             label: th("kept.stop"),
-            onSelect: () => void run(revoke.mutateAsync(keep.id), th("kept.stopped")),
+            onSelect: () => stopKeeping.request(keep),
           }}
           effect={t("stopKeepingEffect")}
         />
       )}
+      {stopKeeping.confirm}
     </>
   );
 }

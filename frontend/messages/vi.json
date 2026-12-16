@@ -32669,7 +32669,9 @@
     "kept": {
       "label": "{until, select, never {Giữ lại} other {Giữ lại đến {until}}}{who, select, you { bởi bạn} nobody {} other { bởi {name}}}",
       "stop": "Thôi giữ lại",
-      "stopped": "Không còn giữ lại"
+      "stopped": "Không còn giữ lại",
+      "confirmTitle": "Thôi giữ lại?",
+      "confirmPause": "Lần tạm dừng mà việc giữ lại đã hủy sẽ quay lại: Dọn dẹp sẽ tạm dừng mục này vào {date}. Các gợi ý cũng quay lại."
     },
     "undo": "Hoàn tác",
     "removedFromDraft": "Đã gỡ khỏi bản nháp. Hãy xuất bản agent để các run ngừng dùng mục này.",
@@ -32851,7 +32853,8 @@
           "switchedOn": "<actor>{actor}</actor> · Đã bật dọn dẹp",
           "switchedOff": "<actor>{actor}</actor> · Đã tắt dọn dẹp",
           "wound_down": "<actor>{actor}</actor> đã ngừng những gì <resource></resource> sở hữu",
-          "member_removed": "<actor>{actor}</actor> đã xóa <resource></resource> khỏi tổ chức"
+          "member_removed": "<actor>{actor}</actor> đã xóa <resource></resource> khỏi tổ chức",
+          "pause_replanned": "<actor>{actor}</actor> · Đã lên kế hoạch tạm dừng lại <resource></resource>"
         },
         "actor": "{who, select, you {Bạn} policy {Dọn dẹp} system {Hệ thống} former {Một cựu thành viên} other {{name}}}",
         "caption": "ai đã quyết định gì và dọn dẹp đã làm gì",
