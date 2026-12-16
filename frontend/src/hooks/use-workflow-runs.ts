@@ -222,6 +222,24 @@ export function useWorkflowRun(runId: string) {
   useEffect(() => {
     if (logsBehind) void queryClient.invalidateQueries({ queryKey: qk.workflows.runLogs(runId) });
   }, [logsBehind, queryClient, runId]);
+  // A cancelled run's step still in flight can settle after the run ended, booking
+  // a late cost and writing its log line: once the last such attempt settles, the
+  // run and its logs are read once more, so the page shows the final total.
+  const draining =
+    run.data?.status === "cancelled" &&
+    (nodes.data?.items.some((node) => node.last_attempt_status === "in_flight") ?? false);
+  const [drainingRun, setDrainingRun] = useState<string | null>(null);
+  const [drained, setDrained] = useState<{ runId: string; at: number } | null>(null);
+  if (draining && drainingRun !== runId) setDrainingRun(runId);
+  if (!draining && drainingRun !== null && nodes.data !== undefined) {
+    setDrainingRun(null);
+    if (drainingRun === runId) setDrained({ runId, at: nodes.dataUpdatedAt });
+  }
+  useEffect(() => {
+    if (drained === null || drained.runId !== runId) return;
+    void queryClient.invalidateQueries({ queryKey: qk.workflows.run(runId), exact: true });
+    void queryClient.invalidateQueries({ queryKey: qk.workflows.runLogs(runId) });
+  }, [drained, queryClient, runId]);
   const graph = useQuery({
     enabled: runId !== "",
     queryKey: qk.workflows.runGraph(runId),

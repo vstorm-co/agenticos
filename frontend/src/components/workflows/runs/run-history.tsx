@@ -93,7 +93,7 @@ export function RunHistory({ workflowId }: { workflowId?: string }) {
   const [pageParam, setPage] = useUrlState("page");
   const page = Math.max(0, Number(pageParam ?? "0") || 0);
   const version = mode === null ? undefined : MODE_QUERY[mode];
-  const { runs, total, isLoading, error, refetch } = useRunHistory({
+  const { runs, total, isLoading, isPlaceholderData, error, refetch } = useRunHistory({
     workflowId,
     status: (status ?? undefined) as WorkflowRunStatus | undefined,
     ...version,
@@ -193,7 +193,9 @@ export function RunHistory({ workflowId }: { workflowId?: string }) {
       key: "actions",
       header: null,
       align: "right",
-      cell: (run) => <CancelRunButton run={run} />,
+      // Rows kept on screen while another filter or page loads belong to the
+      // previous selection: no cancelling from them until the new rows arrive.
+      cell: (run) => (isPlaceholderData ? null : <CancelRunButton run={run} />),
     },
   ];
 

@@ -32,6 +32,7 @@ const history = vi.hoisted(() => ({
   error: null as Error | null,
   refetch: vi.fn(),
   query: vi.fn(),
+  isPlaceholderData: false,
 }));
 vi.mock("@/hooks", () => ({
   useUrlState: (key: string) => [
@@ -44,6 +45,7 @@ vi.mock("@/hooks", () => ({
       runs: history.runs,
       total: history.total,
       isLoading: false,
+      isPlaceholderData: history.isPlaceholderData,
       error: history.error,
       refetch: history.refetch,
     };
@@ -117,19 +119,36 @@ describe("RunHistory", () => {
         .mockClear()
         .mockResolvedValue({ ...selected, status: "cancelled" });
       render(<RunHistory workflowId={workflowId} />);
-      const actions = screen.getAllByRole("button", { name: "Cancel run" });
-      expect(actions).toHaveLength(2);
+      expect(screen.getAllByRole("button", { name: "Cancel run" })).toHaveLength(2);
+      const cancelIn = (runId: string) =>
+        within(
+          screen.getByText(runId, { selector: "code" }).closest("tr") as HTMLElement,
+        ).getByRole("button", {
+          name: "Cancel run",
+        });
 
       const user = userEvent.setup();
-      actions[1].focus();
+      cancelIn("selected").focus();
       await user.keyboard(workflowId === undefined ? "{Enter}" : " ");
       expect(apiClient.post).toHaveBeenCalledExactlyOnceWith("/workflow-runs/selected/cancel");
       expect(push).not.toHaveBeenCalled();
-      await user.click(actions[0]);
+      await user.click(cancelIn("other"));
       expect(apiClient.post).toHaveBeenLastCalledWith("/workflow-runs/other/cancel");
       expect(push).not.toHaveBeenCalled();
     },
   );
+
+  it("offers no cancellation on the previous rows while a new filter or page loads", () => {
+    history.runs = [run({ id: "live", status: "running", can_cancel: true })];
+    history.total = 1;
+    history.isPlaceholderData = true;
+    try {
+      render(<RunHistory workflowId="wf" />);
+      expect(screen.queryByRole("button", { name: "Cancel run" })).not.toBeInTheDocument();
+    } finally {
+      history.isPlaceholderData = false;
+    }
+  });
 
   it("shows an eight-character run ID and copies the full UUID without activating the row", async () => {
     const id = "12345678-1234-4321-afed-123456789abc";

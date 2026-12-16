@@ -444,7 +444,10 @@ describe("useWorkflowRun", () => {
     });
     await act(() => new Promise((resolve) => setTimeout(resolve, 2100)));
     expect(api.listWorkflowRunNodes).toHaveBeenCalledTimes(2);
-    expect(api.getWorkflowRun).toHaveBeenCalledTimes(1);
+    // The settled attempt may have booked a late cost and logged: the run and its
+    // logs are read once more, and only once.
+    expect(api.getWorkflowRun).toHaveBeenCalledTimes(2);
+    expect(logsApi.listRunLogs).toHaveBeenCalledTimes(2);
     expect(api.listWorkflowRunFiles).toHaveBeenCalledTimes(1);
   });
 
