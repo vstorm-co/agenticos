@@ -118,7 +118,12 @@ pytestmark = pytest.mark.anyio
             },
             KnowledgeBaseContent,
         ),
-        ("app", "ArtifactService.get", {"title": "App", "public_key": "POISON"}, type(None)),
+        (
+            "app",
+            "ArtifactService.get",
+            {"title": "App", "public_key": "POISON", "agent_id": None},
+            type(None),
+        ),
         ("sandbox_connection", "SandboxConnectionService.get", {"name": "Sandbox"}, type(None)),
         (
             "local_service",

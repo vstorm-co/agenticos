@@ -1,5 +1,5 @@
 ---
-source_sha: "a2ac4a951d7f"
+source_sha: "9f78be6876a3"
 ---
 
 # Apps { #artifacts }
@@ -680,6 +680,10 @@ anderen Tabelle auch die Optionsnamen. Eine App ohne veröffentlichenden Agenten
 einer Abfrage für einen bestimmten früheren Lauf lässt sich nur einer bestehenden App
 zuordnen. Abfragen über weitere verknüpfte Tabellen erfordern eine manuelle Einrichtung.
 Direkt im Quelltext stehende IDs bleiben unverändert.
+
+Wenn du eine Abhängigkeit überspringst, entfallen ihre Aktionen und Abfragen.
+Bei einer Abfrage mit archivierter Spalte oder Option lässt sich die App nur zuordnen.
+Ein Filter für einen Workflow-Schritt behält dessen ID.
 
 ## Aktionen { #actions }
 

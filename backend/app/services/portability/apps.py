@@ -29,6 +29,7 @@ from app.services.agent_registry import AgentRegistryService
 from app.services.artifact_consent import VersionConsent
 from app.services.file_storage import get_file_storage
 from app.services.virtual_tables import TableSource, VirtualTableService
+from app.services.virtual_tables.types import OPTION_TYPES
 
 
 class AppAction(ArtifactAction):
@@ -41,6 +42,9 @@ class AppAction(ArtifactAction):
 class LogQuery(WorkflowLogBinding):
     model_config = ConfigDict(extra="forbid")
     workflow_id: UUID = Field(json_schema_extra={"x-resource": "workflow"})
+    node_instance_id: UUID | None = Field(
+        default=None, json_schema_extra={"x-workflow-node-id": True}
+    )
     # A previous execution is not a dependency that travels to another deployment.
     lines: int | None = Field(default=None, ge=1, le=500)
 
@@ -80,6 +84,15 @@ class TableQuery(BaseModel):
             return c.label
 
         fields = {alias: label(str(cid)) for alias, cid in binding.fields.items()}
+        # Select labels can be reused after archiving. An archived option
+        # would silently become a different live option if we exported its label.
+        for item in binding.filters:
+            selected = column(source, str(item.column_id))
+            if selected.type in OPTION_TYPES and item.op != "is_null":
+                values = item.value if isinstance(item.value, list) else [item.value]
+                live = {str(option.id) for option in selected.options if not option.archived}
+                if any(not isinstance(value, str) or value not in live for value in values):
+                    raise BadRequestError(message="An App query needs a live table option")
         filters = [
             BindingFilter(
                 column=label(str(item.column_id)),
@@ -175,8 +188,10 @@ class AppContent(BaseModel):
 
 
 async def export_app(db: AsyncSession, ctx: AuthContext, page: Artifact) -> AppContent | None:
+    if not page.agent_id:
+        return None
     latest = await artifact_repo.latest_version(db, page.id)
-    if not latest or not page.agent_id:
+    if not latest:
         return None
     tables: list[TableQuery] = []
     logs: list[LogQuery] = []
@@ -184,7 +199,11 @@ async def export_app(db: AsyncSession, ctx: AuthContext, page: Artifact) -> AppC
         item = stored_binding(raw)
         if isinstance(item, ArtifactBinding):
             source = await VirtualTableService(db).table_source(ctx, item.table_id)
-            tables.append(TableQuery.from_query(item, source))
+            try:
+                tables.append(TableQuery.from_query(item, source))
+            except BadRequestError:
+                # A stale query makes only this App reference-only, even in discovery.
+                return None
         elif item.run is not None:
             return None
         else:

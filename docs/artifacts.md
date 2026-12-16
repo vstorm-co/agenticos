@@ -591,6 +591,10 @@ review the option labels too. An App with no publishing agent or a query for one
 specific past run can only map to an existing App. A query that needs another linked
 table requires manual setup. IDs written directly in page code remain unchanged.
 
+If you skip a dependency, the import omits the actions and queries that use it.
+A query with an archived column or option makes the App available by reference only.
+A filter on a workflow step keeps its step ID.
+
 ## Actions { #actions }
 
 A page can start a [workflow](workflows.md), or ask an existing agent for something
