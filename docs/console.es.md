@@ -1,5 +1,5 @@
 ---
-source_sha: "309966b751a3"
+source_sha: "b0bc63da30ec"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -237,6 +237,12 @@ Los enlaces web de las respuestas usan la misma política de favicon, sin depend
 Una ejecución fallida muestra el error separado de la respuesta y fuera de las herramientas plegadas, incluso después de recargar la conversación. El filtro de contenido del proveedor tiene una explicación explícita; las respuestas originales del proveedor y los errores históricos desconocidos no se copian a transcripciones compartidas. El trabajo parcial sigue disponible y no se presenta como terminado.
 
 Los adjuntos permanecen dentro del cuadro de mensaje en una fila desplazable. Las imágenes seguras muestran una miniatura local durante la carga; un indicador giratorio señala las cargas pendientes sin inventar porcentajes. Los subrayados de pestañas y las selecciones segmentadas se deslizan entre opciones; con movimiento reducido, cambian de inmediato.
+
+En el editor del chat, escribe `-`, `*` o `1.` seguido de un espacio. **Mayús+Enter** continúa la lista. **Tab** y **Mayús+Tab** cambian la sangría. En un elemento vacío, **Retroceso** o **Mayús+Enter** termina la lista. **Enter** envía el mensaje en Markdown. Para ver la sintaxis resaltada mientras escribes, inicia un bloque de código con tres acentos graves y el nombre del lenguaje, por ejemplo `python`.
+
+Sin destinatario, el botón de envío permanece desactivado y puedes seguir editando. Elige un agente o un flujo de trabajo para enviar el borrador. En el editor vacío, **Cmd+Z** o **Ctrl+Z** recupera el último texto borrado de ese chat. Los archivos ya enviados se quedan en el mensaje original.
+
+Si la lista de agentes no carga, abre el selector y vuelve a intentarlo. Si falla la actualización, se conserva tu selección. Las preguntas respondidas muestran las etiquetas elegidas. Las respuestas largas se ajustan al ancho de la tarjeta.
 
 Los chats nuevos muestran hasta cuatro sugerencias del agente activo debajo del editor, o dos por encima en el teléfono. Al seleccionar una, se añade al borrador editable. Al escribir se ocultan sin mover el editor; borrar el borrador las restaura. La indicación fija de comandos `/` y recursos `@` sigue visible al enfocar el campo vacío. Confirmar un carácter con IME no envía el mensaje.
 

@@ -1030,6 +1030,7 @@
       "slack": "Slack",
       "mattermost": "Mattermost",
       "telegram": "Telegram",
+      "whatsapp": "WhatsApp",
       "transform": "Dönüştür",
       "model": "Modeller",
       "mcp": "MCP sunucuları",
@@ -1619,6 +1620,16 @@
     "dataSourceWhole": "aktardığı her şey",
     "dataSourceInsert": "Önceki bir adımdan {field} alanına veri ekle",
     "dataSourceRead": "{field} değerini önceki bir adımdan al",
+    "messageButtons": {
+      "title": "Düğmeler",
+      "label": "Düğme etiketi",
+      "remove": "Düğmeyi kaldır",
+      "url": "HTTPS adresi",
+      "choice": "Yanıt değeri (isteğe bağlı)",
+      "reply": "Yanıt ekle",
+      "link": "Bağlantı ekle",
+      "hint": "İlk yanıt choice değerini belirler. Adım en fazla 24 saat bekler. Değer boşsa etiket kullanılır."
+    },
     "dataSourceClear": "Bunun yerine {field} değerini yaz",
     "dataSourceGone": "Artık bu adımdan önce gelmeyen bir adım",
     "nodeSummaryBranches": "{count, plural, =0 {Yalnızca varsayılan dal} one {# dal ve varsayılan dal} other {# dal ve varsayılan dal}}",
@@ -11351,6 +11362,7 @@
       "default": "Varsayılan",
       "defaultForNewChats": "Yeni chat'ler için varsayılan Agent",
       "label": "Agent",
+      "loadFailed": "Ajanlar yüklenemedi",
       "loading": "Yükleniyor…",
       "makeDefaultForNewChats": "Yeni chat'ler için varsayılan yap",
       "none": "Agent seçin",
@@ -18260,6 +18272,10 @@
       "memory_observe": {
         "name": "Belleğe gözlem kaydet",
         "description": "Doğrulanmış bir olayı tarihi ve kanıtıyla kuruluş belleğine kaydedin."
+      },
+      "whatsapp_message_send": {
+        "name": "Mesaj gönder",
+        "description": "24 saat içinde müşterinin işletmenize özel WhatsApp kullanıcı kimliğini kullanarak mesaj gönderin."
       }
     },
     "port": {
@@ -19798,6 +19814,22 @@
           "thread_id": {
             "title": "İleti dizisi",
             "description": "Yanıtın verileceği ileti dizisi: bir Slack ileti dizisinin zaman damgası, bir Mattermost kök gönderisinin kimliği, bir Telegram forum konusu"
+          },
+          "buttons": {
+            "title": "Düğmeler",
+            "description": "En fazla üç düğme ekleyin. Bağlantı için '{'\"label\":\"Aç\",\"url\":\"https://example.org\"'}', seçim için 24 saate kadar beklemek üzere '{'\"label\":\"Evet\",\"value\":\"yes\"'}' kullanın."
+          },
+          "buttons__items__label": {
+            "title": "Etiket",
+            "description": "Düğmede gösterilen kısa metin"
+          },
+          "buttons__items__url": {
+            "title": "URL",
+            "description": "HTTPS bağlantısı. Etiketle yanıt vermek için boş bırakın."
+          },
+          "buttons__items__value": {
+            "title": "Değer",
+            "description": "choice alanında döndürülen değer. Varsayılan olarak etiket kullanılır."
           }
         }
       },
@@ -20207,6 +20239,22 @@
           "reply_to": {
             "title": "Yanıtlanan",
             "description": "Bir ileti dizisinin ilk mesajının kimliği, o dizide yanıtlamak için; boş bırakılırsa yeni bir mesaj gönderilir"
+          },
+          "buttons": {
+            "title": "Düğmeler",
+            "description": "En fazla üç düğme ekleyin. Bağlantı için '{'\"label\":\"Aç\",\"url\":\"https://example.org\"'}', seçim için 24 saate kadar beklemek üzere '{'\"label\":\"Evet\",\"value\":\"yes\"'}' kullanın."
+          },
+          "buttons__items__label": {
+            "title": "Etiket",
+            "description": "Düğmede gösterilen kısa metin"
+          },
+          "buttons__items__url": {
+            "title": "URL",
+            "description": "HTTPS bağlantısı. Etiketle yanıt vermek için boş bırakın."
+          },
+          "buttons__items__value": {
+            "title": "Değer",
+            "description": "choice alanında döndürülen değer. Varsayılan olarak etiket kullanılır."
           }
         }
       },
@@ -20270,6 +20318,22 @@
           "thread_id": {
             "title": "İleti dizisi",
             "description": "Yanıtın verileceği ileti dizisi: bir Slack ileti dizisinin zaman damgası, bir Mattermost kök gönderisinin kimliği, bir Telegram forum konusu"
+          },
+          "buttons": {
+            "title": "Düğmeler",
+            "description": "En fazla üç düğme ekleyin. Bağlantı için '{'\"label\":\"Aç\",\"url\":\"https://example.org\"'}', seçim için 24 saate kadar beklemek üzere '{'\"label\":\"Evet\",\"value\":\"yes\"'}' kullanın."
+          },
+          "buttons__items__label": {
+            "title": "Etiket",
+            "description": "Düğmede gösterilen kısa metin"
+          },
+          "buttons__items__url": {
+            "title": "URL",
+            "description": "HTTPS bağlantısı. Etiketle yanıt vermek için boş bırakın."
+          },
+          "buttons__items__value": {
+            "title": "Değer",
+            "description": "choice alanında döndürülen değer. Varsayılan olarak etiket kullanılır."
           }
         }
       },
@@ -26086,6 +26150,43 @@
           "subject": {
             "title": "Özellik",
             "description": "Gmail için deadline kullanın."
+          }
+        }
+      },
+      "whatsapp_message_send": {
+        "config": {
+          "bot_id": {
+            "title": "WhatsApp botu",
+            "description": "Bu adımın kuruluşun hangi WhatsApp botu olarak işlem yapacağı"
+          }
+        },
+        "input": {
+          "channel_id": {
+            "title": "Kanal",
+            "description": "Platformdaki kanal kimliği"
+          },
+          "text": {
+            "title": "Mesaj"
+          },
+          "thread_id": {
+            "title": "İleti dizisi",
+            "description": "Yanıtın verileceği ileti dizisi: bir Slack ileti dizisinin zaman damgası, bir Mattermost kök gönderisinin kimliği, bir Telegram forum konusu"
+          },
+          "buttons": {
+            "title": "Düğmeler",
+            "description": "En fazla üç düğme ekleyin. Bağlantı için '{'\"label\":\"Aç\",\"url\":\"https://example.org\"'}', seçim için 24 saate kadar beklemek üzere '{'\"label\":\"Evet\",\"value\":\"yes\"'}' kullanın."
+          },
+          "buttons__items__label": {
+            "title": "Etiket",
+            "description": "Düğmede gösterilen kısa metin"
+          },
+          "buttons__items__url": {
+            "title": "URL",
+            "description": "HTTPS bağlantısı. Etiketle yanıt vermek için boş bırakın."
+          },
+          "buttons__items__value": {
+            "title": "Değer",
+            "description": "choice alanında döndürülen değer. Varsayılan olarak etiket kullanılır."
           }
         }
       }

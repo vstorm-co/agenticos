@@ -379,6 +379,7 @@
       "default": "Domyślny",
       "defaultForNewChats": "Domyślny agent dla nowych czatów",
       "label": "Agent",
+      "loadFailed": "Nie udało się wczytać agentów",
       "loading": "Wczytywanie…",
       "makeDefaultForNewChats": "Ustaw jako domyślny dla nowych czatów",
       "none": "Wybierz agenta",
@@ -14443,6 +14444,16 @@
     "dataSourceWhole": "wszystko, co przekazuje",
     "dataSourceInsert": "Wstaw do pola {field} dane z wcześniejszego kroku",
     "dataSourceRead": "Weź {field} z wcześniejszego kroku",
+    "messageButtons": {
+      "title": "Przyciski",
+      "label": "Etykieta",
+      "remove": "Usuń przycisk",
+      "url": "Adres HTTPS",
+      "choice": "Wartość odpowiedzi (opcjonalna)",
+      "reply": "Dodaj odpowiedź",
+      "link": "Dodaj link",
+      "hint": "Pierwsza odpowiedź ustawia choice. Krok czeka do 24 godzin. Bez wartości używa etykiety."
+    },
     "dataSourceClear": "Zamiast tego wpisz {field}",
     "dataSourceGone": "Krok, który nie jest już przed tym",
     "category": {
@@ -14465,6 +14476,7 @@
       "slack": "Slack",
       "mattermost": "Mattermost",
       "telegram": "Telegram",
+      "whatsapp": "WhatsApp",
       "transform": "Przekształcenia",
       "model": "Modele",
       "mcp": "Serwery MCP",
@@ -23254,6 +23266,10 @@
       "memory_observe": {
         "name": "Zapisz obserwację w pamięci",
         "description": "Zapisz zweryfikowane zdarzenie z datą i dowodem w pamięci organizacji."
+      },
+      "whatsapp_message_send": {
+        "name": "Wyślij wiadomość",
+        "description": "Wyślij wiadomość w ciągu 24 godzin, używając identyfikatora klienta WhatsApp przypisanego do firmy."
       }
     },
     "port": {
@@ -24792,6 +24808,22 @@
           "thread_id": {
             "title": "Wątek",
             "description": "Wątek, w którym odpowiedzieć: znacznik czasu wątku Slack, identyfikator głównego posta Mattermost, temat forum Telegram"
+          },
+          "buttons": {
+            "title": "Przyciski",
+            "description": "Dodaj maksymalnie trzy przyciski. Użyj '{'\"label\":\"Otwórz\",\"url\":\"https://example.org\"'}', aby otworzyć link, lub '{'\"label\":\"Tak\",\"value\":\"yes\"'}', aby poczekać do 24 godzin na wybór."
+          },
+          "buttons__items__label": {
+            "title": "Etykieta",
+            "description": "Krótki tekst widoczny na przycisku"
+          },
+          "buttons__items__url": {
+            "title": "URL",
+            "description": "Link HTTPS. Zostaw puste pole, aby odpowiedzią była etykieta."
+          },
+          "buttons__items__value": {
+            "title": "Wartość",
+            "description": "Wartość zwracana w polu choice. Domyślnie jest to etykieta."
           }
         }
       },
@@ -25201,6 +25233,22 @@
           "reply_to": {
             "title": "Odpowiedz na",
             "description": "Identyfikator pierwszej wiadomości wątku, by odpowiedzieć w tym wątku; puste publikuje nową wiadomość"
+          },
+          "buttons": {
+            "title": "Przyciski",
+            "description": "Dodaj maksymalnie trzy przyciski. Użyj '{'\"label\":\"Otwórz\",\"url\":\"https://example.org\"'}', aby otworzyć link, lub '{'\"label\":\"Tak\",\"value\":\"yes\"'}', aby poczekać do 24 godzin na wybór."
+          },
+          "buttons__items__label": {
+            "title": "Etykieta",
+            "description": "Krótki tekst widoczny na przycisku"
+          },
+          "buttons__items__url": {
+            "title": "URL",
+            "description": "Link HTTPS. Zostaw puste pole, aby odpowiedzią była etykieta."
+          },
+          "buttons__items__value": {
+            "title": "Wartość",
+            "description": "Wartość zwracana w polu choice. Domyślnie jest to etykieta."
           }
         }
       },
@@ -25264,6 +25312,22 @@
           "thread_id": {
             "title": "Wątek",
             "description": "Wątek, w którym odpowiedzieć: znacznik czasu wątku Slack, identyfikator głównego posta Mattermost, temat forum Telegram"
+          },
+          "buttons": {
+            "title": "Przyciski",
+            "description": "Dodaj maksymalnie trzy przyciski. Użyj '{'\"label\":\"Otwórz\",\"url\":\"https://example.org\"'}', aby otworzyć link, lub '{'\"label\":\"Tak\",\"value\":\"yes\"'}', aby poczekać do 24 godzin na wybór."
+          },
+          "buttons__items__label": {
+            "title": "Etykieta",
+            "description": "Krótki tekst widoczny na przycisku"
+          },
+          "buttons__items__url": {
+            "title": "URL",
+            "description": "Link HTTPS. Zostaw puste pole, aby odpowiedzią była etykieta."
+          },
+          "buttons__items__value": {
+            "title": "Wartość",
+            "description": "Wartość zwracana w polu choice. Domyślnie jest to etykieta."
           }
         }
       },
@@ -31080,6 +31144,43 @@
           "subject": {
             "title": "Właściwość",
             "description": "Dla Gmaila użyj deadline."
+          }
+        }
+      },
+      "whatsapp_message_send": {
+        "config": {
+          "bot_id": {
+            "title": "Bot WhatsApp",
+            "description": "Którego bota WhatsApp z organizacji używa ten krok"
+          }
+        },
+        "input": {
+          "channel_id": {
+            "title": "Kanał",
+            "description": "Identyfikator kanału na platformie"
+          },
+          "text": {
+            "title": "Wiadomość"
+          },
+          "thread_id": {
+            "title": "Wątek",
+            "description": "Wątek, w którym odpowiedzieć: znacznik czasu wątku Slack, identyfikator głównego posta Mattermost, temat forum Telegram"
+          },
+          "buttons": {
+            "title": "Przyciski",
+            "description": "Dodaj maksymalnie trzy przyciski. Użyj '{'\"label\":\"Otwórz\",\"url\":\"https://example.org\"'}', aby otworzyć link, lub '{'\"label\":\"Tak\",\"value\":\"yes\"'}', aby poczekać do 24 godzin na wybór."
+          },
+          "buttons__items__label": {
+            "title": "Etykieta",
+            "description": "Krótki tekst widoczny na przycisku"
+          },
+          "buttons__items__url": {
+            "title": "URL",
+            "description": "Link HTTPS. Zostaw puste pole, aby odpowiedzią była etykieta."
+          },
+          "buttons__items__value": {
+            "title": "Wartość",
+            "description": "Wartość zwracana w polu choice. Domyślnie jest to etykieta."
           }
         }
       }

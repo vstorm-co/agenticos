@@ -1,5 +1,5 @@
 ---
-source_sha: "309966b751a3"
+source_sha: "b0bc63da30ec"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -221,6 +221,12 @@ Linki internetowe w odpowiedzi korzystają z tych samych favicon niezależnie od
 Nieudany run pokazuje błąd oddzielnie od odpowiedzi agenta, poza zwijanymi narzędziami, także po odświeżeniu rozmowy. Filtr treści dostawcy ma osobne wyjaśnienie; surowe odpowiedzi dostawcy i nieznane historyczne komunikaty błędów nie są kopiowane do udostępnianych transkrypcji. Częściowe wyniki pozostają dostępne, a nieudana praca nie jest oznaczana jako ukończona.
 
 Załączniki pozostają wewnątrz pola wiadomości w jednym przewijanym wierszu. Bezpieczne obrazy mają lokalną miniaturę podczas wysyłania; trwające wysyłanie wskazuje animowany wskaźnik bez wymyślonego procentu. Podkreślenia kart i zaznaczenia segmentów płynnie przechodzą między opcjami; przy ograniczeniu animacji zmiana jest natychmiastowa.
+
+W polu wiadomości wpisz `-`, `*` lub `1.`, a potem spację. **Shift+Enter** dodaje kolejny punkt listy, a **Tab** i **Shift+Tab** zmieniają wcięcie. W pustym punkcie **Backspace** lub **Shift+Enter** kończy listę. **Enter** wysyła wiadomość w formacie Markdown. Aby włączyć kolorowanie składni podczas pisania, zacznij blok kodu od trzech znaków grawisu i nazwy języka, np. `python`.
+
+Dopóki nie wybierzesz odbiorcy, przycisk wysyłania pozostaje nieaktywny i możesz dalej edytować szkic. Wybierz agenta lub proces, aby go wysłać. W pustym polu wiadomości **Cmd+Z** lub **Ctrl+Z** przywraca ostatnio usunięty tekst z tego czatu. Wysłane pliki pozostają przy pierwotnej wiadomości.
+
+Jeśli lista agentów się nie wczyta, otwórz menu wyboru i spróbuj ponownie. Gdy odświeżanie się nie uda, wybrany agent pozostaje bez zmian. Po udzieleniu odpowiedzi na karcie pytania widać nazwy wybranych opcji. Długie odpowiedzi zawijają się w obrębie karty.
 
 Nowy czat pokazuje do czterech promptów bieżącego agenta pod polem wiadomości lub dwa nad nim na telefonie. Kliknięcie dodaje prompt do edytowalnego szkicu. Pisanie ukrywa propozycje bez przesuwania pola wiadomości; wyczyszczenie szkicu je przywraca. Fokus w pustym polu pozostawia widoczną stałą wskazówkę o komendach `/` i zasobach `@`. Zatwierdzenie znaku za pomocą IME nie wysyła wiadomości.
 

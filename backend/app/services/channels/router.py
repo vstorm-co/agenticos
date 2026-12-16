@@ -1282,6 +1282,10 @@ class ChannelMessageRouter:
                 run_id=answered.parked_run_id,
             )
         # What to do next, as buttons a press of which is the next message (#2301).
+        elif delivered and answered.buttons and answered.run_id is not None:
+            await ChannelNextSteps(db).offer(
+                bot, incoming, run_id=answered.run_id, steps=[], buttons=answered.buttons
+            )
         elif answered.next_steps and answered.run_id is not None:
             await ChannelNextSteps(db).offer(
                 bot, incoming, run_id=answered.run_id, steps=answered.next_steps

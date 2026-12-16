@@ -1,5 +1,5 @@
 ---
-source_sha: "4dc37661339b"
+source_sha: "298ebb15a9bb"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -165,7 +165,7 @@ zatrzymania po przejściu przez granicę sandboxa.
 | `phone_calls` | [Połączenia telefoniczne](../voice.md#telephone-calls) | channels | `get_phone_contact_policy`, `call_me`, `list_phone_transfer_contacts`, `transfer_phone_call`, `end_phone_call` | `endpoint_id` | — | — |
 | `ask_user` | Pytania do użytkownika | narzędzia | `ask_user_question` | — | — | na ekranie |
 | `drafts` | Wersje robocze | narzędzia | `write_draft` | — | — | niedostępna |
-| `follow_ups` | Następne kroki | narzędzia | `suggest_next_steps`, `propose_setup` | — | — | niedostępna |
+| `follow_ups` | Następne kroki | narzędzia | `offer_buttons`, `suggest_next_steps`, `propose_setup` | — | — | niedostępna |
 
 Siedem z nich celowo nie ma narzędzi. `thinking` zmienia sposób, w jaki model
 pracuje, a nie to, do czego sięga, `clock` wstawia datę do instrukcji,
@@ -237,7 +237,7 @@ wstrzymuje i zapisuje:
 | `drafts` | `write_draft` |
 | `excel` | `excel_append_rows` |
 | `external_acp` | `run_acp_agent`, `inspect_acp_agent` |
-| `follow_ups` | `suggest_next_steps`, `propose_setup` |
+| `follow_ups` | `offer_buttons`, `suggest_next_steps`, `propose_setup` |
 | `gmail` | `gmail_create_draft`, `gmail_modify_labels`, `gmail_send_message` |
 | `google_calendar` | `google_calendar_create_event`, `google_calendar_update_event` |
 | `google_docs` | `google_docs_batch_update`, `google_docs_create` |
@@ -3747,6 +3747,8 @@ wywołanie pokazuje się jako zwykły krok. Śledzone w
 [#2740](https://github.com/vstorm-co/agenticos/issues/2740).
 
 ## Następne kroki { #follow-ups }
+
+W Teams, Slacku, WhatsAppie i Telegramie funkcja **Następne kroki** udostępnia też głównemu agentowi narzędzie `offer_buttons` do konkretnych działań po odpowiedzi. Nie wymaga ono modelu sugestii. Możesz poprosić o maksymalnie trzy przyciski. Link otwiera adres HTTPS. Przycisk odpowiedzi wysyła swoją etykietę jako kolejną wiadomość. Zastępuje to automatyczne sugestie w tej turze. Odpowiedź nie jest zatwierdzeniem.
 
 Przyciski są obsługiwane w czacie konsoli i wymienionych kanałach wiadomości.
 Publiczne widgety, strony hostowane i surowe sockety embed nie obsługują kart

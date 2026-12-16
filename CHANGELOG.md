@@ -23,11 +23,47 @@ Two things are versioned separately from this file and worth knowing about:
 
 - **Rooms**: conversations people share by membership. The chat list's **Rooms** section lists yours; **New room** opens an open or private one with the people you choose, and **Browse rooms** finds the open ones to join. Only members read a room, whatever their role. Owners add and remove people, rename, change visibility and archive; when the owner leaves, the earliest member takes over, and the last one out archives it. Leaving the organization leaves its rooms. `GET/POST /rooms`, `GET/PATCH /rooms/{id}`, `/rooms/{id}/members`, `/join` and `/leave` do the same over the API, and the new `rooms:create` permission is held by every role but viewer. `ConversationRead.kind` says whether a conversation is a `chat`, a `room` or a `direct` message. Members write to each other in a room: a message reaches every member at once over the chat socket (a `room_message` frame), and no agent answers it. Naming a member with `@` tells them; somebody outside the room is only named. The room list counts each room's unread messages and marks one that names you (`RoomRead.unread_count` and `mentioned`). Naming an agent with `@` in a room asks it: any agent the asker can use answers there for everyone to read, runs as the asker, remembers the room rather than the person, uses none of the asker's own memory or accounts, and waits for the asker to approve platform changes. Replying to a room's message opens its thread in a side panel; a reply to a reply stays in that thread. Every reply in the thread under an agent's answer asks that agent again without `@`, and an agent answering in a thread reads that thread and the room before it, never another thread. An open room has a header with its name, description, people and the agents that answered there, and **Add an agent** starts an `@` in the message box; every message sits on the left under its author's name and the time, and a line over the box says who is typing and which agent is answering (#3902).
 
+### Upgrading
+
+- Migration `0468_rooms.py` adds `conversations.kind`, `description` and `visibility`, a unique room name per organization and the `conversation_members` table. Existing conversations become `chat`; no rows are copied into rooms.
+
+## [1.125.0] - 2026-12-16
+
+### Added
+
+- Choose a Google account when connecting a Gmail mailbox in Workflows.
+  **Use another account** now asks which account to use even if the browser
+  has only one active Google session.
+- Chat continues Markdown lists with Shift+Enter, adjusts indentation with Tab
+  and Shift+Tab, and highlights fenced code as you type. A draft stays editable
+  until you choose a recipient. Cmd+Z or Ctrl+Z restores cleared text in an
+  empty composer. (#4114, #4115)
+- Use Straitly as an OpenAI-compatible provider with a vault key and the
+  default endpoint or your own URL. The model picker lists models available
+  to that key. Set token prices on the profile to use a spending limit.
+- Teams, Slack, Telegram and WhatsApp messages can include links and reply buttons. Workflows can wait for a choice and use its value in the next step. Agents with Follow-ups can attach buttons to their answers. WhatsApp now has a Send a message step for customers with an open messaging window.
+- Dependabot proposes Pydantic AI Harness together with Pydantic AI, its graph and Skills, since the four only move as one tuple. A new CI check runs the platform's Code Mode, guardrail, Skills and delegation contracts against the locked tuple and the newest one the lock allows, and names the tuple it tested. `make test-agent-frameworks` runs the same tests locally.
+
+### Changed
+
+- The agent builder starts Knowledge search and Past conversations with Never ask. Existing approval choices stay in place.
+- Pydantic AI moves to 2.81 and its harness to 0.81. An agent that compacts
+  now also compacts a request the provider refuses as too long, and sends it
+  once more instead of failing the turn. A summary request counts towards the
+  run's request limit. Compaction still starts at the same share of the window
+  as before. Channel metadata stays on the request that compacts.
+
 ### Fixed
 
+- The chat agent picker keeps your selection when a refresh fails and lets
+  you retry loading the list. Answered questions show readable labels, wrap
+  long answers and keep keyboard focus inside the card. (#4116)
 - A browse step traces to the agent's own Logfire project and keeps its
   `content: none` setting. It was sent to the deployment's project with the
   browse goal and the page it read.
+- A system reminder, a completion check and a run review now trace to the
+  agent's own Logfire project and keep its `content: none` setting. They were
+  sent to the deployment's project with their prompts and answers included.
 
 ### Security
 
@@ -42,27 +78,12 @@ Two things are versioned separately from this file and worth knowing about:
   proxies or mounted servers, MCP resources, per-user session state,
   multi-round-trip requests or `fastmcp dev apps`.
 
-### Changed
-
-- Pydantic AI moves to 2.81 and its harness to 0.81. An agent that compacts
-  now also compacts a request the provider refuses as too long, and sends it
-  once more instead of failing the turn. A summary request counts towards the
-  run's request limit. Compaction still starts at the same share of the window
-  as before. Channel metadata stays on the request that compacts.
-
-### Fixed
-
-- A system reminder, a completion check and a run review now trace to the
-  agent's own Logfire project and keep its `content: none` setting. They were
-  sent to the deployment's project with their prompts and answers included.
-
 ### Upgrading
 
 - Finish paused code executions before upgrading. A code execution waiting for
   an approval was saved by harness 0.80 and is rejected after the upgrade: the
   approved call does not run, completed calls are not repeated, and the agent is
   told that the execution cannot continue. Restart the run instead.
-- Migration `0468_rooms.py` adds `conversations.kind`, `description` and `visibility`, a unique room name per organization and the `conversation_members` table. Existing conversations become `chat`; no rows are copied into rooms.
 
 ## [1.124.0] - 2026-12-15
 
@@ -25145,7 +25166,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.124.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.125.0...HEAD
+[1.125.0]: https://github.com/vstorm-co/agenticos/compare/v1.124.0...v1.125.0
 [1.124.0]: https://github.com/vstorm-co/agenticos/compare/v1.123.2...v1.124.0
 [1.123.2]: https://github.com/vstorm-co/agenticos/compare/v1.123.1...v1.123.2
 [1.123.1]: https://github.com/vstorm-co/agenticos/compare/v1.123.0...v1.123.1

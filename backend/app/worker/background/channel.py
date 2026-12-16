@@ -10,6 +10,8 @@ from uuid import UUID
 
 from app.db.session import get_db_context
 from app.repositories import channel_bot_repo
+from app.services.channel_bot import unseal_bot_token
+from app.services.channels import get_adapter
 from app.services.channels.base import (
     FeedbackComment,
     read_feedback,
@@ -22,6 +24,7 @@ from app.services.channels.prompts import ChannelPrompts
 from app.services.channels.router import ChannelMessageRouter
 from app.services.channels.slack_app import SlackSurfaces
 from app.services.channels.teams import teams_adapter
+from app.services.workflow_execution import channel_buttons
 
 logger = logging.getLogger(__name__)
 
@@ -62,17 +65,27 @@ async def process_channel_press(press: Any) -> None:
     try:
         if not await claim_press(press):
             return
+        telegram_token = None
         async with get_db_context() as db:
             # A thumbs button rates an answer, a next step is the presser's next
             # message, and every other button answers a prompt.
             if read_feedback(press.value) is not None:
                 await ChannelFeedback(db).rate(press)
+            elif press.value.startswith(channel_buttons.PREFIX):
+                await channel_buttons.receive(db, press)
+                if press.platform == "telegram" and press.ack_id:
+                    bot = await channel_bot_repo.get_for_inbound(db, UUID(press.bot_id))
+                    if bot and bot.is_active and bot.platform == "telegram":
+                        telegram_token = unseal_bot_token(bot)
             elif read_next(press.value) is not None:
                 said = await ChannelNextSteps(db).take(press)
                 if said is not None:
                     await ChannelMessageRouter().route(said, db)
             else:
                 await ChannelPrompts(db).press(press)
+        # A failed Telegram acknowledgement must not roll back a recorded choice.
+        if telegram_token:
+            await get_adapter("telegram").acknowledge(telegram_token, press)
     except Exception:
         logger.exception("channel_press_processing_failed")
 

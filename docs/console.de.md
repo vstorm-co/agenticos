@@ -1,5 +1,5 @@
 ---
-source_sha: "309966b751a3"
+source_sha: "b0bc63da30ec"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -227,6 +227,12 @@ Weblinks in Antworten verwenden dieselbe Favicon-Regel unabhängig von MCP-Verbi
 Ein fehlgeschlagener Chat-Run zeigt seinen Fehler getrennt von der Antwort und außerhalb der eingeklappten Tool-Schritte, auch nach dem Neuladen. Inhaltsfilter des Anbieters erhalten eine ausdrückliche Erklärung; rohe Anbieterantworten und unbekannte historische Fehlermeldungen werden nicht in geteilte Transkripte kopiert. Teilergebnisse bleiben sichtbar, und fehlgeschlagene Arbeit erscheint nicht als abgeschlossen.
 
 Anhänge bleiben innerhalb des Eingabefelds in einer horizontal scrollbaren Zeile. Sichere Bilder zeigen beim Hochladen eine lokale Vorschau; ein Spinner zeigt laufende Uploads ohne erfundene Prozentangabe. Tab-Unterstreichungen und Segmentmarkierungen gleiten zwischen Optionen; bei reduzierter Bewegung wechselt die Auswahl sofort.
+
+Gib im Chatfeld `-`, `*` oder `1.` und ein Leerzeichen ein. **Umschalt+Enter** setzt die Liste fort. **Tab** und **Umschalt+Tab** ändern den Einzug. In einem leeren Eintrag beenden **Rücktaste** oder **Umschalt+Enter** die Liste. **Enter** sendet die Nachricht als Markdown. Für die Syntaxhervorhebung beim Schreiben beginne einen Codeblock mit drei Backticks und einem Sprachnamen wie `python`.
+
+Ohne Empfänger bleibt die Schaltfläche zum Senden deaktiviert. Du kannst den Entwurf weiter bearbeiten. Wähle zum Senden einen Agenten oder Workflow. Bei leerem Eingabefeld stellt **Cmd+Z** oder **Strg+Z** den zuletzt gelöschten Text dieses Chats wieder her. Bereits gesendete Dateien bleiben bei der ursprünglichen Nachricht.
+
+Falls die Agentenliste nicht lädt, öffne die Auswahl und versuche es erneut. Bei einer fehlgeschlagenen Aktualisierung bleibt deine Auswahl erhalten. Beantwortete Fragen zeigen die gewählten Bezeichnungen. Lange Antworten werden innerhalb der Karte umgebrochen.
 
 Neue Chats zeigen bis zu vier Einstiege des aktiven Agenten unter dem Eingabefeld, auf dem Telefon zwei darüber. Ein Klick fügt den Einstieg zum bearbeitbaren Entwurf hinzu. Beim Schreiben verschwinden die Vorschläge, ohne das Eingabefeld zu verschieben; ein leerer Entwurf stellt sie wieder her. Der statische Hinweis auf `/`-Befehle und `@`-Ressourcen bleibt beim Fokussieren des leeren Feldes sichtbar. Die Bestätigung eines IME-Zeichens sendet keine Nachricht.
 

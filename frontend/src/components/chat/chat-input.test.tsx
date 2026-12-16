@@ -1484,3 +1484,58 @@ describe("the empty box", () => {
     expect(screen.getByRole("textbox", { name: "Message your agent" })).toBeInTheDocument();
   });
 });
+
+describe("draft recovery", () => {
+  it("preserves an attached file while waiting for the picker and restores only text after send", async () => {
+    const file = uploaded({ filename: "notes.txt", size: 2 });
+    state.upload.mockResolvedValue(file);
+    const onSend = vi.fn();
+    const { container, rerender } = render(<ChatInput onSend={onSend} missingRecipient />);
+    pick(
+      container.querySelector<HTMLInputElement>('input[type="file"]')!,
+      new File(["hi"], "notes.txt", { type: "text/plain" }),
+    );
+    await screen.findByText("notes.txt");
+    const editor = screen.getByRole("textbox");
+    await userEvent.type(editor, "first{Enter}");
+    expect(screen.getByText("notes.txt")).toBeVisible();
+    expect(onSend).not.toHaveBeenCalled();
+    rerender(<ChatInput onSend={onSend} agentId="a-1" />);
+    fireEvent.keyDown(editor, { key: "Enter" });
+    expect(onSend).toHaveBeenCalledWith("first", [file.id], [file], undefined);
+    fireEvent.keyDown(editor, { key: "z", ctrlKey: true });
+    expect(messageOf(editor)).toBe("first");
+    expect(screen.queryByText("notes.txt")).toBeNull();
+  });
+
+  it("keeps a list editable until a recipient is available", async () => {
+    const onSend = vi.fn();
+    const { rerender } = render(<ChatInput onSend={onSend} missingRecipient />);
+    const editor = screen.getByRole("textbox");
+    await userEvent.type(editor, "- one{Shift>}{Enter}{/Shift}two{Enter}");
+    expect(messageOf(editor)).toBe("- one\n- two");
+    expect(screen.getByRole("button", { name: "Send message" })).toBeDisabled();
+    expect(onSend).not.toHaveBeenCalled();
+    rerender(<ChatInput onSend={onSend} agentId="a-1" />);
+    fireEvent.keyDown(editor, { key: "Enter" });
+    expect(onSend.mock.calls[0]?.[0]).toBe("- one\n- two");
+    expect(messageOf(editor)).toBe("");
+  });
+
+  it.each([{ metaKey: true }, { ctrlKey: true }])(
+    "restores cleared text once in the same conversation with %j",
+    async (modifier) => {
+      const onSend = vi.fn();
+      const { rerender } = render(<ChatInput onSend={onSend} undoScope="c-1" />);
+      const editor = screen.getByRole("textbox");
+      await userEvent.type(editor, "first{Enter}");
+      fireEvent.keyDown(editor, { key: "z", ...modifier });
+      expect(messageOf(editor)).toBe("first");
+      expect(onSend).toHaveBeenCalledOnce();
+      fireEvent.keyDown(editor, { key: "Enter" });
+      rerender(<ChatInput onSend={onSend} undoScope="c-2" />);
+      fireEvent.keyDown(editor, { key: "z", ...modifier });
+      expect(messageOf(editor)).toBe("");
+    },
+  );
+});

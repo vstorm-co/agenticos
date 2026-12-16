@@ -423,6 +423,12 @@ Before the first message, Files and context usage remain visible but disabled. T
 
 Attachments stay inside the composer on one scrolling row. Safe images show a local thumbnail while uploading; pending uploads show an indeterminate spinner rather than an invented percentage. Tab underlines and segmented selections glide between choices, with immediate selection when motion is reduced.
 
+In the chat composer, type `-`, `*` or `1.` followed by a space. **Shift+Enter** continues the list, and **Tab** or **Shift+Tab** changes the indentation. On an empty item, **Backspace** or **Shift+Enter** ends the list. **Enter** sends the Markdown. To see syntax highlighting as you type, start a code block with three backticks and a language name such as `python`.
+
+Without a recipient, Send stays disabled and you can keep editing. Choose an agent or a workflow to send the draft. In an empty composer, **Cmd+Z** or **Ctrl+Z** restores the last cleared text in that chat. Files already sent stay on the original message.
+
+If the list of agents fails to load, open the picker and choose **Retry**. A failed refresh preserves your selection. Answered questions show the labels you chose, and long answers wrap inside the card.
+
 New chats show up to four opening prompts from the active agent below the composer, or two above it on a phone. Selecting one adds it to an editable draft. Typing hides these prompts without moving the composer; clearing the draft restores them. Focusing the empty field keeps its static `/` command and `@` resource hint visible. IME confirmation does not send a message.
 
 People who can decide only their own platform calls reach those approvals through Inbox. Inbox and approval reads reuse cached data immediately across navigation, treat reads as fresh for 30 seconds and retain unused entries for 30 minutes. A refresh failure keeps cached items in the new-chat line with a retry mark. Account and organization switches retain the existing cache-clearing behavior.
