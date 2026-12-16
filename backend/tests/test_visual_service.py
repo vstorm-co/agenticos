@@ -698,6 +698,7 @@ class TestSharedThread:
             tool_name=name,
             tool_id=None,
             presentation_kind=None,
+            ui_visibility=None,
             args=args,
             status=status,
             result=result,

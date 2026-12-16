@@ -230,6 +230,14 @@ class ToolCallComplete(BaseSchema):
 class ToolCallRead(ToolCallBase):
     tool_id: str | None = None
     presentation_kind: Literal["draft", "generic", "platform"] | None = None
+    ui_visibility: Literal["redacted", "private"] | None = Field(
+        default=None,
+        description=(
+            "How the agent's author hid this call from the people using it. Null for a "
+            "public call. A reader who may not view the agent's configuration never "
+            "receives a private call, and receives a redacted one without its result"
+        ),
+    )
     """Schema for reading a tool call (API response)."""
 
     id: UUID

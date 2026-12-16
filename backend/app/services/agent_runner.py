@@ -94,7 +94,12 @@ from pydantic_ai.realtime import (
 )
 from pydantic_ai.run import AgentRun as AgentIteration
 from pydantic_ai.run import AgentRunResult
-from pydantic_ai.tools import DeferredToolRequests, DeferredToolResults, ToolApproved
+from pydantic_ai.tools import (
+    DeferredToolRequests,
+    DeferredToolResults,
+    ToolApproved,
+    ToolUIVisibility,
+)
 from pydantic_ai.toolsets import AbstractToolset
 from pydantic_ai.usage import RunUsage, UsageLimits
 from pydantic_ai.workspaces import Workspace, WorkspaceUnavailableError
@@ -387,7 +392,7 @@ from app.repositories.agent_run import AgentSpendRow, RunFilters
 from app.repositories.voice_call import VoiceChain
 from app.schemas.agent import ParkedCall, ParkedQuestion
 from app.schemas.agent_run import ChatAskerRead, RunOriginRead
-from app.schemas.conversation import HistoryCheckpointFrontier, HistoryProvenance
+from app.schemas.conversation import HistoryCheckpointFrontier, HistoryProvenance, MessageRead
 from app.schemas.organization import OrganizationTextToSpeech
 from app.schemas.project_context import ProjectExecutionTarget
 from app.schemas.run_manifest import ManifestRequest
@@ -4239,6 +4244,18 @@ class RunSegment:
     """Leaf names actually stored by this run, never inferred from tool result text."""
     message_id: UUID | None = None
     outbound: tuple[OutgoingAttachment, ...] = ()
+    settled_visibility: Mapping[str, ToolUIVisibility] = field(default_factory=dict)
+    """How the agent's author hid each call in `settled`, by tool call id; public calls are absent."""
+
+
+def _settled_visibility(
+    settled: Mapping[str, str], identities: Mapping[str, ToolIdentity]
+) -> dict[str, ToolUIVisibility]:
+    return {
+        call_id: visibility
+        for call_id in settled
+        if (visibility := identities.get(call_id, ToolIdentity()).ui_visibility) is not None
+    }
 
 
 def failed_run_error(run: AgentRun, exc: Exception) -> RunFailedError:
@@ -10878,7 +10895,9 @@ class AgentRunnerService:
                 partial_reason = _partial_reason(result, prepared.stash.live)
             if paused is not None:
                 paused.tool_identities = {
-                    call.tool_call_id: ToolIdentity(call.tool_id, call.presentation_kind)
+                    call.tool_call_id: ToolIdentity(
+                        call.tool_id, call.presentation_kind, call.ui_visibility
+                    )
                     for call in called
                 }
                 logger.info(
@@ -11043,6 +11062,9 @@ class AgentRunnerService:
                                 run=prepared.run,
                                 tool_calls=called,
                                 settled=settled,
+                                settled_visibility=_settled_visibility(
+                                    settled, prepared.built.deps.tool_identities
+                                ),
                                 structured=structured,
                                 delegations=tuple(prepared.delegations),
                                 generated_files=frozenset(prepared.built.deps.generated_files),
@@ -11064,6 +11086,7 @@ class AgentRunnerService:
             run=prepared.run,
             tool_calls=called,
             settled=settled,
+            settled_visibility=_settled_visibility(settled, prepared.built.deps.tool_identities),
             structured=structured,
             delegations=tuple(prepared.delegations),
             generated_files=frozenset(prepared.built.deps.generated_files),
@@ -11235,7 +11258,7 @@ class AgentRunnerService:
         limit: int = 100,
         whole_conversation: bool = False,
         for_model: bool = False,
-    ) -> tuple[AgentRun, list[Message], int]:
+    ) -> tuple[AgentRun, list[Message | MessageRead], int]:
         """One run, and the turns it produced - authorized, not owned.
 
         `whole_conversation` widens the read to every turn of the thread the run
@@ -11275,8 +11298,9 @@ class AgentRunnerService:
         the human transcript retains its complete history by default.
 
         Returns:
-            The run, its turns oldest-first, and the total number of them - the
-            last so a paged read still knows the size of the whole.
+            The run, its turns oldest-first with the calls the reader may see
+            (:mod:`app.services.tool_visibility`), and the total number of them -
+            the last so a paged read still knows the size of the whole.
 
         Raises:
             NotFoundError: The run is not in the caller's organization - whether
@@ -11319,7 +11343,7 @@ class AgentRunnerService:
             total = await conversation_repo.count_messages_by_run(
                 self.db, run.id, for_model=for_model
             )
-        return run, messages, total
+        return run, await ConversationService(self.db).shown_calls(messages, ctx), total
 
     async def get_run_attachment(self, ctx: AuthContext, run_id: UUID, file_id: UUID) -> ChatFile:
         """One file that arrived with a turn of this run - authorized as the run is.

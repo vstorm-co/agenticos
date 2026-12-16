@@ -58,6 +58,7 @@ from pydantic import (
     model_validator,
 )
 from pydantic_ai.capabilities import AbstractCapability, CombinedCapability
+from pydantic_ai.tools import ToolUIVisibility
 
 from app.agents.capabilities._overrides import ToolOverrides
 from app.core.exceptions import BadRequestError
@@ -113,12 +114,24 @@ class ToolOverride(BaseModel):
         max_length=1024,
         description="What the model reads before deciding to call it",
     )
+    ui_visibility: ToolUIVisibility | None = Field(
+        default=None,
+        description=(
+            "What the people using the agent see of this tool's calls: 'public' the call "
+            "and its result, 'redacted' the call without its result, 'private' nothing. "
+            "Whoever may view the agent's configuration still sees every call"
+        ),
+    )
 
     @model_serializer
     def _only_what_was_set(self) -> dict[str, str]:
         return {
             field: value
-            for field, value in (("name", self.name), ("description", self.description))
+            for field, value in (
+                ("name", self.name),
+                ("description", self.description),
+                ("ui_visibility", self.ui_visibility),
+            )
             if value is not None
         }
 

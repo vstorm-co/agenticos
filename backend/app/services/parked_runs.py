@@ -45,6 +45,7 @@ from app.services.channels.continuation import continue_in_chat
 from app.services.channels.handback import chat_destination, continues_in_chat, decided_by_a_person
 from app.services.channels.handback_jobs import queue_segment
 from app.services.channels.prompts import ChannelPrompts
+from app.services.tool_visibility import shown_as, view_run_result
 from app.worker.jobs import CONTINUE_WEB_CHAT, ContinueWebChat
 
 
@@ -355,10 +356,16 @@ async def run_result(
     segment: RunSegment,
     *,
     continues_in_chat: bool = False,
+    for_caller: bool = True,
 ) -> AgentRunResult:
-    """The continuation, with what it did and what it is waiting on now."""
+    """The continuation, with what it did and what it is waiting on now.
+
+    `for_caller` shows the steps as the caller may see them
+    (:mod:`app.services.tool_visibility`). A socket passes `False`: it sends the
+    result to every reader of the chat and filters it for each.
+    """
     run = segment.run
-    return AgentRunResult(
+    result = AgentRunResult(
         run_id=run.id,
         # The conversation the continuation wrote to, so an API caller resuming
         # a run it did not start in a conversation can continue the thread.
@@ -381,6 +388,7 @@ async def run_result(
                 tool_name=call.tool_name,
                 tool_id=call.tool_id,
                 presentation_kind=call.presentation_kind,
+                ui_visibility=shown_as(call.ui_visibility),
                 args=call.args,
                 result=call.result,
             )
@@ -390,7 +398,11 @@ async def run_result(
         # belongs to a step the caller drew before the run parked, so it updates
         # that step rather than adding one.
         settled=[
-            SettledCall(tool_call_id=tool_call_id, result=result)
+            SettledCall(
+                tool_call_id=tool_call_id,
+                result=result,
+                ui_visibility=shown_as(segment.settled_visibility.get(tool_call_id)),
+            )
             for tool_call_id, result in segment.settled.items()
         ],
         delegations=[
@@ -403,4 +415,9 @@ async def run_result(
         parked=await service.parked_calls(ctx, run),
         questions=await service.parked_questions(ctx, run),
         continues_in_chat=continues_in_chat,
+    )
+    if not for_caller:
+        return result
+    return view_run_result(
+        result, may_see_hidden=await service.registry.may_see_hidden_calls(ctx, run.agent_id)
     )

@@ -1238,6 +1238,10 @@ class RunStep(BaseSchema):
     tool_name: str
     tool_id: str | None = None
     presentation_kind: Literal["draft", "generic", "platform"] | None = None
+    ui_visibility: Literal["redacted", "private"] | None = Field(
+        default=None,
+        description="How the agent's author hid this call; null for a public call.",
+    )
     args: dict[str, Any] = Field(default_factory=dict)
     result: str | None = Field(
         default=None,
@@ -1256,6 +1260,10 @@ class SettledCall(BaseSchema):
         description="The step a surface already drew, which is the one to update rather than add."
     )
     result: str
+    ui_visibility: Literal["redacted", "private"] | None = Field(
+        default=None,
+        description="How the agent's author hid this call; null for a public call.",
+    )
 
 
 class SettledDelegation(BaseSchema):

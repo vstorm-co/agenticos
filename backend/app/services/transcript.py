@@ -36,6 +36,7 @@ from pydantic_ai.messages import (
     ToolCallPart,
     ToolReturnPart,
 )
+from pydantic_ai.tools import ToolUIVisibility
 from pydantic_core import to_jsonable_python
 
 from app.agents.ask_user import parked_status
@@ -92,6 +93,8 @@ class RecordedToolCall:
             failure text is replaced with a notice (:func:`_result_text`).
             `None` for a call that never returned - the
             run was parked on it, stopped, or broke before it completed.
+        ui_visibility: How the agent's author hid the call from the people using it
+            (:mod:`app.services.tool_visibility`); `None` for a public call.
         mcp_app: The MCP Apps page record its toolset kept (#3450), for web chat
             to draw the page from; `None` for a call with no page shown.
         script_calls: For a `run_code` call, what its script called
@@ -105,6 +108,7 @@ class RecordedToolCall:
     result: str | None = None
     tool_id: str | None = None
     presentation_kind: PresentationKind | None = None
+    ui_visibility: ToolUIVisibility | None = None
     mcp_app: McpAppRecord | None = None
     script_calls: ScriptCalls | None = None
 
@@ -204,6 +208,8 @@ def script_calls_record(
             "result": _result_text(script.returned),
             "outcome": script.returned.outcome,
         }
+        if script.call.ui_visibility in ("redacted", "private"):
+            entry["ui_visibility"] = script.call.ui_visibility
         grown = _size(entry)
         if (
             omitted
@@ -269,6 +275,7 @@ def tool_calls_in(
                     args=part.args_as_dict(raise_if_invalid=False),
                     tool_id=identity.tool_id,
                     presentation_kind=identity.presentation_kind,
+                    ui_visibility=identity.ui_visibility,
                 )
             elif isinstance(part, ToolReturnPart) and part.tool_call_id in calls:
                 results[part.tool_call_id] = _result_text(part)
@@ -282,6 +289,7 @@ def tool_calls_in(
             result=results.get(call.tool_call_id),
             tool_id=call.tool_id,
             presentation_kind=call.presentation_kind,
+            ui_visibility=call.ui_visibility,
             mcp_app=apps.get(call.tool_call_id),
             script_calls=script_calls_record(
                 (scripts or {}).get(call.tool_call_id, ()),
@@ -725,6 +733,7 @@ class TranscriptService:
                 tool_id=call.tool_id,
                 presentation_kind=call.presentation_kind
                 or ("draft" if call.tool_name in draft_tools else None),
+                ui_visibility=call.ui_visibility,
                 mcp_app=call.mcp_app,
                 script_calls=call.script_calls,
             )

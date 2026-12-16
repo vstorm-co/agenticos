@@ -117,7 +117,7 @@ from app.agents.steering import Steering
 from app.agents.subagent_runtime import SUBAGENT_RUNTIME_RESOURCE, SubagentRuntime
 from app.agents.tool_call_ids import UniqueToolCallIds
 from app.agents.tool_errors import ToolErrors
-from app.agents.tool_identity import CaptureToolIdentity
+from app.agents.tool_identity import CaptureToolIdentity, spec_visibilities
 from app.agents.tool_recovery import ToolRecovery
 from app.agents.tool_repair import CountedRepair, RepairTally
 from app.agents.unanswered import NobodyAnswers
@@ -670,6 +670,7 @@ def build_agent(
                 code_mode(
                     approval_required=approval_required,
                     asking=asking,
+                    hidden=frozenset(spec_visibilities(spec)),
                     max_tool_calls=spec.code_mode.max_tool_calls,
                 ),
                 CodeCallArguments(),

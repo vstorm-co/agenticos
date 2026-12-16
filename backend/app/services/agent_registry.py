@@ -1564,6 +1564,17 @@ class AgentRegistryService:
             self.db, ctx, agent, Perm.AGENTS_CONFIGURATION, resource_type=AGENT
         )
 
+    async def may_see_hidden_calls(self, ctx: AuthContext, agent_id: UUID | None) -> bool:
+        """Whether this reader sees the calls the agent's author hid, whole.
+
+        The same authority that shows a run's full messages in its manifest. An
+        agent that is gone, or in another organization, shows them to nobody.
+        """
+        if agent_id is None:
+            return False
+        agent = await agent_repo.get(self.db, agent_id, organization_id=ctx.organization_id)
+        return agent is not None and await self.may_view_configuration(ctx, agent)
+
     async def card(self, ctx: AuthContext, agent_id: UUID) -> AgentCard:
         """A discoverable agent's public card; archived agents need configuration access."""
         agent = await self.get(ctx, agent_id, perm=Perm.AGENTS_VIEW)

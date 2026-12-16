@@ -57,6 +57,7 @@ from app.services.access import AGENT, resolve_access
 from app.services.artifact import platform_script
 from app.services.conversation import ConversationService
 from app.services.file_storage import get_file_storage
+from app.services.tool_visibility import shown_as
 
 logger = logging.getLogger(__name__)
 
@@ -593,6 +594,7 @@ async def shared_visuals(conversation: Conversation) -> dict[UUID, list[dict[str
         and (call.tool_id or call.tool_name) in VISUAL_TOOLS
         and call.status == "completed"
         and (call.result or "").startswith(DREW)
+        and shown_as(call.ui_visibility) != "private"
     }
 
     async def lookup(call_id: str) -> ToolCallArgs | None:
