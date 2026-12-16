@@ -1,5 +1,5 @@
 ---
-source_sha: "8095861d1a3c"
+source_sha: "12041c2bdf82"
 ---
 
 # Governance { #governance }
@@ -3113,13 +3113,20 @@ Hoy se generan estas sugerencias:
   días, cuando el precio de salida de ese modelo está en el cuarto más caro de
   los modelos de chat con precio y clave de la organización. La sugerencia
   nombra un modelo más barato que la organización puede ejecutar, y lo que
-  costó un run en cada uno con los recuentos de tokens del agent. Busca primero
+  cuestan los tokens de esos runs en cada uno durante los 30 días, ambos
+  importes redondeados como los muestra la consola. Busca primero
   entre los otros modelos de la organización del proveedor del agent, después
   entre los modelos actuales de ese proveedor que nadie ha añadido todavía, que
   funcionarían con la clave del agent, y por último entre los modelos de otro
   proveedor para el que la organización tiene clave. Del primero de estos
   grupos con un modelo más barato toma el más caro que sigue siendo más barato:
-  el paso más pequeño hacia abajo. El importe es la diferencia en 30 días. En el
+  el paso más pequeño hacia abajo. El importe es la diferencia de los dos
+  totales mostrados. Cuando el gasto registrado del agent en esos días supera en
+  una décima parte o más lo que contó la regla, por runs de prueba o runs en
+  otros modelos, la sugerencia lo dice: la tarjeta de uso del agent también los
+  cuenta. Se lee en dos líneas, lo que gasta el agent y lo que podría ahorrar
+  el cambio, con el número de runs, ambos totales y ese resto tras su botón
+  **?**. En el
   panel Model del agent, **Review** ofrece **Compare on an eval**, que ejecuta
   la versión publicada en ambos modelos lado a lado, y **Switch to** el modelo,
   que lo pone en el borrador; nada cambia hasta que publiques. Un modelo que
@@ -3164,8 +3171,8 @@ ningún ajuste de la organización, como un Builder, ve esa pestaña solo con lo
 modelos. El banner y **To review** de la página **Agents** cuentan
 solo agents. La misma sugerencia marca el modelo en el panel Model de un agent. Un
 agent en un modelo caro también se marca ahí, con **Open the model settings**
-en lugar de **Archive**; su panel Model muestra ambos modelos y lo que cuesta un
-run en cada uno.
+en lugar de **Archive**; su panel Model muestra lo que gasta y podría ahorrar,
+y ambos totales tras **?**.
 
 En la página **Workflows**, **To review** muestra los workflows con una
 sugerencia, y eliminar uno desde su menú **Review** pide confirmación. La
@@ -3506,8 +3513,12 @@ muestra:
   hicieron; los runs de un perfil de modelo; los runs de una suite de
   evaluación. Un run cuenta como cuenta el último uso: una prueba en el
   Builder, un eval y un candidato de Improve no son usos. El gráfico marca el
-  día del último uso y el último cambio de un agent a otro perfil de modelo.
-  Una clave de API, una clave del vault y un fork de skill no tienen gráfico,
+  día del último uso y el último cambio de un agent a otro perfil de modelo,
+  cada línea con una etiqueta de lo que pasó; las líneas demasiado cercanas
+  para etiquetarlas por separado comparten una etiqueta que las cuenta y las
+  enumera al pasar el puntero o al enfocarla. Un último uso anterior a las 13
+  semanas no se repite bajo el gráfico cuando la cifra **Último uso** lo da; un
+  cambio de modelo anterior sí. Una clave de API, una clave del vault y un fork de skill no tienen gráfico,
   solo las fechas de abajo;
 - una semana cuyos registros la plataforma ya no tiene, como no conservada y no
   como cero, con el motivo: el recurso aún no existía, la

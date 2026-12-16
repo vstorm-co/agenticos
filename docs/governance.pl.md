@@ -1,5 +1,5 @@
 ---
-source_sha: "8095861d1a3c"
+source_sha: "12041c2bdf82"
 ---
 
 # Governance { #governance }
@@ -3084,13 +3084,19 @@ Dziś pojawiają się te podpowiedzi:
   modelu w ostatnich 30 dniach, gdy cena wyjściowa tego modelu należy do
   najdroższej ćwiartki wycenionych modeli czatu organizacji z kluczem.
   Podpowiedź wskazuje tańszy model, który organizacja może uruchomić, oraz
-  koszt jednego runu na każdym z nich przy liczbie tokenów tego agenta. Najpierw
+  koszt tokenów tych runów na każdym z nich w ciągu 30 dni, obie kwoty
+  zaokrąglone tak, jak pokazuje je konsola. Najpierw
   szuka wśród innych modeli organizacji od dostawcy tego agenta, potem wśród
   aktualnych modeli tego dostawcy, których nikt jeszcze nie dodał, a które
   działałyby na kluczu agenta, a na końcu wśród modeli innego dostawcy, do
   którego organizacja ma klucz. Z pierwszej z tych grup, w której jest tańszy
   model, bierze najdroższy, który wciąż jest tańszy: najmniejszy krok w dół.
-  Kwota to różnica w 30 dniach. W panelu Model agenta **Przejrzyj** oferuje
+  Kwota to różnica obu pokazanych sum. Gdy zapisane wydatki agenta w tych
+  dniach są co najmniej o jedną dziesiątą wyższe niż to, co reguła policzyła, z
+  powodu runów testowych albo runów na innych modelach, podpowiedź to mówi:
+  karta Użycie agenta liczy także je. Podpowiedź to dwa wiersze, ile agent
+  wydaje i ile mogłaby dać zmiana, a liczba runów, obie sumy i ta reszta są pod
+  przyciskiem **?**. W panelu Model agenta **Przejrzyj** oferuje
   **Porównaj w ewaluacji**, która uruchamia opublikowaną wersję na obu modelach
   obok siebie, oraz **Przełącz na** model, które wpisuje go do szkicu; nic się
   nie zmienia, dopóki nie opublikujesz. Model, którego nikt jeszcze nie dodał,
@@ -3132,7 +3138,8 @@ Członek, który zarządza modelami przez `connections:manage`, ale nie ustawien
 organizacji, na przykład Builder, widzi w tej zakładce tylko modele. Baner i filtr **Do przejrzenia** na stronie **Agenci** liczą tylko agentów. Ta
 sama podpowiedź oznacza model w panelu Model agenta. Agent na drogim modelu jest tam
 oznaczony również, z **Otwórz ustawienia modelu** zamiast **Archiwizuj**; jego
-panel Model pokazuje oba modele i koszt runu na każdym z nich.
+panel Model pokazuje, ile agent wydaje i ile mógłby zaoszczędzić, a obie sumy
+pod **?**.
 
 Na stronie **Workflow** filtr **Do przejrzenia** pokazuje workflowy z
 podpowiedzią, a usunięcie jednego z nich z menu **Przejrzyj** prosi o
@@ -3466,7 +3473,11 @@ podsumowanie linkuje każdy wymieniony zasób. Panel pokazuje:
   wykonały; runy profilu modelu; runy suity ewaluacji. Run liczy się tak jak
   ostatnie użycie: test w Builderze, ewaluacja i kandydat Improve nie są
   użyciem. Wykres zaznacza dzień ostatniego użycia i ostatnią zmianę profilu
-  modelu agenta. Klucz API, klucz vaulta i fork skilla nie mają wykresu, tylko
+  modelu agenta, a każda linia ma etykietę z tym, co się stało; linie zbyt
+  bliskie, by je podpisać osobno, dzielą jedną etykietę, która je liczy i
+  wymienia po najechaniu albo fokusie. Ostatnie użycie sprzed 13 tygodni nie
+  powtarza się pod wykresem, gdy podaje je liczba **Ostatnie użycie**; zmiana
+  modelu sprzed nich tak. Klucz API, klucz vaulta i fork skilla nie mają wykresu, tylko
   daty niżej;
 - tydzień, którego zapisów platforma już nie ma, jako niezachowany, a nie jako
   zero, z powodem: zasób jeszcze nie istniał, [retencja](#retention) albo

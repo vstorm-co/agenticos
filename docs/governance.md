@@ -2920,13 +2920,18 @@ These suggestions are raised today:
   ago that had 1 to 20 real runs on its own model in the last 30 days, when
   that model's output price is in the most expensive quarter of the
   organization's priced chat models with a key. The suggestion names a cheaper
-  model the organization can run, and what one run cost on each at the agent's
-  own token counts. It looks first at the organization's other models from the
+  model the organization can run, and what those runs' tokens cost on each over
+  the 30 days, both rounded as the console shows amounts. It looks first at the organization's other models from the
   agent's own provider, then at that provider's current models nobody has added
   yet, which would run on the agent's own key, then at the models of another
   provider the organization has a key for. From the first of these with a
   cheaper model it takes the most expensive one that is still cheaper, the
-  smallest step down. The amount is the 30-day difference. In the agent's Model
+  smallest step down. The amount is the difference of the two totals as shown.
+  When the agent's recorded spend in those days is a tenth or more above what
+  the rule counted, because of test runs or runs on other models, the suggestion
+  says so: the agent's Usage card counts those too. It reads as two lines, what
+  the agent spends and what switching could save, with the run count, both
+  totals and that remainder behind its **?** button. In the agent's Model
   panel, **Review** offers **Compare on an eval**, which runs the published
   version on both models side by side, and **Switch to** the model, which puts
   it in the draft; nothing changes until you publish. A model nobody has added
@@ -2970,7 +2975,8 @@ alone. The
 **Agents** page's banner and **To review** count agents alone. The same
 suggestion marks the model in an agent's Model panel. An agent on a costly
 model is marked there too, with **Open the model settings** in place of
-**Archive**; its Model panel shows both models and what a run costs on each.
+**Archive**; its Model panel shows what it spends and could save, and both totals
+behind **?**.
 
 On the **Workflows** page, **To review** lists the workflows with a suggestion,
 and deleting one from its **Review** menu asks you to confirm. A workflow's
@@ -3282,7 +3288,11 @@ links each resource it lists that way. The panel shows:
   many agents made them; a model profile's runs; an eval suite's runs. A run
   counts as last use does: a Builder test, an eval and an Improve candidate are
   not uses. The day it was last used, and an agent's latest move to another
-  model profile, are marked on the chart. An API key, a vault key and a skill
+  model profile, are marked on the chart, each line labelled with what happened;
+  lines too close to label apart share one label that counts them and lists
+  them on hover or focus. A last use before the 13 weeks is not repeated under
+  the chart when the **Last used** figure gives it; a model change before them
+  is. An API key, a vault key and a skill
   fork have no chart, only the dates below;
 - a week the platform no longer holds the records of as not kept, rather than as
   zero, with why: the resource did not exist yet, [retention](#retention) or a
