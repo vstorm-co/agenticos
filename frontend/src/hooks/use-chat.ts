@@ -1476,14 +1476,18 @@ export function useChat(options: UseChatOptions = {}) {
               status: "running",
             };
             if (visualCallsRef.current.delete(tool_call_id)) dropVisualArgs(tool_call_id);
-            const drawn = chatApi
-              .getState()
-              .messages.find((m) => m.id === currentMessageIdRef.current)
-              ?.toolCalls?.find((call) => call.id === tool_call_id);
+            const holds = (message: ChatMessage) =>
+              message.toolCalls?.some((call) => call.id === tool_call_id) === true;
+            const { messages } = chatApi.getState();
             // The step `part_start` drew while the arguments streamed, when there
-            // was one. Adding a second would draw the call twice.
-            if (drawn) {
-              updateToolCallPart(currentMessageIdRef.current, tool_call_id, {
+            // was one; or, for a call replayed after its approval, the segment that
+            // asked for it, which a later question may have pushed up the thread.
+            const owner =
+              messages.find((m) => m.id === currentMessageIdRef.current && holds(m)) ??
+              messages.find((m) => (m.conversationId ?? null) === activeConversationId && holds(m));
+            const drawn = owner?.toolCalls?.find((call) => call.id === tool_call_id);
+            if (owner && drawn) {
+              updateToolCallPart(owner.id, tool_call_id, {
                 ...toolCall,
                 status:
                   drawn.status === "awaiting_answer" || drawn.status === "awaiting_approval"
