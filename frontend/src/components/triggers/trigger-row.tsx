@@ -130,8 +130,7 @@ export function TriggerRow({
   const [deletingByName, setDeletingByName] = useState(false);
   const [viewing, setViewing] = useState(false);
   const { can } = usePermissions();
-  // The run list needs runs:view and its attempts the agent's configuration.
-  const mayReadRuns = can(Perm.runsView) || can(Perm.agentsConfiguration);
+  const mayReadRuns = can(Perm.runsView);
   const blockers = read ?? listedBlockers(trigger);
   const blocked = blockers.some((blocker) => blocker.severity === "blocked");
   const attention = blockers.some((blocker) => blocker.severity === "attention");

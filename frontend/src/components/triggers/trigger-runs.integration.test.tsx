@@ -431,8 +431,8 @@ describe("TriggerRow run list", () => {
     expect(screen.queryByText(/Could not read attempts/)).toBeNull();
   });
 
-  it("shows the row but no way into its runs to somebody who may neither see runs nor configure the agent", async () => {
-    access.granted = new Set();
+  it("shows the row but no way into its runs to somebody who configures agents but may not see runs", async () => {
+    access.granted = new Set(["agents:configuration"]);
     serveRuns([run({ status: "completed" })]);
     render(<TriggerRow trigger={trigger({ name: "Morning digest" })} />, { wrapper });
 

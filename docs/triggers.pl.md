@@ -1,5 +1,5 @@
 ---
-source_sha: "ca5894f950e7"
+source_sha: "f76b7334125f"
 ---
 
 # Konfigurowanie triggera zdarzeniowego { #setting-up-an-event-trigger }
@@ -201,7 +201,7 @@ Panel uruchomień każdej rutyny ma
 kartę **Użycie**: kiedy i przez kogo ostatnio przeczytano jej wyniki, ile dni w ciągu 60 je czytano,
 ile razy działała i ile to kosztowało w 30 dni, zachowanie, które wstrzymuje jej podpowiedzi, oraz
 podpowiedź dotyczącą rutyny z jej menu **Przejrzyj**. Okno ustawień obserwacji ma taką samą kartę
-dla obserwacji. Panel wymaga `runs:view` albo `agents:configuration`: bez żadnego z nich wiersz
+dla obserwacji. Panel wymaga `runs:view`: bez niego wiersz
 zostaje na liście, ale go nie otwiera, a odczyt, którego serwer odmówi, mówi, że runów tej rutyny
 nie możesz zobaczyć.
 

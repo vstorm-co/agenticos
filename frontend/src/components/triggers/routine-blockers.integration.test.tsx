@@ -191,7 +191,7 @@ it("greys out a paused routine and says what resuming would meet", async () => {
 });
 
 it("names a run waiting for approval without offering its runs to somebody who may not read them", async () => {
-  access.granted = new Set();
+  access.granted = new Set(["agents:configuration"]);
   serve([blocker({ code: "awaiting_approval", run_id: "r1" })]);
   render(<Listed triggers={[trigger()]} />, { wrapper });
   expect(

@@ -1,5 +1,5 @@
 ---
-source_sha: "ca5894f950e7"
+source_sha: "f76b7334125f"
 ---
 
 # Einen Event-Trigger einrichten { #setting-up-an-event-trigger }
@@ -210,7 +210,7 @@ Karte **Nutzung**: wann und von wem ihre Ergebnisse zuletzt gelesen wurden, an w
 sie gelesen wurden, wie oft sie lief und was das in 30 Tagen kostete, das Behalten, das ihre
 Vorschläge zurückhält, und den Vorschlag zur Routine mit seinem Menü **Prüfen**. Der
 Einstellungsdialog einer Beobachtung hat dieselbe Karte für die Beobachtung. Das Panel braucht
-`runs:view` oder `agents:configuration`: ohne eine der beiden bleibt die Zeile in der Liste, öffnet
+`runs:view`: ohne diese Berechtigung bleibt die Zeile in der Liste, öffnet
 das Panel aber nicht, und ein Lesen, das der Server verweigert, sagt, dass die Runs der Routine nicht
 für Sie sichtbar sind.
 

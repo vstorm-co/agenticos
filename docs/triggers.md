@@ -190,7 +190,7 @@ The run sheet of each routine has a
 **Usage** card: when its results were last read and by whom, how often they were read in 60 days,
 how many times it ran and what that cost in 30 days, the keep that holds back its suggestions, and
 the routine's suggestion with its **Review** menu. A watch's settings dialog has the same card for
-the watch. The sheet needs `runs:view` or `agents:configuration`: without either, the row stays in
+the watch. The sheet needs `runs:view`: without it, the row stays in
 the list but does not open it, and a read the server refuses says the routine's runs are not yours
 to see.
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "ca5894f950e7"
+source_sha: "f76b7334125f"
 ---
 
 # Configurar un trigger de evento { #setting-up-an-event-trigger }
@@ -207,8 +207,8 @@ El panel de ejecuciones de cada rutina tiene una tarjeta
 **Uso**: cuándo y quién leyó por última vez sus resultados, en cuántos de los últimos 60 días se
 leyeron, cuántas veces se ejecutó y cuánto costó en 30 días, la conservación que retiene sus
 sugerencias, y la sugerencia sobre la rutina con su menú **Revisar**. El diálogo de ajustes de una
-vigilancia tiene la misma tarjeta para la vigilancia. El panel necesita `runs:view` o
-`agents:configuration`: sin ninguno de los dos, la fila sigue en la lista pero no lo abre, y una
+vigilancia tiene la misma tarjeta para la vigilancia. El panel necesita `runs:view`: sin
+él, la fila sigue en la lista pero no lo abre, y una
 lectura que el servidor rechaza dice que no puedes ver las ejecuciones de la rutina.
 
 Cuando la organización ha activado [la pausa automática](governance.md#housekeeping-auto-pause), una
