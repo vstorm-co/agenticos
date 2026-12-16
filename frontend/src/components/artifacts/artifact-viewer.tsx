@@ -411,6 +411,7 @@ export function ArtifactViewer({
           artifactId={artifact.id}
           appTitle={artifact.title}
           taskId={taskId}
+          filingActions={artifact.can_edit ? bridge.actions : undefined}
           open={openTask}
           missing={taskMissing}
           onSelect={setTaskId}
@@ -437,6 +438,7 @@ export function ArtifactViewer({
           // Only the current version runs actions, so only it works in a task.
           task={current ? openTask : null}
           onTaskRun={refreshTask}
+          onAutomaticTask={current && (!taskId || openTask) ? setTaskId : undefined}
         />
       </div>
       <ArtifactShareDialog

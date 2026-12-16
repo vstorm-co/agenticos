@@ -27,6 +27,7 @@ Two things are versioned separately from this file and worth knowing about:
   or embed. Set limits for starts, uploads and retention, and choose whether
   visitors can preview and download their own results. Existing links remain
   view-only by default.
+- Configure a Project destination for an internal App workflow. Adding a file can now start a task, group files by a workflow result and retry delivery without running the workflow again.
 
 ### Changed
 
@@ -44,6 +45,7 @@ Two things are versioned separately from this file and worth knowing about:
 ### Upgrading
 
 - Apply the database migration to store each new trace's project URL. Earlier runs with an environment keep their trace ID but lose the link because their original destination cannot be verified.
+- Apply `0470_app_project_filing.py` to store optional App filing rules and the destination each task confirms. Existing tasks keep their layout.
 
 ## [1.125.0] - 2026-12-16
 
