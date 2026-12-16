@@ -230,6 +230,8 @@ class TestTheIndex:
         owner, message = await _thread(db)
         conversation = await db.get(Conversation, message.conversation_id)
         assert conversation is not None
+        await _call(db, message, "a", at=0)
+        await _call(db, message, "b", at=1)
         for call_id, title in (("a", "First"), ("a", "Again"), ("b", "Second")):
             await visual_repo.record(
                 db,
@@ -258,7 +260,9 @@ class TestTheIndex:
         ).thumbnail_path == "media/x"
         assert await visual_repo.get(db, row.id, organization_id=uuid.uuid4()) is None
 
-    async def test_a_drawing_is_listed_with_the_visibility_of_its_call(self, db) -> None:
+    async def test_a_drawing_is_listed_with_its_call_s_visibility_and_only_while_it_has_one(
+        self, db
+    ) -> None:
         from app.repositories import visual as visual_repo
 
         owner, message = await _thread(db)
@@ -266,7 +270,7 @@ class TestTheIndex:
         assert conversation is not None
         await _call(db, message, "hidden", at=0, ui_visibility="private")
         await _call(db, message, "shown", at=1)
-        for call_id in ("hidden", "shown"):
+        for call_id in ("hidden", "shown", "removed"):
             await visual_repo.record(
                 db,
                 organization_id=conversation.organization_id,
