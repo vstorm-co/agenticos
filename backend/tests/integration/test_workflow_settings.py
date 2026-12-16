@@ -612,6 +612,71 @@ async def test_retention_keeps_a_finished_called_run_until_its_caller_ends(
         assert removed == [(child.run.id, [])]
 
 
+async def test_visitor_retention_removes_a_task_and_its_imported_files_together(
+    engine: AsyncEngine,
+) -> None:
+    root = await seed_run(engine, _graph("core.input"))
+    child = await seed_run(engine, _graph("core.input"), member=(root.principal, root.org))
+    other = await seed_run(engine, _graph("core.input"), member=(root.principal, root.org))
+    now = datetime.now(UTC)
+    async with root.factory() as db:
+        await workflow_run_repo.update_run(
+            db,
+            run=root.run,
+            update_data={
+                "status": "succeeded",
+                "ended_at": now - timedelta(hours=2),
+                "visitor_hours": 1,
+            },
+        )
+        await workflow_run_repo.update_run(
+            db, run=child.run, update_data={"root_run_id": root.run.id}
+        )
+        assert await workflow_run_repo.take_expired_runs(db, now=now, limit=10) == []
+        await workflow_run_repo.update_run(
+            db, run=child.run, update_data={"status": "succeeded", "ended_at": now}
+        )
+        for owner, consumer, path in ((root, child, "input"), (child, root, "result")):
+            file_id = uuid.uuid4()
+            db.add(
+                WorkflowFile(
+                    id=file_id,
+                    organization_id=root.org.id,
+                    workflow_run_id=owner.run.id,
+                    storage_path=path,
+                    content_type="text/plain",
+                    byte_size=1,
+                )
+            )
+            await db.flush()
+            await workflow_run_repo.create_resource_ref(
+                db,
+                organization_id=root.org.id,
+                workflow_run_id=consumer.run.id,
+                kind="file",
+                ref={"file_id": str(file_id)},
+            )
+        ref = await workflow_run_repo.create_resource_ref(
+            db,
+            organization_id=root.org.id,
+            workflow_run_id=other.run.id,
+            kind="file",
+            ref={"file_id": str(file_id)},
+        )
+        assert await workflow_run_repo.take_expired_runs(db, now=now, limit=10) == []
+        await db.delete(ref)
+        await db.flush()
+        await workflow_run_repo.update_run(
+            db, run=other.run, update_data={"retry_of_run_id": child.run.id}
+        )
+        assert await workflow_run_repo.take_expired_runs(db, now=now, limit=10) == []
+        await workflow_run_repo.update_run(db, run=other.run, update_data={"retry_of_run_id": None})
+        assert dict(await workflow_run_repo.take_expired_runs(db, now=now, limit=10)) == {
+            root.run.id: ["input"],
+            child.run.id: ["result"],
+        }
+
+
 async def test_retention_keeps_the_source_until_its_retry_ends(engine: AsyncEngine) -> None:
     source = await seed_run(engine, _graph("core.input"))
     retry = await seed_run(engine, _graph("core.input"), member=(source.principal, source.org))

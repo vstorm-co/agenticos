@@ -5,7 +5,7 @@ import { HtmlPreviewAssetError } from "./preview-asset-path";
 export { HtmlPreviewAssetError, relativeAssetPath } from "./preview-asset-path";
 
 /**
- * Stylesheets are read through the same authorized source as the HTML. srcDoc
+ * Stylesheets and images are read through the same authorized source as the HTML. srcDoc
  * otherwise resolves style.css against the console URL, not the selected folder.
  * The iframe keeps its opaque origin and its no-scripts sandbox.
  */
@@ -34,6 +34,22 @@ export async function prepareHtmlFilePreview(
     } catch (cause) {
       throw new HtmlPreviewAssetError(reference, { cause });
     }
+  }
+  for (const image of document.querySelectorAll<HTMLImageElement>("img[src]")) {
+    const reference = image.getAttribute("src")?.trim() ?? "";
+    if (!reference) continue;
+    try {
+      const url = await assets.inlineUrl(path, reference);
+      if (url === null) continue;
+      if (url.startsWith("data:image/")) {
+        image.setAttribute("src", url);
+        continue;
+      }
+    } catch {
+      // An unavailable image leaves its alt text. A relative src left in
+      // srcDoc would instead issue an unrelated request to the console.
+    }
+    image.removeAttribute("src");
   }
   return { ...file, content: `<!doctype html>\n${document.documentElement.outerHTML}` };
 }

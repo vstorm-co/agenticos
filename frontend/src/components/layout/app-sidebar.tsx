@@ -1,4 +1,5 @@
 "use client";
+import { SidebarPins } from "@/components/explore/catalog";
 
 /**
  * The primary navigation: a column on the left, present at all times.
@@ -318,6 +319,9 @@ function NavGroupBlock({
           {group.items.map((item) => (
             <NavLink key={item.href} item={item} onNavigate={onNavigate} collapsed={collapsed} />
           ))}
+          {!collapsed && group.items.some((item) => item.labelKey === "explore") && (
+            <SidebarPins onNavigate={onNavigate} />
+          )}
         </div>
       </div>
     </div>

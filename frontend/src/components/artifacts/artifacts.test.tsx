@@ -1327,6 +1327,25 @@ describe("the public link settings", () => {
     return onSave;
   }
 
+  it("shows a refused workflow grant under visitor access", async () => {
+    const refusal = new ApiError(400, "Bad", {
+      error: {
+        code: "BAD_REQUEST",
+        message: "Bad",
+        details: { fields: [{ field: "execution", message: "Review this workflow again." }] },
+      },
+    });
+    const versions = { app_version_id: "app-v1", workflow_id: "flow", workflow_version_id: "v2" };
+    const onSave = renderSettings(
+      { execution_choices: [{ ...versions, label: "Generate", name: "Build", version: 2 }] },
+      vi.fn().mockRejectedValue(refusal),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Enable public execution" }));
+    expect(onSave).toHaveBeenCalledWith({ execution: expect.objectContaining(versions) });
+    expect(await screen.findByText("Review this workflow again.")).toBeVisible();
+    expect(toastError).not.toHaveBeenCalled();
+  });
+
   it("starts with optional settings collapsed and preserves drafts across toggles", async () => {
     const onSave = vi.fn().mockResolvedValue(undefined);
     render(

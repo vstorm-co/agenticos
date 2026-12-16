@@ -12,6 +12,7 @@ export const ROUTES = {
   WORK: "/work",
   CHAT: "/chat",
   CHAT_BOARD: "/chat/board",
+  EXPLORE: "/explore",
   INBOX: "/inbox",
   PROFILE: "/profile",
   SETTINGS: "/settings",

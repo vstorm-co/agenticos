@@ -372,6 +372,7 @@ class TestRead:
         artifact = _artifact(ctx, public_key="k" * 32)
         version = _version(artifact, number=3)
         with (
+            patch(f"{PATH}.artifact_repo.latest_served", new=AsyncMock(return_value=version)),
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=artifact)),
             patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)),
             patch(f"{PATH}.artifact_repo.latest_version", new=AsyncMock(return_value=version)),
@@ -830,7 +831,9 @@ class TestPublicView:
             public = await _service().public_view("k")
         assert public.title == "Weekly report"
         assert public.password_required is False
+        assert public.interactive_url is None
         assert set(public.model_dump()) == {
+            "interactive_url",
             "password_required",
             "title",
             "published_at",
