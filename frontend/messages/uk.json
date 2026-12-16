@@ -12713,7 +12713,8 @@
       "trustsAgent": "Довіряє агенту",
       "kind": "{kind, select, capability {Capabilities} skill {Навички} context {Файли контексту} knowledge {Бази знань} table {Таблиці} delegate {Агенти-делегати} remote_agent {Віддалені агенти} platform {Платформа} mcp_account {Облікові записи MCP} chat_connection {Підключення чату} phone {Телефон} terminal_account {Облікові записи термінала} terminal_credential {Облікові дані термінала} event_source {Джерело подій} other {Інше}}",
       "unnamed": "Більше не доступно"
-    }
+    },
+    "runsNotYours": "Ви не можете переглядати запуски цього регулярного завдання."
   },
   "portals": {
     "backToServices": "Назад до служб",

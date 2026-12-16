@@ -12855,7 +12855,8 @@
       "trustsAgent": "Vertrouwt agent",
       "kind": "{kind, select, capability {Capabilities} skill {Skills} context {Contextbestanden} knowledge {Kennisbanken} table {Tabellen} delegate {Gedelegeerde agents} remote_agent {Externe agents} platform {Platform} mcp_account {MCP-accounts} chat_connection {Chatkoppelingen} phone {Telefoon} terminal_account {Terminalaccounts} terminal_credential {Inloggegevens voor de terminal} event_source {Gebeurtenisbron} other {Overig}}",
       "unnamed": "Niet meer beschikbaar"
-    }
+    },
+    "runsNotYours": "Je kunt de runs van deze routine niet zien."
   },
   "portals": {
     "backToServices": "Terug naar services",

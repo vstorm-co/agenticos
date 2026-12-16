@@ -14620,7 +14620,8 @@
       "trustsAgent": "Agent'a güvenir",
       "kind": "{kind, select, capability {Capabilities} skill {Skill'ler} context {Bağlam dosyaları} knowledge {Bilgi tabanları} table {Tablolar} delegate {Delege agent'lar} remote_agent {Uzak agent'lar} platform {Platform} mcp_account {MCP hesapları} chat_connection {Sohbet bağlantıları} phone {Telefon} terminal_account {Terminal hesapları} terminal_credential {Terminal kimlik bilgileri} event_source {Olay kaynağı} other {Diğer}}",
       "unnamed": "Artık kullanılamıyor"
-    }
+    },
+    "runsNotYours": "Bu rutinin run’larını göremezsiniz."
   },
   "teams": {
     "acmeCom": "acme.com",

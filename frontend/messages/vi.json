@@ -12932,7 +12932,8 @@
       "trustsAgent": "Tin cậy agent",
       "kind": "{kind, select, capability {Capability} skill {Skill} context {Tệp ngữ cảnh} knowledge {Kho tri thức} table {Bảng} delegate {Agent được uỷ quyền} remote_agent {Agent từ xa} platform {Nền tảng} mcp_account {Tài khoản MCP} chat_connection {Kết nối chat} phone {Điện thoại} terminal_account {Tài khoản terminal} terminal_credential {Thông tin xác thực terminal} event_source {Nguồn sự kiện} other {Khác}}",
       "unnamed": "Không còn khả dụng"
-    }
+    },
+    "runsNotYours": "Bạn không thể xem các run của tác vụ định kỳ này."
   },
   "portals": {
     "backToServices": "Quay lại các dịch vụ",

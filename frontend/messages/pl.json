@@ -11519,7 +11519,8 @@
       "trustsAgent": "Ufa agentowi",
       "kind": "{kind, select, capability {Capabilities} skill {Skille} context {Pliki kontekstu} knowledge {Bazy wiedzy} table {Tabele} delegate {Agenci-delegaci} remote_agent {Zdalni agenci} platform {Platforma} mcp_account {Konta MCP} chat_connection {Połączenia czatu} phone {Telefon} terminal_account {Konta terminala} terminal_credential {Dane dostępowe terminala} event_source {Źródło zdarzeń} other {Inne}}",
       "unnamed": "Już niedostępne"
-    }
+    },
+    "runsNotYours": "Nie możesz zobaczyć runów tej rutyny."
   },
   "portals": {
     "backToServices": "Wróć do usług",

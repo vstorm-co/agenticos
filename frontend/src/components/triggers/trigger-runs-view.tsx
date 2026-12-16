@@ -20,14 +20,21 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui";
-import { useRuns } from "@/hooks";
+import { usePermissions, useRuns } from "@/hooks";
 import { useTriggerActivation, useTriggerAttempts } from "@/hooks/use-triggers";
 import { useStopParkedRun } from "@/hooks/use-stop-parked-run";
+import { ApiError } from "@/lib/api-error";
 import { ROUTES } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores";
 import type { AgentRun } from "@/types/runs";
+import { Perm } from "@/types/permissions";
 import type { Trigger, TriggerAttemptList } from "@/types/triggers";
+
+/** A read the caller may not make: the run list needs `runs:view`, attempts the agent's configuration. */
+function refused(error: unknown): boolean {
+  return error instanceof ApiError && (error.status === 403 || error.status === 404);
+}
 
 const POLL_WHILE_WAITING_MS = 3000;
 /** What one page of fires holds. The server's own ceiling for a run listing. */
@@ -94,11 +101,13 @@ export function TriggerRunsView({
         <p className="text-muted-foreground p-5 text-sm">{t("fireNotStarted")}</p>
       )}
       {query.error ? (
-        <ErrorState
-          title={t("attemptsError")}
-          className="m-5"
-          cta={{ label: t("attemptsRetry"), onClick: () => void query.refetch() }}
-        />
+        refused(query.error) ? null : (
+          <ErrorState
+            title={t("attemptsError")}
+            className="m-5"
+            cta={{ label: t("attemptsRetry"), onClick: () => void query.refetch() }}
+          />
+        )
       ) : attempts && attempts.total > 0 ? (
         <AttemptHistory attempts={attempts} page={page} onPage={setPage} locale={locale} />
       ) : null}
@@ -197,7 +206,11 @@ function RunHistory({
     return <LoadingState variant="skeleton-table" columns={1} rows={4} className="m-5" />;
   }
   if (error !== null) {
-    return <ErrorState title={t("runsCouldNotBeRead")} className="m-5" />;
+    return refused(error) ? (
+      <p className="text-muted-foreground p-5 text-sm">{t("runsNotYours")}</p>
+    ) : (
+      <ErrorState title={t("runsCouldNotBeRead")} className="m-5" />
+    );
   }
 
   // A row for the fire that has been dispatched and has not recorded itself yet:
@@ -349,6 +362,8 @@ export function TriggerRunsSheet({
   review?: UsageReview;
 }) {
   const t = useTranslations("triggers");
+  const { can, isLoaded } = usePermissions();
+  const mayRead = can(Perm.runsView) || can(Perm.agentsConfiguration);
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="bg-background w-full sm:max-w-xl">
@@ -363,7 +378,12 @@ export function TriggerRunsSheet({
             <UsageCard resourceType="routine" resourceId={trigger.id} review={review} />
           </div>
         )}
-        {open && <TriggerRunsView trigger={trigger} activationId={activationId} jobId={jobId} />}
+        {open && isLoaded && !mayRead && (
+          <p className="text-muted-foreground p-5 text-sm">{t("runsNotYours")}</p>
+        )}
+        {open && mayRead && (
+          <TriggerRunsView trigger={trigger} activationId={activationId} jobId={jobId} />
+        )}
       </SheetContent>
     </Sheet>
   );

@@ -12971,7 +12971,8 @@
       "trustsAgent": "Trusts agent",
       "kind": "{kind, select, capability {Capabilities} skill {Skills} context {Context files} knowledge {Knowledge bases} table {Tables} delegate {Delegate agents} remote_agent {Remote agents} platform {Platform} mcp_account {MCP accounts} chat_connection {Chat connections} phone {Telephone} terminal_account {Terminal accounts} terminal_credential {Terminal credentials} event_source {Event source} other {Other}}",
       "unnamed": "No longer available"
-    }
+    },
+    "runsNotYours": "You can't see this routine's runs."
   },
   "portals": {
     "backToServices": "Back to services",

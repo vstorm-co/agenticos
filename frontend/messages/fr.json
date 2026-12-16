@@ -12361,7 +12361,8 @@
       "trustsAgent": "Fait confiance à l’agent",
       "kind": "{kind, select, capability {Capabilities} skill {Skills} context {Fichiers de contexte} knowledge {Bases de connaissances} table {Tables} delegate {Agents délégués} remote_agent {Agents distants} platform {Plateforme} mcp_account {Comptes MCP} chat_connection {Connexions de chat} phone {Téléphone} terminal_account {Comptes terminal} terminal_credential {Identifiants terminal} event_source {Source d’événements} other {Autre}}",
       "unnamed": "N’est plus disponible"
-    }
+    },
+    "runsNotYours": "Vous ne pouvez pas voir les runs de cette routine."
   },
   "portals": {
     "backToServices": "Retour aux services",

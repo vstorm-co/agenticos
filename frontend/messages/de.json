@@ -12763,7 +12763,8 @@
       "trustsAgent": "Vertraut dem Agenten",
       "kind": "{kind, select, capability {Capabilities} skill {Skills} context {Kontextdateien} knowledge {Wissensdatenbanken} table {Tabellen} delegate {Delegierte Agenten} remote_agent {Entfernte Agenten} platform {Plattform} mcp_account {MCP-Konten} chat_connection {Chat-Verbindungen} phone {Telefon} terminal_account {Terminal-Konten} terminal_credential {Terminal-Zugangsdaten} event_source {Ereignisquelle} other {Sonstige}}",
       "unnamed": "Nicht mehr verfügbar"
-    }
+    },
+    "runsNotYours": "Du kannst die Runs dieser Routine nicht sehen."
   },
   "portals": {
     "backToServices": "Zurück zu den Diensten",
