@@ -540,6 +540,23 @@ async def published_capabilities(
     }
 
 
+async def published_bindings(
+    db: AsyncSession, *, version_ids: Sequence[UUID]
+) -> dict[UUID, list[CapabilityBindingSpec]]:
+    """Each frozen version's capability bindings, never its editable draft's."""
+    if not version_ids:
+        return {}
+    result = await db.execute(
+        select(AgentVersion.id, AgentVersion.spec["capabilities"]).where(
+            AgentVersion.id.in_(list(version_ids))
+        )
+    )
+    return {
+        version_id: _CAPABILITY_BINDINGS.validate_python([] if raw is None else raw)
+        for version_id, raw in result.all()
+    }
+
+
 async def published_local_workspaces(db: AsyncSession, *, version_ids: Sequence[UUID]) -> set[UUID]:
     """The frozen versions whose workspace is the person's own computer.
 

@@ -5125,6 +5125,7 @@ class TestResume:
         resumer: AuthContext | None = None,
         run_key_scopes: list[str] | None = None,
         spec: AgentSpec | None = None,
+        configures: bool = True,
     ) -> MagicMock:
         """Resume a parked run and hand back the `build_agent` mock.
 
@@ -5207,6 +5208,11 @@ class TestResume:
                 service.models, "resolve", new=AsyncMock(return_value=_resolved_model("gpt-4.1"))
             ) as resolve,
             patch.object(service.skills, "resolve_for_agent", new=AsyncMock(return_value=[])),
+            patch.object(
+                service.registry,
+                "may_view_configuration",
+                new=AsyncMock(return_value=configures),
+            ),
         ):
             self.finished = finished
             self.resolve = resolve
@@ -5432,7 +5438,10 @@ class TestResume:
         assert reference.author_context == ""
 
     @pytest.mark.anyio
-    async def test_a_run_parked_under_ask_all_is_rebuilt_with_the_gate_it_parked_behind(self):
+    @pytest.mark.parametrize("configures", [True, False])
+    async def test_a_run_parked_under_ask_all_is_rebuilt_with_the_gate_it_parked_behind(
+        self, configures: bool
+    ):
         """The strictest mode used to be the one that failed open (#1326).
 
         `ASK_ALL` gates tools the spec leaves open. The resume took the default
@@ -5445,10 +5454,12 @@ class TestResume:
                 "messages": [],
                 "tool_call_ids": {},
                 "admitted_as": {"approval_mode": "ask_all", "acts_for_sender": False},
-            }
+            },
+            configures=configures,
         )
 
         assert build.call_args.kwargs["gate_every_tool"] is True
+        assert build.call_args.kwargs["may_see_hidden_calls"] is configures
 
     @pytest.mark.anyio
     async def test_a_run_parked_before_this_was_recorded_resumes_as_it_always_did(self):

@@ -279,6 +279,13 @@ class AgentRead(BaseSchema):
             "Null when the binding leaves the window to the model. Filled by the listing."
         ),
     )
+    hides_tool_calls: bool = Field(
+        default=False,
+        description=(
+            "Whether the published version hides some tool calls from the people using it. "
+            "Asking about every tool then needs permission to view the configuration."
+        ),
+    )
     can_view_configuration: bool = False
     can_run: bool = Field(
         default=False,
@@ -395,6 +402,13 @@ class AgentCard(BaseSchema):
     can_edit: bool = False
     can_publish: bool = False
     can_view_configuration: bool
+    hides_tool_calls: bool = Field(
+        default=False,
+        description=(
+            "Whether the published version hides some tool calls from the people using it. "
+            "Asking about every tool then needs permission to view the configuration."
+        ),
+    )
     starters: list[str] = Field(default_factory=list)
 
 

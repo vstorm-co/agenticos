@@ -317,6 +317,7 @@ from app.agents.subagent_runtime import (
     SubagentRuntime,
 )
 from app.agents.system_agents import for_the_platform, refuse_system_agent, searches
+from app.agents.tool_identity import ask_all_refused, hides_tools
 from app.agents.tool_names import taken_tool_names
 from app.agents.unanswered import NobodyAnswers
 from app.agents.voice import VoiceOptions, handed_off, without_voice_unavailable
@@ -4924,8 +4925,11 @@ class AgentRunnerService:
                 already_continuing={},
                 version_id=version_id,
                 environment_id=effective_environment_id,
-                approval_mode=await self._allowed_approval_mode(
-                    ctx, approval_mode, surface=surface
+                approval_mode=await self._allowed_to_ask_all(
+                    ctx,
+                    await self._allowed_approval_mode(ctx, approval_mode, surface=surface),
+                    agent=agent,
+                    spec=spec,
                 ),
                 local=local,
                 project_execution_target=project_execution_target,
@@ -5040,6 +5044,26 @@ class AgentRunnerService:
                 )
         return models
 
+    async def _allowed_to_ask_all(
+        self, ctx: AuthContext, requested: ApprovalMode, *, agent: Agent, spec: AgentSpec
+    ) -> ApprovalMode:
+        """`requested`, unless it asks about every tool on an agent that hides some.
+
+        Every call on such a conversation waits on a card that names it, so its
+        hidden calls would show to everyone reading it. Only somebody who may view
+        the agent's configuration, and so already sees those calls whole, may ask.
+        Refused rather than followed as the agent's own mode, which would run calls
+        the person expects to be asked about. A tool a toolset or server hides at
+        run time is refused by `CaptureToolIdentity` instead.
+        """
+        if (
+            requested is ApprovalMode.ASK_ALL
+            and hides_tools(spec.capabilities)
+            and not await self.registry.may_view_configuration(ctx, agent)
+        ):
+            raise ask_all_refused(agent.id)
+        return requested
+
     async def _allowed_approval_mode(
         self, ctx: AuthContext, requested: ApprovalMode, *, surface: RunSurface
     ) -> ApprovalMode:
@@ -5066,8 +5090,8 @@ class AgentRunnerService:
           no approval channel, and standing consent must not become the way a
           schedule or a webhook approves itself.
 
-        `ASK_ALL` passes all three by construction: it only ever tightens, so it
-        needs no permission, no ceiling and no surface check.
+        `ASK_ALL` only ever tightens, so it needs no ceiling and no surface check;
+        :meth:`_allowed_to_ask_all` checks the one permission it can need.
         """
         if requested not in (ApprovalMode.APPROVE_ALL, ApprovalMode.APPROVE_EVERYTHING):
             return requested
@@ -6912,6 +6936,8 @@ class AgentRunnerService:
             request_approval=None if organization_mcp_only else channel,
             routine_action_check=None if routine is None else routine.action_policy,
             gate_every_tool=approval_mode is ApprovalMode.ASK_ALL,
+            may_see_hidden_calls=approval_mode is not ApprovalMode.ASK_ALL
+            or await self.registry.may_view_configuration(ctx, agent),
             # Both from one read of the conversation (see
             # `_recorded_conversation_state`): the request overhead, without which
             # a one-request turn cannot tell a window with no room for a summary
