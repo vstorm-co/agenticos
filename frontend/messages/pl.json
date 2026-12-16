@@ -32482,7 +32482,11 @@
           "waiting": "Najdłużej czekające",
           "due": "Termin"
         },
-        "moreReasonsNamed": "{count, plural, one {# inna sugestia: {list}} few {# inne sugestie: {list}} many {# innych sugestii: {list}} other {# innej sugestii: {list}}}"
+        "moreReasonsNamed": "{count, plural, one {# inna sugestia: {list}} few {# inne sugestie: {list}} many {# innych sugestii: {list}} other {# innej sugestii: {list}}}",
+        "groups": {
+          "yours": "Twoje",
+          "others": "Pozostałe"
+        }
       },
       "hidden": {
         "loadFailed": "Nie udało się wczytać tego, co odłożono.",
@@ -32802,7 +32806,8 @@
           "subscription_sign_ins": "Jej logowania do subskrypcji w tej organizacji zostają usunięte",
           "page_edit_consents": "{count, plural, one {Edytorzy # jej strony nie mogą jej już ponownie publikować} few {Edytorzy # jej stron nie mogą ich już ponownie publikować} many {Edytorzy # jej stron nie mogą ich już ponownie publikować} other {Edytorzy # jej strony nie mogą jej już ponownie publikować}}"
         }
-      }
+      },
+      "yours": "Twoje"
     }
   },
   "accountActivity": {

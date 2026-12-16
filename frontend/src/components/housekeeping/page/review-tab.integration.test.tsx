@@ -53,7 +53,7 @@ function finding(overrides: Partial<HousekeepingFinding>): HousekeepingFinding {
     evidence_as_of: "2026-12-01T00:00:00Z",
     first_seen_at: "2026-11-12T00:00:00Z",
     snoozed_until: null,
-    owner: { user_id: "me", name: "Olivia Owner" },
+    owner: { user_id: "olivia", name: "Olivia Owner" },
     ...overrides,
   };
 }
@@ -213,7 +213,7 @@ describe("the To review tab", () => {
     expect(screen.getAllByText("Olivia")).toHaveLength(2);
     expect(screen.getByText("The organization")).toBeVisible();
     cleanup();
-    findings = findings.filter((each) => each.owner?.user_id === "me");
+    findings = findings.filter((each) => each.owner?.user_id === "olivia");
     show();
     await screen.findByText("Ticket triage");
     expect(screen.queryByText("Olivia")).not.toBeInTheDocument();
@@ -230,6 +230,47 @@ describe("the To review tab", () => {
     await userEvent.click(screen.getByRole("button", { name: "Show the other 17" }));
     expect(cards()).toHaveLength(20);
     expect(screen.queryByRole("button", { name: /Show the other/ })).not.toBeInTheDocument();
+  });
+
+  it("puts the reader's own rows first, each group by saving", async () => {
+    findings = findings.map((each) =>
+      each.id === "kpi" || each.id === "vault"
+        ? { ...each, owner: { user_id: "me", name: "Maya Member" } }
+        : each,
+    );
+    show();
+    await screen.findByText("Ticket triage");
+    const [yours, others] = screen.getAllByRole("region");
+    expect(within(yours!).getByRole("heading", { name: "Yours" })).toBeVisible();
+    expect(within(others!).getByRole("heading", { name: "Others" })).toBeVisible();
+    expect(cards()).toEqual(["KPI pull", "OLD_TOKEN", "Ticket triage", "Quarterly writer"]);
+  });
+
+  it("never folds the reader's own rows away behind the biggest wins", async () => {
+    findings = [
+      ...findings,
+      ...manyKeys().map((key, index) =>
+        index === 0 ? { ...key, owner: { user_id: "me", name: "Maya Member" } } : key,
+      ),
+    ];
+    show();
+    await screen.findByText("Ticket triage");
+    expect(cards()).toEqual(["Key 0", "Ticket triage", "Quarterly writer", "KPI pull"]);
+    await userEvent.click(screen.getByRole("button", { name: "Show the other 16" }));
+    expect(cards()).toHaveLength(20);
+    expect(cards()[0]).toBe("Key 0");
+  });
+
+  it("keeps one list without group headings for a reader who owns none of it", async () => {
+    show();
+    await screen.findByText("Ticket triage");
+    expect(screen.queryByRole("heading", { name: "Yours" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Others" })).not.toBeInTheDocument();
+    cleanup();
+    findings = findings.map((each) => ({ ...each, owner: { user_id: "me", name: "Maya" } }));
+    show();
+    await screen.findByText("Ticket triage");
+    expect(screen.queryByRole("heading", { name: "Yours" })).not.toBeInTheDocument();
   });
 
   it("shows everything a search matches, wins or not", async () => {
@@ -284,7 +325,7 @@ describe("the To review tab", () => {
     expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual([
       "Any owner",
       "Ana Nowak",
-      "You",
+      "Olivia Owner",
       "The organization",
     ]);
     await userEvent.click(screen.getByRole("option", { name: "Ana Nowak" }));

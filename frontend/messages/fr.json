@@ -30756,7 +30756,11 @@
           "waiting": "En attente depuis le plus longtemps",
           "due": "Échéance"
         },
-        "moreReasonsNamed": "{count, plural, one {# autre suggestion : {list}} other {# autres suggestions : {list}}}"
+        "moreReasonsNamed": "{count, plural, one {# autre suggestion : {list}} other {# autres suggestions : {list}}}",
+        "groups": {
+          "yours": "Les vôtres",
+          "others": "Les autres"
+        }
       },
       "hidden": {
         "loadFailed": "Impossible de charger ce que vous avez mis de côté.",
@@ -31076,7 +31080,8 @@
           "subscription_sign_ins": "Ses connexions d'abonnement ici sont supprimées",
           "page_edit_consents": "{count, plural, one {Les éditeurs de # page qui lui appartient ne peuvent plus la republier} other {Les éditeurs de # pages qui lui appartiennent ne peuvent plus les republier}}"
         }
-      }
+      },
+      "yours": "À vous"
     }
   },
   "accountActivity": {

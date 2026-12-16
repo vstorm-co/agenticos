@@ -767,6 +767,18 @@ describe("the Housekeeping detail panel", () => {
     expect(tip).toHaveTextContent("Last used Dec 1");
   });
 
+  it("marks the reader's own resource as theirs in the header", async () => {
+    show(`item=routine:${R1}`);
+    await heading("Daily digest");
+    expect(within(panel().getByRole("banner")).queryByText("Yours")).not.toBeInTheDocument();
+    cleanup();
+    useAuthStore.setState({ user: { id: "u2" } as User });
+    show(`item=routine:${R1}`);
+    await heading("Daily digest");
+    expect(within(panel().getByRole("banner")).getByText("Yours")).toBeVisible();
+    useAuthStore.setState({ user: null });
+  });
+
   it("leads each section with its heading alone", async () => {
     show(`item=routine:${R1}`);
     await heading("Daily digest");

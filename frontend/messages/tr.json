@@ -29493,7 +29493,11 @@
           "waiting": "En uzun bekleyen",
           "due": "Vade tarihi"
         },
-        "moreReasonsNamed": "{count, plural, one {# öneri daha: {list}} other {# öneri daha: {list}}}"
+        "moreReasonsNamed": "{count, plural, one {# öneri daha: {list}} other {# öneri daha: {list}}}",
+        "groups": {
+          "yours": "Sizin",
+          "others": "Diğerleri"
+        }
       },
       "hidden": {
         "loadFailed": "Kenara koyduklarınız yüklenemedi.",
@@ -29813,7 +29817,8 @@
           "subscription_sign_ins": "Buradaki abonelik oturumları silinir",
           "page_edit_consents": "{count, plural, one {Ona ait # sayfanın düzenleyicileri onu artık yeniden yayımlayamaz} other {Ona ait # sayfanın düzenleyicileri onları artık yeniden yayımlayamaz}}"
         }
-      }
+      },
+      "yours": "Sizin"
     }
   },
   "accountActivity": {

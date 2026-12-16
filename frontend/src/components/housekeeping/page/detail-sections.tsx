@@ -65,6 +65,8 @@ export function DetailHeader({
   };
   const { mark, tag } = useResourceIdentity(resource, { size: "lg" });
   const saving = bestSaving(item.suggestions);
+  const me = useAuthStore((state) => state.user?.id);
+  const yours = me !== undefined && item.owner?.user_id === me;
   return (
     <header className="flex items-start gap-3">
       {mark}
@@ -83,6 +85,7 @@ export function DetailHeader({
         </p>
         <div className="mt-2 flex flex-wrap items-center gap-3 text-xs">
           {showOwner && <OwnerLine owner={item.owner} />}
+          {yours && <Badge variant="secondary">{t("yours")}</Badge>}
           <Link href={href} className="inline-flex items-center gap-1 underline underline-offset-2">
             {t("open", { type: item.resource_type })}
             <ArrowRight aria-hidden className="size-3" />

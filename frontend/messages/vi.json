@@ -32715,7 +32715,11 @@
           "waiting": "Chờ lâu nhất",
           "due": "Ngày đến hạn"
         },
-        "moreReasonsNamed": "{count, plural, other {Thêm # đề xuất: {list}}}"
+        "moreReasonsNamed": "{count, plural, other {Thêm # đề xuất: {list}}}",
+        "groups": {
+          "yours": "Của bạn",
+          "others": "Của người khác"
+        }
       },
       "hidden": {
         "loadFailed": "Không thể tải những gì bạn đã gác lại.",
@@ -33035,7 +33039,8 @@
           "subscription_sign_ins": "Các lần đăng nhập gói đăng ký của họ ở đây bị xóa",
           "page_edit_consents": "{count, plural, other {Người chỉnh sửa # trang của họ không thể tái xuất bản nữa}}"
         }
-      }
+      },
+      "yours": "Của bạn"
     }
   },
   "accountActivity": {

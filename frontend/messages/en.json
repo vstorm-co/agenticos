@@ -32715,7 +32715,11 @@
           "waiting": "Waiting longest",
           "due": "Due date"
         },
-        "moreReasonsNamed": "{count, plural, one {# more suggestion: {list}} other {# more suggestions: {list}}}"
+        "moreReasonsNamed": "{count, plural, one {# more suggestion: {list}} other {# more suggestions: {list}}}",
+        "groups": {
+          "yours": "Yours",
+          "others": "Others"
+        }
       },
       "hidden": {
         "loadFailed": "What you set aside could not be loaded.",
@@ -33035,7 +33039,8 @@
           "subscription_sign_ins": "Their subscription sign-ins here are deleted",
           "page_edit_consents": "{count, plural, one {Editors of # page they own can no longer republish it} other {Editors of # pages they own can no longer republish them}}"
         }
-      }
+      },
+      "yours": "Yours"
     }
   },
   "accountActivity": {

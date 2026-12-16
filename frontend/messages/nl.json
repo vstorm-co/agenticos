@@ -32599,7 +32599,11 @@
           "waiting": "Langst wachtend",
           "due": "Vervaldatum"
         },
-        "moreReasonsNamed": "{count, plural, one {# andere suggestie: {list}} other {# andere suggesties: {list}}}"
+        "moreReasonsNamed": "{count, plural, one {# andere suggestie: {list}} other {# andere suggesties: {list}}}",
+        "groups": {
+          "yours": "Van jou",
+          "others": "Van anderen"
+        }
       },
       "hidden": {
         "loadFailed": "Wat je hebt uitgesteld, kon niet worden geladen.",
@@ -32919,7 +32923,8 @@
           "subscription_sign_ins": "Hun abonnementsaanmeldingen hier worden verwijderd",
           "page_edit_consents": "{count, plural, one {Bewerkers van # pagina van hen kunnen die niet meer opnieuw publiceren} other {Bewerkers van # pagina's van hen kunnen die niet meer opnieuw publiceren}}"
         }
-      }
+      },
+      "yours": "Van jou"
     }
   },
   "accountActivity": {

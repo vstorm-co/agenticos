@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, ArrowUpDown, Broom, ChevronDown, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -116,6 +116,7 @@ export function ReviewTab({
   const [query, setQuery] = useState("");
   const [showAll, setShowAll] = useState(false);
   const listTitle = useListTitle();
+  const me = useAuthStore((state) => state.user?.id);
 
   if (findings.isLoading) return <LoadingState variant="skeleton-list" rows={4} />;
   if (findings.error)
@@ -145,16 +146,45 @@ export function ReviewTab({
     sort,
   );
   const filtered = type !== null || owner !== null || reason !== null || due !== null;
-  const wins = matching.filter((row) => isBigWin(row));
+  const yours = me === undefined ? [] : matching.filter((row) => ownerKey(row) === me);
+  const others = matching.filter((row) => !yours.includes(row));
+  const otherWins = others.filter((row) => isBigWin(row));
+  // The biggest-wins view never hides the reader's own rows.
   const leading =
     !filtered &&
     needle === "" &&
     !showAll &&
     matching.length > BIG_WINS_FROM &&
-    wins.length > 0 &&
-    wins.length < matching.length;
-  const shown = leading ? wins : matching;
+    yours.length + otherWins.length > 0 &&
+    otherWins.length < others.length;
+  const shownOthers = leading ? otherWins : others;
+  const shown = [...yours, ...shownOthers];
+  const grouped = yours.length > 0 && others.length > 0;
   const owners = new Set(shown.map(ownerKey));
+
+  function grid(rows: readonly ResourceRow[], first: boolean) {
+    return (
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(18.75rem,1fr))] gap-3">
+        {rows.map((row, index) => (
+          <FindingCard
+            key={row.primary.id}
+            tour={first && index === 0 ? "housekeeping-detail" : undefined}
+            row={row}
+            moneyVisible={moneyVisible}
+            showOwner={owners.size > 1}
+            showType={types === null || sectionOf(type) === null}
+            opening={
+              onOpen && {
+                selected: selected === itemRef(row.primary.resource_type, row.primary.resource_id),
+                onOpen: () =>
+                  onOpen({ type: row.primary.resource_type, id: row.primary.resource_id }),
+              }
+            }
+          />
+        ))}
+      </div>
+    );
+  }
 
   function clear() {
     setType(null);
@@ -215,35 +245,36 @@ export function ReviewTab({
           title={t("noMatch")}
           cta={{ label: t("clearFilters"), onClick: clear }}
         />
+      ) : grouped ? (
+        <>
+          <Group title={t("groups.yours")}>{grid(yours, true)}</Group>
+          {shownOthers.length > 0 && (
+            <Group title={t("groups.others")}>{grid(shownOthers, false)}</Group>
+          )}
+        </>
       ) : (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(18.75rem,1fr))] gap-3">
-          {shown.map((row, index) => (
-            <FindingCard
-              key={row.primary.id}
-              tour={index === 0 ? "housekeeping-detail" : undefined}
-              row={row}
-              moneyVisible={moneyVisible}
-              showOwner={owners.size > 1}
-              showType={types === null || sectionOf(type) === null}
-              opening={
-                onOpen && {
-                  selected:
-                    selected === itemRef(row.primary.resource_type, row.primary.resource_id),
-                  onOpen: () =>
-                    onOpen({ type: row.primary.resource_type, id: row.primary.resource_id }),
-                }
-              }
-            />
-          ))}
-        </div>
+        grid(shown, true)
       )}
       {leading && (
         <Button variant="outline" className="self-center" onClick={() => setShowAll(true)}>
-          {t("showOthers", { count: matching.length - wins.length })}
+          {t("showOthers", { count: matching.length - shown.length })}
           <ChevronDown aria-hidden className="size-4" />
         </Button>
       )}
     </div>
+  );
+}
+
+/** The reader's own rows, or everybody else's, under a heading of their own. */
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  const id = useId();
+  return (
+    <section aria-labelledby={id} className="flex flex-col gap-2">
+      <h3 id={id} className="text-sm font-medium">
+        {title}
+      </h3>
+      {children}
+    </section>
   );
 }
 

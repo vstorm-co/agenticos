@@ -32599,7 +32599,11 @@
           "waiting": "Esperando há mais tempo",
           "due": "Data de vencimento"
         },
-        "moreReasonsNamed": "{count, plural, one {Mais # sugestão: {list}} other {Mais # sugestões: {list}}}"
+        "moreReasonsNamed": "{count, plural, one {Mais # sugestão: {list}} other {Mais # sugestões: {list}}}",
+        "groups": {
+          "yours": "Seus",
+          "others": "Outros"
+        }
       },
       "hidden": {
         "loadFailed": "Não foi possível carregar o que você deixou de lado.",
@@ -32919,7 +32923,8 @@
           "subscription_sign_ins": "Os logins de assinatura dela aqui são excluídos",
           "page_edit_consents": "{count, plural, one {Editores de # página dela não podem mais republicá-la} other {Editores de # páginas dela não podem mais republicá-las}}"
         }
-      }
+      },
+      "yours": "Seu"
     }
   },
   "accountActivity": {

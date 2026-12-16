@@ -32029,7 +32029,11 @@
           "waiting": "Am längsten wartend",
           "due": "Fälligkeit"
         },
-        "moreReasonsNamed": "{count, plural, one {# weiterer Vorschlag: {list}} other {# weitere Vorschläge: {list}}}"
+        "moreReasonsNamed": "{count, plural, one {# weiterer Vorschlag: {list}} other {# weitere Vorschläge: {list}}}",
+        "groups": {
+          "yours": "Ihre",
+          "others": "Andere"
+        }
       },
       "hidden": {
         "loadFailed": "Was du zurückgestellt hast, konnte nicht geladen werden.",
@@ -32349,7 +32353,8 @@
           "subscription_sign_ins": "Ihre Abo-Anmeldungen hier werden gelöscht",
           "page_edit_consents": "{count, plural, one {Bearbeiter von # ihrer Seiten können sie nicht mehr neu veröffentlichen} other {Bearbeiter von # ihrer Seiten können sie nicht mehr neu veröffentlichen}}"
         }
-      }
+      },
+      "yours": "Ihres"
     }
   },
   "accountActivity": {
