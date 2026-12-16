@@ -43,6 +43,7 @@ export type FlowId =
   | "create-mcp"
   | "create-org"
   | "create-group"
+  | "import-project"
   | "create-project-tracker"
   | "create-routine"
   | "create-dataset"
@@ -939,6 +940,24 @@ export const FLOWS: Record<FlowId, CreationFlow> = {
   // that picked one for the reader would teach the wrong half. So it points at the
   // pair, says what each is for, and ends when a routine appears in the list,
   // whichever door it came through.
+  "import-project": {
+    id: "import-project",
+    permission: Perm.projectsEdit,
+    steps: [
+      {
+        id: "projects-import",
+        page: ROUTES.PROJECTS,
+        target: "projects-import",
+        signal: { kind: "opened" },
+      },
+      {
+        id: "flow-project-import-review",
+        page: ROUTES.PROJECTS,
+        target: "project-import-dialog",
+        inOverlay: true,
+      },
+    ],
+  },
   "create-project-tracker": {
     id: "create-project-tracker",
     permission: Perm.agentsEdit,
@@ -1371,6 +1390,8 @@ export function flowForPage(pageId: string, systemAgent = false): FlowId | null 
       return "create-table";
     case ROUTES.MCP_SERVERS:
       return "create-mcp";
+    case ROUTES.PROJECTS:
+      return "import-project";
     case PROJECT_DETAIL:
       return "create-project-tracker";
     case ROUTES.SETTINGS_MEMORY:

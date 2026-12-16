@@ -1,7 +1,7 @@
 """Public transfer state excludes staging paths, credentials and queue internals."""
 
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import ConfigDict, Field
@@ -24,7 +24,7 @@ type TransferDirection = Literal["export", "import"]
 class BundleExportStart(BundleSelection):
     request_id: UUID
     root_kind: Literal["agent", "workflow", "project"]
-    project_paths: tuple[str, ...] = Field(
+    project_paths: tuple[Annotated[str, Field(min_length=1, max_length=512)], ...] = Field(
         default=(), max_length=500, exclude_if=lambda paths: not paths
     )
     root_id: UUID

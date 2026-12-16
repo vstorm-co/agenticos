@@ -204,7 +204,7 @@ function ImportResourceContent({
   return (
     <Dialog open={open} onOpenChange={(next) => void close(next)}>
       <DialogContent className={`${DIALOG_FORM} ${DIALOG_COLUMN}`}>
-        <DialogHeader>
+        <DialogHeader data-tour={rootKind === "project" ? "project-import-dialog" : undefined}>
           <DialogTitle>
             {receipt
               ? t("importComplete")
