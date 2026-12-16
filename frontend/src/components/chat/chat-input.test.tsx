@@ -1,6 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Profiler } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { toast } from "sonner";
@@ -388,68 +387,29 @@ describe("ChatInput attachments", () => {
     state.upload.mockResolvedValueOnce(pdf);
     const parsed = Promise.withResolvers<FileUploadResponse>();
     state.info.mockResolvedValueOnce(pdf).mockReturnValue(parsed.promise);
-    // DIAGNOSTIC (#4183): records what detaches the chip; removed before the fix.
-    const t0 = performance.now();
-    const trace: string[] = [];
-    const note = (line: string) => trace.push(`${(performance.now() - t0).toFixed(1)}ms ${line}`);
-    const body = document.body;
-    const realRemoveChild = Node.prototype.removeChild;
-    Node.prototype.removeChild = function <T extends Node>(this: Node, child: T): T {
-      if (child.textContent?.includes("Reading…") || child.textContent?.includes("contract.pdf")) {
-        const stack = (new Error().stack ?? "")
-          .split("\n")
-          .slice(2, 14)
-          .map((line) => line.trim().replace(/(file:\/\/)?[^\s(]*\/frontend\//g, ""))
-          .join(" < ");
-        note(
-          `removeChild <${(child as unknown as Element).tagName ?? "#text"}> "${child.textContent?.slice(0, 40)}" from <${(this as Element).tagName}> stack: ${stack}`,
-        );
-      }
-      return realRemoveChild.call(this, child) as T;
-    };
-    const { container } = render(
-      <Profiler
-        id="chat"
-        onRender={(_id, phase, actual) =>
-          note(
-            `commit ${phase} ${actual.toFixed(1)}ms row="${document.querySelector(".chat-input-attachments")?.textContent ?? ""}"`,
-          )
-        }
-      >
-        <ChatInput onSend={vi.fn()} agentId="agent-1" />
-      </Profiler>,
+    const { container } = render(<ChatInput onSend={vi.fn()} agentId="agent-1" />);
+
+    await userEvent.upload(
+      container.querySelector<HTMLInputElement>('input[type="file"]')!,
+      new File(["%PDF"], "contract.pdf", { type: "application/pdf" }),
     );
-    try {
-      await userEvent.upload(
-        container.querySelector<HTMLInputElement>('input[type="file"]')!,
-        new File(["%PDF"], "contract.pdf", { type: "application/pdf" }),
-      );
-      note(`uploaded, calls=${state.upload.mock.calls.length}`);
 
-      const reading = await screen.findByText("Reading…");
-      note(
-        `found connected=${reading.isConnected} sameBody=${document.body === body} container=${container.isConnected}`,
-      );
-      note(`asserting connected=${reading.isConnected} infoCalls=${state.info.mock.calls.length}`);
-      expect(reading).toBeVisible();
-      expect(
-        screen.getByRole("button", { name: "Waiting for attachments to be read" }),
-      ).toBeDisabled();
-      // The agent decides which reader reads it.
-      expect(state.upload).toHaveBeenCalledWith(expect.any(File), "agent-1", false);
+    // Queried inside the wait: a node held across Testing Library's async gap is
+    // not proof of what the composer shows when the assertion runs.
+    await waitFor(() => expect(screen.getByText("Reading…")).toBeVisible());
+    await waitFor(() => expect(state.info).toHaveBeenCalledTimes(2));
+    expect(screen.getByText("Reading…")).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Waiting for attachments to be read" }),
+    ).toBeDisabled();
+    // The agent decides which reader reads it.
+    expect(state.upload).toHaveBeenCalledWith(expect.any(File), "agent-1", false);
 
-      parsed.resolve({ ...pdf, read_status: "ready", preview: "# Contract" });
-      note("parsed");
-      await waitFor(() => expect(screen.queryByText("Reading…")).toBeNull());
-      expect(screen.getByRole("button", { name: "Send message" })).toBeEnabled();
-      expect(state.info).toHaveBeenCalledWith("f-pdf");
-    } catch (error) {
-      throw new Error(`${(error as Error).message}\n#4183 TRACE\n${trace.join("\n")}`);
-    } finally {
-      Node.prototype.removeChild = realRemoveChild;
-      note(`info results ${state.info.mock.results.map((r) => r.type).join(",")}`);
-      console.error(`#4183 TRACE\n${trace.join("\n")}`);
-    }
+    parsed.resolve({ ...pdf, read_status: "ready", preview: "# Contract" });
+    await waitFor(() => expect(screen.queryByText("Reading…")).toBeNull());
+    expect(screen.getByRole("button", { name: "Send message" })).toBeEnabled();
+    expect(screen.getByText("PDF · 48.8 KB")).toBeVisible();
+    expect(state.info).toHaveBeenCalledWith("f-pdf");
   });
 
   it("keeps a slow poll alive while another upload completes and retries a missed read", async () => {
