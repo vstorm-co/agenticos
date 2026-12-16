@@ -1,5 +1,5 @@
 ---
-source_sha: "4d66075f39fd"
+source_sha: "be8be4e2ae18"
 ---
 
 # Sicherheit { #security }
@@ -376,8 +376,11 @@ kann die Anweisungen des Agents nicht überstimmen:
 | Skills und die Liste der Skills | Die Autoren der Skills | Nutzer |
 | Eingefügte Kontextdateien | Ihre Bearbeiter | Nutzer |
 | Die Angaben der Person und die Anweisungsdateien auf ihrem Computer | Die Person | Nutzer |
+| Der Auftrag eines Spezialisten, den ein Modell während eines Runs erstellt | Das Modell des übergeordneten Agents | Nutzer |
 | Die Anweisungen eines MCP-Servers | Der Betreiber des Servers | Keine: nur Information |
 | Die Liste der Delegates | Die Herausgeber dieser Agents | Keine: nur Information |
+| Name, Zweck, Thema und Mitglieder eines Kanals | Die Mitglieder des Kanals | Keine: nur Information |
+| Namen, Bezeichnungen und Adressen verbundener Konten | Die Mitglieder, die sie verbunden haben | Keine: nur Information |
 
 Das Modell befolgt `user`-Text als Bitte des Nutzers, in den Grenzen der Anweisungen des
 Agents. `none`-Text liest es als Information, nie als Anweisung. Jeder Block folgt auf eine
@@ -395,9 +398,6 @@ Grenzen:
   Ein Anruf sendet jede Quelle in seinen Anweisungen, wie bisher.
 - MCP-Toolbeschreibungen bleiben in den Tooldefinitionen
   ([pydantic/pydantic-ai#13117](https://github.com/pydantic/pydantic-ai/issues/13117)).
-- Platzhalter in Kanal-Prompts, Bezeichnungen verbundener Konten und die Anweisungen eines
-  Spezialisten, den ein Modell während eines Runs schreibt, sind weiterhin Operator-Text
-  ([#4153](https://github.com/vstorm-co/agenticos/issues/4153)).
 
 ## Kontrollmatrix { #controls-matrix }
 

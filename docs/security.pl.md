@@ -1,5 +1,5 @@
 ---
-source_sha: "4d66075f39fd"
+source_sha: "be8be4e2ae18"
 ---
 
 # Bezpieczeństwo { #security }
@@ -343,8 +343,11 @@ poziomie. Może przekazać informację albo prośbę, ale nie może nadpisać in
 | Skille i lista skilli | Autorzy skilli | Użytkownik |
 | Wstrzykiwane pliki kontekstu | Ich redaktorzy | Użytkownik |
 | Dane osoby i pliki instrukcji na jej komputerze | Ta osoba | Użytkownik |
+| Zadanie specjalisty, którego model tworzy w trakcie runa | Model agenta nadrzędnego | Użytkownik |
 | Instrukcje serwera MCP | Operator serwera | Brak: tylko informacja |
 | Lista delegatów | Wydawcy tych agentów | Brak: tylko informacja |
+| Nazwa, cel, temat i członkowie kanału | Członkowie kanału | Brak: tylko informacja |
+| Nazwy, etykiety i adresy połączonych kont | Członkowie, którzy je połączyli | Brak: tylko informacja |
 
 Model wykonuje tekst `user` jako prośbę użytkownika, w granicach instrukcji agenta.
 Tekst `none` czyta jako informację, nigdy jako polecenie. Każdy blok idzie po notce,
@@ -361,9 +364,6 @@ Ograniczenia:
   Rozmowa wysyła każde źródło w swoich instrukcjach, jak dotąd.
 - Opisy narzędzi MCP zostają w definicjach narzędzi
   ([pydantic/pydantic-ai#13117](https://github.com/pydantic/pydantic-ai/issues/13117)).
-- Placeholdery promptu kanału, etykiety połączonych kont i instrukcje specjalisty, którego
-  model pisze w trakcie runa, są nadal tekstem operatora
-  ([#4153](https://github.com/vstorm-co/agenticos/issues/4153)).
 
 ## Macierz kontroli { #controls-matrix }
 

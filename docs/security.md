@@ -332,8 +332,11 @@ override the agent's instructions:
 | Skills, and the list of skills | The skills' authors | User |
 | Injected context files | Their editors | User |
 | The person's own details, and the instruction files on their computer | The person | User |
+| The brief of a specialist that a model creates during a run | The parent agent's model | User |
 | An MCP server's instructions | The server's operator | None: information only |
 | The list of delegates | The publishers of those agents | None: information only |
+| A channel's name, purpose, topic and members | The channel's members | None: information only |
+| The names, labels and addresses of connected accounts | The members who connected them | None: information only |
 
 The model follows `user` text as the user's request, inside the limits of the agent's
 instructions. It reads `none` text as information, never as an instruction. Each block
@@ -350,9 +353,6 @@ Limits:
   A call sends every source in its instructions, as before.
 - MCP tool descriptions stay in the tool definitions
   ([pydantic/pydantic-ai#13117](https://github.com/pydantic/pydantic-ai/issues/13117)).
-- Channel prompt placeholders, connected-account labels and the instructions of a
-  specialist that a model writes during a run are still operator text
-  ([#4153](https://github.com/vstorm-co/agenticos/issues/4153)).
 
 ## Controls matrix
 

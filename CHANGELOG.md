@@ -29,6 +29,14 @@ Two things are versioned separately from this file and worth knowing about:
   stay the system prompt. The run manifest names each source and its level,
   never its text. A realtime voice call is unchanged. See
   [instruction authority](docs/security.md#instruction-authority). (#3562)
+- A channel's name, purpose, topic and members, and the names, labels and
+  addresses of connected accounts, now go to the model as information only,
+  outside the system prompt. A placeholder such as `{channel_name}` in a
+  binding's text stays as written and refers to that value. The brief a model
+  writes for a dynamic specialist reaches the specialist as the user's request,
+  below a fixed platform frame, instead of as its system prompt. The run
+  manifest records these sources and their levels, and keeps no channel
+  details. (#4153)
 
 ### Upgrading
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "4d66075f39fd"
+source_sha: "be8be4e2ae18"
 ---
 
 # Seguridad { #security }
@@ -354,8 +354,11 @@ instrucciones del agent:
 | Los skills y la lista de skills | Los autores de los skills | Usuario |
 | Los archivos de contexto inyectados | Sus editores | Usuario |
 | Los datos de la persona y los archivos de instrucciones de su ordenador | La persona | Usuario |
+| El encargo de un especialista que un modelo crea durante un run | El modelo del agent padre | Usuario |
 | Las instrucciones de un servidor MCP | El operador del servidor | Ninguno: solo información |
 | La lista de delegados | Los editores de esos agents | Ninguno: solo información |
+| El nombre, el propósito, el tema y los miembros de un canal | Los miembros del canal | Ninguno: solo información |
+| Los nombres, las etiquetas y las direcciones de las cuentas conectadas | Los miembros que las conectaron | Ninguno: solo información |
 
 El modelo sigue el texto `user` como la petición del usuario, dentro de los límites de las
 instrucciones del agent. Lee el texto `none` como información, nunca como una instrucción.
@@ -373,10 +376,6 @@ Límites:
   Una llamada envía cada fuente en sus instrucciones, como antes.
 - Las descripciones de las herramientas MCP siguen en las definiciones de las herramientas
   ([pydantic/pydantic-ai#13117](https://github.com/pydantic/pydantic-ai/issues/13117)).
-- Los marcadores de los prompts de canal, las etiquetas de las cuentas conectadas y las
-  instrucciones de un especialista que un modelo escribe durante un run siguen siendo texto
-  del operador
-  ([#4153](https://github.com/vstorm-co/agenticos/issues/4153)).
 
 ## Matriz de controles { #controls-matrix }
 
