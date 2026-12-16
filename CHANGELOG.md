@@ -19,6 +19,12 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- **Outlook workflows** can mark a message as unread before moving it. Enable
+  **Mark as unread** on **Mark a message**. Existing workflows keep their
+  previous behaviour.
+
 ## [1.125.0] - 2026-12-16
 
 ### Added

@@ -1,5 +1,5 @@
 ---
-source_sha: "fb645448f772"
+source_sha: "dd01a06bd4ad"
 ---
 
 # Workflow-Knoten { #workflow-nodes }
@@ -1158,10 +1158,13 @@ Idempotenzschlüssel, daher sendet ein wiederholter Schritt erneut.
 
 **Nachricht markieren** gibt einer Nachricht im Outlook-Postfach der Organisation
 einen Status, den man in Outlook sieht und nach dem man filtern kann. Der Schritt fügt
-`categories` hinzu, markiert die Nachricht auf Wunsch als gelesen und verschiebt sie
+`categories` hinzu, markiert die Nachricht als gelesen oder ungelesen und verschiebt sie
 auf Wunsch nach `move_to_folder`. Binden Sie `message_id` und `mailbox` an die Ausgabe
 von [trigger.outlook](#trigger-outlook). Der Ordner wird wie der Ordner des Triggers
 geschrieben: ein bekannter Name oder ein Pfad aus Anzeigenamen.
+
+Aktivieren Sie entweder `mark_read` oder `mark_unread`. Sind beide Optionen aus,
+bleibt der Lesestatus erhalten. Sind beide aktiv, schlägt die Validierung fehl.
 
 Der Schritt liest zuerst die Kategorien der Nachricht und fügt nur die fehlenden
 hinzu, ohne Groß- und Kleinschreibung zu unterscheiden. Eine Kategorie, die jemand von
@@ -1198,7 +1201,7 @@ erreichbar, drosselt es den Schritt oder antwortet es mit einem 5xx-Status, sche
 der Schritt mit `OUTLOOK_UNREACHABLE` und wird wiederholt. Ein Fehler enthält den
 Status und die Fehlercodes von Graph, nie seinen Fehlertext. Scheitert das
 Verschieben, nachdem sich Kategorien oder Lesestatus geändert haben, nennt `applied`
-im Fehler diese Änderungen (`categories`, `read`).
+im Fehler diese Änderungen (`categories`, `read`, `unread`).
 
 ::: app.workflows.nodes.outlook_message_mark._handler.OutlookMessageMarkInput
 

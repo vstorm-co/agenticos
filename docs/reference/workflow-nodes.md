@@ -1075,10 +1075,13 @@ key, so a retried step sends again.
 ## outlook.message.mark { #outlook-message-mark }
 
 **Mark a message** gives a message in the organization's Outlook mailbox a status
-people can see and filter on in Outlook. It adds `categories`, optionally marks the
-message read, and optionally moves it into `move_to_folder`. Bind `message_id` and
+people can see and filter on in Outlook. It adds `categories`, can mark the
+message as read or unread, and optionally moves it into `move_to_folder`. Bind `message_id` and
 `mailbox` to the output of [trigger.outlook](#trigger-outlook). The folder is written
 as the trigger's folder: a well-known name or a path of display names.
+
+Enable either `mark_read` or `mark_unread`. Leave both off to preserve the current
+read state. Enabling both fails validation.
 
 The step reads the message's categories first and adds only the missing ones, case
 ignored. A category that somebody set by hand stays, and a retry adds nothing twice.
@@ -1111,7 +1114,7 @@ The run's principal must also hold `mcp:manage`, or the step fails with
 with a 5xx status, the step fails with `OUTLOOK_UNREACHABLE` and is retried. A
 failure carries Graph's status and error codes, never its error text. When the move
 fails after the categories or the read state changed, the failure's `applied` names
-those changes (`categories`, `read`).
+those changes (`categories`, `read`, `unread`).
 
 ::: app.workflows.nodes.outlook_message_mark._handler.OutlookMessageMarkInput
 

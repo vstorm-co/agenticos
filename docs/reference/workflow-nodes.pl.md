@@ -1,5 +1,5 @@
 ---
-source_sha: "fb645448f772"
+source_sha: "dd01a06bd4ad"
 ---
 
 # Węzły workflow { #workflow-nodes }
@@ -1110,9 +1110,13 @@ Poczta nie ma klucza idempotencji, więc ponowiony krok wysyła ponownie.
 
 **Oznacz wiadomość** nadaje wiadomości w skrzynce Outlook organizacji status, który
 ludzie widzą w Outlooku i po którym mogą filtrować. Dodaje `categories`, opcjonalnie
-oznacza wiadomość jako przeczytaną i opcjonalnie przenosi ją do `move_to_folder`.
+oznacza wiadomość jako przeczytaną lub nieprzeczytaną i może ją przenieść do
+`move_to_folder`.
 Powiąż `message_id` i `mailbox` z wyjściem [trigger.outlook](#trigger-outlook).
 Folder zapisuje się jak folder triggera: znaną nazwą albo ścieżką nazw wyświetlanych.
+
+Włącz `mark_read` lub `mark_unread`. Jeśli obie opcje są wyłączone, stan
+przeczytania pozostaje bez zmian. Włączenie obu powoduje błąd walidacji.
 
 Krok najpierw czyta kategorie wiadomości i dodaje tylko brakujące, bez rozróżniania
 wielkości liter. Kategoria ustawiona ręcznie zostaje, a ponowienie niczego nie dodaje
@@ -1144,7 +1148,7 @@ się błędem `OUTLOOK_MARK_NOT_ALLOWED`. Usunięta lub przeniesiona wiadomość
 statusem 5xx, krok kończy się błędem `OUTLOOK_UNREACHABLE` i jest ponawiany. Błąd
 niesie status i kody błędów Graph, nigdy jego tekst błędu. Gdy przeniesienie się nie
 uda po zmianie kategorii lub stanu przeczytania, pole `applied` błędu wymienia te
-zmiany (`categories`, `read`).
+zmiany (`categories`, `read`, `unread`).
 
 ::: app.workflows.nodes.outlook_message_mark._handler.OutlookMessageMarkInput
 
