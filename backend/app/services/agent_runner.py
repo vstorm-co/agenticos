@@ -10637,12 +10637,22 @@ class AgentRunnerService:
             # two sources of truth.
             approved_args[tool_call_id] = approval.tool_args
         plan = _resume_plan(state, approved_args)
-        clicked = {
+        # A delegate numbers its calls separately, so a row is this continuation's
+        # only when the same level asked it, named the way the row names its asker.
+        asked_by = {frame.task_id: frame.subagent for frame in state.delegations}
+        level = {
+            call: None if parent is None else asked_by.get(parent, "")
+            for call, parent in plan.continuing.items()
+        }
+        carded = frozenset(
             approval.tool_call_id
             for approval in approvals
             if approval.decided_via == ApprovalDecidedVia.CLICK.value
-        }
-        return decided, replace(plan, carded=frozenset(plan.continuing.keys() & clicked))
+            and approval.capability_tool_id == "task"
+            and approval.tool_call_id in level
+            and approval.subagent_name == level[approval.tool_call_id]
+        )
+        return decided, replace(plan, carded=carded)
 
     async def _test_connections(
         self, ctx: AuthContext, *, environment_id: UUID | None

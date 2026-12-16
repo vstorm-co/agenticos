@@ -5012,18 +5012,33 @@ class TestResume:
     @pytest.mark.anyio
     async def test_only_a_delegation_approved_on_its_own_card_continues_as_carded(self):
         """A remembered approval, the conversation's mode or a plan let the others
-        through without naming them to anybody, so they stay as private as they ran."""
+        through without naming them to anybody, so they stay as private as they ran.
+        A delegate numbers its calls separately, so a clicked row cards a
+        continuation only when it is the delegation, asked at that same level."""
         rows = []
-        for call, via in (
-            ("task-click", ApprovalDecidedVia.CLICK),
-            ("task-standing", ApprovalDecidedVia.STANDING),
-            ("task-plan", ApprovalDecidedVia.PLAN),
-            ("not-continued", ApprovalDecidedVia.CLICK),
+        for call, via, tool, asker in (
+            ("task-click", ApprovalDecidedVia.CLICK, "task", None),
+            ("task-standing", ApprovalDecidedVia.STANDING, "task", None),
+            ("task-plan", ApprovalDecidedVia.PLAN, "task", None),
+            ("not-continued", ApprovalDecidedVia.CLICK, "task", None),
+            ("nested-click", ApprovalDecidedVia.CLICK, "task", "researcher"),
+            ("asked-inside", ApprovalDecidedVia.CLICK, "task", "researcher"),
+            ("asked-above", ApprovalDecidedVia.CLICK, "task", None),
+            ("another-tool", ApprovalDecidedVia.CLICK, "send_email", None),
         ):
             row = self._approval(status=ApprovalStatus.APPROVED.value, tool_args={})
             row.tool_call_id, row.decided_via = call, via.value
+            row.capability_tool_id, row.subagent_name = tool, asker
             rows.append(row)
-        continuing = {"task-click": None, "task-standing": None, "task-plan": None}
+        continuing: dict[str, str | None] = {
+            "task-click": None,
+            "task-standing": None,
+            "task-plan": None,
+            "nested-click": "t-outer",
+            "asked-inside": None,
+            "asked-above": "t-outer",
+            "another-tool": None,
+        }
 
         with (
             patch(
@@ -5045,10 +5060,18 @@ class TestResume:
             _decided, plan = await AgentRunnerService(_db())._decisions(
                 _ctx(),
                 run=_parked_run(paused_state={}),
-                state=PausedRunState(messages=[], tool_call_ids={}),
+                state=PausedRunState(
+                    messages=[],
+                    tool_call_ids={},
+                    delegations=[
+                        DelegationFrame(
+                            tool_call_id="outer", task_id="t-outer", subagent="researcher"
+                        )
+                    ],
+                ),
             )
 
-        assert plan.carded == {"task-click"}
+        assert plan.carded == {"task-click", "nested-click"}
         assert plan.continuing == continuing
 
     @pytest.mark.anyio
